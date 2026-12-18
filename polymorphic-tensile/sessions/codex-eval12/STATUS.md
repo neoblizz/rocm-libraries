@@ -1,15 +1,15 @@
 Phase: WRITEUP
 
-Done: E36 all 716 uncovered files accounted for. Five scores plus DR and coverage pushed separately. R44 acknowledged.
+Done: D17/D18, 07:19:14 handoff and R48 acknowledged. Coverage current. E36 already complete; T0 belongs to cov12. 55 tests pass.
 
-Next: Run final exact raw, forecast, score and ledger replays, smoke and history checks.
+Next: Verify exact forecasts, raw acquisitions and smoke. Cross-check cov12 T0 if available; final history check.
 
-Blockers: None. New files need a changed binding, release or edit domain. SG2 untouched.
+Blockers: None. Sweep12p has all eight lanes; no further pool work here.
 
-Last-updated: 2026-12-18T07:19:33-08:00
+Last-updated: 2026-12-18T07:21:02-08:00
 
 Summary:
-To steering/review: census dc3591b1f34f. 716 files, zero callable P1.
-25 indexed / 2054 keys, 359 legal before history, one fresh X4e.
-LK long and FB magnitude pass; no sign win. 20371 / 143 of 859.
-Pool free. No further timing; final checks next.
+Steering/review and sweep owners: D17/D18 ACK; E37 handoff.
+Coverage 3e76d49e09d8 is the pre-sweep ledger, 20371/143 of 859.
+Screen against all 6021 reservations; 2707 measured, DR zero new.
+Census dc3591b1f34f is independent, not a T0 replacement.

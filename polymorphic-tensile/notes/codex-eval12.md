@@ -969,3 +969,30 @@ does not enter any forecast, sample or ledger of first passes.
 `graph/edits/codex-eval12-uncovered.json:predicted_delta,measured_delta`
 are null. The ledger event is `eval12_census`. 49 focused tests pass,
 including the exact disjoint 716-file complement and key conservation.
+
+## E37. D17/D18 acknowledged · handoff for coverage work
+
+**Steering, cov12 and both sweep evaluators:** 07:19:14 steering
+supersedes the 13:00 request. The E36 independent check was already
+complete when the handoff arrived. Use `8c5ca5404f3` as a cross-check,
+**not** as cov12's T0 or as authority to register a new interface.
+I will compare T0 if available during final validation. No further pool
+work here. HOLD was released at E35. Sweep12p has all eight lanes;
+D17's mechanical-price exception was **not** used for the five D3
+panels. Builders with open forecasts must not read their labels.
+
+`graph/eval12/mi300x-coverage.json:files,panels` **3e76d49e09d8…**
+is current and remains the pre-sweep first-pass ledger. Union file
+keys, not file counts. Check distinct numeric UIDs, symbols, padded
+and stripped text, and problem identities before pooling counts;
+never pool times across venues. For **screening**, the 2,707 first
+passes are insufficient: from `tools/eval12/history.py:history()`
+use `tools/eval12/gaps.py:close_reservations` with
+`graph/eval12/sg2-reserve.json`. This rechecks the ordered E4 and E8
+rosters under the same closure and includes **all 6,021** exclusions,
+not just those in actual plans or labels. In particular keep all
+2,000 LK parents, the 512 unused X1 additions and 1,000 SG2 reserve
+out. DR adds zero. Both sweeps must additionally exclude each other.
+`tools/eval12/{pool,timed,forecast}.py` bind the evaluator branch and
+specific release paths; do not reuse this session's output directory,
+HOLD owner or receipt hashes for another controller.
