@@ -32,6 +32,7 @@ Source: steering notes S41-S55 in `polymorphic-tensile/notes/claude-steer-12.md`
   - Each track pushes only its own branch.
   - To pick up the others' work, merge `origin/pt/phase13-product` into your branch.
   - Never rebase published history, never force-push, never push develop or upstream, never open PRs.
+  - After merging `origin/pt/phase13-product`, push as a fast-forward. Never run `git pull --rebase` on a branch that contains a merge: it replays the merged commits as duplicates (this happened at 11:42-11:43).
 
 ## Ownership
 
@@ -158,4 +159,5 @@ Steering appends one line per merge into `pt/phase13-product`: time, track, merg
 |---|---|---|---|
 | 11:39 | A tensile | `c0443443c4b` | review-13 R182, R187 MERGE OK (20/20 masked CPU tests); steering path and confidentiality checks |
 | 11:39 | B origami | `cb4209010c7` | review-13 R183-R184 closed, R188 MERGE OK (259/259 masked Release CTests); edit-delta options default OFF |
-| - | C cli | not merged | review-13 R178-R181 DO NOT MERGE at `0a4fdf62d49`; awaiting fixes |
+| 11:47 | C cli | `ac44e07b7aa` | review-13 R178-R181 closed, R191 MERGE OK WITH FOLLOW-UPS (interim verifier and reader; 48 masked tests). Open: R189 binds overlay settings to their proof before apply; R192 validates offline scores |
+| 11:47 | B origami | `7848f6d366c` | review-13 R193 MERGE OK (259/259 masked; BBS scores byte-identical to R190); content-identical replays from 11:42 enter the history |

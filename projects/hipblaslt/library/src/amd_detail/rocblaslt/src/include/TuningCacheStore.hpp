@@ -15,6 +15,7 @@
 #include <functional>
 #include <iosfwd>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -56,6 +57,7 @@ namespace TensileLite
         // impose on it. Set when that is why the mode is off, so the caller can
         // say so.
         bool suppressedForSecurity = false;
+        bool overlayEnabled        = false;
 
         static TuningModeConfig fromEnvironment(bool isPrivileged);
 
@@ -408,6 +410,8 @@ namespace TensileLite
         // hand-written file, or from version 1 have none and count as final.
         std::optional<TuningSearch> search;
 
+        std::shared_ptr<const struct TuningOverlay> overlay;
+
         /**
          * Two rows refer to the same algorithm only when the index and both names
          * agree. Two rows can share an index while naming different kernels,
@@ -420,9 +424,46 @@ namespace TensileLite
         }
     };
 
+    struct TuningOverlay
+    {
+        static constexpr int schema = 1;
+
+        uint16_t            gsu = 0;
+        int16_t             wgm = 0;
+        std::string         verifySha256;
+        double              baselineUs    = 0;
+        double              editedUs      = 0;
+        double              noiseFloorPct = 0;
+        std::optional<bool> bitwiseOk;
+        std::string         gitSha;
+        std::string         gpuSku;
+        std::string         pciDevice;
+        std::string         pciRevision;
+        double              powerCapW = 0;
+        std::string         vbios;
+        std::string         rocmVersion;
+
+        bool valid() const;
+    };
+
+    struct ValidatedOverlay
+    {
+        ProblemOverride key;
+        TunedEntry      entry;
+        size_t          requiredWorkspace;
+
+        const TuningOverlay* forLaunch(const ProblemOverride& current,
+                                       int32_t                index,
+                                       const std::string&     kernel,
+                                       bool                   supportsGsu,
+                                       bool                   supportsWgm,
+                                       size_t                 workspace) const;
+    };
+
     /** One row, zipped from its header and value lines, as a key and an entry. */
     std::optional<std::pair<ProblemOverride, TunedEntry>>
-        problemFromEntries(const std::map<std::string, std::string>& row);
+        problemFromEntries(const std::map<std::string, std::string>& row,
+                           bool                                      readOverlays = false);
 
     /**
      * The type columns in the spelling the parser reads back. The key cannot
@@ -719,8 +760,10 @@ namespace TensileLite
      * replay, so it is kept only when its build stamp, or the file's, matches
      * currentBuildStamp. An empty currentBuildStamp matches nothing.
      */
-    TuningRowsLoaded
-        loadTuningRows(std::istream& in, OverrideMap& map, const std::string& currentBuildStamp);
+    TuningRowsLoaded loadTuningRows(std::istream&      in,
+                                    OverrideMap&       map,
+                                    const std::string& currentBuildStamp,
+                                    bool               readOverlays = false);
 } // namespace TensileLite
 
 namespace std
