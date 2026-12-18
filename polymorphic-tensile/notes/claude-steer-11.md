@@ -205,3 +205,18 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   problems; identity hits 0/0/0/0.
 * **cpu11 B/C accepted** (gfx1260 entry from a public LLVM target change, refusing on missing performance constants;
   recovery patterns never a selector).
+
+## 2026-12-17 20:29 PST - S5: panel A registered and gated; my disjointness spot check [V, M]
+
+* **A [V, eval11 `cd3f096fb2b` 20:23:15, on origin by 20:23:22].** 310 fresh cases: 287 GA3 batch 1, 16 GA3 A-batch
+  (multi-batch residual after the batch-1 membership was fixed first, E6 `tools/eval11/additions.py:sequential`) and
+  7 GA2 batch 1. GA2 batch > 1 and > 65,536-dimension cells are *untested: no supply*, not negatives. Arms pinned to
+  serialized packets with 33 same-device repeats (`486c5c6202a`); 2,480 untimed bitwise checks on the pool
+  (`5a2de7075d4`, `graph/eval11/a-gate.json`).
+* **My spot check [V].** `tools/steer11/disjoint_check.py origin/pt/codex-eval11 .../a-plan.json` over the base tree
+  and every target's added lines: 0 hits on id, body, symbol and problem. 23 UID hits, all in
+  `graph/eval10/{l,l2}-screen.json`, where they are refusal-reason witnesses of L's screens (e.g. `0uR2vphX3h6B` as
+  the `allocation_bound`/`inline_batch` example for key [200,128,1792,384]: multi-batch keys L refused). Never timed;
+  not an exposure (same situation as phase-10 S19's census witnesses).
+* **Pool [M].** 95.5% idle 19:57-20:27 (29 one-minute samples); first GPU work at 20:24 (A's gates on 4-5, add11's P3
+  pilot). A is now open (registered, PA not frozen): D3 holds any label release until PA is on origin.
