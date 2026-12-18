@@ -1597,8 +1597,9 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     sampling means occupied, not utilized. Added to the verdict's pool paragraph.
 
 ## 2026-12-18 03:40 PST - S45: T19 complete; T34 sealed [M exposed, V for the seal]
-* **T19 complete (attr11 `baa7dc484f4`, 03:39).** All 4,716 exposed bodies are bound to traffic, signs, calibrated
-  clocks and replayed receipts. The acquisition finished at 03:34:54. Rank of total EA requests against the signed
+* **T19 complete (attr11 `baa7dc484f4`, 03:39).** All 4,716 exposed bodies were *attempted*. Support is narrower
+  [corrected per R153]: 4,436 joint byte pairs, 4,714 profile bills, but only 994 paired clocks (900 with all six
+  visits). Mean use was 3.46% over 559,278 lane samples. The acquisition finished at 03:34:54. Rank of total EA requests against the signed
   residual, GA2 additions (seed 11114, 10,000 draws):
 
   | Panel | n | vs F0 | vs F2+GA3 | F0 - (F2+GA3) | main reads alone | total - main |
@@ -1612,3 +1613,13 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - This is an association on exposed bodies, not saved time.
 * **T34 sealed (`5da92c0d2e7`, 03:39) [V].** 264 jobs (88 x C/R/W) on all 8 GPUs. My check: the forecast (sha256
   `6b3436531849...`) and `l15t-predicted.jsonl` (`08ebf0eef9b4...`) are unchanged from `6f68f2f94d0`.
+* **03:42, review-12 R153-R155 [V].**
+  - R153: T19 signs, atlas, graph, artifacts and 4,763 events match. Attempted vs supported is now distinguished
+    in S45.
+  - R154: L11 GA3 additions, 18 paired vs 355 others. Time errors F0 / F2+GA3 / Fp8 are .145 / .039 / .115 vs
+    .274 / .207 / .166.
+    - F2+GA3 beats F0 in both subsets, as on L6 and L9. Against the adopted Fp8 it reverses: it wins on the paired
+      subset and loses on the rest.
+    - None of L11's five timing wins had a paired clock visit.
+  - R155: B49 verified; D21c is the only pending ID. T34's schedule, staged inputs and original prices match. The
+    seal was on origin by 03:39:07, and C started about 03:39:15 (corrected). T34 is separate from T27.
