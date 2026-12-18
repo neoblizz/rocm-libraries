@@ -1123,3 +1123,16 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - **Primary.** FB's contrast, `F2+GA3+fabric` - `F2+GA3`, as the paired difference of median |ln(T/S)| errors: 10,000 paired body draws in plan order, seed 12296, 95% percentile interval, pass iff upper < 0. It is decisive once, at the same last confirmed publication at or before 15:00 used by D19 and D28, if n >= 32; otherwise descriptive.
   - **Scope.** Never pooled with FB's pool result or across nodes. P1, the S primary, D18, D19, D28 and the draw are unchanged.
   - **Priority.** Below S06 and D28. Coverage timing is not delayed for it. If the fabric arm cannot be frozen in time, time the X3f batch for coverage alone.
+
+## 2026-12-18 08:54 PST - S31: D28 boundaries tightened per review-13 R117; premise figures corrected [D, V]
+
+* **D28 clarifications [D].** I accept R117's points as tightenings of D28. They narrow its scope and change nothing in its intent.
+  - **Boundary.** It is the push time, 08:51:38 PST, not the 08:51:35 commit time. A batch is eligible only if its D18 registration push is strictly later.
+  - **X1-F.** X1-F carries `wire = x1` too (all of S02). It is excluded explicitly, by allocation and by any `X1-F/` stratum.
+  - **Rows.** Scalar fp8/bf8 rows only, with both frozen arms present, taken in numeric plan order.
+  - **D28b.** The same push-time rule applies; its boundary is the S30 push at 08:54:09 PST (`44482ee7eec`, from my remote-tracking reflog).
+* **Premise corrected [V, exposed].**
+  - My S28 "pooled over all four batches" figures, and the S28 cell totals (3,042 GA2 additions, 239 GA2 removals, 1,452 GA3 additions), include X1-F.
+  - Regular X1 GA2 additions in S01, S03 and S04: n = 2,205, median error F2+GA3 .130596 vs P1 .176793, difference -.046196 (my recomputation matches R117).
+  - X1-F (S02, n = 837): +.002536.
+  - Still no evidence for D28 until fresh rows decide.
