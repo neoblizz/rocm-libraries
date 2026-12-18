@@ -1,6 +1,8 @@
 Phase: BUILD
 
 Done:
+- ACK R269 integration PASS, R270, R271–272 and steering 13:56:43 (87f6e2af45a:F1–6), 13:57:57 (82d6a777a24:F7). R270 clock defects reproduced before fixes; 29 masked tests pass. Every event ordered and bounded; corrupt evidence is not a refusal. Q2 counts one interval per lane, including refusals.
+- Reconstructed B 1d48cba7d55 inputs: 400/400 plans admit at integrated product paths (including 23 bias-off), matching 0b84e45eb0f9 full sample and 3d8e3d0e8133 logical IDs. D37 2,720 argv/journals cross-check identical on Python 3.10, 3.11, 3.12. No live work.
 - E3 launcher and offline replay draft. Python 3.12 masked D37 dry run: all 272 journals and 2,720 commands matched a205a691ac7 apart from validated receipt checksum, receipt link and dispersion_log. Digests in notes. 143 masked tests passed; synthetic refused lane counted (no abort); failed slot terminal.
 - E3 guard CPU tests: 15 passed. First attempt plus two retries (1 s, 2 s) on ambiguous ownership only. Busy, malformed and timed-out probes refuse. Checks HIP architecture, CUs, bus, PCI IDs, VBIOS, SKU, clocks and cap. No live probes or timing.
 - E3 incident: lane-1.log line 5 preserves only the generic KFD refusal; ptpool.sh discards raw --showpidgpus output. No PID or specific parse branch recoverable. Built e3_device.cpp masked; link-only passed and masked live request rejected before HIP.
@@ -19,15 +21,15 @@ Done:
 
 Next:
 - Track B 1d48cba7d55 sample frozen (0b84e45eb0f9…). Bind to indices and full keys and validate the installed-identity handoff. Need installed wire/release, UID, loaded index, image and S/T ordered stage hashes; the YAML slot is NOT a loaded index. No E3 scores or times here.
-- By 15:00: post E3 protocol candidate for review-13. Validate offline mutations and Q2 exclusive-lane accounting against the draft. E3 is project-disjoint only; overlap with upstream fit data unknown.
+- By 15:00: post E3 protocol candidate for review-13. Add F5 full pool preflight and 45-minute cutoff; evaluate F4 untimed geometry. Bind B's full plan digests when posted. No device work without new written steering relay.
 
 Blockers:
 - None. No device work without a preregistration gate and steering relay. E2 lane 1 is final.
 
-Last-updated: 2026-12-18T13:54:04-08:00
+Last-updated: 2026-12-18T13:58:53-08:00
 
 Summary:
-E3 CPU only: still need installed identities and S/T stage pins for fresh rows.
-E2 PID unrecoverable; new synthetic refusal counted, aggregate finishes. 143 tests pass.
-Masked D37 dry run: 272 journals and 2,720 argv matched. No live device work.
-Next: bind B sample and validate Q2 accounting; protocol candidate by 15:00.
+E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+ACK R269–272 + F1–7. R270 reproduced and fixed. 29 tests; refusal intervals included.
+400 keys reproduced; still need installed indices, images and stage evidence. CPU only.
+Next: F5 pool admission/cutoff, F4 geometry and full-plan pins. Candidate by 15:00.

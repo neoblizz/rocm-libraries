@@ -163,24 +163,25 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
         "changed worker log",
     )
     status = e1c.pinned(folder / "status.json", entry["status_sha256"])
+    guard.interval(status, entry["start_ns"], end_ns)
     require(
         status["lane"] == lane
         and status["protocol_sha256"] == digest
-        and entry["code"] == status["code"]
-        and entry["start_ns"] <= status["start_ns"] <= status["end_ns"] <= end_ns,
+        and entry["code"] == status["code"],
         "worker mismatch",
     )
     assigned = bench["order"][lane :: protocol.LANES]
     device = frozen["devices"][lane]
     witness = e1c.pinned(folder / "guard.json", status["guard_sha256"])
-    require(
-        status["start_ns"] <= witness["attempts"][0]["start_ns"],
-        "guard predates worker",
-    )
+    previous = guard.timeline(witness, status["start_ns"], status["end_ns"])
+    exclusive_ns = status["end_ns"] - witness["attempts"][0]["start_ns"]
     spans = status["spans"]
     state = status["state"]
     if state == "prebench_refusal":
-        require(not spans and status["code"] == 4, "not a pre-bench refusal")
+        require(
+            not spans and "after" not in status and status["code"] == 4,
+            "not a pre-bench refusal",
+        )
         try:
             guard.check_guard(lane, device, witness)
         except SchemaError as error:
@@ -195,18 +196,9 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
             or (state == "stopped" and len(spans) < len(assigned)),
             "invalid lane outcome",
         )
-        previous = witness["device"]["end_ns"]
         for span in spans:
-            require(
-                previous <= span["start_ns"] <= span["end_ns"],
-                "overlapping row or late preflight",
-            )
-            previous = span["end_ns"]
-        meta = status["after"]["meta"]
-        require(
-            previous <= meta["start_ns"] <= meta["end_ns"] <= status["end_ns"],
-            "postflight out of order",
-        )
+            previous = guard.interval(span, previous, status["end_ns"])
+        guard.interval(status["after"]["meta"], previous, status["end_ns"])
     manifest = protocol.manifest(bench, frozen, lane)
     manifest_sha256 = sha256(encode(manifest))
     context = protocol.context(digest, status["guard_sha256"])
@@ -228,13 +220,16 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
         status["code"] == (0 if all(row["verified"] for row in rows) else 4),
         "worker exit contradicts rows",
     )
-    return state, rows
+    return state, rows, exclusive_ns
 
 
 def aggregate(run, digest, bench, frozen):
     start = protocol.read(run / "start.json")
     stop = protocol.read(run / "stop.json")
     workers = stop["workers"]
+    start_ns = guard.timestamp(start["start_ns"])
+    end_ns = guard.timestamp(stop["workers_end_ns"])
+    guard.interval(stop["idle_after"], end_ns, guard.timestamp(stop["end_ns"]))
     require(
         start["protocol_sha256"] == digest == stop["protocol_sha256"]
         and start["relayed"] is True
@@ -247,7 +242,7 @@ def aggregate(run, digest, bench, frozen):
     for entry in workers:
         lane = entry["lane"]
         require(
-            start["start_ns"] <= entry["start_ns"] <= stop["end_ns"]
+            start_ns <= guard.timestamp(entry["start_ns"]) <= end_ns
             and (
                 previous is None
                 or entry["start_ns"] - previous >= guard.STAGGER * 10**9
@@ -256,17 +251,18 @@ def aggregate(run, digest, bench, frozen):
         )
         previous = entry["start_ns"]
         try:
-            state, outcomes = audit_lane(
-                run, digest, bench, frozen, entry, stop["end_ns"]
+            state, outcomes, exclusive_ns = audit_lane(
+                run, digest, bench, frozen, entry, end_ns
             )
         except EVIDENCE_ERRORS as error:
-            state = "invalid"
+            state, exclusive_ns = "invalid", None
             outcomes = [
                 dict(
                     index=bench["cases"][identifier]["index"],
                     lane=lane,
                     edit_id=identifier,
                     verified=False,
+                    invalid=True,
                     reason=reason(error),
                     attempted=None,
                 )
@@ -278,7 +274,10 @@ def aggregate(run, digest, bench, frozen):
                 lane=lane,
                 code=entry["code"],
                 state=state,
-                refused=sum(not row["verified"] for row in outcomes),
+                exclusive_ns=exclusive_ns,
+                refused=sum(
+                    not row["verified"] and not row.get("invalid") for row in outcomes
+                ),
             )
         )
     rows.sort(key=lambda row: row["index"])
@@ -286,12 +285,16 @@ def aggregate(run, digest, bench, frozen):
         [row["index"] for row in rows] == list(range(protocol.COUNT)),
         "missing or duplicate row",
     )
-    refused = sum(not row["verified"] for row in rows)
+    refused = sum(lane["refused"] for lane in lanes)
+    invalid = sum(row.get("invalid", False) for row in rows)
+    integrity = all(lane["state"] != "invalid" for lane in lanes)
     return dict(
         schema="e3.replay/1",
         protocol_sha256=digest,
-        integrity_ok=all(lane["state"] != "invalid" for lane in lanes),
-        verified=len(rows) - refused,
+        integrity_ok=integrity,
+        exclusive_ns=sum(lane["exclusive_ns"] for lane in lanes) if integrity else None,
+        verified=len(rows) - refused - invalid,
+        invalid=invalid,
         refused=refused,
         prebench_refusals=sum(lane["state"] == "prebench_refusal" for lane in lanes),
         lanes=lanes,

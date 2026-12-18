@@ -77,12 +77,37 @@ def idle_status(lane, attempt):
     return None if str(lane) in available else "GPU not idle"
 
 
+def timestamp(value):
+    require(type(value) is int and value >= 0, "invalid monotonic timestamp")
+    return value
+
+
+def interval(event, earliest=0, latest=None):
+    start, end = timestamp(event["start_ns"]), timestamp(event["end_ns"])
+    require(
+        earliest <= start <= end and (latest is None or end <= latest),
+        "invalid event interval",
+    )
+    return end
+
+
+def timeline(witness, earliest=0, latest=None):
+    events = list(witness["attempts"])
+    if "before" in witness:
+        events.append(witness["before"]["meta"])
+    if "device" in witness:
+        events.append(witness["device"])
+    for event in events:
+        earliest = interval(event, earliest, latest)
+    return earliest
+
+
 def check_attempts(lane, attempts):
     """One to three pre-bench samples; only ambiguous ownership may be retried."""
     require(1 <= len(attempts) <= len(BACKOFF), "wrong idle attempt count")
     previous = None
     for ordinal, attempt in enumerate(attempts):
-        require(attempt["start_ns"] <= attempt["end_ns"], "invalid probe interval")
+        interval(attempt)
         if ordinal:
             require(previous in UNKNOWN, "retry of a definitive probe")
             gap = attempt["start_ns"] - attempts[ordinal - 1]["end_ns"]
@@ -110,6 +135,7 @@ def observe(pool, bus):
 
 
 def check_metadata(lane, expected, observation):
+    interval(observation["meta"])
     pci, device = expected["pci"], expected["provenance"]
     require(
         pci["gpu"] == lane
@@ -136,6 +162,7 @@ def check_metadata(lane, expected, observation):
 
 
 def check_device(expected, result):
+    interval(result)
     require(result["code"] == 0, "HIP query failed")
     match = re.fullmatch(r"([^\s]+)\t([0-9]+)\t([0-9a-fA-F:.]+)\n", result["stdout"])
     require(match, "invalid HIP profile")
@@ -149,6 +176,7 @@ def check_device(expected, result):
 
 
 def check_guard(lane, expected, guard):
+    timeline(guard)
     require(guard["lane"] == lane, "misplaced lane guard")
     refusal = check_attempts(lane, guard["attempts"])
     if refusal:
@@ -156,11 +184,6 @@ def check_guard(lane, expected, guard):
         raise SchemaError(refusal)
     check_metadata(lane, expected, guard["before"])
     check_device(expected, guard["device"])
-    require(
-        guard["attempts"][-1]["end_ns"] <= guard["before"]["meta"]["start_ns"]
-        and guard["before"]["meta"]["end_ns"] <= guard["device"]["start_ns"],
-        "preflight out of order",
-    )
 
 
 def guard_lane(lane, expected, pool, helper, output):

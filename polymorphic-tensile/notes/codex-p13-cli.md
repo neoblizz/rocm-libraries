@@ -890,6 +890,8 @@ overlay launch here, no new accuracy or speedup evidence.
 
 ## E3 protocol preparation · December 18, 2026 · CPU only
 
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
 **Integration.** `32a5273a57d` merged in `d511b79811d`. Identical product
 trees, 190 masked session + A/C tests, four real CLI tests, native handoff,
 43 store tests and 88 C tests on each older interpreter passed. R268 only
@@ -966,3 +968,26 @@ A second variant fails a timed slot: it is terminal at that slot, with no
 retry. Tampered logs and missing worker status produce invalid evidence,
 not verified rows. The synthetic panel has one row per lane; the separate
 `test_fixed_400_row_schedule_uses_installed_index` checks all 8 × 50 positions.
+
+The same fixture also passed under Python 3.10.20 and 3.11.15. All three
+stdout streams have SHA-256 `b4faa19424e0c2d00f98b8e762976c48b324023f68ea780ef233ccc2077db963`.
+
+### R270 and amendment F7 [CPU]
+
+`82d6a777a24:polymorphic-tensile/orchestration/specs/e3-prereg-final.md:F7`
+requires eight inclusive lane costs, not a sum of row spans. In
+`sessions/codex-p13-cli/e3_replay.py:audit_lane,aggregate`, subtract the
+first idle attempt's monotonic `start_ns` from the terminal status's
+`end_ns`, taken inside the lock before writing the status. Include backoff,
+device checks, refused or held time, attempts and postflight; exclude lock
+wait, stagger and offline CPU work. Sum all eight intervals as integers,
+then divide by 1e9 and the timing-rule win count for seconds per win (no
+finite value on zero wins). Missing or corrupt evidence invalidates the
+cost; it cannot become a zero-cost refusal.
+
+Before the fix `test_e3.py:test_bad_probe_timestamp_rejected` accepted
+boolean, float and reversed timestamps; `test_refusal_clock_and_exclusive_lane_cost`
+also reproduced the rehashed failed-probe overrun. `e3_guard.py:timestamp,interval,timeline`
+now validate all probe order and containment **before** classifying the
+refusal. The synthetic three-second rejected lane is charged, not dropped.
+All 29 masked cases passed. No live profile or timing claim.

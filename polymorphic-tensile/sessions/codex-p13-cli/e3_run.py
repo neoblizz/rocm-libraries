@@ -175,14 +175,14 @@ def launch(directory, digest):
     stop = dict(
         protocol_sha256=digest,
         workers=workers,
-        time=now(),
-        end_ns=time.monotonic_ns(),
+        workers_end_ns=time.monotonic_ns(),
         postflight_ok=False,
     )
     try:
         stop["idle_after"] = guard.capture(["bash", directory / "ptpool.sh", "sample"])
         stop["postflight_ok"] = protocol.prepare(directory) == pins
     finally:
+        stop.update(time=now(), end_ns=time.monotonic_ns())
         save_record(run / "stop.json", stop)
     require(stop["postflight_ok"], "postflight drift")
     return 4 if any(codes) else 0

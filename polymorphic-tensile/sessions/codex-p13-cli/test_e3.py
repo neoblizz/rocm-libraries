@@ -145,6 +145,18 @@ def test_hip_profile_from_visible_device(old, new):
         guard.check_guard(1, spec(), actual)
 
 
+@pytest.mark.parametrize("value", [-1, True, 1.0, 6 * 10**9])
+def test_bad_probe_timestamp_rejected(value):
+    actual = admitted()
+    actual["device"]["start_ns"] = value
+    with pytest.raises(SchemaError):
+        guard.check_guard(1, spec(), actual)
+    actual = admitted()
+    actual["attempts"][0]["end_ns"] = value
+    with pytest.raises(SchemaError):
+        guard.check_guard(1, spec(), actual)
+
+
 def test_power_revision_and_hardware_are_lane_specific():
     actual = admitted()
     for field, value in (
@@ -373,3 +385,27 @@ def test_frozen_aggregate_counts_prebench_refusal(tmp_path, monkeypatch, fail_sl
     missing = replay.aggregate(*args)
     assert not missing["integrity_ok"] and missing["prebench_refusals"] == 0
     assert not missing["rows"][1]["verified"] and len(missing["rows"]) == 8
+
+
+def test_refusal_clock_and_exclusive_lane_cost(tmp_path, monkeypatch):
+    args = simulate(tmp_path, monkeypatch)
+    run = args[0]
+    report = replay.aggregate(*args)
+    path = run / "lane-1/guard.json"
+    status = run / "lane-1/status.json"
+    stop = run / "stop.json"
+    witness, worker, panel_stop = map(protocol.read, (path, status, stop))
+    witness["attempts"][-1]["end_ns"] = panel_stop["end_ns"] + 10**9
+    path.write_bytes(encode(witness))
+    worker["guard_sha256"] = sha256(path.read_bytes())
+    status.write_bytes(encode(worker))
+    panel_stop["workers"][1]["status_sha256"] = sha256(status.read_bytes())
+    stop.write_bytes(encode(panel_stop))
+    damaged = replay.aggregate(*args)
+    assert not damaged["integrity_ok"] and damaged["lanes"][1]["state"] == "invalid"
+    assert damaged["refused"] == 0 and damaged["invalid"] == 1
+    assert damaged["exclusive_ns"] is None
+    assert report["lanes"][1]["exclusive_ns"] == 3 * 10**9
+    assert report["exclusive_ns"] == sum(
+        lane["exclusive_ns"] for lane in report["lanes"]
+    )
