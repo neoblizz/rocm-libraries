@@ -505,3 +505,15 @@ This is a selection of **exposed** controls for physical validation only.
 859 YAML files. 679 unsuffixed (296 GridBased, 72 Equality, 195 FreeSize,
 100 StreamK, 16 Experimental); 180 CU variants (20/38/64/80/152/228:
 32/21/20/70/7/30). A file census is **not** timed library coverage.
+
+## R21 — complete workstation WGM replay
+
+`python3 -B tools/review10_wgm.py 5e50efffefb` independently matched
+`graph/gfx1201-10/wgm/scores.json` primary and all multi, single and
+pooled method metrics. 30 timed chunks, 353 receipts, 38,124 slots;
+all headers stable against R19. Reconstructed the 18 mirrored blocks
+and confirmation decisions; 80 multi-start repeats set the common floor.
+240 multi-start bodies, 10,000 paired draws, seed 1217. Serial L2 minus
+zero **+.000444 [−.001322,+.003757], failed**. Gain precision 1/69;
+0/9 above twice between-run drift. No authorization. The same-arm WGM
+test is not a StaggerU-off recovery test.
