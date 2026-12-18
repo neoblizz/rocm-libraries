@@ -305,6 +305,7 @@ def pool(blueprint, blind, trace, prices):
 
 def stream_rows(start, prefix, frame, labels):
     packets = json.loads(blob(start['commit'], prefix + 'packets.json'))
+    helpers = Counter()
     require(frame['primary'] == {'seed': 11015, 'draws': 10000, 'GA4': ['F0', 'zero']} and
             frame['secondary'] == ['tree', 'parallel'] and len(labels) == 256, 'L15 design')
     for row, label in zip(frame['rows'], labels, strict=True):
@@ -315,7 +316,19 @@ def stream_rows(start, prefix, frame, labels):
                 label['launches'] == [len(arm['launches']) for arm in arms] == [1 + (row['kind'] == 'parallel'), 1]
                 and label['kind'] == row['noise_cell'] == row['kind'] and label['cell'] == 'GA4/' + row['kind']
                 and label['direction'] == 'GA4/workspace-removal', 'L15 edit')
+        if row['kind'] == 'parallel':
+            height, width, batch, _ = row['shape']
+            elements = height * width * batch
+            helper = arms[0]['launches'][1]
+            vector = 2 if elements > 2048 and height % 2 == 0 else 1
+            scalar_groups = (elements + 255) // 256
+            groups = (scalar_groups + vector - 1) // vector
+            require(helper['raw'][16:20] == [height, width, batch, row['parts']] and
+                    helper['width'] == 256 and helper['groups'] == groups, 'L15 Double conversion geometry')
+            helpers.update(parallel=1, different_grid=groups != scalar_groups,
+                           different_rounds=(groups + 303) // 304 != (scalar_groups + 303) // 304)
         yield dict(row, ga=4, natural=row['parts'], parts=1, noise_cell=label['cell'])
+    print('L15 serialized conversion vs scalar PostGSU proxy', dict(helpers))
 
 
 def endpoint_errors(trace, labels):

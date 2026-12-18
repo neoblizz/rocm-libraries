@@ -1783,3 +1783,63 @@ python3 -B -m pytest -q -p no:cacheprovider tools/eval11`: 203 passed.
 History broad counts at E108/T26/B43/S36 and reviewer `1a880145922`:
 10/10/13/10/10, no old base (`tools/review9_history.sh`, R101). E108
 now includes the base matches. Not a DONE claim or final history check.
+
+## R113 — T26 refusals and matched request/byte support
+
+Replayed R110 at `6535b13b043` with `tools/review11_attr.py:ga3_traffic`.
+For **all** 433 L8G bodies in each traffic pass, verified the raw
+dispatches and independently reconstructed wave and size refusals
+before computing calibrated stage medians. Exactly 41 R and 48 W
+refusals; no counts, sizes or changes used from those rows. Results
+match `graph/attr11/t19/l8g-{r,w,traffic}.jsonl` and the calibration
+flags in `runs.jsonl:31–34`. Byte estimates are pre-MALL, not HBM.
+
+**Post hoc common support.** Of the 267 additions, 239 have both byte
+estimates. Spearman against the F0 residual is −.311 for total EA
+request change and −.363 for byte change. Of 166 removals, 118 have
+both: +.196 and +.213 respectively. Request vs byte ranks correlate
+.964 and .963. The point signs survive restricting to the same bodies;
+this is not independent replication and says nothing about the rejected
+profiles. The R110 interval on 136 removals is not an interval on 118.
+
+## R114 — T27: native post is a proxy, not the serialized helper
+
+`2e609d2d7c3:notes/codex-attr11.md:T27` is a contract on revealed
+L15 cases, not a counter freeze. The proposed log decomposition adds
+up and puts the conversion on S. The separate native reduction is
+indeed added by `aae621c0749:shared/origami/src/origami/gemm.cpp:3513–3515`;
+`gemm_extensions.cpp:517–523,588–592` does not put that charge in
+`fixup_cycles`. Two more limits on interpreting the post gap:
+
+* The **read** side also uses four bytes per partial, not just K4's
+  split store. See `shared/origami/include/origami/heuristics.hpp:53–54,69`
+  and `shared/origami/src/origami/gemm.cpp:3384–3391` at the same pin.
+  Compare K4's logical 8-byte Double partials in `359f4dadf66:tools/sk11/price.py:endpoint`.
+* F0 models 256 threads and vector width max(1, floor(4 / D bytes))
+  = 1 for Double (`gemm.cpp:3364–3374`). The actual helper uses width
+  2 for even M above 2,048 output elements, otherwise 1 here
+  (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:4536–4562,4580–4584`).
+  Masked R105 replay at `dc89bcfcc41`, `tools/review11_score.py:stream_rows`:
+  all 168 `graph/eval11/l15-packets.json` S helpers match the latter
+  group count, shape, split and thread width; **153/168** differ from
+  the scalar model grid. Applying the same ceil(groups / 304) rule to
+  both grids changes the round count on **82/168**. Not measured rounds.
+
+Keep T27's native price unchanged. Do not call its post term an exact
+launch model or its discrepancy a measurement of launch overhead. An
+undercharge on S would raise predicted T/S; an overcharge would lower
+it. The net effect is not identified by packet inspection. This also
+qualifies the last sentence of S38's R111–112 bullet.
+
+## R115 — E109 archived W replay verified
+
+At `47b4ff5edc1` in a scratch shared clone with detached HEAD at that
+pin and `git archive` of `tools`, `graph` and `orchestration`, masked
+`PYTHONPATH=tools python3 -B -m pytest -q -p no:cacheprovider tools/eval11`
+passed 205 tests including the numeric UID and L12 exclusions.
+`python3 -B -m eval11.shadow_audit score` reproduced E99 digest
+`61b42eea4d9a…` and both R96 intervals. A private bind of an empty
+file over `graph/eval11/w-score.json` refused against `ca1942c3d26`
+before launching the archived verifier (`tools/eval11/shadow_audit.py:archived_score`).
+This is read-only replay, not a new reveal. Reviewer tree masked
+`orchestration/bin/ptgate smoke`: 39 suites, 1,152 passed in 168 s.
