@@ -32,12 +32,16 @@ def problem(row):
 
 def prior(plan, data, lane):
     blocked = set()
-    if lane == 'g':
-        name = 'graph/eval10/f-plan.json'
-        raw = subprocess.check_output(['git', 'show', '26faa6a8a63:polymorphic-tensile/' + name])
-        require(digest(raw) == plan['history']['sha256'][name], name)
-        for row in json.loads(raw)['rows']:
-            blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
+    extra = {}
+    if lane in ('g', 'l'):
+        extra['graph/eval10/f-plan.json'] = '26faa6a8a63'
+        if lane == 'l':
+            extra['graph/eval10/g-plan.json'] = '6f3734fd332'
+        for name, pin in extra.items():
+            raw = subprocess.check_output(['git', 'show', pin + ':polymorphic-tensile/' + name])
+            require(digest(raw) == plan['history']['sha256'][name], name)
+            for row in json.loads(raw)['rows']:
+                blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
         lane = 'f'
     history_tip = '117f0c31d76' if lane == 'f' else 'ad88035f208'
     for previous in {'d': ['c'], 'e': ['c', 'd'], 'f': ['c', 'd', 'e']}.get(lane, []):
@@ -55,7 +59,7 @@ def prior(plan, data, lane):
             for arm in item['arms'].values():
                 blocked.update((arm['uid'], arm['body'], arm['symbol']))
     for name, expected in plan['history']['sha256'].items():
-        if name == 'graph/eval10/f-plan.json' and plan['cohort'] == 'G':
+        if name in extra:
             continue
         if name.startswith('graph/perfwave9/'):
             raw = subprocess.check_output(['git', 'show', history_tip + ':polymorphic-tensile/' + name])
@@ -142,7 +146,10 @@ def inspect_plan(raw, lane, data=Path.home() / 'pt-data'):
         require(row['problem'] == problem(row['cell']), row['id'])
         targets[row['release'], plan['kernels'][row['uid']]['table']].append(row)
     count = 0
-    for release, directory in RELEASES.items():
+    releases = dict(RELEASES)
+    if lane == 'l':
+        releases['EqBias'] = 'codex-eval10/eqbias'
+    for release, directory in releases.items():
         folder = data / directory / 'Tensile/library/gfx942'
         for filename, expected in plan['releases'][release]['images'].items():
             require(digest((folder / filename).read_bytes()) == expected, filename)

@@ -6,9 +6,12 @@ import csv
 import gzip
 from itertools import groupby
 import json
+from math import log
 from pathlib import Path
 from statistics import mean, median
 import sys
+
+import numpy as np
 
 from review10_clock import FREEZE, PATH, blob, require, sha, verify
 from review10_gate import opening
@@ -48,21 +51,22 @@ def calibration(folder):
     dominant, count = Counter(item['kernel'] for item in counters).most_common(1)[0]
     require(count == 112*34, 'control cadence')
     dispatches = [item for item in counters if item['kernel'] == dominant][33::34]
-    offsets, tests = [], []
+    offsets, tests, failures = [], [], []
     for index, (line, sample) in enumerate(zip(output[1:-1], dispatches, strict=True)):
         block, step = divmod(index, 16)
         groups = 76 * (1 + (block + step//4) % 4)
         fields = list(map(int, line.split()[1:]))
         counts, cycles, ticks = (fields[offset::3] for offset in range(3))
         require(line.startswith('STAMP ') and sample['grid'] == groups*256 and sum(counts) == groups and
-                [4*count for count in counts] == sample['waves'] and len(counts) == 8, 'control waves')
+                len(counts) == 8, 'control layout')
+        if [4*count for count in counts] != sample['waves']:
+            failures.append(('waves', index, sum(sample['waves']), groups*4))
         if index % 4 < 2:
             offsets.append([clock-sample['duration']*cycle/(10*tick) for clock, cycle, tick in
                             zip(sample['clocks'], cycles, ticks, strict=True)])
         if index % 4 == 3:
             tests.append((sample, groups, sum(cycles)/(10*sum(ticks))))
     correction = list(map(median, zip(*offsets, strict=True)))
-    failures = []
     for fill in (76, 152, 228, 304):
         trials = [(rates(item, correction), truth) for item, groups, truth in tests if groups == fill]
         clock_error = median(abs(value/truth-1) for (value, *_), truth in trials)
@@ -104,6 +108,28 @@ def visits(directory, key, job, prediction, correction):
     return pairs
 
 
+def inference(commands, forecasts, observations, minimum):
+    errors = []
+    for key in commands['order']:
+        pairs = observations[key]
+        if len(pairs) < minimum:
+            continue
+        endpoint = [median(pair[arm] for pair in pairs) for arm in 'ST']
+        errors.append([[abs(log(forecasts[key]['arms'][arm][method]/measured))
+                        for arm, measured in zip('ST', endpoint, strict=True)] for method in ('nominal', 'Fp', 'F0')])
+    require(errors, 'no valid pairs')
+    values = np.asarray(errors)
+    points = np.median(values, axis=(0, 2))
+    rng = np.random.default_rng(10035)
+    samples = []
+    for _ in range(40):
+        indices = rng.integers(len(errors), size=(250, len(errors)))
+        draws = np.median(values[indices], axis=(1, 3))
+        samples.extend(draws[:, 1] - draws[:, 0])
+    print('minimum', minimum, 'n', len(values), 'nominal/Fp/F0', points, 'gap', points[1]-points[0],
+          np.percentile(samples, [2.5, 97.5]))
+
+
 def audit(campaign='ghzpilot2'):
     folder = Path.home() / 'pt-data/codex-ga3-10' / campaign
     commands, predictions = verify()
@@ -113,7 +139,7 @@ def audit(campaign='ghzpilot2'):
     metadata(start['meta'])
     digest = sha(blob(FREEZE, PATH))
     require(digest == start['freeze'] and start['jobs'] == 162, 'start seal')
-    observations = {}
+    observations, diagnostic = {}, {}
     for gpu in start['gpus']:
         before, after = [item for item in ledger if item.get('gpu') == str(gpu)]
         for item in (before, after):
@@ -136,8 +162,13 @@ def audit(campaign='ghzpilot2'):
                 require(key not in observations and sha((job['command']+'\n').encode()) == record['input_sha256'], key)
                 pairs = visits(path.parent, key, job, predictions[key], correction)
                 observations[key] = [] if failures else pairs
+                diagnostic[key] = pairs
     if start['mode'] != 'pilot':
         require(observations.keys() == predictions.keys(), 'incomplete campaign')
+        for label, readings in [('quarantine', observations), ('diagnostic, all devices', diagnostic)]:
+            print(label, Counter(map(len, readings.values())))
+            for minimum in (4, 6):
+                inference(commands, predictions, readings, minimum)
     print(start['mode'], 'valid paired block counts', Counter(map(len, observations.values())))
     return predictions, observations
 

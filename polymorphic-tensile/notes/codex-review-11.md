@@ -552,3 +552,27 @@ date probe discarded. No counter receipt in the first pilot staging
 directory. The second pilot's 112 stamped controls passed all four
 long-loop checks; all six paired blocks of one exposed GEMM valid.
 Only format evidence. Do not pool with the full test.
+
+## R24 — counter correction sent; L closure complete
+
+`python3 -B tools/review10_profiler.py ghz1` replays the eight locked
+workers and checks the 34th matrix launch per stamp, using the R23
+artifact layout. Earliest full control 18:18:17.104 pool PST. **One of
+896 controls has the wrong wave count**: GPU 1, zero-based stamp 67,
+76 groups at 1,024 loops, 608 waves instead of 304, exactly doubled
+on each XCD. Sent to builder and steering without labels. No rescaling
+or sample trimming; quarantine that device and compare with the literal
+median criteria as a sensitivity. R28/S6 while L forecast is open.
+
+`tools/review9_panel.py:inspect_plan` with
+`bc6bb46321d:graph/eval10/l-plan.json` and lane `l` extends R17 through
+G and the EqBias release. Verified 102 image digests and closed 15,522
+UIDs / 7,922 problems; no collision among the 1,000 registered incumbents.
+236 multi-start; 57 GA2 additions, 650 GA3 additions, 293 GA3 removals;
+**no GA2 removal test**. `python3 -B tools/review10_census.py` checks
+`l-screen.json` against every R22 file × stratum. Reconciled all
+6,130,048 exact keys in scope (394,452 eligible, 5,735,596 pre-draw
+exclusions); no missing reason cells. All 26 eligible files and 367/369
+cells represented. Each uncovered eligible singleton has a selected
+problem collision. This is accounting, not independent regeneration
+of every exclusion predicate. Check actual post-draw attrition next.

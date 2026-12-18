@@ -47,5 +47,41 @@ def audit(revision='44453664903'):
     return accepted
 
 
+def screening(revision='bc6bb46321d'):
+    def source(name):
+        return blob(revision, 'graph/eval10/l-' + name + '.json')
+
+    census, report, plan = [json.loads(source(name)) for name in ('census', 'screen', 'plan')]
+    require(sha(source('census')) == plan['census_sha256'] == report['census_sha256'] and
+            sha(source('screen')) == plan['screen_sha256'] and sha(source('plan')) ==
+            sha(blob('bc6bb46321d', 'graph/eval10/l-plan.json')), 'registration drift')
+    files = {key for key, info in census['files'].items() if info['reason'] == 'check_serialized_release'}
+    require(report['files'].keys() == files, 'missing source file')
+    covered = Counter((row['logic_file'], row['stratum']) for row in plan['rows'])
+    eligible, reasons = set(), Counter()
+    for name, item in report['files'].items():
+        base = census['files'][name]
+        require(item['by_stratum'].keys() == base['strata'].keys() == item['selected'].keys() and
+                all(item[key] == base[key] for key in ('dtype', 'layout', 'keys', 'solutions')), name)
+        for cell, counts in item['by_stratum'].items():
+            require(sum(counts.values()) == base['strata'][cell] and min(counts.values()) > 0 and
+                    counts.keys() == item['first_example'][cell].keys() and
+                    covered[name, cell] == item['selected'][cell] <= counts.get('eligible', 0), (name, cell))
+            reasons.update(counts)
+            if counts.get('eligible'):
+                eligible.add((name, cell))
+    require(reasons == report['reasons'] and set(covered) <= eligible and len(covered) == report['selected_cells']
+            and len(eligible) == report['eligible_cells'] and sum(covered.values()) == report['selected'] == 1000
+            and {key for key, _ in eligible} == {key for key, _ in covered}, 'screen coverage')
+    problems = {(row['cell']['M'], row['cell']['N'], row['cell']['batch'], row['cell']['K']) for row in plan['rows']}
+    for name, cell in eligible - covered.keys():
+        item = report['files'][name]
+        require(item['by_stratum'][cell]['eligible'] == 1 and
+                tuple(item['first_example'][cell]['eligible']['key'][:4]) in problems, 'unexplained missing cell')
+    print('source keys', reasons.total(), 'eligible', reasons['eligible'], 'cells', len(covered), '/', len(eligible),
+          'files', len({key for key, _ in covered}))
+
+
 if __name__ == '__main__':
-    audit(*sys.argv[1:])
+    audit()
+    screening(*sys.argv[1:])
