@@ -312,3 +312,27 @@ Abstentions stay missing, and strata stay separate.
   questions. Phase 11's removal advantage was fp8-concentrated (S33), so SG is a prospective replication of that
   concentration, not a library-wide sign test. The library-wide removal-sign question stays open for lack of fresh
   non-fp8 supply under the current interface.
+
+## 2026-12-18 06:25 PST - S5: fabric12 F0 accepted with four conditions [D, V]
+
+* **fabric12 F0 [V, read at `d1c3762add5`].**
+  - Sign premise: on the exposed T19 GA2 1 -> 2 bodies (L7A 384, L8A 1,567, L9A 105), Q = W(T main) - W(S main) +
+    R(T post) + W(T post) per million padded ops. It must be positive, and it must rank-associate positively with the
+    observed-minus-F2+GA3 log residual.
+  - Edge: one joint output-service floor, T' = T_F2+GA3 + max(0, launch + rate x Qhat - paid). Here paid = E_T + I_T
+    + H_T - E_S is what F2+GA3 already bills for output service, and Qhat = 2 ceil(4MN/64) + 2 ceil(4MN/128) is a
+    coalesced request proxy.
+  - The rate comes from an independent synthetic FP32 two-plane read/add/store microbenchmark at 2^24 elements on
+    pool lanes 0-3. The launch constant is Origami's 3,520-cycle post overhead.
+  - Freeze target 11:30.
+* **Accepted, with four conditions:**
+  1. If either L8 lower bound is not > 0, no edge is frozen. The panel and statistic may not be changed to find a
+     premise.
+  2. A preregistered width rule: if the synthetic's measured requests disagree with Qhat, the bytes per request
+     measured on the synthetic replace 64/128 B.
+  3. The exposed replay is descriptive only, with the binding fraction and median gap reported and no change after.
+  4. Pool etiquette as D4.
+* **Why I accept a floor [H].** A floor is a structural service bound: the post path cannot finish faster than its
+  traffic at the measured rate. Where the existing bill already covers it, the edge is inactive, so it cannot move
+  prices the evidence does not touch. The risk is that it rarely binds, and then FB is inconclusive. That is an
+  acceptable, honest outcome.
