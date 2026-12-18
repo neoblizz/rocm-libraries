@@ -13,6 +13,12 @@ if [[ $1 == timed ]]; then
     [[ $stamp =~ ^[0-9]+$ ]]
     delay=$((stamp + 62 - $(date +%s)))
     if ((delay > 0)); then sleep "$delay"; fi
+    if [[ $2 == SG2 ]]; then
+        clock=$("${remote[@]}" 'date +%s')
+        delay=$((stamp + 62 - clock))
+        if ((delay > 0)); then sleep "$delay"; fi
+        (( $("${remote[@]}" 'date +%s') >= stamp + 60 ))
+    fi
 else
     git fetch -q origin
     tools/cover11/cpu.sh python3 -B -m sweep12p.register "$2" --check

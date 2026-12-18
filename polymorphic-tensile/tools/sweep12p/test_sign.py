@@ -16,7 +16,7 @@ def test_sg2_route():
 def test_pair():
     labels = [dict(observed=-1 if index < 52 else 1, resolved=index < 60 or index >= 100,
                    repeat=None, natural=2, logic_file='exposed', between_pp=.1,
-                   predicted_pct={'P1': -1 if index < 52 else 1, 'P1+S': -1 if index < 100 else 1, 'zero': 0})
+                   predicted_pct={'P1': -1 if index < 52 else 1, 'P1+S': -1 if index < 100 else 1, 'zero': 0, 'F0': 1})
               for index in range(1000)]
     report = score.sign_panel(labels, sign.SEED)
     assert report['primary']['passed'] and report['primary']['calls']['net'] == 44

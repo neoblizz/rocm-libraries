@@ -108,7 +108,7 @@ def checkpoint(panel, step, queue):
         release = read(file('release'))
         if panel == 'SG2':
             msg = (f"G2 freeze {digest(file('release'))}, prices {digest(file('prices'))}; "
-                   f"{len(release['rows'])} P1, P1+S and zero triples, no filtering. Not yet timed.")
+                   f"{len(release['rows'])} P1, P1+S, F0 and zero vectors, no filtering. Not yet timed.")
         else:
             msg = (f"P1 freeze {digest(file('release'))}, prices {digest(file('prices'))}; "
                    f"{sum(row['P1'] < 0 for row in release['rows'].values())} gain calls, "

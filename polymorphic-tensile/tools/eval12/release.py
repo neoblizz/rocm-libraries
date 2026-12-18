@@ -105,7 +105,7 @@ def contract(group):
         contract_terms = sign.terms()
         require(data['builder_output_sha256'] == sha(compact({key: value for key, value in data.items()
                 if key not in ('panel', 's_only', 'builder', 'witnesses', 'jobs_sha256', 'builder_output_sha256',
-                               'gate_sha256')})), 'G2 output drift')
+                               'reference', 'reference_call', 'gate_sha256')})), 'G2 output drift')
     elif pool.sweep(group):
         from sweep12p.register import contract as sweep_contract
 
@@ -146,9 +146,12 @@ def contract(group):
         require(frame['rows'] == sign.reserve() and frame['forecast'] == witnesses['builder']['revision'], 'SG2 drift')
         for row in frame['rows']:
             case = row['id']
-            rows[case] = sign.project(row, data['rows'][case], config['jobs'][case])
+            reference = data['reference'][case]
+            require(reference['delta'] == 100 * (reference['cycles']['T'] / reference['cycles']['S'] - 1), 'F0 drift')
+            rows[case] = dict(sign.project(row, data['rows'][case], config['jobs'][case]), F0=reference['delta'])
         methods = contract_terms['methods']
-        paths = {'P1': 'X1 GA3 Fp8', 'P1+S': builder['predicted_delta']['path'], 'zero': 'Null ratio = 1'}
+        paths = {'P1': 'X1 GA3 Fp8', 'P1+S': builder['predicted_delta']['path'], 'zero': 'Null ratio = 1',
+                 'F0': 'Frozen model12 F0, prices.reference[case].cycles.{S,T}'}
     elif group == 'K2':
         geometry = parse(verified(path(group, 'screen.json'), 'HEAD'))['d27']['geometry']
         for row in frame['rows']:

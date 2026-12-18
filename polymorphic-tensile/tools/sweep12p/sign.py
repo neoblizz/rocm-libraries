@@ -41,7 +41,7 @@ def reserve():
 
 def terms():
     return dict(scope='SG2: all 1,000 reserved X1 GA3 removals, no filtering or replacement',
-                methods=['P1', 'P1+S', 'zero'], **policy()['decision'])
+                methods=['P1', 'P1+S', 'F0', 'zero'], **policy()['decision'])
 
 
 def registration(selection, write):
@@ -93,8 +93,21 @@ def prices(config, witnesses):
                 data['calibration'] == builder['calibration']['rates'] and data['control'] == forecast.P1 and
                 data['plan_sha256'] == config['plan_sha256'] and data['packets_sha256'] == config['packets_sha256']
                 and data['rows'].keys() == config['jobs'].keys(), 'different G2 inputs')
+    with forecast.archive(forecast.P1, forecast.ARCHIVE) as (root, env):
+        control, call = forecast.run_p1(root, env, [file.read_bytes() for file in files], False)
+    require(control.keys() == data['rows'].keys(), 'incomplete F0')
+    reference = {}
     for row in frame['rows']:
-        project(row, data['rows'][row['id']], config['jobs'][row['id']])
+        case = row['id']
+        item = data['rows'][case]
+        project(row, item, config['jobs'][case])
+        original = control[case]
+        forecast.check_price(row, original, config['jobs'][case], False)
+        require(original['predicted_delta'] == item['delta_pct']['P1'] and
+                all(original['cycles'][arm]['Fp8'] == item['cycles'][arm]['P1'] for arm in 'ST'), 'P1 drift')
+        reference[case] = dict(delta=original['delta_pct']['F0'],
+                               cycles={arm: original['cycles'][arm]['F0'] for arm in 'ST'})
     return dict(data, panel='SG2', s_only=False, builder=builder, witnesses=witnesses,
+                reference=reference, reference_call=call,
                 jobs_sha256=sha(compact(config)), builder_output_sha256=sha(raw),
                 gate_sha256=sha(verified(pool.path('SG2', 'gate.json'), 'HEAD')))

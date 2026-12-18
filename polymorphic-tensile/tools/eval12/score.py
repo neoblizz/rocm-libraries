@@ -149,7 +149,7 @@ def long_secondary(group, seed, labels):
 
 
 def sign_panel(labels, seed):
-    require(all(set(row['predicted_pct']) == {'P1', 'P1+S', 'zero'} and isinstance(row['resolved'], bool)
+    require(all(set(row['predicted_pct']) == {'P1', 'P1+S', 'F0', 'zero'} and isinstance(row['resolved'], bool)
                 for row in labels), 'incomplete SG2 label or forecast')
     primary = sign_test(labels, 'P1+S', seed, prior_gates=True)
     paired = sign_test(labels, 'P1+S', seed, against='P1')
