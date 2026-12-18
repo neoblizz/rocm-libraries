@@ -704,3 +704,16 @@ After E57 lifted HOLD, two bounded `tools/tcov11/dispatch.sh abi4m
 x4ea 7 staged` checks through 23:47:59 failed to confirm three
 consecutive idle reads. Unknown KFD ownership is not idle. No worker.
 Prioritize L11 and its single timing HOLD; retry E1 outside the HOLD.
+
+## E61. L11 admission [independently checked before prices]
+
+E59 pushed 23:47:09 PST. E60 jobs `cc74cbfea377…`, E61 gate
+`7090d431068a…`: **3,240/3,240** untimed checks. `cpu python3 -B -m
+tcov11.admit 89e73d6c6fd --write --ledger` under D22. `graph/codex-tcov11/l11-admission.json:checks,supply`
+`2ce01612c837…`: 65,861 eligible TN keys, 405 registered and
+independently matched incumbents, GA3 373 × 1→2, 22 × 2→1, 10 × 4→1.
+`tools/tcov11/admit.py:audit,check_history,joint` verified E52 after
+all 163 proof rows, all registered predecessors and both text extents.
+Zero hits on all five exclusion axes. E60 caveat: two **later** X4
+proof problems were in **already public** L3/L4. No such overlap in
+L11. No label reads. E61 drain acknowledged; GPU work stopped.
