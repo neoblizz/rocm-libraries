@@ -1070,3 +1070,77 @@ consistent with T17's GA3 work path, not proof of its generality.
 33 (controller completion 02:17:26, next start 02:18:17 PST); no long
 HOLD. All free lanes resumed. 7,467 jobs so far; `ptgate smoke` after
 the base merge passed 1,177 tests across 40 suites.
+
+## T27. Stream-K contract before acquisition (steering T26, 02:24 PST)
+
+**Accepted.** Take the newly exposed L15 window ahead of remaining
+T19 GA3 jobs. Why does native F0 overstate the loss on 251/256 Double
+SK3 removals? This is the already disclosed E107 sample, **not** another
+held-out test. Use `e60b0636fd5:graph/eval11/l15-{plan,jobs,packets,gate,release,commitment,reveal,score}.json`
+and `l15-labels.jsonl:1–256`, including unresolved first passes. No
+other new panels. Reproduce K10 (`64281460328:tools/sk11/project.py:forecast`)
+from the K4 pin `359f4dadf66`, then match all 512 totals, commands,
+packets, original gates and binary provenance. No new price or selection.
+
+**Graph.** Rewire WorkspaceBudget 256 MiB → 0 at fixed USO1, GA4,
+GSU=0 and same incumbent. Grid Lp → L removes K parallelism, partial
+traffic and (parallel only) a conversion. Native F0 is defined here:
+zero A/B hints. Not the 40.1% abstentions on the underlying native
+domain or activation on a grid incumbent (E107). For the same resolved
+inputs extract F0's native parallel-reduction residual, **not** the extra
+`fixup_cycles` field. Require stock and static-region cost equality,
+matching split/grid/rounds and a positive native post iff physically
+present. Total minus post includes fixed main launch and in-kernel
+costs, not just math. See `359f4dadf66:tools/sk11/price.py:endpoint`,
+`aae621c0749:shared/origami/src/origami/gemm.cpp:3345–3421,3496–3515`,
+`gemm_intermediates.cpp:141–144` and `gemm_extensions.cpp:517–533,589–592`
+in the same directory. Preserve the F0 4 B split-store caveat despite
+8 B Double (`gemm.cpp:2560–2567`); no corrective substitution.
+
+**One question.** Which relative bill differs most from the unprofiled
+residual? For each body let `m` be the log T/S of modeled total minus
+modeled post, `h` the modeled total log ratio minus `m`. Use T1's exact
+visit decomposition, averaged within body. Then in log T/S units:
+
+```text
+observed − F0 = (work + service − m) + (post − h) + (observed − full)
+                 main gap              post gap     profile gap
+```
+
+* Primary: **168 parallel** bodies, same valid C support for all terms.
+  Expect mean main gap < 0 and mean paired main minus post gap < 0,
+  i.e. a larger negative mismatch in the main ratio. Require both
+  descriptive upper limits below zero for that reading. Report the
+  profile gap even if it dominates. Secondary **88 tree**, where both
+  post terms are exactly zero; expect a negative main gap there too.
+  Means for additivity, medians and counts for direction. No conflation
+  of profile sums with the original timing or of post with launch cost.
+* Within each reduction: expect lower work but worse service, report
+  duty and GHz only on paired T1 support. Expect negative ΔEA from
+  removing partials. Test positive Spearman of simultaneous total EA
+  request change per million padded FLOPs vs signed original residual,
+  compare main reads; R/W calibrated byte change vs logical change
+  (`−16 MNp` parallel; `−16 L MT0 MT1 (p−1)` tree), not HBM. Keep
+  requests, sizes and clock denominators separate. Descriptive paired
+  body resampling as T19 (10,000, seed 11114, sorted IDs). Associations
+  only; neither counterfactual time saved nor causal attribution.
+
+**Command.** Same T1 R/W/C order, controls and refusal rules, one
+all-eight-lane pass per stratum and kind (504 + 264 jobs). HOLD and
+50 GiB checks, primary pool only. Under five minutes per chunk and at
+most ten minutes cumulative pool time, parallel first, tree only if
+budget remains; no partial-stratum claim or replacement. Resume T19
+at the next boundary. No joint acquisitions. Cede on steering change.
+
+```sh
+bash tools/attr11/prepare27.sh
+tools/attr11/cpu.sh python3 -B -m attr11.plan27 --write
+orchestration/bin/ptq freeze graph/edits/codex-attr11-t27-forecast.json
+# Commit and push, then check the published pin before acquisition.
+orchestration/bin/ptq check-frozen graph/edits/codex-attr11-t27-forecast.json
+ATTR11_SERIES=t27 bash tools/attr11/queue.sh stage
+ATTR11_SERIES=t27 bash tools/attr11/queue.sh all
+tools/attr11/cpu.sh python3 -B -m attr11.read27 --write --ledger
+tools/attr11/cpu.sh python3 -B -m attr11.accounting --t27 --raw --write
+tools/attr11/cpu.sh python3 -B -m attr11.score27 --write
+```
