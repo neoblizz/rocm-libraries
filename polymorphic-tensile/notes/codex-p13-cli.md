@@ -406,3 +406,21 @@ at `tuning_store_test.cpp:32`. Rebuilding the unmodified store and test from
 `e08c461685e` under the same flags reproduced the same pre-test diagnostic.
 Cause not established; no suppressions used. Normal AMD Clang tests and all
 three targeted consumer object builds succeeded.
+
+## D37 outcome: indexed bench sign reproduction, not a deployment verdict
+
+**Reported measurement by steering, 2026-12-18.** At `f449f43dc71`, see
+`polymorphic-tensile/graph/claude-steer-12/e1c-result.json:6625` (`summary`)
+and `polymorphic-tensile/notes/claude-steer-12.md:2025` (S63). The frozen
+`a205a691ac77e394029e62d8a9ee1f0b69e5e0e5` verifier passed the preregistered
+check: **265/272** signs agreed, threshold 255; 130/136 gain signs and
+135/136 loss signs, no refusals. This is reproduction on exposed cases,
+not held-out forecast accuracy, a speedup estimate, or validation of the
+heuristic overlay. Track C did not run GPUs or access private live data.
+
+**Policy unchanged.** S63 reports bimodal timings for two sign flips. Raw
+sign is the D37 statistic, not authorization to ship. The product retains
+both the positive floor and the observed-dispersion gate in
+`projects/hipblaslt/utilities/optgraph/verify.py:measure`, rechecked by
+`projects/hipblaslt/utilities/optgraph/overlay.py:checked_win` and
+`L/TuningCacheStore.cpp:TuningOverlay::valid`. No rows were deployed here.
