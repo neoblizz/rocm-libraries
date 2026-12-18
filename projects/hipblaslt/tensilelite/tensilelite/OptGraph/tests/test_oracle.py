@@ -86,3 +86,25 @@ def test_signature_ignores_table_identity(incumbents):
     other["SolutionUID"] = "another"
     other["Unused"] = 99
     assert Oracle(other).active_signature == Oracle(incumbents[0]).active_signature
+
+
+def test_amax_rejection_depends_on_problem_and_split(incumbents):
+    incumbent = deepcopy(incumbents[1])
+    incumbent["ProblemType"]["OutputAmaxD"] = True
+    verdict = Oracle(incumbent).evaluate("GlobalSplitU", 2)
+    assert not verdict.legal
+    reason = verdict.reject_reasons[0]
+    assert "OutputAmaxD requires GlobalSplitU=1" in reason
+    assert ("ProblemType.OutputAmaxD", reason) in verdict.trace.legality
+    assert ("GlobalSplitU", reason) in verdict.trace.legality
+
+
+def test_cannot_replay_unchecked_or_handwritten_incumbents(incumbents):
+    incumbent = deepcopy(incumbents[0])
+    incumbent["Valid"] = False
+    with pytest.raises(ValueError, match="invalid"):
+        Oracle(incumbent)
+    incumbent["Valid"] = True
+    incumbent["CustomKernel"] = {"name": "handwritten"}
+    with pytest.raises(ValueError, match="Handwritten"):
+        Oracle(incumbent)
