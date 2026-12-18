@@ -1,0 +1,80 @@
+{
+  "cohort": "GF",
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:POSTGSU->TIME"
+  ],
+  "evidence": {
+    "components": "005e91a2c5be89b95a917c9b8f4bee101812ec43440e16f554e8583f931ae41e",
+    "contract": "notes/codex-add11.md:A17,A19,A20,A22",
+    "exclusion": {
+      "counts": {
+        "body": 4542,
+        "code": 4541,
+        "index": 6237,
+        "problem": 2652,
+        "symbol": 5631,
+        "uid": 6237
+      },
+      "directions": {
+        "GA2/auto/add": 193,
+        "GA2/auto/remove": 36
+      },
+      "history_sha256": "4ecdf98b71b7fd7015e38f053a86be36fb7fdde0e20f10c46cb3b43d25755256",
+      "hits": {
+        "body": 0,
+        "code": 0,
+        "index": 0,
+        "problem": 0,
+        "symbol": 0,
+        "uid": 0
+      },
+      "pilot": "16ac9587cf11d30e91bb9ed76bd3800e2504babd"
+    },
+    "hashes": {
+      "disjoint.json": "1ec9334883ddc4cac6a6e31beafeceb11f87b0f07434344ad817193fd4265de7",
+      "jobs.json": "f85423475312966900cf1276753df239f0c1bb3eeab0a8a6c5e15c3bd5e668e5",
+      "kernels.json": "6705d65e5e60b9dc22d47dae1e2a892d71057c996bb71a47ac9adbede91f14d3",
+      "packets.tsv": "b57b1d861e7660160fafeffe8960214adb9ea1a005328c26e84cac623607419c",
+      "plan.json": "1d3a4b2c45a2ee432cdfb3ef54c4cd2d28ba19e8a17d6b2fadeb37754fd9bf6e",
+      "screen.json": "fc3060b7c10cf92c253646d0f595d255d67e5b1efe116f3a045da81027cd854e"
+    },
+    "method": "tools/add11/g1_price.py:endpoint",
+    "pilot": "16ac9587cf11d30e91bb9ed76bd3800e2504babd",
+    "wire": "f7406fbec819fb47a822dafec4b5264cc78d9b09"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "protect both arms with USO1",
+    "replace automatic GSU by 1 if S splits, otherwise 2"
+  ],
+  "path": "GSU -> serialized parts and grid -> native tile rounds + native parallel reduction -> TIME",
+  "predicted_delta": {
+    "count": 229,
+    "field": "rows[case].delta_pct.gsu_strict.edit[0]",
+    "file": "graph/add11/gf-prices.json",
+    "sha256": "10dabac92f69b8e4b147fd28fb4e98e70793241fafbfbf401dbaab9eafad777b",
+    "units": "percent latency T vs S"
+  },
+  "primary": {
+    "GA2": [
+      "F0",
+      "zero"
+    ],
+    "draws": 10000,
+    "pass_rule": "upper < 0",
+    "seed": 11007
+  },
+  "regime": "gfx1201 automatic static GA2 strict USO1 ST, batch 1, 32 host units, 64 analytical CUs",
+  "schema": "add11/gf/1",
+  "structural_changes": []
+}
