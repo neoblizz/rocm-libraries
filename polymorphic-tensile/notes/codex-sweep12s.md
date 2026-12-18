@@ -191,3 +191,15 @@ from inventory: the live worker must also hash the staged B3 HIP library.
 clock, mode, cap, SKU and heap); even restored clocks cannot re-include
 SMI 0–1. `tools/sweep12s/transport.py:inventory` requires the published
 68907936 terminal disposition and no primary qualifier before fallback.
+
+## S8 — 07:56 queue and controls
+
+07:44 R57 tightening accepted. The S7 worker and refusal suite were
+already on origin at `2f8d826946d`, `ptq check-frozen` `a23b68dd5c3d…`.
+Complete-device set and excluded pair are identical on both passes.
+R62–63 noted: no new X1-F claim; all unclaimed supply transferred in S6.
+No C4-W memory-policy change. D18 recheck at 07:44 still 1,200 components,
+zero hits. Both tasks 68907936 still PD at 07:56:14. If neither starts by
+08:23:18, `tools/sweep12s/cutoff.sh --cancel-pending` checks exact ID,
+owner, both task states, markers and name, then requests pending-only
+cancellation. Require terminal accounting before any fallback gate.
