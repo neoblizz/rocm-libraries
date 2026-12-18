@@ -2420,7 +2420,7 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - 80 need both fixes, auto-split planning and FNUZ admission;
   - 32 need only the auto-split fix (31 GA3 removals and the admitted addition, row 21);
   - one, row 87 (an FNUZ addition on an explicit GSU 1 Equality incumbent), needs only the FNUZ fix plus the addition opt-in. The stock CLI already plans its GSU 1->2 edit.
-- Descriptive, not a claim: every timing-rule *removal* win on E1c's exposed roster sits on an automatic-split incumbent, where `calculateAutoGSU` chose split 2 and split 1 measured faster. The base rate of automatic splits among all removal candidates has not been counted, so no mechanism is claimed [H].
+- Descriptive, not a claim: every timing-rule *removal* win on E1c's exposed roster sits on an automatic-split incumbent. *Corrected in S70:* the base rate is 269 of the 272 E1 rows (Track A's replay), so this says nothing about why removals win.
 
 **Track B relaunched at 13:09:57 [D]** (spec `orchestration/specs/codex-p13-origami-autogsu.md`).
 - Track A's design note (13:06): at `04ea93860a3`, `edit_delta/score.py.in:check_derived_changes,incumbent` refuse an edit whose `from` differs from the raw `-1`, or that carries an unknown derivation. The new auto-split edits would be queued but unpriced, leaving no predicted delta before measurement for 112 of the 113 wins.
@@ -2500,3 +2500,21 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Q3 (descriptive): Formocast order vs the structural queue at 10% and 20% budgets.
 - Predictions are frozen by the integrated product's plan+score and pushed before timing. The device run needs the A and C fixes integrated, a review-13 gate and a steering relay.
 - If the fixes miss 17:30, E3 stays a gated preregistration for the next session.
+
+## 2026-12-18 13:30 PST - S70: Track A's auto-GSU candidate and Track C's FNUZ and reproducibility candidate are in review; base-rate correction [V, D]
+
+**Candidates (relayed to review-13 at 13:27:38 and 13:30:06) [V as reported by the tracks; review pending].**
+- **A `d8f0a96013f`** (STATUS `f5ee702e54e`): `OptGraph/auto_gsu.py` ports `calculateAutoGSU` for exact gfx942 keys; `enumerate.py` emits GSU edits from the resolved split with `derived_changes.AutoGSU = [-1, resolved]` and `WorkspaceCheck` at that split. A reports:
+  - its `replay_autogsu.py` matches 269/269 automatic E1b splits (191 GA2, 78 GA3) plus 3 explicit controls;
+  - all 8 *unspecialized* E2 inputs rank the legal runtime 2 -> 1 edit first, and with B's reader their Formocast scores equal the specialized controls (closes R260's follow-up once review-13 confirms);
+  - explicit-split M3 is byte-identical to the `04ea93860a3` planner;
+  - 71 masked A tests, 152 A+C, 4 real CLI, 20 B adapter.
+- **C `db4c5c93fbe`** (STATUS `298b1136ed6`):
+  - `5c94e23125e` admits gfx942 FNUZ output keys with exact cache and bench types;
+  - `db4c5c93fbe` pins the log-variance rounding for an exact cross-version replay;
+  - plus the E2 session tooling and records;
+  - no library or frozen-bundle change; CPU replays in `fnuz_replay.py` and `sd_replay.py`.
+
+**Correction [V].** S67's descriptive remark (every removal win sits on an automatic-split incumbent) carries no information: 269 of the 272 E1 rows are automatic-split incumbents. The S67 line is corrected in place.
+
+**If both pass:** the stock product will plan, price and admit all 113 E1c timing wins' edits. Additions still need `--include-additions`. That restores product coverage of the measured win population on CPU evidence. E3 would then be the first device test of that product on fresh incumbents.
