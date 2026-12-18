@@ -634,3 +634,8 @@ P0 commands for P15, seed 12115; `cov12.eqwire:prices` runs pinned P1,
 GA2-other F0 on both serialized endpoints and zero comparator. No new
 price or D19 population. File credit only after full gate, forecast
 freeze, D13, first passes, pushed commitment and D17 reveal.
+
+## P15 register · 08:42:08 PST
+
+D18 plan cadf5c97ca9f, seed 12115, 16 in 4 files. Screen 6457dfa02d92: 16 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 0 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
+Next: R101–104 ACK. C20 P15 live gate next; B1AB excluded.
