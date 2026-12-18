@@ -16,6 +16,7 @@ Done:
 - B13: 68905333 refused generic AMD Radeon Graphics, not 9070 XT. No payload, no D25 timing. Next guard exclusion frozen by receipt.
 - 68905359 second identical pre-payload refusal. D21 direct transfer finished; masked preparation on B8.
 - B14: 68905363/370 same product refusal; 68905378 Slurm FAILED with no batch start. Scheduler receipt pinned. Twelve tests pass.
+- D22a (00:02) acknowledged: preserve 50 GB headroom. Merged base 18690473d08 with both ledger unions; 73 GiB reported, 299 MiB private. Guard 6 submitted (68905411).
 
 Next:
 - D25c admission, gate then one trial by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 priority, E41 builds and packet parity.
@@ -23,10 +24,10 @@ Next:
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T00:00:35-08:00
+Last-updated: 2026-12-18T00:03:49-08:00
 
 Summary:
 D25c: 4 generic products + 1 batch startup failure, no trial. Index 6.
 Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
 All 6,080 W2 cache GEMMs silent, refused. Other PMCs deferred.
-Both MI jobs pending. GF terminal. Masked smoke: 915 passed.
+Both MI jobs pending. D22a acknowledged. Base 18690473d08 merged.

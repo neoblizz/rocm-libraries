@@ -1,0 +1,283 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -13,4 +13,15 @@
+ using namespace TensileLite;
+
++static rocisa::DataType format(const std::string& token)
++{
++    using Data = rocisa::DataType;
++    if(token == "fp8") return Data::Float8_fnuz;
++    if(token == "bf8") return Data::BFloat8_fnuz;
++    if(token == "f16") return Data::Half;
++    if(token == "bf16") return Data::BFloat16;
++    if(token == "f32") return Data::Float;
++    throw std::runtime_error("unknown scalar type");
++}
++
+ int main(int argc, char** argv)
+ {
+@@ -49,21 +60,34 @@
+         if(fingerprint != symbol)
+             throw std::runtime_error("wrong symbol");
+-        auto type = dtype == "f16" ? rocisa::DataType::Half
+-                  : dtype == "bf16" ? rocisa::DataType::BFloat16 : rocisa::DataType::Float;
+-        auto output = dest == "f32" ? rocisa::DataType::Float : type;
++        using Data = rocisa::DataType;
++        const auto& abi = solution->problemType;
++        const auto left = format(dtype.substr(0, 3));
++        const auto right = format(dtype.substr(4));
++        const auto output = format(dest);
++        const bool cd = dest == "fp8" || dest == "bf8";
++        if(dtype.at(3) != '+' || left != abi.aType || right != abi.bType || output != abi.cType
++           || output != abi.dType || abi.useScaleAB != "Scalar" || abi.useScaleCD != cd)
++            throw std::runtime_error("wrong serialized scalar ABI");
+         bool transA = layout[0] == 'T', transB = layout[1] == 'T';
+-        auto problem = Problem::GEMM_Strides(transA, transB, type, type, output, output, rows, cols, depth, batch,
++        auto problem = Problem::GEMM_Strides(transA, transB, left, right, output, output, rows, cols, depth, batch,
+                                              transA ? depth : rows, rows * depth, transB ? cols : depth,
+                                              cols * depth, rows, rows * cols, rows, rows * cols, 0.0);
+-        problem.setComputeInputTypeA(type);
+-        problem.setComputeInputTypeB(type);
+-        problem.setAlphaType(rocisa::DataType::Float);
+-        problem.setBetaType(rocisa::DataType::Float);
+-        problem.setHighPrecisionAccumulate(dtype != "f32");
+-        if(dtype == "f32")
+-            problem.setF32XdlMathOp(rocisa::DataType::XFloat32);
++        problem.setComputeInputTypeA(abi.computeInputTypeA);
++        problem.setComputeInputTypeB(abi.computeInputTypeB);
++        problem.setAlphaType(Data::Float);
++        problem.setBetaType(Data::Float);
++        problem.setHighPrecisionAccumulate(true);
++        problem.setUseScaleAB(abi.useScaleAB);
++        problem.setUseScaleCD(cd);
++        problem.setScaleA(Data::Float, 1);
++        problem.setScaleB(Data::Float, 1);
++        if(cd)
++        {
++            problem.setScaleC(Data::Float);
++            problem.setScaleD(Data::Float);
++        }
+         problem.setWorkspaceSize(256ULL << 20);
+         problem.setUseBias(1);
+-        problem.setBias(output, rows, 0);
++        problem.setBias(Data::Float, rows, 0);
+         ContractionInputs inputs{};
+         inputs.alpha = 1.0f;
+@@ -74,4 +98,11 @@
+         inputs.bias = reinterpret_cast<void*>(5);
+         inputs.Synchronizer = reinterpret_cast<void*>(6);
++        inputs.scaleA = reinterpret_cast<void*>(7);
++        inputs.scaleB = reinterpret_cast<void*>(8);
++        if(cd)
++        {
++            inputs.scaleC = reinterpret_cast<void*>(9);
++            inputs.scaleD = reinterpret_cast<void*>(10);
++        }
+         inputs.beta = 0.0f;
+         inputs.activationArgs = {0.0f, 0.0f};
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -3,4 +3,5 @@
+ #include <dlfcn.h>
+ #include <hip/hip_ext.h>
++#include <hip/hip_fp8.h>
+ #include <hip/hip_runtime.h>
+ #include <hipblaslt/hipblaslt-ext.hpp>
+@@ -77,8 +78,12 @@
+ };
+
+-enum Format { HALF, BFLOAT, FLOAT };
++enum Format { HALF, BFLOAT, FLOAT, FP8, BF8 };
++
++__host__ __device__ static bool narrow(Format type) { return type == FP8 || type == BF8; }
+
+ static Format format(const std::string& token)
+ {
++    if(token == "fp8") return FP8;
++    if(token == "bf8") return BF8;
+     require(token == "f16" || token == "bf16" || token == "f32", "type");
+     return token == "f16" ? HALF : token == "bf16" ? BFLOAT : FLOAT;
+@@ -87,4 +92,6 @@
+ static hipDataType typeOf(Format type)
+ {
++    if(type == FP8) return HIP_R_8F_E4M3_FNUZ;
++    if(type == BF8) return HIP_R_8F_E5M2_FNUZ;
+     return type == HALF ? HIP_R_16F : type == BFLOAT ? HIP_R_16BF : HIP_R_32F;
+ }
+@@ -92,4 +99,6 @@
+ __device__ static unsigned encode(float value, Format type)
+ {
++    if(narrow(type))
++        return __hip_cvt_float_to_fp8(value, __HIP_SATFINITE, type == FP8 ? __HIP_E4M3_FNUZ : __HIP_E5M2_FNUZ);
+     if(type == HALF)
+     {
+@@ -110,5 +119,5 @@
+     value *= 0x846ca68bU;
+     value ^= value >> 16;
+-    return encode((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-4f, type);
++    return encode((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-8f, type);
+ }
+
+@@ -132,17 +141,15 @@
+         const float sign = !first && inner < (depth - exactCount) / 2 ? -1.f : 1.f;
+         const auto factor = first ? (tile + instance) % 7 : (tile + instance / 7) % 5;
+-        value = encode(sign * (1 + factor) * (1 + (vary == first)) / 32.f, type);
++        value = encode(sign * (1 + factor) * (1 + (vary == first)) / 128.f, type);
+     }
+     else
+         value = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U)
+                            ^ (instance * 0x9e3779b9U), type);
+-    if(type == FLOAT)
+-        static_cast<unsigned*>(target)[pos] = value;
+-    else
+-        static_cast<uint16_t*>(target)[pos] = value;
++    static_cast<uint8_t*>(target)[pos] = value;
+ }
+
+ __device__ static unsigned bitsAt(const void* data, Format type, unsigned pos)
+ {
++    if(narrow(type)) return static_cast<const uint8_t*>(data)[pos];
+     return type == FLOAT ? static_cast<const unsigned*>(data)[pos] : static_cast<const uint16_t*>(data)[pos];
+ }
+@@ -160,7 +167,7 @@
+     const unsigned exponent = type == FLOAT ? 0x7f800000u : type == BFLOAT ? 0x7f80u : 0x7c00u;
+     const auto product = (1 + (row + instance) % 7) * (1 + (col + instance / 7) % 5);
+-    const auto expected = pattern == EXACT ? encode(product * exactCount / 512.f, type)
++    const auto expected = pattern == EXACT ? encode(product * exactCount / (narrow(type) ? 16384.f : 4096.f), type)
+                          : pattern == GENERAL ? value : bitsAt(data, type, base + (pattern == ROWS ? col * rows : row));
+-    if((value & exponent) == exponent)
++    if(narrow(type) ? value == 0x80u : (value & exponent) == exponent)
+         atomicOr(status, 1u);
+     if(value != expected)
+@@ -170,5 +177,5 @@
+     if((pos & 255) == 0)
+     {
+-        if(value & (type == FLOAT ? 0x7fffffffu : 0x7fffu))
++        if(value & (narrow(type) ? 0x7fu : type == FLOAT ? 0x7fffffffu : 0x7fffu))
+             atomicOr(status, 8u);
+         atomicXor(status + 1, (value ^ pos) * (pos + 1));
+@@ -195,22 +202,30 @@
+     unsigned rows, cols, depth, batch;
+     bool transA, transB;
+-    Format inputType, outputType;
++    Format inputType, rightType, outputType;
+     Buffer left, right, output, workspace, bias, previous, status;
++    Buffer scaleA, scaleB, scaleC, scaleD;
+     hipStream_t stream{};
+
+     Problem(unsigned height, unsigned width, unsigned inner, unsigned count, const std::string& layout, Format inType,
+-            Format outType, size_t bytes)
++            Format secondType, Format outType, size_t bytes)
+         : rows(height), cols(width), depth(inner), batch(count), transA(layout.at(0) == 'T'), transB(layout.at(1) == 'T'),
+-          inputType(inType), outputType(outType), left((inType == FLOAT ? 4ULL : 2ULL) * rows * depth * batch),
+-          right((inType == FLOAT ? 4ULL : 2ULL) * cols * depth * batch),
+-          output((outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
+-          workspace(bytes), bias((outType == FLOAT ? 4ULL : 2ULL) * rows), previous(output.bytes), status(16)
++          inputType(inType), rightType(secondType), outputType(outType), left(size_t(rows) * depth * batch),
++          right(size_t(cols) * depth * batch),
++          output((narrow(outType) ? 1ULL : outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
++          workspace(bytes), bias(sizeof(float) * rows), previous(output.bytes), status(16),
++          scaleA(4), scaleB(4), scaleC(narrow(outType) ? 4 : 0), scaleD(scaleC.bytes)
+     {
+         require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
++        require(narrow(inType) && narrow(secondType), "not a FNUZ input");
++        const float scales[]{4.f, 0.5f, 1.f, 0.25f};
++        unsigned index = 0;
++        for(auto target : {&scaleA, &scaleB, &scaleC, &scaleD})
++            if(target->ptr)
++                check(hipMemcpy(target->ptr, &scales[index++], sizeof(float), hipMemcpyHostToDevice));
+         check(hipMemset(bias.ptr, 0, bias.bytes));
+         check(hipStreamCreate(&stream));
+     }
+
+-    unsigned exactCount() const { return 1U << (31 - __builtin_clz(depth)); }
++    unsigned exactCount() const { return std::min(8192U, 1U << (31 - __builtin_clz(depth))); }
+
+     void fill(Pattern pattern) const
+@@ -222,5 +237,6 @@
+             const unsigned extent = first ? rows : cols;
+             hipLaunchKernelGGL(generate, dim3((extent * depth * batch + 255) / 256), dim3(256), 0, stream,
+-                               target.ptr, inputType, first, contiguous, extent, depth, batch, exactCount(), pattern);
++                               target.ptr, first ? inputType : rightType, first, contiguous, extent, depth, batch,
++                               exactCount(), pattern);
+             check(hipGetLastError());
+         }
+@@ -251,5 +267,8 @@
+         const auto symbol = digest(name, std::strlen(name));
+         require(symbol == expected.symbol, "wrong function");
+-        require(post ? bytes == 128 : (bytes == 172 || bytes == 192), "packet length");
++        const bool cd = narrow(problem.outputType);
++        const size_t scaleBytes = cd ? 32 : 16;
++        require(post ? bytes == 128 + scaleBytes : (bytes == 172 + scaleBytes || bytes == 192 + scaleBytes),
++                "packet length");
+         raw.resize(bytes / 4);
+         std::memcpy(raw.data(), data, bytes);
+@@ -262,5 +281,13 @@
+             packet[offset / 4 + 1] = 0;
+         };
+-        address(post ? 24 : 112, problem.bias, 5);
++        const size_t scaleStart = post ? 32 : 104;
++        address(scaleStart, problem.scaleA, 7);
++        address(scaleStart + 8, problem.scaleB, 8);
++        if(cd)
++        {
++            address(scaleStart + 16, problem.scaleC, 9);
++            address(scaleStart + 24, problem.scaleD, 10);
++        }
++        address(post ? 24 : 112 + scaleBytes, problem.bias, 5);
+         if(post)
+         {
+@@ -275,10 +302,11 @@
+             address(72, config.space ? problem.workspace : problem.output, config.space ? 4 : 3);
+             address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+-            if(bytes == 192)
++            if(bytes == 192 + scaleBytes)
+             {
+-                address(140, problem.output, 3);
+-                require(raw[37] || raw[38], "missing synchronizer");
+-                packet[37] = 6;
+-                packet[38] = 0;
++                address(140 + scaleBytes, problem.output, 3);
++                const auto sync = 37 + scaleBytes / 4;
++                require(raw[sync] || raw[sync + 1], "missing synchronizer");
++                packet[sync] = 6;
++                packet[sync + 1] = 0;
+             }
+         }
+@@ -346,5 +374,6 @@
+         const auto ldb = problem.transB ? problem.cols : problem.depth;
+         check(hipblasLtMatrixLayoutCreate(&left, type, lda, problem.transA ? problem.rows : problem.depth, lda));
+-        check(hipblasLtMatrixLayoutCreate(&right, type, ldb, problem.transB ? problem.depth : problem.cols, ldb));
++        check(hipblasLtMatrixLayoutCreate(&right, typeOf(problem.rightType), ldb,
++                                         problem.transB ? problem.depth : problem.cols, ldb));
+         check(hipblasLtMatrixLayoutCreate(&output, dest, problem.rows, problem.cols, problem.rows));
+         auto stride = [&](hipblasLtMatrixLayout_t matrix, int64_t elements) {
+@@ -364,9 +393,18 @@
+         check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSA, &opA, sizeof(opA)));
+         check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSB, &opB, sizeof(opB)));
++        auto scale = [&](hipblasLtMatmulDescAttributes_t attribute, const Buffer& value) {
++            if(value.ptr)
++                check(hipblasLtMatmulDescSetAttribute(desc, attribute, &value.ptr, sizeof(value.ptr)));
++        };
++        scale(HIPBLASLT_MATMUL_DESC_A_SCALE_POINTER, problem.scaleA);
++        scale(HIPBLASLT_MATMUL_DESC_B_SCALE_POINTER, problem.scaleB);
++        scale(HIPBLASLT_MATMUL_DESC_C_SCALE_POINTER, problem.scaleC);
++        scale(HIPBLASLT_MATMUL_DESC_D_SCALE_POINTER, problem.scaleD);
+         if(problem.bias.ptr)
+         {
+             const auto epilogue = HIPBLASLT_EPILOGUE_BIAS;
+             check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE, &epilogue, sizeof(epilogue)));
+-            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &dest, sizeof(dest)));
++            const auto biasType = HIP_R_32F;
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &biasType, sizeof(biasType)));
+             check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_POINTER,
+                                                  &problem.bias.ptr, sizeof(problem.bias.ptr)));
+@@ -556,5 +594,7 @@
+             space = std::max(space, config.space);
+         }
+-        Problem problem(rows, cols, depth, batch, layout, format(dtype), format(dest), space);
++        require(dtype.size() == 7 && dtype[3] == '+', "ordered operand pair");
++        Problem problem(rows, cols, depth, batch, layout, format(dtype.substr(0, 3)), format(dtype.substr(4)),
++                        format(dest), space);
+         std::map<char, std::unique_ptr<Arm>> arms;
+         for(auto& config : configs)

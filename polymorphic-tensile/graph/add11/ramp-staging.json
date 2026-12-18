@@ -1,0 +1,19 @@
+{
+  "forecast_sha256": "282eb4a3c87d482dfa29ea453d496fc4f14a710584f0ef4e7946fd0aac79bdc5",
+  "original": "c901a57ff8cd6062e0d82c6ea96a702842a8e6c8",
+  "previous": "bcb6a16625b4358d1c0283d103277df58c8ae997d5f118ba201f778cb5a0aab2",
+  "reason": "notes/codex-add11.md:A12; create definitions after worker.pool creates result",
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/add11/capture.py": "1c9f2681593f5a24fe0648877c0367aa06d6b8dc5368d55ec1ff16034fcc8249",
+    "tools/add11/p4-transfer.sh": "1a4c6bd88c75e52cfac9ad3f1cb2470685185ef024c7417fd001a946d348e23f",
+    "tools/add11/p4_plan.py": "b1d37fd39c38885942cf2775b9d5995d6837f46de6d257a217bb9384573ba50c",
+    "tools/add11/p4_run.py": "2cbf6f9fe035755c371f900c869c10e36ea3cfce425da2c1873e82b97e9421f8",
+    "tools/add11/ramp.patch": "42a30c3db710ff7a693e94f32986228f26e56105f5247ae48ac9678b85e1634e",
+    "tools/add11/ramp.sh": "f7e4d8e6ce7f5b84b882025c1d4960e4725d992076a9f76a867d633b94b66b94",
+    "tools/ga3_10/clock_run.py": "2b82d8d818901f99ce0c0d21170cc1ab8eefb9915bba626e5896008206d65e23",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+  }
+}
