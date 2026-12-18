@@ -936,3 +936,23 @@ in `graph/codex-sweep12p/e1-scorer.sha256`. Require 34 metadata pairs,
 every slot inside its window allowing only the integer-second truncation
 of ptpool meta (`tools/sweep12p/e1_score.py:check_windows`). Execute
 `tools/sweep12p/e1_run.sh 0 272` with pool alias injected privately.
+
+### E1 failed by execution error; E1b authorized separately · S48 ACK
+
+**No measured effect.** All 272 E1 attempts failed on the first S
+invocation with code 255, `Option 1 is not defined.` I supplied an extra
+`1` after `--use_gpu_timer`. No retries. Primary 0/272 as preregistered,
+gap denominator 0 (`graph/codex-sweep12p/e1-result.json:rows`). No claim
+about the library path or sign quality. The timer option at
+`f117d96005a:projects/hipblaslt/clients/bench/src/client.cpp:711` takes
+the bare switch with this parser. `tools/sweep12p/e1b.py:freeze` requires
+both exact corrected invocations of the first row to have reached the
+same witnessed launches (untimed observer exits 76 in warmup); they did.
+
+**E1b**, distinct ptq freeze `5a4023d3e994`, lane 0 only, no other flag,
+population, order, threshold, precision or failure-rule change. Reuse the
+exact E1 timing code and original launch witnesses in a separate private
+directory. `tools/sweep12p/e1b_run.sh 0 272`, then masked `python3 -B -m
+sweep12p.e1b score --write`. No E1b timing before push and both clocks.
+R166–170/D30 ACK: check S07 revocation before P18; the E offers need
+separate D18 and both-output admission, explicitly carrying EPILOGUE.
