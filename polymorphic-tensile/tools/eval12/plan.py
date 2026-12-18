@@ -22,6 +22,7 @@ P1 = '671aebfb541'
 FABRIC = '7b48310691b804fc8af1811450a850521bde457e'
 EXTENSIONS = dict(SG=['x1'], ST=['x3s', 'x4m'], LK=['x1'], FB=['x3f'])
 PROBES = dict(x1=('codex-cover11', 'abi1'), x3s=('codex-xcov11', 'abi3s'),
+              x4e=('codex-tcov11', 'abi4m'), x4p=('codex-tcov11', 'abi4p'),
               x4m=('codex-tcov11', 'abi4m'), x3f=('codex-xcov11', 'abi3f'))
 ORIGINAL = dict(x1='L4', x3s='L9', x4m='L13', x3f='L8')
 GROUPS = dict(removals='x1', clip2='x1', clip3='x1', packed='x3s', mixed='x4m', native='x3f', parent='x1')
@@ -70,6 +71,15 @@ def materials(group, previous, selection=None):
                     d27={})
     releases, kernels = {}, {}
     for extension in EXTENSIONS[group]:
+        if extension in ('x4e', 'x4p'):
+            from sweep12p.equality import supply
+            offer = supply(extension)
+            evidence['d27'][extension] = sha(compact(offer))
+            for row in rows:
+                if row['wire'] == extension:
+                    releases[row['release']] = offer['releases'][row['release']]
+                    kernels[row['uid']] = offer['kernels'][row['uid']]
+            continue
         report = verified(path(extension, 'd27.json'), 'HEAD')
         require(sha(report) == parse(record)['sources'][extension]['d27'], 'changed D27 source')
         evidence['d27'][extension] = sha(report)
@@ -106,7 +116,7 @@ def materials(group, previous, selection=None):
 def serialize(frame, extension, remote):
     require(Path('/dev/dxg').samefile('/dev/null'), 'mask dxg first')
     owner, abi = PROBES[extension]
-    wire = preflight.WIRES[extension]
+    wire = preflight.mixed if extension in ('x4e', 'x4p') else preflight.WIRES[extension]
     request = wire.pack_input(frame)
     home = Path.home() / 'pt-data' / owner
     source = home / (extension + '-src')
@@ -154,11 +164,18 @@ def register(group, previous, remote, selection=None):
     for extension in EXTENSIONS[group]:
         part = frame_for(dict(frame, kernels=kernels), extension)
         raw, builds[extension], tasks = serialize(part, extension, remote)
+        if extension in ('x4e', 'x4p'):
+            from sweep12p.equality import supply
+            hashes = supply(extension)['packet_hashes']
+            require(all(job['packets_sha256'] == hashes[case] for case, job in tasks.items()), 'C3 packet drift')
         jobs.update(tasks)
         packets.append(raw)
     stream = b''.join(packets)
     if group == 'ST':
         placements(jobs)
+    elif selection is not None and len(frame['extensions']) > 1:
+        from sweep12p.equality import place
+        place(jobs, frame['extensions'])
     require(jobs.keys() == {row['id'] for row in frame['rows']}, 'incomplete jobs')
     frame['packets_sha256'] = sha(stream)
     config = dict(schema='eval12/jobs/1', builds=builds, jobs=jobs, replicate=frame['replicate'],

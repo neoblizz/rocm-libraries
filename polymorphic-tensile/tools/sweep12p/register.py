@@ -9,6 +9,7 @@ from eval12 import history, plan, pool, preflight, screen, sg2
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
 from sk11 import fresh
+from sweep12p import equality
 
 
 CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic_file)[0] in 0..7',
@@ -16,12 +17,18 @@ CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic
                 secondary='F0 minus zero; sign hits, all-call precision, recall, class and file descriptive')
 LIMIT, CAP = 2050, 160
 PEER = 'origin/pt/codex-sweep12s'
+RELEASE = 'ce9e73739f5'
+DIGITS = '0123456789ab'
 
 
 def contract(group):
     if int(group[1:]) < 3:
         return CONTRACT
-    return dict(CONTRACT, D19='F2+GA3 minus Fp8 on GA3 additions with S F0 >= 262144 cycles; batch and cumulative in plan order')
+    terms = dict(CONTRACT, D19='F2+GA3 minus Fp8 on GA3 additions with S F0 >= 262144 cycles; batch and cumulative in plan order')
+    if int(group[1:]) >= 5:
+        terms.update(scope='P1 protected batch-one GSU edits; pool only; SHA256(census path UTF-8)[0] in 0..b per S3',
+                     D19='X1 scalar fp8 GA3 1->2 only, S F0 >=262144 cycles; descriptive at n>=10; R50 at 15:00 PST')
+    return terms
 
 
 def closure(group, recheck=()):
@@ -33,6 +40,8 @@ def closure(group, recheck=()):
     proof.update(E4=len(reserved), SG2=sha(raw), plans={})
     refs = [pool.branch(group), PEER, 'origin/pt/codex-cov12', pool.OWN]
     proof['tips'] = {ref: git('rev-parse', ref) for ref in refs}
+    git('merge-base', '--is-ancestor', RELEASE, proof['tips'][PEER])
+    proof['release'] = git('rev-parse', RELEASE)
     for ref, pin in proof['tips'].items():
         directory = 'polymorphic-tensile/graph/' + ('eval12' if ref == pool.OWN else ref.split('/')[-1])
         for name in git('ls-tree', '-r', '--name-only', pin, '--', directory).splitlines():
@@ -60,10 +69,10 @@ def check(groups, write):
     plans = {group: verified(pool.path(group, 'plan.json'), proof['tips'][pool.branch(group)]) for group in groups}
     rows = [row for raw in plans.values() for row in parse(raw)['rows']]
     files = parse(verified(ROOT / 'graph/eval10/l-census.json', history.BASE))['files']
-    require(all(row['logic_file'] in files and sha(row['logic_file'].encode())[0] in '01234567' for row in rows),
+    require(all(row['logic_file'] in files and sha(row['logic_file'].encode())[0] in DIGITS for row in rows),
             'partition drift')
     proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
-                 path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..7',
+                 path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..b',
                  ratified={group: sha(raw) for group, raw in plans.items()})
     if write:
         save(pool.path(groups[0], 'd18.json'), compact(proof), True)
@@ -82,7 +91,7 @@ def remaining(blocked, entries, aliases, chosen):
     for extension in ('x1', 'x2g', 'x2i', 'x2v', 'x3f', 'x3s', 'x4t', 'x4p', 'x4m'):
         stage = 'd27' if extension in preflight.WIRES else 'census'
         raw = preflight.load(extension, stage)[1]
-        leads = [row for row in raw if sha(row['logic_file'].encode())[0] in '01234567' and fresh.fresh(row, excluded)]
+        leads = [row for row in raw if sha(row['logic_file'].encode())[0] in DIGITS and fresh.fresh(row, excluded)]
         counts[extension] = dict(stage=stage, leads=len(leads), files=len({row['logic_file'] for row in leads}),
                                  components=len({aliases[str(uid_number(row['uid']))] for row in leads}),
                                  problems=len({row['problem'] for row in leads}))
@@ -131,16 +140,26 @@ def register(group, write):
     base = verified(history.OUT / 'mi300x-coverage.json', 'HEAD')
     covered = parse(base)['files']
     _, rows = preflight.load('x1', 'd27')
-    leads = [row for row in rows if sha(row['logic_file'].encode())[0] in '01234567' and fresh.fresh(row, blocked)]
+    leads = [row for row in rows if sha(row['logic_file'].encode())[0] in DIGITS and fresh.fresh(row, blocked)]
     aliases = screen.components(entries)
-    selected = draw(leads, aliases, covered, seed)
+    extra = []
+    for extension in equality.WIRES:
+        offer = equality.supply(extension)
+        extra.extend(dict(row, stratum=cell(row), allocation=row['stratum']) for row in offer['rows']
+                     if sha(row['logic_file'].encode())[0] in DIGITS and fresh.fresh(row, blocked))
+    reserved = {key: values.copy() for key, values in blocked.items()}
+    fresh.include(reserved, extra)
+    fresh.close(reserved, entries)
+    selected = extra + draw([row for row in leads if fresh.fresh(row, reserved)], aliases, covered, seed)[:1400 if extra else LIMIT]
+    if extra:
+        proof.update(binding=git('rev-parse', equality.COV), equality=len(extra), x1_cap=1400)
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)
     require(len(selected) >= 8, 'not enough supply for eight lanes')
     proof.update(coverage=sha(base), cap=CAP, limit=LIMIT, eligible=len(leads),
                  remaining=remaining(blocked, entries, aliases, selected),
                  rule='uncovered first, file then GA/direction/dtype round robin, SHA256([seed,key])',
                  ordered_ids=sha(compact([row['id'] for row in selected])))
-    plan.EXTENSIONS[group] = ['x1']
+    plan.EXTENSIONS[group] = list(dict.fromkeys(row['wire'] for row in selected))
     plan.CONTRACTS[group] = contract(group)
     screen.SEEDS[group] = seed
     result = plan.register(group, [], write, (blocked, entries, manifests, proof, selected))

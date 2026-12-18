@@ -123,7 +123,13 @@ def run_p1(root, env, payload, screen):
     inputs = [root.parent / name for name in names]
     for file, raw in zip(inputs, payload, strict=True):
         file.write_bytes(raw)
-    command = ['tools/model12/cpu.sh', 'pricing', *inputs, '--power-cap-w', '750', '--cus', '304']
+    extension = parse(payload[0]).get('extension')
+    prefix = ['tools/model12/cpu.sh', 'pricing']
+    if extension in ('x4e', 'x4p'):
+        from sweep12p.equality import route
+        env = env.copy()
+        prefix = route(root, env, extension)
+    command = [*prefix, *inputs, '--power-cap-w', '750', '--cus', '304']
     raw = subprocess.check_output(command + (['--screen-s'] if screen else []), cwd=root, env=env)
     result = parse(raw)
     expected = 'model12/screen-s/1' if screen else 'model12/prices/1'

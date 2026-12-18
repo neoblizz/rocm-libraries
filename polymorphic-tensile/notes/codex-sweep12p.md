@@ -201,3 +201,14 @@ Next: P04 gate then freeze; P05 D18 draw with cov12 Equality.
 
 Gate 0ce2909a8c7d: 2050 pairs admitted in 196 batches; 8 PCI witnesses. No timed slots.
 Next: P04 freeze next; P05 Equality registration under D18.
+
+## P05 mixed binding contract before draw
+
+Claim unregistered 8–b supply per sweep12s S3 ce9e73739f5. S01
+remains fully excluded. Under D18 use all fresh C3 X4e/X4p rows from
+0–b first, then ≤1,400 X1 across remaining six lanes. C3 pin 4f8659fc5d8;
+tools/sweep12p/equality.py:supply,route checks builder freeze, supply,
+route and both P1 digests, then runs only that adapter in the archived
+671aebfb541 tree. P1 GA2-other = F0. Placement fixed before admission;
+same lane per pair and repeat. No D19 on Equality. F1 requested after
+held-out work; no counter run authorized here. P04 next timed.

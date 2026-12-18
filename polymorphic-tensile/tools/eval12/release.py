@@ -64,9 +64,9 @@ def project(group, row, item, job):
     full = item['delta_pct']
     result = {name: full[name] for name in ('F0', 'F2+GA3', 'zero')}
     if pool.sweep(group):
-        require(row['wire'] == 'x1', 'unregistered sweep binding')
+        require(row['wire'] in ('x1', 'x4e', 'x4p'), 'unregistered sweep binding')
         prices = dict(P1=item['predicted_delta'], F0=full['F0'], zero=full['zero'])
-        if int(group[1:]) >= 3 and (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
+        if int(group[1:]) >= 3 and row['wire'] == 'x1' and (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
             require(item['long_ga3'] is (item['cycles']['S']['F0'] >= 262144), 'D19 cut drift')
             prices.update({name: full[name] for name in ('F2+GA3', 'Fp8')})
         return prices
