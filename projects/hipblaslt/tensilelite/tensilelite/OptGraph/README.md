@@ -22,13 +22,12 @@ Git checkout: `source` records the relative path, YAML SHA-256 and checkout HEAD
 changes in that checkout. Only the flag is recorded, not the changed paths.
 Keep generated plans outside the tree for reproducible clean-checkout reports.
 Missing Git provenance is an input error (CLI exit 2).
-For migration, `enumerate_edits(..., edit_id_scheme="logic-row-v1")` sets
-`source.edit_id_scheme` and computes each `id` as SHA-256 over a JSON object
-with exactly `logic_sha256` (from `source`), `exact_index`, `solution_index`,
+By default, `source.edit_id_scheme` is `logic-row-v1`. Each `id` is SHA-256
+over a JSON object with exactly `logic_sha256` (from `source`), `exact_index`, `solution_index`,
 `param`, `from` and `to`, encoded by `dumps` as UTF-8. It identifies a logical
 edit, **not** the evidence for it. Bind the full plan separately before reusing
-scores or verification. The legacy default, with no scheme marker, still hashes
-the complete row excluding `id` until downstream readers accept logical IDs.
+scores or verification. For older readers, `enumerate_edits(..., edit_id_scheme=None)`
+emits an unmarked legacy plan using the complete row excluding `id`.
 `exact_index` is the zero-based file row; `solution_index` is the **YAML-local**
 slot referenced by that row. As in `MatchingLibrary.FromOriginalState`, this is
 positional: a duplicated `SolutionIndex` label cannot overwrite another slot.
@@ -37,7 +36,8 @@ a zero or negative extent retains its identity in `unresolved`, without an edit.
 `source.library_type` preserves the declared matching mode, not the directory
 name. A `GridBased` table row is an anchor, not proof that the runtime will
 dispatch that slot for the given shape.
-Stored names are preferred, with TensileLite naming as a fallback.
+Stored names are preferred. For missing names, the planner prepares a private
+kernel copy via `getKernels()` before naming it, just as library creation does.
 An installed library can renumber solutions and regenerate names. Confirm the
 installed index and symbol before verification; never launch on a file index alone.
 
@@ -101,7 +101,9 @@ The active signature conservatively hashes replayed values for all observed
 reads (including unregistered geometry), the full and minimal parameter sets
 and solution defaults. This covers codegen inputs that derivation never reads.
 It includes the complete problem and argument support records, CU count, device
-names, code object version, stored kernel name and regenerated compile key.
+names, code object version, stored kernel name and compile key on the replayed
+state. That key is a grouping guard, not the emitted symbol: preparing a kernel
+can add a `K1` token.
 Solution indices, UIDs, solution labels and assignment flags are not inputs.
 This may separate equivalent solutions; matching signatures do **not** establish
 identical machine code, performance or launch eligibility. Never substitute
