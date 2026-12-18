@@ -1,0 +1,84 @@
+{
+  "deployment": false,
+  "edges": [
+    "perf:REDUCTION_TRAFFIC->OUTPUT_EA_REQUESTS",
+    "perf:POSTGSU->OUTPUT_EA_REQUESTS",
+    "perf:OUTPUT_EA_REQUESTS->TIME"
+  ],
+  "edit": "gsu_strict",
+  "evaluation": {
+    "controls": [
+      "F0",
+      "zero"
+    ],
+    "metric": "difference of median absolute log(T/S) errors; paired body bootstrap 95% upper < 0",
+    "owner": "codex-eval12",
+    "panel": "FB",
+    "prerequisites": "fresh disjoint panel, D27, own committed and pushed forecast",
+    "primary": "F2+GA3+fabric minus F2+GA3",
+    "seed": 12004
+  },
+  "evidence": {
+    "calibration": "graph/edits/codex-fabric12-control.json; 2^24 synthetic only; 2^22 check underprices by 29.04%",
+    "calibration_sha256": "f60fb6878ff16ce3a6ca0b4a557646c4802b9a61ee45fa716bba3e4db0e4a971",
+    "inputs": "graph/fabric12/inputs.json",
+    "inputs_sha256": "23257d127e89ff32a66348ff28fd567d18aaff538f7be0e396a8f1332aa5af1d",
+    "phase12_label_inputs": [],
+    "phase12_score_inputs": [],
+    "policy_sha256": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+    "replay": "graph/fabric12/replay.json; activation only, no new outcomes",
+    "replay_sha256": "22989d567d9b88d8fa963bcab707aee300e2f0603d426611de308727257a3740",
+    "sign": "graph/fabric12/sign.json:panels.L8A; exposed association only, not a calibration"
+  },
+  "measured_delta": null,
+  "method": "F2+GA3+fabric",
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "POSTGSU",
+    "REDUCTION_TRAFFIC",
+    "OUTPUT_EA_REQUESTS",
+    "TIME"
+  ],
+  "ops": [
+    "Keep incumbent and USO1. Force GlobalSplitU 1 -> 2; propagate the existing GA2 post closure.",
+    "Add OUTPUT_EA_REQUESTS and one joint incremental service floor beneath F2; leave refill alone."
+  ],
+  "predicted_delta": {
+    "S": "Origami F2+GA3(S)",
+    "T": "Origami F2+GA3(T) + gap",
+    "active_post": "profiled replacement or native fallback, never both; zero incremental store on fallback",
+    "command": "tools/fabric12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304",
+    "cycles": "T - S",
+    "default_changed": false,
+    "field": "rows[id].delta_pct[\"F2+GA3+fabric\"]",
+    "gap": "max(0, launch_cycles + cycles_per_request * requests - paid)",
+    "launch_cycles": 3520,
+    "paid": "weighted T epilogue + incremental F2 store + one active T post - weighted S epilogue",
+    "path": "GSU -> two FP32 partial planes + one post -> outside-main-read EA requests -> joint output service less amount already paid in F2 -> TIME",
+    "pct": "100*(T/S-1); positive slower",
+    "profile": {
+      "cycles_per_request": 0.04942466275868452,
+      "effective_bytes": {
+        "read": [
+          4194304,
+          32773
+        ],
+        "write": [
+          64,
+          1
+        ]
+      },
+      "elements": 16777216,
+      "measured_requests": 3145888.0,
+      "nominal_requests": 3145728,
+      "read_requests": 1048736.0,
+      "replaced_widths": true,
+      "write_requests": 2097152.0
+    },
+    "requests": "2*ceil(4*M*N/write_width) + 2*ceil(4*M*N/read_width)"
+  },
+  "regime": "gfx942 MI300X 304 CU 750 W; static protected GA2 batch-one additions only; X3f native Float. No selection, replacement, tuning or fallback to another kernel.",
+  "schema": "fabric12/pricing-freeze/1",
+  "structural_changes": []
+}

@@ -1,0 +1,90 @@
+{
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "edit": "workspace_budget",
+  "evidence": {
+    "builder_sha256": {
+      "tools/graph_origami/backend.py": "8c3e893056a90a44c2201cfee369432460b27733df1afa605ea47094abbd14d3",
+      "tools/graph_origami/extensions.py": "791e8e8e8db415d815a363d3edb41e1876421064bd18694a3ff0b694864f687d",
+      "tools/graph_origami/gsu.py": "f84ebb4e4177a0b5bd9f61c0a92cc6a94ee017a56a5441a708982d73a14faad4",
+      "tools/model12/calibration.py": "64a3c0bc45ee74d75929b8ceff50e63b5328ae3aec4ccc0ce48085461142d248",
+      "tools/model12/cpu.sh": "1461bf4d6982516a9e6af752b506b0585dd9662f008b2b83e0d642a732489929",
+      "tools/model12/ga4.py": "bf5b8b24d33accde04eb70530a8446a3cc8f544f78296be461a32dd5bdb36653",
+      "tools/model12/probe.py": "a7b46b958b572055d9ccc9e17ab6a4889111ee80290d35b267b01275faaae697",
+      "tools/sk11/jobs.py": "865aed56a2701768442556b1e7e223b31b6389d34b080e277a80514e27460c92",
+      "tools/sk11/packets.py": "25472bc1a02cc1ee4f28b3ebaf7b4040077a12d51c93092f18e3e09b7af1bd41",
+      "tools/sk11/price.py": "cf81b6fb78b73875b36bc2643d696cfc52c2e790639eb281a159cc47ceaff8a9",
+      "tools/sk11/project.py": "959cd93474e350eb4ef58bc453b0443f54914a560653a6ed1ff0c9bea4a4a086"
+    },
+    "k4_census": {
+      "finite_hinted": 800,
+      "parallel": 709,
+      "stock_refusal": 1241,
+      "tree": 343
+    },
+    "ledger_sha256": "0fbfe90014d55d8500990da14353c46d8828fb5fd3151fccecba6b2f6883e39d",
+    "legacy_l15": {
+      "count": 168,
+      "input_sha256": {
+        "gate": "1edac86e218bbac7528d7feb3f9d7ba23e4cddd8f66c8a43123a1bcebe92ad72",
+        "jobs": "be4c757b958e04f158fc0033ee8e045788eaca94e200db77e14f17f5ba75d837",
+        "packets": "5a4d59adf143e6fd2dc9a5697bbc020d0e8fdfc33b4fbd1fa89ce96adeaff74b",
+        "plan": "3221aadd940d145083ef1422a7f6e2a604c335abbca8ad04ce0100e3e54051b3"
+      },
+      "projection_sha256": "52cafe659f08a6af749889d2344cf120eb8b3d42f2436645da8170dd4b8283d8"
+    },
+    "parallel_vw": {
+      "1": 60,
+      "2": 649
+    },
+    "rates_sha256": "eb144e0341c5268e7325329442f28259fa2397910f5f0b75d56a321b922170f4",
+    "service_revision": "5da3cdde2314ec0036150053645a443c3a361b48",
+    "source": {
+      "all_sha256": "5f0f73f7a7a660ab94b3653a5011aa4328d968632e166920868a4b372a11fbe1",
+      "bound_sha256": "83c63683ef001398ed4d63efba8a7d5cdfa7387faab8c02f88c9476fb6b5d73a",
+      "caveat": "Double: actual 8 B; unmodified F0 split store charges 4 B (shared/origami/src/origami/gemm.cpp:2560-2567).",
+      "freeze": "359f4dadf66a6b002584ec1c7d41616be1d89a93",
+      "freeze_sha256": "a806dcc13296944498fac481510f436dc0406913f0670cfc07243ddbc2f6d07a",
+      "offer": "4281dd15b2b43df9fbaeb36b0ee764035e790b90",
+      "path": "USO1 + WorkspaceBudget -> StaticGrid/StreamK uniform split -> serialized grid, reduction, partial traffic and conversion -> Origami static_region_model (fixup only) -> TIME",
+      "prices_sha256": "0319fcff23d70c55debdd724ac0e4154d11b9dd2d3542ca3762d1b981b2d11f0",
+      "product": "aae621c0749115cd162dd157a619ea5cc441b9c3",
+      "regime": "gfx942, 304 CU, stock dense Double SK3 GA4, batch one, USO1, no override, S=256 MiB, T=0",
+      "supply_sha256": "45e4f9bd2652f76ff54f8c4a0423ff00d11b7edf4953492b1e915bf34824a971"
+    }
+  },
+  "limits": "Analytical only. S main keeps the native split-store proxy. No tree transfer.",
+  "measured_delta": null,
+  "nodes": [
+    "WorkspaceBudget",
+    "WorkAssignment",
+    "GRID_FILL",
+    "K_LOOP",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    "K4 S -> T: remove workspace on the incumbent; protected USO, GSU=0 and SK3 fixed",
+    "Replace T weighted mainloop and/or S complete conversion once; keep every other K4 charge"
+  ],
+  "predicted_delta": {
+    "command": "tools/model12/cpu.sh ga4 PLAN PACKETS --power-cap-w 750 --cus 304",
+    "methods": [
+      "F0",
+      "main-only",
+      "helper-only",
+      "both",
+      "zero"
+    ],
+    "panel": "Evaluator gates and freezes fresh prices independently before timing.",
+    "path": "GRID_FILL -> max(mfma,stage,lds) per T K step; S packet VW,groups,parts -> conversion including launch. Same serialized pair, no substitution.",
+    "primary": "paired median absolute log error: both minus helper-only; upper 97.5% < 0",
+    "units": "100*(T/S - 1)"
+  },
+  "regime": "K2 only: gfx942 750 W 304 CU Double parallel, no A/B hints, no K tail, single round, PGR2",
+  "schema": "model12/ga4/1",
+  "structural_changes": []
+}
