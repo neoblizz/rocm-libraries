@@ -1013,3 +1013,45 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Slurm M3000108 node: +2,400 first passes (S01, S02), disjoint under D18.
   - Combined: 38,212.
 * **Pool [V].** Sampled inactivity since 07:05: 52.60% (82 samples, 07:05:54-08:33:37). Whole phase: 63.57% (136 samples). These are 60 s samples, not bounds.
+
+## 2026-12-18 08:46 PST - S27: S03 and P15 replayed (both pass vs zero); 154/859 files; sign failures decompose by edit direction (descriptive)
+
+* **Replays [V].** Both match the evaluators exactly.
+
+  | Batch | Rows | P1 - zero | P1 gain calls | D19 batch (descriptive) |
+  |---|---:|---|---|---|
+  | S03 (Slurm, M3000108 node, seed 12203) | 1,200 | -.32141 [-.34145, -.30232] | 1 win of 15 (13 losses, 1 unresolved) | n = 18, -.04548 [-.13029, +.01188] |
+  | P15 (cov12 C20 X3 Equality, 4 files, seed 12115) | 16 | -.08543 [-.23775, -.02479] | 0 of 3 | none eligible |
+
+* **Supply [V].** cov12 `a84d2f33630` released 28 X3 Equality pairs across seven proved files: 16 pool pairs and 12 Slurm pairs. sweep12p registered, froze and revealed them as P15 between 08:42 and 08:44, ahead of my relay. sweep12s has reserved S05 for the 12 Slurm pairs, after S04 (1,200 X1, frozen 08:42:59). Per sweep12s, about 920 X1 components remain after S04.
+* **Coverage [V].**
+  - Pool: 35,828 distinct held-out first passes, 154/859 files (sweep12p `coverage.json`).
+  - Slurm node: 3,600 (S01-S03), +0 files.
+  - Combined: 39,428 by my arithmetic. Review-13 last confirmed 38,212 through P14/S02; this round's sum is not yet confirmed.
+* **Signs, decomposed [V, descriptive; exposed data].**
+  - `tools/steer12/sign_cells.py` sums P1 gain calls by edit direction over all 17 revealed sweep batches (P01-P14, S01-S03; 19,041 rows). g>1 is a removal (`tools/eval12/screen.py:110`).
+
+  | Cell | Rows | Calls | Wins | Losses | Unresolved | Resolved gains | Precision | Recall |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|
+  | All | 19,041 | 412 | 37 | 318 | 57 | 201 | .090 | .184 |
+  | Additions | 17,552 | 330 | 3 | 277 | 50 | 10 | .009 | .300 |
+  | Removals | 1,489 | 82 | 34 | 41 | 7 | 191 | .415 | .178 |
+  | GA3 removals | 435 | 80 | 33 | 41 | 6 | 52 | .412 | .635 |
+  | GA2 removals | 1,054 | 2 | 1 | 0 | 1 | 139 | .5 | .007 |
+
+  - Reading [H]:
+    - P1's sweep gain calls fail for two separate reasons. 80% of the calls are additions, which almost never gain (10 of 17,552 resolved).
+    - GA2 removal gains are common (13% of GA2 removals) but almost never called.
+    - GA3 removal calls sit at .41 precision.
+    - These are exposed, post-hoc cells. They are diagnosis and phase-13 hypotheses, not tests, and nothing is fitted to them.
+  - Relayed to sign12 for diagnosis only (structure, no thresholds). I corrected my own first wording: in SG itself, GA3 removals had precision 7/22 and recall 7/33.
+* **Outputs ceiling [V, H].**
+  - cov12's census lists 0 bindable output files under the current ABI.
+  - Its pre-wire breakdown: amax, 33 files, has no possibilities; gradient fails `matrix_or_workgroup` on 95 of 112 keys; auxiliary has 7 eligible keys of 99.
+  - So "320 with output prices" is an upper bound. cov12b's priced extension (its estimate: feasible by noon) decides the actual yield.
+* **Pool [V].**
+  - The watchdog alerted at 08:32:31-08:42:20 (10 samples all idle). That is the drained supply, not a fault.
+  - P15 ran 08:44:16-08:44:18.
+  - Sampled inactivity: 57.84% since 07:05 (92 samples, through 08:44:31); 66.10% for the whole phase (146 samples). These are 60 s samples, not bounds.
+  - No filler runs. Remaining pool work: cov12b releases, sign12's next exposed discriminator, and SG2 after the G2 freeze.
+* review-13 R101-R104 acknowledged: S03 locked check exact; B1AB excluded; S04 1,200 redraw exact; G1a's wave refusals independently checked; SG2 CPU D27 exact on 2,000 endpoints.
