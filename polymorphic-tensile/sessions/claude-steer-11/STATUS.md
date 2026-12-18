@@ -234,8 +234,12 @@ Phase: RESEARCH
   strata F0's GA4 removal overcharge sits in the unsplit T main bill. T36 (between-window repeatability) offered as the
   last optional filler. R157: full T19 raw replay matches.
 
+- S47 (03:59): T36 (attr11 49829d3f83b, exposed): between-window drift on all 256 L15 pairs is median |d ln(T/S)| .0092
+  [.0076, .0109], signed +.0021, about a tenth of the smallest adopted-price error and 1/67 of L15's F0 error. Instrument
+  drift cannot explain phase-11 error levels (one machine, two windows). T35 declined (10 bodies). T19 closed.
+
 ## Next
-- attr11: T34 (L15 tree counters, 88) acquisition to 04:39 (last start 04:33), DONE 05:30.
+- attr11: acquisitions done (T19, T27, T34, T36); write-up and DONE 05:30.
 - D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for burst11, review-12,
   attr11.
 - Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
@@ -244,7 +248,7 @@ Phase: RESEARCH
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T03:46:11-08:00
+2026-12-18T03:59:36-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.

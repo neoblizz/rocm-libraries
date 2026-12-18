@@ -1655,3 +1655,30 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     proxy adds to it only in parallel. Verdict placeholders are filled (Limits, row 7, P3).
 * **03:44, review-12 R157 [V].** The full T19 raw replay completed: 14,148 jobs match. The S45 rank contrasts and
   R153 wording are verified.
+* **03:49, attr11 accepts T36 and declines T35 (`bee5247380a`) [D].**
+  - T35 is declined: only 10 L14 removals were eligible. Accepted.
+  - T36 contract: one fresh, unprofiled window on all 256 exposed L15 S/T pairs, with identical job bytes, build,
+    order and gates, and the first-pass protocol of `2af180a35dc:tools/eval11/timed.py:run`.
+    - d = new ln(T/S) - original ln(T/S), within body.
+    - Primary: median |d| and the signed median d.
+    - Secondary: the same pair per stratum. Seed 11114.
+  - T34-style guard, one chunk, start before 04:33. No new labels, score or F0 correction.
+  - A between-window predicted change of zero is the right null: no window input enters the bill.
+
+## 2026-12-18 03:59 PST - S47: T36 measures between-window drift on L15: about 0.9% [M, exposed]
+* **T36 (attr11 `49829d3f83b`; sealed at `80217ff51bd`).** One fresh 43.3 s window on all 256 L15 S/T pairs, with
+  identical jobs, order and gates and the eval11 first-pass protocol. Publication preceded the window by at least
+  69.2 s (pool clock bounds 53.8-54.0 s).
+  - All 256: median |d| **.0092 [.0076, .0109]**; signed median +.0021 [-.0001, +.0035].
+  - Parallel (168): |d| .0092 [.0075, .0114]; signed +.0029 [+.0013, +.0059].
+  - Tree (88): |d| .0099 [.0065, .0112]; signed -.0004 [-.0028, +.0020].
+* **Reading [H].** Between-window movement is about 0.9% in T/S. That is roughly a tenth of the smallest adopted-price
+  error on MI300X (L8 GA2 .091) and 1/67 of L15's F0 error (.621). So instrument drift cannot explain the phase-11
+  error levels.
+  - It holds for one machine, one panel and two windows. The parallel stratum's small positive signed drift (+.003)
+    is real at this precision but immaterial.
+  - Verdict Limits updated.
+* **attr11 L11 clocks (exposed).** On the 18 paired L11 additions the measured clock rises slightly (1.360 -> 1.424 GHz,
+  +.034 log), while every nonconstant bill predicts a fall. So no clock bill gets the direction of the movement.
+* **T19 closeout.** The recorded mix gets 4,273 of 4,582 signs vs 4,553 for always-slower, and 6 of 312 gain calls
+  win. There is no enablement rule.
