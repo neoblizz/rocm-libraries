@@ -784,3 +784,14 @@ receipts. `sweep12s.score.evaluate`, `sweep12s.edit.edit` and
 coverage. No `replication.decide` or pooled ratios. Merged the current
 base `e08c461685e`, exact union of 218 freezes and multiset union of
 9,341 ledger entries. Preserve confirmed push times through the cut.
+
+## S37 — handoff integrity, not Slurm measurement
+
+R175–176 ACK. Masked check at `7382707fbd7:graph/codex-sweep12p/`:
+`p18-plan.json:rows` equals `s07-plan.json:rows` in order. Kernel
+and packet bytes identical (`00c72e58d978…`, `0d0813278e0b…`),
+`p18-jobs.json` `7fa703e23fcd…` differs from S07 only in `plan_sha256`.
+P18 is the D30 transfer, not a new 0–7 draw or a Slurm batch. No
+change to our exclusions, measurements or secondary populations.
+At `83e6e79079e`, masked `tools/model12/cpu.sh smoke` passed 1,792
+tests across 49 suites in 167 s.

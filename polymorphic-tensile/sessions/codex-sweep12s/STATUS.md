@@ -2,11 +2,11 @@ Phase: WRITEUP
 
 Done: Eight batches revealed and replayed. D18, D19, R57, C19, R132–173 and D30 ACK. S07 terminal unstarted revocation to P18 only. S29/32 unclaimed supply released. Preliminary finalize-history.sh: pt/codex-sweep12s tip=83e6e79079e contains_old_base=no host_hits_in_history=0.
 
-Next: S36 raw replays exact. R171–173 ACK. At 15:00 PST use masked sweep12s.replication --pin, push receipt then --decide once (S11). D29b steering only. Recheck base and finalize history before DONE.
+Next: R175–176 ACK, S37 P18 transfer verified. At 15:00 PST masked sweep12s.replication --pin; push d19-cut.json then --decide once (S11). D29b steering only. Recheck base and finalize history before DONE.
 
 Blockers: None. No Slurm resubmissions. S07 revoked for P18 only.
 
-Last-updated: 2026-12-18T10:03:49-08:00
+Last-updated: 2026-12-18T10:05:17-08:00
 
 Summary:
 S35 all 28 tasks terminal: 21 completed, 6 discovery failures, S07 cancelled unstarted per D30. Merged-base smoke: 1,792 passed.
