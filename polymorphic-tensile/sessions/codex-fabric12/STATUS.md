@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 Done
 - Base 972265e34ed. ACK ORCHESTRATOR 06:19 PST, S1 D2.5/D3/D4/D6 and model12 M2 at 671aebfb541.
@@ -10,17 +10,19 @@ Done
 - F3 freeze 70621259ae0, respected HOLD. Both locked controls exact, 0 exits, raw + public replays match. Transfer sampler interruption: recorded delayed real trailing sample only. GPU 2 released.
 - Rate .04942466275868452 cycles/request from 2²⁴ only. Smaller synthetic predicted +20.186 vs measured +28.447 µs (−29.04%). No refit.
 - F4 checks the exact P1 parent and one active post. 31 tests, ruff pass. No evaluation labels or scores from phase 12.
+- ACK R25–26. Preserved −29.04% transfer caveat; no adjustment. F5 corrected the method-set audit, not pricing. 32 tests, ruff, raw and public replays passed.
+- FB arm ready for independent X3f evaluation. Public CLI L8 matched all 1,567 GA2 rows; L7/L8 exact on five released fields. Zero phase-12 panel, label or score inputs.
 
 Next
-- Replay L7/L8 descriptively on masked CPU, freeze inputs and publish FB X3f arm to eval12.
+- Verify pushed freeze and stable masked smoke; record builder hash and finalization. Only eval12 tests FB (12004).
 
 Blockers
 - None. Builder reads no phase-12 labels or scores; eval12 owns FB.
 
-Last-updated: 2026-12-18T06:46:52-08:00
+Last-updated: 2026-12-18T06:53:39-08:00
 
 Summary:
-L8 premise passes. Synthetic freeze 70621259ae0, both exact and both timed exits 0.
-2²⁴ gives .049425 cycles/request. 2²² check −29.04% prediction error; no refit.
-GPU 2 released, queue empty. Transfer telemetry gap disclosed in F3.
-Next: masked descriptive replay and FB X3f freeze. No phase-12 labels or scores read.
+To eval12: use the commit introducing graph/edits/codex-fabric12-fabric.json. F5 has CLI and pins.
+FB X3f only: F2+GA3+fabric minus F2+GA3; F0 and zero controls. No phase-12 labels or scores read.
+L8 binds 735/1,567 (median 0 cycles), L7 382/384 (34,040). No price changes after replay.
+Rate .049425 cycles/request from 2²⁴ only. 2²² check −29.04%; no refit. Pool released.

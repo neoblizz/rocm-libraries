@@ -6,7 +6,7 @@ from functools import lru_cache
 import pytest
 
 from eval10 import panel
-from fabric12 import edge, pricing, sign
+from fabric12 import edge, pricing, replay, sign
 from graph_origami.evidence import parse, verified
 
 
@@ -64,6 +64,18 @@ def test_p1_scope_is_mandatory_before_pricing():
     for cap, cus in [(749, 304), (750, 303)]:
         with pytest.raises(ValueError, match='P1 GA2'):
             pricing.prices(frame, bound, {}, power_cap_w=cap, cus=cus)
+
+
+def test_replay_requires_all_five_released_methods_and_extra_p1_f1():
+    prior = {key: 0. for key in replay.RELEASED}
+    result = dict(cycles={'S': {'F1': 1.}, 'T': {'F1': 2.}},
+                  delta_pct={**prior, 'F1': 100., edge.METHOD: 5.})
+    replay.exact(result, prior)
+    for key in [*prior, 'F1']:
+        changed = deepcopy(result)
+        changed['delta_pct'][key] += .01
+        with pytest.raises(ValueError, match='comparator drift'):
+            replay.exact(changed, prior)
 
 
 def test_replacement_removes_native_post_and_counts_increment_once():

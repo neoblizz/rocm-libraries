@@ -246,3 +246,64 @@ the floor, paid components, the gap and signed delta in reference cycles.
 Tests: `tools/fabric12/cpu.sh test` (31 passed) and `ruff check tools/fabric12`.
 Next: `tools/fabric12/cpu.sh replay --write`, descriptive only; no revision
 of the formula, constants, eligibility or panel based on activation.
+
+## F5. Freeze to eval12 [X3f only, no fresh outcomes]
+
+**Handoff.** Pin the commit introducing `graph/edits/codex-fabric12-fabric.json`
+(SHA-256 `82504e86cf1af35ca0a1768a3a33f1f2c8db7fddca69e464cd8bef960ea1ad7b`).
+The inputs include the unmodified P1 policy and executable Python source
+at the canonical paths. Use that checkout with the pinned Origami builds
+and Git objects from P1, including `671aebfb541`. From `polymorphic-tensile/`:
+
+```sh
+orchestration/bin/ptq check-frozen graph/edits/codex-fabric12-fabric.json
+tools/fabric12/cpu.sh freeze
+tools/fabric12/cpu.sh pricing "$plan" "$kernels" "$packets" --power-cap-w 750 --cus 304 > "$prices"
+```
+
+**Only eval12**, after FB registration and live D27, should run the last
+line on FB. Pin the plan, kernels, packets, jobs, gate, builder and forecast
+in your own pushed freeze before timing. Seed 12004. Use all eligible fresh
+X3f native Float GA2 additions, kernel- and problem-disjoint, not a cut on
+whether the floor binds. Primary: difference of medians of absolute
+log(T/S) error, `F2+GA3+fabric` minus `F2+GA3`, paired body bootstrap
+95% upper endpoint < 0. Controls F0 and zero. Keep the sign convention:
+positive **time delta** is slower, negative **error contrast** is better.
+No conditional enablement, candidate choice or library change here.
+
+**Exposed activation, not accuracy.** Pricing code `196ccc2432f` was
+committed and pushed before replay and is unchanged. The first audit
+compared full method dictionaries and stopped on the first L7 row: P1
+additionally emits `F1` (`tools/ga3_10/factorial.py:factorial`), not in
+the five released fields (`tools/cover11/secondary.py:METHODS`). Fixed
+only the audit to require all five **exact**, the exact extra key set and
+a recomputed P1 F1 (`tools/fabric12/replay.py:exact`, negative tests in
+`test_pricing.py:test_replay_requires_all_five_released_methods_and_extra_p1_f1`).
+No price, input, record or eligibility changed to pass this check.
+
+| Revealed panel | GA2 additions / bound | Floor binds | Median gap, all / binding (cycles) | Median / max change in delta (pp) |
+|---|---:|---:|---:|---:|
+| L8 X3f | 1,567 / 2,000 | 735 (46.90%) | 0 / 4,680.47 | 0 / +90.27 |
+| L7 X2g, transfer only | 384 / 384 | 382 (99.48%) | 34,040.16 / 34,403.08 | +36.91 / +227.98 |
+
+`graph/fabric12/replay.json:panels` records all five comparators exact
+on both projections. L8: 1,175 profiled, 332 different helpers, 60 outside
+profile. L7: all different helpers. A separate public-CLI run over the
+GA2-only L8 plan (same ordered rows and packets, matching kernel subset
+and digest) reproduced all 1,567 results including audits: compact rows
+SHA-256 `34c44cccf62cf8a9d237c18e48f69bb8f9df85f495045e9aed279c3cac364669`.
+Large positive corrections are a risk, especially on transfer. **The
+2²² synthetic check missed by −29.04%** (F3, ACK R25–26); it changed
+nothing. The candidate is a falsifiable hypothesis, not an adoption.
+
+**Builder inputs.** `graph/fabric12/inputs.json` lists the pins, digests,
+disclosed phase-11 labels and scores, independent controls, constants,
+runtime bindings, code and background guidance. Supporting code under the
+base tools tree also includes `attr11/{released,diagnostics,suite19}.py`,
+`review{10_gate,11_attr}.py`, `eval10/score.py`, `perfwave9/{panel,score,stage,worker}.py`,
+`add11/{price,reader}.py`, `busyrate9/{meter,forecast_d}.py`,
+`graph_origami/{evidence,score}.py` and `splitx/forecast.py`. Interface
+check only: `e5b70d78179:tools/eval12/plan.py:87,89,97` and its structural
+code search. **No phase-12 panel, label or score file read.** Replay and
+freeze commands run under the workstation device mask. Review-13 audits;
+any held-out result and decision belong in a separate evaluator record.

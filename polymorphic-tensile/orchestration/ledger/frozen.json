@@ -291,6 +291,10 @@
     "sha256": "01ffcf0ea655ce98ddb8c999892960255ada3bf699cd561448391574948d5428",
     "time": "2026-12-17T22:26:25.072786-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-fabric12-fabric.json": {
+    "sha256": "82504e86cf1af35ca0a1768a3a33f1f2c8db7fddca69e464cd8bef960ea1ad7b",
+    "time": "2026-12-18T06:53:39.745567-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-fabric12-probe.json": {
     "sha256": "309a07eb684096e29ec1777f1488ef7e383c0db129fa66c449dee594f7664fb5",
     "time": "2026-12-18T06:38:53.461653-08:00"

@@ -11,6 +11,15 @@ from perfwave9.panel import compact
 
 
 PATH = sign.OUT / 'replay.json'
+RELEASED = ['F0', 'Fp', 'F2', edge.BASELINE, 'zero']
+
+
+def exact(result, prior):
+    """P1 also publishes F1; L7/L8 only released the other five comparators."""
+    deltas, cycles = result['delta_pct'], result['cycles']
+    require(set(deltas) == {*RELEASED, 'F1', edge.METHOD}
+            and {key: deltas[key] for key in RELEASED} == prior
+            and deltas['F1'] == 100 * (cycles['T']['F1'] / cycles['S']['F1'] - 1), 'comparator drift')
 
 
 def exposed(group, count, profile):
@@ -26,15 +35,15 @@ def exposed(group, count, profile):
     prior = parse(read('release.json'))
     frame = parse(plan)
     panel.attach_kernels(frame, kernels)
-    require(prior['plan_sha256'] == sha(plan) and prior['packets_sha256'] == sha(text), 'different release')
+    require(prior['plan_sha256'] == sha(plan) and prior['packets_sha256'] == sha(text)
+            and prior['methods'] == RELEASED, 'different release')
     selected, packets = pricing.bind(frame, text.decode('ascii'), exposed=group)
     rows = pricing.prices(selected, packets, profile, power_cap_w=750, cus=304)
     require(len(rows) == count, 'unexpected exposed roster')
     gaps, changes, routes = [], [], Counter()
     for case, result in rows.items():
         deltas = result['delta_pct']
-        require({key: value for key, value in deltas.items() if key != edge.METHOD} == prior['rows'][case],
-                'comparator drift: ' + case)
+        exact(result, prior['rows'][case])
         gap = result['fabric']['gap']
         change = deltas[edge.METHOD] - deltas[edge.BASELINE]
         require((gap == 0 and change == 0) or (gap > 0 and change > 0), 'wrong price direction')
