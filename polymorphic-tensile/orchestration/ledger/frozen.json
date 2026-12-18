@@ -279,6 +279,58 @@
     "sha256": "887d6024ab669472d5fb43eb0b21842a99a60e1149c2ee86ddc09b9821567079",
     "time": "2026-12-18T03:53:06.917101-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-cov12-experimental.json": {
+    "sha256": "a76bf940d78a1b68a13f1c8dde4916f0bb2075d362fb90e1b1f2c606e5daf4bb",
+    "time": "2026-12-18T07:44:42.231718-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-freesize-accounting.json": {
+    "sha256": "42928c3aba98a042b6a506e90f40d759ffa13798acd1f188dacff406ec785e44",
+    "time": "2026-12-18T07:58:00.696242-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-freesize-w-rule.json": {
+    "sha256": "2d540e37003c19ff1e1138d0c4fd1b04493b2c09d67c942cdc9fb898326954c8",
+    "time": "2026-12-18T07:50:23.609462-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-freesize-w.json": {
+    "sha256": "bbaa6b3337a3834d17f9bdad866744eef7c8751f8f075605654d93044306e399",
+    "time": "2026-12-18T07:58:00.638784-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-freesize.json": {
+    "sha256": "7e90d3a196f7f1de25c1f0628bd88e94ad85469217df89f76b4e5c63853aa344",
+    "time": "2026-12-18T07:50:23.559752-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-grouped.json": {
+    "sha256": "0813fe997ed0e397836ae833134d871e255cf492fb2b7a1e48f7a9a0ff32bafb",
+    "time": "2026-12-18T07:47:06.090809-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-streamk.json": {
+    "sha256": "ae69606ab2c27071a1edf87074f962c9f9acab2574228e9ae49bba6fabbc5bc5",
+    "time": "2026-12-18T07:47:06.148890-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-unkeyed-problems.json": {
+    "sha256": "a1d5503abeaa0918c288cea081951d66f6c45019994fd223edea6a1790c8a53f",
+    "time": "2026-12-18T07:42:01.071613-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-x1f-rule.json": {
+    "sha256": "a98508541cbaf5272f179a403d26415ceb80890c22b4f93c83cab8c9ebbbfdd9",
+    "time": "2026-12-18T07:44:42.307233-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-x1f.json": {
+    "sha256": "a09d1e455f2b36da428c1eabd0518e54ce56c98294d55bb08b785fcc4e76e59c",
+    "time": "2026-12-18T07:47:06.203011-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-x4e.json": {
+    "sha256": "eba974c08c3fbb54eb4a7ba1a4fc3ca009d4751608922befc61712ee5d541480",
+    "time": "2026-12-18T07:30:09.204126-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-x4p.json": {
+    "sha256": "8b44b7b06d8d8c1ad84913501fb2a318d93a125a46aa776efe40de53c3181410",
+    "time": "2026-12-18T07:30:09.301235-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-x4v.json": {
+    "sha256": "c38669b5b40c609e9e9d708ea4f78db10a43894e6f55cfda01993b7786404b8f",
+    "time": "2026-12-18T07:30:09.408008-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-cpu11-w-forecast.json": {
     "sha256": "580618afc6984305bdbc1f4af330c171b0fc457f29530d4d36c0201716ce983d",
     "time": "2026-12-18T01:09:11.488721-08:00"

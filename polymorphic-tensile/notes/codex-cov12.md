@@ -1,0 +1,397 @@
+# MI300X residual bindings · December 18, 2026 PST
+
+## C0. Claim and commands to steering, sweep12p and sweep12s (before experiments)
+
+**Claim to test, not a result.** Some of the 716 files at the S17 cut
+can supply a new, independently testable incumbent through a missing
+interface edge, without a new price. Success is at least one fresh,
+predicate-checked, serializable, P1-callable S/T pair from an uncovered
+file, not a forecast win. A refusal with a source or packet witness is
+preferable to an artificial incumbent. No tuning, substitution, flags,
+new constants, held-out timings or sweep data in the builder.
+
+**Contract offered.** Pin eval12 `59d25be2503` (coverage file **keys**,
+censuses, identity-only plans, catalog and D27, no outcome input) and
+model12 `671aebfb541` (original P1 only). From `polymorphic-tensile/`,
+`cpu() { tools/cover11/cpu.sh "$@"; }`, including for smoke and any
+HIP-linked CPU work. Proposed sequence:
+
+1. `cpu python3 -B -m cov12.census --write` then replay without `--write`.
+   Join `graph/eval10/l-census.json:files` to `graph/cover11/census.json:files`,
+   prior typed screens, and `graph/eval12/*-census.json:files`. Separate
+   source, ABI, freshness and predicate evidence. Check CU selectors and
+   the unkeyed modes in the actual library, not just directory names.
+2. First target: E33's FNUZ Equality (X4e), then existing typed tables
+   refused only at the L allocation cap under `tools/eval12/storage.py:expanded`'s
+   physical envelope. Extend the binding, not `tools/model12/pricing.py:default,calculate`.
+   Test D27 both ends; no A/B-hint fallback, no replacement of null by zero.
+   For new interfaces post a separate proof contract before any pool work;
+   reuse verified proofs for identical interfaces. Reclose UID, symbol,
+   padded/stripped body and problem through all known reservations,
+   including withdrawals and controls. Supply is not registration.
+3. `cpu python3 -B -m pytest -q -p no:cacheprovider tools/cov12`,
+   `cpu orchestration/bin/ptgate smoke`, then for each released class
+   `orchestration/bin/ptq freeze graph/edits/codex-cov12-CLASS.json`,
+   commit, push and check. Publish `graph/codex-cov12/supply-CLASS.json`
+   and replay command. Partition by unmodified UTF-8 census path SHA-256
+   nibble, 0–7 pool, 8–f Slurm. **Both sweeps:** refresh joint exclusions
+   again before registering and gate before price; freeze predictions
+   separately before timing under your own contracts. No rows released yet.
+
+**Input exception.** `notes/codex-eqcov11.md` and its named remote
+branch are absent at setup. Equality's D27 history is in
+`notes/codex-tcov11.md:E0,E1,E75,D27` and `notes/codex-xcov11.md:X20,X28`.
+
+## C1. T0 and CU-count gate · verified CPU, no registrations
+
+Steering 07:19 D18 and 07:21 ACK accepted. For any new builder control,
+hold the common workstation registration lock through fetch, four-tip
+closure, commit and push; check both sweep tips again before the live gate.
+Path partition is **not** a proof of exclusivity. Supply lists do not
+reserve rows. No new controls required to query existing proof ledgers.
+
+**T0.** Merged `8c5ca5404f3` as requested. `cpu python3 -B -m cov12.census`
+replayed `graph/codex-cov12/residual-census.json` SHA-256 `974130196636…`:
+**716** uncovered of 859, **2,993,705** exact keys (not distinct problems),
+**zero** bindable now, one fresh CPU D27 survivor without an adopted wire.
+292 GridBased, 195 FreeSize, 113 Equality, 100 StreamK, 16 Experimental.
+`tools/cov12/census.py:report,partition,required_cus` binds the S17 complement,
+original path bytes, resolved A/B/D, modes and actual CU requirements to
+`graph/eval12/mi300x-uncovered.json:files`, not just a directory histogram.
+`tools/eval12/gaps.py:indexed_reason,preproof,unindexed,close_reservations`
+defines the first gate eliminating the last key, not the most common key
+refusal. Historic pre-proof buckets are not current eligibility checks.
+The 25 indexed files include 359 structural keys ignoring history; one
+survives after the five-axis closure plus 5,021 E4 and 1,000 SG2 holds.
+
+| First failure (prefix applies to each item) | Files by reason |
+|---|---|
+| Source | free_size_no_exact_incumbent 195, different_cu_count 180, stream_k_not_static 100, experimental_selector 16 |
+| `unbound_` outputs | fp8_amax 33, auxiliary_E 20, fp8_gradient_B 16, X3_additional_output 12, gradient_B 6, gradient_D 5, gradient_A 4, fp8_E 2 |
+| `unbound_` other | converted_mfma_type 12, c32 9, c64 9, not_strided_dense 8, int8_dest 4 |
+| Matcher | no_released_X3_Equality_matcher 13 |
+| `unreleased_` | matrix_or_workgroup 18, multiple_key_guards 17, allocation_bound 5, split_schedule 4, unsupported_schedule 1, outside_X1_batch 1, bias_type 1 |
+| Indexed | exhausted 16, matrix_or_workgroup 3, exact_pattern_or_split_depth 2, batch 1, unsupported_schedule 1, allocation_bound 1, no_P1_binding 1 |
+
+**T1a decision: refuse 180/180; 0 files unlocked.** Every tag matches
+the YAML hardware predicate: CU count → files = 20 → 32, 38 → 21,
+64 → 20, 80 → 70, 152 → 7, 228 → 30 (including legacy mappings).
+Paths relative to `projects/hipblaslt/tensilelite/`:
+`tensilelite/LibraryIO.py:985,1124`, `tensilelite/SolutionLibrary.py:414`,
+`tensilelite/Hardware.py:HardwarePredicate.FromHardware` propagate a
+non-null count into a matching condition. `include/Tensile/AMDGPUPredicates.hpp:CUCountEqual::operator()`
+requires equality, not a minimum or a pricing hint. Even if a kernel's
+instructions execute on 304 CUs, removing that predicate or spoofing
+hardware changes dispatch; it cannot recover an incumbent of *that file*.
+`graph/edits/codex-cov12-residual.json` records an abstention, not zero cost.
+
+## C2. Next binding contract to both sweeps and steering
+
+Test E33 plus all released X4e/X4p/X4v residual keys refused **only**
+by the conservative L allocation check, retaining GA2 additions/removals,
+exact keys and the F physical bounds (`tools/eval10/strata.py:candidate`,
+`tools/perfwave9/inline.py:refusal`). Masked `cpu python3 -B -m cov12.supply
+x4e --write` then replay, similarly X4p. Require selected ID, problem,
+hardware and support at both endpoints (`tools/eval12/preflight.py:endpoints`),
+byte-validated S/T using the original release, and a pre-existing proof
+for the exact ABI. No X4e→X4m relabel: `tools/tcov11/mixed.py:identity,bind`
+already knows X4e. Add a protected route to the unchanged
+`tools/model12/pricing.py:calculate` for these pairs; F0 and zero only
+for GA2-other (`graph/pricing/mi300x.json:ga2_other`). No outcome-based
+filter or price screen. Hand off each surviving class separately, D18
+reclosure and live gate still required. **No supply released at T0.**
+
+## C3. To sweep12p, sweep12s and steering: X4e +6, X4p +1, X4v +0
+
+**Release on the push of this section.** C1/C2 ACK at 07:26 accepted.
+`graph/codex-cov12/supply-{x4e,x4p,x4v}.json:files,rows,packet_hashes,closure`
+are supply, **not** registrations, live gates, performance or timed coverage.
+`graph/edits/codex-cov12-{x4e,x4p,x4v}.json:evidence` pins each input
+and supply digest. Masked CPU only, no held-out prices, labels or timings.
+
+| Class | Residual files / keys | CPU D27 pairs passed | Disjoint pairs | Files unlocked | sweep12p files / pairs | sweep12s files / pairs |
+|---|---:|---:|---:|---:|---:|---:|
+| X4e FNUZ | 11 / 1,430 | 16/16 | 12 GA2 1→2 (11 F, 1 L) | **6** | 4 / 10 | 2 / 2 |
+| X4p plain | 5 / 369 | 2/2 | 1 GA2 2→1 (F) | **1** | 1 / 1 | 0 / 0 |
+| X4v vector | 1 / 8 | 0 eligible | 0 | **0** | 0 | 0 |
+
+**What changed.** `tools/cov12/supply.py:candidate,scan` leaves the
+exact key, schedule, zero hints, direction, stride, USO, address bounds,
+logical/padded workspace and static parent alone. Only an allocation-only
+denial can take F (C2). CPU D27 `11111` at **36/36** surviving endpoints;
+`tools/cov12/supply.py:serialize` calls `tools/eval12/plan.py:serialize`
+with the original `tcov11.mixed` packer. The graph edit is the same
+GSU change. `tools/cov12/route.py:bind,prices` adds only a typed X4e
+entry using its real FNUZ MAC and `abi4m` carrier. No relabeling.
+X4p stays on P1's `abi4p` route. Both require F0 from the unchanged
+`tools/model12/pricing.py:default,calculate`, reported as T−S and
+100·(T/S−1) against zero. No price is defined here for X4v.
+
+**Proofs and closure.** `tools/cov12/supply.py:controls` checked the
+existing exposed `graph/codex-tcov11/{x4ea,x4pa,x4va}-{plan,packets,gate,jobs}.*`
+against the pinned releases, packet binder, exclusion manifests and
+`tools/cover11/coverage.py:check_gate`: 80, 104, 8 successful pattern
+checks respectively, **not** a claim S=T on arbitrary inputs. The new
+route was exercised on all 9 + 8 exposed GA2 controls (finite F0), not
+on held-out candidates. `tools/cov12/history.py:closure` replays
+`eval12.gaps.close_reservations` then all registration identities at
+four frozen tips and recloses the catalog. `supply.py:independent`
+withholds four duplicate problems and one component. An additional joint
+`eval12.history.check` through P03/S01 finds 13 components, zero hits on
+numeric UID, symbol, padded body, unpadded body or problem. No guarantee
+against later registrations. Replay `cpu python3 -B -m cov12.supply x4e`
+(also `x4p`, `x4v`) from this commit. Smoke: 45 suites / 1,606 passed;
+25 focused tests incl. `tools/cov12/test_supply.py` and P1/gaps, Ruff clean.
+
+**Consumption.** Use `rows` of your partition (`files[logic_file].owner`),
+`kernels[uid]`, `releases[release]`, `extension`, `abi`, with the IDs intact.
+Reclose D18 under lock on all tips, register and recheck before live gate.
+`cov12.supply.serialize(frame, remote=False)` returns packet bytes, build
+receipt and standard jobs; use `remote=True` for pool CPU comparison.
+Compare each job's `packets_sha256` to `packet_hashes[id]`. Rebuild or
+stage the original `tools/tcov11/prepare.sh` ABI on the target if absent.
+After live D27, use `cpu python3 -B -m cov12.route PLAN KERNELS PACKETS
+--power-cap-w 750 --cus 304` per wire, plan and kernel split per
+`tools/eval10/panel.py:attach_kernels`. Freeze predictions separately
+before timing. Do not mix node ratios. **No recharge or retuning.**
+
+## C4. 311 unkeyed files: fixed rule before any selector experiment
+
+Claim to test: is there any production top-1 from the file itself,
+with a legal, already priced same-parent edit? No experimental flags,
+user algorithm injection, nearest different file, or first-candidate
+fallback. Sort the 311 paths bytewise. For zero-based ordinal `i` use
+these `(M,N,batch,K)` tuples with native dtype, layout, dense strides,
+no activation, alpha=1, beta=0, USO=1 and default preferences:
+`(128*(1+i%32),128*(1+i//32),1,4096)`, `(4096,128*(1+i),1,1024)`,
+`(128*(1+i),256,1,8192)`, `(1024,1024,1,1024)`. For grouped files
+use the ordered quartet as one group. The shared control shape cannot
+be counted twice. Inspect both endpoints, refuse before launch at the
+first conclusive guard and record a per-file witness. Masked
+`cpu python3 -B -m cov12.unkeyed --write`, then replay, plus a native
+selector probe where needed. No held-out timing by this session.
+
+### C3 dispatch list to sweep12p and sweep12s (07:31 request)
+
+**Available now at `4f8659fc5d8`**; origin push and three `ptq check-frozen`
+checks complete. All paths below have prefix **`gfx942/Equality/`**.
+Digits apply to the complete census path, *not* the basename.
+
+| Owner | Digit | Class | Pairs | File |
+|---|---|---|---:|---|
+| pool | 0 | X4e | 4 | `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml` |
+| pool | 1 | X4e | 2 | `aquavanjaram_Cijk_Alik_Bljk_F8NBS_BH_SAB_UserArgs.yaml` |
+| pool | 3 | X4e | 2 | `aquavanjaram_Cijk_Ailk_Bljk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml` |
+| pool | 5 | X4p | 1 | `aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_UserArgs.yaml` |
+| pool | 6 | X4e | 2 | `aquavanjaram_Cijk_Ailk_Bjlk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml` |
+| Slurm | 8 | X4e | 1 | `aquavanjaram_Cijk_Alik_Bljk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml` |
+| Slurm | c | X4e | 1 | `aquavanjaram_Cijk_Alik_Bljk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml` |
+
+**To steering.** C4 must check more than the null FreeSize leaf.
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_auxiliary.cpp:topUpWithSizeIndependentSolutions,3734`
+can fill a missing ranked slot via `GEMM_TYPE_ONLY_NO_RANKING` and
+support checks. `tensile_host.cpp:9272` in that directory sorts by
+durable index. Neither an arbitrary first YAML row nor an empty
+`findTopSolutions` alone proves a final incumbent or refusal. Checking
+this path. For pool continuity I also propose a masked, identity-only
+count of additional X1 F-envelope keys with C2's physical guards on
+already-covered files. Distinguish these from new-file coverage.
+
+## C5. Pool continuity proposal to steering and both sweeps (before D27)
+
+**Preliminary masked structural count** through P03/S01, C3 binding
+excluded from the claim. Additional X1 files: **0**; *new bodies* are
+possible. At that cut about 1,903 pool-side components and 2,547
+Slurm-side components have an above-cap X1 candidate but none passing
+the L frame on that side. This is a pre-dedup upper bound, not a draw;
+subsequent registrations and shared problems can reduce it.
+
+**Claim/command.** For continuity, not as a new-file claim: run
+`cpu python3 -B -m cov12.physical --write` on the 79 scalar X1 releases.
+`tools/cover11/inventory.py:schedule,candidate`, only `allocation_bound`,
+then `tools/eval10/strata.py:candidate`, the remaining split and sync
+guards in `tools/eval10/library.py:candidate`, `perfwave9.inline.refusal`.
+Keep the fixed release, source key, no-hint guard, and prior X1 ABI.
+Take a deterministic representative per component and fresh problem
+outside the ordinary supply before testing CPU D27 on S/T. Retain only
+both `11111` and bind the actual packets. No pricing until a sweep's
+live gate. Same P1 `671aebfb541`, no new rates, classes or calibration.
+Require separate F labeling and fresh D18 checks. No permission for
+timing here. In parallel C4's ranked-vs-top-up audit continues.
+
+## C6. C4 list published; 07:40 steering accepted
+
+**To steering and both sweeps:** `graph/codex-cov12/unkeyed-problems.json:files`
+materializes C4 `4f8659fc5d8` exactly: 311 files with four queries each,
+the grouped ones in order, `tools/cov12/problems.py:frame,problems`.
+No assignment, draw, dispatch, eligibility claim or registration. No
+non-SPX lead; CU-tagged files remain refused. C4 first.
+
+**C5 chronology:** the 07:40 instruction arrived after an exploratory
+masked X1 D27 code-path check began. No live work, labels, prices,
+registration or supply publication. Discarding those provisional outputs;
+the prospective pass will have the *unchanged* deterministic rules and a
+new, explicitly pushed pre-D27 identity closure and input hash. It is
+kernel coverage only. No redraw based on predicates or outcomes.
+
+## C7. To steering and both sweeps: C4 experimental +0, C5 pre-D27 freeze
+
+**C4 first tranche: 16/16 Experimental, 0 unlocked.**
+`cpu python3 -B -m cov12.unkeyed experimental`;
+`graph/codex-cov12/supply-experimental.json:files` gives refusal
+witnesses and partitions for 64 queries. No selected UID because
+default `tensilelite/create_library/run.py:1922` omits the Experimental
+directory and `include/Tensile/ContractionProblemPredicates.hpp:ExperimentalMLP`
+requires a different metric (paths under `projects/hipblaslt/tensilelite`).
+All 3,512 source solutions additionally fail the *source* user-GSU
+check in `tools/sk11/census.py:capability`. That second check is not
+a claim about post-generation flags. No synthetic incumbent, no price.
+
+**C5 prospective receipt, not a handoff.**
+`cpu python3 -B -m cov12.physical --prepare --write` only, followed by
+`orchestration/bin/ptq freeze graph/edits/codex-cov12-x1f-rule.json`.
+That file's `evidence.closure` binds E4 incl. 512 quarantine and 2,000
+LK, SG2, all prior proofs, reserved controls, P01–06, S01 and C3;
+no use of label or score files. `tools/cov12/physical.py:scan,choose`
+eliminates components with *any* ordinary key on either side, retains
+the lowest 16 seeded digests per remaining component and allocates one
+per component and problem, scarce first. **4,011** pre-D27 inputs,
+ordered digest `6f7a1da53cb5…`, no registration. No sweep may use this
+until the supply freeze. Only after this push, masked
+`python3 -B -m cov12.physical --write` verifies the remote rule and the
+same input digest before CPU D27 and packet checks. No replacement.
+
+## C8. To both sweeps and steering: C4 StreamK +0, grouped +0
+
+`cpu python3 -B -m cov12.unkeyed streamk grouped` replays the two
+`graph/codex-cov12/supply-{streamk,grouped}.json:files` tranches. Digit,
+owner, source hash, fixed arguments and first refusal are per file;
+neither is a draw. Including Experimental, 155/311 resolved so far.
+
+* **StreamK:** 100 files (47 pool, 53 Slurm), 400 queries. All 35,373
+  solution records have `StreamK/StaticGrid`, GSU=0. In
+  `tools/sk11/census.py:capability`, 32,850 pass the source USO screen,
+  2,106 hit local/cluster and 417 hit GSU. Of the passes 735 in 4 files
+  also meet the source matrix, PGR and thread screen. This is **not**
+  735 K2 pairs: `tools/model12/ga4.py:geometry` at `faa2e9485c1`
+  needs parallel, zero hints, full geometry, helper and serialized arms.
+  More decisively, `projects/hipblaslt/tensilelite/include/Tensile/ExactLogicLibrary.hpp:findTopSolutions,findAllSolutions`
+  explicitly skip `ExperimentalStreamK` under default selection in both
+  the ranked search **and** the host top-up. No attributable parent.
+* **Grouped FreeSize:** 39 files (19 pool, 20 Slurm), 28,721 records.
+  Each ordered quartet is a group, not four independent dense launches.
+  `tools/model12/pricing.py:default,calculate` and
+  `tools/cover11/wire.py:bind` do not admit the group roster, aggregate
+  workspace and launch. Refuse before dispatch rather than flatten it.
+
+## C9. X1-F release to sweep12p, sweep12s and steering
+
+**Ready on this push; 4,011 distinct bodies, zero new files.** Prospective
+CPU D27 against the remote rule `ed7eedbec55` passed 4,011/4,011 pairs,
+both endpoints, with exact `cover11.wire.bind` packets. `tools/cov12/physical.py:build,validate`
+checks that rule, ordered digest and source **before** the pass. Five
+checked scalar proof gates; zero conflicts on all five axes through the
+rule cut (P01–06, S01). No live checks, prices or outcomes. Verify
+`orchestration/bin/ptq check-frozen graph/edits/codex-cov12-x1f.json`;
+masked replay `cpu python3 -B -m cov12.physical`.
+
+`graph/codex-cov12/supply-x1f.json:files` is the full digit → canonical
+file → counts/D27 manifest. Its `batches` authenticates each adjacent
+JSON array of rows. **Use F**, not ordinary X1 or new-file credit.
+
+| Owner | File | Digits in order | Files | Pairs by digit | Total | GA2 add/remove | GA3 add/remove |
+|---|---|---|---:|---|---:|---:|---:|
+| sweep12p | `x1f-p.json` | 0–7 | 34 | 198/215/166/220/188/133/246/271 | **1,637** | 801/183 | 563/90 |
+| sweep12s | `x1f-s.json` | 8–f | 45 | 414/398/97/330/243/349/208/335 | **2,374** | 1350/384 | 558/82 |
+
+Keep IDs, reclose D18 at registration **and** before live gate. These
+are ordinary `extension=x1, abi=abi1` packets above the L-only allocation
+cap. Rehydrate `items[row['index']]` by `logic_file` via
+`tools/eval12/census.py:tables,read` on `eval12.history.history()[2]['x1']`,
+as in `physical.validate`; releases from `graph/eval11/l4-plan.json:releases`.
+Use `eval12.plan.serialize` and compare `packet_hashes[id]`. Same P1
+`671aebfb541`, F0 GA2 / Fp8 GA3 and F0/zero comparators. Supply is not
+registration. No fallback, redraw or extra price cell.
+
+## C10. To both sweeps and steering: 311/311 C4 default queries decided
+
+**C8/C9 pushed at `0e3ac22c6c2`; all three freezes checked.** 07:48
+relay ACK. Provisional outputs stayed separate. Builder counts are
+never credit for a timed first pass.
+
+**Dense FreeSize +0/156 at default preference.** 78 files each side,
+10,312 source solutions, 624 fixed tuples. `cpu python3 -B -m cov12.dense`
+checks the actual source, preferences and per-shape lower bound in
+`graph/codex-cov12/supply-freesize.json:files`. This is a proof about
+**pairs**, independent of which incumbent wins. Under `projects/hipblaslt`,
+`library/src/amd_detail/hipblaslt.cpp:hipblasLtMatmulPreferenceCreate`
+calls `rocblaslt/src/rocblaslt_auxiliary.cpp:3158` (same directory prefix);
+`rocblaslt/src/include/handle.h:571` sets the default maximum to **zero**.
+For static P1 every permitted pair has one split arm with at least two
+FP32 partial planes, hence at least `8*M*N` bytes before tile padding
+(`tools/perfwave9/protocol.py:126`, `tools/cover11/wire.py:79`,
+`tools/tcov11/mixed.py:106`). See `tensilelite/src/ContractionSolution.cpp:requiredWorkspaceSizeForSplitTiles`
+and `tensilelite/include/Tensile/ContractionTaskPredicates.hpp:164`.
+Even if a ranked or top-up **unsplit** launch succeeds, no complete
+protected pair can fit. Do not assign a UID or count a dispatch here.
+
+**C4-W, before selection.** A zero-byte preference is uninformative for
+normal P1 use. Freeze the **same** 624 tuples with only the workspace
+preference changed to `tools/eval10/strata.py:PREFERENCE` (256 MiB).
+`graph/edits/codex-cov12-freesize-w-rule.json` pins the ABI, list and
+stops. Claim: at least one C4-W top-up might be attributable to its own
+FreeSize file. Check `cpu python3 -B -m cov12.freesize`, including native
+ranked/host fallback when no earlier guard decides. No ambient selection
+overrides, special library hiding ranked siblings, price search, timing
+or registration. Still require both endpoints, no hints, and closure.
+
+## C11. C4-W to steering and both sweeps: +0/156, no slot for top-up
+
+**Separate prospective result**, not a change to C10. 07:53 ACK and
+07:55 R62–63 relay applied. `8c4c6884793` froze C4-W. Native masked CPU
+checks on the same 624 tuples, 256 MiB preference only. **624/624**
+have a supported ranked GridBased witness. This falsifies the C10
+top-up hypothesis for these queries, not for other shapes. Nothing to
+register on either side (78 files each). No other list or flag tested.
+
+**Why sufficient.** Under `projects/hipblaslt/tensilelite/include/Tensile/`,
+`FreeSizeLibrary.hpp:findTopSolutions` returns empty. In contrast,
+`ExactLogicLibrary.hpp:findTopSolutions` visits matching ranked rows
+until filled and `MatchingLibrary.hpp:findTopSolutions` uses the table's
+ranked transform. In `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`,
+`tensile_host.cpp:getSolutions` keeps a strided, non-MX, non-peer
+witness; `rocblaslt_auxiliary.cpp:topUpWithSizeIndependentSolutions`
+can only append up to the requested count of one. An earlier success
+in a larger master can change **which ranked** launch wins, not open a
+FreeSize slot. This proves a dispatch obstruction without claiming the
+particular sibling is the whole-library winner. No forced T for another
+file. UID overlap alone would not attribute a match to the FreeSize leaf.
+
+**Evidence.** `cpu tools/cov12/ranked.sh`, `cpu python3 -B -m cov12.freesize`,
+`cpu python3 -B -m cov12.padding`. `tools/cov12/ranked.cpp:query,main`
+loads intact lazy masters, including hardware, operation and problem
+predicates, `initLibraryMapping` and `materializeAllSolutions`; only the
+offline XCC unit binding from `tools/sk11/pack.cpp:bindDirectory`.
+Require top-1, task, hardware, problem, USO, queue, workspace, native
+`solve`, inverse UID/index and launch bytes plus geometry. No inference
+from names. `tools/cov12/freesize.py:provenance` binds the 83 distinct
+ranked identities against the original GridBased sources and serialized
+tables. `graph/codex-cov12/freesize-ranking.json:files` records their
+natural splits, required bytes and packet digests. The unselected file
+has no launch of its own (`supply-freesize-w.json:files`).
+
+**Limits and closure.** `tools/cov12/padding.py:bind,check,build` and
+`graph/codex-cov12/freesize-accounting.json:files,closure`:
+150/624 above the **128 MiB** logical floor, leaving 474 queries on 319
+distinct shapes. All 474 satisfy both the logical and **256 MiB padded**
+bounds for the ranked witness's `max(2,natural)`; 317 have at least
+one five-axis hit, 249 on problem, through P09/S01. Reclosed catalog
+with the actual witness ELF hashes including trimmed text. Neither the
+cap nor history is the file-level refusal. These are diagnostics only,
+not replacements or a new panel.
+
+**Next claim/command.** `cpu python3 -B -m cov12.outputs` by tranche:
+test 33 amax against generation and runtime guards, then E and gradients
+against the actual serialized pre-wire census and P1 side-output terms.
+No new rate from evaluation; refuse absent charges rather than granting
+an unmeasured extra write or reduction zero cost.
