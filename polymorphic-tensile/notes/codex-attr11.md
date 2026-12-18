@@ -1590,3 +1590,56 @@ Removing logical partials does not imply a commensurate fabric saving.
 `tools/attr11/score34.py:build`, `tools/attr11/score27.py:endpoints,analyze,fabric`,
 `tools/attr11/profile27.py:inspect,relative`. Original T27 public replay
 still matches byte for byte. No pooling or new timing score.
+
+## T35. Declined [03:37 PST steering]
+
+Only ten L14 removals in four files are eligible per R150; prefer the complete T36 window over a new capture path for that descriptive check. No recycling L3 or prior refusals.
+
+## T36. Between-window repeatability [contract before dispatch]
+
+**03:45 PST steering accepted.** One fresh **unprofiled** window on
+all **256 exposed L15** Double SK3 S/T pairs, including the three
+originally unresolved. No other timing. The graph edit, launches and
+per-case Origami deltas are identical to T27 (`6f68f2f94d0`): remove
+the 256 MiB workspace budget on the same incumbent. There is no
+window input to the bill, so its predicted change **between** windows
+is zero. Estimate repeatability, not a tolerance, a new score or a
+correction to F0. No new evaluator labels, forecast fit or selection.
+
+Use `e60b0636fd5:graph/eval11/l15-{jobs,plan,packets,gate,trace}.json`
+and the committed `l15-labels.jsonl:1–256`. Same job bytes, build,
+runtime, worker, GPU, order, device and gate fingerprints. Match the
+first-pass protocol of `2af180a35dc:tools/eval11/timed.py:run` via
+`tools/perfwave9/worker.py:runtime,pool,work,dispatch` in our **own**
+PTQ tranche. All 32 first passes per GPU before the same 26 fresh-process
+repeats (17 parallel, nine tree); repeats are protocol checks only.
+Use `tools/perfwave9/score.py:measure,log_ratio` on each first-pass ST
+trace (eight alternating four-slot blocks). Reproduce the old first
+passes, then compute **d = new ln(T/S) − original ln(T/S)** within body.
+Positive means a larger T/S in the second window.
+
+Primary: **median |d|** across 256, and **signed median d** for direction.
+Secondary: the same pair on 168 parallel and 88 tree separately. For
+each set use 10,000 paired body draws with replacement, sorted case IDs,
+seed 11114 reset per set, both medians on the same indices, linear
+2.5/97.5 percentiles. Descriptive, conditional on these two windows;
+not uncertainty across independent times, machines or panels.
+
+Independent T34-style guard: one all-eight-lane chunk, primary MI300X
+750 W pool, HOLD check before dispatch, zero prior time, no overlap,
+0 < elapsed < 300 s, prior ≤300 s and final ≤600 s. Start before
+04:33 and stop by 04:39 PST. No retry or partial result. Require
+publication before measurement, unchanged controls for firsts and
+repeats, PTQ and telemetry receipts, and replay from the published
+trace. Original E107, T27 and T34 files stay intact.
+
+```sh
+tools/attr11/cpu.sh python3 -B -m attr11.plan36 --write
+orchestration/bin/ptq freeze graph/edits/codex-attr11-t36-forecast.json
+# Commit and push before staging.
+orchestration/bin/ptq check-frozen graph/edits/codex-attr11-t36-forecast.json
+ATTR11_SERIES=t36 bash tools/attr11/queue.sh stage
+ATTR11_SERIES=t36 bash tools/attr11/queue.sh all
+tools/attr11/cpu.sh python3 -B -m attr11.read36 --write --ledger
+tools/attr11/cpu.sh python3 -B -m attr11.drift36 --write
+```
