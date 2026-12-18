@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_panel.py [eval_revision [E|F|G|L]] (unpriced audit)."""
+"""Usage: python3 -B tools/review10_panel.py [eval_revision [E|F|G|L|L2]] (unpriced audit)."""
 
 from collections import Counter, defaultdict
 import json
@@ -9,17 +9,18 @@ import sys
 
 from review9_clock import blob, git, require, sha
 from review9_embargo import FRAME, REGISTRATION
-from review9_panel import encoded
+from review9_panel import encoded, unpack_plan
 
 
 def load(commit, lane='E'):
     registration, path, population, replicas = {
         'E': (REGISTRATION, FRAME, 506, 52), 'F': ('26faa6a8a63', 'graph/eval10/f-plan.json', 132, 15),
         'G': ('6f3734fd332', 'graph/eval10/g-plan.json', 756, 77),
-        'L': ('bc6bb46321d', 'graph/eval10/l-plan.json', 1000, 101)
+        'L': ('bc6bb46321d', 'graph/eval10/l-plan.json', 1000, 101),
+        'L2': ('df5e1a39ac8', 'graph/eval10/l2-plan.json', 2000, 202)
     }[lane]
     frame = blob(registration, path)
-    plan = json.loads(frame)
+    plan = unpack_plan(frame, blob(commit, 'graph/eval10/l2-kernels.json') if lane == 'L2' else None)
     prefix = 'graph/eval10/' + lane.lower()
     work = json.loads(blob(commit, prefix + '-jobs.json'))
     packets = blob(commit, prefix + '-packets.tsv')
@@ -32,7 +33,7 @@ def load(commit, lane='E'):
     cells = defaultdict(list)
     for row in rows.values():
         group = row.get('stratum'), row['natural']
-        if lane == 'L':
+        if lane in ('L', 'L2'):
             group = row['ga'], row['natural'] == 1
         cells[group].append((sha((f'pw10-{lane}-replicate:' + row['uid']).encode()), row['id']))
     repeats = sorted(key for cell in cells.values() for _, key in sorted(cell)[:ceil(len(cell)/10)])
@@ -46,7 +47,7 @@ def load(commit, lane='E'):
         parts = {'S': row['natural'], 'T': row['parts']}[arm]
         require((key, arm, helper) not in images and helper in ('0', '1') and
                 row['ga'] == size['globalAccumulation'] and row['ga'] in
-                ({2, 3} if lane == 'L' else {2} if lane == 'F' else {3}), key)
+                ({2, 3} if lane in ('L', 'L2') else {2} if lane == 'F' else {3}), key)
         binary = bytes.fromhex(image)
         height, cols, depth, batch = (cell[field] for field in ('M', 'N', 'K', 'batch'))
         padded = 4 * row['tiles'] * cell['MT0'] * cell['MT1'] * parts if parts > 1 else 0
@@ -78,7 +79,7 @@ def load(commit, lane='E'):
     for key, row in rows.items():
         job = work['jobs'][key]
         command = [key, *(str(row['cell'][field]) for field in 'MNK'), row['layout'], row['cell']['dtype'], row['out'], '2']
-        if lane in ('F', 'L'):
+        if lane in ('F', 'L', 'L2'):
             command.insert(4, str(row['cell']['batch']))
         for arm, forced in [('S', 0), ('T', row['parts'])]:
             uid = job['command'].split()[len(command) + 6]

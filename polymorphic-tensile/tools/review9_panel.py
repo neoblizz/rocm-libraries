@@ -137,8 +137,18 @@ def inspect_table(folder, table, rows, plan, links):
         require((structural['gsu'], structural['starts']) == (row['natural'], row['starts']), (uid, structural))
 
 
-def inspect_plan(raw, lane, data=Path.home() / 'pt-data'):
+def unpack_plan(raw, kernels=None):
     plan = json.loads(raw)
+    if 'kernels_sha256' in plan:
+        require('kernels' not in plan and kernels is not None and digest(kernels) == plan['kernels_sha256'],
+                'kernel manifest')
+        plan['kernels'] = json.loads(kernels)
+        require(plan['kernels'].keys() == {row['uid'] for row in plan['rows']}, 'kernel coverage')
+    return plan
+
+
+def inspect_plan(raw, lane, data=Path.home() / 'pt-data', kernels=None):
+    plan = unpack_plan(raw, kernels)
     rows = plan['rows']
     for field in ('id', 'uid', 'symbol', 'body', 'problem'):
         require(len({row[field] for row in rows}) == len(rows), field)
@@ -174,7 +184,9 @@ def inspect_plan(raw, lane, data=Path.home() / 'pt-data'):
 
 
 def main(path, data=Path.home() / 'pt-data'):
-    inspect_plan(path.read_bytes(), path.name.split('-')[0], data)
+    lane = path.name.split('-')[0]
+    kernels = path.with_name('l2-kernels.json').read_bytes() if lane == 'l2' else None
+    inspect_plan(path.read_bytes(), lane, data, kernels)
 
 
 if __name__ == '__main__':

@@ -697,3 +697,39 @@ first-pass difference of arm medians, not median of paired differences
 or estimated from the percent effect. Recompute midranks per draw.
 `python3 -B tools/review10_regular.py` passed ten synthetic tied-rank
 checks before L2 registration. Use a result revision only after release.
+
+## R31 — S24 disjointness, still blind
+
+Builder contract `39742e0ad3c:graph/edits/codex-ga3-10-additions.json:future_descriptive_check`
+on the tracking ref 18:56:47 PST agrees with E33. Registration
+`df5e1a39ac8` at 19:01:03. `tools/review9_panel.py:inspect_plan` with
+`graph/eval10/l2-plan.json`, lane `l2`, `kernels=` the separate
+`l2-kernels.json` blob, checks the original plan hash and linked kernel
+manifest separately. Verified 102 release digests and historical closure
+through L: 17,462 UIDs / 8,922 problems, **zero collisions** in 2,000
+incumbents. GA2 13 additions only; GA3 1,561 additions, 321/88/17
+removals from 2/4/8; 346 multi-start. No GA2 removal inference.
+
+`tools/review10_census.py:screening('df5e1a39ac8','l2')` matched every
+first-reason delta total and every eligibility delta against L. Same
+6,130,048 source keys, 211,882 eligible, 24 files represented and
+240/245 cells. The five unrepresented cells have 1/3/6/12/72 eligible
+keys but had 4/3/3/3/4 prior L draws respectively. `tools/eval10/library.py:next_incumbents`
+balances cumulative coverage, not a new draw per cell. Not an independent
+regeneration of the full candidate queues.
+
+## R32 — pressure handoff parity, no new independent validation
+
+`018c3592d46:handoff/origami-mechanisms/000[4-6]-*.patch` applied in
+order to a temporary index initialized at `8ab4e9170f8` with `git apply
+--cached --whitespace=error-all`. `git write-tree` exactly reproduced
+`c4d9ecfd06f`, `826d1c26f39`, `aae621c0749`. Local product branch,
+not a push to origin. `shared/origami/src/origami/gemm_extensions.cpp:estimate_with_mechanisms`
+passes null profiles; the new pressure function uses the same post path.
+
+Re-ran `tools/ga3_10/handoff.py:parity` from a private archive of the
+builder tip using its manifest-checked isolated binding and S2 namespace
+(peer parity code, not a new build). Matched `graph/edits/codex-ga3-10-handoff.json`
+SHA-256 `22e0ebf9c2aa8310fc4da594974a7fb839fdd458fe8ea2d5a4d2c7bb4b2e2439`:
+1,512 G and 1,886 L GA3 endpoints. This transfers the existing Fp
+implementation, not support for GA2, a causal clock term or enablement.
