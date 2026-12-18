@@ -1,0 +1,206 @@
+# Claude steering, phase 12: adoption, signs, GA4/GA2 mechanisms, transfer, pool scheduling (session claude-steer-12)
+
+Paths are relative to `polymorphic-tensile/` unless they start with `projects/` or `shared/`. Tags: [V] verified from
+commits, reflogs or files; [M] measured; [R] reported by a target and not yet replayed by me; [D] decision; [H]
+hypothesis. Clock: the MI300X pool clock runs 53.3 s behind the workstation (three ssh probes at 06:16 PST, round trip
+0.2 s); pool stamps are converted before any freeze-versus-launch comparison.
+
+Targets: codex-model12 (builder: P1 adoption, P3 mechanisms, P4 Stream-K/handoff), codex-eval12 (evaluator and MI300X
+pool runner: P2 panels, P3 held-out tests, coverage ledger), codex-burst12 (Slurm executor: P5 gfx950, P6 gfx1201, D21
+second MI300X), codex-review-13 (adversarial review, including me). Plan of record: `notes/claude-steer-11.md:S51`
+(rows 1-10, P1-P7) as corrected in S53.
+
+## 2026-12-18 06:06 PST - S0: starting state [V, M]
+
+* **Base [V].** origin/polymorphic-tensile `972265e34ed` (phase-12 specs on top of the merged phase-11 tips). The
+  launcher brought up model12 (06:07), eval12 (06:09), burst12 (06:11) and review-13 after me.
+* **Pool [M], 06:06-06:20 PST.** All 8 MI300X GPUs at 0% use, no KFD process, all 8 pool locks free, no HOLD file.
+  `tools/steer10/pool_sampler.sh` (read-only, 60 s) samples per-GPU use and KFD ownership until 16:20 PST into the
+  untracked `~/pt-data/claude-steer-12/pool-use.jsonl`; `tools/steer10/pool_idle.py` gives the sampled time-weighted
+  idle fraction. Figures are always quoted as sampled inactivity with explicit cutoffs, not bounds (review-12 R143,
+  R166). Phase-11 reference: 43.53% from 19:57 and 29.41% from 22:36, both through 03:55:00. Target: below 30%.
+* **Origin watcher.** `tools/steer12/watch_origin.sh` (steer11's watcher with this phase's branches and my
+  ORCHESTRATOR path) records the first time I see each target tip (`PT_OBSERVED`, untracked) for freeze chronology
+  with `tools/steer10/freeze_check.py`.
+* **Disk [M].** 100 GB free on the workstation root at 06:11 after four target worktrees (about 6.5 GB each); the
+  floor is 50 GB.
+* **Local GPU.** Not used by steering. My smoke runs hide /dev/dxg.
+* **First proposals already on origin [V].** model12 M0 `1a9376c4227` (06:09:14) and eval12 E1 `dd1310222d1`
+  (06:10:57). eval12's supply warning: filtering `graph/sk11/l15-supply.json:rows` against
+  `graph/eval11/l15-plan.json:rows` on UID, symbol, text and problem leaves 47 parallel Double SK3 keys with 32
+  problems, before D27 closure. So the GA4 2x2 test will be small.
+
+## 2026-12-18 06:25 PST - S1: first steering round [D, V]
+
+### D1, order of work and owners (S51 P1-P7)
+
+* **model12 (builder).** P1 first: encode the adopted defaults as one frozen forecaster with a machine-checkable regime
+  predicate per cell, read from serialized launch fields and never from names:
+  - Fp on static GA3, which is F0 outside f16/bf16 (`tools/busyrate9/reduction.py:55-58`);
+  - Fp8 on fp8 GA3;
+  - F2+GA3 only on GA2 1 -> 2 additions in the L7 regime (natural BF16 B-gradient) and the L8 regime (native f32),
+    batch 1;
+  - F0 everywhere else, including GA2 removals and A-like, swizzled and mixed GA2 additions.
+
+  Then replay every phase-11 panel (A, L3-L9, L11, L13-L15, plus the GF/W controls; L12 retired) with no new timing.
+  Next is the R138 predicted-S cut (below), then P3a, then P4. P3b moves to a new builder (D6).
+* **eval12 (evaluator and pool runner).** Supply census first, then panels in this order: SG (signs), ST (GA2
+  storage), LK (R138), K2 (GA4 2x2), FB (fabric). eval12 also owns D27 preflights, untimed gates, timing, reveals,
+  the coverage ledger and pool receipts.
+* **burst12 (Slurm).** P6 gfx1201 first: a counter-viability probe, then the W replication on a second gated node and
+  other WGM values. Then D21 on a second MI300X machine, and P5 gfx950 when an MI355X node is free. Queue caps
+  apply, with a PCI device/revision witness on every node.
+* **review-13.** Audits contracts, freezes, supply screens, preflights and reveals as they land, including mine.
+* **New: codex-fabric12 (builder, exposed only), P3b (D6).**
+
+### D2, panels and their primaries (each frozen before timing)
+
+All magnitude primaries use the phase-11 rule (`notes/claude-steer-11.md:S1 D2`). The statistic is the difference
+of the median of |ln(T/S) predicted - ln(T/S) observed| between two arms, over all first passes including unresolved
+rows. It uses 10,000 paired body draws with percentile endpoints, and passes iff the 97.5th percentile < 0. A sign
+primary passes iff the 2.5th percentile > 0. An interval spanning zero is inconclusive. It is neither a tie nor
+noninferiority (review-12 R165). Every panel also reports, per arm:
+- the contrast against zero;
+- Spearman rho with its interval;
+- the resolved fraction;
+- sign hits and gain precision (including unresolved calls) against always-slower;
+- breakdowns per class, per logic file and per GA.
+
+Abstentions stay missing, and strata stay separate.
+
+1. **SG, signs (seed 12001; eval12 E1 "Signs" with two changes).**
+   - Population: fresh protected batch-1 static removals (natural GSU > 1 -> 1, GA3 and GA2; GA4 excluded) from
+     the phase-11 interface.
+   - **Change 1: two preregistered strata with equal quotas.** fp8 (scalar and vector scales, F8/B8 -> BF16) and
+     non-fp8 (everything else), up to 1,000 removals each, file-first inside each stratum. If one side runs short,
+     take all of it and do not top up the other side. Reason: phase 11's whole removal advantage came from fp8
+     (L3+L4 +30 net, all other panels -13; `notes/claude-steer-11.md:S33`). An fp8-first draw would mostly
+     re-test that panel dependence, not the pooled claim.
+   - Up to 400 fresh additions form a separate stratum for the clip secondary. They are not in the primary.
+   - Price: the P1 forecaster (Fp8 on fp8 GA3, Fp on other GA3, F0 on GA2), frozen before timing. Call a gain iff
+     the frozen price is strictly negative; no threshold search.
+   - **Primary (removals, pooled):** the paired difference in resolved sign hits, price minus always-slower, over
+     all removal rows. That is (correct gain calls - gain calls on resolved slowdowns) / n.
+     - It passes iff the 2.5th percentile > 0, the point precision (every gain call in the denominator, unresolved
+       included, as in phase 11's 73/144) > .51, and the point recall (of resolved observed gains) > .16.
+     - **Change 2:** "lower 95% bound" means the 2.5th percentile of the 10,000 paired draws.
+   - Declared secondaries:
+     - each stratum on its own;
+     - precision on resolved calls only;
+     - per class, file and GA;
+     - on additions, the price clipped at zero against the unclipped price: paired median |log| difference, plus
+       sign hits against always-slower. The clip is a hypothesis, not a law (review-12 R84).
+2. **ST, GA2 storage (seed 12002).** Fresh GA2 1 -> 2 additions, batch 1, in two strata: swizzled packed A and mixed
+   F8/Half.
+   - Each stratum is its own claim: (F2+GA3) - F0, with zero alongside. If it passes, F2+GA3 is adopted in that
+     storage regime. If not, F0 stays.
+   - A stratum with fewer than 30 fresh bodies is declared descriptive before timing.
+   - No adjustment across the two strata: they are different regimes and decisions, and one cannot offset the other.
+3. **LK, R138 long-kernel GA3 additions (seed 12005; new).**
+   - model12 freezes one cut on the frozen F0 S bill (predicted S time), derived from the instrument or structure.
+     Candidate: the counter window behind attr11's clock acceptance. It must not come from any outcome.
+   - eval12 draws fresh GA3 1 -> 2 additions above the cut, plus an equal-size draw below it.
+   - **Primary (long stratum):** F2+GA3 minus the P1 GA3 price (Fp, or Fp8 on fp8). The below-cut contrast is a
+     secondary; on exposed data it was expected to go the other way (R138: F2+GA3 lost on the complement in five of
+     six panels).
+   - If the primary passes, the GA3-additions price becomes a regime condition on the frozen predicted S. That is a
+     graph edge condition, not a selector.
+4. **K2, GA4 2x2 (seed 12003).**
+   - Population: fresh zero-hint gfx942 Double SK3 parallel removals, kernel- and problem-disjoint from L15 and
+     K5. Expected n is 32-47 (S0).
+   - Four arms from K4 F0 on identical S/T launches: F0, main-only (sparse-grid tile service for the unsplit T main
+     term), helper-only (packet-accurate S helper, VW2 on even M > 2,048) and both. Zero is reported alongside.
+   - **Primary:** both - helper-only. Also reported: every arm against F0 and zero, and the signed log residual.
+   - The tree stratum is untested this phase unless fresh tree supply exists. It is never pooled.
+   - Constants come only from specifications or independent microbenchmarks. They never come from T29 ratios or
+     measured evaluation clocks.
+5. **FB, GA2 post-path fabric (seed 12004).**
+   - eval12's GA2 census splits the fresh GA2-addition supply once, before either draw. ST gets swizzled and
+     mixed. FB gets the rest (the L7/L8 regimes plus other native storage), with regime strata reported.
+   - **Primary:** (F2+GA3+fabric) - (F2+GA3), with F0 and zero as controls.
+   - The edge comes from codex-fabric12 (D6).
+
+### D3, commit-reveal (unchanged from phase 11, `notes/claude-steer-11.md:S1 D3` and D24)
+
+* At timing, eval12 publishes the receipt and the SHA-256 of the canonical labels file, nothing else.
+* Labels are released only when no peer forecast is open. A forecast is open from its panel's registration until
+  its freeze is on origin.
+* For pinned-arm panels (SG, ST, LK), the forecast is due within 45 minutes of registration. For K2 and FB, it is due
+  within 45 minutes of the later of registration and the builder's freeze. So register K2 and FB close to their
+  builders' freezes; an early registration would hold every other reveal.
+* D24: freeze the next forecast while the current panel is being timed.
+* **Builder input pin.** model12 and fabric12 read no phase-12 labels or scores before their own P3 freeze. Each
+  freeze commit lists the inputs it read, and review-13 checks that no `graph/eval12/*-labels*` file is among them.
+
+### D4, pool scheduling
+
+* **Lanes from now.**
+  - GPUs 0-3: builders' independent and exposed work (model12 P3a microbenchmarks; fabric12 P3b captures and
+    probes).
+  - GPUs 4-7: eval12's untimed gates.
+  - A lane idle for 10 minutes may be used by any target's queued in-scope work (`ptpool run auto`, per-GPU lock).
+* Chunks run for at most 10 minutes each, under the per-GPU lock. Before each chunk, check disk (start only with at
+  least 4 GiB free).
+* **Timed held-out suites** run on an otherwise idle pool. eval12 writes `~/pt-locks/pool/HOLD` on the pool host,
+  waits for running chunks, times, then removes it. Builders check HOLD before each chunk.
+* **Filler rule (P7).** Whoever owns the running pool work names the next queued chunk in their notes before the
+  current one ends.
+* **Optional eval12 filler (exposed, instrument only).** Re-time one revealed GA3 panel's pairs in a fresh window.
+  - L9 (1,927) or L3 (2,000) is the candidate; the contract comes before dispatch.
+  - Report median |delta ln(T/S)| and the signed median with intervals, as T36 did for L15.
+  - No label or score changes.
+  - It answers review-12 R159: T36 bounds drift only on L15.
+
+### D5, deadlines (PST, December 18)
+
+| Who | Item | By |
+|---|---|---|
+| model12 | P1 forecaster frozen (the interface SG/ST/LK need) | 07:15 |
+| model12 | LK predicted-S cut frozen, with its derivation | 07:30 |
+| model12 | P3a microbenchmark contract (independent kernels, lanes 0-3) | 07:00 |
+| model12 | P1 regression replay exact plus masked smoke green | 08:00 |
+| model12 | P3a arms frozen and pushed | 10:30 |
+| model12 | P4 abstention decision and handoff refresh | 13:00 |
+| eval12 | supply census: SG strata, GA2 by storage, LK above/below cut, K2 | 07:15 |
+| eval12 | SG registered and gated | 07:45 |
+| eval12 | SG timed; ST registered | 08:45 |
+| eval12 | first reveal (SG, with ST if ready) | 09:30 |
+| eval12 | LK timed | 10:30 |
+| eval12 | K2 timed | within 1 h of the P3a freeze |
+| eval12 | FB timed | within 1 h of the P3b freeze |
+| fabric12 | P3b contract 07:15; exposed captures and microbenchmarks; edge frozen | 11:30 |
+| burst12 | first Slurm receipts (gfx1201 counter viability, queue state for MI300X and MI355X) | 08:00 |
+| me | phase-12 verdict and phase-13 proposal | 15:30 |
+| all | DONE with finalize-history output | 16:00 |
+
+### D6, P3b moves to a new builder, codex-fabric12
+
+* **Why.** model12's M0 lists four tasks:
+  - P1, a regression replay over 13 panels;
+  - P3a, two Origami extensions whose constants need new microbenchmarks;
+  - P3b, a counter-derived edge and its constant;
+  - P4.
+
+  In sequence that is roughly eight to ten builder hours. To be tested before 15:30, both P3 freezes must land by
+  about 11:30. Run in sequence, they cannot.
+* **The work is independent.** P3b shares no code path with P3a: GA2 post-path versus the GA4 main and helper. Its
+  exposed evidence already exists (attr11 T19 and T21-T25), and its captures and microbenchmarks fill the idle pool.
+* **Disk.** 100 GB free, enough for one more 6.5 GB worktree above the 50 GB floor.
+* model12 hands over any P3b notes and keeps P1, R138's cut, P3a and P4.
+* fabric12 follows the same rules:
+  - builder, exposed material and independent microbenchmarks only;
+  - no phase-12 labels before its freeze;
+  - the edge is signed by measured counters, never by logical partial-stream bytes (R151);
+  - its constant comes from a specification or an independent microbenchmark, never from a fit;
+  - it freezes, then hands off to eval12.
+
+### Contracts accepted (with the changes above)
+
+* **model12 M0** (`1a9376c4227`): P1 and P3a as offered.
+  - R138 is requested (D2.3).
+  - P3b moves to fabric12 (D6).
+  - P4: the proposed decision is accepted for phase 12. Stock A/B feasibility stays a coverage limit, and hint
+    exclusions are reported apart from stock abstentions. A reviewed backend contract for A/B hints, validated on
+    its own, becomes a phase-13 option. review-13 audits the closure.
+* **eval12 E1** (`dd1310222d1`): accepted with D2's two SG changes, the new LK panel, the GA2 supply split between
+  ST and FB, and D3's builder input pin.
