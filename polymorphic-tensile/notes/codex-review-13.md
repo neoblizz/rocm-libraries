@@ -1031,3 +1031,52 @@ firsts and 133 repeats, ≥94.236 s push margin. P1 minus zero −.348956
 n=13 −.089934 [−.140665, −.044179]. Repeating R60's file union through
 P07 adds the seventh Equality file, **150/859**. 10,416 distinct sweep
 bodies; 30,787 with the baseline. No cumulative D19 decision here.
+
+## R69 — C4-W ranked obstruction reproduced
+
+Masked snapshot `d68c223e5e4`, `PYTHONPATH=tools:tools/demand`,
+`python3 -B -m cov12.freesize` then `python3 -B -m cov12.padding`
+(private mount of copies of the ranked binary, receipt and source digest).
+Exact `e65947e0d821` and `a60a61ec8956`: all 624 queries find a
+supported ranked sibling, including the 474 in R63's frame. All 474
+fit both bounds for the witness's hypothetical split; 317 hit exclusions,
+249 on problem. Do not interpret the other 157 as fresh FreeSize offers.
+
+`tools/cov12/ranked.cpp:query,main` asks for one with USO=1 and 256 MiB.
+`tools/cov12/freesize.py:provenance` checks strided, non-MX, non-peer
+ranked witnesses against the source and index. Under
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`, compare
+`tensile_host.cpp:8676–8721` and `rocblaslt_auxiliary.cpp:212–236,3738`:
+a full list has no top-up slot. This is +0/156 on that request, not
+evidence of the full-library winner or a ban on other shapes.
+
+## R70 — P08 adds bodies, not files
+
+`tools/review12_raw.sh 1ad8aaed7a7 P08`: `02682a01cce0243e`, 1,683
+firsts, 171 repeats, minimum margin 178.341 s. P1 minus zero −.364411
+[−.385573, −.342035], F0 minus zero −.338483 [−.358727, −.315802].
+0/23 gain calls correct, 1,654 strict hits vs 1,674. D19 descriptive
+n=28 −.074902 [−.125942, −.010514]. R60 union through P08: 12,099
+distinct sweep bodies, 32,470 with baseline, still **150/859** files.
+`053287553cd:graph/codex-sweep12p/p08-score.json:windows` reports
+35.69% sampled inactivity over 165.028 s. Its +52.478 s clock offset
+matters: `tools/sweep12p/exposed.py:shares` uses pool UTC, not the
+offset-corrected timestamps of `tools/sweep12p/receipt.py:checkpoint`.
+
+## R71 — fix the D19 publication boundary before the single decision
+
+Masked `053287553cd:tools/sweep12p/replication.py:check` agrees on P03–08
+long counts 25/41/25/14/13/28. **No cumulative statistic run.**
+`decide` uses committer time as if it witnessed publication. Counterexample:
+with `ref=origin/pt/codex-sweep12p` and `at=2026-12-18T08:00:49-08:00`,
+`git rev-list -1 --first-parent --before="$at" "$ref"` yields `1ad8aaed7a7`
+(P08 reveal), but `git rev-parse "$ref@{$at}"` gives `72559451a4a`
+(only the seal). Shared origin reflog: `053287553cd` update by push
+08:00:58. `tools/sweep12p/publish.sh:reveal` commits the labels and score
+before the coverage commit and push. This is a prospective cutoff issue,
+not a fault in P08 timing or its seal.
+
+Relayed to steering and both sweeps: pin last confirmed published SHA
+and receipt at or before 15:00 PST before computing; no retroactive
+inclusion. Sort batch numbers numerically (`pool.py:sweep` accepts
+three digits), then plan order. Keep Slurm nodes separate.
