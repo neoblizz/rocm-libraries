@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime
 
+from eval10.release import origin_push
 from eval10.score import paired
 from eval12 import pool
 from graph_origami.evidence import git, parse, require, sha, verified
@@ -11,6 +12,28 @@ from perfwave9.panel import compact, save
 
 CUT = datetime.fromisoformat('2026-12-18T15:00:00-08:00')
 ARMS = ('F2+GA3', 'Fp8')
+RECEIPT = pool.path('P01', 'plan.json').parent / 'd19-cut.json'
+
+
+def published_at(cut):
+    branch = pool.branch('P01')
+    events = git('reflog', 'show', '--date=iso-strict', '--format=%H %gD %gs', branch)
+    for line in events.splitlines():
+        if not line.endswith(' update by push'):
+            continue
+        pushed = line.split('@{')[1].split('}')[0]
+        if datetime.fromisoformat(pushed) <= cut:
+            return line.split()[0], pushed
+    raise ValueError('no confirmed publication by cutoff')
+
+
+def pin_cut():
+    require(datetime.now().astimezone() >= CUT and not RECEIPT.exists(), 'cannot repin cutoff')
+    revision, pushed = published_at(CUT)
+    witness = origin_push(pool.branch('P01'), revision)
+    require(witness['pushed'] == pushed, 'ambiguous publication')
+    save(RECEIPT, compact(dict(cut=CUT.isoformat(), publication=witness)), True)
+    print(revision, pushed)
 
 
 def check(panel, pin='HEAD'):
@@ -39,10 +62,13 @@ def check(panel, pin='HEAD'):
 def decide():
     output = pool.path('P01', 'plan.json').parent / 'd19.json'
     require(datetime.now().astimezone() >= CUT and not output.exists(), 'one decision only at cut')
-    pin = git('rev-list', '-1', '--first-parent', '--before=' + CUT.isoformat(), pool.branch('P01'))
-    frames = sorted(name.split('/')[-1].split('-')[0].upper() for name in
+    receipt = verified(RECEIPT, pool.branch('P01'))
+    witness = parse(receipt)['publication']
+    pin = witness['revision']
+    require((pin, witness['pushed']) == published_at(CUT) and parse(receipt)['cut'] == CUT.isoformat(), 'cut drift')
+    frames = sorted((name.split('/')[-1].split('-')[0].upper() for name in
                     git('ls-tree', '-r', '--name-only', pin, '--', 'polymorphic-tensile/graph/codex-sweep12p').splitlines()
-                    if name.endswith('-score.json'))
+                    if name.endswith('-score.json')), key=lambda panel: int(panel[1:]))
     rows, proof = [], {}
     for panel in frames:
         if int(panel[1:]) < 3:
@@ -59,7 +85,7 @@ def decide():
     require(rows and len({row['case'] for row in rows}) == len(rows), 'missing or repeated case')
     result = paired(rows, ARMS, 12199, [ARMS])['F2+GA3 minus Fp8']
     decision = 'descriptive' if len(rows) < 32 else ('pass' if result['interval95'][1] < 0 else 'fail')
-    record = dict(schema='sweep12p/D19/1', cut=CUT.isoformat(), revision=pin, evidence=proof, n=len(rows),
+    record = dict(schema='sweep12p/D19/1', cut=CUT.isoformat(), revision=pin, cut_receipt=sha(receipt), evidence=proof, n=len(rows),
                   seed=12199, order='batch then plan', draws=10000, contrast='F2+GA3 minus Fp8',
                   statistic='difference of medians of absolute ln(T/S) errors', decision=decision, **result)
     save(output, compact(record), True)
@@ -71,8 +97,11 @@ if __name__ == '__main__':
     actions = parser.add_mutually_exclusive_group(required=True)
     actions.add_argument('panel', nargs='?')
     actions.add_argument('--cut', action='store_true')
+    actions.add_argument('--pin', action='store_true')
     args = parser.parse_args()
-    if args.cut:
+    if args.pin:
+        pin_cut()
+    elif args.cut:
         decide()
     else:
         check(args.panel)
