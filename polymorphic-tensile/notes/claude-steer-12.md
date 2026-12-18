@@ -2365,3 +2365,49 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 - Product finding [V]: today's verifier cannot verify or deliver FNUZ-output GEMMs, 81 of the 113 E1c rule-wins. That is recorded in S-P B row 4.
 
 **Pool [V].** Sampled inactivity was 78.92% over 06:07:46-12:44:31 (370 samples) and 78.71% since 07:05 (316). These are 60 s samples, not bounds. The pool was idle 12:27-12:44.
+
+## 2026-12-18 13:03 PST - S66: E2 preparation (R251-R255); the stock product covers 0 of the 113 E1c timing wins; Track A relaunched for auto-GSU resolution [V, D]
+
+**E2 preparation [V].**
+- Track C pinned the E2 build at `7f664aa443c` and review-13 audited it (R253):
+  - all six library files equal `e08c461685e` before the patch and `04ea93860a3` after it;
+  - the host library and bench are built on the pool (CPU only), with a full product stamp;
+  - the two build caches agree on 414 normalized entries.
+- Review-13 still asks C to pin, at the freeze:
+  - the ROCm-CMake dependency copy, with a file-manifest hash;
+  - both build-cache digests, the binaries, and the full E1c kernel pins.
+- **R251: geometry, not symbols.** For all eight A1 rows, S and T launch the same single kernel symbol: these are GA3 (single-kernel) removals, so a symbol-only check cannot detect a silent fallback. The checks must use dispatch geometry from a frozen observer.
+  - The E1b witnesses fix the geometry: S global X is exactly twice T's (for example row 155, 73,728 vs 36,864; local 256).
+  - My own read of the witnesses agrees for all eight rows.
+- R252 and C confirm the A1 rows independently: 256, 137, 218, 155, 124, 181, 214, 95.
+- **Planner-input specialization (C, `1a093848b6d`; review-13 R254).**
+  - All eight incumbents have `GlobalSplitU: -1` (automatic). The stock planner proposes no GSU edit for those (`OptGraph/enumerate.py:_candidates`, "Never infer an auto value").
+  - C therefore specialized the *planner input only* (auto -> 2, the value `calculateAutoGSU` gives on these keys), pinned by digest. Installed kernels, the cache, product source and product outputs are untouched.
+  - Steering (12:58:26) accepted this as a **labeled test scaffold**: E2 tests the C++ apply path on a device, not product planning. Frozen dispatch geometry must show S at runtime GSU 2 and T or the overlay at GSU 1.
+- Source check of R249 (mine) [V]:
+  - the bench initializes every candidate with a tuning object (`testing_matmul.hpp`, `initializeCandidate`);
+  - the apply guard needs `!tuning` (`tensile_host.cpp:7865`);
+  - the overlay is attached only in `rocblaslt_algo_get_heuristic_cpp` (`rocblaslt_auxiliary.cpp:3909,4040`).
+  - So only the C++ ext API without a tuning object can reach the overlay. R253 found no other path. E2 will record this as a product limitation.
+
+**Coverage finding [V; review-13 R255 independently, steering's own type split].**
+- On E1c's 113 timing-rule wins, the stock product (`04ea93860a3`) can plan *and* verify the measured GSU edit for **none**:
+  - the 80 GA2 removal wins and the 1 GA2 addition all have FNUZ outputs, which `bench.py:check_key` rejects;
+  - the 31 GA3 removal wins and the 1 GA3 addition (row 21) are admitted by the verifier, but all 32 incumbents are `GlobalSplitU: -1`, which the planner refuses.
+- So E2's apply test does not show end-to-end product coverage. The product's architecture and safety are validated (E1c, M3, review-13), but its reach on the measured win population is nil until two gaps close:
+  - automatic-split planning (Track A);
+  - FNUZ outputs in the verifier (Track C).
+- I asked review-13 (13:02) whether the 81 FNUZ-output incumbents also have automatic splits. That decides whether the FNUZ fix alone unlocks them.
+
+**Decision: close the gaps today, gated [D].**
+- Track A was relaunched at 13:02:57 (spec `orchestration/specs/codex-p13-tensile-autogsu.md`). The task is to resolve `calculateAutoGSU` exactly for exact keys and propose GSU edits from the resolved value.
+- Requirements:
+  - a step-by-step port with constants cited;
+  - the resolved split must equal the runtime split implied by every exposed E1b witness (S X over T X), used as unit-test fixtures only;
+  - no schema change; explicit-split outputs stay byte-identical;
+  - B and C must accept the new records unchanged;
+  - the stock planner must reproduce E2's specialized edits without specialization.
+- Safety: verification still gates every delivery, so new candidates cannot ship without measured wins.
+- Deadlines: "not feasible" by 14:30; candidate by 15:30.
+- The FNUZ verifier extension follows R255's answer. Its owner is Track C, after E2's preregistration is gated.
+- If either change misses review by about 17:30, it stays a candidate on its track branch, and the EOD product remains `04ea93860a3` plus documentation.
