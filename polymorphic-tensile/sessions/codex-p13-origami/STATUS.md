@@ -29,15 +29,16 @@ Done
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
+- E3 FREEZE CANDIDATE 1d48cba7d55e8eaf4153aca510dc92dc6ee4a279 pushed at 13:53:13, before scores. Review-13 please gate the sample and draft. No product changes after the reviewed reader. One auto base resolves to 304; this is not an override (only T sets 1).
 - E3 ready for steering and review-13. Track C: e3_sample.py inputs e3-sample.json OUT writes e3-full.json and 000.yaml–399.yaml. Product 32a5273a57d; no specialization. Freeze product plan+score separately before any timing. Steering finalizes and review-13 gates; no GPU by this track.
 
 Blockers
 - No blocker under the 13:38:16 bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown. No claims about upstream fit separation.
 
-Last-updated: 2026-12-18T13:53:06-08:00
+Last-updated: 2026-12-18T13:53:40-08:00
 
 Summary:
-E3 READY: 400/400 unspecialized plans pass, 8×50, 83 FNUZ, 84 files. No E3 scores or device work.
+E3 FREEZE 1d48cba7d55 pushed at 13:53:13 before scores. 400/400 plan-only checks; 83 FNUZ.
 E3.md draft; e3-sample.json index 8315ea5769e5…; full 0b84e45eb0f9…; 32a5273a57d.
 Track C: e3_sample.py inputs e3-sample.json OUT. Steering finalizes; review-13 gates.
 Incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
