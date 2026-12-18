@@ -38,7 +38,7 @@ def tables(plan, names, links, rows):
     paths = dict(RELEASES, EqBias='codex-eval10/eqbias')
     for name in sorted(names):
         owner = 'codex-xcov11' if name == 'Single' or name.startswith('Pack') else 'codex-cover11'
-        if name == 'TypeTNExplicit' or name.startswith('Mixed'):
+        if name == 'TypeTNExplicit' or name.startswith(('Mixed', 'EqFn')):
             owner = 'codex-tcov11'
         folder = DATA / paths.get(name, owner + '/' + name) / 'Tensile/library/gfx942'
         manifest = plan['releases'][name]['images']

@@ -787,3 +787,40 @@ flag, and `slurm_worker.py:execute` runs it without any ledger check if
 no command and masked CPU jobs excepted), negative-test missing freeze
 at both ends, and bind actual ordinal/bus inside the D21 runner too.
 Never count a submission or preflight alone as a registered acquisition.
+
+**Closed for new submissions:** `ed5d7c768ea:orchestration/bin/ptslurm:submit`
+and `orchestration/slurm_worker.py:main,execute` now refuse missing
+GPU registrations, retaining masked CPU and no-command inventory.
+Use the updated worker hash for subsequent freezes.
+
+## R49 — GF authorization matches R46; verify execution separately
+
+Recomputed `27c4d3fcb5e:graph/eval11/gf-resolution.json` bindings:
+df525d63a399, sealed SHA as R46, stop descriptor and quarantine hash
+as R44, driver and guard byte digests, original jobs and pending hash
+fe806d5d7638 from `gf-plan.json:rows[60:]` with repeat tags. The
+twelfth pending case matches process 301. `tools/eval11/final_repeat.py:package`
+stops at 289 and copies only those raw files into an exclusive new
+directory. Verify every prefix and controller time again at reveal.
+
+## R50 — L4 attribution support, not a new scoring population
+
+`tools/review11_attr.py 0d1b5dd4160 27c4d3fcb5e A L3 L4 L5 L6 L7`:
+20 completed windows, all raw worker/use/ledger digests, 750 W, SKU,
+clocks, jobs, forecast and process statuses checked. No overlap with
+those timed suites on the same pool clock. Each R/W/C covers exactly
+2,000 distinct cases, respectively 35/51/14 with flags. At
+`0d1b5dd4160:graph/attr11/l4-c.jsonl` 97 have any pair, **89** have
+at least four, **83** have six. Three of the 89 have a separate
+invalid visit; keep the valid-visit rule, not whole-body deletion
+(`tools/attr11/physics.py:clock_terms`). Do not extrapolate long
+dispatch clock support to the remaining 1,911 or fit prices to it.
+
+## R51 — X15 is a service encoding, not a tuning change
+
+`b9bab68db51:tools/xcov11/forecast.py:service_inputs` copies service
+metadata only after checking the accumulation mode and helper count.
+The parallel sentinel −1 and single-kernel 0 agree with
+`tools/ga3_10/forecast.py:150` and `tools/busyrate9/reduction.cpp:32–33`.
+No basis to change the registered packet or exclude an incumbent.
+Require an unchanged plan and complete five-arm projection at freeze.
