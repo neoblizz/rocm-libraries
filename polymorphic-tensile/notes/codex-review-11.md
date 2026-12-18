@@ -517,3 +517,24 @@ and confirmation decisions; 80 multi-start repeats set the common floor.
 zero **+.000444 [−.001322,+.003757], failed**. Gain precision 1/69;
 0/9 above twice between-run drift. No authorization. The same-arm WGM
 test is not a StaggerU-off recovery test.
+
+## R22 — independent clock seal and static L census
+
+`756321674ec` logged at 18:13:42 PST on the builder tracking ref,
+after R19's 18:05:52 contract. `python3 -B tools/review10_clock.py`
+verified the ptq SHA-256 `0a9853ecf63e1d10fad699de23db47e6f5e82fbfa700d4987864d5fa8c8ea943`,
+R20 population in plan order, all 324 endpoint packet hashes, grids,
+widths, commands and gates against G. Fp/F0 rates match the frozen
+G component bills. Recomputed T/S rate deltas. No clock measurement
+claimed; `tools/ga3_10/clock_run.py:locked` runs controls first but
+does not decide instrument validity there. Require it in analysis.
+
+`python3 -B tools/review10_census.py` matched every path and blob ID
+at R20's tree, 859 file SHA-256s and 35,595,928 ExactLogic key counts
+against `44453664903:graph/eval10/l-census.json`. The 368 GridBased
+and Equality files partition by the evaluator's first refusal: 8 not
+strided dense, 20 sparse/swizzled, 226 operand/output, 12 converted
+MFMA, 23 math type, 36 scale/aux/gradient, 13 epilogue ABI, leaving
+20 GridBased and 10 Equality files (629 file × stratum cells) for
+serialized screening. Counts verified, not independent reclassification
+of all problem types. Nothing about the later timed denominator follows.
