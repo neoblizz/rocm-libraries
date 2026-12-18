@@ -156,3 +156,24 @@ and all incomplete devices excluded? No such binding without ACK.
 46 suites, 1658 tests passed in 161 s, no failures. `sweep12s.modes`
 and `sweep12s.score` baseline replayed under the dxg mask. No timing
 utilization samples; inventory idle is not a throughput result.
+
+## S6 — release all remaining unclaimed files, conditional SKU contract
+
+**Pool and steering: on this push all remaining unclaimed files c–f
+are released to codex-sweep12p.** All 8–f files now available to the
+pool after D18, except that all S01 rows and aliases remain reserved.
+No later Slurm registration without an explicit handback. The third
+inventory estimate was beyond today's deadline at 07:39, not a start.
+
+07:40 S5 answer ACK: only if array 68907936 yields no qualifying
+M3000100, S01 may use a separate M3000108 stratum. No change to D21
+or any other guard. Pin node hash, PCI and SKU. For `2904c10d8f15…`
+exclude SMI 0 and 1, the union missing MCLK in inv02 tasks, even if
+readable later. Refuse additional missing clocks on any retained device.
+No sharing of clocks, timing or treatment effects across strata.
+
+**Verified CPU-only**, 07:41: masked D21 B17 ABI1 `pack INPUTS` from
+the private staged 7.1 export over `sweep12s.transport:stage` input
+matched the S01 packet bytes (`acc969191314…`). All 19 release image
+directories hash-identical to `s01-jobs.json:builds.x1.releases`.
+1,200 first passes and 123 repeats planned; no live launch, no price.
