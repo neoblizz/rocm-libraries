@@ -1,0 +1,25 @@
+{
+  "schema": "ga2r12/closure/1",
+  "as_of": "2026-12-18T10:54:00-08:00",
+  "reason": "Owner wind-down: phase-13 hybrid product supersedes analytical GA2-removal research.",
+  "H1": {
+    "status": "withdrawn_before_acquisition",
+    "forecast": "graph/edits/codex-ga2r12-probe.json",
+    "pin": "47dd051f3e7f4bf2c99a8a426f7fad2da9bff2f7",
+    "sha256": "fa10b6bb7a13504a68c9e3b6848d47c7d7e07c51493e1104e448201804fefbe2",
+    "dispatches": 0,
+    "measured_delta": null,
+    "transfer": null,
+    "authorized": false
+  },
+  "H2": {
+    "status": "declined_no_candidate_frozen",
+    "fresh_test": "not_run",
+    "deployment": false
+  },
+  "references_only": [
+    "graph/edits/codex-ga2r12-h0.json",
+    "graph/codex-ga2r12/verification.json:sites",
+    "notes/codex-ga2r12.md:H2a"
+  ]
+}

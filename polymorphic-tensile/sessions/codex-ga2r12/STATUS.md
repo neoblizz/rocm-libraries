@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 Done:
 - Pinned P01–P15 and S01–S02. Contract to steering in notes/codex-ga2r12.md:H−1.
 - ACK 09:01 R127: separate median_us arm diagnostics from first.observed scoring; retain P05 x4p in P1, no Fp8 there.
@@ -26,13 +26,15 @@ Done:
 - X1 registration now checks order, repeats, aliases, closure receipt and kernel/packet file digests. 52 masked tests + Ruff passed. E1b 124/272 at 10:45:33.
 - ACK 10:46 D33: read Git only until E1b exit. KFD owner observed on lane 0 only; cause of transient refusal not established.
 - Preflight history: pt/codex-ga2r12 tip=4c2930ec774 contains_old_base=no host_hits_in_history=0. Recheck at finalization.
+- ACK 10:54 owner wind-down supersedes all scheduling: phase 13 hybrid started at 10:47. H1 withdrawn, NOT RUN. Release H1 window immediately; no capture pending.
+- No H2 freeze or fresh trial. Retained H2a and per-machine queue tables as references. Recorded terminal disposition in graph/codex-ga2r12/withdrawal.json.
 Next:
-- Watch origin/pt/codex-sweep12p STATUS for “E1b ... local=... pool=... H1 first.” Check HOLD/space, timestamp both clocks, tools/ga2r12/staged.sh run once. Stop on refusal. H2 by 13:30.
+- Final history check and status push only. No more pool work.
 Blockers:
-- No fresh removal test in phase 12. A literal reflection of the selector is a no-op: helper coverage, not direction, gates F2.
-Last-updated: 2026-12-18T10:47:34-08:00
+- None. Owner withdrew H1 before acquisition. R17 transfer and fresh generalization remain untested.
+Last-updated: 2026-12-18T10:56:32-08:00
 Summary:
 H0 exposed: Fp8 pool X1 error .241→.077, but 3/94 gains; Slurm 2/45.
 All gains D8. Even perfect S-only repair cannot flip 92/94 pool; convex ceiling 5/94.
 10% queue/P1/B: pool 33/41/38; Slurm 15/15/15. No gate.
-H1: only when sweep12p posts E1b end, one attempt in 6 min before P17. No fresh test.
+H1 withdrawn, NOT RUN. Window released. No H2 freeze. H2a retained for reference.

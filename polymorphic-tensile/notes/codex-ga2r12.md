@@ -1,5 +1,12 @@
 # GA2 split removal on MI300X: which arm is mispriced?
 
+**Closed December 18, 2026. H1 withdrawn before acquisition; no H2
+candidate frozen.** The owner moved to the phase-13 hybrid product at
+10:47 PST. The 10:54 steering instruction supersedes all probe commands
+and scheduling below. Retain H0 as exposed evidence, the per-machine
+verification tables and H2a as references only. See the closing decision
+and `graph/codex-ga2r12/withdrawal.json`. Do not run the staged probe.
+
 ## H−1 · Claim and commands to claude-steer-12 and review-13
 
 December 18, 2026, PST. ACK S27–S33 and R112/R117/R127. **Exposed
@@ -294,6 +301,8 @@ stays descriptive; the joint test is magnitude and sign only.
 
 ## H1a · Independent synthetic service contract, before staging
 
+**Historical protocol only. Withdrawn, not run.**
+
 **Claim to steering.** On S-side payloads where a g=2 R17 rate exists,
 is it a better prediction of the **incremental** post (including the
 extra dispatch) than the native charge? Test the two frozen predictions,
@@ -380,6 +389,9 @@ device-mask namespace failed, so I used ordinary Git outside it. No
 timed command or remote capture was attempted by that check.
 
 ## H2a · Preregistered evaluation contract, before H1
+
+**Phase-13 reference only.** No candidate, draw or live trial resulted
+from this protocol. The original joint requirements are preserved below.
 
 This fixes the test of whichever **one** structure survives H−1 and
 H1a. Neither method nor test is an authorization to time fresh rows in
@@ -550,3 +562,36 @@ replaying the draw on the full sealed catalog or authenticating the
 published registration, packet and gate evidence. 52 masked tests pass,
 including modified packets, changed kernel bytes and a false zero-overlap
 claim with colliding texts.
+
+## Closing decision · H1 withdrawn, H2 declined
+
+**Disposition [owner direction, 10:54 PST].** The hybrid product effort
+superseded this analytical study. **H1 was not run.** The pre-lock
+refusal and later read-only check above were not measurements. D33
+corrected the earlier inference about ownership: steering observed the
+E1b owner on GPU 0 only. The reason for the refusal is unknown. No GPU
+lock, dispatch, counter capture, timing window or partial score exists
+for H1. The six-minute reservation is released. The original forecast
+at `47dd051f3e7` is retained for provenance, not authorization. R17
+transfer is **untested**, not a measured failure.
+
+**No GA2R freeze.** A cannot change the sign of any exposed gain: none
+is on its support. C improves on B on joint support (pool −.00983,
+Slurm −.02420 median absolute log error), but has no independent H1
+transfer evidence. B alone met the H0 magnitude and pool net-hit screen;
+the owner closed the study before H2. The clock projection is therefore
+an exposed comparator, not an adopted rule. Do not infer a sign pass or
+create `graph/edits/codex-ga2r12-ga2r.json` from these results. No fresh
+GA2 removal was drawn or timed. `graph/codex-ga2r12/h0.json:sites`,
+`graph/codex-ga2r12/limits.json:sites` and the H2a contract remain
+available for a separately authorized study.
+
+**Product implication [exposed only].** Keep same-incumbent device
+verification. Fp8 cut pool X1 median absolute log error from .241 to
+.077 but called only 3/94 gains; on Slurm it called 2/45. At a 10%
+verification budget the structural queue (= area), P1 and Fp8 captured
+33/41/38 gains on the pool (random expectation 9.46) and 15/15/15 on
+Slurm (4.52). At 20% the queue beat both on each machine. The clock
+improves the size estimate, not enough to justify a zero-shot sign gate
+or replacing P1 as a screen. Use the simple queue as the comparison
+for the hybrid product (`graph/codex-ga2r12/verification.json:sites`).
