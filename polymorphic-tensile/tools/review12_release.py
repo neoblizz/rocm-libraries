@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_release.py FREEZE_REV SG|ST|LK|FB|P01|S01 (public projections, no labels)."""
+"""Usage: python3 -B tools/review12_release.py FREEZE_REV SG|SG2|ST|LK|FB|P01|S01 (public projections, no labels)."""
 
 from collections import Counter
 import json
@@ -55,8 +55,8 @@ def fabric(row, price, before, after):
 def audit(pin, panel):
     sweep = panel.startswith('P') and panel[1:].isdigit()
     slurm = panel.startswith('S') and panel[1:].isdigit()
-    require(sweep or slurm or panel in ('SG', 'ST', 'LK', 'FB'), 'unsupported contract')
-    directory = 'graph/codex-sweep12' + panel[0].lower() if sweep or slurm else 'graph/eval12'
+    require(sweep or slurm or panel in ('SG', 'SG2', 'ST', 'LK', 'FB'), 'unsupported contract')
+    directory = 'graph/codex-sweep12p' if sweep or panel == 'SG2' else 'graph/codex-sweep12s' if slurm else 'graph/eval12'
     prefix = directory + '/' + panel.lower() + '-'
     name = prefix + ('prices.json' if slurm else 'release.json')
     raw = blob(pin, name)
@@ -97,6 +97,12 @@ def audit(pin, panel):
             and parents == jobs['jobs'].keys() == gate['rows'].keys(), 'roster')
     totals = Counter()
     d19_cycles = {}
+    if panel == 'SG2':
+        builder = release['witnesses']['builder']['revision']
+        require(builder.startswith('9a5a755d7c1') and prices['control'].startswith('671aebfb541') and
+                sha(blob(builder, 'graph/edits/codex-sign12-sign.json')) == prices['policy_sha256'] and
+                prices['reference'].keys() == expected and len(expected) == 1000 and
+                len(frame['replicate']) == 100 and frame['primary']['seed'] == 12006, 'G2 contract')
     for row in frame['rows']:
         case = row['id']
         price = prices['rows'][case]
@@ -108,6 +114,17 @@ def audit(pin, panel):
         deltas = {key: 100 * (after[key] / source - 1) for key, source in before.items()}
         deltas['zero'] = 0
         require(price['delta_pct'] == deltas, 'endpoint arithmetic')
+        if panel == 'SG2':
+            reference = prices['reference'][case]
+            source, target = (reference['cycles'][arm] for arm in 'ST')
+            require(set(deltas) == {'P1', 'P1+S', 'zero'} and after['P1'] == after['P1+S'] and
+                    (not price['abstain'] or before['P1'] == before['P1+S']) and
+                    (row['wire'], row['ga'], row['parts']) == ('x1', 3, 1) and row['natural'] in (2, 4, 8) and
+                    all(isfinite(value) and value > 0 for value in (source, target)) and
+                    reference['delta'] == 100 * (target / source - 1) and
+                    release['rows'][case] == dict(deltas, F0=reference['delta']), 'G2 projection')
+            totals[price['abstain'], deltas['P1'] < 0, deltas['P1+S'] < 0] += 1
+            continue
         if row['ga'] == 3:
             method = 'Fp8' if {row['cell']['dtype'], row['cell']['dtypeB']} <= {'fp8', 'bf8'} else 'Fp'
         elif panel == 'FB' or ((sweep or slurm) and (row['wire'], row['natural'], row['parts'], row['release']) ==

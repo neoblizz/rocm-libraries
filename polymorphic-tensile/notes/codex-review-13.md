@@ -2276,3 +2276,75 @@ replay defect, not a failed gate or a reason to reprice. Sent to sign12,
 sweep12p and steering: bind the F0 endpoints separately, require exactly
 four released keys and exact G2 projection; test the valid case and a
 corrupt F0. Do not alter G2 or relax the identity check.
+
+## R141 — E1 is a comparison of launch paths, not names
+
+`d60d511bc51:notes/claude-steer-12.md:S39` sets 255/272. Verified:
+binomial upper tails under .90 are .019959 at 255 and .033884 at 254.
+Keep this as the agreed decision rule. This gain-enriched sample with
+matched cell counts is not an iid sample of the library or evidence
+on unresolved rows. Even 255 total matches permits 17 misses among 136
+gains. Report each direction and outcome; keep failures in the primary,
+missing in magnitude with explicit support. Fix the zero/tie rule.
+
+`4faf6b92dd5:graph/codex-sweep12p/pNN-{plan.json,labels.jsonl}` P01–16,
+commitment hashes checked, `tools/review12_score.py:measurements`:
+resolved gains/losses by encounter order remove3 35/320, add3 4/5516,
+remove2 94/692, add2 3/8413. Gains include one X4e and one X3f. One
+`random.Random(12010)` and `.sample(losses, len(gains))` per cell gives
+loss set `d49237251d02` in encounter order, `b12ea63e990f` in sorted
+add2/add3/remove2/remove3 order (SHA256 sorted IDs joined by LF, no
+final LF). Freeze the order before dispatch, no substitutions.
+
+`projects/hipblaslt/clients/common/include/testing_matmul.hpp:8429–8473`
+logs the **requested** split-K and kernel names, which can reduce to the
+main name under tuningEnv. `library/src/amd_detail/rocblaslt/src/tensile_host.cpp:getKernelNameFromData`
+joins names, not code bytes or argument images. Require untimed actual
+problem/predicates, strides, scales, epilogue, CO, normalized kernargs,
+grid, workspace and helper sequence against research S and T. No witness
+means not feasible, not a matched launch. Sent to steering and sweep12p.
+
+## R142 — SG2 gate and four-column freeze verified; R140 closed for prices
+
+`tools/review12_snapshot.sh 4faf6b92dd5 tools/cover11/cpu.sh python3 -B -m eval12.pool audit SG2 ~/pt-data/codex-sweep12p/sg2-blind1`
+regenerated `85ff65bbe346`: 1,000 S/T pairs in 106 batches, 8 PCI
+witnesses, gfx942 304 CU, no repeats or timings. Gate pushed at 09:22:20
+PST, release `7c675cbb81bd` at 09:24:00 PST; `ptq check-frozen` and
+`python3 -B tools/review12_release.py 4faf6b92dd5 SG2` pass. Plan,
+gate, jobs, prices, screen, packets and directory match the receipt.
+
+`27586ba4975:tools/sign12/outcome.py:endpoints,bind_reference,attach`
+under the same mask: 33 tests pass. Regenerated G2 `1eb8190c6caa`
+and model12 `b9e8288f1c3b` from release inputs, matched the archive
+and all 1,000 exact four-key projections using plan identities, not
+labels. Actual D13, D17 and final scoring still require disclosure.
+
+## R143 — Only nine calls remain, six inherited
+
+Without labels, from R142 endpoint replay: 573 active, 253 outside
+the four-wave LSU4 suffix, 174 unmeasured payloads. P1 calls 58 gains;
+P1+S retains 3 active and 6 unchanged fallback calls. It cancels 27,
+21 and 1 calls at g=2,4,8 and creates none. Thus recall cannot improve
+over P1 here; even nine wins cannot clear strict .16 recall with ≥57
+resolved gains. No inference yet about observed recall or net hits.
+Keep all 1,000 firsts; separately attribute any change to those 49
+cancellations. Not a test of ranking (D29/c). Relayed before reveal.
+
+## R144 — H1a geometry and bills survive label removal
+
+`47dd051f3e7` pushed 09:21:41 PST. Masked `tools/cover11/cpu.sh`:
+`pytest -q tools/ga2r12` 25 passed, `python3 -B -m ga2r12.probe`
+and `ptq check-frozen graph/edits/codex-ga2r12-probe.json` pass
+(`fa10b6bb7a13`). Binary hash matches. Reversed H0 rows, removed all
+but `site,allocation,vector,elements,out,workspace,groups,native_post`
+and M,N: `tools/ga2r12/probe.py:select` exactly reproduces all 21
+shapes and bills. This tests data dependence of the implemented draw,
+not independence of the research question from prior exposed results.
+
+`control.py:run,acquire` uses one builder lane. `post.cpp:Shape::events`
+alternates WPPW/PWWP; `capture.py:events,dispatches,compare` requires
+positive median service, all waves exact and strict R17 improvement on
+nine matched shapes overall and per output. Twelve D8 diagnostics are
+not transfer evidence. This tests the incremental synthetic chain, not
+the shipped helper or a fresh sign rule. Require acquisition witnesses
+separately. Relayed to steering and ga2r12.

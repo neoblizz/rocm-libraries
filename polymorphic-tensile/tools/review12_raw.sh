@@ -15,7 +15,7 @@ from eval12 import audit
 from graph_origami.evidence import require, sha
 
 for panel in sys.argv[1:]:
-    source = 'codex-sweep12p' if panel.startswith('P') else 'codex-eval12'
+    source = 'codex-sweep12p' if panel.startswith('P') or panel == 'SG2' else 'codex-eval12'
     folder = Path.home() / 'pt-data' / source / (panel.lower() + '-timed1')
     public = audit.path(panel, 'labels.jsonl').read_bytes()
     proof = audit.collect(panel, folder)

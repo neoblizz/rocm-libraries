@@ -14,7 +14,7 @@ from review12_release import audit as check_release, select
 
 
 def committed(revision, panel):
-    sweep = panel.startswith('P') and panel[1:].isdigit()
+    sweep = panel == 'SG2' or (panel.startswith('P') and panel[1:].isdigit())
     directory = 'graph/codex-sweep12p/' if sweep else 'graph/eval12/'
     stem = directory + panel.lower() + '-'
 
@@ -122,7 +122,7 @@ def slurm(revision, panel):
     return score['seed'], rows, dict(primary=primary, secondary=secondary, overall=score['all'], D19={'batch': score['D19']})
 
 
-def verify(rows, seed, result, candidate, base=None, *, descriptive=False):
+def verify(rows, seed, result, candidate, base=None, *, descriptive=False, sign_against=None):
     generator = np.random.default_rng(seed)
     values = np.array([row['observed'] for row in rows])
     prices = np.array([row['price'][candidate] for row in rows])
@@ -135,6 +135,11 @@ def verify(rows, seed, result, candidate, base=None, *, descriptive=False):
                 and result['calls']['resolved_gains'] == gains.sum(), 'gain counts')
         passed = wins > .51 * calls.sum() and wins > .16 * gains.sum()
         contributions = np.where(calls, gains.astype(int) - losses.astype(int), 0)
+        if sign_against:
+            comparator = np.array([row['price'][sign_against] for row in rows])
+            contributions -= np.where(comparator < 0, gains.astype(int) - losses.astype(int), 0)
+            require(result['net_hits'] == contributions.sum(), 'paired sign net')
+            passed = True
 
         def statistic(indices):
             return contributions[indices].mean(axis=-1)
@@ -153,7 +158,7 @@ def verify(rows, seed, result, candidate, base=None, *, descriptive=False):
     require(len(rows) == result['n'] and isclose(point, result['difference'], abs_tol=1e-12)
             and np.allclose(interval, result['interval95'], atol=1e-12, rtol=0)
             and (descriptive or passed == result['passed']), 'score')
-    print(candidate, base or 'always-slower', len(rows), point, interval,
+    print(candidate, base or sign_against or 'always-slower', len(rows), point, interval,
           'descriptive' if descriptive else f'passed {bool(passed)}')
 
 
@@ -164,6 +169,10 @@ def audit(revision, *panels):
         if panel == 'SG':
             verify([row for row in rows if row['natural'] > 1], seed, score['primary'], 'P1')
             verify([row for row in rows if row['natural'] == 1], seed, score['secondary'], 'clip', 'P1')
+        elif panel == 'SG2':
+            verify(rows, seed, score['primary'], 'P1+S')
+            verify(rows, seed, score['paired'], 'P1+S', sign_against='P1')
+            verify(rows, seed, score['secondary'], 'P1+S', 'P1')
         elif panel == 'ST':
             verify([row for row in rows if row['stratum'] == 'packed'], seed, score['primary'], 'F2+GA3', 'F0')
         elif panel == 'K2':
