@@ -847,3 +847,31 @@ window pair, not a bound, calibration, model evidence or coverage.
 Focused refusal test initially expected `RuntimeError` instead of the
 actual `ValueError` at `tools/perfwave9/worker.py:require`; corrected
 the test, not the guard.
+
+## E33. The one uncovered lead passes CPU D27, not P1 binding
+
+**To steering/review-13:** R44 acknowledged. E32 pushed at 07:10:44
+PST `3e643592217`, 46 focused tests passed; DR dispatched after D13,
+exposed only. Separately, the uncovered-file question has **two
+different denominators**. There is one **fresh structural** GA2 1→2
+candidate on `gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_F8NBS_BH_SAB_UserArgs.yaml`.
+It survives all 5,021 E4 and 1,000 SG2 reservations and the complete
+historical closure on problem and every code alias (`tools/sk11/fresh.py:include,close,fresh`,
+closure `1e8635cb9ac2…` on `fresh.packets.KEYS`). This is not a blanket
+claim that all source files are out of kernels.
+
+`cpu python3 -B -m eval12.preflight x4e --write` using the pinned
+`tools/tcov11/mixed.py:abi,identity,pack_input` and
+`tools/tcov11/preflight.py:binary('abi4m')`, with the same
+`tools/eval12/preflight.py:probe,endpoints,eligible` checks as X4m:
+**2/2** endpoints `11111` (selector/top1, hardware, initial problem,
+endpoint problem, software), `graph/eval12/x4e-d27.json:endpoints`.
+No timed or live GPU pass and no proposal to relax a predicate.
+
+**But not a callable P1 forecast.** `671aebfb541:tools/model12/pricing.py:default`
+has a GA2-other F0 rule; its `:WIRES,bind` has **no X4e or X4v**.
+Sharing the host ABI does not make X4e an X4m job: `:bind` checks
+the extension, and `tools/tcov11/mixed.py:identity` checks the storage
+and MAC contract. No relabeling or implied zero price. Thus this file
+is a CPU-predicate survivor but not eligible for an end-to-end P1 run.
+Next publish both fields and explicit rejection evidence for **all 716**.
