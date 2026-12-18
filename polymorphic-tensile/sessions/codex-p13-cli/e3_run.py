@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import e1c
+import e3_geometry as geometry
 import e3_guard as guard
 import e3_protocol as protocol
 from optgraph.bench import BenchVerifier, file_sha256
@@ -35,23 +36,36 @@ def run_rows(bench, manifest, context, data, run, lane, spans, deadline_ns):
     )
     failed = False
     for identifier in bench["order"][lane :: protocol.LANES]:
-        index = bench["cases"][identifier]["index"]
+        case = bench["cases"][identifier]
+        index = case["index"]
         path = run / "records" / f"{index:03}.json"
         require(not path.exists(), "row already attempted")
         guard.ready()
         start = time.monotonic_ns()
         if start >= deadline_ns:
             raise Paused(guard.CUTOFF)
-        record = e1c.record_row(verifier, bench, identifier, path, data, guard.HOLD)
-        spans.append(
-            dict(
-                index=index,
-                start_ns=start,
-                end_ns=time.monotonic_ns(),
-                record_sha256=file_sha256(path),
-            )
+        digest, split, reason, row_context = geometry.witness(
+            run, case, verifier, data, start, context
         )
-        failed |= record["decision"] == "error"
+        span = dict(
+            index=index,
+            start_ns=start,
+            geometry_sha256=digest,
+            observed_split=split,
+            refusal=reason,
+            record_sha256=None,
+            timing_start_ns=None,
+        )
+        if reason is None:
+            verifier.context_sha256 = row_context
+            span["timing_start_ns"] = time.monotonic_ns()
+            record = e1c.record_row(verifier, bench, identifier, path, data, guard.HOLD)
+            span["record_sha256"] = file_sha256(path)
+            failed |= record["decision"] == "error"
+        else:
+            failed = True
+        span["end_ns"] = time.monotonic_ns()
+        spans.append(span)
     return 4 if failed else 0
 
 
@@ -74,7 +88,8 @@ def worker(directory, digest, lane):
     pool, helper = directory / "ptpool.sh", directory / "e3-device"
     require(
         file_sha256(pool) == protocol.POOL
-        and file_sha256(helper) == frozen["query_sha256"],
+        and file_sha256(helper) == frozen["query_sha256"]
+        and file_sha256(directory / "capture.so") == frozen["capture_sha256"],
         "probe drift",
     )
     status = dict(
@@ -212,6 +227,7 @@ def main(argv=None):
     parser.add_argument("digest", nargs="?")
     parser.add_argument("--lane", type=int, choices=range(protocol.LANES))
     parser.add_argument("--steering-relayed-gate-ok", action="store_true")
+    parser.add_argument("--verifier-git")
     args = parser.parse_args(argv)
     directory = args.directory.resolve(strict=True)
     require(
@@ -219,6 +235,10 @@ def main(argv=None):
         "launch requires review and written steering relay",
     )
     require((args.action == "lane") == (args.lane is not None), "invalid lane")
+    require(
+        (args.action == "prepare") == bool(args.verifier_git),
+        "prepare needs --verifier-git SHA",
+    )
     require(
         (args.action == "prepare") == (args.digest is None), "expected protocol SHA256"
     )
@@ -228,6 +248,7 @@ def main(argv=None):
     if args.action == "launch":
         return launch(directory, args.digest)
     if args.action == "prepare":
+        protocol.create_inputs(directory, args.verifier_git)
         bench, frozen = protocol.prepare(directory)
         protocol.write(directory / "bench.json", bench)
         protocol.write(directory / "protocol.json", frozen)

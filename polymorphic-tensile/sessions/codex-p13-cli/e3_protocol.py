@@ -26,7 +26,10 @@ SAMPLE = plans.SAMPLE
 ORDER = plans.ORDER
 PREFLIGHT = "45dd0e50317a9bac5617223566f65ae39fa4694e5c3438001888fdaef9c80d0e"
 POOL = "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5"
+TRACE = "a9eb0b44eadb98a65a7825c43daa4e4b1c2a3459cd7a7df2cc1cff62890d3e9d"
+INSTALLED = "ce0f124ab843c38506d52deb2e1ce5d0d2763dfa5f35b5024152a169f852ef96"
 DATA = Path.home() / "pt-data"
+e1c.ROOTS["e3"] = "codex-p13-cli/e3/bundle/installed"
 
 
 def read(path):
@@ -45,6 +48,8 @@ def sources():
         "e3_replay.py",
         "e3_protocol.py",
         "e3_plans.py",
+        "e3_bind.py",
+        "e3_geometry.py",
         "e3_device.cpp",
     )
     directory = Path(__file__).resolve().parent
@@ -146,6 +151,20 @@ def match_sample(bench, sample):
         )
 
 
+def cases(sample, bindings, installed):
+    require(
+        installed["schema"] == "e3.installed/1"
+        and installed["sample_sha256"] == SAMPLE,
+        "wrong binding set",
+    )
+    return [
+        dict(row, key=item["key"], **binding)
+        for row, item, binding in zip(
+            installed["rows"], sample["rows"], bindings, strict=True
+        )
+    ]
+
+
 def roster(inputs, original, pins):
     require(
         inputs["schema"] == "e3.inputs/1"
@@ -178,25 +197,64 @@ def roster(inputs, original, pins):
     )
 
 
+def create_inputs(directory, verifier_git):
+    require(is_hex(verifier_git, 40), "need full candidate SHA")
+    write(
+        directory / "inputs.json",
+        dict(
+            schema="e3.inputs/1",
+            verifier_git=verifier_git,
+            sample_sha256=SAMPLE,
+            predictions_sha256=plans.FORECAST,
+            installed_sha256=file_sha256(directory / "installed.json"),
+        ),
+    )
+
+
+def inventory(directory, bench, releases):
+    require(
+        directory / "installed" == DATA / e1c.ROOTS["e3"], "different installation root"
+    )
+    libraries = e1c.inventory(DATA, bench)
+    for release, files in releases.items():
+        require(filename(release), "invalid release")
+        folder = directory / "installed/inputs" / release
+        observed = {
+            path.name: file_sha256(path)
+            for path in folder.iterdir()
+            if path.is_file() and not path.is_symlink()
+        }
+        require(
+            len(observed) == len(list(folder.iterdir())) and observed == files,
+            "library or lazy table drift",
+        )
+        libraries["objects"]["e3/" + release] = observed
+    return libraries
+
+
 def bind(directory, libraries=None):
     """Rebuild the protocol; only offline replay supplies an already pinned inventory."""
     original = e1c.pinned(directory / "e1b-freeze.json", e1c.FREEZE)
     previous = e1c.pinned(directory / "e1c-preflight.json", PREFLIGHT)
     inputs = read(directory / "inputs.json")
+    require(inputs["installed_sha256"] == INSTALLED, "wrong installed bindings")
+    installed = e1c.pinned(directory / "installed.json", inputs["installed_sha256"])
+    sample, bindings = plans.load(directory)
+    inputs["rows"] = cases(sample, bindings, installed)
     bench = roster(inputs, original, sources())
     require(file_sha256(directory / "ptpool.sh") == POOL, "different pool guard")
-    sample, bindings = plans.load(directory)
+    require(
+        file_sha256(directory / "e1_trace.cpp") == TRACE,
+        "different untimed tracing source",
+    )
     match_sample(bench, sample)
     require(inputs["predictions_sha256"] == plans.FORECAST, "wrong prediction freeze")
-    for case, binding in zip(inputs["rows"], bindings, strict=True):
-        require(
-            encode({key: case[key] for key in binding}) == encode(binding),
-            "edit or source differs from full plan",
-        )
     if libraries is None:
-        libraries = e1c.inventory(DATA, bench)
+        libraries = inventory(directory, bench, installed["releases"])
     require(
         libraries["binaries"] == bench["binaries"]
+        and libraries["objects"]
+        == {"e3/" + name: files for name, files in installed["releases"].items()}
         and libraries["mapped"] == previous["library_manifest"]["mapped"],
         "different startup libraries",
     )
@@ -205,6 +263,7 @@ def bind(directory, libraries=None):
         images = libraries["objects"][identity["wire"] + "/" + identity["release"]]
         require(
             images[identity["main"]] == identity["image"]
+            and images[identity["main"][:-3] + ".dat.zlib"] == identity["table"]
             and identity["helpers"].items() <= images.items(),
             "unbound code object",
         )
@@ -219,6 +278,9 @@ def bind(directory, libraries=None):
         plans_sha256=plans.PLANS,
         prediction_manifest_sha256=plans.FORECAST,
         preregistration_sha256=plans.PREREG,
+        installed_sha256=inputs["installed_sha256"],
+        trace_source_sha256=TRACE,
+        capture_sha256=file_sha256(directory / "capture.so"),
         inputs_sha256=file_sha256(directory / "inputs.json"),
         bench_input_sha256=sha256(encode(bench)),
         ptpool_sha256=POOL,

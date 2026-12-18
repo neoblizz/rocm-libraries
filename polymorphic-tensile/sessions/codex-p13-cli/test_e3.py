@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 import e1c
+import e3_geometry as geometry
 import e3_guard as guard
 import e3_protocol as protocol
 import e3_replay as replay
@@ -219,7 +220,8 @@ def fixture_row(index):
         source=source,
         case=name,
         identity=identity,
-        stage_digests=dict(S=stages, T=stages),
+        threads=256,
+        stage_digests=dict(S=stages, T=stages[:1]),
     )
 
 
@@ -317,12 +319,25 @@ def test_launch_requires_relay(tmp_path):
         runner.main(["launch", str(tmp_path), "1" * 64])
 
 
-def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False, holds=None):
+def traces(split):
+    parent = "/fixture/pt-data/codex-cover11/abi1/inputs/example/"
+    main = parent + "kernel.co\tkernel\t"
+    suffix = " 1 1 256 1 1 0 0\taa\t8"
+    baseline = [main + str(split * 256) + suffix]
+    if split > 1:
+        baseline.append(parent + "helper.hsaco\treduction helper\t256" + suffix)
+    return dict(S=baseline, T=[main + "256" + suffix])
+
+
+def simulate(
+    tmp_path, monkeypatch, fail_slot=False, cutoff=False, holds=None, mismatch=False
+):
     binary = tmp_path / e1c.BINARIES["hipblaslt-bench"]
     binary.parent.mkdir(parents=True)
     binary.touch(mode=0o700)
     (tmp_path / "ptpool.sh").touch()
     (tmp_path / "e3-device").touch()
+    (tmp_path / "capture.so").touch()
     count = 16 if cutoff else 8
     monkeypatch.setattr(protocol, "COUNT", count)
     monkeypatch.setattr(protocol, "DATA", tmp_path)
@@ -332,6 +347,7 @@ def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False, holds=None):
         devices=[spec(lane) for lane in range(8)],
         library_manifest_sha256="9" * 64,
         query_sha256=sha256(b""),
+        capture_sha256=sha256(b""),
     )
     digest = sha256(encode(frozen))
     monkeypatch.setattr(protocol, "prepare", lambda *_: (bench, frozen))
@@ -374,12 +390,30 @@ def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False, holds=None):
         current["meta"].update(start_ns=clock, end_ns=clock)
         return current
 
-    def invoke(command, *, stdout, **kwargs):
+    def invoke(command, *, env, stdout=None, **kwargs):
         assert Path(command[0]) == binary and lane != 1
+        if "E1_CAPTURE" in env:
+            assert env["LD_PRELOAD"] == str(tmp_path / "capture.so")
+            assert "--use_gpu_timer" not in command and command[-4:] == [
+                "-i",
+                "1",
+                "-j",
+                "2",
+            ]
+            arm = "T" if "--splitk" in command else "S"
+            trace = traces(1 if mismatch and lane == 2 else 4)[arm]
+            with Path(env["E1_CAPTURE"]).open("x") as log:
+                log.write("\n".join(trace) + "\n")
+            code = 76 if len(trace) == int(env["E1_LIMIT"]) else 77
+            return SimpleNamespace(returncode=code, stdout=b"", stderr=b"")
+        assert "LD_PRELOAD" not in env and command[-1] == "--use_gpu_timer"
         calls[lane] += 1
         if cutoff and calls[lane] == 1:
             sleep(45 * 60)
-        stdout.write(printed(command, 10 if "--splitk" in command else 12).encode())
+        listing = printed(command, 10 if "--splitk" in command else 12)
+        if "--splitk" in command:
+            listing = listing.replace("; reduction helper", "")
+        stdout.write(listing.encode())
         failed = fail_slot and lane == 3 and calls[lane] == 2
         return SimpleNamespace(returncode=int(failed), stderr=b"")
 
@@ -414,6 +448,8 @@ def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False, holds=None):
         right - left >= 2 * 10**9 for left, right in zip(starts, starts[1:])
     )
     expected = [10, 0, 10, 2 if fail_slot else 10, 10, 10, 10, 10]
+    if mismatch:
+        expected[2] = 0
     for held in holds:
         expected[held] = 0
     assert calls == expected
@@ -490,6 +526,40 @@ def test_cutoff_never_relabels_or_interrupts_an_attempt(tmp_path, monkeypatch):
     for row in report["rows"][8:]:
         assert row["reason"] == (UNKNOWN if row["lane"] == 1 else guard.CUTOFF)
         assert row["attempted"] == 0
+
+
+def test_wrong_resolver_split_never_timed(tmp_path, monkeypatch):
+    args = simulate(tmp_path, monkeypatch, mismatch=True)
+    report = replay.aggregate(*args)
+    assert report["integrity_ok"] and report["resolver_discrepancies"] == [2]
+    assert (
+        report["rows"][2]["observed_split"] == 1 and report["rows"][2]["attempted"] == 0
+    )
+    assert report["rows"][3]["observed_split"] == 4 and report["verified"] == 6
+    assert not (args[0] / "slots/002").exists()
+    (args[0] / "geometry/002/S.trace").write_bytes(b"changed")
+    assert not replay.aggregate(*args)["integrity_ok"]
+
+
+def test_witness_geometry_order_and_modules():
+    case = fixture_row(0)
+    assert geometry.resolve(case, traces(4), [76, 76]) == (4, None)
+    for old, new in (
+        ("kernel.co", "other.co"),
+        ("kernel.co", "helper.hsaco"),
+        ("1024", "1025"),
+        (" 256 ", " 128 "),
+    ):
+        altered = traces(4)
+        altered["S"][0] = altered["S"][0].replace(old, new)
+        assert geometry.resolve(case, altered, [76, 76])[1] is not None
+    altered = traces(4)
+    altered["S"].reverse()
+    assert geometry.resolve(case, altered, [76, 76])[1] is not None
+    assert geometry.resolve(case, traces(4), [124, 76]) == (
+        None,
+        "untimed witness failed",
+    )
 
 
 def test_all_locks_and_no_kfd_required():

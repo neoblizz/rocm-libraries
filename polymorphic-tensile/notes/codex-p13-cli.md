@@ -1045,3 +1045,50 @@ or low-space check and validates the preceding idle/metadata prefix.
 if it precedes all probes, else the full interval from the first probe.
 The masked four-stop test retains the refusals, no slots and all five
 synthetic seconds including backoff. Six targeted R270/R276 tests passed.
+
+### Installed bindings and F4 witness [masked CPU; live split not observed]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`sessions/codex-p13-cli/e3_bind.py:release_folders,bind,bind_one` uses
+the same catalog receipts as `tools/sk11/fresh.py:prior,catalog`, through
+`tools/eval12/census.py:tables` and `tools/eval10/library.py:RELEASES`.
+The first UID/symbol/body join against the catalog yielded 355 single and
+45 double matches. In all 45 pairs the main image was identical. Eight
+had different loaded indices, so an index without its release is unsafe.
+Use GridBased2 rather than the older GridBF release for the 22 duplicates
+and the dedicated x4p releases rather than legacy Equality for the other
+23. No score, queue or forecast availability is read to choose a release.
+
+Both local reconstructions agree: SHA-256 `ce0f124ab843c38506d52deb2e1ce5d0d2763dfa5f35b5024152a169f852ef96`
+over the full ordered installed bindings and release files. All 400 main
+ELF symbols and padded and stripped bodies match the frozen sample
+(`tools/codex_review_library.py:unbundle,bodies`). The inverse UID map,
+lazy prefix, serialized `solutionUid`, index, `libraryLogicIndex`, user GSU
+support, automatic split and emitted solution/kernel names are bound.
+284 of the loaded indices differ from the source YAML slot. Breakdown:
+184 base, 159 x1, 23 x4p (the bias-off keys), 19 x3f and 15 x4t. The
+26 private release copies contain 318 files (including 185 `.dat.zlib`),
+478 MiB. SHA-256 over release name → file → hash:
+`e533b75fcae7908bea522da74e02eacf706de74521b3cc7328f93001bb3b617b`.
+`e3_protocol.py:inventory` adds the compressed lazy tables to the D37
+inventory. The ordered array of 400 ten-command arrays from `checked_case`
+has SHA-256 `969f15848d2a7541754aaa9fc04210a0561b832e5d146e6c1953a6bcfe4e1f43`.
+
+273 GA3 cases expect one stage on both arms. For the other 127 (GA2),
+S additionally requires the conversion helper. `e3_bind.py:conversion`
+follows `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:generateOutputConversionCall,outputConversionKernelName`
+for these profiles only. Each predicted helper occurs exactly once in its
+release's LLVM metadata. These are **expected** ordered hashes, not a
+claim that the GPU launched those stages.
+
+`e3_geometry.py:invocation,attempt,resolve,inspect` uses the E1 untimed
+interposer (`ba0e25cf448:polymorphic-tensile/tools/sweep12p/e1_trace.cpp`,
+source `a9eb0b44eadb98a65a7825c43daa4e4b1c2a3459cd7a7df2cc1cff62890d3e9d`)
+on two separate `-i 1 -j 2` processes, never the ten timed slots. It exits
+before the second main dispatch. S global X divided by T global X on the
+same main and local geometry is the observed split. A different integral
+split is a resolver discrepancy, not a verified removal. Missing or bad
+evidence refuses timing. GA2 S needs the pinned helper in order. The
+masked simulation retained a 1 vs 4 discrepancy with no timed slots and
+rejected a changed trace. The 35 masked tests passed. No pool access.

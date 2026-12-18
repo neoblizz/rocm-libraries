@@ -86,6 +86,11 @@ def exercise(data, archive, roster, manifest, lane):
         patch.object(e1c, "file_sha256", pin),
         patch.object(guard, "HOLD", data / "HOLD"),
         patch.object(guard, "ready", lambda: None),
+        patch.object(
+            runner.geometry,
+            "witness",
+            return_value=(None, None, None, protocol.PREFLIGHT),
+        ),
         patch.object(subprocess, "run", consume),
     ):
         code = runner.run_rows(

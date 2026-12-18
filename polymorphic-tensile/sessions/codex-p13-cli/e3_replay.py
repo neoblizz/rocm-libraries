@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import e1c
+import e3_geometry as geometry
 import e3_guard as guard
 import e3_protocol as protocol
 from optgraph.bench import file_sha256, parse_timing
@@ -227,12 +228,54 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
         index = case["index"]
         if ordinal >= len(spans):
             unattempted(run, index, identifier)
-            outcome = dict(verified=False, reason=status["reason"], attempted=0)
+            require(
+                not (run / f"geometry/{index:03}").exists(),
+                "unexpected untimed attempt",
+            )
+            outcome = dict(
+                verified=False,
+                reason=status["reason"],
+                attempted=0,
+                observed_split=None,
+            )
         else:
             span = spans[ordinal]
             require(index == span["index"], "different execution order")
-            start = initial(manifest, manifest_sha256, context, identifier)
-            outcome = audit_row(run, start, case, span["record_sha256"])
+            cutoff = span["timing_start_ns"]
+            if cutoff is not None:
+                require(
+                    span["start_ns"] <= guard.timestamp(cutoff) <= span["end_ns"],
+                    "wrong timed start",
+                )
+            proof = span["geometry_sha256"]
+            split, refusal = geometry.inspect(
+                run,
+                case,
+                proof,
+                span["start_ns"],
+                span["end_ns"] if cutoff is None else cutoff,
+            )
+            require(
+                (split, refusal) == (span["observed_split"], span["refusal"]),
+                "wrong geometry outcome",
+            )
+            if refusal is not None:
+                require(
+                    cutoff is None and span["record_sha256"] is None,
+                    "timed after failed geometry",
+                )
+                unattempted(run, index, identifier)
+                outcome = dict(verified=False, reason=refusal, attempted=0)
+            else:
+                require(cutoff is not None, "missing timed start")
+                start = initial(
+                    manifest,
+                    manifest_sha256,
+                    protocol.context(context, proof),
+                    identifier,
+                )
+                outcome = audit_row(run, start, case, span["record_sha256"])
+            outcome["observed_split"] = split
             outcome["duration_ns"] = span["end_ns"] - span["start_ns"]
         rows.append(dict(index=index, lane=lane, edit_id=identifier, **outcome))
     require(
@@ -310,6 +353,10 @@ def aggregate(run, digest, bench, frozen):
     integrity = all(lane["state"] != "invalid" for lane in lanes)
     return dict(
         schema="e3.replay/1",
+        claim=protocol.plans.CLAIM,
+        resolver_discrepancies=[
+            row["index"] for row in rows if row.get("reason") == geometry.DISCREPANCY
+        ],
         protocol_sha256=digest,
         integrity_ok=integrity,
         exclusive_ns=sum(lane["exclusive_ns"] for lane in lanes) if integrity else None,

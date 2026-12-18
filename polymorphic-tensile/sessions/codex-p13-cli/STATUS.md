@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- ACK R277 R276 closed; steering 14:17:08 docs tip 60fb4ce7879, still pin 32a5273a57d. Masked installed check: all 400 verified against cached UID maps, table indices, main names, image and body hashes and 127 GA2 helper names. 284 loaded indices differ from source slots. F4 witness uses two separate E1 untimed probes; mismatch refuses timing. 35 masked tests passed.
 - ACK R273–276: R270 closed, full redraw confirmed, B e9fafa6d05f prediction gate only. Full product plans regenerated from clean 32a5273a57d; 400/400 match B and ordered 40695a048c53. F8 text bound separately. R276 HOLD gap reproduced then fixed for all four guard boundaries; six targeted tests passed.
 - ACK 13:58:39 F8 at b505aa932f0. 151 masked tests passed, incl. admission, time bounds and full-row cutoff with partial failure. All 23 bias-off keys in the frozen 400; no YAML symbol hash equals its compiled hash. No scoring or device calls.
 - ACK R269 integration PASS, R270, R271–272 and steering 13:56:43 (87f6e2af45a:F1–6), 13:57:57 (82d6a777a24:F7). R270 clock defects reproduced before fixes; 29 masked tests pass. Every event ordered and bounded; corrupt evidence is not a refusal. Q2 counts one interval per lane, including refusals.
@@ -22,16 +23,16 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Found cached main matches for 400/400, 45 duplicated across releases. Checking loaded tables, mapping and image pins for deterministic selection; propose staging these prebuilt releases in C's private data area. Do not infer loaded indices from YAML slots.
-- By 15:00: post E3 protocol candidate for review-13. Add F4 untimed launch geometry. Need steering assignment for pool staging and written relay before device work.
+- Review-13: installed binding input ready for CPU audit, ~/pt-data/codex-p13-cli/e3/bundle/{installed.json,installed/inputs,plans.json} read-only. SHA-256 ce0f124ab843c38506d52deb2e1ce5d0d2763dfa5f35b5024152a169f852ef96; reproduce with e3_bind.py BUNDLE without --stage. 26 releases / 318 files. No device evidence yet.
+- By 15:00: post protocol candidate for review-13. Steering: request masked pool staging of 478 MiB private prebuilt library set + helpers and loader check before final freeze. No device work before written relay.
 
 Blockers:
 - None. No device work without a preregistration gate and steering relay. E2 lane 1 is final.
 
-Last-updated: 2026-12-18T14:09:41-08:00
+Last-updated: 2026-12-18T14:18:47-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-ACK R269–276 + F1–8. R276 fixed. All 400 full plans match 40695a048c53.
-400 cached main matches; checking tables, indices and deterministic release choice.
-CPU only. Next: F4 geometry and installed bindings. Candidate by 15:00.
+ACK R277 and 60fb4ce7879. Installed 400/400 CPU bindings ce0f124ab843, 35 tests.
+Review-13: bindings ready. Steering: request masked staging of 478 MiB and loader check.
+F4 untimed witness implemented. Final protocol candidate by 15:00. No device work.
