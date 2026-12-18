@@ -1,0 +1,649 @@
+{
+  "cohort": "A",
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->TIME (unchanged)",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:POSTGSU->TIME"
+  ],
+  "evidence": {
+    "commitment": "294550af70679b91572f22aa6c2cc2ef89e73f74",
+    "components": "1aa35320139b46bd3796aa667b8e32e6537ef5c9a2b43ace79dc3ef608b42771",
+    "contract": "notes/codex-add11.md:A7",
+    "evaluator": "5ec8553579562f15231aded461b031db57b116c9",
+    "packets": "940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a",
+    "plan": "f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3",
+    "publication": "9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05",
+    "receipt": "0eb56c8163ee1c05309680b199a30dcc868405419f57bc8482c573e5ef2f8f93",
+    "replay": "tools/add11/replay.py:replay; tools/eval10/score.py:contrast_test",
+    "rule": "tools/add11/price.py:price; tools/add11/components.cpp:components",
+    "score": "7fbaec2b629a107115c1ec2dbcf5e89034b5e7ae4877c3af6f8ba78d5b66de99"
+  },
+  "measured_delta": {
+    "count": 310,
+    "field": "observed; select natural=1 in plan order",
+    "populations": {
+      "GA2": {
+        "always_slower": {
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 7,
+          "sign_accuracy": 1.0
+        },
+        "contrast": {
+          "contrast": "PA minus F2+GA3",
+          "difference": 0.0010281179355556558,
+          "draws": 10000,
+          "interval95": [
+            0.0001388626504488233,
+            0.007240934313767322
+          ],
+          "n": 7,
+          "seed": 11001,
+          "upper_below_zero": false
+        },
+        "median_floor_pp": 0.929070387596383,
+        "median_observed_pct": 14.361854578830503,
+        "methods": {
+          "F2+GA3": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 7,
+            "median_abs_log_error": 0.1166159089340319,
+            "median_predicted_pct": 28.851719965036615,
+            "resolved": 7,
+            "s94": {
+              "held_out_cell": false,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 1.0,
+            "spearman": 0.9285714285714288
+          },
+          "PA": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 7,
+            "median_abs_log_error": 0.11764402686958755,
+            "median_predicted_pct": 29.335788684181964,
+            "resolved": 7,
+            "s94": {
+              "held_out_cell": false,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 1.0,
+            "spearman": 0.9285714285714288
+          },
+          "zero": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 0,
+            "median_abs_log_error": 0.13419739835822667,
+            "median_predicted_pct": 0.0,
+            "resolved": 7,
+            "s94": {
+              "held_out_cell": false,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.0,
+            "spearman": null
+          }
+        },
+        "n": 7,
+        "resolved": 7
+      },
+      "GA2/single": {
+        "always_slower": {
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 7,
+          "sign_accuracy": 1.0
+        },
+        "contrast": {
+          "contrast": "PA minus F2+GA3",
+          "difference": 0.0010281179355556558,
+          "draws": 10000,
+          "interval95": [
+            0.0001388626504488233,
+            0.007240934313767322
+          ],
+          "n": 7,
+          "seed": 11001,
+          "upper_below_zero": false
+        },
+        "median_floor_pp": 0.929070387596383,
+        "median_observed_pct": 14.361854578830503,
+        "methods": {
+          "F2+GA3": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 7,
+            "median_abs_log_error": 0.1166159089340319,
+            "median_predicted_pct": 28.851719965036615,
+            "resolved": 7,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 1.0,
+            "spearman": 0.9285714285714288
+          },
+          "PA": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 7,
+            "median_abs_log_error": 0.11764402686958755,
+            "median_predicted_pct": 29.335788684181964,
+            "resolved": 7,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 1.0,
+            "spearman": 0.9285714285714288
+          },
+          "zero": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 0,
+            "median_abs_log_error": 0.13419739835822667,
+            "median_predicted_pct": 0.0,
+            "resolved": 7,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.0,
+            "spearman": null
+          }
+        },
+        "n": 7,
+        "resolved": 7
+      },
+      "GA3": {
+        "always_slower": {
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 303,
+          "sign_accuracy": 1.0
+        },
+        "contrast": {
+          "contrast": "PA minus Fp",
+          "difference": -0.0049195158597432065,
+          "draws": 10000,
+          "interval95": [
+            -0.06466312482642173,
+            0.03977277473078383
+          ],
+          "n": 303,
+          "seed": 11001,
+          "upper_below_zero": false
+        },
+        "median_floor_pp": 2.2483267933433644,
+        "median_observed_pct": 85.7627616843597,
+        "methods": {
+          "Fp": {
+            "above_two_floors": {
+              "calls": 2,
+              "losses": 2,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 2,
+              "losses": 2,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 301,
+            "median_abs_log_error": 0.27562663411151,
+            "median_predicted_pct": 133.5970274128405,
+            "resolved": 303,
+            "s94": {
+              "held_out_cell": false,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.9933993399339934,
+            "spearman": 0.8716932435175384
+          },
+          "PA": {
+            "above_two_floors": {
+              "calls": 4,
+              "losses": 4,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 5,
+              "losses": 5,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 298,
+            "median_abs_log_error": 0.2707071182517668,
+            "median_predicted_pct": 35.67982991839167,
+            "resolved": 303,
+            "s94": {
+              "held_out_cell": false,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.9834983498349835,
+            "spearman": 0.8429108278730036
+          },
+          "zero": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 0,
+            "median_abs_log_error": 0.6193001987995121,
+            "median_predicted_pct": 0.0,
+            "resolved": 303,
+            "s94": {
+              "held_out_cell": false,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.0,
+            "spearman": null
+          }
+        },
+        "n": 303,
+        "resolved": 303
+      },
+      "GA3/batch": {
+        "always_slower": {
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 16,
+          "sign_accuracy": 1.0
+        },
+        "contrast": {
+          "contrast": "PA minus Fp",
+          "difference": 0.0005657874499284121,
+          "draws": 10000,
+          "interval95": [
+            -0.33058634223735633,
+            0.16635990294817804
+          ],
+          "n": 16,
+          "seed": 11001,
+          "upper_below_zero": false
+        },
+        "median_floor_pp": 1.255940939652254,
+        "median_observed_pct": 64.0531916415897,
+        "methods": {
+          "Fp": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 16,
+            "median_abs_log_error": 0.27128790756154597,
+            "median_predicted_pct": 123.86271885416885,
+            "resolved": 16,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 1.0,
+            "spearman": 0.6
+          },
+          "PA": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 16,
+            "median_abs_log_error": 0.2718536950114744,
+            "median_predicted_pct": 30.820534280775824,
+            "resolved": 16,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 1.0,
+            "spearman": 0.6676470588235294
+          },
+          "zero": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 0,
+            "median_abs_log_error": 0.4950191510213229,
+            "median_predicted_pct": 0.0,
+            "resolved": 16,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.0,
+            "spearman": null
+          }
+        },
+        "n": 16,
+        "resolved": 16
+      },
+      "GA3/single": {
+        "always_slower": {
+          "gains": {
+            "calls": 0,
+            "losses": 0,
+            "precision": null,
+            "unresolved": 0,
+            "wins": 0
+          },
+          "hits": 287,
+          "sign_accuracy": 1.0
+        },
+        "contrast": {
+          "contrast": "PA minus Fp",
+          "difference": -0.0049195158597432065,
+          "draws": 10000,
+          "interval95": [
+            -0.06707573173393826,
+            0.0397674746977012
+          ],
+          "n": 287,
+          "seed": 11001,
+          "upper_below_zero": false
+        },
+        "median_floor_pp": 2.2679209113316423,
+        "median_observed_pct": 86.85121043900183,
+        "methods": {
+          "Fp": {
+            "above_two_floors": {
+              "calls": 2,
+              "losses": 2,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 2,
+              "losses": 2,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 285,
+            "median_abs_log_error": 0.27562663411151,
+            "median_predicted_pct": 133.79019146737514,
+            "resolved": 287,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.9930313588850174,
+            "spearman": 0.8816508394174299
+          },
+          "PA": {
+            "above_two_floors": {
+              "calls": 4,
+              "losses": 4,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 5,
+              "losses": 5,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 282,
+            "median_abs_log_error": 0.2707071182517668,
+            "median_predicted_pct": 35.789905795251855,
+            "resolved": 287,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.9825783972125436,
+            "spearman": 0.8617144699087954
+          },
+          "zero": {
+            "above_two_floors": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "hits": 0,
+            "median_abs_log_error": 0.6251424480546199,
+            "median_predicted_pct": 0.0,
+            "resolved": 287,
+            "s94": {
+              "held_out_cell": true,
+              "passed": false,
+              "precision_support": false,
+              "qualified": []
+            },
+            "sign_accuracy": 0.0,
+            "spearman": null
+          }
+        },
+        "n": 287,
+        "resolved": 287
+      }
+    },
+    "sha256": "5bfa00ebe7c1ce4cb5f158ba443913f3ba861463159e81cd40a577a7a61a60d8",
+    "source": "graph/eval11/a-labels.jsonl",
+    "units": "100*(T/S-1)"
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "set GlobalSplitU 1->2 on the same protected static incumbent",
+    "replace split-only epilogue and helper service by absolute partial traffic and GA2 launch"
+  ],
+  "parameters": {
+    "attribution": "ed26ddb0dcc79cdb0acfd140644fdfd242fd47eb",
+    "bytes_per_us": 3733587.2110476224,
+    "cycles_per_us": 2100,
+    "launch_us": 3.092875083,
+    "report_sha256": "898d461adf99fec6973c6d4d4d742f49426ea3e3328cdc8d89b572e562739958",
+    "stream_sha256": "8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f"
+  },
+  "path": "Fp - incremental split epilogue and post + live partial W/R at stream rate + one GA2 launch",
+  "predicted_delta": {
+    "count": 310,
+    "field": "rows[case].delta_pct.gsu_strict.edit[4]",
+    "file": "graph/add11/a-prices.json",
+    "sha256": "c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21",
+    "units": "percent latency T vs S"
+  },
+  "primary": {
+    "GA2": [
+      "PA",
+      "F2+GA3"
+    ],
+    "GA3": [
+      "PA",
+      "Fp"
+    ],
+    "draws": 10000,
+    "seed": 11001
+  },
+  "regime": "gfx942, 304 CUs, 750 W, warm static strict ST GA2/3, GA3 includes A-batch",
+  "role": "primary",
+  "schema": "add11/pa-replay/1",
+  "structural_changes": []
+}

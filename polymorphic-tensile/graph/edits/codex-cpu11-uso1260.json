@@ -1,0 +1,151 @@
+{
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:StaggerU->SU_eff",
+    "der:strideShift->SU_eff",
+    "der:DepthU->SU_eff",
+    "der:GlobalSplitU->SU_eff",
+    "der:SU_eff->K_START_SPREAD",
+    "der:StaggerUMapping->K_START_SPREAD",
+    "der:tiles0->K_START_SPREAD",
+    "der:tiles1->K_START_SPREAD",
+    "breaks:row",
+    "breaks:col",
+    "req:StripA->PREPACKED_WEIGHTS",
+    "req:PanelPitchA->PREPACKED_WEIGHTS",
+    "der:PanelPitchA->TILE_PHASE_SPREAD",
+    "der:StripA->ROW_CHUNK_SPAN",
+    "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+    "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+    "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+    "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+    "perf:CHANNEL_CAMPING->TIME",
+    "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+    "perf:SHARED_OPERAND_REUSE->TIME",
+    "perf:PanelPitchA->PACKING_COST",
+    "perf:StripA->PACKING_COST",
+    "sub:StaggerUMapping(free0)~StaggerU",
+    "sub:StripA~StaggerU",
+    "sub:PanelPitchA~StaggerU",
+    "perf:L2_SERVICE+LOWER_SERVICE->TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "remove_node(StaggerU)",
+    "add_node(USO,mode=2)",
+    "rewire_edge(StaggerUMapping,wg1)",
+    "add_node(USO,mode=2);set(StaggerU=8)",
+    "add_node(USO,mode=1);add_node(PanelPitchA,pitch=256)",
+    "add_node(USO,mode=1);add_node(StripA,pitch=256)"
+  ],
+  "enable": false,
+  "evidence": {
+    "graph/cpu11/gfx1260-mock.json": "a3227aaed10ddea5cfde4bec9949c0e9486918fdddac69e637a5374e39c612ee",
+    "graph/edits/codex-cpu11-gfx1260.json": "8b16bd263ae4adea0463745a2813a2e10117b7946df64eb2be1ff047bfdf1c21",
+    "graph/edits/codex-gfx1201-10-gfx1260.json": "4bcb0d34aa0e62d20da53bfa48826dc83f82053cf5c983b5927c065748a1b1b0"
+  },
+  "measured_delta": null,
+  "new_weight": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "strideShift",
+    "GlobalSplitU",
+    "SU_eff",
+    "tiles0",
+    "tiles1",
+    "K_START_SPREAD",
+    "ROW_UNIFORM",
+    "COL_UNIFORM",
+    "PanelPitchA",
+    "StripA",
+    "PREPACKED_WEIGHTS",
+    "ROW_CHUNK_SPAN",
+    "TILE_PHASE_SPREAD",
+    "CHANNEL_DIVERSITY",
+    "CHANNEL_CAMPING",
+    "SHARED_OPERAND_REUSE",
+    "PACKING_COST",
+    "TIME",
+    "L2_SERVICE",
+    "LOWER_SERVICE"
+  ],
+  "predicted_delta": null,
+  "reason": "Missing topology, rates, memory model, instruction costs and target launch proof. Not zero.",
+  "recovery_patterns": [
+    {
+      "compensation": "add_node(USO,mode=2)",
+      "enable": false,
+      "evidence_status": "refused",
+      "replaces_trigger": true,
+      "requirement": [
+        "cols"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    },
+    {
+      "compensation": "rewire_edge(StaggerUMapping,wg1)",
+      "enable": false,
+      "evidence_status": "refused",
+      "replaces_trigger": true,
+      "requirement": [
+        "rows"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    },
+    {
+      "compensation": "add_node(USO,mode=2);set(StaggerU=8)",
+      "enable": false,
+      "evidence_status": "refused",
+      "replaces_trigger": true,
+      "requirement": [
+        "cols"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    },
+    {
+      "compensation": "add_node(USO,mode=1);add_node(PanelPitchA,pitch=256)",
+      "enable": false,
+      "evidence_status": "refused",
+      "replaces_trigger": false,
+      "requirement": [
+        "rows",
+        "cols"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    },
+    {
+      "compensation": "add_node(USO,mode=1);add_node(StripA,pitch=256)",
+      "enable": false,
+      "evidence_status": "refused",
+      "replaces_trigger": false,
+      "requirement": [
+        "rows",
+        "cols"
+      ],
+      "trigger": "add_node(USO,mode=1)"
+    }
+  ],
+  "refuse": [
+    "SIA4 unsupported",
+    "partial K with tail folding",
+    "one mask across unequal splits",
+    "batch driver 2 or batched serial driver 3",
+    "auto GSU",
+    "unmodeled column-start clamp",
+    "unverified sync/helper ABI",
+    "null GA3 synchronizer",
+    "work stealing",
+    "gfx1201 evidence transfer",
+    "unpriced packing"
+  ],
+  "regime": {
+    "arch": "gfx1260",
+    "scope": "CPU compiler target, no launch"
+  },
+  "session": "codex-cpu11"
+}

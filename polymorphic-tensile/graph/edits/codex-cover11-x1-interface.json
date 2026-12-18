@@ -1,0 +1,119 @@
+{
+  "correctness": {
+    "distinct_texts": 116,
+    "exposed_cases": 116,
+    "failed": 0,
+    "files": 79,
+    "passed": 928
+  },
+  "counts": {
+    "added_source_and_serialized": {
+      "exact_keys": 23006415,
+      "files": 79,
+      "solutions": 85844
+    },
+    "admitted_schedules": {
+      "exact_keys": 23006407,
+      "files": 79,
+      "solutions": 85842
+    },
+    "combined_source": {
+      "exact_keys": 29136463,
+      "files": 109,
+      "solutions": 107445
+    },
+    "previous": {
+      "exact_keys": 6130048,
+      "files": 30,
+      "solutions": 21601
+    },
+    "units": "YAML entries, not unique texts. Mapped keys before per-problem guards."
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "exclusions": {
+      "body": 116,
+      "problem": 6,
+      "symbol": 116,
+      "uid": 208
+    },
+    "path": "graph/cover11/x1-exclusions.json",
+    "receipts": {
+      "x1a": {
+        "gate": "92d2ce196d9a321cac502de4654dbd158d979ea048ef4bf3778e17924cd0d5fa",
+        "jobs": "8bf303bdc57a175b38d660cb42f2ddfc4844693c8ef005872424375db8fb2b58",
+        "packets": "ded9120754d8a092d679d8b07964797ed66707dcada623b124c4cf0033d128d2",
+        "plan": "ff1b881b412da4d9eb1583e55f9e9ad498b714535c3fe91a94575fd94d38821f"
+      },
+      "x1b": {
+        "gate": "740e1592b2274d8e2502b5a41fe2e2088846124920f9406a7cb65520d996442c",
+        "jobs": "7a1ca79645beb4599756762a3eca8ca0bd29c7dacc5025ae1b55654e95bdee56",
+        "packets": "1f6c00649537d959ff75a4263bc8ac95d7594d61cc16c029cefb35381a0337d5",
+        "plan": "5efd0eda9850ff58e10cffc3556638e39c6fa257c241e5c894127e154be185d2"
+      },
+      "x1c": {
+        "gate": "deb7fb6d6b576829e9e84a5fc76dace22061c4c38619e417444df6cdb4c4b320",
+        "jobs": "33f4ac399508b7216cca686a51e720a151fe84c4c4159e22d80b85c72c07aa0f",
+        "packets": "cede9856f7e9fe11bfb9dfc2f6cf640fe2dd27f25813fee50a7be29331558a03",
+        "plan": "aa9ecdcb1e1fc0177eeeee2b64c370e8db82f7a3171885096fde6c47aec67a32"
+      },
+      "x1d": {
+        "gate": "a60a380a85402a4cc3152866470cb65966af92b180e25883f717da560c581648",
+        "jobs": "a98286bba005b6384820ca6347dd970e94e57bf85a4f76f58836054bb527822d",
+        "packets": "47bf8d989ebc3e29adcdd41f74d349cb550f9a18d12a433cd9042c5f3fd0a47d",
+        "plan": "99a8208b982a9668d2e69b79f366a3ac01297483a55aac52ea76ccad170ee82b"
+      },
+      "x1e": {
+        "gate": "46165eb68bc50af363faac629ab73e76f18d788b9393e5e919c2c6b948dbc922",
+        "jobs": "fe68798cb9cefe421ab70d029b10c1632366f05ca833c0cbd4807ff1b08e6704",
+        "packets": "370b43fcc0605b75025e812ca7f8531e1e227f4ebb5d8d5564a107052050108c",
+        "plan": "6f4feedd1ffa375a965ea79f590630ba74ecbf6685c3ab4798bba29709e8c4d6"
+      }
+    },
+    "sha256": "3d9a3d8d7ed90c15ab33b05424f136477d65e262b250d2e9109ff5f3ef5ca20c",
+    "source_sha256": "47396e4cc5b985638a27fcc7967d0b9b2807c9c5721bd4f88de9938c31549505"
+  },
+  "graph_path": "Exact key -> UID -> serialized USO1 split and helper -> GA -> GRID_FILL, POSTGSU -> TIME",
+  "id": "codex-cover11-x1-interface",
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "extension": "x1",
+      "op": "bind serialized operand, output and epilogue fields"
+    },
+    {
+      "op": "reject unresolved launch or unsupported schedule"
+    },
+    {
+      "op": "cut eligibility on exposure closure; do not substitute"
+    }
+  ],
+  "predicted_delta": {
+    "edit": "gsu_strict prices require a separate, prospective evaluator-bound vector.",
+    "rule": "Same config and packet minus itself. Not a price for a previously refused key.",
+    "unchanged_packet_identity_pct": 0.0
+  },
+  "regime": "MI300X 304 CU; protected ST, same serialized incumbent, dense static GA2/GA3",
+  "schema": "cover11/guard/1",
+  "status": "admission only; correctness measured, no performance labels",
+  "structural_changes": []
+}

@@ -1,0 +1,226 @@
+{
+  "cohort": "GF",
+  "deployment": false,
+  "disposition": "D23 terminal failure. No score, resolution, transfer claim, deployment or retry.",
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:POSTGSU->TIME"
+  ],
+  "evidence": {
+    "components": "005e91a2c5be89b95a917c9b8f4bee101812ec43440e16f554e8583f931ae41e",
+    "contract": "notes/codex-add11.md:A17,A19,A20,A22",
+    "exclusion": {
+      "counts": {
+        "body": 4542,
+        "code": 4541,
+        "index": 6237,
+        "problem": 2652,
+        "symbol": 5631,
+        "uid": 6237
+      },
+      "directions": {
+        "GA2/auto/add": 193,
+        "GA2/auto/remove": 36
+      },
+      "history_sha256": "4ecdf98b71b7fd7015e38f053a86be36fb7fdde0e20f10c46cb3b43d25755256",
+      "hits": {
+        "body": 0,
+        "code": 0,
+        "index": 0,
+        "problem": 0,
+        "symbol": 0,
+        "uid": 0
+      },
+      "pilot": "16ac9587cf11d30e91bb9ed76bd3800e2504babd"
+    },
+    "hashes": {
+      "disjoint.json": "1ec9334883ddc4cac6a6e31beafeceb11f87b0f07434344ad817193fd4265de7",
+      "jobs.json": "f85423475312966900cf1276753df239f0c1bb3eeab0a8a6c5e15c3bd5e668e5",
+      "kernels.json": "6705d65e5e60b9dc22d47dae1e2a892d71057c996bb71a47ac9adbede91f14d3",
+      "packets.tsv": "b57b1d861e7660160fafeffe8960214adb9ea1a005328c26e84cac623607419c",
+      "plan.json": "1d3a4b2c45a2ee432cdfb3ef54c4cd2d28ba19e8a17d6b2fadeb37754fd9bf6e",
+      "screen.json": "fc3060b7c10cf92c253646d0f595d255d67e5b1efe116f3a045da81027cd854e"
+    },
+    "method": "tools/add11/g1_price.py:endpoint",
+    "pilot": "16ac9587cf11d30e91bb9ed76bd3800e2504babd",
+    "prices": "81712203437e1319906db9d205a858d599bb77f2",
+    "receipts": {
+      "checked_untimed_repeats": 12,
+      "chunks": 20,
+      "commitment": "40fc06cbd7eebfdc5146c0b50b257deb8074488b",
+      "continuation": {
+        "case": "gf11-9b092c45c89cb69d",
+        "chunks": 12,
+        "command_sha256": "8218dd86604581f1aa59591a9c04a3518b231300b9239735957d72decb328931",
+        "commit": "1d425e1e136ed1cd00d383c6e3648b503b1a1a82",
+        "driver": "c18c3fe7e9aed327e55df667bb7af8e5b1a55c1bf6d94f70bba312fb9d457fa6",
+        "error": "No space left on device",
+        "failed_raw_sha256": "abb221f3a838e614384b037ebfc274d47525812778990805ebfdb9436ae9ae96",
+        "freeze": "707459253c2c9547037037f3e93ec8b803172f369bb9241aafa44826fd8880e2",
+        "gap_s": 1245.968817203,
+        "guard": "02e91e531546dd15378851ad1835d48fca7c5f56ed96e248db1df529bd935a88",
+        "jobs_sha256": "f85423475312966900cf1276753df239f0c1bb3eeab0a8a6c5e15c3bd5e668e5",
+        "ledger_sha256": "5ee0ac2330e4628ab59a1b22b841493323e4d84172b2db2d3fafc076523c38d2",
+        "mode": "measure",
+        "pending": 320,
+        "permit": "120009d86b3a4fac2b078e13f712f47645b47d2b",
+        "phase": "first",
+        "pin": "61048af5a47b53ffd56df5e10b895d19f2c10d52",
+        "publication": {
+          "branch": "origin/pt/codex-eval11",
+          "committed": "2026-12-17T22:56:08-08:00",
+          "observed_tip": "120009d86b3a4fac2b078e13f712f47645b47d2b",
+          "pushed": "2026-12-17T22:56:23-08:00",
+          "revision": "120009d86b3a4fac2b078e13f712f47645b47d2b",
+          "verified_at": "2026-12-17T22:56:42-08:00",
+          "verified_tip": "120009d86b3a4fac2b078e13f712f47645b47d2b"
+        },
+        "receipts_sha256": "374e2cb6ec963b2e294d569ddf2effedc9df5a68e86e4630fffcdcaecda4ba25",
+        "schema": "eval11/gf-pause/1",
+        "sealed": 138,
+        "sha256": "6cb6a317589cfa22d3e62ab0dded26fc70c6e29bc13f0c1e67e5e9d4505ac717",
+        "stderr_sha256": "3c9ebc5f4b741e44c11fb73e3a5d7732ec9b8ac2d1a79c82d2b5d590f6933e84",
+        "stdout_counts": {
+          "ARM": 3,
+          "BIND": 3,
+          "CALLS": 0,
+          "CASE": 1,
+          "DEVICE": 1,
+          "END": 0,
+          "GATE": 0,
+          "PACK": 0,
+          "PAIR": 0,
+          "PICK": 3,
+          "SLOT": 0,
+          "SPACE": 3
+        }
+      },
+      "final_repeat": {
+        "driver": "3a825714847f51adff859ae85e124f04e92a971a864e65a252623a38e64972aa",
+        "fresh_repeats": 169,
+        "gap_s": 1337.059727931,
+        "guard": "30a93f6834642fdc5b59de8917fa4860f277c5e4c003fcf44b63317b3653f8b6",
+        "pending_sha256": "fe806d5d763823c86fd577c4b93308b3e25068b2e4244264a7f9569179d5902c",
+        "permit": "27c4d3fcb5ea419d83f9f73a6eaa51eafa298143",
+        "publication": {
+          "branch": "origin/pt/codex-eval11",
+          "committed": "2026-12-17T23:25:34-08:00",
+          "observed_tip": "27c4d3fcb5ea419d83f9f73a6eaa51eafa298143",
+          "pushed": "2026-12-17T23:25:41-08:00",
+          "revision": "27c4d3fcb5ea419d83f9f73a6eaa51eafa298143",
+          "verified_at": "2026-12-17T23:26:03-08:00",
+          "verified_tip": "27c4d3fcb5ea419d83f9f73a6eaa51eafa298143"
+        },
+        "quarantined": 11,
+        "rule": "S17 D23; no observations from the unsealed chunk",
+        "sealed": 289,
+        "sealed_receipts_sha256": "5c2c1b21ac02c59ab3fcb6afee006c0cd298bb553f26aa543824df9884162b42",
+        "sha256": "df525d63a399bc2e64ecfac27f238e8fd89a998d4d9754c375aff62f30a39e1c",
+        "stop": "d6d904a49585763a3ca6f4cf0f6402b055fd7540"
+      },
+      "interruption_sha256": "adc13c8bfc352e02220f2a7f1112ebba0e3ebd211692a1366112643dc4abfec6",
+      "labels_sha256": "dd6c0f8f8a9dbdf4f64417183ff79c197658cc11a1a65dbafc4c1a26f273ba2d",
+      "maximum_s": 13.762455779011361,
+      "median_s": 11.823410752491327,
+      "patterns": 2748,
+      "pin": "d5665843e91f5f1d93d780916453fc7dedd449bf",
+      "publication": "2026-12-17T22:02:59-08:00",
+      "receipt_sha256": "707459253c2c9547037037f3e93ec8b803172f369bb9241aafa44826fd8880e2",
+      "records": 229,
+      "registration": "2026-12-17T22:00:13-08:00",
+      "release": "478ec00a2436bb8c16b480246028fa0f6bcb4389",
+      "reveal": "522b3e8d7df3f66640e20d71c198a9dd84b8e716",
+      "sealed_chunks_before_interruption": 18,
+      "seconds_to_push": 166.0,
+      "sha256": "a7948f447f5fe2308834e568346e7929b502157fb9db6a200e9cefb66e4b126d",
+      "timing": "1d425e1e136ed1cd00d383c6e3648b503b1a1a82",
+      "total_s": 230.13897802092833,
+      "trace_sha256": "cc8778e0676ca340cb03cc76d9252af62ebb7138f23882387a55e1c5aeeba766"
+    },
+    "replay": "tools/add11/g1_terminal.py:boundary,audit,describe",
+    "sealed_locks": {
+      "chunks": 34,
+      "maximum_s": 37.19975870096823,
+      "median_s": 26.399289675493492,
+      "records": 397,
+      "total_s": 887.6005069661769
+    },
+    "terminal": {
+      "artifacts": {
+        "continuation.json": "cd7f876786033c4995bc15d3eef284bed92da59b601c29dfe579578c5f672960",
+        "ledger/ledger.jsonl": "dc9f2412650cc91a3de88ab1f0577fe5348bff2fdacf6152bcd6422a4798f4a7",
+        "nonzero.json": "ac5b1cf5787a5be1dbf1c9c1ead6f70f291b19dcff4497008d9e0f4e95ad58f4",
+        "receipts.jsonl": "76754e21e4911caf7d8ee31f007f55dcc44b6f7993dd65f58f3967aed6abc56c",
+        "resolution.json": "c347b503c274a35a29d1f2c8eb6a5919866d1d70075dada87f14623ccbc4d04d",
+        "start.json": "e4828e99fd983a860f398706919fbdd83245307c97cf75f4e016a195cb5c6d97"
+      },
+      "commit": "27c4d3fcb5ea419d83f9f73a6eaa51eafa298143",
+      "disposition": "D23: descriptive only, no scoring or retries",
+      "failure": {
+        "case": "gf11-bc2779cc47b5ff60",
+        "command_sha256": "196bb5477092094235c78e330a7ff1fad1399d6894e367e5af622ac7f12ae47c",
+        "end_ns": 1797579070206035866,
+        "phase": "repeat",
+        "raw_sha256": "a3680b6601c39b586ea892ad2bbaa58a7f72b62a64f73917b09aa8c5f188110e",
+        "rc": -11,
+        "start_ns": 1797579069804689126
+      },
+      "first": 229,
+      "locks": 34,
+      "missing": 57,
+      "repeat": 168,
+      "replaced": 11,
+      "schema": "eval11/gf-terminal/1",
+      "sealed": 397,
+      "sealed_receipts_sha256": "11dfd44c16c68ceb7f79dca473dcf94009537db1efcb28037da81bbcccd7ea62",
+      "unsealed": 4,
+      "unsealed_receipts_sha256": "3ec0ab51950a6bda10bd28eab67eeb817ef51c90ef1eb9ae44b711f90bd7266a"
+    },
+    "wire": "f7406fbec819fb47a822dafec4b5264cc78d9b09"
+  },
+  "measured_delta": {
+    "descriptive_only": true,
+    "field": "observed; first ST only",
+    "file": "graph/eval11/gf-labels.jsonl",
+    "first": 229,
+    "median_absolute_clone_pp": 0.8016467747518963,
+    "median_observed_pct": 39.202893374939585,
+    "missing_repeats": 61,
+    "score": null,
+    "sealed_repeats": 168,
+    "sha256": "dd6c0f8f8a9dbdf4f64417183ff79c197658cc11a1a65dbafc4c1a26f273ba2d",
+    "units": "100*(T/S-1), median paired ratio"
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "protect both arms with USO1",
+    "replace automatic GSU by 1 if S splits, otherwise 2"
+  ],
+  "path": "GSU -> serialized parts and grid -> native tile rounds + native parallel reduction -> TIME",
+  "predicted_delta": {
+    "count": 229,
+    "field": "rows[case].delta_pct.gsu_strict.edit[0]",
+    "file": "graph/add11/gf-prices.json",
+    "sha256": "10dabac92f69b8e4b147fd28fb4e98e70793241fafbfbf401dbaab9eafad777b",
+    "units": "percent latency T vs S"
+  },
+  "primary": {
+    "GA2": [
+      "F0",
+      "zero"
+    ],
+    "draws": 10000,
+    "pass_rule": "upper < 0",
+    "seed": 11007
+  },
+  "regime": "gfx1201 automatic static GA2 strict USO1 ST, batch 1, 32 host units, 64 analytical CUs",
+  "schema": "add11/gf-descriptive/1",
+  "structural_changes": []
+}
