@@ -8,7 +8,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cpu11 import contrast, w2, wire
+from cpu11 import contrast, forecast, w2, w2_graph, wire
+from graph_origami.evidence import parse, verified
 
 
 def measure(phase, guard=0):
@@ -19,6 +20,38 @@ def measure(phase, guard=0):
 
 
 class ContrastTest(unittest.TestCase):
+    def test_mirror_schedule_with_linear_log_drift(self):
+        plan, cases, _ = w2.inputs()
+        case = cases['s000']
+        effects = dict(N=0, B=.02, G=.04, H=.06, J=.08, U=0)
+        for phase in wire.EVENTS:
+            order = plan['jobs'][0]['order'][phase]
+            times = []
+            for block in range(12):
+                for slot in range(12):
+                    position = min(slot, 11 - slot)
+                    arm = order[(block + (position if block < 6 else 6 - position)) % 6]
+                    times.append(math.exp(effects['NBGHJU'[arm]] + .001 * len(times)))
+            result = contrast.measure(case, dict(id='s000', phase=phase, event_us=times, enqueue_us=times))
+            for pair, delta in result['deltas'].items():
+                after, before = pair.split('/')
+                self.assertAlmostEqual(delta['log_ratio'], effects[after] - effects[before])
+                self.assertAlmostEqual(delta['floor'], .006)
+
+    def test_counter_projection_is_not_an_event_conversion(self):
+        plan, cases, _ = w2.inputs()
+        case, job = cases['s000'], plan['jobs'][0]
+        price = parse(verified(forecast.PRICES, w2.FREEZE).splitlines()[0])
+        projected = w2_graph.project(case, job, price)
+        self.assertEqual(projected['wave32_per_launch'], case['grid'] * case['threads'] // 32)
+        self.assertEqual(projected['signs']['H/G'], dict(SQ_WAVES=0, SQ_INSTS_VALU=0, GL2C_MISS=1, GL2C_EA_RDREQ=0))
+        self.assertEqual(projected['signs']['J/H']['SQ_INSTS_VALU'], -1)
+        with self.assertRaisesRegex(ValueError, 'command'):
+            w2_graph.project(case, plan['jobs'][1], price)
+        price['contrasts']['H/G']['delta_work']['valu_instructions'] = 1
+        with self.assertRaisesRegex(ValueError, 'decoded'):
+            w2_graph.project(case, job, price)
+
     def test_arm_order_and_within(self):
         for phase in wire.EVENTS:
             row = measure(phase)

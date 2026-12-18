@@ -1016,3 +1016,28 @@ rebuild the ordered commands from the proofs, not from a file or symbol
 name. `C/test_registration.py:RegistrationTest` covers reordered jobs,
 altered private images, non-launch metadata and each duplicate identity
 on **exposed fixtures only**. Nothing here draws or ranks any cases.
+
+### W2b. Counter directions as a graph record [before Linux dispatch]
+
+`5334d0c7f77:graph/burst11/gfx1201-inventory.json:agents,cards` lists
+two 64-CU 9070 XT devices, 304 W, 2,400 MHz maximum property. Neither
+that inventory nor `graph/burst11/gfx1201-counters.txt` establishes a
+usable counter or identifies a future allocation. Keep the separate
+device, telemetry and HIP probe checks of W2a. The reader still requires
+the actual HIP report of 32 units and the expected SKU; don't derive it
+from the inventory. No profiler use on the workstation.
+
+`C/w2_graph.py:prediction,project` maps the **unchanged** W2 contract
+(`b5f12350806`) and per-launch deltas (`3a1b9fb43ac`) to the listed
+raw event names, not to `_sum` aliases. Each sign in
+`graph/edits/codex-cpu11-w-linux.json:predicted_delta.counter_signs`
+is a directional hypothesis only. A modeled zero does not predict a
+zero PMU count; a shift not clearing the controls is inconclusive. No
+prediction for the hit count, request size breakdown or writes. The
+event run remains unprofiled. Command at the commit adding that file:
+`tools/gfx1201_10/cpu.sh -m cpu11.w2_graph --write` and then `--check`.
+`ptq` seal `2e20022af7b6…`. **Burst11** still owns the separate node,
+binary, admission, commands, disclosure and job pins. No new timing
+request. `C/test_contrast.py:ContrastTest` now checks both rotations
+against `C/shadow.patch:timeBlocks` with synthetic linear log drift,
+independent of the Python schedule generator.

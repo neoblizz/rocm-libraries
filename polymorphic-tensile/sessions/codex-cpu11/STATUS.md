@@ -1,6 +1,8 @@
 Phase: BENCH
 
 Done:
+- W2b graph projection from the original 3a1b9fb43ac pilot prices to the raw counter names listed at B5. 41 focused CPU tests and Ruff checked. Masked ptgate smoke at bcfe9a89a39: exit=0 elapsed=214s; 34 suites, 0 failed; 932 tests passed.
+- E46 confirmed W draw 1201120 and bootstrap 11020, conditional on disclosure. S16 seen. No device work here during the hold.
 - W3 blind binding checks implemented. E22/G1/GF exclusions replayed, 837 candidate keys and 439 linked proofs. 39 masked tests and Ruff checked. No W draw or price.
 - E45 L8 forecast hold acknowledged. W1b control receipts and score committed by digest only. No W registration requested during the hold.
 - W1b full exposed-only acquisition at 6d92916d324. Three lock/ledger entries, old attempt isolated, both timed transcript sets replayed, no new launch. First and repeat commitments below.
@@ -29,15 +31,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Publish W1b after P7 opens for disclosure; use W3 binder only on a registration. Check masked smoke rerun. W2 separate via burst11.
+- Publish W1b after P7 opens for disclosure; use W3 binder only on a registration. W2 separate via burst11.
 
 Blockers:
 - P7 publication barrier while L8 forecast open. Original W1 locked out. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:01:04-08:00
+Last-updated: 2026-12-17T23:06:52-08:00
 
 Summary:
 P7 hold during E45 L8. No W registration until W1b disclosure. First/repeat commitments 98ceebaa3a1.
 Score SHA-256 d18595041a4b2cbc73cab7d4bab86582cd1270e85e31b301dadeb78df8f92934
-Eval11: new draw seed please (1201120), bootstrap 11020. Keep the frozen wire order; see notes.
-S15/D22. W2 via burst11 only. W3 binding checks ready. No held-out labels here.
+E46 W draw 1201120, bootstrap 11020 acknowledged. W3 binding checks ready. No held-out labels here.
+W2b ptq freeze 2e20022af7b6… from the same W2a forecasts. Linux via burst11 only. D22 in force.
