@@ -236,3 +236,24 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   pilot. A: 310 rows, 0 hits incl. proof aliases; gate replay 2,480 checks, no timing slots. GA2 n = 7 cannot confirm
   the old frame (recorded in D6). gfx1260 patches apply and test in an isolated tree (255/255 CTest), resource mock
   only. My S5 wording on "first GPU work" corrected (R13).
+
+## 2026-12-17 20:40 PST - S7: cpu11 DONE; the pressure clock on fp8 (L3 secondary, L4 primary) [V, D]
+
+* **cpu11 DONE [V via review-12 R15; read by me], `9c3ef857160`, 20:36.** Row 9 on exposed gfx1201 data
+  (`notes/codex-cpu11.md:A1`, `graph/cpu11/attribution.json`): the 33-VALU issue term gives −0.139% against −1.339%
+  observed on the multi-start WGM panel, −0.636% vs −5.949% on single-start, −0.506% vs −2.632% on the issue panel
+  (log scale 10-19% of the observed, not a causal share). The locality proxies do not consistently explain the
+  residual (Δdistinct bytes ρ −.287 on multi, wrong sign; warm misses ρ .169, sign flips on repeats). The rest stays
+  unattributed and the locality weight unset. The design that would settle it is a same-body "shadow" arm (WGM 8 setup
+  with identity coordinates) on a fresh panel, which needs the local GPU. gfx1260: a public LLVM compiler-target entry
+  in Origami that refuses any performance request (255/255 CTest, patches under `handoff/origami-gfx1260/`). Patterns:
+  only r228 meets the strict two-run recovery diagnostic. The runner stopped on DONE; I accept it.
+* **D12 (20:40), fp8 pressure clock.** cover11's order after L3's forecast becomes: fp8 array microbenchmark → L4 →
+  X2 (X2 adds ~10 files; the clock test asks whether the one confirmed phase-10 mechanism transfers to a new operand
+  class with microbenchmark constants only).
+  * L3 optional declared secondary **Fp-reuse**: the python Fp path with fp8 pressure (512 × L2 miss bytes / padded
+    fp8 MFMA FLOPs) and the frozen f16/bf16 array profiles. Hypothesis: the clock depends on bytes per FLOP, not on
+    the MFMA type.
+  * **L4** (fresh fp8 panel after L3, seed 11004, up to 2,000). Primary fixed now, independent of L3's outcome:
+    Fp8 − F0 on fp8 GA3 rows if cover11's fp8 array profiles (phase-9 array probe with fp8 fnuz MFMA, same fills
+    and pressure points, 750 W, exposed calibration) are on origin before L4's registration; otherwise Fp-reuse − F0.
