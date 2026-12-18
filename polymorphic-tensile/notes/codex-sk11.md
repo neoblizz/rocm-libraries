@@ -67,3 +67,58 @@ artifacts for other point families where available. All eligible
 endpoints must pass every serialized predicate; unknown fields or
 unbound objects mean no admission. A separate contract will cover
 live correctness and exposed measurement. No request for L15 yet.
+
+## K1. Source census [verified CPU; K0 ACK 00:55, no GPU]
+
+`tools/sk11/cpu.sh census --write --ledger` (omit both flags for
+byte-for-byte replay). `tools/sk11/census.py:inspect,census` verifies
+the entire `aquavanjaram` tree against `graph/eval10/l-census.json`,
+then hashes all 679 `gfx942/` files; other CU roots are not MI300X.
+`graph/sk11/census.json:files,by_family,point_types` (`a76d8679e50b…`)
+counts source entries before deduplication and ExactLogic rows without
+weights. `points.json` under the session data directory is reproducible
+and hash-bound. No-key selectors contribute **no** invented geometry.
+
+| family | GA4 files | entries | point keys | tree | parallel |
+|---|---:|---:|---:|---:|---:|
+| StreamK | 100 | 35,373 | 0 | — | — |
+| Experimental | 16 | 3,512 | 0 | — | — |
+| FreeSize | 0 | 0 | 0 | — | — |
+| Equality | 1 | 2 | 2 | 0 | 0 |
+| GridBased | 25 | 22,419 | 34,614 | 2,400 | 5,994 |
+
+**61,306** entries but **61,305** normalize to StreamK/StaticGrid with
+stored GSU 0. No Hybrid. The remaining Double NN entry is **None** /
+StaticGrid, GSU 1, 143 point rows, no split-region key. The GA tag is
+not an execution policy. `TL/tensilelite/ExecutionPolicy.py:normalize_execution_policy_with_defaults`;
+`census.json:gfx942.features` also finds 4,004 source declarations of
+`SupportUserGSU=true`, not permission to force a GSU on Stream-K.
+Non-keyed ExperimentalMLP and ExperimentalStreamK are excluded before
+admission (`notes/codex-cover11.md:C8`).
+
+**Geometry, not admission.** `TL/src/ContractionSolution.cpp:getSKReduction,getPersistentGridImpl`,
+`TL/src/ContractionProblem.cpp:927`, `O/src/origami/streamk.cpp:select_reduction,grid_k_split_aware,uniform_grid,reconcile_reduction`:
+`L=ceil(M/MT0)×ceil(N/MT1)`, `I=ceil(K/DU)`. Exclude 615 multi-batch or
+degenerate rows. With 304 CU and strict USO1, 25,607 rows are whole
+tiles (including grids under tile count). A split needs L≤152, I≥16.
+Parallel at L≤76 and I≥64 takes `min(304//L,I//8)`, else tree takes
+the first fitting `16,12,8,6,4,3,2,1`. The USO snap enforces the
+workspace and flag bounds; tree without per-tile extras needs `p|I`.
+Generated non-clustered SK3 declares that capability independently
+of the YAML (`TL/tensilelite/SolutionStructs/Solution.py:595,3283`).
+`TL/src/ContractionSolution.cpp:6960,7258,7783` still has to accept
+the actual launch. Tree means inline fixup, **not** logarithmic work.
+
+**Source removal supply:** 4,551 splits are complex and refused (K0).
+**3,841 Double** (1,366 tree, 2,475 parallel); 748 fail the predeclared
+CPU validation envelope in `tools/sk11/census.py:cut`, leaving **911
+tree + 2,182 parallel** for native checks. **Only two** potential
+splits in the other real types: BF16 NT index 1082 (4096×32×10240,
+parallel p=9) and Float NN index 6557 (512×96×1024, tree p=2). No
+Half, FP8 or I8 point supply for this edge. The other real ABI is
+not the Double probe. **Request K0b**: `bash tools/sk11/pool.sh
+controls` to run the same masked predicate check on those two using
+their existing stock tables, no assembly build or live calls. Not an
+L3–14 replication. K0 accepted with D19 schedule review, no HOLD,
+nice 19 and ≤16 jobs, builds retained on the pool. Every Double price
+will label the four-byte split-store limitation; complex stays refused.
