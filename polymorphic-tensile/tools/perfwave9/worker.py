@@ -287,27 +287,34 @@ def repeat_shard(shard, selected):
 
 
 def locked(args):
+    work(args, *check(args), freeze=filenames(args.lane)[2], repeat=args.mode in COHORTS)
+
+
+def work(args, data, env, binary, *, freeze, repeat):
     gpu = int(os.environ['PT_GPU'])
     require(gpu in args.gpus and os.environ['HIP_VISIBLE_DEVICES'] == str(gpu), 'pin')
-    data, env, binary = check(args)
-    shard = partition(data['jobs'], args.gpus, args.mode == 'trial')[gpu]
-    require(shard, 'empty GPU shard')
     if args.timed:
         starts = [record for record in map(json.loads, LEDGER.read_bytes().splitlines())
                   if record['kind'] == 'timed-start' and record['gpu'] == str(gpu)]
-        require(len(starts) == 1 and starts[0]['sha256'] == digest(filenames(args.lane)[2])
+        require(len(starts) == 1 and starts[0]['sha256'] == digest(freeze)
                 and starts[0]['commit'] == output('git', 'rev-parse', 'HEAD'), 'need unique ptq start')
         env['PT_PERFWAVE_FROZEN'] = starts[0]['sha256']
     env.update(PT_GPU=str(gpu), HIP_VISIBLE_DEVICES=str(gpu), PT_PERFWAVE_BUS=buses()[gpu])
     empty(gpu)
     write(args.folder / f'ready{gpu}.json', dict(gpu=gpu, ready=utc(), kfd_idle=True))
+    dispatch(args, data, env, binary, gpu, repeat)
+
+
+def dispatch(args, data, env, binary, gpu, repeat):
+    shard = partition(data['jobs'], args.gpus, args.mode == 'trial')[gpu]
+    require(shard, 'empty GPU shard')
     limit = time.monotonic() + 90
     while not (args.folder / 'release.json').exists():
         require(time.monotonic() < limit, 'incomplete lock barrier')
         time.sleep(0.05)
     index = 0
     started = utc()
-    for replicate in ([False, True] if args.mode in COHORTS else [False]):
+    for replicate in ([False, True] if repeat else [False]):
         if replicate:
             write(args.folder / f'primary{gpu}.json', dict(gpu=gpu, finished=utc()))
             deadline = time.monotonic() + 450
@@ -328,6 +335,14 @@ def locked(args):
 
 def controller(args):
     data, _, _ = check(args)
+    identity = dict(prices=data['price_sha256'],
+                    commitment_sha256=digest(RECORDS / f'{args.lane}-commitment.json') if args.lane in BLIND_LANES else None,
+                    release_sha256=digest(RECORDS / f'release-{args.lane}.json') if args.mode in COHORTS else None)
+    pool(args, data, filenames(args.lane)[2], [__file__, *sys.argv[1:], 'locked'], identity,
+         'perfwave9-' + args.lane + '-' + args.mode)
+
+
+def pool(args, data, freeze, command, identity, label):
     require(set(map(str, args.gpus)) <= set(output(POOL, 'gpus').split()), 'requested GPUs unavailable')
     args.folder.mkdir(parents=True)
     mapping = buses()
@@ -338,16 +353,14 @@ def controller(args):
     write(args.folder / 'start.json', dict(started=utc(), mode=args.mode, lane=args.lane, gpus=args.gpus,
           initial=initial, before=before, commit=output('git', 'rev-parse', 'HEAD'),
           committed=output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD'), jobs=len(data['jobs']),
-          prices=data['price_sha256'], freeze=digest(filenames(args.lane)[2]) if args.timed else None,
-          commitment_sha256=digest(RECORDS / f'{args.lane}-commitment.json') if args.lane in BLIND_LANES else None,
-          release_sha256=digest(RECORDS / f'release-{args.lane}.json') if args.mode in COHORTS else None))
+          freeze=digest(freeze) if args.timed else None, **identity))
     tasks = []
     if args.timed:
-        label = os.environ['PT_TRANCHE'] = 'perfwave9-' + args.lane + '-' + args.mode
+        os.environ['PT_TRANCHE'] = label
         output(PTQ, 'pool-sample', label)
     for gpu in args.gpus:
-        guard = [PTQ, 'timed', filenames(args.lane)[2], 'pool', str(gpu), '--'] if args.timed else [POOL, 'run', str(gpu)]
-        tasks.append(subprocess.Popen([*guard, sys.executable, '-B', __file__, *sys.argv[1:], 'locked']))
+        guard = [PTQ, 'timed', freeze, 'pool', str(gpu), '--'] if args.timed else [POOL, 'run', str(gpu)]
+        tasks.append(subprocess.Popen([*guard, sys.executable, '-B', *command]))
     released = False
     sampler = None
     next_sample = time.monotonic() + 1

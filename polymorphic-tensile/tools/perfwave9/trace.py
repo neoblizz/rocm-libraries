@@ -166,20 +166,21 @@ def windows(directory, start, end, batches):
                 idle_pct=100 * active.count(0) / len(active), including_locks_idle_pct=100 * full.count(0) / len(full))
 
 
-def ledger(directory, start, freeze):
+def ledger(directory, start, freeze, label=None):
     entries = list(map(parse, (directory / 'ledger.jsonl').read_bytes().splitlines()))
     workers = [item for item in entries if item['kind'] != 'pool-sample']
     require(len(workers) == 2 * len(start['gpus']), 'unexpected ptq entries')
     if start['lane'] != 'dp':
+        label = label or 'perfwave9-' + start['lane'] + '-' + start['mode']
         require(entries[0]['kind'] == entries[-1]['kind'] == 'pool-sample' and
-                all(item['tranche'] == 'perfwave9-' + start['lane'] + '-' + start['mode'] for item in entries),
+                all(item['tranche'] == label for item in entries),
                 'missing bracket')
     for gpu in start['gpus']:
         begin, end = [item for item in workers if item['gpu'] == str(gpu)]
         metadata([begin['meta'], end['meta']])
         require(begin['kind'] == 'timed-start' and end['kind'] == 'timed-exit' and end['returncode'] == 0 and
                 all(begin[key] == end[key] == value for key, value in dict(commit=start['commit'],
-                    prediction='polymorphic-tensile/graph/perfwave9/' + freeze.name, sha256=start['freeze']).items()),
+                    prediction=freeze.relative_to(ROOT.parent).as_posix(), sha256=start['freeze']).items()),
                 'unverified ptq launch')
     return entries
 

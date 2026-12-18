@@ -18,7 +18,7 @@ from splitx.score import finite
 
 
 METHODS = {'C': nested.METHODS, 'E': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+GA3', 'zero'),
-           'F': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'zero')}
+           'F': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+M', 'zero')}
 PRIMARY = {'C': ('F2', 9315), 'E': ('F2+GA3', 10030), 'F': ('F2', 10031)}
 F_CELLS = ('batch/g1', 'batch/g>1', 'large/g1', 'large/g>1')
 
@@ -131,9 +131,7 @@ def paired(rows, methods, seed):
     medians = {method: np.concatenate(values) for method, values in draws.items()}
     contrasts = [(method, 'F0') for method in methods if method != 'F0'] + [('F2', 'F1')]
     if 'Fp' in methods:
-        contrasts.append(('F2', 'Fp'))
-    if 'F2+GA3' in methods:
-        contrasts.append(('F2+GA3', 'F2'))
+        contrasts.extend([('F2', 'Fp'), (methods[-2], 'F2')])
     results = {}
     for candidate, base in contrasts:
         interval = np.quantile(medians[candidate] - medians[base], [.025, .975]).tolist()

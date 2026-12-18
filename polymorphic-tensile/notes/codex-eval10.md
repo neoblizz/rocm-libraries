@@ -235,3 +235,23 @@ all four below 3%. F2 signs **498/508** next to gain precision **0/9**
 (eight losses, one unresolved). C is exposed and cannot qualify an edit.
 11 focused tests and Ruff passed, including strict thresholds, sign and
 precision denominators, empty-cell refusal, and the C paired interval.
+
+## E8. Worker rehearsal and final arm list [CPU only]
+
+`PYTHONPATH=tools python3 -B -m eval10.rehearse` under S2. Revalidated the
+exposed C2 archive against `747badb1544:graph/perfwave9/c-C.json` (SHA-256
+`390730ef997e85dce9da5bc5ab9f5e633fe8935ae19ea6d72d610b33204f1728`).
+Replayed the timed dispatch path on eight CPU threads, substituting the
+archived stdout at the subprocess boundary. All **49** batch manifests
+match except rehearsal timestamps: 512 primaries, 52 repeats, none before
+all eight primary markers. This exercises `tools/perfwave9/worker.py:dispatch,batch`
+and `tools/perfwave9/trace.py:collect`, not a new pool run, hardware lock
+test, or latency claim. Focused pytest on eval10 + perfwave9: 68 passed;
+Ruff clean. No E/F timing, pricing, or labels.
+
+**Pre-freeze amendment.** Per `6328c08d8d0:notes/claude-steer-10.md:S5`
+and `bc029cffa86:notes/codex-ga3-10.md:§5`, take the extra **F2+M** arm
+on F as secondary. This is the same proposed grid-refill term as E's
+F2+GA3. F primary remains F2 minus F0, seed 10031, all 132, **including**
+the 50 outside R17 service support (native fallback, no drops). E primary
+unchanged. `tools/eval10/score.py:METHODS,PRIMARY,paired`.
