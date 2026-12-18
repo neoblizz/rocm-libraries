@@ -33,3 +33,16 @@ def test_unbound_abis_are_not_equality_witnesses(monkeypatch):
                                  choices, defaultdict(set))
         assert result['first_reason'] == {refusal: 1, 'non_dense_stride': 1}
         assert result['possible'] == 0 and result['bounded_modes'] == []
+
+
+def test_cross_file_counts_are_upper_bounds_and_cannot_bypass_the_selector():
+    first = dict(uid='first', body='long', symbol='one', code='same', problem='small', release='foo', layout='TN')
+    rows = [first, dict(first, uid='second', body='short', symbol='two', problem='large'),
+            dict(first, uid='third', code='unrelated', body='other', symbol='three')]
+    assert residual.bounds(rows) == dict(keys=3, independent_at_most=2,
+                                         distinct=dict(uid=3, body=3, symbol=3, code=2, problem=2))
+    assert residual.bounds([])['independent_at_most'] == 0
+    header = dict(release='foo', class_name='x3s', family='Equality', layout='TN')
+    for changed in [dict(family='GridBased'), dict(release='bar'), dict(layout='NT')]:
+        with pytest.raises(ValueError, match='wrong Equality release'):
+            residual.packet_check(dict(header, **changed), {}, rows)

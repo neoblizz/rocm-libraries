@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/cover11/cpu.sh python3 -B -m xcov11.residual [--build] [--write]. CPU only, no new exposures."""
+"""Usage: tools/cover11/cpu.sh python3 -B -m xcov11.residual [--build | --pack --through L9_GATE] [--write]."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -17,9 +17,9 @@ from cover11 import census as base, inventory as typed, proof
 from eval10 import strata
 from ga3_10.roster import blob
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
-from perfwave9 import inventory as library
+from perfwave9 import inventory as library, schedule
 from perfwave9.panel import compact, save
-from xcov11 import admit, census, inventory, releases, texts
+from xcov11 import admit, census, inventory, releases, texts, wire
 
 
 X12 = '43385b99a053c0e9f1c13c03601c793737ab3251'
@@ -135,7 +135,7 @@ def equality(job, group):
     return header, items, choices
 
 
-def screen(header, items, choices, blocked):
+def screen(header, items, choices, blocked, collect=None):
     reasons, available, bodies, problems = Counter(), [], set(), set()
     for shape, index, issue in choices:
         item = items[index]
@@ -151,6 +151,8 @@ def screen(header, items, choices, blocked):
                     available.append((shape, index))
                     bodies.add(row['code'])
                     problems.add(row['problem'])
+                    if collect is not None:
+                        collect.append(row)
         reasons[reason] += 1
     require(sum(reasons.values()) == header['keys'] and reasons['eligible'] == len(available), 'incomplete screen')
     with patch.object(proof, 'inventory', inventory):
@@ -159,9 +161,45 @@ def screen(header, items, choices, blocked):
                 bounded_modes=bounded)
 
 
-def audit(build, revision):
+def freeze_boundary(revision):
+    held = census.OUT / 'held-l9.json'
+    frozen = verified(held, admit.OWNER)
+    path = str(held.relative_to(ROOT.parent))
+    registry = parse(verified('orchestration/ledger/frozen.json', admit.OWNER))
+    receipt = parse(verified(census.OUT / 'l9-admission.json', admit.OWNER))
+    require(receipt['peer'] == git('rev-parse', revision + '^{commit}') and registry[path]['sha256'] == sha(frozen)
+            and parse(frozen)['plan_sha256'] == receipt['plan_sha256'] and 'L11' in receipt['checks']['predecessors'],
+            'require the published L9 forecast and its admission boundary')
+    return sha(frozen)
+
+
+def packet_check(header, items, rows):
+    name, target = header['release'], header['class_name']
+    require(header['family'] == 'Equality' and target in ('x3f', 'x3s') and rows and all(
+        row['release'] == name and row['layout'] == header['layout'] for row in rows), 'wrong Equality release')
+    entries = [dict(row, id='cpu-' + sha(compact([header['source'], row['uid'], row['problem']]))[:16]) for row in rows]
+    frame = dict(rows=entries, releases={name: {}}, kernels={row['uid']: items[row['index']] for row in rows})
+    with (patch.object(releases, 'extension', {name: target}.__getitem__),
+          patch.multiple(proof, census=census, releases=releases, wire=wire)):
+        raw = proof.cpu_pack(frame)
+        text = raw.decode('ascii')
+        packets = wire.bind(frame, text)
+    helpers = schedule.helpers(frame, text, releases={name: releases.folder(name)})[name]
+    launches = sum(len(item['launches']) for arms in packets.values() for item in arms.values())
+    require(len(packets) == len(rows) and launches == len(raw.splitlines()), 'incomplete local packing')
+    return dict(keys=len(rows), launches=launches, helpers=len(helpers), packet_sha256=sha(raw),
+                binding=sha(compact(packets)), modes=Counter('GA' + str(row['ga']) for row in rows))
+
+
+def bounds(rows):
+    counts = {key: len({row[key] for row in rows}) for key in ('uid', 'symbol', 'body', 'code', 'problem')}
+    return dict(keys=len(rows), distinct=counts, independent_at_most=min(counts.values()))
+
+
+def audit(build, revision, pack=False):
     from tcov11 import census as peer, tables
 
+    freeze = freeze_boundary(revision) if pack else None
     groups, additional = sources()
     loaded = []
     with patch.object(peer, 'DATA', census.DATA):
@@ -179,13 +217,20 @@ def audit(build, revision):
     blocked['code'] = admit.close(kernels, blocked, mapping)
     boundary['after_equality'] = {key: len(values) for key, values in blocked.items()}
     boundary['closed'] = sha(compact({key: sorted(values) for key, values in blocked.items()}))
-    files = {}
+    files, survivors = {}, []
     for header, items, choices in loaded:
         before = screen(header, items, choices, defaultdict(set))
-        after = screen(header, items, choices, blocked)
+        rows = []
+        after = screen(header, items, choices, blocked, rows if pack else None)
         require(after['possible'] <= before['possible'], 'exposure increased supply')
         files[header['path']] = dict(**header, before=before, after=after)
+        if rows:
+            files[header['path']]['host'] = packet_check(header, items, rows)
+            survivors.extend(rows)
     counts = reconcile(groups, files, additional)
+    if pack:
+        require(len(survivors) == sum(item['after']['possible'] for item in files.values()), 'unpacked key')
+        boundary.update(l9_forecast=freeze, local_packets=bounds(survivors))
     return dict(schema='xcov11/residual/1', counts=counts, history=boundary, equality=files,
                 additional_output=output_limits(additional), space_limit=strata.SPACE, serializer=texts.EQUALITY,
                 scope='Necessary conditions only. No exposed dispatch, price, new admission or panel selection.')
@@ -193,11 +238,13 @@ def audit(build, revision):
 
 def run():
     parser = argparse.ArgumentParser(prog='xcov11.residual', description=__doc__)
-    parser.add_argument('--build', action='store_true')
+    operation = parser.add_mutually_exclusive_group()
+    operation.add_argument('--build', action='store_true')
+    operation.add_argument('--pack', action='store_true')
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--through', default=E54)
     args = parser.parse_args()
-    result = audit(args.build, args.through)
+    result = audit(args.build, args.through, args.pack)
     path = census.OUT / ('residual-' + result['history']['evaluator'][:11] + '.json')
     save(path, compact(result), args.write)
     print(path.name, sha(path.read_bytes()), result['history'])

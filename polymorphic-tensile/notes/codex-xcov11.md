@@ -783,3 +783,14 @@ the space incident; X12 and X23 verified rebuilt artifacts, all four
 proof groups and all 18 serialized tables. Use only branches or base
 for retired sessions. Merge base `18690473d08` or successor after the
 L9 freeze; preserve the append-only ledger and both freeze registries.
+
+**E67.** Pushed by 23:59:33 PST; official hard cutoff 00:44:33. Keep
+X25's earlier bound. All 1,927 jobs, build receipt and 8/4/48 protocol
+rechecked against `6226bc9e2a9:graph/eval11/l9-jobs.json` (`5b2165ecf533…`)
+with `tools/xcov11/wire.py:bind,receipt,command`. Masked
+`tools/cover11/forecast.py:check` passed; X12 price and X15 wrappers
+unchanged. X24's `tools/xcov11/residual.py:freeze_boundary` requires
+the L9 freeze on origin before any optional host packing. Three masked
+residual tests and Ruff passed. Only the CPU verifier is added here.
+All three sessions named in the disk warning have published status
+updates after the incident; this does not audit other sessions' scratch.
