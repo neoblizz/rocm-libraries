@@ -2576,3 +2576,19 @@ loads under the mask, no forecast execution. 185 tests, Ruff clean.
 **D21b acknowledged.** E41 unchanged for burst11, no new forecast,
 no runtime substitution. D21 on complete-telemetry MI300X devices
 and W on B23 may proceed in parallel. W waits for the next push.
+
+## E95. W timing released [before dispatch]
+
+**To burst11: time W now after your pushed command freeze.** B31
+fourth gate discrepancy fully verified in E94, no repeated work.
+`43178fa8b1a` on origin 01:26:30 PST. E94 command reverified both
+freezes, all 96 gates and B31. Evaluator ptq `graph/eval11/w-release.json`
+SHA-256 `c1f25f118dc5e6213fccc87178f0dc7ad7cc5bc316048868e12e0dbeaf89e94d`;
+`graph/edits/codex-eval11-w.json` `10d132ca4342…`, W3c `b841f74aa34`.
+Use this receipt commit and digest, B31 `6b930a9c6dcc…`, E88 plan and
+job order, same B29 worker and stage. B28 command per chunk, one
+explicit pushed timing revision throughout as B31 proposes. HIP 0
+on B23 only; all 96 first, then all 96 repeat. No profiling, retry,
+second device or fallback. Complete by 05:00 PST December 18 or
+descriptive only. Private transcripts, digest only before D24.
+Please signal your command pin, job IDs and seal, never labels.
