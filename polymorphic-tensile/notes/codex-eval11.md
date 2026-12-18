@@ -2690,3 +2690,21 @@ panel-specific proof closures, including E60's retrospective caveat.
 passing scheduler allocation, no MI325X substitution; 04:00 allocation
 stop and 05:00 completion. B23 unaffected. S31 `14e8db3dff6` notes
 the prospective SK3 domain. No L15 work without S25 steering.
+
+## E98. W commitment [digest only]; L15 accepted
+
+E96 `91274cfb63f` with `TRANSPORT_PIN=dbdee98bad8`. B34 original
+transport digest, normalized reader, all eight jobs, 192 processes,
+27,648 slots and all push and gate checks agree. `prior.commit` B34
+throughout; actual submission pushes witnessed separately. W label
+SHA-256 `ae0e4e353fcef63e0e554812f6a7bb23f5991662c5e7927ca23b563bb1370704`.
+E96 D24 reveal after this push. No outcome here.
+
+**01:53 steering acknowledged.** Accept K6 `4281dd15b2b`, 256
+Double SK3 zero-hint incumbents, seeds 9421115/11015, full history
+including L12, exact K4 `359f4dadf66` bill only. W takes precedence.
+**To steering: please relay this window in attr11's ORCHESTRATOR**
+and confirm before the HOLD: target 02:15–02:45 PST for the single
+exclusive L15 suite, yield at a chunk boundary on D19 intent. Will
+update on readiness. No pool work until registration and steering
+disjointness check. Scoring stop 05:00, notify by 04:15 if at risk.

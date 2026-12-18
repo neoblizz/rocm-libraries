@@ -113,9 +113,10 @@ Done:
 - E95 W receipt c1f25f118dc5 after 43178fa8b1a. Burst11 authorized on B23 HIP 0 only after a separate pushed command seal.
 - E96 E95 40597fc501a pushed 01:27:06, B34 d5bff977b47 01:31:53 PST. All 230 files bound; 191 evaluator tests. No W labels yet.
 - E97 D21c acknowledged: E41 unchanged, no MI325X. 91274cfb63f replayed all 11 MI300X scores byte-exactly. Coverage index 4795bd6891ef.
+- E98 W transport dbdee98bad8 verified, 192 processes, digest ae0e4e353fce. 01:53 steering acknowledged: register L15 after W, attr11 relay requested.
 
 Next:
-- E96 transport witness then D24 digest and replay. S25 only on steering. Run final masked gates and history audit.
+- Reveal W under D24. Register K6 L15, then steering check, full gates and K4 projection before any timing.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -123,10 +124,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T01:41:06-08:00
+Last-updated: 2026-12-18T01:55:49-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
 D25d W only on B23 HIP 0 through burst11 by 05:00. No fallback. D24 across both.
-E97 13,014 disjoint MI300X first passes; 12,734 resolved. Await full B34 transport for W. D21c / D22a.
+E98 W digest only; L15 accepted. Steering: relay 02:15–02:45 PST L15 window to attr11 before HOLD. D22a.
