@@ -65,6 +65,7 @@ def project(group, row, item, job):
     result = {name: full[name] for name in ('F0', 'F2+GA3', 'zero')}
     if pool.sweep(group):
         require(row['wire'] in ('x1', 'x2v', 'x2i', 'x3f', 'x4e', 'x4p') or
+                (group == 'P16' and row['wire'] == 'b1' and item['default'] == 'F0') or
                 (group == 'P15' and row['wire'] == 'x3s' and row['release'].startswith('X3Eq')
                  and item['default'] == 'F0'), 'unregistered sweep binding')
         prices = dict(P1=item['predicted_delta'], F0=full['F0'], zero=full['zero'])

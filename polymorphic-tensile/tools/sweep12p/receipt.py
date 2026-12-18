@@ -63,6 +63,11 @@ def checkpoint(panel, step, queue):
     elif step == 'seal':
         seal = read(file('commitment'))
         msg = f"Timing {seal['timing_revision'][:12]}, canonical label SHA-256 {seal['labels_sha256']}. No disclosure."
+    elif panel == 'P16':
+        assert latest == panel and report['primary']['passed'] is None and report['draws'] == 0
+        msg = (f"Score {digest(file('score'))}, 1 first pass, 1 repeat. P1 = F0; difference vs zero "
+               f"{report['primary']['difference']:.5f} (descriptive point only). Sign, independent floor, "
+               f"rank, interval and pass unavailable. {coverage} {utilization}")
     else:
         assert panel == latest
         primary = report['primary']
@@ -75,7 +80,7 @@ def checkpoint(panel, step, queue):
                f"D19: {report['D19']}. {coverage} {utilization}")
     heading = f'## {panel} {step} · {now:%H:%M:%S} PST'
     status = SESSION / 'STATUS.md'
-    status_lines = ['Phase: BENCH', 'Done: D18, D19/R50, P0, R66–68 and 08:00 no-filler ACK. ' + panel + ' ' + step + '.',
+    status_lines = ['Phase: BENCH', 'Done: D18, D19, P0, no-filler, P15 and R95–116 ACK. ' + panel + ' ' + step + '.',
                     'Next: ' + queue, 'Blockers: Fresh supply and binding limits; no retuning.',
                     'Last-updated: ' + now.isoformat(), 'Summary:', coverage, utilization,
                     f'{now:%H:%M} PST: {panel} {step}; latest revealed {latest}.', queue]

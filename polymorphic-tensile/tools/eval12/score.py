@@ -164,6 +164,25 @@ def evaluate(frame, labels):
         files = defaultdict(list)
         for label in labels:
             files[label['logic_file']].append(label)
+        if group == 'P16' and frame['contract'].get('singleton'):
+            label, = labels
+            require(label['resolved'] is None and label['repeat'] is not None, 'singleton cannot resolve sign')
+            observed = score.log_ratio(label['observed'])
+            errors = {name: dict(median_abs_log_error=abs(score.log_ratio(value) - observed),
+                                 median_predicted_pct=value, signs=None, spearman=None, sign_accuracy=None)
+                      for name, value in label['predicted_pct'].items()}
+            overall = dict(n=1, resolved=None, resolved_fraction=None, rank=None, methods=errors,
+                           median_observed_pct=label['observed'], inference='descriptive only; no independent floor')
+
+            def point(method):
+                difference = errors[method]['median_abs_log_error'] - errors['zero']['median_abs_log_error']
+                return dict(n=1, difference=difference, contrast=method + ' minus zero', verdict='descriptive only',
+                            interval95=None, passed=None)
+
+            return dict(schema='sweep12p/score/1', panel=group, seed=seed, draws=0, order='plan', bodies=1,
+                        methods=frame['contract'], overall=overall, primary=point('P1'), secondary=point('F0'),
+                        D19=dict(status='ineligible'), by_class={frame['rows'][0]['stratum']: overall},
+                        by_file={label['logic_file']: overall}, repeats=1)
         overall = describe(labels, seed)
         return dict(schema='sweep12p/score/1', panel=group, seed=seed, draws=10000, order='plan',
                     methods=frame['contract'], overall=overall, primary=magnitude(overall, 'P1', 'zero'),

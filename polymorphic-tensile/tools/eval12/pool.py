@@ -15,7 +15,7 @@ OWN = 'origin/pt/codex-eval12'
 GPUS = [4, 5, 6, 7]
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 OUT = ROOT / 'graph/eval12'
-BINARIES = dict(x1='codex-cover11/abi1', x3s='codex-xcov11/abi3s', x4m='codex-tcov11/abi4m',
+BINARIES = dict(x1='codex-cover11/abi1', x3s='codex-xcov11/abi3s', x4m='codex-tcov11/abi4m', b1='codex-cov12b/abi4m',
                 x2v='codex-cover11/abi2v', x2i='codex-cover11/abi2i',
                 x4e='codex-tcov11/abi4m', x4p='codex-tcov11/abi4p',
                 x3f='codex-xcov11/abi3f', sk11='codex-sk11/probe')
@@ -34,7 +34,16 @@ def branch(group):
 
 
 def lanes(group):
-    return gate.GPUS if sweep(group) else GPUS
+    return timed_lanes(group) if sweep(group) else GPUS
+
+
+def timed_lanes(group):
+    if group == 'P16':
+        frame = gate.read(path(group, 'plan.json'))
+        require(frame['cohort'] == group and len(frame['rows']) == 1 and frame['contract']['singleton']
+                and frame['replicate'] == [frame['rows'][0]['id']], 'not a registered singleton')
+        return [0]
+    return gate.GPUS
 
 
 def pci():

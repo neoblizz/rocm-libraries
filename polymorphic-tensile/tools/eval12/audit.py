@@ -21,8 +21,9 @@ def validate(group, evidence):
     start, end = evidence['start'], evidence['end']
     trace.metadata([start['before'], end['after']])
     publication, seal, pin = start['publication'], start['seal'], start['commit']
-    require(start['mode'] == group and start['lane'] == group.lower() and start['gpus'] == gate.GPUS and
-            start['initial'] == end['codes'] == [0] * 8 and publication['branch'] == seal['branch'] == pool.branch(group) and
+    gpus = pool.timed_lanes(group)
+    require(start['mode'] == group and start['lane'] == group.lower() and start['gpus'] == gpus and
+            start['initial'] == end['codes'] == [0] * len(gpus) and publication['branch'] == seal['branch'] == pool.branch(group) and
             pin == publication['revision'] and start['committed'] == publication['committed'] ==
             git('log', '-1', '--no-walk', '--format=%cI', pin), 'incomplete pool run')
     git('merge-base', '--is-ancestor', seal['revision'], pin)
@@ -44,9 +45,10 @@ def collect(group, folder):
     start, end = [gate.read(folder / (name + '.json')) for name in ('start', 'end')]
     config = timed.config_for(group, gate.read(path(group, 'jobs.json')))
     entries = trace.ledger(folder, start, path(group, 'release.json'), 'eval12-' + group)
-    proof, counts = gate.transcripts(folder, config['jobs'], config['replicate'], timed=True)
+    gpus = pool.timed_lanes(group)
+    proof, counts = gate.transcripts(folder, config['jobs'], config['replicate'], timed=True, gpus=gpus)
     windows = trace.windows(folder, start, end, counts)
-    windows['after_barrier_s'] = audit.barriers(folder, proof['batches'], entries)
+    windows['after_barrier_s'] = audit.barriers(folder, proof['batches'], entries, gpus=gpus)
     windows['first_batch_bracket'] = audit.chronology(start['publication'], windows, proof['batches'])
     windows['ptq'] = runpy.run_path(str(PTQ))['tranche_summary'](entries)
     require('GPU idle' in windows['ptq'] and 'n/a' not in windows['ptq'], 'missing ptq samples')

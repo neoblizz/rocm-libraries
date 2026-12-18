@@ -103,7 +103,7 @@ def run(args):
     require(owner == pool.owner(group) and target == group, 'missing evaluator HOLD')
     if pool.sweep(group):
         require(pool.pci() == gate.read(path(group, 'gate.json'))['pci'], 'different physical devices')
-    args.timed, args.lane, args.gpus = True, group.lower(), gate.GPUS
+    args.timed, args.lane, args.gpus = True, group.lower(), pool.timed_lanes(group)
     config, proof = check(group)
     freeze = path(group, 'release.json')
     require(time.time() >= datetime.fromisoformat(proof['seal']['pushed']).timestamp(), 'pool clock guard')

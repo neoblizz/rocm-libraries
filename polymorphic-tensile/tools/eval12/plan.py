@@ -21,7 +21,7 @@ from perfwave9.panel import compact, save
 P1 = '671aebfb541'
 FABRIC = '7b48310691b804fc8af1811450a850521bde457e'
 EXTENSIONS = dict(SG=['x1'], ST=['x3s', 'x4m'], LK=['x1'], FB=['x3f'])
-PROBES = dict(x1=('codex-cover11', 'abi1'), x3s=('codex-xcov11', 'abi3s'),
+PROBES = dict(x1=('codex-cover11', 'abi1'), x3s=('codex-xcov11', 'abi3s'), b1=('codex-cov12b', 'abi4m'),
               x2v=('codex-cover11', 'abi2v'), x2i=('codex-cover11', 'abi2i'),
               x4e=('codex-tcov11', 'abi4m'), x4p=('codex-tcov11', 'abi4p'),
               x4m=('codex-tcov11', 'abi4m'), x3f=('codex-xcov11', 'abi3f'))
@@ -72,6 +72,14 @@ def materials(group, previous, selection=None):
                     d27={})
     releases, kernels = {}, {}
     for extension in EXTENSIONS[group]:
+        if extension == 'b1':
+            from sweep12p import b1
+            offer, digest = b1.supply()
+            require(group == 'P16' and rows == offer['rows'] and proof['supply'] == digest, 'wrong B1 panel')
+            evidence['d27'][extension] = digest
+            releases.update(offer['releases'])
+            kernels.update(offer['kernels'])
+            continue
         if proof.get('C20'):
             from sweep12p.x3eq import supply
             offer, digest = supply()
@@ -132,6 +140,8 @@ def materials(group, previous, selection=None):
     if len(EXTENSIONS[group]) == 1:
         extension, = EXTENSIONS[group]
         frame.update(extension=extension, abi=PROBES[extension][1])
+    if group == 'P16':
+        frame['primary'].update(draws=0, confidence='singleton descriptive point only; no inference')
     return frame, kernels, evidence
 
 
@@ -185,7 +195,10 @@ def register(group, previous, remote, selection=None):
     jobs, packets, builds = {}, [], {}
     for extension in EXTENSIONS[group]:
         part = frame_for(dict(frame, kernels=kernels), extension)
-        if frame['history'].get('C20'):
+        if extension == 'b1':
+            from sweep12p import b1
+            raw, builds[extension], tasks = b1.serialize(part, remote)
+        elif frame['history'].get('C20'):
             from sweep12p import x3eq
             raw, builds[extension], tasks = x3eq.serialize(part, remote)
         else:

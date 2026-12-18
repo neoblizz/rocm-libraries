@@ -678,3 +678,20 @@ P0 exact paired draws in plan order, seed 12116. For one body the interval
 is necessarily a point and rank is undefined: show the mechanical sign of
 the contrast, descriptive only, no population claim. Do not infer a price
 from an unproved ABI. No timing before builder freeze, gate and own D13.
+
+## P16 final precontract · R113–116 ACK · supersedes prospective point bootstrap
+
+**Descriptive singleton exception**, per steering and R113. Only B3
+digit 3 at `9d039a876eb`, same full FNUZ Equality incumbent, lane 0
+on the same pool under exclusive lock. One first pass and one independent
+window repeat of that body, no padding. Preserve both within-run floors
+but never infer the between-body floor from itself. Between-run floor,
+resolution, confirmation, sign, rank, interval and pass are **unavailable**
+(null); no draws or population conclusion. Report the absolute ln(T/S)
+error difference of P1 (unchanged F0) and zero as a point only. No D19.
+P01–15 unchanged. `tools/sweep12p/b1.py:supply,serialize,route` checks
+the builder freeze, packet and decoder bytes. P0 commands, with D18, full
+PCI inventory, D27, D13 and D17 as before. `tools/sweep12p/test_singleton.py`
+passed three masked tests, including label → seal → reveal → score →
+coverage using one exposed fixture and mocked publication/transport, and
+refusals for a missing repeat, receipt drift and a singleton ordinary panel.

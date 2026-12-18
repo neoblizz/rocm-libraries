@@ -42,8 +42,10 @@ def measured(name, event):
         require(sha(verified(path(name, suffix + '.json'), 'HEAD')) == score['source'][suffix + '_sha256'] ==
                 event[suffix + '_sha256'], 'receipt drift: ' + suffix)
     trace = parse(verified(path(name, 'trace.json'), 'HEAD'))
+    gpus = pool.timed_lanes(name)
     require(trace['windows'] == score['windows'] and not trace['gate_fingerprint_changes'] and
-            trace['end']['codes'] == trace['start']['initial'] == [0] * 8, 'invalid timed panel')
+            trace['start']['gpus'] == gpus and
+            trace['end']['codes'] == trace['start']['initial'] == [0] * len(gpus), 'invalid timed panel')
     sample = dict(first_batch=trace['windows']['first_batch_bracket'],
                   close=max(entry['end'] for entry in trace['windows']['per_gpu'].values()),
                   before=trace['start']['initial'], after=trace['end']['final'],

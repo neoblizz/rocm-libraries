@@ -96,11 +96,17 @@ def measurements(frame, trace, selected, aliases):
     for row in rows:
         case = row['id']
         first, second = primary[case], replicas.get(case)
+        if group == 'P16' and frame['contract'].get('singleton'):
+            require(len(cases) == len(replicas) == 1 and second is not None, 'missing singleton repeat')
+            resolution = dict(between_pp=None, floor_pp=None, repeat_floor_pp=None, small=abs(first['observed']) < 3,
+                              confirmed=None, resolved=None, abstention='no independent between-run floor')
+        else:
+            resolution = resolve(case, first, second, drifts)
         labels.append(dict(case=case, uid=row['uid'], body=row['body'], novel_macro=row['novel_macro'],
                            cell=direction(row) if group == 'C' else panel.category(row), direction=direction(row),
                            natural=row['natural'], parts=row['parts'], gpu=capture[case]['gpu'], pair=aliases[case],
                            observed=first['observed'], first=first,
-                           repeat=second, drift_log=drifts.get(case), **resolve(case, first, second, drifts)))
+                           repeat=second, drift_log=drifts.get(case), **resolution))
     return labels
 
 
