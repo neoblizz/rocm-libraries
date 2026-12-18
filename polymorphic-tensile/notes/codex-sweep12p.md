@@ -831,3 +831,39 @@ Next: Canonical SG2 hash before D17 disclosure. No label access for open builder
 
 Score ebb4bbe46522, 1000 firsts, 100 repeats. P1+S net -2, mean -0.002 [-0.007, 0.003]; precision 2/9, recall 2/70, pass=False. Paired vs P1: 2 hits, mean 0.002 [-0.011, 0.015]. Magnitude vs P1 0.068635 [0.05005213494338025, 0.08243408762049148]. 17 revealed batches, 16,458 fresh kernels; union 36,829 in 155/859 files. SG2 09:26:18.045–09:27:29.161 PST: idle 15.88%, mean busy 19.84% (5560 active lane samples). 15:22:39–17:26:37 pool UTC: timing 25.14%, F1 0.32% wall.
 Next: SG2 active/fallback diagnostics, E1 feasibility, then conditional P17 and 15:00 D19.
+
+### SG2 diagnostics and E1 intake · R136–147 and S39/S40 ACK
+
+**Measured, pool only.** The SG2 primary failed, and the positive paired
+net vs P1 does not exclude zero. Magnitude was significantly worse than
+P1. Filter `graph/codex-sweep12p/sg2-labels.jsonl` in plan order by
+`sg2-prices.json:rows[case].abstain`, attach `sg2-release.json:rows[case]`,
+call `tools/eval12/score.py:signs` (descriptive only):
+
+| Support | n | Resolved gains | P1 win/loss/unresolved | P1+S win/loss/unresolved |
+|---|---:|---:|---:|---:|
+| applied | 573 | 63 | 23/24/5 | 2/1/0 |
+| unchanged | 427 | 7 | 0/3/3 | 0/3/3 |
+
+All 49 cancelled calls comprise 21 wins, 23 losses, five unresolved;
+no new wins. Both 2/9 and 2/70 trail 73/144 and 73/448. No sign
+enablement. D29/c belong to steering, not evidence of time savings.
+Before reveal the masked four-column test matched all 1,000 G2 triples
+plus model12 F0 and rejected a corrupted F0 (`tools/sweep12p/test_sign.py:test_four_columns`).
+`ptgate smoke` before F0 integration: 47 suites / 1,705 passed. The seal
+push initially stopped on the uncommitted test, then succeeded at
+09:28:13 (`1c7cbc44570`); no disclosure until after publication.
+
+**E1 exposed, not a forecast.** `tools/cover11/cpu.sh python3 -B -m
+sweep12p.e1 --write` regenerates `graph/codex-sweep12p/e1-sample.json`
+(bfb71f5245a0). `tools/sweep12p/e1.py:draw` uses one RNG seed 12010,
+batch/plan order then sorted cells add2/add3/remove2/remove3, loss hash
+b12ea63e990f. Keep 269 X1, two X3f and one X4e in ascending case-ID
+order. No substitution. Pass only at ≥255 of 272 agreements, ties and
+refusals count against, missing magnitude excluded with denominator.
+`tools/sweep12p/e1_images.py:collect` on the pool with this sample on
+stdin produced `e1-images.json`: installed ROCm 7.2.0 had 147 matching
+main file names but zero matching archive hashes; none of four inspected
+client builds had an exact bundled main. No timing. Check whether a
+staged library override can instead supply exact bytes and a complete
+untimed launch witness. No claim from names, indices or requested split.
