@@ -92,11 +92,15 @@ void validate(const problem_t& problem, const hardware_t& hardware, const config
     throw std::invalid_argument("invalid wave geometry");
   if ((params.depth_u && params.depth_u != config.mt.k) || params.num_loads_coalesced_a <= 0 ||
       params.num_loads_coalesced_a > 1024 || params.num_loads_coalesced_b <= 0 ||
-      params.num_loads_coalesced_b > 1024 || params.workgroup_mapping_xcc < 0 ||
-      params.prefetch_global_read < 0 || params.math_clocks_unrolled_loop < 0 ||
-      config.workgroup_mapping == std::numeric_limits<int>::min())
+      params.num_loads_coalesced_b > 1024 || params.prefetch_global_read < 0 ||
+      params.prefetch_global_read > 16 || params.math_clocks_unrolled_loop < 0)
     throw std::invalid_argument("invalid TensileLite parameters");
-  if (params.global_split_u <= 0 ||
+  const int xcc = params.workgroup_mapping_xcc;
+  if (!config.workgroup_mapping || config.workgroup_mapping < -1024 ||
+      config.workgroup_mapping > 1024 || xcc <= 0 || xcc > 32 || (xcc & (xcc - 1)) ||
+      params.workgroup_mapping_xcc_group < -1 || params.workgroup_mapping_xcc_group > 1023)
+    throw std::invalid_argument("invalid or unresolved workgroup mapping");
+  if (params.global_split_u <= 0 || params.global_split_u > 1024 ||
       static_cast<size_t>(params.global_split_u) > math::safe_ceil_div(problem.size.k, config.mt.k))
     throw std::invalid_argument("invalid GlobalSplitU for this K and DepthU");
   const size_t rows               = math::safe_ceil_div(problem.size.m, config.mt.m);

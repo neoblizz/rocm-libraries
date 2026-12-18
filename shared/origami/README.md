@@ -85,12 +85,16 @@ an empty edit list. Output rows follow input order, then backend name.
 
 The edit document is not a kernel recipe. `source.logic_file` must point
 inside `--repo-root` (default: current directory) to the hash-matched
-TensileLite YAML. The adapter checks `ExactLogic`, solution index, names
-and original value before applying one edit. It supports dictionary-format
+TensileLite YAML. Edit IDs are SHA-256 of the sorted, two-space-indented
+UTF-8 edit without `id`, including the final LF. The adapter resolves
+`ExactLogic` by **position in `Solutions`**, not by potentially duplicated
+`SolutionIndex` labels. It checks the shape, names, original value and,
+when supplied, `solution_id` and `exact_index`. It supports dictionary-format
 dense grid logic and offline gfx942, gfx950 and gfx1201 profiles. Unknown
 occupancy uses the host's floor of one. For YAML without assembly-derived
 loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;
-`detail` records this approximation. Unresolved automatic GSU is unsupported.
+`detail` records this approximation. Unresolved automatic GSU or WGM and
+logic for a different CU count are unsupported.
 For non-`ok` rows the three numeric fields are `null`, never a predicted tie.
 Exit 2 denotes invalid input or source, 5 a schema mismatch. No score or
 status authorizes applying an edit.
