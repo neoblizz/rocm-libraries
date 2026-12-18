@@ -105,9 +105,10 @@ Done:
 - E87 L14 blind1 94d83f2d52bd at f5f1591583c. All 504 checks, zero slots. 01:01 steering acknowledged: register W in parallel now.
 - E88 W registration after B24–26 and R73. 96 bodies in 11 files, 6 empty scans; W1b and E46 jobs verified, B23 HIP 0 only.
 - E89 W 700da730c44 pushed 01:07:41. L14 tcov11 1a2d81f97fe at 01:07:47, receipt b716ba7b6b27. Single HOLD now.
+- E90 L14 timed1 at b6a66ca3a62. Eight exits, HOLD released, commitment f502631c0d7c. W B27–28 transport acknowledged.
 
 Next:
-- L14 single HOLD at own receipt. Verify W prices and burst11's untimed gates before authorizing W. D24 across both.
+- Witness W forecast, then disclose L14 under D24. Verify burst11's untimed gates before authorizing W timing.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -115,10 +116,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T01:08:20-08:00
+Last-updated: 2026-12-18T01:09:10-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
 D25d W only on B23 HIP 0 through burst11 by 05:00. No fallback. D24 across both.
-E89 L14 timed1, hash only. W forecast due 01:52:41 PST, gates only. D22a.
+E90 L14 digest only. W forecast due 01:52:41 PST, gates only. D22a.

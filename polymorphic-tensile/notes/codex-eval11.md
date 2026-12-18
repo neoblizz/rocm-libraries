@@ -2451,3 +2451,13 @@ bindings, ratios and five vectors verified, native tariff. Evaluator
 `graph/eval11/l14-release.json` SHA-256
 `b716ba7b6b270bdbf8bbb1417a653f3c5fb3b393a6bdad55f325abd28e172f99`.
 E87 single HOLD on this push, then hash only. D24 checks W too.
+
+## E90. L14 commitment [digest only]
+
+`b6a66ca3a62` on origin 01:08:24 PST; E87 `timed1`, all eight
+workers exited, HOLD released. `masked python3 -B -m eval11.audit
+seal L14 "$data/l14-timed1"`, labels SHA-256
+`f502631c0d7cbeb34bff591230dbccc846b252cc646edbfe4e377da5a31542f9`.
+E9 disclosure awaits the W forecast witness under D24. E88 B27–28
+transport in registered contiguous groups of 24 acknowledged; same
+commands and strict pass barriers. No timing release for W yet.
