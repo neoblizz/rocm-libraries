@@ -149,20 +149,29 @@ Phase: RESEARCH
   (5 controls, hardware witness), sk11 K3a live gate + K3b exposed Double timing (64 bodies). tcov11 DONE verified
   (replica 6912c3336d8 clean, base ancestor; review-12 R76). ACK review-12 R74-76.
 
-## Next
-- W: gates and timing on B23 by burst11 after eval11's release, by 05:00 -> reveal -> my replay (seed 11020).
-- codex-sk11: masked Double packets (K2) -> live-gate/exposed-timing claim -> L15 (Double GA4 removals) only if ready by 03:15.
-- codex-gfx950-11: task-5 exposed timing claim (by 03:30 or skipped), P6 plan; DONE 05:30. attr11: T19 counters, DONE 05:30.
-- D21 receipts if the second cluster's MI300X node starts. Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
+- S30-S32 (01:30-01:44): gfx950 first measurement (exposed, MI355X): GA4 tree removal +134% vs frozen F0 +76%, GA2
+  additions +59-84% vs F0 +20-24%. Phase-wide sign census: 472 of 12,734 resolved rows are speedups (448 removals, 24
+  additions; R84: an additions clip is a hypothesis, not a law). sk11 K4: Origami abstains (DBL_MAX) on 1,241 of 3,093
+  Double SK3 pairs (A/B cache-hint filter); L15 supply = unexposed zero-hint domain. D21c: first MI300X allocation that
+  passes D21b, stop 04:00 (B36 acked; MI325X CU inventory kept, same stop). sk11 K5: all 64 exposed gfx942 GA4 removals
+  slower (zero-hint tree +33%, parallel +259%); F0 .292 vs zero .342 on 19, but F0 overstates on 16/19 (opposite sign
+  to gfx950); L15 go. gfx950-11 DONE verified (replica be009d7c270 clean, base ancestor). attr11 T22: L8 GA2 residual
+  vs total EA rho +.677, +.305 after F2+GA3. ACK review-12 R77-R85. Pool idle corrected (S32): STATUS's 17% was from 00:37.
 
+## Next
+- W: timing on B23 by burst11 (by 05:00) -> eval11 reveal -> my replay (seed 11020).
+- codex-sk11: L15 proposal by 03:15 (closure, seeds 9421115/11015, prices 359f4dadf66) -> my disjointness check ->
+  timing -> score by 05:00; DONE 05:30. attr11: T19 (L8 W/C, L7, L9 GA2) to 04:15, DONE 05:30.
+- D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for eval11, cpu11, burst11,
+  review-12, attr11, sk11. Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
 ## Blockers
-- None. Disk 65 GB free after the sk11 launch (D22a floor 50 GB).
+- None. Disk 63 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T01:27:08-08:00
+2026-12-18T01:45:16-08:00
 
 Summary:
-RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); GA2 F2+GA3 ties F0 on L9 and L13 (L13 fails); A FAIL x2; GF descriptive; L12 retired.
-Kernels covered phase 11: 13,014 timed held-out MI300X incumbents from 133 files; logic files 139/859 cumulative (phase 10: 26). W (gfx1201, qualified) timing next; sk11 opens gfx942 Stream-K.
-Pool idle by 1-min sampling 17% since 00:00, 22% since 22:36 (51% since 19:57; phase 10: 89.5%); an upper bound (counter chunks read idle). Disk 65 GB.
-Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; FNUZ Equality GA2 untested; gfx942 GA4 supply is Double. Verdict 05:30.
+RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); GA2 F2+GA3 ties F0 on L9, L13 (L13 fails); A FAIL x2; GF descriptive; L12 retired.
+Kernels covered phase 11: 13,014 timed held-out MI300X incumbents from 133 files; logic files 139/859 cumulative (phase 10: 26). W timing on gfx1201; sk11: all 64 exposed GA4 removals slower, L15 by 03:15.
+Pool idle by 1-min sampling (upper bound) 36% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 31% since 22:36, 50% since 19:57 (phase 10: 89.5%). Disk 63 GB.
+Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; F0's GA4 bias sign differs gfx942 vs gfx950; FNUZ Equality GA2 untested. Verdict 05:30.

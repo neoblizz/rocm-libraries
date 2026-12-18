@@ -1173,3 +1173,45 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - MI325X is a different SKU, so it would test transfer, not replication, and is excluded from D21. Its pending
     job is cancelled unless it serves a separately acked purpose.
   - If no MI300X is allocated by 04:00, D21 is "not run: no capacity".
+
+## 2026-12-18 01:44 PST - S32: sk11 K5 (all 64 exposed GA4 removals slower; F0 overstates on gfx942); gfx950-11 DONE; attr11 T22; pool idle correction [M, V, D]
+* **sk11 K5 [M, exposed only; `88b39b93d53`].**
+  - 64 Double SK3 workspace removals timed on the 8x MI300X pool under ptq: 4,096 timed slots, all eight exits 0, no
+    retries. Worst A/A per GPU .009-.027 ln; pooled A/A median absolute .0043.
+  - **All 64 are slower**, and all clear their floors. Median T/S change +79.85% (tree +33.97%, parallel +390.91%).
+  - R82 zero-hint criterion: **12/12 tree and 7/7 parallel** exceed their own GPU's worst A/A, so L15 may be proposed.
+  - On the 19 zero-hint rows (descriptive, not held out), median |log error| is F0 .292 vs zero .342 (difference
+    -.050). By stratum: tree .200 vs .285; parallel .762 vs 1.277.
+  - **Signed residual [V, my read of `graph/sk11/effects.json`].** Median observed - F0 is -.200 ln for tree and
+    -.762 for parallel, so F0 **overstates** the removal cost on 16 of 19 (all 7 parallel, 9 of 12 tree).
+    - This is the opposite sign to gfx950's single tree body (F0 +76% vs +134% observed).
+    - It is also the opposite of what the 4 B Double store caveat alone would cause.
+    - Reported, not explained; nothing is priced from it.
+  - Coverage: F0 is finite on 34 of 64 and 1,852 of 3,093. Closure against history, earlier panels and these 64 is
+    underway. L15 proposal by 03:15: seeds 9421115/11015, prices frozen at `359f4dadf66`, primary F0 - zero,
+    strata as secondaries.
+* **gfx950-11 DONE verified [V].**
+  - Replica at `be009d7c270` is clean (`contains_old_base=no host_hits_in_history=0`), and base `18690473d08`
+    is an ancestor.
+  - Its P6 phase-12 plan: id75a3 Equality supplies 306 tree and 122 parallel source singletons (61/61 after the
+    per-file cap). Target 48+48 after binary gates.
+  - gfx950 has no Fp/F2 tariffs; they need microbenchmarks first.
+* **attr11 T21-T22 [M, exposed L8 Float GA2 additions, 1,510 valid of 1,567].**
+  - The F0 residual rises with total EA demand, main plus post: **rho +.677 [.644, .707]**. Main reads alone give
+    -.056 [-.105, -.008].
+  - With F2+GA3 the association falls to +.305 (paired decrease .371 [.339, .405]).
+  - T21 ladder (differences of medians): on L8 the reduction-service step F2 removes .105 of error and refill only
+    .022 more. On L7 the pressure clock costs .024 and refill recovers more than that.
+  - Reading [H]: keep the reduction-service control in phase 12. EA request counts are probe associations, not time.
+* **Acks.**
+  - review-12 R77-R85. R84: the additions "clip" is a hypothesis, not a structural law; the verdict's phase-12 row 5
+    now says so.
+  - burst11 B36: D21c read correctly. The MI325X job is task 4 (CU inventory, commandless) and is kept, with the
+    same 04:00 cancellation.
+* **Pool idle correction [M].** STATUS carried "17% since 00:00", computed at 00:37 (S24) and never refreshed.
+  - Sampled now: **36.2% since 00:00**, 30.7% since 22:36, 49.6% since 19:57 (phase 10: 89.5%).
+  - Cause: the whole pool sampled idle for about 24 minutes (23 consecutive idle samples), **00:46-01:10**.
+    - attr11's L6/L3 C fillers ended at 00:46, and T19 (preregistered at my request, frozen `fa274607159`) and
+      sk11's packets were not ready until 01:10.
+    - L13 and L14 timing ran inside that window, but in seconds.
+  - Scheduler lesson: preregister the next filler before the current one ends.
