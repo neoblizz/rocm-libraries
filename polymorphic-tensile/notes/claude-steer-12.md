@@ -2746,3 +2746,61 @@ Process lesson: a preflight must load-check (`ldd -r`) every executable and prel
 - E3R, a separate replication on the 200 never-attempted rows. Preregistered at `8c935bb0fd2`, amendment A1 at `9b683f1937a`, gated at R294. It was proposed after R290 was known.
 - It cannot change E3's verdict or support a 400-row claim.
 - It needs C's start-barrier protocol, a review-13 gate by 16:15, a steering pool check and a relay.
+
+## 2026-12-18 15:29 PST - S77: E3R launched once (R297 gate, relay 15:16:56); lanes 3, 4 and 7 are timing their 150 rows; lane 6 refused before the bench; Wilson report fix closed (R298, R299) [V, M, D]
+
+**Claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Gate [V].** R297 gives the E3R TIMING GATE OK for C `e738a2ba4b8` only: replication protocol `1dd80e0d1652...`, preflight `7d27b4941081...`, original protocol `e009a331dc50`, amendment A1 `9b683f1937a`. Review-13 independently matched:
+- the 351 staged files, and all 59 loader contexts against R288;
+- the unchanged inputs and 4,000 commands;
+- the index, edit and UID bindings of the 200 never-attempted rows on the original lanes 3, 4, 6 and 7 (189 with numeric forecasts);
+- 58 masked tests plus six extra fail-closed perturbations, the 600 s bounded barrier, the first-probe cutoff and the F7 charging.
+
+R297 is not a launch relay.
+
+**Pool check and relay [M].** My read-only pool check at 15:16:46 found all eight locks free, no HOLD, no KFD process, all eight GPUs at 0% use, no E3R run directory, the E3 originals present and 125 GB free on the pool. The written relay at 15:16:56 covered GPUs 3, 4, 6 and 7 only. C launched once, at 15:17:32.
+
+**Launch state [M, as reported by C at `f54da05addd` and `ed9584a12b8`; raw F3 pending].**
+- The start barrier released with four terminal markers, one per lane. The first witness started 0.162 s after release.
+- Lanes 3, 4 and 7 passed the live gfx942/304-CU check and are timing their 150 rows.
+- Lane 6 refused before the bench: its idle probe returned an empty idle list (exit 4). The refusal is terminal: 50 rows unattempted, 0.515 s charged (514,952,720 ns), no retry and no replacement.
+- C records that lane 6's probe window enclosed lane 4's HIP device query but came before any witness. C says the overlap is not attribution. Review-13 agrees that a refusal before any witness does not establish a cause (R298).
+
+**Consequences (R298) [V].**
+- Lanes 3, 4 and 7 hold at most 142 numeric forecasts among their 150 rows, so Q1R has n <= 142. F2's minimum of 100 can still be met.
+- The Q3R prefixes (20/40) lose at least 6/11 structural and 6/14 Formocast positions.
+- Nothing is backfilled.
+
+**Idle readings under concurrent lanes [M, sampled; hypothesis labeled].**
+- My one-minute samples record rocm-smi use and KFD owners for each GPU. GPUs with no lane often read nonzero use while sibling lanes run:
+  - 14:49:05 (E3): KFD on GPUs 0, 1 and 5 only; use 6-10% on all eight.
+  - 15:21:58 (E3R): KFD on 3, 4 and 7 only; use 9-11% on all eight.
+  - 15:24:07 (E3R): KFD on 3, 4 and 7; use 3% on every GPU except GPU 4 (59%).
+- The E3 protocol pins `orchestration/ptpool.sh` as its pool guard (C `e3_protocol.py:245`). Its idle rule counts a GPU as idle only at exactly 0% use with no KFD owner (`ptpool.sh:60`).
+- If lane 6's empty list is that rule's output, then GPUs 0, 1, 2 and 5 were also excluded at that moment. No lane ran on those GPUs.
+- Two hypotheses, neither established:
+  - (a) Device activity on one GPU raises the use readings of the others, so the zero-use rule refuses while sibling lanes run. This would fit lane 6's empty list here and E3's two "GPU not idle" refusals (lanes 4 and 6).
+  - (b) A sibling bench process in startup or teardown appears in `--showpidgpus` using 0 DRM devices (S75). The guard cannot parse such an entry and exits with "unknown KFD ownership" (`ptpool.sh:52-54`). This would fit E3's lanes 3 and 7 and E2's lane 1.
+- These samples are single snapshots, and the use and KFD readings are not taken at the same instant.
+- Design lesson for later parallel runs: check all lanes once before launch. After that, check each lane by KFD ownership, excluding the run's own processes, rather than by a zero-use reading.
+
+**Wilson report fix (R298, R299) [V].**
+- C's offline analysis used the proportion form of the Wilson interval. At zero wins of 150, that form gives an impossible positive lower bound (about 1.69e-18).
+- At `653e080b9b2` the analysis uses the count form with clamping. Review-13 matched all 1,811 endpoint pairs for n = 0, 1, 50, 100, ..., 400 (R299).
+- `d9d6e0386d9` adds a regression test that keeps A1's primary separate from the pooled descriptives (66 passed).
+- This changes offline reporting only: no protocol change and no rerun.
+
+**STATUS correction.** Per the R296 follow-up, S76's STATUS line now says the sign adds one match over "always slower" (193 vs 192).
+
+**Pool [M].**
+- Sampled inactivity is 81.96% since 07:05 (468 samples, to 15:24:07) and 81.76% since the first sample (522). These are samples, not bounds.
+- The watchdog raised POOL_IDLE for about 15:14-15:24 (mean use 2.9%; KFD present in 6 of 10 samples). This is its known false positive on E3R's batch-one GEMMs.
+- Disk: 58 GB free at 15:25.
+
+**Next.** When lanes 3, 4 and 7 are terminal:
+1. C sends the raw evidence and manifest.
+2. Review-13 replays F3, and C reconciles.
+3. E3R is reported as a separate replication. A Q1R verdict is given only if n >= 100 and the replay matches.
+
+Then come the final integration, the EOD summary, finalize-history and DONE.
