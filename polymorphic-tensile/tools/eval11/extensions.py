@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.extensions COVER_COMMIT [--l4 REV[:PROFILE]] [--preview | --write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.extensions COVER_COMMIT [--l4 REV[:PROFILE] --definition REV] [--preview | --write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -194,6 +194,28 @@ def choose(options, limit):
     return first + library.next_incumbents(rest, first, limit - len(first))
 
 
+def l4_prerequisites(definition):
+    from eval11 import release
+
+    require(definition, 'D13: pre-L3 definition is required')
+    labels = {}
+    for group in ('A', 'L3'):
+        file = registry.path(group, 'labels.jsonl')
+        require(file.is_file(), 'D13: no L4 before both label releases')
+        digest = sha(verified(file, release.OWN))
+        commitment = parse(verified(registry.path(group, 'commitment.json'), release.OWN))
+        require(digest == commitment['labels_sha256'], 'changed public labels')
+        labels[group] = digest
+    witness = release.push(BRANCH, definition)
+    forecast = parse(verified(registry.path('L3', 'release.json'), release.OWN))['peers'][release.COVER]
+    git('merge-base', '--is-ancestor', witness['revision'], forecast['revision'])
+    require(release.chronology(witness)[1] <= release.chronology(forecast)[1], 'late profile contract')
+    material = release.blob(witness['revision'], 'polymorphic-tensile/notes/codex-cover11.md')
+    require(all(name in material for name in (b'Fp-reuse', b'Fp8')), 'missing method definitions')
+    return dict(definition=witness['revision'], notes_sha256=sha(material), published=witness['pushed'],
+                forecast=forecast['revision'], labels_sha256=labels)
+
+
 def calibration(reference):
     revision, _, name = reference.partition(':')
     pin = git('rev-parse', '--verify', revision + '^{commit}')
@@ -206,8 +228,9 @@ def calibration(reference):
     return dict(revision=pin, profile=name, sha256=sha(raw), primary='Fp8')
 
 
-def draw(revision, *, preview=False, l4=None):
+def draw(revision, *, preview=False, l4=None, definition=None):
     group, seed = ('L4', SEED + 1) if l4 else ('L3', SEED)
+    prerequisite = l4_prerequisites(definition) if l4 else None
     interface = api(revision)
     proofs, manifests, exposed, ready = proof_inventory(interface)
     excluded, signature = proof_keys(interface, ready, manifests, exposed, proofs, preview)
@@ -260,7 +283,8 @@ def draw(revision, *, preview=False, l4=None):
                  rows=rows)
     if l4:
         control = calibration(l4)
-        frame.update(calibration=control, primary=dict(seed=11004, draws=10000, GA3=[control['primary'], 'F0']),
+        frame.update(calibration=control, prerequisite=prerequisite,
+                     primary=dict(seed=11004, draws=10000, GA3=[control['primary'], 'F0']),
                      forecasts={'codex-cover11': 'all'})
         frame['secondary'].remove('PA additions vs GA comparator')
         frame['secondary'].extend(['Fp vs zero on GA3', 'Fp-reuse vs F0', 'Fp8 vs Fp-reuse where available'])
@@ -271,11 +295,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('--l4', metavar='REV[:PROFILE]')
+    parser.add_argument('--definition', metavar='REV')
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--write', action='store_true')
     action.add_argument('--preview', action='store_true')
     args = parser.parse_args()
-    frame, kernels, screen = draw(git('rev-parse', '--verify', args.revision + '^{commit}'), preview=args.preview, l4=args.l4)
+    frame, kernels, screen = draw(git('rev-parse', '--verify', args.revision + '^{commit}'), preview=args.preview,
+                                  l4=args.l4, definition=args.definition)
     print({key: value for key, value in screen.items() if key not in ('files', 'reasons')})
     print(len(kernels), 'kernels', len(compact(kernels)), 'bytes,', len(screen['files']), 'files,',
           sum(screen['reasons'].values()), 'keys')

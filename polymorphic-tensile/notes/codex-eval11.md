@@ -448,3 +448,26 @@ logic files and 19 nonempty GA × batch × scale × workspace cells
 (`graph/eval11/a-plan.json:rows`). With the fixed jobs,
 `tools/perfwave9/worker.py:partition,repeat_shard` assigns 32–42 primary
 cases and 2–7 same-device repetitions to each of the eight devices.
+
+## E12. L4 ordering correction [before L3 or L4]
+
+**S7.1 / D13** (`d5525ca2f1a:notes/claude-steer-11.md:S7`)
+supersedes E10's proposed registration time. **No L4 draw until A and
+L3 labels have both been released.** The fp8 microbenchmark contract
+and exact Fp-reuse/Fp8 definitions must be published no later than
+the L3 forecast. Verify and cite that commit before L4. Only the
+exposed profile values may subsequently populate the registered Fp8
+path. The primary rule, seed and frame do not change. Replace E10's
+first command by the following (the origin check requires the
+UID-preserving device mask). `tools/eval11/extensions.py:l4_prerequisites`
+checks label **hashes only**, the prior origin push and its order
+against the L3 freeze. No label value enters the selector.
+
+```sh
+origin_masked python3 -B -m eval11.extensions "$COVER" --l4 "$PROFILE" --definition "$DEFINITION" --write
+```
+
+**Preflight [CPU].** With the `51e40c8107d:tools/cover11/wire.py` API,
+`tools/eval11/jobs.py:jobs` regenerated the build receipts and commands
+for all 93 published proof cases in X1a–d exactly. These are exposed
+cases, not L3 cases or evidence of held-out GPU performance.
