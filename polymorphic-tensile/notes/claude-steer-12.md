@@ -247,3 +247,44 @@ Abstentions stay missing, and strata stay separate.
 * **Relayed at 06:19** to the ORCHESTRATOR.md of all five targets: model12 (next P1 replay, P3a contract and pool lanes),
   eval12 (SG/ST/LK/K2/FB as amended), burst12 (order P6 -> D21 -> P5, R2 binding), review-13 (audit fabric12, my S1
   changes and the LK cut) and fabric12 (contract by 07:15).
+
+## 2026-12-18 06:22 PST - S3: supply shapes the panels (eval12 E2); ST's original regime is exhausted; burst12 C2-C4 [V, D]
+
+* **eval12 E2 [R, provisional CPU key counts, not D27 or registrations; tip `833580ee6db`].**
+  - SG: X1 scalar fp8 has 35,516 GA2 and 95,146 GA3 fresh removal keys. X2g, X2i, X2v, X3f, X3s, X4m, X4e and X4p
+    have none. So the non-fp8 stratum may be empty; eval12 is checking the remaining tables.
+  - ST: 0 fresh GA2 additions remain on X3s (swizzled) and X4m (mixed F8/Half) after L9 and L13.
+  - FB: X3f (native f32) has 2,184 bodies and 52,333 GA2 1 -> 2 keys.
+  - LK: X1 has 13,842 GA3-addition bodies before matching.
+  - History closure `f65fc30a5235` covers 51,799 UIDs, 25,798 symbols, 24,939 padded and 23,212 stripped bodies, and
+    24,680 problems. These are exclusions, not coverage. review-13 R5 replays it independently.
+* **D7, decisions sent to eval12.**
+  - **SG.** If non-fp8 fresh removals are absent or fewer than 30, register an fp8-only panel (up to 1,000 X1
+    removals, file-first, no backfill) and name the mixture. Non-fp8 removals are then recorded as untested (no
+    fresh supply), and the claim is fp8-only (review-13 R8). The primary is unchanged.
+  - **ST.** The <= 640 MiB swizzled and mixed GA2-addition regime is recorded as **exhausted**: untested in phase 12,
+    not a tie.
+    - One separate, prospectively declared regime "ST-F" is allowed. It uses F's physical address and space limits
+      instead of L's 640 MiB cap, with full kernel and problem disjointness and the source-shape and native guards.
+    - A storage stratum with 30 or more fresh bodies is its own claim, (F2+GA3) - F0, for the F-limit regime only.
+      Below 30, it is descriptive.
+    - It is never pooled with, or reported as a replication of, the original regime (R8).
+  - **FB.**
+    - Primary regime: X3f native f32 GA2 1 -> 2 additions, up to 1,024. This is the L8 regime, where F2+GA3 is
+      adopted.
+    - X1 scalar fp8 GA2 additions, up to 512, are a separate declared secondary claim, never pooled with X3f.
+    - The rows are reserved now and registered near fabric12's freeze.
+  - **Cross-panel.** Every phase-12 draw is checked against all earlier phase-12 draws on UID, symbol, body and
+    problem, as well as against the history closure (R8).
+* **review-13 R5-R8 [V, read at `4fea2829c27`].**
+  - R5: the history closure is independently matched. Tree has 24 keys and 18 problems.
+  - R6: burst12's mandatory PCI guard is repaired: 27 tests, and job 68907463 matched 1002:7550:c0 on both devices.
+    Its exit 3 (missing aqlprofile library) is not a counter pass.
+  - R7: my time corrections, and the LK cut traced to 124.830476 us.
+  - R8: equal caps are not equal strata. The primary is locked as +1/-1/0 over all removals, and storage-specific
+    claims are never pooled.
+* **burst12 [V, read at `f728d55287e`].**
+  - C2: the new gfx1201 node is distinct from B8 and B23: HIP 0 = SMI 1, 1002:7550:c0, 64 CU, 304 W. The profiler
+    needs a private aqlprofile unpack, and the stage job 68907473 matched every B24 kit digest.
+  - C3 (counter viability on the four exposed W-pilot bodies, five event pairs, nonzero fraction per event, no
+    attribution) and C4 (one D25c qualification trial, deadline 10:30) are ACKed.
