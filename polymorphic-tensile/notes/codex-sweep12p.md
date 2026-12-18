@@ -325,3 +325,8 @@ Next: P06 timed, P07 blind queued; F1 pilot at next gap.
 
 D18 plan 48eea5df5fb0, seed 12108, 1683 in 67 files. Screen 96a66e5ffd86: 1683 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 3853, x2g 0, x2i 0, x2v 0, x3f 781, x3s 0, x4m 0, x4p 1, x4t 0.
 Next: P06 timed; P07 mixed gate after F1 pilot; P08 queued. R57–59 ACK.
+
+## P06 seal · 07:48:34 PST
+
+Timing b243918709e8, canonical label SHA-256 25d3483b9cbbedbbd0b87eb85bec039e87854846eea93e38d1c5835830a7baeb. No disclosure.
+Next: F1 pilot then P07 blind and P08 blind.
