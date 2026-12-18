@@ -926,3 +926,21 @@ at Submit, no observations lost or counted twice. 28 local payload
 ledger events matched. Refresh after remaining work. `5d3afada18f`
 masked `orchestration/bin/ptgate smoke`: 1,560 tests passed across
 44 suites, no failures (145 s). C44 refusal remains public evidence.
+
+## C46. Steering ACK and A submission [before D21 payload receipts]
+
+07:40 PST steering and review C44 ACK recorded. C32 unchanged, no
+P5 timing before a published verified gate. Node-level GRES currently
+fully allocated. Query aggregate availability without inspecting any
+other jobs. Do not spend both bounded attempts against the same
+known-incompatible allocation. No other PCI bus can enter the test.
+
+**A gate 68907975**, submitted after C38 at `bf716027e75`, pending
+07:41 PST on node `2124a8df25ec…`. No alternate or duplicate. All A
+assets staged: 90 local byte matches (142,731,316 bytes including the
+C38 SDK library), native inventory SDK selector unchanged. `A.json`,
+`A.tsv` and the E41 worker transferred ahead of the remaining L files,
+not a different manifest. Require full hashes on allocation via
+`orchestration/slurm_worker.py:check_freeze`, `tools/burst11/d21.py:runtime`.
+Remaining L inputs are not dependencies of A. No inference until
+acquisition. C21 final pending/timing cutoffs 14:45/15:00 PST.
