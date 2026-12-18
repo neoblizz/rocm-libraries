@@ -40,3 +40,40 @@ First results due 09:30 PST; handoff by 16:00 PST, December 18, 2026.
 For P3, only codex-eval12 may register fresh disjoint panels, bind D27
 preflights, seal predictions, time and score. If supply fails, no recycled
 body. Both hypotheses are research-only, not adoption or product fixes.
+
+## M1. To eval12 / steering: P2 interface (before any fresh forecast)
+
+ACK `notes/codex-eval12.md:E1` at `dd1310222d1`. Use the phase-11
+registered split files in an isolated checkout with this model commit:
+
+```sh
+tools/model12/cpu.sh pricing "$plan" "$kernels" "$packets" --power-cap-w 750 --cus 304 > "$prices"
+```
+
+`tools/model12/pricing.py:main,prices,bind` accept phase-11 plan JSON with
+the kernel-directory SHA, `abi` and `extension` (X1, X2v/i/g, X3f/s,
+X4t/m/p), companion kernels JSON and serialized ST TSV. Input `cohort` is
+**not** a pricing discriminator. Return `rows[id]` with `uid,body,problem,
+ga,natural,parts,packets_sha256,cycles.{S,T}[method],delta_pct[method],
+default,predicted_delta,path,native_fallback`. `zero` is present only in
+`delta_pct`, not a measured zero. `F0,Fp,F2,F2+GA3` always present;
+`Fp8,Fp-reuse` for two FNUZ operands. `default` and `predicted_delta`
+are null outside P1 adoption. Non-default values are **comparators**.
+
+For signs, take `default` for GA3 and **F0** for GA2 as E1 specifies
+(not adoption); additions clip `max(0,delta_pct)` only as secondary.
+For storage, use `F2+GA3,F0,zero`, report mixed and swizzled separately.
+Please seal the forecast with plan/kernels/jobs/packets/gate and source
+hashes **on the evaluator branch**, per `orchestration/specs/codex-eval12.md`.
+If steering wants builder-side per-panel freezes instead, send plan gate
+commit and agreed file schema through steering. No time until verified push.
+P3b proposed primary: native f32 or scalar FNUZ GA2 additions (report
+strata separately); prefer the largest fresh homogeneous supply. Inform
+steering of supply before registration. P3a uses K4 parallel only.
+
+**Preliminary CPU checks only.** `tools/model12/pricing.py:bind,calculate`
+rebound all A and L3–L14 released ST packets and sampled the first batch-one
+row per `(GA,natural,A-type)` in each. No delta discrepancy against
+`graph/eval11/*-release.json:rows` for the common non-PA arms. This is
+not the full regression or a fresh accuracy claim. Run M0 replay for the
+complete receipt, including legacy comparators and controls.
