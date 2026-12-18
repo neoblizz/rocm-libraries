@@ -88,6 +88,25 @@ class PanelTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 counterfactual(CASE, price, {**work, **change})
 
+    def test_frozen_issue_subtraction_need_not_be_an_integer(self):
+        from cpu11.panels import ARCHIVE
+        from graph_origami.evidence import parse
+
+        directory = ARCHIVE / 'single'
+        case, price = (parse((directory / (name + '.jsonl')).read_bytes().splitlines()[50])
+                       for name in ('panel', 'predictions'))
+        self.assertEqual(case['id'], 's050')
+        arms = {tag: footprint(case, mapping, 32) for tag, mapping in [('on', 8), ('wgm1', 1)]}
+        work = dict(code=case['code'], valu_slots=33, steps=(case['grid'] + 63) // 64, live=32,
+                    window=price['window'], issue_cycles=-858, requested=arms['on']['requested'],
+                    distinct={tag: arm['distinct'] for tag, arm in arms.items()})
+        contrast = price['contrasts']['wgm1/on']
+        self.assertNotEqual(contrast['delta_cycles']['issue'], work['issue_cycles'])
+        self.assertEqual(counterfactual(case, price, work)['issue'], contrast['log_ratio']['issue'])
+        price['ends']['on']['cycles']['issue'] += 1
+        with self.assertRaisesRegex(ValueError, 'issue freeze'):
+            counterfactual(case, price, work)
+
 
 class RankTest(unittest.TestCase):
     def test_repeated_ids_are_tied_in_each_bootstrap_draw(self):
