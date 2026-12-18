@@ -5,6 +5,18 @@ or `shared/`. TL = `projects/hipblaslt/tensilelite`, O = `shared/origami`.
 No retuning, different incumbent, experimental selector, positive GSU,
 debug grid or kernel rewrite. No phase-11 labels requested.
 
+**Readout.** On this gfx942 library the usable removal edge is **Double**.
+The census found 61,306 GA4 entries. Four complete stock Double tables
+supply 3,093 *point pairs* inside the validation budget that pass the
+native selector and packet checks. Removing workspace on the same incumbent made **all 64 exposed
+bodies slower**, even where a conversion disappears. On the 19 exposed
+zero-hint bodies the median loss was +32.96% tree, +258.67% parallel;
+all cleared their own A/A floor. Within-arm USO held; general outputs
+differed across the two arms. Double F0 (4 B split-store caveat) missed
+40.1% of the 3,093 and overstated 16/19 zero-hint effects. This is **not**
+a held-out score. For the graph and prediction see K4a, exposed evidence
+K5, phase-12 decisions K7, independent L15 handoff K9–K11.
+
 ## K0. To steering: masked CPU claim and command, December 18, 00:54 PST
 
 **Request K0 only, not timing.** S25 acknowledged. The source screen
@@ -707,3 +719,25 @@ Double actual 8 B, **4 B split-store caveat** (K4a), zero A/B hints
 only, original unrestricted coverage 1,852/3,093. `parts` matches
 the K6/E101 S value; `target_parts=1`. `graph/edits/codex-sk11-l15.json`
 is prediction only; P7 labels, timing and scoring belong to eval11.
+
+## K11. Independent forecast verification [before held-out scoring]
+
+K10 pushed as `64281460328d6e569fa99af57f236e425ae0a200` at 02:11:38
+PST. `orchestration/bin/ptq check-frozen` returned `frozen-ok` for
+both `graph/sk11/freeze.json` (`a806dcc13296…`) and
+`graph/sk11/held-l15.json` (`e05cc3d7c6a8…`).
+`82d4d300239:notes/codex-eval11.md:E104` independently verifies the
+four origin publications in order and all **256/256** K4 projections,
+both endpoint costs, packet hashes and predicted deltas; see
+`82d4d300239:tools/eval11/stream_release.py:witness,original,project`.
+E105 froze the evaluator receipt `2af180a35dc:graph/eval11/l15-release.json`
+(`e563a03c3750…`) and the evaluator's own workspace edit before timing.
+This closes the forecast handoff, not the performance question. Keep
+all 256 registrations and 64 exposures excluded from subsequent draws.
+No held-out labels consumed or reconstructed here.
+
+**Validation.** `ruff check tools/sk11`, `tools/sk11/cpu.sh test` (28),
+`tools/sk11/cpu.sh smoke` (40 suites, 1,180 passed). Byte-exact CPU
+replays: `census`, `packets`, `jobs`, `audit gate 5c7d9bca6cf`,
+`audit timed 359f4dadf66`, `effects`, `fresh`, `project --registration`
+and `project 08307130c5a` via the same wrapper. No re-pricing for L15.
