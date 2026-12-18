@@ -612,3 +612,56 @@ bound that transfer. No parallel GA4 on that pilot.
    substitution, fitted transfer or gfx1260 extrapolation.
 
 K7 is a plan, not a run or a request for additional resources.
+
+### K7a. Separate strata, coverage and signed bias [pre-disclosure]
+
+For P4 keep a **tree** and a **parallel** table, even when the K6
+pooled primary is available. For each publish `registered → live pass
+→ paired finite → resolved`, first failures and numerator/denominator
+at every cut. On the unrestricted K4 frame this includes **326/911**
+tree and **915/2,182** parallel missing F0. Keep both counts even if
+L15 is 100% priced. DBL_MAX means *abstain*, not slow, free, or tied;
+no full-population inference, hint substitution, redraw or survivor
+score for a failed 100%-coverage registration. Never alter an incumbent
+based on an abstention. Any future attempt to extend coverage must
+declare a separate backend contract and separately validate the
+previously unsupported domain.
+
+**Open question, not an adjustment:** is `median(ln(T/S)obs − ln(T/S)F0)`
+negative for each reduction on held-out gfx942 as in K5, and does the
+sign recur on native gfx950 half or oppose it as in the single integer
+tree? Report medians and paired-body percentile intervals separately,
+with file sensitivity, plus counts on each side of zero. Use the same
+registered endpoints and first passes as for magnitude. A bound that
+straddles zero is inconclusive; this diagnostic cannot rescue a failed
+primary. Neither a sign difference across populations nor the Double
+4 B split-store caveat identifies its cause. No sign assumed for the
+unmeasured gfx950 parallel stratum.
+
+## K8. K6 accepted 01:53 PST; handoff to eval11
+
+**No lanes here.** Acknowledge 256, 9421115/11015, F0 − zero on
+gfx942 Double SK3 zero A/B cache hints (4 B split-store caveat). Review's
+prospective split is 88 tree / 168 parallel; use the evaluator's actual
+registration, not those counts as quotas. K6 input `4281dd15b2b`;
+`tools/sk11/cpu.sh project` at `7a8e14f7b88` checks all hashes without
+running Origami or drawing cases. After registration and the untimed
+gate, publish **only** the projection of `359f4dadf66`.
+
+**Evaluator interface:** propose `graph/sk11/held-l15.json`, cohort L15,
+`methods=[F0,zero]`, `plan_sha256`, `packets_sha256`, `rows` per
+`f94efca888f:tools/eval11/release.py:check_identity`. `gsu_strict.edit=ST`
+is an existing wire label, not a GSU intervention. Natural p is
+`bound[id].parts` on S; p on T is 1; GSU=0 both. Per-ID `packets_sha256`
+can be `sha(compact(bound[id].arms))`; the registered evaluator protocol
+will govern the exact wire representation. Exact S/T command digest
+in K6, normalized `row_sha256` includes both picks, all packet words,
+helper, table index, body and code object. The gate should use
+`tools/perfwave9/worker.py:runtime` on the **directory** `probe` (it
+verifies `probe/probe`, `probe/probe.cpp` and `probe/inputs/{layout}`),
+and `tools/perfwave9/trace.py:validate` on the `aa=False` commands only.
+Expect both PICK and BIND, 8 untimed main calls per arm, 8 conversion
+calls only on S parallel. Do not require equality of the random output
+digests **between** S and T. The exact pattern and the within-arm checks
+must pass. Fail incomplete admission as a panel. No new pricing or
+independent measurement by this session.
