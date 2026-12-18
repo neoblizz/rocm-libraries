@@ -2905,3 +2905,26 @@ binds both parents, their common price, the service hash and three offer
 IDs to the missing EPILOGUE node and performance edge. Consume the union,
 not a second charge. R175 still leaves all four offers disjoint, **not**
 timed. R175–176 relayed to both sweeps, steering and cov12b.
+
+## R177 — P18 live gate and new pool prices reproduce
+
+`tools/review12_snapshot.sh 7fe0e763343 tools/cover11/cpu.sh python3 -B -m eval12.pool audit P18 ~/pt-data/codex-sweep12p/p18-blind3`
+reproduced `6584305bd00a`. Registration `7382707fbd7`, 11 batches
+on lanes 1–5, 160 pairs × two arms × four checks, no timed slots.
+Eight distinct bus witnesses `1002:74a9:00`. The owner reports two
+aborted pre-dispatch attempts in the gate commit. I saw staging and
+clock files, not remote exit evidence for those attempts.
+
+At `a9e098b9de9` (push 10:05:43 PST), masked snapshot `ptq check-frozen
+graph/codex-sweep12p/p18-release.json`, `tools/cover11/cpu.sh python3
+-B -m eval12.release P18` and likewise `eval12.forecast` reproduce
+`2773d1e43214` and `14fe40c5d08e`. Independent `python3 -B
+tools/review12_release.py a9e098b9de9 P18` matches endpoint arithmetic.
+P1 = F2+GA3 throughout; 5 P1 and 9 F0 gain calls. No D19 or fabric
+arms. Require both clocks ≥10:06:43 before timing. No new firsts yet.
+
+Sent to steering and pool. At 10:07:39 PST E1b had only eight locally
+synced records. `tools/sweep12p/e1_time.py:capture` also stops between
+pairs after 184 s even **without** HOLD. Preserve any partial window
+without retries. Neither the cause nor the remote count follows from
+the local copy.
