@@ -79,6 +79,12 @@ def materials(group, previous, selection=None):
         published = parse(verified(registry.path(ORIGINAL[extension], 'plan.json'), BASE))['releases']
         releases.update({name: published[name] for name in names})
         checks = parse(report)['files']
+        if extension == 'x1' and proof.get('allocation') == 'X1-F':
+            from sweep12s.physical import supply
+            _, offer, manifest = supply()
+            require(proof['physical_manifest'] == manifest, 'changed C9 binding')
+            checks = offer['files']
+            evidence['d27']['x1f'] = manifest
         for job in census.tables(extension, chosen):
             file, header, items, _ = census.read(extension, job, chosen)
             require(header == published[job[0]]['tables'][job[2]], 'different release than original gates')

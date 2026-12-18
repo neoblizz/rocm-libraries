@@ -108,9 +108,17 @@ def register(group, write, check):
     require(not target.exists(), 'already registered')
     base = verified(history.OUT / 'mi300x-coverage.json', 'HEAD')
     covered = parse(base)['files']
-    _, rows = preflight.load('x1', 'd27')
-    leads = [row for row in rows if sha(row['logic_file'].encode())[0] in 'cdef' and fresh.fresh(row, blocked)]
+    from sweep12s import physical
+    require(group == 'S02', 'only S02 has a handback')
+    rows, offer, manifest = physical.supply()
+    shard = parse(physical.blob('graph/codex-cov12/x1f-s.json'))
+    require(len(shard) == 2374, 'wrong Slurm handback')
+    leads = [row for row in rows if sha(row['logic_file'].encode())[0] in '89abcdef' and fresh.fresh(row, blocked)]
+    proof.update(C9=git('rev-parse', physical.PIN), physical_manifest=manifest, allocation='X1-F',
+                 physical_eligible=len(leads), withheld=len(shard) - len(leads))
     selected = draw(leads, screen.components(entries), covered, seed)
+    for row in selected:
+        row['stratum'] = 'X1-F/' + row['stratum']
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)
     require(len(selected) >= 8, 'insufficient rows')
     proof.update(coverage=sha(base), cap=CAP, limit=LIMIT, eligible=len(leads),
@@ -120,6 +128,8 @@ def register(group, write, check):
     plan.CONTRACTS[group] = CONTRACT
     screen.SEEDS[group] = seed
     result = plan.register(group, [], False, (blocked, entries, manifests, proof, selected))
+    require(all(offer['packet_hashes'][case] == job['packets_sha256'] for case, job in
+                parse(result['jobs.json'])['jobs'].items()), 'C9 packet drift')
     require(max(map(len, result.values())) < 5_000_000, 'oversized registration')
     for suffix, data in result.items():
         if write:
