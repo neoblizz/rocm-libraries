@@ -4,10 +4,13 @@
 Usage, from polymorphic-tensile/:
   python3 -B tools/steer12/screen_test.py REF LABELS RELEASE [--key P1] [--seed 12008] [--draws 10000]
 REF is a git ref; LABELS a labels.jsonl path and RELEASE a release/prices JSON path (both under polymorphic-tensile/).
-RELEASE rows[case] may hold the P1 price directly (rows[case]['P1']) or as predicted_delta (rows[case]['predicted_delta']);
---key picks the first form, and predicted_delta is used when --key is absent from a row.
-Rows are kept in label order (plan order); a row is a resolved gain iff resolved is True and observed < 0. Rows with
-resolved None are refused (no singleton logic here). Ranking: ascending predicted delta, ties by plan order.
+RELEASE rows[case] must hold the price under --key (default P1) for every row: no fallback (review-13 R132). Use
+--fallback-predicted-delta only for exposed sweep12s prices files (rows[case]['predicted_delta']), never for D29.
+Coverage and order: the label cases must equal the release row keys exactly (as a set, no duplicates), and with
+--plan PLAN (a plan JSON whose 'rows' list carries 'id' in plan order) the label order must equal the plan order;
+otherwise the run is refused. Release files may be keyed in sorted order; plan order comes from the labels/plan. A row is a resolved gain iff resolved is True and observed < 0. Rows with resolved None are refused.
+Ranking: ascending price, ties by plan order (in a bootstrap sample: by position in the sample). With no resolved gain
+the test is reported untestable. Bootstrap draws with no resolved gain are discarded and their count is printed.
 Primary: share of resolved gains in the top half (k = round(n/2)); pass iff the 2.5th percentile of 10,000 paired row
 bootstraps (seeded) exceeds 0.5, the expected share for a random order. Secondary, descriptive: top 30% share, gain-size
 shares. Nothing is fitted; the budgets and seed are fixed here.
@@ -16,7 +19,8 @@ area baseline (ascending M*N from the label's problem "arch|M|N|K|batch", ties b
 difference P1 - area with the same draws (seed 12009 stream); pass iff its 2.5th percentile > 0. The 50% budget is
 reported for both rankings, descriptively.
 With --additions LABELS [LABELS ...] (D29b), print instead the resolved-gain rate over the given fresh addition rows
-(natural == 1) and its exact one-sided 97.5% binomial upper bound; pass iff the bound is below 0.01.
+(natural == 1) and its exact one-sided 97.5% binomial upper bound; pass iff the bound is below 0.01. The denominator is
+every addition row with a non-null resolution (resolved True or False); unresolved rows count in n, never in x.
 """
 import argparse, json, random, subprocess
 
@@ -63,19 +67,36 @@ def main():
     ap.add_argument('ref'); ap.add_argument('labels'); ap.add_argument('release')
     ap.add_argument('--key', default='P1'); ap.add_argument('--seed', type=int, default=12008)
     ap.add_argument('--draws', type=int, default=10000)
+    ap.add_argument('--fallback-predicted-delta', action='store_true')
+    ap.add_argument('--plan')
     a = ap.parse_args()
     rel = json.loads(show(a.ref, a.release))['rows']
+    labels = [json.loads(line) for line in show(a.ref, a.labels).splitlines()]
+    cases = [l['case'] for l in labels]
+    if len(set(cases)) != len(cases) or set(cases) != set(rel):
+        raise SystemExit('labels do not cover the release rows exactly')
+    if a.plan:
+        plan = json.loads(show(a.ref, a.plan))['rows']
+        if cases != [r['id'] for r in plan]:
+            raise SystemExit('label order differs from the plan order')
     rows = []
-    for line in show(a.ref, a.labels).splitlines():
-        l = json.loads(line)
+    for l in labels:
         if l['resolved'] is None:
             raise SystemExit('singleton row refused')
         p = rel[l['case']]
-        price = p[a.key] if a.key in p else p['predicted_delta']
+        if a.key in p:
+            price = p[a.key]
+        elif a.fallback_predicted_delta:
+            price = p['predicted_delta']
+        else:
+            raise SystemExit(f'row {l["case"]} has no {a.key} column')
         gain = bool(l['resolved']) and l['observed'] < 0
         _, m, nn, _, _ = l['problem'].split('|')
         rows.append((price, gain, -l['observed'] if gain else 0.0, int(m) * int(nn)))
     n = len(rows)
+    if not any(r[1] for r in rows):
+        print(f'n {n}, resolved gains 0: untestable')
+        return
     half, half_size = shares(rows, 0.5)
     third, third_size = shares(rows, 0.3)
     rng = random.Random(a.seed)
@@ -85,8 +106,10 @@ def main():
         s, _ = shares(sample, 0.5)
         if s is not None:
             draws.append(s)
+    discarded = a.draws - len(draws)
     draws.sort()
     lo, hi = draws[int(0.025 * len(draws))], draws[int(0.975 * len(draws)) - 1]
+    print(f'bootstrap draws used {len(draws)}, discarded with no resolved gain {discarded}')
     print(f'n {n}, resolved gains {sum(r[1] for r in rows)}')
     print(f'top 50%: {half:.4f} of gains [{lo:.4f}, {hi:.4f}], {half_size:.4f} of gain size; pass={lo > 0.5}')
     print(f'top 30% (descriptive): {third:.4f} of gains, {third_size:.4f} of gain size')
@@ -99,6 +122,7 @@ def main():
         if x is not None:
             diffs.append(x - y)
     diffs.sort()
+    print(f'D29c bootstrap draws used {len(diffs)}, discarded with no resolved gain {a.draws - len(diffs)}')
     dlo, dhi = diffs[int(0.025 * len(diffs))], diffs[int(0.975 * len(diffs)) - 1]
     print(f'D29c top 20%: P1 {p20:.4f} vs area {a20:.4f}, difference {p20 - a20:+.4f} [{dlo:+.4f}, {dhi:+.4f}]; pass={dlo > 0}')
     print(f'D29c top 50% (descriptive): P1 {half:.4f} vs area {a50:.4f}')

@@ -1239,3 +1239,22 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Exposed GA3 reference (not evidence): P1 37 vs area 14-15 of 52 at 20%.
 * **ga2r12 premise [V; R131].** F2 = F0 on these removals is a native fallback (`native_fallback: different_helper` in the frozen prices). It is not a missing S-side service.
   - So candidate (a) in my spec rests on a misreading. ga2r12's H-1 already says this, and it should test (b) and any other candidate on its own evidence.
+
+## 2026-12-18 09:13 PST - S37: D29/D29b scope pinned before any SG2 or Slurm timing, per review-13 R132 [D]
+
+* **D29b population [D].**
+  - It covers every Slurm addition row (natural = 1) in a batch whose timing starts after 09:07:30 PST: S05 (12 Equality rows), S06 (886) and any later batch (S07/S08 X3f).
+  - As of `75230d911d7` S05 was only gated, not timed, so it is included. My S35 wording "S06 and any later" is superseded.
+  - The denominator is every row with a non-null resolution, resolved or not. The numerator is resolved gains only.
+  - It is decided per node and never pooled. An exact pass needs n >= 368 at x = 0, so the inv03 X3f batch alone cannot pass; S06's 886 rows pass iff x <= 3.
+* **D29 and D29c scorer amendments [D], before SG2 registration.** sweep12p's tip is still `73bfbe71b1e` with no SG2 plan.
+  - The scorer requires an explicit P1 column; the predicted_delta fallback is now opt-in for exposed files only.
+  - It requires exact coverage of the release rows and, with `--plan`, label order equal to the SG2 plan order.
+  - With no resolved gain it reports "untestable".
+  - It prints the bootstrap draws discarded for having no resolved gain, for both the D29 and D29c streams.
+  - Ties are broken by plan order, and inside a bootstrap sample by sample position.
+  - No statistic, budget, seed or threshold changed.
+* **Scope reminder [D].**
+  - D29, top half against random, is not superiority over the area screen. D29c is the area comparison.
+  - Neither says anything about GA2: SG2 is all GA3 removals.
+  - R134 adds an exposed point: at a 10% budget, GA2 favors P1 (57 vs area 43-44).
