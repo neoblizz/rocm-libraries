@@ -1,6 +1,6 @@
 # Phase 13 A: live TensileLite graph edits
 
-**Correction, 11:52 review.** Do not use any pre-A-1 signature count below
+**Correction, 11:52 review; fixed at `6d573c3dcfd`.** Do not use any pre-A-1 signature count below
 for deduplication, kernel identity, launch selection or reuse of predictions.
 At `c0443443c4b`, `tensilelite/OptGraph/oracle.py:_signature` intersected
 reads with the parameter registry. That drops read geometry like `MIWaveTile`
@@ -266,3 +266,38 @@ passed 10. On `6290fb4307d` the six existing unit files (the four at M2 plus
 passed 840, including 298 snapshots. The one existing expected failure is
 `SolutionValidity/test_r4_tdmsplit_pap_mx_char.py:92` under that directory.
 No snapshot updates, new skips or flags on normal solution creation.
+
+## A-1: conservative parameter grouping (`6d573c3dcfd`)
+
+**Defect reproduced.** With the old hash, UIDs `0uR2vpf1G00T` and
+`0uR2vpf1cqXB` in `gfx942/Equality/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_UserArgs.yaml`
+shared `563127f7bbbe…` despite `MIWaveTile` `[8,4]` versus `[4,4]` and
+`MacroTile0` 128 versus 64. Read-but-unregistered parameters and registered
+inputs not read during derivation were both lost. All nine new controls failed
+on `2b48acd7ec2`; changing only the index, UID and an unused key still passed
+(`tensilelite/OptGraph/tests/test_oracle.py:test_signature_*`).
+
+**Implementation.** `tensilelite/OptGraph/oracle.py:_signature` now takes the
+union of observed reads, solution defaults and both native parameter sets
+(`tensilelite/Common/RequiredParameters.py:getRequiredParametersFull,getRequiredParametersMin`).
+It includes the problem and internal support records, CU count, device names,
+code object version, stored `KernelNameMin` and the regenerated compile key
+(`tensilelite/SolutionStructs/Naming.py:getKernelCompileKey`). It excludes
+solution labels, indices, UIDs and the two assignment flags. Rejected partial
+states are not named. This can split equivalent programs: a matching hash is
+not permission to share a code object, select a kernel or reuse a prediction.
+
+**CPU checks.** Masked A+C: 84 passed. For all 72 files in the Equality
+directory, joined `tensilelite/OptGraph/enumerate.py:_inspect` by position to
+the loaded solutions. Of 3,929 records, 3,927 supported controls yield 3,924
+groups, three non-singletons. **Zero** groups mixed stored kernel names,
+regenerated kernel names or stored solution names. The named pair now hashes
+to `27b0f6117398…` and `def964f60fa3…`. Reversing the record stream preserved
+the groups (canonical group array SHA-256
+`82b76dc519559250a78682575bacc6160e2742b5e9c69775e7462049185c9cb2`).
+
+**Installed identity limit.** A read-only check of 555 installed gfx942 `.dat`
+files via `tensilelite/Utilities/BinaryLibraryIO.py:iterSolutionRecords` found
+309,219 distinct solution indices with `kernelName` but no UID fields or
+`codeObjectFile` bindings. No installed index was inferred from a YAML slot.
+Object hashes remain opt-in with an explicit trusted per-slot binding.

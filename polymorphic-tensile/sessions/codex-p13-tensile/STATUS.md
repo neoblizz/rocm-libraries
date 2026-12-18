@@ -18,18 +18,20 @@ Done:
 - 75 combined A+C and 10 B adapter tests passed locally. Broader CPU regression: 840 passed, one existing expected failure, 298 snapshots passed. R189/R192 concern Track C, not a real bench verdict.
 
 - ACK 11:52 independent review: A-1/A-2 required, A-4/A-5 follow. Reproduced all four BBS IDs changing under optional object bindings. B score.py.in:scores and C contracts.py:edit_id both require whole-row hashes at c5ebfcae325.
+- ACK R203–205, R214. Product integrated 2b48acd7ec2 (R195). A-1 fixed at 6d573c3dcfd: nine red-to-green regressions, 84 A+C tests passed, Black, Pyflakes and hooks passed. Same BBS report for seeds 13 and 37.
+- Checked all 72 Equality files: 3,927 supported controls, 3,924 groups, three pairs, no mixed stored/regenerated kernel or stored solution names. Full 859-file replay started. No index inferred from installed artifacts.
 
 Next:
-- Merge candidate 54f11f019e3 (R195 MERGE OK): zero-size and slot safety. Only code delta since c0443443c4b.
-- Fix signature safety, then stable IDs. Please coordinate B+C adapter changes with A-2 before merging that change. Proposal below; preserve legacy validation when scheme absent. Continue independent CPU closure checks.
+- Merge candidate 6d573c3dcfd (A-1): conservative read + codegen + symbol guards. Includes 54f11f019e3 already integrated.
+- A-4/A-5, full CPU audits and A-2 stable logical IDs. Coordinate B+C adapter changes before merging A-2. Preserve legacy validation when scheme absent.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T11:54:37-08:00
+Last-updated: 2026-12-18T12:00:44-08:00
 
 Summary:
-ACK 11:52 A-1/A-2. Pre-A-1 buckets unsafe; fixing signature now. R195 cleared 54f11f019e3.
+Review A-1 at 6d573c3dcfd. 84 A+C passed, zero mixed kernel names in Equality.
 Steering: relay A-2 to B+C; both require whole-row IDs and will reject stable IDs.
 Propose source.edit_id_scheme=logic-row-v1, SHA256 of canonical JSON object with keys
 logic_sha256 (from source), exact_index, solution_index, param, from, to. Legacy if absent.
