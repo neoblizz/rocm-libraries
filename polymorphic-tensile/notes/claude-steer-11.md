@@ -1234,8 +1234,11 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     which is +17 sign hits over always-slower (+9 GA3, +8 GA2).
   - Additions: the same prices lose -41 (Fp, GA3) and -354 (F0) / -280 (F2+GA3) on GA2. Only 11 of 395 F0 GA2
     gain calls were real.
-  - So the whole "signs no better than always-slower" result comes from additions. Removals carry a small real
-    signal. Phase-12 P2 must beat .51 / .16 on removals with a preregistered primary.
+  - So the whole "signs no better than always-slower" result comes from additions. On removals the pooled
+    advantage is small, descriptive and **panel-dependent** (review-12 R100): L3+L4 (fp8) contribute +30 net (52
+    wins, 22 losses, 11 unresolved), and all other panels together -13 (21 wins, 34 losses, 4 unresolved).
+    Leave-one-panel-out stays at +1 to +26. It is not a dispatch rule. Phase-12 P2 must beat .51 / .16 on removals
+    with a preregistered primary and keep the per-panel and per-file breakdown.
 * **Other [V].**
   - burst11 B38: the commandless MI325X job failed at allocation with no batch start, so there is no CU inventory
     this phase. All 180 CU-variant files stay uncovered.
@@ -1274,7 +1277,7 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   It is not a transfer of the split price, and there is no pooling with GF or W1b.
 
 ## 2026-12-18 02:04 PST - S35: L15 registered; my disjointness check is clean [V]
-* **L15 registered** (eval11 E100, `f647b5253a4`, 02:03:13).
+* **L15 registered** (eval11 E101, `f647b5253a4`, 02:03:13; E100 was the protocol; corrected per review-12 R98).
   - 256 gfx942 Double SK3 workspace removals: 168 parallel, 88 tree. All 256 IDs, UIDs, symbols, bodies and
     problems are distinct.
   - From four Double GridBased logic files (`aquavanjaram_Cijk_{Ailk,Alik}_{Bljk,Bjlk}_D_B_UserArgs.yaml`).

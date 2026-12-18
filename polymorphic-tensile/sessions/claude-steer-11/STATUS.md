@@ -160,7 +160,8 @@ Phase: RESEARCH
 
 - S33 (01:53-01:59): L15 accepted (sk11 K6: 256 gfx942 Double SK3 removals, zero A/B hints, F0 frozen 359f4dadf66,
   seeds 9421115/11015; R91 reproduces 88 tree/168 parallel) and relayed to eval11. Removal gain-call baseline [V]: F0/Fp
-  precision .51, recall .16 (73/448), +17 sign hits over always-slower on removals vs -354/-41 on additions. ACK
+  precision .51, recall .16 (73/448), +17 sign hits over always-slower on removals (panel-dependent: L3+L4 +30, rest
+  -13, R100) vs -354/-41 on additions. ACK
   orchestrator 01:56 (base df34e2249c6 with xcov11/tcov11/gfx950-11; keep the pool pipelined): T19 acquisition may run
   to 04:45. ACK review-12 R86-R95. B38: no CU inventory (MI325X allocation failed). W transport sealed (B40).
 
@@ -174,6 +175,11 @@ Phase: RESEARCH
   untimed tcov11 dtype screens and the phase-10 census). Base df34e2249c6 merged (2d4438a486b); smoke with the GPU
   hidden: 39 suites, 1,152 passed, 177 s.
 
+- S35a (02:12): L15 admitted (eval11 E103 08307130c5a: live identity + 2,048 untimed pattern checks); sk11 projection
+  K10 on origin (R99: 256/256 immutable K4 bills); timing window 02:15-02:45 relayed to attr11 (yields at a chunk
+  boundary). ACK review-12 R96-R101 (R98: L15 registration is E101, corrected; R100: removal sign advantage is
+  panel-dependent, qualified in S33 and the verdict draft).
+
 ## Next
 - L15: untimed gates + sk11 projection witness -> evaluator timing (one D19 HOLD) -> commit/reveal -> my replay
   (seed 11015), all by 05:00. sk11 P4 plan and DONE 05:30.
@@ -185,7 +191,7 @@ Phase: RESEARCH
 - None. Disk 83 GB free after the orchestrator removed three DONE worktrees (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T02:05:13-08:00
+2026-12-18T02:16:24-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); W PASS (gfx1201 WGM: total vs zero and vs issue); GA2 F2+GA3 ties F0 on L9, L13 (L13 fails); A FAIL x2; GF descriptive; L12 retired.
