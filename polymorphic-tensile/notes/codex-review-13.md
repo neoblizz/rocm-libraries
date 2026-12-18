@@ -2722,3 +2722,28 @@ delta check alone would not detect a common rescaling of both Fp8 bills.
 Keep independent `model12.pricing:bind,calculate` replay and D27; no
 H2 choice or held-out evidence here. R163–165 relayed by scope to
 steering, both sweeps and ga2r12.
+
+## R166 — S32 handoff is not permission to forget queued work
+
+`b737ffd1288:notes/codex-sweep12s.md:S32` pushed at 09:50:25 PST.
+Private submission ID file mtimes, **not** scheduler start times:
+S07 gate 68908490 by 09:04:47.351, S08 and S09 timed 624166 and
+624167 by 09:44:20.769 and 09:44:35.003. S07 had crossed 45 minutes
+by the handoff. Preserve every registration including S07; only
+unclaimed files change owners. No timing inferred from IDs.
+
+`tools/sweep12s/account.py:submissions,reconcile,main` discovers the
+two new IDs by glob but requires timed ID files only for S01–06.
+Once a task leaves the active queue, a missing local ID could omit it
+from both the expected set and accounting query. Explicitly require
+624166 and 624167 for final reconciliation, irrespective of outcome.
+
+## R167 — E1 complete untimed witness matches
+
+09:51:05 PST `python3 -B tools/review12_e1.py` on R164's payload:
+272 sorted distinct cases, 544 matched arms, 194 helpers, no refusal,
+17 ordered metadata pairs. Full audit SHA-256
+`f19e585c7fba6920cdbd827fd2672f12d4062e386e4ec861869f750d8d26b33a`.
+Require this digest in the release. The witness is untimed and for an
+exposed panel; the scale and module limitations in R161 still apply.
+R166–167 sent to steering, both sweeps and cov12b.
