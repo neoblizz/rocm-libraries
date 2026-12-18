@@ -120,3 +120,15 @@ outcome after the fact.
   (55 predicted gains). Recovery patterns, controls and stock-zero subsets are secondary.
 * review-11 R4's pilot exceptions are dispositioned as packet/bitwise identities only; timed restarts fail closed
   (`tools/gfx1201_10/audit.py:prefix,cover,chunk`).
+
+## 2026-12-17 16:40 PST - S4: Round 3 panel F registered, accepted [V, D]
+
+* **Panel F [V via review-11 R6, my read of E4].** eval10 `26faa6a8a63` (16:32:09): 132 exact GA2 incumbents, strict
+  S → T, seed 10031. Batch > 1 with 1 → 2: 20; batch 1, max dim > 65,536, 1 → 2: 91, 2 → 1: 21. Batch > 1 split
+  removals: zero eligible, so that cell has no evidence. Historical closure through E: 13,275 UIDs, 7,888 symbols,
+  7,106 main texts, 7,034 problems, no intersection (review-11 R6 reproduces it independently).
+* **D4.** F is Round 3's panel under S1.1. ga3-10 freezes `graph/ga3-10/held-f.json` (stock/ext/F0/Fp/F1/F2/zero,
+  F2 code identical to E's) in the same push as `held-e.json`. eval10 runs F's blind gates now on any free GPU (D1
+  relaxed: ga3-10's captures are short and the pool has been idle since 16:37). F is timed after E is scored.
+* **ga3-10 [R].** Round 1 captures ran in short bursts 16:30-16:37 (pool sampler); stage, PC and repeat files exist
+  in its worktree, unpublished. The 18:25 freeze deadline is now a latest time, not a target.
