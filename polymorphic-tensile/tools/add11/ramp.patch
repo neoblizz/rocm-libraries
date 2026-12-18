@@ -1,0 +1,32 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -11,0 +12 @@
++#include <thread>
+@@ -482,0 +484,3 @@
++    hipEvent_t marks[4];
++    for(auto& event : marks)
++        check(hipEventCreate(&event));
+@@ -488,5 +492,21 @@
+-            for(unsigned call = 0; call < 5; ++call)
++            const auto start = std::chrono::steady_clock::now();
++            std::this_thread::sleep_for(std::chrono::milliseconds(50));
++            const auto wait = std::chrono::duration_cast<std::chrono::microseconds>(
++                std::chrono::steady_clock::now() - start).count();
++            check(hipEventRecord(marks[0], problem.stream));
++            arm.run();
++            check(hipEventRecord(marks[1], problem.stream));
++            for(unsigned call = 0; call < 31; ++call)
+                 arm.run();
++            check(hipEventRecord(marks[2], problem.stream));
++            arm.run();
++            check(hipEventRecord(marks[3], problem.stream));
+             check(hipStreamSynchronize(problem.stream));
+-            std::printf("COUNT %u %u %d %u %u\n", block, slot, edit, arm.binding.main.count, arm.binding.post.count);
++            float first, last;
++            check(hipEventElapsedTime(&first, marks[0], marks[1]));
++            check(hipEventElapsedTime(&last, marks[2], marks[3]));
++            std::printf("RAMP %u %u %d %u %u %lld %.9f %.9f\n", block, slot, edit, arm.binding.main.count,
++                        arm.binding.post.count, static_cast<long long>(wait), first * 1.e6, last * 1.e6);
+         }
++    for(auto event : marks)
++        check(hipEventDestroy(event));

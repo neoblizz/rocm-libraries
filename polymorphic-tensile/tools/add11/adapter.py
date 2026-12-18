@@ -64,7 +64,8 @@ def endpoint(row, recipe, item, graph, control, reason, profile):
     intensity = reduction.pressure(row, control['misses'])
     mixed = clocks if intensity is None else neighbors.rates(table, intensity)
     detail = breakdown(arguments, control['launch'], mixed, main['width'])
-    if cell['batch'] == 1:
+    typed = cell['dtype'] in ('fp8', 'bf8')
+    if cell['batch'] == 1 and not typed:
         values, bill = forecast.endpoint(row, recipe, item, graph, control, reason, profile['refill_us'], False)
         cycles = [values[index] for index in (2, 3, 5, 6)]
         require(cycles[1] == detail['fp'] and detail['clock_ghz'] == bill['f2']['clock'], 'different Fp')
@@ -74,9 +75,15 @@ def endpoint(row, recipe, item, graph, control, reason, profile):
             require(bill['f2']['epilogue'] == detail['epilogue'] and
                     bill['f2']['old'] == detail['tree'] + detail['post'], 'reduction debit drift')
     else:
-        require(row['ga'] == 3 and reason is None, 'not A-batch')
+        if typed:
+            require(intensity is None and cell['batch'] == 1 and cell['ws_bpe'] == 4
+                    and cell['dtypeB'] in ('fp8', 'bf8') and recipe['size']['matrixInstruction'] == [16, 16, 32, 1]
+                    and (reason is None) == (row['ga'] == 3), 'unsupported scalar FNUZ launch')
+        else:
+            require(row['ga'] == 3 and reason is None, 'not A-batch')
         base, native_post = forecast.native_post(row, recipe, item, graph, control)
-        require(detail['fp'] == native_post['f2']['original'], 'different multi-batch Fp')
+        require(detail['fp'] == native_post['f2']['original'] and (not typed or detail['fp'] == base[2]),
+                'different native Fp or unexpected fp8 pressure')
         service = detail['fp'] - detail['tree'] + detail['service']
         term = frontier.price(service, row['tiles'], recipe['size']['CUOccupancy'], main['groups'],
                               item['gsu'], profile['refill_us'])

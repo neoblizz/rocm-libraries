@@ -12,6 +12,7 @@ Done:
 - S4 accepted A4 at e3ea9f4f04e. A-batch on, PA must include adapter. L3 +45 min or no PA. Pilot: 8/8 full gates and trace checks; 18.9 s. S4 EA same-pass supplement for remaining 2,640; no pilot rerun. Five census/reader tests.
 - S6: A open, 310 independent, 627 launches, 2,480 checks verified; all 620 stock/ext endpoints supported. L3 deadline +45 min from later of L3 registration and A freeze. 536 A4 exposures accounted for, eight counter refusals; no repeats. A6 documents pool clock skew.
 - A7 proposed: one absolute streaming price with native split epilogue/post debited, common D epilogue once. All 620 Origami bills replay, including 32 A-batch endpoints. Ten reader/census/price tests. No PA prices or peer labels yet.
+- CPU X1a/b: all 78 typed comparator endpoints identical to cover11. A8 D/R proposals: 21 F removals, 162 G clock histories. Instrument built under nogpu. A4 pilot and chunks 01–05 acquired.
 
 Next:
 - P3 A4 ten locked chunks, exposed traffic attribution by 22:45, PA freeze by 23:15. P4 separately, backfill only after freeze.
@@ -19,10 +20,10 @@ Next:
 Blockers:
 - No CPU blockers. Counter plan subject to S1/S3.1 locks and HOLD.
 
-Last-updated: 2026-12-17T20:32:30-08:00
+Last-updated: 2026-12-17T20:37:47-08:00
 
 Summary:
-S6 acknowledged. A 310/310 disjoint, 620/620 Origami reconciliations incl. batch.
-A7 submitted for steering: PA replaces incremental epilogue/post with absolute service.
-A4/A5 capture continuing on lanes 0–3. A6: clock lead ≥52.20 s.
-Next: census audit, PA freeze, P4. P7 A open; workstation GPU off.
+Request A7 and A8 D/R contract reviews. A4/A5 captures continuing; 1,328 acquired.
+A 620/620 Origami bills, X1a/b 78/78 typed comparator endpoints. L3 feasible.
+P4 plan: all 21 F 2→1, 162 G 1st vs 33rd with 50 ms idle resets. No new price.
+S6 deadlines, P7 A open. Workstation GPU off; no held-out outcomes accessed.

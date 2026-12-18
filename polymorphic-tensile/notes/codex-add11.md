@@ -310,3 +310,87 @@ F0/Fp/F2/F2+GA3/PA/zero. L3 secondary only on registered additions, with
 the exact same algebra, rates and batch factor and the cover11 F0 native
 fallback when pressure is unsupported. No PA transfer without endpoint
 and packet parity. S6 and commit-reveal apply.
+
+**Untimed L3 feasibility.** `bash tools/add11/cpu.sh fp8` at the commit
+introducing `tools/add11/fp8.py:rehearse` exports only the peer's typed
+interface at `eb6dd5f09ef` and rebinds exposed X1a/X1b proof packets.
+For 39 additions (24 GA2, 15 GA3), the four comparator costs at **78/78**
+endpoints reproduce `tools/cover11/price.py:endpoint` there exactly. The
+FNUZ branch of `tools/add11/adapter.py:endpoint` requires Fp = F0; no
+pressure extrapolation, service calibration or L3 data. This checks the
+wire and proposed transfer interface, not PA's held-out error.
+
+## A8. P4 attribution contracts [before acquisition; no new price]
+
+**CLAIM D, dram.** Test whether the exposed F GA2 2→1 edits already
+approach the bandwidth roof even when the grid halves. Register **all
+21**; primary is `min(M,N) ≤ 112, max(M,N) > 65536, K ≥ 8192`. Others
+are controls, never replacements. Prior per-entry latency forecasts are
+the archived Fp and F2+M (GA2 alias for F2+GA3). Mechanistic reference:
+one read each of live A and B, one D write, and at S only one write
+and read of g FP32 planes. This is a streaming hypothesis, not a lower
+bound on off-chip traffic. Use **both** main and post at S.
+
+Freeze two passes, reading the existing A4 probe: six paired ST/TS blocks
+with four warm launches and one sampled dispatch sequence per arm, counts
+and all gate checks. Use SDK `counter_defs.yaml:FETCH_SIZE,WRITE_SIZE`:
+128 B per TCC bubble, 32 B per small EA read, 64 B per remaining read;
+32 B per write + 32 B per 64 B write. Require DRAM-destined request
+counts to equal totals for a byte-exact assignment to the MC destination;
+otherwise report bounds and refuse an exact claim. Use known-size copy
+controls for each pass. Reject a body on any sampled wave mismatch or
+impossible mix. Report medians of dispatch bytes, and effective bandwidth
+using **unprofiled exposed** arm medians, relative to nominal 5.3 TB/s
+(`tools/graph_core.py:ARCH['gfx942']`). Diagnostic support for a common
+ceiling: ≥15 primary cases, both median rates ≥70% of nominal and median
+T/S bytes within 10% of unity. Report component tests even if the joint
+rule fails. These are MC-destined fabric bytes **before MALL**, not direct
+HBM pin measurements. No cap is added on this evidence.
+
+**CLAIM R, ramp.** Intervene on recent GPU history while holding the
+serialized dispatch constant, on the 162 exposed G bodies already
+registered in `graph/edits/codex-ga3-10-clock-forecast.json:predicted_delta`.
+No resampling by earlier support or clock residual. Reset with a ≥50 ms
+host sleep after stream synchronization before each visit, then compare
+launch 1 to launch 33 of the same arm in a burst. Six paired blocks
+alternating ST and TS. `tools/add11/ramp.patch` brackets both launches
+with events, retaining the same probe, poisoning and exact gate checks.
+Frozen Fp is history-independent: predicted history delta zero, alongside
+its original S→T clocks and price. Directional alternative: positive
+late/early log GHz after sustained work. This tests one implication of a
+power ramp, not whether duration alone causes a frequency shift. Dispatch
+spacing, input residency and profiler perturbation remain confounders.
+
+Calibrate per-XCD GRBM surplus afresh on each GPU with phase-10 stamps,
+`tools/ga3_10/clock_read.py:calibrate,instrument`. Keep its support rules,
+including `FLOOR=262144` cycles, `tools/busyrate9/meter.py:rates` and
+`tools/busyrate9/gemm.py:classify`. No wave rescaling. Require all four
+readings in a block and ≥4 supported blocks per body. Per arm take the
+median of paired log(33rd GHz / 1st GHz), then average the two arms and
+report the across-body median with a 95% percentile interval (10,000
+paired body draws, seed 11042). Lower bound >0 supports an upward history
+effect. Report six-block sensitivity and Spearman of S→T log GHz change
+at each position with exposed log latency change and with Fp's log GHz
+change. Keep short or failed rows in the denominator; no new time price.
+
+**COMMAND/DONE.** Freeze hashes and launch-bound rows at the commit
+introducing the two `graph/edits/codex-add11-{dram,ramp}-forecast.json`
+records. Primary pool, A1 device mask locally, A4 per-device locks and
+HOLD check, after P3, bounded runs up to 550 s. For R build with
+`bash tools/add11/ramp.sh prepare "$data/ramp-v1"`, transfer and
+`ptpool.sh nogpu bash ramp.sh build`. No kernel image changes. Commands
+relative to `polymorphic-tensile/`, three distinct run IDs. Deadline
+2026-12-18 01:30 PST for captures, 03:00 for attribution. Publish
+per-case summaries, exclusions and two graph measurements.
+
+```sh
+masked python3 -B -m add11.p4_plan --write
+for label in dram ramp; do
+  orchestration/bin/ptq freeze "graph/edits/codex-add11-$label-forecast.json"
+done
+# After commit, push, freeze verification, S4 capacity and steering:
+for mode in read write ramp; do
+  bash tools/add11/p4-transfer.sh "$mode" "p4-${mode}-1" 0,1,2,3 || break
+done
+masked python3 -B -m add11.p4_score p4-read-1 p4-write-1 p4-ramp-1 --write
+```
