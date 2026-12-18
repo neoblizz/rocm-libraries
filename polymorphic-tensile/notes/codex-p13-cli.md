@@ -1452,3 +1452,48 @@ or timed client had started. This establishes overlap, **not** a cause.
 No external process can be attributed from an empty list. The refusal
 leaves at most 142 numeric pairs. The restricted global orders retain
 at least 6/11 structural and 6/14 Formocast omissions at 20/40 (R298).
+
+### Offline checks for E3R-A1 [CPU, no replication result]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`e3r_analysis.py:main,analyze` replays both campaigns from the raw
+evidence on masked CPU. The earlier replay must match `50ed05a17eb9`.
+It requires the replication's indices to be exactly the set with no
+earlier timed attempt **and** no observed split. The two primaries never
+mix. `summarize,paired` use ascending eligible indices, rederive `f` and
+`y` from endpoints and medians, and draw once per paired row, with the
+same draw for the median and rank statistic. `predicate` returns no
+verdict below 100 pairs. The descriptive pool has no predicate at all.
+`capture` restricts the global orders before taking 20/40 prefixes;
+missing attempts consume their positions. `ranks,spearman` use twice
+the centered midranks, including repeated rows in each resample. An
+exact zero is not a sign agreement. Zero-variance replicates are counted
+and excluded; `interval` requires 99% defined and uses one-based
+`ceil(N/40)` and `ceil(39N/40)` on the defined count, per R294.
+
+R298 reproduced in the offline reporter only: the proportion formula
+gave Wilson lower `1.691407006870627e-18` for synthetic 0/150 and upper
+`1.0000000000000002` for 150/150. `653e080b9b2:e3r_analysis.py:yield_cost`
+uses the algebraically equal count formula, one division by `n + z²` per
+endpoint and clamping. This gives exactly 0 and 1 at those boundaries
+and preserves the R290 interval to the last digit. No runtime change.
+The original attempt-2 replay reproduced all three recorded summaries,
+including eligible and difference array hashes. A synthetic test makes
+the separate and pooled medians disagree intentionally, checks that only
+the separate one has a predicate, that both costs include all lanes, and
+that inserting one earlier attempted key fails closed.
+
+Masked regression from repo root, project environment, devices set to
+`-1` as in the earlier replay, `PYTHONDONTWRITEBYTECODE=1`:
+
+```bash
+session=polymorphic-tensile/sessions/codex-p13-cli
+package=projects/hipblaslt/utilities/optgraph
+export PYTHONPATH="$PWD/projects/hipblaslt/utilities:$PWD/projects/hipblaslt/tensilelite:$PWD/polymorphic-tensile/tools:${PYTHONPATH:-}"
+python3 -B -m pytest -p no:cacheprovider -q "$session"/test_e*.py "$package"/tests/{test_bench,test_cli}.py
+uv run --offline --python 3.10 --no-project --with pytest python -B -m pytest -p no:cacheprovider -q "$session"/test_e3*.py
+```
+
+185 passed under 3.12.3, 66 passed under 3.10. The second set is a
+subset on a second interpreter, not 66 additional unique tests.

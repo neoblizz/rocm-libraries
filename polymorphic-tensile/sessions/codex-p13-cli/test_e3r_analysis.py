@@ -5,7 +5,7 @@ import math
 import pytest
 
 import e3r_analysis as analysis
-from optgraph.contracts import SchemaError
+from optgraph.contracts import SchemaError, encode, sha256
 
 
 def test_ties_and_degenerate_ranks():
@@ -52,6 +52,54 @@ def test_wilson_count_endpoints(wins, size, expected):
         index: dict(decision="win" if index < wins else "loss") for index in range(size)
     }
     assert analysis.yield_cost(rows, 0)["wilson_95"] == expected
+
+
+def test_separate_primary_and_descriptive_pool(monkeypatch):
+    monkeypatch.setattr(analysis, "DRAWS", 100)
+    prior = dict(rows=[], exclusive_ns=8_000_000_000)
+    current = dict(rows=[], integrity_ok=True, exclusive_ns=4_000_000_000)
+    forecasts = []
+    orders = dict(structural=list(range(400)), formocast=list(reversed(range(400))))
+    for index in orders["structural"]:
+        identity = dict(index=index, edit_id=str(index), lane=index % 8)
+        withheld = identity["lane"] in (3, 4, 6, 7)
+        predicted = 2 if withheld else 0.5
+        scores = {
+            "formocast": dict(status="ok", edit_us=predicted, base_us=1),
+            "origami-analytical": dict(status="unsupported"),
+        }
+        forecasts.append(
+            dict(identity, scores=scores, predicted_ln=math.log(predicted))
+        )
+        measured = dict(
+            identity,
+            verified=True,
+            attempted=10,
+            observed_split=2,
+            decision="loss",
+            s_median_us=1,
+            t_median_us=2,
+            ln_ratio=math.log(2),
+        )
+        if withheld:
+            prior["rows"].append(
+                dict(identity, verified=False, attempted=0, observed_split=None)
+            )
+            current["rows"].append(measured)
+        else:
+            prior["rows"].append(measured)
+    monkeypatch.setattr(analysis.e3r, "PRIOR_REPLAY", sha256(encode(prior)))
+    result = analysis.analyze(prior, current, forecasts, orders)
+    separate, pooled = result["replication"], result["pooled_descriptive_only"]
+    assert separate["q1"]["eligible"] == 200 and separate["q1"]["frozen_predicate_met"]
+    assert separate["q2"]["exclusive_ns"] == current["exclusive_ns"]
+    assert pooled["q1"]["eligible"] == 400
+    assert pooled["q1"]["median_paired_absolute_log_error_difference"] == 0
+    assert "frozen_predicate_met" not in pooled["q1"]
+    assert pooled["q2"]["exclusive_ns"] == 12_000_000_000
+    current["rows"][0] = prior["rows"][0]
+    with pytest.raises(SchemaError, match="never-attempted half"):
+        analysis.analyze(prior, current, forecasts, orders)
 
 
 def test_unscored_win_keeps_position_and_cost():

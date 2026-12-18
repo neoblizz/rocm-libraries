@@ -2,6 +2,7 @@ Phase: BENCH
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- Masked regressions including separate-primary vs pooled synthetic check: 185 passed (Python 3.12), 66 protocol/analysis tests passed (3.10). Offline path reproduced R290 summaries exactly. Reviewed gate files unchanged. Commands in notes.
 - ACK 15:05:44, 15:07:06, R292–294, S76 and 15:12:41. E3R-A1 (9b683f1937a) was proposed after R290: separate replication on lanes 3,4,6,7 only, 200 never-attempted positions. No backfill or change to E3. Pooling is descriptive only. C and review-13 compute independently; B had closed before the first result.
 - ACK R297 gate and 15:16:56 written relay. One E3R launch at 15:17:32 PST using candidate e738a2ba4b8f18879f68664143a810d137cddc54. Pool ~/pt-data/codex-p13-cli/e3r. Verified 351 files, unchanged base, 4,000 dry argv and 59 loader checks. 177 masked Python 3.12 tests, 58 protocol tests on 3.10. No change to reviewed runtime or originals.
 - E3R protocol 1dd80e0d16522118dd1c1eaa67624037be648c9ff92cc4bbadff503abc7966b8, F9 preflight 7d27b49410811dad89862792045cbaff029f7f0a04b2aeb396140c91938c6bf2. Workstation ~/pt-data/codex-p13-cli/e3r/pool-preflight. Reproduction commands in notes/codex-p13-cli.md.
@@ -19,7 +20,7 @@ Next:
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:20:49-08:00
+Last-updated: 2026-12-18T15:23:10-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
