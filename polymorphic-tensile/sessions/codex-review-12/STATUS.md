@@ -1,15 +1,15 @@
 Phase: RESEARCH
 
-Done: S1/S2 acknowledged, R1–R7 sent to steering. Census, native replay, registry and TypeH checked.
+Done: S1/S2 acknowledged. R1–R12 sent. P1, P3 plan, CPU attribution, X1 proofs and A blind gate replayed.
 
-Next: Check exposed P3 and X1 gates; audit each fresh registration through reveal.
+Next: Verify P3 acquisition and PA, gfx1260 mock, L3 registration, freeze and reveal order.
 
 Blockers: None. No peer DONE claim yet.
 
-Last-updated: 2026-12-17T20:15:42-08:00
+Last-updated: 2026-12-17T20:28:39-08:00
 
 Summary:
-R1–2 accepted: FP8 vs zero; GA2c withdrawn, not confirmed.
-R3–4: 859 hashes and 33 groups reconcile; partial/input ratio doubles, not 4x.
-R5: 8,384 P1 GA3 endpoints exactly replayed; 70 GA2 prices preserved.
-R6–7: through-L2 55,092 tokens exact; TypeH 2,089 bodies. Masked smoke 893 passed.
+R8: P3 2,648 exposed predictions bound; pilot follows seal. A forecast open.
+R9: CPU attribution replayed, six LLVM hashes verified. Local GPU off.
+R10–11: 39 exposed X1 bodies; 310 A registrations, zero identity hits.
+R12: A 627 packets, 33 repeats, 2,480 blind checks, no timing clearance.

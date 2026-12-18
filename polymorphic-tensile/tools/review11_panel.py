@@ -22,8 +22,10 @@ def close(blocked, links):
         blocked.update(unseen)
 
 
-def identities(rows):
+def identities(rows, proof=False):
     for field in ('id', *FIELDS):
+        if proof and field == 'problem':
+            continue
         require(len({row[field] for row in rows}) == len(rows), 'duplicate ' + field)
     require(all(row['problem'] == problem(row['cell']) for row in rows), 'problem binding')
     return {row[field] for row in rows for field in FIELDS}
@@ -62,7 +64,7 @@ def registry():
     close(blocked, links)
     print('through L2', len(blocked), 'independent identities; missing', len(blocked - expected),
           'additional exclusions', len(expected - blocked))
-    require(blocked <= expected, 'ledger gap')
+    require(blocked == expected, 'ledger mismatch')
     return expected, links
 
 
@@ -71,15 +73,19 @@ def main(*specs):
     for spec in specs:
         revision, path = spec.split(':', 1)
         raw = blob(revision, path)
-        kernels = blob(revision, path.removesuffix('-plan.json') + '-kernels.json') if 'kernels_sha256' in json.loads(raw) else None
+        kernels = None
+        if 'kernels_sha256' in json.loads(raw):
+            kernels = blob(revision, path.removesuffix('-plan.json') + '-kernels.json')
         plan = unpack_plan(raw, kernels)
         rows = plan['rows']
-        fresh = identities(rows)
-        tables(plan, {row['release'] for row in rows}, links, rows)
+        proof = plan['schema'] == 'cover11/proof/1'
+        fresh = identities(rows, proof)
+        tables(plan, plan['releases'], links, rows)
         close(blocked, links)
         hits = {field: sum(row[field] in blocked for row in rows) for field in FIELDS}
         print(spec, sha(raw), len(rows), hits, Counter((row['ga'], row['natural'], row['parts']) for row in rows))
-        require(not blocked.intersection(fresh), 'exposure')
+        if not proof:
+            require(not blocked.intersection(fresh), 'exposure')
         blocked.update(fresh)
 
 

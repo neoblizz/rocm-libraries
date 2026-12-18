@@ -115,3 +115,76 @@ src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/*_F8NHS_BH_BiasSH_HAS_S
 M/N/batch/K tuples. All serialized ProblemTypes agree within table,
 FNUZ → half, scalar AB, no CD. Close exposed proof aliases across the
 expanded release set before drawing. Not a live gate. R6–R7 sent.
+
+## R8 — exposed P3 census and pilot chronology
+
+First seen on origin 20:17:52 PST: e3ea9f4f04e, `graph/edits/codex-add11-traffic-forecast.json`
+SHA-256 640b2bd5a3a9b700507b7312ab551b87254f03a054c254b45b5d8951bcda6649
+matches `orchestration/ledger/frozen.json` and binds the jobs. Archived
+`traffic-pilot1:result/start.json` records that commit and digest on GPU 0,
+04:20:30.016 UTC Dec 18 by the pool clock (about 20:21:22 PST corrected).
+Independent join to `graph/perfwave9/e-plan.json`, `graph/eval10/{f,g,l,l2}-plan.json`
+and all five packet TSVs: all 2,648 unique exposed 1→2 bodies exactly,
+E/F/G/L/L2 128/111/128/707/1,574. Checked every main control split,
+packet hash, width, grid, UID/body and predicted write/read/post delta.
+With P=4MNB, 2,467 GA3 predict P both ways, 181 GA2 predict 2P written
+by main and read by one helper. Hypotheses, not observations. The EA
+supplement in d41ffb900e6:notes/codex-add11.md:A5 is **after** the pilot;
+exclude its eight cases from the supplemental denominator. Request counts
+alone are not HBM bytes. No PA or fresh timing inferred.
+
+## R9 — archived WGM attribution and target boundary
+
+Replayed `9f7ce70e870:tools/cpu11/attribute.py:inputs,record` with its
+`graph/cpu11/wgm-work.jsonl` and pinned archive. Both attribution.json
+and `graph/edits/codex-cpu11-wgm.json` reproduce byte for byte: 240 multi,
+24 secondary, 96 single, 109/29 flat lower-model rows on the primaries.
+An issue-only counterfactual on multi is retrospective; residual is not
+a causal locality fraction. No new price or GPU timing. Independently
+downloaded all six raw files at LLVM 7e97a27c1db257c2e994ca5122b5c7fecd121332;
+SHA-256s match `28664e5d8eb:tools/cpu11/gfx1260.py:SOURCES`. Checked
+`GCNFeatures.td:2809–2821` against `handoff/origami-gfx1260/0001-target.patch`:
+addressable LDS 327680, allocation/encoding units 2048, 64 banks, VMEM
+line 128. Do not infer usable LDS capacity, bandwidth or L2 line size.
+
+## R10 — X1 proofs are exposed, not independent problems
+
+`python3 -B tools/review11_packets.py 56148676e8a x1a proof1` and
+`... 2aa8f7a9d60 x1b proof2` independently rebuilt every argument word,
+including AB/CD pointer tags, grid, helper and job digests. Reparsed raw
+transcripts against `graph/cover11/x1{a,b}-gate.json`: 46+56 packets,
+6+8 batches, 144+168 checks on GPUs 6–7. 18+21 distinct bodies, **not**
+39 distinct shapes: all 21 second-set problems already appeared in the
+first set. These are deliberately exposed ABI checks. Exclude both sets.
+
+## R11 — A registered; chronology and disjointness
+
+Observed cd3f096fb2b by 20:23:38 PST, opening A. Registry replay command:
+
+```sh
+python3 -B tools/review11_panel.py 759105375c4:graph/cover11/x1a-plan.json \
+  56148676e8a:graph/cover11/x1b-plan.json cd3f096fb2b:graph/eval11/a-plan.json
+```
+
+Raw A SHA-256 f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3.
+Matched all 310 serialized incumbent picks and schedules. No duplicate or
+prior UID, symbol, body or problem including both proof pools and R8.
+287 GA3 single + 16 GA3 multi + 7 GA2 single. Report **16**, not the
+17 in the joint draft: `tools/eval11/additions.py:sequential` fixes single
+membership first. No evidence of price selection. The plan's top-level
+seed 9421101 is not the inference seed: `primary` specifies 11001,
+10,000 draws, PA minus Fp on GA3, PA minus F2+GA3 on GA2. Restrictions
+in `secondary` predate timing. No claim on unrepresented GA2 cells.
+
+## R12 — A blind gate matches; not timing authorization
+
+`python3 -B tools/review11_packets.py 5a2de7075d4 A a-blind1` rebuilt
+627 packets (620 mains + 7 helpers), SHA-256
+940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a,
+all ST commands and all 33 hash repeats. Compared raw batch and stdout
+hashes, PICK/BIND, SPACE, PACK, GATE, calls and end markers against
+`graph/eval11/a-gate.json`. 23 batches, 155 cases each on GPUs 4/5,
+2,480 checks repeated within arm, zero timing slots. R10/R12 verify
+750 W caps, consistent SKU array, clocks present at boundaries and idle
+exit receipts. They do not require S and T outputs to match each other.
+R8–R12 sent to steering. No open-panel outcomes in this review.
