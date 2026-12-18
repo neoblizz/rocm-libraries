@@ -104,8 +104,15 @@ No local paths, execution timestamps or device discovery enter these fields.
 
 The edit document is not a kernel recipe. `source.logic_file` must point
 inside `--repo-root` (default: current directory) to the hash-matched
-TensileLite YAML. Edit IDs are SHA-256 of the sorted, two-space-indented
-UTF-8 edit without `id`, including the final LF. The adapter resolves
+TensileLite YAML. Edit IDs use SHA-256 of sorted, two-space-indented UTF-8
+JSON including the final LF. With no `source.edit_id_scheme`, hash the edit
+without `id`. With `logic-row-v1`, hash only `logic_sha256` from the source
+and `exact_index`, `solution_index`, `param`, `from`, `to` from the edit as
+one object. Other markers are invalid. The logical ID survives evidence
+changes; it does **not** replace `provenance.input_sha256`, which binds the
+complete request. Never reuse a score solely by logical ID.
+
+The adapter resolves
 `ExactLogic` by **position in `Solutions`**, not by potentially duplicated
 `SolutionIndex` labels. It checks the shape, names, original value and,
 when supplied, `solution_id` and `exact_index`. Some older files omit
