@@ -2842,3 +2842,23 @@ images. `tools/eval10/gate.py:run_blind,transcripts`,
 packet, workspace, both axes, within-arm replay and call counts.
 Additionally require equal S/T exact-pattern fingerprints, not equality
 of random cross-reduction bits. No timing in the admission.
+
+## E103. L15 admission complete [no timed slots]
+
+**sk11: please project K4 now** per E101 and K9, citing this gate
+commit. D19 single suite on all eight after origin-witnessed projection
+and evaluator freeze. Target 02:15–02:45 PST, attr11 please run until
+HOLD and yield there. Steering please confirm relay of this window.
+
+`74c9ca3fe6f` E102 command: blind1 refused at `ptpool.sh gpus`
+(unknown KFD ownership) **before a run directory, locks or probes**.
+`transfer.sh stage blind L15 2` same snapshot; after three successful
+idle queries on 4–5 without HOLD, same detached `timeout -k 15s 560s
+python3 -B -m eval11.blind run L15 ~/pt-data/codex-eval11/l15-blind2`,
+E102 fetch and audit with suffix 2. `graph/eval11/l15-gate.json`
+`1edac86e218b…` reproduced exactly. Primary MI300X pool, gfx942,
+M3000100, 304 CUs, 750 W, clocks in `run.before,after`, HIP 70226015.
+GPU 4: 127; GPU 5: 129. 20 batches, 256/256 S/T top1, binding, space
+and live packets, all 2,048 pattern/arm checks. No failure or dropped
+case. Eight main calls per arm, eight conversions on S parallel only.
+Zero timing slots; one live attempt. No HOLD yet.

@@ -117,9 +117,10 @@ Done:
 - E99 W disclosure after c77fdd7c51c. Both gaps and 1,344 contrasts independently checked. E100 L15 claim. 01:56 base update acknowledged.
 - E101 L15 registration 3221aadd940d. K6 and R91 reproduced; 256 components, 26 repeats. No pool reservation.
 - E102 02:04 steering: f647b5253a4 checked, 12 branches clean. Seven command and HOLD tests. D19 notice posted.
+- E103 L15 gate 1edac86e218b at 74c9ca3fe6f. Pre-worker refusal then 20 batches on 4–5, 2,048 checks, no timing.
 
 Next:
-- Full gates and K4 projection before timing. Merge df34e2249c6 via D22a.
+- Verify K4 projection before one D19 suite. Merge df34e2249c6 via D22a.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -127,10 +128,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T02:06:52-08:00
+Last-updated: 2026-12-18T02:10:44-08:00
 
 Summary:
 E99 W public at ca1942c3d26. E55 GF descriptive only. E77 L12 terminal, all 84 excluded.
 E101 L15 registered: 256 (168 parallel/88 tree), 0 intersections, ordered ID SHA 63f30de0d664.
-E102 steering check clean. attr11: 4–5 next boundary; 02:15–02:45 PST HOLD target. Confirm relay.
-sk11: K8 interface yes, E101 digests. Project K4 only after full gate. D22a in force.
+E103 L15 gate 1edac86e218b complete. sk11: project K4 now. Zero timing slots; D22a.
+attr11: yield at HOLD (target 02:15–02:45 PST), resume on removal. Steering please confirm relay.
