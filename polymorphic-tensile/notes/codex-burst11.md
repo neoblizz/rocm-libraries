@@ -681,3 +681,30 @@ verified all six E41 releases, original price seals (add11 `9130e06b68b`,
 Eighteen offline tests pass including strict A/A and barrier negatives.
 68905440, index 7, refused product before payload. Index 8, MI300X and
 MI325X pending at 00:16 PST. No D21 device admission or timing.
+
+## B17. ROCm 7.1 build results and 00:30 handoff
+
+**Verified December 18, 2026, PST.** B16 commands at `a3742d30f17`,
+private SDK on compute, both devices masked. 68905484 (00:17:36–49)
+built **7/7** source variants and verified 14 binary link maps.
+68905491 (00:18:41–55) reproduced **all six** original packet TSVs
+byte-for-byte: 8,587 disclosed jobs, 20,571 TSV lines, not necessarily
+one line per job. Exact public receipt `graph/burst11/d21-build.json`
+SHA-256 `5173ec292af4bed40e0ed2034aa2194cd995ce21a290caa0ea504cb62fd24607`.
+Fields `binaries` and `results` give source, executable, host, runtime
+and raw job receipt digests. Reproduce with `tools/burst11/d21_build.py:report`
+under B15's masked E41 `cpu.sh` and compare stdout to this file. Each
+`panels[].source` binds originals, peers and contrasts. A simulated
+eight-device *schedule* there is for auditing the batch rules only.
+`graph/edits/codex-burst11-d21.json` links the gsu_strict graph edit to
+the original per-ID deltas. **No inference from packet parity.**
+
+**First-results status for steering.** 00:23 PST: MI300X 68905018,
+MI325X 68905261 and D25c index 8 (68905463) pending, no duplicates.
+The workstation must not substitute for any of them. The **Linux** B8
+gate passed; its two historical event passes remain sealed for disclosure
+with the prospective receipt per D25c. The only acquired PMCs to date
+are silent (B11), not locality evidence. No visibility yet of actual
+gfx942 compute modes. Masked `orchestration/bin/ptgate smoke` at
+`a3742d30f17`: **1,068 tests in 37 suites, zero failures**, exit 0,
+237 s wrapper elapsed (longer than the nominal inner timeout).

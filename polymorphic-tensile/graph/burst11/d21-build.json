@@ -1,0 +1,468 @@
+{
+  "binaries": {
+    "a": {
+      "libamdhip64.so": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+      "libhipblaslt.so": "6395b1f81c71cc3cef52aa22999ffaec5f7ec59972f9b6f095336e55f69ea20c",
+      "libtensilelite-host.so": "1eaea434bd5e50763cfa5bc6c47600c739d34a750a234a355a42b11db67c5d99",
+      "pack": "111790cca646e432d5a241a0901608562a37f74e3dcf0a6b2056ba350958b6eb",
+      "pack.cpp": "fee729e939a4899cd874cbe7413ce3f4f1dde1ba91653ee6ae5d4767bbc578a3",
+      "probe": "b10d048ddacb67e6a1c9b6357f753d35127cc1a7c7fccc846f742ee36c176a7e",
+      "probe.cpp": "6de8163ade013e52097c481a629e8fde442c74362e88d9c93ddc83a4ae02bd2b"
+    },
+    "abi1": {
+      "libamdhip64.so": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+      "libhipblaslt.so": "6395b1f81c71cc3cef52aa22999ffaec5f7ec59972f9b6f095336e55f69ea20c",
+      "libtensilelite-host.so": "1eaea434bd5e50763cfa5bc6c47600c739d34a750a234a355a42b11db67c5d99",
+      "pack": "59ceb716b4627485b8a58af5b9cfd16d3fec6eab56993e8648bb248189d378fc",
+      "pack.cpp": "a27d0ccdd8dbc6bf2c0c07198201fb03674ff76b4c8e5e9bf5f4287d81e153ed",
+      "probe": "c6044520f08a1b228d5e3522a60c498b9839c4fc5f08b08eedfdd7256a515fc2",
+      "probe.cpp": "252c49c648896b9530ba445ba3e5823ece42d4c3778dbb41008cbba1b049999a"
+    },
+    "abi2g": {
+      "libamdhip64.so": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+      "libhipblaslt.so": "6395b1f81c71cc3cef52aa22999ffaec5f7ec59972f9b6f095336e55f69ea20c",
+      "libtensilelite-host.so": "1eaea434bd5e50763cfa5bc6c47600c739d34a750a234a355a42b11db67c5d99",
+      "pack": "764ff80d53f3941377644dcd6db0146f2ee896be0a6415fc030e0c762b6a4c4b",
+      "pack.cpp": "5d94cd0fd9fe9c19fc69adfac60a02bb0a30023b7008015444df103ac73ddc85",
+      "probe": "7289a87f05267aa443d240260b6a5461edd4a81a967ad4da84820dbe57fe0210",
+      "probe.cpp": "fbd3d6990af9a03311c2d8771cbc33f610c8b5396dd39966494802f73bc67a8e"
+    },
+    "abi2i": {
+      "libamdhip64.so": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+      "libhipblaslt.so": "6395b1f81c71cc3cef52aa22999ffaec5f7ec59972f9b6f095336e55f69ea20c",
+      "libtensilelite-host.so": "1eaea434bd5e50763cfa5bc6c47600c739d34a750a234a355a42b11db67c5d99",
+      "pack": "abce1f1b90ab1e52d1b30ff5b6c7f47ade18b19afe7173c5f55deb91d30585dc",
+      "pack.cpp": "09f95efd28a64217ca1dc589be2c0a7619e056e7bae6f23fe36e13dfcf9bc4de",
+      "probe": "294e9719d0d6eb60180b60a78dcdd2ea3725e3d75e488c2ad42eb96f38af517f",
+      "probe.cpp": "ea589d8d3dd28661961e9f0aee03df172afe6b8a4ad321f8d8f12ca9ee6eded1"
+    },
+    "abi2v": {
+      "libamdhip64.so": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+      "libhipblaslt.so": "6395b1f81c71cc3cef52aa22999ffaec5f7ec59972f9b6f095336e55f69ea20c",
+      "libtensilelite-host.so": "1eaea434bd5e50763cfa5bc6c47600c739d34a750a234a355a42b11db67c5d99",
+      "pack": "e1b6fb09a1f4ef388161a660ea966ea24cadb0b37f42cde35b1ca5fa6ce0d99f",
+      "pack.cpp": "e99f1cbbd52cea5d87d04059d6182d93f298e57cf470e022a6719776082b2134",
+      "probe": "b49fb53a58f91a2cfb5c82f26b5243c3f39fece8935355d4e017c226b6fea864",
+      "probe.cpp": "b06b385705ede89db3e10328edc76c1ad1f5759b7bffaa5c0664395a444a7c45"
+    },
+    "add": {
+      "control": "62e6aee54ccca2bc236b8f027e127553fa5b85265d7edcc80fe65771d4abc86e",
+      "control.cpp": "1af8d11770c6b5388fd4570e5891b862531eb9d2beea096effe93fd4617a7876",
+      "libamdhip64.so": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+      "libhipblaslt.so": "6395b1f81c71cc3cef52aa22999ffaec5f7ec59972f9b6f095336e55f69ea20c",
+      "libtensilelite-host.so": "1eaea434bd5e50763cfa5bc6c47600c739d34a750a234a355a42b11db67c5d99",
+      "probe": "15e48e453b3e0d6a2475158c006ac1c39394bee74b5792fea016712d06ad6ca5",
+      "probe.cpp": "c1b8d95cb418be0354fbbca3b8c28a8cbe61a1bb78fdfc3ef4b1c7f5e1487234"
+    },
+    "g1": {
+      "libamdhip64.so": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+      "libhipblaslt.so": "9ae42366009cc5defb563653666e2089f33a6f3d9f05a1390cb56db72084c4b6",
+      "libtensilelite-host.so": "5db32e593c174da227b93cccf697321ebc56ff9190f8c2be3ad68a7ea69e1dde",
+      "pack": "0fe759d94e8279b276380e113a949182b0768d5314493c22a7d183d223d78d2a",
+      "pack.cpp": "952c0c38950fc045ace4ad2dc16302f6c554069961db66277f912652c9a1180b",
+      "probe": "980a7540b6ddd4372f9c5ec2459b251ae7398052de7eb837c7c3f60d1971f8ee",
+      "probe.cpp": "70282a9518cd35261969886e8b1957f0a8aeea3621d0688848fb9e913a3c1e11"
+    }
+  },
+  "panels": {
+    "A": {
+      "abi": "a",
+      "example_eight_device_schedule": {
+        "aa": {
+          "aa": {
+            "batches": 36,
+            "sha256": "bad075e4b32c89abd69a82c7b49d48eadc64866b8f82636d855ba63afb3e1b30"
+          }
+        },
+        "gate": {
+          "aa": {
+            "batches": 18,
+            "sha256": "827eff2d4725184ce768838df8d07c4d6c491bd1a583940b08e80750a2398631"
+          },
+          "st": {
+            "batches": 33,
+            "sha256": "c6111ed43f2b1dcf9d7484568410d2e156ed6ef5d61bb919fbe08120eb6aeae4"
+          }
+        },
+        "st": {
+          "st": {
+            "batches": 42,
+            "sha256": "1158a6c19be30b48a70fadfc0bdb1db4ceabcb5f517f233e4bfb51f64ec8d1cf"
+          }
+        }
+      },
+      "matches_7_1_packer": true,
+      "source": {
+        "bodies": 310,
+        "files": {
+          "gate.json": "cac5a4757639db2bae2fc3ac339dd95c62e27fb9953c8b2bdf579edf1925a90e",
+          "jobs.json": "458bd6b7dc35ec5a0beb46dee223fb865e7d6b24c9a7f4f7a32673ea7fc9773e",
+          "kernels.json": "fc2b7a78a1c545dc850ce413df89bf72bc1b6edbf187718ffdea52c7b2a3a2ee",
+          "packets.tsv": "940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a",
+          "plan.json": "f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3",
+          "release.json": "0eb56c8163ee1c05309680b199a30dcc868405419f57bc8482c573e5ef2f8f93",
+          "reveal.json": "c897e3473feaddc469453b1cf12f97efd836a4b0ae6df5eab91b5dbaaef781e1"
+        },
+        "forecasts": {
+          "codex-add11": {
+            "path": "polymorphic-tensile/graph/add11/a-prices.json",
+            "revision": "9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05",
+            "sha256": "c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21"
+          }
+        },
+        "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+        "primary": {
+          "GA2": [
+            "PA",
+            "F2+GA3"
+          ],
+          "GA3": [
+            "PA",
+            "Fp"
+          ],
+          "draws": 10000,
+          "seed": 11001
+        },
+        "repeats": 33
+      },
+      "tsv_lines": 627
+    },
+    "L3": {
+      "abi": "abi1",
+      "example_eight_device_schedule": {
+        "aa": {
+          "aa": {
+            "batches": 108,
+            "sha256": "53a80cc92c52afd560e2bf56cd1d622eaac55fefb92adb699268e8eb469cae28"
+          }
+        },
+        "gate": {
+          "aa": {
+            "batches": 54,
+            "sha256": "027a60c7a78dfb32cdf10db9dac3a9c023c99dc47dec781718cf6aed37012f11"
+          },
+          "st": {
+            "batches": 181,
+            "sha256": "0d4854c8e6e2ad02530d6d9582ef1ef43280c1199be203edcd1ca106b4b254e1"
+          }
+        },
+        "st": {
+          "st": {
+            "batches": 278,
+            "sha256": "79b5fd8a66deb28710de43297da965040452bb6cbc2b6765ea04287a080b9390"
+          }
+        }
+      },
+      "matches_7_1_packer": true,
+      "source": {
+        "bodies": 2000,
+        "files": {
+          "gate.json": "11e8832f1e690f7a1de8f2a8319387d88cedad5e73dd4556d3bdc485eac9dd6d",
+          "jobs.json": "c4f449cebced01be46845d94ab3e5f03f258b929f22812b3187ecf739e2a57d8",
+          "kernels.json": "a6e3fe427bb1ff52132ce2dc84a2fa9a225db5d4e5ea8457f20ffffeb241b0af",
+          "packets.tsv": "eac15630cd126cd5ec414b712893d4445bd14a5c90e4ac9c1f3a5844b1b67d7c",
+          "plan.json": "21fd77d84edec3bfe9badce363fb77949381e2bc079d373e55aaf56de5b1fec6",
+          "release.json": "db61d7d57b972bd5d097d1875df172e7884cbed1f8191996debb2011d31cf6a0",
+          "reveal.json": "99d14d57192ce46ad4f34ca0fcae3fdeed7f04264f2ce6c3272e2763250121b8"
+        },
+        "forecasts": {
+          "codex-add11": {
+            "path": "polymorphic-tensile/graph/add11/l3-prices.json",
+            "revision": "9bc3180e86c0180174b4ed80721849c61a7bf757",
+            "sha256": "070b985328d4ee8660553048d8b9433ab94dc028d4b0fc6de09a8da07b816f5a"
+          },
+          "codex-cover11": {
+            "path": "polymorphic-tensile/graph/cover11/held-l3.json",
+            "revision": "7ba41fb4d256643649c7d3005bfc46925e6add8b",
+            "sha256": "bf4ab557d27bd7b70723886a23aec859e22d896645fa9c4b4f50d31f3057f88e"
+          }
+        },
+        "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+        "primary": {
+          "GA3": [
+            "Fp",
+            "zero"
+          ],
+          "draws": 10000,
+          "seed": 11003
+        },
+        "repeats": 200
+      },
+      "tsv_lines": 5000
+    },
+    "L4": {
+      "abi": "abi1",
+      "example_eight_device_schedule": {
+        "aa": {
+          "aa": {
+            "batches": 110,
+            "sha256": "666104113be2f9193c815f61fd619b314c88d8aa9684e588efb3c8fab1a55dca"
+          }
+        },
+        "gate": {
+          "aa": {
+            "batches": 55,
+            "sha256": "be9c1c282f62f0b33da4fd98d809388f0d35c57ad035cba5a0198efe3d5f968c"
+          },
+          "st": {
+            "batches": 181,
+            "sha256": "f2f67ca83069f7a68dab70f154b726b32a329986669e317b7454111407a6f4ba"
+          }
+        },
+        "st": {
+          "st": {
+            "batches": 275,
+            "sha256": "578cd2fe0d8819288695bca02b0b8c0cd24660f43ff496058772e55904934f0e"
+          }
+        }
+      },
+      "matches_7_1_packer": true,
+      "source": {
+        "bodies": 2000,
+        "files": {
+          "gate.json": "1ae0d8a83bb3a456de5d73ba27ee397ca896677906cea0ca0e4f2e512ecbe9e1",
+          "jobs.json": "30140212bb0b16b4c0437467a2fdb21304a1a3e5a6449ed42361752d62c7ccd4",
+          "kernels.json": "0d538378c27f227cac61352972fa0e109417ab235dcc7e51d285f4870b0f3da7",
+          "packets.tsv": "44d61fddf5c801ea3de2309a372e922874de36605eed28f80d640989f7b38c91",
+          "plan.json": "da8cab756d9cab27f9ded427c4baaf202e4d0d47920b6ee31dda1cc84abbff32",
+          "release.json": "600834d30c9ac4538379fc5276cf7aa09bd2a86814ffbf9d72af624609b6a5a3",
+          "reveal.json": "756792ddad3bacf2e5ba27e735d493e1a975505e3908f253c4684c32d89aeadd"
+        },
+        "forecasts": {
+          "codex-cover11": {
+            "path": "polymorphic-tensile/graph/cover11/held-l4.json",
+            "revision": "5cc0145d92f2034f951ce906118c7f60916a2717",
+            "sha256": "edb22ff71fb649ffcb76d5003754268b79f441770b91970fdad035803e370da4"
+          }
+        },
+        "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+        "primary": {
+          "GA3": [
+            "Fp8",
+            "F0"
+          ],
+          "draws": 10000,
+          "seed": 11004
+        },
+        "repeats": 200
+      },
+      "tsv_lines": 5000
+    },
+    "L5": {
+      "abi": "abi2v",
+      "example_eight_device_schedule": {
+        "aa": {
+          "aa": {
+            "batches": 32,
+            "sha256": "b063a237fb1ddccd504ce61d392e7fd25f149e71eaaa5dc4ae71b221c6c7fd82"
+          }
+        },
+        "gate": {
+          "aa": {
+            "batches": 16,
+            "sha256": "7c257f4d25a362877b71ef05886b8e16ecf1c79e1ff0c4711ba84c872069a005"
+          },
+          "st": {
+            "batches": 131,
+            "sha256": "deff1adf5bcbb778b023b1148917e44fa0ecbf8ae0500a3c0f99d6ed602a090e"
+          }
+        },
+        "st": {
+          "st": {
+            "batches": 106,
+            "sha256": "3eeee5ffed4fc8ecdcc992752e4e0efdb6de026fb6e958e0e095c81ef9d30c61"
+          }
+        }
+      },
+      "matches_7_1_packer": true,
+      "source": {
+        "bodies": 2000,
+        "files": {
+          "gate.json": "7377b9a1d27e931069c9ba0f31476e784c2bd272730e51898d2bdf57452a4f90",
+          "jobs.json": "57c9548f4bb39f9b4f9ef6fd135af64aef2700ff83cb8f67957613db40766c82",
+          "kernels.json": "53b29cf99ba6f23825cb0ebbbc008573b27c55c5130a3e61680b293e8b662c54",
+          "packets.tsv": "436e1cbdecb95233aa4b8dedba7b62fcb34f533b91dfcb278ba70d5753786333",
+          "plan.json": "9e8030bbe988d259d9611a49af52179755f63d6f61d6bf866a0a265cee6691c9",
+          "release.json": "5e5b7bd1100f2f721ca9c0bfaa21042608d4b0f1853eba18b150591ca3dc3c77",
+          "reveal.json": "a53559780d151fd8697a8425ca6c5b9cefd04102b0da946638da8193a68f9e01"
+        },
+        "forecasts": {
+          "codex-cover11": {
+            "path": "polymorphic-tensile/graph/cover11/held-l5.json",
+            "revision": "ad7bc3c4f4ab8b859768dcccc01a504b5507acd7",
+            "sha256": "62f90e8f4203c3eb17ab83379fb43300130118a762bfe8073a6924c01fb055e5"
+          }
+        },
+        "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+        "primary": {
+          "GA3": [
+            "Fp",
+            "zero"
+          ],
+          "draws": 10000,
+          "seed": 11005
+        },
+        "repeats": 202
+      },
+      "tsv_lines": 4514
+    },
+    "L6": {
+      "abi": "abi2i",
+      "example_eight_device_schedule": {
+        "aa": {
+          "aa": {
+            "batches": 16,
+            "sha256": "e0108d226de04297820a6d7663ec428825ca5e49d4aa9ba369fff50611770808"
+          }
+        },
+        "gate": {
+          "aa": {
+            "batches": 8,
+            "sha256": "1848a2e766c5645590c3e8e23ff0fe463cb2cfbaf4551d256d8a89ac9e4ca854"
+          },
+          "st": {
+            "batches": 120,
+            "sha256": "77c65f54a5a619804c68727ab502628994d3584d8f1bc5d23bbd18845c9dd643"
+          }
+        },
+        "st": {
+          "st": {
+            "batches": 92,
+            "sha256": "eaffb1029e12f233d63e617f362fea10b5e7344393deef016c6de245cca36153"
+          }
+        }
+      },
+      "matches_7_1_packer": true,
+      "source": {
+        "bodies": 1893,
+        "files": {
+          "gate.json": "f80e0255b753f1f38c58be569acf7cddc4576f0e9bd17242add5c9465c10365f",
+          "jobs.json": "b6610f28574d29233a9d0d9bc4c2712ec208f91c270beb531328ee181a3f45e3",
+          "kernels.json": "dbd928955130dfcfe1650fef0933a241828fc8386ac4d7b1641c6296c7478d0c",
+          "packets.tsv": "43ce9e58449c1ce1c588cc254c0ff9307535d763836f48d47c2f0bc9ee48eb67",
+          "plan.json": "b0b8b3ae1370c261bd88e36976f7c02e7138736b8a4f73953d6063e7081490cf",
+          "release.json": "54ac31793bab2a1ecb534e1db748613d11d6379c6e6bad11b7dab17f3a1dd7a8",
+          "reveal.json": "4bec5a6c4a33b9513873aa2726df94c0fa13178fa240198b0e1c5c32f57e2aeb"
+        },
+        "forecasts": {
+          "codex-cover11": {
+            "path": "polymorphic-tensile/graph/cover11/held-l6.json",
+            "revision": "701bd89a9fe2c90054dde0fc244939180c2b51e8",
+            "sha256": "2387fa161de0eef38c58543c92c3546dc847d4eccd72d4caf1a1eacfcd8b2370"
+          }
+        },
+        "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+        "primary": {
+          "GA3": [
+            "Fp",
+            "zero"
+          ],
+          "draws": 10000,
+          "seed": 11006
+        },
+        "repeats": 191
+      },
+      "tsv_lines": 4278
+    },
+    "L7": {
+      "abi": "abi2g",
+      "example_eight_device_schedule": {
+        "aa": {
+          "aa": {
+            "batches": 16,
+            "sha256": "3f6ae482a6af81e90c61a599ff5744f4ab813f843c67e1a5613e6c5913891a79"
+          }
+        },
+        "gate": {
+          "aa": {
+            "batches": 8,
+            "sha256": "ebe3a71eb91e7838ea33f306b21db84c0098f8428fb130b2136caa312db8c313"
+          },
+          "st": {
+            "batches": 25,
+            "sha256": "78595154594e082cf7fce0ef783277bad217d594dc06226426202fab9b50e03d"
+          }
+        },
+        "st": {
+          "st": {
+            "batches": 25,
+            "sha256": "afe3f35b076cefde63d723c28a25979ceb6557854789caa42b1721214c755845"
+          }
+        }
+      },
+      "matches_7_1_packer": true,
+      "source": {
+        "bodies": 384,
+        "files": {
+          "gate.json": "7f7172310e191d54b4b43c9f5330f12a6357325c59bc9389b8efd6d1c1980a0d",
+          "jobs.json": "4f65e9d4efe6b76a2716c8cb4acfb0c8cd344fa78d2f4608b3fda54b7d4a6e98",
+          "kernels.json": "4319d012303df75508c790d743fb87e1c5679fe1388839bd1c36c6da818f480f",
+          "packets.tsv": "df654054f52a70d8e7632030ed8a070ad6eeae5de8a6a5c93307794f24dcd126",
+          "plan.json": "ec122f7f2ac8c8da748ec1af6673c7c6292b5f7bca1ada4994aae9b11dd57865",
+          "release.json": "8af639341fb0a3b817f10f470ab14ffcd8635bd1de598a1947f4115595c4231d",
+          "reveal.json": "e4deb2c56cefea748d2bf10e6ef13993adc1f7b0e650f93b1cbcca9b4be68e16"
+        },
+        "forecasts": {
+          "codex-cover11": {
+            "path": "polymorphic-tensile/graph/cover11/held-l7.json",
+            "revision": "f38d63da96ca55ba87817839cfe3e91174a7dbdf",
+            "sha256": "6b464d5b3f93ca776f0d19d19b1e137b8cfeef6f87410893506fe4ddbfa66440"
+          }
+        },
+        "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+        "primary": {
+          "GA2": [
+            "F2+GA3",
+            "Fp"
+          ],
+          "draws": 10000,
+          "seed": 11017
+        },
+        "repeats": 39
+      },
+      "tsv_lines": 1152
+    }
+  },
+  "release": "a427478d19fc4f93625cc54e24522e896817bcfd",
+  "results": {
+    "probes-build": {
+      "command_sha256": "9844553e8ebe2b455df922ea7daea7c325fd514843480c8da3c9bd8d46be14bf",
+      "cpu_only": true,
+      "device": "gfx1201",
+      "end": "2026-12-18T08:17:49.585742+00:00",
+      "id": "68905484",
+      "node_sha256": "54930d96ba86f10de80deaaf7ff52cb31f11c2ea070153bd84211defa8d80771",
+      "receipt_sha256": "5553a29b5c7cde31bf22e9d0d39b660d30983136e77932dc7f17a8030194c051",
+      "returncode": 0,
+      "start": "2026-12-18T08:17:36.000807+00:00",
+      "worker": "2877fb97cea297c6d92b5b683e46dc5124b5df92a1b9fa0556497f2b7bb1d5fb"
+    },
+    "probes-check": {
+      "command_sha256": "babfbefdd541e806ef90046a527ac8b071095965df59fc2b95a0cc7fdcbd173f",
+      "cpu_only": true,
+      "device": "gfx1201",
+      "end": "2026-12-18T08:18:55.203566+00:00",
+      "id": "68905491",
+      "node_sha256": "54930d96ba86f10de80deaaf7ff52cb31f11c2ea070153bd84211defa8d80771",
+      "receipt_sha256": "2dbae92551c13ae927e8e416172984eef1d3c0b5400eed5f72298a80742e24ce",
+      "returncode": 0,
+      "start": "2026-12-18T08:18:41.863573+00:00",
+      "worker": "2877fb97cea297c6d92b5b683e46dc5124b5df92a1b9fa0556497f2b7bb1d5fb"
+    },
+    "probes-prepare": {
+      "command_sha256": "cf3007ce667a340aabe2838a42c904cc700ebed2027c5eecbfbcf808f5996f8a",
+      "cpu_only": true,
+      "device": "gfx1201",
+      "end": "2026-12-18T08:15:44.027244+00:00",
+      "id": "68905361",
+      "node_sha256": "54930d96ba86f10de80deaaf7ff52cb31f11c2ea070153bd84211defa8d80771",
+      "receipt_sha256": "10df465bf9eecf8ac0a5a6940e646b2ec394922c3cf8b3a2d1fca28376c88336",
+      "returncode": 0,
+      "start": "2026-12-18T08:13:52.717758+00:00",
+      "worker": "af6c9ec8d8e0316e7c583dbcfbe3c9594ad045a1793bb683739b85126d7188f9"
+    }
+  },
+  "rocm": "7.1.0",
+  "schema": "burst11/build/1",
+  "scope": "Masked only. Exact packet reproduction, not timing, eligibility, or MI300X inventory."
+}

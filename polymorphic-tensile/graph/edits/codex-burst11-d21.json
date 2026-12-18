@@ -1,0 +1,18 @@
+{
+  "edit": "gsu_strict",
+  "edit_ops": ["keep incumbent UID, index, problem and USO1", "set GlobalSplitU from natural to 1 or 2 per frozen serialized T", "derive workspace and post-GSU launches"],
+  "nodes": ["GlobalSplitU", "SummationSplit", "GlobalAccumulation", "GRID_FILL", "PARTIAL_BYTES", "POSTGSU", "REDUCTION_TRAFFIC", "L2_MISS_BYTES", "TIME"],
+  "edges": ["perf:SummationSplit->GRID_FILL", "perf:GRID_FILL->TIME", "perf:POSTGSU->TIME", "perf:GlobalAccumulation->PARTIAL_BYTES", "perf:PARTIAL_BYTES->TIME", "perf:L2_MISS_BYTES->TIME", "perf:REDUCTION_TRAFFIC->TIME"],
+  "regime": "D21: independent Linux gfx942 MI300X 304-CU SPX replication with ROCm 7.1.0, same bound node and GPU for A/A and S/T, not a new holdout",
+  "predicted_delta": {
+    "path": "Grid-fill change versus partial-write, traffic and helper cost; price by the original per-body method, no refit or selection.",
+    "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+    "panels": ["A", "L3", "L4", "L5", "L6", "L7"],
+    "by_id": "graph/eval11/{lowercase_panel}-release.json:rows[id][method]",
+    "forecast_seals": "graph/burst11/d21-build.json:panels[panel].source.forecasts",
+    "contrasts": "graph/burst11/d21-build.json:panels[panel].source.primary",
+    "units": "100 * (T/S - 1)"
+  },
+  "measured_delta": null,
+  "evidence": ["notes/codex-burst11.md:B15", "graph/burst11/d21-build.json", "graph/edits/codex-add11-pa.json", "graph/edits/codex-cover11-l3-forecast.json", "graph/edits/codex-cover11-l4-forecast.json", "graph/edits/codex-cover11-l5-forecast.json", "graph/edits/codex-cover11-l6-forecast.json", "graph/edits/codex-cover11-l7-forecast.json"]
+}

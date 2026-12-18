@@ -90,18 +90,21 @@ def inventory(tag):
                 inventory_sha256=sha((folder / 'receipt.json').read_bytes()))
 
 
-def build_files(args, data, hardware):
+def build_files(args, data, hardware=None):
     from w_register import verified
 
     abi = d21.ABIS[args.panel]
     build_dir, build = verified(args.build or 'build-' + abi)
     pack_dir, packet = verified(args.pack or 'pack-' + args.panel.lower())
+    host_dir, host = verified('host-cdna')
+    libraries = {Path(name).name: digest for digest, name in
+                 (line.split() for line in (host_dir / 'host.sha256').read_text().splitlines())}
     hashes = {Path(name).name: digest for digest, name in
               (line.split() for line in (build_dir / (abi + '.sha256')).read_text().splitlines())}
     original = data['build']
     expected = [original['packets_sha256'], args.panel + '.packets']
-    require(build['cpu_only'] and packet['cpu_only'] and hashes['probe.cpp'] == original['probe_source']
-            and hashes['pack.cpp'] == original['pack_source'] and hashes['libamdhip64.so'] == hardware['binding']['hip_sha256']
+    require(host['cpu_only'] and build['cpu_only'] and packet['cpu_only'] and hashes['probe.cpp'] == original['probe_source']
+            and hashes['pack.cpp'] == original['pack_source'] and len(libraries) == 3 and libraries.items() <= hashes.items()
             and (pack_dir / (args.panel + '.sha256')).read_text().split() == expected, 'source, runtime or packet mismatch')
     files = {'stage/' + name: sha((Path(__file__).parent / name).read_bytes()) for name in ('d21.py', 'w.py')}
     files.update({f'd21/{abi}/{name}': hashes[name] for name in ('pack', 'probe', 'pack.cpp', 'probe.cpp')})
@@ -110,7 +113,10 @@ def build_files(args, data, hardware):
     files['d21/tools/perfwave9/worker.py'] = sha(pinned(EXPORT, 'eval11', 'tools/perfwave9/worker.py'))
     files[f'd21/panels/{args.panel}.json'] = sha(pinned(EXPORT, 'eval11', f'graph/eval11/{args.panel.lower()}-jobs.json'))
     files[f'd21/panels/{args.panel}.tsv'] = files[f'd21/{abi}/{args.panel}.packets'] = expected[0]
-    files[f"jobs/{hardware['inventory']}/receipt.json"] = hardware['inventory_sha256']
+    if hardware is not None:
+        require(hardware['binding']['device'] == 'mi300x' and hashes['libamdhip64.so'] == hardware['binding']['hip_sha256'],
+                'missing MI300X runtime binding')
+        files[f"jobs/{hardware['inventory']}/receipt.json"] = hardware['inventory_sha256']
     return files
 
 
