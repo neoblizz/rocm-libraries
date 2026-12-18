@@ -99,10 +99,12 @@ Phase: RESEARCH
 - S66 (13:03): E2 preparation. The build is pinned and audited (R253). R251: the A1 rows run a single GA3 kernel per arm, so the checks use dispatch geometry. A1 rows are confirmed (R252). C's auto -> 2 planner-input specialization was accepted as a labeled scaffold (R254). Coverage finding (R255 plus my type split): the stock product can plan and verify 0 of E1c's 113 timing wins. The 81 GA2 wins have FNUZ outputs, which the verifier rejects; the 32 admitted wins are GlobalSplitU=-1, which the planner refuses. Track A was relaunched at 13:02:57 to resolve automatic splits for exact keys (gated; candidate by 15:30).
 - S67 (13:12): R256: 80 wins need both fixes, 32 need auto-split only, and 1 needs FNUZ only. Track B was relaunched at 13:09:57 to price auto-split edits (an exact AutoGSU consistency check, priced from the resolved split). Track C takes the FNUZ admission after E2's preregistration. Three gated candidates are due by 15:30.
 - S68 (13:20): E2 ran once, 13:15-13:16, on GPUs 0-7 after R257 and the steering relay. The written predicate is met: 7/8 delivered, and 7/7 pass (a)-(c). Opt-in launches applied GSU 1 on the same UID; every control launched auto GSU 2; 1,862 dispatches were checked. The frozen aggregate replay aborted on lane 1's pre-bench idle-probe refusal (unknown KFD ownership), so this is not an unqualified frozen PASS; R258 agrees with both statements. Follow-ups: stagger and retry the idle probe; make verify.py:measure Python-version-stable (a one-ULP sd_log difference between 3.10 and 3.12 trips checked_win).
+- S69 (13:26): Track B's AutoGSU reader was integrated (pt/phase13-product 576edb032b6; R260, R261 integration PASS; explicit-split outputs byte-identical). E3, a held-out product test on fresh, kernel-disjoint incumbents with Formocast magnitude skill as its primary question, is being prepared by Track B (CPU only, due 15:15).
 ## Next
 - Gap fixes: Track A auto-GSU candidate ("not feasible" by 14:30, candidate by 15:30); the FNUZ verifier extension, whose owner and timing depend on review-13's answer about the 81 FNUZ rows' splits. Each needs a review-13 MERGE OK; anything not reviewed by 17:30 stays unmerged.
 - E2 is done (S68). C's tracked record and review-13's final check on it go into the final integration.
-- Phase 13 (EOD 18:30): pt/phase13-product 04ea93860a3 holds every reviewed candidate; M3 passed there (R248). One final integration commit carries the A/C docs tails (R246/R247) and any E2 records, then review-13 checks it. M2 (15:00) is effectively met: every track is DONE with CPU tests green.
+- E3: Track B's preparation is due 15:15. If A and C integrate by about 15:30, finalize the prereg, get review-13's gate and run it; otherwise hand it off.
+- Phase 13 (EOD 18:30): pt/phase13-product 576edb032b6 holds every reviewed candidate (B AutoGSU reader merged 13:21; R261 PASS); M3 passed at 04ea93860a3 (R248) and again at 576edb032b6 (R261). One final integration commit carries the A/C docs tails (R246/R247) and any E2 records, then review-13 checks it. M2 (15:00) is effectively met: every track is DONE with CPU tests green.
 - 15:00: recheck the sweep tips (ba0e25cf448, cde917b2e15) and amend S-V/S-P (published S64, tightened S65) only if something changed.
 - EOD: integration summary (hipblaslt-pr-quality guidance; no PR without owner approval); finalize-history; DONE.
 ## Blockers
@@ -113,7 +115,7 @@ Phase: RESEARCH
 - Risks: E1c covers the bench verification path only. E2 (S68) gives device evidence for the C++ ext no-tuning apply path on 7 exposed incumbents, with the written predicate met and the frozen aggregate replay aborted on one pre-bench refusal. `hipblaslt-bench` never consults the overlay (R249). The product's verifier admits f32/f16/bf16 outputs only, and FNUZ outputs (81 of the 113 E1c rule-wins) cannot be delivered yet (R250).
 
 ## Last-updated
-2026-12-18T13:19:47-08:00
+2026-12-18T13:25:53-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. The inferential sweeps (P01-P15, P18; Slurm S01-S06, S08, S09; 21,517 rows) pass on magnitude (P1 - zero -.019 to -.542), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, and Q1 detects no difference from a no-fit GSU-then-area queue (exposed; intervals cross zero). Final (S57): D19, D28 and D29b pass and D28b is inconclusive. E1/E1b gave no verdict; E1c (D37) PASSES 265/272, so the product's bench path reproduces the research sign.

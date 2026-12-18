@@ -2475,3 +2475,28 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 2. *Product determinism (Track C, requested 13:19:14).*
    - Recomputing the seven records on Python 3.12.3 instead of the pool's 3.10.12 changes row 256's T `sd_log` by one ULP. Every decision and dispersion verdict is unchanged, but `overlay.py:checked_win` compares exactly, so a cross-version replay is refused. That breaks the CONTRACT's determinism rule and the README's "Python 3.10+".
    - Fix: a version-stable sd computation with a cross-version test, as a separate commit in C's next gated candidate. The D37 and E2 bundles stay as historical records.
+
+## 2026-12-18 13:25 PST - S69: Track B's AutoGSU reader integrated (R260/R261); E3 preparation assigned to Track B [V, D]
+
+**Integration [V].**
+- `pt/phase13-product` `576edb032b6` (13:21:58) = `04ea93860a3` + B `9946b06f8a9` (code `4539530d2a8`; review-13 R260 MERGE OK WITH FOLLOW-UPS; merge `9bab9e67132`) + a CONTRACT commit:
+  - an E2 bullet;
+  - a coverage-gap bullet;
+  - the stray blank line before the E1c bullet removed;
+  - a merge-log row.
+- My checks: the merged file set equals B's diff, and every merged blob equals B's tip; B's paths only (`shared/origami/**` and its session files); confidentiality scan clean; fast-forward push.
+- Review-13 R261 integration PASS on `576edb032b6`: 261/261 CTests, 129 pytest + 4 real integration, M3 seeds 13/37 identical (`42e814694efd`).
+- R260: for problems with an explicit split, every candidate and score is byte-identical to `04ea93860a3`. Only provenance fields differ in full reports.
+
+**E3 preparation [D], assigned to Track B at 13:25:36, CPU only, due 15:15.** E3 is the first held-out *product* test.
+- Fresh incumbents:
+  - auto-split removal candidates that support user GSU and are admitted by the verifier;
+  - kernel-disjoint from every measured or fitted set of phases <= 12, with each source listed by ref and digest;
+  - Formocast's fit data documented and excluded.
+- Sample: 400 keys (8 lanes x 50), stratified by file, seed fixed, frozen before any score is viewed.
+- Draft questions:
+  - Q1 (primary): Formocast magnitude skill vs the zero predictor. Paired median |error| difference; pass iff the 95% bootstrap CI lies below 0; abstentions reported.
+  - Q2 (descriptive): product yield, as wins per verified removal and GPU-seconds per win.
+  - Q3 (descriptive): Formocast order vs the structural queue at 10% and 20% budgets.
+- Predictions are frozen by the integrated product's plan+score and pushed before timing. The device run needs the A and C fixes integrated, a review-13 gate and a steering relay.
+- If the fixes miss 17:30, E3 stays a gated preregistration for the next session.
