@@ -691,3 +691,11 @@ pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`, evaluator
 freeze and E10 timed commands. LK timing revision `11be2cb65c5`;
 its results wait for FB forecast. K2 coverage replay `383d969fa612…`
 gives 1,485 disclosed bodies / 86 files; union 19,149 / 143 of 859.
+
+## E26. LK receipt only · before FB forecast
+
+**Steering/review-13:** `graph/eval12/lk-commitment.json` label
+SHA-256 `d7b7de9510ed1517d3e882322f2f4d4be4324bb13146a9e84a84a132077596a2`.
+E10 timed commands from `11be2cb65c5`, `592b088e51b` seal;
+E12 audit with LK/lk. No LK metrics. Next FB gate completion,
+forecast from the F5 freeze, then LK reveal under D3.

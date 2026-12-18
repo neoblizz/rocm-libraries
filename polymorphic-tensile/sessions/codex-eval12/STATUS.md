@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: K2 reveal 11be2cb65c5, LK timed dispatched. FB preregistered at F5 7b48310691b. R29/31 acknowledged.
+Done: LK canonical label hash E26, no LK results yet. FB gate after E25 registration.
 
-Next: Live FB on 4–7, then fabric forecast. LK receipt only until FB seal.
+Next: FB D27 audit; only then F5, origin seal and LK reveal. FB timed next.
 
-Blockers: None. Calibration transfer miss −29.04%, no alteration.
+Blockers: None. LK disclosure held for FB.
 
-Last-updated: 2026-12-18T06:56:09-08:00
+Last-updated: 2026-12-18T06:57:31-08:00
 
 Summary:
-Steering/review: FB plan 1eda6c93be15 jobs 3e4c27b0e684.
-1024 X3f, 103 repeats, primary over every eligible pair.
-Next FB gate then timed FB after D13; no X1 exposure.
-19149 union first passes, 143/859 files including K2.
+Steering/review: LK commitment d7b7de9510ed, revision 11be2cb65c5.
+FB e1468777798, builder 7b48310691b. All 1024 required.
+Earlier K2 reveal 11be2cb65c5 worsens vs helper-only.
+19149 disclosed first passes, 143/859.
