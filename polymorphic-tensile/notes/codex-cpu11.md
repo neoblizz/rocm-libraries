@@ -1684,3 +1684,23 @@ and masked `-m unittest cpu11.test_continuations`, at the first
 implementation pin. W1 files and controls as W4d, W3c untouched. Report
 the roster and four controls separately by 05:00 PST. No change to the
 draw, score, receipt criteria or held-out timing. No new feature or price.
+
+### W5c. No explicit s11 use before a destination under W5b [CPU]
+
+`C/continuations.py:entries,first,inspect`, `W/w-continuations.json`
+SHA-256 `81ae0fd6ab70…`. From all 439 roster joins, 17,422 recognized
+PC literal sites and 59,924 call continuations, the **first explicit**
+s11 mentions were 439 `s_mov_b32` and 976 `v_cmp_u_f32_e64` destinations.
+On the four controls separately: 158 literals, 968 continuations, four
+and 32 such destinations respectively. No unmatched PC pattern or
+possible first source in either scan. These count distinct offsets per
+linked body, not executions. `C/scratch.py:linked` checks each image,
+body and patch. W4d `--check` still gives `dd8db1c897d6…` under its
+original stopping rule. W5b tests include a jump over a write, a return
+to an aliased read and an unknown target.
+
+This narrows the concern: propagating the different s11 value into an
+explicit source would require a path outside this target model or a
+failure of the overwrite assumption. It does **not** prove arbitrary
+register-computed targets, all-lane effects or timing isolation. Keep
+J/H a guarded work contrast, not a pure dependency-latency measurement.

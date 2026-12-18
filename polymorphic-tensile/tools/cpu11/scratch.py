@@ -59,13 +59,10 @@ def first(code):
     return sorted(touches), sorted(frontier)
 
 
-def inspect(proofs):
+def linked(proofs):
     images = defaultdict(list)
     for proof in proofs:
         images[proof['image']].append(proof)
-    evidence = []
-    counts, unknown = defaultdict(Counter), []
-    mentioned, incomplete = Counter(), Counter()
     for digest, sites in sorted(images.items()):
         path = support.MODULES / (digest + '.hsaco')
         image = path.read_bytes()
@@ -75,15 +72,22 @@ def inspect(proofs):
             body = image[offset:offset + site['length']]
             require(sha(body) == site['instrumented'] and sha(body[site['decode']:join]) == site['window'],
                     'different linked site')
-            code = instrument.disassemble(path, site['address'] + join, body[join:])
-            touches, frontier = first(code)
-            mentioned.update({name for _, name, _, _ in touches})
-            incomplete.update({name for _, name, _ in frontier})
-            evidence.append([site['instrumented'], touches, frontier])
-            for where, register, opcode, write_only in touches:
-                counts[register][opcode] += 1
-                if not write_only:
-                    unknown.append([site['instrumented'], where, register, opcode])
+            yield site['instrumented'], instrument.disassemble(path, site['address'] + join, body[join:])
+
+
+def inspect(proofs):
+    evidence = []
+    counts, unknown = defaultdict(Counter), []
+    mentioned, incomplete = Counter(), Counter()
+    for body, code in linked(proofs):
+        touches, frontier = first(code)
+        mentioned.update({name for _, name, _, _ in touches})
+        incomplete.update({name for _, name, _ in frontier})
+        evidence.append([body, touches, frontier])
+        for where, register, opcode, write_only in touches:
+            counts[register][opcode] += 1
+            if not write_only:
+                unknown.append([body, where, register, opcode])
     return dict(sites=len(evidence), counts=counts, unclassified=unknown, sites_with_mentions=mentioned,
                 sites_open_at_indirection=incomplete, sha256=sha(encode(evidence)))
 
