@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -49,17 +49,20 @@ Done:
 - L2 receipt d2cd32de53a on origin at 19:14:34 PST, reverified at stage 19:16:18. Eight locked ready markers. All workspace requirements match serialized packets, 964 additions padded. Eight replication tests passed.
 - E37: L2 complete by 19:19:31.592 PST. 2,000 first passes, 202 repeats, 17,616 pattern checks, no fingerprint drift or drops. All locks released. Audit and scores replayed. Primary passed, no S9.4. S24 descriptive regularity confirmed.
 - E38–39: L2 results e34b4db03e0 on origin 19:21:20 PST, archived at d2cd32de53a. Five public and private replays, 70,464 L2 slots and both bootstrap calculations cross-checked. 115 focused and 809 smoke tests passed. S24 current.
+- Final archive 2e40e2f6def pushed. See notes/codex-eval10.md E1–E39, graph/eval10/, graph/edits/codex-eval10-*.json and orchestration/ledger/ledger.jsonl. No production changes. Latest steering S24/D14 fulfilled; S25 independent replay agrees.
+- Current origin/polymorphic-tensile 117f0c31d76 is an ancestor. All 84 changed files are under polymorphic-tensile/. Finalize-history output before this status-only commit:
+  pt/codex-eval10 tip=2e40e2f6def contains_old_base=no host_hits_in_history=0
 
 Next:
-- Verify pushed archive, current base and clean history; record finalization. No relaunch or further measurement.
+- None. Keep the original split. Use archived data for replay only, not new held-out tests.
 
 Blockers:
-- None. S24 current.
+- None. All pool locks released. No deferred deliverables; gfx950 excluded by S1.
 
-Last-updated: 2026-12-17T19:26:14-08:00
+Last-updated: 2026-12-17T19:27:13-08:00
 
 Summary:
-L2 PASS Fp−F0 −.022524 [−.027265,−.016489] on 2,000, 24 files; GA3 adds/removals pass, GA2 adds tie. No S9.4.
-Fp signs 1953/1986 vs always slower 1969. Gains 5/28. M helps F2, hurts Fp. Keep original split.
-1,574 adds: ρ(Δµs,Δbytes) .90189 [.89127,.91123] confirmed; vs base .60036 [.56794,.63254]. Descriptive only.
-L2 179.198 s / 13.29% idle. E/F/G/L/L2: 4,394 distinct kernels, 26 files, 443.505 s / 14.51% idle. Smoke 809 passed.
+E/F primaries failed. G/L/L2 confirmed Fp−F0 magnitude on 500/1,000/2,000; L2 −.022524 [−.027265,−.016489].
+Keep incumbent: no S9.4 cell. L2 Fp signs 1953/1986 vs always slower 1969, predicted gains 5/28. M helps F2, hurts Fp.
+1,574 additions: ρ(Δµs,Δbytes) .90189 [.89127,.91123] confirmed; vs base .60036 [.56794,.63254]. Descriptive only.
+4,394 distinct kernels, 26 files, 447 repeats. 443.505 s / 14.51% idle; L2 179.198 s / 13.29%. Smoke 809 passed; history clean.
