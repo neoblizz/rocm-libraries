@@ -1,15 +1,15 @@
-Phase: BUILD
+Phase: BENCH
 
-Done: SG registered (E5): both serializers agree on 3,433 launches. 06:26 steering, R9–R12 acknowledged: no K2 tree. Only SG open.
+Done: E5 registered on origin 367a947baa5. E6 gate command; 06:26 steering and R9–R12 acknowledged, tree dropped.
 
-Next: SG full 4–7 gate, then pinned M2 forecast seal. ST-F blind next.
+Next: SG untimed attempt 1 on 4–7, ST-F gate next. No prices until full identity admission.
 
-Blockers: Non-fp8 removals and ≤640 MiB storage untested: exhausted. No active blockers.
+Blockers: None active. ST ≤640 MiB and non-fp8 SG exhausted.
 
-Last-updated: 2026-12-18T06:29:36-08:00
+Last-updated: 2026-12-18T06:30:37-08:00
 
 Summary:
-Steering/review: please check SG now (E5). Plan 736967f1e71d, jobs 47656a851eef.
-Scalar fp8 only: 567 GA3 + 433 GA2 removals and 200 additions per GA.
-No new labels. 0 new measured; 143/859 cumulative files. K2 parallel only.
-Next SG gate then ST-F. P1 pin 671aebfb541, D27 before pricing.
+SG gate on 1,400 bodies; no timed slots. E5 plan SHA 736967f1e71d.
+Next ST-F gate, then LK parent and SG timing only after forecast push.
+K2 32 parallel only, FB 1,024 native only. P1 671aebfb541.
+0 new measured; 143/859 cumulative files.

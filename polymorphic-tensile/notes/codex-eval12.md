@@ -279,3 +279,22 @@ bind plan `736967f1e71d…`, jobs `47656a851eef…`, **3,433 launches**
 `906e5d5741f8…` on 1,400 distinct incumbents; 141 predetermined repeats,
 not additional independent observations. Next chunks: SG blind on
 4–7, ST-F blind, LK parent blind. No timing authorized.
+
+## E6. SG blind command · no prices, no timed slots
+
+`367a947baa5` plan, jobs and packets. 06:26:41 steering drops tree:
+model12 M3 does not extend to it. Review R9–R12 acknowledged.
+`tools/eval12/pool.py:checked,runtime,run,audit` uses the unchanged
+`tools/eval10/gate.py:run_blind,run_shard,audit_blind,transcripts` and
+`tools/perfwave9/worker.py:runtime,meta,empty,batch`. Require the
+committed snapshot, no HOLD, ≥4 GiB free, four idle locked lanes,
+750 W and SKU checks, S/T PICK, BIND, PACK and SPACE identities,
+four within-arm patterns replayed twice, no timing slots. Any live
+identity or correctness rejection retires the whole registration.
+Technical failures retain their own attempt numbers. Next: ST-F gate.
+
+```sh
+tools/eval12/transfer.sh launch blind SG 1
+tools/eval12/transfer.sh fetch blind SG 1
+cpu python3 -B -m eval12.pool audit SG ~/pt-data/codex-eval12/sg-blind1 --write
+```
