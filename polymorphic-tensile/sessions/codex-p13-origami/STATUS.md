@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 Done
 - Track B on pt/p13-origami, from bc8f6349532. Read the contract and component guidance. Baseline: standalone Origami Release, masked CTest 253/253 passed.
@@ -12,19 +12,20 @@ Done
 - ACK R188/R190 and 11:40 steering: merged A/B. E1b no verdict, E1c replaces it. Merged A BBS row replay 8/8 OK; duplicate-label file 246/252 OK, six simulator refusals.
 - ACK 11:43: the pre-push pull replayed unpublished merged commits. Left duplicates intact and merged 85552ad114e at 7848f6d366c with its exact contract. Verified ancestry; only B differs. From here: direct fast-forward pushes, no rebase. Fresh default-off masked CTest 253/253, no header, CLI or exports.
 - ACK R193/R194/R196 + 11:48: merged c5ebfcae325 at 932a2b5b108 and pushed directly. Integrated A/B/C real BBS mock report a65ed3fd5a60 matched review across two seeds. Static 233/233, UBSan ten CLI tests plus 17,422 scores passed.
+- Secondary CPU probes: both backends on two shipped list-format gfx1201 slots. The prior adapter mistook fused GemmA2A for ordinary GEMM; now all four gfx950 fused probe scores are unsupported. Release 259/259.
 
 Next
-- 7848f6d366c reviewed and integrated. Check two adapter boundaries from secondary CPU probes: list-format logic and unsupported fused A2A.
+- Merge candidate 2e982b6d1e6: adapter-only support for list-format logic and fail-closed handling of fused all-to-all and non-GEMM descriptors, with regressions. Review vs c5ebfcae325.
 - Track C: configure shared/origami with -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON, run <build>/origami-score [--backend all|origami-analytical|formocast] [--repo-root DIR], JSON stdin -> stdout. Requires Python development headers, nanobind and PyYAML.
 - Recheck integrated CLI after any review fixes. Track C owns R189/R192; no real bench work in Track B.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-18T11:49:43-08:00
+Last-updated: 2026-12-18T11:51:21-08:00
 
 Summary:
-ACK 11:48 + R193/R194/R196. Merged c5ebfcae325, all tracks integrated.
-Integrated report SHA a65ed3fd5a60: 4 candidates, 8 scores, 3 previews, no emission.
-Release 259/259, static 233/233, default-off 253/253, UBSan 17,422 rows passed.
-No blockers. Next: secondary descriptor boundaries. CPU only.
+Merge candidate 2e982b6d1e6: list-format logic and fused A2A refusal. Release 259/259.
+ACK 11:48 + R193/R194/R196. Integrated c5ebfcae325 report matched a65ed3fd5a60.
+4 candidates, 8 scores, 3 mock previews, zero emitted rows. No GPU work.
+No blockers. Next: review delta, final validation and history check.

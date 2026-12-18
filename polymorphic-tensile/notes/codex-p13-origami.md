@@ -250,3 +250,29 @@ matched the BBS scores; the installed header compiled and both entry points
 were exported in the opt-in shared build. Undefined-behavior instrumentation
 passed all ten CLI cases and the 17,422-row replay. All HIP processes were
 masked. No hardware counter or timing run.
+
+## Secondary descriptor checks (2e982b6d1e6)
+
+**Verified.** `O/edit_delta/score.py.in:parse_logic` also reads the list
+layout in `projects/hipblaslt/tensilelite/tensilelite/LibraryIO.py:1112`.
+It uses only stored launch fields and file defaults, not a search or a
+fresh derivation. The old adapter also accepted a fused all-to-all case
+as dense GEMM despite the extra work and key dimensions. Now
+`O/edit_delta/score.py.in:incumbent` refuses it (compare
+`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:isFusedA2A`).
+
+**CPU only.** With hand-constructed, hash-bound edit inputs, slot zero
+of `gfx1201/Equality/gfx1201_Cijk_Alik_Bljk_I8II_HAI_SAV_UserArgs.yaml:292`
+and `gfx1201/Equality/gfx1201_Cijk_Ailk_Bljk_HHS_BH_Bias_S_AuxH_HA_S_SAV_UserArgs.yaml:308`
+gave finite scores from both models for GSU 1 → 2 and WGM 8 → 1. The
+same two backend/parameter pairs now all return unsupported on
+`gfx950/gfx950/Equality/gfx950_Cijk_Alik_Bljk_BBS_BH_GemmA2A_UserArgs.yaml:29,529`.
+Paths here are under `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/`.
+These are input-mapping checks, not a claim of legality, timing or Track A
+support outside gfx942. Masked Release CTests passed 259/259.
+
+**Scope decision.** No third backend. The optional pressure clocks need
+launch assumptions beyond the score contract, e.g. mapping, resident
+workers and reduction (`O/include/origami/gemm_extensions.hpp:mechanisms_t`).
+The separate `polymorphic-tensile/handoff/origami-mechanisms.md:Recommendation`
+keeps stock defaults; an inferred launch would not establish validation.
