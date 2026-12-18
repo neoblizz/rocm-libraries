@@ -1,0 +1,44 @@
+--- a/clock.cpp
++++ b/clock.cpp
+@@ -22 +22 @@
+-#include "counters.hpp"
++#include <cstring>
+@@ -76 +76 @@
+-    std::array<Stamp, rates::dies> total{};
++    std::array<Stamp, 8> total{};
+@@ -78 +78 @@
+-        require(stamp.die < rates::dies && stamp.cycles && stamp.ticks, "clock stamp");
++        require(stamp.die < total.size() && stamp.cycles && stamp.ticks, "clock stamp");
+@@ -95 +94,0 @@
+-    rates::checked(rocprofiler_force_configure(rates::configure));
+@@ -121 +120 @@
+-                                             nullptr, rates::start[0], rates::stop[0], 0));
++                                             nullptr, nullptr, nullptr, 0));
+@@ -127 +126 @@
+-                rates::capture(block, loops, groups, width, 0, nullptr, launch);
++                launch();
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -470,2 +469,0 @@
+-    base.run();
+-    change.run();
+@@ -476,2 +474,2 @@
+-    for(unsigned block = 0; block < 8; ++block)
+-        for(unsigned slot = 0; slot < 4; ++slot)
++    for(unsigned block = 0; block < 6; ++block)
++        for(unsigned slot = 0; slot < 2; ++slot)
+@@ -481 +479 @@
+-            for(unsigned warm = 0; warm < 4; ++warm)
++            for(unsigned warm = 0; warm < 32; ++warm)
+@@ -484,4 +482 @@
+-            const auto first = std::chrono::steady_clock::now();
+-            for(unsigned hot = 0; hot < 48; ++hot)
+-                arm.run();
+-            const auto last = std::chrono::steady_clock::now();
++            arm.run();
+@@ -492,3 +487,2 @@
+-            const double host = std::chrono::duration<double, std::micro>(last - first).count();
+-            std::printf("SLOT %u %u %d 48 %u %u %.9f %.9f\n", block, slot, edit, arm.binding.main.count,
+-                        arm.binding.post.count, elapsed * 1000.0 / 48, host / 48);
++            std::printf("CLOCK %u %u %d %u %u %.9f\n", block, slot, edit, arm.binding.main.count,
++                        arm.binding.post.count, elapsed * 1.e6);

@@ -1,0 +1,5473 @@
+{
+  "arm_order": [
+    "ST",
+    "TS",
+    "ST",
+    "TS",
+    "ST",
+    "TS"
+  ],
+  "binaries": {
+    "/opt/rocm/bin/rocprofv3": "0bf19a992630190a73a749b886b1eb5d9c8f43a4d83b0b924745f37d0f25778e",
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "/opt/rocm/lib/librocprofiler-sdk.so": "e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d",
+    "/opt/rocm/share/rocprofiler-sdk/counter_defs.yaml": "a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5",
+    "clock.cpp": "93ff88756cd20d7cd0fe4200569c53bb7f38d71eec87db2f5819f4b2d23a11f6",
+    "instrument": "f9d25fb1c46d41d06551ec6866a8ddab786e91a76bcb0f557d15ac071800c373",
+    "probe": "0d895e522c57ec5ee7705864a648264656f5ce7048d38b7970a98fa36564193e",
+    "probe.cpp": "42f332554870be63886e193f5c88bf50d775f34c52c279e7d1c0762c4fefbe93"
+  },
+  "contract": "001c49662567d061be98bec027ed7a564761d1c2",
+  "control": "7 per fill; median XCD surplus at 16/64 loops, check 1024 loops; \u00a715 gates",
+  "cutoff": "2026-12-17T19:35:00-08:00",
+  "definitions": "db353d9fe7f1485a20de664a9a22a3e8582d06b6d3506dbfd6f9fcc456591a17",
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:L2_MISS_BYTES->TIME"
+  ],
+  "evidence": {
+    "G": "31ce5fd73170eb2ec21ff6cf49c31b7e9010411b",
+    "components": "acaad2827407130520a198b767ac1fd422371351d544b68f2f779304151e9093",
+    "exposed": "0aa4ac59026b587b4c32cc5ea04b7bbf3cc62b1c",
+    "observations": "873223167db76b4c198508f8b5cba09311c9dd9a9fbca2b0fb880ef59762efd1",
+    "selector": "\u00a715, first 12 hashes per long cell"
+  },
+  "groups": [
+    76,
+    152,
+    228,
+    304
+  ],
+  "inference": {
+    "draws": 10000,
+    "metric": "median |ln(Fp/measured)| minus median |ln(2.1/measured)|",
+    "paired": "both endpoints per body, G plan order",
+    "rule": "percentile 95% upper < 0; require >=4 valid paired blocks; all-six sensitivity",
+    "seed": 10035
+  },
+  "measured_delta": null,
+  "metrics": {
+    "PT_B_0": "reduce(select(GRBM_GUI_ACTIVE,[DIMENSION_XCC=[0]]),sum)",
+    "PT_B_1": "reduce(select(GRBM_GUI_ACTIVE,[DIMENSION_XCC=[1]]),sum)",
+    "PT_B_2": "reduce(select(GRBM_GUI_ACTIVE,[DIMENSION_XCC=[2]]),sum)",
+    "PT_B_3": "reduce(select(GRBM_GUI_ACTIVE,[DIMENSION_XCC=[3]]),sum)",
+    "PT_B_4": "reduce(select(GRBM_GUI_ACTIVE,[DIMENSION_XCC=[4]]),sum)",
+    "PT_B_5": "reduce(select(GRBM_GUI_ACTIVE,[DIMENSION_XCC=[5]]),sum)",
+    "PT_B_6": "reduce(select(GRBM_GUI_ACTIVE,[DIMENSION_XCC=[6]]),sum)",
+    "PT_B_7": "reduce(select(GRBM_GUI_ACTIVE,[DIMENSION_XCC=[7]]),sum)",
+    "PT_DUTY": "reduce(SQ_BUSY_CU_CYCLES,sum)",
+    "PT_G_0": "reduce(select(GRBM_COUNT,[DIMENSION_XCC=[0]]),sum)",
+    "PT_G_1": "reduce(select(GRBM_COUNT,[DIMENSION_XCC=[1]]),sum)",
+    "PT_G_2": "reduce(select(GRBM_COUNT,[DIMENSION_XCC=[2]]),sum)",
+    "PT_G_3": "reduce(select(GRBM_COUNT,[DIMENSION_XCC=[3]]),sum)",
+    "PT_G_4": "reduce(select(GRBM_COUNT,[DIMENSION_XCC=[4]]),sum)",
+    "PT_G_5": "reduce(select(GRBM_COUNT,[DIMENSION_XCC=[5]]),sum)",
+    "PT_G_6": "reduce(select(GRBM_COUNT,[DIMENSION_XCC=[6]]),sum)",
+    "PT_G_7": "reduce(select(GRBM_COUNT,[DIMENSION_XCC=[7]]),sum)",
+    "PT_W_0": "reduce(select(SQ_WAVES,[DIMENSION_XCC=[0]]),sum)",
+    "PT_W_1": "reduce(select(SQ_WAVES,[DIMENSION_XCC=[1]]),sum)",
+    "PT_W_2": "reduce(select(SQ_WAVES,[DIMENSION_XCC=[2]]),sum)",
+    "PT_W_3": "reduce(select(SQ_WAVES,[DIMENSION_XCC=[3]]),sum)",
+    "PT_W_4": "reduce(select(SQ_WAVES,[DIMENSION_XCC=[4]]),sum)",
+    "PT_W_5": "reduce(select(SQ_WAVES,[DIMENSION_XCC=[5]]),sum)",
+    "PT_W_6": "reduce(select(SQ_WAVES,[DIMENSION_XCC=[6]]),sum)",
+    "PT_W_7": "reduce(select(SQ_WAVES,[DIMENSION_XCC=[7]]),sum)"
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "L2_MISS_BYTES",
+    "TIME"
+  ],
+  "ops": [
+    "validate the frozen pressure-clock performance weight on the strict GSU edit"
+  ],
+  "path": "resolved grid + 512 * warm misses / padded FLOPs -> GHz -> arithmetic before overlap -> TIME",
+  "predicted_delta": {
+    "pw10-0007d397b5ef1705": {
+      "arms": {
+        "S": {
+          "F0": 1.9585294207005104,
+          "Fp": 1.2796040887554747,
+          "groups": 260,
+          "nominal": 2.1,
+          "packet": "dcb97593286c74f5f2842432df48d6a3bb445d1a7a51ad287c74ac10b34d90cc",
+          "parts": 1,
+          "pressure": 2.3076923076923075,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1538509121067402,
+          "groups": 520,
+          "nominal": 2.1,
+          "packet": "c2007a644cd19f547509d08220bf74c1ad38943d96939839c72daec3eab55390",
+          "parts": 2,
+          "pressure": 2.2169230769230768,
+          "width": 256
+        }
+      },
+      "body": "5b848e90227c56509960cba75936a23deb137fc37af85bc3120419835b6b49f5",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -5.1773648859760435,
+        "Fp": -9.827506629104343,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBdG2ll"
+    },
+    "pw10-000a94af8a2a2a88": {
+      "arms": {
+        "S": {
+          "F0": 1.8778701591593732,
+          "Fp": 1.2249248904225694,
+          "groups": 295,
+          "nominal": 2.1,
+          "packet": "257406a27b461f57da1b75c0ba22cd40efc641010ac629b8208340dadcfe3351",
+          "parts": 1,
+          "pressure": 1.1073446327683616,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1967677433289972,
+          "groups": 1180,
+          "nominal": 2.1,
+          "packet": "7fa7122532322bffbdadf8f0c584de0bda3c6a583510496f595ed7fc7c10819e",
+          "parts": 4,
+          "pressure": 1.1316384180790962,
+          "width": 256
+        }
+      },
+      "body": "ce82b6edf5bbe064e69a603620b6d6e5782d471ee5702177721dc00603b35dc6",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -1.1044934532111417,
+        "Fp": -2.2986835612311407,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0L1cFG5"
+    },
+    "pw10-0010f563fe0ff3b0": {
+      "arms": {
+        "S": {
+          "F0": 1.9354839174030425,
+          "Fp": 1.2732244735878526,
+          "groups": 270,
+          "nominal": 2.1,
+          "packet": "5a8c82f5272d3b5f74d1d3f92533fd72f3267f6c6581a75900bef2d339849f23",
+          "parts": 1,
+          "pressure": 1.7580246913580246,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1716773492495594,
+          "groups": 2160,
+          "nominal": 2.1,
+          "packet": "9cdaadb326ef2515f2a5d1ec681d49a0246c3d3e8d20bf9010490ec1a27fa275",
+          "parts": 8,
+          "pressure": 1.7661265432098765,
+          "width": 256
+        }
+      },
+      "body": "7110502d645ad0312c33f686a2782b6cbe154be56eb9e8ddb6aa9f7e9263f6a7",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -4.048326648796108,
+        "Fp": -7.975586901195908,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w7YQ9IiG"
+    },
+    "pw10-0011d1ab67635aa4": {
+      "arms": {
+        "S": {
+          "F0": 2.0405651227280655,
+          "Fp": 2.0405651227280655,
+          "groups": 208,
+          "nominal": 2.1,
+          "packet": "0eddd27a3393113976a72215e82b6e208455c878f545cde08bf73378faacdff0",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 832,
+          "nominal": 2.1,
+          "packet": "db4f7fb7f92af4674b3e77a8276c77ad89fb28e2bbee5543325977dba40efa39",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "1958e1841084b6def03fec6f1d4753c3c7033325f525e24232f6e3ab8ee8262e",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -8.989466422476866,
+        "Fp": -8.989466422476866,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5UyvEcB"
+    },
+    "pw10-001e245f97fcad8b": {
+      "arms": {
+        "S": {
+          "F0": 1.8801747094891201,
+          "Fp": 1.2361306272179104,
+          "groups": 294,
+          "nominal": 2.1,
+          "packet": "c09111346d386c3da38636b1e8ecb62d444d779bf47d743b8cf9ee2ce1a3acbc",
+          "parts": 2,
+          "pressure": 0.9768707482993197,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0651672760759423,
+          "Fp": 1.7040347767897484,
+          "groups": 147,
+          "nominal": 2.1,
+          "packet": "e2a14476b4dbaebae539260d6040596eee0bfb5552d50ca453b2e701f911661b",
+          "parts": 1,
+          "pressure": 1.6979591836734693,
+          "width": 256
+        }
+      },
+      "body": "5f00fe53cfba35731767dc22d9fb16538b79b54649a095b78f697916f9baf927",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.839115782867225,
+        "Fp": 37.852322341120484,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFL9VlW"
+    },
+    "pw10-001edfa7ecb36e77": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2757916936163927,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "b78ab55a42bc6fc8f2d9a3caf061b1fb0e2038d90b0ac340501e4d7b6ffd8669",
+          "parts": 4,
+          "pressure": 0.8444444444444444,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0725145465952663,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "27895b008c637351c50ffeaf3cffd25933c491ab3ede5dc4ca891cfa570a5cd8",
+          "parts": 1,
+          "pressure": 2.488888888888889,
+          "width": 256
+        }
+      },
+      "body": "cb0ac88043d6914b1ae1315b8acb96f873f18ec6caed58d1fdd7e216602c0cb3",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 62.4492898774456,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w75qCWnn"
+    },
+    "pw10-001f2b8c924b0d54": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.202763926702367,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "3ad0e6c103a01b39ef5416dc72859d66fc73d0d1752315535feace4e7e571811",
+          "parts": 1,
+          "pressure": 1.2844444444444445,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1909558098332687,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "624569d3a379cc2478fd25239ddbe1e85183fcedf7e8884b0dfb0725b40bd06b",
+          "parts": 4,
+          "pressure": 1.2786111111111111,
+          "width": 256
+        }
+      },
+      "body": "0d686e89a4ebeacd193c8eebe2e74eee70d8c1153128481a2137bb63e3c11c48",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -0.9817485050015562,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFxJfzh"
+    },
+    "pw10-002460d893a5374a": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.1907299474535376,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "75d550dbc1850d86f69d68a53462376f4e293cf2d5a6afe30ae0692c82f7e1a8",
+          "parts": 1,
+          "pressure": 1.5866666666666667,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1787080587676155,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "fe12b3d0d024f5e2a29d85f8b20688cbc7d0f8a7b7146889627bbf007a7cd675",
+          "parts": 4,
+          "pressure": 1.5883333333333334,
+          "width": 256
+        }
+      },
+      "body": "7935321c3862097b0777d634b7763a50b5c552c6fda3222fe262f302727b9644",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -1.0096234424633144,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFyQrKg"
+    },
+    "pw10-0026da8a590fa41a": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.8663474075106394,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "2be8ea1fe0ea7310f9d051b222263b6f0abc4d265956832d14ed233b97832211",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "1a68c22ff7bcdd1ef6d37a2b3bb0d9ecd3fc3e3dad95c681dee65d6407c60481",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "fe7bc755c623d2324ce32b0b0b4afe0bef21564578581b5538e8cbf2903f4fd8",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -0.4939166889235569,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1GsxZ4T"
+    },
+    "pw10-002b056b00f35447": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.2708544501741141,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "35e89c0a7d0ea33cc80c921ce844a71f58055439786a309e673e27e7248a391c",
+          "parts": 1,
+          "pressure": 1.3843478260869566,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1862358050065247,
+          "groups": 1104,
+          "nominal": 2.1,
+          "packet": "f494554aad46d6d80cad74bc80eb74a451e3ac69ae06cfc1003ab877f775c982",
+          "parts": 4,
+          "pressure": 1.3979710144927535,
+          "width": 256
+        }
+      },
+      "body": "30d67b97e22d4c7dafc97b189922099c64e1be1d36f5fb6b566242444d1f8e5d",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -3.3579052945759247,
+        "Fp": -6.658405701455128,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w7Y2ZiDQ"
+    },
+    "pw10-0035b12ce6c3f7b5": {
+      "arms": {
+        "S": {
+          "F0": 1.930874816743549,
+          "Fp": 1.930874816743549,
+          "groups": 272,
+          "nominal": 2.1,
+          "packet": "8e455afc68048b3254790a5fc9b252032755847d23e739e017b1ad26b6d363f4",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1088,
+          "nominal": 2.1,
+          "packet": "cf16a3a963af1e319d03871cce97e734050d6c884fc7223bb3653b7e71831133",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "108b09b74d376a5ac132faca297a2544628a7793913d2b5bc725c87b3241075d",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -3.8192849123315997,
+        "Fp": -3.8192849123315997,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1HQOTw3"
+    },
+    "pw10-005188851d417096": {
+      "arms": {
+        "S": {
+          "F0": 1.9493112193815232,
+          "Fp": 1.3155379636598026,
+          "groups": 264,
+          "nominal": 2.1,
+          "packet": "90e45c66ff2bb6f6c13ea022da29b8474c6796689d79ba31029e75878cf96c79",
+          "parts": 1,
+          "pressure": 1.1797979797979798,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.192306907036027,
+          "groups": 1056,
+          "nominal": 2.1,
+          "packet": "e03aecabc67d461dccd0e0ce782ed77c7b50a500eaa4a242a7ff45feba83cf63",
+          "parts": 4,
+          "pressure": 1.2444444444444445,
+          "width": 256
+        }
+      },
+      "body": "6db8d0cc323f4fe126183d9a13b909d94bf191a5860b357b9f002a755a2d4bf4",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -4.728953092421973,
+        "Fp": -9.367350850214084,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w57scHyE"
+    },
+    "pw10-006720e9aeb49f6a": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.2462621322682859,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "1408024f16140abb657b4a2e33645f97c58c041bcba8b01e1b916d8946659f64",
+          "parts": 4,
+          "pressure": 1.689795918367347,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0800900019628155,
+          "groups": 70,
+          "nominal": 2.1,
+          "packet": "28e4853b71fa9361e495b146a5ea15fd56f8ccba54c91871d4ac7c762fded3b1",
+          "parts": 1,
+          "pressure": 3.877551020408163,
+          "width": 256
+        }
+      },
+      "body": "7a1886d7d92bec1546c4340a43a518b94bfbc69847a63e4683fd468c3bf6af36",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 9.0180892187681,
+        "Fp": 66.906299092704,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBXJ21A"
+    },
+    "pw10-00821fe3393c0d9d": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.0900004624489135,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "46821a78c82d0fc8352277a1ccaf32f7182cf2298117f7599032919453605fbf",
+          "parts": 1,
+          "pressure": 3.831578947368421,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.0900004624489135,
+          "groups": 2432,
+          "nominal": 2.1,
+          "packet": "3f66878f61b79a912ea1c01b79a90925ca138c6cc4540b369032dcde0ff32705",
+          "parts": 8,
+          "pressure": 3.831578947368421,
+          "width": 256
+        }
+      },
+      "body": "a787077948c84ac14576fd99139a3d48958aeecc6617f8844397683bba7ef1e8",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": 0.0,
+        "Fp": 0.0,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w76jMKJa"
+    },
+    "pw10-00ac2976d87a211e": {
+      "arms": {
+        "S": {
+          "F0": 1.8755656088296264,
+          "Fp": 1.8755656088296264,
+          "groups": 296,
+          "nominal": 2.1,
+          "packet": "20b7c47b3943d9f31a312992acf749bead1d9ccd05fc00294a325d808a785cc7",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 74,
+          "nominal": 2.1,
+          "packet": "1aca836a6e3194abf8f6e717f75276b9de6312e4ed563f82f86e23404b739ecb",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "8057a0adcb51d515645aeea4dfaaaf92fa9066a9c65d5848b54de2e6e5223521",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 11.161337504189595,
+        "Fp": 11.161337504189595,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5UGhZUQ"
+    },
+    "pw10-00af1baea84486ab": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.268896649612703,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "4252ecad92df165124a815f164119de9ae159d0bd6d2aad88a5c3010328d4f25",
+          "parts": 2,
+          "pressure": 0.8867521367521367,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0660012144055617,
+          "Fp": 1.7226806850435143,
+          "groups": 144,
+          "nominal": 2.1,
+          "packet": "9c770dc5b37d57f301aca054c3e3adb2c0e4555d5f0600cc4c55ded973d91a98",
+          "parts": 1,
+          "pressure": 1.2179487179487178,
+          "width": 256
+        }
+      },
+      "body": "399f10049c5d3d73d915dac939ee8b24e8b1744e74d87c58a961e5533debebd0",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.081257670084764,
+        "Fp": 35.76209579947405,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0KoCeEq"
+    },
+    "pw10-00b46f87c11320b4": {
+      "arms": {
+        "S": {
+          "F0": 1.9170475147650683,
+          "Fp": 1.9170475147650683,
+          "groups": 278,
+          "nominal": 2.1,
+          "packet": "8218be4b11dca9684baa17fed37d62fcc44993f5e2c9f8d8265df9a2e63fae92",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1112,
+          "nominal": 2.1,
+          "packet": "ba17051bb02cc589563d2f9032e0da2ff39e448c49c9f0be84b91ce251644724",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "58ded35b5ee1111e05e5e9ebe6e78afce603324e463158c28f5cb35f4449c9d6",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -3.1255515636376408,
+        "Fp": -3.1255515636376408,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBGYtsws"
+    },
+    "pw10-00bbd569dadd8f29": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.2677435795792422,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "45782023c7276aa0b40e93639b5b7bc27de5c718327f77c675f45cb76d2b34b9",
+          "parts": 2,
+          "pressure": 1.1682539682539683,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.067113132178388,
+          "Fp": 1.7405328389583075,
+          "groups": 140,
+          "nominal": 2.1,
+          "packet": "d2075beb9360654ba6a5effe4c7e3c363c82510b4878511769d365bc98b45d1e",
+          "parts": 1,
+          "pressure": 1.6,
+          "width": 256
+        }
+      },
+      "body": "cc24407e9cf22b5934977a653e001796d2a2e916661ddf2d9e7a5732eafb21f7",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 8.087827400452685,
+        "Fp": 37.29376089887055,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv7Qsjnn"
+    },
+    "pw10-00cc2667531e8bf9": {
+      "arms": {
+        "S": {
+          "F0": 1.898611112127094,
+          "Fp": 1.898611112127094,
+          "groups": 286,
+          "nominal": 2.1,
+          "packet": "19b952057d47878e84fb9d51ac73e62f2150849f37bebf804571d1c86b312c38",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1144,
+          "nominal": 2.1,
+          "packet": "f95678ae2f8f0a7530b5e4329f70a4e1bf646009d5257b688e2142339cb19184",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "1fc518759575058cb6388ae8124d8b364553693db739beac15ab0e7d31f93f8f",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -2.184855322423973,
+        "Fp": -2.184855322423973,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2vwEwtLDv"
+    },
+    "pw10-00d79263c35e6d5b": {
+      "arms": {
+        "S": {
+          "F0": 1.9493112193815232,
+          "Fp": 1.3227134916802588,
+          "groups": 264,
+          "nominal": 2.1,
+          "packet": "1b6f159e6b18d25e2ad4c22e26e2e6f173607274cdf817b8049356e5ecd5479f",
+          "parts": 2,
+          "pressure": 1.0101010101010102,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0693369677240407,
+          "Fp": 1.7818326797322803,
+          "groups": 132,
+          "nominal": 2.1,
+          "packet": "2371884419ef4c2d582892cb0199512d49601c4a68bdabcec1c4a4f922ef32ae",
+          "parts": 1,
+          "pressure": 1.5117845117845117,
+          "width": 256
+        }
+      },
+      "body": "369c1eb2fdc9dc2b63732f23b6a5fbb53ff4cf4f036f2abd88e27c4108ffa15c",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 6.157341482936696,
+        "Fp": 34.71040334432494,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyB1aiTD"
+    },
+    "pw10-00eb28c44fa21bef": {
+      "arms": {
+        "S": {
+          "F0": 1.8916974611378539,
+          "Fp": 1.8916974611378539,
+          "groups": 289,
+          "nominal": 2.1,
+          "packet": "5e2392bb7ce3ab02ba48a8df63013bb5857d50b905105f57c730f61e046382e7",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1156,
+          "nominal": 2.1,
+          "packet": "80766a97853e885c024a4989b9a5c84cd389d4287e4dfde28ccefa5ce06e53fe",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "dd0707ff115701c4b81000011673ffc6a08e94dcfdf099f220ed331760f3b104",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -1.8273669895084055,
+        "Fp": -1.8273669895084055,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBFsZfLL"
+    },
+    "pw10-00f8bf33f5345734": {
+      "arms": {
+        "S": {
+          "F0": 1.9078293134460813,
+          "Fp": 1.9078293134460813,
+          "groups": 282,
+          "nominal": 2.1,
+          "packet": "c8df258bc4ecac5ae5a3deba3c7319033edf8b36354aae5ab49f752b62ad98a1",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 564,
+          "nominal": 2.1,
+          "packet": "a857c7718a8794391be8f43fd7c51bf350127c9547160a84baed05a68865a0c9",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "f2bd86acfe827d5edc1c96196a79714d21b5fdfe82d37b5c2d33823379e8c9f0",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -2.6574760591580593,
+        "Fp": -2.6574760591580593,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1H4XTD5"
+    },
+    "pw10-01087eb6af76d198": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2592356283607797,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "84972ea34e65abb221c191d3ea274ac5e65967f86080eaf27b8ffd96099e7159",
+          "parts": 2,
+          "pressure": 0.946031746031746,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0660012144055617,
+          "Fp": 1.7204749761757183,
+          "groups": 144,
+          "nominal": 2.1,
+          "packet": "72cdfa3b55e3ffef712063e576fc0016b6074b7b3e8969b95436323f0ec1afee",
+          "parts": 1,
+          "pressure": 1.542857142857143,
+          "width": 256
+        }
+      },
+      "body": "8d9b74cfd16fa1ed2c3cb17c02234a08876d9ec40bbbc30c9792c471bd214b95",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.081257670084764,
+        "Fp": 36.628517922047735,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w7Xlu9nG"
+    },
+    "pw10-0113aaaf40534ed0": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.1729225528918779,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "7910093349790de1b3e2515f65a9db82ac6e99024c2941f0d2d1326f611adc8e",
+          "parts": 1,
+          "pressure": 2.9074074074074074,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.126397437969906,
+          "groups": 2304,
+          "nominal": 2.1,
+          "packet": "1cd65fed927cfad1c2d29c709ca147da266248b76c512a8c9115c8bfffab2196",
+          "parts": 8,
+          "pressure": 2.9111689814814814,
+          "width": 256
+        }
+      },
+      "body": "0c3bc1e1265638d18bc4f6f0d16670ee824a8d1c5fc3d30e1c668359d17a615a",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -3.966597351825385,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0BGL2Ox"
+    },
+    "pw10-011ae7f630c1863a": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.1668389592389494,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "d4d0099763e0f313688c0ef35217599926878ef3a84db0a9f58e796717f5a6eb",
+          "parts": 1,
+          "pressure": 2.1866666666666665,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1553549477670964,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "81ca1bb68b2a4dd712cddebd48567b897f15bbb3c11d487457674c916b2648f9",
+          "parts": 4,
+          "pressure": 2.178888888888889,
+          "width": 256
+        }
+      },
+      "body": "0c970b2c1d0c893643ae6ee57b5d630bf5d53f79142191838fe11b5c1efab7ce",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -0.984198494652877,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0LnBCzv"
+    },
+    "pw10-0125fd89a79b0609": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "8132fc160f58ae05faafd8a8c99a27e89c5f03ae4c6bdf1f88664ae051aee315",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 608,
+          "nominal": 2.1,
+          "packet": "ed156c1b8d2af118d0613c834a609fd84c5feab6ef72ab8bd24ab19c4ad0c3e0",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "661b3282d2a15c8bb9f7fe1477982447e6ece4d5d867c97cd80bac270c4c41ba",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": 0.0,
+        "Fp": 0.0,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1GNaLOc"
+    },
+    "pw10-015cea50fb70efc9": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "cb80d7f4d725786c57ac6906cc298b91ab29b012a4bc0d344dd6e3727c8ff993",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 576,
+          "nominal": 2.1,
+          "packet": "37ccffe3a029693f81f91b099facc04c76797369de750c43c197aa02f564b216",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "326c1f9b14cc1e8f70283b5f819e495c9a11f31cbc25ffd5dd54bc6899b43960",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -1.9468197527085396,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1GaEJpK"
+    },
+    "pw10-015d5544f70a8904": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.200838050224719,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "8ab763492527975c6b1ec7519362a3eb22fc06ca261cd444f76a23b317f19c9b",
+          "parts": 2,
+          "pressure": 1.0287081339712918,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.063777378859909,
+          "Fp": 1.680264476672533,
+          "groups": 152,
+          "nominal": 2.1,
+          "packet": "d83a95d33fa5445a713e02e109d24fe36e1016256ba8602cd3093b05b418a08f",
+          "parts": 1,
+          "pressure": 1.4700956937799043,
+          "width": 256
+        }
+      },
+      "body": "b46c33727d2f815728aaa3c24292d7c2710ffd6416d5abf5a1683ad8f1c7c3d4",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 11.1272910888103,
+        "Fp": 39.92432004949349,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0Krr1ma"
+    },
+    "pw10-0164c36c72d02c21": {
+      "arms": {
+        "S": {
+          "F0": 1.9354839174030425,
+          "Fp": 1.2885263410662933,
+          "groups": 270,
+          "nominal": 2.1,
+          "packet": "8b82886b067216d18f67dd1886abb02e2c7256b6c47c3119ac2aa648587412a3",
+          "parts": 1,
+          "pressure": 1.3925925925925926,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1863752607800155,
+          "groups": 2160,
+          "nominal": 2.1,
+          "packet": "9192cd306161ea82f8cd8a0c8dd6e41c7aff24beaba0c12fd413996c60ec1229",
+          "parts": 8,
+          "pressure": 1.3944444444444444,
+          "width": 256
+        }
+      },
+      "body": "93640eb71bfeba2cb4172600a3ceae90091be7a5a2c879acc59725b97f66da26",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -4.048326648796108,
+        "Fp": -7.927744822177618,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0LVppgK"
+    },
+    "pw10-0165d6bf45d1f586": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2640213659737305,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "8594914b42fa5e8bbf0b36d6b2370cc1557795988a1bb6a74321657fd94de519",
+          "parts": 4,
+          "pressure": 0.9166666666666666,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0688373252275434,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "d6e75e1544c77cdc393e40325557b60accb0e7011711b027543889f6dd9cd07c",
+          "parts": 1,
+          "pressure": 1.8148148148148149,
+          "width": 256
+        }
+      },
+      "body": "3bc33b1d234d65b9166a5d20adce28a12585a6a19b6ce1e7297e8c5c051eebd8",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 63.67107241370309,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vy1iJVjW"
+    },
+    "pw10-018096eb69d9d4e6": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2290182056649555,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "45fbab0d82916c1ba0060e3030dfc44a9bacba90156509474bc71b56019ea88a",
+          "parts": 1,
+          "pressure": 0.8446115288220551,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2290182056649555,
+          "groups": 608,
+          "nominal": 2.1,
+          "packet": "82ddab0f9c596d5fea08fc5b03992792a108710245104bfeb502461d143f2564",
+          "parts": 2,
+          "pressure": 0.8446115288220551,
+          "width": 256
+        }
+      },
+      "body": "65e9d93a4bed159eedad08c0632fd3b044f548dcc9a61d3f7bebd383ef41787d",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": 0.0,
+        "Fp": 0.0,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w7XqGYIe"
+    },
+    "pw10-01af5a71fc138fa5": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2199599714609661,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "f61ca19c3a8aab6314bc119bb254956fa792b0ebb264562617e2d7df1240db7e",
+          "parts": 1,
+          "pressure": 1.75,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.168745089963537,
+          "groups": 576,
+          "nominal": 2.1,
+          "packet": "68ef255ec0fdb4991f5ab6bdb3efc9a6db045fa2673e00220a8d344fdf16b474",
+          "parts": 2,
+          "pressure": 1.8402777777777777,
+          "width": 256
+        }
+      },
+      "body": "95aec16a8cb15dda9d815377e687ed8b45f55314ab862f29c4745bc65d5fd563",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -4.198078846480236,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAGD1Qdc"
+    },
+    "pw10-01caefd2986cf38f": {
+      "arms": {
+        "S": {
+          "F0": 1.9239611657543088,
+          "Fp": 1.2733582778826897,
+          "groups": 275,
+          "nominal": 2.1,
+          "packet": "d59211aa497a7b21e1d19d2247d3fa46775b763c7d74674d34df8fc575fc65c0",
+          "parts": 1,
+          "pressure": 1.3963636363636365,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.183423417963051,
+          "groups": 1100,
+          "nominal": 2.1,
+          "packet": "ad4e99c567738cc5b4828f3577af01385e1fe1dd4a982d1ebd64785432c36fab",
+          "parts": 4,
+          "pressure": 1.469090909090909,
+          "width": 256
+        }
+      },
+      "body": "5956c077e28e9e6d15516e5f529bd948f76c76d5957b3581f1bf0ae8c8c1174a",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -3.4736646847263297,
+        "Fp": -7.062808753965177,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w7Xuk42N"
+    },
+    "pw10-01e94dac7b6c36bf": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.2583664608400247,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "17f82cb1b8271a60cef955ac8aa47f6baec443132f0a4eeaf27d4e092aea2527",
+          "parts": 1,
+          "pressure": 1.3959183673469389,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1867911037053707,
+          "groups": 1120,
+          "nominal": 2.1,
+          "packet": "ab351eb0e89107865d82a74fa154b937e7e66f301720869b05c69c79c1ff61d7",
+          "parts": 4,
+          "pressure": 1.3839285714285714,
+          "width": 256
+        }
+      },
+      "body": "84624269023987b026e92f0cc250cef5072bd5689a5f179e1d6ae21fcd5806f9",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -2.8920778575654227,
+        "Fp": -5.6879581077577175,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3ChngsS"
+    },
+    "pw10-0213c482316ebbbd": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.8663474075106394,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "5688882bed769ad388e9f44ffaf0aa480d860e9f7a5f7f1da0f90e7323dea124",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "277917b85a9f0c73514da5fc697526be012ab4b59f9e034088192d86b5720158",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "f2af75882b87c44bf07e03c26b2262f644458945e42b9965c5c0f5ccecf84c1e",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -0.4939166889235569,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1GRIpLJ"
+    },
+    "pw10-0225b4deb089ac52": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.2035602929761866,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "236ae9c7ba68fe211ff74f7e80fcb002c99d62dee12f60b3a9e3336b48413dc4",
+          "parts": 2,
+          "pressure": 1.2644444444444445,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0643333377463224,
+          "Fp": 1.6834378838594684,
+          "groups": 150,
+          "nominal": 2.1,
+          "packet": "e4c87fe5570075157efdfcf22b10b3e0317d9144db71a5642eaca7701f431056",
+          "parts": 1,
+          "pressure": 2.36,
+          "width": 256
+        }
+      },
+      "body": "84bec967b98636afa0fb2228cbb9a31b4692b9b855ae2156267b199314a32aef",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 10.608203458741873,
+        "Fp": 39.87150404377593,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv7N7Ip7"
+    },
+    "pw10-0226dbf90cb22ee5": {
+      "arms": {
+        "S": {
+          "F0": 1.8801747094891201,
+          "Fp": 1.2413604287247626,
+          "groups": 294,
+          "nominal": 2.1,
+          "packet": "9811caa69706f4a66c6d447d1cae31724777fdc1938907c104e2e12b6ab58eb2",
+          "parts": 1,
+          "pressure": 0.9455782312925171,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2050516775355997,
+          "groups": 588,
+          "nominal": 2.1,
+          "packet": "53e79ca6edf567ab9fc03bd552b85bd723b16cf7c10c8a3a73a5c015d8d530cc",
+          "parts": 2,
+          "pressure": 0.9823129251700681,
+          "width": 256
+        }
+      },
+      "body": "81f07b5be1efc8f8b23b4c560d7093c6479659848e689a1be0b89ddb08669ede",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.2257107374734288,
+        "Fp": -2.9249161121127853,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyAyyEBw"
+    },
+    "pw10-0228f6fec3adee92": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.286369008936782,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "5a39bd406f83f8b01af1df4c204ba3bcff36ffc667b13d28e90b2c1e0d5fbfbf",
+          "parts": 2,
+          "pressure": 0.9257142857142857,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.067113132178388,
+          "Fp": 1.7401340532404088,
+          "groups": 140,
+          "nominal": 2.1,
+          "packet": "04e4e8d0647e94ff01a71b9d8e62ca6d49c5f08e821aabb5c20d827534887f68",
+          "parts": 1,
+          "pressure": 1.6657142857142857,
+          "width": 256
+        }
+      },
+      "body": "bdb45a3ea1021cdbdb9e8651225d78236460997c0ddb6aae6d7982e0ad09c194",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 8.087827400452685,
+        "Fp": 35.274873784364225,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3Cudd8l"
+    },
+    "pw10-024fe50bd3470628": {
+      "arms": {
+        "S": {
+          "F0": 1.930874816743549,
+          "Fp": 1.930874816743549,
+          "groups": 272,
+          "nominal": 2.1,
+          "packet": "8dc4b248e62eca27c3254a72245b5e26bd419c68e35af7ad0e5481358f5d9b00",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 68,
+          "nominal": 2.1,
+          "packet": "c6f2ed5c401774ee6893b04595bb89125d7fbf42f98a37f94f07526f5131af44",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "2169cda5f5ff8fcdcd4b5b4d37d13941d596ebe22fe8c47d676f194ec472c5cf",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 7.977161360456941,
+        "Fp": 7.977161360456941,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1FoeK8I"
+    },
+    "pw10-0290889ef0c7c40d": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2097998890500432,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "9d844747ebd92580c10454ce4c3807767a1143bebab0c9d36f681b6913d11f75",
+          "parts": 1,
+          "pressure": 2.0,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.158675937368456,
+          "groups": 1152,
+          "nominal": 2.1,
+          "packet": "84b706ffa7bc24c57c61e5722cb092792c65fbf13879698bb91b4f381137af48",
+          "parts": 4,
+          "pressure": 2.0949074074074074,
+          "width": 256
+        }
+      },
+      "body": "b24a3384103e2b5b12914db79523b2344d7423bf38bfd32182c6cfa046848b20",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -4.225818843621365,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w32dgqhu"
+    },
+    "pw10-03361665f85e62b7": {
+      "arms": {
+        "S": {
+          "F0": 2.0276659305929137,
+          "Fp": 1.4042787188264199,
+          "groups": 230,
+          "nominal": 2.1,
+          "packet": "b58202580c049b4529e8e21cf6b3487f4be0d6d97e3d2c58da5083d7e414fc06",
+          "parts": 1,
+          "pressure": 1.489855072463768,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1821438287487545,
+          "groups": 460,
+          "nominal": 2.1,
+          "packet": "23c234f1bafb515439ddbc12cea049820795703781fbdc7e4cd7e7f8b89bf378",
+          "parts": 2,
+          "pressure": 1.5014492753623188,
+          "width": 256
+        }
+      },
+      "body": "dee7f914e40ecbdff5bec55280be41a2b15a5b3b0a188aa755a8274c7b65611a",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -8.41049414640973,
+        "Fp": -15.818433128667465,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7f9NgP"
+    },
+    "pw10-034cfe8ffd4d0e79": {
+      "arms": {
+        "S": {
+          "F0": 1.9746612730087378,
+          "Fp": 1.9746612730087378,
+          "groups": 253,
+          "nominal": 2.1,
+          "packet": "283c5c72cda6248a0ff6670eb16a661cfb3645a0ab02954c732d0186ba0a26e4",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 506,
+          "nominal": 2.1,
+          "packet": "580808061000c973cedaa8bebb10d12c1cb03fcc4da1508076ff0cdec3133b9d",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "de5d8fffd00d5a16906fa4c36a3aa54b2f76fc5b5bdcabfb8365ff1bc0d5a7d5",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -5.952011538566571,
+        "Fp": -5.952011538566571,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBFc5cKB"
+    },
+    "pw10-037e350d9d7c4dc4": {
+      "arms": {
+        "S": {
+          "F0": 1.9493112193815232,
+          "Fp": 1.2800020153680198,
+          "groups": 264,
+          "nominal": 2.1,
+          "packet": "03bcf6a13ca707871735fc1febc928a505e6c09a629fb31deae0d73b59b55c7d",
+          "parts": 1,
+          "pressure": 2.0202020202020203,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1568368607374535,
+          "groups": 528,
+          "nominal": 2.1,
+          "packet": "a750b1e2151349713aa435e4f4bbd5d5056add15cecf0feef19ff3cea9355d8d",
+          "parts": 2,
+          "pressure": 2.1414141414141414,
+          "width": 256
+        }
+      },
+      "body": "8506c9cf4b2b5c0f549f01b51367d86590f6a6d64e7776d7e535fd4a19971447",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -4.728953092421973,
+        "Fp": -9.622262555200312,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0LlP0FB"
+    },
+    "pw10-03d9ff4ade220fc6": {
+      "arms": {
+        "S": {
+          "F0": 1.9769658233384846,
+          "Fp": 1.3467185403176622,
+          "groups": 252,
+          "nominal": 2.1,
+          "packet": "193af0039f18d18dbc143c0b68837f557a3424a64df1dcb608bf33fa6b320591",
+          "parts": 1,
+          "pressure": 1.2962962962962963,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1888441646890433,
+          "groups": 1008,
+          "nominal": 2.1,
+          "packet": "c41ae40f05f088278e293923dcda7fbf79e0ee705949027ec158dd34be97212b",
+          "parts": 4,
+          "pressure": 1.332010582010582,
+          "width": 256
+        }
+      },
+      "body": "22635e04b10c26116c26fc3543beb28d05a785c4bd8fe34d00d4960f5940560a",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -6.06164333910767,
+        "Fp": -11.722893158609049,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFhXYQH"
+    },
+    "pw10-03fc6466f1f4741b": {
+      "arms": {
+        "S": {
+          "F0": 1.9493112193815232,
+          "Fp": 1.2693241462899603,
+          "groups": 264,
+          "nominal": 2.1,
+          "packet": "87543f05a2f99f7470e2d34f872755480e556bdae727b15ac1a049e306d88509",
+          "parts": 1,
+          "pressure": 2.272727272727273,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1561378451853983,
+          "groups": 2112,
+          "nominal": 2.1,
+          "packet": "4eba892c0231b4e9dfeff82b6610e56372d6432995cb6e71c72fafd0577aba8f",
+          "parts": 8,
+          "pressure": 2.159090909090909,
+          "width": 256
+        }
+      },
+      "body": "ada9a9cb987033d965564eff35437d0a10e06c3dc744ba4fb572acd3c82a2c67",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -4.728953092421973,
+        "Fp": -8.91705254606463,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0LaSRfa"
+    },
+    "pw10-0479ec583ba399f9": {
+      "arms": {
+        "S": {
+          "F0": 1.9677476220194974,
+          "Fp": 1.340681510872806,
+          "groups": 256,
+          "nominal": 2.1,
+          "packet": "67f0695162fc6bcadea8be1f1f6df059ac0fbb1227e3974a9fa63e0d3f104c3e",
+          "parts": 1,
+          "pressure": 1.15625,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1832309390378244,
+          "groups": 1024,
+          "nominal": 2.1,
+          "packet": "9807ca00390cf67b3a68872faf5364f290c2a0e92aff3ef79714f1afbaeb9d77",
+          "parts": 4,
+          "pressure": 1.4739583333333333,
+          "width": 256
+        }
+      },
+      "body": "6a767a27aec44c3adb72c3922d9ca27d30573f451773fd4e4e1e1c493c8a9113",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -5.621575378366739,
+        "Fp": -11.744069755424514,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0L1TeFw"
+    },
+    "pw10-04c06ee93c58253b": {
+      "arms": {
+        "S": {
+          "F0": 1.9239611657543088,
+          "Fp": 1.3198086550535546,
+          "groups": 275,
+          "nominal": 2.1,
+          "packet": "0f7fe92cc158f7fa959a1f8c59a59cb4510a771380b1a3c79351792233b2b8fe",
+          "parts": 1,
+          "pressure": 0.8052363636363636,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2292891940983628,
+          "groups": 550,
+          "nominal": 2.1,
+          "packet": "812ab51439e61c14a50e7b5869def91e1151a48fbdf406cbb463b9912eece592",
+          "parts": 2,
+          "pressure": 0.8430545454545455,
+          "width": 256
+        }
+      },
+      "body": "b6eaf88bdb6c7cb52dde15348ce550b32378569697677d7ea5ad4d2052fbcc6e",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -3.4736646847263297,
+        "Fp": -6.858529121520174,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0KcY87A"
+    },
+    "pw10-04c5f93d9b668535": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.921656615424562,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "e7a60775eb9e2644800dcba784fa812f05de8bd014c9adaf456372aa3f3b3422",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 69,
+          "nominal": 2.1,
+          "packet": "46a381506ebf13a022056614a6ee8bf92f292df87614a5321bacc68549825410",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "b789cd82bc68ae36c21b0da2ca5a01d27cc7974c724c4bacaf08417b4c73bc1d",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 8.495128620207737,
+        "Fp": 8.495128620207737,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5UNelwj"
+    },
+    "pw10-04e5b08860cbca95": {
+      "arms": {
+        "S": {
+          "F0": 1.8963065617973474,
+          "Fp": 1.8963065617973474,
+          "groups": 287,
+          "nominal": 2.1,
+          "packet": "49eb936135cd97b8cd314766d0340fa643bc0a31714a0e9810d26aa9b58a4503",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 574,
+          "nominal": 2.1,
+          "packet": "24338adfe025361f0709c9b9e4bf7a95d77153e6ae06ac76e88b2d0e7c466af2",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "ee360a6e50d98440861ac6d891eeb1aa7a82bce4560337e71edd8f18049bd7b1",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -2.0659821779323573,
+        "Fp": -2.0659821779323573,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBGqDpP8"
+    },
+    "pw10-0536ecffff4281cf": {
+      "arms": {
+        "S": {
+          "F0": 2.0339330495475387,
+          "Fp": 1.4093531949551166,
+          "groups": 224,
+          "nominal": 2.1,
+          "packet": "53e5e729cb5afb3109b29f977477bba34eec4f277074b1e43bc257c478e2aecd",
+          "parts": 1,
+          "pressure": 1.8428571428571427,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1699935995012196,
+          "groups": 1792,
+          "nominal": 2.1,
+          "packet": "355156879ced4cf97b0b147106df3977e188aa986962e226e2d41ecec732f1d1",
+          "parts": 8,
+          "pressure": 1.808705357142857,
+          "width": 256
+        }
+      },
+      "body": "a493364731b3672d1aba701cc37a02bb1d2e68b94135ba4154bb15e8d6e73c97",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -8.692707136806577,
+        "Fp": -16.983648691520493,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBUM5Ju"
+    },
+    "pw10-05583af6ec91f46d": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.1942583502563706,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "428ed1ac91ddc17eec55c41a247b04285a212cb21958b149abf9c42e4e6b9cf6",
+          "parts": 1,
+          "pressure": 2.9523809523809526,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1275217177028438,
+          "groups": 1120,
+          "nominal": 2.1,
+          "packet": "f225c9f1949c68ab8009e83bce7755fd5bb265be4f4e31b16d09be70749cf977",
+          "parts": 4,
+          "pressure": 2.8827380952380954,
+          "width": 256
+        }
+      },
+      "body": "547f8a8fff260b72e1e224a015069b493813dc0be1d30f641b0a68df37ea73e4",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -2.8920778575654227,
+        "Fp": -5.588123586425042,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vy2Zd5gu"
+    },
+    "pw10-056605186a1f6140": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.8663474075106394,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "46db8e33867db5b897ff635b71cfa29926166bc20727c8f4411f596824c375c7",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "583fa5cdf2fa7f4bbe3995767ed1e71c2a8d5d2785fe7256efd7249c435270c4",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "106bd7916319b181d4e60100a40f8603c8a0ced8aed6f8dcae46de4a784bd1d0",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -0.4939166889235569,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5UrMsey"
+    },
+    "pw10-0571a98a3f84ec83": {
+      "arms": {
+        "S": {
+          "F0": 2.02305682993342,
+          "Fp": 1.3769613141145964,
+          "groups": 232,
+          "nominal": 2.1,
+          "packet": "4407d345c6ec08104626c2b7c7e817110e46a89696caa149a52a40690caf833a",
+          "parts": 2,
+          "pressure": 1.9693486590038314,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0737846388153462,
+          "Fp": 1.8623346965326262,
+          "groups": 116,
+          "nominal": 2.1,
+          "packet": "e22ed40d58f26e6e27fa150885898eb199701cf320fd699d37851e75ae2b49dc",
+          "parts": 1,
+          "pressure": 2.099616858237548,
+          "width": 256
+        }
+      },
+      "body": "9a8da3ff4969afe34ee1d5d7e8576ca8036d01af42beab4072cfebdaedd3f021",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 2.507483137959876,
+        "Fp": 35.24960196359119,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0AK5YwY"
+    },
+    "pw10-05d81d564f25e6dd": {
+      "arms": {
+        "S": {
+          "F0": 1.8916974611378539,
+          "Fp": 1.2378446680478374,
+          "groups": 289,
+          "nominal": 2.1,
+          "packet": "6759c6ba703e312bc1e6eb8259dcbc8cdc20e0a9c886304eba974840ac78d7d3",
+          "parts": 1,
+          "pressure": 1.2357884330202669,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1917109297625792,
+          "groups": 578,
+          "nominal": 2.1,
+          "packet": "6ba780f8df53efa2bf61a43e80294c06c31087e99922b9a5b7b4ecb47b352daa",
+          "parts": 2,
+          "pressure": 1.259515570934256,
+          "width": 256
+        }
+      },
+      "body": "f371f596ebdddd7b872e63ed873048e8fd91eb449ec875b5d355bd9a23c27579",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.8273669895084055,
+        "Fp": -3.7269408251371483,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA6Xj8or"
+    },
+    "pw10-05f5209f5a81d9e5": {
+      "arms": {
+        "S": {
+          "F0": 1.9147429644353215,
+          "Fp": 1.2456142095156766,
+          "groups": 279,
+          "nominal": 2.1,
+          "packet": "5e83b8b8926920cc769ef0fe5c83bd891f7199d614466f7afca2d18e7119c4ad",
+          "parts": 1,
+          "pressure": 1.7777777777777777,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.170413439293807,
+          "groups": 558,
+          "nominal": 2.1,
+          "packet": "24433a0eaaa95d6354941e33af56040329febdb2e165dfe5f754492d57986a20",
+          "parts": 2,
+          "pressure": 1.7980884109916369,
+          "width": 256
+        }
+      },
+      "body": "273c5bbd45c4f5a4e8b7e50b29a4bb38ea7cae6084d68f48479c6469685c24ec",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -3.0089552129865194,
+        "Fp": -6.037244087887316,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv7bQwon"
+    },
+    "pw10-06571db3b2a42b07": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.9124384141055748,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "e25f79a73dd75b5cb34c68316b447a709473ba0848c3442ce58198fa95ef2d21",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1120,
+          "nominal": 2.1,
+          "packet": "42fd2f3e7fd19fba00fc103163350fb8eb8b3afc445da5da646d98b4db0cdc27",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "f28b50117342d6fabddf6a2359cdd9c66f631206b0257d881ced4676e888f649",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -2.8920778575654227,
+        "Fp": -2.8920778575654227,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBGROAMu"
+    },
+    "pw10-06b337a936608c5e": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.1701424045229418,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "4938c09602c3cc54cdd4c47adb92d3d45c78f540d6727f027cd8ef98de1fcb4e",
+          "parts": 1,
+          "pressure": 2.1037037037037036,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1581523414335118,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "5ce50166ad77841fd99e6c212724377d75f66dce7f70cdf81cd5ded1355b749c",
+          "parts": 4,
+          "pressure": 2.1081481481481483,
+          "width": 256
+        }
+      },
+      "body": "5c4685425189596bf18da6713eef1a65a58d3d82d4b3414c0e208e1b9f7ff368",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -1.024667001476487,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vy2Yks70"
+    },
+    "pw10-06c4b2253b461fd0": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.195154204530313,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "9e3578e734b788473f63b4d45dd35018ecca58c9e8229a39b5a4b60229df1e9d",
+          "parts": 1,
+          "pressure": 1.4755555555555555,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1825087061835045,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "51acf7fb0502abbe87a269c1654b201c7d1f57acdbc5ef402d8a399cefe6cd40",
+          "parts": 4,
+          "pressure": 1.4922222222222221,
+          "width": 256
+        }
+      },
+      "body": "5d1d0d4bd847e30aee7d4129aaed74214d31745379e3d9ebf4f2c2bf05119f1a",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -1.0580641643458955,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7Fi3BP"
+    },
+    "pw10-0713ba4fd9397a85": {
+      "arms": {
+        "S": {
+          "F0": 1.9354839174030425,
+          "Fp": 1.2568886961446522,
+          "groups": 270,
+          "nominal": 2.1,
+          "packet": "3e2f8647838e9e1963e9914ae80912e111ed68bf10e6d60dda6f36050b3d519a",
+          "parts": 1,
+          "pressure": 2.1481481481481484,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.155685704173553,
+          "groups": 2160,
+          "nominal": 2.1,
+          "packet": "656382d9c60ade81e346909cde9172a56e009f507f3b5495f4046f5746580d4a",
+          "parts": 8,
+          "pressure": 2.1705246913580245,
+          "width": 256
+        }
+      },
+      "body": "ea6830f9e71e4098f224b5000399987d2660c473c52e6e34302dd89be2341b9f",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -4.048326648796108,
+        "Fp": -8.051865871777386,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w76gVXfR"
+    },
+    "pw10-07e502d700dec125": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "2891ace224bc006887fa915fd514aae59fb2b5a882a17aad04df8e67aba7482d",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 576,
+          "nominal": 2.1,
+          "packet": "98b9785e4595b1bf220353ef38398a5fd22c587f6617c191e44a9ea6c7e7f6e1",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "78759003a6ac0b29634fff77328ee579fcc267a86a61fdf1d5597b50b4d37347",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -1.9468197527085396,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1Gr8vuM"
+    },
+    "pw10-07fc73358592d2a3": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.1971008776440943,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "f0979e740092194d6ab59196ddc2effb91b23c02dfbc4499231856913c35ba5f",
+          "parts": 4,
+          "pressure": 1.4266666666666667,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.075375505637407,
+          "groups": 75,
+          "nominal": 2.1,
+          "packet": "8bd627db72209676fd532410fa2ad8063fa52bce32523b209bfc3c765d401b43",
+          "parts": 1,
+          "pressure": 3.013333333333333,
+          "width": 256
+        }
+      },
+      "body": "e8b45ec69d2b37b937ec2439bb82c01cd0be1c859f026191a2a4373a37d22eeb",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 11.710381901753419,
+        "Fp": 73.3668017787912,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vy2JCj9V"
+    },
+    "pw10-084afc503bcb83f0": {
+      "arms": {
+        "S": {
+          "F0": 1.9354839174030425,
+          "Fp": 1.2727075186054728,
+          "groups": 270,
+          "nominal": 2.1,
+          "packet": "583335df210f6987416b837979a4470bbd3021125dab864e0709e82b9ec27e8d",
+          "parts": 1,
+          "pressure": 1.7703703703703704,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1718024508424072,
+          "groups": 2160,
+          "nominal": 2.1,
+          "packet": "8872563bb1e7c15ed98745e1934d5af51758cd49c878a894a3d9981128862d14",
+          "parts": 8,
+          "pressure": 1.762962962962963,
+          "width": 256
+        }
+      },
+      "body": "e0171d3df1df3df91bfee80bfa85ba6a4eaef276545b1444e417f58434cf7d5b",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -4.048326648796108,
+        "Fp": -7.928378381360468,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBWvvkW"
+    },
+    "pw10-08d1da6c40dc8890": {
+      "arms": {
+        "S": {
+          "F0": 1.9769658233384846,
+          "Fp": 1.9769658233384846,
+          "groups": 252,
+          "nominal": 2.1,
+          "packet": "8812cfbd03e265a72c9cbf2de2dc0a491edd84c2fd1cdc4b339a513581e47420",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 2016,
+          "nominal": 2.1,
+          "packet": "0261eff7e42421f79782c77ef919753dfc42cccf1fc193e0c5607be5cd124641",
+          "parts": 8,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "6a34efe38ba05104a253d27ec44324a494a7c88c934d424f15ec0672e7cebbeb",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -6.06164333910767,
+        "Fp": -6.06164333910767,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5V3eXln"
+    },
+    "pw10-08d5e49623db720e": {
+      "arms": {
+        "S": {
+          "F0": 1.898611112127094,
+          "Fp": 1.2555797477919308,
+          "groups": 286,
+          "nominal": 2.1,
+          "packet": "e44dc7984792cb8122ae884f9d14629a249ef42cc05ab7b507f86518d35201ea",
+          "parts": 1,
+          "pressure": 1.0225330225330225,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1983783564024493,
+          "groups": 572,
+          "nominal": 2.1,
+          "packet": "600a2074ccb54349856082e11e7488de2fcf6ded23e5ed5f229210b1a409db3d",
+          "parts": 2,
+          "pressure": 1.0909090909090908,
+          "width": 256
+        }
+      },
+      "body": "1974937c5ba6f9677883d9eca7e323c0e9e322b60d675ce33564efb49838148c",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -2.184855322423973,
+        "Fp": -4.555775249646721,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0KvHthA"
+    },
+    "pw10-09554b117900bfa8": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.9124384141055748,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "5c69c27d4f2274a30cc53d8ec8413d4483da65d0dee409384ef281b538c89bc5",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1120,
+          "nominal": 2.1,
+          "packet": "919da5162ab411b0f9afcb7e880804c35bb4980596b22e4fcde2f5b7c9da8969",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "f7a9868e1e2771923d5429013c9a9e542dca5e902b19a92c3a13806cb2c1624c",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -2.8920778575654227,
+        "Fp": -2.8920778575654227,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5U8OVJa"
+    },
+    "pw10-0a3bb46ca3539ae2": {
+      "arms": {
+        "S": {
+          "F0": 2.032275031252407,
+          "Fp": 1.383253605850562,
+          "groups": 228,
+          "nominal": 2.1,
+          "packet": "cdf77b7a9fcfae308a4795843a19810078ac6c61d1b2554b948dd6318a54c0e3",
+          "parts": 1,
+          "pressure": 2.0935672514619883,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1616195987251996,
+          "groups": 912,
+          "nominal": 2.1,
+          "packet": "1c7fae0511c1705b1428c82a8adc3be1824a2dabe065a0dc3f7aec46c6a2e61a",
+          "parts": 4,
+          "pressure": 2.02046783625731,
+          "width": 256
+        }
+      },
+      "body": "d298f8e19cdef293b63e63a4aeb004957a7dcc767fc7fd937bbc3a474c20fccf",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -8.618214678985636,
+        "Fp": -16.022658909974773,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3CFCN7L"
+    },
+    "pw10-0a5dada927432222": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.187924657657804,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "09ffb08b89381e1f7892e09f5edcc285523e702f678e7cdead17dafb2a037139",
+          "parts": 1,
+          "pressure": 1.355263157894737,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.187924657657804,
+          "groups": 1216,
+          "nominal": 2.1,
+          "packet": "d034518db9eab3d311a6ee0a54270114f9496f5b12a0cb8b3dfcad5bd9d7eccf",
+          "parts": 4,
+          "pressure": 1.355263157894737,
+          "width": 256
+        }
+      },
+      "body": "e19a80ba5fafa75a80b40a9109f95a4f3a7820a29f0376c455eba1ef5110e2d8",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": 0.0,
+        "Fp": 0.0,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA6fLvnP"
+    },
+    "pw10-0af34295b77c2efa": {
+      "arms": {
+        "S": {
+          "F0": 1.8732610584998797,
+          "Fp": 1.1401202905841799,
+          "groups": 297,
+          "nominal": 2.1,
+          "packet": "a62c9f0f87ec7e78c7eac5b864694d8ac97c5def9eb633f0d655d73029d8a261",
+          "parts": 1,
+          "pressure": 3.075196408529742,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1047324633969566,
+          "groups": 594,
+          "nominal": 2.1,
+          "packet": "7fa052545a959441570e8a9ddbd53bd8edda8565853ab0b856581df7ed532104",
+          "parts": 2,
+          "pressure": 3.4590347923681257,
+          "width": 256
+        }
+      },
+      "body": "6908c0022970909bb08fa0c92684de1a490bdd28b13c46b161f3432695cae76f",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -0.8611641305961926,
+        "Fp": -3.103867853197406,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7pZ65h"
+    },
+    "pw10-0baaebda4b01fab7": {
+      "arms": {
+        "S": {
+          "F0": 1.9354839174030425,
+          "Fp": 1.2996925686856962,
+          "groups": 270,
+          "nominal": 2.1,
+          "packet": "5aff992a15cadb9400196aa5d398179a3cdc10b73d754c510de30808295aa149",
+          "parts": 1,
+          "pressure": 1.125925925925926,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1954313955988642,
+          "groups": 540,
+          "nominal": 2.1,
+          "packet": "37758474ef5c691457e2282a825176a691339ca9921b705b420d9581a5f4d383",
+          "parts": 2,
+          "pressure": 1.165432098765432,
+          "width": 256
+        }
+      },
+      "body": "3351be324e318a35092aba7285111087921751ae356297eb0e0ef76fe5e05188",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -4.048326648796108,
+        "Fp": -8.021987322145364,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv6utG11"
+    },
+    "pw10-0c93be641cdd228f": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.229367455174784,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "95a8817c9b8e7b8e64274536708f330f8766e6580856407451f4e36b1c153d0e",
+          "parts": 4,
+          "pressure": 1.5185185185185186,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0791416268623713,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "8b9c4d13c8409c23de3767babcf9584830548c43a5c7dec35d85344bfb72c699",
+          "parts": 1,
+          "pressure": 3.7037037037037037,
+          "width": 256
+        }
+      },
+      "body": "bbdeafdc317499f7706858ce0ad1369c38d1787b8adb30e676cfe29665412a18",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 69.12287844538487,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w7YQNsed"
+    },
+    "pw10-0cbe1e47c3f3ba89": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.151097190675821,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "095a3cac4c1ce465bc99564254ffd14fe0c81aaaaa36d6eb6ecb7355358550aa",
+          "parts": 1,
+          "pressure": 3.4444444444444446,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1051583913255996,
+          "groups": 2304,
+          "nominal": 2.1,
+          "packet": "16cb66c379692b4f54dd308f929cf05d690cd8a757f2ce2acd09e530b94383fb",
+          "parts": 8,
+          "pressure": 3.448263888888889,
+          "width": 256
+        }
+      },
+      "body": "675e6aaa0d719cb6eab62eb43f5cf2f405ac8e2fbcc5a2271a57714ca04f3e40",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -3.990870599141172,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBmMSK4"
+    },
+    "pw10-0d139e8733fb2b35": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "21ca875046e60b155f31b1193dd8ba2b9ace4d6ff96ebc38a41fdb03a3a52162",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0660012144055617,
+          "Fp": 2.0660012144055617,
+          "groups": 144,
+          "nominal": 2.1,
+          "packet": "07d7d64496baae1ea14ee19067b8f6ffd0e29908eab5e37707f7a285bfc56238",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "082ec84915b6c554c8d9c11b2fe38d99c5bffe6ccfdfd0a7c05863ce3518c842",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.081257670084764,
+        "Fp": 9.081257670084764,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBGwREPw"
+    },
+    "pw10-0e402669694771bf": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.3188129324422027,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "ffbcc435d91ea252b2b4a94c0bae7be9f57573d83d61a96644f9d729b99b9649",
+          "parts": 2,
+          "pressure": 0.7929606625258799,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0676690910648015,
+          "Fp": 1.7532707222977952,
+          "groups": 138,
+          "nominal": 2.1,
+          "packet": "c0fddcad8ee6f7b516ba50f3bdd7995879f898be0f1cd7b3be7c98d09df48618",
+          "parts": 1,
+          "pressure": 1.1594202898550725,
+          "width": 256
+        }
+      },
+      "body": "0dd9942a0ce6ec192931545dcf096214c0d741c1ccfc295d17323c33f2732f7e",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 7.598260504412768,
+        "Fp": 32.94309444259509,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyAtz8Pm"
+    },
+    "pw10-0ed94055cb2aa11d": {
+      "arms": {
+        "S": {
+          "F0": 1.9677476220194974,
+          "Fp": 1.3170344720627472,
+          "groups": 256,
+          "nominal": 2.1,
+          "packet": "3b927a1b1403948e7f74f6992df3c02ff76622daaa7c23f294192e56168ea6ae",
+          "parts": 1,
+          "pressure": 1.7083333333333333,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.172366552232109,
+          "groups": 2048,
+          "nominal": 2.1,
+          "packet": "d73cf7a08c160acd25fced597f205aeeb56b04f820eb4ebf91f6fa8aaa64e37a",
+          "parts": 8,
+          "pressure": 1.7486979166666667,
+          "width": 256
+        }
+      },
+      "body": "ac6c7c26f951458946a22465a3dfbe24eb0c8c2b88e049ebe1766ee6f78097b2",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -5.621575378366739,
+        "Fp": -10.9843685111794,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA71ZESa"
+    },
+    "pw10-0eedfb5eaabb8b30": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.921656615424562,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "9a1d27d10a5506ff0a5658180eff36724c8ce2906a0e4da6b1e954291d0db153",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0676690910648015,
+          "Fp": 2.0676690910648015,
+          "groups": 138,
+          "nominal": 2.1,
+          "packet": "12434c985d068b1b60519770e4f06e588bfc838a520a2a6970af8b69fbbe1137",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "670232c51512e5eafe6c4735009967a9adc8f811c7a8c1c18ddf59e77d1d8d6a",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 7.598260504412768,
+        "Fp": 7.598260504412768,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5URNqPS"
+    },
+    "pw10-0f36e82bdc6375c8": {
+      "arms": {
+        "S": {
+          "F0": 1.9239611657543088,
+          "Fp": 1.2867085574035642,
+          "groups": 275,
+          "nominal": 2.1,
+          "packet": "1d508fc236938bfd8720833b882cfc024110414e47432476329a36db871728f9",
+          "parts": 1,
+          "pressure": 1.0749090909090908,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.197745647468475,
+          "groups": 550,
+          "nominal": 2.1,
+          "packet": "24ce5b979d8dda9b60ca7464fe555660b542436faf90436075de5b01f0f382f3",
+          "parts": 2,
+          "pressure": 1.1069090909090908,
+          "width": 256
+        }
+      },
+      "body": "45f3b82dfd70022567475c2c35ce9eaffcae63e5fa3ec637ba74b5dc7f585396",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -3.4736646847263297,
+        "Fp": -6.913990695344918,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7kDYbV"
+    },
+    "pw10-0fbf7150250b7a11": {
+      "arms": {
+        "S": {
+          "F0": 2.0339330495475387,
+          "Fp": 2.0339330495475387,
+          "groups": 224,
+          "nominal": 2.1,
+          "packet": "1232258766254b4250cf96e8028b8cc860e90bef8b6b020e22675610fd6c9eda",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 896,
+          "nominal": 2.1,
+          "packet": "53f06e7c5fd4197d838cb24db85d583ad0c9f8fc7c7be2fd39d724a6e083876c",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "2d55413e52e1f6a81b57a32ff3453e4a1f921612b82772df17baed768e6feb2e",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -8.692707136806577,
+        "Fp": -8.692707136806577,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2vwEzdCHD"
+    },
+    "pw10-0ffe99c4925c5e8d": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.2185696232549326,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "004cfe508ba97a9b3ddab3da16f6266fb679f1c74311e845064841002df614e6",
+          "parts": 2,
+          "pressure": 0.9738461538461538,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0643333377463224,
+          "Fp": 1.6913715064176413,
+          "groups": 150,
+          "nominal": 2.1,
+          "packet": "f526bea61b9fadf09182dce5669cebc6b43b9b7f4368bf93964ba00de543b5cf",
+          "parts": 1,
+          "pressure": 1.3517948717948718,
+          "width": 256
+        }
+      },
+      "body": "09990908c075dbdd6fe6d9ae793cf090535c0b026e87601c4d3452c47bfb849f",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 10.608203458741873,
+        "Fp": 38.79974308729306,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vy1hIbu0"
+    },
+    "pw10-1155b87f8a61347e": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2491231709738009,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "bca9c16e70132d6bf57190ce5525b2aa0affe88cba000393109dd30361794dbc",
+          "parts": 2,
+          "pressure": 1.0324074074074074,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0660012144055617,
+          "Fp": 1.7207344916528668,
+          "groups": 144,
+          "nominal": 2.1,
+          "packet": "c5bb8f7a41ad831f4417ca5ff87644ed9373fc0ad2187dc26102192690274bdb",
+          "parts": 1,
+          "pressure": 1.5046296296296295,
+          "width": 256
+        }
+      },
+      "body": "e1729350d2a23667922486f6629fdb082b760ff1f91e50c6ab5e386d72cae6cc",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.081257670084764,
+        "Fp": 37.75538967157288,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7arRpa"
+    },
+    "pw10-11c820f6a209118f": {
+      "arms": {
+        "S": {
+          "F0": 1.8801747094891201,
+          "Fp": 1.2339073299589587,
+          "groups": 294,
+          "nominal": 2.1,
+          "packet": "30ef35dd441f55bf6812690885a407b02380ff7809da182f8b66c8992800cbcb",
+          "parts": 1,
+          "pressure": 0.9901738473167044,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.200508689513475,
+          "groups": 588,
+          "nominal": 2.1,
+          "packet": "9e549e4baf0a5b923fd894f03e042458b50e3367f38884585bbfb68c3309511f",
+          "parts": 2,
+          "pressure": 1.037037037037037,
+          "width": 256
+        }
+      },
+      "body": "14591253f3df37244a4b0f7c98d6ec193c969877abd671292d21af0421079f6e",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.2257107374734288,
+        "Fp": -2.7067381507973276,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFNGdx6"
+    },
+    "pw10-11ccd8a32593ce40": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2982975948232416,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "344532509394b7e7eed62cf1f6095e80f8f46d58bb98defaa0df2d89a4dffc0e",
+          "parts": 4,
+          "pressure": 0.7063492063492064,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.069501187797855,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "f1c2046c96c8ffc8c7522793e31b2eb62b41450304c6591f86d6ce0d177b3fb2",
+          "parts": 1,
+          "pressure": 1.9365079365079365,
+          "width": 256
+        }
+      },
+      "body": "e1d78efac90a91cc4674f02f50cd92ca10aa2a0f28d84c4d7dcca8b37699bbd3",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 59.40114162189523,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0KmuCKL"
+    },
+    "pw10-11ed651b2c34265f": {
+      "arms": {
+        "S": {
+          "F0": 1.9239611657543088,
+          "Fp": 1.2789158603076691,
+          "groups": 275,
+          "nominal": 2.1,
+          "packet": "f70e6c84c11b5d57426157cd5cd506dd1a402ef6e6e9b509c19058a4fc52d64c",
+          "parts": 1,
+          "pressure": 1.2625454545454546,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1889068953908304,
+          "groups": 1100,
+          "nominal": 2.1,
+          "packet": "00ebfb621042f9a896e4e7828f53c5aca003a414a3622827af663e823d513f97",
+          "parts": 4,
+          "pressure": 1.3304242424242425,
+          "width": 256
+        }
+      },
+      "body": "6ca9d4e3c5ed7efd1d7aabb8c279ce13672b8be34512ce536c76abe193f5f413",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -3.4736646847263297,
+        "Fp": -7.037911383410734,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w765y4Np"
+    },
+    "pw10-128f67da0948a15e": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.2361527763685558,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "bfbf2cfd5d937b9456b5398a2c1f95b72039ad0661fada9313bb7e875f6c410e",
+          "parts": 2,
+          "pressure": 1.9352380952380952,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.067113132178388,
+          "Fp": 1.7366490128361634,
+          "groups": 140,
+          "nominal": 2.1,
+          "packet": "371e04eace609182d2f78ed52d7f61ca2dc42e5d69f3775055afa17f619c3ed9",
+          "parts": 1,
+          "pressure": 2.24,
+          "width": 256
+        }
+      },
+      "body": "c504829809dfa2122bc485d00d3ed69e0f9f5071b2f510d0db100ae56c33dc80",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 8.087827400452685,
+        "Fp": 40.48821844965753,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w76HSjCe"
+    },
+    "pw10-14519266fc59793d": {
+      "arms": {
+        "S": {
+          "F0": 1.930874816743549,
+          "Fp": 1.196284822201098,
+          "groups": 272,
+          "nominal": 2.1,
+          "packet": "2f9dd7a449be8f19c2c4c10b0b4695e58891d219d79935c8738a6e544619770f",
+          "parts": 1,
+          "pressure": 3.458823529411765,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.104580895809117,
+          "groups": 2176,
+          "nominal": 2.1,
+          "packet": "d972c487b4895db7edf863a5ba9b13d9adeff3044fd31765e1594f657b59bbd1",
+          "parts": 8,
+          "pressure": 3.4628676470588236,
+          "width": 256
+        }
+      },
+      "body": "5b277a765c48fdd5214da193e1b80a9ca64e1ddfd231b39dad21072a7204aeb6",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -3.8192849123315997,
+        "Fp": -7.665726814392815,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0LndVJn"
+    },
+    "pw10-14b23b5814c8933b": {
+      "arms": {
+        "S": {
+          "F0": 2.0426376455969804,
+          "Fp": 1.4537680651505802,
+          "groups": 203,
+          "nominal": 2.1,
+          "packet": "719b935dabca5db9ecd156b0f66c08056eb5fd52df3eca04a6f6b66c2c4beb79",
+          "parts": 1,
+          "pressure": 2.8724685276409416,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1292183676604908,
+          "groups": 1624,
+          "nominal": 2.1,
+          "packet": "8a6fdf7ac0471b6cac67ecc4b6fefaf3d408fa81919e4e5e1e96564df3d527e6",
+          "parts": 8,
+          "pressure": 2.839833059660646,
+          "width": 256
+        }
+      },
+      "body": "251e61fa352aa28f9d856220fb9718575da4fdb87acef735c9e939f9c68bd966",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -9.081808504078149,
+        "Fp": -22.324723267082693,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vy276GyW"
+    },
+    "pw10-153b43423ac6b914": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "622e525db394f8f345397e8d62f21025049a8ec5daa49b7fe89a6d3d5b6539e8",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 76,
+          "nominal": 2.1,
+          "packet": "3b202dd0886fe627f9a97bae72bd9b76993e99f595ad3bcd63f15742eb3b47cc",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "938097f0635503dd9e26a0b86149da4e4a248c404052b0fb0db78806a5bb384b",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 12.264876864386087,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5UYik0l"
+    },
+    "pw10-16226d7006ac7218": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "051b0504e9520bf973c603f6f86837d068407b585dedf690f1cf506f774d3522",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 576,
+          "nominal": 2.1,
+          "packet": "7a033cb4e79bf13debd308e8dd0a8ef36288354c0161e6ecf566de4fc5cb9151",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "a7eae63098258a83a67839ac86443aab3b0334922ac18e8a2731302cda4315c2",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -1.9468197527085396,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBFexLE0"
+    },
+    "pw10-167ebfe5bec5bd22": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.1802887007523473,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "e01d642c4c546eb0c8e1e85bb00d2c0b6c8b1d3ff6f179b2bfe01ee544eaf52f",
+          "parts": 1,
+          "pressure": 1.8488888888888888,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1640546956092463,
+          "groups": 2400,
+          "nominal": 2.1,
+          "packet": "36fa4eb218ddb5e70490ba1467abfba484dd6590e3fb2b36472718fb65ba49d3",
+          "parts": 8,
+          "pressure": 1.958888888888889,
+          "width": 256
+        }
+      },
+      "body": "19f9afb38175ec13fd30cdf6e0212492eefe1311ccfdd36e1b936b9dd13242db",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -1.3754266335645582,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAGCQaBj"
+    },
+    "pw10-1ab74ae172cd7dc1": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2866566114403888,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "326f2ba92a059cd1ffd784341448a7cb3e1c7a5844120e2628adca8b09125519",
+          "parts": 4,
+          "pressure": 0.7777777777777778,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0710598216585847,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "116063872ce99915ced781006828f21ca30779172ef9c49d3e4e15e8d6128b41",
+          "parts": 1,
+          "pressure": 2.2222222222222223,
+          "width": 256
+        }
+      },
+      "body": "88c727ea354c21122c52c6fcb00997f8db530bb1adf926205c8c4df76e830e05",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 60.964456502506195,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA6bLaJp"
+    },
+    "pw10-1b48362445e4b5b2": {
+      "arms": {
+        "S": {
+          "F0": 1.9493112193815232,
+          "Fp": 1.2765850972630408,
+          "groups": 264,
+          "nominal": 2.1,
+          "packet": "1153321be9a935a261ec2c15d727a52fff8c1a1429f5872a51225b1057b76418",
+          "parts": 1,
+          "pressure": 2.101010101010101,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1554987452520908,
+          "groups": 2112,
+          "nominal": 2.1,
+          "packet": "e25d7c3bf0118a74177b9288eedbede8025dc0cb56e46dba796da4993d09152e",
+          "parts": 8,
+          "pressure": 2.1752525252525254,
+          "width": 256
+        }
+      },
+      "body": "e40113a7f3df293993b2a13637137bc856f908c2d708668fced7cac302f1ea89",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -4.728953092421973,
+        "Fp": -9.485176685091767,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3CCs8ar"
+    },
+    "pw10-1d3a0e5995a279e7": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2721700543417274,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "390f7a7deb6bbb44690d605b10fa4297215e32b1078daf6a14497a7be0797f50",
+          "parts": 1,
+          "pressure": 0.8666666666666667,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2109173803975588,
+          "groups": 576,
+          "nominal": 2.1,
+          "packet": "03f6fa88a97303be6f3d30e15c4d6f4d12e26bd2c836e2653448685efcb593cd",
+          "parts": 2,
+          "pressure": 0.9486111111111111,
+          "width": 256
+        }
+      },
+      "body": "85dad64e4ae160b511e9361c52bc41d56f750ddf49f96f3b60528a302e3df33b",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -4.814818092527984,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv7XYIzW"
+    },
+    "pw10-1e6c9f7edcd6e6c2": {
+      "arms": {
+        "S": {
+          "F0": 1.898611112127094,
+          "Fp": 1.2539321788100128,
+          "groups": 286,
+          "nominal": 2.1,
+          "packet": "4986298511f620ff19c119b65d653de7110b5ba6425f69cadd80ceb14fd33901",
+          "parts": 1,
+          "pressure": 1.062937062937063,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1984705342774455,
+          "groups": 572,
+          "nominal": 2.1,
+          "packet": "f43eaf05d733837aa3c55fed4fb21f0f48ea8fdd4e6c412db39a9e72e313cc30",
+          "parts": 2,
+          "pressure": 1.0885780885780887,
+          "width": 256
+        }
+      },
+      "body": "002e7dcd02f50fa81724920776558360960f13b3a71773dd9812c947f519be3f",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -2.184855322423973,
+        "Fp": -4.423017884842917,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyAgEIC3"
+    },
+    "pw10-20f9a0b51d78ed59": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "7f45c383f7a85ab15c1a1c43ba2fe1ad15e9028609306ec0ba594f243d8b6bdc",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 76,
+          "nominal": 2.1,
+          "packet": "ac2929e1e7118aa937830ff81799434985cc30640498000de6a905e7d7876dde",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "37ad28537020d8dd26257d1c68024d49970c953c04d0db933efb0797936090e2",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 12.264876864386087,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1FrZJGB"
+    },
+    "pw10-212c75cab390ad6c": {
+      "arms": {
+        "S": {
+          "F0": 2.0413941318756312,
+          "Fp": 1.441373508631434,
+          "groups": 206,
+          "nominal": 2.1,
+          "packet": "2174171bab1444cd10fe51d19adfda17217fa3bf1b89f7ba3bbb74cbe6f5eafb",
+          "parts": 1,
+          "pressure": 2.8651564185544767,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1294567318061366,
+          "groups": 1648,
+          "nominal": 2.1,
+          "packet": "2e6d42fb76ec8a95204b4e41866c39c3469067a026a257e23e1e3b9875b1f9ba",
+          "parts": 8,
+          "pressure": 2.833805285868393,
+          "width": 256
+        }
+      },
+      "body": "712052e4257c3158e2089e10e2c709e5755e8d16757b5ac7044a215f06d87aa2",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -9.026425755161572,
+        "Fp": -21.640246262154395,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0AjMsXA"
+    },
+    "pw10-21e081fc5dc50264": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2272733726238167,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "100ca6e49ee76e6ffab2820b2baba0ca36368c831eeb0e6e80d0b7341d078306",
+          "parts": 2,
+          "pressure": 0.8546365914786967,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.063777378859909,
+          "Fp": 1.6807918073802726,
+          "groups": 152,
+          "nominal": 2.1,
+          "packet": "e987fa3983aa4d88d2e0fee7b26073ca44bb258055d08d29b8f0adf8497bfc8e",
+          "parts": 1,
+          "pressure": 1.406015037593985,
+          "width": 256
+        }
+      },
+      "body": "d3f81419e3de8cd9584ebed8c89f88a1b13b9771fe8b732baf25189b326cb664",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 11.1272910888103,
+        "Fp": 36.953334511517035,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFWzfRF"
+    },
+    "pw10-21e6024852fbb003": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "16240ea3638a5081ef7e9a8616f7a1542672c6316f6adfc966176199934dad19",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 76,
+          "nominal": 2.1,
+          "packet": "6a27f558dbc8022c94326c6c78c4d1805dcbdf4fb4b95480782c6332337c4e53",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "cd22a84c50ffb06ee7ff3f7aba62a398511fa98f546d10002723887807fe1e86",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 12.264876864386087,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1G8XLDa"
+    },
+    "pw10-22cc4bc972fbc204": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "1dcfb55cca0fe8ce995127a1a0048c8fbf543838dfd7682a13a5e8a9dbaec106",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 576,
+          "nominal": 2.1,
+          "packet": "4b5d2c531b5e61aac8ac3c157b17ea57128c88fb7d4bf0e9a3100058ad26453d",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "3285807e62a88685ece0a0720bf548ccd9faed61087a3906df54c7748a430229",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -1.9468197527085396,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1HH8tEO"
+    },
+    "pw10-23c5f0614c34cd97": {
+      "arms": {
+        "S": {
+          "F0": 1.8916974611378539,
+          "Fp": 1.8916974611378539,
+          "groups": 289,
+          "nominal": 2.1,
+          "packet": "803a9214b3b420c10dbc800038ec9c24b6402cb3417a7401ac5bcca559b125ac",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 578,
+          "nominal": 2.1,
+          "packet": "57a1d4582c0edbe610981bd2204b25837cb03ce81ce0bb2494b0b01ea9084ae4",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "0826ba4669064c50968638aacd21f5dcbf34418094af0e470524de2244983527",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.8273669895084055,
+        "Fp": -1.8273669895084055,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1GRmSz1"
+    },
+    "pw10-251bca210ba830b2": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "08658a88ef5841db3e65b4023a0ccfed7a37f202b056b01787b9687e83ce84b0",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 576,
+          "nominal": 2.1,
+          "packet": "5cf52262dbe3332ebe6143ffc51287f88874f35aad11f7a00a24d14ba175962c",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "7ad23d9a11e8f6018b23cddd3c8438984385522397e03d5eb600b50e0b1f4e3d",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.9468197527085396,
+        "Fp": -1.9468197527085396,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBFToUIp"
+    },
+    "pw10-2560c5299d31be63": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.194977234247242,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "7f3763a03bf30dc23a0c471dbd37b398706215a10824a8604f07813bb2ae7e7a",
+          "parts": 4,
+          "pressure": 1.48,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0807579879031284,
+          "groups": 75,
+          "nominal": 2.1,
+          "packet": "57e72b4b0d85ea25a5c597c66e2a32ac614a52345ab0d1d832e7fca7067c4a3b",
+          "parts": 1,
+          "pressure": 4.12,
+          "width": 256
+        }
+      },
+      "body": "28ad0a2d07e3f22c9022fd10906caa84dd63bf52ce7c6055dece12c1d270b817",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 11.710381901753419,
+        "Fp": 74.1253245894572,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7h4Kcq"
+    },
+    "pw10-25d269f4ee841e5a": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.2727123317398632,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "c86a12364cfd5edf0578f9198f9c98e2818e1308ebce3ee752f9944898eaf821",
+          "parts": 2,
+          "pressure": 1.0476190476190477,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.067113132178388,
+          "Fp": 1.7396659134846146,
+          "groups": 140,
+          "nominal": 2.1,
+          "packet": "3adc9db55126b113e9d41f6ac0445cab6cf9ba171f1bf114220532f27f07d185",
+          "parts": 1,
+          "pressure": 1.7428571428571429,
+          "width": 256
+        }
+      },
+      "body": "4da85b8c7a35ff16c2e2d9bffd74d89c5b39c5cb847aeb45b94ce8f9f0aabe51",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 8.087827400452685,
+        "Fp": 36.689640706663205,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w57Srior"
+    },
+    "pw10-25eb53c83366a996": {
+      "arms": {
+        "S": {
+          "F0": 2.0413941318756312,
+          "Fp": 1.442553348013871,
+          "groups": 206,
+          "nominal": 2.1,
+          "packet": "1a76f286ad8da54320bf0faf658d4543a669ef7e399c67d8831c37b1f33bcdb5",
+          "parts": 1,
+          "pressure": 2.830636461704423,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1306218385185949,
+          "groups": 1648,
+          "nominal": 2.1,
+          "packet": "3503d8b9bff841425ae2981604ad68f2ef2e985c966380f21d36dddfee8b54b7",
+          "parts": 8,
+          "pressure": 2.8043419633225457,
+          "width": 256
+        }
+      },
+      "body": "79e339142e58d34a42b7a45abe1c4322868448b4c4c6ea3056f6bcddb3f304d1",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -9.026425755161572,
+        "Fp": -21.62356837095475,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w577qOgo"
+    },
+    "pw10-269ac6f03e7431f4": {
+      "arms": {
+        "S": {
+          "F0": 1.953920320041017,
+          "Fp": 1.3172173654045103,
+          "groups": 262,
+          "nominal": 2.1,
+          "packet": "66aad83361ec3dffb715880066183ff014eec924ad613b86d460d572fd8b3b70",
+          "parts": 1,
+          "pressure": 1.282442748091603,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1897477630759836,
+          "groups": 1048,
+          "nominal": 2.1,
+          "packet": "38ab66683cbc71c143d019cd948c17af5dc7542f5e7dcdca3852b33d4e93690e",
+          "parts": 4,
+          "pressure": 1.3091603053435115,
+          "width": 256
+        }
+      },
+      "body": "40aae42d4ab7684c2aeb4f580495a3b4260d1422819334e3196d5f072604e1c6",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -4.953687868261325,
+        "Fp": -9.6771881146117,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w58UD8Cr"
+    },
+    "pw10-27144d938a884c09": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.3061611018995736,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "c43ff6d781a2bb3e61e4c320b2f14f8f5fe0a45095aa2c245ed0bbe93374940b",
+          "parts": 4,
+          "pressure": 0.8,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.069224097333725,
+          "groups": 70,
+          "nominal": 2.1,
+          "packet": "eb6c3f3f9b9610ecdd209f8f1c97e275ba6e0c0ba0fef742833bbb29703e5f02",
+          "parts": 1,
+          "pressure": 1.8857142857142857,
+          "width": 256
+        }
+      },
+      "body": "6b07d257de82ad68ca53aa328f2756bae06d19e81931158f8d2077141cec100f",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 9.0180892187681,
+        "Fp": 58.420281719032594,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFObT9p"
+    },
+    "pw10-2e090f7e86fed4b2": {
+      "arms": {
+        "S": {
+          "F0": 1.930874816743549,
+          "Fp": 1.247350475084079,
+          "groups": 272,
+          "nominal": 2.1,
+          "packet": "50fc7735e198da4a041f0aa77f9dd7305522b7b6323965702109edead500d6fa",
+          "parts": 4,
+          "pressure": 2.235294117647059,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0756236645971935,
+          "groups": 68,
+          "nominal": 2.1,
+          "packet": "e3f9d5458e0d382900046e61dbf3696ba4469a8a6f6736ae381324461f63e1af",
+          "parts": 1,
+          "pressure": 3.0588235294117645,
+          "width": 256
+        }
+      },
+      "body": "dbe28154135684302fb099e789c8ac818c26dde62f72cad31e01f5a3cb81b7e7",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 7.977161360456941,
+        "Fp": 66.40260344289234,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0LUGw7m"
+    },
+    "pw10-2eb8beaa20e31489": {
+      "arms": {
+        "S": {
+          "F0": 1.930874816743549,
+          "Fp": 1.3145439537434604,
+          "groups": 272,
+          "nominal": 2.1,
+          "packet": "686b89da809ad964e0f4a43411094ca3d885bafd9a0f8fdef21af4d1c723f1df",
+          "parts": 1,
+          "pressure": 0.8970588235294118,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2138910404400736,
+          "groups": 1088,
+          "nominal": 2.1,
+          "packet": "5845428b5db2b054338322438754080d722a7bbafa23604885a22a1bd7858464",
+          "parts": 4,
+          "pressure": 0.9315257352941176,
+          "width": 256
+        }
+      },
+      "body": "d126d503ba68dc6be0dff98c3ec07a533cf6a7e634e16adf569ba2fde3d3fd60",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -3.8192849123315997,
+        "Fp": -7.656869366501972,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3Cy3ZEk"
+    },
+    "pw10-2f0ab5a997fe04e8": {
+      "arms": {
+        "S": {
+          "F0": 1.9447021187220297,
+          "Fp": 1.30993444309103,
+          "groups": 266,
+          "nominal": 2.1,
+          "packet": "587875aff65ce6bfbe976a5093a4618283abfb5c60d57b1973f95da9936d8f50",
+          "parts": 1,
+          "pressure": 1.1695906432748537,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1968526855090271,
+          "groups": 532,
+          "nominal": 2.1,
+          "packet": "9483f58de53010dbb88171f20fa4c960117571ff5035c37fdea9cd7130962197",
+          "parts": 2,
+          "pressure": 1.1294903926482873,
+          "width": 256
+        }
+      },
+      "body": "051867181f8904c80e5d5088620085b8d26d1c94e2b144e3234f4aec6bbbdeb6",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -4.50315303754214,
+        "Fp": -8.63262724164774,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7lhBS9"
+    },
+    "pw10-2fcd8b32b79eb4cc": {
+      "arms": {
+        "S": {
+          "F0": 1.8801747094891201,
+          "Fp": 1.26919375236429,
+          "groups": 294,
+          "nominal": 2.1,
+          "packet": "6c88091216116ae7c2dd6d29ea5ab46edae0121a0b4d4ec494e0783c15e126d8",
+          "parts": 1,
+          "pressure": 0.7790375409423028,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.234905863188692,
+          "groups": 588,
+          "nominal": 2.1,
+          "packet": "0687e3bc76756cce145d4aa532eaaed944a69fe7bfca0b19bf42ba2afa4effd3",
+          "parts": 2,
+          "pressure": 0.8107835726883346,
+          "width": 256
+        }
+      },
+      "body": "6a9d77babf75d9bdfdfd5d923daaf86270e6c134354c9a6e5d376ddd6390d85e",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -1.2257107374734288,
+        "Fp": -2.701548846401547,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w57cFbbb"
+    },
+    "pw10-31d5b66003eb1a5c": {
+      "arms": {
+        "S": {
+          "F0": 1.9677476220194974,
+          "Fp": 1.293833603796274,
+          "groups": 256,
+          "nominal": 2.1,
+          "packet": "9839953e1e1f7412f21052bb856cae47325356600a8a5bfc08ca8c781ef368e6",
+          "parts": 4,
+          "pressure": 2.25,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0807579879031284,
+          "groups": 64,
+          "nominal": 2.1,
+          "packet": "146e999d79ebaf6ae3ba4e8a726ecb7974d9383b82099c0aedfc9c96d72903b5",
+          "parts": 1,
+          "pressure": 4.5,
+          "width": 256
+        }
+      },
+      "body": "cf0d8bebe342400f64772c3a609c6f6b8a9fc13cec9083044825acd555e1b7d4",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 5.953822188024027,
+        "Fp": 60.82114282686098,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7WLQQA"
+    },
+    "pw10-32c4d3e6571ed204": {
+      "arms": {
+        "S": {
+          "F0": 1.9009156624568408,
+          "Fp": 1.22068839553354,
+          "groups": 285,
+          "nominal": 2.1,
+          "packet": "b7c6dc4059cb1bc6063333478ea275f3ed05bcef244d06f02167bf6b4905dd0a",
+          "parts": 1,
+          "pressure": 1.9508771929824562,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1615417314147607,
+          "groups": 2280,
+          "nominal": 2.1,
+          "packet": "fb0f7b25c483fdb13b40a7e8e45bdebcab84a36bb4ffe1ea3dd5a1bdf34463b7",
+          "parts": 8,
+          "pressure": 2.022436951754386,
+          "width": 256
+        }
+      },
+      "body": "54ae5209a337a64ee6f41f63aae6a3562ffb0c920b47c3831f254b03379f48e3",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -2.303440238300569,
+        "Fp": -4.845353190478008,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w58TPvjp"
+    },
+    "pw10-32ff0e2b8ff1a914": {
+      "arms": {
+        "S": {
+          "F0": 1.9493112193815232,
+          "Fp": 1.3205779178646468,
+          "groups": 264,
+          "nominal": 2.1,
+          "packet": "b7423c1e65cdcea2ab282870783486e1b136fb03624fcbfec7ae023005822257",
+          "parts": 4,
+          "pressure": 1.0606060606060606,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0767905562576336,
+          "groups": 66,
+          "nominal": 2.1,
+          "packet": "8183c39a633c1b9aa8ae4e1fe783d2001fba6c9cdb27ceb6a37350c8c4392593",
+          "parts": 1,
+          "pressure": 3.272727272727273,
+          "width": 256
+        }
+      },
+      "body": "cabb51d1fc21cfac9a21b0b5c7704f6bd6ccb3d58acad06d1c2e01d67e4aa32e",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 6.9559234982039975,
+        "Fp": 57.263765216956706,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA6RstM0"
+    },
+    "pw10-3641f96491f13fde": {
+      "arms": {
+        "S": {
+          "F0": 1.898611112127094,
+          "Fp": 1.251365773280486,
+          "groups": 286,
+          "nominal": 2.1,
+          "packet": "07fd5de9e32791d9a3d06ddd78737dfe09b44f72e6dd935e0e2b8774c1f26098",
+          "parts": 2,
+          "pressure": 1.1258741258741258,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0662791938487683,
+          "Fp": 1.722924751317396,
+          "groups": 143,
+          "nominal": 2.1,
+          "packet": "358606480c28a033503e5b907cd3d8a864418867490226b8e193a1dd6d2deda1",
+          "parts": 1,
+          "pressure": 1.944055944055944,
+          "width": 256
+        }
+      },
+      "body": "b7d035e6f85ad4b810ed5190a9be3e2cd6858e87b3c9d5eda76fa2d5ecda7312",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 8.831091351500021,
+        "Fp": 37.68354450039868,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7l8Sg8"
+    },
+    "pw10-3679bfa16d776c26": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.268789632665689,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "be176808d2f5c5d717530376fe3a3bb70745e765609c7c23332e1fccf6080dd3",
+          "parts": 1,
+          "pressure": 1.1428571428571428,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.198018862689964,
+          "groups": 560,
+          "nominal": 2.1,
+          "packet": "f2f5067e109efe2f0b5c3b2b9544a50da609f389e3e4c48c514c011aebe37ed4",
+          "parts": 2,
+          "pressure": 1.1,
+          "width": 256
+        }
+      },
+      "body": "2b8a1215442a93fe78b3156edec386b1a7699fa2dd2ef8f93faf0cbb8335da09",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -2.8920778575654227,
+        "Fp": -5.5778174847659905,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7eImXm"
+    },
+    "pw10-3a3ce4d68c8729a1": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1671118637770623,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "cf4f84735c5f69a65fb695d5ec106d44575b987290a2a79f270e02ed8eb9164a",
+          "parts": 1,
+          "pressure": 1.881578947368421,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1671118637770623,
+          "groups": 608,
+          "nominal": 2.1,
+          "packet": "3905a9d2844b6e25dbc611d2f65fc92cf0d39e73eed66d057b32cce6168ea8f5",
+          "parts": 2,
+          "pressure": 1.881578947368421,
+          "width": 256
+        }
+      },
+      "body": "1e650b13572ba1e01b241ffe1091683f7d294bc42c421f24438ce2a9372f7b53",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": 0.0,
+        "Fp": 0.0,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vsxNLdvu"
+    },
+    "pw10-3d7553147d86ebef": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "f59a0ef775fd2522f40626368aafb5f31feef0f0f7063d14a4c50ea6e90ef8b0",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 76,
+          "nominal": 2.1,
+          "packet": "150c4f56c6e2355dd5224136950b45168c775383a056cf39e0088fb09b23ae58",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "abcb73366538304f6292759400713743921d4dbcd7d9a1e854fbb63faff37653",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 12.264876864386087,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBGJnzVg"
+    },
+    "pw10-3e65724a02262cec": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.27924573454538,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "62ff308ea24db811d0cd5f9283a9c61ba8a1acd49352a5622b86f14e7da99575",
+          "parts": 4,
+          "pressure": 1.181964573268921,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0722896615809,
+          "groups": 69,
+          "nominal": 2.1,
+          "packet": "ad423a0bb1d1b83ec36b356bf85734d27c663becf8f82cff22f2f6af8d4d0906",
+          "parts": 1,
+          "pressure": 2.4476650563607087,
+          "width": 256
+        }
+      },
+      "body": "4628c614be8defb6eedbbbb2fa8d802e43338b455e21ddecede54f3d80c18fe8",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 8.495128620207737,
+        "Fp": 61.993087459256046,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w7Xsxxf3"
+    },
+    "pw10-3f3b644424cfd16b": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.1830744582216106,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "1f9e31fab44eb167d53daa8cf03a897d8cb36751b5916b6077c847a0c908ef48",
+          "parts": 1,
+          "pressure": 3.5014492753623188,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.104495140622054,
+          "groups": 2208,
+          "nominal": 2.1,
+          "packet": "0ab9c7a2dd7ac5d61dc4b7fc0cfd45b89ec44ab2ee07d80f48ccd4f94d96a354",
+          "parts": 8,
+          "pressure": 3.465036231884058,
+          "width": 256
+        }
+      },
+      "body": "3ad25a9525f546844577160d74837f10d9e90ed0670273d7df754deb9e5d7bfb",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -3.3579052945759247,
+        "Fp": -6.641958758680033,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w57FDzco"
+    },
+    "pw10-40f1b1ac74eda443": {
+      "arms": {
+        "S": {
+          "F0": 1.9285702664138022,
+          "Fp": 1.281581665880649,
+          "groups": 273,
+          "nominal": 2.1,
+          "packet": "145e8b2df23b6af43056822301f4d8a406dd4e26c72faeba56616cd94c75b296",
+          "parts": 1,
+          "pressure": 1.343101343101343,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1843497617125374,
+          "groups": 1092,
+          "nominal": 2.1,
+          "packet": "7e570edb11209a3ac9730a88ac106292f1c5366630c94ec17e43766495933260",
+          "parts": 4,
+          "pressure": 1.4456654456654456,
+          "width": 256
+        }
+      },
+      "body": "9ac9f146cc68b99c48ad6e0626ec3aef95b02c9a708593465f31ac803ee10e90",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -3.704353503022495,
+        "Fp": -7.58686759936581,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w57GE4GK"
+    },
+    "pw10-43b2029933eae2cd": {
+      "arms": {
+        "S": {
+          "F0": 1.9585294207005104,
+          "Fp": 1.320372821733409,
+          "groups": 260,
+          "nominal": 2.1,
+          "packet": "f29d910616022855e489527789f438ed40753fdeda6c6bfbd6693b732682a832",
+          "parts": 1,
+          "pressure": 1.3497435897435897,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.188142925162861,
+          "groups": 1040,
+          "nominal": 2.1,
+          "packet": "0cc49d53a0b204cc2effe0f987775a3e63e15d21a361e377d7b2aeda58bcc8e7",
+          "parts": 4,
+          "pressure": 1.3497435897435897,
+          "width": 256
+        }
+      },
+      "body": "08df3bee5462201d915da361d175b16b1d9eedaca0630200e8fa51398170fb84",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -5.1773648859760435,
+        "Fp": -10.014587879577386,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBIqKr7"
+    },
+    "pw10-43e146a16a3a23f0": {
+      "arms": {
+        "S": {
+          "F0": 1.9493112193815232,
+          "Fp": 1.2693241462899603,
+          "groups": 264,
+          "nominal": 2.1,
+          "packet": "d7b538aba9e9a8f6aacf17465e140f80cc19879a9c3ae8630a151e4d93aacd6d",
+          "parts": 1,
+          "pressure": 2.272727272727273,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.154171863945243,
+          "groups": 2112,
+          "nominal": 2.1,
+          "packet": "ea11d84fb88045c783795cc6a3460267c80620fa633e38b72fe842342fded052",
+          "parts": 8,
+          "pressure": 2.2088068181818183,
+          "width": 256
+        }
+      },
+      "body": "8f6a3bcf706c9c78020df6f25f60046c0050a6b6285530be108b500265e75237",
+      "cell": "GA3/forced8",
+      "delta_pct": {
+        "F0": -4.728953092421973,
+        "Fp": -9.07193664292054,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7lnO8u"
+    },
+    "pw10-4726c1c66a189467": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.921656615424562,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "a030dda1dddb351329e445d7e613c82e8111682fbcbd1ff372dd5fe06cc26221",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 69,
+          "nominal": 2.1,
+          "packet": "b0172e963b439f0a46d4a469abefc9b918dc5dcd96e94dcacfac8c4961fc0359",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "5de6865f593579c0a5039a2eedd23ec795f41b44f9caba8edb60413c5bd70e8c",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 8.495128620207737,
+        "Fp": 8.495128620207737,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5UxOOI6"
+    },
+    "pw10-483900490f425d16": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2269591393440464,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "b4455780d4cc17e7dc551fdeace40ae0be2fee590051813a608c92f4b155b0c8",
+          "parts": 2,
+          "pressure": 1.5777777777777777,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0660012144055617,
+          "Fp": 1.7185030177403604,
+          "groups": 144,
+          "nominal": 2.1,
+          "packet": "af469836297d58867f5d11f5ed68c423651ee69b156b18e668d3a39cfce0c8e5",
+          "parts": 1,
+          "pressure": 1.8333333333333333,
+          "width": 256
+        }
+      },
+      "body": "b4e5e9f2a0e8b7d384879869516a7c505a6c8290472c9e7c830a683b2519d6e8",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.081257670084764,
+        "Fp": 40.06195990023773,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyB6V9q5"
+    },
+    "pw10-483e8c6b1698eeb5": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2760934968892816,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "59441d1a51e08c7e30e838bb86115187bda94efda14c638064b29e2c65688a74",
+          "parts": 2,
+          "pressure": 0.8425925925925926,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0660012144055617,
+          "Fp": 1.7210173545431846,
+          "groups": 144,
+          "nominal": 2.1,
+          "packet": "e8d5ca859b835c5e6ed4fad8dc747762783127789821cf6e75ef92664c2b1478",
+          "parts": 1,
+          "pressure": 1.462962962962963,
+          "width": 256
+        }
+      },
+      "body": "69f3103e5a9b91ee4b96b7154ea13705c97c698c03162f0f6701f70524431225",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.081257670084764,
+        "Fp": 34.86608612444846,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w589p3YG"
+    },
+    "pw10-49a5d08dd5940008": {
+      "arms": {
+        "S": {
+          "F0": 1.9009156624568408,
+          "Fp": 1.249925413291089,
+          "groups": 285,
+          "nominal": 2.1,
+          "packet": "4bef50df683feb889e70ea26907461e1b7bdcf8525ac64dd484574b3f132ee02",
+          "parts": 1,
+          "pressure": 1.2350877192982457,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1931922766804777,
+          "groups": 570,
+          "nominal": 2.1,
+          "packet": "17eb6b447432bb718bd646a5c59274cd22cac77d1130bea6f6182b36668375a2",
+          "parts": 2,
+          "pressure": 1.2220551378446116,
+          "width": 256
+        }
+      },
+      "body": "3523b47e4b2a63865a714f06c7609b036d9d0855f9b5c9b1f2c1e0da02edfeed",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -2.303440238300569,
+        "Fp": -4.538921763437987,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFueT6M"
+    },
+    "pw10-4f7a5a3bf87d687f": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.2035355171365567,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "791cef568b3906e0ef584bfb15a4b812236621c4a8fe62c3620856ac6afbbb6b",
+          "parts": 1,
+          "pressure": 1.2650666666666666,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1914281446277288,
+          "groups": 1200,
+          "nominal": 2.1,
+          "packet": "28a57e79895fb883cf5a72030041409180c571c4b0855cda10fbdc333f517e82",
+          "parts": 4,
+          "pressure": 1.2666666666666666,
+          "width": 256
+        }
+      },
+      "body": "97661bca09289b4f295d4374475dc13dc86d7cd3342e4a26698fcd6738fb4136",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -1.005983814888456,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wAFp7hI4"
+    },
+    "pw10-52f931d6a4a83175": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.1759329476802995,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "cd81bcd37886649d8768b6aa12cdf8de197129acf5848fa5e56d106e89b1cfce",
+          "parts": 4,
+          "pressure": 2.8333333333333335,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0787375366021816,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "024cc3ed5ec2519524f6be4c094b77bf11af182058ff54667dad789b40b18a8a",
+          "parts": 1,
+          "pressure": 3.6296296296296298,
+          "width": 256
+        }
+      },
+      "body": "a5a465925ce6f6ca665ae4d70bb7f53faaa6f596baa97f49efc04e6000407e7f",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 76.77347511206287,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBZsEWw"
+    },
+    "pw10-5478f15e70460ad4": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1863636981167485,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "054c89930ff37c9dbcc1a81f4c747aee37a221fe37911bb91d22fffdc78c104c",
+          "parts": 4,
+          "pressure": 1.394736842105263,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0732929520438415,
+          "groups": 76,
+          "nominal": 2.1,
+          "packet": "66c08d94d352925429cfae8872d0b10c1f7dd7af055f91e8766eaa6db2bc604e",
+          "parts": 1,
+          "pressure": 2.6315789473684212,
+          "width": 256
+        }
+      },
+      "body": "0809dc47ff6a7960181be1c073e48858c5caccfebe9c0f429d3d301a7c2de0e9",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 74.76031636293472,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA6w1k8C"
+    },
+    "pw10-5662b3081eeec1a1": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2075420929587268,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "f4a7d202ae3fb9dc748e982ad664af6f70a64dabc6b9a43d7b04c4ec0af1da8e",
+          "parts": 8,
+          "pressure": 2.0555555555555554,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0807579879031284,
+          "groups": 36,
+          "nominal": 2.1,
+          "packet": "ecb30007b9d34e409d7f1cef305a4b0c364d4ad3c1fb2ee3762d8435284aa61c",
+          "parts": 1,
+          "pressure": 5.0,
+          "width": 256
+        }
+      },
+      "body": "860bfec1cf593d2f273c651e0d22504b86294ae9e2c94ef986434d596148ed77",
+      "cell": "GA3/g8",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 72.31349532543771,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0LXf260"
+    },
+    "pw10-582f8239c5fe674d": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "2396760a8d585b71f6f80a8d68f82f37c414f72f7d4869812edba4da84667d22",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "fbc1d19541834f8815c461c282cacab8a33e86844fcfc84028da72c4c85b78f2",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "949e73e264278b94bb9743894e8a3604686fd685e8e53038ad4c02ba85bf53c0",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 10.079282066236296,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1Go6DyM"
+    },
+    "pw10-5a4ba5d23a126ff6": {
+      "arms": {
+        "S": {
+          "F0": 1.8801747094891201,
+          "Fp": 1.221135921657877,
+          "groups": 294,
+          "nominal": 2.1,
+          "packet": "12bfb3dc6c9c40fea32d4112ed35f96d23993b92d3ca200e53dcc1a01a3dbe34",
+          "parts": 2,
+          "pressure": 1.2766439909297052,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0651672760759423,
+          "Fp": 1.7034497956797545,
+          "groups": 147,
+          "nominal": 2.1,
+          "packet": "147d21eae4a4da6dd87c38b8a7b1cba0c556131de6b5a74f31595ef26a36d59e",
+          "parts": 1,
+          "pressure": 1.7777777777777777,
+          "width": 256
+        }
+      },
+      "body": "cacdc9a2c8a8cd0b2c817cbbf9b1c0196093711f5938c8ed757baae46f5382f9",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.839115782867225,
+        "Fp": 39.49714896332453,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3D8iWGV"
+    },
+    "pw10-5e6d9f4278e63fc3": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.3200938332371486,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "23800ea63be205529089fcf0fe4085548399134f3dddf1c99bfc58d191a0c3b5",
+          "parts": 2,
+          "pressure": 0.7846790890269151,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0676690910648015,
+          "Fp": 1.753317996523799,
+          "groups": 138,
+          "nominal": 2.1,
+          "packet": "1aa06a2d32c6522741e7bfc698f85d2c243bb659fcac4d2df7fe54b1b69bcae7",
+          "parts": 1,
+          "pressure": 1.1511387163561078,
+          "width": 256
+        }
+      },
+      "body": "e8247837905a0c73af6390a659d7ceed7a3eb8c984f6d71ea6d5fa04be3abb2c",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 7.598260504412768,
+        "Fp": 32.817679499668095,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0A9y167"
+    },
+    "pw10-5f8ec5a85f6013f8": {
+      "arms": {
+        "S": {
+          "F0": 2.0092295279549393,
+          "Fp": 1.3916544638236876,
+          "groups": 238,
+          "nominal": 2.1,
+          "packet": "64d094287a57ba63b9a8b7f06cdf1346621c1dbad785d37e7ae5788f1aa06447",
+          "parts": 2,
+          "pressure": 1.2324929971988796,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0729507004857264,
+          "Fp": 1.847201787671827,
+          "groups": 119,
+          "nominal": 2.1,
+          "packet": "04e2c5c058596696f0aaa5767f481b119f49e8523d576a3f82e6f64cc9ea633e",
+          "parts": 1,
+          "pressure": 1.8935574229691876,
+          "width": 256
+        }
+      },
+      "body": "41ee70b2968f90cde2416bdfec25352a27400e5a20c28c0fb21da33daa22c7a2",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 3.1714232567368494,
+        "Fp": 32.73422646857933,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv7RGJFZ"
+    },
+    "pw10-62cbf66b747f6b91": {
+      "arms": {
+        "S": {
+          "F0": 1.921656615424562,
+          "Fp": 1.3089571124366477,
+          "groups": 276,
+          "nominal": 2.1,
+          "packet": "d435706704f8a43cedf95eee20cfbf12f9d3d1c1af2b4fdb4477526249d9da60",
+          "parts": 1,
+          "pressure": 0.856682769726248,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2238342814122969,
+          "groups": 552,
+          "nominal": 2.1,
+          "packet": "3ccd4bee7644b8fb481fa0c75fea0f6c06502d5c90721026113b86198698c4b5",
+          "parts": 2,
+          "pressure": 0.8743961352657005,
+          "width": 256
+        }
+      },
+      "body": "011eb462241d72b9e98c36a48d48175d954934dc9829fd1bd0f54743d2369831",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -3.3579052945759247,
+        "Fp": -6.503103135739341,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3CbFgef"
+    },
+    "pw10-63fdb8bd11278e2f": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.300763258364267,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "345397150e09ea48a9f6bd6f9b1455f7e1381b7732f3a5147ef70bd6e2b91af3",
+          "parts": 4,
+          "pressure": 0.8342857142857143,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0703463137134506,
+          "groups": 70,
+          "nominal": 2.1,
+          "packet": "ef425effd2a87a31997fc8fd2a61a0ab7f9e017f0bc76286774505d16448ebf8",
+          "parts": 1,
+          "pressure": 2.0914285714285716,
+          "width": 256
+        }
+      },
+      "body": "e59759fbf2f61a6ea712ff6cffd1634677ebaed2d53e19065a598c515f0b5b8a",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 9.0180892187681,
+        "Fp": 59.163960113460455,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w76IPsBc"
+    },
+    "pw10-64fdf0b2e8fff79e": {
+      "arms": {
+        "S": {
+          "F0": 1.8686519578403862,
+          "Fp": 1.8686519578403862,
+          "groups": 299,
+          "nominal": 2.1,
+          "packet": "e946f63e9bae8b9373a4fec0804796210b64852e512e0c617f2b709aadfe30d2",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 598,
+          "nominal": 2.1,
+          "packet": "1f9f8fb58d87f7bbbbf8760e0ab17b00d62e530a3b096d07bb95cc9464a594e3",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "f3fa880c4c50dfa1d1154e0d369d231f10d72c3283222542e8523b469e978927",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -0.6166344460447726,
+        "Fp": -0.6166344460447726,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBFUTGCo"
+    },
+    "pw10-68798aa4985308b9": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.8663474075106394,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "25e0b8a25d20cf973f36bda22d222a44310cbdb85b19aca95f19d6ff65fc02b3",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 75,
+          "nominal": 2.1,
+          "packet": "0e134bbf885e0abe354a6656b5d277a1f26b739b21c83460d5a7f14a39da1f24",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "fbcb3a6a17796d957c5bbc0eb911d524ddf97d7cf83257b1203dfa10a03021d0",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 11.710381901753419,
+        "Fp": 11.710381901753419,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5Vb1K3g"
+    },
+    "pw10-68d5f9bed602bc72": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "452c1f44fbc66eb9e9adf680d2bb3091a785a7a7b722ffcdd941ffec888325d4",
+          "parts": 8,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 36,
+          "nominal": 2.1,
+          "packet": "a62cbdfb40dad1150b137ea5e7dbebc51e398e13b5c60afa18bb8ee876e34fdd",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "3f801253baf61e5fc335f54c357df424d3309b7e517719dc82d0169271f15382",
+      "cell": "GA3/g8",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 10.079282066236296,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w1GVooaO"
+    },
+    "pw10-6aa87b9368ef63ea": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.1736346181088766,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "204f00b8e582c0989ced1d8d5dfaabe5606e598163adab61d680ad647c41a6bc",
+          "parts": 4,
+          "pressure": 2.016,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0794196409613814,
+          "groups": 75,
+          "nominal": 2.1,
+          "packet": "5ac460ade9de26fba3b7c1bc57887061ecc8e26aac3a4e53883301fb3e110a57",
+          "parts": 1,
+          "pressure": 3.7546666666666666,
+          "width": 256
+        }
+      },
+      "body": "53554caeeec96e8dc39fabf6d41533e2d0a38296a1692cbd213af2ddd8d9f22c",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 11.710381901753419,
+        "Fp": 77.17776971439643,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA7Eqs6N"
+    },
+    "pw10-72bb612b53ade404": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "9c62267f525087bf0b61ddc9b350ac7015ab822b3637ce5696db3a030fb562cd",
+          "parts": 8,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 38,
+          "nominal": 2.1,
+          "packet": "efbadcfc4474dc22b2548b86edfc93fc63ded4438b8b75331c627ba61d3fca21",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "2a4164ac6d638f5c6add41aa81b2d4d33178cb20204e3df78d9ed56e4b2fb4eb",
+      "cell": "GA3/g8",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 12.264876864386087,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBGCHQE3"
+    },
+    "pw10-787085b23c1bac58": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2881656278048326,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "d766989bdee358b8399f4921bc5e0363ef32c3dc15b6650a073b1002f84c57cd",
+          "parts": 4,
+          "pressure": 0.7685185185185185,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.068433234967354,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "cc21fb24cd4b0a2599fcaac1a3a4e26a095051d4281cebf458d3610c1b173725",
+          "parts": 1,
+          "pressure": 1.7407407407407407,
+          "width": 256
+        }
+      },
+      "body": "113982758261f48905aba23d3fa061b5b86582160d245a1dc5d88a52bdfd5866",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 60.571994029384115,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3ClVFmO"
+    },
+    "pw10-8228c02646e3a9e2": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "285e117c29c2c8c844b3e272a224d48b06eee22aa6569fd974a98dd6bb14a21f",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 1216,
+          "nominal": 2.1,
+          "packet": "b3b1c2b6833c01aa6a174ca0bd20a59baf4a909dadff981cede3a121a535649a",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "51a19dffa401ba56be8332488c3f4f374cebd4370af42a3c6302c9c342a485d2",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": 0.0,
+        "Fp": 0.0,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2vwEylbfw"
+    },
+    "pw10-83a3c2851484310a": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.2734968715546984,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "ba203e20471c31e6d701c65c37d5089527584c3baca5788185c33b3c48bb4eb9",
+          "parts": 4,
+          "pressure": 1.0285714285714285,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0699410689096607,
+          "groups": 70,
+          "nominal": 2.1,
+          "packet": "9e0437cbabdaee579a3324e8d7aa01d813078cc85debb4791742b62fa696c9f6",
+          "parts": 1,
+          "pressure": 2.0171428571428573,
+          "width": 256
+        }
+      },
+      "body": "09a14d3e94ddedbabe451156e246e35313b211cbb022104e035945360de02414",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 9.0180892187681,
+        "Fp": 62.53994141207861,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vy1m0q4d"
+    },
+    "pw10-878656d216e1e47b": {
+      "arms": {
+        "S": {
+          "F0": 1.930874816743549,
+          "Fp": 1.197266853987309,
+          "groups": 272,
+          "nominal": 2.1,
+          "packet": "439ea40c5f16262d130b7db3bdef40952fcdf8cfebe024016d2c8775add045ac",
+          "parts": 8,
+          "pressure": 3.4352941176470586,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0807579879031284,
+          "groups": 34,
+          "nominal": 2.1,
+          "packet": "d321aa32e4e56f93252f283f7fd57fe1bad17cae7519aea32408f7d18db0a0cd",
+          "parts": 1,
+          "pressure": 7.458823529411765,
+          "width": 256
+        }
+      },
+      "body": "abbaba0549ff73c50ab81deccb0b8f96729a8e348d6a474e9c64cbefd0d3a7cd",
+      "cell": "GA3/g8",
+      "delta_pct": {
+        "F0": 7.977161360456941,
+        "Fp": 73.79233217502774,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w76Ykw6a"
+    },
+    "pw10-8a88fdd69a6f8740": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.2734968715546984,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "6f12db167dbc611bc9ce34bcdab59d502ef4ca058debc378d63acd34ec59f2f9",
+          "parts": 2,
+          "pressure": 1.0285714285714285,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.067113132178388,
+          "Fp": 1.7412263793372618,
+          "groups": 140,
+          "nominal": 2.1,
+          "packet": "ad5364d10ab39a5e6d634cf37d2adfc9dddb3af1a7b123fa7dfe97c042a96820",
+          "parts": 1,
+          "pressure": 1.4857142857142858,
+          "width": 256
+        }
+      },
+      "body": "1d1bfb80620576a6f7bfde46c2ba27f4fe7ecdc7a61b1131859b0f8822ace529",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 8.087827400452685,
+        "Fp": 36.727966768505226,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vt7FJY7s"
+    },
+    "pw10-8b8e51bb5c86ed03": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.213665296139542,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "336e1727dd2846f7028b848e67c545e7bde5ce27eb0d3fff040e8ff57bd1855a",
+          "parts": 1,
+          "pressure": 1.0106666666666666,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2005760612981111,
+          "groups": 600,
+          "nominal": 2.1,
+          "packet": "e5fac6995ad04ba408a295be7718dcc2c801e38115eabddb990c2c4d94b57071",
+          "parts": 2,
+          "pressure": 1.0353333333333334,
+          "width": 256
+        }
+      },
+      "body": "dc5213a9c9bff0b49c9b68285ba3c917e71ef55ae0c6f5bd13ee5bd4a9fa2a13",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -0.4939166889235569,
+        "Fp": -1.0784880216205828,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv7WK5sq"
+    },
+    "pw10-91d4fb1f6de9e662": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "64d8aff65504be22a4ea0781530787339c0b7e6d353f3575a59b60caa678e082",
+          "parts": 8,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 36,
+          "nominal": 2.1,
+          "packet": "cae3b441aa7687c4d2e2ced0929fb5ba6f57480d98561db74adf185930ca07c9",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "eafd1b0f7260b89d4d91a592774f5df01e3d9dd9d9e3e0149df194915aff06e0",
+      "cell": "GA3/g8",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 10.079282066236296,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2vwFPFTEv"
+    },
+    "pw10-92f9b61a41f8754f": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2500639193451826,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "3abacdbd542833f84e769ebea2796318bf3004994c6a84cc431b5f87739dce87",
+          "parts": 2,
+          "pressure": 1.0092592592592593,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0660012144055617,
+          "Fp": 1.7208916377030434,
+          "groups": 144,
+          "nominal": 2.1,
+          "packet": "fbcded838bfaf929a9ca7ce45d71a24d8fb3f206c8af553c7b9105f3d24bc623",
+          "parts": 1,
+          "pressure": 1.4814814814814814,
+          "width": 256
+        }
+      },
+      "body": "a7518c041e3064aed60ec251366fbf416ae7730ed0a5bba206e9579ce4f6c1fe",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 9.081257670084764,
+        "Fp": 37.66429148714996,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2w3CgcAmW"
+    },
+    "pw10-98469c0e76b5a36c": {
+      "arms": {
+        "S": {
+          "F0": 1.930874816743549,
+          "Fp": 1.2694461902738308,
+          "groups": 272,
+          "nominal": 2.1,
+          "packet": "54cf5e412fed6e1841552c4b6e46606e829322a6f5fefa0233b323f07728c5eb",
+          "parts": 2,
+          "pressure": 1.7058823529411764,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0682250499512147,
+          "Fp": 1.7598460579816126,
+          "groups": 136,
+          "nominal": 2.1,
+          "packet": "a7704a168515dd7cf41b7b0ef1a69f819b7f25c7e169c28d970531e00a04a894",
+          "parts": 1,
+          "pressure": 1.811764705882353,
+          "width": 256
+        }
+      },
+      "body": "bfaf1c3b90df16ac640f0b343fee71f9be4ad74bd010d42d93c711f1699b13f7",
+      "cell": "GA3/g2",
+      "delta_pct": {
+        "F0": 7.113368097021899,
+        "Fp": 38.63100866071356,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w57zXp0e"
+    },
+    "pw10-9ca206f79924ead7": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.8940020114676006,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "4ee2071d0823f2bc67f984a6f69c79a1e9e23ea246e43611511123984087b394",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "13fb18673c5eac7a211174f30db853fc33eb51d3c39ffe278ed0f55191cd8a7c",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "8dc86c726d9b5ea55add16bdb2015dea9fc90d1733ff82c888e59a475c77648e",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 10.079282066236296,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBGWYiMA"
+    },
+    "pw10-9e12762e4dadaf2d": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2721700543417274,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "3061d322f403d6b56c91d5295d5bce8a290adc3f8c62b028628d4854f9437eea",
+          "parts": 4,
+          "pressure": 0.8666666666666667,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0700900050341304,
+          "groups": 72,
+          "nominal": 2.1,
+          "packet": "7b6a9fbb8d554de0b13289e7536b18ec76b2eb23f9ca168d16639ac41d81352a",
+          "parts": 1,
+          "pressure": 2.0444444444444443,
+          "width": 256
+        }
+      },
+      "body": "c83c5846a8db1e3b4e7b74a3f698b003ce937b2100d7b4512b84cfcfdf7fd705",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 62.7211706461114,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA6PVhJW"
+    },
+    "pw10-a0dab5cf7342ef49": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.206036895564516,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "989a52708300ac1955aae1cfb3b2e53aa9ffb3da43f8491cf781386d90bdf899",
+          "parts": 8,
+          "pressure": 2.0925925925925926,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0807579879031284,
+          "groups": 36,
+          "nominal": 2.1,
+          "packet": "53e191bf8a3de44be37fa15952219c90cd1b1b0caa4a36b2409eb6fb01d97d0f",
+          "parts": 1,
+          "pressure": 5.037037037037037,
+          "width": 256
+        }
+      },
+      "body": "1b378b14167d9f83bb60c15a3416539f9a85b580d75f14888b62feafbfa1791f",
+      "cell": "GA3/g8",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 72.52855161857856,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBXugUo"
+    },
+    "pw10-a4fa793e3221ee6a": {
+      "arms": {
+        "S": {
+          "F0": 1.8663474075106394,
+          "Fp": 1.2309895295069566,
+          "groups": 300,
+          "nominal": 2.1,
+          "packet": "8e4646abca9c9f2b36c637d33c549701cf23b5b7bbb3c9715145272245614ab2",
+          "parts": 4,
+          "pressure": 0.9013333333333333,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0718550712906376,
+          "groups": 75,
+          "nominal": 2.1,
+          "packet": "b19bef364f1b1282a36a82dc812abe0489e549e51795c03416cb7ce75dad5bcc",
+          "parts": 1,
+          "pressure": 2.368,
+          "width": 256
+        }
+      },
+      "body": "5644ef6cf72b46bf529688dd665a5734fdc490ed54ff8942448cb32d76bb35d4",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 11.710381901753419,
+        "Fp": 68.30809861725385,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0LNByQ9"
+    },
+    "pw10-a6f03daaaf571bda": {
+      "arms": {
+        "S": {
+          "F0": 1.9677476220194974,
+          "Fp": 1.3473740690265963,
+          "groups": 256,
+          "nominal": 2.1,
+          "packet": "37f78ba0ab7c7653a07b97051d89d4d79541a52c9d0c2b7fe5a3546b146af1b1",
+          "parts": 1,
+          "pressure": 1.0,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.1944042657527068,
+          "groups": 1024,
+          "nominal": 2.1,
+          "packet": "68d27ce6c3278074adee845782a5b5fe153c0c10dd135ad9c66fe65098765a13",
+          "parts": 4,
+          "pressure": 1.19140625,
+          "width": 256
+        }
+      },
+      "body": "82d3ab3b90a01348b758bc4fc35e07187972da07a84deb868aea20ef0653afef",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": -5.621575378366739,
+        "Fp": -11.353179995841977,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vy1oPFGM"
+    },
+    "pw10-acf0743b09db0d75": {
+      "arms": {
+        "S": {
+          "F0": 1.8755656088296264,
+          "Fp": 1.8755656088296264,
+          "groups": 296,
+          "nominal": 2.1,
+          "packet": "74bd9f58b0135ef8c8a4096a249a06245fdbf0d173622e371cdb365907195663",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 592,
+          "nominal": 2.1,
+          "packet": "617205cc8b3017b55453d0612551574c4d8693dbbef48f790c7e63ace0a9a263",
+          "parts": 2,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "9260a7cf9f125496f73e49db9fc7553975bc047cfc9ebd00d816b5c1c4e84cc6",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -0.9829782840536705,
+        "Fp": -0.9829782840536705,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2wBFx5yVM"
+    },
+    "pw10-b3ddf37e62c06123": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.218003947092767,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "15301fd6bb1d77c24a9f3e7af88ca03b2ba4becad9f80a13974572868e11ade9",
+          "parts": 4,
+          "pressure": 0.9078947368421053,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0704935635966093,
+          "groups": 76,
+          "nominal": 2.1,
+          "packet": "d8036fd7af0cb835eb3b32ec453a71b6a7a253baebd530142f7cd68ed39bf815",
+          "parts": 1,
+          "pressure": 2.1184210526315788,
+          "width": 256
+        }
+      },
+      "body": "a566f866cf7ce16a17d91ef480bbe5d8603f9992e31e5e40fba04e7ef1ddbaa0",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 69.99071050127836,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv7Z6QmV"
+    },
+    "pw10-c0cfa9858f788e7a": {
+      "arms": {
+        "S": {
+          "F0": 1.8940020114676006,
+          "Fp": 1.2156056504277133,
+          "groups": 288,
+          "nominal": 2.1,
+          "packet": "2cb44ee2184c65899725482612977145a158a01fc637aa475c1eb8da514b9e96",
+          "parts": 8,
+          "pressure": 1.8571428571428572,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0807579879031284,
+          "groups": 36,
+          "nominal": 2.1,
+          "packet": "60cfd39eb70ac446749349bdc17c6cc445b2f1bac833e30021e38037ee649d36",
+          "parts": 1,
+          "pressure": 4.825396825396825,
+          "width": 256
+        }
+      },
+      "body": "7c7f2c25c2bb5aa2b624244cd9a8e47e71ed8306fc734446818813d8efcb0aa9",
+      "cell": "GA3/g8",
+      "delta_pct": {
+        "F0": 10.079282066236296,
+        "Fp": 71.17047680479351,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vyBXLG57"
+    },
+    "pw10-c865cd48a0e4688f": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.8571292061916522,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "49283420808494c6bf7f60d0d8b0c833c63ceb78f426063ff82ad881cd681d2c",
+          "parts": 4,
+          "pressure": null,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0849038165436093,
+          "groups": 76,
+          "nominal": 2.1,
+          "packet": "82423a059a30ec1aad8cf567427e28e1073a3975ed04f15bae838d3f0cd00b1b",
+          "parts": 1,
+          "pressure": null,
+          "width": 256
+        }
+      },
+      "body": "f359a11fe88887d1d91403333212222a44d31269d02ef90d941b9b8883ccb14d",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 12.264876864386087,
+        "nominal": 0.0
+      },
+      "dtype": "f32",
+      "uid": "0uR2w5UtM7iY"
+    },
+    "pw10-d11906216de2a8f2": {
+      "arms": {
+        "S": {
+          "F0": 1.9493112193815232,
+          "Fp": 1.3311240850589883,
+          "groups": 264,
+          "nominal": 2.1,
+          "packet": "f0eb542398aa7bf9207a82a578cd094b93cace9887c449fb4aa951057c61571d",
+          "parts": 4,
+          "pressure": 0.9454545454545454,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.071103904232424,
+          "groups": 66,
+          "nominal": 2.1,
+          "packet": "173f6b50285b5b04e5266a9d6f746ecaa025547d0416c72ddfd3c7b4b5f34ce2",
+          "parts": 1,
+          "pressure": 2.2303030303030305,
+          "width": 256
+        }
+      },
+      "body": "c80b0afd050187aa2f4409fb3d9941eb4df22ac03f2e33f3ce99b5ff77a35378",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 6.9559234982039975,
+        "Fp": 55.59059651006493,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0AGAPvW"
+    },
+    "pw10-d8ff1203e50a8e82": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2009326538332676,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "9af86a226d8adf1c7aa94b5b23251b99a0858eba5b5b6e756861db3e1dc95ac1",
+          "parts": 1,
+          "pressure": 1.0263157894736843,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.2009326538332676,
+          "groups": 1216,
+          "nominal": 2.1,
+          "packet": "2a1e68175bcfb4d76e8165ebc8525cb601e8be7f113862442418f39e8b0480ec",
+          "parts": 4,
+          "pressure": 1.0263157894736843,
+          "width": 256
+        }
+      },
+      "body": "34cf00861bc87f73220006308cc1328fdbee333de6eec6d90bd350d6921a74ce",
+      "cell": "GA3/forced4",
+      "delta_pct": {
+        "F0": 0.0,
+        "Fp": 0.0,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2wA6XgSyG"
+    },
+    "pw10-e61edcd130d9e7fa": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.2593751548876695,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "44262a97b74af938591dad491d41386a4143dd8e1ef83cc81e4004e0b355859c",
+          "parts": 1,
+          "pressure": 1.3714285714285714,
+          "width": 256
+        },
+        "T": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.184856257188529,
+          "groups": 560,
+          "nominal": 2.1,
+          "packet": "17a9531e1dab615955186fb96d1e624823dbe6778499bf7ff1c82077ecfa4402",
+          "parts": 2,
+          "pressure": 1.4328571428571428,
+          "width": 256
+        }
+      },
+      "body": "cb68323a1fc9699940f2f88f9c89beaa03a2c0a506ab356e67befe504d051381",
+      "cell": "GA3/g1",
+      "delta_pct": {
+        "F0": -2.8920778575654227,
+        "Fp": -5.917132588326091,
+        "nominal": 0.0
+      },
+      "dtype": "bf16",
+      "uid": "0uR2vsxumFpp"
+    },
+    "pw10-ee5f8c292c1848dd": {
+      "arms": {
+        "S": {
+          "F0": 1.8571292061916522,
+          "Fp": 1.195209135516064,
+          "groups": 304,
+          "nominal": 2.1,
+          "packet": "073a84e6584c5ca104c3ff70f8adcd869a6fa4d5fe9ddb4b6573a6ccc277bf59",
+          "parts": 4,
+          "pressure": 1.1710526315789473,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0731493936619323,
+          "groups": 76,
+          "nominal": 2.1,
+          "packet": "b4f7a947feef19fdfbdb1e790fd3e10e2bfc4a7556d39d88787a536317aa11e5",
+          "parts": 1,
+          "pressure": 2.6052631578947367,
+          "width": 256
+        }
+      },
+      "body": "ffa6d1773c7072197ab67ae2c5e908f0c8e221cc797e94088c22edda3e9b0df4",
+      "cell": "GA3/g4",
+      "delta_pct": {
+        "F0": 12.264876864386087,
+        "Fp": 73.45494876650133,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2vv7LvmUZ"
+    },
+    "pw10-f2bf0b130411f69b": {
+      "arms": {
+        "S": {
+          "F0": 1.9124384141055748,
+          "Fp": 1.253883376183825,
+          "groups": 280,
+          "nominal": 2.1,
+          "packet": "ca3d46dd7824baf3642be175e9776b01b4b84d30b907fbca3ada24869e9cc629",
+          "parts": 8,
+          "pressure": 1.5047619047619047,
+          "width": 256
+        },
+        "T": {
+          "F0": 2.0849038165436093,
+          "Fp": 2.0807579879031284,
+          "groups": 35,
+          "nominal": 2.1,
+          "packet": "e70224f83db42172fb036e00a0d9b371d3813f209156d0400e5349916e9102d9",
+          "parts": 1,
+          "pressure": 5.314285714285714,
+          "width": 256
+        }
+      },
+      "body": "c3cdde755785cf74890a5d543fc5a9a302af45294fc9c62157b0dbeef728ced3",
+      "cell": "GA3/g8",
+      "delta_pct": {
+        "F0": 9.0180892187681,
+        "Fp": 65.94509724149016,
+        "nominal": 0.0
+      },
+      "dtype": "f16",
+      "uid": "0uR2w0B0X24K"
+    }
+  },
+  "regime": "gfx942 750 W GA3; exposed G; both endpoints >=150 us",
+  "schema": "ga3-10/clock-contract/1",
+  "staged": {
+    "graph/ga3-10/clock-jobs.json": "817485b5f731b7e3a4ef06d46124a77499512bf7169bac752c88dbca1872739f",
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/ga3_10/clock-build.sh": "e69fcda283bf3089115d164c7a237b8bc9e4dad28c40a1c6541c6b82922d2c91",
+    "tools/ga3_10/clock-transfer.sh": "a5d53ced75f7e3a1e4cda9130fd96f6e7af956853b0497926bb4b368f33146d5",
+    "tools/ga3_10/clock.patch": "cb23fef67f88b0bd7d682c81de5f3002ab372de700bf271af6ad4107f0853926",
+    "tools/ga3_10/clock_plan.py": "462628ee380068675d581e9eabca3bae66f7ba350ab7d53069fa7a7c6d22dc04",
+    "tools/ga3_10/clock_run.py": "2b82d8d818901f99ce0c0d21170cc1ab8eefb9915bba626e5896008206d65e23",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/perfwave9/worker.py": "1e9f1d4dcb9135e21bf97d48d04b6a3f96a09fd7842f4fc46c2baa409b820349"
+  },
+  "status": "prospective instrument and Fp test; no L; not an unprofiled latency test",
+  "strata": {
+    "GA3/forced4/bf16": 12,
+    "GA3/forced4/f16": 12,
+    "GA3/forced4/f32": 12,
+    "GA3/forced8/bf16": 9,
+    "GA3/forced8/f16": 10,
+    "GA3/forced8/f32": 1,
+    "GA3/g1/bf16": 12,
+    "GA3/g1/f16": 12,
+    "GA3/g1/f32": 12,
+    "GA3/g2/bf16": 12,
+    "GA3/g2/f16": 12,
+    "GA3/g2/f32": 2,
+    "GA3/g4/bf16": 12,
+    "GA3/g4/f16": 12,
+    "GA3/g4/f32": 12,
+    "GA3/g8/bf16": 3,
+    "GA3/g8/f16": 2,
+    "GA3/g8/f32": 3
+  },
+  "structural_changes": [],
+  "units": "GHz per ST endpoint; delta_pct = 100*(T/S-1) for rates, not time",
+  "warm": 32
+}

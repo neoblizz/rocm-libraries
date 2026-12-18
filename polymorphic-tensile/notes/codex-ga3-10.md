@@ -788,3 +788,19 @@ no weight or pricing change. Expect lower error on GA3 and GA2
 removals; no improvement on GA2 adds and possible harm in F-like
 strata. Keep the census of refusals by reason and stratum. No L
 pricing before registration/admission or timing before publication.
+
+**Clock freeze.** Contract `001c4966256` on origin. `tools/ga3_10/clock-build.sh`
+prepares the exact G replay probe and R2 matrix control, replacing the
+host collection loops only (`clock.patch`). Built with `ptpool.sh nogpu`;
+no counters yet. `PYTHONPATH=tools python3 -B -m ga3_10.clock_plan --write`
+binds 162 pairs, 324 rates per predictor. Exact equality to stored Fp
+and F0 GHz at every endpoint. Counts f16/bf16/f32: G1 12/12/12, G2
+12/12/2, G4 12/12/12, G8 2/3/3, forced 4 12/12/12, forced 8 10/9/1.
+`graph/edits/codex-ga3-10-clock-forecast.json:predicted_delta,binaries`
+SHA-256 `0a9853ecf63e1d10fad699de23db47e6f5e82fbfa700d4987864d5fa8c8ea943`.
+`tools/ga3_10/clock_run.py:collect,locked` records CLI counter CSV
+and gate transcripts; one control + first scheduled job on one device
+as format pilot (not part of the test), then one full run. Sum W per
+die too, to check the independently stamped control groups. Use 256
+loop controls for diagnostics only. CLI profiles all warm launches;
+only the 33rd of each GEMM visit enters the test. No A/B time labels.
