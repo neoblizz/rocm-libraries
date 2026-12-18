@@ -166,3 +166,6 @@ Steering appends one line per merge into `pt/phase13-product`: time, track, merg
 | 11:57 | B origami | `e4c01872005` | R207 MERGE OK (B-1: analytical abstains when stock estimation ignores the edit); open B-3, B-4 |
 | 12:03 | C cli | `06b47244107` | R215 MERGE OK WITH FOLLOW-UPS (code a205a691ac7: exact annotation, pinned E1c environment, row-boundary HOLD, raw slot evidence; C-B1/C-B2 fixed); E1c freeze candidate. Open: R211, R212 (product only) |
 | 12:03 | B origami | `81fe074dc1c` | R216 MERGE OK WITH FOLLOW-UPS (code 6cd15ff6f78: unpriced reductions and unsupported closures refused; 261 masked CTests). Open: R202 |
+| 12:16 | A tensile | `9f5a0c346e7` | R218 (closes A-1/R203), R220 (closes R205), R222 MERGE OK WITH FOLLOW-UPS (stable logic-row IDs opt-in only). Open: R204 needs B and C to validate logic-row-v1 |
+| 12:16 | B origami | `fc5450de7f2` | R219 MERGE OK (code 4440d551631; closes R202 score provenance) |
+| 12:16 | C cli | `9fc7d8c6c69` | R221 MERGE OK (code 5df662a8265; closes R211-R212 for one full lane set). The E1c verifier stays `a205a691ac7`; bench.py and checkpoint.py are unchanged since |
