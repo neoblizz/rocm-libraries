@@ -220,6 +220,7 @@ def fixture_row(index):
         source=source,
         case=name,
         identity=identity,
+        macro_tile=[16, 64],
         threads=256,
         stage_digests=dict(S=stages, T=stages[:1]),
     )
@@ -319,18 +320,32 @@ def test_launch_requires_relay(tmp_path):
         runner.main(["launch", str(tmp_path), "1" * 64])
 
 
-def traces(split):
+def test_freeze_uses_corrected_pool_clock():
+    with pytest.raises(SchemaError, match="pool clock"):
+        guard.after_freeze("2026-12-18T14:01:30-08:00")
+    guard.after_freeze("2026-12-18T14:01:31-08:00")
+    with pytest.raises(SchemaError, match="pool clock"):
+        guard.after_freeze("2026-12-18T14:02:50")
+
+
+def traces(split, tiles=92):
     parent = "/fixture/pt-data/codex-cover11/abi1/inputs/example/"
     main = parent + "kernel.co\tkernel\t"
     suffix = " 1 1 256 1 1 0 0\taa\t8"
-    baseline = [main + str(split * 256) + suffix]
+    baseline = [main + str(split * tiles * 256) + suffix]
     if split > 1:
         baseline.append(parent + "helper.hsaco\treduction helper\t256" + suffix)
-    return dict(S=baseline, T=[main + "256" + suffix])
+    return dict(S=baseline, T=[main + str(tiles * 256) + suffix])
 
 
 def simulate(
-    tmp_path, monkeypatch, fail_slot=False, cutoff=False, holds=None, mismatch=False
+    tmp_path,
+    monkeypatch,
+    fail_slot=False,
+    cutoff=False,
+    holds=None,
+    mismatch=False,
+    late_hold=False,
 ):
     binary = tmp_path / e1c.BINARIES["hipblaslt-bench"]
     binary.parent.mkdir(parents=True)
@@ -371,6 +386,8 @@ def simulate(
         assert command[-5:] == ["lane", tmp_path, digest, "--lane", str(lane)]
         starts.append(clock)
         code = runner.worker(tmp_path, digest, lane)
+        if late_hold and lane == 2:
+            guard.HOLD.unlink()
         return SimpleNamespace(wait=lambda: code)
 
     def probe(command):
@@ -393,6 +410,9 @@ def simulate(
     def invoke(command, *, env, stdout=None, **kwargs):
         assert Path(command[0]) == binary and lane != 1
         if "E1_CAPTURE" in env:
+            if late_hold and lane == 2 and "--splitk" in command:
+                sleep(1)
+                guard.HOLD.touch()
             assert env["LD_PRELOAD"] == str(tmp_path / "capture.so")
             assert "--use_gpu_timer" not in command and command[-4:] == [
                 "-i",
@@ -433,6 +453,7 @@ def simulate(
     monkeypatch.setattr(guard, "observe", observe)
     monkeypatch.setattr(guard, "capture", probe)
     monkeypatch.setattr(runner.time, "monotonic_ns", lambda: clock)
+    monkeypatch.setattr(runner, "now", lambda: "2026-12-18T14:20:00-08:00")
     monkeypatch.setattr(runner.time, "sleep", sleep)
     monkeypatch.setattr(
         e1c,
@@ -448,7 +469,7 @@ def simulate(
         right - left >= 2 * 10**9 for left, right in zip(starts, starts[1:])
     )
     expected = [10, 0, 10, 2 if fail_slot else 10, 10, 10, 10, 10]
-    if mismatch:
+    if mismatch or late_hold:
         expected[2] = 0
     for held in holds:
         expected[held] = 0
@@ -541,13 +562,29 @@ def test_wrong_resolver_split_never_timed(tmp_path, monkeypatch):
     assert not replay.aggregate(*args)["integrity_ok"]
 
 
+def test_hold_after_geometry_never_starts_a_timed_slot(tmp_path, monkeypatch):
+    args = simulate(tmp_path, monkeypatch, late_hold=True)
+    report = replay.aggregate(*args)
+    assert report["integrity_ok"] and report["rows"][2]["observed_split"] == 4
+    assert report["rows"][2]["reason"] == guard.PRE_SLOT_HOLD
+    assert report["rows"][2]["attempted"] == 0
+    assert report["lanes"][2]["exclusive_ns"] == 10**9
+    assert report["exclusive_ns"] == 4 * 10**9
+    (args[0] / "records/002.json").touch()
+    assert not replay.aggregate(*args)["integrity_ok"]
+
+
 def test_witness_geometry_order_and_modules():
     case = fixture_row(0)
     assert geometry.resolve(case, traces(4), [76, 76]) == (4, None)
+    assert geometry.resolve(case, traces(4, 184), [76, 76]) == (
+        None,
+        "wrong T grid",
+    )
     for old, new in (
         ("kernel.co", "other.co"),
         ("kernel.co", "helper.hsaco"),
-        ("1024", "1025"),
+        ("94208", "94209"),
         (" 256 ", " 128 "),
     ):
         altered = traces(4)
@@ -564,12 +601,14 @@ def test_witness_geometry_order_and_modules():
 
 def test_all_locks_and_no_kfd_required():
     free = event("0\n1\n2\n3\n4\n5\n6\n7\n")
-    empty = event("No KFD PIDs currently running\n")
+    empty = event("====== GPUs Indexed by PID ======\nNo KFD PIDs currently running\n")
     guard.check_admission(dict(gpus=free, kfd=empty), 0, 1)
     for available, kfd in (
         (event("1\n2\n"), empty),
         (free, event("unknown")),
         (free, event(empty["stdout"] + "PID 5")),
+        (free, event(empty["stdout"], "Unable to query")),
+        (free, event(empty["stdout"] + "PID 42 is using 1 DRM device(s): 2")),
         (free, event(code=1)),
     ):
         with pytest.raises(SchemaError):

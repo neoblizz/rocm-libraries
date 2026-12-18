@@ -59,7 +59,20 @@ def run_rows(bench, manifest, context, data, run, lane, spans, deadline_ns):
         if reason is None:
             verifier.context_sha256 = row_context
             span["timing_start_ns"] = time.monotonic_ns()
-            record = e1c.record_row(verifier, bench, identifier, path, data, guard.HOLD)
+            try:
+                record = e1c.record_row(
+                    verifier, bench, identifier, path, data, guard.HOLD
+                )
+            except Paused as error:
+                require(
+                    str(error) == guard.PRE_SLOT_HOLD and not path.exists(),
+                    "interrupted row",
+                )
+                span.update(
+                    timing_start_ns=None, refusal=str(error), end_ns=time.monotonic_ns()
+                )
+                spans.append(span)
+                raise
             span["record_sha256"] = file_sha256(path)
             failed |= record["decision"] == "error"
         else:
@@ -73,6 +86,7 @@ def worker(directory, digest, lane):
     guard.locked(lane)
     run = directory / "run"
     start = protocol.read(run / "start.json")
+    guard.after_freeze(start["time"])
     require(
         start["protocol_sha256"] == digest
         and start["relayed"] is True
@@ -180,6 +194,7 @@ def dispatch(directory, digest):
 
 def launch(directory, digest):
     guard.ready()
+    guard.after_freeze(now())
     pins = protocol.load(directory, digest)
     require(protocol.prepare(directory) == pins, "preflight drift")
     guard.ready()

@@ -107,6 +107,15 @@ def resolve(case, traces, codes):
             main["S"][0] == main["T"][0] == sha256(case["kernel_name"].encode()),
             "wrong main kernel",
         )
+        key = case["key"]
+        tile_m, tile_n = case["macro_tile"]
+        tiles_m = (key["m"] + tile_m - 1) // tile_m
+        tiles_n = (key["n"] + tile_n - 1) // tile_n
+        require(
+            key["batch_count"] == 1
+            and main["T"][1] == tiles_m * tiles_n * case["threads"],
+            "wrong T grid",
+        )
         quotient, remainder = divmod(main["S"][1], main["T"][1])
         require(not remainder and quotient > 0, "nonintegral dispatch ratio")
         split = quotient

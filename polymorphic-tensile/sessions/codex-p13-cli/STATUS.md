@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- ACK R279–280. Preserved the final untimed witness and lane cost on HOLD before slot zero, rejected doubled grids, checked all 272 historical T grids, bound F5 clock correction and handled the idle KFD banner without allowing PIDs. 156 masked tests passed. No live work.
 - ACK R277 R276 closed; steering 14:17:08 docs tip 60fb4ce7879, still pin 32a5273a57d. Masked installed check: all 400 verified against cached UID maps, table indices, main names, image and body hashes and 127 GA2 helper names. 284 loaded indices differ from source slots. F4 witness uses two separate E1 untimed probes; mismatch refuses timing. 35 masked tests passed.
 - ACK R273–276: R270 closed, full redraw confirmed, B e9fafa6d05f prediction gate only. Full product plans regenerated from clean 32a5273a57d; 400/400 match B and ordered 40695a048c53. F8 text bound separately. R276 HOLD gap reproduced then fixed for all four guard boundaries; six targeted tests passed.
 - ACK 13:58:39 F8 at b505aa932f0. 151 masked tests passed, incl. admission, time bounds and full-row cutoff with partial failure. All 23 bias-off keys in the frozen 400; no YAML symbol hash equals its compiled hash. No scoring or device calls.
@@ -29,10 +30,10 @@ Next:
 Blockers:
 - None. No device work without a preregistration gate and steering relay. E2 lane 1 is final.
 
-Last-updated: 2026-12-18T14:18:47-08:00
+Last-updated: 2026-12-18T14:25:02-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-ACK R277 and 60fb4ce7879. Installed 400/400 CPU bindings ce0f124ab843, 35 tests.
+ACK R279–280: late HOLD and absolute grids fixed. 156 masked tests passed.
 Review-13: bindings ready. Steering: request masked staging of 478 MiB and loader check.
-F4 untimed witness implemented. Final protocol candidate by 15:00. No device work.
+F4: 272/272 archived T grids matched. Protocol candidate by 15:00. No device work.

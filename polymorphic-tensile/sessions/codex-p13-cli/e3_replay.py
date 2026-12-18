@@ -203,7 +203,16 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
         guard.check_metadata(lane, device, status["after"])
         require(
             (state == "finished" and len(spans) == len(assigned))
-            or (state == "stopped" and len(spans) < len(assigned)),
+            or (
+                state == "stopped"
+                and (
+                    len(spans) < len(assigned)
+                    or (
+                        len(spans) == len(assigned)
+                        and spans[-1]["refusal"] == guard.PRE_SLOT_HOLD
+                    )
+                )
+            ),
             "invalid lane outcome",
         )
         for span in spans:
@@ -255,6 +264,14 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
                 span["start_ns"],
                 span["end_ns"] if cutoff is None else cutoff,
             )
+            if (
+                refusal is None
+                and state == "stopped"
+                and status["reason"] == guard.PRE_SLOT_HOLD
+                and ordinal == len(spans) - 1
+                and cutoff is None
+            ):
+                refusal = guard.PRE_SLOT_HOLD
             require(
                 (split, refusal) == (span["observed_split"], span["refusal"]),
                 "wrong geometry outcome",
@@ -287,6 +304,7 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
 
 def aggregate(run, digest, bench, frozen):
     start = protocol.read(run / "start.json")
+    guard.after_freeze(start["time"])
     stop = protocol.read(run / "stop.json")
     workers = stop["workers"]
     start_ns = guard.timestamp(start["start_ns"])

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Usage: imported by e3_run.py and e3_replay.py for the E3 per-lane checks."""
 
+import datetime
 import fcntl
 import os
 import re
@@ -15,6 +16,9 @@ from optgraph.contracts import SchemaError, decode, require
 STAGGER = 2
 LIMIT_NS = 45 * 60 * 10**9
 CUTOFF = "45-minute lane cutoff"
+PRE_SLOT_HOLD = "benchmark on hold"
+CLOCK_LAG_S = 52
+PREDICTION_EPOCH = 1797631342
 BACKOFF = (0, 1, 2)
 UNKNOWN = ("unknown KFD ownership", "incomplete KFD ownership")
 HOLD = e1c.POOL / "HOLD"
@@ -23,6 +27,15 @@ HOLD = e1c.POOL / "HOLD"
 def ready():
     require(not HOLD.exists(), "pool on hold")
     require(shutil.disk_usage(e1c.POOL.parent.parent).free >= 50 << 30, "low disk")
+
+
+def after_freeze(timestamp):
+    local_time = datetime.datetime.fromisoformat(timestamp)
+    require(
+        local_time.tzinfo is not None
+        and local_time.timestamp() + CLOCK_LAG_S > PREDICTION_EPOCH,
+        "pool clock does not establish launch after forecast freeze",
+    )
 
 
 def locked(lane):
@@ -114,12 +127,13 @@ def check_admission(probes, earliest, latest):
         and sorted(available["stdout"].splitlines()) == list("01234567"),
         "not all eight lanes idle and unlocked",
     )
+    body = re.sub(r"(?m)^=+ GPUs Indexed by PID =+$", "", kfd["stdout"])
     require(
         kfd["code"] == 0
-        and kfd["stdout"].count("No KFD PIDs currently running") == 1
+        and body.splitlines().count("No KFD PIDs currently running") == 1
         and not re.search(
             r"\bPID\b|DRM device|Unable|failed|error",
-            kfd["stdout"] + kfd["stderr"],
+            body + "\n" + kfd["stderr"],
             re.I,
         ),
         "KFD not empty",

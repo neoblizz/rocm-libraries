@@ -1092,3 +1092,34 @@ split is a resolver discrepancy, not a verified removal. Missing or bad
 evidence refuses timing. GA2 S needs the pinned helper in order. The
 masked simulation retained a 1 vs 4 discrepancy with no timed slots and
 rejected a changed trace. The 35 masked tests passed. No pool access.
+
+### R279–280, admission and launch clock [masked CPU]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`sessions/codex-p13-cli/e3_run.py:run_rows` preserves the completed
+untimed S/T witness when `e1c.py:record_row` sees HOLD before slot zero.
+`e3_replay.py:audit_lane,unattempted` accepts this only as the last span
+of a stopped worker, with no journal, receipt, lock or slot directory.
+`test_e3.py:test_hold_after_geometry_never_starts_a_timed_slot` retains
+one synthetic second on the stopped lane (four overall); planting a
+journal then fails integrity. A missing or extra witness is still invalid.
+
+R280 reproduced: doubling both main X extents passed a ratio-only test.
+`e3_geometry.py:resolve` now checks batch one and the absolute T grid
+before the quotient. See `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:2282,2415,2464,2486`
+for the nonpersistent flat launch. Cross-check: parse `_MT(\d+)x(\d+)x`
+from `e2_prepare.py:launch_identity` on each D37 row, multiply the two
+ceil-divided dimensions by T's `--splitk` and local X, compare to the
+first `witness.T.stages` launch X from the pinned E1b freeze. Matched
+258/258 at T=1 and 14/14 at other T splits. The new panel uses installed
+macro tiles and workgroups, not a name parser. No new live observations.
+
+The local `rocm-smi:showGpusByPid,printLogSpacer` source emits a heading
+`GPUs Indexed by PID` even when there are no processes. The synthetic
+heading failed admission before `e3_guard.py:check_admission` excluded
+only that exact banner. A PID, conflicting ownership or query failure
+still stops admission. `e3_guard.py:after_freeze` requires a zoned clock
+and strictly later time after adding the F5 52 s offset. Epoch 1797631342
+is `git show -s --format=%ct e9fafa6d05f`. `e3_protocol.py:bind` pins both.
+Masked `pytest` on `test_e*.py` and `utilities/optgraph/tests`: 156 passed.
