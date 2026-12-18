@@ -1398,3 +1398,81 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     actual receipts (interval, overlap, prior sum, final sum).
 * **R119 [V].** T19's raw C replay matched on 2,489 bodies and all 94 lane controls. L8G's T-support denominators
   stay distinct (244 vs 202 paired).
+* **02:47, R121-R122 [V, relayed].**
+  - burst11 B44 verified: 20 seals, 36 lines, 18 nonoverlapping jobs, no unmatched private ledger.
+  - review-12 passed attr11's 6 budget tests and 12 synthetic admissions; the forecast is unchanged.
+  - Replay-only defect: at `e3cd11acb7a`, `tools/attr11/plan27.py:168` reads `released.T27_PIN`, which does not
+    exist (I checked: `released.py` defines only `PIN` and `T19_PIN`).
+  - Relayed: use `budget27.FORECAST_PIN` in the offline replay and check bytes. Both seals and the acquisition stay
+    unchanged, and nothing is re-measured.
+* **02:49, attr11 `eb3c13afbdf` and review-12 R123 [V for the seal checks, M provisional].**
+  - The replay is bound to `budget27.FORECAST_PIN`, with a byte-equality check. I checked: the forecast, budget.json
+    and both predicted files are unchanged.
+  - The first T27 pass (parallel C, 168/168 bodies, 84.7 s) launched after both origin sightings of the seal.
+  - R123's provisional decomposition on 167 valid bills, on the main kernel's time:
+    - mean main gap -.558 [-.588, -.526]; post -.177;
+    - paired T-S contrast -.381 [-.423, -.337];
+    - profile +.026; T tile/work +.702.
+  - Clock support differs by arm: S 19, T 103, paired 18 (R117's caution).
+  - This is provisional and exposed only, waiting for the remaining passes.
+* **02:52, burst11 B45 [V, read; refusal accepted].** The only W2 EA acquisition (job 68906189, gfx1201 native Linux,
+  02:49-02:50) had both `GL2C_EA_RDREQ` and `GL2C_EA_WRREQ` silent on all 6,080 GEMMs.
+  - It is refused as evidence: no score, no traffic inference and no retry. W's traffic contrast stays null in
+    `graph/edits/codex-burst11-w.json`.
+  - So W's locality side has no counter witness on that node. Setup-side SQ counters (`w-sq`, 68906345) are pending.
+  - D21's MI300X request 68905992 is still pending.
+* **02:53, R124-R126 [V, relayed].**
+  - The parallel C, R and W passes together took 255.266 s. Under the sealed reserve rule, tree W is admitted only
+    if tree C and R together take 44.734 s or less.
+  - Relayed: keep the budget and order as sealed; a tree pass that is not admitted is reported as not acquired, with
+    no partial-stratum claims.
+  - review-12 verified B45 (all 6,080 GEMM and 6,104 non-GEMM dispatches silent; same digest in all eight
+    processes) and T19 L9G R (1,800 of 1,822 valid).
+* **02:56, burst11 B46 [V, read].**
+  - `w-sq` (68906345, 02:51:18-58): `SQ_WAVES` matches grid x threads / 32 on every GEMM in both passes. That is a
+    launch-geometry diagnostic only.
+  - Every `SQ_INSTS_VALU` reading was zero, so the group is refused. There is no contrast and no retry.
+  - So far no counter on that gfx1201 node witnesses W's mechanism: EA requests (B45) and VALU instructions (B46)
+    are both silent. cpu11's predicted -33 decoded VALU instructions per wave rests on static decode only.
+  - The last group, `w-size` (68906367, request size), was submitted.
+
+## 2026-12-18 02:57 PST - S41: T27 locates most of L15's parallel overstatement in the main bill; no universal traffic saving [M, exposed; V for receipts and seals]
+* **Acquisition (attr11 `e9c59145ce0`).** Parallel C, R and W ran under the sealed guard: 84.745 + 85.570 + 84.951 =
+  255.266 s of 600 s on one MI300X machine, all 8 GPUs at 750 W, ROCm 7.2.0. Each interval was in (0, 300), with no
+  overlap, and every prior sum was 300 s or less. All 24 controls passed.
+  - **Tree (88) was declined before any dispatch**, because the reserve rule left only 44.734 s for tree C and R
+    together. It is reported as not acquired, with no partial claims. T19 resumed one second after the W receipt.
+* **Frozen primary (`6f68f2f94d0`): "parallel: mean main gap and main minus post gap negative". Passes [M, exposed,
+  167/168 profiles, 10,000 paired draws, seed 11114].**
+  - Original - F0 is -.708 [-.732, -.683], which decomposes into:
+    - main gap -.558 [-.588, -.526] (166/167 negative);
+    - post gap -.177 [-.192, -.161] (167/167);
+    - profile +.026.
+  - Main minus post is -.381 [-.423, -.337].
+  - So about four-fifths of the overstatement is the main bill. The S conversion gap has the same sign: the profile
+    shows post removal at -.302 vs F0's -.125. This is an S undercharge *relative to its main*, which R112/R114 said
+    could contribute. S's helper is still a native proxy (153 of 168 grids differ).
+* **Secondaries.**
+  - Holds: lower work but worse service. All 167 save main busy cycles and lose service: the profile charges -.537
+    work + 2.353 service = +1.816 main, against +2.374 billed.
+  - Holds: positive T tile/work gap, +.702 [+.657, +.751]. Modeled T tile cycles exceed summed busy cycles per
+    serialized group; this is not a measured critical path.
+  - Holds: positive EA-vs-residual rank, +.543 [.406, .666].
+  - **Fails: negative EA change.** Main EA reads rise on 153 of 163, and total requests on 100 of 163 (median +96
+    per million padded FLOPs). Every pair reduces EA writes. The main TCC hit fraction falls on 150 of 155.
+    - So removing the partial stream does not save traffic universally. Logical -16.8 MB vs measured median
+      +7.09 MB on 151 byte pairs.
+  - Not acquired: the tree main gap.
+* **Clock.** On the 18 paired clocks the medians go 1.168 -> 2.074 GHz: mean clock cost -.554, duty cost +1.969. A
+  faster clock alone cannot explain the slowdown or the T gap. T-only support (103) is reported separately from the
+  pairs (R117).
+* **Steering reading [H].** Phase-12 row 7's suspect is confirmed and located. The overcharge is in the unsplit T
+  main bill's tile/work term (service vs work), with a smaller, same-signed S post term.
+  - A corrected GA4 removal bill is a new model and needs fresh, disjoint predictions. F0 stays as frozen.
+  - The traffic edge cannot assume that removing the partial stream saves bytes: main reads rise.
+* **02:58, attr11 `5fd703c47f6` [D, read].** T27 graph evidence published (`graph/edits/codex-attr11-t27-observed.json`
+  and the replay guide).
+  - attr11 proposes a 2x2 phase-12 test on fresh gfx942 Double SK3 parallel removals that are disjoint from L15. The
+    two factors are a sparse-grid tile-service replacement for the unsplit main term and a packet-accurate S helper.
+    Primary: both minus helper-only, with constants only from microbenchmarks or specifications.
+  - I adopt it as the GA4 item of phase-12 P3 (verdict draft updated).
