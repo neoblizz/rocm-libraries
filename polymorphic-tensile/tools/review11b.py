@@ -2,6 +2,7 @@
 """Usage: python3 tools/review11b.py (read-only, after fetching the phase-11 owner refs)."""
 
 from collections import Counter
+from datetime import datetime
 import hashlib
 import json
 import subprocess
@@ -116,6 +117,40 @@ def attr():
     assert len(cases) == len(bodies) == 8203 and resolved == 8064
 
 
+def receipts(pin):
+    def rows(name):
+        return list(map(json.loads, blob(pin, 'graph/attr11/' + name + '.jsonl').splitlines()))
+
+    runs, failed = rows('runs'), rows('attempts')
+    assert all(row['released'] is False for row in failed)
+    assert len({row['run'] for row in runs + failed}) == len(runs) + len(failed)
+    frozen = 'graph/edits/codex-attr11-forecast.json'
+    original = blob('c5c4bde745e', frozen)
+    assert original == blob(pin, frozen)
+    counts = Counter()
+    intervals = []
+    for row in runs:
+        meta = row['metadata']
+        start, end = meta['start'], meta['end']
+        assert start['hold'] is False and start['freeze'] == sha(original)
+        assert start['experiment'] == 'attr11' and start['rocm'] == '7.2.0'
+        assert len(set(start['gpus'])) == len(start['gpus']) == len(end['codes']) and not any(end['codes'])
+        for device in (start['before'], end['after']):
+            assert device['power_cap_w'] == [750] * 8 and device['skus'] == ['M3000100'] * 8
+            assert all(f'GPU[{gpu}] : {clock} clock' in device['clocks'] for gpu in start['gpus'] for clock in ('sclk', 'mclk'))
+        begin, release, finish = map(datetime.fromisoformat, (start['started'], meta['release'], end['ended']))
+        assert begin <= release <= finish and (finish - begin).total_seconds() < 300
+        intervals.append((begin, finish, set(start['gpus'])))
+        panel, kind, low, high, _ = row['run'].split('-')
+        assert panel != 'L3' or kind == 'C'
+        assert counts[panel, kind] == int(low) and int(high) - int(low) == start['jobs'] > 0
+        counts[panel, kind] += start['jobs']
+        assert start['jobs_sha256'] == json.loads(original)['predicted_delta'][panel]['jobs_sha256']
+    for index, (begin, finish, lanes) in enumerate(intervals):
+        assert all(finish <= other or begin >= stop or lanes.isdisjoint(gpus) for other, stop, gpus in intervals[:index])
+    print('attr runs', len(runs), 'failed', len(failed), 'longest', max((stop - start).total_seconds() for start, stop, _ in intervals), counts)
+
+
 def census():
     source = read('9c3ef857160', 'graph/eval10/l-census.json')['files']
     residual = read('e9074f9e8df', 'graph/codex-tcov11/residual-census.json')['files']
@@ -149,3 +184,4 @@ if __name__ == '__main__':
     census()
     proof('b8f23a3e415', 'xcov11', 'x3f')
     attr()
+    receipts('258feeb744b')

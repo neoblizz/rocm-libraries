@@ -103,3 +103,30 @@ axis equality and finite/nonzero outputs; GENERAL is not a reference GEMM.
 Only 5/16 paired sample hashes match across S and T (`x3fa-gate.json:rows`).
 Do not claim cross-split bit equality or a general-error tolerance bound.
 1,436,087 schedule keys are neither held-out rows nor a performance win.
+
+## Q6. Six completed chunks and two failed attempts [verified, 22:46]
+
+`tools/review11b.py:receipts` replays `258feeb744b:graph/attr11/{runs,attempts}.jsonl`.
+Contiguous L4 R [0,1352), W/C [0,8); 6 successes, no overlapping lanes,
+HOLD false at every start, unchanged forecast and jobs hashes, 750 W,
+SKU M3000100 and both clock fields at both boundaries. Longest 114.883 s.
+First R start 06:30:15.384 UTC Dec 18 after the initial 06:29:00 remote
+receipt; W success 06:33:28.881 after amendment receipt 06:32:56 (raw
+clocks, not subsecond synchronization). W attempts 1 and 2 both report
+unreleased: eight nonzero exits for 1, only worker digest for 2, not a
+second vector. `tools/attr11/read.py:failures` rejects partial acquisition.
+Retain these refusals; raw worker logs and live HOLD state are not in Git.
+
+## Q7. Handoff at S15 stop [Dec 17 22:46 PST]
+
+Review-12 resumes all four lanes. Q4 addressed in `a40b245bfa3:tools/xcov11/proof.py:check_packets,recheck`
+and the helper mutation test in `test_scope.py`. X5 reports zero overlap
+with staged X4t; check final images again. `d301f376971:tools/tcov11/wire.py:bind`
+restricts X4t to F8/B8 → BF16 TN with code and macro checks before
+delegating to ABI1; `price.py:calibration,prices` reuses L4. Proof and
+registration still pending at that pin. `0c8ebcc7441:orchestration/ledger/ledger.jsonl`
+records a refused inventory, not an acquisition. Q1 acknowledged in B3;
+verify enforcement before D21. Still open: L8 onward forecast timing and
+closures, complete attribution receipts and atlas, Slurm provenance and
+per-node A/A replication, updated history scans and all four DONE claims.
+No owner certified DONE here. S15 ends this review early to free disk.
