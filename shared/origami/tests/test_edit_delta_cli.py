@@ -1,0 +1,232 @@
+"""Usage: python3 test_edit_delta_cli.py <build>/origami-score"""
+
+import hashlib
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+
+
+def encoded(payload):
+    return (
+        json.dumps(payload, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False) + "\n"
+    ).encode()
+
+
+def edit(parameter, direction, **changes):
+    row = {
+        "solution_index": 0,
+        "solution_id": "first",
+        "exact_index": 0,
+        "solution_name": "fixture-solution",
+        "kernel_name": "fixture-kernel",
+        "problem": {"m": 2048, "n": 512, "batch": 1, "k": 1024},
+        "param": parameter,
+        "from": 4,
+        "to": 1,
+        "direction": direction,
+        "legal": True,
+        "runtime_expressible": True,
+        "code_object_sha256": None,
+        "reject_reasons": [],
+        "derived_changes": {},
+        "active_signature": "f" * 64,
+        **changes,
+    }
+    return dict(row, id=hashlib.sha256(encoded(row)).hexdigest())
+
+
+class ScoreContract(unittest.TestCase):
+    def setUp(self):
+        self.document = {
+            "schema": "optgraph.edits/1",
+            "arch": "gfx942",
+            "source": {
+                "logic_file": "edit_delta.yaml",
+                "logic_sha256": hashlib.sha256(
+                    (FIXTURES / "edit_delta.yaml").read_bytes()
+                ).hexdigest(),
+                "tensilelite_git": "0" * 40,
+            },
+            "edits": [edit("GlobalSplitU", "removal"), edit("WorkGroupMapping", "change")],
+            "equivalence": [],
+        }
+
+    def invoke(self, *args, expected=0, root=FIXTURES, data=None):
+        completed = subprocess.run(
+            [self.scorer, "--repo-root", root, *args],
+            input=encoded(self.document) if data is None else data,
+            capture_output=True,
+            timeout=15,
+        )
+        self.assertEqual(completed.returncode, expected, completed.stderr)
+        if expected:
+            self.assertEqual(completed.stdout, b"")
+        return completed.stdout
+
+    def score_logic(self, data):
+        source = self.document["source"]
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / source["logic_file"]).write_bytes(data)
+            source["logic_sha256"] = hashlib.sha256(data).hexdigest()
+            return json.loads(self.invoke(root=root))["scores"]
+
+    def test_round_trip(self):
+        first = self.invoke()
+        self.assertEqual(first, self.invoke())
+        result = json.loads(first)
+        self.assertEqual(first, encoded(result))
+        self.assertEqual(result["schema"], "optgraph.scores/1")
+        self.assertEqual(set(result["backends"]), {"origami-analytical", "formocast"})
+        for info in result["backends"].values():
+            self.assertGreater(info["eval_ms_median"], 0)
+            self.assertTrue(info["accuracy_ref"])
+        self.assertEqual(
+            [(row["edit_id"], row["backend"]) for row in result["scores"]],
+            [
+                (item["id"], name)
+                for item in self.document["edits"]
+                for name in sorted(result["backends"])
+            ],
+        )
+        for row in result["scores"]:
+            self.assertEqual(row["status"], "ok", row)
+            self.assertGreater(row["base_us"], 0)
+            self.assertGreater(row["edit_us"], 0)
+            self.assertTrue(math.isfinite(row["predicted_delta_pct"]))
+            self.assertAlmostEqual(
+                row["predicted_delta_pct"], 100 * (row["edit_us"] / row["base_us"] - 1)
+            )
+        simulated = json.loads(self.invoke("--backend", "formocast"))["scores"]
+        self.assertEqual(
+            simulated, [row for row in result["scores"] if row["backend"] == "formocast"]
+        )
+        self.assertEqual(simulated[0]["base_us"], simulated[1]["base_us"])
+        self.assertNotEqual(simulated[0]["edit_us"], simulated[1]["edit_us"])
+        self.assertTrue(all(row["predicted_delta_pct"] != 0 for row in simulated))
+
+    def test_exact_logic_uses_slots_not_duplicate_solution_labels(self):
+        self.document["edits"] = [
+            edit(
+                "GlobalSplitU",
+                "addition",
+                solution_index=1,
+                solution_id=self.document["source"]["logic_sha256"] + ":1",
+                solution_name="second-solution",
+                kernel_name="second-kernel",
+                exact_index=1,
+                problem={"m": 2048, "n": 512, "batch": 1, "k": 2048},
+                **{"from": 1, "to": 2},
+            )
+        ]
+        for row in json.loads(self.invoke())["scores"]:
+            self.assertEqual(row["status"], "ok", row)
+
+    def test_refusals_are_per_edit(self):
+        for invalid in (
+            {"legal": False},
+            {"reject_reasons": ["inconsistent verdict"]},
+            {"param": "DepthU"},
+            {"solution_index": 18},
+            {"solution_id": "other"},
+            {"exact_index": 1},
+            {"from": 8},
+            {"kernel_name": "other"},
+            {"to": 0},
+            {"to": 4},
+            {"to": 65537},
+            {"to": True},
+        ):
+            with self.subTest(invalid=invalid):
+                self.document["edits"][0] = edit("GlobalSplitU", "removal", **invalid)
+                refused, valid = json.loads(self.invoke("--backend", "formocast"))["scores"]
+                self.assertEqual(refused["status"], "unsupported")
+                self.assertTrue(refused["detail"])
+                self.assertIsNone(refused["predicted_delta_pct"])
+                self.assertEqual(valid["status"], "ok")
+
+    def test_stale_and_duplicate_edit_ids(self):
+        self.document["edits"][0]["to"] = 3
+        self.invoke(expected=2)
+        self.document["edits"][0] = self.document["edits"][1]
+        self.invoke(expected=2)
+
+    def test_ambiguous_json(self):
+        original = encoded(self.document)
+        for field in (b'"arch": "gfx942"', b'"to": 1'):
+            data = original.replace(field, field + b", " + field, 1)
+            self.assertNotEqual(original, data)
+            self.invoke(expected=2, data=data)
+
+    def test_empty_plan_still_validates_source(self):
+        self.document["edits"] = []
+        result = json.loads(self.invoke())
+        self.assertEqual(result["scores"], [])
+        self.assertTrue(result["backends"])
+        self.document["source"]["logic_sha256"] = "a" * 64
+        self.invoke(expected=2)
+        del self.document["source"]
+        self.invoke(expected=2)
+
+    def test_inconsistent_launch_geometry(self):
+        original = (FIXTURES / "edit_delta.yaml").read_bytes()
+        for old, new in (
+            (b"NumThreads: 256", b"NumThreads: 257"),
+            (b"MIWaveGroup: [2, 2]", b"MIWaveGroup: [1, 1]"),
+            (b"WavefrontSize: 64", b"WavefrontSize: 32"),
+            (b"StreamK: 0", b"WaveSplitK: true"),
+            (b"StreamK: 0", b"CUCount: 20"),
+        ):
+            with self.subTest(new=new):
+                scores = self.score_logic(original.replace(old, new))
+                self.assertEqual(len(scores), 4)
+                for row in scores:
+                    self.assertEqual(row["status"], "unsupported", row)
+                    self.assertIsNone(row["base_us"])
+
+    def test_generated_kernel_name_needs_independent_identity(self):
+        original = (FIXTURES / "edit_delta.yaml").read_bytes()
+        data = original.replace(b"    KernelNameMin: fixture-kernel\n", b"")
+        for row in self.score_logic(data):
+            self.assertEqual(row["status"], "ok", row)
+            self.assertIn("No stored kernel name", row["detail"])
+        self.document["edits"] = [
+            edit("GlobalSplitU", "removal", solution_id="other"),
+            edit("GlobalSplitU", "removal", solution_name=""),
+            edit("GlobalSplitU", "removal", solution_name="other"),
+        ]
+        for row in self.score_logic(data):
+            self.assertEqual(row["status"], "unsupported", row)
+
+    def test_mixed_fp8_and_missing_loop_clocks(self):
+        data = (FIXTURES / "edit_delta.yaml").read_bytes()
+        data = data.replace(b"[32, 32, 8, 1]", b"[32, 32, 16, 1]")
+        data = data.replace(b"MathClocksUnrolledLoop: 2048", b"MathClocksUnrolledLoop: 0")
+        for pair, left, right in ((13, 11, 12), (14, 12, 11)):
+            packed = f"DataType: {pair}\n  DataTypeA: {pair}\n  DataTypeB: {pair}"
+            split = f"DataType: {left}\n  DataTypeA: {left}\n  DataTypeB: {right}\n  MacDataTypeB: {right}"
+            scores = self.score_logic(data.replace(b"DataType: 7", packed.encode(), 1))
+            self.assertEqual(
+                scores, self.score_logic(data.replace(b"DataType: 7", split.encode(), 1))
+            )
+            for row in scores:
+                self.assertEqual(row["status"], "ok", row)
+                if row["backend"] == "formocast":
+                    self.assertIn("Missing loop clocks", row["detail"])
+
+    def test_bad_provenance_and_schema(self):
+        self.document["source"]["logic_sha256"] = "a" * 64
+        self.invoke(expected=2)
+        self.document["schema"] = "optgraph.edits/2"
+        self.invoke(expected=5)
+
+
+if __name__ == "__main__":
+    ScoreContract.scorer = sys.argv.pop(1)
+    unittest.main()

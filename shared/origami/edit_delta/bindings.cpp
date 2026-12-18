@@ -1,0 +1,186 @@
+#include <nanobind/nanobind.h>
+#include <nanobind/stl/string.h>
+
+#include <algorithm>
+#include <limits>
+
+#include "origami/edit_delta.hpp"
+#include "origami/gemm.hpp"
+
+namespace nb = nanobind;
+
+namespace {
+using namespace origami;
+
+hardware_t profile(const std::string& name) {
+  using arch = hardware_t::architecture_t;
+  if (name == "gfx942")
+    return hardware_t::get_hardware_for_arch(arch::gfx942, 304, 65536, 524288, 4194304, 2100000);
+  if (name == "gfx950")
+    return hardware_t::get_hardware_for_arch(arch::gfx950, 256, 163840, 524288, 4194304, 2400000);
+  if (name == "gfx1201")
+    return hardware_t::get_hardware_for_arch(arch::gfx1201, 64, 131072, 524288, 8388608, 2970000);
+  throw nb::value_error("unsupported hardware profile");
+}
+
+int field(const nb::dict& source, const char* name, int fallback = 0) {
+  return source.contains(name) ? nb::cast<int>(source[name]) : fallback;
+}
+
+data_type_t dtype(int id, bool operand_b = false) {
+  switch (id) {
+    case 0: return data_type_t::Float;
+    case 1: return data_type_t::Double;
+    case 4: return data_type_t::Half;
+    case 6: return data_type_t::Int32;
+    case 7: return data_type_t::BFloat16;
+    case 8: return data_type_t::Int8;
+    case 10: return data_type_t::XFloat32;
+    case 11: return data_type_t::Float8_fnuz;
+    case 12: return data_type_t::BFloat8_fnuz;
+    case 13: return operand_b ? data_type_t::BFloat8_fnuz : data_type_t::Float8_fnuz;
+    case 14: return operand_b ? data_type_t::Float8_fnuz : data_type_t::BFloat8_fnuz;
+    case 15: return data_type_t::Float8;
+    case 16: return data_type_t::BFloat8;
+    case 17: return operand_b ? data_type_t::BFloat8 : data_type_t::Float8;
+    case 18: return operand_b ? data_type_t::Float8 : data_type_t::BFloat8;
+    default: return data_type_t::None;
+  }
+}
+
+problem_t make_problem(const nb::dict& shape, const nb::dict& type) {
+  problem_t problem;
+  problem.size = {
+      nb::cast<size_t>(shape["m"]), nb::cast<size_t>(shape["n"]), nb::cast<size_t>(shape["k"])};
+  problem.batch       = nb::cast<size_t>(shape["batch"]);
+  problem.a_transpose = field(type, "TransposeA") ? transpose_t::T : transpose_t::N;
+  problem.b_transpose = field(type, "TransposeB") ? transpose_t::T : transpose_t::N;
+  const int input     = nb::cast<int>(type["DataType"]);
+  const int mac       = field(type, "MacDataTypeA", input);
+  problem.a_dtype     = dtype(field(type, "DataTypeA", mac));
+  problem.b_dtype     = dtype(field(type, "DataTypeB", field(type, "MacDataTypeB", input)), true);
+  problem.c_dtype = problem.d_dtype = dtype(field(type, "DestDataType", input));
+  problem.mi_dtype                  = dtype(field(type, "F32XdlMathOp") == 10 ? 10 : mac);
+  return problem;
+}
+
+config_t make_config(const nb::dict& solution, const nb::dict& type) {
+  config_t config;
+  config.index           = nb::cast<size_t>(solution["SolutionIndex"]);
+  config.mt              = {nb::cast<size_t>(solution["MacroTile0"]),
+                            nb::cast<size_t>(solution["MacroTile1"]),
+                            nb::cast<size_t>(solution["DepthU"])};
+  const auto instruction = solution["MatrixInstruction"];
+  config.mi              = {nb::cast<size_t>(instruction[0]),
+                            nb::cast<size_t>(instruction[1]),
+                            nb::cast<size_t>(instruction[2])};
+  if (config.mi == dim3_t{0, 0, 0}) config.mi = {1, 1, 64};
+  config.stream_k                       = field(solution, "StreamK");
+  config.grid_selection                 = grid_selection_t::data_parallel;
+  config.occupancy                      = std::max(1, field(solution, "CUOccupancy"));
+  config.workgroup_mapping              = nb::cast<int>(solution["WorkGroupMapping"]);
+  config.workspace_size                 = std::numeric_limits<size_t>::max();
+  config.workspace_size_per_elem_c      = field(solution, "_WorkspaceSizePerElemC");
+  config.hand_optimized_main_loop       = field(solution, "UseCustomMainLoopSchedule") > 0;
+  config.subtile                        = field(solution, "UseSubtileImpl");
+  config.cache_hints_a                  = field(solution, "NonTemporalA");
+  config.cache_hints_b                  = field(solution, "NonTemporalB");
+  config.cache_hints_d                  = field(solution, "NonTemporalD");
+  config.grvw_a                         = nb::cast<size_t>(solution["GlobalReadVectorWidthA"]);
+  config.grvw_b                         = nb::cast<size_t>(solution["GlobalReadVectorWidthB"]);
+  config.gwvw_d                         = nb::cast<size_t>(solution["StoreVectorWidth"]);
+  config.vector_width_a                 = nb::cast<int>(solution["VectorWidthA"]);
+  config.vector_width_b                 = nb::cast<int>(solution["VectorWidthB"]);
+  auto& params                          = config.tensile();
+  params.depth_u                        = config.mt.k;
+  params.global_split_u                 = nb::cast<int16_t>(solution["GlobalSplitU"]);
+  params.global_accumulation            = nb::cast<int>(solution["_GlobalAccumulation"]);
+  params.global_split_u_coalesced       = field(solution, "GlobalSplitUCoalesced");
+  params.global_split_u_wgm_round_robin = field(solution, "GlobalSplitUWorkGroupMappingRoundRobin");
+  params.workgroup_mapping_xcc          = field(solution, "WorkGroupMappingXCC", 1);
+  params.workgroup_mapping_xcc_group    = field(solution, "WorkGroupMappingXCCGroup", -1);
+  params.local_split_u                  = field(solution, "LocalSplitU", 1);
+  params.wavefront_size                 = nb::cast<int>(solution["WavefrontSize"]);
+  const auto threads                    = nb::cast<size_t>(solution["NumThreads"]);
+  if (params.wavefront_size <= 0 || threads % params.wavefront_size)
+    throw nb::value_error("expected whole wavefronts per workgroup");
+  params.wave_num                  = threads / params.wavefront_size;
+  params.wave_group_m              = nb::cast<int>(solution["MIWaveGroup"][0]);
+  params.wave_group_n              = nb::cast<int>(solution["MIWaveGroup"][1]);
+  params.prefetch_global_read      = nb::cast<int>(solution["PrefetchGlobalRead"]);
+  params.buffer_load               = field(solution, "BufferLoad", 1);
+  params.buffer_store              = field(solution, "BufferStore", 1);
+  params.math_clocks_unrolled_loop = field(solution, "MathClocksUnrolledLoop");
+  params.direct_to_vgpr_a          = field(solution, "DirectToVgprA");
+  params.direct_to_vgpr_b          = field(solution, "DirectToVgprB");
+  params.direct_to_lds_a           = field(solution, "DirectToLdsA");
+  params.direct_to_lds_b           = field(solution, "DirectToLdsB");
+  params.num_loads_coalesced_a     = field(solution, "NumLoadsCoalescedA", 1);
+  params.num_loads_coalesced_b     = field(solution, "NumLoadsCoalescedB", 1);
+  params.swizzle_a                 = field(type, "SwizzleTensorA");
+  params.swizzle_b                 = field(type, "SwizzleTensorB");
+  params.one_lds_buffer            = field(solution, "1LDSBuffer") == 1;
+  params.source_swap               = field(solution, "SourceSwap");
+  params.unroll_major_lds_a        = field(solution, "UnrollMajorLDSA", -1);
+  params.unroll_major_lds_b        = field(solution, "UnrollMajorLDSB", -1);
+  params.lds_transpose_read_a      = field(solution, "enableLDSTrA");
+  params.lds_transpose_read_b      = field(solution, "enableLDSTrB");
+  return config;
+}
+
+nb::dict score_edit(const std::string& name,
+                    const std::string& arch,
+                    const nb::dict& type,
+                    const nb::dict& solution,
+                    const nb::dict& edit) {
+  const auto hardware = profile(arch);
+  if (!solution["CUCount"].is_none() && nb::cast<size_t>(solution["CUCount"]) != hardware.N_CU)
+    throw nb::value_error("logic CU count does not match the hardware profile");
+  const auto problem      = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
+  auto base               = make_config(solution, type);
+  const bool infer_clocks = name == "formocast" && !base.tensile().math_clocks_unrolled_loop;
+  if (infer_clocks) {
+    const auto clocks = gemm::compute_mt_compute_latency(problem, hardware, base);
+    if (clocks > std::numeric_limits<int>::max()) throw nb::value_error("invalid loop clock count");
+    base.tensile().math_clocks_unrolled_loop = static_cast<int>(clocks);
+  }
+  auto edited      = base;
+  const auto param = nb::cast<std::string>(edit["param"]);
+  if (param == "GlobalSplitU")
+    edited.tensile().global_split_u = nb::cast<int16_t>(edit["to"]);
+  else if (param == "WorkGroupMapping")
+    edited.workgroup_mapping = nb::cast<int>(edit["to"]);
+  else
+    throw nb::value_error("unsupported parameter");
+  auto result   = edit_delta::score(problem, hardware, base, edited, name);
+  const bool ok = result.status == edit_delta::status_t::ok;
+  if (ok && infer_clocks)
+    result.detail = "Missing loop clocks: estimated with compute_mt_compute_latency.";
+  const char* status = ok                                                   ? "ok"
+                       : result.status == edit_delta::status_t::unsupported ? "unsupported"
+                                                                            : "error";
+  nb::dict output;
+  output["status"]              = status;
+  output["detail"]              = result.detail;
+  output["base_us"]             = ok ? nb::cast(result.base_us) : nb::none();
+  output["edit_us"]             = ok ? nb::cast(result.edit_us) : nb::none();
+  output["predicted_delta_pct"] = ok ? nb::cast(result.predicted_delta_pct) : nb::none();
+  return output;
+}
+
+}  // namespace
+
+NB_MODULE(_origami_edit_delta, module) {
+  module.def("score", &score_edit);
+  module.def("backends", [] {
+    nb::dict result;
+    for (const auto& [name, backend] : origami::edit_delta::backends()) {
+      nb::dict metadata;
+      metadata["kind"]           = backend.kind;
+      metadata["eval_ms_median"] = backend.eval_ms_median;
+      metadata["accuracy_ref"]   = backend.accuracy_ref;
+      result[name.c_str()]       = metadata;
+    }
+    return result;
+  });
+}

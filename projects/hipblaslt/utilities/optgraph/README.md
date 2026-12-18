@@ -1,0 +1,163 @@
+# Verify a runtime edit to a tuned hipBLASLt kernel
+
+`optgraph` compares two configurations of **one** solution. It does not search for
+a replacement kernel. Run from `projects/hipblaslt/utilities` or put that directory
+on `PYTHONPATH`. Python 3.10+ suffices for a saved plan and scores.
+
+```sh
+python -m optgraph plan --logic "$LOGIC" --output edits.json
+python -m optgraph score --edits edits.json --scorer "$SCORER" --output scores.json
+python -m optgraph rank --edits edits.json --scores scores.json --explain
+python -m optgraph verify --edits edits.json --scores scores.json --dry-run --output checked.json
+python -m optgraph emit --report checked.json --dry-run --json
+python -m optgraph run --edits edits.json --scores scores.json --dry-run --json
+```
+
+`--logic` uses `tensilelite.OptGraph.enumerate_edits`; it needs the TensileLite
+Python environment. Without `--scores`, the `origami-score` executable reads the
+plan on stdin. Use `--scorer PATH` for a local build and `--backend` to request
+`origami-analytical`, `formocast` or `all`. The two producers can also be used
+together with `run --logic "$LOGIC" --scorer "$SCORER" --dry-run`.
+
+`--json` prints a deterministic `optgraph.report/1`. `--output` writes the native
+document for `plan` and `score`, otherwise the report. Data is UTF-8 with sorted
+keys, two-space indentation and one final LF. `inputs` contains SHA-256 digests,
+not local paths. `--explain` shows the policy and each exclusion or decision in
+text mode. Exit codes: 0 success, 2 input or adapter error, 3 no verified win,
+4 verifier error, 5 schema or consistency error. A failed call prevents delivery.
+
+## Decisions
+
+Report every edit and every backend score, including unsupported cases. Queue
+only legal runtime edits with predictions. Order removals by natural GSU, then
+M times N, then edit ID. Other changes follow, then additions only if requested
+with `--include-additions`. Within those two classes, break area ties by expected
+delta (analytical first when available), then ID. `--limit N` takes a prefix;
+never replace a failed case. Neither predicted sign nor a fast prediction is a win.
+
+`--dry-run` uses the mock verifier. `--mock-fixture FILE` replaces `mock.json`;
+`cases` maps edit IDs to five `pairs_us` and optional `bitwise_ok`, in the same
+format as the bundled `default` case. If neither is present the case fails.
+The bundled example deliberately exercises the win path. **Mock rows appear only
+in `previews`, never in `verification`, `emitted` or a cache.** A successful
+nonempty simulation with `--dry-run` returns 0 regardless of simulated sign.
+`--verifier mock` without `--dry-run` and `emit` on previews return 3 (nothing
+verified); an empty queue returns 3. A missing fixture case returns 4. The
+`compile-bench` interface reports an error until code-object verification exists.
+
+## Indexed bench verifier
+
+Only an explicit `--verifier bench --bench-input FILE --checkpoint-dir DIR` can launch the bench. Use
+an exclusively reserved device and an already validated incumbent. This tool
+does not reserve hardware. The manifest (`optgraph.bench/1`) supplies `provenance`,
+`library_manifest_sha256` (digest of the trusted installed library inventory)
+and `cases` keyed by the canonical edit ID. Each case needs the full `key` and
+the installed `solution_index`, `solution_name`, `kernel_name` and `solution_uid`.
+Never launch a logic-local index as though it were the installed one. If the
+planner supplies a `solution_id`, it must be the same canonical `0u...` UID;
+otherwise both installed names must match the plan. Record the library
+`git_sha` (40 hex digits), `gpu_sku`, `pci_device` and `pci_revision` (hex with
+`0x`), `power_cap_w`, `vbios` and `rocm_version` only. No host names, bus addresses,
+paths or command logs. The key is the full keyed CSV problem, from `transA` to
+`CUs` in `TuningCacheStore.cpp:formatTuningRow`, with numeric fields as integers.
+Do not infer it from M, N and K. The supported profile is dense, strided,
+real-valued, alpha 1, beta 0, C = D, FP32 compute, optional FP32 bias and scalar
+scales. `bench.py:check_key` validates the corresponding layout, epilogue,
+compute inputs, scale formats and bias/aux defaults. Preserve the full device
+architecture (including feature suffixes) and CU count. See
+`tensile_host.cpp:RocblasltContractionProblem2ProblemOverride,defaultBiasType`,
+`clients/common/include/testing_matmul.hpp:extMatrixScale`, `rocisa/include/enum.hpp:DataType`
+and `hip/library_types.h:hipDataType`. Missing identities and ambiguous results
+fail closed.
+
+`bench.py:parse_timing` requires a single `[0]:` row, the exact index and
+canonical solution UID. It trims outer whitespace and splits the kernel listing
+on semicolons, preserving internal spaces. The first symbol must exactly match
+the expected kernel. With a frozen launch witness the entire ordered sequence
+of symbol digests must match instead. `solution_identity` removes only a terminal
+` (Custom tuning: GSU: N)` or ` (Custom tuning: WGM: N)` consistent with the
+command. All supplied identities must match, including the remaining solution name.
+See `tensile_host.cpp:getKernelNameFromData,getSolutionNameFromData` and
+`clients/common/include/argument_model.hpp:log_solution_identity`. Private bench
+output is never copied into a report or checkpoint.
+
+`--lane I/N` partitions the ordered queue by zero-based position modulo N, after
+`--limit`. For eight reserved GPUs launch eight workers, `--lane 0/8` through
+`--lane 7/8`, each inside its own device lock with a single visible GPU and a
+separate report. `--hold-file PATH` pauses before the next invocation while the
+file exists (exit 4). Use the same arguments and checkpoint directory to resume.
+Each edit has an exclusive file lock. Persist the slot number **before** launch,
+then atomically replace the receipt with the result. An interrupted slot with
+unknown outcome is a terminal refusal, not permission to repeat it. Completed
+slots and refusals are not rerun. A changed executable digest, manifest, scored
+plan, lane, command, device record, noise floor, key or witness invalidates the
+receipt. Keep the executable and loaded library immutable throughout a run.
+`emit` checks canonical edit IDs, the report proof over input hashes, source,
+candidates and verification, then reconstructs the commands and decisions.
+These are consistency checks on trusted inputs, not digital signatures.
+
+The timing reference is revision `ba0e25cf448` of `pt/codex-sweep12p`, under
+`polymorphic-tensile/`: `graph/codex-sweep12p/e1b-freeze.json` (`pilot`, `order`,
+`flags`, `precision`), `tools/sweep12p/e1_stage.py:flags`, `e1_time.py:capture`
+and `e1_score.py:measure,timing`. The comparison uses the C++ API with indexed
+selection and `--print_kernel_info`. S is natural, T overrides `--splitk G` or
+uses `--splitk 0 --wgm W`. The WGM arm is an extension, not a claim about E1b.
+Each of five S,T pairs uses fresh processes with `-j 4 -i 48 --use_gpu_timer`
+and a ten-second timeout per call. Do not give the timer switch a value.
+
+Report the medians of the five printed per-call microsecond values per arm,
+`ln(median(T)/median(S))`, and descriptive sample SDs of ln(us). The delivery
+policy additionally requires the median latency reduction to exceed
+`--noise-floor-pct` (default 1% of S). A known bitwise failure cannot win;
+indexed timing alone leaves `bitwise_ok` null, not true. `--overlay NEW.csv` on
+`run` or `emit` writes only verified bench wins, one per full key, never combining
+edits from different checks. Existing files are not overwritten.
+
+## Cache format and opt-in
+
+`TuningCacheStore` reads the existing full problem key and solution identity.
+`overlay_schema=1` adds one positive GSU or WGM override (1–255), the SHA-256
+of the canonical `optgraph.verify/1` record, verifier, both medians, noise floor,
+bitwise result (`1` or `null`) and all seven provenance fields. `schema_version=1`
+describes the full cache key without inventing a tuning search. The two schema
+numbers are independent. Keep the report with the cache: a digest identifies
+the record, not its authenticity. Load only trusted, device-matched files.
+
+The edit reader is off unless `HIPBLASLT_TUNING_MODE=cache`,
+`HIPBLASLT_TUNING_CACHE_PATH` names a file and `HIPBLASLT_TUNING_OVERLAY=1`.
+Set these before first use. Privileged execution, legacy rows, an unknown
+overlay schema, absent or malformed provenance, a non-win or a known bitwise
+failure cannot enable an edit. The normal cache identity and applicability
+checks still run. A stale kernel name cannot redirect a call to a new kernel.
+
+## CPU tests
+
+```sh
+python -m pytest -q optgraph/tests
+```
+
+The subprocess tests use canned bench output; no GPU, device library or timing
+permissions are required. See `polymorphic-tensile/phase13/CONTRACT.md` for the
+versioned input and report contracts.
+
+For the C++ store tests, use a fresh build directory (`$BUILD`) and the ROCm
+host toolchain. From `projects/hipblaslt`, build only the existing tuning store:
+
+```sh
+export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1
+cmake -S . -B "$BUILD" -G Ninja -DCMAKE_PREFIX_PATH=/opt/rocm -DGPU_TARGETS=gfx942 \
+  -DCMAKE_CXX_COMPILER=/opt/rocm/bin/amdclang++ -DCMAKE_C_COMPILER=/opt/rocm/bin/amdclang \
+  -DHIPBLASLT_ENABLE_DEVICE=OFF -DHIPBLASLT_ENABLE_CLIENT=OFF -DHIPBLASLT_BUILD_TESTING=OFF \
+  -DHIPBLASLT_ENABLE_ROCROLLER=OFF -DTENSILELITE_ENABLE_CLIENT=OFF -DTENSILELITE_BUILD_TESTING=OFF
+cmake --build "$BUILD" --target hipblaslt-tuning-store -j2
+store=library/src/amd_detail/rocblaslt/src
+/opt/rocm/bin/amdclang++ -std=c++17 -I"$store/include" -Iclients/common/include \
+  -Itensilelite/include -Itensilelite/rocisa -I"$BUILD/tensilelite/include" \
+  utilities/optgraph/tests/overlay_test.cpp "$BUILD/$store/libhipblaslt-tuning-store.a" \
+  -pthread -o "$BUILD/optgraph-overlay-test"
+python -m pytest -q utilities/optgraph/tests --basetemp "$BUILD/pytest-optgraph"
+"$BUILD/optgraph-overlay-test" "$BUILD/pytest-optgraph/test_cli_bench_and_cache0/synthetic.csv"
+```
+
+The last command also checks the synthetic Python-to-C++ handoff. Run the
+executable without the CSV argument for the standalone round-trip and guard tests.
