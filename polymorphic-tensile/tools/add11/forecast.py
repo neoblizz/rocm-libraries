@@ -2,13 +2,13 @@
 """Usage: bash tools/add11/cpu.sh forecast --attribution COMMIT [--write] (A, masked CPU only)."""
 
 import argparse
+from math import isfinite
 
 from add11 import adapter, admission, price
 from add11.capture import OUT, TOOLS
 from busyrate9 import predict, reduction
 from ga3_10 import frontier
 from graph_origami.evidence import GRAPH, ROOT, encode, git, parse, publish, require, sha, verified
-from perfwave9.forecast import delta
 from perfwave9.panel import compact
 
 
@@ -30,6 +30,22 @@ def sources(pin):
     return {name: sha(verified(TOOLS / name, pin)) for name in FILES}
 
 
+def percentages(cycles, methods):
+    require(cycles.keys() == {'S', 'T'} and methods[-1] == 'zero' and len(set(methods)) == len(methods)
+            and all(len(values) == len(methods) - 1 and all(isfinite(value) and value > 0 for value in values)
+                    for values in cycles.values()), 'incomplete or invalid endpoint proof')
+    vector = [100 * (after / before - 1) for before, after in zip(cycles['S'], cycles['T'], strict=True)] + [0.]
+    require(all(isfinite(value) and value > -100 for value in vector), 'invalid ratio')
+    return vector
+
+
+def validate(document):
+    transmitted = parse(compact(document))
+    for item in transmitted['rows'].values():
+        require(item['delta_pct'][EDIT]['edit'] == percentages(item['cycles'], transmitted['methods']),
+                'transmitted vector does not reproduce from endpoints')
+
+
 def calculate(frame, images, reasons, rates, reference=None):
     rows, components = {}, []
     for row, cycles, bills in adapter.evaluate(frame, images, reasons):
@@ -42,7 +58,7 @@ def calculate(frame, images, reasons, rates, reference=None):
         paid = price.price(row, bills, rates)
         for arm in 'ST':
             cycles[arm].append(paid[arm])
-        predictions = delta(cycles['S'], cycles['T'])
+        predictions = percentages(cycles, METHODS)
         require(len(predictions) == len(METHODS) and predictions[-1] == 0. and
                 cycles['S'][1] == cycles['S'][4], 'invalid vector or changed incumbent')
         components.append(compact(dict(case=case, arms=bills, PA=paid)))
@@ -64,7 +80,8 @@ def graph_record(document, target):
                 edges=['perf:GRID_FILL->TIME (unchanged)', 'perf:PARTIAL_BYTES->TIME', 'perf:POSTGSU->TIME'],
                 path=PATHS['PA'], parameters=document['rates'], primary=document['primary'],
                 predicted_delta=dict(file=target.relative_to(ROOT).as_posix(), sha256=sha(compact(document)),
-                                     field='rows[case].delta_pct.gsu_strict.edit[4]', units='percent latency T vs S',
+                                     field=f"rows[case].delta_pct.gsu_strict.edit[{document['methods'].index('PA')}]",
+                                     units='percent latency T vs S',
                                      count=len(document['rows'])), measured_delta=None,
                 evidence=dict(components=document['components_sha256'], plan=document['plan_sha256'],
                               packets=document['packets_sha256'], contract='notes/codex-add11.md:A7',
@@ -89,7 +106,8 @@ def freeze(pin, write):
                     graph_sha256=sha(verified(GRAPH, pin)), native=predict.NATIVE, build=adapter.native()[1],
                     sources=code, profiles={path.name: digest for path, digest in reduction.TABLES.items()},
                     comparator_refill_sha256=sha(verified(frontier.PROFILE, pin)),
-                    units='cycles except zero; delta 100 * (T-S)/S percent latency, positive slower', rows=rows)
+                    units='cycles except zero; delta 100 * (T/S - 1) percent latency, positive slower', rows=rows)
+    validate(document)
     publish(BILLS, components, write)
     publish(PRICES, compact(document), write)
     publish(RECORD, encode(graph_record(document, PRICES)), write)

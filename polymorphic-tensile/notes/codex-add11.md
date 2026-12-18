@@ -394,3 +394,47 @@ for mode in read write ramp; do
 done
 masked python3 -B -m add11.p4_score p4-read-1 p4-write-1 p4-ramp-1 --write
 ```
+
+**A8 freeze.** Contract `e07ce7f5fbd`, immutable signatures at
+`c901a57ff8c`: D `bc2c9d9c8ea6`, 19 primary and two controls; R
+`282eb4a3c87d`, 162 bodies. Both shallow snapshots verified offline.
+Scorers and tests at `6445966a4e6`, no P4 dispatch as of this checkpoint.
+
+## A9. Endpoint wire and transfer contract [before forecasts]
+
+**S7.2.** Use exactly `100 * (T / S - 1)` for every nonzero method
+from each pair of transmitted endpoint costs, including A and L3, and
+reconstruct after a JSON round trip. This specifies evaluation order for
+A7's algebraic ratio; `(T-S)/S` can differ at the last bit, as the unit
+test `tools/add11/test_forecast.py:test_exact_round_trip` demonstrates.
+`tools/add11/forecast.py:percentages,validate` rejects missing endpoints,
+invalid ratios and drift. On A, send the full E3 vector. L3 is an
+additions-only secondary with just PA and zero transmitted by this
+builder, leaving baseline ownership to the independent typed builder
+(`3b47da1de10:tools/eval11/release.py:project`). Require local parity
+with all four X1 comparator endpoints before projecting to PA and zero.
+
+**CLAIM/COMMAND/DONE.** Same A7 equation, rates, native build and code
+hashes, *no* L3-specific adjustment. Retain the fp8 Fp=F0 fallback;
+exclude no eligible additions. Compare with Fp on GA3 and F2+GA3 on GA2,
+L3 bootstrap seed 11003, secondary only. `A_FREEZE` and `L3_GATE` are
+respectively the origin commits first publishing the A prices and the
+L3 untimed checks. S6 deadline +45 minutes after the later of A freeze
+and L3 registration, before any L3 timing. Command at the commit
+introducing `tools/add11/l3.py:freeze` with those published inputs:
+
+```sh
+bash tools/add11/cpu.sh l3 --gate "$L3_GATE" --a-freeze "$A_FREEZE" --write
+orchestration/bin/ptq freeze graph/add11/l3-prices.json
+# Commit and push both files, graph edit and registry; check again.
+orchestration/bin/ptq check-frozen graph/add11/l3-prices.json
+```
+
+**Acquisition log.** `traffic-part09-1` did not pass the locked idle
+and owner checks. All four workers exited before the release barrier,
+zero case or control receipts, no counters. Repeated idle and HOLD
+checks; `traffic-part09-2` captured exactly the same preassigned 264
+cases. No case was replaced. The actual A4 replay uses `traffic-pilot1
+traffic-part{01..08}-1 traffic-part09-2 traffic-part10-1` rather than
+the shorthand in A5. Staging part03 once failed the published-tip guard
+before any transfer; it ran only from published `b7d030a9b55`.
