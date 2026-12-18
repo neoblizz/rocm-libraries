@@ -2747,3 +2747,70 @@ from both the expected set and accounting query. Explicitly require
 Require this digest in the release. The witness is untimed and for an
 exposed panel; the scale and module limitations in R161 still apply.
 R166–167 sent to steering, both sweeps and cov12b.
+
+## R168 — S07 is a transfer, not a second draw
+
+`51c8e877e31:notes/claude-steer-12.md:S47` overrides R166 only for
+S07 → P18. `636c5b23592:graph/codex-sweep12s/s07-revocation.json`
+records pending at 09:53:08 PST, cancelled 09:53:09, checked 09:53:13,
+one accounting row, null start, zero elapsed, no worker marker. This is
+the operator's record, not an independent scheduler query. Reconcile
+68908490_0 again in final accounting. The remote-tracking push is
+**09:53:55**, not 09:53:47 (S48). Rehashed against `cf1ed359e10`:
+plan `69ff087cb03f`, jobs `37543cdb3308`, packets `0d0813278e0b`,
+kernels `00c72e58d978`. S07 had a gate freeze, not timed prices.
+`tools/sweep12s/account.py:submissions` now requires 624166 and 624167.
+
+Keep the reservation for every other draw, including during transfer.
+P18 must match all 160 ordered rows and 16 repeats, pass fresh pool
+D27, freeze prices and wait D13. Seed 12118. Neither D28b nor D29b
+accepts a pool transfer; zero Slurm credit and no new files. Sent to
+steering and both sweeps; accepted in S33/S48.
+
+## R169 — E1 failed before any measurement, not 272 wrong signs
+
+`python3 -B tools/review12_e1.py freeze` matches all R167 witnesses,
+jobs and flags to `cffb94d4e9c:graph/codex-sweep12p/e1-freeze.json`,
+ptq digest `c3f696fbf30f`, origin push 09:51:48 PST. R164 addressed:
+`tools/sweep12p/e1_score.py:check_windows` now requires all pairs;
+`e1-scorer.sha256` pins both scorer and parser. Independent one-byte
+mutations of each, executor, freeze and sample were rejected.
+`tools/review12_snapshot.sh cffb94d4e9c` masked ptgate smoke: 47
+suites, 1,707 tests passed in 212 s. This did not test the actual CLI.
+
+**Cause.** `f117d96005a:projects/hipblaslt/clients/bench/src/client.cpp:711–713`
+declares `--use_gpu_timer` a boolean. `bench/include/program_options.hpp:372–377,483`
+sets it without consuming a value, then rejects the standalone `1`.
+`cffb94d4e9c:tools/sweep12p/e1_pool.py:61` gated with different iteration
+flags and no timer switch. `e1_time.py:capture` used the frozen suffix.
+Reported at 40 failures, already enough to preclude 255 agreements.
+
+**Full replay** at 09:56:32 PST (not yet complete at S48):
+`python3 -B tools/review12_e1.py failures` rejected the partial 264,
+then matched all 272 records `21db05f292a0`, 34 windows and every log.
+First dispatch margins +126 s local and +74.930 s pool. Only slot 0 S,
+exit 255, `Option 1 is not defined.` every time. No retries. E1 fails
+the fixed rule; zero finite pairs, missing gap, no measured agreement
+rate. Steering and sweep12p notified. S48 authorizes **separate** E1b
+only: bare switch, sample both arms through the interceptor using the
+exact timed argv, new seal, same 272 and no reuse of failed outputs.
+
+## R170 — three E offers survive, but the graph's edge list omits E
+
+R157 command with `E@dcdacefea53` instead of `HANDOFF@04ab9f0d7a1`:
+`tools/review12_exposure.py:e_supply,audit` checks both ptq seals, B4
+rows, kernels and packet hashes, B5a rate pin `f47e1a95e1d5`, excluded
+B6 registration and B7 proof. After `06d23a78e095` including S07 once,
+all three E nominees plus the digit-b B3 singleton are jointly disjoint
+on all five axes and transitive aliases. Four files of supply, no new
+coverage. Six `11111` CPU endpoints in `graph/codex-cov12b/supply-{auxiliary_E,fp8_E}.json:selector`
+do not replace held-out D/E checks. Both Half S writers interpolate at
+216 groups, FNUZ main width 256 vs control 128, all T active counts
+capped at 304 (`writer_support`). Recheck transfer, not just signatures.
+
+**Correction sent** to cov12b, steering and sweep12p. In both
+`dcdacefea53:graph/edits/codex-cov12b-{auxiliary_E,fp8_E}.json`, `ops`
+and `predicted_delta` add the E writer service but `nodes` omits
+EPILOGUE and `edges` lists only grid fill. Add `perf:EPILOGUE->TIME`
+and its node in a linked addendum or consuming record, not by rewriting
+the seals. `counts.files_by_owner` predates the S32 handoff.

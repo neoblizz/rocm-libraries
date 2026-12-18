@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_e1.py [prefix_pairs] (read-only; defaults to all 272)."""
+"""Usage: python3 -B tools/review12_e1.py [prefix_pairs|freeze|failures] (read-only; defaults to all 272)."""
 
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 from pathlib import Path
 import re
 import struct
 import sys
 
-from review9_clock import blob, require, sha
+from review9_clock import blob, git, require, sha
+from review12_cut import pushes
+
+
+ROOT = Path.home() / 'pt-data/codex-sweep12p'
+STEM = 'graph/codex-sweep12p/e1-'
+PIN = 'cffb94d4e9c'
 
 
 def arguments(expected, captured, positions, aliases):
@@ -71,15 +77,14 @@ def window(folder, start):
 
 
 def audit(count):
-    root = Path.home() / 'pt-data/codex-sweep12p'
-    data = (root / 'e1.json').read_bytes()
+    data = (ROOT / 'e1.json').read_bytes()
     require(sha(data) == 'fa78ef9ea7c0a9e200c15d81f40addf54d434dd7550c259cde1bdacbf13432bb', 'payload')
     jobs = json.loads(data)
     sample = json.loads(blob('41b7cf0ad45', 'graph/codex-sweep12p/e1-sample.json'))['sample']
     require(0 < count <= len(jobs) == len(sample) == 272 and
             [job['case'] for job in jobs] == sorted({job['case'] for job in jobs}) and
             all(job == dict(job, **row) for job, row in zip(jobs, sample, strict=True)), 'sample')
-    folder = root / 'e1-gate'
+    folder = ROOT / 'e1-gate'
     raw = (folder / 'audit.jsonl').read_bytes().splitlines(keepends=True)
     require(2 * count <= len(raw) <= 544 and count % 16 == 0, 'capture count')
     totals = Counter()
@@ -107,7 +112,83 @@ def audit(count):
             totals['matched arms'] += 1
             totals['helpers'] += len(launches) - 1
     print(count, sha(b''.join(raw[:2 * count])), dict(totals))
+    return jobs, raw
+
+
+def freeze():
+    jobs, receipts = audit(272)
+    proof = json.loads((ROOT / 'e1-witness.json').read_bytes())
+    publication = proof['publication']
+    branch = 'origin/pt/codex-sweep12p'
+    revision = git('rev-parse', PIN).decode().strip()
+    pushed = pushes(branch)[revision]
+    registry = json.loads(blob(PIN, 'orchestration/ledger/frozen.json'))['polymorphic-tensile/' + STEM + 'freeze.json']
+    raw = blob(PIN, STEM + 'freeze.json')
+    seal = json.loads(raw)
+    require(sha(raw) == proof['sha256'] == registry['sha256'] and publication['revision'] == revision and
+            publication['branch'] == branch and datetime.fromisoformat(publication['pushed']) == pushed and
+            datetime.fromisoformat(registry['time']) <= datetime.fromisoformat(publication['committed']) <= pushed <=
+            datetime.fromisoformat(publication['verified_at']), 'publication')
+    require(seal['payload'] == sha((ROOT / 'e1.json').read_bytes()) and seal['gate_sha256'] == sha(b''.join(receipts)) and
+            seal['sample'] == sha(blob(PIN, STEM + 'sample.json')) == sha(blob('41b7cf0ad45', STEM + 'sample.json')),
+            'sample, jobs or receipts changed')
+    require(seal['gpu'] == 0 and seal['rocm'] == '7.2.0' and seal['order'] == ['ST'] * 5 and
+            seal['flags'] == ['-j', '4', '-i', '48', '--use_gpu_timer', '1'] and
+            [device['gpu'] for device in seal['pci']] == list(range(8)) and
+            len({device['bus'] for device in seal['pci']}) == 8 and
+            all(device['ids'] == ['0x1002', '0x74a9', '0x00'] for device in seal['pci']), 'machine or protocol')
+    require(set(seal['sources']) == {'e1_run.sh', 'e1_time.py', 'e1_trace.cpp', 'e1_stage.py', 'e1_pool.py'},
+            'execution sources')
+    for name, digest in seal['sources'].items():
+        require(sha(blob(PIN, 'tools/sweep12p/' + name)) == digest, name)
+    scores = blob(PIN, STEM + 'scorer.sha256').decode().splitlines()
+    require(scores == [sha(blob(PIN, path)) + '  ' + path for path in
+                       ('tools/sweep12p/e1_score.py', 'bench/remote/fe2_run.py')], 'score pins')
+    for name, index in [('before', 0), ('after', 256)]:
+        meta = json.loads((ROOT / 'e1-gate' / f'{name}-{index}.json').read_bytes(), strict=False)
+        require(meta == seal[name] and datetime.fromisoformat(meta['time']) < pushed, 'gate metadata')
+    for index, (row, job) in enumerate(zip(seal['rows'], jobs, strict=True)):
+        evidence = {arm: json.loads(receipts[2 * index + slot]) for slot, arm in enumerate('ST')}
+        require(row == dict(case=job['case'], flags=job['flags'], admitted=True, witness=evidence) and
+                all('stages' in entry for entry in evidence.values()), 'witness drift')
+    print('freeze', sha(raw), 'push', pushed.isoformat())
+    return seal, pushed
+
+
+def failures():
+    seal, pushed = freeze()
+    folder = ROOT / 'e1-timed'
+    capture = (folder / 'time.jsonl').read_bytes()
+    records = list(map(json.loads, capture.splitlines()))
+    require(len(records) == 272 and set(folder.glob('*.log')) ==
+            {folder / f'{index:03}-0-S.log' for index in range(272)}, 'incomplete run or extra slots')
+    for side in ('before', 'after'):
+        require(set(folder.glob(f'{side}-*.json')) == {folder / f'{side}-{index}.json' for index in range(0, 272, 8)},
+                'metadata coverage')
+    local = [datetime.fromisoformat(line) for line in (ROOT / 'e1time.log').read_text().splitlines()
+             if re.fullmatch(r'2026-12-18T\d\d:\d\d:\d\d-08:00', line)]
+    require(len(local) == 34 and local == sorted(local) and local[0] >= pushed + timedelta(seconds=60), 'local D13')
+    last = pushed + timedelta(seconds=60)
+    for index, (record, row) in enumerate(zip(records, seal['rows'], strict=True)):
+        if index % 8 == 0:
+            low, high = window(folder, index)
+            require(high - low <= timedelta(minutes=5), 'chunk time')
+        slot, = record['slots']
+        raw = (folder / f'{index:03}-0-S.log').read_bytes()
+        require(record['index'] == index and record['case'] == row['case'] and record['admitted'] and
+                slot['arm'] == 'S' and slot['code'] == 255 and sha(raw) == slot['sha256'] and
+                raw == b'Option 1 is not defined.\n', 'unexpected E1 outcome')
+        start, begin, end, stop = map(datetime.fromisoformat, [record['start'], slot['start'], slot['end'], record['end']])
+        require(max(last, low) <= start <= begin <= end <= stop < high + timedelta(seconds=1), 'slot outside window')
+        last = stop
+    print('rejected', len(records), sha(capture), 'first dispatch margins local / pool',
+          (local[0] - pushed).total_seconds(), (datetime.fromisoformat(records[0]['start']) - pushed).total_seconds())
 
 
 if __name__ == '__main__':
-    audit(int(sys.argv[1]) if len(sys.argv) > 1 else 272)
+    if sys.argv[1:] == ['freeze']:
+        freeze()
+    elif sys.argv[1:] == ['failures']:
+        failures()
+    else:
+        audit(int(sys.argv[1]) if len(sys.argv) > 1 else 272)

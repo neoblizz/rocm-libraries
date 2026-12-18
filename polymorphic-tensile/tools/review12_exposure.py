@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... S09@REV B6@REV HANDOFF@REV] | PANEL ...]."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... S09@REV B6@REV E@REV] | PANEL ...]."""
 
 from collections import Counter, defaultdict, deque
 import json
@@ -167,6 +167,52 @@ def b6_controls(pin, prior):
     require([row['id'] for row in frame['rows']] == ['cov12b-8194fb329c491947', 'cov12b-345001247837e47d'],
             'different B6 roster')
     return frame['rows']
+
+
+def e_supply(pin, prior):
+    folder = 'graph/codex-cov12b/'
+    registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    screen = blob('71957c73331', folder + 'outputs.json')
+    report = json.loads(screen)
+    reservations = blob('81f56a118c9', folder + 'b6e-plan.json')
+    controls = json.loads(reservations)['rows']
+    rows = []
+    for tag, count, control in zip(('auxiliary_E', 'fp8_E'), (2, 1), controls, strict=True):
+        path = f'graph/edits/codex-cov12b-{tag}.json'
+        edit = blob(pin, path)
+        evidence = json.loads(edit)['evidence']
+        raw = blob(pin, evidence['supply'])
+        offer = json.loads(raw)
+        source = offer['inputs']
+        proof = source['proofs']
+        require(sha(edit) == registry['polymorphic-tensile/' + path]['sha256'] and
+                sha(raw) == evidence['sha256'] and evidence['inputs'] == source and not offer['registration'] and
+                sha(screen) == source['screen'] and prior == evidence['closure'] == offer['closure']['closed'], 'E seal')
+        require(offer['closure']['plans']['polymorphic-tensile/' + folder + 'b6e-plan.json'] ==
+                dict(rows=2, sha256=sha(reservations)) and sha(reservations) == proof['registration'] and
+                proof['gate'] == sha(blob('1f48dbbed25', folder + 'b7e-gate.json')) and
+                proof['captures'] == sha(blob('1f48dbbed25', folder + 'b7e-trace.json')) and
+                proof['admitted'] == 16 and offer['proof_case'] == control['id'], 'E control proof')
+        for name, digest in {**source['modules'], **proof['verifier'], 'aux_supply.py': source['source'],
+                             'aux_price.py': source['price']}.items():
+            require(sha(blob(pin, 'tools/cov12b/' + name)) == digest, name)
+        for name, digest in source['policy'].items():
+            require(sha(blob('671aebfb541', name)) == digest, 'E P1 source')
+        require(source['rates'] == sha(blob('2c3954bfe76', folder + 'ewriter-rates.json')) and
+                offer['selector']['flags'] == {'11111': 2 * count} and not offer['selector']['refusals'] and
+                len(offer['rows']) == count == offer['counts']['unlocked'], 'E rates or selector')
+        for row in offer['rows']:
+            case = row['id']
+            require(row in report['diagnostic']['rows'] and row['release'] == control['release'] and
+                    offer['kernels'][row['uid']] == report['diagnostic']['kernels'][row['uid']] and
+                    offer['packet_hashes'][case] == report['preflight']['packet_hashes'][case] and
+                    offer['files'][row['logic_file']]['fresh'] == [case] and
+                    (row['ga'], row['natural'], row['parts'], row['auxiliary'], row['epilogue']) ==
+                    (2, 1, 2, 'f16', 'relu'), 'different E nominee')
+            rows.append(row)
+    require([row['id'] for row in rows] == ['cov12b-be55ef052457d9d2', 'cov12b-3c424674c2d4514e',
+            'cov12b-b2ef91ced6955bfa'] and len({row['problem'] for row in rows + controls}) == 5, 'E redraw')
+    return rows
 
 
 def equality_supply(pin):
@@ -554,6 +600,9 @@ def audit(revision, *panels):
             rows = ab_candidates(panel.split('@')[1], expand())
         elif panel.startswith('B6@'):
             rows = b6_controls(panel.split('@')[1], expand())
+        elif panel.startswith('E@'):
+            require(panels[-1] == panel, 'supply only')
+            rows = e_supply(panel.split('@')[1], expand()) + b3_supply('9d039a876eb')[1:]
         elif panel.startswith('HANDOFF@'):
             require(panels[-1] == panel and panel == 'HANDOFF@04ab9f0d7a1' and
                     expand().startswith('06d23a78e095'), 'not S29 handoff cutoff')
@@ -631,7 +680,7 @@ def audit(revision, *panels):
             close(component, links)
             require(seen.isdisjoint(component), 'transitive overlap: ' + row['id'])
             seen.update(component)
-        if panel.startswith(('X1F@', 'X3@', 'B3@', 'HANDOFF@')):
+        if panel.startswith(('X1F@', 'X3@', 'B3@', 'HANDOFF@', 'E@')):
             print(panel, len(rows), 'in', len({row['logic_file'] for row in rows}),
                   'files, disjoint supply only; no new coverage or registrations')
             continue
