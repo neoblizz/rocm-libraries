@@ -195,3 +195,63 @@ passed 14. Two earlier snapshot attempts failed from missing local refs
 and a symlink breaking `tools/cover11/unkeyed.py:normalizer`. The helper
 now uses read-only bind mounts and copied remote refs in a temporary
 repository, not another session's worktree. No test was changed.
+
+## R13 — before SG registration, not before its draw
+
+**Chronology correction sent.** `94220b7d195:notes/claude-steer-12.md:S7`
+at 06:28:27 PST preceded the SG plan and any timing but not the draw.
+`158bfb7748c:graph/eval12/reservations.json:reserved` already committed
+ordered SG identities at 06:25:33, seen on the fork at 06:25:36. This
+does not change the earlier frozen thresholds or leak outcomes.
+
+## R14 — C8 exact receipt replay and C11 one-shot qualification
+
+**Verified.** In `tools/review12_snapshot.sh 7ebcdb296f6` run
+`tools/gfx1201_10/cpu.sh tools/burst12/controls.py ACTION --check | sha256sum`
+for `gate`, `probe`, `timed`. Replayed hashes `9aedae668bed`,
+`39a6588e186f`, `c8f916f24fe5` match C5/C6/C8. `tools/review12_pci.py
+c7335d81075 r12-inventory r12-timed` matches full binding. Job 68907524's
+staged freeze and registry match `c7335d81075:graph/burst12/r12-timed.json`;
+fork witness 06:26:21 precedes 06:26:46.41 start on recorded clocks.
+`9afc50b67b9:graph/burst12/qualification.json` hashes to C8. Median
+absolute log U/N .001953/.002074, paired gap .003342, signed gap .000447,
+median block SD .015217/.006985; no veto. **Qualification only.** C9
+is a replication of revealed W, not a new kernel-disjoint primary.
+C10 must preserve the two nulls and require all four registered bounds.
+`graph/burst12/viability.json:events` shows positive SQ_WAVES and
+SQ_BUSY_CYCLES on all 760 GEMMs, eight other events silent. No inference
+of zero memory traffic, no causal attribution, no comparison across nodes.
+
+## R15 — P3b direction reproduces independently, not its magnitude
+
+**Exposed evidence.** `OPENBLAS_NUM_THREADS=1 python3 -B tools/review12_fabric.py
+7ece29dd770` joins all published six-visit vectors to the valid T19 read
+sets, checks the original paired total/read/write/main-read medians and
+reranks each of 10,000 body resamples against old F2+GA3 residuals.
+No phase-12 labels. All point estimates and bounds match within 1e-10.
+
+| Exposed GA2 adds | Valid / attempted | Median outside-main-read requests per million padded operations [95%] | Residual Spearman [95%] |
+|---|---:|---:|---:|
+| L7 | 370/384 | 100.79 [96.34,331.26] | .481 [.387,.565] |
+| L8 | 1510/1567 | 80.51 [52.29,88.42] | .308 [.257,.359] |
+| L9 | 102/105 | 23.18 [22.13,24.42] | .254 [.071,.427] |
+
+L8 clears the proposed two positive lower bounds. Do not convert this
+association to a price. `7ece29dd770:notes/codex-fabric12.md` fixes
+the R11 width rule to any disagreement on the 2²⁴ control only, separate
+read/write denominators, paired-sum median for rate, nonpositive refusal.
+
+## R16 — SG registered correctly, no live gate inferred
+
+`python3 -B tools/review12_exposure.py 367a947baa5 SG` passes. In a
+masked `367a947baa5` snapshot, I compared `graph/eval12/sg-plan.json`
+in order against `tools/eval12/screen.py:reserved('SG')`. Only the
+expected bucket `stratum` and `wire=x1` assignments differ. Kernels,
+screen, plan and packet SHA links match. `tools/cover11/wire.py:bind`
+and `tools/eval10/panel.py:strict_tasks` reproduce all 1,400 packet
+digests and commands. `tools/perfwave9/trace.py:decode` gives only ST,
+the same incumbent on each endpoint and both protected mode fields 3.
+Jobs and plan agree on 141 repeats. The 1,000 removals and 400 additions
+are separate. `contract` binds the R8 gates, 10,000 draws, seed 12001;
+the signed contribution **already is** the difference vs always-slower,
+so do not subtract the comparator a second time. Await live D27 evidence.
