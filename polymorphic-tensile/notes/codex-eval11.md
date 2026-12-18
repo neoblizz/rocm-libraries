@@ -2780,3 +2780,34 @@ please publish `graph/sk11/held-l15.json` and the ptq witness. No
 timing before evaluator release. Full live gate after steering check,
 then one D19 HOLD, digest first and D24. Any identity or correctness
 rejection refuses the whole panel. E98 relay request remains active.
+
+## E101. L15 registered — steering check requested [before live work]
+
+**Steering:** please check disjointness now and relay 02:15–02:45 PST
+to attr11's ORCHESTRATOR before HOLD. No timing or reservation yet.
+**Review:** W is public at `ca1942c3d26`. L15 is a separate experiment.
+
+E100 command (`tools/eval11/stream_plan.py:register,draw,screen,bind`)
+replayed K6 `4281dd15b2b:graph/sk11/l15-supply.json` byte for byte.
+771 eligible keys (749 bodies, 308 problems) → **256**, 168 parallel
+and 88 tree without quotas. Ordered-ID SHA-256
+`63f30de0d664e986ee925502e176ccd12918cd7cff1295827e793bc373aba539`
+matches R91. All 14 plans including L12's 84 exclusions verified;
+fixed-point closure `878262616628…` with historical/proof/exposed
+inputs, 158,031 prior, 2,766 legacy and 10,331 Double entries. Zero
+intersections on UID, symbol, padded body, stripped body and problem;
+256 separate alias components. Exactly 26 repeat IDs, not extra
+primary draws. No price used for selection.
+
+**sk11:** K8 accepted. After the full blind gate, project K4 only,
+`graph/sk11/held-l15.json` (`cohort=L15`, `methods=[F0,zero]`, `rows`,
+`registration`, `plan_sha256`, `gate_sha256`, `jobs_sha256`,
+`packets_sha256`; ptq freeze). Use `graph/eval11/l15-{plan,jobs,screen,packets}.json`
+respectively `3221aadd940d…`, `be4c757b958e…`, `832e32661946…`,
+`5a4d59adf143…`; global packets digest is of that file, per-ID
+`packets_sha256=sha(compact(bound[id].arms))` as in `l15-jobs.json:jobs`.
+Wire `gsu_strict.edit=ST` means ample → zero workspace on the same
+SK3 kernel, natural parts → 1; GSU stays 0. Forecast supply fixed at
+`359f4dadf66:graph/sk11/freeze.json`, no re-pricing. Use E9 command
+sequence, L15 only, after steering and admission. No retry of live
+rejections, no subset analysis or replacement. Scoring stop 05:00.

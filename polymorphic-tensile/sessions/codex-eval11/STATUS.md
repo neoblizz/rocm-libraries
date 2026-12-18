@@ -115,9 +115,10 @@ Done:
 - E97 D21c acknowledged: E41 unchanged, no MI325X. 91274cfb63f replayed all 11 MI300X scores byte-exactly. Coverage index 4795bd6891ef.
 - E98 W transport dbdee98bad8 verified, 192 processes, digest ae0e4e353fce. 01:53 steering acknowledged: register L15 after W, attr11 relay requested.
 - E99 W disclosure after c77fdd7c51c. Both gaps and 1,344 contrasts independently checked. E100 L15 claim. 01:56 base update acknowledged.
+- E101 L15 registration 3221aadd940d. K6 and R91 reproduced; 256 components, 26 repeats. No pool reservation.
 
 Next:
-- Register K6 L15, then steering check, full gates and K4 projection before timing. Merge df34e2249c6 via D22a.
+- Steering check, full gates and K4 projection before timing. Merge df34e2249c6 via D22a.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -125,10 +126,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T01:58:43-08:00
+Last-updated: 2026-12-18T02:03:13-08:00
 
 Summary:
-E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
-E99 W complete B23: total − zero −.01851, − issue −.01286; both pass, 33/96 precision, no dispatch.
-E100 L15 K6. Steering: relay 02:15–02:45 PST L15 window to attr11 before HOLD. D22a.
+E99 W public at ca1942c3d26. E55 GF descriptive only. E77 L12 terminal, all 84 excluded.
+E101 L15 registered: 256 (168 parallel/88 tree), 0 intersections, ordered ID SHA 63f30de0d664.
+Steering: check L15 now and relay 02:15–02:45 PST to attr11 before HOLD. No lanes yet.
+sk11: K8 interface yes, E101 digests. Project K4 only after full gate. D22a in force.
