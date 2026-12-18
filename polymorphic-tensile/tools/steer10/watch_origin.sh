@@ -2,7 +2,8 @@
 # Usage: tools/steer10/watch_origin.sh END_EPOCH [PERIOD_S] [BRANCH...]
 # Read-only watcher for steering: fetches the given pt/* branches from origin every PERIOD_S seconds and prints one line
 # per new tip (workstation time, branch, short hash, committer time, subject), plus a line when this session's
-# untracked ORCHESTRATOR.md changes. Writes nothing to git.
+# untracked ORCHESTRATOR.md changes. Writes nothing to git. With PT_OBSERVED=FILE, also appends
+# local_epoch<TAB>branch<TAB>tip for every observed tip (input for tools/steer10/freeze_check.py --observed).
 set -uo pipefail
 end=$1; period=${2:-60}; shift 2 || true
 branches=("$@"); [ ${#branches[@]} -gt 0 ] || branches=(codex-ga3-10 codex-eval10 codex-gfx1201-10 codex-review-11)
@@ -16,6 +17,7 @@ while (( $(date +%s) < end )); do
     tip=$(git -C "$here" rev-parse --short=11 "origin/pt/$b" 2>/dev/null) || continue
     if [ "${last[$b]:-}" != "$tip" ]; then
       [ -n "${last[$b]:-}" ] && git -C "$here" log --reverse --format="$(date +%H:%M:%S) $b %h %ci %s" "${last[$b]}..origin/pt/$b" | cut -c1-200
+      [ -n "${PT_OBSERVED:-}" ] && printf '%s\t%s\t%s\n' "$(date +%s)" "$b" "$tip" >> "$PT_OBSERVED"
       last[$b]=$tip
     fi
   done
