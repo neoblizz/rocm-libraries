@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/tcov11/disk.py COMMAND ...  (S15 D22 local headroom guard, never runs a GPU job)."""
+"""Usage: tools/tcov11/disk.py COMMAND ...  (local disk headroom guard, updated December 17 at 23:58 PST)."""
 
 import os
 import shutil
@@ -9,12 +9,13 @@ import sys
 
 
 GIB = 1 << 30
+FLOOR = 50
 
 
 def admit():
     shown = subprocess.check_output(['df', '-B1G', '--output=avail', '/'], text=True)
-    if int(shown.split()[-1]) < 4 or shutil.disk_usage('/').free < 4 * GIB:
-        raise SystemExit('D22: less than 4 GiB free; not starting')
+    if int(shown.split()[-1]) < FLOOR or shutil.disk_usage('/').free < FLOOR * GIB:
+        raise SystemExit(f'Less than {FLOOR} GiB free; not starting')
 
 
 def guarded(command):
@@ -24,9 +25,9 @@ def guarded(command):
             try:
                 process.wait(timeout=1)
             except subprocess.TimeoutExpired:
-                if shutil.disk_usage('/').free < GIB:
+                if shutil.disk_usage('/').free < FLOOR * GIB:
                     os.killpg(process.pid, signal.SIGTERM)
-                    raise SystemExit('D22: less than 1 GiB free; stopped own chunk')
+                    raise SystemExit(f'Less than {FLOOR} GiB free; stopped own chunk')
         return process.returncode
 
 

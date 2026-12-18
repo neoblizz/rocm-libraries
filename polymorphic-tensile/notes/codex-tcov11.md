@@ -735,3 +735,49 @@ freeze` on both below, under D22. No label read. E61 drain in force.
 Per-case ST binding and main Fp8 prediction checked against the graph.
 Primary Fp8 − zero per E59, no GA2 supply, no post-hoc refit. Evaluator
 only for timing and commitment. Check both after push with `ptq check-frozen`.
+
+## L11 revealed — transfer passes, no enablement [measured]
+
+**Primary PASS.** On all 405 independent X4t bodies, Fp8 − zero
+in median absolute log-ratio error **−0.42679 [−0.46632, −0.36669]**,
+10,000 paired body draws at 11011. First acquisition only. Both GA2
+direction contrasts are untested, not zero. Median measured latency
+change **+79.86%** (additions +83.06%, removals +47.79%). Fp8 median
+prediction +107.58%. All Fp8 calls predict slower; its 398 hits on 403
+resolved are exactly the always-slower baseline. **No gain call, no
+S9.4 support, no enable recommendation**, no claim on other layouts.
+
+| Arm | Median absolute log error | Spearman | Resolved hits | Correct gain calls |
+|---|---:|---:|---:|---:|
+| F0 = Fp | .25481 | .869 | 398 | none called |
+| Fp-reuse | .20136 | .895 | 398 | none called |
+| Fp8 | .16023 | .901 | 398 | none called |
+| F2 | .29285 | .781 | 397 | 0 of 1 |
+| F2+GA3 | .21088 | .839 | 397 | 0 of 1 |
+| zero | .58702 | undefined | 0 | none called |
+
+**P7 and reproduction.** E63 `graph/eval11/l11-release.json` at
+`5277f4fe286`: origin freeze `08f1a4d15bf` 23:53:50 PST December 17,
+401 s after registration. Both freezes verified by `ptq check-frozen`;
+`tcov11.forecast` byte-replayed at that revision. E9 single HOLD,
+`tools/eval11/transfer.sh launch timed L11 1`, 8 locked MI300X, 304 CU,
+M3000100, 750 W, HIP 70226015, sclk 131–132 / mclk 900 MHz at boundaries.
+`afd09006678:graph/eval11/l11-trace.json:batches,windows,device` and
+`notes/codex-eval11.md:E65` report 42 same-device repeats and 32 batches.
+E64 commitment `c1ed7431438` hash `34fb528efc77…` preceded E65 reveal.
+`cpu python3 -B -m tcov11.results L11 afd09006678 --write --ledger`
+after disclosure only; `tools/tcov11/results.py:require_closed,report,replay`
+verified the commitment, labels, forecast and projection hashes, every
+arm and paired comparison including both direction subsets against
+`graph/eval11/l11-score.json` (`32576bc0121e…`). Observed graph
+`graph/edits/codex-tcov11-l11-observed.json:measured_delta` `3c6feeae0d21…`.
+Reproduce from this branch and the evaluator Git objects, not a peer
+worktree. No new coefficients.
+
+**23:58 steering acknowledged.** Merged C48 and add11 are consumed
+from Git, not their closed worktrees. The 22:37 interruption did not
+invalidate this session's data: T2a.1 packet match, E61 proof closure
+replay and all six frozen artifacts rechecked. Other sessions' published
+status shows subsequent progress (X25, D25c); I cannot attest to their
+private state. Local data 83 MiB at this check. `tools/tcov11/disk.py`
+now enforces **50 GiB** start and in-flight; no large capture planned.
