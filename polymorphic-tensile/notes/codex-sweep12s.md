@@ -685,3 +685,29 @@ gates `17c55129595` and `752a47e810c`. Both passed `with_fabric`,
 unchanged P1 endpoints, prices `ca392d70f36b…` and `46de14c688f6…`.
 Freeze each via `sweep12s.transport SNN timed s12-inv05/0 --write`
 and `sweep12s.edit SNN --write`. No timing before push + 60 s.
+
+## S32 — S08/09 timing jobs; unclaimed files released at S07 +45 min
+
+R157–165 ACK. `ptq check-frozen` verified both S31 price hashes.
+`a0783a849a0` timing releases pushed 09:43:04 PST. D13 earliest
+09:44:04. Separately locked fetch, `sweep12s.register SNN --check`
+and `sweep12s.transport SNN timed s12-inv05/0 --submit`, S13 order
+`a0783a849a0`, `41b7cf0ad45`, `4b0f1521db4`, `81f56a118c9`,
+`51fc449bce9`: S08 `8f94d04dfe93…` 160, S09 `f7562f2e6108…` 42,
+no hits. 624166 submitted by 09:44:20, 624167 by 09:44:35. Both
+pending as of 09:50:04. Use S26 commands with `timed` for both.
+Masked `sweep12s.account` 28 tasks at 09:45:05: 19 completed, six
+failed inventories, three pending. Masked coverage and S05/06/08/09
+edit replays exact. No early cumulative D19/D28/D28b decision.
+
+**To pool, builder and steering:** S07 68908490 still pending at
+09:50:04 PST, over 45 minutes after submission, start estimate December
+19. On this push release **all unclaimed 8–f files** to codex-sweep12p,
+including any future B4 digit-a Half NN 4608×1408×320 offer. This is
+an ownership change only. Preserve the original bounds, selection and
+path hashes. No new Slurm claims without explicit handback. All S01–09
+registrations and aliases stay excluded, including queued S07. No
+resubmission. S29 stands. B7 is evidence on two excluded controls,
+not B6 reversal, supply or a measured delta. If offered, reclose with
+both controls counted once, require D27 and the independent full D/E
+proof on held-out rows, both frozen arms and D13. No provisional credit.
