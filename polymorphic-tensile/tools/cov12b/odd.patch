@@ -1,0 +1,28 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -50,6 +50,8 @@
+             throw std::runtime_error("wrong symbol");
+-        constexpr auto type = rocisa::DataType::BFloat16;
++        constexpr auto type = rocisa::DataType::Half;
+         constexpr auto output = type;
+         const auto& abi = solution->problemType;
+-        if(dtype != "bf16" || dest != "bf16" || batch != 1 || layout != "NT" || abi.transA || !abi.transB
++        if(dtype != "f16" || dest != "f16" || batch != 1 || rows != 512 || cols != 256 || mode != 1 || wgm
++           || (depth != 511 && depth != 1023) || layout.size() != 2
++           || abi.transA != (layout[0] == 'T') || abi.transB != (layout[1] == 'T')
+            || abi.aType != type || abi.bType != type || abi.cType != type || abi.dType != type
+@@ -57,3 +59,3 @@
+            || !abi.useGradient || abi.useE || abi.useBias != 1 || abi.biasSrcWhiteList != std::vector<int>{1}
+-           || !abi.useScaleAB.empty() || abi.useScaleCD)
++           || !abi.useScaleAB.empty() || abi.useScaleCD || abi.useScaleAlphaVec != 1)
+             throw std::runtime_error("wrong BGRADB ABI");
+@@ -68,2 +70,9 @@
+         problem.setHighPrecisionAccumulate(true);
++        problem.setUseDeviceUserArguments(false);
++        problem.setStridedBatched(true);
++        problem.setCEqualsD(true);
++        problem.setActivationType(ActivationType::None);
++        problem.setActivationComputeType(rocisa::DataType::Float);
++        problem.setUseScaleAlphaVec(0);
++        problem.setScaleAlphaVec(rocisa::DataType::Float, rows);
+         problem.setWorkspaceSize(256ULL << 20);

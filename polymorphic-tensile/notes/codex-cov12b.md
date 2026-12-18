@@ -865,3 +865,65 @@ D18, keep one distinct K=1023 key blind (lexical first eligible layout),
 no replacement. More commands before any registration or GPU work.
 If the new binding is unavailable by noon, no admission. Produce a
 per-family path-level phase-13 handoff either way.
+
+## B9a · CPU evidence and independent service freeze, to steering and review
+
+**Not a registration, offer or measured delta.** `cpu python3 -B -m
+cov12b.odd_service` reproduces `graph/codex-cov12b/b9-screen.json`
+(`4945a4d2caad…`) and `graph/edits/codex-cov12b-b9-service.json`
+(`872691c91c85…`). `odd_service.py:report,selection,reserve` finds the
+two intended problems disjoint at `a883d509fa21…` (37 plans), also
+after reserving all five earlier B3/B8 offers. **Only** TN 511
+`cov12b-97bd4a8561144462` for a public proof, only NN 1023
+`cov12b-a7391999e5d94c42` potentially for the pool. NT and TT duplicate
+the latter problem. Reclose under D18 before registration.
+
+**Native checks.** `tools/cov12b/odd_scan.py:candidate,packets` and
+`odd.py:identity,validate` use the actual K, not the even prefix or an
+aligned surrogate, including P1 `perfwave9/forecast.py:graph_input` and
+`graph_origami/backend.py:arguments` (constructors only). X2g and B4
+unchanged. Native selector `11111` on **8/8** endpoints; strict USO1,
+4→8 groups × 256; S 0, T 1,050,624 bytes including 2,048 bias partial
+bytes. Half bias tag 4, not BF16 tag 7. Common main argument hash
+`d2303a03bd3a…` (160 B); actual 128-group PostGSU2 VW4 helper
+`709ed74346f9…` (120 explicit B). The initial generic E schema checker
+rejected it, correctly: the first by-value field is **92** B, not 96;
+`odd_scan.py:helper_schema` checks all five sizes and aligned offsets and
+the hidden boundary for this ABI. Raw probes before this check included
+a malformed argument-order request stopped by the guard. Only the
+canonical `protocol.inputs` stream counts. No device work.
+
+**Specification-backed hypothesis, not calibration.** `tools/cov12b/odd_price.py:rates,endpoint,extend`
+adds the following nonzero service to the P1 GA2-other F0 **on each
+arm**, retaining F0 and zero. No panel or synthetic timing inputs. The
+native `596d61bbfae` `shared/origami/include/origami/hardware.hpp:get_arch_constants,get_valu_cycles_per_instruction,get_lds_read_bytes_per_clk`
+gives four SIMD16s, wave64, 4 clocks per wave VALU, 128 LDS read B/clk.
+`src/origami/hardware.cpp:get_hardware_for_arch` under that component
+and `tools/graph_origami/backend.py:HARDWARE` give 2,857.143 mem3 B/clk
+at the 2.1 GHz offline profile, multiplied by min(1, .015 × writers)
+per `src/origami/gemm.cpp:compute_mem_bw_from_occupancy`; checked against
+the native binding. Sector 128 B from `include/origami/heuristics.hpp:CACHE_LINE_BYTES`.
+
+* `projects/hipblaslt/tensilelite/tensilelite/Components/SumUnroll.py:initSumUnroll,loopSum,storeSumLDS`:
+  four resets and eight Half dot-pairs per K8 iteration per wave for
+  this 2×2-wave tile. `odd_service.py:instructions` finds 136 dot2 and
+  136 MFMA in **each static extent**, not dynamic invocation counts.
+  Price the longest split in issued DU32 blocks (tail still masked).
+* Same project's `KernelWriterAssembly.py:22686–22755,writeBiasToGlobalLdsRead,writeBiasToGlobal`:
+  one M owner per part, two FP32 K groups per column, LDS write + read,
+  pair fold, Half conversion on S. Charge the main bias writes of 2N
+  on S and 8N on T, not another B read or D write.
+* `KernelWriterConversion.py:587–613`: T additionally accumulates from
+  zero over the two FP32 partials, converts to Half and writes at id0=0.
+  M=512, VW4 gives 128 threads/column: two single-lane owners in
+  different waves of each helper group. Bill one sector per masked
+  access; two adds and a conversion on the critical wave. No new launch.
+
+Assume parallel waves and groups up to the actual CU count, LDS writes
+at read service, no cross-wave coalescing of masked accesses, additive
+critical-group service without overlap. These are **model choices**, not
+measured latency or guaranteed bounds. `odd_service.py:inputs` pins the
+source, P1 builder, schedule, opcodes, ABI and constants. Six targeted
+tests passed. Next `cpu python3 -B -m cov12b.odd_control register --write`
+under D18 for the TN control alone. No alternates or retries; further
+live command and numerical contract before any launch.

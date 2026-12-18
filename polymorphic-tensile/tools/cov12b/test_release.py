@@ -6,7 +6,7 @@ from copy import deepcopy
 import pytest
 
 from cov12b import aux_control as control, aux_link, aux_price, aux_supply, aux_veto, aux_wire, census, checks, oracle, side
-from graph_origami.evidence import ROOT, parse, sha
+from graph_origami.evidence import ROOT, git, parse, sha
 from perfwave9.panel import compact
 
 
@@ -14,7 +14,11 @@ def test_complete_frozen_cut():
     source = parse(census.INDEX.read_bytes())
     registry = parse((ROOT / 'orchestration/ledger/frozen.json').read_bytes())
     edits = list(checks.EDIT.glob('codex-cov12b-*.json'))
-    assert len(edits) == 23
+    original = parse(git('show', 'ee8d54c2f6ff6fa2e668780eb5556ad2f0186300:polymorphic-tensile/orchestration/ledger/frozen.json'))
+    parents = {key for key in original if key.startswith('polymorphic-tensile/graph/edits/codex-cov12b-')}
+    assert len(parents) == 23 and all(original[key] == registry[key] for key in parents)
+    assert {path.relative_to(ROOT.parent).as_posix() for path in edits} == parents | {
+        'polymorphic-tensile/graph/edits/codex-cov12b-b9-service.json'}
     for path in edits:
         assert registry[path.relative_to(ROOT.parent).as_posix()]['sha256'] == sha(path.read_bytes())
     supplies = {path.stem.removeprefix('supply-'): path for path in census.OUT.glob('supply-*.json')}
