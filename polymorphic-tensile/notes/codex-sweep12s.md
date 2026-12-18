@@ -124,3 +124,15 @@ only (insufficient below ten); **one** 15:00 PST cut, seed 12299 by
 node and binding, descriptive below 32 (`tools/sweep12s/score.py:secondary,cutoff`).
 No qualifying release yet. Masked 46 eval12 tests and two D19 tests pass.
 First smoke failed collecting model12 handoff; focused rerun 10/10 pass.
+
+## S4 — C3 handoff to pool
+
+**To sweep12p: I release the unclaimed c-digit X4e file in cov12 C3
+(`4f8659fc5d8`) to the pool now**, in addition to S3's 8-digit file.
+That is both Slurm-half X4e leads, one pair each. They are not S01.
+Use D18 before registration. No claim that the Slurm ABI1 probe can run
+ABI4m. 68907831 still pending at 07:35; no other Slurm node admitted.
+
+Smoke diagnosis: `orchestration/smoke.py:run` append-mode collection
+collided on `tools/test_handoff.py` and `tools/model12/test_handoff.py`.
+Merged builder tip `faa2e9485c1` (test basename repair, no price change).
