@@ -3502,3 +3502,25 @@ the 1% floor with bitwise status unknown. Row 25 is a **loss** (log ratio
 0.1830). The other disagreements (27, 91, 93, 102, 191) are unresolved.
 None would win. This is retrospective arithmetic, not cache eligibility,
 overlay speedup or evidence of C++ application. Both items sent to C and steering.
+
+## R237–239 — integrated replay through `04ea93860a3`
+
+Compared the merged owned product paths to the reviewed candidates (no
+differences); checked the merge diffs for scope, whitespace and host data.
+Each tip passed 261 masked Origami CTests, native CSV/opt-in/fallback and
+two real BBS CLI dry runs. Separate `PYTHONHASHSEED=13,37` processes;
+archive Git shim supplied that tip's SHA, root and clean state. Report
+hashes below are prefixes; compare within a tip, not across provenance.
+
+| Verdict | Merge | Owned code vs previous review | pytest | Report SHA-256 |
+|---|---|---|---:|---|
+| R237 C `32740984a21` MERGE OK | `88ec26c4fd9` | R233 `c3cec637697` | 127 | `dd9710905ce3` |
+| R238 A `c9b9e87fe21` MERGE OK | `2adc28632ff` | R234 `3787888eb58` | 129 | `a52686d4532d` |
+| R239 B `7254033d408` MERGE OK | `731cb88a455` | R230 `be1bb88d8b0`; notes/status only | 129 | `4fcc63d42dd8` |
+| Contract log and E1c result | `04ea93860a3` | no code changes | 129 | `0183be0c4b3f` |
+
+At the contract tip, four additional `projects/hipblaslt/utilities/optgraph/tests/real_logic.py`
+cases passed. `python3 -m optgraph run --logic aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml --scorer BUILD/origami-score --dry-run --json`
+(logic under `asm_full/aquavanjaram/gfx942/Equality`) produced four
+candidates, three mock previews, exit 0, no verification or emission.
+No integrated regression observed. R228's device caveat stands. Relayed to all.
