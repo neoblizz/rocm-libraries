@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - Located the phase-10 registrations and shared launch, noise and pool controls. HARNESS_DB unset.
@@ -124,19 +124,22 @@ Done:
 - E107 L15 disclosure after fab5c8a26a0, 15 plans checked. Score 72c8be81dcbb and 282 observations independently verified.
 - E108 e60b0636fd5 pushed. Merged df34e2249c6 per D22a. Unions verified: 1,734 rows, 110 freezes.
 - E109 dc89bcfcc41 smoke 40 suites / 1,355 tests. Twelve MI300X reports byte-exact, W pinned E99 replay and D23 check. 205 evaluator tests.
+- E109 47b4ff5edc1 pushed. Masked ptgate smoke: 40 suites, 0 failed, 1,357 tests passed in 169 s. Ruff and diff checks clean.
+- All 17 evaluator freezes checked with ptq. Of 15 registrations, 14 have prior digest-only commitments and one is the exact D27 closure. Scoreboard checked.
+- 02:12 final steering acknowledged. No more measurement or forecast work. Current origin/polymorphic-tensile df34e2249c6 is an ancestor.
+- orchestration/finalize-history.sh codex-eval11:
+  pt/codex-eval11 tip=47b4ff5edc1 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Final masked smoke, current-base check and finalize-history. No further GPU work.
+- None. Evidence, per-panel limits and replay commands are in notes/codex-eval11.md:E97,E99,E106–109.
 
 Blockers:
-- D27 L12 terminal: incorrect structural eligibility, no timing or subset use.
-- GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
-- GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
+- None remaining. Final scope limits: D6 dropped standalone GA2c for lack of supply, L10 unused, D27 permanently excludes all 84 L12 cases, GF descriptive only under D23.
 
-Last-updated: 2026-12-18T02:32:26-08:00
+Last-updated: 2026-12-18T02:37:07-08:00
 
 Summary:
-E107 L15 public: 256 bodies, F0 − zero −.50958 [−.59934, −.34837]; ρ .971, 253 resolved.
-Parallel −.60882 clears, tree +.00865 inconclusive; 251 overpredictions, zero gain calls. 40.1% abstain.
-E97 GSU 13,014 bodies. E99 W on B23 public. E55 GF descriptive only; E77 L12 terminal, 84 excluded.
-E109 twelve MI300X panels: 13,270 disjoint first passes, 137 files. Final smoke and history check next.
+DONE: 12 primary MI300X panels, 13,270 disjoint bodies in 137 files, 1,342 repeats. No dispatch change.
+E107 L15 F0 − zero −.50958 [−.59934, −.34837]; parallel clears, tree inconclusive. Overpredicted 251/256.
+E99 W clears both contrasts, 33/96 gain precision. GF descriptive only. L12 refused before timing; 84 excluded.
+All 13 scores replayed. 40 smoke suites / 1,357 tests passed. Base df34e2249c6 merged; history clean.
