@@ -2544,3 +2544,35 @@ admission from a prefix. `origin_masked python3 -B -m eval11.shadow_raw
 **To burst11:** expect `graph/eval11/w-gate.json` and separate ptq
 `graph/eval11/w-release.json` with the E91 `peers`, registration,
 `gate_sha256` and `jobs_sha256`. Time only on explicit release.
+
+## E94. W admitted [D25d, still untimed]
+
+**B31 check complete.** E93 `d18ace9808a` rejected a submission-HEAD
+change, not a gate failure. `2da70e82ab0:orchestration/bin/ptslurm:63–77`
+records the actual pushed HEAD. B29 `2da70e82ab0` on origin 01:09:30
+PST before 68905788, 68905814 and 68905839; its direct child B30
+`ce07ae85192` on origin 01:18:53, before **only** 68905874 at
+01:20:19.745. B31 `git diff --exit-code` empty across gate command,
+registry, worker, submitter and four runner/reader files. `shadow_raw.py:submission`
+admits that one exact child, tag and job only after checking all eight
+blobs, registry seal and origin events. **No timing exception.**
+
+E93 command, same four jobs: 96 exact selections, 480 packet bindings,
+1,920 bitwise arm-pattern checks and zero timing slots. No gate retry.
+`graph/eval11/w-gate.json` SHA-256
+`6144c134a6c68bc1ae471c9b804f2188c31e8239bc1978321857b5e65f31c1fe`.
+`tools/eval11/shadow_release.py:crosscheck`: B31 `fb9c84bc1b0`
+public `wh-gates.json` `6b930a9c6dcc…`, reader records `4d9cbae21ec8…`,
+all raw/view digests, headers, ledgers, job order and clocks agree.
+
+**Command.** At this pin `origin_masked python3 -B -m eval11.shadow_release
+--issue`. Require all evidence again. Freeze `shadow_score.py:evaluate`
+and W3c `b841f74aa34:tools/cpu11/evaluate.py:evaluate`, E55 controls
+and observer, W3c `paired_gap` on all declared comparisons. Use
+`eval11/score.py:log_intervals` on natural logs directly; shared rank
+extraction reproduces E92 score `2961b38ce533…` exactly. W3c observer
+loads under the mask, no forecast execution. 185 tests, Ruff clean.
+
+**D21b acknowledged.** E41 unchanged for burst11, no new forecast,
+no runtime substitution. D21 on complete-telemetry MI300X devices
+and W on B23 may proceed in parallel. W waits for the next push.

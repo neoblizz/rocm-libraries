@@ -17,9 +17,13 @@ from perfwave9.worker import PTQ
 
 
 def intervals(rows, methods, seed):
-    """Same paired body draws as eval10.score.paired; rerank ties in each draw, omit undefined draws."""
     values = np.array([[score.log_ratio(row['observed']), *(score.log_ratio(row['predicted_pct'][name])
                         for name in methods)] for row in rows])
+    return log_intervals(values, methods, seed)
+
+
+def log_intervals(values, methods, seed):
+    """Same paired body draws as eval10.score.paired; rerank ties in each draw, omit undefined draws."""
     points = score.correlations(values)
     finite = np.flatnonzero(np.isfinite(points))
     unique = []
@@ -37,7 +41,7 @@ def intervals(rows, methods, seed):
         reduced = values[:, [0, *(index + 1 for index in unique)]]
         rng = np.random.default_rng(seed)
         for _ in range(40):
-            indices = rng.integers(len(rows), size=(250, len(rows)))
+            indices = rng.integers(len(values), size=(250, len(values)))
             draws.append(score.correlations(reduced[indices]))
         draws = np.concatenate(draws)
     result = {}

@@ -18,6 +18,7 @@ from perfwave9.panel import compact, save
 
 
 B29 = '2da70e82ab04e7e8a38d0da70d342dda26980b2d'
+B30 = 'ce07ae851924bbc8139e614822b1ea5253e23271'
 GATE = path('W', 'gate.json')
 PHASES = {'gate': ('gate',), 'timed': tuple(shadow_plan.EVENTS)}
 CHUNK = 24
@@ -128,19 +129,40 @@ def batch(directory, receipt, meta, phase, start, inputs):
     return records
 
 
-def collect(kind, publication):
+def submission(meta, kind, pin, seal, witnesses, saved):
+    """ptslurm records the pushed submission HEAD; the original frozen instrument must survive byte-for-byte."""
+    prior = meta['prior']
+    revision = prior['commit']
+    source = f'polymorphic-tensile/graph/burst11/wh-{kind}.json'
+    require(prior['prediction'] == source and prior['sha256'] == seal, 'different W command')
+    last_gate = (kind, pin, meta['tag'], meta['job']) == ('gate', B29, 'wh-gate-04', '68905874')
+    require(revision == (B30 if last_gate else pin), 'unregistered W submission revision')
+    if revision not in witnesses:
+        require(last_gate and git('rev-parse', B30 + '^') == B29, 'not the B30 fourth gate')
+        files = (source, REGISTRY, 'polymorphic-tensile/orchestration/slurm_worker.py',
+                 'polymorphic-tensile/orchestration/bin/ptslurm', *(f'polymorphic-tensile/tools/burst11/{name}.py'
+                 for name in ('w', 'w_panel', 'receipts', 'w_bind')))
+        require(all(blob(pin, name) == blob(revision, name) for name in files), 'W instrument changed')
+        witnesses[revision] = saved[revision] if saved is not None else origin_push(shadow_plan.BURST, revision)
+    witness = witnesses[revision]
+    require(witness['revision'] == revision and witness['branch'] == shadow_plan.BURST and
+            release.chronology(witness)[1].timestamp() <= stamp(meta['start']), 'W submission not pushed before job')
+
+
+def collect(kind, publication, saved=None):
     pin = publication['revision']
     require(publication['branch'] == shadow_plan.BURST and (kind != 'gate' or pin == B29), 'W publisher')
     previous = release.chronology(publication)[1].timestamp()
     frame, digest, jobs = shadow_forecast.inputs()
     plan, seal = command(kind, pin, frame, digest, jobs)
     inputs = frame, jobs, proof_map(frame, jobs)
+    witnesses = {pin: publication}
     chunks, records = [], {phase: [] for phase in PHASES[kind]}
     with readers() as (checked_job, receipt):
         for tag, argv, start in schedule(kind, plan['cases']):
             directory, frozen, meta = checked_job(tag)
-            require(frozen == plan and meta['prior']['commit'] == pin and meta['prior']['sha256'] == seal
-                    and previous <= stamp(meta['start']) < stamp(meta['end']) <= stamp(plan['deadline']),
+            submission(meta, kind, pin, seal, witnesses, saved)
+            require(frozen == plan and previous <= stamp(meta['start']) < stamp(meta['end']) <= stamp(plan['deadline']),
                     'W late, reordered or differently frozen job')
             previous = stamp(meta['end'])
             phase = argv[-2]
@@ -148,15 +170,17 @@ def collect(kind, publication):
             chunks.append(meta)
     require(len({item['job'] for item in chunks}) == len(chunks) and
             all([row['id'] for row in rows] == plan['cases'] for rows in records.values()), 'missing or reused W job')
-    return dict(schema='eval11/w-trace/1', panel='W', kind=kind, publication=publication, command_sha256=seal,
+    return dict(schema='eval11/w-trace/1', panel='W', kind=kind, publication=publication, submissions=witnesses,
+                command_sha256=seal,
                 plan_sha256=digest, binding_sha256=frame['venue']['binding_sha256'], chunks=chunks, records=records)
 
 
 def gate(write=False):
     observe = shadow_forecast.check()
-    publication = origin_push(shadow_plan.BURST, B29) if write else parse(verified(GATE, 'HEAD'))['publication']
+    previous = {} if write else parse(verified(GATE, 'HEAD'))
+    publication = origin_push(shadow_plan.BURST, B29) if write else previous['publication']
     require(release.chronology(observe['registration'])[1] <= release.chronology(publication)[1], 'gate before E88')
-    result = collect('gate', publication)
+    result = collect('gate', publication, previous.get('submissions'))
     raw = compact(result)
     require(len(raw) < 5_000_000 and all(not row['event_us'] and not row['enqueue_us'] for row in
             result['records']['gate']), 'W admission must be untimed')
