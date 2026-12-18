@@ -1,0 +1,131 @@
+{
+  "budget_seconds_used": 255.266,
+  "by_pass": {
+    "L15P-C": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T10:46:51.833+00:00",
+      "final_zero": 8,
+      "jobs": 168,
+      "lane_samples": 6576,
+      "lane_seconds": 677.959999084473,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 84.744999885559,
+      "mean_use_pct": 3.087135036496,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 84.744999885559,
+      "started": "2026-12-18T10:45:27.088+00:00",
+      "zero_use_fraction": 0.410736009732
+    },
+    "L15P-R": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T10:49:06.573+00:00",
+      "final_zero": 8,
+      "jobs": 168,
+      "lane_samples": 6632,
+      "lane_seconds": 684.559999465942,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 85.569999933243,
+      "mean_use_pct": 3.767340168878,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 85.569999933243,
+      "started": "2026-12-18T10:47:41.003+00:00",
+      "zero_use_fraction": 0.377412545235
+    },
+    "L15P-W": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T10:50:37.893+00:00",
+      "final_zero": 8,
+      "jobs": 168,
+      "lane_samples": 6600,
+      "lane_seconds": 679.607999801636,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 84.950999975204,
+      "mean_use_pct": 3.814848484848,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 84.950999975204,
+      "started": "2026-12-18T10:49:12.942+00:00",
+      "zero_use_fraction": 0.398939393939
+    }
+  },
+  "intervals": [
+    {
+      "cumulative_s": 84.745,
+      "elapsed_s": 84.745,
+      "ended": "2026-12-18T10:46:51.833+00:00",
+      "prior_s": 0.0,
+      "run": "L15P-C-0000-0168-1",
+      "started": "2026-12-18T10:45:27.088+00:00"
+    },
+    {
+      "cumulative_s": 170.315,
+      "elapsed_s": 85.57,
+      "ended": "2026-12-18T10:49:06.573+00:00",
+      "prior_s": 84.745,
+      "run": "L15P-R-0000-0168-1",
+      "started": "2026-12-18T10:47:41.003+00:00"
+    },
+    {
+      "cumulative_s": 255.266,
+      "elapsed_s": 84.951,
+      "ended": "2026-12-18T10:50:37.893+00:00",
+      "prior_s": 170.315,
+      "run": "L15P-W-0000-0168-1",
+      "started": "2026-12-18T10:49:12.942+00:00"
+    }
+  ],
+  "omitted": {
+    "bodies": 88,
+    "group": "L15T",
+    "jobs": 264,
+    "limit_s": 300,
+    "projected_prior_to_last_s": 345.09761870475,
+    "rule": "parallel W estimated at R duration; tree C and R at 88/168 of parallel C and R",
+    "status": "not acquired; no counter claim"
+  },
+  "power_cap_w": 750,
+  "pre_release_attempts": 0,
+  "ptq": {
+    "completed_lane_exits": 24,
+    "kinds": {
+      "pool-sample": 135,
+      "timed-exit": 24,
+      "timed-start": 24
+    },
+    "rows": 183,
+    "sorted_compact_sha256": "38f33c2fd89cbcbebe43a9cf3b8cf0ae360b935f63fc04265092197126cca7cf"
+  },
+  "rocm": "7.2.0",
+  "scope": "New successful ranges only for utilization; PTQ includes pre-release failures.",
+  "sku": "M3000100",
+  "total": {
+    "chunks": 3,
+    "control_sets": 24,
+    "ended": "2026-12-18T10:50:37.893+00:00",
+    "final_zero": 24,
+    "jobs": 504,
+    "lane_samples": 19808,
+    "lane_seconds": 2042.127998352051,
+    "lanes": {
+      "8": 3
+    },
+    "max_seconds": 85.569999933243,
+    "mean_use_pct": 3.557350565428,
+    "preflight_zero": 24,
+    "refused_sets": 0,
+    "seconds": 255.265999794006,
+    "started": "2026-12-18T10:45:27.088+00:00",
+    "zero_use_fraction": 0.39564822294
+  }
+}

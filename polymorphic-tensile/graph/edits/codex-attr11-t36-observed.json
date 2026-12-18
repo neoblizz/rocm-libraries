@@ -1,0 +1,243 @@
+{
+  "caveat": "Exposed diagnostic only. Paired body intervals conditional on two windows, not time replicates.",
+  "contract": {
+    "bootstrap": "paired bodies in case order, reset per set, linear 2.5/97.5 percentiles",
+    "draws": 10000,
+    "estimand": "first passes only: median abs(d), median d; d = new minus E107 ln(T/S)",
+    "primary": 256,
+    "repeats": "26 controls only",
+    "revision": "bee5247380a24d606fe86a79e7f6ba578b78d03e",
+    "secondary": {
+      "parallel": 168,
+      "tree": 88
+    },
+    "section": "notes/codex-attr11.md:T36",
+    "seed": 11114
+  },
+  "deployment": false,
+  "edges": [
+    [
+      "WorkspaceBudget",
+      "StaticGrid",
+      "constraint"
+    ],
+    [
+      "USO",
+      "StaticGrid",
+      "constraint"
+    ],
+    [
+      "StaticGrid",
+      "PartialReduction",
+      "derivation"
+    ],
+    [
+      "PartialReduction",
+      "OutputConversion",
+      "codegen"
+    ],
+    [
+      "StaticGrid",
+      "TIME",
+      "performance"
+    ],
+    [
+      "PartialReduction",
+      "TIME",
+      "performance"
+    ],
+    [
+      "OutputConversion",
+      "TIME",
+      "performance"
+    ]
+  ],
+  "evidence": {
+    "artifact_sha256": {
+      "graph/attr11/t36/changes.jsonl": "cab43c5015b17eab6dc31883c93e1bfe8790108eebe97f9a7f8167cf56c3d2a6",
+      "graph/attr11/t36/drift.json": "58480a848e132675602af7e928de3bfcb258122b048f58c04af3fa00a5c1b55f",
+      "graph/attr11/t36/trace.json": "c53aa824d590d6eae3521eb2fe91c56f70b36398f91f17295301aae6799dc643",
+      "graph/edits/codex-attr11-t36-forecast.json": "887d6024ab669472d5fb43eb0b21842a99a60e1149c2ee86ddc09b9821567079"
+    },
+    "guide": "graph/attr11/t36/README.md",
+    "hashes": {
+      "commitment.json": "35ebc0e47cac5caf533789a8be8293668c8442946efeb46820b40094f1842c3a",
+      "gate.json": "1edac86e218bbac7528d7feb3f9d7ba23e4cddd8f66c8a43123a1bcebe92ad72",
+      "jobs.json": "be4c757b958e04f158fc0033ee8e045788eaca94e200db77e14f17f5ba75d837",
+      "labels.jsonl": "13750eb4901884c47093e533fa96825ef5fe52587aabe679add527b6d44b79c4",
+      "packets.json": "5a4d59adf143e6fd2dc9a5697bbc020d0e8fdfc33b4fbd1fa89ce96adeaff74b",
+      "plan.json": "3221aadd940d145083ef1422a7f6e2a604c335abbca8ad04ce0100e3e54051b3",
+      "release.json": "e563a03c37508bf43ff51315dc6c9be9aff3c97342b53aa9f54026937b3c8115",
+      "reveal.json": "d6fe633dd7e49430d3b09743e0a15ded27b319988cbe5428b900b37b1d7497d0",
+      "score.json": "72c8be81dcbb5b7d46af3a5acf08962577c1b3c1d359d4467a68b74e1a70c2dd",
+      "screen.json": "832e32661946438024ad2c91dda74bcc233f93db3915c59840a42e3303345c48",
+      "trace.json": "24ae095c75804eab4af221ef389d1aa3af6abdf80f28afcafa04d324433ab1a6"
+    },
+    "original": "2af180a35dc9d1374defc2a1f49c41e512c9b7b3",
+    "reveal": "e60b0636fd55f01f596d373dba540f6cc88badce",
+    "runner": "80217ff51bd317dd0577d37a1cea76031e779cdd"
+  },
+  "invariant": "same UID, image, main, tile, DU, GSU 0, USO1, WGM; no search or new assembly",
+  "measured_delta": {
+    "fingerprint_changes": 0,
+    "first_pass": {
+      "all": {
+        "absolute": {
+          "draws": 10000,
+          "interval95": [
+            0.007576013997348252,
+            0.010860235629120751
+          ],
+          "median": 0.00923024166398001
+        },
+        "cases_sha256": "41cdb93175c9e3c754c0db16b395016023586030d0dfe855d37e6a399dafa586",
+        "n": 256,
+        "signed": {
+          "draws": 10000,
+          "interval95": [
+            -0.00013037787745184826,
+            0.003526522491686765
+          ],
+          "median": 0.002097244002089549
+        }
+      },
+      "parallel": {
+        "absolute": {
+          "draws": 10000,
+          "interval95": [
+            0.00749305553912033,
+            0.011407180150487806
+          ],
+          "median": 0.009192142895313893
+        },
+        "cases_sha256": "46f0b46e146ab9c67eb4556038f53dc77514cb5003b435e02ec8f4c99fa4f9e0",
+        "n": 168,
+        "signed": {
+          "draws": 10000,
+          "interval95": [
+            0.001272040913533945,
+            0.0058575215757104004
+          ],
+          "median": 0.0029209850506615176
+        }
+      },
+      "tree": {
+        "absolute": {
+          "draws": 10000,
+          "interval95": [
+            0.006544852744530635,
+            0.011222567328608116
+          ],
+          "median": 0.009870747399923274
+        },
+        "cases_sha256": "930f38919685d9b9b09a235a538ca612160c60c020f81e6595b7f9c60ec85cc4",
+        "n": 88,
+        "signed": {
+          "draws": 10000,
+          "interval95": [
+            -0.002804329898426286,
+            0.0019547461295473523
+          ],
+          "median": -0.0003783638757847152
+        }
+      }
+    },
+    "fresh_window": {
+      "clock_bounds_s": [
+        53.81295824050903,
+        54.00649857521057
+      ],
+      "cumulative_s": 43.326,
+      "elapsed_s": 43.326,
+      "ended": "2026-12-18T11:54:32.556+00:00",
+      "gpus": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "idle_pct": 28.54859335038363,
+      "mean_busy_pct": 39.24136828644501,
+      "min_publication_lead_s": 69.24667930603027,
+      "missed_pool_samples": 12,
+      "overlap": false,
+      "prior_s": 0.0,
+      "ptq": "suite time 41.60s; GPU idle 14.01% (0:16.4% 1:16.7% 2:11.9% 3:13.7% 4:13.7% 5:13.7% 6:16.4% 7:9.5%)",
+      "rocm": "7.2.0",
+      "samples": 416,
+      "started": "2026-12-18T11:53:49.230+00:00",
+      "suite_s": 40.02,
+      "verified_at": "2026-12-18T11:53:37.208279+00:00"
+    },
+    "ledger": {
+      "events": 47,
+      "kinds": {
+        "pool-sample": 31,
+        "timed-exit": 8,
+        "timed-start": 8
+      },
+      "raw_sha256": "214d1834b4b65d5586c9dc7a6c13f91c96da3d1dc4628935dd52678894f2eee7",
+      "sorted_compact_sha256": "73a061cbd38848c5824825ca85bfda55a5d844f3430c93a8e17a6dec7e0f1688"
+    },
+    "original_end": "2026-12-18T10:17:16.352+00:00",
+    "original_start": "2026-12-18T10:16:33.622+00:00",
+    "repeats": 26
+  },
+  "nodes": [
+    "WorkspaceBudget",
+    "StaticGrid",
+    "StreamK",
+    "USO",
+    "PartialReduction",
+    "OutputConversion",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "after": 0,
+      "before": 268435456,
+      "node": "WorkspaceBudget",
+      "op": "rewire"
+    },
+    {
+      "condition": "uniform split p>1",
+      "node": "PartialReduction",
+      "op": "remove"
+    },
+    {
+      "condition": "parallel only",
+      "node": "OutputConversion",
+      "op": "remove"
+    }
+  ],
+  "path": "USO1 + WorkspaceBudget -> StaticGrid/StreamK uniform split -> serialized grid, reduction, partial traffic and conversion -> Origami static_region_model (fixup only) -> TIME",
+  "predicted_delta": {
+    "between_window_log_change": 0,
+    "commit": "6f68f2f94d0d11cddc2cf2c28568f91727136c6e",
+    "field": "delta_pct.F0 unchanged; no window input",
+    "forecast_sha256": "6b3436531849696dcbea312d2ab7ae89fcb7648182845360227e2b177c2784fb",
+    "tables": {
+      "L15P": {
+        "bodies": 168,
+        "kind": "parallel",
+        "path": "graph/attr11/t27/l15p-predicted.jsonl",
+        "sha256": "1149d5fdc957412d873b9806a256ffad2bee8ce7b4da39f73fdcc439c9649a1f"
+      },
+      "L15T": {
+        "bodies": 88,
+        "kind": "tree",
+        "path": "graph/attr11/t27/l15t-predicted.jsonl",
+        "sha256": "08ebf0eef9b4ccdb167c0eb20a8169cbd22bc64790bab665aa5d11e4b5f83d9f"
+      }
+    }
+  },
+  "price_changes": [],
+  "regime": "gfx942, 304 CU, stock dense Double SK3 GA4, batch one, USO1, no override, S=256 MiB, T=0, zero A/B hints, L15 disjoint sample",
+  "schema": "attr11/t36/observed/1",
+  "structural_changes": [],
+  "units": "ln(T/S), new minus E107"
+}

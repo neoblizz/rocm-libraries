@@ -1,0 +1,6 @@
+{
+  "forecast": "143816c878047b5822f37b16f4aadacd999eb7cb5578ec11b460ec854faa1059",
+  "prior": "766f217e804de65d846feb4e9c9ef3be17442d51811ac8e0818b291243302e36",
+  "runner": "506f9a90ce9895812080ac82f54d61f028e52ed0fd2bbb80351b5a977a4bb1e0",
+  "reason": "T2: protect the timed-start read with the same advisory lock used by ptq writers. No experiment change."
+}

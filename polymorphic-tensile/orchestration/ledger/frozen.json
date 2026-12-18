@@ -27,6 +27,18 @@
     "sha256": "963f76eabc25ba57242b7c539ed522dcac35a7178324e700c82f90c70a0bc3a4",
     "time": "2026-12-17T20:22:22.363546-08:00"
   },
+  "polymorphic-tensile/graph/attr11/ledger-read.json": {
+    "sha256": "26d73b70e8c5e3ae26e601c159bdde18ceec518b284cd6f60ce91af5f181e986",
+    "time": "2026-12-17T22:32:51.907930-08:00"
+  },
+  "polymorphic-tensile/graph/attr11/t27/budget.json": {
+    "sha256": "0ebd7993e04f1d4590389a24b7b8f44c6b7dec3b07d851c4c49645c48d204723",
+    "time": "2026-12-18T02:44:22.248594-08:00"
+  },
+  "polymorphic-tensile/graph/attr11/t34/budget.json": {
+    "sha256": "a20d4ceb19619f0661c045e2bfe4d1f046550681c3716286207f2abe750497fe",
+    "time": "2026-12-18T03:38:04.387938-08:00"
+  },
   "polymorphic-tensile/graph/busyrate9/array.json": {
     "sha256": "5df5d1632b313a2d913e85458ae768ee31ddce3886400cb9f06304e041bfa50d",
     "time": "2026-12-17T13:01:13.962562-08:00"
@@ -170,6 +182,22 @@
   "polymorphic-tensile/graph/edits/codex-add11-traffic-forecast.json": {
     "sha256": "640b2bd5a3a9b700507b7312ab551b87254f03a054c254b45b5d8951bcda6649",
     "time": "2026-12-17T20:17:12.239132-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-attr11-forecast.json": {
+    "sha256": "143816c878047b5822f37b16f4aadacd999eb7cb5578ec11b460ec854faa1059",
+    "time": "2026-12-17T22:28:18.886877-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-attr11-t19-forecast.json": {
+    "sha256": "c77c1ba486d73ac635ae37bcb220202256644a0ead43af5bd304fccae7c7e306",
+    "time": "2026-12-18T01:07:40.040167-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-attr11-t27-forecast.json": {
+    "sha256": "6b3436531849696dcbea312d2ab7ae89fcb7648182845360227e2b177c2784fb",
+    "time": "2026-12-18T02:41:32.845477-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-attr11-t36-forecast.json": {
+    "sha256": "887d6024ab669472d5fb43eb0b21842a99a60e1149c2ee86ddc09b9821567079",
+    "time": "2026-12-18T03:53:06.917101-08:00"
   },
   "polymorphic-tensile/graph/edits/codex-cpu11-w-forecast.json": {
     "sha256": "580618afc6984305bdbc1f4af330c171b0fc457f29530d4d36c0201716ce983d",

@@ -1,0 +1,611 @@
+{
+  "cells": [
+    {
+      "bodies": 105,
+      "cell": "GA2/add",
+      "dtype": "all",
+      "panel": "L9",
+      "price": {
+        "always_slower": 99,
+        "methods": {
+          "F0": {
+            "abs_gap": 0.147179017603,
+            "delta_error": 0.0,
+            "gains": {
+              "calls": 23,
+              "losses": 22,
+              "precision": 0.04347826087,
+              "unresolved": 0,
+              "wins": 1
+            },
+            "gap": 0.144425365346,
+            "hits": 78,
+            "measured": 0.271027255416,
+            "n": 105,
+            "predicted": 0.132448106519,
+            "rho": 0.608863777732,
+            "shift": {
+              "median": 0.0,
+              "n": 105,
+              "negative": 0,
+              "positive": 0
+            }
+          },
+          "F2+GA3": {
+            "abs_gap": 0.140933795732,
+            "delta_error": -0.00624522187,
+            "gains": {
+              "calls": 24,
+              "losses": 23,
+              "precision": 0.041666666667,
+              "unresolved": 0,
+              "wins": 1
+            },
+            "gap": 0.128813854021,
+            "hits": 77,
+            "measured": 0.271027255416,
+            "n": 105,
+            "predicted": 0.12565918682,
+            "rho": 0.584252539913,
+            "shift": {
+              "median": 0.002491779564,
+              "n": 105,
+              "negative": 26,
+              "positive": 54
+            }
+          },
+          "Fp": {
+            "abs_gap": 0.16007194882,
+            "delta_error": 0.012892931217,
+            "gains": {
+              "calls": 24,
+              "losses": 23,
+              "precision": 0.041666666667,
+              "unresolved": 0,
+              "wins": 1
+            },
+            "gap": 0.151812216593,
+            "hits": 77,
+            "measured": 0.271027255416,
+            "n": 105,
+            "predicted": 0.109826221737,
+            "rho": 0.588907319096,
+            "shift": {
+              "median": 0.0,
+              "n": 105,
+              "negative": 30,
+              "positive": 19
+            }
+          }
+        },
+        "n": 105,
+        "resolved": 102,
+        "wins": 3
+      },
+      "requests": {
+        "ea_main_read": {
+          "median": 2.628717704788,
+          "n": 102,
+          "negative": 21,
+          "positive": 81,
+          "rho": {
+            "F0": 0.043081464057,
+            "F2+GA3": 0.141096177008,
+            "Fp": 0.098698904728
+          }
+        },
+        "ea_read": {
+          "median": 7.84864523522,
+          "n": 102,
+          "negative": 0,
+          "positive": 102,
+          "rho": {
+            "F0": 0.225890721568,
+            "F2+GA3": 0.283068798028,
+            "Fp": 0.266512487914
+          }
+        },
+        "ea_total": {
+          "median": 24.218798042889,
+          "n": 102,
+          "negative": 0,
+          "positive": 102,
+          "rho": {
+            "F0": 0.313422033237,
+            "F2+GA3": 0.350922528004,
+            "Fp": 0.349316656394
+          }
+        },
+        "ea_write": {
+          "median": 15.804432557721,
+          "n": 102,
+          "negative": 0,
+          "positive": 102,
+          "rho": {
+            "F0": 0.281033186128,
+            "F2+GA3": 0.275062057891,
+            "Fp": 0.286823371086
+          }
+        },
+        "post_reads": {
+          "median": 7.415420154048,
+          "n": 102,
+          "negative": 0,
+          "positive": 102,
+          "rho": {
+            "F0": 0.154305036443,
+            "F2+GA3": 0.165817552629,
+            "Fp": 0.163069476565
+          }
+        },
+        "post_writes": {
+          "median": 3.683302137587,
+          "n": 102,
+          "negative": 0,
+          "positive": 102,
+          "rho": {
+            "F0": 0.186056438707,
+            "F2+GA3": 0.198319262391,
+            "Fp": 0.196404620775
+          }
+        },
+        "tcp_read": {
+          "median": 7.804473793823,
+          "n": 102,
+          "negative": 1,
+          "positive": 101,
+          "rho": {
+            "F0": 0.284550271132,
+            "F2+GA3": 0.241519697372,
+            "Fp": 0.272551469881
+          }
+        },
+        "tcp_write": {
+          "median": 11.04990641276,
+          "n": 102,
+          "negative": 0,
+          "positive": 102,
+          "rho": {
+            "F0": 0.186056438707,
+            "F2+GA3": 0.198319262391,
+            "Fp": 0.196404620775
+          }
+        }
+      }
+    },
+    {
+      "bodies": 49,
+      "cell": "GA2/add",
+      "dtype": "f16/f16/f16",
+      "panel": "L9",
+      "price": {
+        "always_slower": 47,
+        "methods": {
+          "F0": {
+            "abs_gap": 0.154803559277,
+            "delta_error": 0.0,
+            "gains": {
+              "calls": 11,
+              "losses": 11,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": 0.154442023109,
+            "hits": 36,
+            "measured": 0.28390283802,
+            "n": 49,
+            "predicted": 0.142752243546,
+            "rho": 0.449897959184,
+            "shift": {
+              "median": 0.0,
+              "n": 49,
+              "negative": 0,
+              "positive": 0
+            }
+          },
+          "F2+GA3": {
+            "abs_gap": 0.150844321253,
+            "delta_error": -0.003959238024,
+            "gains": {
+              "calls": 12,
+              "losses": 12,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": 0.147601840309,
+            "hits": 35,
+            "measured": 0.28390283802,
+            "n": 49,
+            "predicted": 0.129198085409,
+            "rho": 0.366224489796,
+            "shift": {
+              "median": -0.001982334252,
+              "n": 49,
+              "negative": 26,
+              "positive": 23
+            }
+          },
+          "Fp": {
+            "abs_gap": 0.172484862786,
+            "delta_error": 0.017681303509,
+            "gains": {
+              "calls": 12,
+              "losses": 12,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": 0.169347508541,
+            "hits": 35,
+            "measured": 0.28390283802,
+            "n": 49,
+            "predicted": 0.117006495031,
+            "rho": 0.382040816327,
+            "shift": {
+              "median": -0.016200119612,
+              "n": 49,
+              "negative": 30,
+              "positive": 19
+            }
+          }
+        },
+        "n": 49,
+        "resolved": 47,
+        "wins": 0
+      },
+      "requests": {
+        "ea_main_read": {
+          "median": 5.374600489934,
+          "n": 49,
+          "negative": 2,
+          "positive": 47,
+          "rho": {
+            "F0": 0.133163265306,
+            "F2+GA3": 0.188265306122,
+            "Fp": 0.189285714286
+          }
+        },
+        "ea_read": {
+          "median": 13.03611530198,
+          "n": 49,
+          "negative": 0,
+          "positive": 49,
+          "rho": {
+            "F0": 0.198979591837,
+            "F2+GA3": 0.237857142857,
+            "Fp": 0.240612244898
+          }
+        },
+        "ea_total": {
+          "median": 30.857813640386,
+          "n": 49,
+          "negative": 0,
+          "positive": 49,
+          "rho": {
+            "F0": 0.225612244898,
+            "F2+GA3": 0.256632653061,
+            "Fp": 0.253265306122
+          }
+        },
+        "ea_write": {
+          "median": 17.826134959857,
+          "n": 49,
+          "negative": 0,
+          "positive": 49,
+          "rho": {
+            "F0": 0.226836734694,
+            "F2+GA3": 0.180306122449,
+            "Fp": 0.155204081633
+          }
+        },
+        "post_reads": {
+          "median": 7.547127703826,
+          "n": 49,
+          "negative": 0,
+          "positive": 49,
+          "rho": {
+            "F0": -0.066224489796,
+            "F2+GA3": -0.10193877551,
+            "Fp": -0.097040816327
+          }
+        },
+        "post_writes": {
+          "median": 3.767602237654,
+          "n": 49,
+          "negative": 0,
+          "positive": 49,
+          "rho": {
+            "F0": 0.042384223646,
+            "F2+GA3": 0.009525747233,
+            "Fp": 0.010381994176
+          }
+        },
+        "tcp_read": {
+          "median": 9.272011026504,
+          "n": 49,
+          "negative": 1,
+          "positive": 48,
+          "rho": {
+            "F0": 0.224489795918,
+            "F2+GA3": 0.144285714286,
+            "Fp": 0.149387755102
+          }
+        },
+        "tcp_write": {
+          "median": 11.302806712963,
+          "n": 49,
+          "negative": 0,
+          "positive": 49,
+          "rho": {
+            "F0": 0.042384223646,
+            "F2+GA3": 0.009525747233,
+            "Fp": 0.010381994176
+          }
+        }
+      }
+    },
+    {
+      "bodies": 56,
+      "cell": "GA2/add",
+      "dtype": "fp8/fp8/f16",
+      "panel": "L9",
+      "price": {
+        "always_slower": 52,
+        "methods": {
+          "F0": {
+            "abs_gap": 0.131162994416,
+            "delta_error": 0.0,
+            "gains": {
+              "calls": 12,
+              "losses": 11,
+              "precision": 0.083333333333,
+              "unresolved": 0,
+              "wins": 1
+            },
+            "gap": 0.11671256208,
+            "hits": 42,
+            "measured": 0.229352328735,
+            "n": 56,
+            "predicted": 0.103355440677,
+            "rho": 0.689131920711,
+            "shift": {
+              "median": 0.0,
+              "n": 56,
+              "negative": 0,
+              "positive": 0
+            }
+          },
+          "F2+GA3": {
+            "abs_gap": 0.103651662707,
+            "delta_error": -0.027511331709,
+            "gains": {
+              "calls": 12,
+              "losses": 11,
+              "precision": 0.083333333333,
+              "unresolved": 0,
+              "wins": 1
+            },
+            "gap": 0.099881203385,
+            "hits": 42,
+            "measured": 0.229352328735,
+            "n": 56,
+            "predicted": 0.114487052658,
+            "rho": 0.680792891319,
+            "shift": {
+              "median": 0.010988625885,
+              "n": 56,
+              "negative": 0,
+              "positive": 31
+            }
+          },
+          "Fp": {
+            "abs_gap": 0.131162994416,
+            "delta_error": 0.0,
+            "gains": {
+              "calls": 12,
+              "losses": 11,
+              "precision": 0.083333333333,
+              "unresolved": 0,
+              "wins": 1
+            },
+            "gap": 0.11671256208,
+            "hits": 42,
+            "measured": 0.229352328735,
+            "n": 56,
+            "predicted": 0.103355440677,
+            "rho": 0.689131920711,
+            "shift": {
+              "median": 0.0,
+              "n": 56,
+              "negative": 0,
+              "positive": 0
+            }
+          }
+        },
+        "n": 56,
+        "resolved": 55,
+        "wins": 3
+      },
+      "requests": {
+        "ea_main_read": {
+          "median": 1.357147209273,
+          "n": 53,
+          "negative": 19,
+          "positive": 34,
+          "rho": {
+            "F0": -0.262296403806,
+            "F2+GA3": -0.197145621674,
+            "Fp": -0.262296403806
+          }
+        },
+        "ea_read": {
+          "median": 6.498522228665,
+          "n": 53,
+          "negative": 0,
+          "positive": 53,
+          "rho": {
+            "F0": 0.148040638607,
+            "F2+GA3": 0.097403644573,
+            "Fp": 0.148040638607
+          }
+        },
+        "ea_total": {
+          "median": 14.943354197559,
+          "n": 53,
+          "negative": 0,
+          "positive": 53,
+          "rho": {
+            "F0": 0.235365263667,
+            "F2+GA3": 0.159651669086,
+            "Fp": 0.235365263667
+          }
+        },
+        "ea_write": {
+          "median": 9.026803315544,
+          "n": 53,
+          "negative": 0,
+          "positive": 53,
+          "rho": {
+            "F0": 0.235123367199,
+            "F2+GA3": 0.159490404773,
+            "Fp": 0.235123367199
+          }
+        },
+        "post_reads": {
+          "median": 3.789861996969,
+          "n": 53,
+          "negative": 0,
+          "positive": 53,
+          "rho": {
+            "F0": 0.204079987099,
+            "F2+GA3": 0.137477826157,
+            "Fp": 0.204079987099
+          }
+        },
+        "post_writes": {
+          "median": 1.859336169232,
+          "n": 53,
+          "negative": 0,
+          "positive": 53,
+          "rho": {
+            "F0": 0.204375564183,
+            "F2+GA3": 0.137839380311,
+            "Fp": 0.204375564183
+          }
+        },
+        "tcp_read": {
+          "median": 4.73393491034,
+          "n": 53,
+          "negative": 0,
+          "positive": 53,
+          "rho": {
+            "F0": 0.220690211256,
+            "F2+GA3": 0.143525237865,
+            "Fp": 0.220690211256
+          }
+        },
+        "tcp_write": {
+          "median": 5.578008507696,
+          "n": 53,
+          "negative": 0,
+          "positive": 53,
+          "rho": {
+            "F0": 0.204375564183,
+            "F2+GA3": 0.137839380311,
+            "Fp": 0.204375564183
+          }
+        }
+      }
+    }
+  ],
+  "panel": "L9",
+  "primary": {
+    "bodies": 105,
+    "cases_sha256": "95373571b7db93f839ca0cfbba4842eed09c14bf892483e3012082051434339f",
+    "draws": 10000,
+    "measures": {
+      "F0_minus_F2+GA3": {
+        "draws": 10000,
+        "estimate": -0.037500494767,
+        "interval95": [
+          -0.090631082846,
+          0.011382085744
+        ],
+        "positive": false,
+        "undefined": 0
+      },
+      "main_read_F0": {
+        "draws": 10000,
+        "estimate": 0.043081464057,
+        "interval95": [
+          -0.153910557954,
+          0.239656092855
+        ],
+        "positive": false,
+        "undefined": 0
+      },
+      "total_F0": {
+        "draws": 10000,
+        "estimate": 0.313422033237,
+        "interval95": [
+          0.123486880027,
+          0.4916612766
+        ],
+        "positive": true,
+        "undefined": 0
+      },
+      "total_F2+GA3": {
+        "draws": 10000,
+        "estimate": 0.350922528004,
+        "interval95": [
+          0.17067143633,
+          0.515578752688
+        ],
+        "positive": true,
+        "undefined": 0
+      },
+      "total_minus_main": {
+        "draws": 10000,
+        "estimate": 0.27034056918,
+        "interval95": [
+          0.04598590558,
+          0.490003437745
+        ],
+        "positive": true,
+        "undefined": 0
+      }
+    },
+    "n": 102,
+    "seed": 11114
+  },
+  "prior": {
+    "changed": {
+      "F0->F2+GA3": 80,
+      "F0->Fp": 49,
+      "F2->F2+GA3": 60,
+      "Fp->F2": 0
+    },
+    "methods": {
+      "F0": {
+        "median_error": 0.147179017603,
+        "rho_total_ea": 0.313422033237
+      },
+      "F2": {
+        "median_error": 0.16007194882,
+        "rho_total_ea": 0.349316656394
+      },
+      "F2+GA3": {
+        "median_error": 0.140933795732,
+        "rho_total_ea": 0.350922528004
+      },
+      "Fp": {
+        "median_error": 0.16007194882,
+        "rho_total_ea": 0.349316656394
+      }
+    },
+    "scope": "Historical context only; F2 intermediate not a T19 primary."
+  },
+  "schema": "attr11/t19/ranks/1"
+}

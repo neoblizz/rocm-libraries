@@ -1,0 +1,699 @@
+{
+  "draws": 10000,
+  "forecast": "6b3436531849696dcbea312d2ab7ae89fcb7648182845360227e2b177c2784fb",
+  "groups": {
+    "L15P": {
+      "counters": {
+        "T_clock": {
+          "cases_sha256": "ad6f27a15ca21248e27f3d95da6ab6477c74beb5e3001d89c0666b78e53845b5",
+          "n": 103,
+          "terms": {
+            "busy": {
+              "mean": 39489661.94854369,
+              "median": 13174101.333333334,
+              "n": 103,
+              "negative": 0,
+              "positive": 103
+            },
+            "busy_per_group": {
+              "mean": 1299175.416184663,
+              "median": 596578.4861111111,
+              "n": 103,
+              "negative": 0,
+              "positive": 103
+            },
+            "duty_grid": {
+              "mean": -0.05455757274,
+              "median": -0.009289884684,
+              "n": 103,
+              "negative": 103,
+              "positive": 0
+            },
+            "ghz_log": {
+              "mean": -0.010273918028,
+              "median": -0.00888668638,
+              "n": 103,
+              "negative": 97,
+              "positive": 6
+            },
+            "launch": {
+              "mean": 0.009528057277,
+              "median": 0.009243138547,
+              "n": 103,
+              "negative": 0,
+              "positive": 103
+            },
+            "log_level": {
+              "mean": 0.606672297114,
+              "median": 0.595554800189,
+              "n": 103,
+              "negative": 0,
+              "positive": 103
+            },
+            "normalized_service": {
+              "mean": -0.064831490767,
+              "median": -0.017653729628,
+              "n": 103,
+              "negative": 103,
+              "positive": 0
+            },
+            "profile": {
+              "mean": -0.005161697452,
+              "median": -0.003370563785,
+              "n": 103,
+              "negative": 58,
+              "positive": 45
+            },
+            "profiled_ns": {
+              "mean": 636591.757119741,
+              "median": 286883.5,
+              "n": 103,
+              "negative": 0,
+              "positive": 103
+            },
+            "tile_work": {
+              "mean": 0.667137428056,
+              "mean_interval": {
+                "draws": 10000,
+                "interval95": [
+                  0.635432928807,
+                  0.703609572222
+                ]
+              },
+              "median": 0.647650565332,
+              "n": 103,
+              "negative": 0,
+              "positive": 103
+            }
+          }
+        },
+        "T_wave_errors": 12,
+        "T_work": {
+          "cases_sha256": "69a06fd9665d3711ff89f53b24d7855675868b760eec6a7bc3dcee414f26be8e",
+          "n": 167,
+          "terms": {
+            "busy": {
+              "mean": 25107178.569061875,
+              "median": 3600800.5,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "busy_per_group": {
+              "mean": 843362.5620140961,
+              "median": 306091.7037037037,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "launch": {
+              "mean": 0.028748744952,
+              "median": 0.017180787722,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "log_level": {
+              "mean": 0.602273772562,
+              "median": 0.580302994625,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "normalized_service": {
+              "mean": -0.156313830612,
+              "median": -0.024307870878,
+              "n": 167,
+              "negative": 167,
+              "positive": 0
+            },
+            "profile": {
+              "mean": 0.028251419243,
+              "median": 0.001710666345,
+              "n": 167,
+              "negative": 75,
+              "positive": 92
+            },
+            "profiled_ns": {
+              "mean": 415931.7623752495,
+              "median": 155876.66666666666,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "tile_work": {
+              "mean": 0.701587438979,
+              "mean_interval": {
+                "draws": 10000,
+                "interval95": [
+                  0.657213416671,
+                  0.751382617405
+                ]
+              },
+              "median": 0.609949072169,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            }
+          }
+        },
+        "all_six": {
+          "S": {
+            "cases_sha256": "8fbf36601fb7c5bc95a732f60a91c652c2c44d14f7318f01f58c74db73cd6925",
+            "duty": 0.888839295072,
+            "ghz": 1.188038969698,
+            "n": 12
+          },
+          "T": {
+            "cases_sha256": "02309aae55a6b8c0668a77ada0110e8be11e9b9894a8694310d5274de4f7c528",
+            "duty": 0.078265662217,
+            "ghz": 2.081929133365,
+            "n": 95
+          },
+          "both": {
+            "cases_sha256": "b7b1590b68f4eb96cf5c682d0437b71bf31e7d332bb4196e156aafdc8b16fa93",
+            "n": 10
+          },
+          "busy_T": {
+            "cases_sha256": "ada8c82b8ae0165279b75daeb65ef1265d042bcd47650447b79746a84e6ebefc",
+            "n": 159
+          },
+          "paired": {
+            "cases_sha256": "b7b1590b68f4eb96cf5c682d0437b71bf31e7d332bb4196e156aafdc8b16fa93",
+            "ghz": {
+              "S": 1.188038969698,
+              "T": 2.065768254546
+            },
+            "n": 10
+          },
+          "valid": {
+            "cases_sha256": "52f466300c279a43cd69b971aa88c4dbddd2c30f2bccae79cf33709efbdf9c0a",
+            "n": 158
+          }
+        },
+        "gaps": {
+          "cases_sha256": "69a06fd9665d3711ff89f53b24d7855675868b760eec6a7bc3dcee414f26be8e",
+          "n": 167,
+          "terms": {
+            "billed_main": {
+              "mean": 2.373880613604,
+              "median": 2.172182015933,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "billed_post": {
+              "mean": -0.125239764503,
+              "median": -0.130276529957,
+              "n": 167,
+              "negative": 167,
+              "positive": 0
+            },
+            "full": {
+              "mean": 1.514403412271,
+              "median": 1.370469274573,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "main": {
+              "mean": 1.816242717554,
+              "median": 1.689896823954,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "main_gap": {
+              "mean": -0.55763789605,
+              "mean_interval": {
+                "draws": 10000,
+                "interval95": [
+                  -0.588490207086,
+                  -0.526262400921
+                ]
+              },
+              "median": -0.616957318339,
+              "n": 167,
+              "negative": 166,
+              "positive": 1
+            },
+            "main_minus_post": {
+              "mean": -0.381038355269,
+              "mean_interval": {
+                "draws": 10000,
+                "interval95": [
+                  -0.423488602249,
+                  -0.336600766772
+                ]
+              },
+              "median": -0.468202835668,
+              "n": 167,
+              "negative": 142,
+              "positive": 25
+            },
+            "post": {
+              "mean": -0.301839305283,
+              "median": -0.327910234147,
+              "n": 167,
+              "negative": 167,
+              "positive": 0
+            },
+            "post_gap": {
+              "mean": -0.176599540781,
+              "mean_interval": {
+                "draws": 10000,
+                "interval95": [
+                  -0.192187386095,
+                  -0.161458531862
+                ]
+              },
+              "median": -0.174245021667,
+              "n": 167,
+              "negative": 167,
+              "positive": 0
+            },
+            "profile_gap": {
+              "mean": 0.026071879882,
+              "mean_interval": {
+                "draws": 10000,
+                "interval95": [
+                  0.010071279934,
+                  0.04222153687
+                ]
+              },
+              "median": 0.032034705731,
+              "n": 167,
+              "negative": 71,
+              "positive": 96
+            },
+            "residual": {
+              "mean": -0.708165556949,
+              "mean_interval": {
+                "draws": 10000,
+                "interval95": [
+                  -0.732321595736,
+                  -0.682801539506
+                ]
+              },
+              "median": -0.727589288096,
+              "n": 167,
+              "negative": 167,
+              "positive": 0
+            },
+            "service": {
+              "mean": 2.352881252979,
+              "median": 2.174282655121,
+              "n": 167,
+              "negative": 0,
+              "positive": 167
+            },
+            "work": {
+              "mean": -0.536638535425,
+              "median": -0.62046589301,
+              "n": 167,
+              "negative": 167,
+              "positive": 0
+            }
+          }
+        },
+        "paired_split": {
+          "cases_sha256": "67eef431a422f96352fa0060f5f640a063a5364179c249a7e6b7c4a549e4fedd",
+          "n": 18,
+          "terms": {
+            "clock": {
+              "mean": -0.554224832699,
+              "median": -0.562890446384,
+              "n": 18,
+              "negative": 18,
+              "positive": 0
+            },
+            "duty": {
+              "mean": 1.969362121461,
+              "median": 2.159404697575,
+              "n": 18,
+              "negative": 0,
+              "positive": 18
+            },
+            "full": {
+              "mean": 1.293807255278,
+              "median": 1.428925738218,
+              "n": 18,
+              "negative": 0,
+              "positive": 18
+            },
+            "main": {
+              "mean": 1.360238762831,
+              "median": 1.495731206729,
+              "n": 18,
+              "negative": 0,
+              "positive": 18
+            },
+            "post": {
+              "mean": -0.066431507553,
+              "median": -0.06903794921,
+              "n": 18,
+              "negative": 18,
+              "positive": 0
+            },
+            "work": {
+              "mean": -0.054898525931,
+              "median": -0.051812966229,
+              "n": 18,
+              "negative": 18,
+              "positive": 0
+            }
+          }
+        },
+        "primary_negative": true,
+        "support": {
+          "S": {
+            "cases_sha256": "fb7e834aaaae6ea3d140c9b9f5b673c30629e0c93260398184d7502adf2aef96",
+            "duty": 0.904761942371,
+            "ghz": 1.180993684338,
+            "n": 19
+          },
+          "T": {
+            "cases_sha256": "ad6f27a15ca21248e27f3d95da6ab6477c74beb5e3001d89c0666b78e53845b5",
+            "duty": 0.078373396947,
+            "ghz": 2.081345497273,
+            "n": 103
+          },
+          "both": {
+            "cases_sha256": "67eef431a422f96352fa0060f5f640a063a5364179c249a7e6b7c4a549e4fedd",
+            "n": 18
+          },
+          "busy_T": {
+            "cases_sha256": "69a06fd9665d3711ff89f53b24d7855675868b760eec6a7bc3dcee414f26be8e",
+            "n": 167
+          },
+          "paired": {
+            "cases_sha256": "67eef431a422f96352fa0060f5f640a063a5364179c249a7e6b7c4a549e4fedd",
+            "ghz": {
+              "S": 1.168242305086,
+              "T": 2.074056690469
+            },
+            "n": 18
+          },
+          "valid": {
+            "cases_sha256": "69a06fd9665d3711ff89f53b24d7855675868b760eec6a7bc3dcee414f26be8e",
+            "n": 167
+          }
+        },
+        "traffic": {
+          "T_bytes": {
+            "median": 64.16845703125,
+            "n": 151,
+            "negative": 0,
+            "positive": 151,
+            "rho": {
+              "F0": 0.688498391424
+            }
+          },
+          "T_requests": {
+            "median": 871.762633323669,
+            "n": 163,
+            "negative": 0,
+            "positive": 163,
+            "rho": {
+              "F0": 0.666288887475
+            }
+          },
+          "bytes": {
+            "abs_gap": 18194976.0,
+            "gap": 16444928.0,
+            "measured": 7091200.0,
+            "n": 151,
+            "predicted": -16777216.0,
+            "rho": 0.031002839235
+          },
+          "ea_main_read": {
+            "median": 361.025333404541,
+            "n": 163,
+            "negative": 10,
+            "positive": 153,
+            "rho": {
+              "F0": 0.589237333282
+            }
+          },
+          "ea_read": {
+            "median": 272.76948094368,
+            "n": 163,
+            "negative": 44,
+            "positive": 119,
+            "rho": {
+              "F0": 0.581345551555
+            }
+          },
+          "ea_total": {
+            "median": 96.106167995568,
+            "n": 163,
+            "negative": 63,
+            "positive": 100,
+            "rho": {
+              "F0": 0.543476815136
+            }
+          },
+          "ea_write": {
+            "median": -205.99365234375,
+            "n": 163,
+            "negative": 163,
+            "positive": 0,
+            "rho": {
+              "F0": -0.232719900245
+            }
+          },
+          "full_change": {
+            "median": 15.1162109375,
+            "n": 151,
+            "negative": 46,
+            "positive": 105,
+            "rho": {
+              "F0": 0.568923465427
+            }
+          },
+          "hit_change": {
+            "median": -0.390068866316,
+            "n": 155,
+            "negative": 150,
+            "positive": 5,
+            "rho": {
+              "F0": -0.351944829364
+            }
+          },
+          "intensity": {
+            "abs_gap": 23.233737521701,
+            "gap": 23.233737521701,
+            "measured": 15.1162109375,
+            "n": 151,
+            "predicted": -12.5,
+            "rho": -0.144011133437
+          },
+          "joint_sha256": "c11ee07fd84863c85174a6e5221af79ae295abfddef451a5d25f98c3df504425",
+          "post_read_change": {
+            "median": -6.798828125,
+            "n": 163,
+            "negative": 163,
+            "positive": 0,
+            "rho": {
+              "F0": -0.322447139246
+            }
+          },
+          "post_write_change": {
+            "median": -0.625,
+            "n": 155,
+            "negative": 155,
+            "positive": 0,
+            "rho": {
+              "F0": -0.047350667477
+            }
+          },
+          "ranks": {
+            "cases_sha256": "1a7a4b0d67a0e972236fb1931ca03a0966ec29827cacf8065aad422d4ae12979",
+            "main_read": {
+              "draws": 10000,
+              "estimate": 0.589237333282,
+              "interval95": [
+                0.464375453247,
+                0.695792753978
+              ],
+              "undefined": 0
+            },
+            "n": 163,
+            "total": {
+              "draws": 10000,
+              "estimate": 0.543476815136,
+              "interval95": [
+                0.405521630972,
+                0.66584281161
+              ],
+              "undefined": 0
+            },
+            "total_minus_main": {
+              "draws": 10000,
+              "estimate": -0.045760518145,
+              "interval95": [
+                -0.126302773469,
+                0.029334215799
+              ],
+              "undefined": 0
+            }
+          },
+          "read_T": {
+            "median": 56.10986328125,
+            "n": 163,
+            "negative": 0,
+            "positive": 163,
+            "rho": {
+              "F0": 0.665912031947
+            }
+          },
+          "read_change": {
+            "median": 23.819091796875,
+            "n": 163,
+            "negative": 10,
+            "positive": 153,
+            "rho": {
+              "F0": 0.589786398029
+            }
+          },
+          "tcp_read": {
+            "median": -103.235244750977,
+            "n": 163,
+            "negative": 163,
+            "positive": 0,
+            "rho": {
+              "F0": -0.245316712926
+            }
+          },
+          "tcp_write": {
+            "median": -205.99365234375,
+            "n": 163,
+            "negative": 163,
+            "positive": 0,
+            "rho": {
+              "F0": -0.242647894947
+            }
+          },
+          "valid_W": 155,
+          "write_T": {
+            "median": 0.25,
+            "n": 155,
+            "negative": 0,
+            "positive": 155,
+            "rho": {
+              "F0": 0.176736634027
+            }
+          },
+          "write_change": {
+            "median": -6.125,
+            "n": 155,
+            "negative": 155,
+            "positive": 0,
+            "rho": {
+              "F0": -0.220522939752
+            }
+          }
+        }
+      },
+      "prior": {
+        "bodies": 168,
+        "kind": "parallel",
+        "levels": {
+          "S": {
+            "above_2_31": 22,
+            "below_duration_scale": 132,
+            "grid": 285.0,
+            "high": 37,
+            "median_all_cost_scale": 1.823314902395,
+            "median_factor": 0.868245191616,
+            "minimum": 0.685634325004,
+            "waves": 1130.0
+          },
+          "T": {
+            "above_2_31": 168,
+            "below_duration_scale": 62,
+            "grid": 18.0,
+            "high": 168,
+            "median_all_cost_scale": 3.751220827418,
+            "median_factor": 1.786295632104,
+            "minimum": 1.355073028974,
+            "waves": 72.0
+          },
+          "proxy": {
+            "different_grid": 153,
+            "different_rounds": 82,
+            "helpers": 168
+          }
+        },
+        "median_log_observed": 1.336073240247,
+        "median_log_predicted": 2.106905966185,
+        "residual": {
+          "mean": -0.707879309614,
+          "median": -0.727251421986,
+          "n": 168,
+          "negative": 168,
+          "positive": 0
+        },
+        "resolved": 168,
+        "rho": 0.945076221453
+      }
+    },
+    "L15T": {
+      "counters": null,
+      "prior": {
+        "bodies": 88,
+        "kind": "tree",
+        "levels": {
+          "S": {
+            "above_2_31": 65,
+            "below_duration_scale": 60,
+            "grid": 221.0,
+            "high": 79,
+            "median_all_cost_scale": 2.509790354002,
+            "median_factor": 1.19513826381,
+            "minimum": 0.817689232955,
+            "waves": 884.0
+          },
+          "T": {
+            "above_2_31": 86,
+            "below_duration_scale": 58,
+            "grid": 96.0,
+            "high": 86,
+            "median_all_cost_scale": 3.260584361661,
+            "median_factor": 1.552659219839,
+            "minimum": 0.934544297937,
+            "waves": 384.0
+          },
+          "proxy": {
+            "different_grid": 0,
+            "different_rounds": 0,
+            "helpers": 0
+          }
+        },
+        "median_log_observed": 0.248736091913,
+        "median_log_predicted": 0.401673171547,
+        "residual": {
+          "mean": -0.226270153263,
+          "median": -0.25738827693,
+          "n": 88,
+          "negative": 83,
+          "positive": 5
+        },
+        "resolved": 85,
+        "rho": 0.690669057334
+      }
+    }
+  },
+  "omitted": {
+    "bodies": 88,
+    "group": "L15T",
+    "jobs": 264,
+    "limit_s": 300,
+    "projected_prior_to_last_s": 345.09761870475,
+    "rule": "parallel W estimated at R duration; tree C and R at 88/168 of parallel C and R",
+    "status": "not acquired; no counter claim"
+  },
+  "schema": "attr11/t27/atlas/1",
+  "seed": 11114,
+  "units": "S,T endpoint factors at 2.1 GHz; gaps ln(T/S); requests per million padded operations, intensities bytes per 512 padded operations"
+}

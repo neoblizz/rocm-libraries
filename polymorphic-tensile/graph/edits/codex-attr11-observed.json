@@ -1,0 +1,1108 @@
+{
+  "caveat": "Revealed only. No new timings. L3 requests only, not HBM. Matched clocks on long support. Profile signs do not change original labels. Associations and accounting, not causal effects.",
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->CLOCK",
+    "perf:L2_MISS_BYTES->CLOCK",
+    "perf:CLOCK->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "diagnostic:GRID_FILL->BUSY"
+  ],
+  "evidence": {
+    "artifact_sha256": {
+      "graph/attr11/a-c.jsonl": "05269371e5681c55159d3cfbe224e508addf45a88b90a10978962ec38b4ad5ab",
+      "graph/attr11/a-clocks.jsonl": "ea335e111ec8139bc64efd3fb366c6d134292057983e5180539744611a92bfb1",
+      "graph/attr11/a-mechanisms.jsonl": "c4b80f683d76e2de0c8b4302fd317dd35dded258c7cdb39c03d526254cc74ba6",
+      "graph/attr11/a-predicted.jsonl": "34a9587358e417add005390fe16fa0173b503bdf178dd0c55c50b64e99198154",
+      "graph/attr11/a-r.jsonl": "83f8724774611436ef98ee8d81f29bff332aaf384bb396ed227f8c5f8b31ad99",
+      "graph/attr11/a-traffic.jsonl": "0875b865647bf3c4b5eda3c4d5fcfa98dee7968d9e9f396aeabff8c90cc556c7",
+      "graph/attr11/a-w.jsonl": "683280bed3cdaf629daa2ac001f72fcd58cd87aca6a393fd0e6f17943b232cce",
+      "graph/attr11/accounting.json": "d4231b34d8b402a4cf40c0d5482e56a0899f9f53cd7b304d9b13fd75ddae595b",
+      "graph/attr11/atlas.json": "1de5232c330f70be402d6e1559e96b50ded5da06dd25d5ad56ad81037dcb9f8e",
+      "graph/attr11/attempts.jsonl": "9b6b9f7ae16857d1c595da875b36b19cb438b588590fc30f676eba82f6cee65e",
+      "graph/attr11/hypotheses.json": "33cdc29da8414b8a628cd7f19171b7a2f39c934f4c8592107c5e608bd41b7407",
+      "graph/attr11/l3-c.jsonl": "a2976c9ec40bc48324b314d77284a9bf22594d796abe171bc10476240b7b69ff",
+      "graph/attr11/l3-clocks.jsonl": "0053e6e7bab726786d3fb4be087dbf8cb20d7dfdcb20b7a70a4886834cb549fa",
+      "graph/attr11/l3-mechanisms.jsonl": "131d851c4ce4c45430b98bbd4f257818018a94addfc2ef7cac2921dbf05855bc",
+      "graph/attr11/l3-predicted.jsonl": "7f8827ab9054671797ccfb6d33d67a802e7b83077fa52563a6bc223d8710ebde",
+      "graph/attr11/l3-requests.jsonl": "8563033e909712a6d8cb04fef33b60bd937b1415f1e2525b888721d8b77c5c86",
+      "graph/attr11/l3-traffic.jsonl": "959626468591d07ea12efcb89e7b2afb79058257c63bac3005253772cd62ba8f",
+      "graph/attr11/l4-bootstrap.json": "c7f8836b4c7503838a60bfab14ae46c7c4b77b346028fc2d3281f1e35b1056e0",
+      "graph/attr11/l4-c.jsonl": "29dce4364a7aafbed0f9b4f8eb5169d5c6d9bbdb13395b9705581a42e8169da0",
+      "graph/attr11/l4-clocks.jsonl": "109bc9a7782dc9ef6785feac8dabca1d7b61620a5cd2a8b0d2d4a1693f7cf7c8",
+      "graph/attr11/l4-ga2.jsonl": "3681765d345a779743060d4426ec9b1bf7cf367e209802c7ed5503f8aa633ec1",
+      "graph/attr11/l4-mechanisms.jsonl": "e8db5cd4bca84c9894f8520f9655c3895401063e7ee283537782df410aa8fe19",
+      "graph/attr11/l4-native.json": "3a1b25d3bc55716975aaa4db4719962d85159baa0eac41b2fa854daec2d41c54",
+      "graph/attr11/l4-native.jsonl": "c981bfc2a33e44c21f1cf40b3cebd049753e314f07e25b0ff8dd5a652ea004ef",
+      "graph/attr11/l4-predicted.jsonl": "7c0d1f33a3c4b5da064d562a8c0e6d8d94e9ddebefda35740d9077017066a38c",
+      "graph/attr11/l4-r.jsonl": "0d9bde31b20ee411aff588cc8f33ec52a07945ba475ac32e27590e121e923bb6",
+      "graph/attr11/l4-traffic.jsonl": "2c27d0efc46ebf091a7e2276633fdc3d7dbf8de2fd27ae2b5e2cbeab6595875b",
+      "graph/attr11/l4-w.jsonl": "9bdcb394af0941087db2a8cd678e4a343e6329031a5ee63c6c686c4fc6eb72c6",
+      "graph/attr11/l5-c.jsonl": "fa483f9283781f5ef43f308561bde1a9e684ffaa5d941ddbd2d56ee1b815c906",
+      "graph/attr11/l5-clocks.jsonl": "7e222b43f207fe52256bb9f634070d7ca0721eae3bd9a4ac57b10e1fe53d70cd",
+      "graph/attr11/l5-mechanisms.jsonl": "5ca1f9268a5a79856c096eb57e824993a7902aa743e5b775590352a7e1eb567a",
+      "graph/attr11/l5-predicted.jsonl": "0f7020965129708334bbe50f2a276b6bf03e6d578da755e9c99a28c5610ae310",
+      "graph/attr11/l5-r.jsonl": "064a92472c612ed3a942ebfc9cdc8250df39b546e2f6b39830222c54da1124c5",
+      "graph/attr11/l5-traffic.jsonl": "7c4ab911ab9b2f40abff3915a4ec05de463acc0db497017ebbd9885b09e660f6",
+      "graph/attr11/l5-w.jsonl": "928b7d3cb99a676187d797f0b914c162d5574392fac9ce92efeb7d01f158d2ae",
+      "graph/attr11/l6-c.jsonl": "726c8970c5423c44e740c92194799bb2b5dc8c41032e5381eb015d79f867cac5",
+      "graph/attr11/l6-clocks.jsonl": "f9cae55aaa3505dbb0a1c39570243ae0cfabcc2cbbe96f3f1e6ffa13faed5f61",
+      "graph/attr11/l6-mechanisms.jsonl": "d0432cce828e9c39133908ebbdea0eca230451fc6549402a32962b4174494834",
+      "graph/attr11/l6-predicted.jsonl": "7cc3d82efc4c2e5bb2241a9cf8620664832ab9cfc42ac55c1176054736513172",
+      "graph/attr11/l6-r.jsonl": "f95a909ed89305dae92d6385ff4517f89b3b1047819a4c0ccaf8b8f251e142bf",
+      "graph/attr11/l6-traffic.jsonl": "91aad3743a180d041e698f285d56106fe2a540eec7f5230f6b58f9a26729fc8f",
+      "graph/attr11/l6-w.jsonl": "0ca8df2c5fad8c7a2ea070ee11e3708d8feda94f93be575e34a6b05722fd78a1",
+      "graph/attr11/ledger-read.json": "26d73b70e8c5e3ae26e601c159bdde18ceec518b284cd6f60ce91af5f181e986",
+      "graph/attr11/runs.jsonl": "ae3d6bc8bcb2f642de279e7a92717a800ca441e64feb1d92715e10a3bc16d1a1",
+      "graph/attr11/scorecard.json": "fe5197f016fe2398c0f0991a371ed80b008a9d7119bcd71ffbf15564b1ea6052"
+    },
+    "contract": {
+      "bodies": 8203,
+      "clocks": 8203,
+      "cuts": "T1: six paired last-of-five, no replacement; clock floor 262144 and >=4/6",
+      "join_l3": 2000,
+      "max_cases_per_lane": 56,
+      "max_seconds": 300,
+      "new_traffic": 6203,
+      "priority": [
+        "L4",
+        "A",
+        "L5",
+        "L6",
+        "L3"
+      ],
+      "questions": [
+        "a: EA read pressure and residual ordering",
+        "b: GHz levels vs changes",
+        "c: GA2 duty, workspace and post",
+        "d: resolved sign mechanisms"
+      ],
+      "resolved": 8064,
+      "revision": "cecefdbef5865195cce03025da38b3c3505be689",
+      "section": "notes/codex-attr11.md:T1"
+    },
+    "guide": "graph/attr11/README.md",
+    "l3_fabric": {
+      "commit": "8e3d962cbb245e726032b60e8b8ef02791051794",
+      "path": "graph/edits/codex-add11-ea.json"
+    },
+    "notes": "notes/codex-attr11.md",
+    "replay": "tools/attr11/{accounting,scorecard,atlas,report,record}.py"
+  },
+  "measured_delta": {
+    "cells": {
+      "A/GA2/add": {
+        "measured_ghz": {
+          "S": 1.32765888246,
+          "T": 1.382814620038,
+          "change": 0.019022137308
+        },
+        "median_log_time": 0.134197398358,
+        "profile_mean": {
+          "full": 0.153654913146,
+          "main": 0.067023136532,
+          "post": 0.086631776614,
+          "service": -0.080074969868,
+          "work": 0.147098106401
+        },
+        "rho_ea_residual": {
+          "F0": 0.942857142857,
+          "F2+GA3": 0.542857142857,
+          "Fp": 0.6
+        },
+        "rho_input_main": {
+          "S": 0.828571428571,
+          "T": 0.828571428571,
+          "change": -0.2
+        },
+        "support": {
+          "bodies": 7,
+          "both_bytes": 6,
+          "clock_S": 6,
+          "clock_T": 7,
+          "clock_pair": 6,
+          "clock_six": 6,
+          "profile": 7,
+          "profile_six": 7,
+          "read_bytes": 6,
+          "requests": 6,
+          "resolved": 7,
+          "split": 6,
+          "wins": 0,
+          "with_width_passes": 7,
+          "write_bytes": 7
+        }
+      },
+      "A/GA3/add": {
+        "measured_ghz": {
+          "S": 1.539157190436,
+          "T": 1.55526580943,
+          "change": -0.00521478878
+        },
+        "median_log_time": 0.6193001988,
+        "profile_mean": {
+          "full": 0.647361030068,
+          "main": 0.647361030068,
+          "post": 0.0,
+          "service": -0.004497774915,
+          "work": 0.651858804983
+        },
+        "rho_ea_residual": {
+          "F0": -0.434120407002,
+          "F2+GA3": 0.589926289926,
+          "Fp": -0.523474784492
+        },
+        "rho_input_main": {
+          "S": 0.660070234727,
+          "T": 0.256078556031,
+          "change": -0.48734415369
+        },
+        "support": {
+          "bodies": 303,
+          "both_bytes": 293,
+          "clock_S": 18,
+          "clock_T": 117,
+          "clock_pair": 17,
+          "clock_six": 16,
+          "profile": 302,
+          "profile_six": 296,
+          "read_bytes": 296,
+          "requests": 296,
+          "resolved": 303,
+          "split": 17,
+          "wins": 0,
+          "with_width_passes": 303,
+          "write_bytes": 300
+        }
+      },
+      "L3/GA2/add": {
+        "measured_ghz": {
+          "S": 1.354669318747,
+          "T": 1.395508736132,
+          "change": 0.027161607489
+        },
+        "median_log_time": 0.589235839027,
+        "profile_mean": {
+          "full": 0.561289648571,
+          "main": 0.167274148424,
+          "post": 0.394015500146,
+          "service": -0.045472273798,
+          "work": 0.212746422222
+        },
+        "rho_ea_residual": {
+          "F0": 0.630997876541,
+          "F2+GA3": 0.616997628186,
+          "Fp": 0.630997876541,
+          "Fp-reuse": 0.621828354913
+        },
+        "rho_input_main": {
+          "S": -0.029851656047,
+          "T": -0.014129329996,
+          "change": 0.30708987449
+        },
+        "support": {
+          "bodies": 500,
+          "both_bytes": 0,
+          "clock_S": 18,
+          "clock_T": 20,
+          "clock_pair": 18,
+          "clock_six": 17,
+          "profile": 487,
+          "profile_six": 486,
+          "read_bytes": 0,
+          "requests": 494,
+          "resolved": 500,
+          "split": 18,
+          "wins": 0,
+          "with_width_passes": 0,
+          "write_bytes": 0
+        }
+      },
+      "L3/GA2/remove": {
+        "measured_ghz": {
+          "S": 1.406155183824,
+          "T": 1.848166638275,
+          "change": 0.251500583656
+        },
+        "median_log_time": 0.226842358467,
+        "profile_mean": {
+          "full": 0.111206139631,
+          "main": 0.334876084201,
+          "post": -0.223669944571,
+          "service": 0.527052058228,
+          "work": -0.192175974026
+        },
+        "rho_ea_residual": {
+          "F0": -0.383732046379,
+          "F2+GA3": -0.383732046379,
+          "Fp": -0.383732046379,
+          "Fp-reuse": -0.390822392575
+        },
+        "rho_input_main": {
+          "S": 0.178263111719,
+          "T": 0.224297974191,
+          "change": 0.1124768451
+        },
+        "support": {
+          "bodies": 500,
+          "both_bytes": 0,
+          "clock_S": 32,
+          "clock_T": 99,
+          "clock_pair": 32,
+          "clock_six": 30,
+          "profile": 490,
+          "profile_six": 487,
+          "read_bytes": 0,
+          "requests": 497,
+          "resolved": 473,
+          "split": 32,
+          "wins": 98,
+          "with_width_passes": 0,
+          "write_bytes": 0
+        }
+      },
+      "L3/GA3/add": {
+        "measured_ghz": {
+          "S": 1.338681409232,
+          "T": 1.375285176044,
+          "change": 0.017860188916
+        },
+        "median_log_time": 0.441348975064,
+        "profile_mean": {
+          "full": 0.460302980742,
+          "main": 0.460302980742,
+          "post": 0.0,
+          "service": -0.150983514706,
+          "work": 0.611286495448
+        },
+        "rho_ea_residual": {
+          "F0": -0.252266581389,
+          "F2+GA3": 0.614842825007,
+          "Fp": -0.252266581389,
+          "Fp-reuse": -0.276095711739
+        },
+        "rho_input_main": {
+          "S": -0.095227191542,
+          "T": -0.422791273703,
+          "change": -0.067011792741
+        },
+        "support": {
+          "bodies": 500,
+          "both_bytes": 0,
+          "clock_S": 13,
+          "clock_T": 38,
+          "clock_pair": 13,
+          "clock_six": 12,
+          "profile": 486,
+          "profile_six": 482,
+          "read_bytes": 0,
+          "requests": 487,
+          "resolved": 496,
+          "split": 13,
+          "wins": 1,
+          "with_width_passes": 0,
+          "write_bytes": 0
+        }
+      },
+      "L3/GA3/remove": {
+        "measured_ghz": {
+          "S": 1.438212654265,
+          "T": 1.777214282196,
+          "change": 0.222189425568
+        },
+        "median_log_time": 0.270881966174,
+        "profile_mean": {
+          "full": 0.278683711471,
+          "main": 0.278683711471,
+          "post": 0.0,
+          "service": 0.744857689727,
+          "work": -0.466173978256
+        },
+        "rho_ea_residual": {
+          "F0": -0.169144791259,
+          "F2+GA3": -0.5452835789,
+          "Fp": -0.169144791259,
+          "Fp-reuse": -0.181963325299
+        },
+        "rho_input_main": {
+          "S": 0.001930497244,
+          "T": 0.173253991908,
+          "change": 0.228572802096
+        },
+        "support": {
+          "bodies": 500,
+          "both_bytes": 0,
+          "clock_S": 20,
+          "clock_T": 91,
+          "clock_pair": 20,
+          "clock_six": 15,
+          "profile": 481,
+          "profile_six": 478,
+          "read_bytes": 0,
+          "requests": 495,
+          "resolved": 479,
+          "split": 20,
+          "wins": 97,
+          "with_width_passes": 0,
+          "write_bytes": 0
+        }
+      },
+      "L4/GA2/add": {
+        "measured_ghz": {
+          "S": 1.414327099562,
+          "T": 1.451948388282,
+          "change": 0.00950313419
+        },
+        "median_log_time": 0.620816374663,
+        "profile_mean": {
+          "full": 0.574203408044,
+          "main": 0.174318866525,
+          "post": 0.399884541519,
+          "service": -0.045691472881,
+          "work": 0.220010339406
+        },
+        "rho_ea_residual": {
+          "F0": 0.590750664285,
+          "F2+GA3": 0.583484263268,
+          "Fp": 0.590750664285,
+          "Fp-reuse": 0.593397727643,
+          "Fp8": 0.648830585628
+        },
+        "rho_input_main": {
+          "S": 0.125827902072,
+          "T": 0.141132195882,
+          "change": 0.305708300396
+        },
+        "support": {
+          "bodies": 500,
+          "both_bytes": 479,
+          "clock_S": 9,
+          "clock_T": 11,
+          "clock_pair": 9,
+          "clock_six": 9,
+          "profile": 486,
+          "profile_six": 483,
+          "read_bytes": 492,
+          "requests": 492,
+          "resolved": 497,
+          "split": 9,
+          "wins": 0,
+          "with_width_passes": 500,
+          "write_bytes": 487
+        }
+      },
+      "L4/GA2/remove": {
+        "measured_ghz": {
+          "S": 1.475101086376,
+          "T": 1.845465163323,
+          "change": 0.224565930899
+        },
+        "median_log_time": 0.255910270357,
+        "profile_mean": {
+          "full": 0.131578708014,
+          "main": 0.327377687207,
+          "post": -0.195798979194,
+          "service": 0.495222120851,
+          "work": -0.167844433644
+        },
+        "rho_ea_residual": {
+          "F0": -0.305541056151,
+          "F2+GA3": -0.305541056151,
+          "Fp": -0.305541056151,
+          "Fp-reuse": -0.3298500083,
+          "Fp8": -0.241110898897
+        },
+        "rho_input_main": {
+          "S": 0.159270543238,
+          "T": 0.281016205623,
+          "change": 0.155353638405
+        },
+        "support": {
+          "bodies": 500,
+          "both_bytes": 474,
+          "clock_S": 51,
+          "clock_T": 130,
+          "clock_pair": 51,
+          "clock_six": 49,
+          "profile": 491,
+          "profile_six": 487,
+          "read_bytes": 490,
+          "requests": 490,
+          "resolved": 482,
+          "split": 51,
+          "wins": 84,
+          "with_width_passes": 500,
+          "write_bytes": 483
+        }
+      },
+      "L4/GA3/add": {
+        "measured_ghz": {
+          "S": 1.363447685774,
+          "T": 1.389665570965,
+          "change": 0.010694427222
+        },
+        "median_log_time": 0.41751232164,
+        "profile_mean": {
+          "full": 0.441350843331,
+          "main": 0.441350843331,
+          "post": 0.0,
+          "service": -0.125199747069,
+          "work": 0.566550590399
+        },
+        "rho_ea_residual": {
+          "F0": -0.200772844639,
+          "F2+GA3": 0.567099820104,
+          "Fp": -0.200772844639,
+          "Fp-reuse": -0.208371908792,
+          "Fp8": -0.173910901998
+        },
+        "rho_input_main": {
+          "S": -0.10624791209,
+          "T": -0.399251812153,
+          "change": -0.09296762344
+        },
+        "support": {
+          "bodies": 500,
+          "both_bytes": 480,
+          "clock_S": 18,
+          "clock_T": 42,
+          "clock_pair": 18,
+          "clock_six": 16,
+          "profile": 484,
+          "profile_six": 481,
+          "read_bytes": 488,
+          "requests": 488,
+          "resolved": 499,
+          "split": 18,
+          "wins": 0,
+          "with_width_passes": 500,
+          "write_bytes": 492
+        }
+      },
+      "L4/GA3/remove": {
+        "measured_ghz": {
+          "S": 1.355129189291,
+          "T": 1.71349397723,
+          "change": 0.235143135494
+        },
+        "median_log_time": 0.303582284268,
+        "profile_mean": {
+          "full": 0.322932511113,
+          "main": 0.322932511113,
+          "post": 0.0,
+          "service": 0.809498834298,
+          "work": -0.486566323185
+        },
+        "rho_ea_residual": {
+          "F0": -0.103047914168,
+          "F2+GA3": -0.620323847064,
+          "Fp": -0.103047914168,
+          "Fp-reuse": -0.147799201365,
+          "Fp8": -0.131147375545
+        },
+        "rho_input_main": {
+          "S": 0.062330947781,
+          "T": 0.160435634137,
+          "change": 0.157237685958
+        },
+        "support": {
+          "bodies": 500,
+          "both_bytes": 482,
+          "clock_S": 11,
+          "clock_T": 74,
+          "clock_pair": 11,
+          "clock_six": 9,
+          "profile": 483,
+          "profile_six": 479,
+          "read_bytes": 495,
+          "requests": 495,
+          "resolved": 476,
+          "split": 11,
+          "wins": 66,
+          "with_width_passes": 500,
+          "write_bytes": 487
+        }
+      },
+      "L5/GA2/add": {
+        "measured_ghz": {
+          "S": 1.447433986585,
+          "T": 1.46914502844,
+          "change": 0.007350149464
+        },
+        "median_log_time": 0.67470098671,
+        "profile_mean": {
+          "full": 0.67205363083,
+          "main": 0.211540101757,
+          "post": 0.460513529072,
+          "service": -0.047124473019,
+          "work": 0.258664574776
+        },
+        "rho_ea_residual": {
+          "F0": 0.487853162679,
+          "F2+GA3": 0.390545481592,
+          "Fp": 0.487853162679
+        },
+        "rho_input_main": {
+          "S": 0.513232376401,
+          "T": 0.529337575929,
+          "change": 0.303005457268
+        },
+        "support": {
+          "bodies": 464,
+          "both_bytes": 445,
+          "clock_S": 27,
+          "clock_T": 37,
+          "clock_pair": 27,
+          "clock_six": 26,
+          "profile": 464,
+          "profile_six": 463,
+          "read_bytes": 454,
+          "requests": 454,
+          "resolved": 461,
+          "split": 27,
+          "wins": 0,
+          "with_width_passes": 464,
+          "write_bytes": 455
+        }
+      },
+      "L5/GA2/remove": {
+        "measured_ghz": {
+          "S": 1.455323121734,
+          "T": 1.8493756693,
+          "change": 0.241526072382
+        },
+        "median_log_time": 0.270087227681,
+        "profile_mean": {
+          "full": 0.244650132337,
+          "main": 0.384388608602,
+          "post": -0.139738476265,
+          "service": 0.416291725034,
+          "work": -0.031903116432
+        },
+        "rho_ea_residual": {
+          "F0": -0.152040816327,
+          "F2+GA3": -0.152040816327,
+          "Fp": -0.152040816327
+        },
+        "rho_input_main": {
+          "S": 0.987423148871,
+          "T": 0.977959183673,
+          "change": 0.907755102041
+        },
+        "support": {
+          "bodies": 50,
+          "both_bytes": 49,
+          "clock_S": 19,
+          "clock_T": 40,
+          "clock_pair": 19,
+          "clock_six": 16,
+          "profile": 50,
+          "profile_six": 47,
+          "read_bytes": 49,
+          "requests": 49,
+          "resolved": 50,
+          "split": 19,
+          "wins": 0,
+          "with_width_passes": 50,
+          "write_bytes": 50
+        }
+      },
+      "L5/GA3/add": {
+        "measured_ghz": {
+          "S": 1.351215402991,
+          "T": 1.386875119599,
+          "change": 0.020847388294
+        },
+        "median_log_time": 0.478394321684,
+        "profile_mean": {
+          "full": 0.445229353436,
+          "main": 0.445229353436,
+          "post": 0.0,
+          "service": -0.092921478463,
+          "work": 0.538150831899
+        },
+        "rho_ea_residual": {
+          "F0": -0.021586596617,
+          "F2+GA3": 0.448484332027,
+          "Fp": -0.021586596617
+        },
+        "rho_input_main": {
+          "S": 0.037478940541,
+          "T": -0.171169923761,
+          "change": -0.263097562383
+        },
+        "support": {
+          "bodies": 1024,
+          "both_bytes": 981,
+          "clock_S": 51,
+          "clock_T": 90,
+          "clock_pair": 51,
+          "clock_six": 48,
+          "profile": 1024,
+          "profile_six": 1017,
+          "read_bytes": 999,
+          "requests": 999,
+          "resolved": 1021,
+          "split": 51,
+          "wins": 1,
+          "with_width_passes": 1024,
+          "write_bytes": 1006
+        }
+      },
+      "L5/GA3/remove": {
+        "measured_ghz": {
+          "S": 1.396526863052,
+          "T": 1.748995357649,
+          "change": 0.227977243752
+        },
+        "median_log_time": 0.333443784597,
+        "profile_mean": {
+          "full": 0.380946490391,
+          "main": 0.380946490391,
+          "post": 0.0,
+          "service": 0.907441335363,
+          "work": -0.526494844971
+        },
+        "rho_ea_residual": {
+          "F0": -0.063061220368,
+          "F2+GA3": -0.482535272587,
+          "Fp": -0.063061220368
+        },
+        "rho_input_main": {
+          "S": 0.099896122484,
+          "T": 0.187384002665,
+          "change": 0.228079005663
+        },
+        "support": {
+          "bodies": 462,
+          "both_bytes": 450,
+          "clock_S": 10,
+          "clock_T": 55,
+          "clock_pair": 10,
+          "clock_six": 7,
+          "profile": 462,
+          "profile_six": 459,
+          "read_bytes": 454,
+          "requests": 454,
+          "resolved": 445,
+          "split": 10,
+          "wins": 48,
+          "with_width_passes": 462,
+          "write_bytes": 458
+        }
+      },
+      "L6/GA2/add": {
+        "measured_ghz": {
+          "S": 1.457087246386,
+          "T": 1.4527815337,
+          "change": 0.011979262504
+        },
+        "median_log_time": 0.629547063168,
+        "profile_mean": {
+          "full": 0.623412628023,
+          "main": 0.170555973478,
+          "post": 0.452856654545,
+          "service": -0.061403871143,
+          "work": 0.231959844622
+        },
+        "rho_ea_residual": {
+          "F0": 0.189930924291,
+          "F2+GA3": 0.072639801323,
+          "Fp": 0.189930924291
+        },
+        "rho_input_main": {
+          "S": 0.45019268062,
+          "T": 0.467270813475,
+          "change": 0.234336273922
+        },
+        "support": {
+          "bodies": 456,
+          "both_bytes": 436,
+          "clock_S": 19,
+          "clock_T": 25,
+          "clock_pair": 19,
+          "clock_six": 15,
+          "profile": 440,
+          "profile_six": 435,
+          "read_bytes": 447,
+          "requests": 447,
+          "resolved": 454,
+          "split": 19,
+          "wins": 0,
+          "with_width_passes": 456,
+          "write_bytes": 445
+        }
+      },
+      "L6/GA2/remove": {
+        "measured_ghz": {
+          "S": 1.472919453569,
+          "T": 1.844701335739,
+          "change": 0.240344965266
+        },
+        "median_log_time": 0.275116560165,
+        "profile_mean": {
+          "full": 0.261343815129,
+          "main": 0.385924119837,
+          "post": -0.124580304708,
+          "service": 0.432382168905,
+          "work": -0.046458049067
+        },
+        "rho_ea_residual": {
+          "F0": -0.064839572193,
+          "F2+GA3": -0.064839572193,
+          "Fp": -0.064839572193
+        },
+        "rho_input_main": {
+          "S": 0.98688059173,
+          "T": 0.981532551267,
+          "change": 0.918358823295
+        },
+        "support": {
+          "bodies": 36,
+          "both_bytes": 31,
+          "clock_S": 19,
+          "clock_T": 29,
+          "clock_pair": 19,
+          "clock_six": 19,
+          "profile": 35,
+          "profile_six": 34,
+          "read_bytes": 33,
+          "requests": 33,
+          "resolved": 36,
+          "split": 19,
+          "wins": 0,
+          "with_width_passes": 36,
+          "write_bytes": 34
+        }
+      },
+      "L6/GA3/add": {
+        "measured_ghz": {
+          "S": 1.377280635114,
+          "T": 1.413050909593,
+          "change": 0.015850434662
+        },
+        "median_log_time": 0.466243185968,
+        "profile_mean": {
+          "full": 0.443691044647,
+          "main": 0.443691044647,
+          "post": 0.0,
+          "service": -0.117439843891,
+          "work": 0.561130888537
+        },
+        "rho_ea_residual": {
+          "F0": 0.028467078629,
+          "F2+GA3": 0.43019377694,
+          "Fp": 0.028467078629
+        },
+        "rho_input_main": {
+          "S": 0.110340328392,
+          "T": -0.059006811815,
+          "change": -0.220136319058
+        },
+        "support": {
+          "bodies": 1036,
+          "both_bytes": 989,
+          "clock_S": 48,
+          "clock_T": 100,
+          "clock_pair": 48,
+          "clock_six": 47,
+          "profile": 1007,
+          "profile_six": 1000,
+          "read_bytes": 1006,
+          "requests": 1006,
+          "resolved": 1030,
+          "split": 48,
+          "wins": 1,
+          "with_width_passes": 1036,
+          "write_bytes": 1019
+        }
+      },
+      "L6/GA3/remove": {
+        "measured_ghz": {
+          "S": 1.441663088585,
+          "T": 1.808676559431,
+          "change": 0.234576111499
+        },
+        "median_log_time": 0.332975322098,
+        "profile_mean": {
+          "full": 0.409649059577,
+          "main": 0.409649059577,
+          "post": 0.0,
+          "service": 0.947448932304,
+          "work": -0.537799872727
+        },
+        "rho_ea_residual": {
+          "F0": -0.089066530863,
+          "F2+GA3": -0.481502429288,
+          "Fp": -0.089066530863
+        },
+        "rho_input_main": {
+          "S": 0.009598619538,
+          "T": 0.098260435885,
+          "change": 0.209706073178
+        },
+        "support": {
+          "bodies": 365,
+          "both_bytes": 353,
+          "clock_S": 6,
+          "clock_T": 49,
+          "clock_pair": 6,
+          "clock_six": 6,
+          "profile": 355,
+          "profile_six": 352,
+          "read_bytes": 360,
+          "requests": 360,
+          "resolved": 355,
+          "split": 6,
+          "wins": 39,
+          "with_width_passes": 365,
+          "write_bytes": 358
+        }
+      }
+    },
+    "confirmed_win_partition": {
+      "GA2/add": {
+        "better_service": 0,
+        "both_better": 0,
+        "confirmed_better_duty": 0,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 0,
+        "confirmed_r": 0,
+        "confirmed_split": 0,
+        "discordant": 0,
+        "ea_pairs": 0,
+        "faster_main": 0,
+        "fewer_requests": 0,
+        "less_work": 0,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 0,
+        "needs_post": 0,
+        "no_profile": 0,
+        "post_saved": 0,
+        "profile": 0,
+        "profile_gains": 0,
+        "same_sign": 0,
+        "service_only": 0,
+        "work_only": 0
+      },
+      "GA2/remove": {
+        "better_service": 1,
+        "both_better": 1,
+        "confirmed_better_duty": 0,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 93,
+        "confirmed_r": 169,
+        "confirmed_split": 0,
+        "discordant": 12,
+        "ea_pairs": 182,
+        "faster_main": 6,
+        "fewer_requests": 96,
+        "less_work": 181,
+        "main_not_faster_on_profile_gain": 163,
+        "n": 182,
+        "needs_post": 163,
+        "no_profile": 1,
+        "post_saved": 181,
+        "profile": 181,
+        "profile_gains": 169,
+        "same_sign": 169,
+        "service_only": 0,
+        "work_only": 5
+      },
+      "GA3/add": {
+        "better_service": 1,
+        "both_better": 0,
+        "confirmed_better_duty": 0,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 0,
+        "confirmed_r": 0,
+        "confirmed_split": 0,
+        "discordant": 3,
+        "ea_pairs": 3,
+        "faster_main": 0,
+        "fewer_requests": 0,
+        "less_work": 2,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 3,
+        "needs_post": 0,
+        "no_profile": 0,
+        "post_saved": 0,
+        "profile": 3,
+        "profile_gains": 0,
+        "same_sign": 0,
+        "service_only": 0,
+        "work_only": 0
+      },
+      "GA3/remove": {
+        "better_service": 0,
+        "both_better": 0,
+        "confirmed_better_duty": 0,
+        "confirmed_faster_clock": 0,
+        "confirmed_less_ea": 114,
+        "confirmed_r": 181,
+        "confirmed_split": 0,
+        "discordant": 61,
+        "ea_pairs": 247,
+        "faster_main": 183,
+        "fewer_requests": 129,
+        "less_work": 244,
+        "main_not_faster_on_profile_gain": 0,
+        "n": 250,
+        "needs_post": 0,
+        "no_profile": 6,
+        "post_saved": 0,
+        "profile": 244,
+        "profile_gains": 183,
+        "same_sign": 183,
+        "service_only": 0,
+        "work_only": 183
+      }
+    },
+    "counts": {
+      "bodies": 8203,
+      "both_bytes": 5948,
+      "clock_S": 395,
+      "clock_T": 1054,
+      "clock_pair": 394,
+      "clock_six": 363,
+      "profile": 8034,
+      "profile_six": 7973,
+      "read_bytes": 6069,
+      "requests": 8042,
+      "resolved": 8064,
+      "split": 394,
+      "wins": 435,
+      "with_width_passes": 6203,
+      "write_bytes": 6081
+    },
+    "l4_fp8_minus_f0": {
+      "GA2/add": {
+        "all_bodies": 500,
+        "error_difference": 0.019863165127,
+        "mean_main_price_shift": 0.002315983999,
+        "mean_relative_post_price_shift": -0.020125499723,
+        "profile_n": 486
+      },
+      "GA2/remove": {
+        "all_bodies": 500,
+        "error_difference": -0.150217399937,
+        "mean_main_price_shift": -0.110629298018,
+        "mean_relative_post_price_shift": 0.00924087837,
+        "profile_n": 491
+      }
+    },
+    "labels": {
+      "A": {
+        "commit": "5ec8553579562f15231aded461b031db57b116c9",
+        "path": "graph/eval11/a-labels.jsonl",
+        "sha256": "5bfa00ebe7c1ce4cb5f158ba443913f3ba861463159e81cd40a577a7a61a60d8"
+      },
+      "L3": {
+        "commit": "5ec8553579562f15231aded461b031db57b116c9",
+        "path": "graph/eval11/l3-labels.jsonl",
+        "sha256": "7e1348a78f2ddbb7ad76cd076f6919f7dce74d410054ef5d640252dbba480354"
+      },
+      "L4": {
+        "commit": "b05982c6137e70973a2b60c4a26848ababe3a61f",
+        "path": "graph/eval11/l4-labels.jsonl",
+        "sha256": "4e2f43b5ac618a53243c10f39b2806af3905d24720877ebe496d114962b1bbd6"
+      },
+      "L5": {
+        "commit": "b05982c6137e70973a2b60c4a26848ababe3a61f",
+        "path": "graph/eval11/l5-labels.jsonl",
+        "sha256": "e0d9b0611526fc5e1afc55c901c6eef22e02be521d68ef6f6764e52b9a3a99dd"
+      },
+      "L6": {
+        "commit": "b05982c6137e70973a2b60c4a26848ababe3a61f",
+        "path": "graph/eval11/l6-labels.jsonl",
+        "sha256": "4dfbe68697b8520d0cfa167359c98c04a414033fdeca241d48bd6afc870fa5c4"
+      }
+    },
+    "sign_score": {
+      "add": {
+        "bodies": 5290,
+        "gain_losses": 42,
+        "gain_unresolved": 5,
+        "gain_wins": 1,
+        "losses": 5265,
+        "predicted_gains": 48,
+        "resolved": 5268,
+        "sign_hits": 5224,
+        "wins": 3
+      },
+      "all": {
+        "bodies": 8203,
+        "gain_losses": 101,
+        "gain_unresolved": 20,
+        "gain_wins": 72,
+        "losses": 7629,
+        "predicted_gains": 193,
+        "resolved": 8064,
+        "sign_hits": 7600,
+        "wins": 435
+      },
+      "remove": {
+        "bodies": 2913,
+        "gain_losses": 59,
+        "gain_unresolved": 15,
+        "gain_wins": 71,
+        "losses": 2364,
+        "predicted_gains": 145,
+        "resolved": 2796,
+        "sign_hits": 2376,
+        "wins": 432
+      }
+    }
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "L2_MISS_BYTES",
+    "CLOCK",
+    "BUSY",
+    "TIME"
+  ],
+  "ops": [
+    "keep S USO=1, set T GlobalSplitU to 2 if S=1 else 1"
+  ],
+  "path": "same incumbent GSU -> grid, padded pressure, reduction -> Origami T/S; no new price",
+  "predicted_delta": {
+    "commit": "c5c4bde745e03a788bec5b0c776e41e34a05fb21",
+    "field": "delta_pct by case and method",
+    "path": "graph/edits/codex-attr11-forecast.json",
+    "sha256": "143816c878047b5822f37b16f4aadacd999eb7cb5578ec11b460ec854faa1059",
+    "tables": {
+      "A": {
+        "bodies": 310,
+        "path": "graph/attr11/a-predicted.jsonl",
+        "sha256": "34a9587358e417add005390fe16fa0173b503bdf178dd0c55c50b64e99198154"
+      },
+      "L3": {
+        "bodies": 2000,
+        "path": "graph/attr11/l3-predicted.jsonl",
+        "sha256": "7f8827ab9054671797ccfb6d33d67a802e7b83077fa52563a6bc223d8710ebde"
+      },
+      "L4": {
+        "bodies": 2000,
+        "path": "graph/attr11/l4-predicted.jsonl",
+        "sha256": "7c0d1f33a3c4b5da064d562a8c0e6d8d94e9ddebefda35740d9077017066a38c"
+      },
+      "L5": {
+        "bodies": 2000,
+        "path": "graph/attr11/l5-predicted.jsonl",
+        "sha256": "0f7020965129708334bbe50f2a276b6bf03e6d578da755e9c99a28c5610ae310"
+      },
+      "L6": {
+        "bodies": 1893,
+        "path": "graph/attr11/l6-predicted.jsonl",
+        "sha256": "7cc3d82efc4c2e5bb2241a9cf8620664832ab9cfc42ac55c1176054736513172"
+      }
+    }
+  },
+  "price_changes": [],
+  "regime": "gfx942 304 CU 750 W warm protected static split, revealed only",
+  "schema": "attr11/observed/1",
+  "structural_changes": [],
+  "units": "Forecast and prior eval11 observed: 100*(T/S-1); time costs ln(T/S), GHz change ln(T/S)."
+}

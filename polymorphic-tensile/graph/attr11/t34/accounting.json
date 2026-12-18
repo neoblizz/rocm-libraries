@@ -1,0 +1,128 @@
+{
+  "budget_seconds_used": 148.833,
+  "by_pass": {
+    "L15T-C": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T11:39:10.636+00:00",
+      "final_zero": 8,
+      "jobs": 88,
+      "lane_samples": 3824,
+      "lane_seconds": 399.159999847412,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 49.894999980927,
+      "mean_use_pct": 3.228556485356,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 49.894999980927,
+      "started": "2026-12-18T11:38:20.741+00:00",
+      "zero_use_fraction": 0.44089958159
+    },
+    "L15T-R": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T11:40:09.265+00:00",
+      "final_zero": 8,
+      "jobs": 88,
+      "lane_samples": 3808,
+      "lane_seconds": 393.832000732422,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 49.229000091553,
+      "mean_use_pct": 3.311974789916,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 49.229000091553,
+      "started": "2026-12-18T11:39:20.036+00:00",
+      "zero_use_fraction": 0.371848739496
+    },
+    "L15T-W": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T11:41:05.803+00:00",
+      "final_zero": 8,
+      "jobs": 88,
+      "lane_samples": 3832,
+      "lane_seconds": 397.671998977661,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 49.708999872208,
+      "mean_use_pct": 3.265657620042,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 49.708999872208,
+      "started": "2026-12-18T11:40:16.094+00:00",
+      "zero_use_fraction": 0.397703549061
+    }
+  },
+  "clock_proof": {
+    "before_lower_s": 52.205838867,
+    "during_lower_s": 53.943211051,
+    "lead_s": 40.259,
+    "stage_margin_lower_s": 4.741
+  },
+  "intervals": [
+    {
+      "cumulative_s": 49.895,
+      "elapsed_s": 49.895,
+      "ended": "2026-12-18T11:39:10.636+00:00",
+      "prior_s": 0.0,
+      "run": "L15T-C-0000-0088-1",
+      "started": "2026-12-18T11:38:20.741+00:00"
+    },
+    {
+      "cumulative_s": 99.124,
+      "elapsed_s": 49.229,
+      "ended": "2026-12-18T11:40:09.265+00:00",
+      "prior_s": 49.895,
+      "run": "L15T-R-0000-0088-1",
+      "started": "2026-12-18T11:39:20.036+00:00"
+    },
+    {
+      "cumulative_s": 148.833,
+      "elapsed_s": 49.709,
+      "ended": "2026-12-18T11:41:05.803+00:00",
+      "prior_s": 99.124,
+      "run": "L15T-W-0000-0088-1",
+      "started": "2026-12-18T11:40:16.094+00:00"
+    }
+  ],
+  "power_cap_w": 750,
+  "pre_release_attempts": 0,
+  "ptq": {
+    "completed_lane_exits": 24,
+    "kinds": {
+      "pool-sample": 82,
+      "timed-exit": 24,
+      "timed-start": 24
+    },
+    "rows": 130,
+    "sorted_compact_sha256": "8d5c673b9d4e0f7c3bc522de2b8069b363d14aaa0af058d0b51eae7c9658dffd"
+  },
+  "rocm": "7.2.0",
+  "scope": "New successful ranges only for utilization; PTQ includes pre-release failures.",
+  "sku": "M3000100",
+  "total": {
+    "chunks": 3,
+    "control_sets": 24,
+    "ended": "2026-12-18T11:41:05.803+00:00",
+    "final_zero": 24,
+    "jobs": 264,
+    "lane_samples": 11464,
+    "lane_seconds": 1190.663999557495,
+    "lanes": {
+      "8": 3
+    },
+    "max_seconds": 49.894999980927,
+    "mean_use_pct": 3.268667131891,
+    "preflight_zero": 24,
+    "refused_sets": 0,
+    "seconds": 148.832999944687,
+    "started": "2026-12-18T11:38:20.741+00:00",
+    "zero_use_fraction": 0.403524075366
+  }
+}

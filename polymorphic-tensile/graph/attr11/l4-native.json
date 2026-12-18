@@ -1,0 +1,17 @@
+{
+  "methods": [
+    "F0",
+    "Fp-reuse",
+    "Fp8"
+  ],
+  "peer": "5cc0145d92f2034f951ce906118c7f60916a2717",
+  "reader": {
+    "libnanobind-static-abi3.a": "6e9eea0defba276f613e2fe33411db68b2903b0258cab151aa647c183b0e557e",
+    "liborigami.a": "94505a3a0d2a6ffd889c87b2f3f64ecc02677d0256c2548e6caf2c7d282b66b0",
+    "native.cpp": "83d1a9954bcfb16a82d5f23b7b36e8195e787224786bcb96659ab770c957a435",
+    "service.hpp": "d5e590628e6e7c9178804bfcbfdac8a5c2b83780627b1769e4b25a1c769215f5"
+  },
+  "revision": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+  "rows": "c981bfc2a33e44c21f1cf40b3cebd049753e314f07e25b0ff8dd5a652ea004ef",
+  "verified_endpoints": 6000
+}

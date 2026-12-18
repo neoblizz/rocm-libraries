@@ -1,0 +1,661 @@
+{
+  "caveat": "Double: actual 8 B; unmodified F0 split store charges 4 B (shared/origami/src/origami/gemm.cpp:2560-2567). S parallel helper is a VW1 / 4 B read proxy. Exposed only. No tree counters. No transfer to abstentions, activation or other targets.",
+  "deployment": false,
+  "edges": [
+    [
+      "WorkspaceBudget",
+      "StaticGrid",
+      "constraint"
+    ],
+    [
+      "USO",
+      "StaticGrid",
+      "constraint"
+    ],
+    [
+      "StaticGrid",
+      "PartialReduction",
+      "derivation"
+    ],
+    [
+      "PartialReduction",
+      "OutputConversion",
+      "codegen"
+    ],
+    [
+      "StaticGrid",
+      "TIME",
+      "performance"
+    ],
+    [
+      "PartialReduction",
+      "TIME",
+      "performance"
+    ],
+    [
+      "OutputConversion",
+      "TIME",
+      "performance"
+    ]
+  ],
+  "evidence": {
+    "artifact_sha256": {
+      "graph/attr11/t27/accounting.json": "fc352b06f6dc236b9c6f7d2cd1056aa8ce3c7d8f012f45fb9cb9ae472f3ac6fc",
+      "graph/attr11/t27/atlas.json": "176e88887636bb46235547ca25a938106f82f196f2a4bdda03f075851bebfb76",
+      "graph/attr11/t27/attempts.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "graph/attr11/t27/budget.json": "0ebd7993e04f1d4590389a24b7b8f44c6b7dec3b07d851c4c49645c48d204723",
+      "graph/attr11/t27/l15p-c.jsonl": "cc67834f1b2d7fb526e21feaac2372ae8d6dc6f218cc92a8522c3646c0371895",
+      "graph/attr11/t27/l15p-components.jsonl": "c58dbd9b3293f44753a7c52a9749829ac9561dd9150b905e477cae9112adb185",
+      "graph/attr11/t27/l15p-predicted.jsonl": "1149d5fdc957412d873b9806a256ffad2bee8ce7b4da39f73fdcc439c9649a1f",
+      "graph/attr11/t27/l15p-r.jsonl": "bb045269b9d03bd5aaaea6527bc01599f1ee86a5dde57a5b3a136898f0c82e79",
+      "graph/attr11/t27/l15p-w.jsonl": "4ddb8fde0f4918e9e3feacbd52bd386b9b4ba7f8bde226a859f70def4c04b58e",
+      "graph/attr11/t27/l15t-predicted.jsonl": "08ebf0eef9b4ccdb167c0eb20a8169cbd22bc64790bab665aa5d11e4b5f83d9f",
+      "graph/attr11/t27/runs.jsonl": "5414745c14496c44b87b39ddf6cbd19a76db8fe8a6b6acc426c064e7c37147e3"
+    },
+    "contract": {
+      "bodies": 256,
+      "cumulative_seconds": 600,
+      "cuts": "T1: six paired last-of-five, no replacement; clock floor 262144 and >=4/6",
+      "draws": 10000,
+      "jobs": 768,
+      "max_seconds": 300,
+      "post": "S parallel only; native proxy VW1, 4 B partial reads; sign open",
+      "primary": "parallel: mean main gap and main minus post gap negative",
+      "priority": [
+        "L15P",
+        "L15T"
+      ],
+      "revision": "8ea83c10cbbe6b4943015a75c3c8351e5ffcaa95",
+      "secondary": "negative tree main gap, lower work but worse service, negative EA change, positive EA vs residual rank; positive parallel T mean tile/work gap",
+      "section": "notes/codex-attr11.md:T27",
+      "seed": 11114,
+      "support": "report T only separately from pairs, no GHz from M/U; C before R and W"
+    },
+    "guide": "graph/attr11/t27/README.md",
+    "notes": "notes/codex-attr11.md:T27\u2013T29",
+    "replay": "tools/attr11/{accounting,score27,record27}.py",
+    "runner": "e3cd11acb7acd123c3ea7c90eeb1a09b9df4a78b",
+    "seal_sha256": "0ebd7993e04f1d4590389a24b7b8f44c6b7dec3b07d851c4c49645c48d204723"
+  },
+  "invariant": "same UID, image, main, tile, DU, GSU 0, USO1, WGM; no search or new assembly",
+  "measured_delta": {
+    "labels": {
+      "commit": "e60b0636fd55f01f596d373dba540f6cc88badce",
+      "path": "graph/eval11/l15-labels.jsonl",
+      "sha256": "13750eb4901884c47093e533fa96825ef5fe52587aabe679add527b6d44b79c4"
+    },
+    "omitted": {
+      "bodies": 88,
+      "group": "L15T",
+      "jobs": 264,
+      "limit_s": 300,
+      "projected_prior_to_last_s": 345.09761870475,
+      "rule": "parallel W estimated at R duration; tree C and R at 88/168 of parallel C and R",
+      "status": "not acquired; no counter claim"
+    },
+    "parallel": {
+      "T_clock": {
+        "cases_sha256": "ad6f27a15ca21248e27f3d95da6ab6477c74beb5e3001d89c0666b78e53845b5",
+        "n": 103,
+        "terms": {
+          "busy": {
+            "mean": 39489661.94854369,
+            "median": 13174101.333333334,
+            "n": 103,
+            "negative": 0,
+            "positive": 103
+          },
+          "busy_per_group": {
+            "mean": 1299175.416184663,
+            "median": 596578.4861111111,
+            "n": 103,
+            "negative": 0,
+            "positive": 103
+          },
+          "duty_grid": {
+            "mean": -0.05455757274,
+            "median": -0.009289884684,
+            "n": 103,
+            "negative": 103,
+            "positive": 0
+          },
+          "ghz_log": {
+            "mean": -0.010273918028,
+            "median": -0.00888668638,
+            "n": 103,
+            "negative": 97,
+            "positive": 6
+          },
+          "launch": {
+            "mean": 0.009528057277,
+            "median": 0.009243138547,
+            "n": 103,
+            "negative": 0,
+            "positive": 103
+          },
+          "log_level": {
+            "mean": 0.606672297114,
+            "median": 0.595554800189,
+            "n": 103,
+            "negative": 0,
+            "positive": 103
+          },
+          "normalized_service": {
+            "mean": -0.064831490767,
+            "median": -0.017653729628,
+            "n": 103,
+            "negative": 103,
+            "positive": 0
+          },
+          "profile": {
+            "mean": -0.005161697452,
+            "median": -0.003370563785,
+            "n": 103,
+            "negative": 58,
+            "positive": 45
+          },
+          "profiled_ns": {
+            "mean": 636591.757119741,
+            "median": 286883.5,
+            "n": 103,
+            "negative": 0,
+            "positive": 103
+          },
+          "tile_work": {
+            "mean": 0.667137428056,
+            "mean_interval": {
+              "draws": 10000,
+              "interval95": [
+                0.635432928807,
+                0.703609572222
+              ]
+            },
+            "median": 0.647650565332,
+            "n": 103,
+            "negative": 0,
+            "positive": 103
+          }
+        }
+      },
+      "T_work": {
+        "cases_sha256": "69a06fd9665d3711ff89f53b24d7855675868b760eec6a7bc3dcee414f26be8e",
+        "n": 167,
+        "terms": {
+          "busy": {
+            "mean": 25107178.569061875,
+            "median": 3600800.5,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "busy_per_group": {
+            "mean": 843362.5620140961,
+            "median": 306091.7037037037,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "launch": {
+            "mean": 0.028748744952,
+            "median": 0.017180787722,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "log_level": {
+            "mean": 0.602273772562,
+            "median": 0.580302994625,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "normalized_service": {
+            "mean": -0.156313830612,
+            "median": -0.024307870878,
+            "n": 167,
+            "negative": 167,
+            "positive": 0
+          },
+          "profile": {
+            "mean": 0.028251419243,
+            "median": 0.001710666345,
+            "n": 167,
+            "negative": 75,
+            "positive": 92
+          },
+          "profiled_ns": {
+            "mean": 415931.7623752495,
+            "median": 155876.66666666666,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "tile_work": {
+            "mean": 0.701587438979,
+            "mean_interval": {
+              "draws": 10000,
+              "interval95": [
+                0.657213416671,
+                0.751382617405
+              ]
+            },
+            "median": 0.609949072169,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          }
+        }
+      },
+      "gaps": {
+        "cases_sha256": "69a06fd9665d3711ff89f53b24d7855675868b760eec6a7bc3dcee414f26be8e",
+        "n": 167,
+        "terms": {
+          "billed_main": {
+            "mean": 2.373880613604,
+            "median": 2.172182015933,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "billed_post": {
+            "mean": -0.125239764503,
+            "median": -0.130276529957,
+            "n": 167,
+            "negative": 167,
+            "positive": 0
+          },
+          "full": {
+            "mean": 1.514403412271,
+            "median": 1.370469274573,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "main": {
+            "mean": 1.816242717554,
+            "median": 1.689896823954,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "main_gap": {
+            "mean": -0.55763789605,
+            "mean_interval": {
+              "draws": 10000,
+              "interval95": [
+                -0.588490207086,
+                -0.526262400921
+              ]
+            },
+            "median": -0.616957318339,
+            "n": 167,
+            "negative": 166,
+            "positive": 1
+          },
+          "main_minus_post": {
+            "mean": -0.381038355269,
+            "mean_interval": {
+              "draws": 10000,
+              "interval95": [
+                -0.423488602249,
+                -0.336600766772
+              ]
+            },
+            "median": -0.468202835668,
+            "n": 167,
+            "negative": 142,
+            "positive": 25
+          },
+          "post": {
+            "mean": -0.301839305283,
+            "median": -0.327910234147,
+            "n": 167,
+            "negative": 167,
+            "positive": 0
+          },
+          "post_gap": {
+            "mean": -0.176599540781,
+            "mean_interval": {
+              "draws": 10000,
+              "interval95": [
+                -0.192187386095,
+                -0.161458531862
+              ]
+            },
+            "median": -0.174245021667,
+            "n": 167,
+            "negative": 167,
+            "positive": 0
+          },
+          "profile_gap": {
+            "mean": 0.026071879882,
+            "mean_interval": {
+              "draws": 10000,
+              "interval95": [
+                0.010071279934,
+                0.04222153687
+              ]
+            },
+            "median": 0.032034705731,
+            "n": 167,
+            "negative": 71,
+            "positive": 96
+          },
+          "residual": {
+            "mean": -0.708165556949,
+            "mean_interval": {
+              "draws": 10000,
+              "interval95": [
+                -0.732321595736,
+                -0.682801539506
+              ]
+            },
+            "median": -0.727589288096,
+            "n": 167,
+            "negative": 167,
+            "positive": 0
+          },
+          "service": {
+            "mean": 2.352881252979,
+            "median": 2.174282655121,
+            "n": 167,
+            "negative": 0,
+            "positive": 167
+          },
+          "work": {
+            "mean": -0.536638535425,
+            "median": -0.62046589301,
+            "n": 167,
+            "negative": 167,
+            "positive": 0
+          }
+        }
+      },
+      "paired_split": {
+        "cases_sha256": "67eef431a422f96352fa0060f5f640a063a5364179c249a7e6b7c4a549e4fedd",
+        "n": 18,
+        "terms": {
+          "clock": {
+            "mean": -0.554224832699,
+            "median": -0.562890446384,
+            "n": 18,
+            "negative": 18,
+            "positive": 0
+          },
+          "duty": {
+            "mean": 1.969362121461,
+            "median": 2.159404697575,
+            "n": 18,
+            "negative": 0,
+            "positive": 18
+          },
+          "full": {
+            "mean": 1.293807255278,
+            "median": 1.428925738218,
+            "n": 18,
+            "negative": 0,
+            "positive": 18
+          },
+          "main": {
+            "mean": 1.360238762831,
+            "median": 1.495731206729,
+            "n": 18,
+            "negative": 0,
+            "positive": 18
+          },
+          "post": {
+            "mean": -0.066431507553,
+            "median": -0.06903794921,
+            "n": 18,
+            "negative": 18,
+            "positive": 0
+          },
+          "work": {
+            "mean": -0.054898525931,
+            "median": -0.051812966229,
+            "n": 18,
+            "negative": 18,
+            "positive": 0
+          }
+        }
+      },
+      "primary_negative": true,
+      "support": {
+        "S": {
+          "cases_sha256": "fb7e834aaaae6ea3d140c9b9f5b673c30629e0c93260398184d7502adf2aef96",
+          "duty": 0.904761942371,
+          "ghz": 1.180993684338,
+          "n": 19
+        },
+        "T": {
+          "cases_sha256": "ad6f27a15ca21248e27f3d95da6ab6477c74beb5e3001d89c0666b78e53845b5",
+          "duty": 0.078373396947,
+          "ghz": 2.081345497273,
+          "n": 103
+        },
+        "both": {
+          "cases_sha256": "67eef431a422f96352fa0060f5f640a063a5364179c249a7e6b7c4a549e4fedd",
+          "n": 18
+        },
+        "busy_T": {
+          "cases_sha256": "69a06fd9665d3711ff89f53b24d7855675868b760eec6a7bc3dcee414f26be8e",
+          "n": 167
+        },
+        "paired": {
+          "cases_sha256": "67eef431a422f96352fa0060f5f640a063a5364179c249a7e6b7c4a549e4fedd",
+          "ghz": {
+            "S": 1.168242305086,
+            "T": 2.074056690469
+          },
+          "n": 18
+        },
+        "valid": {
+          "cases_sha256": "69a06fd9665d3711ff89f53b24d7855675868b760eec6a7bc3dcee414f26be8e",
+          "n": 167
+        }
+      },
+      "traffic": {
+        "ea_total": {
+          "median": 96.106167995568,
+          "n": 163,
+          "negative": 63,
+          "positive": 100,
+          "rho": {
+            "F0": 0.543476815136
+          }
+        },
+        "full_change": {
+          "median": 15.1162109375,
+          "n": 151,
+          "negative": 46,
+          "positive": 105,
+          "rho": {
+            "F0": 0.568923465427
+          }
+        },
+        "intensity": {
+          "abs_gap": 23.233737521701,
+          "gap": 23.233737521701,
+          "measured": 15.1162109375,
+          "n": 151,
+          "predicted": -12.5,
+          "rho": -0.144011133437
+        },
+        "ranks": {
+          "cases_sha256": "1a7a4b0d67a0e972236fb1931ca03a0966ec29827cacf8065aad422d4ae12979",
+          "main_read": {
+            "draws": 10000,
+            "estimate": 0.589237333282,
+            "interval95": [
+              0.464375453247,
+              0.695792753978
+            ],
+            "undefined": 0
+          },
+          "n": 163,
+          "total": {
+            "draws": 10000,
+            "estimate": 0.543476815136,
+            "interval95": [
+              0.405521630972,
+              0.66584281161
+            ],
+            "undefined": 0
+          },
+          "total_minus_main": {
+            "draws": 10000,
+            "estimate": -0.045760518145,
+            "interval95": [
+              -0.126302773469,
+              0.029334215799
+            ],
+            "undefined": 0
+          }
+        }
+      }
+    },
+    "prior": {
+      "L15P": {
+        "bodies": 168,
+        "kind": "parallel",
+        "levels": {
+          "S": {
+            "above_2_31": 22,
+            "below_duration_scale": 132,
+            "grid": 285.0,
+            "high": 37,
+            "median_all_cost_scale": 1.823314902395,
+            "median_factor": 0.868245191616,
+            "minimum": 0.685634325004,
+            "waves": 1130.0
+          },
+          "T": {
+            "above_2_31": 168,
+            "below_duration_scale": 62,
+            "grid": 18.0,
+            "high": 168,
+            "median_all_cost_scale": 3.751220827418,
+            "median_factor": 1.786295632104,
+            "minimum": 1.355073028974,
+            "waves": 72.0
+          },
+          "proxy": {
+            "different_grid": 153,
+            "different_rounds": 82,
+            "helpers": 168
+          }
+        },
+        "median_log_observed": 1.336073240247,
+        "median_log_predicted": 2.106905966185,
+        "residual": {
+          "mean": -0.707879309614,
+          "median": -0.727251421986,
+          "n": 168,
+          "negative": 168,
+          "positive": 0
+        },
+        "resolved": 168,
+        "rho": 0.945076221453
+      },
+      "L15T": {
+        "bodies": 88,
+        "kind": "tree",
+        "levels": {
+          "S": {
+            "above_2_31": 65,
+            "below_duration_scale": 60,
+            "grid": 221.0,
+            "high": 79,
+            "median_all_cost_scale": 2.509790354002,
+            "median_factor": 1.19513826381,
+            "minimum": 0.817689232955,
+            "waves": 884.0
+          },
+          "T": {
+            "above_2_31": 86,
+            "below_duration_scale": 58,
+            "grid": 96.0,
+            "high": 86,
+            "median_all_cost_scale": 3.260584361661,
+            "median_factor": 1.552659219839,
+            "minimum": 0.934544297937,
+            "waves": 384.0
+          },
+          "proxy": {
+            "different_grid": 0,
+            "different_rounds": 0,
+            "helpers": 0
+          }
+        },
+        "median_log_observed": 0.248736091913,
+        "median_log_predicted": 0.401673171547,
+        "residual": {
+          "mean": -0.226270153263,
+          "median": -0.25738827693,
+          "n": 88,
+          "negative": 83,
+          "positive": 5
+        },
+        "resolved": 85,
+        "rho": 0.690669057334
+      }
+    }
+  },
+  "nodes": [
+    "WorkspaceBudget",
+    "StaticGrid",
+    "StreamK",
+    "USO",
+    "PartialReduction",
+    "OutputConversion",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "after": 0,
+      "before": 268435456,
+      "node": "WorkspaceBudget",
+      "op": "rewire"
+    },
+    {
+      "condition": "uniform split p>1",
+      "node": "PartialReduction",
+      "op": "remove"
+    },
+    {
+      "condition": "parallel only",
+      "node": "OutputConversion",
+      "op": "remove"
+    }
+  ],
+  "path": "USO1 + WorkspaceBudget -> StaticGrid/StreamK uniform split -> serialized grid, reduction, partial traffic and conversion -> Origami static_region_model (fixup only) -> TIME",
+  "predicted_delta": {
+    "commit": "6f68f2f94d0d11cddc2cf2c28568f91727136c6e",
+    "field": "delta_pct.F0 (same K10 total); zero comparator",
+    "path": "graph/edits/codex-attr11-t27-forecast.json",
+    "sha256": "6b3436531849696dcbea312d2ab7ae89fcb7648182845360227e2b177c2784fb",
+    "tables": {
+      "L15P": {
+        "bodies": 168,
+        "jobs_sha256": "79a6b22cfb9c4afafa66bb8399781d260e4602b75e3e05dab03ddcbb96dd324a",
+        "kind": "parallel",
+        "passes": "CRW",
+        "path": "graph/attr11/t27/l15p-predicted.jsonl",
+        "sha256": "1149d5fdc957412d873b9806a256ffad2bee8ce7b4da39f73fdcc439c9649a1f"
+      },
+      "L15T": {
+        "bodies": 88,
+        "jobs_sha256": "cbd0ee6de9121c2b3f5824fcdd78c0ac425649b8561b28d8158db65769d0c958",
+        "kind": "tree",
+        "passes": "CRW",
+        "path": "graph/attr11/t27/l15t-predicted.jsonl",
+        "sha256": "08ebf0eef9b4ccdb167c0eb20a8169cbd22bc64790bab665aa5d11e4b5f83d9f"
+      }
+    }
+  },
+  "price_changes": [],
+  "regime": "gfx942, 304 CU, stock dense Double SK3 GA4, batch one, USO1, no override, S=256 MiB, T=0, zero A/B hints, L15 disjoint sample",
+  "schema": "attr11/t27/observed/1",
+  "structural_changes": [],
+  "units": "Percent 100*(T/S-1); additive gaps ln(T/S); levels relative to first-pass medians at nominal 2.1 GHz; EA requests per million padded FLOPs."
+}

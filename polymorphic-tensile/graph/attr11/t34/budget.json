@@ -1,0 +1,41 @@
+{
+  "contract": "12d1d27b3306e951750c92110fc9ea98e9720c30",
+  "experiment": "attr11t34",
+  "extra": {
+    "tools/attr11/budget34.py": "ca45365d65f49b75123e2e0ed58b59c1e456e0c7c73ba82463bb3cc4d1a61367",
+    "tools/attr11/run34.py": "47d3bcb19c69637f79ae20b65c680ecf4af6bce20cf19d793b232433658c4024"
+  },
+  "forecast": "6b3436531849696dcbea312d2ab7ae89fcb7648182845360227e2b177c2784fb",
+  "forecast_pin": "6f68f2f94d0d11cddc2cf2c28568f91727136c6e",
+  "gpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "jobs": 264,
+  "last_start_exclusive": "2026-12-18T04:33:00-08:00",
+  "prior_seal": "0ebd7993e04f1d4590389a24b7b8f44c6b7dec3b07d851c4c49645c48d204723",
+  "rule": "Independent tree budget; 0 < elapsed < 300, no overlap, prior <= 300, final <= 600 seconds",
+  "schedule": [
+    "L15T-C-0000-0088",
+    "L15T-R-0000-0088",
+    "L15T-W-0000-0088"
+  ],
+  "schema": "attr11/t34/budget/1",
+  "secondary": "negative tree main gap, lower work but worse service, negative EA change, positive EA vs residual rank; positive parallel T mean tile/work gap",
+  "section": "notes/codex-attr11.md:T34",
+  "stop": "2026-12-18T04:39:00-08:00",
+  "table": {
+    "bodies": 88,
+    "jobs_sha256": "cbd0ee6de9121c2b3f5824fcdd78c0ac425649b8561b28d8158db65769d0c958",
+    "kind": "tree",
+    "passes": "CRW",
+    "path": "graph/attr11/t27/l15t-predicted.jsonl",
+    "sha256": "08ebf0eef9b4ccdb167c0eb20a8169cbd22bc64790bab665aa5d11e4b5f83d9f"
+  }
+}
