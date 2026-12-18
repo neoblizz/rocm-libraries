@@ -1459,3 +1459,20 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Slurm node `ae9e5ea847de`, S01-S06 (seed 12299): n 263, -.04039 [-.06058, -.02775]. Median errors: F2+GA3 .0544, Fp8/P1 .0948, zero .0772.
   - No queued batch adds eligible rows: P17 is a B3 singleton, and S08/S09 are X3f GA2. These values decide at the 15:00 publication unless sweep12p or sweep12s publish a different eligible set or order, in which case theirs is replayed.
   - On these long rows F2+GA3 also beats zero, which Fp8 does not. That is the LK refinement holding on 1,042 more fresh rows.
+
+## 2026-12-18 09:52 PST - S47: S07 moves to the idle pool if it is still pending (D30) [D]
+
+* **Why.** S07 is 160 fresh X3f GA2 additions in 2 covered files, frozen and bound to the inv03 node. It has been pending more than 45 minutes, with a start estimate of December 19, so it cannot run in phase 12. The pool has been idle since SG2 for lack of held-out supply.
+* **D30 [D].**
+  1. sweep12s cancels **only its own** pending S07 job (68908490), and only if it is still pending at cancellation. If it has started, S07 stays where it is and nothing else in this item happens. sweep12s records the scheduler state before and after, revokes the S07 registration in a commit, and hands the 160 rows to sweep12p. Nothing is resubmitted on Slurm.
+  2. sweep12p registers them as pool batch **P18** under D18, on the pool node class (M3000100, 1002:74a9:00, 750 W). The usual steps apply:
+     - all D27 untimed gates;
+     - a fresh freeze of the same frozen methods: P1 primary, F0, zero, and both fabric arms if the release carries them;
+     - the commit and push before timing;
+     - D13 on both clocks;
+     - primary seed 12118.
+     The S07 forecasts are not reused unless they are byte-identical and re-pinned in the P18 freeze.
+  3. P18 is a normal sweep batch: P1 - zero primary, gain calls descriptive.
+  4. D28b stays as preregistered: Slurm X3f rows per node, now S08 + S09. P18's fabric arms are descriptive only and never pooled with the Slurm node.
+  5. Kernels counted: +160 first passes if timed. Files: +0.
+* **Pool order.** E1 on lane 0 continues untouched. P18 may use lanes 1-7, or run after E1; sweep12p chooses. ga2r12 H1 keeps its 2-lane claim.
