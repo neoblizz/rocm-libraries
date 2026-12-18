@@ -36,6 +36,7 @@ Done:
 - E27 replayed all 12 G1 pilots from 16ac9587cf1. GF command and A/A protocol proposed. 85 masked tests and Ruff clean.
 - E28 L6 receipt 54ac31793bab at 701bd89a9fe; L4–6 peers all verified on origin within 8 min 33 s.
 - E28 joint HOLD at b25c445f234. L4 label commitment 4e2f43b5ac61.
+- L4 commitment on origin at bf4c086f209. L5 label commitment e0d9b0611526.
 
 Next:
 - Joint timing, digest-only push and P7 replay. GF after disclosure; L7 and W conditional.
@@ -44,10 +45,10 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:49:16-08:00
+Last-updated: 2026-12-17T21:51:09-08:00
 
 Summary:
 S10.1 acknowledged. L4–6 forecast receipts verified, last push 21:45:01 PST. No open forecast.
 L4 GA3 Fp8−F0; D16 GA3 reuse and profile contrasts, GA2 by direction; L5/L6 GA3 Fp−zero.
-b25c445f234 joint HOLD; L4 commitment 4e2f43b5ac61. L5/L6 next. No disclosure.
+b25c445f234 joint HOLD; L4/L5 commitments 4e2f43b5ac61/e0d9b0611526. L6 next. No disclosure.
 E27 GF command and pilot replay, 32 host units. Local gpu-lock only. GF not open; L7 conditional.
