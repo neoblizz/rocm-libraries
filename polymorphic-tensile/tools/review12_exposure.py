@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [PANEL ...] (registration order, no labels)."""
+
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+import sys
+
+from review9_clock import blob, require, sha
+from review11_panel import close
+from review11_sk import FIELDS, compact, uid_number
+
+
+def identities(row):
+    return dict(uid=str(uid_number(row['uid'])), **{field: row[field] for field in FIELDS[1:] if field in row})
+
+
+def audit(revision, *panels):
+    def artifact(path, digest=None):
+        raw = blob(revision, 'graph/' + path + '.json')
+        require(digest is None or sha(raw) == digest, path)
+        return json.loads(raw)
+
+    proof = artifact('eval12/history')
+    history = artifact('eval11/history', proof['prior']['history'])['keys']
+    ledger = {field: set(history.get(field, [])) for field in FIELDS}
+    directory = (Path.home() / 'pt-data/codex-eval12/catalog.json').read_bytes()
+    require(sha(directory) == proof['catalog'], 'catalog drift')
+    entries = json.loads(directory)
+    require(len(entries) == proof['entries'] == 171128, 'incomplete catalog')
+    links = defaultdict(set)
+    for entry in entries:
+        for token in entry:
+            links[token].add(entry[0])
+            links[entry[0]].add(token)
+
+    def expose(rows):
+        for row in rows:
+            for field, value in identities(row).items():
+                ledger[field].add(value)
+
+    def expand():
+        blocked = set().union(*ledger.values())
+        close(blocked, links)
+        for entry in entries:
+            if entry[0] in blocked:
+                for field, value in zip(FIELDS[:-1], entry, strict=True):
+                    ledger[field].add(value)
+        return sha(compact({field: sorted(values) for field, values in ledger.items()}))
+
+    for name in 'a gf w l3 l4 l5 l6 l7 l8 l9 l11 l12 l13 l14'.split():
+        plan = artifact('eval11/' + name + '-plan', proof['prior']['plans'][name.upper()]['plan'])
+        expose(plan['rows'])
+    for name, source in plan['history']['proof_sources'].items():
+        raw = blob(source['revision'], source['path'].removeprefix('polymorphic-tensile/'))
+        require(sha(raw) == plan['history']['proof_ledgers'][name], name)
+        book = json.loads(raw)
+        for field, values in book['keys'].items():
+            ledger[field].update(values)
+        ledger['code'].update(book.get('trimmed', {}).get('keys', []))
+    expose(artifact('sk11/exposed', proof['exposed'])['rows'])
+    offer = artifact('sk11/l15-supply', proof['offer'])
+    require(expand() == offer['evidence']['closed_sha256'], 'pre-L15 history')
+    expose(artifact('eval11/l15-plan', proof['prior']['plans']['L15']['plan'])['rows'])
+    require(expand() == proof['closed'] and {key: len(values) for key, values in ledger.items()} == proof['counts'],
+            'post-L15 history')
+    print('post-L15', proof['closed'], proof['counts'])
+
+    def remaining():
+        blocked = set().union(*ledger.values())
+        rows = [row for row in offer['rows'] if blocked.isdisjoint(identities(row).values())]
+        for kind in ('parallel', 'tree'):
+            group = [row for row in rows if row['kind'] == kind]
+            print(kind, len(group), 'problems', len({row['problem'] for row in group}),
+                  'bodies', len({row['body'] for row in group}))
+
+    remaining()
+    for panel in panels:
+        frame = artifact('eval12/' + panel.lower() + '-plan')
+        rows = frame['rows']
+        require(rows and len({row['id'] for row in rows}) == len(rows), 'case roster')
+        seen = set().union(*ledger.values())
+        for row in rows:
+            identity = identities(row)
+            require(set(identity) == set(FIELDS) and seen.isdisjoint(identity.values()), 'alias: ' + row['id'])
+            component = set(identity.values())
+            close(component, links)
+            require(seen.isdisjoint(component), 'transitive overlap: ' + row['id'])
+            seen.update(component)
+        expose(rows)
+        print(panel, len(rows), 'files', len({row['logic_file'] for row in rows}), 'post', expand(),
+              Counter((row.get('ga'), row.get('natural')) for row in rows))
+        remaining()
+
+
+if __name__ == '__main__':
+    audit(*sys.argv[1:])

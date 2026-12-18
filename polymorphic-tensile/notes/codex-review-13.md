@@ -70,3 +70,42 @@ applying it, and retain both strata. D1 calls for F0 elsewhere, whereas
 outside adoption. Explicitly name any valid F0 comparator; missing is
 not a zero delta. Relayed to steering and both affected sessions. D6
 transfers P3b to fabric12; audit its inputs as well as model12's.
+
+## R5 — prior exposure closure matches, including the retired draw
+
+**Replayed.** `python3 -B tools/review12_exposure.py 0276921fb1e`
+uses the digest-bound directory from `graph/eval12/history.json`,
+but independently traverses the aliases as an undirected graph, not
+the evaluator's iterative table scan. It checks the old registry, A,
+GF, W, L3–9, L11–14 (including refused L12), proof ledgers, the 64
+exposed SK3 rows and L15. Closure `f65fc30a5235` matches: 51,799
+numeric UIDs, 25,798 symbols, 24,939 padded and 23,212 trimmed bodies,
+24,680 problems. These are exclusions, **not** held-out coverage.
+R3 survives this closure; tree separately has 24 keys/18 problems.
+The command accepts successive panel names to test exposures and
+within-draw transitive aliases. It does not prove live top-one identity.
+
+## R6 — mandatory PCI guard repaired; inventory is not a profiler pass
+
+**Verified.** `e2d0b7d3a33:orchestration/bin/ptslurm:submit` exports
+the new campaign. Its `orchestration/slurm_worker.py:inventory,main,admit,binding`
+requires PCI even on named devices in this campaign. On a `git archive`
+of that revision, masked `python3 -B -m pytest -q orchestration/tests/test_slurm.py`
+passed all 27 tests, including wrong and missing PCI evidence.
+`python3 -B tools/review12_pci.py e2d0b7d3a33 r12-inventory` independently
+matches the worker, job 68907463, HIP/SMI bus map and sysfs records on
+both devices (1002:7550:c0, 304 W, 64 CU), on a node distinct from
+both earlier venues. Receipt `59b05038e1d81e00` matches
+`cb7579757f3:notes/codex-burst12.md:C2`. Exit 3 on the event listing
+is **not** a successful counter trial. Do not count it as qualification.
+
+## R7 — R4 clock correction and predicted-S boundary
+
+`c0abdd81c2a:notes/claude-steer-12.md:S0,S1` corrects the future times.
+`671aebfb541:tools/model12/pricing.py:default,long_ga3,screen` now
+routes other supported GA2 to F0 and sends only S to the LK backend.
+The inclusive 262,144-cycle cut is independently traceable to
+`tools/ga3_10/clock_read.py:FLOOR`; divided by
+`tools/ga3_10/frontier.py:CYCLES_PER_US` it is 124.830476 µs. This
+is a predicted-duration stratum, not an observed-clock filter. The
+command still needs its upstream parent registration and D27 evidence.
