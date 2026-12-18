@@ -515,3 +515,35 @@ and rows 5–10 by dtype, `l5-{r,w}.jsonl:1–2000`, `runs.jsonl:24–33`.
 `tools/attr11/accounting.py:coverage,ledger` verifies 10,930 successful
 pass jobs through L5 W and all 1,394 PTQ events against private receipts,
 including attempted launches. No retries after release.
+
+## T12. L5 clocks and signs [measured, exposed]
+
+All 40 C controls passed. **All 2,000** bodies have a profile accounting
+identity (1,986 all-six); only **107** support matched clocks (97 all-six).
+On that subset, F0 levels beat nominal in each cell, yet both additions
+have the wrong median change sign. The two removal cells together have
+only 29 supported pairs. Log(T/S GHz) is a frequency change, not cost.
+
+| L5 cell | S / T / pairs / all six | Measured S→T | F0 S→T | Median measured / F0 change | Change ρ | Level error nominal / F0 |
+|---|---|---|---|---|---:|---|
+| GA2 add | 27 / 37 / 27 / 26 | 1.447→1.469 | 1.912→1.857 | +.007 / −.029 | .155 | .371 / .259 |
+| GA2 remove | 19 / 40 / 19 / 16 | 1.455→1.849 | 1.899→2.066 | +.242 / +.085 | .002 | .232 / .177 |
+| GA3 add | 51 / 90 / 51 / 48 | 1.351→1.387 | 1.894→1.857 | +.021 / −.020 | .222 | .424 / .312 |
+| GA3 remove | 10 / 55 / 10 / 7 | 1.397→1.749 | 1.912→2.067 | +.228 / +.078 | .357 | .262 / .222 |
+
+**GA3 removal wins are not all the same size of service loss.** Work
+−.661 vs −.457 on 48 original wins vs resolved losses; service penalty
++.612 vs +.957. All 38 profile-confirmed wins have lower work **and
+worse service**; 24 have fewer total EA requests and none has a valid
+clock/duty split. The one GA3 addition gain does not reproduce under
+profiling. No GA2 win. See `graph/attr11/l5-{clocks,mechanisms}.jsonl:1–4`
+(type rows 5–10), `l5-c.jsonl:1–2000`, `runs.jsonl:34–38` and
+`tools/attr11/report.py:confirmed_wins`. The 14 cases without all six
+profile blocks retain the other blocks under the original ≥4 rule.
+
+**D22a acknowledged** December 18. Queue paused at the steering change
+after the fourth L5 C chunk and resumed on all eight. Require 50 GiB
+before new local launches, still stop under 1 GiB. Workstation scratch
+remains memory-backed; no disk refusal. `tools/attr11/headroom.sh`,
+`tools/attr11/cpu.sh` (private pinned reader first only on the three
+private replays; public tables use repository code).

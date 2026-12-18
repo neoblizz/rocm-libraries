@@ -4,7 +4,22 @@ from math import log
 
 import pytest
 
-from attr11 import accounting, asymmetry, diagnostics, mechanisms, released, report, traffic
+from attr11 import accounting, asymmetry, diagnostics, mechanisms, record, released, report, traffic
+
+
+def test_graph_record_keeps_the_two_ga2_supports(monkeypatch):
+    terms = dict(shift_main=dict(mean=.03), shift_post=dict(mean=-.01))
+    rows = [dict(dtype='all', cell=cell, n=4, methods={'Fp8': dict(terms=terms)})
+            for cell in ('GA2/add', 'GA2/remove')]
+    monkeypatch.setattr(record, 'table', lambda panel, name: rows)
+    cells = {row['cell']: dict(counts=dict(profile=4, bodies=5), median_abs_log_error=dict(Fp8=.12, F0=.1))
+             for row in rows}
+    atlas = dict(panels={'L4': dict(cells=cells)})
+    result = record.attribution(atlas)['GA2/add']
+    assert result['all_bodies'] == 5 and result['profile_n'] == 4 and result['error_difference'] == .02
+    rows[1]['n'] = 5
+    with pytest.raises(ValueError, match='profile support drift'):
+        record.attribution(atlas)
 
 
 def test_profile_gain_partition():

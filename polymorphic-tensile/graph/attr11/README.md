@@ -82,7 +82,15 @@ tools/attr11/cpu.sh python3 -B -m attr11.accounting
 tools/attr11/cpu.sh python3 -B -m attr11.scorecard
 tools/attr11/cpu.sh python3 -B -m attr11.atlas
 tools/attr11/cpu.sh python3 -B -m attr11.report
+tools/attr11/cpu.sh python3 -B -m attr11.record
 ```
+
+`graph/edits/codex-attr11-observed.json` binds the original graph edit,
+forecast, first-pass labels, counter reductions, scores and next-test
+list. `tools/attr11/record.py:build` references the unchanged forecasts
+and first-pass labels by commit, path and SHA-256. The displayed GA2
+price shifts are **means on profile support**; the error difference is
+between **all-body medians** and is not their sum.
 
 The private receipt audit is separate: `attr11.plan`, `attr11.read`
 without `--cached` or `--partial`, `attr11.accounting --raw`, and
