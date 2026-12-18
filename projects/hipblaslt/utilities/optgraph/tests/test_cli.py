@@ -10,7 +10,15 @@ from pathlib import Path
 import pytest
 
 from ..__main__ import main
-from ..contracts import SchemaError, decode, edit_id, encode, validate_edits, validate_scores
+from ..contracts import (
+    SchemaError,
+    decode,
+    edit_id,
+    encode,
+    sha256,
+    validate_edits,
+    validate_scores,
+)
 from ..ranking import rank
 from ..verify import MockVerifier
 
@@ -68,6 +76,26 @@ def documents(*edits):
             )
             for row in edits
         ],
+    )
+    return plan, scores
+
+
+def logical_documents(proposal):
+    plan, scores = documents(proposal)
+    source = plan["source"]
+    source.update(edit_id_scheme="logic-row-v1", tensilelite_dirty=False)
+    proposal["exact_index"] = 7
+    identifier = edit_id(proposal, source)
+    proposal["id"] = scores["scores"][0]["edit_id"] = identifier
+    scores["provenance"] = dict(
+        input_sha256=sha256(encode(plan)),
+        logic_sha256=source["logic_sha256"],
+        tensilelite_git=source["tensilelite_git"],
+        edit_id_scheme=source["edit_id_scheme"],
+        hardware={"arch": plan["arch"], "N_CU": 304},
+        requested_backends=["origami-analytical"],
+        origami_source_hash="sha256:" + "a" * 64,
+        scorer_source_hash="sha256:" + "b" * 64,
     )
     return plan, scores
 
@@ -181,6 +209,57 @@ def test_inconsistent_or_missing_score():
     scores["scores"][0]["predicted_delta_pct"] = -50
     with pytest.raises(SchemaError, match="endpoints"):
         validate_scores(scores, ids)
+
+
+def test_logical_ids_and_score_binding(tmp_path, capsys):
+    proposal = edit(17, 4)
+    plan, scores = logical_documents(proposal)
+    identifier = sha256(
+        encode(
+            {
+                "logic_sha256": "a" * 64,
+                "exact_index": 7,
+                "solution_index": 17,
+                "param": "GlobalSplitU",
+                "from": 4,
+                "to": 1,
+            }
+        )
+    )
+    assert validate_edits(plan) == {identifier}
+    edits_path, scores_path = tmp_path / "plan.json", tmp_path / "scored.json"
+    args = ["rank", "--edits", str(edits_path), "--scores", str(scores_path), "--json"]
+    edits_path.write_bytes(encode(plan))
+    scores_path.write_bytes(encode(scores))
+    assert main(args) == 0
+    assert json.loads(capsys.readouterr().out)["score_provenance"] == scores["provenance"]
+    for name, value in (
+        ("input_sha256", "d" * 64),
+        ("logic_sha256", "f" * 64),
+        ("tensilelite_git", "c" * 40),
+        ("hardware", {"arch": "gfx950"}),
+        ("edit_id_scheme", None),
+        ("origami_source_hash", "unknown"),
+        ("scorer_source_hash", "sha256:"),
+        ("requested_backends", ["formocast"]),
+    ):
+        modified = dict(scores["provenance"], **{name: value})
+        scores_path.write_bytes(encode(dict(scores, provenance=modified)))
+        assert main(args) == 5
+    scores_path.write_bytes(encode(scores))
+    proposal["code_object_sha256"] = "e" * 64
+    assert validate_edits(plan) == {identifier}
+    edits_path.write_bytes(encode(plan))
+    assert main(args) == 5
+    del scores["provenance"]
+    scores_path.write_bytes(encode(scores))
+    assert main(args) == 5
+    proposal["exact_index"] = 8
+    with pytest.raises(SchemaError, match="canonical edit"):
+        validate_edits(plan)
+    for scheme in (None, "", "logic-row-v2"):
+        with pytest.raises(SchemaError, match="unknown edit ID"):
+            validate_edits(dict(plan, edits=[], source=dict(plan["source"], edit_id_scheme=scheme)))
 
 
 @pytest.mark.parametrize(

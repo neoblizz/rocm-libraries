@@ -22,6 +22,7 @@ from .contracts import (
     require,
     sha256,
     validate_edits,
+    validate_score_context,
     validate_scores,
 )
 from .overlay import context_digest, merge_reports, overlay_rows, proof_digest, write_overlay
@@ -66,6 +67,11 @@ def arguments(argv):
         source = stage.add_mutually_exclusive_group(required=True)
         source.add_argument("--logic", type=Path, help="enumerate a logic file with TensileLite")
         source.add_argument("--edits", type=Path, help="read an optgraph.edits/1 plan")
+        stage.add_argument(
+            "--edit-id-scheme",
+            choices=("logic-row-v1",),
+            help="request logical row IDs from a compatible --logic planner",
+        )
         if name == "plan":
             continue
         scoring = stage.add_mutually_exclusive_group()
@@ -111,13 +117,16 @@ def read_input(path, hashes, name):
 
 def plan_edits(args, hashes):
     if args.edits:
+        if args.edit_id_scheme:
+            raise ValueError("--edit-id-scheme is only valid with --logic")
         plan = read_input(args.edits, hashes, "edits")
     else:
         try:
             with contextlib.redirect_stdout(sys.stderr):
                 from tensilelite.OptGraph import enumerate_edits
 
-                plan = enumerate_edits(args.logic)
+                options = dict(edit_id_scheme=args.edit_id_scheme) if args.edit_id_scheme else {}
+                plan = enumerate_edits(args.logic, **options)
         except (SystemExit, Exception) as error:
             raise ValueError(f"logic adapter failure: {type(error).__name__}") from None
         hashes["edits"] = sha256(encode(plan))
@@ -139,6 +148,7 @@ def score_edits(args, hashes, plan):
         hashes["scores"] = sha256(raw)
         scores = decode(raw)
     validate_scores(scores, {edit["id"] for edit in plan["edits"]})
+    validate_score_context(scores, plan, hashes)
     return scores
 
 
@@ -177,6 +187,7 @@ def verify(args, report):
             args.noise_floor_pct,
             args.bench,
             arch=report["arch"],
+            source=report["source"],
             checkpoint_dir=args.checkpoint_dir,
             hold_file=args.hold_file,
         )
@@ -222,18 +233,23 @@ def load_report(path):
         require(isinstance(candidate["scores"], list), "invalid candidate scores")
         edits.append(candidate["edit"])
         scores.extend(candidate["scores"])
-    ids = validate_edits(
-        dict(
-            schema="optgraph.edits/1",
-            edits=edits,
-            arch=report["arch"],
-            source=report["source"],
-            equivalence=report["equivalence"],
-        )
+    plan = dict(
+        schema="optgraph.edits/1",
+        edits=edits,
+        arch=report["arch"],
+        source=report["source"],
+        equivalence=report["equivalence"],
     )
-    validate_scores(
-        dict(schema="optgraph.scores/1", scores=scores, backends=report["backends"]), ids
-    )
+    if "unresolved" in report:
+        plan["unresolved"] = report["unresolved"]
+    ids = validate_edits(plan)
+    fields(report["inputs"], "plan")
+    require(sha256(encode(plan)) == report["inputs"]["plan"], "report plan changed")
+    scored = dict(schema="optgraph.scores/1", scores=scores, backends=report["backends"])
+    if "score_provenance" in report:
+        scored["provenance"] = report["score_provenance"]
+    validate_scores(scored, ids)
+    validate_score_context(scored, plan, report["inputs"])
     candidates, ranking = rank(edits, scores, report["include_additions"])
     require(
         candidates == report["candidates"] and ranking == report["ranking"], "inconsistent ranking"
@@ -265,15 +281,18 @@ def execute(args):
             verification=[],
             previews=[],
             emitted=[],
-            unresolved=plan.get("unresolved", []),
             exit_code=0,
             include_additions=getattr(args, "include_additions", False),
         )
+        if "unresolved" in plan:
+            report["unresolved"] = plan["unresolved"]
         if args.command == "plan":
             report["candidates"] = [dict(edit=edit, scores=[]) for edit in plan["edits"]]
             return report, plan
         scores = score_edits(args, hashes, plan)
         report["backends"] = scores["backends"]
+        if "provenance" in scores:
+            report["score_provenance"] = scores["provenance"]
         report["candidates"], report["ranking"] = rank(
             plan["edits"], scores["scores"], report["include_additions"]
         )

@@ -494,7 +494,8 @@ bool problem_override_from_file_cpp(
     std::shared_ptr<void>                           gemmData,
     std::vector<rocblaslt_matmul_heuristic_result>& heuristicResultsArray,
     const std::string&                              file_path,
-    size_t                                          max_workspace_bytes)
+    size_t                                          max_workspace_bytes,
+    std::optional<TensileLite::TunedEntry>&         overlayEntry)
 {
     // Rows describe single GEMMs, and TensileDataGemm2ProblemOverride reads
     // gemmData as a TensileDataGemm.
@@ -556,6 +557,8 @@ bool problem_override_from_file_cpp(
                                           required_workspace_size))
                 {
                     success = true;
+                    if(entry.overlay)
+                        overlayEntry = entry;
                 }
                 else
                 { // there is no solution for xfloat32, fallback comput_type to fp32
@@ -3902,6 +3905,8 @@ rocblaslt_status
                                      const int              requestedAlgoCount,
                                      std::vector<rocblaslt_matmul_heuristic_result>& results)
 {
+    if(gemmType == rocblaslt::RocGemmType::ROCBLASLT_GEMM)
+        setGemmTuningOverlay(handle, gemmData);
     if(requestedAlgoCount < 1)
     {
         log_error(__func__, "invalid requested count", requestedAlgoCount);
@@ -3931,6 +3936,7 @@ rocblaslt_status
         const auto                                     tuningFile = TensileLite::selectTuningFile();
         bool                                           override_success = false;
         std::vector<rocblaslt_matmul_heuristic_result> override_result;
+        std::optional<TensileLite::TunedEntry>         overlayEntry;
 
 #ifndef HIPBLASLT_USE_ROCROLLER
         const bool routedToRocRoller = gemmType == rocblaslt::RocGemmType::ROCBLASLT_GEMM
@@ -3940,8 +3946,13 @@ rocblaslt_status
 #endif
         if(tuningFile.active && !routedToRocRoller)
         {
-            override_success = problem_override_from_file_cpp(
-                handle, gemmType, gemmData, override_result, tuningFile.path, workspaceLimit);
+            override_success = problem_override_from_file_cpp(handle,
+                                                              gemmType,
+                                                              gemmData,
+                                                              override_result,
+                                                              tuningFile.path,
+                                                              workspaceLimit,
+                                                              overlayEntry);
 
             log_api(__func__, "OverrideAlgoCount", override_success ? 1 : 0);
         }
@@ -4025,6 +4036,8 @@ rocblaslt_status
         {
             throw status;
         }
+        if(overlayEntry)
+            setGemmTuningOverlay(handle, gemmData, &*overlayEntry, &results.front());
     }
     catch(const rocblaslt_status& status)
     {

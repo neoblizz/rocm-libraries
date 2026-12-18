@@ -51,6 +51,7 @@ namespace
     TuningOverlay winner()
     {
         TuningOverlay edit;
+        edit.solutionUid   = 0xf0123456789abcdeULL;
         edit.gsu           = 1;
         edit.verifySha256  = std::string(64, 'a');
         edit.gitSha        = std::string(40, 'b');
@@ -117,6 +118,7 @@ namespace
               "disabled reader did not retain the unmodified incumbent");
         const auto parsed = readRow(csv, true);
         check(parsed.overlay && parsed.overlay->gsu == 1 && !parsed.overlay->wgm
+                  && parsed.overlay->solutionUid == winner().solutionUid
                   && !parsed.overlay->bitwiseOk && parsed.overlay->editedUs == winner().editedUs,
               "GSU round trip");
         check(formatTuningRow(problem(), types, parsed, build) == csv, "unstable row format");
@@ -144,6 +146,7 @@ namespace
 
         for(const auto& [column, value] :
             std::map<std::string, std::string>{{"gsu", "13"},
+                                               {"solution_uid", "1"},
                                                {"solution_index", "18"},
                                                {"kernel_name", "other"},
                                                {"solution_name", "new"},
@@ -176,15 +179,48 @@ namespace
                   && !wrongKey.find(changedKey).at(0).overlay,
               "stale key proof");
 
-        const ValidatedOverlay binding{problem(), parsed, 16};
-        check(binding.forLaunch(problem(), 17, "original", true, false, 16), "supported GSU");
-        check(!binding.forLaunch(problem(), 18, "original", true, true, 16), "wrong index");
-        check(!binding.forLaunch(problem(), 17, "other", true, true, 16), "wrong kernel");
-        check(!binding.forLaunch(problem(), 17, "original", false, true, 16), "unsupported GSU");
-        check(!binding.forLaunch(problem(), 17, "original", true, true, 15), "short workspace");
+        const auto       uid = winner().solutionUid;
+        ValidatedOverlay binding;
+        const auto       launch = [&] {
+            return binding.forLaunch(problem(), 17, "original", uid, uid, true, false, 16);
+        };
+        check(!binding && !launch(), "unset instance");
+        check(!binding.set(problem(), off, uid, 16, 16), "disabled reader");
+        check(!binding.set(problem(), parsed, uid, 16, 15), "heuristic workspace limit");
+        check(!binding.set(problem(), parsed, uid + 1, 16, 16), "wrong UID at heuristic");
+        check(binding.set(problem(), parsed, uid, 16, 16) && launch() && launch()->gsu == 1,
+              "supported GSU");
+        check(!binding.forLaunch(problem(), 17, "original", 0, uid, true, true, 16),
+              "explicit index");
+        check(!binding.forLaunch(problem(), 17, "original", uid, uid + 1, true, true, 16),
+              "wrong resolved UID");
+        check(!binding.forLaunch(problem(), 17, "original", uid + 1, uid, true, true, 16),
+              "wrong algo UID");
+        check(!binding.forLaunch(problem(), 18, "original", uid, uid, true, true, 16),
+              "wrong index");
+        check(!binding.forLaunch(problem(), 17, "other", uid, uid, true, true, 16), "wrong kernel");
+        check(!binding.forLaunch(problem(), 17, "original", uid, uid, false, true, 16),
+              "unsupported GSU");
+        check(!binding.forLaunch(problem(), 17, "original", uid, uid, true, true, 15),
+              "short workspace");
         auto changed                  = problem();
         changed.uniformSummationOrder = 1;
-        check(!binding.forLaunch(changed, 17, "original", true, true, 16), "stale problem");
+        check(!binding.forLaunch(changed, 17, "original", uid, uid, true, true, 16),
+              "stale problem");
+        auto otherInstance = binding;
+        binding.reset();
+        check(!launch() && otherInstance, "independent approvals");
+        check(!otherInstance.set(problem(), off, uid, 16, 16) && !otherInstance,
+              "retained stale approval");
+
+        const float one = 1, zero = 0;
+        check(ValidatedOverlay::matchesProfile(&one, &zero, false, true), "checked scalar profile");
+        check(!ValidatedOverlay::matchesProfile(&one, &zero, false, false), "distinct C and D");
+        check(!ValidatedOverlay::matchesProfile(&one, &zero, true, true), "device alpha");
+        check(!ValidatedOverlay::matchesProfile(&zero, &zero, false, true), "wrong alpha");
+        check(!ValidatedOverlay::matchesProfile(&one, &one, false, true), "wrong beta");
+        check(!ValidatedOverlay::matchesProfile(nullptr, nullptr, false, true),
+              "wrong scalar types");
 
         auto mapping      = winner();
         mapping.gsu       = 0;
@@ -192,13 +228,15 @@ namespace
         mapping.bitwiseOk = true;
         entry.overlay     = std::make_shared<TuningOverlay>(mapping);
         entry.search.reset();
-        const auto             v1 = readRow(formatTuningRow(problem(), types, entry, build), true);
-        const ValidatedOverlay wgm{problem(), v1, 0};
+        const auto       v1 = readRow(formatTuningRow(problem(), types, entry, build), true);
+        ValidatedOverlay wgm;
+        check(wgm.set(problem(), v1, uid, 0, 0), "approve WGM");
         check(v1.schemaVersion == TuningSchemaVersion::V1 && v1.overlay && v1.overlay->wgm == 4
                   && v1.overlay->bitwiseOk && *v1.overlay->bitwiseOk,
               "WGM round trip");
-        check(wgm.forLaunch(problem(), 17, "original", false, true, 0), "supported WGM");
-        check(!wgm.forLaunch(problem(), 17, "original", true, false, 0), "unsupported WGM");
+        check(wgm.forLaunch(problem(), 17, "original", uid, uid, false, true, 0), "supported WGM");
+        check(!wgm.forLaunch(problem(), 17, "original", uid, uid, true, false, 0),
+              "unsupported WGM");
     }
 
     void testOptIn()
@@ -236,6 +274,7 @@ namespace
               "CLI row not loaded");
         const auto found = map.find(key);
         check(found.size() == 1 && found.front().solutionIndex == 2219 && found.front().overlay
+                  && found.front().overlay->solutionUid == 849798722102ULL
                   && found.front().overlay->gsu == 1 && found.front().overlay->editedUs == 9,
               "CLI key or runtime edit mismatch");
     }
