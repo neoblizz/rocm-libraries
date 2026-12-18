@@ -259,3 +259,29 @@ optional inputs. Equivalence is reported, never used to share work. The new
 `tests/real_logic.py` ran the real producers with two hash seeds (13 and 37):
 byte-identical JSON, three previews, no delivery. Both bad-input cases also
 passed. The test command is in `README.md` under CPU tests.
+
+## Product delivery guards (after the E1c pin)
+
+**Policy, not a measured accuracy claim.** E1c uses the pinned verifier
+`a205a691ac77e394029e62d8a9ee1f0b69e5e0e5` and the sign of the raw log ratio.
+For deployment `projects/hipblaslt/utilities/optgraph/__main__.py:verify`
+requires a strictly positive floor. `verify.py:measure` additionally requires
+the absolute log change to clear the root sum of squared sample SDs of log
+latency. This rejects a median gain with unstable samples, not a formal
+confidence test. `overlay.py:checked_win,overlay_rows` recompute this before
+emission and bind the policy to the verification. `L/TuningCacheStore.cpp:TuningOverlay::valid`
+checks both margins on load. `tests/test_bench.py:test_only_measured_winners_ship`
+rejects S=10 and T=[9.8,30,2,9.8,9.8] on CPU; `tests/overlay_test.cpp:testStore`
+rejects zero floors and excessive dispersion. These are synthetic tests.
+
+**Multi-lane delivery.** In `projects/hipblaslt/utilities/optgraph/`,
+`__main__.py:execute,verify` do not deploy partial workers. `overlay.py:merge_reports,verified_wins,overlay_rows`
+requires every lane once with matching scored context, replays each proof,
+and applies one global full-key exclusion in queue order. No combined GSU+WGM
+edit is inferred. `overlay.py:write_overlay` uses a flushed sibling temporary
+file and an exclusive hard link to publish a complete file without replacing
+an existing cache. `tests/test_bench.py:test_complete_lane_delivery_and_replay,test_atomic_cache_failure_leaves_no_destination`
+exercise two synthetic winning edits to one key on different lanes, an empty
+lane, reversed order and merged replay, missing/repeated lanes, changed inputs
+and a failed flush. The structural queue's first win survived, not the faster
+of two independently measured edits. No device measurement is implied.

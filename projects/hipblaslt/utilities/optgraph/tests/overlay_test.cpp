@@ -57,6 +57,7 @@ namespace
         edit.baselineUs    = 10;
         edit.editedUs      = 9.123456789012345;
         edit.noiseFloorPct = 1;
+        edit.dispersionLog = 0.02;
         edit.gpuSku        = "TEST";
         edit.pciDevice     = "0x74a9";
         edit.pciRevision   = "0x00";
@@ -97,6 +98,12 @@ namespace
 
     void testStore()
     {
+        auto noisy          = winner();
+        noisy.noiseFloorPct = 0;
+        check(!noisy.valid(), "zero delivery floor");
+        noisy               = winner();
+        noisy.dispersionLog = 1.2;
+        check(!noisy.valid(), "measured noise exceeds gain");
         auto entry         = incumbent();
         entry.winnerTimeUs = winner().editedUs;
         const auto bare    = formatTuningRow(problem(), types, entry, build);
@@ -150,6 +157,7 @@ namespace
                                                {"power_cap_w", "600"},
                                                {"s_median_us", "11"},
                                                {"noise_floor_pct", "2"},
+                                               {"dispersion_log", "0"},
                                                {"bitwise_ok", "1"},
                                                {"rocm_version", "7.3.0"},
                                                {"vbios", "TEST-2"}})
