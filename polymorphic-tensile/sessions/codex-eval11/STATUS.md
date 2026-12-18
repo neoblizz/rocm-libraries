@@ -28,6 +28,7 @@ Done:
 - S10 D16/D17 acknowledged. E20 binds three ledgers and new controls. 62 focused tests, Ruff clean. No overlap between X2 proofs and A/L3.
 - S10.1 acknowledged. E21 L4–6 registration: 5,893 cases, 593 repeats, 13,792 packets. Seven-arm L4 guard. 68 focused tests.
 - 21be7868633 joint registration. E11 through L6: 90 roster checks, 0 intersections. Jobs ready for 4–5, no timing authorized.
+- Jobs 92290cb5484; L4 blind1 started. E22 pre-G1 workstation registry: 6,237 blocked indices, 2,647 problems. 76 focused checks, 961 smoke.
 
 Next:
 - L4–6 blind gates on 4–5. GF after G1; W if relaunched.
@@ -36,10 +37,10 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:27:40-08:00
+Last-updated: 2026-12-17T21:30:21-08:00
 
 Summary:
-S10.1 acknowledged. P7 OPEN L4/5/6: 2,000 / 2,000 / 1,893 cases. Cover11 only, +45 min.
+S10.1 acknowledged. P7 OPEN L4/5/6 at 21be7868633: 2,000 / 2,000 / 1,893 cases. Cover11 by 22:12:16 PST.
 L4 GA3 Fp8−F0; D16 GA3 reuse and profile contrasts, GA2 by direction; L5/L6 GA3 Fp−zero.
 Cover11: predecessor hashes in history, L3 plan+gate, same wave plan only; 118 files and all three ledgers.
-G1 acknowledged. GF after exposed pilot, W conditional. Local gpu-lock only; no local counters.
+E22 GF protocol proposal to add11. GF after exposed pilot. W conditional. Local gpu-lock only; no local counters.

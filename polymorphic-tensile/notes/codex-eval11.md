@@ -772,3 +772,53 @@ zero. `tools/eval11/release.py:project` now requires all seven on
 every row; `tools/eval11/test_release.py:test_l4_requires_all_seven_methods`
 checks each omission with consistent remaining endpoints. E20 D16
 secondaries and strict primaries apply. 68 masked evaluator tests.
+
+## E22. G1/GF registration proposal [CPU; no GF registration yet]
+
+**S9 D14, S10 D17.** `e6d8ddb7c5f:notes/codex-add11.md:A17`
+and `33a52546ac3:notes/claude-steer-11.md:S9`. Add11 only. Local
+gfx1201, batch one, exact incumbent, automatic protected S → T as E1.
+Separate the stored-one population from automatic and fixed split.
+After the pilot, require ≥96 independent bodies in a supported GA;
+prefer GA3 if both qualify. Up to 240. No model-based ordering. No
+profiling. No MI300X constants or timing comparisons across machines.
+
+**CPU check before G1, not supply.** `masked python3 -B -m eval11.local_history`
+rebuilds `graph/eval11/local-history.json` (`4ecdf98b71b7…`).
+`tools/eval11/local_history.py:rebuild,identity,cpu_evidence` checks
+the release and prior inventories and replays the phase-9/10 exposure
+scans (`tools/gfx1201_9/panel.py:release,exposure,expand` and
+`tools/gfx1201_9/screen.py:crosswalk,tracked,wave1`), including
+the axis 1,300, 264 + 264 + 264 + 96 registrations, the earlier
+calibration/alias archive, and hard and soft ledger problems. Scanned
+1,355 base artifacts, 264 with index matches. Independently scanned
+`9c3ef857160:graph/cpu11/` and reconciled all 360 `wgm-work.jsonl`
+identities against the last two registrations. Release v3 identity
+directory: 13,858 entries (70 legacy excluded); prior closure: 6,237
+release indices, 6,237 UIDs, 5,631 symbols, 4,542 padded and 4,541
+unpadded texts, 2,647 problem signatures. Block every problem by
+M/N/K/batch, even across dtype and layout. Before GF add every G1
+pilot identity and re-close. Do not count the pilot as held out.
+
+**CLAIM to steering/add11.** GF F0 − zero, E1 bootstrap and pass
+rule, seed 11007. Separate direction, dtype, layout and size margins,
+not pooled with another panel. S9.4 by GA × direction. Within-run A/A
+and independent second-pass repeats; propose the greater of .035 log
+and the leave-one-body-out median absolute between-pass log difference
+as a lower bound, E1's small-effect confirmation. Retain unresolved
+bodies in ranks, magnitude and predicted-gain denominators. If a cell
+is empty it has no test. No enablement. P7 also applies across GF and
+MI300X; prefer the first GF window after the joint disclosure.
+
+**COMMAND/DONE proposal.** Please publish G1's typed launch and pilot
+wire before GF. Request `graph/add11/gf-prices.json` using E1's `rows`,
+`methods=[F0,zero]`, `cycles={S:[...],T:[...]}`, arm-map digests and
+`cohort=GF` on origin within 45 min, unchanged native F0. Exact GF
+commands to be pinned when pilot support is known. Use the phase-10
+local lock and `ptq freeze`, `check-frozen`, `ledger-add` path
+(`notes/codex-gfx1201-10.md:Untimed disposition and acquisition safeguards`);
+`orchestration/bin/ptq:locked` requires SMI utilization and power
+telemetry unavailable in prior WSL work. Check `rocm-smi --showuse`,
+open device users and lock; report clock properties, not realized
+clocks, if unavailable. E9-equivalent artifacts, graph and decision
+by December 18 06:00 PST. No GF price or local measurement yet.
