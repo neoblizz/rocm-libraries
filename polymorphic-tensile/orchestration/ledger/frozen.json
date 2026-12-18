@@ -267,6 +267,10 @@
     "sha256": "ca392d70f36bc0f59199410ffe48eef3ac3855b661da8141e20797e7b4cd93f8",
     "time": "2026-12-18T09:41:35.966845-08:00"
   },
+  "polymorphic-tensile/graph/codex-sweep12s/s08-timed-freeze.json": {
+    "sha256": "ffb0fc1775fb8b28180e61db0fe64ac4eb957380593e1acd24d0f7798005ce64",
+    "time": "2026-12-18T09:42:55.549459-08:00"
+  },
   "polymorphic-tensile/graph/codex-sweep12s/s09-gate-freeze.json": {
     "sha256": "b82b2fca591747de87e9ba1d7be22b8cc2e4c1298066130c02808be670962db8",
     "time": "2026-12-18T09:12:40.098540-08:00"
@@ -274,6 +278,10 @@
   "polymorphic-tensile/graph/codex-sweep12s/s09-prices.json": {
     "sha256": "46de14c688f6646ed94ea4e34d3d1caba014ee55947d7a328e93d29b3f27dc4a",
     "time": "2026-12-18T09:42:21.824065-08:00"
+  },
+  "polymorphic-tensile/graph/codex-sweep12s/s09-timed-freeze.json": {
+    "sha256": "e628dfdf31f14ea1cdaccf9c9847073f913339365925b8c1121b2b33f89b64b4",
+    "time": "2026-12-18T09:42:59.481755-08:00"
   },
   "polymorphic-tensile/graph/codex-sweep12s/s5-guard.json": {
     "sha256": "a23b68dd5c3d096d648cfaa6a5e095707edaa8ae3d40ea88070ff59bd663e7f0",
