@@ -192,6 +192,50 @@ class ScoreContract(unittest.TestCase):
         self.document["edits"][0] = self.document["edits"][1]
         self.invoke(expected=2)
 
+    def test_logical_id_is_not_evidence(self):
+        source = self.document["source"]
+        source["edit_id_scheme"] = "logic-row-v1"
+        row = self.document["edits"][0]
+        self.document["edits"] = [row]
+        self.invoke(expected=2)
+        identity = {
+            "logic_sha256": source["logic_sha256"],
+            "exact_index": 0,
+            "solution_index": 0,
+            "param": "GlobalSplitU",
+            "from": 4,
+            "to": 1,
+        }
+        row["id"] = hashlib.sha256(encoded(identity)).hexdigest()
+        before = json.loads(self.invoke("--backend", "formocast"))
+        self.assertEqual(before["provenance"]["edit_id_scheme"], "logic-row-v1")
+        self.assertEqual(before["scores"][0]["status"], "ok")
+        row["code_object_sha256"] = "c" * 64
+        after = json.loads(self.invoke("--backend", "formocast"))
+        self.assertEqual(before["scores"], after["scores"])
+        digest = hashlib.sha256(encoded(self.document)).hexdigest()
+        self.assertEqual(after["provenance"]["input_sha256"], digest)
+        self.assertNotEqual(before["provenance"]["input_sha256"], digest)
+        self.document["edits"].append(dict(row, code_object_sha256=None))
+        self.invoke(expected=2)
+        self.document["edits"].pop()
+        row["problem"]["m"] = 1024
+        refused = json.loads(self.invoke("--backend", "formocast"))["scores"][0]
+        self.assertEqual(refused["status"], "unsupported")
+        self.assertIsNone(refused["predicted_delta_pct"])
+        row["exact_index"] = 1
+        self.invoke(expected=2)
+        row["exact_index"] = 0
+        del source["edit_id_scheme"]
+        self.invoke(expected=2)
+
+    def test_unknown_id_scheme_is_not_legacy(self):
+        for marker in (None, "", "logic-row-v2"):
+            self.document["source"]["edit_id_scheme"] = marker
+            self.invoke(expected=2)
+        self.document["edits"] = []
+        self.invoke(expected=2)
+
     def test_derived_changes(self):
         self.document["edits"] = [
             edit("GlobalSplitU", "removal", derived_changes=changes)
