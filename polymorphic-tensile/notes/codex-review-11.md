@@ -456,3 +456,25 @@ on Fp. Independent forced 4/8 cells likewise favor M on F2 (−.226/−.251)
 and reject it on Fp (+.053/+.061). **Do not compose M universally.**
 G confirms a magnitude benefit of the pressure clock on native GA3 for
 these strata, not a physical explanation or license to change GSU.
+
+## R19 — workstation repeats and WGM primary prefix
+
+`python3 -B tools/review10_follow.py 29175e025ed` verified 22 confirmation
+chunks, 264 same-header replays, 28,256 event slots, fixed original floors,
+all active/control scores and pooled recovery. `05c5da2f929` was on the
+tracking ref at 17:13:52 before first t0 17:13:57.776. Strict/on active
+S9.3 resolution went from 22 to 23 of 240; only one of 151 small effects
+confirmed. No pooling, no revision to the failed primary.
+
+`python3 -B tools/review10_wgm.py 3a817741a5e --prefix` checked 1,828
+prior registrations (1,770 text groups), archive aliases, zero collisions;
+240 multi-start, 24 single, 89 planned hash repeats. Recomputed cycle
+contrasts. Forecast `5549aed7a84` 17:23:25, gate t0 17:33:31.754,
+release `f4bd05ae473` 17:40:14, first timing 17:40:31.494. 264 pilots
+and all 264 primaries matched DEVICE/PICK, packet hashes and D digests.
+Only byte 8 of the serialized packet changed, 8→1. No score on this
+prefix. Smoke in S2 namespace: 751 tests passed in 185 s, exit 0.
+
+S17 contract `001c4966256:notes/codex-ga3-10.md` reached the tracking
+ref at 18:05:52. Verify actual counter chronology separately. L test
+rule `5c4a78f7f1c:notes/codex-eval10.md:E23` before registration.

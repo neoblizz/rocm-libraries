@@ -18,8 +18,9 @@ from review10_timed import BASE, audit, schedule
 def reconstruct(price, events):
     arms = [*price['arms'], 'clone']
     width = len(arms)
-    samples = np.empty((width, 2 * width, 2))
-    for (_, slot, arm), duration, index in zip(schedule(width), events, range(4 * width**2), strict=True):
+    cycles = price.get('cycles', 1)
+    samples = np.empty((width, 2 * width * cycles, 2))
+    for index, ((_, slot, arm), duration) in enumerate(zip(list(schedule(width)) * cycles, events, strict=True)):
         samples[arm, index // (2 * width), int(slot >= width)] = log(duration)
     centers = dict(zip(arms, samples.mean(axis=2), strict=True))
     jitters = dict(zip(arms, np.median(abs(samples[:, :, 0] - samples[:, :, 1]), axis=1), strict=True))

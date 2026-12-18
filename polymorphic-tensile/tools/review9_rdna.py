@@ -46,9 +46,9 @@ def close(aliases, blocked):
                 blocked.update(group)
 
 
-def inspect(commit, directory, phase=9):
+def inspect(commit, directory, phase=9, wgm=False):
     directory = Path(directory)
-    registered = blob(commit, f'graph/gfx1201-{phase}/panel.jsonl')
+    registered = blob(commit, 'graph/gfx1201-10/wgm/panel.jsonl' if wgm else f'graph/gfx1201-{phase}/panel.jsonl')
     rows = list(map(json.loads, registered.splitlines()))
     for field in ('id', 'uid', 'solution_index', 'body', 'code', 'symbol'):
         require(len({row[field] for row in rows}) == len(rows), field)
@@ -58,6 +58,10 @@ def inspect(commit, directory, phase=9):
         prior = blob('117f0c31d76', 'graph/gfx1201-9/panel.jsonl')
         previous.update({row['solution_index']: row['uid'] for row in map(json.loads, prior.splitlines())})
         require(len(previous) == 1564, 'axis and previous draw')
+    if wgm:
+        original = blob('d19955a9e48', 'graph/gfx1201-10/panel.jsonl')
+        previous.update({row['solution_index']: row['uid'] for row in map(json.loads, original.splitlines())})
+        require(len(previous) == 1828, 'axis and both previous draws')
     blocked = set(previous) | set(previous.values())
     for phase in (5, 6, 7):
         for keys in json.loads((ROOT / f'graph/steer{phase}/exposure-ledger.json').read_bytes())['keys'].values():
