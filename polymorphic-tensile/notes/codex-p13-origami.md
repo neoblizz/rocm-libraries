@@ -123,11 +123,13 @@ WGM 4 → 1), 0.012919 ms Formocast (gfx942 GSU 4 → 1). These are CPU costs,
 not GPU predictions. Do not compare accuracy from two different fixtures.
 
 **Build checks.** Release shared with CLI 261/261 CTests; Debug static
-with CLI and OLC off 235/235. The BBS scores were byte-identical, with
+with CLI and OLC off 235/235. At B-4 all 72 plans below gave byte-identical
+outputs across these builds and two hash seeds, with
 `sha256:16be37745d7b…` stock stamp and `sha256:e40310944f5a…` edit stamp.
 Default-off Release passed 253/253 both before and after, with no new
-installed header, command or exported scorer. The opt-in installed header
-compiled and the two functions were exported. UBSan passed all 16 cases in
+installed header, command or exported scorer. C++ only (Release, OLC and
+Python discovery off) passed 234/234; a standalone consumer linked the
+installed API and called both registry and scorer. UBSan passed all 16 B-4 cases in
 `O/tests/test_edit_delta_cli.py:ScoreContract` and the full replay below.
 
 **Coverage, not accuracy.** Replayed the 72 `L/aquavanjaram/gfx942/Equality/`
@@ -164,6 +166,26 @@ Exit 0; four unsupported stock scores, four unvalidated simulation
 predictions, three previews, no verifications or emitted rows
 (`C/ranking.py:rank`, `C/__main__.py:verify`). E1b gave no verdict;
 E1c replaces it (`polymorphic-tensile/phase13/CONTRACT.md:What phase 12 established`).
+
+## Stable edit IDs (21701486f69, R222)
+
+**Verified.** With `source.edit_id_scheme=logic-row-v1`,
+`O/edit_delta/score.py.in:edit_digest,scores` hashes the same six fields as
+`T/tensilelite/OptGraph/enumerate.py:_logical_id` at `e9f0d7c6602`: source
+logic digest, exact ordinal, solution slot, parameter, old value, new value.
+Absent marker means the entire legacy edit except `id`; unknown markers
+are errors even on empty plans. A logical ID is not proof. The adapter
+still checks the exact incumbent and hashes the **complete input bytes**
+into `provenance.input_sha256`. No cache or score reuse by logical ID.
+
+**CPU check.** Ran the BBS planner at `e9f0d7c6602` with and without
+synthetic file bindings under each scheme. First stable removal ID
+`27a7ad49a04bc99de5d7344765eb90de58cb028b4159a2b702af264386a41e5a`
+matches `polymorphic-tensile/notes/codex-p13-tensile.md:A-2` at `9f5a0c346e7`.
+The binding changed all four legacy IDs and no stable IDs; both complete
+input hashes changed. Four plans, 32 scores, identical model results.
+Release 261/261 including 18 CLI tests. This tests A → B, not C's proof
+validation. No GPU or claim about actual code objects.
 
 **Scope.** No optional third model. The mechanisms require launch assumptions
 beyond the contract, including resident workers and reduction
