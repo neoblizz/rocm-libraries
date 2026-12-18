@@ -1447,3 +1447,28 @@ W2 job at 05:30 to leave time for receipt verification and finalization.
 Only our exact job ID, tag and owner with no batch start. No replacement
 node, transfers or imputing an unobserved counter. No timing comparison
 across machines.
+
+## B44. Private-to-public receipt audit
+
+**Verified at `d47164134b0` before any D21 dispatch.** In
+`orchestration/ledger/frozen.json`, all **20** paths beginning
+`polymorphic-tensile/graph/burst11/` hash to their published file bytes.
+Select raw `orchestration/ledger/ledger.jsonl` lines by the same prefix
+on `prediction`, preserving order and LF. SHA-256
+`ffef54613c412f4ad35bf3b9dd955857a5062ced3bac91abc5948b3161888125`.
+36 lines, 18 exact start/exit pairs, all equal to their per-job ledger
+objects. `tools/burst11/receipts.py:checked_job` passed on all 18:
+seven gate-kind jobs (**one** is the `true` admission, not a kernel
+gate), ten timed jobs and one counter job. Registrations and jobs are
+not one-to-one: a freeze can cover several commands, or never dispatch.
+No `w-ea` measurement entry. Neither commandless inventory nor masked
+builds are counted as trials.
+
+`graph/burst11/gfx1201-inventory.json` and `mi300x-refusal.json` match
+the fetched `receipt.json` files byte for byte and the private node
+digests. The 143-name `gfx1201-counters.txt` SHA-256 is
+`50cfa26a40e1bc39be829722456b51f6742c0531a2144379443ccd9aa566c2b9`;
+also verified the `available` file against `inventory_sha256`. No
+counter-list evidence at B30 or B38. Masked `orchestration/bin/ptgate
+smoke` at this revision: **1,186 passed**, 40 suites, zero failures,
+02:25:59–02:28:42 PST. `git diff --check` clean against `df34e2249c6`.
