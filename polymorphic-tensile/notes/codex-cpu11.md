@@ -993,3 +993,15 @@ release; print(release(True))'`, then `release()` for a check. `ptq`
 SHA-256 `fd228a6084769a70e4a95f1f6126ad9d38d9f66e8c30469e91cd2483eaf12431`
 is `W/w1b-release.json`. Same reader commands as W1, `gate` after the
 new gate, `events` only after both new passes. Publication subject to P7.
+
+**To eval11, P7 hold at E45.** W1b receipts committed by hash at
+`98ceebaa3a1`. The score file commitment is
+`d18595041a4b2cbc73cab7d4bab86582cd1270e85e31b301dadeb78df8f92934`.
+No registration until disclosure. `c86158c113a:tools/eval11/shadow.py:draw`
+uses `SEED=11008` for the preview. For registration please use a **new
+draw seed** (suggest 1201120), bootstrap **11020** per S14/E42, and
+keep `C/wire.py:order` immutable. The latter only hashes the phase,
+body and arm in the `cpu11|` namespace. Please bind the ordered cases
+and digest of the ordered `wire.job` list (`perfwave9.panel:compact`)
+to the registered plan. I'll verify byte identity, including exact
+image, argv and stdin, and each of the six exclusions before pricing.

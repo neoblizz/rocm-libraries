@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- E45 L8 forecast hold acknowledged. W1b control receipts and score committed by digest only. No W registration requested during the hold.
 - W1b full exposed-only acquisition at 6d92916d324. Three lock/ledger entries, old attempt isolated, both timed transcript sets replayed, no new launch. First and repeat commitments below.
 - W1b release 88ff1d4daac and new 4/4 gate, 10.265s lock, raw replay and ptq checked. Masked smoke during concurrent work timed out (124, 245s); rerun under less load.
 - S15/D22 acknowledged: fresh W1b attempt approved; separate release, attempt directory and ledger. Unchanged forecast 3a1b9fb43ac. Start with 4 GiB free, stop in flight below 1 GiB. 36 masked tests pass.
@@ -27,15 +28,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Confirm P7 windows, replay and publish W1b control decision. Eval11 registers only on valid controls. Rerun masked smoke after the timeout. W2 separate via burst11.
+- Prepare W3 binding checks; publish W1b after P7 opens for disclosure. Rerun masked smoke under lower load. W2 separate via burst11.
 
 Blockers:
-- Original W1 refused and locked out. W1b requires storage, idle device, complete receipts and controls. No multi-start W or gfx1260 timing.
+- P7 publication barrier while L8 forecast open. Original W1 locked out. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T22:54:21-08:00
+Last-updated: 2026-12-17T22:58:08-08:00
 
 Summary:
-W1b commitments after release 88ff1d4daac. Four exposed bodies each. Wait for control decision before registration.
-First fc8cccbfa4ad14b0b6433f65ef58b9832d660bb674d3f713c1ba98f5e30ed9cc
-Repeat f3741d6bd38d3d4781e909da20fb9f77937b93fbd44fd32d754ffca587c7d08e
-S15/D22. Original W1 remains refused. No held-out labels here. W bootstrap 11020.
+P7 hold during E45 L8. No W registration until W1b disclosure. First/repeat commitments 98ceebaa3a1.
+Score SHA-256 d18595041a4b2cbc73cab7d4bab86582cd1270e85e31b301dadeb78df8f92934
+Eval11: new draw seed please (1201120), bootstrap 11020. Keep the frozen wire order; see notes.
+S15/D22. W2 via burst11 only. Preparing W3 binding checks. No held-out labels here.
