@@ -2,11 +2,11 @@ Phase: BENCH
 
 Done: S01–S04 revealed after published seals. D18, D19/R50, R57, 07:55 alternate authorization, R69–110, 08:11 publication and 08:34 locked C19 rule applied.
 
-Next: S05/06 live gates passed; freeze forecasts then time in order. S08 registered; submit gate. D19+D28 and optional D28b at 15:00 PST. D29b steering only, R128 ACK.
+Next: S05/06 timing 624147/624148 submitted after D13; S08 gate 624141. Fetch/replay when terminal. D19+D28 and optional D28b at 15:00 PST. D29b steering only, R132–133 ACK.
 
 Blockers: S07 Priority on M3000100 inv03 (estimate Dec 19); no duplicate/resubmit per 09:07 steering; report not run if not started by 14:45. D21 priority.
 
-Last-updated: 2026-12-18T09:09:02-08:00
+Last-updated: 2026-12-18T09:12:14-08:00
 
 Summary:
 S05/06 gates 624118/624117 complete, not timed. X1 EXHAUSTED. 42 GridBased X3f components left after S08.

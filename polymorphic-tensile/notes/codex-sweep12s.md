@@ -534,3 +534,32 @@ FB projection; `replication.py:decide` uses the D19 pin and binding,
 seed 12296. No eligible published arm pair → not run. Masked `pytest -q
 tools/sweep12s tools/eval12`: 55 passed. `sweep12s.score` reproduces
 the unchanged through-S04 ledger. No early decisive calculation.
+
+## S25 — S05 and S06 admitted; S08 registered
+
+09:07 steering and R128 accepted: D29b is scored by steering, not here.
+No queue duplication or resubmission. S07 not run if no start by 14:45.
+Masked `orchestration/bin/ptgate smoke` 46 suites, 1,665 tests passed.
+
+S06 gate 624117 completed 0:0 09:06:48–09:07:53 PST, S05 624118
+09:07:54–09:08:04 0:0. `sweep12s.replay SNN gate --write` admitted
+886 and 12 respectively, `75230d911d7`. For S05 forecast use the same
+environment as `tools/model12/cpu.sh`: under mask set
+`PYTHONPATH=tools:tools/demand:$HOME/pt-data/codex-busyrate9/native/py`
+and `ROCR_VISIBLE_DEVICES=''` (initial attempt without native import
+path stopped without output). `164689017dd` S05 prices `307a33762701…`,
+S06 `c4446407e803…`; `80ec3c5f16c` graph edits and timing freezes pushed
+09:10:36. No tuning or price edits.
+
+S08 D18 `a3917296cf5` pushed 09:08:14; seed 12208, 425 → 160,
+two files, 80 each. `s08-supply.json:classes`: 49 X3f leads in two
+files, 42 components; 1 structural X4p only otherwise. S08 gate on
+inv05 `75230d911d7`, locked against that tip, `73bfbe71b1e`,
+`4b0f1521db4`, `71957c73331`, `51fc449bce9` (S13 order), closure
+`715191373170…`, 160 components no hits. Job 624141 pending 09:10.
+
+09:11:40–58, separately locked fetch + recheck through submission
+for each timed release. S13 order `80ec3c5f16c`, `73bfbe71b1e`,
+`4b0f1521db4`, `71957c73331`, `51fc449bce9`: S05 `681fabc8ff7a…`
+12 components clear → 624147; S06 `4534a35daae4…` 886 clear → 624148.
+No result credit. R132–133 acknowledged: D29b scope belongs to steering.
