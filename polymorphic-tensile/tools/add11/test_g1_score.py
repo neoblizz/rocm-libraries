@@ -70,6 +70,18 @@ class ReceiptsTest(TestCase):
             g1_receipts.chunks(dict(evidence, chunks=chunks[:-1]), jobs, 'seal')
         with self.assertRaisesRegex(ValueError, 'order'):
             g1_receipts.chunks(dict(evidence, records=records[::-1]), jobs, 'seal')
+        resumed = dict(evidence, continuation=dict(commit='next'))
+        with self.assertRaisesRegex(ValueError, 'unbound'):
+            g1_receipts.chunks(resumed, jobs, 'seal')
+        with self.assertRaisesRegex(ValueError, 'unsealed'):
+            g1_receipts.chunks(resumed, jobs, 'seal', resume_at=1)
+        resumed['chunks'] = [chunks[0], dict(chunks[1], commit='next')]
+        self.assertEqual(g1_receipts.chunks(resumed, jobs, 'seal', resume_at=1)['records'], 2)
+        with self.assertRaisesRegex(ValueError, 'boundary'):
+            g1_receipts.chunks(resumed, jobs, 'seal', resume_at=2)
+        resumed['chunks'][0] = dict(chunks[0], commit='next')
+        with self.assertRaisesRegex(ValueError, 'unsealed'):
+            g1_receipts.chunks(resumed, jobs, 'seal', resume_at=1)
         records[1]['case'] = 'new'
         with self.assertRaisesRegex(ValueError, 'order'):
             g1_receipts.chunks(evidence, jobs, 'seal')
@@ -109,6 +121,26 @@ class ReceiptsTest(TestCase):
         evidence['chunks'][0]['count'] = 2
         with self.assertRaisesRegex(ValueError, 'prefix'):
             g1_replay.resumed(evidence, stop)
+
+    def test_only_the_published_controller_can_change_between_epochs(self):
+        start = dict(prices={'owner': 'forecast'}, driver='original', probe='probe', commit='base')
+        publication = dict(branch='origin/pt/codex-eval11', revision='pin', committed='2026-12-17T22:00:01-08:00',
+                           pushed='2026-12-17T22:00:02-08:00', verified_at='2026-12-17T22:00:03-08:00')
+        continuation = dict(start, driver='new', commit='pin', publication=publication)
+        chunks = [dict(offset=0, count=1), dict(offset=1, count=1)]
+        records = [dict(end_ns=1), dict(start_ns=2_000_000_000_000_000_000)]
+        evidence = dict(start=start, continuation=continuation, chunks=chunks, records=records)
+        pause = dict(chunks=1, sealed=1)
+        permit = dict(prices=start['prices'], driver='new', guard='guard', start_sha256=sha(compact(start)),
+                      canonical_ledger=sha(compact(chunks[0])))
+        self.assertEqual(g1_replay.controller(evidence, pause, permit)['publication'], publication)
+        for key in ('prices', 'probe', 'driver', 'commit'):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'controller'):
+                altered = dict(evidence, continuation=dict(continuation, **{key: 'other'}))
+                g1_replay.controller(altered, pause, permit)
+        publication['verified_at'] = publication['committed']
+        with self.assertRaisesRegex(ValueError, 'chronology'):
+            g1_replay.controller(evidence, pause, permit)
 
     def test_scorecard_matches_all_frozen_margins(self):
         common = dict(n=2, methods={}, resolved=1, median_floor_pp=4., median_observed_pct=8., always_slower={})

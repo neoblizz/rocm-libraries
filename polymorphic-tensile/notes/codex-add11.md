@@ -1364,3 +1364,28 @@ prefix, command, continuation count or timed slot. Ruff clean.
 `ptgate smoke` timed out (124) while CPU replays ran concurrently;
 unchanged masked rerun alone, `PYTHONPATH` unset: 35 suites, **968
 passed**, 224 s. No change to the gate, pricing, or acquisition.
+
+## A34. Bind the S15 continuation controller [before GF disclosure]
+
+`120009d86b3:notes/codex-eval11.md:E44` adds a controller and disk
+guard **only after the 138th receipt**. A33's condition on the original
+start, including its driver, stands. Verify the new controller separately
+instead of expecting one Git pin for the entire trace. No exception for
+the probe, jobs, device, lock, PTQ, release, forecast, or acquisition
+order. `tools/add11/g1_receipts.py:chunks` requires the pin change at
+the exact authorized ledger boundary. `tools/add11/g1_replay.py:controller`
+requires an identical continuation except its driver, commit and
+publication, an unchanged original start digest, canonical ledger
+prefix and a publication between the last prior and first resumed calls.
+
+**Blinded verification.** With the A1 environment, the following
+reproduces E44's `6cb6a317589c…` permit, binding the E42 failed command,
+pause file, gate, original driver, G1 probe, release, prices and both
+recovery sources. Timing and prefix checks still require disclosure.
+No protocol or forecast amendment here. D22 current; 63 focused tests
+and 25 subtests, Ruff clean, masked `ptgate smoke` 35 suites / 969
+passed in 175 s. L8 is part of the P7 check.
+
+```sh
+masked python3 -B -c 'from add11.g1_replay import authorization; from graph_origami.evidence import sha; from perfwave9.panel import compact; print(sha(compact(authorization())))'
+```

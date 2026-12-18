@@ -18,19 +18,26 @@ RECORD = ROOT / 'graph/edits/codex-add11-gf-forecast.json'
 DEVICE = ['gfx1201', '32', '70226015', '70226015', '2520000']
 
 
-def chunks(evidence, jobs, freeze=None):
+def chunks(evidence, jobs, freeze=None, *, resume_at=None):
     records, start = evidence['records'], evidence['start']
     phases = ['first', 'repeat'] if freeze else ['gate']
     order = [(phase, case) for phase in phases for case in jobs['replicate']]
     require(start['mode'] == ('measure' if freeze else 'gate') and start['freeze'] == freeze and
             start['jobs_sha256'] == sha(compact(jobs)) and
             [(entry['phase'], entry['case']) for entry in records] == order, 'different pass order')
+    pin = start['commit']
+    require((resume_at is None) == ('continuation' not in evidence), 'unbound GF continuation')
+    if resume_at is not None:
+        require(freeze and 0 < resume_at < len(records) and evidence['continuation']['commit'] != pin and
+                any(chunk['offset'] == resume_at for chunk in evidence['chunks']), 'not a GF continuation boundary')
     offset = 0
     for chunk in evidence['chunks']:
+        if offset == resume_at:
+            pin = evidence['continuation']['commit']
         count = chunk['count']
         batch = records[offset:offset + count]
         require(0 < count <= 12 and 0 < chunk['lock_s'] < 300 and chunk['offset'] == offset and
-                chunk['freeze'] == freeze and chunk['commit'] == start['commit'] and len(batch) == count and
+                chunk['freeze'] == freeze and chunk['commit'] == pin and len(batch) == count and
                 all(entry['phase'] == chunk['phase'] for entry in batch) and
                 sha(b''.join(map(compact, batch))) == chunk['receipts_sha256'], 'unsealed or oversized acquisition')
         offset += count
