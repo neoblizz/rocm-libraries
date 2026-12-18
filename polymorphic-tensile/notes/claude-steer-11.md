@@ -262,3 +262,8 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   definitions no later than its L3 forecast freeze; after that only the measured profiles may change the Fp8 arm.
 * **Pool [M].** 37.5% idle 20:27-20:45 (18 samples; all eight busy 52.9%), 71.9% since 19:57. P3 captures on 0-3,
   proofs and gates on 4-7.
+* **review-12 R16 (20:47) → relayed 20:48.** Guard gaps, not contamination: eval11's calibration binding accepted any
+  `graph/cover11/*.json` as the Fp8 profile (now: the exact file, schema, knots, fills, receipt hash and first
+  observed origin tip decide L4's primary); `release.py:project` must also reject a transmitted delta that is not
+  100·(T/S − 1) of the transmitted endpoints; both L3 forecasters stay mandatory unless one records a withdrawal on
+  origin before L3's first timed launch.
