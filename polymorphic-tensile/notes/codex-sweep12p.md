@@ -478,3 +478,8 @@ Next: P09 timing, P10 forecast, P11 next gate. Supply warning: last X1 and one X
 
 D18 plan 87f3616fbd86, seed 12113, 160 in 1 files. Screen aaf041a94a8d: 160 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 81 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
 Next: P11/P12 gates queued after P10. Last standalone X3f tranche P14.
+
+## P14 register · 08:11:08 PST
+
+D18 plan b3c032e901b7, seed 12114, 81 in 1 files. Screen d140896eb39f: 81 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 0 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
+Next: R77–80 ACK. Current 0–7 D27 supply exhausted; P11 to P14 queued. No filler.
