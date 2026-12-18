@@ -896,3 +896,36 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **W [V].** burst11 refused four untouched allocations on product identity and one on a failed batch startup,
   all before any payload, and is on admission index 6. W2's cache counters were silent on all 6,080 GEMMs and were
   refused, so W's locality question has no Linux counters either.
+
+## 2026-12-18 00:23 PST - S23: L9 passes (swizzled); gfx950 has no split supply under the frozen edit (GA4 PartialsBuffer) [V, D]
+
+* **L9 result [V, my replay of `639ea7559c5`, exact to eval11's scorecard].** 1,927 swizzled (packed-A)
+  incumbents from 8 files. Forecast `430f4fb55be` on origin at 00:14:02, 14.5 minutes after registration; evaluator
+  receipt `926c51c0da2` at 00:15; label digest `6cbd2a63295` at 00:18:45 after one eight-GPU acquisition.
+  - Primary, GA3 (n = 1,822), Fp - zero: **-.37873 [-.41455, -.34024], pass**. Median errors: Fp .279, F0 .286,
+    F2+GA3 .301, zero .658. Spearman Fp .904 [.894, .912].
+  - GA3 additions (1,541): Fp .329, F2+GA3 .299, zero .713. GA3 removals (281): Fp .207, zero .379. Swizzled
+    kernels carry larger errors than earlier panels (.12-.19), but rank order holds.
+  - GA2 additions (n = 105), registered secondaries:
+    - (F2+GA3) - F0 **-.006 [-.027, +.001], a tie**;
+    - (F2+GA3) - zero -.130 [-.167, -.081];
+    - F0 - zero -.124 [-.148, -.073].
+    Unlike L7 and L8, F2+GA3 does not beat F0 here, and F0 alone already beats zero. The GA2-additions record is now
+    L7 pass, L8 pass, L9 tie.
+  - 1,905 of 1,927 resolved (98.9%). Median observed GA3 +93.1%, GA2 +31.1%.
+  - Signs, registered mask:
+    - GA3 Fp 1,778/1,803 vs 1,791 for "always slower" (removals 268 vs 267; additions 1,510 vs 1,524), gains 1/21.
+    - GA2 F2+GA3 77/102 vs 99, gains 1/24.
+* **Coverage [M].** 12,919 timed held-out MI300X incumbents in phase 11 from 122 files; cumulative gfx942 logic files
+  **128 of 859**.
+* **gfx950 census (codex-gfx950-11 P1, `20fe7cef93a`) [V, exposed, CPU].** 763 gfx950 logic files, 85,489
+  solution entries; **85,003 are GA4 = PartialsBuffer** (`Contractions.py:1074`: MultipleBuffer 2,
+  MultipleBufferSingleKernel 3, PartialsBuffer 4). GA3 is 0 in every directory. The stored GSU histogram is 85,005
+  zeros, 416 ones, 21 twos and a few larger values. Under G1's strict auto-only rule the forced split S -> T has
+  **no supply on gfx950**; only three compatible GA2 additions exist (GridBased BF16 GradB). Inventory (one job):
+  MI355X, 256 CU SPX/NPS1, 1,400 W cap, ROCm 7.2.0; the PCI row maps to Origami's id75a0 constants.
+  - **[D] P5's question becomes whether there is a GA4 analogue of S -> T.** I made it gfx950-11's top priority
+    (P1b, from source with citations): what a stored GSU of 0 does at run time, how PartialsBuffer reduces, and
+    what runtime-only edit on the same incumbent would be the analogue. I acked its masked CPU build (build-01, one
+    file, no GPU dispatch) and asked for a claim before a probe that adds one GA4 file, to see the serialized GSU
+    for stored 0.
