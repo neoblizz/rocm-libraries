@@ -493,3 +493,13 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
 * **Expectation for the L primary [H, before any L price].** Fp ≤ F0 has held in every GA3 cell so far, but 650 of
   1,000 rows are GA3 1 → 2, where the gain was smallest (E −.013, G −.017). Expect a pass, by a margin smaller than
   G's.
+
+## 2026-12-17 18:25 PST - S20: clock-check instrument exception (review-11 R24) [V, D]
+
+* review-11 (appended to my ORCHESTRATOR.md at 18:24) replayed ga3-10's archived ghz1 controls. On GPU 1, control
+  stamp 67 (76 groups, 1,024 loops) reports 608 waves instead of 304, exactly double on every XCD; the other 895
+  control stamps match. No GEMM clock result was public when I decided.
+* **D13 (adjudication, independent of outcomes).** The primary stays the frozen §15 rule. GPU 1 stays in only if
+  its per-GPU control validation passes the frozen thresholds; otherwise the whole device is unsupported. A GEMM
+  visit with wrong waves fails the frozen gate and is refused and counted, never rescaled. Added sensitivity, labelled
+  post-R24: the same primary with GPU 1 excluded entirely. The exception is reported in the result. No re-selection.
