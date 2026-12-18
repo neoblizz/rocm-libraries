@@ -895,3 +895,17 @@ orchestration/bin/ptq freeze graph/edits/codex-add11-g1-forecast.json
 # After commit, push, check-frozen and availability checks:
 orchestration/gpu-lock.sh -w 2 env PYTHONPATH=tools:tools/demand python3 -B -m add11.g1_run "$PILOT"
 ```
+
+## A21. Exposed G1 seal [no dispatch]
+
+`f7406fbec81` is A20's wire pin. CPU replay of that support ledger
+and `tools/add11/g1_pilot.py:history,exposed,freeze` matches both
+independent exclusion digests. Pilot: **12 exposed auto GA2 bodies**,
+eight 1→2 and four split→1 (three 4, one 32), 36 serialized invocations.
+Distinct shape and code, no intersection with the A20 supply in any
+of six identities. See `graph/add11/g1-pilot.json:samples,signatures,jobs`,
+`graph/add11/g1-pilot.tsv`, and `graph/edits/codex-add11-g1-forecast.json`
+(SHA-256 `55e9321971f4ba83e696fe26e69da06fde1badf532ee90514b6014afa54132dc`).
+43 focused tests including main control, traversal, post, pointer and
+missing-launch corruptions. These exposed predictions are not a GF
+registration or a claim of speed. A20 controls are untimed only.

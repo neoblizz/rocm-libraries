@@ -2,8 +2,9 @@
 
 from unittest import TestCase
 
-from add11 import g1
+from add11 import g1, g1_pilot, g1_run, g1_wire
 from graph_origami.evidence import parse, sha
+from perfwave9.panel import compact
 
 
 SIZE = dict(macroTile=[64, 64, 1], depthU=32, workGroup=[32, 4, 1], globalAccumulation=2, globalSplitU=-1,
@@ -53,3 +54,40 @@ class G1Test(TestCase):
         self.assertEqual(len(rows), proof['schedule_changed'])
         self.assertTrue(all(row['stored'] == -1 and row['ga'] == 2 and row['shape'][2] == 1 and
                             row['parts'] == (1 if row['natural'] > 1 else 2) for row in rows))
+
+
+class WireTest(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.document = parse(g1_pilot.PILOT.read_bytes())
+        cls.frame = cls.document['frame']
+        cls.text = g1_pilot.PACKETS.read_text()
+
+    def test_preserves_wire(self):
+        record = parse(g1_pilot.PREDICTION.read_bytes())
+        self.assertEqual(sha(self.text.encode()), self.document['packets_sha256'])
+        bound = g1_wire.bind(self.frame, self.text)
+        self.assertEqual(len(bound), 12)
+        self.assertEqual(self.document['jobs'], g1_wire.jobs(self.frame, bound))
+        for case, arms in bound.items():
+            self.assertEqual(sha(compact(arms)), record['predicted_delta'][case]['packets_sha256'])
+            self.assertEqual([item['mask'] for item in arms.values()], [3, 3])
+            self.assertEqual(sum(len(item['launches']) for item in arms.values()), 3)
+
+    def test_corrupt_main_and_helper(self):
+        original = self.text.splitlines()
+        self.assertEqual([line.split()[4] for line in original[:3]], ['0', '1', '0'])
+        for index, offset in ((0, 4), (0, 8), (0, 104), (1, 24), (1, -28), (2, 72)):
+            lines = original.copy()
+            parts = lines[index].split()
+            image = bytearray.fromhex(parts[-1])
+            image[offset] ^= 1
+            lines[index] = ' '.join(parts[:-1] + [image.hex()])
+            with self.assertRaises(ValueError):
+                g1_wire.bind(self.frame, '\n'.join(lines))
+        with self.assertRaises(ValueError):
+            g1_wire.bind(self.frame, '\n'.join(original[:1] + original[2:]))
+
+    def test_gate_parser_requires_protected_checks(self):
+        with self.assertRaises(ValueError):
+            g1_run.audit(self.document['jobs']['g1-00'], b'DEVICE gfx1201 32 70226015 70226015 2520000\n', b'')
