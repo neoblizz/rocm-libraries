@@ -1,6 +1,8 @@
 """Usage: tools/gfx1201_10/cpu.sh -m cpu11.registration. W3 supply replay, no draw or prices."""
 
-from cpu11 import forecast, supply, support, wire
+from collections import defaultdict
+
+from cpu11 import forecast, instrument, supply, support, wire
 from detaxis.packet import uid_number
 from gfx1201_9 import panel
 from graph_origami.evidence import parse, require, sha, unique, verified
@@ -9,6 +11,39 @@ from perfwave9.panel import compact
 
 DRAW = 1201120
 BOOTSTRAP = 11020
+
+
+def check_saves(decoded):
+    used = set()
+    for offset, (_, operands, _) in decoded.items():
+        if instrument.WORK <= offset < instrument.MERGE:
+            used.update(instrument.registers(operands))
+    require(used == {2, 3, 14, 15, 16, 17, 18, 19, 20}, 'unexpected SGPRs inside the positive block')
+
+
+def check_images(proofs):
+    """Recheck every final body, including those bundled in one image, against one decoded patch."""
+    groups = defaultdict(list)
+    for proof in proofs:
+        groups[proof['image']].append(proof)
+    template = None
+    for digest, group in groups.items():
+        path = support.MODULES / (digest + '.hsaco')
+        image = path.read_bytes()
+        require(sha(image) == digest, 'wrong private image')
+        for proof in group:
+            offset, start = proof['offset'], proof['decode']
+            body = image[offset:offset + proof['length']]
+            patch = body[start:proof['join']]
+            require(sha(body) == proof['instrumented'] and sha(patch) == proof['window'], 'wrong linked site')
+            if template is None:
+                template = patch
+                decoded = instrument.disassemble(path, proof['address'] + start, patch)
+                instrument.confirm(decoded, 0, patch)
+                check_saves(decoded)
+            require(patch == template, 'different guarded block')
+    require(template is not None, 'no linked sites')
+    return sha(template)
 
 
 def catalog():
@@ -32,7 +67,9 @@ def catalog():
         require(support.candidate(case, directory, blocked) == case and case['cohort'] == 'single'
                 and case['budget'] in ('short', 'original') and case['code'] == proof['code']
                 and proof['image'] == manifest['images'][case['file']]['shadow'], 'W1 identity drift')
-    receipt = dict(wire=forecast.WIRE, support_sha256=sha(raw), roster_sha256=sha(rows), paths_sha256=sha(paths),
+    template = check_images([*proofs.values(), *manifest['exposed']['proofs'].values()])
+    receipt = dict(wire=forecast.WIRE, window_sha256=template, support_sha256=sha(raw), roster_sha256=sha(rows),
+                   paths_sha256=sha(paths),
                    history_sha256=history['e22_sha256'], exclusions=manifest['masks'], gf=manifest['gf'])
     return cases, proofs, receipt
 
@@ -71,10 +108,8 @@ def replay_draw(selected, cases):
 def bind(selected, jobs_sha256):
     require(len(selected) == forecast.PRIMARY['n'], 'W requires 96 independent registrations')
     cases, proofs, receipt = catalog()
-    jobs = commands(selected, cases, proofs, jobs_sha256)
+    commands(selected, cases, proofs, jobs_sha256)
     replay_draw(selected, cases)
-    for digest in {job['image'] for job in jobs}:
-        require(sha((support.MODULES / (digest + '.hsaco')).read_bytes()) == digest, 'wrong private image')
     chosen = {case['index']: proofs[case['index']] for case in selected}
     return chosen, dict(receipt, cases_sha256=sha(compact(selected)), jobs_sha256=jobs_sha256)
 
@@ -82,3 +117,4 @@ def bind(selected, jobs_sha256):
 if __name__ == '__main__':
     roster, paths, receipt = catalog()
     print('W3 eligible keys, proved indices, exclusion hash:', len(roster), len(paths), receipt['exclusions']['sha256'])
+    print('Common linked patch:', receipt['window_sha256'])

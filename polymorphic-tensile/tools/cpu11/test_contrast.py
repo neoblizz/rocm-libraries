@@ -82,6 +82,17 @@ class ContrastTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 w2.selected(b''.join(malformed))
 
+    def test_panel_bias_veto_even_without_individually_resolved_controls(self):
+        first = {key: measure('first', .06) for key in range(4)}
+        repeat = {key: measure('repeat', .05) for key in first}
+        for row in [*first.values(), *repeat.values()]:
+            row['deltas']['G/N']['floor'] = .2
+        result = contrast.panel(first, repeat)
+        self.assertEqual(result['summary']['G/N']['resolved'], 0)
+        self.assertEqual(result['failures'], [['G/N', 'panel']])
+        opposite = {key: measure('repeat', -.05) for key in first}
+        self.assertTrue(contrast.panel(first, opposite)['controls_clear'])
+
     def test_counter_signal_must_beat_controls_twice(self):
         case = dict(code='321')
         runs = []

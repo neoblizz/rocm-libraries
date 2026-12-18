@@ -43,6 +43,13 @@ class RegistrationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'job list'):
             self.check(self.selected)
 
+    def test_marker_and_saved_pair_are_not_positive_scratch(self):
+        decoded = {352: ('sample', 's[2:3], s[14:20]', b''), 716: ('sample', 's[22:23], s11', b'')}
+        registration.check_saves(decoded)
+        for operands in ('s[20:23]', 's11', 's22', 's23'):
+            with self.assertRaisesRegex(ValueError, 'SGPRs'):
+                registration.check_saves({**decoded, 704: ('sample', operands, b'')})
+
     def test_duplicates_on_every_axis(self):
         first, second, *others = self.selected
         for key in ('id', *supply.AXES, 'problem'):

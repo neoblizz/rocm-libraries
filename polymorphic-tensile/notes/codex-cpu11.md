@@ -1074,3 +1074,20 @@ is primary; compare to `.zero` and `.issue`. The graph record is
 unsupported native price; do not backfill. Tests
 `C/test_registration.py:RegistrationTest` use synthetic data and
 exposed fixtures only. No W timing intent by this builder.
+
+**Linked preservation check [offline].** Equal D alone can't distinguish
+two correct permutations. The W3 preflight now checks the *final* private
+image, entire body and patch at each of 439 roster sites plus four exposed
+sites, including other sites in the same ELF. `C/registration.py:check_images,
+check_saves` with the W3 preflight command: one common 728-byte patch,
+SHA-256 `5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa`.
+Inside +352 to +708 (exclusive), the only explicit numbered SGPRs are
+2, 3 and 14–20. Neither s11 nor s[22:23] is touched. `C/instrument.py:
+confirm,SELECT` checks the actual +712 bit test and +716 pair select:
+the two positive paths enter identical arithmetic, then **only H**
+restores the saved input pair. J skips the block. This check depends on
+the exact opcode and operand window, not a general liveness theorem or
+a hardware trace. `C/test_registration.py:RegistrationTest` also rejects
+marker and saved-register aliases inside scalar ranges. A separate test
+(`C/test_contrast.py:ContrastTest`) exercises the panel-level control
+veto even when no individual endpoint clears its noise floor.
