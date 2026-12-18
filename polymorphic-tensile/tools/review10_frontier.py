@@ -16,7 +16,7 @@ REFILL_US = 3.7157803271771606
 
 
 def supported(panel='F'):
-    pin = {'F': '71433c1df17', 'L': '509a341a3b5'}[panel]
+    pin = {'F': '71433c1df17', 'L': '509a341a3b5', 'L2': '71679bda6fb'}[panel]
     rows, _ = load(pin, panel)
     rates = blob('117f0c31d76', 'graph/busyrate9/post-rates.json')
     require(sha(rates) == '16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d', 'R17 rates')

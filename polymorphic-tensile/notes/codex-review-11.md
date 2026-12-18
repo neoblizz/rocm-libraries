@@ -733,3 +733,13 @@ builder tip using its manifest-checked isolated binding and S2 namespace
 SHA-256 `22e0ebf9c2aa8310fc4da594974a7fb839fdd458fe8ea2d5a4d2c7bb4b2e2439`:
 1,512 G and 1,886 L GA3 endpoints. This transfers the existing Fp
 implementation, not support for GA2, a causal clock term or enablement.
+
+## R33 — L2 serialized plan
+
+`python3 -B tools/review10_panel.py 71679bda6fb L2`: 4,000 mains,
+13 helpers, 202 hash replicas. Checked the same split plan as R31,
+SHA-256 `81523268f90701c98f68f8b731122a33fdf1776ddf9636a51d70aa3d2ccec68a`,
+and `graph/eval10/l2-packets.tsv` against all serialized commands.
+Zero P20 collisions. `tools/review10_frontier.py:supported('L2')`:
+13 GA2 helper identities match R17; two lengths outside profile. Require
+native post for both. No evidence of admission or live timing yet.
