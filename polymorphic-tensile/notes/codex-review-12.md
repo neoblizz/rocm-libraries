@@ -1139,3 +1139,24 @@ match `graph/edits/codex-tcov11-l*-observed.json:measured_delta.by_case`:
 inference for X4e. Only STATUS changed after finalization; current
 base is an ancestor and `tools/review9_history.sh codex-tcov11` clean.
 38 focused and 1,088 smoke tests are the builder's attestation.
+
+## R77 — W gate-only revision exception verified; release after all 96
+
+`python3 -B tools/review11_shadow.py --gates` binds all four raw jobs
+to `fb9c84bc1b0:graph/burst11/wh-gates.json` and the evaluator's
+`43178fa8b1a:graph/eval11/w-gate.json`. B29 `2da70e82ab0` seen on
+origin at 01:09:30 PST, before gate 1 at 01:09:44. B30 `ce07ae85192`
+seen 01:18:53, before gate 4 at 01:20:19. Gate 4 alone used B30.
+Eight relevant blobs identical, including the command `c14fdecf5b1f`,
+registry, worker, submitter and four W modules. B30 added a separate
+offline gate reader; no submitted wire or launch change. Keep the exact
+job exception in `tools/eval11/shadow_raw.py:submission` gate-only.
+
+Rebuilt all 480 normalized packets from dimensions, strides, packed
+words and traversal. 96 top-one index/UID/symbol matches, 1,920 arm
+checks with identical per-pattern outputs, no event slots. Only the
+device name changes in each reader view. Last receipt 01:20:55 PST,
+then `40597fc501a:graph/eval11/w-release.json` `c1f25f118dc5` observed
+01:27:06. One timing attempt, still requires its own pushed command.
+Reviewer masked `orchestration/bin/ptgate smoke`: 36 suites, 1,050
+passed, 219 s. No held-out timing result inferred from admission.

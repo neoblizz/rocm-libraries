@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast]. No device access."""
+"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast | --gates]. CPU only."""
 
 from datetime import datetime
 import json
 import math
 from pathlib import Path
 from statistics import median, stdev
+from struct import pack
 import sys
 
+from detaxis.packet import uid_number
 from review9_clock import blob, require, sha
 from review10_timed import snapshot
 
@@ -188,10 +190,119 @@ def forecast():
     return frame, doc
 
 
+def wire(case, image, raw):
+    lines = iter(raw.decode().splitlines())
+    require(next(lines) == 'DEVICE gfx1201 32 70125424 70125424 2400000 AMD Radeon Graphics', 'device')
+    require(next(lines) == f"PICK {case['solution_index']} {uid_number(case['uid'])} {case['symbol']}", 'top one')
+    rows, cols, depth = (case[key] for key in ('M', 'N', 'K'))
+    left = depth if case['layout'][0] == 'T' else rows
+    right = cols if case['layout'][1] == 'T' else depth
+    threads, grid, word = case['threads'], case['grid'], case['words'][0]
+    identity, sizes = '', set()
+    for pattern in ('exact', 'rows', 'cols', 'mixed'):
+        outputs = set()
+        for arm, wgm in enumerate((8, 1, 8, 24, 1)):
+            if pattern == 'exact':
+                *prefix, payload = next(lines).split()
+                require(prefix == ['BIND', str(arm), str(grid * threads), str(threads), '-' if arm < 2 else image],
+                        'module or dimensions')
+                data = bytes.fromhex(payload)
+                sizes.add(len(data))
+                expected = pack('<26I', 1, word, 0x08010000 + wgm, grid, rows, cols, 1, depth, 0, 0, 0, 0,
+                                left, rows * depth, right, cols * depth, 0x3a800000, 0, 0, 0, 0, 0,
+                                rows, rows * cols, rows, rows * cols)
+                require(len(data) in (172, 176, 204, 208) and data == expected.ljust(len(data), b'\0'), 'packet')
+                identity += str(word)
+            *gate, count, digest = next(lines).split()
+            require(gate == ['GATE', pattern, str(arm), '0'] and 0 < int(count) <= rows * cols and
+                    (pattern != 'exact' or int(count) == rows * cols) and len(bytes.fromhex(digest)) == 32, 'gate')
+            outputs.add((count, digest))
+            identity += digest
+        require(len(outputs) == len(sizes) == 1, 'arm mismatch')
+    require(next(lines) == 'IDENTITY ' + sha(identity.encode()), 'identity')
+    return list(lines)
+
+
+def gates():
+    root = Path.home() / 'pt-data/codex-burst11/jobs'
+    frame, _ = forecast()
+    path = 'graph/burst11/wh-gate.json'
+    first, fourth = '2da70e82ab0', 'ce07ae85192'
+    command = blob(first, path)
+    plan = json.loads(command)
+    frozen = 'orchestration/ledger/frozen.json'
+    audit = blob('fb9c84bc1b0', 'graph/burst11/wh-gates.json')
+    proof = json.loads(audit)
+    pin = '40597fc501a'
+    release_path = 'graph/eval11/w-release.json'
+    seal = blob(pin, release_path)
+    release = json.loads(seal)
+    require(sha(seal) == json.loads(blob(pin, frozen))['polymorphic-tensile/' + release_path]['sha256'] and
+            release['venue'] == frame['venue'] and release['attempts'] == 1 and release['slots_per_process'] == 144 and
+            release['gate_command_sha256'] == sha(command) and release['runner_gates_sha256'] == sha(audit) and
+            all(sha(blob(pin, f'graph/eval11/w-{key}.json')) == release[key + '_sha256']
+                for key in ('plan', 'jobs', 'gate', 'forecast')), 'release drift')
+    records = json.loads(blob(pin, 'graph/eval11/w-gate.json'))['records']['gate']
+    roster = blob('700da730c44', 'graph/eval11/w-jobs.json')
+    jobs = json.loads(roster)
+    names = [case['id'] for case in frame['rows']]
+    require([row['id'] for row in records] == names == release['repeat'] and
+            sha(roster) == plan['files']['stage/w-jobs.json'] == frame['jobs_sha256'] == plan['jobs_sha256'] and
+            plan['cases'] == names == [job['id'] for job in jobs] and plan['binding'] == frame['venue']['binding'] and
+            plan['ordinals'] == ['0'] and plan['kind'] == 'gate' and proof['processes'].keys() == set(names) and
+            sha(command) == json.loads(blob(first, frozen))['polymorphic-tensile/' + path]['sha256'], 'gate freeze')
+    for file in (path, frozen, 'orchestration/bin/ptslurm', 'orchestration/slurm_worker.py', 'tools/burst11/w.py',
+                 'tools/burst11/w_panel.py', 'tools/burst11/w_bind.py', 'tools/burst11/receipts.py'):
+        require(blob(first, file) == blob(fourth, file), 'revision changed ' + file)
+    end = datetime.fromisoformat('2026-12-18T01:09:30-08:00')
+    for number, (batch, rev) in enumerate(zip(proof['jobs'], [first] * 3 + [fourth], strict=True)):
+        tag = f'wh-gate-{number+1:02d}'
+        folder = root / tag / 'out'
+        group = names[number*24:number*24+24]
+        prior = json.loads((folder / 'prior.json').read_bytes())
+        receipt = json.loads((folder / 'receipt.json').read_bytes())
+        require(prior == batch['prior'] and prior['commit'].startswith(rev) and batch['tag'] == tag and
+                prior['sha256'] == sha(command) and (folder / 'freeze.json').read_bytes() == command and
+                sha((folder / 'worker.py').read_bytes()) == plan['worker_sha256'] and
+                all(sha((folder / name).read_bytes()) == digest for name, digest in batch['hashes'].items()) and
+                receipt['binding'] == plan['binding'] and receipt['returncode'] == 0 and group == batch['cases'] and
+                set(group) == {file.stem for file in (folder / 'gate').glob('*.json')}, tag)
+        if number == 3:
+            end = max(end, datetime.fromisoformat('2026-12-18T01:18:53-08:00'))
+        require(end <= datetime.fromisoformat(receipt['start']), 'gate order')
+        end = datetime.fromisoformat(receipt['start'])
+        pids = set()
+        for index, name in enumerate(group, number * 24):
+            case, job, witness = frame['rows'][index], jobs[index], proof['processes'][name]
+            base = folder / 'gate' / name
+            raw = base.with_suffix('.json').read_bytes()
+            record = json.loads(raw)
+            out, err = (base.with_suffix(suffix).read_bytes() for suffix in ('.stdout', '.stderr'))
+            admitted = records[index]
+            view = out.replace(b'AMD Radeon Graphics\n', b'AMD Radeon RX 9070 XT\n', 1)
+            require(sha(raw) == witness['process'] == admitted['receipt_sha256'] and record['returncode'] == 0 and
+                    record['pid'] not in pids and record['case'] == name and record['phase'] == 'gate' and
+                    record['stdin'] == sha(job['stdin']['gate'].encode()) and
+                    end <= datetime.fromisoformat(record['start']) < datetime.fromisoformat(record['end']) and
+                    all(sha((base.parent / file).read_bytes()) == digest for file, digest in record['files'].items()) and
+                    witness['tag'] == tag and sha(out + b'\nSTDERR\n' + err) == witness['raw'] == admitted['raw_transcript'] and
+                    sha(view + b'\nSTDERR\n' + err) == witness['reader'] == admitted['transcript'] and
+                    view == admitted['header'].encode() + b'END\n' and
+                    plan['files']['w-images/' + job['image'] + '.hsaco'] == job['image'] and
+                    wire(case, job['image'], out) == ['END'], name)
+            end = datetime.fromisoformat(record['end'])
+            pids.add(record['pid'])
+        require(end <= datetime.fromisoformat(receipt['end']), 'receipt end')
+        end = datetime.fromisoformat(receipt['end'])
+    print('W gates', len(names), 'packets', 5 * len(names), 'checks', 20 * len(names), 'last', end.isoformat())
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--qualification']:
         qualification()
     elif sys.argv[1:] == ['--forecast']:
         forecast()
+    elif sys.argv[1:] == ['--gates']:
+        gates()
     else:
         controls(*sys.argv[1:])
