@@ -463,3 +463,8 @@ origin push event, not committer time. Test cut 08:00:49 selected the
 08:00:31 seal `72559451a4a`, not the reveal pushed at 08:00:58. At 15:00:
 masked `python3 -B -m sweep12p.replication --pin`, publish `d19-cut.json`,
 then `--cut` once with numeric batch ordering. No early cumulative score.
+
+## P11 register · 08:07:53 PST
+
+D18 plan 2b9bd5c95fe5, seed 12111, 755 in 34 files. Screen 3daaa553162d: 755 components, no collisions. Remaining component upper bounds: x1 141 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 401 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
+Next: R69–76 ACK. 8–f returned, P09 timing, P10 forecast, P11 C9 next.
