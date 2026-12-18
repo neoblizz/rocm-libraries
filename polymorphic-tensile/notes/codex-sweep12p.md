@@ -583,3 +583,8 @@ Next: Drain P11–14 and check cov12/cov12b for new frozen bindings.
 
 Timing 7eca05822c01, canonical label SHA-256 32272bed8862d4900b158efb2576a089b91b8c65830159e858ff1d278bbd0095. No disclosure.
 Next: Canonical hash first; P11–14 in order.
+
+## P14 reveal · 08:33:02 PST
+
+Score 4cdd5167d9f4, 81 first passes, 9 repeats. P1 − zero -0.23070 [-0.46956, -0.18727] (improved); F0 − zero -0.09563. Strict hits 74, precision 0/7, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 14 revealed batches, 15,441 fresh kernels; union 35,812 in 150/859 files. P14 08:32:24–08:32:36 PST: idle 46.01%, mean busy 26.53% (active window, 144 samples). 15:22:39–16:31:43 pool UTC: timing 43.05%, F1 0.57% wall.
+Next: Drain P11–14 and check cov12/cov12b for new frozen bindings.
