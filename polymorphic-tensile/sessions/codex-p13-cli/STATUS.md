@@ -2,6 +2,7 @@ Phase: WRITEUP
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- ACK R303: prior wins are exposed. Delivery only, not efficacy. Keep 21 despite abstention; distinguish non-wins from verifier failures. Require exact transposes, element widths, bias and aux, no scales, checked deterministic output, no tuning pointer, and absolute dispatch geometry against fresh S/T. No substitutions or retries. Not clearance.
 - ACK 15:40:01 steering and R301 MERGE OK 8ed9cad9581. E4 feasibility answer only, no prep, build, probe or launch. A read-only history check had already completed at 15:39:51 (before that message): pt/codex-p13-cli tip=8ed9cad9581 contains_old_base=no host_hits_in_history=0. Deferring final audit and close until the E4 decision.
 - Final records: e3-observations.json, e3-attempt2-observations.json, e3r-observations.json. Checked all replication pins, analysis, lane records and counts against the private evidence. R300 guard-to-witness gap 174786191 ns, release-to-witness 161837397 ns. Reproduction and interpretation in notes/codex-p13-cli.md.
 - ACK R300 F3 COMPLETE at 15:37:17. C matched every reported digit. Q1R 141 eligible, median paired absolute-log-error difference -0.4337999255199514, 95% [-0.6436966341500806,-0.27609958540781043]. A1 replication meets the frozen predicate, limited to smaller paired-median error vs zero on these keys. Proposed after R290. No change to E3.
@@ -34,10 +35,10 @@ Next:
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:41:44-08:00
+Last-updated: 2026-12-18T15:43:32-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
 Steering: E4 YES as a test. Earliest freeze ~16:20 PST if authorized promptly. See Next.
 Four single-stage keys. Stock one-key -m run, no specialization. Fresh host + consumer needed.
-No product/gated-file changes. No prep/launch. R301 ACK. Holding final tail for decision.
+No product/gated-file changes. No prep/launch. R301 + R303 ACK. Holding final tail for decision.
