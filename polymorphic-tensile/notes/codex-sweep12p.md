@@ -96,3 +96,11 @@ after its own freeze; P03 D18 registration in preparation.
     tools/cover11/cpu.sh python3 -B -m eval12.score P01 --write
     # commit score, then update ledger
     tools/cover11/cpu.sh python3 -B -m eval12.coverage --sweep12p --write
+
+## P02 forecast freeze, before timing
+
+Identical commands with P02/p02. Prices efb75e62b9e1, release
+0b5d39d3c7f6, 32 P1 and 30 F0 gain calls. P01 freeze 14f4b5c75b6
+pushed 07:22:11 PST. tools/sweep12p/chunk.sh timed P01 wraps the
+above transfer and seal with a 62 s origin-push guard. P02 queued next,
+then P03 gate after locked registration and a fresh peer recheck.
