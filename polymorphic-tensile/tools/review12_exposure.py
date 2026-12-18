@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV B0@REV AB@REV S04@REV BOUND@REV X3@REV] | PANEL ...]."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV B0@REV AB@REV S05@REV B3@REV] | PANEL ...]."""
 
 from collections import Counter, defaultdict, deque
 import json
@@ -110,6 +110,36 @@ def controls(pin):
             plans[0]['additions'] == dict(entries=232, sha256=sha(aliases)) and len(json.loads(aliases)) == 232,
             'control closure')
     return rows, json.loads(aliases), plans[0]
+
+
+def b3_supply(pin):
+    registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    screen = blob('ca5d62572af', 'graph/codex-cov12b/unreleased.json')
+    diagnostic = json.loads(screen)['diagnostic']
+    rows = []
+    for tag, digit, site in [('multiple_key_guards', '3', 'p'), ('allocation_bound', 'b', 's')]:
+        path = f'graph/edits/codex-cov12b-unreleased_{tag}.json'
+        edit = blob(pin, path)
+        require(sha(edit) == registry['polymorphic-tensile/' + path]['sha256'], 'B3 unsealed')
+        evidence = json.loads(edit)['evidence']
+        raw = blob(pin, evidence['supply'])
+        frame = json.loads(raw)
+        inputs = frame['inputs']
+        require(sha(raw) == evidence['sha256'] and inputs == evidence['inputs'] and not frame['registration']
+                and sha(screen) == inputs['screen'] and frame['counts'] == evidence['counts'], 'B3 artifacts')
+        for filename, digest in inputs['policy'].items():
+            require(sha(blob('671aebfb541', filename)) == digest, 'B3 P1 drift')
+        for module, digest in dict(inputs['modules'], **{'price.py': inputs['adapter'], 'supply.py': inputs['source']}).items():
+            require(sha(blob(pin, 'tools/cov12b/' + module)) == digest, 'B3 module drift')
+        row, = frame['rows']
+        require(row in diagnostic['rows'] and frame['kernels'] == {row['uid']: diagnostic['kernels'][row['uid']]}
+                and frame['selector']['flags'] == {'11111': 2} and not frame['selector']['refusals']
+                and frame['packet_hashes'].keys() == {row['id']}, 'B3 D27 or identity')
+        require(sha(row['logic_file'].encode())[0] == digit and
+                frame['files'][row['logic_file']]['owner'] == 'codex-sweep12' + site and
+                (row['wire'], row['ga'], row['natural'], row['parts'], row['layout']) == ('b1', 2, 1, 2, 'TN'), 'B3 regime')
+        rows.append(row)
+    return rows
 
 
 def equality_supply(pin):
@@ -487,11 +517,11 @@ def audit(revision, *panels):
             continue
         elif panel.startswith('AB@'):
             rows = ab_candidates(panel.split('@')[1], expand())
-        elif panel.startswith(('X1F@', 'X3@')):
+        elif panel.startswith(('X1F@', 'X3@', 'B3@')):
             require(panels[:2] == ('--reserved', '--sg2') and panels[-1] == panel and panels.count(panel) == 1,
                     'test supply last, never register it')
             pin = panel.split('@')[1]
-            rows = (equality_supply(pin) if panel.startswith('X3@') else
+            rows = (b3_supply(pin) if panel.startswith('B3@') else equality_supply(pin) if panel.startswith('X3@') else
                     physical(pin, artifact('eval12/mi300x-coverage')['files']))
         elif '@' in panel:
             require(panels[:2] == ('--reserved', '--sg2'), 'need both reservation lists')
@@ -508,15 +538,23 @@ def audit(revision, *panels):
             jobs = json.loads(blob(pin, stem + 'jobs.json'))['jobs']
             require(jobs.keys() == {row['id'] for row in rows}, 'jobs')
             partition(current, jobs)
-            if group == 'P15':
+            if group in ('P15', 'S05'):
                 prior = current['history']
                 require(expand() == prior['after'] and prior['C20'].startswith('a84d2f33630'), 'C20 prior')
-                packed_offer = blob(prior['C20'], 'graph/codex-cov12/supply-eqs.json')
-                expected = [row for row in equality_supply(prior['C20']) if row['wire'] == 'x3s' and
-                            sha(row['logic_file'].encode())[0] in digits(group)]
-                hashes = json.loads(packed_offer)['packet_hashes']
-                require(sha(packed_offer) == prior['supply'] and expected == rows and len(rows) == 16 and
-                        all(job['packets_sha256'] == hashes[case] for case, job in jobs.items()), 'C20 draw or packets')
+                expected = [row for row in equality_supply(prior['C20'])
+                            if sha(row['logic_file'].encode())[0] in digits(group)]
+                sizes = {'x3s': 16} if group == 'P15' else {'x3f': 4, 'x3s': 8}
+                require(expected == rows and Counter(row['wire'] for row in rows) == sizes, 'C20 draw')
+                pins = {'x3s': prior['supply']} if group == 'P15' else prior['supply']
+                for wire in sizes:
+                    c20_bytes = blob(prior['C20'], 'graph/codex-cov12/supply-eq' + wire[-1] + '.json')
+                    require(sha(c20_bytes) == pins[wire], 'C20 offer')
+                    hashes = json.loads(c20_bytes)['packet_hashes']
+                    cases = [row['id'] for row in rows if row['wire'] == wire]
+                    require(all(jobs[case]['packets_sha256'] == hashes[case] for case in cases), 'C20 packets')
+                    if group == 'S05':
+                        lanes = [0, 1, 2, 3] if wire == 'x3f' else [4, 4, 5, 5, 6, 6, 7, 7]
+                        require(sorted(jobs[case]['forced_gpu'] for case in cases) == lanes, 'C20 lane split')
             elif any(row.get('allocation') == 'X1-F' for row in rows) or 'C9' in current['history']:
                 physical_draw(current, jobs, artifact('eval12/mi300x-coverage')['files'], ledger)
             elif group.startswith('S') and int(group[1:]) >= 3 and current['extensions'] == ['x1']:
@@ -535,7 +573,7 @@ def audit(revision, *panels):
             close(component, links)
             require(seen.isdisjoint(component), 'transitive overlap: ' + row['id'])
             seen.update(component)
-        if panel.startswith(('X1F@', 'X3@')):
+        if panel.startswith(('X1F@', 'X3@', 'B3@')):
             print(panel, len(rows), 'in', len({row['logic_file'] for row in rows}),
                   'files, disjoint supply only; no new coverage or registrations')
             continue

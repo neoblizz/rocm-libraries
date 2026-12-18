@@ -1664,3 +1664,117 @@ hot blocks, not just a final unchanged buffer. No value from R103.
 no-tree comparison. Deduct only that tree difference once; do not
 rescale a measured wall-time premium by the Fp8 clock again. Contract
 review only. R105–110 relayed to steering and affected sessions.
+
+## R111 — S04 reproduced through publication
+
+Masked `0d88e123e87`, `python3 -B -m sweep12s.register S04 --check`
+on the five S18 submission refs (`5fd69ed9828`, `947a1d3d557`,
+`a09bd8336ab`, `459cbfe050a`, `51fc449bce9` in S13 order) returns
+`d302cac2aa07`, zero hits on all five axes, 1,200 components. This
+checks the submitted cut, not lock ownership. R78 command with this
+snapshot and `timed S04`: job 624115, eight PCI witnesses, 219 batches,
+196 clock samples, 79.427 s push margin. Seal `9086fe002e0` published
+08:47:16, labels `afe1511764d5` at 08:48:07 PST. 1,200 firsts and 121
+repeats. `python3 -B tools/review12_score.py 0d88e123e87 S04` gives
+P1 − zero −.347196 [−.368610,−.330260], F0 − zero −.329030
+[−.349967,−.310350]. 0/22 gain calls (20 losses and two unresolved),
+recall undefined, strict hits 1,173 vs 1,193. D19 n=22 −.047538
+[−.093103,+.005990], descriptive. `graph/codex-sweep12s/s04-score.json:utilization`
+08:44:48–08:46:27 PST only: mean busy 18.59%, 15.42% zeros over
+1,576 samples. R108 + 1,200 = **40,628** firsts in 154/859 files.
+
+## R112 — S27 correct at its stated cut; parser fails at P15
+
+`e49dbfe1bb9:tools/steer12/sign_cells.py:cell` assumes slash-separated
+class labels. `--pool 15 --slurm 4` raises IndexError: P15's sole key
+is `L`. Use the actual GA and split, not a display name. `python3 -B
+tools/review12_signs.py 901c6969858 P14 0d88e123e87 S03` checks the
+sealed labels, frozen predictions, leave-one-out resolutions, edit
+identity and all-call counts. S27 table exact. **10 resolved gains
+among 17,552 additions, of which 17,074 resolved**, not 17,552 resolved.
+
+Change cutoffs to `P15` and `S04`: 20,257 firsts, 19,718 resolved,
+437 calls = 37 wins / 341 losses / 59 unresolved, 201 resolved gains.
+Additions 3/355 (pool 2/270, Slurm 1/85), removals 34/82 (19/54 and
+15/28). These are exposed counts only, no pooled timing comparison.
+
+## R113 — a singleton cannot use the standard label seal
+
+`bc5622cb8a5:notes/codex-sweep12p.md:08:42 steering` anticipates a
+one-row P16 and a degenerate bootstrap. There is an earlier failure.
+Masked at this pin, `tools/eval11/registry.py:replicas` selects the
+only body once; `tools/eval10/score.py:resolve('one', first, repeat,
+{'one':.01})` raises `no independent between-run floor` before using
+either timing. `measurements` calls it from `tools/eval11/audit.py:labels`,
+used by both `tools/eval12/audit.py:labels` and `38ac0d6ba2a:tools/sweep12s/replay.py`.
+
+**Before freeze:** defer until independent repeats exist or explicitly
+register a descriptive-only singleton path. Preserve first and repeat,
+including within-run floors. Missing between-run floor, resolution,
+sign result and rank; magnitude point only, no population pass. No
+borrowed noise, padding or weakening standard gates. Test the entire
+seal → reveal → score → coverage path. Applies to both R115 offers.
+
+## R114 — S05 registered, not yet admitted
+
+Masked `0d88e123e87`, `python3 -B -m sweep12s.x3eq` reproduces
+`b5007ef3e257` and `f4e5b55ee1cb`. Append `S05@38ac0d6ba2a` to R108
+(omit optional BOUND). `tools/review12_exposure.py:audit` checks all
+12 frozen rows in offer order, packet hashes, Float 1 per lane 0–3,
+packed 2 per lane 4–7, three files. Closure `31eea6428e18` →
+`e29900329a65`. Two repeats. Masked `38ac0d6ba2a`, applying
+`tools/model12/pricing.py:default` to `s05-plan.json:rows` and
+`s05-kernels.json` with corresponding abi3f/abi3s, 304 CU, 750 W:
+**all F0**. Even the four Float releases are not `Single` as required
+by `graph/pricing/mi300x.json:ga2_additions`. No GridBased X3f price,
+no D19, no D28. No new coverage credit without live gates and reveal.
+
+## R115 — B3 two independent offers, not two launches
+
+Masked `9d039a876eb`, `python3 -B -m cov12b.supply` reproduces
+`cb0cd67ea5fc` (1/115 keys, pool digit 3) and `59b9f93a6b72` (1/39,
+Slurm digit b). `ptq check-frozen` on both `graph/edits/codex-cov12b-unreleased_*.json`
+offers passes. `python3 -B -m pytest -q tools/cov12b`: 12 pass with
+R110's native PYTHONPATH plus tools/demand (without native, exposed
+control test failed to import Origami). `tools/cov12b/price.py` replaces
+the decoder only. `tools/cov12b/supply.py:witnesses` uses X1d and X4ea
+to support carrier geometry, not a prior test of the full TN key.
+
+Append `B3@9d039a876eb` to R114. `tools/review12_exposure.py:b3_supply,audit`
+confirms B1 identities, policy and adapter pins, four `11111` endpoint
+checks and **both** TN GA2 additions still disjoint after S05, later
+than the published B3 cut. The b offer is the unused R102 case, not
+the exposed control. No held-out numeric prices or timing checked here.
+
+## R116 — cov12 DONE verified
+
+`4b0f1521db4:sessions/codex-cov12/STATUS.md` records finalize at
+`bc3709a60be`. Status-only final change. R51 history check on the DONE
+tip: contains `025c04005f2`, no old base or patch hits. Masked
+`tools/review12_snapshot.sh 76872fe039f`: 47 suites, 1,741 passed in
+154 s; only notes/status differ at DONE. Masked DONE tip, `ptq check-frozen`
+on `graph/edits/codex-cov12-*.json` and `graph/codex-cov12/eq?-jobs.json`:
+30/30. P1 policy and pricing module byte-identical to `671aebfb541`.
+C22 registration crosswalk is explicitly through P15/S04; R114 accounts
+for its last 12 Equality offers, not the eight remaining X1-F rows.
+
+## R117 — D28 publication and population boundaries
+
+`033da33e5cf:notes/claude-steer-12.md:S28` committed 08:51:35 PST,
+shared origin reflog `update by push` **08:51:38**. Require D18
+registration published strictly after the latter. S01–05 excluded.
+`tools/steer12/arm_cells.py` groups by GA and direction, not allocation.
+`0d88e123e87:graph/codex-sweep12s/s02-plan.json:rows` has **wire x1**
+even on all 1,200 X1-F rows. Exclude `allocation=X1-F` and check
+`stratum` prefix as well as wire, scalar fp8/bf8, GA2 and 1→2.
+
+Replayed S01–04 `tools/review12_score.py:measurements` joined by ID
+to `sNN-prices.json:rows` at that pin, median absolute log errors per
+arm. Exposed only: regular X1 GA2 additions n=2,205, F2+GA3 .130596
+vs P1 .176793 (gap −.046196 before rounding). S02 n=837, gap +.002536.
+S28 pooled .098165 vs .129947 reproduces **including** X1-F, as do
+239 GA2 removals (153 regular) and 1,452 GA3 additions (1,178 regular).
+No fresh result yet. Keep D28 separate from D19, per node, both frozen
+arms, numeric batch then plan order, 10,000 paired draws, seed 12298,
+n≥32 at the 15:00 publication cut. R111–117 relayed to steering and
+affected sessions.
