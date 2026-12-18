@@ -2,7 +2,7 @@
 # Usage: PT_POOL_HOST=... tools/sweep12p/chunk.sh blind|timed P01 [attempt]
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-[[ $1 =~ ^(blind|timed)$ && $2 =~ ^P[0-9]{2,3}$ && ${3:-1} =~ ^[1-9][0-9]*$ ]]
+[[ $1 =~ ^(blind|timed)$ && $2 =~ ^(SG2|P[0-9]{2,3})$ && ${3:-1} =~ ^[1-9][0-9]*$ ]]
 data="$HOME/pt-data/codex-sweep12p"
 tag="${2,,}-$1${3:-1}"
 remote=(ssh -o BatchMode=yes -- "${PT_POOL_HOST:?set primary pool alias}")

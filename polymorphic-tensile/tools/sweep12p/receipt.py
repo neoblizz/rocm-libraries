@@ -73,7 +73,8 @@ def checkpoint(panel, step, queue):
 
     now = datetime.now().astimezone().replace(microsecond=0)
     ledger = read(OUT / 'coverage.json')
-    published = sorted(name for name in ledger['panels'] if name.startswith('P'))
+    published = sorted((name for name in ledger['panels'] if name.startswith('P') or name == 'SG2'),
+                       key=lambda name: ledger['panels'][name]['pool']['close'])
     latest = published[-1]
     report = read(OUT / (latest.lower() + '-score.json'))
     window = report['windows']
@@ -94,20 +95,37 @@ def checkpoint(panel, step, queue):
         msg = (f"D18 plan {digest(file('plan'))}, seed {plan['primary']['seed']}, "
                f"{len(plan['rows'])} in {len(screen['file_counts'])} files. "
                f"Screen {digest(file('screen'))}: {screen['joint']['components']} components, no collisions.")
-        msg += ' Remaining component upper bounds: ' + ', '.join(
-            f"{key} {value['components']} ({value['stage']})" for key, value in plan['history']['remaining'].items()) + '.'
+        if panel == 'SG2':
+            msg += ' Exact reserved order; R134/D29c ACK. D19 ineligible.'
+        else:
+            msg += ' Remaining component upper bounds: ' + ', '.join(
+                f"{key} {value['components']} ({value['stage']})" for key, value in plan['history']['remaining'].items()) + '.'
     elif step == 'gate':
         gate = read(file('gate'))
         msg = (f"Gate {digest(file('gate'))}: {len(gate['rows'])} pairs admitted in "
                f"{len(gate['batches'])} batches; {len(gate['pci'])} PCI witnesses. No timed slots.")
     elif step == 'freeze':
         release = read(file('release'))
-        msg = (f"P1 freeze {digest(file('release'))}, prices {digest(file('prices'))}; "
-               f"{sum(row['P1'] < 0 for row in release['rows'].values())} gain calls, "
-               f"{len(release['D19_s_f0_cycles'])} GA3 addition bills. Not yet timed.")
+        if panel == 'SG2':
+            msg = (f"G2 freeze {digest(file('release'))}, prices {digest(file('prices'))}; "
+                   f"{len(release['rows'])} P1, P1+S and zero triples, no filtering. Not yet timed.")
+        else:
+            msg = (f"P1 freeze {digest(file('release'))}, prices {digest(file('prices'))}; "
+                   f"{sum(row['P1'] < 0 for row in release['rows'].values())} gain calls, "
+                   f"{len(release['D19_s_f0_cycles'])} GA3 addition bills. Not yet timed.")
     elif step == 'seal':
         seal = read(file('commitment'))
         msg = f"Timing {seal['timing_revision'][:12]}, canonical label SHA-256 {seal['labels_sha256']}. No disclosure."
+    elif panel == 'SG2':
+        assert latest == panel
+        primary, paired, secondary = (report[key] for key in ('primary', 'paired', 'secondary'))
+        signs = primary['calls']
+        msg = (f"Score {digest(file('score'))}, {report['bodies']} firsts, {report['repeats']} repeats. "
+               f"P1+S net {signs['net']}, mean {primary['difference']} {primary['interval95']}; "
+               f"precision {signs['wins']}/{signs['calls']}, recall {signs['wins']}/{signs['resolved_gains']}, "
+               f"pass={primary['passed']}. Paired vs P1: {paired['net_hits']} hits, mean {paired['difference']} "
+               f"{paired['interval95']}. Magnitude vs P1 {secondary['difference']:.6f} {secondary['interval95']}. "
+               f"{coverage} {utilization}")
     elif panel == 'P16':
         assert latest == panel and report['primary']['passed'] is None and report['draws'] == 0
         msg = (f"Score {digest(file('score'))}, 1 first pass, 1 repeat. P1 = F0; difference vs zero "
@@ -125,7 +143,7 @@ def checkpoint(panel, step, queue):
                f"D19: {report['D19']}. {coverage} {utilization}")
     heading = f'## {panel} {step} · {now:%H:%M:%S} PST'
     status = SESSION / 'STATUS.md'
-    status_lines = ['Phase: BENCH', 'Done: D18, D19, P0, no-filler, P15 and R95–116 ACK. ' + panel + ' ' + step + '.',
+    status_lines = ['Phase: BENCH', 'Done: D18/D19, G3/D29/c, no-filler and R134 ACK. ' + panel + ' ' + step + '.',
                     'Next: ' + queue, 'Blockers: Fresh supply and binding limits; no retuning.',
                     'Last-updated: ' + now.isoformat(), 'Summary:', coverage, utilization,
                     f'{now:%H:%M} PST: {panel} {step}; latest revealed {latest}.', queue]

@@ -46,7 +46,7 @@ def closure(group, recheck=()):
     reserved = [row for panel in screen.ORDER for _, row in screen.reserved(panel)]
     raw = sg2.PRIVATE.read_bytes()
     require(sha(raw) == parse(verified(sg2.OUT, 'HEAD'))['sha256'] and len(reserved) == 5021, 'reservation drift')
-    fresh.include(blocked, reserved + parse(raw))
+    fresh.include(blocked, reserved if group == 'SG2' else reserved + parse(raw))
     proof.update(E4=len(reserved), SG2=sha(raw), plans={})
     refs = [pool.branch(group), PEER, 'origin/pt/codex-cov12', 'origin/pt/codex-cov12b', pool.OWN]
     proof['tips'] = {ref: git('rev-parse', ref) for ref in refs}
@@ -81,7 +81,10 @@ def check(groups, write):
     plans = {group: verified(pool.path(group, 'plan.json'), proof['tips'][pool.branch(group)]) for group in groups}
     rows = [row for raw in plans.values() for row in parse(raw)['rows']]
     files = parse(verified(ROOT / 'graph/eval10/l-census.json', history.BASE))['files']
-    require(all(row['logic_file'] in files and (int(group[1:]) < 11 or owns(row))
+    if 'SG2' in plans:
+        from sweep12p.sign import reserve
+        require(groups == ['SG2'] and rows == reserve(), 'changed SG2 population')
+    require(all(row['logic_file'] in files and (group == 'SG2' or int(group[1:]) < 11 or owns(row))
                 for group, raw in plans.items() for row in parse(raw)['rows']),
             'partition drift')
     proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
@@ -159,6 +162,9 @@ def draw(options, aliases, covered, seed, wire='x1'):
 
 
 def register(group, write):
+    if group == 'SG2':
+        from sweep12p.sign import registration
+        return registration(closure(group), write)
     require(pool.sweep(group), 'expected P01 etc.')
     seed = 12100 + int(group[1:])
     blocked, entries, manifests, proof = closure(group)

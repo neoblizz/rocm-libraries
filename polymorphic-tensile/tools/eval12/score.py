@@ -148,6 +148,28 @@ def long_secondary(group, seed, labels):
     return dict(batch=contrast(current), decisive='once at 15:00 PST, seed 12199, minimum 32')
 
 
+def sign_panel(labels, seed):
+    require(all(set(row['predicted_pct']) == {'P1', 'P1+S', 'zero'} and isinstance(row['resolved'], bool)
+                for row in labels), 'incomplete SG2 label or forecast')
+    primary = sign_test(labels, 'P1+S', seed, prior_gates=True)
+    paired = sign_test(labels, 'P1+S', seed, against='P1')
+    paired['net_hits'] = primary['calls']['net'] - signs(labels, 'P1')['net']
+    require(paired['net_hits'] / len(labels) == paired['difference'], 'not paired net')
+    comparison = ('P1+S', 'P1')
+    result = score.paired(labels, comparison, seed, [comparison])
+    secondary = magnitude(dict(magnitude=result, n=len(labels)), *comparison)
+    strata = {}
+    for key in ('natural', 'logic_file'):
+        groups = defaultdict(list)
+        for row in labels:
+            groups[str(row[key])].append(row)
+        strata[key] = {name: describe(rows) for name, rows in groups.items()}
+    return dict(schema='sweep12p/sg2-score/1', panel='SG2', seed=seed, draws=10000, order='plan',
+                bodies=len(labels), primary=primary, paired=paired, secondary=secondary, overall=describe(labels),
+                by_class=strata['natural'], by_file=strata['logic_file'],
+                repeats=sum(row['repeat'] is not None for row in labels))
+
+
 def evaluate(frame, labels):
     group, seed = frame['cohort'], frame['primary']['seed']
     panels = defaultdict(list)
@@ -158,6 +180,10 @@ def evaluate(frame, labels):
         if group == 'SG':
             stratum = 'removals' if row['natural'] > 1 else 'additions'
         panels[stratum].append(label)
+    if group == 'SG2':
+        from sweep12p.sign import SEED, reserve
+        require(seed == SEED and frame['rows'] == reserve() and len(labels) == 1000, 'SG2 order or seed')
+        return sign_panel(labels, seed)
     if pool.sweep(group):
         require(seed == 12100 + int(group[1:]) and len({row['body'] for row in labels}) == len(labels),
                 'seed or body mismatch')

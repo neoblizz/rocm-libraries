@@ -44,7 +44,12 @@ def graph(record, measured=None):
                 measured_delta=measured, evidence=evidence,
                 recovery=dict(cost='S/T serialized workspace and helper launches; input packing not timed',
                               decision='Forecast test only. Do not tune, suggest a replacement or dispatch.'))
-    if group == 'K2':
+    if group == 'SG2':
+        from sweep12p.sign import policy
+        edge = policy()
+        result.update(ops=edge['edit_ops'], nodes=edge['nodes'], edges=edge['edges'])
+        result['regime'].update(edge['regime'])
+    elif group == 'K2':
         result.update(ops=[record['contract']['operation']],
                       nodes=['WorkspaceBudget', 'StreamK', 'GRID_FILL', 'REDUCTION_TRAFFIC', 'POSTGSU', 'TIME'],
                       edges=['req:WorkspaceBudget->StreamK', 'perf:StreamK->GRID_FILL', 'perf:GRID_FILL->TIME',
@@ -94,7 +99,14 @@ def contract(group):
     data = parse(path(group, 'prices.json').read_bytes())
     witnesses = data['witnesses']
     config = forecast.admitted(group, witnesses)
-    if pool.sweep(group):
+    if group == 'SG2':
+        from sweep12p import sign
+        builder = sign.policy()
+        contract_terms = sign.terms()
+        require(data['builder_output_sha256'] == sha(compact({key: value for key, value in data.items()
+                if key not in ('panel', 's_only', 'builder', 'witnesses', 'jobs_sha256', 'builder_output_sha256',
+                               'gate_sha256')})), 'G2 output drift')
+    elif pool.sweep(group):
         from sweep12p.register import contract as sweep_contract
 
         builder = forecast.provenance(witnesses['builder'])
@@ -130,7 +142,14 @@ def contract(group):
             'different inputs or missing forecasts')
     require(frame['contract'] == contract_terms and len(frame['rows']) == len(data['rows']), 'changed contract')
     rows = {}
-    if group == 'K2':
+    if group == 'SG2':
+        require(frame['rows'] == sign.reserve() and frame['forecast'] == witnesses['builder']['revision'], 'SG2 drift')
+        for row in frame['rows']:
+            case = row['id']
+            rows[case] = sign.project(row, data['rows'][case], config['jobs'][case])
+        methods = contract_terms['methods']
+        paths = {'P1': 'X1 GA3 Fp8', 'P1+S': builder['predicted_delta']['path'], 'zero': 'Null ratio = 1'}
+    elif group == 'K2':
         geometry = parse(verified(path(group, 'screen.json'), 'HEAD'))['d27']['geometry']
         for row in frame['rows']:
             case = row['id']
@@ -159,7 +178,7 @@ def contract(group):
                      clip='Additions only: max(0, P1); clipped zero is a non-gain, not a strict sign hit')
         methods = sorted({name for result in rows.values() for name in result})
     extra = {}
-    if pool.sweep(group) and int(group[1:]) >= 3:
+    if pool.sweep(group) and group != 'SG2' and int(group[1:]) >= 3:
         extra['D19_s_f0_cycles'] = {case: data['rows'][case]['cycles']['S']['F0']
                                     for case, prices in rows.items() if 'F2+GA3' in prices}
         if int(group[1:]) >= 7:

@@ -38,6 +38,10 @@ def publication(file):
 
 
 def observe(group):
+    if group == 'SG2':
+        from sweep12p import sign
+        return dict(registration=publication(path(group, 'plan.json')), gate=publication(path(group, 'gate.json')),
+                    builder=origin_push(sign.BRANCH, sign.PIN))
     return dict(registration=publication(path(group, 'plan.json')), gate=publication(path(group, 'gate.json')),
                 builder=origin_push(MODEL, P1))
 
@@ -180,6 +184,10 @@ def check_price(row, item, job, screen, *, expected_method=None):
 
 def forecast(group, screen, witnesses):
     config = admitted(group, witnesses)
+    if group == 'SG2':
+        from sweep12p import sign
+        require(not screen, 'SG2 always uses both endpoints')
+        return sign.prices(config, witnesses)
     builder = provenance(witnesses['builder'])
     frame = parse(verified(path(group, 'plan.json'), 'HEAD'))
     kernels = verified(path(group, 'kernels.json'), 'HEAD')

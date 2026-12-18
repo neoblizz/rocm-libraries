@@ -70,7 +70,11 @@ def permission(group):
     if pool.sweep(group):
         witness = forecast.publication(path(group, 'release.json'))
         receipt = release.check(group, witness['revision'])
-        require(receipt['witnesses']['builder']['revision'] == forecast.P1 and
+        expected = forecast.P1
+        if group == 'SG2':
+            from sweep12p import sign
+            expected = git('rev-parse', sign.PIN)
+        require(receipt['witnesses']['builder']['revision'] == expected and
                 chronology(witness)[1] < chronology(seal)[1], 'D17 requires a pinned mechanical forecast')
         observed = {group: dict(release=witness, sha256=sha(compact(receipt)),
                                 builder=observe_publication(receipt['witnesses']['builder']))}

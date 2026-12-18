@@ -3,12 +3,12 @@
 set -euo pipefail
 umask 077
 : "${PT_POOL_HOST:?set primary pool alias}"
-[[ $# == 4 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(blind|timed)$ && $3 =~ ^(SG|ST|LK|K2|FB|DR|P[0-9]{2,3})$ && $4 =~ ^[1-9][0-9]*$ ]]
+[[ $# == 4 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(blind|timed)$ && $3 =~ ^(SG|SG2|ST|LK|K2|FB|DR|P[0-9]{2,3})$ && $4 =~ ^[1-9][0-9]*$ ]]
 [[ $3 != DR || $2 == timed ]]
 cd "$(dirname "$0")/../.."
 tag="${3,,}-$2$4"
 data=pt-data/codex-eval12
-if [[ $3 == P* ]]; then data=pt-data/codex-sweep12p; fi
+if [[ $3 == P* || $3 == SG2 ]]; then data=pt-data/codex-sweep12p; fi
 work="$HOME/$data"
 remote=(ssh -o BatchMode=yes -- "$PT_POOL_HOST")
 copy=(rsync -az -e 'ssh -o BatchMode=yes')
@@ -45,7 +45,7 @@ setsid -f bash -c '
     hold="$HOME/pt-locks/pool/HOLD"
     owner="${data##*/} $1 $(date -Is)"
     limit=560
-    if [[ $1 == P* ]]; then limit=280; fi
+    if [[ $1 == P* || $1 == SG2 ]]; then limit=280; fi
     finish() {
         local status=$?
         if [[ $3 == timed && -f $hold && $(<"$hold") == "$owner" ]]; then rm -- "$hold"; fi

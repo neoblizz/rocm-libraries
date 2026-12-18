@@ -22,7 +22,7 @@ BINARIES = dict(x1='codex-cover11/abi1', x3s='codex-xcov11/abi3s', x4m='codex-tc
 
 
 def sweep(group):
-    return bool(re.fullmatch(r'P[0-9]{2,3}', group))
+    return group == 'SG2' or bool(re.fullmatch(r'P[0-9]{2,3}', group))
 
 
 def owner(group):
@@ -63,7 +63,7 @@ def validate_pci(devices):
 
 
 def path(group, suffix):
-    directory = ROOT / 'graph' / owner(group) if sweep(group) else OUT
+    directory = ROOT / 'graph' / owner(group) if sweep(group) and suffix != 'reserve.json' else OUT
     return directory / (group.lower() + '-' + suffix)
 
 

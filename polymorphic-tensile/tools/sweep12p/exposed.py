@@ -44,7 +44,7 @@ def summary(panel):
 
 def shares():
     intervals = []
-    for path in FREEZE.parent.glob('p*-trace.json'):
+    for path in [*FREEZE.parent.glob('p*-trace.json'), *FREEZE.parent.glob('sg2-trace.json')]:
         record = parse(path.read_bytes())
         intervals.append((record['start']['started'], record['end']['ended'], 'timing'))
     for path in DATA.glob('f1-P*-*-*.json'):

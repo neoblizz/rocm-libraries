@@ -68,7 +68,7 @@ def decide():
     require((pin, witness['pushed']) == published_at(CUT) and parse(receipt)['cut'] == CUT.isoformat(), 'cut drift')
     frames = sorted((name.split('/')[-1].split('-')[0].upper() for name in
                     git('ls-tree', '-r', '--name-only', pin, '--', 'polymorphic-tensile/graph/codex-sweep12p').splitlines()
-                    if name.endswith('-score.json')), key=lambda panel: int(panel[1:]))
+                    if name.endswith('-score.json') and name.split('/')[-1].startswith('p')), key=lambda panel: int(panel[1:]))
     rows, proof = [], {}
     for panel in frames:
         if int(panel[1:]) < 3:

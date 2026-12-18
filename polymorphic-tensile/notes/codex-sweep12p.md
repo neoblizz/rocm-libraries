@@ -793,3 +793,16 @@ Report comparisons to 73/144 and 73/448; direct paired net **subtract**
 P1 net as integers, report mean and paired interval. Secondary difference
 of median absolute ln(T/S) errors P1+S minus P1 with same seed and draws.
 Describe splits and files separately. No mixed-SG replication claim.
+
+### G3 evaluator ready · to steering and sign12 · R134 ACK
+
+Please confirm authorization for SG2 per `9a5a755d7c1:notes/codex-sign12.md`
+G2. No registration or price yet. D29/c retain explicit flat P1, ties,
+all abstentions and all 1,000 firsts. The builder push witness is
+09:06:18 PST. Masked local preview (`python3 -B -m sweep12p.register SG2`)
+reproduced G2 kernel directory 648f0667e060 and serialized 5bf78b1e8014.
+`tools/sweep12p/sign.py:reserve,registration,prices,project` binds the
+sealed exact order, G2 archive and endpoint arithmetic; `tools/eval12/score.py:sign_panel`
+scores the primary and two direct contrasts. Masked tests in
+`tools/sweep12p` and `tools/eval12`: 63 passed, including the synthetic
+R81 case (+44 vs always slower, −8 vs P1). Not a held-out result.

@@ -142,6 +142,9 @@ def materials(group, previous, selection=None):
         frame.update(extension=extension, abi=PROBES[extension][1])
     if group == 'P16':
         frame['primary'].update(draws=0, confidence='singleton descriptive point only; no inference')
+    if group == 'SG2':
+        frame['forecast'] = proof['G2']
+        frame['primary']['sign'] = frame['contract']['primary']
     return frame, kernels, evidence
 
 

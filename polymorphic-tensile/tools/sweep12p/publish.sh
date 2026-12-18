@@ -2,7 +2,7 @@
 # Usage: tools/sweep12p/publish.sh P03 freeze 'P03 timed; P04 blind next.'
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-[[ $(git branch --show-current) == pt/codex-sweep12p && $1 =~ ^P[0-9]{2,3}$ ]]
+[[ $(git branch --show-current) == pt/codex-sweep12p && $1 =~ ^(SG2|P[0-9]{2,3})$ ]]
 git diff --cached --quiet
 session=sessions/codex-sweep12p
 tail -1 "$session/ORCHESTRATOR.md"
