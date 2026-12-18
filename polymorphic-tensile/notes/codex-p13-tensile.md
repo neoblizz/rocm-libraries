@@ -74,3 +74,39 @@ changes `WorkspaceCheck` on both rows. In
 `aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml:ExactLogic`, three auto-GSU
 rows produced WGM edits only, with explicit unresolved split reasons. Covered by
 `tensilelite/OptGraph/tests/test_enumerate.py:test_exact_edits_contract,test_auto_gsu_is_not_an_addition`.
+
+## M2: position, not a dictionary of declared indices (`18e8191bfcb`)
+
+**Verified.** The first corpus pass exposed a real collision. In the gfx942
+`Equality/aquavanjaram_Cijk_Ailk_Bljk_F8NH_HHS_BH_Bias_HAS_SAB_SAV_UserArgs.yaml`
+file, lines 6989, 7126, 7261 and 7396 declare indices 53, 54, 53 and 54.
+Rows at 7652 and 7660 refer to slot 53: GSU 16, not the second declaration's
+GSU 1. In `tensilelite/SolutionLibrary.py:MasterSolutionLibrary.FromOriginalState`,
+`FixSolutionIndices` fixes labels on the built records but the matching table
+receives **the list**. `MatchingLibrary.FromOriginalState` selects by position
+before building the final index dictionary. The planner now follows those slots
+and refuses a shortened list if `LibraryIO` had to skip a custom solution.
+`tensilelite/OptGraph/tests/test_enumerate.py:test_duplicate_declared_index_preserves_exact_table_slot`
+pins the two rows and the original UID. The scorer at `65d9fcf787b` rejects a
+whole file with duplicate labels (`shared/origami/edit_delta/score.py.in:load_logic`
+from repository root); it must never use last-writer-wins there.
+
+**CPU checks.** For each sorted `gfx942/Equality/*.yaml`, run `enumerate_edits`
+and `dumps`; compare each returned `exact_index`, first four dimensions,
+solution slot and UID to `LibraryIO.read(path, True)` and each static split to
+the solution or file default. Check unique IDs, non-noops and exact-row coverage
+(edits union unresolved). All 72 files passed after the fix. This is a directory
+count: the MX auto fixture under Equality declares `GridBased` at line 759.
+
+- 3,929 solutions, 3,769 within-file active groups, 5,297 exact rows.
+- 8,711 edits (442 removals, 2,974 additions, 5,295 WGM). No failed generator
+  verdicts on emitted rows in this subset. This is **not** device verification.
+- 1,881 rows with unresolved fields: 1,877 auto and two zero splits plus two
+  incumbents that opt out of rejection (`NoReject: true` at lines 5708, 5842
+  in the duplicate-label file). Fail closed on the latter, not a claim that
+  TensileLite rejected them. WGM can still be fixed on a row with auto GSU.
+- The two-row BBS CLI fixture produced identical bytes under `PYTHONHASHSEED=12`
+  and `105`, relative vs absolute input, output file vs stdout (`cmp`; SHA-256
+  `914fe53fbc70441850de6691598e0efa2272fb8733c1d029e4c9c403d3129746` at this HEAD).
+- 13 OptGraph tests passed and 76 already-existing tests passed with masked
+  devices: `python -m pytest -q -m 'not gpu' tensilelite/Tests/unit/test_{LibraryIO,SolutionStructsUtilities,split_gsu_naming,adaptive_gsu_codegen}.py`.
