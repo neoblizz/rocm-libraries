@@ -6,17 +6,18 @@ Done:
 - E2 documents packet schema and accepts builder's seed 10030 and 7 methods. Blind controller and 60 focused tests passed CPU checks.
 - Initial preflight stopped before GPU acquisition on two historical-only release paths. Restricted the image manifest to dispatched releases; verified identical packets, jobs and replicas.
 - Discarded incomplete blind run: 2 locked idle checks failed; added an all-lock barrier. CPU GA2 screen finds both fresh strata after excluding 13,275 UIDs / 7,034 problems including E.
+- Fresh 76482539b31 admission: 506/506, 1,012 arms, 4,048 bitwise checks, no exclusions. No durations, timed slots or prices. E3 and e-gate.json f7e67f00e5b0… .
 
 Next:
-- Run untimed correctness gates, implement and test S9.3/S9.4, and register fresh GA2 strata. No steering file at this checkpoint.
+- Implement and test S9.3/S9.4, register GA2 strata and prepare fail-closed release checks. No steering file at this checkpoint.
 
 Blockers:
 - None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
 
-Last-updated: 2026-12-17T16:20:11-08:00
+Last-updated: 2026-12-17T16:21:36-08:00
 
 Summary:
 Builder: aebd1dfc6a5 graph/eval10/e-packets.tsv; see notes/codex-eval10.md E2. Agreed seed 10030, held-e.json.
 S → T only (strict USO1 natural → registered parts), 506 incumbents, 52 hash replicas, seven methods.
-Round 1: blind run discarded on idle-check failures; fresh all-device admission required.
+Round 1: fresh all-eight blind gates passed 506/506 after barrier fix. No exclusions.
 No E labels or timing before origin-verified freeze and release receipt.

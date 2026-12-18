@@ -109,3 +109,24 @@ failed before launch. Six shards had already started: 381 complete cases,
 Stopped, no partial admission. Require an all-device barrier before the first
 case (`tools/eval10/gate.py:barrier`); recheck availability and start fresh
 without weakening any idle check. The job and packet digests are unchanged.
+
+## E3. Blind admission [observed, correctness only]
+
+**506/506**, 1,012/1,012 arms, 4,048/4,048 pattern checks. No exclusions or
+replacements. Zero timed slots. `graph/eval10/e-gate.json` SHA-256
+`f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8`,
+snapshot `76482539b31`. All eight locked MI300X gfx942 devices: 304 CUs,
+SKU M3000100, 750 W, HIP runtime/driver 70226015, clocks under
+`run.before,after`. No timestamps, samples, event or host durations. Four
+patterns per arm (exact, identical rows, identical columns, general), two
+poison initializations, replay and protected-axis checks (`tools/perfwave9/probe.patch:Arm::gate`,
+`tools/perfwave9/trace.py:validate_gate,validate`). This is **not** a claim of
+general numerical equivalence across two different reduction orders.
+
+From the E2 CPU environment, `python3 -B -m eval10.gate stage NEW_DIR`,
+copy the resulting committed snapshot to the primary pool, from its
+project subdirectory `PYTHONPATH=tools python3 -B -m eval10.gate run RUN_DIR`.
+Eight `orchestration/ptpool.sh run` children; all exited 0. CPU replay only:
+`python3 -B -m eval10.gate audit "$HOME/pt-data/codex-eval10/blind2"`.
+The exact 506 primaries and 52 replicas still need an independent published
+forecast and a release receipt **and** all gates again at measurement.
