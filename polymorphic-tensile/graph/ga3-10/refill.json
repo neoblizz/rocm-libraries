@@ -1,0 +1,31 @@
+{
+  "calibration": "P20, occupancy one, 4*tiles>304; 2*(I8-Q8)-(I4-Q4) per body; signed median",
+  "capture": "2bb7b2968c437c3c94692c156550ae8ae3dcb892",
+  "cus": 304,
+  "cycles_per_us": 2100,
+  "derivation": "notes/codex-ga3-10.md \u00a75",
+  "device": "gfx942 MI300X 750W",
+  "launch_cycles": 9900,
+  "primary": {
+    "bodies": 223,
+    "median_us": {
+      "excess": 3.7157803271771606,
+      "interval": 6.398333333333333,
+      "paid": 2.6136920948344216
+    },
+    "positive": 213,
+    "sample_sha256": "ecbb581734f9f3661e959e39cafca177cef74205253cc8dad3880969137c6ea9"
+  },
+  "refill_us": 3.7157803271771606,
+  "replica_diagnostic": {
+    "bodies": 21,
+    "median_us": {
+      "excess": 3.5295484686399377,
+      "interval": 5.595000000000001,
+      "paid": 1.99256238445078
+    },
+    "positive": 21,
+    "sample_sha256": "98b1e8065ef437529599dd0ab0bf1f58459096427e551fb184565e3733f2d922"
+  },
+  "schema": "ga3-10/refill/1"
+}

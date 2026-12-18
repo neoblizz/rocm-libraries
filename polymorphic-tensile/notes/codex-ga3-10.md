@@ -293,3 +293,35 @@ unsupported helper shape/identity and batch > 1, retain the original
 native post at each clock (F1=F0 and F2=Fp); record support and score
 all 132, with support subsets secondary. No extrapolation, replacing
 an incumbent, treating a batch as one GEMM, or dropping a difficult row.
+
+## 6. Exposed CPU replay [calibration only]
+
+Rule `bc029cffa86`, `tools/ga3_10/frontier.py:calibration,intercept,price`.
+`graph/ga3-10/refill.json`: the primary median observed and already-paid
+intercepts are 6.398 and 2.614 µs. The median *paired* excess is
+**3.7157803271771606 µs**, the only new constant. The separate 21
+qualifying repeats give 3.530 µs (21 positive), not used for pricing.
+`ga3_10.contract` reproduced all 2,112 registered endpoint prices
+byte-for-byte. `tools/ga3_10/replay.py:predict,contrast` applies M on
+those same main packets. `graph/edits/codex-ga3-10-frontier.json:measured_delta`.
+
+|g/1|Changed / 528|F0 error|F1|F2|F2+M|F2+M signs|F2+M gain precision|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|2|84|.12854|.19841|.15797|.15100|490/517|390/427|
+|4|251|.12975|.38054|.33913|.28995|448/499|323/397|
+|8|416|.38093|.55030|.49370|.35081|415/503|255/366|
+
+These are median absolute log-ratio errors. The term helps relative to
+F2 at all three counts but beats F0 only at eight. No natural-split
+body incurs an extra resident refill at two. Restricting to the 116
+natural-one incumbents, predicted gains are **0/15, 0/6, 0/2**. No
+deployment; these data do not validate a new weight. Keep the term and
+primary as specified, including if they lose. E and F still unpriced.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 HIP_VISIBLE_DEVICES=-1 PYTHONPATH=tools
+unshare -rm sh -c 'mount --bind /dev/null /dev/dxg &&
+  PYTHONPATH=tools:$HOME/pt-data/codex-busyrate9/native/py python3 -B -m ga3_10.contract'
+python3 -B -m ga3_10.replay
+python3 -B -m pytest -q tools/ga3_10
+```
