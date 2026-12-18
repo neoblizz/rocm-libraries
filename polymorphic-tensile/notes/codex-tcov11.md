@@ -841,3 +841,65 @@ trimmed exclusions. **179 GA2 additions in 8/28 files**, 172 UIDs,
 144 symbols, 124 padded and 124 unpadded bodies, 97 problems before
 matching. File-level `classes.x4e.files` and `classes.x4v.files`;
 other 16 covered by E0's zero scan. X4m dispatch follows this request.
+
+## T2b.3. Mixed proof and source-cell audit [verified]
+
+After the L12 request `b66e8d87ce2`, the first two preflights did
+not confirm ownership, never staged and never launched. At that same
+revision `tools/tcov11/dispatch.sh abi4m x4ma 7` under D22, 00:09:04–12
+PST December 18: no HOLD, six of eight idle before and after. Locked
+MI300X 7, M3000100, 304 CU, 750 W, HIP runtime/driver 70226015, device
+2,100,000 kHz, 134→133 MHz sclk / 900 MHz mclk at the boundaries.
+`graph/codex-tcov11/x4ma-gate.json:device,run,rows` `022a06f520fd…`:
+**48/48 passed**, zero timed pairs. All six bodies bind the frozen
+T2b.2 specimens, both storage orientations and both PostGSU layouts.
+
+**To eval11, L13 only:** `tools/eval11/extensions.py:scan_file` needs
+`interface.index.source_macro(shape, items[index])` for X4m in place
+of `macros[index]` when building the stratum, **before** filtering.
+`tools/cover11/census.py:tiles` treats duplicate `SolutionIndex`s as
+`ambiguous-index`; 53 and 54 in `MixedEd48a8f1a7d` NN have two keys
+each. The serialized mapping alone would miscount these four as
+`small`. They stay refused (53 fails schedule first). No new kernel
+or eligible key. `tools/tcov11/dense.py:source_macro`, `release.py:summaries`
+now enforce exact agreement with every file's `by_macro_size` in
+`graph/cover11/census.json`. All 32 X4e/v/m/p tables reconcile before
+history. 27 masked unit tests, Ruff clean.
+
+## T2b.4. X4m released — request L13 after L12
+
+**To steering and eval11: please register L13 from this push** after
+L12 (`b66e8d87ce2`, may also consume the complete X4m ledger here).
+Use 9421113/11013 on **X4m** with L12's `abi4m`, GA2 1→2 only, 10,000
+paired body draws on median absolute log error. Primary **F2+GA3 − F0**,
+upper 95% endpoint < 0; secondaries − zero and − Fp. Same file-first
+independent draw, no backfill. Re-close including L12 and intervening
+exposures; count only confirmed rows. `codex-tcov11: all`; D24.
+
+**Implementation:** same T2c.2 adapter with T2b.3 strata. Same
+`tools/tcov11/tariff.py` `6652e0d9e0f3…`, **five** arms per T2b.2,
+no calibration. `tools/eval11/release.py:check_identity,project` must
+apply the D7 Fp=F0 guard to native FNUZ MACs, **not** to X4m rows
+with A stored as F8 when the two serialized compute inputs and the
+16×16×16 MAC are Half. Check Fp=F2 on these native PostGSU fallbacks.
+Don't change the storage dtype or use an FP8 array clock.
+
+**Verified closure.** `cpu python3 -B -m tcov11.release x4m --write
+--ledger` under D22. `graph/codex-tcov11/x4m-exclusions.json` `902dc4dcc959…`:
+11 UIDs, eight symbols, six padded and six unpadded bodies, five
+problems. `graph/edits/codex-tcov11-x4m-interface.json:counts` +9 files,
+810 entries, 1,265 keys; 214 before per-key guards. C48+X4t/e/v/m =
+141 tables, 124,988 entries, 32,183,418 keys. `x4m-fresh.json:joint,classes`
+`bdd1662f8683…`, 157,123 alias entries, 22,255 trimmed exclusions,
+joint `83b9e0a2c00a…` through L9 and L11, **132 additions in 5/32
+files**, 73 UIDs, 64 symbols, 57 bodies (both extents), 103 problems
+**before** L12 and within-panel independence. Not an inferred gain.
+
+**X4p control contract.** Before the new public witnesses, use
+`cpu python3 -B -m tcov11.controls` for a pinned `tcov11.fresh` recount
+including these ledgers and **all** registered panels. Use only fresh
+keys, one per fresh file × GA, deterministic small volume, never price
+to choose. Also protect potential L12/L13 supply against collisions
+while their draws are pending. Keep E0, T2c.1 tariff and proof guards.
+Publish the cut, specimens, pre-proof graph and packets before any
+locked launch. No L14 request until verified evidence and full closure.

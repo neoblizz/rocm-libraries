@@ -122,6 +122,13 @@ def schedule(kernel, blocked):
     return serial.guard(kernel, blocked or {})
 
 
+def source_macro(shape, kernel):
+    """Source strata precede schedule and history guards, including duplicate logic indices."""
+    if [list(shape), 'ambiguous_logic_index'] in kernel['refused']:
+        return 'ambiguous-index'
+    return census.prior.macro_class(*map(int, kernel['macro'].split('|')[2:4]))
+
+
 def candidate(shape, kernel, blocked):
     for key, refusal in kernel['refused']:
         if list(shape) == key:

@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: S17 S18 D24 and 23:58 steering acknowledged. T0, E65 L11, E1.5 Equality released (88/88).
-Next: L12 request on this push. X4ma proof and closure, X4p CPU, immediate freeze on registration.
-Blockers: None hard. No fillers during HOLD; confirm ownership before work.
-Last-updated: 2026-12-18T00:04:53-08:00
+Done: S17 S18 D24 and 23:58 steering acknowledged. T0, E65 L11, E1.5 Equality 88/88, X4m 48/48.
+Next: L12 then L13; prioritize P7 freezes. X4p fresh proof screen. Merge current base, preserve pins.
+Blockers: None hard. No fillers during HOLD; 50 GiB minimum. No labels while own forecast open.
+Last-updated: 2026-12-18T00:10:31-08:00
 Summary:
 L11 PASS Fp8 minus zero −.42679 [−.46632,−.36669], 405 GA3. No gain calls.
-P7 08f1a4d15bf in 401 s. E65 afd09006678 reproduced; observed 3c6feeae0d21.
-REQUEST L12 X4e here: 179 GA2 additions, eight files/124 bodies/97 problems. E1.5.
-S17 F2+GA3 vs F0. Use tariff.py, abi4m, both E/V ledgers, X4ma. 50 GiB rule.
+L12 X4e requested b66e8d87ce2: 179 GA2 additions, eight files/124 bodies/97 problems.
+REQUEST L13 X4m here: 132 GA2 additions, five files/57 bodies/103 problems before L12.
+T2b.3–4: F2+GA3 vs F0. Half MAC, five arms; dense.source_macro for four refused keys.

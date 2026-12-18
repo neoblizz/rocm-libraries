@@ -67,6 +67,7 @@ def coverage(name):
 def summaries(name, blocked):
     files, modes, totals = {}, Counter(), Counter()
     distinct = defaultdict(set)
+    sources = parse(census.OUTPUT.read_bytes())['files']
     for job in dense.tables(sorted(dense.groups(name))):
         header, items, choices = dense.load(job)
         counts, directions, strata = Counter(), Counter(), defaultdict(Counter)
@@ -82,12 +83,14 @@ def summaries(name, blocked):
                         distinct[field].add(value)
                     directions[f"GA{row['ga']}/{row['natural']}->{row['parts']}"] += 1
             rows, cols, _, depth = shape
-            macro = census.prior.macro_class(*map(int, item['macro'].split('|')[2:4]))
+            macro = dense.source_macro(shape, item)
             cell = macro + '/' + closure.size_class(rows, cols, depth)
             strata[cell][reason] += 1
             counts[reason] += 1
         require(sum(counts.values()) == header['keys'] and sum(directions.values()) == counts['eligible'],
                 'incomplete census')
+        require({key: sum(values.values()) for key, values in strata.items()} ==
+                sources[header['path']]['by_macro_size'], 'strata differ from source')
         files[header['path']] = dict(release=header['release'], keys=header['keys'], eligible=counts['eligible'],
                                      reasons=counts, modes=directions, by_stratum=strata)
         modes.update(directions)

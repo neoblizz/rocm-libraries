@@ -74,6 +74,17 @@ def test_invalid_postgsu_words_and_missing_or_foreign_helper_rejected():
     assert len(protocol.packets(stream)) == 18
 
 
+def test_ambiguous_source_index_has_no_macro_even_on_rejected_schedule():
+    frame, _ = plan()
+    kernel = next(iter(frame['kernels'].values()))
+    shape = (4096, 32, 1, 16384)
+    refused = dict(kernel, threads=64, refused=[[list(shape), 'ambiguous_logic_index']])
+    assert dense.schedule(refused, {}) == 'matrix_or_workgroup'
+    assert dense.source_macro(shape, refused) == 'ambiguous-index'
+    assert dense.candidate(shape, refused, {}) == ('ambiguous_logic_index', None)
+    assert dense.source_macro((16, 16, 1, 128), refused) == dense.source_macro(shape, kernel) != 'ambiguous-index'
+
+
 @pytest.mark.parametrize(('tag', 'count', 'calls'), [('x4ea', 10, 29), ('x4va', 1, 3)])
 def test_reciprocal_controls_bind_each_equality_arm_and_only_that_arm(tag, count, calls):
     frame = parse((census.OUT / (tag + '-plan.json')).read_bytes())
