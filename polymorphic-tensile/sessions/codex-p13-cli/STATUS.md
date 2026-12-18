@@ -29,6 +29,8 @@ Done:
 - ACK R221 and R222: C-S2/4/6 accepted. Preparing support for the opt-in logic-row-v1 and scored-plan binding; no reuse by ID alone.
 - Guarded C++ apply path complete: single-GEMM heuristic, real UID, same-solution support probe, key/profile/workspace rechecks, private problem at solve. Explicit tuning and getAlgosFromIndex remain unedited. 66 masked tests + 3 integration + native handoff, parser and both consumer objects, pre-commit passed. No GPU dispatch tested.
 
+- Integrated through 0862701f84d (R217 and contract merge log), rebuilt scorer and reran all three real CLI integration cases successfully.
+
 Next:
 - Merge candidate 8a105bc0594: per-instance guarded C++ apply and UID-bound cache, with CPU tests. E1c pin unchanged.
 - A/B identity and provenance consumers; integrate announced merges and address review.
@@ -36,7 +38,7 @@ Next:
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T12:15:53-08:00
+Last-updated: 2026-12-18T12:17:06-08:00
 
 Summary:
 ACK R215: E1c pinned at a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only.
