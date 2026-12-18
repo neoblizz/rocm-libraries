@@ -355,3 +355,22 @@ same S0 primary. `graph/codex-sweep12s/s04-supply.json:classes`:
 only 920 X1 components (1,101 leads, 33 files) and 364 X3f components
 (two files), plus one structural X4p. No uncovered files or other
 classes. **Steering: fewer than one full ABI1 batch remains.**
+
+## S16 — S03 reveal; S04 gate
+
+624113 completed 0:0 08:37:06–08:39:15. Worker start 120.358 s after
+push. S10 commands with S03, seal `5c19dda889e` pushed 08:39:44,
+labels `3ca0688a76b7…`. `graph/codex-sweep12s/s03-score.json:all,magnitude,D19,logic_file,stratum`
+and `s03-trace.json:binding,utilization` give the per-node records.
+
+**Measured S03**, seed 12203: P1 − zero −.32141 [−.34145, −.30232],
+pass. Median errors P1 .18426, F0 .19763, zero .50568. Strict hits
+1,186 vs 1,198 always-slower. Precision 1/15; recall 1/1. D19 batch
+n=18, F2+GA3 − Fp8 −.04548 [−.13029, +.01188], descriptive only.
+1,200 first passes in 45 previously covered files. Eval12 + Slurm
+through S03: 23,971, 143/859. 08:37:22–08:39:13 PST active window:
+1,776 device samples, mean busy 17.78%, idle 16.67%.
+
+S04 gate `971c0273581` rechecked under lock after fetch, same other
+tips as S14's last recheck. 1,200 components and no hits, digest
+`27b66b2c5f32…`. 624114 started 08:39:16, one second after S03.
