@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: D18, D19/R50 and P0 ACK. P04 seal.
-Next: P05 mixed gate, then P06 blind; P07 preview pending.
+Done: D18, D19/R50 and P0 ACK. P04 reveal.
+Next: P05 mixed forecast next; P06 blind queued.
 Blockers: Fresh supply and binding limits; no retuning.
-Last-updated: 2026-12-18T07:39:09-08:00
+Last-updated: 2026-12-18T07:39:38-08:00
 Summary:
-3 revealed batches, 3,600 fresh kernels; union 23,971 in 143/859 files.
-P03 07:30:55–07:32:16 PST: idle 10.61%, mean busy 25.66% (active window, 820 samples).
-07:39 PST: P04 seal; latest revealed P03.
-P05 mixed gate, then P06 blind; P07 preview pending.
+4 revealed batches, 5,650 fresh kernels; union 26,021 in 143/859 files.
+P04 07:37:11–07:38:52 PST: idle 8.45%, mean busy 31.17% (active window, 1022 samples).
+07:39 PST: P04 reveal; latest revealed P04.
+P05 mixed forecast next; P06 blind queued.
