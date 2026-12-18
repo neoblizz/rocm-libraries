@@ -699,7 +699,7 @@ L2_MISS_BYTES, REDUCTION_TRAFFIC, TIME. Structural edges stay fixed (GSU → gri
 | 6 | F batch > 1: +71% observed vs +21% (F0); added µs rises with the split's workspace | same edge as 5, with partials scaled by batch | GA2 batch > 1 | in 5's fresh panel |
 | 7 | F skinny dims > 65,536 removals: +2.8% observed vs +23%; zero best | cap GRID_FILL → TIME by the DRAM roofline (half the grid still saturates HBM) | GA2, one dim ≤ 112, K ≥ 8k | DRAM-byte counters on exposed F bodies first |
 | 8 | measured S → T clock change follows dispatch duration (r .77), not pressure | TIME → CLOCK feedback (power-management ramp), solved per endpoint | gfx942, 750 W | attribution with counters on exposed bodies; no new price before that |
-| 9 | gfx1201 serial L2 x2 negative; WGM gain real (−1.3%/−2.7%) but issue edge ~5x too small | none for L_mem composition; WGM → issue slots + tile-order locality → L2 traffic | gfx1201 single-part | attribute WGM gain before pricing |
+| 9 | gfx1201 serial L2 x2 negative; WGM gain real (−1.3%/−2.7%) but issue edge ~5x too small | none for L_mem composition; WGM → issue slots + tile-order locality → L2 traffic | gfx1201 single-part | attribute WGM gain before pricing, CPU-only from archived data until the user re-enables the local GPU (S29) |
 | 10 | no S9.4 cell anywhere | no enablement edge | all | treat the graph as a price for forced edits, not a selector |
 
 **Order of work.**
@@ -716,8 +716,23 @@ L2_MISS_BYTES, REDUCTION_TRAFFIC, TIME. Structural edges stay fixed (GSU → gri
 * **P5, gfx950 transfer.** On the allowed MI355X Slurm cluster (named only in the untracked local compute file; the
   retired cluster stays banned), measure gfx950 clock profiles as exposed calibration, then run one held-out panel
   with nothing else refit.
-* **P6, workstation.** Attribute the WGM gain (issue work vs locality). gfx1260 needs an architecture entry from
-  public constants before any pricing.
+* **P6, workstation (CPU-only, S29).** By user directive (19:37), no local GPU use until the user re-enables it.
+  Attribute the WGM gain (issue work vs locality) from the archived phase-10 gfx1201 measurements and offline models
+  only. gfx1260 needs an architecture entry from public constants before any pricing (CPU work).
 * **P7, process.** Commit-reveal labels: publish the label hash at timing and the labels only after every open peer
   forecast is frozen. Define restricted secondaries before timing. Keep outcome words out of STATUS while a peer
   forecast is open.
+
+## 2026-12-17 19:40 PST - S29: user directive: no local workstation GPU [V, D]
+
+* **Directive.** At 19:37 the orchestrator relayed a user directive. Do not use the local workstation GPU (gfx1201)
+  until the user says otherwise. GPU work runs only on the remote MI300X pool (750 W cap). gfx1201/gfx1260 work in
+  phase-10 or phase-11 plans is CPU-only.
+* **Compliance [V].** None of my processes uses the local GPU. The pool sampler queries the remote pool only. Both of
+  my smoke runs hid the device (bind of /dev/null over /dev/dxg in a private mount namespace). At 19:37 no hipBLASLt,
+  rocprof or ptgate process was running on the workstation. The last local timed work this phase ended at 18:46
+  (gfx1201-10's third test).
+* **Relay.** I appended the directive to all four targets' ORCHESTRATOR.md at 19:37, with the device-hiding command
+  for smoke and HIP-linked CPU replays. Their DONE states stand; no new commit is needed.
+* **S28 amended.** P6 and row 9 are CPU-only (archived gfx1201 measurements, offline models, and a gfx1260
+  architecture entry from public constants) until the user re-enables the local GPU. The phase-10 verdict is unchanged.
