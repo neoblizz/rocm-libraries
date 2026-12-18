@@ -1215,3 +1215,60 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
       sk11's packets were not ready until 01:10.
     - L13 and L14 timing ran inside that window, but in seconds.
   - Scheduler lesson: preregister the next filler before the current one ends.
+
+## 2026-12-18 01:57 PST - S33: L15 proposal accepted (256 gfx942 Double SK3 removals); removal gain-call baseline; W sealed [D, V]
+* **sk11 K6 accepted and relayed to eval11 at 01:53 [D].**
+  - Supply after full closure (history, all plans including the refused L12, GF and W, all 64 exposures, the X1-X4
+    ledgers; excluded by UID, symbol, padded/stripped body and problem, never by case ID): 771 keys, 308 problems,
+    749 bodies.
+  - **L15 = 256 rows**: seed 9421115 hash order with greedy distinctness, no caps, no strata, no price. review-12 R91
+    reproduces 168 parallel / 88 tree and the ordered-ID SHA-256.
+  - The forecast is F0, already frozen for all 3,093 pairs at `359f4dadf66` before any timing.
+  - Primary: F0 - zero, bootstrap seed 11015. Tree and parallel are secondaries, with signed bias reported.
+  - Population: "gfx942 Double SK3, zero A/B cache hints, F0 defined"; the 40% backend abstention is a coverage
+    limit.
+  - Order: eval11 registration -> my disjointness check -> untimed gates + sk11 projection witness -> evaluator timing
+    (attr11 yields at a chunk boundary) -> commit/reveal/score, all by 05:00.
+* **Removal gain-call baseline for phase-12 P2 [V, eval11 `*-score.json:cells` for L3-L14].**
+  - Removals: F0/Fp called 144 gains and 73 were real (precision .51, recall .16 of 448 observed removal gains),
+    which is +17 sign hits over always-slower (+9 GA3, +8 GA2).
+  - Additions: the same prices lose -41 (Fp, GA3) and -354 (F0) / -280 (F2+GA3) on GA2. Only 11 of 395 F0 GA2
+    gain calls were real.
+  - So the whole "signs no better than always-slower" result comes from additions. Removals carry a small real
+    signal. Phase-12 P2 must beat .51 / .16 on removals with a preregistered primary.
+* **Other [V].**
+  - burst11 B38: the commandless MI325X job failed at allocation with no batch start, so there is no CU inventory
+    this phase. All 180 CU-variant files stay uncovered.
+  - W transport sealed (B40, `dbdee98bad8`): 96 + 96 processes. review-12 R94 checked all 192 receipts without
+    values (job windows 526 s inside a 1,223 s span). eval11's seal/reveal/score is next.
+  - review-11b DONE confirmed: replica `7e211958062` clean. It stopped at 22:47, before base `18690473d08`.
+* **Pin audit [V].** All 149 pins in these notes resolve. 148 are ancestors of an origin branch. The exception is
+  Origami product `aae621c0749` (`tools/graph_origami/gsu.py:PRODUCT`). It is a documented local-only
+  continuation of origin's `pt/handoff-origami-mechanisms` (`8ab4e9170f8`), reproducible from the tracked
+  `handoff/origami-mechanisms/000[4-6]-*.patch` (expected tree `b8fe7e64fa0b…`, `handoff/origami-mechanisms.md:176-185`).
+  Every phase-11 F0/Fp bill uses it, so phase 12 should push it or keep the patch route documented.
+
+## 2026-12-18 02:00 PST - S34: W passes both primaries on native Linux gfx1201 (WGM 8 -> 1); my replay exact [V, M]
+* **W revealed (eval11 E99, `ca1942c3d26`, 01:58:44) after its label digest.** The E98 commitment `c77fdd7c51c`
+  (`labels_sha256 ae0e4e353fce…`) was on origin by 01:56. My copy of `w-labels.jsonl` hashes to the same digest.
+* **My replay [V, `~/pt-data/claude-steer-11/replay_w.py`].** cpu11's frozen W3c forecast (`b841f74aa34:graph/cpu11/held-w.json`),
+  contrast B/N, first pass, 96 bodies, 10,000 draws at seed 11020:
+  - **total - zero -.01851 [-.02251, -.01383] PASS**
+  - **total - issue -.01286 [-.01800, -.00848] PASS**
+  - Both are exact to 1e-7 when bodies are drawn in label-file order. Drawing in sorted-ID order moves the bounds
+    by under 6e-5; both still pass.
+  - Median |log error|: total .0130, issue .0259, zero (= stock = traffic) .0316.
+  - Controls clear (both endpoint vetoes); no S9.4 candidate.
+* **What it says [M; H for the reading].**
+  - Native WGM 8 -> 1 made these 96 single-start incumbents **2.83% faster** at the median (repeat 2.81%). Only 36
+    of 96 resolved (33 gains, 3 losses).
+  - Magnitude: the "total" model (issue slots plus setup work) predicts that change better than zero and better
+    than the issue-only edge. Phase 10's issue edge was about 5x too small.
+  - Ranks are weak: Spearman total .402 [.187, .588], issue .578.
+  - Signs: every row was called a gain, which is right on 33 of 36 resolved rows (always-slower 3 of 36). Gain
+    precision is only 33 of 96, because 60 rows did not resolve.
+  - Secondary ladder: J/H (setup removal, order fixed) -2.98%; H/G (order only) +.11%. That fits a setup cost, not
+    traversal locality. No counter attribution was run.
+* **Scope.** One gated native Linux node (D25d witness), ROCm 7.1, 64 CUs, 304 W, clocks not fixed. This is the
+  phase's first held-out pass on a device other than MI300X, but it is a different edit family (WGM, not split).
+  It is not a transfer of the split price, and there is no pooling with GF or W1b.

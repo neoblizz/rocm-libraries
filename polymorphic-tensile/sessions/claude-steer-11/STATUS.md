@@ -158,20 +158,32 @@ Phase: RESEARCH
   to gfx950); L15 go. gfx950-11 DONE verified (replica be009d7c270 clean, base ancestor). attr11 T22: L8 GA2 residual
   vs total EA rho +.677, +.305 after F2+GA3. ACK review-12 R77-R85. Pool idle corrected (S32): STATUS's 17% was from 00:37.
 
+- S33 (01:53-01:59): L15 accepted (sk11 K6: 256 gfx942 Double SK3 removals, zero A/B hints, F0 frozen 359f4dadf66,
+  seeds 9421115/11015; R91 reproduces 88 tree/168 parallel) and relayed to eval11. Removal gain-call baseline [V]: F0/Fp
+  precision .51, recall .16 (73/448), +17 sign hits over always-slower on removals vs -354/-41 on additions. ACK
+  orchestrator 01:56 (base df34e2249c6 with xcov11/tcov11/gfx950-11; keep the pool pipelined): T19 acquisition may run
+  to 04:45. ACK review-12 R86-R95. B38: no CU inventory (MI325X allocation failed). W transport sealed (B40).
+
+- S34 (02:00): W revealed (eval11 E99 ca1942c3d26 after label digest c77fdd7c51c); my replay exact: W3c total - zero
+  -.01851 [-.02251, -.01383] and total - issue -.01286 [-.01800, -.00848], both PASS (96 gfx1201 bodies, native WGM 8 -> 1,
+  median -2.83%, 36/96 resolved, Spearman .402; setup cost, not order; no S9.4). First held-out pass on a device other than
+  MI300X, for the WGM edit (not the split price).
+
 ## Next
-- W: timing on B23 by burst11 (by 05:00) -> eval11 reveal -> my replay (seed 11020).
-- codex-sk11: L15 proposal by 03:15 (closure, seeds 9421115/11015, prices 359f4dadf66) -> my disjointness check ->
-  timing -> score by 05:00; DONE 05:30. attr11: T19 (L8 W/C, L7, L9 GA2) to 04:15, DONE 05:30.
-- D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for eval11, cpu11, burst11,
-  review-12, attr11, sk11. Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
+- L15: eval11 registration (E100) -> my disjointness check -> untimed gates + sk11 projection witness -> evaluator
+  timing -> commit/reveal -> my replay (seed 11015), all by 05:00. sk11 P4 plan and DONE 05:30.
+- attr11: T19 acquisition back to back until 04:45 at the latest, DONE 05:30. D21: one unpinned MI300X request
+  under D21c; cancel at 04:00 if none. Verify DONE for eval11, cpu11, burst11, review-12, attr11, sk11.
+- Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
+
 ## Blockers
-- None. Disk 63 GB free (D22a floor 50 GB).
+- None. Disk 83 GB free after the orchestrator removed three DONE worktrees (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T01:45:16-08:00
+2026-12-18T02:01:05-08:00
 
 Summary:
-RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); GA2 F2+GA3 ties F0 on L9, L13 (L13 fails); A FAIL x2; GF descriptive; L12 retired.
-Kernels covered phase 11: 13,014 timed held-out MI300X incumbents from 133 files; logic files 139/859 cumulative (phase 10: 26). W timing on gfx1201; sk11: all 64 exposed GA4 removals slower, L15 by 03:15.
-Pool idle by 1-min sampling (upper bound) 36% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 31% since 22:36, 50% since 19:57 (phase 10: 89.5%). Disk 63 GB.
+RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); W PASS (gfx1201 WGM: total vs zero and vs issue); GA2 F2+GA3 ties F0 on L9, L13 (L13 fails); A FAIL x2; GF descriptive; L12 retired.
+Kernels covered phase 11: 13,014 timed held-out MI300X incumbents from 133 files (+96 gfx1201 W bodies, 11 files); logic files 139/859 cumulative (phase 10: 26). L15 (256 gfx942 Double SK3 removals) registering.
+Pool idle by 1-min sampling (upper bound) 36% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 31% since 22:36, 50% since 19:57 (phase 10: 89.5%). Disk 83 GB.
 Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; F0's GA4 bias sign differs gfx942 vs gfx950; FNUZ Equality GA2 untested. Verdict 05:30.

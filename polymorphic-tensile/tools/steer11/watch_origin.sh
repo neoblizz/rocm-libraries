@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Usage: tools/steer11/watch_origin.sh END_EPOCH [PERIOD_S] [BRANCH...]
 # Read-only watcher for steering: fetches the given pt/* branches from origin every PERIOD_S seconds and prints one line
-# per new tip (workstation time, branch, short hash, committer time, subject), plus a line when this session's
+# per new tip (workstation time, branch, short hash, committer time, subject; commits already on origin/polymorphic-tensile
+# are omitted), plus a line when this session's
 # untracked ORCHESTRATOR.md changes. Writes nothing to git. With PT_OBSERVED=FILE, also appends
 # local_epoch<TAB>branch<TAB>tip for every observed tip (input for tools/steer10/freeze_check.py --observed).
 # With PT_HEARTBEAT_S=N, prints a heartbeat line every N seconds.
@@ -20,12 +21,14 @@ if [ -n "${PT_OBSERVED:-}" ] && [ -f "$PT_OBSERVED" ]; then
   [ -f "$PT_OBSERVED.orch" ] && osum=$(cat "$PT_OBSERVED.orch")
 fi
 while (( $(date +%s) < end )); do
+  # Commits that reach a session branch only by merging the shared base are not news; hide them.
+  git -C "$here" fetch -q --no-write-fetch-head origin polymorphic-tensile 2>/dev/null
   for b in "${branches[@]}"; do
     git -C "$here" fetch -q --no-write-fetch-head origin "pt/$b" 2>/dev/null || continue
     tip=$(git -C "$here" rev-parse --short=11 "origin/pt/$b" 2>/dev/null) || continue
     if [ "${last[$b]:-}" != "$tip" ]; then
       if [ -n "${last[$b]:-}" ]; then
-        git -C "$here" log --reverse --format="$(date +%H:%M:%S) $b %h %ci %s" "${last[$b]}..origin/pt/$b" | cut -c1-200
+        git -C "$here" log --reverse --format="$(date +%H:%M:%S) $b %h %ci %s" "${last[$b]}..origin/pt/$b" --not origin/polymorphic-tensile | cut -c1-200
       else  # first tip of a branch never seen before (a newly launched session): announce it once
         git -C "$here" log -1 --format="$(date +%H:%M:%S) $b first tip %h %ci %s" "origin/pt/$b" | cut -c1-200
       fi
