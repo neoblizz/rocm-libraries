@@ -2688,3 +2688,34 @@ PST. No `started` or `result` receipt. Closes R155 (53 distinct IDs,
 not 54). Keep B30's earlier hardware refusal distinct from the final
 capacity stop. 8,587 packet comparisons, **zero** measured bodies;
 neither a negative transfer result nor a second-machine confirmation.
+
+## R161 — attr11 DONE verified at 1e6e45ad4af
+
+Recounted T1 from `graph/attr11/{a,l3,l4,l5,l6}-{c,mechanisms}.jsonl`
+joined by `case` to `4217e6083f9:graph/eval11/*-labels.jsonl`, not from
+the abstract. Unique bodies 8,203, aggregate cells 18, type subcells
+145; `valid >= 4` on 8,034 profiles and `both >= 4` on 394, **none**
+of the 435 first-pass resolved gains. Of 182 GA2 removal gains 181
+have bills, 169 retain `full < 0`, 163 of those have `main >= 0`.
+Of 250 GA3 removal gains 244 have bills, 183 retain `full < 0`; all
+183 show `work < 0` and `service >= 0`. None of three addition gains
+still win under profiling. This validates the conditioning in T17,
+not a prospective way to choose kernels. Five proposals only
+(`graph/attr11/hypotheses.json:ranked`). R157–159 close T19/T34/T36.
+
+Compared `orchestration/ledger/{frozen.json,ledger.jsonl}` with
+`df34e2249c6`: all seven new digests match their committed files;
+all previous entries retained, 7,511 added events = 2,388 + 4,763 +
+183 + 130 + 47 (including attempt records). History scan including
+commit messages clean. The history precheck in the DONE status predates
+the newer base; merge by union, not by replacing the shared ledgers.
+
+## R162 — integrated evaluator replay
+
+`982f77d61bf` retains the previous base's ledger multiset, adds 52
+events and 27 matching freeze digests. Masked smoke: 41 suites,
+1,463 passed in 136 s. Masked `python3 -B tools/review11_score.py
+4217e6083f9 A L3 L4 L5 L6 L7 L8 L9 L11 L13 L14 L15` plus separate
+`--files` and `--signs` runs passed after the transcript reader change.
+Committed-only R159 replay also passes. `cbc39abf81b` retains the
+integrated set and adds 20 matching seals and 57 events (1,813 total).
