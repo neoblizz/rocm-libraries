@@ -774,3 +774,30 @@ tools/cover11/cpu.sh python3 -B -m cover11.results L3 PUBLIC_SCORE_PIN --write -
 
 Replace L3 by the next admitted panel name for subsequent draws. The
 first command reads no labels; the second is retrospective only.
+
+## C20. Accept E16 for X2v L5 and X2i L6 [before first-wave reveal]
+
+**Claim.** `35ba22adb59:notes/codex-eval11.md:E16` accepted. No PA or
+extrapolated pressure on either panel. Fixed methods F0, Fp (= F0), F2,
+F2+GA3, zero. GA3 Fp minus zero primary; GA2 F2+GA3 minus F0, Fp and
+zero secondary. No pooled claim or backfill, no substitution. File-first,
+direction-balanced evaluator draw of up to 2,000 disjoint bodies per
+panel. L5 draw/paired seeds 9421105/11005; L6 9421106/11006. 10,000
+body draws; upper 95% endpoint strictly below zero. Empty cells untested.
+
+**Command.** Frozen price definition in this commit:
+`tools/cover11/cpu.sh python3 -B -m cover11.secondary x2va x2ia`.
+Same C12/C18 proof commands. For L5 and L6 separately after E16 gate
+and the implementation pin for registry plumbing: C10–11 admission,
+forecast, freeze, push and check commands replacing the panel name and
+file stem, then C19 disclosure checks. `tools/cover11/secondary.py:prices,endpoint`
+reuses the serialized strict controls and F0/Fp/F2/refill ladder, without
+calling either pressure transfer. No refit from L3 or L4.
+
+**Done.** CPU rehearsal on exposed bodies: X2va all 16 endpoints priced,
+row SHA-256 `972333ff69f6…` without Fp-reuse; X2ia 14/14, `d72740377a24…`.
+Before each registration require X1, all prior admissions and exposed
+proofs closed jointly, case and packet gates as on L3. Within 45 minutes
+of registration publish every prediction; preserve every refusal if any
+stage cannot be satisfied. No live X2 claim here. A possible X2g L7
+needs a separate side-output and workspace contract.
