@@ -1,0 +1,406 @@
+{
+  "aa_rule": "Eight lowest SHA256(D21: + ID) within each original partition shard. Copy S as T, both passes. Nearest-rank p90 of absolute event log ratios by node, then max(node, device p90) per device. Additional resolution veto only, not primary filtering; repeat must also clear it if small.",
+  "action": "gate",
+  "binding": {
+    "cu": 304,
+    "d21b": {
+      "arch": "gfx942",
+      "compute_mode": "SPX",
+      "cu": 304,
+      "device": "0x74a1",
+      "global_pool_kib": 201310208,
+      "ids_sha256": "392124cc7a41fefc6493c598b8b18b2b0e48874f7311a3341e560e02d696ceb0",
+      "memory_mode": "NPS1",
+      "node_sha256": "2124a8df25ec948bb2873391f6bf41334f0eb71683df3636f890a67671cad1ca",
+      "power_cap_w": 750,
+      "revision": "0x00",
+      "sku": "M3000100",
+      "smi0_bus_sha256": null,
+      "source": "libdrm-2.4.128/data/amdgpu.ids:584",
+      "vendor": "0x1002",
+      "vram_gib": 192
+    },
+    "device": "mi300x",
+    "devices": {
+      "0": {
+        "bus_sha256": "ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8",
+        "compute_mode": "SPX",
+        "driver": 70125424,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x74a1",
+          "global_pool_kib": 201310208,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 206141652992
+        },
+        "power_cap_w": 750.0,
+        "runtime": 70125424,
+        "sku": "M3000100",
+        "smi": "0"
+      },
+      "1": {
+        "bus_sha256": "6df53be44e7744d5d6547dbd7a899d257b9107d7d409d86b80987291f736e69f",
+        "compute_mode": "SPX",
+        "driver": 70125424,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x74a1",
+          "global_pool_kib": 201310208,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 206141652992
+        },
+        "power_cap_w": 750.0,
+        "runtime": 70125424,
+        "sku": "M3000100",
+        "smi": "1"
+      },
+      "2": {
+        "bus_sha256": "f597579022e9225b4eb1361f182a4ed0fdc2d84a9b4a892ad9acb86582b1de6c",
+        "compute_mode": "SPX",
+        "driver": 70125424,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x74a1",
+          "global_pool_kib": 201310208,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 206141652992
+        },
+        "power_cap_w": 750.0,
+        "runtime": 70125424,
+        "sku": "M3000100",
+        "smi": "2"
+      },
+      "3": {
+        "bus_sha256": "8ff2a06681fb361f827e8893a6c64ca91c3a8874ec81b6560367b6b3e260e73e",
+        "compute_mode": "SPX",
+        "driver": 70125424,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x74a1",
+          "global_pool_kib": 201310208,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 206141652992
+        },
+        "power_cap_w": 750.0,
+        "runtime": 70125424,
+        "sku": "M3000100",
+        "smi": "3"
+      },
+      "4": {
+        "bus_sha256": "b233faa80ec8ead55f076bc518bd7272ff0703e4b9247f44e010a6a9ae5c1d71",
+        "compute_mode": "SPX",
+        "driver": 70125424,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x74a1",
+          "global_pool_kib": 201310208,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 206141652992
+        },
+        "power_cap_w": 750.0,
+        "runtime": 70125424,
+        "sku": "M3000100",
+        "smi": "4"
+      },
+      "5": {
+        "bus_sha256": "25c5463048ebb6c215b5c16ed08a92ddcf3561e47b70e745c567145c2e0eab9f",
+        "compute_mode": "SPX",
+        "driver": 70125424,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x74a1",
+          "global_pool_kib": 201310208,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 206141652992
+        },
+        "power_cap_w": 750.0,
+        "runtime": 70125424,
+        "sku": "M3000100",
+        "smi": "5"
+      },
+      "6": {
+        "bus_sha256": "c4f3cc5230d290701193e2a898646419fabfefb3ac96c0d871b95716d6c8905a",
+        "compute_mode": "SPX",
+        "driver": 70125424,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x74a1",
+          "global_pool_kib": 201310208,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 206141652992
+        },
+        "power_cap_w": 750.0,
+        "runtime": 70125424,
+        "sku": "M3000100",
+        "smi": "6"
+      },
+      "7": {
+        "bus_sha256": "3431aef7d9094cc754786c26c89271fb7a23e13b7adf0910590bead03c0f9bf1",
+        "compute_mode": "SPX",
+        "driver": 70125424,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x74a1",
+          "global_pool_kib": 201310208,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 206141652992
+        },
+        "power_cap_w": 750.0,
+        "runtime": 70125424,
+        "sku": "M3000100",
+        "smi": "7"
+      }
+    },
+    "driver": "7.1.9.31600000",
+    "excluded": {},
+    "hip_sha256": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+    "max_mhz": 2100,
+    "node_sha256": "2124a8df25ec948bb2873391f6bf41334f0eb71683df3636f890a67671cad1ca",
+    "rocm": "7.1.0"
+  },
+  "commands": {
+    "d12-a-gate": [
+      "python3",
+      "-B",
+      "../../stage/d21.py",
+      "A",
+      "gate"
+    ]
+  },
+  "comparison": "Same MI300X node and HIP ordinals only. Pool cap 750 W; separate regime. Original E41 first-pass denominator, masks, repeats and seeds. Report original and supplementary conservative A/A-resolved counts separately; no primary filtering.",
+  "completion": "Score only if all registered rows and repeats complete on one bound node. Otherwise descriptive only, no continuation on another node or retiming.",
+  "controls": {
+    "pw11-01beeee50a68bce3": 1,
+    "pw11-022b1d1119563d13": 0,
+    "pw11-041720e5211bd888": 4,
+    "pw11-0657df79a95bd5e2": 3,
+    "pw11-0f7b8a88ed89a026": 2,
+    "pw11-14f1d321f249d3db": 4,
+    "pw11-1c49a7cdf0e2df8e": 6,
+    "pw11-22baf4aef961fa61": 1,
+    "pw11-242900edd82dff3d": 6,
+    "pw11-27f017959ca4ff37": 6,
+    "pw11-285f62d521c98c5c": 4,
+    "pw11-2c5ac232bd41f44f": 1,
+    "pw11-3220501819c7fd3d": 0,
+    "pw11-324ca8e9cca0f9a5": 7,
+    "pw11-377d7b96c67aff1e": 5,
+    "pw11-3ff9175f6931f5d2": 3,
+    "pw11-42aae5c05e7be8ce": 6,
+    "pw11-45c412d4524ed61d": 1,
+    "pw11-477a084180fdbdeb": 4,
+    "pw11-4d678b03addd91e6": 3,
+    "pw11-5390fb0b8f3f31b0": 1,
+    "pw11-5d4c18f88787e5c1": 6,
+    "pw11-5e6b89ac03b3d9e7": 2,
+    "pw11-62b72b8988b5c1b8": 3,
+    "pw11-66c1ad2338b7cc7c": 7,
+    "pw11-7b292e66479f6434": 7,
+    "pw11-7ec9a3334a06d948": 4,
+    "pw11-8146dd75addfb931": 6,
+    "pw11-83fa5e73827ffd6f": 0,
+    "pw11-858eeb39d8a2212b": 0,
+    "pw11-8d432bc31964d96d": 5,
+    "pw11-9a0740101610b82e": 1,
+    "pw11-9aa7b0121097b2ae": 0,
+    "pw11-9c8e17fbd9cfee7a": 7,
+    "pw11-9d22353037fce8bb": 5,
+    "pw11-a49c35b0ec72fb1c": 4,
+    "pw11-abbd9689bbfefeaf": 5,
+    "pw11-abcfb95a229e83b7": 5,
+    "pw11-acbfeb2d654ffcaa": 0,
+    "pw11-adab4e19d0abd563": 2,
+    "pw11-b1614caf1f79ff03": 7,
+    "pw11-b26432dde9f5a036": 6,
+    "pw11-b36fa8dab026e0c2": 3,
+    "pw11-b50e3d802ce6b0f8": 5,
+    "pw11-b56506de1f24ffc2": 7,
+    "pw11-bb21f937260e6aa1": 2,
+    "pw11-bb23935f84c6dec0": 3,
+    "pw11-bc6e9b7c6f9ce49a": 7,
+    "pw11-bcff4b161d07f842": 2,
+    "pw11-bef3cb10736fd1bc": 3,
+    "pw11-c8acf00489afe0ce": 2,
+    "pw11-cb90d61efd84df8a": 1,
+    "pw11-d027552ae896c82e": 1,
+    "pw11-d086bfd5301dffc5": 0,
+    "pw11-d3734ade61fdc604": 4,
+    "pw11-dae7f0c4c48ef06b": 3,
+    "pw11-e1ef6d47a00efd1d": 2,
+    "pw11-e83c7a4077e8d636": 2,
+    "pw11-ed585c60f7786085": 6,
+    "pw11-f140376eaed1effa": 4,
+    "pw11-f3aef8701fc2e10a": 0,
+    "pw11-f589ad41b91cfbf8": 5,
+    "pw11-f680c307c2b069cf": 7,
+    "pw11-fd2913d36013f1da": 5
+  },
+  "deadline": "2026-12-18T15:00:00-08:00",
+  "files": {
+    "build-gfx942/library/libhipblaslt.so": "6395b1f81c71cc3cef52aa22999ffaec5f7ec59972f9b6f095336e55f69ea20c",
+    "build-gfx942/tensilelite/libtensilelite-host.so": "1eaea434bd5e50763cfa5bc6c47600c739d34a750a234a355a42b11db67c5d99",
+    "d21/a/A.packets": "940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a",
+    "d21/a/pack": "111790cca646e432d5a241a0901608562a37f74e3dcf0a6b2056ba350958b6eb",
+    "d21/a/pack.cpp": "fee729e939a4899cd874cbe7413ce3f4f1dde1ba91653ee6ae5d4767bbc578a3",
+    "d21/a/probe": "b10d048ddacb67e6a1c9b6357f753d35127cc1a7c7fccc846f742ee36c176a7e",
+    "d21/a/probe.cpp": "6de8163ade013e52097c481a629e8fde442c74362e88d9c93ddc83a4ae02bd2b",
+    "d21/panels/A.json": "458bd6b7dc35ec5a0beb46dee223fb865e7d6b24c9a7f4f7a32673ea7fc9773e",
+    "d21/panels/A.tsv": "940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a",
+    "d21/tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87",
+    "jobs/d12-inventory2/receipt.json": "7b89e6935f36fa308ef4bca37c88e462b6b8cff12af6e378e6c9e90be7429548",
+    "stage/d21.py": "4e447ebfa4f4974928fa3cbe9fabb48f747cc01f3012f27873ef8f4612b9e70c",
+    "stage/w.py": "b097f6626278d46418bd3258407f70813b66ce5d16e800b07b59cee6865a0b15"
+  },
+  "idle_clocks": {
+    "0": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 1100.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 173.0,
+      "sku": "M3000100"
+    },
+    "1": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 1100.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 170.0,
+      "sku": "M3000100"
+    },
+    "2": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 1100.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 171.0,
+      "sku": "M3000100"
+    },
+    "3": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 1100.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 170.0,
+      "sku": "M3000100"
+    },
+    "4": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 1100.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 167.0,
+      "sku": "M3000100"
+    },
+    "5": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 1100.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 167.0,
+      "sku": "M3000100"
+    },
+    "6": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 1100.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 164.0,
+      "sku": "M3000100"
+    },
+    "7": {
+      "compute_mode": "SPX",
+      "mclk_mhz": 1100.0,
+      "memory_mode": "NPS1",
+      "power_cap_w": 750.0,
+      "sclk_mhz": 162.0,
+      "sku": "M3000100"
+    }
+  },
+  "inventory": "d12-inventory2",
+  "inventory_sha256": "7b89e6935f36fa308ef4bca37c88e462b6b8cff12af6e378e6c9e90be7429548",
+  "kind": "gate",
+  "ordinals": [
+    "0",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "panel": "A",
+  "readers": {
+    "d21_read.py": "16255f3fef43591dad8790f8a8b99c73752491ca9b674d7a375210024a6a7fee",
+    "d21_register.py": "f07c77830bb719b688eb7e93c34733fc822623bcb1f9e844a659db608e511d1e",
+    "receipts.py": "89455e3b29c27b7fd65db0adf074b408a19e700354fccbb121e88bb08ebf709c"
+  },
+  "schedule": {
+    "aa": {
+      "aa": {
+        "batches": 36,
+        "sha256": "bad075e4b32c89abd69a82c7b49d48eadc64866b8f82636d855ba63afb3e1b30"
+      }
+    },
+    "gate": {
+      "aa": {
+        "batches": 18,
+        "sha256": "827eff2d4725184ce768838df8d07c4d6c491bd1a583940b08e80750a2398631"
+      },
+      "st": {
+        "batches": 33,
+        "sha256": "c6111ed43f2b1dcf9d7484568410d2e156ed6ef5d61bb919fbe08120eb6aeae4"
+      }
+    },
+    "st": {
+      "st": {
+        "batches": 42,
+        "sha256": "1158a6c19be30b48a70fadfc0bdb1db4ceabcb5f517f233e4bfb51f64ec8d1cf"
+      }
+    }
+  },
+  "schema": "burst12/d21/1",
+  "source": {
+    "bodies": 310,
+    "files": {
+      "gate.json": "cac5a4757639db2bae2fc3ac339dd95c62e27fb9953c8b2bdf579edf1925a90e",
+      "jobs.json": "458bd6b7dc35ec5a0beb46dee223fb865e7d6b24c9a7f4f7a32673ea7fc9773e",
+      "kernels.json": "fc2b7a78a1c545dc850ce413df89bf72bc1b6edbf187718ffdea52c7b2a3a2ee",
+      "packets.tsv": "940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a",
+      "plan.json": "f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3",
+      "release.json": "0eb56c8163ee1c05309680b199a30dcc868405419f57bc8482c573e5ef2f8f93",
+      "reveal.json": "c897e3473feaddc469453b1cf12f97efd836a4b0ae6df5eab91b5dbaaef781e1"
+    },
+    "forecasts": {
+      "codex-add11": {
+        "path": "polymorphic-tensile/graph/add11/a-prices.json",
+        "revision": "9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05",
+        "sha256": "c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21"
+      }
+    },
+    "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+    "primary": {
+      "GA2": [
+        "PA",
+        "F2+GA3"
+      ],
+      "GA3": [
+        "PA",
+        "Fp"
+      ],
+      "draws": 10000,
+      "seed": 11001
+    },
+    "repeats": 33
+  },
+  "worker_sha256": "bd34a85ca0be8e3b11c390b37f661d0c14db293e7fc9454d178f946616fd3b56"
+}

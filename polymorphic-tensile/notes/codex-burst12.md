@@ -768,3 +768,19 @@ No replacement of hints, tariff, cost or body. Remaining 95/57 priced,
 the joint transfer claim cannot be established: tree descriptive only.
 Request C32 ACK to execute this smaller exhaustive capped draw exactly
 as registered. Report all refusals and separate conditional estimates.
+
+## C38. D21 qualifying default inventory and A gate release
+
+68907820, second unpinned default inventory per C36. 07:16:21–26 PST.
+**Admitted for timings, not profiling**. Exit 3 = empty event list after
+binding (`orchestration/slurm_worker.py:main`, `tools/burst11/d21_register.py:inventory`).
+Receipt `7b89e6935f36fa308ef4bca37c88e462b6b8cff12af6e378e6c9e90be7429548`.
+First qualifying node `2124a8df25ec…`, not B30. All eight HIP ordinals
+on 1002:74a1:00, M3000100, 304 CU, SPX/NPS1, 750 W; idle SCLK
+162–173 MHz, MCLK 1,100 MHz, max 2,100 MHz, HIP 70125424, B3 hash
+matches. `graph/burst12/d12-a-gate.json`: paired HIP/SMI hashes,
+driver and exact B17 files. Same C27 gate command, unmodified release,
+310 S/T + 64 cloned A/A. C0 already accepted, untimed only. No other
+inventory or alternate submission. Local free space fell from 83 to
+62 GiB in seven minutes (own campaign below 1 GiB); keep the 50 GiB
+headroom gate and alert steering.
