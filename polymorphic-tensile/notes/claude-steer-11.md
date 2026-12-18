@@ -1314,7 +1314,7 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - This is the K5 exposed pattern, now held out.
 * **Reading [H].**
   - F0 orders the cost of losing a native Stream-K split almost perfectly. Its magnitude is too large: the median
-    paired predicted/observed T/S time factor is 2.07x on parallel and 1.29x on tree (review-12 R108). My earlier
+    paired predicted/observed T/S time factor is 2.07x on parallel and 1.29x on tree (review-12 R109). My earlier
     "2.6x / 1.75x" were ratios of median percentage increases, not time ratios.
   - The pooled pass is driven by parallel, where zero's error is huge. On tree, F0 is no better than zero.
   - Neither cause is identified: the Double 4 B store caveat would push the other way, and gfx950's one tree body
@@ -1355,7 +1355,7 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     F2+GA3's tie with F0 on L9, and phase-12 row 6 now says so.
 
 ## 2026-12-18 02:32 PST - S38: corrections from review-12 R108-R112 (L15 factors, tree wording, study numbering) [V]
-* **R108 [V, accepted].** I had written "2.6x / 1.75x" for F0's overstatement. Those are ratios of median
+* **R108-R109 [V, accepted; the factors are R109].** I had written "2.6x / 1.75x" for F0's overstatement. Those are ratios of median
   *percentage increases*. The median paired predicted/observed **T/S time factors are 2.07x (parallel) and 1.29x
   (tree)**. S36 is corrected in place.
   - Also, the tree secondary is **no pass and inconclusive, not equivalence**. Wording is fixed in STATUS and the
@@ -1365,8 +1365,8 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   T 1.79x (parallel) and 1.55x (tree) of the measured first-pass medians, against S .87x and 1.20x. This is a
   nominal-clock diagnostic, not a cause. The conversion launch exists only on S. Only an *overcharge* there has
   the wrong sign; an *undercharge* on S raises predicted T/S and could contribute. The net effect is unknown
-  (review-12 R114 corrected my first wording).
-  - R113: the Double post is a native proxy (VW1, 4 B per partial). TensileLite uses VW2 on even M above 2,048,
+  (review-12 R112/R114 corrected my first wording).
+  - R114 (not R113, per R118): the Double post is a native proxy (VW1, 4 B per partial). TensileLite uses VW2 on even M above 2,048,
     and 153 of 168 conversion grids differ from the scalar model. Relayed to attr11 for T27.
   - Relayed to attr11 with the rename: my optional L15 study is **T27**, because attr11's T26 is L8 GA3. Any helper
     profile is bound to S.

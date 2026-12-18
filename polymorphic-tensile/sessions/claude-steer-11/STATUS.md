@@ -189,9 +189,9 @@ Phase: RESEARCH
   (which component of F0's L15 removal bill is too large; 10 min or less of pool time, declining is fine). ACK review-12
   R102-R107 (L15 reproduced from raw slots; T25: L9's EA association does not attenuate under F2+GA3).
 
-- S38 (02:32-02:36): review-12 corrections accepted. R108: L15's median predicted/observed T/S time factor is 2.07x
+- S38 (02:32-02:36): review-12 corrections accepted. R109: L15's median predicted/observed T/S time factor is 2.07x
   parallel and 1.29x tree (my 2.6x/1.75x compared percentage increases), and tree is no pass, not equivalence. R111-R114:
-  the overstatement sits mostly in the unsplit T bill; the Double post is a native proxy; an S undercharge could
+  the overstatement sits mostly in the unsplit T bill; the Double post is a native proxy (R114); an S undercharge could
   contribute. Relayed to attr11, whose L15 attribution study is preregistered as T27. ACK R113-R115 (E109 W replay
   identical).
 
