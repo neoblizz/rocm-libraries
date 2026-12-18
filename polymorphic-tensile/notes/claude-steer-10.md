@@ -212,3 +212,22 @@ outcome after the fact.
 * **D6 (16:59), sent to ga3-10 and eval10.** Keep the primary unchanged. Add one pre-registered key secondary, the
   held-out test of the new weight itself: F2+GA3 − F2 on E and F2+M − F2 on F, same procedure and seeds, pass iff
   upper < 0, also per cell. ga3-10 writes the calibration expectation into the freeze record.
+
+## 2026-12-17 17:10 PST - S8: gfx1201 composition edit, held-out negative; the workstation GPU's next test [M via R, D]
+
+* **Result [R; `c0fa050da28:graph/gfx1201-10/scores.json`, read by me; review-11 replay pending].** 264 primaries and
+  92 replicas passed all gates, timed 16:37-17:07 after the seal (first chunk 16:37:04.9, 20 s after the seal reached
+  origin). Primary strict/on, 240 active bodies: serial-L2 .014692 vs zero .015069, difference −.00038
+  [−.00209, +.00181], **failed**. Stock and existing traffic are exactly flat (they equal zero). Serial-L2 secondaries:
+  Spearman .124, signs 12/18 resolved, predicted-gain precision 0/55; no S9.4 edit. Other contrasts are small
+  (median |change| .62-2.5%) except strip/strict 9.6% and panel/strict 6.6% (12 bodies each). Recovery: 15/21
+  proposals inside the between-run floor (not a two-axis qualification). Track 2: CPU closure for ISA (12,6,0) with
+  three fail-closed refusals (tail-folded K split origins, one mask over unequal splits, batch driver) and the
+  hardware row not ready; no gfx1260 constants.
+* **Reading [H].** The test had little signal to predict: strict/on moves latency 1.52% in median against a
+  1.76% between-run floor. The composition hypothesis (lower-level service exposed) is untested where traffic
+  changes a lot.
+* **D7 (17:10).** Workstation GPU, in order: (1) a second full pass of the 264 strict/on primaries under a committed
+  run-2 contract (two-run resolution for < 3% effects); (2) one higher-signal held-out test of the same composition
+  edit with code and constants unchanged: fresh disjoint panel, edit WGM := 1 on incumbents with WGM > 1 (or the
+  largest-traffic supported traversal edit), stock/serial-L2/zero frozen by 18:15, results by 19:45; (3) DONE by 21:30.
