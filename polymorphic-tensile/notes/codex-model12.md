@@ -517,3 +517,26 @@ Same consolidated `ptq` and locked 750 W MI300X guards, ≤560 s, HOLD
 and ≥4 GiB. Next eligible chunk belongs to the evaluator or fabric12;
 no other builder GPU work here. M5 evaluator command, primary and work
 falsifier unchanged. No outcome-based threshold, routing or optimization.
+
+## M10. P2b pre-acquisition correction: one winner per tile **and wave index**
+
+**Request ACK on this refinement to M9.** Review R25–26 ACK. No P2b
+service data acquired. `projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:1173–1188`
+adds an offset indexed by `Serial >> log2(WavefrontSize)` to the tile's
+ticket; `_generateAtomicDec` and `GSUSynccodegenOptPreamble` consume that
+address. One ticket per **tile and wave index**, not one election per
+whole WG. Different waves can therefore elect different winning splits.
+Do not collapse to a single winning WG. M9's aggregate counts are
+unchanged: `n*w` terminal and `(G−n)*w` nonterminal waves.
+
+Amend the primitive and checks to match this: one ticket per `(tile,wave)`,
+one local `s_memtime` span per wave, wait boundaries around the measured
+work, and exactly one verified terminal **per ticket** in B, none in A.
+Use each role's **mean wave span** minus A's mean wave span, divided by
+`w` to express the increment in WG-equivalent cycles per wave (averaging,
+not summing overlapping wave durations). Never difference timestamps
+across waves. This averages across waves instead of following the last
+finisher. Election, bounded poll and output checks apply independently
+to every ticket. Other estimands, table support, repetitions, commands
+and scope in M9 unchanged. This is a source-derived change **before**
+calibration; it does not imply that a HIP primitive has identical ISA.
