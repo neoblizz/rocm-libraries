@@ -187,3 +187,36 @@ with local splits. Replaying all 72 plans after R183/R184 gave the exact
 same score bytes. First-pass limitations include runtime-auto split,
 unrepresented MI, missing stored kernel names and launch refusals. No
 device times, empirical accuracy estimates or activation decisions here.
+
+## Integration and descriptor coverage (5d63aa6b6e4)
+
+**Verified.** Merged `c63dcede76c` as `bbd953f03d1` after the first
+integration announcement. `polymorphic-tensile/phase13/CONTRACT.md:Merge log`
+records the review of B through `cb4209010c7` and A through `c0443443c4b`.
+The bench-path result is **no verdict** for E1b; E1c replaces it
+(`CONTRACT.md:What phase 12 established`). This track uses no bench data.
+
+**Mapping.** In `projects/hipblaslt/tensilelite/tensilelite/`, compare
+`LibraryIO.py:normalizeLogicProblemType,getRealDataTypeA,getRealDataTypeB`,
+`SolutionStructs/Problem.py:1051` and `Contractions.py:1073` with
+`O/edit_delta/bindings.cpp:dtype,make_problem` and `O/edit_delta/score.py.in:ACCUMULATION`.
+An FP8/BF8 pair is two operands; MAC input A, not the pair enum, drives
+the instruction lookup. PartialsBuffer is code 4; this does not enable
+Stream-K. A returns a generated name for a missing `KernelNameMin`
+(`OptGraph/enumerate.py:enumerate_edits`). Five files omitted it for 400
+edits, including the file with duplicate labels (example lines 238–239).
+Without that field the adapter requires a matching **stored** UID and
+solution name in addition to a hash-checked source, exact ordinal, shape,
+slot and starting value. `detail` explicitly disclaims name verification.
+An available kernel name still has to match. This is descriptor scoring,
+not authority to apply any override.
+
+**CPU replay.** On the same 72 A plans, no previously OK prediction changed.
+The extra 400 stock and 390 simulation scores raise coverage to 5,655 and
+5,932 OK respectively (311 and 326 of 442 removals). Nonzero: zero stock,
+5,250 simulation. Independent runs with merged A on the BBS and duplicate-
+label YAMLs returned 8/8 and 246/252 OK; the other six are explicit
+simulator refusals. Masked Release 259/259 passed. Of the remaining
+unsupported rows, 861 per model request XF32 16×16×8. The gfx942 table
+key is 16×16×32 despite its 16×16×8 comment (`O/include/origami/hardware.hpp:501`).
+No table changes, guessed latency or substitute instruction here.
