@@ -31,7 +31,7 @@ double simulation(const problem_t& problem, const hardware_t& hardware, config_t
   if ((group > 0 ? group : static_cast<int>(constants.NumCUs)) %
       std::max(params.workgroup_mapping_xcc, 1))
     throw std::invalid_argument("Formocast requires XCC to divide the XCC group");
-  if (problem.num_cus && problem.num_cus != constants.NumCUs)
+  if (hardware.N_CU != constants.NumCUs || (problem.num_cus && problem.num_cus != hardware.N_CU))
     throw std::invalid_argument("Formocast requires the full device");
   config.prediction_mode = prediction_modes_t::simulation;
   const double us        = gemm::compute_total_latency(problem, hardware, config);
@@ -56,36 +56,53 @@ bool same_incumbent(config_t base, config_t edited) {
 void validate(const problem_t& problem, const hardware_t& hardware, const config_t& config) {
   using arch = hardware_t::architecture_t;
   if (static_cast<unsigned>(hardware.arch) >= static_cast<unsigned>(arch::Count) ||
-      !hardware.NUM_XCD || hardware.N_CU < hardware.NUM_XCD || !hardware.parallel_mi_cu ||
-      !hardware.L2_capacity || !usable(hardware.compute_clock_ghz) ||
-      hardware.N_CU / hardware.NUM_XCD >= 128)
+      !hardware.NUM_XCD || hardware.NUM_XCD > 32 || hardware.N_CU < hardware.NUM_XCD ||
+      !hardware.parallel_mi_cu || !hardware.CU_per_L2 || !hardware.L2_capacity ||
+      !usable(hardware.compute_clock_ghz) || hardware.N_CU / hardware.NUM_XCD >= 128)
     throw std::invalid_argument("invalid or unsupported hardware profile");
   for (auto axis : {problem.size.m, problem.size.n, problem.size.k, problem.batch})
     if (!axis || axis > std::numeric_limits<int>::max() / 16)
       throw std::invalid_argument("invalid problem dimensions");
   for (auto type : {problem.a_dtype, problem.b_dtype, problem.d_dtype, problem.mi_dtype})
     if (datatype_to_bits(type) < 8) throw std::invalid_argument("unsupported data type");
+  for (auto layout : {problem.a_transpose, problem.b_transpose})
+    if (layout != transpose_t::N && layout != transpose_t::T)
+      throw std::invalid_argument("invalid operand layout");
   if (!config.is_valid() || config.target != target_t::tensilelite || config.stream_k ||
       config.cluster_dim != dim3_t{1, 1, 1} || config.mt.m > 1024 || config.mt.n > 1024 ||
-      config.mt.k > 1024 || !config.grvw_a || !config.grvw_b || !config.gwvw_d ||
-      config.vector_width_a <= 0 || config.vector_width_b <= 0)
+      config.mt.k > 1024 || config.occupancy > 64)
     throw std::invalid_argument("expected a valid, unclustered TensileLite grid kernel");
+  for (auto width : {config.grvw_a,
+                     config.grvw_b,
+                     config.gwvw_d,
+                     static_cast<size_t>(config.vector_width_a),
+                     static_cast<size_t>(config.vector_width_b)})
+    if (!width || width > 64) throw std::invalid_argument("invalid vector width");
   const auto instructions = hardware.get_valid_matrix_instructions(problem.mi_dtype);
   if (std::find(instructions.begin(), instructions.end(), config.mi) == instructions.end())
     throw std::invalid_argument("unsupported matrix instruction");
-  const auto& params = config.tensile();
-  if ((params.depth_u && params.depth_u != config.mt.k) || !params.wave_num ||
-      params.wave_num > 32 || params.wave_group_m <= 0 || params.wave_group_n <= 0 ||
-      params.local_split_u <= 0 || params.num_loads_coalesced_a <= 0 ||
-      params.num_loads_coalesced_b <= 0 || params.workgroup_mapping_xcc < 0 ||
+  const auto params = config.has_tensile_params() ? config.tensile() : tensile_params_t{};
+  const auto wave   = params.wavefront_size ? static_cast<size_t>(params.wavefront_size)
+                                            : hardware.wavefront_size();
+  if ((wave != 32 && wave != 64) || !params.wave_num || params.wave_num > 1024 / wave ||
+      params.wave_group_m <= 0 || params.wave_group_m > 32 || params.wave_group_n <= 0 ||
+      params.wave_group_n > 32 || params.local_split_u <= 0 || params.local_split_u > 32 ||
+      static_cast<size_t>(params.wave_group_m * params.wave_group_n * params.local_split_u) >
+          1024 / wave)
+    throw std::invalid_argument("invalid wave geometry");
+  if ((params.depth_u && params.depth_u != config.mt.k) || params.num_loads_coalesced_a <= 0 ||
+      params.num_loads_coalesced_a > 1024 || params.num_loads_coalesced_b <= 0 ||
+      params.num_loads_coalesced_b > 1024 || params.workgroup_mapping_xcc < 0 ||
+      params.prefetch_global_read < 0 || params.math_clocks_unrolled_loop < 0 ||
       config.workgroup_mapping == std::numeric_limits<int>::min())
     throw std::invalid_argument("invalid TensileLite parameters");
   if (params.global_split_u <= 0 ||
       static_cast<size_t>(params.global_split_u) > math::safe_ceil_div(problem.size.k, config.mt.k))
     throw std::invalid_argument("invalid GlobalSplitU for this K and DepthU");
-  const size_t rows    = math::safe_ceil_div(problem.size.m, config.mt.m);
-  const size_t columns = math::safe_ceil_div(problem.size.n, config.mt.n);
-  if (rows * columns > (1u << 22) / problem.batch / params.global_split_u)
+  const size_t rows               = math::safe_ceil_div(problem.size.m, config.mt.m);
+  const size_t columns            = math::safe_ceil_div(problem.size.n, config.mt.n);
+  constexpr size_t max_workgroups = 1u << 22;
+  if (rows > max_workgroups / columns / problem.batch / params.global_split_u)
     throw std::invalid_argument("grid exceeds the scorer's workgroup limit");
 }
 
@@ -118,7 +135,6 @@ result_t score(const problem_t& problem,
     return {status_t::unsupported, "expected only a GSU or WGM edit on one incumbent"};
   try {
     auto evaluate = [&](config_t config) {
-      config.tensile();
       validate(problem, hardware, config);
       const double us = model.evaluate_us(problem, hardware, config);
       if (!usable(us)) throw std::invalid_argument("backend rejected the launch");
