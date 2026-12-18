@@ -116,13 +116,11 @@ def yield_cost(verified, cost_ns):
     size, wins = len(verified), counts["win"]
     bounds = None
     if size:
-        probability, critical = wins / size, 1.959963984540054
-        center = probability + critical**2 / (2 * size)
-        delta = critical * math.sqrt(
-            probability * (1 - probability) / size + critical**2 / (4 * size**2)
-        )
+        critical = 1.959963984540054
+        center = wins + critical**2 / 2
+        delta = critical * math.sqrt(wins * (size - wins) / size + critical**2 / 4)
         bounds = [
-            numerator / (1 + critical**2 / size)
+            min(1.0, max(0.0, numerator / (size + critical**2)))
             for numerator in (center - delta, center + delta)
         ]
     return dict(

@@ -39,6 +39,21 @@ def test_paired_median_signs_and_reranking(monkeypatch):
     assert detail["spearman_bootstrap_95"] is None
 
 
+@pytest.mark.parametrize(
+    "wins,size,expected",
+    [
+        (0, 150, [0.0, 0.024970244368076596]),
+        (150, 150, [0.9750297556319234, 1.0]),
+        (3, 200, [0.005114237793258312, 0.04316572879269027]),
+    ],
+)
+def test_wilson_count_endpoints(wins, size, expected):
+    rows = {
+        index: dict(decision="win" if index < wins else "loss") for index in range(size)
+    }
+    assert analysis.yield_cost(rows, 0)["wilson_95"] == expected
+
+
 def test_unscored_win_keeps_position_and_cost():
     forecasts = [
         {

@@ -1,6 +1,8 @@
 Phase: BENCH
 
 Done:
+- ACK R298. Verified 142 numeric upper bound and 6/11 structural, 6/14 Formocast missing minima at 20/40. Offline only: reproduced Wilson endpoint drift at 0/150 and 150/150, changed to count form with clamping. 7/7 tests on both Python 3.10 and 3.12, R290 interval exact. No launch change.
+- E3R guard timing vs barrier_start_ns: lane 6 sample [4395061984,4907044085] ns encloses lane 4 HIP profile process [4397285661,4737200709]. Latest terminal arrival 8177957049, release 8187913694, first witness 8349751091 ns. This establishes overlap, NOT why the idle list was empty. No witness before release.
 - ACK 15:16:56 written relay after R297. One E3R parent launched 15:17:32 PST (pool launch.start 23:16:38Z). Barrier released with four terminal markers. Lanes 3,4,7 passed live gfx942/304 and started. Lane 6 refused before device query on its first idle probe (exit 0 with empty list, GPU not idle), worker exit 4, 50 unattempted, 514952720 ns. This preceded any witness or timed slot, no attribution. No retries or replacements.
 - ACK R297 protocol gate 15:16:25, candidate e738a2ba4b8 only. Offline A1 analysis added separately; not on pool or runtime path. Four synthetic checks passed, including ties, no eligible pairs, 99% threshold, strict F2 and fixed positions.
 - ACK R295, steering S76 at 15:12:41. C will compute all A1 statistics independently of review-13; B had closed before the E3 result. R290 confirmed. E3R candidate e738a2ba4b8, fresh 59/59 masked pool relocation checks. 177 masked Python 3.12 tests, 58 Python 3.10 protocol tests passed, including 14 new concurrent barrier and adverse-event cases.
@@ -57,10 +59,10 @@ Next:
 Blockers:
 - No active blocker. Four pre-bench refusals are terminal. No third attempt.
 
-Last-updated: 2026-12-18T15:17:52-08:00
+Last-updated: 2026-12-18T15:19:20-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-ACK 15:16:56 relay. E3R launched once. Barrier released; lanes 3,4,7 running.
-Lane 6 refused before any witness: idle probe empty, exit 4, 50 unattempted, 514952720 ns.
-No attribution, retry or replacement. F3 at terminal. No verdict.
+E3R 3,4,7 running. Lane 6 refused; its idle probe overlapped lane 4's HIP query.
+No witness until 161837397 ns AFTER barrier release. Overlap is not attribution.
+ACK R298, count-form Wilson fixed offline. No backfill, no verdict before F3.
