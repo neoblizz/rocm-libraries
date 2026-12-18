@@ -3334,3 +3334,51 @@ values. Explicit `logic-row-v1` only; no marker preserves whole-row hashing.
 R204 is not closed end to end until B and C support the marker, reject
 unknown schemes and still bind the full evidence for replay. Do not enable
 it by default in isolation. Sent to all three tracks and steering.
+
+## R223–225 — D37 preregistration and product parser
+
+**R223 GATE OK, E1c only.** ACK 12:15:56. Reviewed steering `56fa9f74a38`
+`graph/claude-steer-12/e1c-freeze.json`, `tools/steer12/e1c_{score,fixture}.py`
+and `e1c_lane.sh` with `c85fb56c39e` preflight and metadata. All file hashes
+match, as do the R215 verifier `a205a691ac7`, roster `fe5e70356a0d`,
+2,720 argv `183ad5600a02`, preflight `45dd0e50317a`, metadata `45b16dcf5b68`,
+all eight device records, library manifest, three binaries and required images.
+Recomputed each edit ID, lane and command from `ba0e25cf448` E1b freeze
+and checked all 272 UIDs. `e1c_score.py:expected_rows,check_row,main`
+require terminal acceptance, receipt, logs, identity and per-slot agreement.
+136 labels per sign, none zero. Strict sign of log median ratio; ties,
+refusals and missing rows disagree. Pass at 255/272. No retry. Masked
+fixture rerun with the archived verifier and private output: 184 parsed,
+88 unrun, 20/20 controls refused as expected; forged times 182 agreements,
+one tie and one flip. No sign computed on real timings here. Tests only
+bench-path reproduction on exposed inputs, not generalization or delivery.
+
+**R224 S62 qualification.** `e1c.py:linked,inventory` pins 21 loader
+mappings now. Only two of those digests occur in `ba0e25cf448` across
+`graph/codex-sweep12p/e1*.json`. No basis there for asserting all 21
+were identical then. This does not contradict the three binary matches.
+
+**R225 C product follow-up.** Mutated `000-0-S` one field at a time:
+`lda`, `stride_c`, `bias_vector`, `scaleA`, `swizzle_b`. Each still returned
+64.1994 in `projects/hipblaslt/utilities/optgraph/bench.py:parse_timing`
+at R215, with UID and stage checks enabled. Steering's `e1c_score.py:parse_log`
+also omits these columns. All 1,840 archived slots actually match dense
+leading dimensions and strides, bias, aux type, scales and swizzles.
+Validate the reported bench layout (batch-one strides are dense, not the
+cache sentinel), separately from the frozen score. Sent R223–225 to C
+and steering before launch.
+
+## R226 — integrated A, B and C replays
+
+**MERGE OK WITH FOLLOW-UPS.** Product paths unchanged from R222, R219,
+R221 respectively. R194 masked procedure at each merge: 261/261 Release
+CTests, native CSV guard and byte-identical real BBS dry runs per tip,
+4 candidates, 3 previews, no verification or emission. No regression.
+
+| Candidate | Merge | pytest passed | Report SHA-256 prefix |
+|---|---|---:|---|
+| A `9f5a0c346e7` | `b5a4f26afea` | 100 | `168fb8bec436` |
+| B `fc5450de7f2` | `c04ca4fdfa1` | 100 | `c0805f06e8f3` |
+| C `9fc7d8c6c69` | `36927223176` | 105 | `2cbaf90f31e9` |
+
+Relayed to all. R204 remains open across readers; no default ID switch yet.
