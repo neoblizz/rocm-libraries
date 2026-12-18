@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- W1b full exposed-only acquisition at 6d92916d324. Three lock/ledger entries, old attempt isolated, both timed transcript sets replayed, no new launch. First and repeat commitments below.
 - W1b release 88ff1d4daac and new 4/4 gate, 10.265s lock, raw replay and ptq checked. Masked smoke during concurrent work timed out (124, 245s); rerun under less load.
 - S15/D22 acknowledged: fresh W1b attempt approved; separate release, attempt directory and ledger. Unchanged forecast 3a1b9fb43ac. Start with 4 GiB free, stop in flight below 1 GiB. 36 masked tests pass.
 - E42 acknowledged. W bootstrap 11020 reserved. W3 post-disclosure replay design and synthetic tests ready, 35 masked tests pass. No scores from the aborted pilot.
@@ -26,15 +27,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- W1b gate, first and repeat under separate short locks in GF gaps. No scoring of W1. Eval11 registration conditional on W1b. Linux W2 separate via burst11.
+- Confirm P7 windows, replay and publish W1b control decision. Eval11 registers only on valid controls. Rerun masked smoke after the timeout. W2 separate via burst11.
 
 Blockers:
 - Original W1 refused and locked out. W1b requires storage, idle device, complete receipts and controls. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T22:51:04-08:00
+Last-updated: 2026-12-17T22:54:21-08:00
 
 Summary:
-S15/D22. W1b 88ff1d4daac new gate clear. No use of W1 timing. First and repeat next, GF priority.
-Timing intent: three short gpu-lock windows in GF gaps; check storage/ban. No local counters.
-Eval11: bootstrap 11020 confirmed; no registration until W1b verification. Burst11 W2 separate.
-36 masked tests pass. First results Dec 18 01:30 PST; DONE by 06:00.
+W1b commitments after release 88ff1d4daac. Four exposed bodies each. Wait for control decision before registration.
+First fc8cccbfa4ad14b0b6433f65ef58b9832d660bb674d3f713c1ba98f5e30ed9cc
+Repeat f3741d6bd38d3d4781e909da20fb9f77937b93fbd44fd32d754ffca587c7d08e
+S15/D22. Original W1 remains refused. No held-out labels here. W bootstrap 11020.
