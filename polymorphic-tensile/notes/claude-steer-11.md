@@ -1124,3 +1124,31 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - So 139/859 is close to this phase's reachable ceiling. The verdict reports the ceiling by family.
 * **ACK review-12 R74-75 (01:15):** W's ordered forecast was verified, and L14's replay matches mine exactly
   (13,014 disjoint MI300X primary bodies).
+
+## 2026-12-18 01:32 PST - S30: first gfx950 measurement: F0 gets the direction of a GA4 removal and of GA2 additions but underprices both; phase-wide sign census [V, M]
+* **gfx950 exposed timing (codex-gfx950-11 P5.2, `d33df07f185`) [M, exposed controls only, no fit].**
+  - Setup: one MI355X with the hardware witness, one allocation; plan `cae1e1dc121` after the price freeze
+    `71b1e752ed3`. Five controls, all gates passed, first and fresh-process repeat, no refusals or retries.
+  - The instrument is quiet: A/A floors are 0.28-1.34 pp, and the SD of the two S/T changes is at most 0.32 pp.
+  - Results, observed first / repeat, against the frozen F0 (id75a0), with |log| errors for F0 and zero:
+
+    | Body | Edit | Observed (%) | F0 (%) | F0 error | Zero error |
+    |---|---|---:|---:|---:|---:|
+    | ga4-49 | GA4 workspace removal, tree 4 -> 1 | +134.01 / +134.18 (18.4 -> 43.2 us) | +76.31 | .283 | .850 |
+    | p5-0 | GA2 1 -> 2 | +58.99 / +59.13 | +19.92 | .282 | .464 |
+    | p5-1 | GA2 1 -> 2 | +62.85 / +62.85 | +24.24 | .271 | .488 |
+    | p5-3 | GA2 1 -> 2 | +83.99 / +83.54 | +22.22 | .409 | .610 |
+    | ga4-37 | null (p 1 -> 1) | +0.08 / -0.37 | 0 | within noise | |
+
+  - **[H] Reading.** F0 has the sign right on all four edits and one-third to two-thirds of zero's log error. It
+    understates the cost of both GA4 removal and GA2 additions on gfx950 by 39-62 pp. For the GA2 additions on these
+    3.9-4.5 us problems, the added conversion launch (+2.6-3.2 us) dominates. This matches phase 10's "additions
+    underpriced" on MI300X.
+  - The GA4 removal (fewer Stream-K workers) is the **first measurement of a GA4 edge on any device**.
+  - These are five exposed controls, so there is no generalization. Phase-12 P5 needs a gfx950 clock and launch
+    profile from microbenchmarks before a held-out panel; Fp does not exist for gfx950.
+* **Phase-wide sign census [V, from eval11's revealed labels, registered `resolved` mask].**
+  - Over the 11 timed panels (A, L3-L9, L11, L13, L14), **12,734 of 13,014 rows resolved (97.8%)**.
+  - **472** resolved rows are speedups. **448** of them are removals, 13.7% of the 3,279 resolved removals; **24**
+    are additions, 0.25% of 9,455, and eight of those are in L13.
+  - This supports two phase-12 row-5 items: a structural "additions add time" clip, and a removals-only sign primary.
