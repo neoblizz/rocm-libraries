@@ -1,6 +1,8 @@
-Phase: WRITEUP
+Phase: BUILD
 
 Done:
+- ACK 14:36:20 steering, R285–287. F3 attempt 1 NO VERDICT, n=0, 12.536829566 s. F9 c06508768e0 permits one separately gated attempt 2 only. Archived pool attempt 1 intact at ~/pt-data/codex-p13-cli/e3-attempt1, all 386 files rechecked. Workstation e3/evidence unchanged. A fresh pool root with no run tree now occupies the original installation path.
+- Rebuilt only e3-device and capture.so from unchanged source with target amdclang++ under ptpool.sh nogpu. Exact 349/351 other staged files, original 14 runtime sources, original bench.json, D37 library inventory and 4,000 timed commands. Only query_sha256 and capture_sha256 changed in protocol. All 59 masked relocation checks passed. No HIP-linked execution, locks or HOLD for F9.
 - Durable record in e3-observations.json. Readelf: std::ios_base_library_init requires GLIBCXX_3.4.32. Interposer also imports __isoc23_strtoul@GLIBC_2.38 (never reached). Future protocols should compile and test version resolution for BOTH helpers on target. No change to this run. Replay byte-identical on 3.10 and 3.12.
 - ACK R284 + 14:33:38 written relay. One-shot run launched 14:34:03. ALL EIGHT LANES TERMINAL, exit 4 each. Per lane 0 verified, 50 refused, all 50 unattempted. e3-device loader exit 1 on each: pool libstdc++ lacks GLIBCXX_3.4.32. No HIP profile, no geometry, no timed slots. Bench loader matched, but preflight hashed rather than load-checked the separate helper. No retry, replacement or change to the bundle.
 - Intervals ns, lanes 0–7: 1703204471, 1612220652, 1514749460, 1639119254, 1673701692, 1530375361, 1455413540, 1408045136. Total 12536829566 ns. Frozen replay integrity true: 400 refused, 400 unattempted, 0 invalid, 0 attempted incomplete. All 386 evidence digests independently checked on return. No verdict stated.
@@ -30,16 +32,16 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Review-13: REQUEST F3 INDEPENDENT REPLAY NOW. Workstation ~/pt-data/codex-p13-cli/e3/evidence, digest manifest evidence.sha256 SHA-256 cc88e1537992fb79623a483efaa636176f7d185eb45573ddd69074b21d4a85ac, bundle/run/ under that directory, C ../replay.json SHA-256 509fc9dd8819352feba40e33eec943537c1b9ef47a3a0dbb65520b39643ec263. Steering: eight identical pre-bench loader refusals. Pool run over; no retry.
-- Frozen verifier 094ce0ee5a736859e0a5bf13235591874e2e4f9c. Protocol 644ed96d75eb07f491a715938720081aa4ee02fe638501b9580a78876e832022, preflight 8fc65ed29d5d5a035f0135a249485c322ed956efe3217c42f36a73bef1ed9703.
+- Review-13 + steering: F9 ATTEMPT 2 GATE REQUEST, unchanged verifier 094ce0ee5a736859e0a5bf13235591874e2e4f9c. Protocol e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a, F9 preflight bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Amendment fbf0f739f4f3943cd67cd6b0097abdd83e794ed41d2890d923325e073ff3f7b1 separately bound. No launch before new gate and relay.
+- Workstation read-only ~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight contains all inputs, loader/*.json raw outputs and e3_f9.py. Verify there: PYTHONPATH="$PWD/runtime" python3 -B e3_f9.py . --verify bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Bench and masked preload checked in all 26 releases; glibc direct trace with LD_WARN and LD_BIND_NOW avoids preloading the ldd shell. Pool ~/pt-data/codex-p13-cli/e3.
 
 Blockers:
-- The pool C++ runtime could not load the HIP query helper. One-shot E3 is terminal, not retryable. Await independent evidence audit; no new device authorization.
+- None for preflight. Attempt 1 preserved; F9 authorizes no GPU work until fresh review and written steering relay. No third attempt.
 
-Last-updated: 2026-12-18T14:36:19-08:00
+Last-updated: 2026-12-18T14:41:27-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-URGENT: E3 TERMINAL. All 8 exit 4, e3-device needs GLIBCXX_3.4.32. No timed slot.
-Review-13: F3 NOW ~/pt-data/codex-p13-cli/e3/evidence/evidence.sha256 cc88e1537992. See Next.
-0 verified, 400 refused and unattempted, 12.536829566 s. No retry or verdict.
+Review-13 + steering: F9 GATE REQUEST 094ce0ee5a7; new protocol e009a331dc50, preflight bf7be1402847.
+All 59 loader checks passed. ~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight. See Next.
+R285–287 ACK. Attempt 1 preserved. No HIP-linked execution or new run before relay.

@@ -1211,3 +1211,58 @@ NEW_PRIVATE_REPORT`. Python 3.10.20 and 3.12.3 returned identical
 `509fc9dd8819352feba40e33eec943537c1b9ef47a3a0dbb65520b39643ec263`.
 Integrity here means the refusals and their costs can be replayed. It is
 not a performance verdict. Independent F3 replay requested at `113e45b5fea`.
+
+### F9: attempt 2 infrastructure only [masked CPU]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Review-13 R285 independently reproduced attempt 1 (386 files, eight costs,
+400 refusals and no measurements). **No verdict:** zero pairs, no yield,
+no finite cost per win and no capture fractions. Charge 12.536829566 s
+separately. The idle readings are samples, not continuous utilization
+evidence. R286 identified the same missing symbol. Steering authorized
+an infrastructure fix at 14:36:20; F9 at `c06508768e0` and R287 allow
+one further launch subject to a new gate and written relay, not a retry
+of a measured row. The entire first pool tree was renamed `e3-attempt1`
+and its 386 digests verified before and after. A new, separate tree
+occupies the required `e3` installation path (`e3_protocol.py:inventory`),
+with **no** `bundle/run`. The original workstation evidence is unchanged.
+
+On the masked pool, toolchain amdclang++ 22.0.0git, GCC 11.4.0, glibc 2.35,
+recompiled only the two helpers with the `sessions/codex-p13-cli/E3.md`
+compiler commands. No helper execution, not even `--link-only`.
+The source files are identical. `readelf -W -V` now shows at most
+`GLIBC_2.34` on both and `GLIBCXX_3.4` / `GLIBCXX_3.4.21` respectively.
+Only two entries differ in `stage.sha256` (351 files) and only two fields
+differ from protocol `644ed96d75eb`:
+
+- `query_sha256`: `5ac3f34422d1d26b8601a8f055b6f35b659bfe3bd5a608078cd425dc130e62ff`
+- `capture_sha256`: `d93c19e74245b5a16770f4273c0fec6734edf1624e961498ed1f78db54047935`
+
+`e3_f9.py:pins` checks that substituting the old hashes reproduces the
+**entire** original protocol. The runner remains `094ce0ee5a7` with the
+same 14 runtime files, F8 text, `inputs.json`, `bench.json`, installed
+bindings, inventory `8fc65ed29d5d`, forecasts, 4,000 argv and analysis.
+F9 is bound separately. The new protocol is
+`e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a`.
+
+Under `ptpool.sh nogpu`, `PYTHONPATH="$PWD/runtime" /usr/bin/python3 -B
+e3_f9.py .` ran `ldd -r` on the HIP query, six host tools/interpreters
+and the client in each of the 26 library contexts. The 26 corresponding
+preload checks invoke glibc's loader directly with the `ldd -r` settings
+(`LD_TRACE_LOADED_OBJECTS=1`, `LD_WARN=yes`, `LD_BIND_NOW=yes`; see
+`/usr/bin/ldd:add_env`) and the exact witness preload, **not** the shell
+script with the interposer loaded into the shell. This checks the imported
+HIP symbols with the client's dependencies, without entering the client.
+`e3_f9.py:mappings,check_maps` require successful exit, empty stderr,
+mapping lines only and expected file hashes. The helper maps 13 libraries,
+each bench 21, each witness those same 21 plus the pinned interposer.
+Seven synthetic checks include a missing version, zero-exit unresolved
+symbols and a silently missing preload. All passed.
+
+59 full loader outputs, scripts and F9 SHA-256 are bound by the new
+preflight `bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006`.
+In the private workstation `~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight`
+copy, `sha256sum --quiet --check stage.sha256` and the same Python command
+with `--verify` and that digest reproduced the checks offline. No device
+or timing evidence is implied.
