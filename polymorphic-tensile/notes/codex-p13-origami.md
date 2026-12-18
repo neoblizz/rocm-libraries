@@ -1,0 +1,62 @@
+# Phase 13 B: score one incumbent, twice
+
+## Verified in source
+
+Paths prefixed `O/` are under `shared/origami/`. The opt-in API is
+`O/edit_delta/include/origami/edit_delta.hpp:score,backends`. A local
+registry can supply another endpoint evaluator. No edit is a candidate
+search. The same problem, device and solution enter both evaluations;
+`O/edit_delta/edit_delta.cpp:same_incumbent` rejects substitution or a
+second knob. It checks occupancy, index, workspace, grid policy and
+non-temporal availability separately because `O/include/origami/types.hpp:config_t::operator==`
+does not compare those fields. The CMake switch defaults off and the new
+sources are outside the existing OLC source stamp (`O/CMakeLists.txt:ORIGAMI_ENABLE_EDIT_DELTA,_origami_stamp_files`).
+
+The two graph paths are `GlobalSplitU → tensile_params_t::global_split_u →
+split grid, K iterations, reduction` and `WorkGroupMapping →
+config_t::workgroup_mapping → workgroup order → cache reuse`
+(`O/include/origami/types.hpp:tensile_params_t,config_t`). Both feed
+`100 × (edit_us − base_us) / base_us`; negative means faster, **not** a
+decision to ship. There is no GPU measurement or change to code generation.
+
+- **Stock analytical**: `O/src/origami/gemm.cpp:compute_total_latency`
+  uses cycles for `prediction_modes_t::estimation`; divide by
+  `1000 × hardware.compute_clock_ghz` (`O/src/origami/origami.cpp:compute_perf_gflops`).
+  On gfx942 `compute_launch_parameters` starts a non-Stream-K grid at one
+  workgroup per output tile. `predict_workgroup_mapping` derives its own
+  mapping. These two edits therefore predict **zero** in stock estimation
+  on this path. The detail field flags this projection. Phase 12's P1
+  magnitude result is for a graph forecaster, not a measured accuracy
+  for this stock call or a sign gate (`polymorphic-tensile/phase13/CONTRACT.md:What phase 12 established`).
+- **Formocast**: `O/src/origami/gemm.cpp:3456,3573,3591,3611` dispatches
+  simulation, forwards both knobs and returns microseconds directly. No
+  separate simulator scorer is needed. `O/include/origami/simulator/tensilelite/formocast_simulator.hpp:SizeMapping,PredictedPerformance`
+  defines the fields. `O/src/simulator/tensilelite/formocast_simulator.cpp:predictedPerformance`
+  prices rounds and GSU overhead. `O/include/origami/simulator/tensilelite/formocast.hpp:computeL2CacheHitRate`
+  and `O/src/simulator/tensilelite/formocast.cpp:511` describe the cache path.
+  The pass-through does not forward GRVW or GWVW; the simulator's mapping
+  defaults these to one. Accuracy: **unmeasured in phase 12**.
+- **Refusals**: check each side before subtraction, including maximum
+  double (`O/src/origami/gemm.cpp:compute_total_latency`) and 9999999.9
+  (`O/src/simulator/tensilelite/formocast_simulator.cpp:predictedPerformance`).
+  Validate XCC divisibility before the assertion at
+  `O/src/simulator/tensilelite/formocast.cpp:451`. The evaluator checks the
+  instruction table rather than taking the default slow latency in
+  `O/src/origami/hardware.cpp:hardware_t::get_mi_latency`.
+
+## CPU observations, December 18, 2026
+
+Started from `bc8f6349532`. Standalone Release, ROCm compiler, GPU visibility
+masked. Stock baseline 253/253 CTests passed. No GPU, counters, model fitting
+or kernel sweep. `O/tests/test_edit_delta.cpp:incumbent` adapts the gfx942
+BF16 example in `O/tests/test_formocast.cpp:140` (2048×512×1024),
+GSU 4 → 1 and WGM 4 → 1 on a 128×128×32 tile. Both edits distinguished
+Formocast endpoints and projected to zero in stock estimation. Both
+matched their native endpoint calls in the units above.
+
+The first Release `[edit_delta][latency]` test (one warm-up, median of
+101 `score` calls for that GSU pair, no JSON) measured **0.001193 ms**
+for analytical and **0.017728 ms** for simulation. References are frozen
+in `O/edit_delta/edit_delta.cpp:backends`, not sampled into hashed output.
+They measure CPU evaluation cost on one fixture, not GPU execution or
+a guarantee on other shapes.
