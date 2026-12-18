@@ -27,8 +27,9 @@ the gate. No labels to an open forecaster (review-10 R28).
 **Primary.** In registration order, one first-pass strict split observation per
 valid body. Compute median absolute error of log latency ratio (natural log)
 for F2+GA3 minus the same median for F0. Two-sided percentile interval from
-10,000 paired body draws with replacement (`numpy.random.default_rng`, proposed
-seed 10027; the builder's prospective freeze controls the seed). Difference
+10,000 paired body draws with replacement (`numpy.random.default_rng`, seed
+10030 per `eb724354855:sessions/codex-ga3-10/STATUS.md`, replacing the initial
+seed proposal before any GPU gate). Difference
 of medians within each draw. Pass iff upper 97.5th percentile < 0. Neither
 threshold by noise nor pool repeats. Score all arms and report the intermediate
 ladder, exact cells and novel typed macros separately as secondary results.
@@ -78,3 +79,18 @@ python3 -B -m eval10.panel inputs > "$HOME/pt-data/codex-eval10/e.in"
 # Compare output byte-for-byte to graph/eval10/e-packets.tsv; rebuild the manifest:
 python3 -B -m eval10.panel jobs
 ```
+
+**Builder interface, prior to gates.** Use the TSV at `aebd1dfc6a5`,
+`tools/perfwave9/protocol.py:bind` with `resolve=eval10.panel.strict`. The
+TSV columns (`protocol.py:packets`) are case, arm, natural, gsu, post,
+workspace bytes, groups, width, symbol digest, image hex. Request
+`graph/ga3-10/held-e.json` like `graph/busyrate9/held-d.json` but strict only:
+`methods=[stock,ext,F0,F1,F2,F2+GA3,zero]`, bind plan and packet-stream
+digests, 506 `rows[id]` with UID/body, natural/parts, endpoint cycles for
+S and T and `delta_pct.gsu_strict.edit` in that order. Include primary,
+derivation and graph provenance. Retain `ptq freeze` on the builder branch.
+`tools/eval10/gate.py:run,locked` only calls the P12 `probe gate` path;
+no telemetry stream or phase timestamps. `transcripts` requires a complete
+match to the planned calls (`tools/perfwave9/trace.py:validate`) and no
+extra output. `tools/perfwave9/worker.py:runtime,batch` and `stage.py:snapshot`
+factor out the shared execution and staging checks, not new model code.

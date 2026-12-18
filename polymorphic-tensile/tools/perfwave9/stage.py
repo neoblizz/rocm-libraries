@@ -48,6 +48,18 @@ def export(lane, mode, target):
             first = git('log', '-1', '--format=%cI', '--', f'polymorphic-tensile/graph/perfwave9/release-{lane}.json')
             require(first and datetime.fromisoformat(first) <= COHORTS[mode][2], 'release not committed by cutoff')
             require(mode != 'D' or datetime.now().astimezone() < COHORTS[mode][2], 'D cutoff')
+    snapshot(target, pin, files, peer)
+    if lane in BLIND_LANES:
+        subprocess.run([target / PTQ.relative_to(ROOT.parent), 'check-frozen',
+                        target / (RECORDS / f'{lane}-commitment.json').relative_to(ROOT.parent)], cwd=target, check=True)
+    if mode != 'gate':
+        subprocess.run([target / PTQ.relative_to(ROOT.parent), 'check-frozen',
+                        target / filenames(lane)[2].relative_to(ROOT.parent)], cwd=target, check=True)
+    print('published snapshot', pin)
+
+
+def snapshot(target, pin, files, peer=None, remote=PEER):
+    """Export only the committed files and Git objects needed for a pool run."""
     target.mkdir()
     subprocess.run(['git', 'init', '-q'], cwd=target, check=True)
     objects = {pin, git('rev-parse', pin + '^{tree}')}
@@ -77,15 +89,8 @@ def export(lane, mode, target):
     subprocess.run(['git', 'update-ref', '--no-deref', 'HEAD', pin], cwd=target, check=True)
     (target / '.git/shallow').write_text('\n'.join(shallow) + '\n')
     if peer:
-        subprocess.run(['git', 'update-ref', 'refs/remotes/' + PEER, peer['observed_tip']], cwd=target, check=True)
+        subprocess.run(['git', 'update-ref', 'refs/remotes/' + remote, peer['observed_tip']], cwd=target, check=True)
     require(subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True, cwd=target).strip() == pin, 'stage')
-    if lane in BLIND_LANES:
-        subprocess.run([target / PTQ.relative_to(ROOT.parent), 'check-frozen',
-                        target / (RECORDS / f'{lane}-commitment.json').relative_to(ROOT.parent)], cwd=target, check=True)
-    if mode != 'gate':
-        subprocess.run([target / PTQ.relative_to(ROOT.parent), 'check-frozen',
-                        target / filenames(lane)[2].relative_to(ROOT.parent)], cwd=target, check=True)
-    print('published snapshot', pin)
 
 
 if __name__ == '__main__':

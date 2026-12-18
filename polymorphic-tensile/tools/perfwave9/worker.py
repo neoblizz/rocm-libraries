@@ -185,8 +185,12 @@ def admission(args):
 
 def check(args):
     data = admission(args)
-    build = data['build']
     binary = WORK / f'{args.lane}-probe' if args.lane in ('sk', 'inline') else WORK
+    return data, *runtime(data['build'], binary)
+
+
+def runtime(build, binary):
+    """Verify the probe, linked host/runtime and every scoped device image."""
     env = dict(PATH='/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/bin:/bin', HOME=str(Path.home()), LC_ALL='C',
                LD_LIBRARY_PATH=f'{HOST}/library:{HOST}/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib',
                OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
@@ -201,7 +205,7 @@ def check(args):
     for kind, images in build['releases'].items():
         folder = WORK / 'inputs' / kind
         require({path.name: digest(path) for path in folder.iterdir()} == images, 'device drift: ' + kind)
-    return data, env, binary / 'probe'
+    return env, binary / 'probe'
 
 
 def partition(jobs, gpus, trial=False):
@@ -247,24 +251,26 @@ def empty(gpu):
     require(use == ['0'], 'GPU not idle')
 
 
-def batch(args, env, binary, jobs, gpu, release, cases, index, replicate=False):
+def batch(args, env, binary, jobs, gpu, release, cases, index, replicate=False, *, blind=False):
+    require(not (blind and args.timed), 'blind batch cannot time')
+    blind = blind or (args.lane in BLIND_LANES and not args.timed)
     name = f'gpu{gpu}-{index:04}'
     text = ''.join(jobs[case]['command'] + '\n' for case in cases)
     env['HIPBLASLT_TENSILE_LIBPATH'] = str(WORK / 'inputs' / release)
-    before = utc()
+    before = None if blind else utc()
     timeout = 450
     if args.lane == 'inline':
         timeout = min(timeout, INLINE_DEADLINE.timestamp() - time.time() - 120)
         require(timeout > 0, 'inline cutoff')
     process = subprocess.run([binary, 'measure' if args.timed else 'gate'], input=text.encode(),
                              capture_output=True, env=env, timeout=timeout)
-    after = utc()
+    after = None if blind else utc()
     (args.folder / (name + '.out')).write_bytes(process.stdout)
     (args.folder / (name + '.err')).write_bytes(process.stderr)
     found = re.findall(r'^CASE (\S+)$', process.stdout.decode(), re.M)
     complete = re.findall(r'^END (\S+)$', process.stdout.decode(), re.M)
     require(found == cases[:len(found)] and complete == found[:len(complete)], 'unexpected case stream')
-    stamps = {} if args.lane in BLIND_LANES and not args.timed else dict(started=before, finished=after)
+    stamps = {} if blind else dict(started=before, finished=after)
     write(args.folder / (name + '.json'), dict(gpu=gpu, release=release, cases=cases, replicate=replicate, **stamps,
           returncode=process.returncode, stdout_sha256=hashlib.sha256(process.stdout).hexdigest(),
           stderr_sha256=hashlib.sha256(process.stderr).hexdigest(), attempted=found, completed=complete))
