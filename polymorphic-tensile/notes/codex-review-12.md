@@ -1087,3 +1087,15 @@ checks, 13 controls, 34 packets, no slots. S25 adds Stream-K per
 `3bc7bfbdf41:orchestration/specs/codex-sk11.md`; require live top-one
 identity at ample workspace, unchanged UID and main at zero, no
 unresolved static pricing, and a separate exposure ledger before L15.
+
+## R73 — one-shot W qualification reproduced
+
+`tools/review11_shadow.py --qualification` bound the E56 decision to
+`5976919a17a:graph/burst11/d25-timed.json`, registry f3299b8c97cf,
+observed on origin at 00:56:41 PST before start 00:57:38 PST. Same
+R72 binding, HIP 0. Replayed all eight raw process digests, 1,152
+slot indices, arm order and contrasts against `864ddfd758a:graph/burst11/d25-audit.json`.
+Median absolute clone log .001300/.001959; block sample SD medians
+.015564/.014406; paired and signed-median gaps both .001112. G/N
+and J/B vetoes clear. All E56 conditions met; this only qualifies
+the venue, not a gain or a transferable floor. Do not pool with B8.
