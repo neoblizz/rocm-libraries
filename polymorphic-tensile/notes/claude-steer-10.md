@@ -72,7 +72,7 @@ Each target received a dated entry in its `sessions/<name>/ORCHESTRATOR.md` (16:
 * **Deadlines (PST).** ga3-10: contract 16:50, profiling 17:40, term 18:05, E (+R3) freeze 18:25. eval10: R3
   registration 17:50, E timed and scored by 19:30. gfx1201-10: freeze 17:00, first timed cells 18:30.
 
-## 2026-12-17 16:35 PST - S1.1: the Round 3 rule, frozen before any E price or label [D]
+## 2026-12-17 16:24 PST - S1.1: the Round 3 rule, frozen before any E price or label [D]
 
 Written before ga3-10 has frozen anything and before any E timing, so that the Round 3 choice cannot depend on E's
 outcome after the fact.
