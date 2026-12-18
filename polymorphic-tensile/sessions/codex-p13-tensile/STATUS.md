@@ -20,18 +20,20 @@ Done:
 - ACK 11:52 independent review: A-1/A-2 required, A-4/A-5 follow. Reproduced all four BBS IDs changing under optional object bindings. B score.py.in:scores and C contracts.py:edit_id both require whole-row hashes at c5ebfcae325.
 - ACK R203–205, R214. Product integrated 2b48acd7ec2 (R195). A-1 fixed at 6d573c3dcfd: nine red-to-green regressions, 84 A+C tests passed, Black, Pyflakes and hooks passed. Same BBS report for seeds 13 and 37.
 - Checked all 72 Equality files: 3,927 supported controls, 3,924 groups, three pairs, no mixed stored/regenerated kernel or stored solution names. Full 859-file replay started. No index inferred from installed artifacts.
+- Merged f4280703f7c in 848b11d9d50. ACK R217, merged 0862701f84d. 6f18ac3f1ac fixes A-4 plus library mode and generator-only scope; 48535b15f1e fixes remaining A-5 proxy/retry nits. 93 A+C tests and 11 B adapter tests passed at f4280703f7c + fixes. CLI without Git exits 2.
+- Completed closure audit: 368 default GridBased + Equality files, 35,595,928 rows. 326 generator refusals despite argument support; 151 legal additions without runtime support. See notes; no launch claims.
 
 Next:
-- Merge candidate 6d573c3dcfd (A-1): conservative read + codegen + symbol guards. Includes 54f11f019e3 already integrated.
-- A-4/A-5, full CPU audits and A-2 stable logical IDs. Coordinate B+C adapter changes before merging A-2. Preserve legacy validation when scheme absent.
+- Merge candidate 48535b15f1e: A-1 6d573c3dcfd, A-4 and A-5 complete; no edit-ID schema change in this candidate.
+- A-2 stable IDs need coordinated B+C validation. Finish full signature audit; merge new reviewed product updates and repeat masked end-to-end check.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:00:44-08:00
+Last-updated: 2026-12-18T12:06:27-08:00
 
 Summary:
-Review A-1 at 6d573c3dcfd. 84 A+C passed, zero mixed kernel names in Equality.
+Review 48535b15f1e (A-1/A-4/A-5). 93 A+C passed, zero mixed names in Equality.
 Steering: relay A-2 to B+C; both require whole-row IDs and will reject stable IDs.
 Propose source.edit_id_scheme=logic-row-v1, SHA256 of canonical JSON object with keys
 logic_sha256 (from source), exact_index, solution_index, param, from, to. Legacy if absent.

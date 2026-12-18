@@ -301,3 +301,59 @@ files via `tensilelite/Utilities/BinaryLibraryIO.py:iterSolutionRecords` found
 309,219 distinct solution indices with `kernelName` but no UID fields or
 `codeObjectFile` bindings. No installed index was inferred from a YAML slot.
 Object hashes remain opt-in with an explicit trusted per-slot binding.
+
+## Generator closure at scale (CPU, `54f11f019e3`)
+
+**Method.** Before A-1, ran `tensilelite/OptGraph/logic.py:load_logic` and
+`tensilelite/OptGraph/enumerate.py:_inspect,_plan` on every YAML in the
+default `gfx942/{GridBased,Equality}` directories (296 and 72 respectively).
+Counted positive-size occurrences of each referenced table slot and applied
+the live oracle once per slot and edit, weighting results by those occurrences.
+This avoids generating tens of millions of JSON rows. The verdict comes from
+each replay, not from reuse of a signature. No grouping results from this run
+are used. The paths are directory labels, not a dispatch census.
+
+**Measured counts.** In 368 files: 190,477 solutions; 186,897 referenced
+slots, two `NoReject`; 35,595,928 rows, one nonpositive and two unchecked;
+225,938 slot-level verdicts; 36,987,442 row-level proposals. No loader or
+audit failures. Breakdown by generator legality and argument support:
+
+| Edit | Legal + runtime flag | Legal without runtime flag | Rejected with runtime flag |
+| --- | ---: | ---: | ---: |
+| WGM | 35,594,733 | 0 | 0 |
+| GSU removal | 223,042 | 0 | 0 |
+| GSU addition | 1,169,190 | 151 | 326 |
+
+The only observed derived change was `WorkspaceCheck` (1,392,383 occurrences).
+All 326 rejections were `OutputAmaxD` requiring split 1
+(`tensilelite/SolutionStructs/Solution.py:2958`), despite argument support.
+Unresolved field counts overlap: 34,168,744 auto GSU, 34,472 without a
+positive grid split, 1,192 auto/packed mappings and two `NoReject` controls.
+No hardware predicates were evaluated, no performance measured, and no entry
+was enabled. A table match does not imply actual dispatch.
+
+## A-4 and A-5: provenance and scope (`6f18ac3f1ac`, `48535b15f1e`)
+
+- `tensilelite/OptGraph/enumerate.py:_source` records Git HEAD and checkout
+  dirtiness, not the uncommitted file list. Seven tests failed before adding
+  provenance and matching mode. Checked real clean and dirty checkouts and
+  `python -m tensilelite.OptGraph` without a Git directory (exit 2, concise
+  diagnostic on stderr, no JSON or traceback). `source.legality_scope` is
+  `generator_only`, separate from runtime predicates or verification.
+- `tensilelite/OptGraph/logic.py:_load_with_type` preserves the declared mode
+  before dict-format normalization. The BBS row is Equality but the MX auto
+  fixture in the same directory is GridBased. Also loaded the legacy list
+  `gfx942_228cu/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_ZB_UserArgs.yaml`
+  (1,610 solutions, 1,660 rows) as GridBased via `LibraryIO.py:parseLibraryLogicList`.
+- `tensilelite/OptGraph/tracking.py:track,Trace.terminal_reject_reasons` and
+  `tensilelite/SolutionStructs/Solution.py:_TrackedState` keep setup failures,
+  exceptions and serialization from leaking a proxy. Only rejections since
+  the most recent `Valid=True` appear on the verdict. A BBS control with auto
+  depth retried rejected attempts, then succeeded at depth 64; a test injected
+  a final rejection there. The trace preserved the attempts but the verdict
+  contained only that final reason. All three new tests failed before the fix
+  (`tensilelite/OptGraph/tests/test_oracle.py:test_retried_depths_do_not_explain_terminal_rejection`
+  and the two preceding tests).
+- 93 masked A+C tests passed against product `f4280703f7c` plus these changes.
+  Rebuilt the targeted Release scorer under the disk limit and passed all 11
+  adapter tests at B `e4c01872005`. No GPU work.
