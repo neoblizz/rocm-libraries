@@ -52,6 +52,9 @@ Done:
 - All 72 Equality-directory plans reproduced across seeds and paths. All 8,711 prior edits byte-identical; 1,877 new automatic GSU edits (267 removals, 1,610 additions), four unresolved entries. Native C++ matched Python for all 1,877 plus 269 E1b automatic rows and 14 edge cases. Adjacent suite: 840 passed, one existing xfail, 298 snapshots passed.
 - ACK 13:38 steering: fast-forward merged 32a5273a57d with C d75dbea0fa8 (R265/266/268). CONTRACT.md:85 matches legal automatic GSU edits: [-1, from], effective WorkspaceCheck, no WGM marker. R268 addresses R264 for the declared key. E1b row 2 gives 2 at 304 CUs but 1 at 228 in both native and Python. E3 must check the live 304-CU profile separately.
 - Clean 32a5273a57d: 159 A+C and four separate real CLI tests passed. Replayed all 272 splits and eight E2 comparisons. M3 seeds 13/37 identical 2ea6f06f6279…, candidates unchanged from 04ea93860a3, no verification or emission.
+- ACK 13:55 R269 integration PASS at 32a5273a57d: independent M3 digest, 159 + 4 pytest and 261 CTests, R267 replay and R268 negative control confirmed. No E3 timing assignment.
+- Evidence pushed at 7a3da789ce7; removed session build trees. Read-only finalize-history.sh codex-p13-tensile (origin/polymorphic-tensile e08c461685e is an ancestor):
+  pt/codex-p13-tensile tip=7a3da789ce7 contains_old_base=no host_hits_in_history=0
 
 Next:
 - Stand by for E3 questions on the resolver pinned at 32a5273a57d. No new feature work. Finalize notes, audit and STATUS at 17:30 PST per steering.
@@ -59,10 +62,10 @@ Next:
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T13:40:34-08:00
+Last-updated: 2026-12-18T13:56:06-08:00
 
 Summary:
-ACK 13:38. R262 merged; on 32a5273a57d. CONTRACT section 1 matches. R268 gates declared CUs.
+R262 merged; R269 integration PASS on 32a5273a57d. CONTRACT matches. History clean at 7a3da789ce7.
 E1b 269/269 auto + 3 controls; E2 8/8 unspecialized rank 2 -> 1 first. CPU only.
 1,877 new splits match native; 8,711 prior edits unchanged. 159 A+C + 4 CLI passed. M3 identical.
 Available for E3 questions until 17:30 PST. Check live gfx942/304 CUs separately. No blockers.
