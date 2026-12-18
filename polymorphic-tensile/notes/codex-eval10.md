@@ -1264,3 +1264,15 @@ all 2,000 jobs, four L releases and 202 replicas. `graph/eval10/l2-jobs.json`
 SHA-256 `2bf1165a7d14a96855792cc8d349840fec8b80bf1bbe25e3d5b0b670a19194ad`.
 109 focused tests passed, Ruff clean. Use the identical L probe and
 release directory for gates, not new builds or images.
+
+## E35. L2 blind admission [correctness only]
+
+`71679bda6fb9892d9b0760753d9eb928bcc09238`, E3 procedure, `--panel L2`,
+private `l2-blind1`. All eight locked MI300X gfx942, M3000100, 304 CUs,
+750 W, HIP runtime/driver 70226015, clocks in `graph/eval10/l2-gate.json:run`.
+All **2,000/2,000** live identities, 4,000 strict arms and **16,000**
+pattern checks passed. No refusals, replacements, timed slots, labels
+or prices. E3 limitations apply. No device contention at preflight or
+postflight and all locks released. Replay identical, gate SHA-256
+`66afdf31680f68698d3176eabc26048e0a33f87dbf315cabe8a2e36c42fc479d`.
+Not a release; require origin forecast and pushed receipt as in E33.
