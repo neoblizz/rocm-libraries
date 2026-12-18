@@ -112,10 +112,15 @@ def test_no_convex_endpoint_repair_in_exposed_panel():
 
 def test_verification_counts_are_not_arm_precision():
     data = bounds.supplement()
-    queue = data['pool_then_slurm_counts_only']['budgets']['10']
-    assert queue['area'] == queue['structural'] == 43 and queue['captures']['B'] == 50
-    assert queue['captures']['P1'] == 57 and queue['random_expected'] == 105 * 139 / 1054
+    for site, expected, budget, gains, total in [('pool', (33, 41, 38), 82, 94, 815),
+                                                 ('slurm', (15, 15, 15), 24, 45, 239)]:
+        queue = data['sites'][site]['budgets']['10']
+        assert queue['area'] == queue['structural']
+        assert (queue['structural'], queue['captures']['P1'], queue['captures']['B']) == expected
+        assert queue['random_expected'] == budget * gains / total
     pool = data['sites']['pool']['measured_T_below_predicted_S']['B']
     assert pool['precision'] == 92 / 193 and pool['unresolved'] == 21
     with pytest.raises(ValueError):
         bounds.verification([dict(natural=4)], ['P1'])
+    with pytest.raises(ValueError, match='mixed verification site'):
+        bounds.verification([dict(site=name, natural=2) for name in ('pool', 'slurm')], ['P1'])

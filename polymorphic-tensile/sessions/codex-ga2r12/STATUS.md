@@ -20,13 +20,15 @@ Done:
 - ACK 10:11 D32 supersedes queue order: P18 first, then H1 alongside E1b continuation. Decision gates encoded; 47 tests passed.
 - ACK 10:16 S51 Q1: replaced pooled table with per-machine counts and intervals. Merged-base replay of all H0 rows passed.
 - P18 cleared. 10:16:05–08 PST / 18:15:12–16 UTC: no idle builder lane at frozen preflight. No ptq, lock or dispatch; no ledger/result.
+- 10:18:20 PST additional read-only worker.empty(2) check not idle, no invocation. 49 masked tests + Ruff, per-site queue guard.
+- ACK 10:20 steering: H1 once when sweep12p posts E1b end. P17 waits six minutes maximum. No further action on pool until then.
 Next:
-- Verify a free window with the frozen ptpool script, no HOLD or priority conflict. First capture only, both clocks, then H2.
+- Watch origin/pt/codex-sweep12p STATUS for E1b end. Check HOLD and space, timestamp both clocks, tools/ga2r12/staged.sh run once. Stop on refusal. H2 by 13:30.
 Blockers:
 - No fresh removal test in phase 12. A literal reflection of the selector is a no-op: helper coverage, not direction, gates F2.
-Last-updated: 2026-12-18T10:17:24-08:00
+Last-updated: 2026-12-18T10:21:38-08:00
 Summary:
 H0 exposed: Fp8 pool X1 error .241→.077, but 3/94 gains; Slurm 2/45.
 All gains D8. Even perfect S-only repair cannot flip 92/94 pool; convex ceiling 5/94.
 10% queue/P1/B: pool 33/41/38; Slurm 15/15/15. No gate.
-P18 cleared, H1 admission refused pre-lock. No acquisition. H2a ready; no fresh test.
+H1: only when sweep12p posts E1b end, one attempt in 6 min before P17. No fresh test.

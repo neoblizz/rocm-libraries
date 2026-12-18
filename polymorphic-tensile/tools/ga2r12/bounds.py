@@ -48,6 +48,7 @@ def screen(rows, percent, methods=exposed.METHODS):
 
 
 def verification(rows, methods):
+    require(len({row.get('site') for row in rows}) == 1, 'empty or mixed verification site')
     require(all(row['natural'] == 2 for row in rows), 'not GA2 split two')
     queue = sorted(rows, key=lambda row: (row['natural'], row['elements']))
     count = sum(map(gain, rows))
@@ -70,12 +71,11 @@ def supplement():
         sensitive = {method: calls([row for row in panel if row['median_us'][1] < row['cycles'][method][0]
                                     / CYCLES_PER_US]) for method in ('P1', 'B')}
         sites[name] = dict(**verification(panel, exposed.METHODS), measured_T_below_predicted_S=sensitive)
-    counts_only = verification([row for row in rows if row['site'] != 'SG'], exposed.METHODS)
-    return dict(schema='ga2r12/exposed-screen/1', source=probe.SOURCE, sha256=sha(raw),
+    return dict(schema='ga2r12/exposed-screen/2', source=probe.SOURCE, sha256=sha(raw),
                 structural='All natural GSU=2 per arms.geometry. Sort by (natural, MN, plan position). '
                            'Area drops natural. Random expectation = k*gains/n. Cost is pairs, not seconds.',
                 sensitivity='W/L/U conditional on measured T median < predicted S; never a model or an upper bound.',
-                sites=sites, pool_then_slurm_counts_only=counts_only)
+                sites=sites)
 
 
 def limits(rows):

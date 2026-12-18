@@ -98,10 +98,10 @@ def replay(site, batch):
                     and label['launches'] == [2, 1] and label['workspace_bytes'] == [
                         packets[case][arm]['launches'][0]['space'] for arm in 'ST'], 'price or launch drift')
             estimate = arms.evaluate(row, frame['kernels'][row['uid']], packets[case], price, bills, controls['S'])
-            projection, reason = forward.clock_projection(child, row, packets[case], fresh)
-            require(reason == estimate['clock_abstain'] and (reason == 'not_two_fnuz' or (
-                    projection['cycles'] == estimate['cycles']['B']
-                    and projection['predicted_pct'] == estimate['predicted_pct']['B'])), 'clock projection drift')
+            quote = forward.clock_quote(child, row, packets[case], fresh)
+            require(quote['abstain'] == estimate['clock_abstain'] and all(
+                quote['cycles'][key] == estimate['cycles'][method] and quote[key] == estimate['predicted_pct'][method]
+                for key, method in [('P1', 'P1'), ('GA2R', 'B')]), 'clock projection drift')
             first = label['first']['median_us']
             require(len(first) == 2 and all(isfinite(value) and value > 0 for value in first), 'invalid first medians')
             cell = row['cell']

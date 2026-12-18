@@ -501,3 +501,19 @@ exited 23 on the absent ledger. Two read-only checks at 18:15:29 and
 and frozen ptpool scripts have different digests; whether state or the
 probe differed is not established. No retry loop. Only a newly verified
 idle window with the frozen probe can admit the first acquisition.
+
+**10:20 steering ACK.** At 10:18:20 PST a separate read-only readiness
+check saw lanes 1–7 available in the staged `ptpool gpus`, but then
+`tools/perfwave9/worker.py:empty(2)` rejected utilization. It did not
+reach `staged.sh run`. KFD ownership or load may be transient; this is
+not evidence of which process was responsible. No change to the frozen
+checks. Next window: **one attempt only** when sweep12p publishes E1b's
+end. P17 timing waits six minutes at most. No transfer on refusal.
+
+**CPU interface.** `tools/ga2r12/pricing.py:clock_quotes` binds and
+replays the parent and returns clock-stage quotes with both signed cycle
+differences, percentages and explicit abstentions. A missing parent is
+not a valid fallback. S51: `tools/ga2r12/bounds.py:verification` now
+rejects mixed sites and `verification.json` schema 2 removes the retired
+combined diagnostic. All site results are unchanged. 49 masked tests
+and Ruff passed. No decision based on a partial probe.

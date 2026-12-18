@@ -1,7 +1,8 @@
-"""Usage: from ga2r12.pricing import clock_projection  # after model12.bind and calculate."""
+"""Usage: from ga2r12.pricing import clock_quotes  # replay both arms, with no label inputs."""
 
+from eval12.forecast import P1
 from ga2r12 import arms
-from graph_origami.evidence import require, sha
+from graph_origami.evidence import require, sha, unique, verified
 from model12 import pricing as parent
 from perfwave9.panel import compact
 
@@ -41,3 +42,27 @@ def clock_projection(frame, row, packets, price):
     predicted = arms.delta(before, after)
     require(predicted == price['delta_pct']['Fp8'], 'different clock projection')
     return dict(cycles=[before, after], predicted_pct=predicted, shape=shape), None
+
+
+def clock_quote(frame, row, packets, price):
+    projection, reason = clock_projection(frame, row, packets, price)
+    require(price['predicted_delta'] is not None, 'missing P1 is not an abstention')
+    baseline = [price['cycles'][arm][price['default']] for arm in 'ST']
+    require(arms.delta(*baseline) == price['predicted_delta'], 'changed P1 bill')
+    candidate = baseline if reason else projection['cycles']
+    identity = {field: row[field] for field in ('uid', 'symbol', 'body', 'code', 'problem')}
+    return dict(**identity, packets_sha256=price['packets_sha256'], abstain=reason,
+                cycles=dict(P1=baseline, GA2R=candidate), P1=price['predicted_delta'], GA2R=arms.delta(*candidate),
+                delta_cycles=dict(P1=baseline[1] - baseline[0], GA2R=candidate[1] - candidate[0]))
+
+
+def clock_quotes(frame, text, *, power_cap_w, cus):
+    """Use the bound parent, not forecasts supplied by a caller. D27 is an independent prerequisite."""
+    verified('tools/model12/pricing.py', P1)
+    verified(parent.CONFIG, P1)
+    packets = parent.bind(frame, text)
+    rows = unique((row['id'], row) for row in frame['rows'])
+    estimates = parent.calculate(frame, packets, power_cap_w=power_cap_w, cus=cus)
+    quotes = unique((case, clock_quote(frame, rows[case], packets[case], price)) for case, price, _, _ in estimates)
+    require(list(rows) == list(quotes), 'incomplete or reordered P1 replay')
+    return quotes

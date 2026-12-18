@@ -70,3 +70,39 @@ def test_swapped_or_wrong_cost_fails_instead_of_fallback(sample):
                 dict(price, predicted_delta=0), dict(price, default='Fp8')):
         with pytest.raises(ValueError):
             pricing.clock_projection(frame, row, packets[case], bad)
+
+
+def test_clock_quotes_bind_replayed_costs_and_keep_abstentions(sample, monkeypatch):
+    frame, text, packets, prices = sample
+    cases = [row['id'] for row in frame['rows']]
+
+    def frozen(plan, bound, *, power_cap_w, cus):
+        assert plan == frame and bound == packets and (power_cap_w, cus) == (750, 304)
+        return [(case, prices[case], None, None) for case in cases]
+
+    monkeypatch.setattr(parent, 'calculate', frozen)
+    quotes = pricing.clock_quotes(frame, text, power_cap_w=750, cus=304)
+    assert list(quotes) == cases
+    for case, quote in quotes.items():
+        source, target = quote['cycles']['GA2R']
+        assert quote['delta_cycles']['GA2R'] == target - source
+        assert quote['P1'] == prices[case]['predicted_delta']
+        assert quote['packets_sha256'] == prices[case]['packets_sha256']
+        if case == cases[0]:
+            assert quote['abstain'] is None and quote['GA2R'] == prices[case]['delta_pct']['Fp8']
+        else:
+            assert quote['abstain'] == 'not_ga2_removal' and quote['GA2R'] == quote['P1']
+            assert quote['cycles']['P1'] == quote['cycles']['GA2R']
+    cases.pop()
+    with pytest.raises(ValueError, match='incomplete'):
+        pricing.clock_quotes(frame, text, power_cap_w=750, cus=304)
+
+
+def test_missing_price_is_not_a_fallback(sample):
+    frame, _, packets, prices = sample
+    row = frame['rows'][1]
+    case = row['id']
+    with pytest.raises(ValueError, match='missing P1'):
+        pricing.clock_quote(frame, row, packets[case], dict(prices[case], predicted_delta=None))
+    with pytest.raises(ValueError, match='changed P1'):
+        pricing.clock_quote(frame, row, packets[case], dict(prices[case], predicted_delta=99999))
