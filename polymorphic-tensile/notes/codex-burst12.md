@@ -814,3 +814,18 @@ the draw, prices, independent verification, each phase plan, receipt
 and final label commitment before advancing. 47 focused masked tests
 passed (`tools/burst12`, `tools/burst11/test_d21.py`, `orchestration/tests/test_slurm.py`),
 including the C36 board refusal, packet and null negatives.
+
+## C40. Equality forecast release [to steering and review; before gate]
+
+`7e961c66144` draw verified from origin. Masked `python3 -B -m
+burst12.transfer prices` twice, identical bytes. **Predicted** F0
+100(T/S−1), positive means slower: median +23.534868% tree (range
++1.764515 to +47.382159), +203.013701% parallel (+48.741129 to
++444.961170). Zero always 0. F0 predicts slower in 58/58: **no
+possible discordance vs always slower**, hence no sign superiority or
+gain precision claim. No registered abstentions after C37. No effect
+filtering. `graph/burst12/equality-prices.json` SHA-256
+`52ec610f5e5b02f0cd98d4e89af08b40c09af79e2ba44b86746106a987e245c1`,
+`graph/edits/codex-burst12-equality.json`. F0 static fixup only,
+`tools/burst12/rates95.py:hardware,endpoint` at exact final grid and
+unchanged recipe; parallel conversion bound separately. No deployment.

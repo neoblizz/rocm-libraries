@@ -1,0 +1,37 @@
+{
+  "session": "codex-burst12",
+  "edit": "native_workspace_removal",
+  "edit_ops": [
+    "reduce the available WorkspaceBudget from 268435456 to zero on each unchanged USO1 Equality incumbent",
+    "resolve static StreamK all-tile grid Lp to L; eliminate partials and the parallel conversion if present"
+  ],
+  "nodes": ["WorkspaceBudget", "USO", "WorkAssignment", "StreamKGrid", "Reduction", "PartialBytes", "Conversion", "TIME"],
+  "edges": [
+    "WorkspaceBudget + USO -> WorkAssignment -> StreamKGrid",
+    "StreamKGrid -> grid fill -> TIME",
+    "StreamKGrid -> Reduction -> PartialBytes -> TIME",
+    "Reduction -> Conversion -> TIME"
+  ],
+  "regime": {
+    "hardware": "1002:75a3:00, gfx950, 256 CU, SPX/NPS1, 1400 W; C13 binding 40619",
+    "prospective_repin": "7.2.0/70226015 to 7.2.2/70253211 before all P5 profiles and attempts",
+    "cases": "FP16 or BF16, batch one, GSU0 GA4, queue off, 4 B partials, USO1, same UID and body per pair",
+    "strata": {"tree": 24, "parallel": 34},
+    "repeat_counts": {"tree": 6, "parallel": 9},
+    "coverage": "428 CPU pairs; 4 duplicate main bodies removed; 272 stock refusals, then cap 12/file/stratum",
+    "decision": "C32 first-pass median abs-log error F0 minus zero per stratum; tree descriptive only, joint ineligible"
+  },
+  "predicted_delta": {
+    "path": "L,p,serialized reduction -> static region L (parts=1) -> grid and fixup traffic -> Origami fixup(T) - fixup(S)",
+    "model": "aae621c0749115cd162dd157a619ea5cc441b9c3, id75a0 analytical row for 75a3; no extra tariff",
+    "traffic_S_bytes": {"tree": "8*MT0*MT1*L*(p-1)", "parallel": "8*M*N*p"},
+    "traffic_T_bytes": 0,
+    "by_id": "graph/burst12/equality-prices.json:rows[id].F0",
+    "sha256": "52ec610f5e5b02f0cd98d4e89af08b40c09af79e2ba44b86746106a987e245c1",
+    "units": "cycles and 100*(T/S-1); positive is slower",
+    "median_pct": {"tree": 23.534867787377223, "parallel": 203.01370080290425},
+    "zero_pct": 0
+  },
+  "measured_delta": null,
+  "evidence": ["notes/codex-burst12.md:C32,C35,C37,C39,C40", "graph/burst12/equality-screen.json", "graph/burst12/equality-availability.json", "graph/burst12/equality-draw.json"]
+}
