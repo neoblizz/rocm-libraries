@@ -1473,3 +1473,39 @@ are not identical even where their counts match.
 `runs.jsonl:61–64`, `tools/attr11/score19.py:history,inline_steps`,
 `tools/tcov11/price.py:prices`, `tools/cover11/price.py:endpoint,costs`,
 `tools/cover11/forecast.py:project_f2`. No new clock curve or fitted term.
+
+## T34. L15 tree only: separate acquisition contract [before dispatch]
+
+**03:35 PST steering accepted.** T19 finished at 03:34:54 PST; no
+T27 tree pass was ever dispatched. Take a new, independent budget for
+the original **88 tree** workspace removals, not a retry or extension
+of the spent parallel budget. Keep `6f68f2f94d0:graph/edits/codex-attr11-t27-forecast.json`
+and its `graph/attr11/t27/l15t-predicted.jsonl` and job manifest hashes
+unchanged. Only the previously revealed E107 first passes for the frozen
+T27 residual and decomposition; no new timing labels, scores, selection,
+repricing, pooling with parallel or claim on a partial stratum.
+
+**Same secondary hypotheses, not a new primary:** negative mean main
+gap; work falls, service worsens; total EA falls; positive total-EA
+rank against the signed original residual. Both modeled and observed
+separate post charges are zero. T27's exact identities, normalizations,
+10,000 paired draws at seed 11114, T1 controls and cuts apply unchanged.
+Report T-only support, matched clocks and all-six separately; M/U is not
+GHz. Three consecutive C, R, W passes of 88 each, all eight free lanes
+on the primary 750 W pool, no overlap or replacement, HOLD check before
+every chunk, each strictly between 0 and 300 s, prior sum ≤300 s before
+dispatch and total ≤600 s including attempts. Last start before 04:33,
+stop by 04:39 PST. New PTQ tranche and private receipt directory.
+
+```sh
+tools/attr11/cpu.sh python3 -B -m attr11.budget34 --write
+orchestration/bin/ptq freeze graph/attr11/t34/budget.json
+# Commit, push and check both pins before staging.
+orchestration/bin/ptq check-frozen graph/edits/codex-attr11-t27-forecast.json
+orchestration/bin/ptq check-frozen graph/attr11/t34/budget.json
+ATTR11_SERIES=t34 bash tools/attr11/queue.sh stage
+ATTR11_SERIES=t34 bash tools/attr11/queue.sh all
+tools/attr11/cpu.sh python3 -B -m attr11.read34 --write --ledger
+tools/attr11/cpu.sh python3 -B -m attr11.accounting --t34 --raw --write
+tools/attr11/cpu.sh python3 -B -m attr11.score34 --write
+```
