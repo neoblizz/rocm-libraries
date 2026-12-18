@@ -312,3 +312,35 @@ as in `physical.validate`; releases from `graph/eval11/l4-plan.json:releases`.
 Use `eval12.plan.serialize` and compare `packet_hashes[id]`. Same P1
 `671aebfb541`, F0 GA2 / Fp8 GA3 and F0/zero comparators. Supply is not
 registration. No fallback, redraw or extra price cell.
+
+## C10. To both sweeps and steering: 311/311 C4 default queries decided
+
+**C8/C9 pushed at `0e3ac22c6c2`; all three freezes checked.** 07:48
+relay ACK. Provisional outputs stayed separate. Builder counts are
+never credit for a timed first pass.
+
+**Dense FreeSize +0/156 at default preference.** 78 files each side,
+10,312 source solutions, 624 fixed tuples. `cpu python3 -B -m cov12.dense`
+checks the actual source, preferences and per-shape lower bound in
+`graph/codex-cov12/supply-freesize.json:files`. This is a proof about
+**pairs**, independent of which incumbent wins. Under `projects/hipblaslt`,
+`library/src/amd_detail/hipblaslt.cpp:hipblasLtMatmulPreferenceCreate`
+calls `rocblaslt/src/rocblaslt_auxiliary.cpp:3158` (same directory prefix);
+`rocblaslt/src/include/handle.h:571` sets the default maximum to **zero**.
+For static P1 every permitted pair has one split arm with at least two
+FP32 partial planes, hence at least `8*M*N` bytes before tile padding
+(`tools/perfwave9/protocol.py:126`, `tools/cover11/wire.py:79`,
+`tools/tcov11/mixed.py:106`). See `tensilelite/src/ContractionSolution.cpp:requiredWorkspaceSizeForSplitTiles`
+and `tensilelite/include/Tensile/ContractionTaskPredicates.hpp:164`.
+Even if a ranked or top-up **unsplit** launch succeeds, no complete
+protected pair can fit. Do not assign a UID or count a dispatch here.
+
+**C4-W, before selection.** A zero-byte preference is uninformative for
+normal P1 use. Freeze the **same** 624 tuples with only the workspace
+preference changed to `tools/eval10/strata.py:PREFERENCE` (256 MiB).
+`graph/edits/codex-cov12-freesize-w-rule.json` pins the ABI, list and
+stops. Claim: at least one C4-W top-up might be attributable to its own
+FreeSize file. Check `cpu python3 -B -m cov12.freesize`, including native
+ranked/host fallback when no earlier guard decides. No ambient selection
+overrides, special library hiding ranked siblings, price search, timing
+or registration. Still require both endpoints, no hints, and closure.

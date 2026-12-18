@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from cov12 import census, problems, unkeyed
+from cov12 import census, dense, problems, unkeyed
 from graph_origami.evidence import ROOT, parse, sha
 
 
@@ -40,3 +40,18 @@ def test_no_production_pair(group, size):
             assert sum(item['static_screen'].values()) == item['solutions']
             counts.update(item['static_screen'])
     assert counts == source['counts']['static_screen']
+
+
+def test_dense_refusal_and_exact_unkeyed_partition():
+    frame = parse(problems.OUTPUT.read_bytes())
+    seen = Counter()
+    for group in ('streamk', 'experimental', 'grouped', 'freesize'):
+        record = parse((census.OUT / f'supply-{group}.json').read_bytes())
+        seen.update(record['files'].keys())
+    assert seen == Counter(frame['files'].keys())
+    for item in record['files'].values():
+        assert item['workspace_bytes'] == 0 < min(item['split_minimum_bytes'])
+        assert [dense.minimum(shape) for shape in item['problems']] == item['split_minimum_bytes']
+    assert dense.extended() == parse(dense.RULE.read_bytes())
+    with pytest.raises(ValueError):
+        dense.minimum([0, 1, 1, 4])
