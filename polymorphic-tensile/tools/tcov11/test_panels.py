@@ -10,7 +10,8 @@ from tcov11 import admit, census, forecast, mixed, wire
 @pytest.mark.parametrize('group,tag,contrast', [('L11', 'x4ta', {'GA3': ['Fp8', 'zero']}),
                                                 ('L12', 'x4ea', {'GA2': ['F2+GA3', 'F0']}),
                                                 ('L13', 'x4ma', {'GA2': ['F2+GA3', 'F0']}),
-                                                ('L14', 'x4pa', {'GA3': ['Fp', 'zero']})])
+                                                ('L14', 'x4ea', {'GA2': ['F2+GA3', 'F0']}),
+                                                (None, 'x4pa', None)])
 def test_price_vector_and_binding_on_exposed_rows(group, tag, contrast):
     frame = parse((census.OUT / (tag + '-plan.json')).read_bytes())
     raw = (census.OUT / (tag + '-packets.tsv')).read_text()
@@ -19,8 +20,11 @@ def test_price_vector_and_binding_on_exposed_rows(group, tag, contrast):
     binding = sha(compact({case: sha(compact(packets)) for case, packets in arms.items()}))
     graph = parse((ROOT / 'graph/edits' / ('codex-tcov11-' + tag + '.json')).read_bytes())
     methods, rows = graph['methods'], graph['predicted_delta']
-    assert admit.primary(group) == dict(draws=10000, seed=11000 + int(group[1:]), **contrast)
-    assert admit.PANELS[group][:2] == (api.extension(frame), api.abi(frame))
+    if group is None:
+        assert (api.extension(frame), api.abi(frame)) == ('x4p', 'abi4p')
+    else:
+        assert admit.primary(group) == dict(draws=10000, seed=11000 + int(group[1:]), **contrast)
+        assert admit.PANELS[group][:2] == (api.extension(frame), api.abi(frame))
     forecast.validate(frame, rows, binding, methods)
     with pytest.raises(ValueError, match='ST pair'):
         forecast.validate(frame, rows, 'unexpected', methods)
@@ -60,3 +64,31 @@ def test_source_cell_includes_the_serialized_b_type_even_with_short_band(tag):
         admit.check_stratum(dict(row, band='unrelated'), shape, kernel)
     with pytest.raises(ValueError, match='source stratum'):
         admit.check_stratum(dict(row, stratum='wrong'), shape, kernel)
+
+
+def test_no_admission_for_withdrawn_panel():
+    with pytest.raises(ValueError, match='L12 withdrawn'):
+        admit.registration('unused', 'L12', 'unused')
+
+
+def test_selector_checks_identity_and_both_endpoints():
+    from tcov11 import preflight
+
+    row = dict(id='case', index=153, natural=1, parts=2)
+    frame = dict(rows=[row])
+    first = b'case S 153 153 1 1 1 1 1\n'
+    second = b'case T 153 153 1 1 1 1 2\n'
+    positive = first + second
+    assert preflight.check(frame, positive)['endpoints'] == 2
+    for invalid in (first, first + first, positive + second, positive.replace(b'153 153', b'153 143'),
+                    positive.replace(b'1 1 1 1 2', b'1 1 0 1 2'), positive.replace(b'1 1 1 1 2', b'1 1 1 1 1')):
+        with pytest.raises(ValueError):
+            preflight.check(frame, invalid)
+    with pytest.raises(ValueError, match='duplicate'):
+        preflight.check(dict(rows=[row, row]), positive)
+    refused = positive.replace(b'153 153 1 1 1 1', b'153 -1 1 0 0 0')
+    with pytest.raises(ValueError, match='veto'):
+        preflight.check(frame, refused)
+    assert preflight.check(frame, refused, ['case'])['refused'] == ['case']
+    with pytest.raises(ValueError, match='missed E75'):
+        preflight.check(frame, positive, ['case'])

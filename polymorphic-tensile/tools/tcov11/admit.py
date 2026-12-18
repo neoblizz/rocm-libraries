@@ -11,19 +11,20 @@ from eval10.panel import attach_kernels, category
 from ga3_10.roster import blob
 from graph_origami.evidence import git, parse, require, sha, verified
 from perfwave9.panel import compact, save
+from perfwave9.panel_d import token
 from perfwave9.trace import metadata
-from tcov11 import census, closure, coverage, dense, fresh, inventory, mixed, price, proof, release, wire
+from tcov11 import census, closure, coverage, dense, fresh, inventory, mixed, preflight, price, proof, release, retirement, wire
 
 
 RELEASE = 'cb2a40d867c'
 PANELS = {'L11': ('x4t', 'abi1', 'price'), 'L12': ('x4e', 'abi4m', 'tariff'),
-          'L13': ('x4m', 'abi4m', 'tariff'), 'L14': ('x4p', 'abi4p', 'plain')}
+          'L13': ('x4m', 'abi4m', 'tariff'), 'L14': ('x4e', 'abi4m', 'tariff')}
 
 
 def primary(group):
     require(group in PANELS, 'unknown panel')
-    if group in ('L11', 'L14'):
-        contrast = {'GA3': ['Fp8' if group == 'L11' else 'Fp', 'zero']}
+    if group == 'L11':
+        contrast = {'GA3': ['Fp8', 'zero']}
     else:
         contrast = {'GA2': ['F2+GA3', 'F0']}
     return dict(seed=11000 + int(group[1:]), draws=10000, **contrast)
@@ -34,6 +35,7 @@ def target(group):
 
 
 def registration(peer, group, builder):
+    require(group != 'L12', 'D27: L12 withdrawn in full')
     require(re.fullmatch('[0-9a-f]{11,40}', peer), 'pin evaluator gate commit')
     revision = git('rev-parse', peer + '^{commit}')
     git('merge-base', '--is-ancestor', revision, 'origin/pt/codex-eval11')
@@ -60,8 +62,11 @@ def registration(peer, group, builder):
     require(frame['census_sha256'] == sha(verified(census.OUTPUT, source))
             and frame['screen_sha256'] == sha(data['screen.json']), 'different source population')
     rows = frame['rows']
-    if group in ('L12', 'L13'):
+    if group in ('L13', 'L14'):
         require(all((row['ga'], row['natural'], row['parts']) == (2, 1, 2) for row in rows), 'not all GA2 additions')
+        comparisons = ['F2+GA3 minus zero', 'F2+GA3 minus Fp'] if group == 'L13' else ['F2+GA3 minus Fp8']
+        require(all('GA2 1->2: ' + item in frame['secondary'] for item in comparisons + ['F0 minus zero']),
+                'missing registered secondary')
     else:
         require(any(row['ga'] == 3 for row in rows), 'missing primary GA3 cell')
     require(0 < len(rows) <= frame['limit'] == 2000 and frame['replicate'] == prior.replicas(rows, group)
@@ -103,11 +108,17 @@ def check_history(history, pin, group, builder):
     require(plans == set(previous) | {group} and set(prior.EXTENSIONS) | {'L8'} <= previous.keys(),
             'missing earlier registration')
     require(group == 'L11' or {'L9', 'L11'} <= previous.keys(), 'missing packed or TN test')
+    require(group not in ('L13', 'L14') or 'L12' in previous, 'lost L12 exposure')
+    require(group != 'L14' or 'L13' in previous, 'lost L13 exposure')
     peers = {}
     for name, hashes in previous.items():
         raw = blob('graph/eval11/' + name.lower() + '-plan.json', pin)
-        gate = blob('graph/eval11/' + name.lower() + '-gate.json', pin)
-        require(hashes == dict(plan=sha(raw), gate=sha(gate)), 'changed exposure')
+        if name == 'L12':
+            expected = retirement.withdrawal(pin, raw)
+        else:
+            gate = blob('graph/eval11/' + name.lower() + '-gate.json', pin)
+            expected = dict(plan=sha(raw), gate=sha(gate))
+        require(hashes == expected, 'changed exposure')
         if name not in prior.EXTENSIONS:
             peers[name] = raw
     sources = history['proof_sources']
@@ -148,6 +159,11 @@ def check_history(history, pin, group, builder):
 def joint(history, binding):
     inputs = check_history(history, binding['registration'], binding['cohort'], binding['builder'])
     blocked, receipts = release.joint(*inputs)
+    if 'L12' in inputs[1]:
+        rows = parse(inputs[1]['L12'])['rows']
+        require(all(token(row, field) in blocked[field] for row in rows
+                    for field in ('uid', 'body', 'code', 'problem', 'symbol')),
+                'retired row not fully excluded')
     report = receipts['joint']
     require(history['after_closure'] == report['counts'] and history['alias_entries'] == report['alias_entries']
             and history['closure_sha256'] == report['sha256'],
@@ -232,6 +248,8 @@ def audit(peer, group, builder):
             matches, _ = prior.witness((job, directory, selected))
     else:
         matches, report = dense_witness(frame, blocked, screen)
+        checks['selector'] = preflight.run(frame)
+        checks['terminal_sha256'] = retirement.TERMINAL
     require(matches == len(rows), 'incomplete source witness')
     checks['hits']['code'] = 0
     checks.update(bodies=matches, files=len({row['logic_file'] for row in rows}),

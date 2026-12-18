@@ -11,12 +11,12 @@ from eval10 import score
 from ga3_10.roster import blob
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
-from tcov11 import census, fresh
+from tcov11 import census, fresh, retirement
 
 
 OWNER = 'codex-tcov11'
 PEER = 'origin/pt/codex-eval11'
-PANELS = ('L11', 'L12', 'L13', 'L14')
+PANELS = ('L11', 'L13', 'L14')
 
 
 def require_closed():
@@ -27,6 +27,9 @@ def require_closed():
         original = blob('graph/eval11/' + name, PEER)
         if OWNER in parse(original)['forecasts']:
             tag = name.split('-')[0]
+            if tag == 'l12':
+                retirement.withdrawal(PEER, original)
+                continue
             held = parse(verified(census.OUT / ('held-' + tag + '.json'), 'origin/pt/' + OWNER))
             require(held['plan_sha256'] == sha(original), 'P7: wrong or outstanding forecast')
 

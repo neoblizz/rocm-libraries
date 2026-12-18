@@ -13,7 +13,7 @@ from tcov11 import admit, census, plain, price, tariff
 
 
 SOURCES = ('admit', 'forecast', 'price', 'wire', 'coverage', 'inventory', 'closure', 'fresh', 'proof', 'releases',
-           'release', 'mixed', 'dense', 'serial', 'tariff')
+           'release', 'mixed', 'dense', 'serial', 'tariff', 'retirement', 'preflight')
 REGIMES = {'x4t': 'explicit TN F8/B8 to BF16', 'x4e': 'Equality FNUZ, GA2 1 to 2',
            'x4m': 'mixed F8/Half or Half/F8, two Half MAC inputs, GA2 1 to 2',
            'x4p': 'Equality plain epilogue, Half/BF16/XFloat32 MAC, no side outputs'}
@@ -46,6 +46,9 @@ def document(pin, group):
     audit = parse(admission)
     frame, packets, binding, _ = admit.registration(audit['peer'], group, audit['builder'])
     history, checks = frame['history'], audit['checks']
+    if group != 'L11':
+        require(checks['selector'] == admit.preflight.run(frame) and not checks['selector']['refused']
+                and checks['terminal_sha256'] == admit.retirement.TERMINAL, 'unverified selector or terminal')
     require(all(audit[key] == value for key, value in binding.items()) and not any(checks['hits'].values())
             and checks['bodies'] == len(frame['rows']) and checks['joint_sha256'] == history['closure_sha256']
             and all(history[key] == checks[key] for key in ('proof_ledgers', 'predecessors', 'trimmed', 'extra_proofs'))

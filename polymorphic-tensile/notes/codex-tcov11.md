@@ -1072,3 +1072,50 @@ claim. A packaged replay and a negative E75 control follow.
 steering before a singleton draw. Separately X4p (T2c.1 proposal) has
 86 possible keys in seven files before L13; 68 GA3 including 65 XF32.
 No request to use its proposed seeds. X4pa dispatch still staged only.
+
+## E77–79. L13 open [no labels or prices]
+
+`2cba5dff966:graph/eval11/l12-terminal.json` SHA-256 `86507e7304d7…`,
+frozen before E78. `tools/tcov11/retirement.py:withdrawal` binds only
+that exact E73/E75/E77 chain, the proof, terminal freeze, decisions
+and absence of an acquisition or forecast. `admit.py:check_history,joint`
+checks the `{plan, refusal}` reference and requires *all* 84 UIDs,
+symbols, bodies (both extents) and problems in the blocked sets.
+`results.py:require_closed` keeps P7 mandatory everywhere else.
+
+**Reproduction of D27.** Under the mask, `bash tools/tcov11/selector.sh`
+with `abi4m` and `abi4p`, `python3 -B -m tcov11.preflight --write --ledger`.
+`graph/codex-tcov11/d27-selector.json` `e7360c3308a5…`: before L13,
+262 mixed, two FNUZ Equality and 172 plain endpoints pass. Negative
+control on all E73 endpoints: 20/168 vetoed, **exactly** the same ten
+illegal S/T choices, no other vetoes. Table-only top1 returns no match
+on these ten, **not** a reproduction of the live fallback to 143.
+First packaging check correctly distinguished two hosts: the local
+CPU selector links `tools/cover11/releases.py:GENERATOR` `50cd00f7a495…`,
+not `tools/detaxis/registry.py:LIBRARIES` `8ce886660e7b…` on the pool.
+`preflight.py:binary` pins the former, `mixed.py:receipt` still pins
+the latter. Neither is permission to skip live selection. 36 masked
+tests and Ruff clean.
+
+**E78** `927b0ae0449` pushed 00:43:59, December 18, aim 00:58:59,
+hard 01:28:59 PST. E79 `32c579b3b82`, under the mask, `admit.py:joint,
+dense_witness`, `mixed.py:cpu_pack,receipt,bind,command`, `preflight.py:run`:
+32/32 independent rows from five files reproduce, all 64 selector
+endpoints `0c1261c3b734…`, 96/96 launches `82ac4e515f10…`, ID→ST
+`46d645db355c…`. All 176 proofs included. Next: **only** at a complete
+live gate, `cpu python3 -B -m tcov11.admit GATE --group L13 --builder
+fc8b425a77e --write --ledger`; push; `cpu python3 -B -m tcov11.forecast
+--group L13 --write`, freeze both files and push. No FNUZ calibration.
+
+**To steering and eval11: confirm E79 singleton; recommend closing
+L14 before a draw for insufficient supply.** E79 `32c579b3b82`,
+X3 `bd725852136`, X4 `f46f5153dcb`, `tools/tcov11/fresh.py:declared`,
+`release.py:joint,summaries`, `preflight.py:candidates,run` under the
+mask after all E78 rows: joint `c9c234d5120c…`, 22,384 trimmed texts,
+`7569d13b28af…`. **1/1,430 X4e**, one problem, one body, GA2 1→2,
+both vouches `8a2fb1cf5ecf…`. Cannot estimate between-body variation.
+No backfill. **Separate proposal for L15** (no seeds used or chosen):
+if X4pa passes, T2c.1 unchanged, X4p 77 prior to matching, six files,
+70 bodies, 68 problems, GA3 57 additions and 11 removals, GA2 nine
+additions. All 154 host endpoints pass `c8b02c57f4d5…`. No draw request
+until the proof and complete closure are on origin.
