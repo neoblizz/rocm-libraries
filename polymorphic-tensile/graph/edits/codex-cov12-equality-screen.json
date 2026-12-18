@@ -1,0 +1,79 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "float": {
+        "accepted": 7,
+        "candidates": 7,
+        "files": 1,
+        "keys": 27,
+        "possible_files": 1
+      },
+      "float-plain": {
+        "accepted": 0,
+        "candidates": 1,
+        "files": 6,
+        "keys": 71,
+        "possible_files": 0
+      },
+      "packed": {
+        "accepted": 38,
+        "candidates": 38,
+        "files": 3,
+        "keys": 81,
+        "possible_files": 3
+      },
+      "packed-plain": {
+        "accepted": 81,
+        "candidates": 81,
+        "files": 3,
+        "keys": 96,
+        "possible_files": 3
+      }
+    },
+    "inputs": {
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "modules": {
+        "eval12/preflight.py": "14abc9a643e0ff2b7c655dd17a7eddc2caa2232ba35768514086bb5771b1b900",
+        "model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57",
+        "xcov11/residual.py": "a4d32d0659dc847b4815a5a4d0fb93ed329655be7a1d07ab1a62f6b9c52cbb49",
+        "xcov11/wire.py": "f1eda03edfe4014786a9228d90a775800e3bc44f16884b565490ec267511bdea"
+      },
+      "prior": "2c3485c6a6051d2de39cc65dfa207cdfb018b3173ca9d4d97641b3f936cc4fdf",
+      "selectors": {
+        "x3f": {
+          "binary": "39404df538ce89092fede91b7a43af17285e6375efb6ba6b6b87807d3a455e53",
+          "library": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+          "source": "fcee85428a531823747cd6b43fb3cf447ae2c18108abc3e36ade2d9e133303f3"
+        },
+        "x3s": {
+          "binary": "38b7c86ae7d09b67ea4353a83d9af67ab43719fb4236bdedd48d523f1b13bed5",
+          "library": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+          "source": "9a17eb170fe9b1ee369703bc741968b1d1cfd12533e1830b87afa9953ab81252"
+        }
+      },
+      "source": "c397afe5c4d"
+    },
+    "screen": "77c437be0cb99cf99f792e74c235233d51cd4e89cf44d2e2ac254f9ae2476a58"
+  },
+  "graph_path": "Equality -> same launch -> D27 -> protected GSU -> P1 F0 if bound and proved",
+  "id": "codex-cov12-equality-screen",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "TIME"
+  ],
+  "ops": [
+    "require original Equality matcher, UID and exact key",
+    "test protected GSU edit"
+  ],
+  "predicted_delta": null,
+  "regime": "P1 GA2 X3 Equality, gfx942 304 CU",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}

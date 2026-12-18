@@ -1,0 +1,53 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "bindable_files": 0,
+      "files": 156,
+      "owners": {
+        "codex-sweep12p": 78,
+        "codex-sweep12s": 78
+      },
+      "queries": 624,
+      "solutions": 10312
+    },
+    "inputs": {
+      "guards": {
+        "polymorphic-tensile/tools/cover11/wire.py": "566ca2c40bd69592968b5508041747e98433b8dbed0625b90734bbd21f52a68e",
+        "polymorphic-tensile/tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57",
+        "polymorphic-tensile/tools/perfwave9/protocol.py": "fc070837407b2108cba4e5f7281f18f3d02ca63370e71db69c6be26d00f78443",
+        "polymorphic-tensile/tools/tcov11/mixed.py": "52b385358bfc843e2461ff945b7921aa8a4be911b2426dde4c685ef802b542aa",
+        "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/include/handle.h": "4e9bd53e43ec0a3a987c165309b7eb9835fc294750172ff71a332698353a8772",
+        "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_auxiliary.cpp": "25beb43c369921c883766fb14aef59d31ec76a3e5a9e61144d665f989a83120c",
+        "projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp": "079f5fecffe4c8d8775d101c7a23ac963245a5375e16fda88bb9a350ec7d1b0a",
+        "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp": "5a0fe5bbae991a21b6af1824d74dfbead9d5e7f692827af9ee21dbbd27702b80"
+      },
+      "prior": "96e2759943099b0bfae06701b675bfd79c5ec01e8d400f6ae21c18f4c5487b07",
+      "problems": "5493463759825ebd9df7237cc47f0094bec612b2c2918bb17b634c9ea03a9195",
+      "source_pin": "188dae4fb645dc1ddd85f3f732bcb08222990433"
+    },
+    "sha256": "9e6c279a29924cbf5e0153045d10ed51e13f36d653a50525656567daa0308951",
+    "supply": "graph/codex-cov12/supply-freesize.json"
+  },
+  "graph_path": "Problem -> selector -> incumbent -> protected split -> Origami(T) - Origami(S)",
+  "id": "codex-cov12-freesize",
+  "measured_delta": null,
+  "nodes": [
+    "TileProcessingStrategy",
+    "WorkAssignment",
+    "GlobalSplitU",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "ops": [
+    "require an attributable production dispatch",
+    "reject an inapplicable schedule or ABI"
+  ],
+  "predicted_delta": null,
+  "regime": "C4 gfx942 304 CU USO=1, no overrides",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}

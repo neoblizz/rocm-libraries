@@ -1,0 +1,566 @@
+{
+  "calibration": "21fdad3a2ea975ec2229aea01a90a96f57e13edb87de64eed69f676a55949539",
+  "control_replay": "5acb2d5594cee8ca42479c9e51be50f7b0eb3c060f21ec493f0723beb3ddb6c4",
+  "counts": "Necessary <= actual <= possible gain calls; fixed fallback signs included. Active-only times.",
+  "formula": "H > (P1_T - (P1_S - R))/2100; compare to all measured knot extrema at fixed g,D",
+  "groups": {
+    "P1_losses": {
+      "active": 11,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 10.754242733858929,
+          "median": 2.2838699983836785,
+          "min": -2.041150479788318
+        },
+        "critical_us": {
+          "max": 14.497805276671428,
+          "median": 4.526495107446179,
+          "min": -0.26233792510081827
+        },
+        "native_us": {
+          "max": 14.515388445131713,
+          "median": 6.162847906952028,
+          "min": 2.0769361115511025
+        },
+        "shortfall_us": {
+          "max": 13.102149028546428,
+          "median": 3.658370044008679,
+          "min": -1.2284382297389762
+        }
+      },
+      "actual": 2,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 1
+      },
+      "lower": 2,
+      "n": 12,
+      "upper": 3
+    },
+    "P1_misses": {
+      "active": 26,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.383415417841931,
+          "median": 1.673971364372087,
+          "min": 0.318236276321493
+        },
+        "critical_us": {
+          "max": 5.162227972529431,
+          "median": 3.486783908434587,
+          "min": 2.1612770469177884
+        },
+        "native_us": {
+          "max": 3.440065523809524,
+          "median": 2.3891123809523807,
+          "min": 2.0656883809523805
+        },
+        "shortfall_us": {
+          "max": 3.976927831221865,
+          "median": 2.4029648730974165,
+          "min": 1.2053557052333863
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 26,
+      "upper": 0
+    },
+    "P1_unresolved": {
+      "active": 3,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.6416121402378114,
+          "median": 3.634960332281832,
+          "min": 2.9989328668504256
+        },
+        "critical_us": {
+          "max": 5.884237249300312,
+          "median": 5.767210329156832,
+          "min": 5.241557975912926
+        },
+        "native_us": {
+          "max": 6.913714285714287,
+          "median": 6.888455619047619,
+          "min": 6.297113904761903
+        },
+        "shortfall_us": {
+          "max": 4.9992076516687325,
+          "median": 4.862564816714398,
+          "min": 4.458720844218846
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 3,
+      "upper": 0
+    },
+    "P1_wins": {
+      "active": 7,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 2.2843667458740047,
+          "median": 0.06930070131674504,
+          "min": -0.5614384559993326
+        },
+        "critical_us": {
+          "max": 4.416616742749005,
+          "median": 1.9161132347542453,
+          "min": 1.2173740986881671
+        },
+        "native_us": {
+          "max": 6.20098345912331,
+          "median": 2.0779180791747547,
+          "min": 2.037126984126984
+        },
+        "shortfall_us": {
+          "max": 3.661376621910189,
+          "median": 0.9693699823540665,
+          "min": 0.23577049125395666
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 7,
+      "upper": 2
+    },
+    "all": {
+      "active": 337,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 224.83324358650484,
+          "median": 14.652469621247322,
+          "min": -2.041150479788318
+        },
+        "critical_us": {
+          "max": 228.41755605056733,
+          "median": 16.789223537055594,
+          "min": -0.26233792510081827
+        },
+        "native_us": {
+          "max": 19.145575111111114,
+          "median": 6.281185015873015,
+          "min": 2.037126984126984
+        },
+        "shortfall_us": {
+          "max": 225.64096128165068,
+          "median": 15.529919555183186,
+          "min": -1.2284382297389762
+        }
+      },
+      "actual": 2,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 128,
+        "unmeasured full-tile payload": 102
+      },
+      "lower": 2,
+      "n": 567,
+      "upper": 5
+    },
+    "g2/P1_losses": {
+      "active": 3,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 0.9670630384576588,
+          "median": 0.749029486549468,
+          "min": -2.041150479788318
+        },
+        "critical_us": {
+          "max": 2.813875571895159,
+          "median": 2.5278420412369678,
+          "min": -0.26233792510081827
+        },
+        "native_us": {
+          "max": 3.1123855238095244,
+          "median": 2.5748139300593675,
+          "min": 2.0769361115511025
+        },
+        "shortfall_us": {
+          "max": 1.604381513967231,
+          "median": 1.549043321335948,
+          "min": -1.2284382297389762
+        }
+      },
+      "actual": 2,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 1
+      },
+      "lower": 2,
+      "n": 4,
+      "upper": 2
+    },
+    "g2/P1_misses": {
+      "active": 26,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.383415417841931,
+          "median": 1.673971364372087,
+          "min": 0.318236276321493
+        },
+        "critical_us": {
+          "max": 5.162227972529431,
+          "median": 3.486783908434587,
+          "min": 2.1612770469177884
+        },
+        "native_us": {
+          "max": 3.440065523809524,
+          "median": 2.3891123809523807,
+          "min": 2.0656883809523805
+        },
+        "shortfall_us": {
+          "max": 3.976927831221865,
+          "median": 2.4029648730974165,
+          "min": 1.2053557052333863
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 26,
+      "upper": 0
+    },
+    "g2/P1_wins": {
+      "active": 6,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 0.9770534326920757,
+          "median": 0.06420621039626107,
+          "min": -0.5614384559993326
+        },
+        "critical_us": {
+          "max": 2.7558659873795754,
+          "median": 1.9110187438337614,
+          "min": 1.2173740986881671
+        },
+        "native_us": {
+          "max": 2.828396190476191,
+          "median": 2.075899230063568,
+          "min": 2.037126984126984
+        },
+        "shortfall_us": {
+          "max": 1.5638676142052328,
+          "median": 0.9686231932005374,
+          "min": 0.23577049125395666
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 6,
+      "upper": 2
+    },
+    "g2/other": {
+      "active": 116,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 127.8695298975419,
+          "median": 10.505984393981777,
+          "min": 0.8487067397838683
+        },
+        "critical_us": {
+          "max": 129.6483424522294,
+          "median": 12.284796948669278,
+          "min": 2.6955192732213686
+        },
+        "native_us": {
+          "max": 4.977869714285729,
+          "median": 3.3444921904761906,
+          "min": 2.057112440225714
+        },
+        "shortfall_us": {
+          "max": 127.88602827940045,
+          "median": 10.818215546744934,
+          "min": 1.735599882366105
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 94,
+        "unmeasured full-tile payload": 56
+      },
+      "lower": 0,
+      "n": 266,
+      "upper": 0
+    },
+    "g4/P1_losses": {
+      "active": 7,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.7203033112292965,
+          "median": 2.5959600417546707,
+          "min": -0.1281096526318799
+        },
+        "critical_us": {
+          "max": 5.962928420291797,
+          "median": 4.728210038629671,
+          "min": 2.1145154564306203
+        },
+        "native_us": {
+          "max": 6.8192787301587305,
+          "median": 6.491497142857143,
+          "min": 6.127369904761905
+        },
+        "shortfall_us": {
+          "max": 5.096905336558244,
+          "median": 3.897246214205329,
+          "min": 1.31267173486812
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 7,
+      "upper": 1
+    },
+    "g4/P1_unresolved": {
+      "active": 3,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.6416121402378114,
+          "median": 3.634960332281832,
+          "min": 2.9989328668504256
+        },
+        "critical_us": {
+          "max": 5.884237249300312,
+          "median": 5.767210329156832,
+          "min": 5.241557975912926
+        },
+        "native_us": {
+          "max": 6.913714285714287,
+          "median": 6.888455619047619,
+          "min": 6.297113904761903
+        },
+        "shortfall_us": {
+          "max": 4.9992076516687325,
+          "median": 4.862564816714398,
+          "min": 4.458720844218846
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 3,
+      "upper": 0
+    },
+    "g4/P1_wins": {
+      "active": 1,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 2.2843667458740047,
+          "median": 2.2843667458740047,
+          "min": 2.2843667458740047
+        },
+        "critical_us": {
+          "max": 4.416616742749005,
+          "median": 4.416616742749005,
+          "min": 4.416616742749005
+        },
+        "native_us": {
+          "max": 6.20098345912331,
+          "median": 6.20098345912331,
+          "min": 6.20098345912331
+        },
+        "shortfall_us": {
+          "max": 3.661376621910189,
+          "median": 3.661376621910189,
+          "min": 3.661376621910189
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 1,
+      "upper": 0
+    },
+    "g4/other": {
+      "active": 129,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 147.12729139392354,
+          "median": 30.25205066487103,
+          "min": 4.041133899528315
+        },
+        "critical_us": {
+          "max": 149.36991650298603,
+          "median": 32.38430066174603,
+          "min": 6.173383896403315
+        },
+        "native_us": {
+          "max": 9.395817142857142,
+          "median": 6.802894730158728,
+          "min": 6.121965460317457
+        },
+        "shortfall_us": {
+          "max": 147.82308832786268,
+          "median": 31.12935323536445,
+          "min": 5.3420187559921315
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 30,
+        "unmeasured full-tile payload": 40
+      },
+      "lower": 0,
+      "n": 199,
+      "upper": 0
+    },
+    "g8/P1_losses": {
+      "active": 1,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 10.754242733858929,
+          "median": 10.754242733858929,
+          "min": 10.754242733858929
+        },
+        "critical_us": {
+          "max": 14.497805276671428,
+          "median": 14.497805276671428,
+          "min": 14.497805276671428
+        },
+        "native_us": {
+          "max": 14.515388445131713,
+          "median": 14.515388445131713,
+          "min": 14.515388445131713
+        },
+        "shortfall_us": {
+          "max": 13.102149028546428,
+          "median": 13.102149028546428,
+          "min": 13.102149028546428
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 1,
+      "upper": 0
+    },
+    "g8/other": {
+      "active": 45,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 224.83324358650484,
+          "median": 61.40919700505823,
+          "min": 11.134480182485394
+        },
+        "critical_us": {
+          "max": 228.41755605056733,
+          "median": 65.15275954787073,
+          "min": 14.878042725297894
+        },
+        "native_us": {
+          "max": 19.145575111111114,
+          "median": 15.41588266666667,
+          "min": 14.271710222222222
+        },
+        "shortfall_us": {
+          "max": 225.64096128165068,
+          "median": 63.75710329974573,
+          "min": 13.68417192508956
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 3,
+        "unmeasured full-tile payload": 6
+      },
+      "lower": 0,
+      "n": 54,
+      "upper": 0
+    },
+    "gains": {
+      "active": 33,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.383415417841931,
+          "median": 1.4681742104827609,
+          "min": -0.5614384559993326
+        },
+        "critical_us": {
+          "max": 5.162227972529431,
+          "median": 3.2469867651702606,
+          "min": 1.2173740986881671
+        },
+        "native_us": {
+          "max": 6.20098345912331,
+          "median": 2.3358643809523816,
+          "min": 2.037126984126984
+        },
+        "shortfall_us": {
+          "max": 3.976927831221865,
+          "median": 2.3065174878608214,
+          "min": 0.23577049125395666
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 33,
+      "upper": 2
+    },
+    "other": {
+      "active": 290,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 224.83324358650484,
+          "median": 21.328461399450667,
+          "min": 0.8487067397838683
+        },
+        "critical_us": {
+          "max": 228.41755605056733,
+          "median": 23.499395268732627,
+          "min": 2.6955192732213686
+        },
+        "native_us": {
+          "max": 19.145575111111114,
+          "median": 6.458274031746031,
+          "min": 2.057112440225714
+        },
+        "shortfall_us": {
+          "max": 225.64096128165068,
+          "median": 22.602055872819776,
+          "min": 1.735599882366105
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 127,
+        "unmeasured full-tile payload": 102
+      },
+      "lower": 0,
+      "n": 519,
+      "upper": 0
+    }
+  },
+  "policy": "2c0b304ce3869126a0338562a3002f5e8d7c668dd3c2a79c2d3c8b9bd4c8b378",
+  "range_us": {
+    "g2/D2": [
+      0.7315937846875,
+      1.7788125546874998
+    ],
+    "g2/D4": [
+      0.6688437709374995,
+      1.8468125334375003
+    ],
+    "g4/D2": [
+      0.5576874831250005,
+      2.132249996875
+    ],
+    "g4/D4": [
+      0.6564999925000001,
+      2.2426251090625002
+    ],
+    "g8/D2": [
+      0.8194062100000004,
+      3.5843124640624997
+    ],
+    "g8/D4": [
+      0.8081561984374996,
+      3.7435625428124997
+    ]
+  },
+  "schema": "sign12/sg-bounds/1",
+  "scope": "Exposed SG GA3 removals only; not a new predictor"
+}

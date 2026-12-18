@@ -1,0 +1,75 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "files": 18,
+      "first": {
+        "F:exact_pattern_or_split_depth": 41,
+        "F:identity": 13,
+        "F:outside_frozen_split_counts": 2,
+        "F:problem": 1,
+        "F:split_or_logical_workspace": 109,
+        "L:batch": 28,
+        "L:exact_pattern_or_split_depth": 23,
+        "L:identity": 51,
+        "L:matrix_or_workgroup": 42,
+        "L:other_mbsk_schedule": 4,
+        "L:outside_frozen_split_counts": 2,
+        "L:outside_zero_hint_contract": 14,
+        "L:problem": 50,
+        "L:split_or_logical_workspace": 27,
+        "L:split_schedule": 41,
+        "L:unsupported_schedule": 174
+      },
+      "keys": 622,
+      "owners": {
+        "codex-sweep12p": 10,
+        "codex-sweep12s": 8
+      },
+      "unlocked": 0
+    },
+    "inputs": {
+      "census": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500",
+      "coverage_keys": "ea3ef283f6a099aeafebb291a351aedd624a65243744c39b911dad6bbc340096",
+      "coverage_pin": "07da093d4c98010732eae200d12d99c7675205a7",
+      "eval": "8c5ca5404f31e2c766c49bde847d78810c2663e9",
+      "guards": {
+        "cov12/d18.py": "24ca241bbfe90d9a0e8def6e8007baff472cc163fe9ed58dba3fdb7b2b86b503",
+        "eval10/library.py": "a3b96affbcb5ef32032d87aafebbb05b01404d370267c7d34c92575954f7d6bd",
+        "eval10/strata.py": "82cafa50e5ef0c769429382b2eb328e599e12df4fd6da0710f363bd96ee4f674",
+        "eval12/census.py": "07b076c720872e1616a81714c2e38e562557ec341c505c37e9bad15cfc8db47d",
+        "perfwave9/inline.py": "96cc950141585c0ffa24012e4cc7644c5d3db9af2a9d57b98ec832f325b16cb6",
+        "tcov11/dense.py": "d9739d579b2407e58897404e52d4492097b90f47a10388c4d8ecd9a6b85856aa",
+        "tcov11/serial.py": "ff1f590963f5cbb59fa9dc69e331e50a3fa2fa60de7a480f831496872313e157"
+      },
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "prior": {
+        "x4e": "050cf1623b4b92b1f20e26f3ce1184ae5d5b5c0941b6abb3c7605cf1ce5d6f14",
+        "x4p": "a9420ec192919830f0a9e9e8adcade66c03628f7dba89d5aab7b936ac0b8f4a3",
+        "x4v": "8270a1644953caf9e282ccd96188fbcfdb68d84f005db997535d9a1d95542d95"
+      }
+    },
+    "sha256": "94cac8e6f0d777fd618ba8f692b08e5af688272a7496e3bd853fd1792dd5d672",
+    "supply": "graph/codex-cov12/supply-indexed.json"
+  },
+  "graph_path": "indexed incumbent -> static/physical guards -> five-axis closure -> P1 only if fresh",
+  "id": "codex-cov12-indexed",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "TIME"
+  ],
+  "ops": [
+    "attempt same-parent GSU edit",
+    "require protected physical bounds and fresh identities"
+  ],
+  "predicted_delta": null,
+  "regime": "P1 static 304 CU gfx942 indexed T0 minus C3",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}

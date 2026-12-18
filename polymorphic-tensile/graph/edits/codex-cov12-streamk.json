@@ -1,0 +1,52 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "bindable_files": 0,
+      "files": 100,
+      "k2_geometry_upper_bound": 735,
+      "queries": 400,
+      "solutions": 35373,
+      "static_screen": {
+        "gsu_contract": 417,
+        "local_or_cluster": 2106,
+        "static_uso_candidate": 32850
+      }
+    },
+    "inputs": {
+      "ktools": "faa2e9485c1dc42b5087c4423e5c8a3a7f5bd998",
+      "ktools_blob": "0533b21a8d1150194dd9e585082ac0cfb0e98a8b",
+      "problems": "5493463759825ebd9df7237cc47f0094bec612b2c2918bb17b634c9ea03a9195",
+      "projects/hipblaslt/tensilelite/include/Tensile/ContractionProblem.hpp": "84baf04d8b06b4f8cdb291f486e870889f45b83226b4a85b21f36acc5b53c2a6",
+      "projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp": "c5c1079548d25a6f67eff1a32faa39361121795238d7c15aacdb25ee6b5b7194",
+      "projects/hipblaslt/tensilelite/include/Tensile/ExactLogicLibrary.hpp": "7cd930edba07b84bfa16b5781c28eb83ef848500e0daeb9f2ff8fd62383c1202",
+      "projects/hipblaslt/tensilelite/tensilelite/ExecutionPolicy.py": "ff180c7fa1df3e8733adfff9cb5b9a2d4eb04d64e2ca87f235c5418872b0dd5c",
+      "projects/hipblaslt/tensilelite/tensilelite/create_library/run.py": "5e4962dba4edf27c7611734b6bb5303b6d2faabfc746e1e7168883d6174c1a2d",
+      "source_pin": "188dae4fb645dc1ddd85f3f732bcb08222990433",
+      "unkeyed": "96e2759943099b0bfae06701b675bfd79c5ec01e8d400f6ae21c18f4c5487b07"
+    },
+    "sha256": "d483505dcbc542d19646b38d1a479a9d9768dd8bf59623abef76401cd4acea31",
+    "supply": "graph/codex-cov12/supply-streamk.json"
+  },
+  "graph_path": "Problem -> selector -> incumbent -> protected split -> Origami(T) - Origami(S)",
+  "id": "codex-cov12-streamk",
+  "measured_delta": null,
+  "nodes": [
+    "TileProcessingStrategy",
+    "WorkAssignment",
+    "GlobalSplitU",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "ops": [
+    "require an attributable production dispatch",
+    "reject an inapplicable schedule or ABI"
+  ],
+  "predicted_delta": null,
+  "regime": "C4 gfx942 304 CU USO=1, no overrides",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}

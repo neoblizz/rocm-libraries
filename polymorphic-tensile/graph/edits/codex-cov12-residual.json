@@ -1,0 +1,69 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "by_first_reason": {
+      "allocation_bound": 1,
+      "batch": 1,
+      "different_cu_count": 180,
+      "exact_pattern_or_split_depth": 2,
+      "exhausted": 16,
+      "experimental_selector": 16,
+      "free_size_no_exact_incumbent": 195,
+      "matrix_or_workgroup": 3,
+      "no_P1_binding": 1,
+      "no_released_X3_Equality_matcher": 13,
+      "stream_k_not_static": 100,
+      "unbound_X3_additional_output": 12,
+      "unbound_auxiliary_E": 20,
+      "unbound_c32": 9,
+      "unbound_c64": 9,
+      "unbound_converted_mfma_type": 12,
+      "unbound_fp8_E": 2,
+      "unbound_fp8_amax": 33,
+      "unbound_fp8_gradient_B": 16,
+      "unbound_gradient_A": 4,
+      "unbound_gradient_B": 6,
+      "unbound_gradient_D": 5,
+      "unbound_int8_dest": 4,
+      "unbound_not_strided_dense": 8,
+      "unreleased_allocation_bound": 5,
+      "unreleased_bias_type": 1,
+      "unreleased_matrix_or_workgroup": 18,
+      "unreleased_multiple_key_guards": 17,
+      "unreleased_outside_X1_batch": 1,
+      "unreleased_split_schedule": 4,
+      "unreleased_unsupported_schedule": 1,
+      "unsupported_schedule": 1
+    },
+    "inputs": {
+      "graph/cover11/unkeyed.json": "96e2759943099b0bfae06701b675bfd79c5ec01e8d400f6ae21c18f4c5487b07",
+      "graph/eval10/l-census.json": "eae17b5b0b29272c542c3b98432d4c41208170c4fe94975b41b595d2287bbd55",
+      "graph/eval12/mi300x-coverage.json": "3e76d49e09d87baca8ac6383b7afbd4404650a3efbba2b3df8a7dfde8fa843d2",
+      "graph/eval12/mi300x-uncovered.json": "dc3591b1f34f1fc9c07a0a5da5666fff6ed6c4debb80d3fd1956388dbbc92cfd"
+    },
+    "path": "graph/codex-cov12/residual-census.json",
+    "sha256": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500"
+  },
+  "graph_path": "Hardware -> selected incumbent -> bound split -> Origami(T) - Origami(S); no numeric prediction for an unbound pair",
+  "id": "codex-cov12-residual",
+  "measured_delta": null,
+  "nodes": [
+    "CUCount",
+    "WorkAssignment",
+    "GlobalSplitU",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "ops": [
+    "guard hardware selector",
+    "require selected incumbent before changing the split",
+    "refuse an unbound ABI or a file without a surviving pair"
+  ],
+  "predicted_delta": null,
+  "regime": "gfx942, 304 CU, P1, S17 residual",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}

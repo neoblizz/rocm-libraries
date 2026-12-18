@@ -1,0 +1,43 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+    "preference": "82cafa50e5ef0c769429382b2eb328e599e12df4fd6da0710f363bd96ee4f674",
+    "prior": "96e2759943099b0bfae06701b675bfd79c5ec01e8d400f6ae21c18f4c5487b07",
+    "problems": "5493463759825ebd9df7237cc47f0094bec612b2c2918bb17b634c9ea03a9195",
+    "queries": "9111fc149ca7911ced2731fd8f7fa46da0a14e1c705607bc5f808c8073a2ef3c",
+    "source_pin": "188dae4fb645dc1ddd85f3f732bcb08222990433"
+  },
+  "graph_path": "workspace -> selector -> incumbent -> protected GSU -> Origami(T) - Origami(S)",
+  "id": "codex-cov12-freesize-w-rule",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "WORKSPACE",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "ops": [
+    "change only preference workspace from zero to P1 fixed allowance",
+    "require a production FreeSize incumbent and an admissible protected GSU pair"
+  ],
+  "predicted_delta": null,
+  "regime": {
+    "activation": "None",
+    "alpha": 1,
+    "arch": "gfx942",
+    "beta": 0,
+    "cus": 304,
+    "epilogue": "native storage, compute A/B and scale flags; FP32 bias where present; no optional scale-alpha vector; dense strides, C=D, no user args",
+    "requested": 1,
+    "source": "C4 dense FreeSize, all 156 files, same 624 queries",
+    "uso": 1,
+    "workspace_bytes": 268435456
+  },
+  "schema": "cov12/input/1",
+  "stop": "No eligible declared split or ABI, no top-up slot, not the first supported algorithm, missing launch, nonzero hint, or no legal price: withhold. No timing or registration.",
+  "structural_changes": []
+}

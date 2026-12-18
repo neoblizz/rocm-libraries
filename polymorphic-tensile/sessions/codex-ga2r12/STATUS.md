@@ -13,13 +13,15 @@ Done:
 - ACK R154–155: trial adapter consumes audited inputs; D27, disclosure, launch and fresh-history gates are independent.
 - Clock projection reproduced 1,486 X1 pairs exactly plus the x4p abstention. 43 tests + smoke (47 suites/1,740) green.
 - ACK R163–165: projection is a consistency check, not an independent derivation. Parent replay and D27 mandatory. 45 tests pass.
+- ACK 10:04 R174: P18 has priority. No global HOLD by H1; avoid the full timed window and verify clearance first.
+- Merged current base e08c461685e; verified shared freeze registry is the exact union. Original probe remains staged.
 Next:
-- H1: check priority at 10:15, one locked synthetic chunk, retain individual dispatches. Then H2 decision and seal.
+- H1: check P18 and E1b status at 10:15, use one safe locked chunk. Then H2 decision and seal.
 Blockers:
 - No fresh removal test in phase 12. A literal reflection of the selector is a no-op: helper coverage, not direction, gates F2.
-Last-updated: 2026-12-18T09:51:03-08:00
+Last-updated: 2026-12-18T10:04:36-08:00
 Summary:
 H0 exposed: Fp8 pool X1 error .241→.077, but 3/94 gains; Slurm 2/45.
 All gains D8. Even perfect S-only repair cannot flip 92/94 pool; convex ceiling 5/94.
 10% sweep counts only: random 13.85, queue=area 43, P1 57, B=C 50. No gate.
-H1a staged, S38 slot ~10:15. H2a preregistration prepared. No fresh test.
+H1a staged. R174: yield to P18, no hold or interruption. H2a prepared. No fresh test.
