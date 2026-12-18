@@ -17,6 +17,22 @@ def test_inline_steps_keep_one_request_mask_and_order():
     assert steps['F2+GA3']['changed'] == 0 and steps['F2+GA3']['rho_ea_shift'] is None
 
 
+def test_record_rejects_substituted_pairs_and_misaligned_steps():
+    group = dict(panel='L8', cell='GA3/add', dtype='all', bodies=8)
+    pairs = dict(n=7, cases_sha256='first')
+    ranks = {'F0': -.5, 'Fp': -.5, 'F2+GA3': .3}
+    row = dict(**group, traffic=dict(**pairs, requests=dict(ea_total=dict(rho=ranks))))
+    steps = dict(**group, **pairs, methods={name: dict(rho_total_ea=value) for name, value in ranks.items()})
+    record19.check_steps([steps], [row])
+    with pytest.raises(ValueError, match='R support'):
+        record19.check_pairs(dict(steps, cases_sha256='other'), row)
+    with pytest.raises(ValueError, match='misaligned'):
+        record19.check_steps([dict(steps, dtype='f32/f32/f32')], [row])
+    ranks['Fp'] = .5
+    with pytest.raises(ValueError, match='rank mismatch'):
+        record19.check_steps([steps], [row])
+
+
 def test_supplement_cannot_add_panels_or_change_direction():
     with pytest.raises(ValueError, match='outside T19'):
         released.followup('L4')

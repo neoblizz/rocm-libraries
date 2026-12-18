@@ -35,6 +35,9 @@ means GA2 additions, suffix G means GA3, split by direction in the atlas.
   to the preceding price. `changed` counts nonzero shifts. Unlike the
   GA2 `prior` medians over all cases, `median_error` here uses only
   this same R support. See `tools/attr11/score19.py:history,inline_steps`.
+  The record checks the sorted R case hashes against the traffic rows
+  for each GA2 primary and every GA3 row, including the exact types
+  (`tools/attr11/record19.py:check_pairs,check_steps`).
 * The corresponding `*-traffic.jsonl`, `*-clocks.jsonl` and
   `*-mechanisms.jsonl` share the units and support rules of `../README.md`.
   The atlas indexes their matching 1-based rows. Use `case` to join

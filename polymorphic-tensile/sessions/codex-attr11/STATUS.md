@@ -1,8 +1,8 @@
 Phase: BENCH
-Done: T1 and T27 uncached replays, four seals and 38 focused tests passed. No tree per 02:53 steering. T19 through 52 audited ranges (11,111 jobs, 3,843 events); T30–31 GA3 price steps and L9 traffic.
+Done: T1 and T27 uncached replays and seals passed. Tree declined per 02:53 steering. T19 54 ranges (11,623 jobs, 4,023 events) reconciled. T30–31 price and traffic rows linked by exact R case hash; smoke 1,191/1,191 passed.
 Next: Finish L9 C and L11 R/W/C, publish T19 atlas and record. Recheck gates, base and history before 05:30 PST.
 Blockers: None.
-Last-updated: 2026-12-18T03:09:57-08:00
+Last-updated: 2026-12-18T03:16:29-08:00
 
 Summary:
 T31: L9 GA3 removals cut EA writes on 275/275.

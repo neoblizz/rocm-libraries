@@ -22,6 +22,21 @@ def artifacts():
     return {str((OUT / name).relative_to(ROOT)): sha((OUT / name).read_bytes()) for name in names}
 
 
+def check_pairs(result, row):
+    traffic = row['traffic']
+    require(result['bodies'] == row['bodies'] and result['n'] == traffic['n']
+            and result['cases_sha256'] == traffic['cases_sha256'], 'different T19 R support')
+
+
+def check_steps(steps, rows):
+    for step, row in zip(steps, rows, strict=True):
+        require(all(step[field] == row[field] for field in ('panel', 'cell', 'dtype')), 'misaligned price steps')
+        check_pairs(step, row)
+        ranks = row['traffic']['requests']['ea_total'].get('rho', {})
+        require(all(step['methods'][method]['rho_total_ea'] == ranks.get(method)
+                    for method in ('F0', 'Fp', 'F2+GA3')), 'price step rank mismatch')
+
+
 def check_ranks(rank, cell, contract):
     counts = cell['counts']
     require(rank['bodies'] == counts['bodies'] and rank['n'] == counts['requests']
@@ -64,10 +79,15 @@ def build(write):
                                rho_input_main=row['rho_input_main'], rho_ea_residual=row['ea']['rho'],
                                measured_ghz=row['measured_ghz'], profile_mean=row['profile_mean'],
                                method=stratum['method'], sign_score=stratum['scorecard'][name])
+        rows = map(parse, (OUT / (key.lower() + '-traffic.jsonl')).read_bytes().splitlines())
         if mode == 2:
             rank = parse((OUT / (key.lower() + '-ranks.json')).read_bytes())['primary']
+            check_pairs(rank, next(rows))
             check_ranks(rank, stratum['cells']['GA2/add'], contract)
             primary[panel] = rank
+        else:
+            steps = map(parse, (OUT / (key.lower() + '-steps.jsonl')).read_bytes().splitlines())
+            check_steps(steps, rows)
     require(all(score[key] == support[key] for key in ('bodies', 'resolved', 'wins'))
             and sum(rank['bodies'] for rank in primary.values()) == 2056, 'wrong T19 support')
     predicted = dict(commit=released.T19_PIN, path=str(FROZEN.relative_to(ROOT)), sha256=sha(raw), tables=tables,
@@ -75,7 +95,8 @@ def build(write):
     measured = dict(counts=support, labels=labels, cells=cells, primary=primary, sign_score=score,
                     confirmed_win_partition={cell: values['win'] for cell, values in atlas['sign_counts'].items()})
     evidence = dict(contract=contract, artifact_sha256=hashes, guide='graph/attr11/t19/README.md',
-                    notes='notes/codex-attr11.md:T19 onward', replay='tools/attr11/{accounting,score19,record19}.py',
+                    notes='notes/codex-attr11.md:T19–26,T30 onward', replay='tools/attr11/{accounting,score19,record19}.py',
+                    steps='Post hoc GA3 comparison of released prices on fixed request pairs; not a primary.',
                     prior='graph/edits/codex-attr11-observed.json')
     record = {key: forecast[key] for key in ('ops', 'nodes', 'edges', 'path', 'regime', 'structural_changes')}
     record.update(schema='attr11/t19/observed/1', deployment=False, price_changes=[], evidence=evidence,
