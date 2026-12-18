@@ -423,3 +423,39 @@ earlier `eval10.panel` decoder.
 **X1c preflight.** `proof3` stopped on KFD ownership / device idle checks,
 before any worker wrote a batch. Retry `proof3b` from unchanged C10 jobs
 only after HOLD and idle checks, preserving the aborted directory.
+
+## C12. X2v vector scales [contract before dispatch]
+
+**Claim.** An equal-length scale packet is not proof of scalar vs vector
+semantics. Bind the serialized `useScaleAB`, descriptor attribute, actual
+buffers and an exact numeric witness, with no change to the GSU graph.
+`projects/hipblaslt/library/include/hipblaslt/hipblaslt.h:359,432` defines
+the outer vector mode, M A-scales and N B-scales. `tools/cover11/vector.patch:outerScale,Problem,Arm`
+sets both modes, alternates A between 4 and 2, and B between ½ and ⅛.
+Only the repeated axis uses constant scales on each equivalence pattern.
+On the exact pattern both axes vary, with products 2, 1, ½, ¼. This
+separates scalar broadcast and axis swaps from a correct orientation;
+the comparison does not assume that the S and T sums are identical.
+This does not model vector traffic as an extra fitted edge. Transfer the
+same F0/Fp/F2/refill clocks as C7 and test held out if a panel is supplied.
+
+**Command.** Pin the commit introducing `tools/cover11/vector.patch` plus
+the first commit of the unmeasured X2va jobs. C9 sources and C4 checks:
+
+```sh
+tools/cover11/cpu.sh tools/cover11/packer.sh x2v
+tools/cover11/pool.sh build abi2v
+tools/cover11/cpu.sh python3 -m cover11.inventory --only VectorH VectorR --jobs 2
+tools/cover11/cpu.sh python3 -m cover11.proof plan x2va --only VectorH VectorR --write
+tools/cover11/pool.sh pack abi2v x2va
+tools/cover11/cpu.sh python3 -m cover11.proof jobs x2va --write
+tools/cover11/pool.sh run abi2v x2va proof6
+tools/cover11/pool.sh fetch abi2v x2va proof6
+tools/cover11/cpu.sh python3 -m cover11.coverage --extension x2v --write --ledger
+```
+
+**Done.** Separate binary pair, `abi2v` (never `abi1`), source SHA-256
+`e99f1cbbd52c…` / `b06b385705ed…` agreed on the two build hosts. 26 tests
+passed. Require verified release, packer, four checks/arm, exclusions and
+verified price support before admitting either triple. Refusals retained.
+No held-out selection or timing by the builder.

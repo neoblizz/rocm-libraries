@@ -152,7 +152,7 @@ def registration(group, peer):
     packet_bytes = data['packets.tsv']
     require(proof.cpu_pack(frame) == packet_bytes, 'independent host serialization disagrees')
     text = packet_bytes.decode('ascii')
-    build = wire.receipt(frame, text, census.DATA / 'pool-abi1.log')
+    build = wire.receipt(frame, text, census.DATA / ('pool-' + wire.abi(frame) + '.log'))
     require(all(jobs['build'][key] == value for key, value in build.items()), 'pool build receipt drift')
     packets = wire.bind(frame, text)
     for row in frame['rows']:

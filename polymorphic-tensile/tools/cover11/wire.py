@@ -12,6 +12,16 @@ from graph_origami.evidence import ROOT, require, sha
 from perfwave9 import protocol, schedule
 
 
+def extension(frame):
+    selected = {releases.extension(row['release']) for row in frame['rows']}
+    require(len(selected) == 1, 'mixed or empty ABI')
+    return selected.pop()
+
+
+def abi(frame):
+    return {'x1': 'abi1', 'x2v': 'abi2v'}[extension(frame)]
+
+
 def transport(row):
     cell = row['cell']
     require(cell['dtype'] in inventory.SOURCE and cell['dtypeB'] in inventory.SOURCE, 'unbound operand type')
@@ -19,6 +29,7 @@ def transport(row):
 
 
 def pack_input(frame):
+    extension(frame)
     packed = dict(frame, rows=[transport(row) for row in frame['rows']])
     return ('\n'.join(protocol.inputs(packed, resolve=strict, strided=True)) + '\n').encode()
 
@@ -37,11 +48,12 @@ def identity(row, kernel):
                 *recipe['size']['macroTile'][:2], recipe['size']['depthU'])
             and row['tiles'] == prod(-(-cell[key] // cell[tile]) for key, tile in [('M', 'MT0'), ('N', 'MT1')]),
             'wrong problem or tiling')
+    scale = {'x1': 'Scalar', 'x2v': 'Vector'}[releases.extension(row['release'])]
     require(cell['dtype'] == kernel['dtype'] == inventory.TOKEN[recipe['types']['a']]
             and cell['dtypeB'] == kernel['dtypeB'] == inventory.TOKEN[recipe['types']['b']]
             and row['out'] == kernel['out'] == inventory.TOKEN[recipe['types']['d']]
             and recipe['types']['d'] == recipe['types']['c']
-            and row['scale_ab'] == kernel['scale_ab'] == 'Scalar'
+            and row['scale_ab'] == kernel['scale_ab'] == scale
             and row['scale_cd'] == kernel['scale_cd'] == (row['out'] in inventory.SOURCE), 'wrong scale contract')
     require(row['natural'] == cell['GSU'] and row['parts'] == (2 if row['natural'] == 1 else 1)
             and row['natural'] in ((1, 2) if row['ga'] == 2 else (1, 2, 4, 8)), 'not the registered split')
@@ -75,6 +87,7 @@ def validate(row, kernel, arm, item, main, post):
 
 
 def bind(frame, text):
+    extension(frame)
     launches = protocol.packets(text)
     result = {}
     for row in frame['rows']:
@@ -97,7 +110,7 @@ def receipt(frame, text, log):
     require(len(checks) == 6 and all(len(bytes.fromhex(key)) == 32 for key in checks), 'wrong build receipt')
     with TemporaryDirectory() as directory:
         target = Path(directory) / 'proof'
-        subprocess.run([ROOT / 'tools/cover11/prepare.sh', target], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([ROOT / 'tools/cover11/prepare.sh', target, abi(frame)], check=True, stdout=subprocess.DEVNULL)
         require(sha((target / 'pack.cpp').read_bytes()) == checks[0]
                 and sha((target / 'probe.cpp').read_bytes()) == checks[3]
                 and checks[2] == LIBRARIES['tensilelite/libtensilelite-host.so'], 'wrong packer, host or probe')

@@ -69,7 +69,8 @@ def cpu_pack(frame):
             link.symlink_to(releases.folder(name), target_is_directory=True)
         require(link.resolve() == releases.folder(name), 'changed packer source')
     env = dict(os.environ, LD_LIBRARY_PATH=f'{releases.GENERATOR}/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib')
-    return subprocess.check_output([census.DATA / 'x1-src/pack', target], input=wire.pack_input(frame), env=env)
+    source = census.DATA / (wire.extension(frame) + '-src')
+    return subprocess.check_output([source / 'pack', target], input=wire.pack_input(frame), env=env)
 
 
 def jobs(frame, text, log):
@@ -89,7 +90,7 @@ def main():
     parser.add_argument('tag')
     parser.add_argument('--only', nargs='+')
     parser.add_argument('--write', action='store_true')
-    parser.add_argument('--build', default='abi1')
+    parser.add_argument('--build')
     args = parser.parse_args()
     tag = args.tag
     require(re.fullmatch('[a-z][a-z0-9]+', tag), 'invalid proof name')
@@ -107,7 +108,9 @@ def main():
         frame = parse(path.read_bytes())
         raw = (census.OUT / (tag + '-packets.tsv')).read_bytes()
         require(raw == (census.DATA / (tag + '.tsv')).read_bytes(), 'pool/CPU packer disagreement')
-        result = jobs(frame, raw.decode(), census.DATA / ('pool-' + args.build + '.log'))
+        abi = wire.abi(frame)
+        require(args.build in (None, abi), 'wrong proof build')
+        result = jobs(frame, raw.decode(), census.DATA / ('pool-' + abi + '.log'))
         save(census.OUT / (tag + '-jobs.json'), compact(result), args.write)
         print('blind jobs', len(result['jobs']), sha(compact(result)))
 

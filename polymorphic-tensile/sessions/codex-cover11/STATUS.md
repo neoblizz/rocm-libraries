@@ -1,12 +1,12 @@
 Phase: BUILD
 
-Done: S1, S2/D7, S2.1, S3.2, S6 acknowledged. X1a+b logged. X1c registered, 63 more packets agree. C8 witness design. C10–11 joint closure and L2 model verification; 25 tests passed.
+Done: S1, S2/D7, S2.1, S3.2, S6 acknowledged. X1a+b logged. X1c registered; 63 more packets agree. C11 model verification. C12 vector build matches on two hosts; 26 tests passed.
 
-Next: X1c retry after abort before dispatch (idle guard); X1d–e as builds finish. All-X1 closure and L3 freeze per C11. X2v CPU adapter.
+Next: X1c–e gates on 6–7 as idle permits. All-X1 closure and L3 freeze per C11. X2v indexed after X1 builds; integer adapter next.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T20:37:09-08:00
+Last-updated: 2026-12-17T20:39:52-08:00
 
 Summary:
 X1a+b: 39 bodies, 27 files, 312/312 passed. X1c: 25 bodies registered. No timing. Local GPU off.

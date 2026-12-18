@@ -53,3 +53,17 @@ def test_no_reinterpretation_of_the_second_operand(proof):
     row['cell']['dtypeB'] = row['cell']['dtype']
     with pytest.raises(ValueError, match='scale contract'):
         wire.bind(frame, text)
+
+
+def test_scale_mode_is_bound_outside_the_equal_length_packets(proof):
+    frame, text = proof
+    assert wire.abi(frame) == 'abi1'
+    row = frame['rows'][0]
+    row['scale_ab'] = 'Vector'
+    frame['kernels'][row['uid']]['scale_ab'] = 'Vector'
+    with pytest.raises(ValueError, match='scale contract'):
+        wire.bind(frame, text)
+    row['release'] = 'VectorH'
+    with pytest.raises(ValueError, match='mixed'):
+        wire.pack_input(frame)
+    assert wire.abi(dict(rows=[row])) == 'abi2v'

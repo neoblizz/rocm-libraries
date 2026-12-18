@@ -23,11 +23,14 @@ TOKEN = {'Float8_fnuz': 'fp8', 'BFloat8_fnuz': 'bf8', 'Half': 'f16', 'BFloat16':
 SOURCE = {'fp8': 'f8n', 'bf8': 'b8n'}
 
 
-def types(problem):
+def types(problem, extension='x1'):
     left, right, dest = (TOKEN[problem[side + 'Type']] for side in 'abd')
-    require(problem['dType'] == problem['cType'] and problem['useScaleAB'] == 'Scalar'
+    mode = {'x1': 'Scalar', 'x2v': 'Vector'}[extension]
+    require(left in SOURCE and right in SOURCE and problem['dType'] == problem['cType'] and problem['useScaleAB'] == mode
             and problem['useScaleCD'] == (dest in SOURCE) and problem['useBias'] == 1
             and problem['useScaleAlphaVec'] and problem['activationType'] == 'Hipblaslt_all', 'wrong epilogue')
+    if extension == 'x2v':
+        require(left == right == 'fp8' and dest in ('bf16', 'f16'), 'unsupported vector types')
     return left, right, dest
 
 
@@ -40,7 +43,7 @@ def index_table(job):
     require(matcher['predicate']['type'] == 'GridBasedMatching', 'not a grid pick')
     records = unique((item['index'], item) for item in table['solutions'])
     first = next(iter(records.values()))['problemType']
-    left, right, dest = types(first)
+    left, right, dest = types(first, releases.extension(name))
     layout = ''.join('T' if first['trans' + operand] else 'N' for operand in 'AB')
     entry = releases.groups(releases.extension(name))[name][layout]
     require(entry['dtype'] == '/'.join(SOURCE.get(token, token) for token in (left, right, dest)), 'wrong types')
