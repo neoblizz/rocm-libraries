@@ -4353,3 +4353,45 @@ readings outside the refusal window. Relayed. No verdict before F3.
 `test_e3.py` and `test_e3_f9.py` passed 44 tests. On that same snapshot,
 `orchestration/bin/ptgate smoke` passed 48 suites, 1,774 tests, 0 failures
 in 206 s. Only C status changed through `18b0e22bbe5`.
+
+## R290 — independent F3 replay of attempt 2
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Measured.** C `29446eb93c5`, private `attempt2/evidence`. Verified
+`evidence.sha256` (`ce755fad08b63f48c45de0aae1e1736a11fe9ea6bf8b2e0d49d17210d0da3d3c`)
+against all 4,448 files, no extras or duplicate paths. F9 preflight
+digest still `bf7be1402847`. Ran masked `python3 -B
+polymorphic-tensile/tools/review13_e3.py --run BUNDLE PIN` on that tree's
+`bundle` with the R288 protocol SHA-256. `run/start.json` and `stop.json`
+plus F5's 52 s put the interval at 14:44:04–15:01:39 PST. No reviewer
+device work. No new forecasts or retuning.
+
+**Record checks.** Lanes 0, 1, 2 and 5 each verified 50 removals on
+gfx942/304 with matching PCI identity and 750 W. No observed split
+discrepancies in 200 separate S/T dispatch witnesses. Reparsed 2,000
+timed logs; compared the two medians, log ratio, dispersion and 1%
+decision for every verified index against `replay.json` (`50ed05a17eb9`).
+Exact match (sorted observation digest `04652a5f7750`). All eight lane
+costs and all unattempted positions matched. No partial rows. Lanes 3
+and 7 refused for ambiguous ownership, 4 and 6 for not idle: 200
+unattempted, not losses. Missingness is not proven random.
+
+**Independent numbers relayed at 15:02:45 PST.** `review13_e3.py`:
+`observation`, `summarize`, `primary`, `lane_cost`, `queues`.
+
+- Q1: 195 eligible. Median paired absolute-log-error difference
+  (Formocast minus zero) −0.3367290182509406; bootstrap 95% interval
+  [−0.5673108294885565, −0.23400367264743682]. Meets F2 and the strict
+  negative-upper-endpoint rule. Five verified rows had no Formocast
+  number. Analytical backend abstained throughout. This is a relative
+  error comparison on those pairs, not calibration or generalization.
+- Q2: 3/200 timing-rule wins (1.5%; 95% Wilson 0.5114%–4.3166%), 189
+  losses, 8 unresolved. Sum of all eight lane intervals 3,999.481647435 s;
+  1,333.160549145 s/win. Attempt 1's 12.536829566 s is separate.
+  No overlay, bitwise or application-speed result.
+- Q3: wins at zero-based indices 21, 184, 234. Their one-based structural
+  ranks are 108, 1, 41; Formocast ranks 389, 7, 1. At 40 and 80 requests,
+  structural captured 1/3 and 2/3 with 16 and 34 missing; Formocast
+  captured 2/3 and 2/3 with 17 and 35 missing. Neither queue compressed.
+  Three wins cannot support a broad ranking claim.
