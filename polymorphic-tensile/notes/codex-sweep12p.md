@@ -548,3 +548,8 @@ Next: P11–P14 scheduled in numeric order after D13. No filler.
 
 P1 freeze ead02f77ade0, prices cb61946e78dd; 7 gain calls, 0 GA3 addition bills. Not yet timed.
 Next: P11–P14 scheduled in numeric order after D13. No filler.
+
+## P11 seal · 08:28:16 PST
+
+Timing aed338d1ff1b, canonical label SHA-256 58f8c7a66167fb94e90d4108ac901b44516ba3431a348bde9574eef525e40828. No disclosure.
+Next: Canonical hash first; P11–14 in order.
