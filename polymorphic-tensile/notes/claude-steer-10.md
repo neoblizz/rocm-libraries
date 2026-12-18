@@ -557,7 +557,7 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
 
   | GA, edit | n | observed median | F0 | Fp | F2+GA3 | Fp − F0 |
   |---|---:|---:|---:|---:|---:|---|
-  | GA2 1 → 2 | 57 | +67.4% | .263 | .263 | **.126** | 0 [−.007, 0] (Fp = F0 on GA2 here) |
+  | GA2 1 → 2 | 57 | +67.4% | .263 | .263 | **.126** | 0 [−.007, 0] (median errors tie; Fp's price differs from F0's on 11 of 57 rows) |
   | GA3 1 → 2 | 650 | +69.1% | .164 | **.148** | .268 | −.01505 [−.02770, −.00418] |
   | GA3 2/4/8 → 1 | 293 | +39.2% | .199 | **.141** | .182 | −.05813 [−.07769, −.04348] |
 
@@ -597,7 +597,8 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
   error on 2,000: F0 .23463, **Fp .21210**, F2 .27054, F2+GA3 .23846, Fp+M .22939, zero .45048. **Primary Fp − F0
   −.02252 [−.02726, −.01649], passed.**
   * By GA × edit: GA3 1 → 2 (1,561, observed +71.2%) −.03189 [−.04482, −.02458]; GA3 2/4/8 → 1 (426, +44.4%)
-    −.00682 [−.01173, −.00261]; GA2 1 → 2 (13, +95.8%) 0 (Fp = F0; F2+GA3 best).
+    −.00682 [−.01173, −.00261]; GA2 1 → 2 (13, +95.8%) 0 (median errors tie; prices differ on 2 of 13
+    rows; F2+GA3 best).
   * Refill: F2+GA3 − F2 −.03208 [−.03932, −.02607] (1,311 movers −.08209); Fp+M − Fp +.01729 [+.01227, +.02275]
     (movers +.02811). Same pattern as G and L.
   * Signs (eval10): Fp 1,953/1,986 vs always-slower 1,969/1,986; predicted-gain precision 5/28. No S9.4 cell. Repeats:
@@ -608,3 +609,115 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
   more closely than it tracks the kernel's base time. That is the premise of the phase-11 additions edge.
 * **Reading [H].** Fp beats F0 in every GA3 cell of all three fresh confirmation panels (G, L, L2), but the size of
   the gain moves with the population: removals −.058 on L, −.007 on L2; additions −.015 on L, −.032 on L2.
+
+## 2026-12-17 19:29 PST - S26: all targets DONE; no Round 7 (D15) [V, D]
+
+* **Targets [V].** ga3-10 DONE at 19:24:47 (`e6a6819eca1`), review-11 at 19:26:21 (`415252c4858`), eval10 at 19:27:13
+  (`5cd5fa255a1`), gfx1201-10 at 18:53:23 (`2e3e3bd7a57`). Each STATUS has one Phase line and records its own
+  finalize-history output. My replica on each final tip gives contains_old_base=no and host_hits_in_history=0, and the
+  current base `117f0c31d76` is an ancestor of all four.
+* **D15: no Round 7; phase 10 closes on L2.**
+  * Inside the frozen interface the strata are covered: L drew from 367 of 369 eligible cells, and L2 from 240 of the
+    245 cells that still had disjoint keys (eval10 `l2-screen.json`). Another panel would add kernels but no new
+    strata, for a primary that has passed three times.
+  * It would barely change pool use: L2's 2,000 kernels took 179 s of suite time.
+  * Growing coverage further means widening the interface: operand/output types (226 files), ABI (36), XFloat32 (23),
+    sparse (20), epilogue (13), MFMA (12), strided (8), and the FreeSize, StreamK and CU-variant families. That needs new
+    packer and ABI code, which cannot be built and validated before 22:00. It is P2 of the phase-11 proposal.
+  * The additions edge stays in phase 11 (D14), now with review-11 R36's caution: S24's ρ is required workspace, not
+    measured traffic, and gives no cost per byte.
+* **R37 [V].** review-11 noted that "Fp = F0" on GA2 additions in S23 and S25 should read as a tie in median error. I
+  recounted from the labels: prices differ on 11 of 57 L rows and 2 of 13 L2 rows. Both sections are corrected. No
+  number or gate changes.
+* Closing steering was appended to ga3-10, eval10 and review-11 at 19:29: DONE accepted, no Round 7, do not reopen.
+
+## 2026-12-17 19:30 PST - S27: Phase-10 verdict [V, M, H as tagged]
+
+**One paragraph.** Phase 10 confirmed one graph edit on held-out MI300X kernels and refuted the ladder it was built
+around. The confirmed edit is the pressure clock on F0's native bill (Fp: rewire the compute-clock input from L2 miss
+bytes per padded MFMA FLOP; native reduction kept). It was found post hoc on E, then passed on three fresh, frozen,
+kernel-disjoint panels: G (GA3, E-like cells), L (library sample, 26 logic files) and L2 (2,000 more kernels from 24 of those files). Counters
+confirmed its clock *level* (dispatch-average GHz far below nominal) but not its S → T clock *change*. The nested
+forecast (F0 ⊂ F1 ⊂ F2 ⊂ F2+GA3) failed its primary on E and on F. F1's GA3 reduction-service replacement is the
+part that hurts. The real-kernel refill weight is a correction for a base that underprices additions: it helps F2 and
+hurts Fp on G, L and L2 (L2: Fp+M − Fp +.017 [+.012, +.023]). No edit passed the S9.4 enablement gate in any cell of any panel: the graph prices
+the cost of forced GSU edits better, but it does not find faster launches than the incumbents. The workstation track
+ended with three held-out negatives. gfx1260 remains a CPU mock with no target pricing.
+
+| Round | Fresh, timed | Question | Primary [95%] | Verdict |
+|---|---|---|---|---|
+| 1 | P20 (exposed) | where GA3's 4 → 8 cost goes | attribution | main completion frontier +6.2 µs; handoff/sync 0 µs |
+| 2 | E: 506 GA3 | nested F2+GA3 vs F0 | +.052 [+.033, +.067] | failed; key secondary F2+GA3 − F2 −.012 [−.025, −.007] passed |
+| 3 | F: 132 GA2, batch > 1 and dims > 65,536 | F2 vs F0 | +.025 [+.009, +.047] | failed; Fp − F0 +.012 [+.001, +.034] |
+| 4 | G: 756 GA3 (500 primary) | Fp vs F0 | −.061 [−.073, −.046] | passed, every cell |
+| 5 | L: 1,000, 26 logic files | Fp vs F0 | −.036 [−.046, −.027] | passed; GA3 removals −.058, additions −.015; GA2 additions tie |
+| 5 | 121 exposed G bodies, rocprofv3 | Fp GHz vs nominal GHz | −.246 [−.273, −.215] | passed (level); S → T change −1% predicted vs +16% measured |
+| 6 | L2: 2,000, 24 logic files | Fp vs F0 (replication) | −.023 [−.027, −.016] | passed; GA3 additions −.032, removals −.007; GA2 additions tie |
+| 6 | L2: 1,574 1 → 2 rows | ρ(added µs, added workspace bytes) | .902 [.891, .911] | confirmed (descriptive, pre-registered); vs base time .600 [.568, .633] |
+| ws | gfx1201: 264 | serial L2 vs zero (cache-level edit) | −.0004 [−.0021, +.0018] | failed |
+| ws | gfx1201: 264 | serial L2 vs zero (WGM 8 → 1) | +.0004 [−.0013, +.0038] | failed |
+| ws | gfx1201: 96 | WGM issue-slot edge vs zero | −.0026 [−.0061, +.0006] | failed; right sign on 73/96, ~5x too small |
+
+**Coverage [V].** 4,394 held-out MI300X incumbents timed in phase 10 (E 506, F 132, G 756, L 1,000, L2
+2,000; plus 447 repeats; review-11 matched every identity) from 26 of 859 gfx942 logic files. The frozen interface can screen at most 30 files: 180 are CU variants, 311
+belong to FreeSize/StreamK/Experimental families, and 338 of the remaining 368 are refused on stated grounds, 226 of
+them for operand/output type. Inside the interface, strata are
+covered (L 367/369 cells, L2 240/245). gfx1201: 624 fresh bodies over three tests. Pool idle 89.5% from 16:18 to
+19:28 by 1-minute sampling (all eight busy 10.1%). The five panels used 443.5 s of suite time; 1,000 kernels take
+about 80-90 s of GPU time. The limits were CPU-side registration and pricing and the interface ceiling, not the pool.
+
+**Process [V].** Every timed panel's forecast reached origin before its release receipt and first launch (S3, S11,
+S13, S14, S16, S18, S21, S22, S23, S25). Steering replayed every primary exactly, and review-11 independently replayed
+all of them and matched all five measured graph pairs (4,394 identities, R37). Two R28/S6 exposures, both disclosed and neither able to move a frozen
+number:
+* eval10 scored E locally before my D10 restricted secondary, so that contrast is pre-publication, not pre-timing.
+* ga3-10 saw F's qualitative verdict while G's forecast was open; G was priced by pinned code.
+
+One instrument exception (doubled waves on one control stamp) was adjudicated before any outcome (D13). One wording correction (R37) was applied to S23/S25.
+
+**Limits [H].**
+* Fp's gain is in magnitude only. Its signs are no better than "always slower" (L 950/983 vs 963/983; L2 1,953/1,986
+  vs 1,969/1,986), and predicted-gain precision is 8/37 on L and 5/28 on L2.
+* S24's ρ is required workspace, not measured traffic. It is descriptive and gives no cost per byte (review-11 R36).
+* The clock validation covers bodies ≥ 150 µs only.
+* L and L2 are batch 1 and GA3-heavy, from 26 files.
+* F's GA2 regimes (batch > 1, skinny dims > 65,536) remain unpriced.
+* No transfer to a new device was tested.
+
+## 2026-12-17 19:30 PST - S28: Phase-11 proposal: graph edits and their regimes [D, H]
+
+Graph (ga3-10 record): nodes USO, GlobalSplitU, GlobalAccumulation, GRID_FILL, PARTIAL_BYTES, POSTGSU,
+L2_MISS_BYTES, REDUCTION_TRAFFIC, TIME. Structural edges stay fixed (GSU → grid = tiles × g).
+
+| # | Phase-10 result | Graph edit it implies | Regime where it holds | Phase-11 action |
+|---|---|---|---|---|
+| 1 | Fp − F0: G −.061, L −.036, L2 −.023; clock level −.246 vs nominal | keep L2_MISS_BYTES → compute clock → TIME on F0's native bill | gfx942, 750 W, static GA3 protected ST, batch 1; GA3 removals strongest | adopt as the GA3 GSU-edge price |
+| 2 | F1/F2 lose to Fp on GA3 (G F2 − Fp +.073; E F1 − F0 +.125) | remove F1's GA3 service (REDUCTION_TRAFFIC / PARTIAL_BYTES replacing the native tree proxy) | GA3 | keep native reduction |
+| 3 | refill M: −.12 on L movers with F2, +.04 with Fp; forced G −.23/−.25 vs +.05/+.06 | GRID_FILL → main frontier → TIME is valid only beneath a reduction price that underprices additions | additions that add cohorts | never compose M with Fp |
+| 4 | GA2 additions: Fp − F0 median errors tie; F2+GA3 best on L (.126 vs .263) | keep F1's GA2 service + M for GA2 additions | GA2 1 → 2, batch 1 | confirm on a fresh GA2 panel |
+| 5 | additions unpriced: 1 → 2 costs +10% (G), +42% (E), +69% (L), +71% (L2); added µs tracks required workspace (r ≈ .8 on E/F/G; L2 Spearman .90, pre-registered) | PARTIAL_BYTES → TIME priced by Origami after − before with the split's partial write and read bytes billed (absolute µs), plus one POSTGSU launch for GA2 | additions, GA2 and GA3 | measure partial traffic with counters on exposed E/F/G/L/L2 additions; then one frozen Origami-backed price on fresh additions stratified by base time |
+| 6 | F batch > 1: +71% observed vs +21% (F0); added µs rises with the split's workspace | same edge as 5, with partials scaled by batch | GA2 batch > 1 | in 5's fresh panel |
+| 7 | F skinny dims > 65,536 removals: +2.8% observed vs +23%; zero best | cap GRID_FILL → TIME by the DRAM roofline (half the grid still saturates HBM) | GA2, one dim ≤ 112, K ≥ 8k | DRAM-byte counters on exposed F bodies first |
+| 8 | measured S → T clock change follows dispatch duration (r .77), not pressure | TIME → CLOCK feedback (power-management ramp), solved per endpoint | gfx942, 750 W | attribution with counters on exposed bodies; no new price before that |
+| 9 | gfx1201 serial L2 x2 negative; WGM gain real (−1.3%/−2.7%) but issue edge ~5x too small | none for L_mem composition; WGM → issue slots + tile-order locality → L2 traffic | gfx1201 single-part | attribute WGM gain before pricing |
+| 10 | no S9.4 cell anywhere | no enablement edge | all | treat the graph as a price for forced edits, not a selector |
+
+**Order of work.**
+* **P1, adopt (rows 1-2).** Make Fp with native GA3 reduction the default GA3 price, and report it with its
+  regime. Re-run E/G/L/L2 as a regression check, with no new timing.
+* **P2, coverage before physics.** The ceiling is 30/859 files. Extend the frozen interface to the largest refused
+  classes in this order: operand/output types (226 files), then scale/aux ABI (36), then the FreeSize and StreamK
+  families. Every extension gets a census delta and a fresh L-style panel scored like L. Inside today's
+  interface, strata are covered; new strata need these extensions.
+* **P3, additions (rows 3-6).** Measure partial traffic on exposed panels first (counters), then freeze one
+  Origami-backed price, then one fresh panel stratified by base time and workspace size, with comparators Fp (GA3)
+  and F2+GA3 (GA2). Fit no coefficient to labels; S24's ρ is a premise, not a weight.
+* **P4, GA2 skinny removals and the clock ramp (rows 7-8).** Counter attribution on the allowed MI300X pool only.
+* **P5, gfx950 transfer.** On the allowed MI355X Slurm cluster (named only in the untracked local compute file; the
+  retired cluster stays banned), measure gfx950 clock profiles as exposed calibration, then run one held-out panel
+  with nothing else refit.
+* **P6, workstation.** Attribute the WGM gain (issue work vs locality). gfx1260 needs an architecture entry from
+  public constants before any pricing.
+* **P7, process.** Commit-reveal labels: publish the label hash at timing and the labels only after every open peer
+  forecast is frozen. Define restricted secondaries before timing. Keep outcome words out of STATUS while a peer
+  forecast is open.
