@@ -283,24 +283,30 @@ def specialize(solution, row):
     return solution.replace(field, b"\n  GlobalSplitU: 2\n")
 
 
-def restrict(row):
+def restrict(row, *, stock=False):
     """Retain one incumbent and specialize the input, never any planner or verifier output."""
     key = row["key"]
     require(
-        key["transA"] == "N"
+        key["transA"] in (("N", "T") if stock else ("N",))
         and key["transB"] in ("N", "T")
         and row["installed"]["wire"] == "x1",
         "unexpected selected family",
     )
+    left = "Alik" if key["transA"] == "T" else "Ailk"
     layout = "Bjlk" if key["transB"] == "T" else "Bljk"
     family = {
         "TypeBBR": "B8NBS_BH_BiasSB",
         "TypeBFR": "B8F8NBS_BH_BiasSB",
         "TypeFFR": "F8NBS_BH_BiasSB",
         "TypeBBS": "B8NSS_BH_BiasSHB",
+        "TypeH": "F8NHS_BH_BiasSH",
+        "TypeBBH": "B8NHS_BH_BiasSH",
+        "TypeFBH": "F8B8NHS_BH_BiasSH",
+        "TypeFBR": "F8B8NBS_BH_BiasSB",
+        "TypeFFS": "F8NSS_BH_BiasSHB",
     }[row["installed"]["release"]]
     source = (
-        GRID / f"aquavanjaram_Cijk_Ailk_{layout}_{family}_HAS_SAB_SAV_UserArgs.yaml"
+        GRID / f"aquavanjaram_Cijk_{left}_{layout}_{family}_HAS_SAB_SAV_UserArgs.yaml"
     )
     raw = source.read_bytes()
     head, body = raw.split(b"\nSolutions:\n")
@@ -322,7 +328,7 @@ def restrict(row):
         f"\n  SolutionUID: {uid}\n".encode() in solution,
         "exact row is not the incumbent",
     )
-    specialized = specialize(solution, row)
+    specialized = solution if stock else specialize(solution, row)
     restricted = (
         head
         + b"\nSolutions:\n"

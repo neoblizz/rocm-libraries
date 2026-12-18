@@ -525,3 +525,38 @@ abstains; the Origami Formocast adapter provides unvalidated costs.
 Never use them to choose or replace a row. Separate logic files and
 installed libraries require eight complete single-key plans, one per
 physical lane, not a splice of partial reports from different plans.
+
+### Stock coverage of the 113 E1c wins [CPU, not an E2 verdict]
+
+**0/113** can follow the stock plan and verify path for the *measured
+GSU edit*. This is a coverage count on exposed wins, not a prediction
+score. `e2_prepare.py:select` finds 81 unsupported FNUZ outputs (80
+removals, one addition). `sessions/codex-p13-cli/e2_coverage.py:examine`
+reran `tensilelite/OptGraph/enumerate.py:enumerate_edits` on the 32
+admitted exact rows from 15 GridBased files. Each input retains its
+original solution byte for byte (`e2_prepare.py:restrict(stock=True)`);
+the only reindexing is the reduced exact table's reference. All 31
+admitted removals and the one admitted addition have `GlobalSplitU: -1`.
+All 32 plans report `calculateAutoGSU` unresolved, with no GSU edit.
+Specifically row 21 is the TypeH UID `0uR2vzoQlxfR`, installed index
+1127, targeting 2. Including additions in ranking cannot create this
+missing request (`enumerate.py:_candidates`). Private `coverage.json`
+SHA-256 `9fdfde8b7c6a5bb75985bab165a5e1120bd08f19d67cea6d71f4dfb0c0ac91cc`.
+The eight A1 specialized inputs rechecked byte-identical after adding
+the stock branch. No specialized YAML goes into a device library.
+
+### Consumer [CPU link check only]
+
+`sessions/codex-p13-cli/e2_apply.cpp:run` uses the public C++
+`Gemm::setProblem`, one heuristic result and the no-tuning overload.
+After synchronization it reads the initialized names and UID. The
+solution suffix reports the original problem, not the transient edited
+copy (`tensile_host.cpp:getSolutionNameFromData,makeArgument`); it is
+not evidence of which split ran. The executable forwards the three HIP
+entry points unchanged and records successful loads, function lookups
+and submitted dimensions (`tensilelite/include/Tensile/hip/HipSolutionAdapter.hpp:ModuleApi`,
+`tensilelite/src/hip/HipSolutionAdapter.cpp:1452`). `LD_BIND_NOW=1
+LD_DEBUG=bindings` with `--link-only` under `ptpool.sh nogpu` confirmed
+all three bindings to this executable in **both** loader configurations.
+This proves neither dispatch nor overlay application. The harness database
+is unset; no assembly or library code changed in this step.

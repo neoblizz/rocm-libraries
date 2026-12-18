@@ -1,6 +1,8 @@
 Phase: E2
 
 Done:
+- ACK 12:58, R254–255. E2 tests apply only, specialized planner inputs only. Masked stock coverage replay: 0/113 measured GSU wins. 81 unsupported D; all 32 other originals auto (-1), including addition 21 and all 31 removals. 15 files, 32 actual planner abstentions. All eight A1 inputs unchanged.
+- Masked C++ consumer built with warnings as errors; both original and patched loaders bind all three dispatch hooks. Not a device test.
 - ACK R253: deterministic SHA-256 tree inventories agree on 165 ROCm CMake files. E1c 272 journals/2,720 logs checked. A1 113 wins, 81 FNUZ excluded, 32 eligible. Unique indices 256,137,218,155,124,181,214,95.
 - All eight use GSU=-1 (stock planner abstains). Restricted exact-input specialization -1 to 2 verified by both E1b geometries: eight legal GSU 2→1 plans and responsive Formocast scores. No product changes.
 - E2 ACK steering 12:43, amendment A1 12:47 and R249–252. No product changes in E2. Restrict selection by full key admission; use a C++ no-tuning consumer plus real launch geometry. No FNUZ output extension in this experiment.
@@ -23,17 +25,17 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- E2: freeze full-key A1 selection, plan and price exact incumbents, pin dispatch observer and public consumer, then post prereg commit for review-13. No GPU use before a written steering relay.
+- E2: freeze verified commands, evidence capture, controls and inventory; post prereg commit for review-13. No GPU use before a written steering relay.
 - Merge candidate c3cec637697: integrated by steering via 32740984a21 (R233). No product changes pending.
 - None for Track C. ACK R237–239: final integration review passed at 04ea93860a3, including identical gfx942 dry runs and no mock delivery.
 
 Blockers:
 - No build blocker. Device steps gated by steering after review-13. Symbols alone cannot distinguish the A1 arms; check real geometry.
 
-Last-updated: 2026-12-18T12:55:32-08:00
+Last-updated: 2026-12-18T13:03:30-08:00
 
 Summary:
-E2 ACK A1, R249–253. Masked build OK, 8/8 plans use same UID.
-Full-key maxima confirmed. Auto-GSU specialized at input only by E1b geometry.
+E2 ACK 12:58, R254–255. Stock 0/113: 81 refused, 32 auto including 21.
+Apply-only scaffold. Eight exact inputs unchanged. Both CPU link checks pass.
 No GPU use until review-13 verdict relayed by steering.
 Merge-only pt/p13-cli; no retuning, substitutions or retries.
