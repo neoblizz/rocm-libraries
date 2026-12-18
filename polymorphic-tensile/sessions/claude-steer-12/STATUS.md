@@ -86,34 +86,25 @@ Phase: RESEARCH
 - S53 (10:21): H1's frozen probe refused at 10:16 (cause not established; S54), so H1 gets one attempt when E1b ends and P17 timed waits up to 6 minutes for it. Envelope unions Slurm coverage: 158 covered of 368 in-scope files (491 hold no default MI300X SPX incumbent: FreeSize 195, CU 180, Stream-K 100, Experimental 16). Repeat labels reproduce (pool gains 16/16, non-gains 1,553/1,569; Slurm 3/3, 595/598).
 - S54 (10:47): D33: no HIP process on the pool until E1b exits, because every E1b window needs GPU 0 to read idle; cov12b's b9g gate ran during E1b at 10:38-10:42 and E1b survived. S53 corrected: E1b owns KFD on GPU 0 only, and the cause of H1's 10:16 refusal is not established.
 - S55 (10:48): D34 approves P19, a descriptive singleton for cov12b's B9e odd Half gradient-B row (seed 12119, no claims beyond |ln| error), queued after E1b, H1 and P17. D35: sweep12s's S29 B3 allocation-bound offer, left unregistered since about 09:35, becomes P20 (descriptive singleton, seed 12120).
+- S56 (11:07): owner go-ahead (10:47/10:50) acknowledged; phase 13 launched now. Phase-12 wind-down sent: sweep12p finishes E1b then closes (P17/P19/P20/H1 withdrawn); sweep12s, ga2r12, cov12b and burst12 close (burst12 DONE 11:07; sweep12s final decisions at 10:57; ga2r12 closed 10:57). pt/phase13-product bc8f6349532 (CONTRACT.md + three specs) cut from e08c461685e; codex-p13-tensile, codex-p13-origami and codex-p13-cli launched on pt/p13-* by 11:06 (CPU only). harness12-restorations.patch not applied: it targets the unmerged slim template; the base _common.md already has the rules. Disk 50 GB.
 ## Next
-- SG2: revealed 09:28 and replayed (S41). sign12 writes the product implication; review-13 challenges P1 with the GSU-then-area queue.
-- Pool order (D31/D32, S53): P18 done (10:12); the E1b continuation from pair 16 runs on GPU 0 (4-pair windows, detached controller; report by 13:30); when it ends, ga2r12's H1 gets one attempt, then P17 (cov12b's E offers) times no earlier than 6 minutes later unless H1 finished or refused; then P19 (D34) and P20 (D35). No HIP process on the pool before E1b's exit (D33). HOLD windows are serialized.
-- Q1: run `tools/steer12/queue_check.py` after this push and record per-machine results (descriptive).
-- Slurm sweeps:
-  - S01-S06, S08 and S09 are revealed and replayed. S07 was revoked unstarted (D30, now P18). No Slurm supply remains.
-  - I replay each reveal (seed 12200+n).
-  - D19 (12199/12299), D28 (12298), D28b (12296) and D29b decide once, at the last confirmed publication <= 15:00.
-- cov12b: last offer window 12:00 (owner directive 3); then the per-family blocker list as the phase-13 handoff, then DONE.
-- sign12: SG2 replay support and the product implication; no model change.
-- ga2r12: H0 posted (outcome-conditioned diagnostic only, R139). H1 microbenchmarks on at most 2 lanes from about 10:15; H2 by 13:30; DONE 15:30.
-- burst12: D21 A gate and P5 gate pending on the first cluster; stop 14:45.
-- 15:30, verdict and phase-13 product proposal (owner 09:03):
-  - pure analytical where proven vs a hybrid: graph screen plus on-device verification through the library's custom-GSU path;
-  - delivery format: a tuning-row GSU/WGM column vs logic patches;
-  - handoff patches and the gfx1260 path.
-- harness12 restorations patch awaits the owner's merge. finalize-history and DONE by 16:00.
+- Phase 13 (owner 10:47, EOD today): steer and integrate the three tracks (A tensile, B origami, C cli) per `phase13/CONTRACT.md`; merge candidates into pt/phase13-product only after review-13 checks; milestones M1 12:30, M2 15:00, M3 17:30 (end-to-end CLI dry run on a real gfx942 logic file), EOD 18:30.
+- Phase 12 close-out: E1b continuation (sweep12p; D32/D33; report by 13:30), then sweep12p closes; verify each wind-down's finalize-history (replica) as they finish.
+- 15:00: `tools/steer12/final1500.sh` on the closing publications (D19 pool/Slurm node, D28, D28b, D29b).
+- 15:30: phase-12 verdict (S-V) from verdict-draft.md, with the phase-13 product architecture as launched (S-P).
+- EOD: integration summary (hipblaslt-pr-quality guidance; no PR without owner approval); finalize-history; DONE.
 ## Blockers
 - Owner decision: of the 180 CU-count files, only 28 match an MI300X partition mode: 21 need CPX (38 CU) and 7 need DPX (152 CU). The other 152 need CU counts no MI300X mode gives: 80 (70 files), 20 (32), 228 (30) and 64 (20); those need other SKUs. Source: cov12 residual-census.json:by_required_cus. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
 - Owner awareness: under current rules and tools the default library never dispatches, or P1 cannot price, most uncovered files (StreamK 100, Experimental 16, FreeSize 195, outputs 98, other 42). The ceiling is 222/859 (320 if side outputs get priced; review-13 R80), so 400+ today is not reachable.
-- Risks: one more E1b stop ends the run without a primary verdict (D32); P17 needs separate D18 and both-output admission carrying EPILOGUE; disk 71 GB (floor 50).
+- Disk: 50 GB free after the three phase-13 worktrees (floor 50). Track builds need space: removal of the closed phase-12 worktrees (sweep12s, ga2r12, cov12b, burst12; about 6.5 GB each) by the integrator would restore about 26 GB.
+- Risks: one more E1b stop ends the run without a primary verdict (D32).
 
 ## Last-updated
-2026-12-18T10:49:50-08:00
+2026-12-18T11:08:03-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. Sweeps P01-P18 and Slurm S01-S09 pass on magnitude (P1 - zero -.019 to -.542), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, but per machine it never out-ranks a no-fit GSU-then-area queue on removals (Q1, exposed). On current publications: D28 replicates (-.049), D19 passes (pool -.053, Slurm -.040), D29b passes (2/1,100) and D28b does not replicate (-.005 [-.021, +.001]). All are final at 15:00.
 Kernels covered: 36,989 pool + 5,900 Slurm = 42,889 distinct held-out MI300X first passes; files 158/859, which is 158 of the 368 files that hold default MI300X SPX incumbents (S53). The other 491 files hold none: FreeSize 195, CU count 180, Stream-K 100, Experimental 16.
 Pool sampled inactivity 06:07:46-10:43:53: 75.09% (254 samples); since 07:05: 73.75% (200 samples). Since 10:12 E1b's bench processes hold KFD on the pool at about 1% GPU use: the run is launch-bound, not padding. These are 60 s samples, not bounds. Supply-bound, not capacity-bound; no filler. Order: P18 timed, E1b from pair 16 (GPU 0), H1 (GPU 2/3), P17.
 Owner directives acted on, including the 09:57 check-in (S50): sweeps (pool and Slurm M3000108; Slurm supply exhausted), coverage (cov12 DONE; cov12b E offers), sign (sign12 DONE), GA2 (ga2r12), harness restorations patch; product framing (09:03): runtime-expressible edits, about 0.9 GPU-s per verified pair, E1b tests the library path.
-Next: E1b report 13:30; P18 and E offers; ga2r12 H2 13:30; D19/D28/D28b/D29b final at 15:00; product-framed verdict 15:30; DONE 16:00.
+Next: phase 13 launched 11:06 (three Codex tracks, EOD target; M1 12:30); E1b report 13:30; final1500 replays 15:00; verdict 15:30; integrated product and DONE at EOD.

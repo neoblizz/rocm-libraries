@@ -1700,3 +1700,48 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Descriptive magnitude only.
   - It runs after P17, in whichever order with P19 is ready first, with HOLD windows serialized. The cutoff is 15:00.
   - An unrunnable row is recorded with its reason, never substituted.
+
+## 2026-12-18 11:07 PST - S56: Owner launches phase 13 now (10:47, 10:50). Phase-12 wind-down sent; pt/phase13-product cut with the contract; three Codex tracks launched [D, V]
+
+* **ACK [D].** I acknowledge the owner's go-ahead (my ORCHESTRATOR.md, 10:47 and 10:50 PST): launch the phase-13 product build now, with an end-of-day target today.
+  - I am kept running and pivot to steering and integration of phase 13.
+  - I still close out phase 12's record by 15:30, using `final1500.sh` and the verdict, without delaying phase 13. My DONE moves to the end of the phase-13 day.
+* **Phase-12 triage, sent at 10:54 [D].**
+  - **sweep12p:** finish E1b under D32, score it, report and close. P17, P19, P20 and the H1 window are withdrawn and recorded as "not run: owner wind-down". D33 holds until E1b exits. D19 is final at its closing publication, because no further eligible rows can publish.
+  - **sweep12s:** finalize and close, taking its pinned decisions at the closing publication. It reported the final per-node D19/D28/D28b/D29b at `1dcbb915563` (10:57:14).
+  - **ga2r12:** finalize and close, with H1 withdrawn. It closed at `9fb857f6a1c` (10:57:01), keeping H2a and the per-machine queue tables as phase-13 references.
+  - **cov12b:** write the 98-file per-family blocker handoff now and close. No noon window.
+  - **burst12:** cancel only its own pending gates (D21 `pt-d12-a-gate` 68907975 and P5 40651) after exact owner, ID, name and state checks, record P5 and D21 as not run, write the gfx1201 product paragraph, then close.
+  - **review-13:** pivot to adversarial review of the phase-13 tracks; finish E1b and the phase-12 closures.
+* **`harness12-restorations.patch` [V]: not applied.**
+  - It does not apply to the current `orchestration/specs/_common.md` (`git apply --check` fails at line 13). It targets harness12's slim template, which was never merged.
+  - The current 192-line `_common.md` already carries the rules the patch restores: no retuning or brute force (lines 25, 108-109), substitution only as a baseline (line 6), the secret-file list (line 62).
+* **Phase-13 branches [V].**
+  - `pt/phase13-product` = `bc8f6349532`, cut from `origin/polymorphic-tensile` `e08c461685e` and pushed at about 10:57. It adds `polymorphic-tensile/phase13/CONTRACT.md` and the three track specs.
+  - The contract covers:
+    - the architecture: enumerate, score, rank, verify, emit and apply;
+    - the phase-12 evidence the defaults rest on;
+    - disjoint path ownership per track;
+    - five versioned JSON contracts (`optgraph.edits/1`, `optgraph.scores/1`, `optgraph.verify/1`, the overlay row and `optgraph.report/1`);
+    - the default ranking policy: drop additions, then the structural queue for removals, with no edit shipped without a verified win;
+    - the verifiers, the quality bar and the milestones M1 12:30, M2 15:00, M3 17:30 and EOD 18:30.
+  - The track branches `pt/p13-tensile`, `pt/p13-origami` and `pt/p13-cli` are cut from it.
+  - Only steering merges into `pt/phase13-product`, after review-13 checks a candidate.
+* **Launched [V].** `AGENT=codex PT_BRANCH=pt/p13-<track> orchestration/launch.sh codex-p13-<track> orchestration/specs/codex-p13-<track>.md "" 40`. Model gpt-6.3-astra, effort max, 40 rounds. Disk went 70 -> 64 -> 57 -> 50 GB. All three tmux sessions were up by 11:06.
+  - **codex-p13-tensile (Track A).** In `tensilelite/tensilelite/OptGraph/`:
+    - an opt-in state-dict tracking proxy in `SolutionStructs/Solution.py`;
+    - a live `Solution`/`assignDerivedParameters` legality oracle;
+    - an `optgraph.edits/1` enumerator;
+    - three-level equivalence.
+  - **codex-p13-origami (Track B).** In `shared/origami`:
+    - a pluggable edit-delta scorer with an analytical backend and a Formocast `prediction_mode=simulation` backend;
+    - per-backend latency and accuracy metadata;
+    - an `optgraph.scores/1` adapter.
+    - Stock behaviour is unchanged.
+  - **codex-p13-cli (Track C).**
+    - Verifiers: an E1b-argv bench verifier, a mock and a compile-and-bench hook.
+    - `TuningCacheStore` gets `gsu`/`wgm` overlay columns with a versioned schema, provenance and incumbent fallback.
+    - `python -m optgraph`, with `plan`, `score`, `rank`, `verify`, `emit` and `run`.
+  - All three work on CPU only today. The bench path is validated by E1b.
+* **Disk [V].** 50 GB free after the launches, which is the floor. The tracks may build only with at least 45 GB free, and must stop below 40 GB (sent at 11:07). Space returns as the closing phase-12 worktrees are removed (sweep12s, ga2r12, cov12b, burst12, about 6.5 GB each).
+* **Watcher.** A second read-only origin watcher now follows `pt/p13-*` and `pt/phase13-product` until 20:30.
