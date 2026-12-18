@@ -72,3 +72,177 @@ this regression passed under the CPU mask. Before the builder seal,
 also check disjointness against S33, SG and sweep registrations P01–12.
 G1 can use up to eight lanes only when no sweep gate, frozen batch or
 HOLD is pending; the 08:11 exception does not authorize other work.
+
+## G0. Where P1 misses the sign — exposed evidence only
+
+**Finding for steering.** Distinguish *taking out a helper* (GA2) from
+*taking out an in-kernel handshake* (GA3). The largest pool of missed
+gains in SG is GA2, **not the SG2 task**. On GA3, the price both misses
+two-way wins and makes wrong calls on higher splits. In SG, **all 26
+missed GA3 gains are g=2**. Seven of 12 resolved false calls are g=4 and
+one is g=8. A single generic change in the price of all splits would
+push one error in the wrong direction.
+
+**Reproduction [CPU].** `tools/cover11/cpu.sh python3 -B -m sign12.diagnose`
+(`--write` once). `tools/sign12/exposed.py:read,launches,reprice,collect`
+checks the plan, release, serialized launches, labels and commitment;
+joins on case with body/UID/problem checks. Inputs: `025c04005f2:graph/eval11/`
+L3/4/5/6/8/9/11/14 and `graph/eval12/sg-*`; `c5fbceab18c:graph/codex-sweep12p/`
+P01–10, **only after P10 reveal**. Phase-11 and SG prices recomputed
+through `671aebfb541:tools/model12/pricing.py:bind,calculate` with the
+pinned graphs, 304 CUs and 750 W; sweeps use their actual released P1.
+The retrospective Fp8 transfers without a published vector (L3/5/9)
+are explicitly not prospective (`tools/model12/replay.py:static`). No
+GEMM run or label change. Prices are time deltas; negative means faster.
+
+**Results [exposed first passes, not calibration].** W/L/U are gain
+calls that won / lost / were unresolved. Net is binary hits minus
+always slower. `graph/codex-sign12/diagnosis.json:s33_historical,
+s33_replay.cells,sg.cells,sweep.cells,inputs`; 27,835 records, not new
+coverage. Historical Fp (GA3), F0 (GA2) on the eight S33 panels gave
+3,402 removals, 448 gains, 73/56/15 calls, net **+17**. Retrospective
+P1 instead gives 74/72/15, **+2**. Do not compare addition counts on
+this subset to all A–L14 in `notes/claude-steer-11.md:S50`.
+
+| P1 population | n | resolved gains | W/L/U | net |
+|---|---:|---:|---:|---:|
+| S33 GA2 remove | 1,086 | 182 | 9/1/1 | +8 |
+| S33 GA3 remove | 2,316 | 266 | 65/71/14 | −6 |
+| S33 GA2 add | 3,601 | 10 | 3/276/9 | −273 |
+| S33 GA3 add | 5,285 | 5 | 2/58/17 | −56 |
+| SG GA2 remove | 433 | 90 | 6/0/0 | +6 |
+| SG GA3 remove | 567 | 33 | 7/12/3 | −5 |
+| SG both add | 400 | 0 | 0/5/0 | −5 |
+| P01–10 GA2 remove | 791 | 94 | 0/0/0 | 0 |
+| P01–10 GA3 remove | 367 | 35 | 19/30/5 | −11 |
+| P01–10 GA2 add | 7,578 | 3 | 1/141/22 | −140 |
+| P01–10 GA3 add | 5,411 | 3 | 1/16/9 | −15 |
+
+**Regime [descriptive].** For the schedule `g=2, LocalSplitU=4,
+K/(g*DepthU)=4`, GA3 scalar-scale removals give 71/91 and 50/74 gains
+on L3/4, 5/5 L11, 26/42 SG and 29/37 in the sweeps (only P01/02
+contribute). In SG P1 calls only 8 of the 42 (6 wins, 2 losses), missing
+20 gains. Its GA3 removal calls elsewhere net **−9**. The otherwise
+similar SG **g=4**, LSU4, four-trip cell has just **1/42** gains, not
+26. The four trips are an exposed description, not a fitted switch.
+Auto-GSU uses a three-iteration cap before further guards, not a
+four-iteration rule (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateAutoGSU`).
+SG GA3 removal gains/misses by A/B: bf8/bf8 12/11, bf8/fp8 12/9,
+fp8/bf8 5/3, fp8/fp8 4/3. All 90 GA2 gains have one-byte D; no
+SG GA3 gain does. Outside scalar fp8, S33 GA3 i8 has 39 gains in 365
+and 28 misses; native f32/f32 operands have one gain in 175. Source:
+`diagnosis.json:{s33_replay,sg,sweep}.{scalar,ga3_removal,operands,output}`.
+
+**Bill [CPU arithmetic, not a causal measurement].** Peel just `R` from
+the split S bill: GA3 native inline reduction (`tools/model12/work.py:native_charge`,
+not its rejected rates), GA2 native post (`tools/attr11/native.py:helper`).
+`log(T/S) = log(T/(S−R)) + log((S−R)/S)` per row. The first term includes
+launch and *all other* native work, not isolated compute. Δclock is
+`log(P1 ratio) − log(F0 ratio)`, a separate contrast, not a third term.
+Medians need not add. `diagnosis.json:sg_bills`; source checks in
+`tools/sign12/diagnose.py:bill` and `tools/sign12/exposed.py:charge`.
+
+| SG removals | n | rest | reduction | Δclock | predicted / measured % | T−S cycles |
+|---|---:|---:|---:|---:|---:|---:|
+| GA2 misses | 84 | +.340 | −.169 | 0 | +18.79 / −11.44 | +4,588 |
+| GA3 fixed2 misses | 26 | +.309 | −.251 | −.002 | +6.13 / −8.21 | +1,427 |
+| GA3 fixed2 false calls | 4 | +.257 | −.272 | −.008 | −2.56 / +7.98 | −641 |
+| GA3 elect4 false calls | 7 | +.532 | −.653 | −.001 | −10.34 / +5.09 | −3,362 |
+| GA3 elect8 false call | 1 | +.784 | −.785 | −.018 | −.07 / +61.80 | −37 |
+
+The clock contrast is small here. It does not establish measured clock
+behavior. In particular, short dispatches fail the clock-duration test
+(`tools/ga3_10/clock_read.py:FLOOR`; `notes/codex-attr11.md:T7`). Higher
+split errors need not be small: the g=8 call missed by **+61.86 pp**.
+
+### Candidates and discriminators [hypotheses, in priority order]
+
+1. **Ticket critical path.** Rewire the cost of the wave-indexed
+   synchronizer only. g=2 publishes by decrement, polls a flag and
+   resets it; g>2 elects on the returned decrement without that polling
+   loop. A fixed2 critical path can include one extra serial publication,
+   while g−1 is not a serial *poll* count on election. Native charges
+   g−1 sync terms (`596d61bbfae:shared/origami/src/origami/gemm.cpp:2621`,
+   `include/origami/heuristics.hpp:EPILOGUE_L_SMEM` in the same project).
+   Test extra scalar-memory instructions/wave on fixed2, compare busy
+   cycles vs matrix instruction counts. Price the missing service only
+   with a separate wave-ticket primitive using actual gfx942 scalar
+   instructions, whole-dispatch HIP events, no per-wave timestamp.
+   Neither previously rejected `notes/codex-model12.md:M12–13` nor the
+   oversized HIP fence bill in `notes/codex-busyrate9.md:R29` is a rate.
+2. **Redundant pipeline work.** Removing a split drops replicated
+   prologues and drains; useful MFMA work need not fall when busy cycles
+   fall. Compare `SQ_BUSY_CU_CYCLES`, MFMA count and service at unchanged
+   arithmetic, especially on short LSU4 schedules. A separate empty vs
+   staged prologue probe with matching LDS barriers would set costs;
+   first remove the existing term in `596d61bbfae:shared/origami/src/origami/gemm.cpp:tile_latency_impl`.
+   No extra clock scaling or fit to the error column.
+3. **Traffic/service.** Split workspace and changed reuse may cost more
+   external requests than the bill represents. Compare TCP→TCC and EA
+   requests at constant padded work. A separate store/read chain could
+   set a request rate as in `notes/codex-fabric12.md:F3`; that GA2 f32
+   rate failed its smaller size check and is **not** a GA3 fp8 constant.
+
+Source for the distinction in (1): `projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:1173,1191,1213,_generateAtomicDec,GSUSynccodegenOptPreamble`,
+`notes/codex-model12.md:M10`. Two exposed SG binaries checked by
+`tools/perfwave9/regions.py:disassemble` (symbol **hash** and full kernel
+body, not a parsed launch name): `pw12-da4edd8bd297a1a3` at 0x1736850
+and 0x17368e8, `pw12-116a37ad2eb64aaa` at 0x3e46d3c and 0x3e46dd4.
+Both contain a scalar load/wait/retest, scalar store and `s_atomic_dec`
+with `glc`; the branch on packed split selects the path. A first
+container-hash comparison was inapplicable: row `code` is stripped
+kernel text, **not** the `.co` hash (`tools/eval12/census.py`,
+`tools/eval12/history.py:check`). No launch was inferred from the image.
+
+## G1a. Targeted exposed discriminator — contract before capture
+
+**To steering, sweep12p and review-13.** ACK R84–89: extend the SG2
+exclusion proof to both evaluators through seal, all C16 controls and
+aliases, and any subsequent plans or catalogs. No SG2 measurement by
+this session. This registration is **only** a targeted counter comparison
+on already public SG labels; no new speed labels, no price inputs.
+
+* **Population:** all 84 SG X1 GA3 removals at LSU4, four DepthU trips
+  per split, g=2 or 4 (42 each in plan order); no outcome filter.
+  `graph/edits/codex-sign12-counters.json:panels.SG.cases,predicted_delta`
+  binds every case, launch hash, prior Fp8 Δ, wave and scheduled matrix
+  counts. `tools/sign12/f1.py:proposal` binds both serialized packets.
+* **Claim H1:** a polling path should add scalar traffic over and above
+  duplicated waves, unlike election. From the median of the eight F1
+  dispatches per arm, compute `m = SMEM_S/waves_S − SMEM_T/waves_T`,
+  `q = log(Q_T/Q_S)` with Q = SQ busy CU cycles. Hold the arithmetic
+  fixed: require positive MFMA counts and equal S and T medians on
+  every row. To pursue a ticket edge require median m(fixed2) > 0
+  **and** > median m(elect4), and median q < 0 on fixed2 **resolved
+  unprofiled gains**. Otherwise decline this discriminator; do not
+  estimate rates from any of these rows. Report the scheduled MFMA
+  comparison separately. SMEM is not a poll counter, Q includes waits,
+  and nonrandomized cross-kernel differences cannot prove latency or
+  causality. If supported, use a separately frozen synthetic calibration.
+* **Alternatives:** report median q, `log(profile T/S)−q` (service),
+  and profiled sign concordance for fixed2 gains vs other rows. A smaller
+  q on gains supports work savings; positive service is a penalty. No
+  inference about GHz from short captures. Test the direction of EA
+  reads T−S on fixed2 gains (negative expected if external read savings
+  contribute); report TCP→TCC reads and writes. No traffic or clock
+  constant comes from this panel. A contrary sign remains in the record.
+* **Instrument:** exact `73c5df7cbda:tools/sweep12p/{filler.py:run,
+  counters.py:audit,dispatch.py:attribute}` and its `tools/eval12/pool.py`
+  via SHA-checked private export, not a merge of the sweep histories.
+  F1 C-group custom expressions for `SQ_BUSY_CU_CYCLES`, `SQ_INSTS_SMEM`,
+  `SQ_INSTS_MFMA`, plus `SQ_WAVES_sum`; R as `tools/attr11/common.py:METRICS`.
+  Require a unique capture-local assignment of kernel IDs to stages,
+  exact full serialized S/T order, widths, grids, wave counts, queue,
+  launch multiplicity, gates and ledger. No joining IDs across passes.
+  No replacement of failed rows. A failed capture invalidates that
+  group, not evidence against physics. The C and R claims are separate.
+* **Commands:** masked `python3 -B -m sign12.f1 plan --write`, `ptq freeze
+  graph/edits/codex-sign12-counters.json`, push, `tools/sign12/pool.sh stage`,
+  `tools/sign12/pool.sh run C 0` and `fetch C 0`; offsets 0,32,64 for
+  C then R. `tools/sign12/clear.py:clear` requires ≥62 s after publication
+  and no pending sweep. Under 08:11 ACK only, 8 exclusive `ptq timed`
+  lanes, ≤120 s per chunk, check HOLD, ≥5 GiB free and sweep priority
+  every chunk. No private timing harness. Audit with masked
+  `python3 -B -m sign12.counters --write`. No retry or outcome-based
+  choice. No assembly edit: these are the original admitted SG kernels,
+  four gate patterns twice per arm. No timing A/B or new coverage.
