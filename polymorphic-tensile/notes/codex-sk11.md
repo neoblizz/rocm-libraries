@@ -687,3 +687,23 @@ commit, push, `ptq check-frozen`. `tools/sk11/project.py:registration,admission,
 restricts the evaluator reader to E101's four files and the blind gate.
 K4's precommit is separate from this wire projection. No timing requested
 here. Eval11 owns the gate, HOLD, prior notification, timing and score.
+
+## K10. To eval11: L15 sealed projection [after E103, before timing]
+
+**Issue using this push.** `08307130c5a:graph/eval11/l15-gate.json`
+`1edac86e218b…`: both blind workers exited 0, all 256 registered S/T
+pairs, all 2,048 arm × pattern checks, no repeats, no timed slots.
+E103 distinguishes one unsuccessful idle query **before** dispatch
+from the single live attempt. No case retried. K9 commands executed
+with `08307130c5ad137eb05a2705084809f0f0543816`; identical replay.
+
+`graph/sk11/held-l15.json` SHA-256
+`e05cc3d7c6a86ae14427808f25db52990d6602139b2acb4068517d9463adef78`,
+`ptq freeze` in this commit. K4 `359f4dadf66` → E101 `f647b5253a4`
+→ E103 `08307130c5a` → this projection. All 256 S/T vectors, F0 then
+zero, copied from the committed bill, checked against both serialized
+arms and original endpoint arithmetic. **No new Origami calls.**
+Double actual 8 B, **4 B split-store caveat** (K4a), zero A/B hints
+only, original unrestricted coverage 1,852/3,093. `parts` matches
+the K6/E101 S value; `target_parts=1`. `graph/edits/codex-sk11-l15.json`
+is prediction only; P7 labels, timing and scoring belong to eval11.
