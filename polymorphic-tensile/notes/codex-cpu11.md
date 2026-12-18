@@ -192,8 +192,8 @@ substitutes the A/A placebo as response. `W/attribution.json:cohorts.*.associati
 **Inference.** Issue work predicts some order, especially on the broad
 multi-start panel. It also scales with grid length and the stock time
 denominator. The locality signals neither consistently explain the
-residual nor rule out actual locality effects. Both mechanisms changed
-in every treatment; even a proxy-null group is not a hardware null.
+residual nor rule out actual locality effects. Every treatment changes
+work and traversal together; even a proxy-null group is not a hardware null.
 Missing dependency latency, real cache sharing, dispatch order and
 host/event jitter remain possible. Do not label the unaccounted 81–90%
 as L2. Record the two edges separately, keep stock Δ=0 cycles and leave
@@ -247,6 +247,54 @@ under the same device guard; `--write` creates the first mock record.
 Pin the implementation before running. **DONE by December 18, 02:30 PST**:
 native entry, native tests, CPU replay, source table, refusal edit,
 handoff costs/limits and evidence. No architecture transfer of pricing.
+
+## B1. A compiler target, not a device model
+
+**Verified public inputs.** S4 accepted B/C. Pinned `llvm/llvm-project`
+commit `7e97a27c1db257c2e994ca5122b5c7fecd121332` (December 17, 2026).
+Rechecked the six raw files against `tools/cpu11/gfx1260.py:SOURCES`.
+`L/` = `llvm/lib/Target/AMDGPU/`, `F` = `L/GCNFeatures.td`, `U` =
+`llvm/docs/AMDGPUUsage.md`, `P` = `llvm/include/llvm/TargetParser/AMDGPUTargetParser.h`,
+`B` = `L/Utils/AMDGPUBaseInfo.cpp`. The inheritance matters: `F:2834–2836`
+defines `FeatureISAVersion12_60` from **12_5_Generic minus RequiresCOV6**;
+`F:2805–2806` includes `12_50_Common`. This is **not** permission to copy
+the gfx1250 product, ABI, instruction map or speed model. Each entry below
+is a default or limit of this revision of the compiler, not a measurement.
+
+| Descriptor field | Public value | LLVM table / definition at that commit |
+|---|---:|---|
+| Name, ISA tuple | `gfx1260`, `[12,6,0]` | `L/GCNProcessors.td:323–325` `GFX1260`; `U:1221–1236` AMDGPU processors, `amdgpu12.60`, product TBA |
+| ELF machine field | `0x60` | `llvm/include/llvm/BinaryFormat/ELF.h:652` `EF_AMDGPU_MACH_AMDGCN_GFX1260`; `U:4419–4421` |
+| Default wavefront | 32 threads | `F:2589` `FeatureWavefrontSize32`; `B:1187–1193` `getWavefrontSize` |
+| Maximum addressable LDS | 327680 B | `F:2809` `FeatureAddressableLocalMemorySize327680`; `P:202–214`, `B:1240–1245` distinguish the mode's allocation limit |
+| LDS allocation unit | 2048 B | `F:2810` `FeatureLDSAllocGranularity2048`; `P:249–251` |
+| LDS encoding unit | 2048 B | `F:2811` `FeatureLDSEncodingGranularity2048`; `P:253–257` |
+| LDS banks | 64 | `F:2812,441–451` `FeatureLDSBankCount64`, not memory channels |
+| VMEM data-cache line | 128 B | `F:2821,475–482` `FeatureDataCacheLineSize128`, **not** L2, DRAM striping or the trace sector |
+| Addressable architectural VGPRs at wave32 | 1024 | `F:2582,2589` `FeatureVGPRMSBs` + wave32; `B:1417–1422` `getAddressableNumArchVGPRs`, not RF capacity |
+| Workgroup clusters | true | `F:2659,1716–1718` `FeatureClusters`; `U:1226–1229` |
+
+**Design.** `handoff/origami-gfx1260/0001-target.patch` adds a typed
+`hardware_t::get_unpriced_architecture` entry to `shared/origami/include/origami/hardware.hpp`.
+It cannot construct a `hardware_t`. In `shared/origami/src/origami/hardware.cpp:136–160,194–228`,
+every non-sentinel enum is treated as supported or used to build a timed
+model. `hardware.hpp:get_arch_constants` even has a nonempty fallback.
+Do not extend that enum, call the fallback or fill the graph's hardware
+template with compiler features. With no sourced topology, cache
+capacities, clocks, bandwidths, issue or latency model, the prediction
+for either end and their difference is **null**, not zero.
+
+**Precommitted CPU check.** From the first commit adding
+`tools/cpu11/mock.cpp`, run `LLVM_SNAPSHOT="$HOME/pt-data/codex-cpu11"
+tools/cpu11/replay.sh gfx1260 --write` and then `--check` (the optional
+directory holds the six raw files by basename). `tools/cpu11/gfx1260.py:replay`
+uses `G/closure.json:fixtures.grouped` as a borrowed **source** fixture,
+never a serialized launch. At synthetic `1280×1408×8192` (5×11 full
+tiles, 64 K iterations), expect 55 unique WGM8 coordinates including
+the short last slab. For the same source `remove_node(StaggerU)` should
+leave waves and rounded LDS unchanged and reduce the distinct initial K
+iterations from five to one (`tools/graph_core.py:effective_su,stagger_j`).
+Require all resource-negative inputs and device pricing to refuse.
 
 ## C. Pattern contract — recovery evidence, not a selector
 

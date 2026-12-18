@@ -1,0 +1,64 @@
+diff --git a/shared/origami/tests/test_origami.cpp b/shared/origami/tests/test_origami.cpp
+index 23ec914ee179d3cd3432ffab31dc61bf98d02df6..d8a8348d1eadf4af0146d4a2a1c8c0b7a15d4449 100644
+--- a/shared/origami/tests/test_origami.cpp
++++ b/shared/origami/tests/test_origami.cpp
+@@ -28,7 +28,9 @@
+ #include <catch2/catch_test_macros.hpp>
+ #include <catch2/matchers/catch_matchers_string.hpp>
+ #include <algorithm>
++#include <cstring>
+ #include <limits>
++#include <stdexcept>
+ #include "common.hpp"
+
+ using Catch::Approx;
+@@ -138,6 +140,49 @@ TEST_CASE("Origami: hardware_arch_enum", "[origami]") {
+   }
+ }
+
++TEST_CASE("Origami: gfx1260 compiler limits are available without a device", "[hardware][gfx1260]") {
++  using hardware = origami::hardware_t;
++  constexpr auto target = hardware::get_unpriced_architecture("gfx1260");
++  static_assert(target.has_value());
++  REQUIRE(target->isa == std::make_tuple(12u, 6u, 0u));
++  REQUIRE(target->elf_machine == 0x60);
++  REQUIRE(target->default_wavefront_size == 32);
++  REQUIRE(target->max_addressable_lds_bytes == 327680);
++  REQUIRE(target->lds_allocation_granule_bytes == 2048);
++  REQUIRE(target->lds_encoding_granule_bytes == 2048);
++  REQUIRE(target->lds_banks == 64);
++  REQUIRE(target->vmem_cache_line_bytes == 128);
++  REQUIRE(target->addressable_arch_vgprs_wave32 == 1024);
++  REQUIRE(target->supports_workgroup_clusters);
++  REQUIRE(target->rounded_lds_bytes(0) == 0);
++  REQUIRE(target->rounded_lds_bytes(1) == 2048);
++  REQUIRE(target->rounded_lds_bytes(2048) == 2048);
++  REQUIRE(target->rounded_lds_bytes(2049) == 4096);
++  REQUIRE(target->rounded_lds_bytes(327679) == 327680);
++  REQUIRE(target->rounded_lds_bytes(327680) == 327680);
++  REQUIRE_FALSE(target->rounded_lds_bytes(327681));
++  REQUIRE_FALSE(target->rounded_lds_bytes(std::numeric_limits<size_t>::max()));
++  REQUIRE_FALSE(hardware::get_unpriced_architecture("gfx12600"));
++  REQUIRE_FALSE(hardware::get_unpriced_architecture("gfx1260:unknown"));
++  REQUIRE_FALSE(hardware::get_unpriced_architecture("gfx1250"));
++  REQUIRE(hardware::arch_name_to_enum("gfx1250") == hardware::architecture_t::gfx1250);
++}
++
++TEST_CASE("Origami: gfx1260 is not a latency model", "[hardware][gfx1260]") {
++  using hardware = origami::hardware_t;
++  const auto arch = hardware::arch_name_to_enum("gfx1260");
++  REQUIRE(arch == hardware::architecture_t::Count);
++  REQUIRE_THROWS_AS(hardware::get_hardware_for_arch(arch, 1, 1, 1, 1, 1), std::runtime_error);
++  REQUIRE_THROWS_AS(hardware::get_default_num_xcds(arch), std::runtime_error);
++  for (const auto* name : {"gfx1260", "gfx1260:xnack-"}) {
++    hipDeviceProp_t props{};
++    std::memcpy(props.gcnArchName, name, std::strlen(name) + 1);
++    REQUIRE_FALSE(hardware::is_hardware_supported(props));
++    REQUIRE_THROWS_AS(hardware::get_hardware_for_properties(props), std::runtime_error);
++    REQUIRE_THROWS_AS(hardware::get_hardware_for_properties(props, 1), std::runtime_error);
++  }
++}
++
+ TEST_CASE("Origami: wavefront size and SIMD width are architecture-aware", "[origami][hardware]") {
+   REQUIRE(origami::hardware_t::get_simd_lanes(origami::hardware_t::architecture_t::gfx950) == 16);
+   REQUIRE(origami::hardware_t::get_simd_lanes(origami::hardware_t::architecture_t::gfx1250) == 32);
