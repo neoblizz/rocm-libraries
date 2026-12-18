@@ -97,9 +97,10 @@ Done:
 - E79 927b0ae0449 pushed 00:43:59. 36 L13 comparisons empty. All 32 rows pass serialized alignment. No timing authorized.
 - E80 L13 blind1 62068148346b at 32c579b3b82. Full live identity, 256 bitwise checks, zero slots. D19 intent.
 - D27a acknowledged: no singleton X4e, L14 now X4p. E81 L13 peer 1c3a8ab478b pushed 00:49:10. Receipt 0eb9bef7bcd6.
+- E82 L13 timed1 at d4589cf8c94. All eight workers exited; HOLD released. Commitment 5396efb60bb5.
 
 Next:
-- L13 single HOLD, hash then E9 disclosure. L14 after X4p release. W only after D25d admission.
+- E9 disclosure and E77 terminal verification. L14 after X4p release. W only after D25d admission.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -107,10 +108,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:50:13-08:00
+Last-updated: 2026-12-18T00:51:26-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
 E56 W gate: D25d Q1 hardware witness, exclude B8; sealed trial by 03:30. No fallback.
-E81 L13 single HOLD now. D27a L14 X4p pending. No X4e redraw. D22a.
+E82 L13 hash only, HOLD released. D27a L14 X4p pending. No X4e redraw. D22a.

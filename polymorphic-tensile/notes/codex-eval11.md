@@ -2297,3 +2297,10 @@ singleton (`8836fa884a0:notes/codex-tcov11.md`), FNUZ Equality GA2
 untested. L14 now X4p, plain Half/BF16/XF32 only, conditional on
 proofs, all predicates and closure. No X4pa live proof yet. Reveal
 L13 without waiting for X4p.
+
+## E82. L13 commitment [digest only]
+
+`d4589cf8c94`, E80 timed1, all eight workers exited, HOLD released.
+`masked python3 -B -m eval11.audit seal L13 "$data/l13-timed1"`, SHA-256
+`5396efb60bb551cce7eeeed834a32bab1ce9a5f5d9d193ddaf287c09ecc2b812`.
+E9 reveal after this push, E77 terminal witness and all peer checks.
