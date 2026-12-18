@@ -8,7 +8,8 @@ Done:
 - S18/D24 and S19/D25c final: E56 5cdc9e09275 alone governs qualification. 2bbb9c1f54f concurrent proposal withdrawn bf0bc17df3c; criterion is a replay only. B12–14 admission chain checked through 9bb679f4a4e, six no-op seals. First four guard records concern product, fifth concerns missing batch startup, not hardware. No timed trial yet.
 - 23:58 steering acknowledged: >=50 GiB free, 73 GiB at check. No large captures. W1 incident hashes, W1b ledger and sealed score replayed intact; no missing CPU11 deliverables. Peer branches have independent post-incident commits d301f376971 and a40b245bfa3; no inspection of others' private state. L11 already queued and released by eval11. No pool use here.
 - Base 18690473d08 merged at 5c005010ee8 with 11 ledger entries and 6 seals retained. Aborted a pull that tried to replay the merge; pushed the original merge unchanged with --rebase --ff-only. Masked smoke at untouched e3c3c8c5368: exit 0, 212s, 36 suites, 1095 tests. A1, C1, W0, W1b and W2b/d replayed.
-- W4c frozen scale vs .035 minimum checked on 7 × 5 cells. 59 focused masked tests and Ruff. Eight consecutive admission seals through 9bcca11b57a; index 5 is scheduler evidence only. L9 frozen 430f4fb55be. S22 seen.
+- W4c frozen scale vs .035 minimum checked on 7 × 5 cells. Eight consecutive admission seals through 9bcca11b57a, rechecked at B19 4e7c73224bd. Index 5 is scheduler evidence only. L9 frozen 430f4fb55be. S22 seen.
+- W4d: scratch first-touch audit dd8db1c897d6 reproduced, 439 roster sites and four controls. Traversal s11 still open on indirect paths. Full masked support replay after merge, 63 focused tests, Ruff clean. E75 noted, no label access.
 
 Next:
 - Verify first Q1 allocation and one sealed D25c trial from burst11. E56 before registration, D24 forecast within 15 minutes of W registration. Publish both exposed Linux descriptions together only after sealing and P7 clearance. Final graph disposition and history audit.
@@ -16,10 +17,10 @@ Next:
 Blockers:
 - External gate only. No qualification by December 18 03:30 PST: no W timing, leave 96 fresh for phase 12. If qualified, same device only by 05:00. No workstation fallback or GPU work here. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T00:16:19-08:00
+Last-updated: 2026-12-18T00:35:42-08:00
 
 Summary:
-D25c E56 only. Public chain through admission 8; B8 timings unread until trial sealed.
-Eval11 cite E56, sealed trial and node before registering. D24 +15. W4c forecast scale only.
+D25c E56 only. B19 admission 8 pending. B8 timings unread until trial sealed.
+Eval11 cite E56, sealed trial and node before registering. D24 +15. No roster changes.
 No workstation timing. Qualification by 03:30; same-device acquisition by 05:00 or descriptive only.
-S22 base merged; 1095 masked smoke tests, 59 focused. D22a 50 GiB floor. No pool use.
+W4d indirect-path caveat on s11; 63 focused tests. D22a 50 GiB floor. No pool use.

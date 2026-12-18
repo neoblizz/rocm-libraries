@@ -1322,3 +1322,38 @@ No B8 timing data used. D25c still requires the separate prospective
 receipt. B14 at `9bb679f4a4e` records a scheduler refusal before
 batch startup at index 5; unlike product checks, that receipt cannot
 establish anything about the allocated hardware.
+
+### W4d. Where can the positive block leave state? [CPU only]
+
+**Check, not a new eligibility rule.** On all 439 proved roster sites
+and all four exposed sites, the first explicit mentions after the join
+of s16–20, v6–9 and VCC_LO are destinations, not sources. Every site
+has at least one such mention for each of those registers, and none
+is outstanding at the indirect-control boundary. Counts are distinct
+first touches across direct paths, not dynamic instruction counts.
+`W/w-scratch.json:{roster,controls}` binds the two sets separately.
+`C/scratch.py:inspect,first,operands` hashes the private image, body and
+window, re-decodes the tail, follows both direct successors, includes
+register ranges and treats destination/source aliases as reads. It
+stops conservatively at PC operations (including `s_getpc_b64`) or
+register indirection. No proof about implicit operands, EXEC masks or
+individual lanes. Saves and incoming SCC have a separate check in
+`C/instrument.py:liveness`.
+
+**Limit.** s11 is the traversal word, not arithmetic scratch. At least
+one direct path at *every* site reaches that boundary with s11 still
+open. The first explicit mentions observed on other paths are writes
+at 437 roster sites and four controls. `C/shadow.patch:22–28` and
+`C/instrument.py:PREFIX,SELECT` put low bytes 8, 24, 1 into G, H, J;
+G and H execute identical arithmetic on 8. The marker is cleared and
+H restores J's coordinates, but H still has traversal byte **8**, not
+J's **1**, at the join. This check cannot exclude a later use of that
+word behind indirect control. Keep J/H a guarded contrast, not proof
+that only the arithmetic can affect latency. No price, forecast, wire
+or roster change.
+
+Replay: `tools/gfx1201_10/cpu.sh -m cpu11.scratch --check` (generate
+with `--write`); `C/test_scratch.py:ScratchTest` exercises branches,
+cycles, carry output, source aliases and a split indirect frontier.
+`tools/cpu11/shadow.sh support --check` also reproduced W1's three
+roster, path and support digests after the base merge at `5c005010ee8`.
