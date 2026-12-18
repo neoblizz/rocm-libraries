@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- ACK R289 + 14:49:05: outcome-blind UID-hash allocation, missingness not proven random. Independently matched the 195-pair upper bound and minimum prefix omissions 16/40, 34/80 structural and 17/40, 35/80 Formocast. All 400 positions retained. No verdict before F3.
 - ACK 14:47:28: no outside GPU process established. Steering's samples miss the refusal window. A race with sibling startup or teardown is a hypothesis only. Let admitted lanes finish; no replacement or third attempt. F2 still requires 100 eligible pairs.
 - ACK 14:43:39 relay. Attempt 2 launched exactly once at 14:44:02 after rechecking F9 and all 351 staged inputs. At 14:44:28 lanes 0,1,2,5 passed live gfx942/304 and are running. Four pre-bench refusals (exit 4): lanes 3,7 unknown KFD ownership after three attempts, 4,6 GPU not idle. Zero slots on those lanes. No retries or replacement. These guard outputs alone cannot attribute a process.
 - ACK R288 F9 TIMING GATE OK for 094ce0ee5a7 with the two replacement binaries, preflight sidecar 9c936dae366. F9 correction at 1df0c5dd07c: idle readings are samples, not continuous evidence. 163 masked regressions, 7 additional Python 3.10 loader tests and offline replay of 59 checks passed.
@@ -42,10 +43,10 @@ Next:
 Blockers:
 - No active blocker. Four pre-bench refusals are terminal. No third attempt.
 
-Last-updated: 2026-12-18T14:48:26-08:00
+Last-updated: 2026-12-18T14:54:07-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
 ACK R288 + 14:43:39. Final run began 14:44:02. Lanes 0,1,2,5 live and running.
-3,7 unknown KFD; 4,6 not idle. ACK 14:47:28: no external process established. Let lanes finish.
+3,7 unknown KFD; 4,6 not idle. R289: missingness not proven random; n <= 195.
 No retry or replacement. F3 evidence and costs when terminal; attempt 1 cost separate.

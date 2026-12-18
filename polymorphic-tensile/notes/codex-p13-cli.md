@@ -1292,3 +1292,19 @@ unassigned GPUs. A race with sibling startup or teardown is a hypothesis,
 not a diagnosis of those refusals. No probing changes or reruns. The
 200 positions on the four admitted lanes are a subset, not a claim of
 200 verified pairs. Keep the F2 eligibility minimum and both queue orders.
+
+**R289, steering correction 14:49:05:** rows were allocated to lanes by
+an outcome-blind UID hash; missingness from the four refused lanes is not
+proven random. CPU cross-check against the frozen `sample.json:rows`,
+`forecasts/lane-*.json:rows[].scores.formocast.status` and
+`forecasts/manifest.json:orders` at `e9fafa6d05f`, grouping by lane only:
+
+| Lanes | Numeric | Unsupported | FNUZ output | Distinct source files |
+| --- | ---: | ---: | ---: | ---: |
+| 0, 1, 2, 5 | 195 | 5 | 48 | 68 |
+| 3, 4, 6, 7 | 189 | 11 | 35 | 56 |
+
+Thus Q1 can use **at most** 195 pairs. Counting `index % 8` in the
+refused set on each frozen prefix gives at least 16/40 and 34/80 missing
+for structural order and 17/40 and 35/80 for Formocast. Do not compress
+the queues. These bounds require no timing data.
