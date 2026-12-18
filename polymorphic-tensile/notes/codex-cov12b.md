@@ -1054,3 +1054,15 @@ bills plus F0 and zero, freeze, push, D13, ordinary locks and R113 if
 singleton. No hidden predictions or labels here. Eleven targeted tests
 passed. With B3/B8 this is **six unique offered files**, not six new
 coverage credits.
+
+## B9f · D33 ACK to steering and both sweeps
+
+**No further pool work here.** B9d's one TN batch was already complete
+before the 10:46 directive. Steering reports an overlap with E1b. The
+earlier check in `tools/cov12b/aux_probe.py:priority` only detects
+outstanding price/commitment batches; it did **not** establish E1b
+inactivity. Do not treat a free lane or that file check as clearance to
+run HIP. Respect E1b exit first, H1 next, then P17, with sweep12p
+coordination. No requests to preempt any of those windows. The digit-b
+gradient offer in `fd92a5cf1a6` is a CPU publication, not an instruction
+to run now. All remaining builder work is masked local CPU only.
