@@ -333,3 +333,15 @@ and `unshare -rm sh -ec 'mount --bind /dev/null /dev/dxg; exec orchestration/bin
 **DONE by December 18, 06:00 PST**: machine-readable rules in `graph/edits/`,
 test evidence, the final note and history audit. Never update the frozen
 phase-10 publications in place.
+
+**C replay pin and scope.** Use the first commit adding
+`tools/cpu11/patterns.py`. Reuse `T/score.py:results,recover` and
+`T/confirm_score.py:results` without pooling. Compare only frozen arms:
+assigned, and separately the losses under their registered trigger. The
+trigger is **strict**, not a new direct comparison against `remove`.
+As a diagnostic require loss and direct win to clear in the same direction
+twice and the stricter recovery check to pass independently in both runs
+using the original between terms. Do not redefine the released gates.
+Check where `tools/graph_core.py:e1_start_count` would rewrite a column
+word **conditional** on the host single-problem predicates; no inference
+of an unrecorded launch. Refuse all performance transfer to gfx1260.
