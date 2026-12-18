@@ -6,18 +6,21 @@ Done:
 - Acknowledged 11:14 scope extension: C++ heuristic override path and makeArgument if needed; no GPU today.
 - M1: six CLI commands, ranking, E1b/fixture verifiers, compile hook and win-only overlay writer. 24 masked CPU tests and pre-commit passed.
 - ACK 11:19: E1b has no verdict. Normalized real listing syntax, tested synthetic full outputs and checkpoint/HOLD/resume with eight-way sharding. No GPU work, awaiting explicit E1c authorization for any future measurements.
+- ACK 11:31: bench gate now precedes M2. Addressing R178–181; no merge/freeze on the previous candidate. Build rules unchanged.
+- 15d4126c9cf: opt-in cache parsing and validation, 29 CPU tests plus standalone C++ round-trip, fallback and Python-to-C++ handoff passed.
 
 Next:
-- M1 merge candidate 0a4fdf62d49 (supersedes 840ef24a3a0): CLI, full bench parser and per-slot checkpoints, 28 masked CPU tests. No native changes yet.
-- Implement C++ cache and dispatch guards, then run against the integrated producer APIs.
+- No active merge candidate until R178–181 are fixed and rechecked. Then provide a verifier freeze candidate for E1c.
+- Complete heuristic-to-launch handoff, then run against integrated producers.
+- Steering request: allow one optional per-instance field on tensile_host.cpp:TensileDataGemm and a setter beside ExtractProblemGemm. This cleanly passes heuristic approval to makeArgument without using reserved ABI bits, global state, or changing an explicit index path. No public headers.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T11:23:49-08:00
+Last-updated: 2026-12-18T11:33:19-08:00
 
 Summary:
-M1 candidate 0a4fdf62d49: 28 CPU tests and pre-commit passed.
-11:19 ACK: E1b inconclusive; no GPU activity, no E1c authorization.
-Normalized multi-kernel listings; per-slot resume and 8-way partition tested.
-Next: C++ cache/apply and E1c CPU preparation.
+ACK 11:31: fixing R178–181 before review/freeze; no GPU activity.
+Store and guard checkpoint 15d4126c9cf; 29 CPU cases + native handoff passed.
+No active merge candidate until fixes land.
+Steering: please allow TensileDataGemm field + setter adjacent to ExtractProblemGemm.
