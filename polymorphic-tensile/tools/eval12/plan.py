@@ -70,6 +70,16 @@ def materials(group, previous, selection=None):
                     d27={})
     releases, kernels = {}, {}
     for extension in EXTENSIONS[group]:
+        if group == 'S05' and proof.get('C20'):
+            from sweep12s.x3eq import supply
+            offer, digest = supply(extension)
+            require(proof['supply'][extension] == digest, 'C20 offer drift')
+            evidence['d27'][extension] = digest
+            for row in rows:
+                if row['wire'] == extension:
+                    releases[row['release']] = offer['releases'][row['release']]
+                    kernels[row['uid']] = offer['kernels'][row['uid']]
+            continue
         report = verified(path(extension, 'd27.json'), 'HEAD')
         require(sha(report) == parse(record)['sources'][extension]['d27'], 'changed D27 source')
         evidence['d27'][extension] = sha(report)
@@ -159,7 +169,18 @@ def register(group, previous, remote, selection=None):
     jobs, packets, builds = {}, [], {}
     for extension in EXTENSIONS[group]:
         part = frame_for(dict(frame, kernels=kernels), extension)
-        raw, builds[extension], tasks = serialize(part, extension, remote)
+        if group == 'S05' and frame['history'].get('C20'):
+            from sweep12s import x3eq
+            require(not remote, 'Slurm pack replay is separate')
+            raw, builds[extension], tasks = x3eq.serialize(part)
+            lanes = range(4) if extension == 'x3f' else range(4, 8)
+            for gpu, shard in worker.partition(tasks, lanes).items():
+                require(shard, 'unoccupied C20 lane')
+                for cases in shard.values():
+                    for case in cases:
+                        tasks[case]['forced_gpu'] = gpu
+        else:
+            raw, builds[extension], tasks = serialize(part, extension, remote)
         jobs.update(tasks)
         packets.append(raw)
     stream = b''.join(packets)

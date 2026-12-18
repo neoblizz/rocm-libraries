@@ -128,7 +128,12 @@ def register(group, write, check):
     require(not target.exists(), 'already registered')
     base = verified(history.OUT / 'mi300x-coverage.json', 'HEAD')
     covered = parse(base)['files']
-    if group == 'S02':
+    if group == 'S05':
+        from sweep12s import x3eq
+        rows = [row for wire in x3eq.WIRES for row in x3eq.shard(wire)]
+        proof.update(C20=git('rev-parse', x3eq.PIN), supply={wire: x3eq.supply(wire)[1] for wire in x3eq.WIRES},
+                     order='All Slurm C20 rows, Float then packed in frozen offer order. No padding or redraw.')
+    elif group == 'S02':
         from sweep12s import physical
         rows, offer, manifest = physical.supply()
         shard = parse(physical.blob('graph/codex-cov12/x1f-s.json'))
@@ -139,7 +144,11 @@ def register(group, write, check):
         git('merge-base', '--is-ancestor', proof['handback'], proof['tips'][PEER])
         _, rows = preflight.load('x1', 'd27')
     leads = [row for row in rows if sha(row['logic_file'].encode())[0] in '89abcdef' and fresh.fresh(row, blocked)]
-    selected = draw(leads, screen.components(entries), covered, seed)
+    if group == 'S05':
+        require(len(leads) == 12 and len({row['logic_file'] for row in leads}) == 3, 'C20 conflict; withhold')
+        selected = leads
+    else:
+        selected = draw(leads, screen.components(entries), covered, seed)
     if group == 'S02':
         proof.update(C9=git('rev-parse', physical.PIN), physical_manifest=manifest, allocation='X1-F',
                      physical_eligible=len(leads), withheld=len(shard) - len(leads))
@@ -148,10 +157,11 @@ def register(group, write, check):
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)
     require(len(selected) >= 8, 'insufficient rows')
     proof.update(coverage=sha(base), cap=CAP, limit=LIMIT, eligible=len(leads),
-                 rule='uncovered first, file then GA/direction/dtype round robin, SHA256([seed,key])',
+                 rule=proof.get('order', 'uncovered first, file then GA/direction/dtype round robin, SHA256([seed,key])'),
                  ordered_ids=sha(compact([row['id'] for row in selected])))
-    plan.EXTENSIONS[group] = ['x1']
-    plan.CONTRACTS[group] = CONTRACT
+    plan.EXTENSIONS[group] = list(dict.fromkeys(row['wire'] for row in selected))
+    plan.CONTRACTS[group] = (dict(CONTRACT, price='C20 X3 Equality, GA2 1->2, P1 F0 vs zero')
+                             if group == 'S05' else CONTRACT)
     screen.SEEDS[group] = seed
     result = plan.register(group, [], False, (blocked, entries, manifests, proof, selected))
     if group == 'S02':
