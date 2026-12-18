@@ -87,6 +87,10 @@
     "sha256": "edb5d0781151b9bc6965523bcb6106be5f191e1f76151d54e713e4288efbf02a",
     "time": "2026-12-17T17:47:01.660908-08:00"
   },
+  "polymorphic-tensile/graph/ga3-10/held-l.json": {
+    "sha256": "b5dca6bdab45d14a108027b746854a87c8e91a9b780b857a8b8f15048558d273",
+    "time": "2026-12-17T18:40:43.731376-08:00"
+  },
   "polymorphic-tensile/graph/gfx1201-9/predictions.jsonl": {
     "sha256": "b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a",
     "time": "2026-12-17T12:28:35-08:00"

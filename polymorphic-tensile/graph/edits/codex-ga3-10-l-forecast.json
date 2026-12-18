@@ -1,0 +1,2784 @@
+{
+  "coverage": {
+    "by_stratum": {
+      "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA2/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 9,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA2/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "outside_profile": 2,
+        "packets": 12,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/medium/small/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_BiasSB_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA2/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA2/g1": {
+        "bodies": 2,
+        "different_helper": 1,
+        "endpoints": 4,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA2/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 12,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA2/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "outside_profile": 1,
+        "packets": 12,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA2/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 9,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA2/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA2/g1": {
+        "bodies": 1,
+        "different_helper": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA2/g1": {
+        "bodies": 4,
+        "different_helper": 1,
+        "endpoints": 8,
+        "packets": 12,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA2/g1": {
+        "bodies": 4,
+        "different_helper": 1,
+        "endpoints": 8,
+        "packets": 12,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA2/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 9,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA2/g1": {
+        "bodies": 1,
+        "different_helper": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA2/g1": {
+        "bodies": 1,
+        "different_helper": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g>1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA2/g1": {
+        "bodies": 2,
+        "different_helper": 1,
+        "endpoints": 4,
+        "outside_profile": 1,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA2/g1": {
+        "bodies": 1,
+        "different_helper": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA2/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA2/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 3,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BBS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 4,
+        "endpoints": 8,
+        "packets": 8,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/large/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/midK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/longK/GA3/g>1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA3/g>1": {
+        "bodies": 1,
+        "endpoints": 2,
+        "packets": 2,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/longK/GA3/g>1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA3/g1": {
+        "bodies": 3,
+        "endpoints": 6,
+        "packets": 6,
+        "refused": 0
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/small/shortK/GA3/g1": {
+        "bodies": 2,
+        "endpoints": 4,
+        "packets": 4,
+        "refused": 0
+      }
+    },
+    "native_fallback": {
+      "pw10-078b8faa6f0a755d": {
+        "arm": "T",
+        "fallback": "outside_profile",
+        "groups": 108,
+        "packet": "75f381ef326d112f62a1b6e98ed01e06a19723cd609e2c261c685212c368a52b",
+        "stratum": "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA2/g1",
+        "vector": 4
+      },
+      "pw10-0da5ab64b0ff51de": {
+        "arm": "T",
+        "fallback": "different_helper",
+        "groups": 24,
+        "packet": "f8c135b7a649cbe50d64a9f2aaa2806f4007d7cd228551e635c1ebd76764819f",
+        "stratum": "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/shortK/GA2/g1",
+        "vector": 2
+      },
+      "pw10-10a65e4071d91756": {
+        "arm": "T",
+        "fallback": "different_helper",
+        "groups": 7856,
+        "packet": "5452e4ade91247e545dfe6b1904b33c82ea31d8c99082aa38755dd82e6c6f73a",
+        "stratum": "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/midK/GA2/g1",
+        "vector": 1
+      },
+      "pw10-1c2b557b87ffca96": {
+        "arm": "T",
+        "fallback": "outside_profile",
+        "groups": 64,
+        "packet": "2b18000024004cee1581d23bdb0284d6c1779076973c940f6c414baa3e18183a",
+        "stratum": "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/medium/midK/GA2/g1",
+        "vector": 4
+      },
+      "pw10-1e241cef0d5f3c17": {
+        "arm": "T",
+        "fallback": "different_helper",
+        "groups": 155,
+        "packet": "0bd7f47e8878919ea39e471179b62b6a71c7f313459e03b7b2bee212191375e1",
+        "stratum": "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/shortK/GA2/g1",
+        "vector": 1
+      },
+      "pw10-4957816912212ed2": {
+        "arm": "T",
+        "fallback": "different_helper",
+        "groups": 17528,
+        "packet": "e6e0b7163c6f83a268b9412b48a9d07ce7e22c9a510de0233d90a0be745edcd2",
+        "stratum": "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/medium/large/shortK/GA2/g1",
+        "vector": 2
+      },
+      "pw10-4b26f4675d2608af": {
+        "arm": "T",
+        "fallback": "outside_profile",
+        "groups": 88,
+        "packet": "0ea3795ba86eeb2c2c58ecc1fe8f436c9b9bb0e9b1301a5cedbaa9d451a5749a",
+        "stratum": "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA2/g1",
+        "vector": 4
+      },
+      "pw10-54e5233e8047951d": {
+        "arm": "T",
+        "fallback": "different_helper",
+        "groups": 225,
+        "packet": "00b9ad4e3b2399caaddfd52031f43b3580599e45952f4bd49adfc329bcbf0c58",
+        "stratum": "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HHS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA2/g1",
+        "vector": 2
+      },
+      "pw10-917b9891e82c8fcc": {
+        "arm": "T",
+        "fallback": "different_helper",
+        "groups": 228,
+        "packet": "fdbf284c08c695250e923477f81a55e0444c05a22cb909053f8554b8e2150eaf",
+        "stratum": "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA2/g1",
+        "vector": 1
+      },
+      "pw10-95e474a1663eb37f": {
+        "arm": "T",
+        "fallback": "different_helper",
+        "groups": 228,
+        "packet": "d46241c3675616d0d205ca63363be9e7d83362246cc12d57021b4112fb0dbcfe",
+        "stratum": "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_HSS_BH_Bias_HAS_SAV_UserArgs.yaml/small/large/midK/GA2/g1",
+        "vector": 2
+      },
+      "pw10-cb566724be640c11": {
+        "arm": "T",
+        "fallback": "outside_profile",
+        "groups": 24,
+        "packet": "3e042bf6329734038a46a0ceb7ac9684231c82243d19dbc932365da37229e72c",
+        "stratum": "gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/small/medium/shortK/GA2/g1",
+        "vector": 4
+      },
+      "pw10-df8e600b2b2c200c": {
+        "arm": "T",
+        "fallback": "different_helper",
+        "groups": 12400,
+        "packet": "a940dcc0c318fc5788d2764bb62b1fd5f2f37507efdd9b806cfb7d2f60e8004d",
+        "stratum": "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_S_MX_B_Bias_HAS_SAV_UserArgs.yaml/medium/medium/longK/GA2/g1",
+        "vector": 1
+      }
+    },
+    "refused": {},
+    "rule": "Per logic file x macro/size class x GA/direction. R17 service fallbacks are priced, not refused."
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "components": "97b4641b325e3f5f8a9d3d792ceb2fcd66c72ee25c57e8da7027eb104c5d8013",
+    "composition": "31ce5fd73170eb2ec21ff6cf49c31b7e9010411b",
+    "forecast": "b5dca6bdab45d14a108027b746854a87c8e91a9b780b857a8b8f15048558d273",
+    "inherited": "c7a432d1b9e7c1120aebcb9a1be180858bd02698",
+    "library_wrapper": {
+      "library.py": "8821ae84cfbccc27cb930454456d7f3a09072fc7ed5586662794ff762135f0d2",
+      "library.sh": "bf274524b80251d0f7537c0a52d7564424fba859280f87eaacb7124276784619"
+    },
+    "packets": "0267fe4dd396521a3abd5cc80543ef077b07949979c5bdbd9af7b0ffb7cf4b1c",
+    "plan": "235a70a8a4e8c5b1511a22d079b28b75eecc1b91519cb2291d486eb82223733d",
+    "proof": "ab63496c9ce9269007d2520e47b7f33b936a8c95496575ce3806e02fd8d7fbec",
+    "wrapper": {
+      "confirm.py": "673708c8c3f5b61f504c53ae2e19c9741a592e3f49efa937fb51f2643f37a3ae",
+      "confirm.sh": "4d4431839042b2560b91d8de131025fa14cefdef7b95927b6aeb87c318cd8d0d"
+    }
+  },
+  "gate": "Sign hits over resolved; resolved wins over all predicted gains. Exact cell precision >= .8 on >=20 calls and saving strictly above 200*expm1(d) pp. Unresolved gains miss.",
+  "measured_delta": null,
+  "methods": [
+    "stock",
+    "ext",
+    "F0",
+    "Fp",
+    "F1",
+    "F2",
+    "F2+GA3",
+    "Fp+M",
+    "zero"
+  ],
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "costs": "four independent probe inputs; no device, packing or workspace change",
+      "formula": "price_tile(compute * reference / interpolated clock, memory) then existing reduction",
+      "mechanism": "main compute clock in GHz at clamped resolved grid / 304",
+      "op": "rewire performance weight only",
+      "source": "GRID_FILL",
+      "structural_changes": [],
+      "target": "TIME"
+    },
+    {
+      "GA2": "credit the native post; add fresh synthetic PostGSU; impose independent write floor on paid epilogue",
+      "GA3": "credit only inline tree; add one handoff, finalist partial reads/adds and final D if not in base",
+      "name": "F1",
+      "op": "replace performance weights",
+      "structural_changes": []
+    },
+    {
+      "cost": "four profiles, no kernel or workspace changes; interpolate GHz in pressure then grid fill",
+      "intensity": "512 * warm L2 miss bytes / padded matrix FLOPs; f16 or bf16 only, f32 retains F1",
+      "name": "F2",
+      "op": "rewire clock input",
+      "structural_changes": []
+    },
+    {
+      "name": "Fp",
+      "op": "cross clock and service inputs",
+      "structural_changes": []
+    },
+    {
+      "cost": "constant host arithmetic per endpoint, one scalar; no kernel, workspace or packing change",
+      "edge": "perf:GRID_FILL->TIME",
+      "op": "reweight",
+      "reason": "Later admission dominates real 4->8 main frontier growth. Median same-key handoff growth zero. Do not change the election, partial-store, read/add or output price.",
+      "rule": "F2 + 2100 * refill_us * (ceil(grid / (304 * occupancy)) - ceil(tiles / (304 * occupancy)))",
+      "structural_changes": [],
+      "support": "static gfx942, strict, serialized g=1/2/4/8, 750 W; occupancy from incumbent, not measured"
+    },
+    {
+      "base": "Fp",
+      "increment": "same M as F2+GA3",
+      "name": "Fp+M",
+      "op": "compose",
+      "structural_changes": []
+    }
+  ],
+  "paths": {
+    "F0": "GRID_FILL -> compute_clock_ghz -> compute -> overlap -> TIME",
+    "F1": "F0 + GA and GSU -> partial store / reducer topology -> service replacement -> TIME",
+    "F2": "F1 with L2_MISS_BYTES per padded MFMA FLOP -> clock profile -> compute -> overlap -> TIME",
+    "F2+GA3": "F2 + GlobalSplitU -> GRID_FILL -> resident cohorts -> main completion frontier -> TIME",
+    "Fp": "F0 with L2_MISS_BYTES per padded MFMA FLOP -> clock -> compute -> overlap -> TIME; native post",
+    "Fp+M": "Fp + GlobalSplitU -> GRID_FILL -> resident cohorts -> main completion frontier -> TIME",
+    "gsu_strict": "USO1;GlobalSplitU->grid+split K loops+partials+reduction->TIME"
+  },
+  "predicted_delta": "graph/ga3-10/held-l.json:rows[case].delta_pct.gsu_strict.edit",
+  "primary": {
+    "arms": "ST",
+    "cells": "GA x direction; empty cells cannot pass",
+    "comparator": "F0",
+    "contrast": "edit",
+    "edit": "gsu_strict",
+    "inference": {
+      "draws": 10000,
+      "seed": 10034
+    },
+    "method": "Fp",
+    "metric": "median absolute log-ratio error",
+    "population": "all priced L rows in plan order",
+    "rule": "paired body percentile 95% CI upper(Fp minus F0) < 0"
+  },
+  "regime": "gfx942, 750 W, static GA2/3, protected ST, blind L",
+  "schema": "ga3-10/library/1",
+  "secondaries": [
+    {
+      "arms": "ST",
+      "cells": "GA x direction; empty cells cannot pass",
+      "comparator": "F2",
+      "contrast": "edit",
+      "edit": "gsu_strict",
+      "inference": {
+        "draws": 10000,
+        "seed": 10034
+      },
+      "method": "F2+GA3",
+      "metric": "median absolute log-ratio error",
+      "population": "all priced L rows in plan order",
+      "rule": "paired body percentile 95% CI upper(F2+GA3 minus F2) < 0"
+    },
+    {
+      "arms": "ST",
+      "cells": "GA x direction; empty cells cannot pass",
+      "comparator": "Fp",
+      "contrast": "edit",
+      "edit": "gsu_strict",
+      "inference": {
+        "draws": 10000,
+        "seed": 10034
+      },
+      "method": "Fp+M",
+      "metric": "median absolute log-ratio error",
+      "population": "all priced L rows in plan order",
+      "rule": "paired body percentile 95% CI upper(Fp+M minus Fp) < 0"
+    }
+  ],
+  "secondary_groups": [
+    "GA x direction",
+    "dtype",
+    "layout",
+    "size_class",
+    "macro_class"
+  ],
+  "sensitivity": "Leave-one-UID-out median absolute log-ratio drift d on hash replicas. Require |observed| > max(mirror,(100+observed)*expm1(d)); below 3% require same sign twice.",
+  "status": "prospective; no labels or timing",
+  "structural_changes": []
+}

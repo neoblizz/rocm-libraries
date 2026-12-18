@@ -923,3 +923,15 @@ F2+GA3 vs F2 and Fp+M vs Fp as in G; no pass on a structural zero.
 Report S9.4 by GA × direction, not pooled. Single-pass prices from
 `forecast.py:priced` and `confirm.py:compose`; no new weight. `library.sh
 --verify` repeats the admission and source checks without pricing.
+
+**L freeze.** Admission replayed byte-for-byte; 47 tests, Ruff clean.
+One `bash tools/ga3_10/library.sh --write` at `19e155a56da`, 18:40:13–43
+PST. `orchestration/bin/ptq freeze graph/ga3-10/held-l.json` SHA-256
+`b5dca6bdab45d14a108027b746854a87c8e91a9b780b857a8b8f15048558d273`.
+No L timing or labels. Nine arms on all 1,000. No stock or other adapter
+refusal on **any** endpoint. `graph/edits/codex-ga3-10-l-forecast.json:coverage`
+reports each of 417 populated logic file × macro/size × GA/direction
+strata and all 12 native fallbacks by packet and reason. Fp changes 11
+GA2 adds / 213 GA3 adds / 179 GA3 removals vs F0. M changes 37 / 437 /
+0 respectively. Verified every endpoint increment using `released.py:composition`
+and `support.py:activation`. No change to G pricing code or profiles.
