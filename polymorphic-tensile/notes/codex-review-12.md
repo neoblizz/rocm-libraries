@@ -217,3 +217,21 @@ on input `32 128 229376 1020 8 1` returned four waves, 229376 bytes,
 architectural VGPR addresses. Do not advertise target launchability.
 R13–R14 sent. History scan `tools/review9_history.sh` clean at 2aa8f7a9d60,
 d41ffb900e6, 5a2de7075d4, 28664e5d8eb, 233a682bd1f and 0331d7d7d5f.
+
+## R15 — CPU11 DONE at 9c3ef857160, scoped to CPU evidence
+
+Verified R9/R14 plus `tools/cpu11/patterns.py:replay,edits` at the final
+revision. Supplied that revision's mock and unpriced-target record as
+inputs; `graph/cpu11/uso.json` and `graph/edits/codex-cpu11-{uso,uso1260}.json`
+match byte for byte. Both enable flags false. The timed archive counts
+are 353+192 WGM receipts and 356+264 USO receipts under `graph/gfx1201-10/`.
+`notes/codex-cpu11.md:C` correctly distinguishes five full-confirmation
+passes from **one** strict two-run diagnostic (r228). Its measured forced
+column word 0x02200001 differs from the conditional host 0x02040001;
+the latter has no measured recovery. Do not promote this or the packed
+two-axis alternatives. No GPU use indicated by the new code or committed
+receipts; this does not prove absence of unlogged activity. The portable
+series is committed; product tip 1b34d993faa verified locally, not a
+claim of remote publication. `sessions/codex-cpu11/STATUS.md` reports
+906 masked smoke tests; history rerun at the DONE tip gave zero flags
+and the expected base. Communicated to steering at 20:37 PST.
