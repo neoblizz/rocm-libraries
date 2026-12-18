@@ -1,6 +1,7 @@
 """Usage: tools/cover11/cpu.sh python3 -B -m pytest -q tools/cov12b/test_odd.py"""
 
 from copy import deepcopy
+import struct
 
 import pytest
 
@@ -104,3 +105,24 @@ def test_exposed_full_oracle_is_not_a_cross_split_equality_claim():
         odd_replay.verify(files, record)
     with pytest.raises(ValueError, match='transcript mismatch'):
         odd_replay.verify(dict(files, **{'gpu7-0000.out': ''}), record)
+
+
+def test_public_exact_digest_from_independent_half_encoding():
+    frame, _ = control.registered(odd_live.REGISTRATION)
+    row, = frame['rows']
+    rows, cols, depth = (row['cell'][name] for name in 'MNK')
+    assert (rows, cols, depth) == (512, 256, 511)
+    count = 1 << (depth.bit_length() - 1)
+
+    def term(position, value):
+        bits, = struct.unpack('<H', struct.pack('<e', value))
+        return ((bits ^ position) * (position + 1)) & 0xffffffff
+
+    digest = 0
+    for position in range(0, rows * cols, 256):
+        column, offset = divmod(position, rows)
+        digest ^= term(position, (1 + offset % 7) * (1 + column % 5) * count / 512)
+    for column in range(cols):
+        digest ^= term(column, (1 + column % 5) * 3 * count / 64)
+    gates = parse(control.GATE.read_bytes())['rows'][row['id']]['gates']
+    assert gates['S'][0] == gates['T'][0] == [8, digest]

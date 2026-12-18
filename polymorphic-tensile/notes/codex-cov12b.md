@@ -1077,3 +1077,42 @@ reachable offers** under the current contracts. Replay the pinned CPU
 builders and check for new registrations before the requested post-noon
 phase-13 handoff. Keep every published offer reserved in that audit,
 irrespective of whether the consumer has registered it yet.
+
+## B10 · Phase-13 handoff to both sweeps, steering and review — final disposition
+
+**10:54 owner directive ACK; supersedes the noon window and all queue
+instructions above. P17 (three E), P19 (one B gradient) and P20 (B3
+allocation-bound) are withdrawn, unrun, +0 covered.** No further reachable
+offers. B3 multiple-key-guards/P16 is separate (review-13 R120, descriptive
+only). No builder held-out timing or use of sweep labels. Do not dispatch
+withdrawn jobs. Reauthorization, fresh D18, live gates, then a new
+pre-timing freeze would be required even where the carrier already exists.
+
+`cpu python3 -B -m cov12b.handoff` reproduces `graph/codex-cov12b/phase13.json`
+(`d915b1c143b6…`). **98 files / 549 keys**. The historical B8 offers leave
+**95**, then B9e leaves **94 never offered**, not 94 uncovered. The four
+withdrawn outputs have no coverage credit. P20 is outside these 98.
+`tools/cov12b/handoff.py:report,classify,account` rereads each original
+table. `registered_hits` uses the 38-plan closure `0eeba599cb56…`;
+`hits` additionally sets aside all previous offers (`70a3da77013b…`)
+to avoid double counting. A withdrawn offer is **not** itself exposure.
+“Fresh” below means a disjoint original ExactLogic problem and incumbent,
+including both text extents. No harness change erases history.
+
+| Family | Files → never offered | Exact blocker and smallest next step |
+|---|---:|---|
+| Auxiliary E | 20 → 18 | Two B8 rows need no new carrier. Of 18, 12 already closed at B4, four singleton variants share B6's 1×1×128, two layouts share B6/B8 Half problems. Need fresh keys; reuse B7 only on its Half ABI, otherwise prove and price the actual E format. |
+| FP8 E | 2 → 1 | B8 wrote **Half** E. The other file writes FNUZ E and only had B6's singleton. Need distinct control/target, one-byte E pointer, quantized reference and independent writer price. |
+| X3 output | 12 → 12 | Four Float E and four B share 5120×4244×1280: D partials alone 173,834,240 B >128 MiB. Four Float D share 128×128×1280. Need disjoint witnesses per ABI, Float 32×32×2×1 proof and service; smaller E/B keys or an authorized larger scratch gate with padded and bias checks; D as below. |
+| Amax | 33 → 33 | Static GSU1, `AmaxDCheck` forbids split. **No harness-only fix.** First need a split-capable incumbent with deterministic final max; then bind, check and price partial and final amaxD. |
+| FP8 grad B | 16 → 16 | 12 already closed, one B6 singleton. Three 64-thread TN files have K=64=DU, plus only one deep odd key per operand ordering (77 or 777). Need a second deep problem, one-wave FNUZ ABI/service, scaled column oracle and price for Float D plus typed bias. |
+| Grad A | 4 → 4 | All share B9 problems; only three of eight B4 leads one-block, all at K511. Need fresh one-block keys and A-row gradient oracle, M-partial packing and price. Four-block needs block-aware Origami first. |
+| Grad B | 6 → 5 | B9e NN needs no new carrier. Three other Half files share K511/1023, two 64-thread Float-D files share B6's singleton. Need fresh typed keys and extend B9's layout/odd verifier; Float D also needs one-wave sum proof and service. |
+| Grad D | 5 → 5 | One already closed, four share the three B6/B8 Half problems. Need fresh keys, input E + derivative, transient scratch, bias reduction and D/bias checks. Price and verify **two S vs three T** launches, not the forward E writer. |
+
+Source anchors: B4 `tools/cov12b/outputs.py:check_contract,reason`;
+`tools/eval10/strata.py:candidate`; `tools/tcov11/serial.py:guard`;
+`tools/graph_origami/backend.py:arguments`; `projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp:AmaxDCheck`;
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:5541,5554,6138`.
+Carrier evidence and replays: B7b/B8a and B9a–e. The proposed changes are
+necessary next steps, **not** predictions of files gained.
