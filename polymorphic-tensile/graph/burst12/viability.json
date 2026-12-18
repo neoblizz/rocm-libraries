@@ -1,0 +1,174 @@
+{
+  "binding": {
+    "cu": 64,
+    "device": "gfx1201",
+    "devices": {
+      "0": {
+        "bus_sha256": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+        "compute_mode": null,
+        "driver": 70125424,
+        "memory_mode": null,
+        "pci": {
+          "device": "0x7550",
+          "global_pool_kib": 16695296,
+          "revision": "0xc0",
+          "vendor": "0x1002",
+          "vram_bytes": 17095983104
+        },
+        "power_cap_w": 304.0,
+        "runtime": 70125424,
+        "sku": "G2950200",
+        "smi": "1"
+      },
+      "1": {
+        "bus_sha256": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+        "compute_mode": null,
+        "driver": 70125424,
+        "memory_mode": null,
+        "pci": {
+          "device": "0x7550",
+          "global_pool_kib": 16695296,
+          "revision": "0xc0",
+          "vendor": "0x1002",
+          "vram_bytes": 17095983104
+        },
+        "power_cap_w": 304.0,
+        "runtime": 70125424,
+        "sku": "G2950200",
+        "smi": "0"
+      }
+    },
+    "driver": "7.1.9.31600000",
+    "hip_sha256": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+    "max_mhz": 2400,
+    "node_sha256": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+    "rocm": "7.1.0"
+  },
+  "events": {
+    "GL2C_EA_RDREQ": {
+      "all_positive": false,
+      "maximum": 0,
+      "minimum": 0,
+      "nonzero": 0,
+      "total": 760
+    },
+    "GL2C_EA_WRREQ": {
+      "all_positive": false,
+      "maximum": 0,
+      "minimum": 0,
+      "nonzero": 0,
+      "total": 760
+    },
+    "GL2C_HIT": {
+      "all_positive": false,
+      "maximum": 0,
+      "minimum": 0,
+      "nonzero": 0,
+      "total": 760
+    },
+    "GL2C_MISS": {
+      "all_positive": false,
+      "maximum": 0,
+      "minimum": 0,
+      "nonzero": 0,
+      "total": 760
+    },
+    "SQ_BUSY_CYCLES": {
+      "all_positive": true,
+      "maximum": 2295072,
+      "minimum": 1483702,
+      "nonzero": 760,
+      "total": 760
+    },
+    "SQ_INSTS_VALU": {
+      "all_positive": false,
+      "maximum": 0,
+      "minimum": 0,
+      "nonzero": 0,
+      "total": 760
+    },
+    "SQ_INSTS_WAVE32_VALU": {
+      "all_positive": false,
+      "maximum": 0,
+      "minimum": 0,
+      "nonzero": 0,
+      "total": 760
+    },
+    "SQ_WAVES": {
+      "all_positive": true,
+      "exact": 760,
+      "expected": 1156,
+      "maximum": 1156,
+      "minimum": 1156,
+      "nonzero": 760,
+      "total": 760
+    },
+    "TCP_REQ": {
+      "all_positive": false,
+      "maximum": 0,
+      "minimum": 0,
+      "nonzero": 0,
+      "total": 760
+    },
+    "TCP_REQ_MISS": {
+      "all_positive": false,
+      "maximum": 0,
+      "minimum": 0,
+      "nonzero": 0,
+      "total": 760
+    }
+  },
+  "positive_control": true,
+  "process_sha256": {
+    "cache": "4bf7cc39be2c3489995490b66248053a62b57d148887a7e1498a7bac178d586e",
+    "ea": "aaf1b6063689692b7f32b7a2960006f6b5928f95489aa1902cb07ff8edcfedbe",
+    "tcp": "81811a100b784cfca3bfefba4812ea9d8082fc0f6d921a4ca5c95844f191651b",
+    "vector": "bc295719924b18cb1f0934f84a3af931ee2b1a8b4c3b13849103f030550ffefb",
+    "waves": "947ffe3771084298c5a24e84e87ba607ae56e038b801cdf734e95e824961fa4c"
+  },
+  "proof": {
+    "cards": {
+      "0": {
+        "compute_mode": null,
+        "mclk_mhz": 96.0,
+        "memory_mode": null,
+        "power_cap_w": 304.0,
+        "sclk_mhz": 18.0,
+        "sku": "G2950200"
+      },
+      "1": {
+        "compute_mode": null,
+        "mclk_mhz": 96.0,
+        "memory_mode": null,
+        "power_cap_w": 304.0,
+        "sclk_mhz": 17.0,
+        "sku": "G2950200"
+      }
+    },
+    "end": "2026-12-18T09:25:15.120130-05:00",
+    "hashes": {
+      "bus": "18a2ae6b803c34eaa3b32aad40e2e71d624119e0939be0939b9d84f5b3dcd59c",
+      "cards": "ed044cf4940123569c191b2618288dcf5eb193112e027253326a099f0a28649e",
+      "clocks-after": "7dd6e3af251aa404709c8cdf35d1fe512bc3a3fe5009ef62feb5be88b0f087c4",
+      "driver": "6acd64feee9c33b4dc3684ea6de5367c21b99c10fb3ffb28c4d25e982bef23c4",
+      "info": "de215177f9f1555e5700b537c63b90c22b86d73ff5cac05caa4f44be15110499",
+      "mode": "66fd1f44ed273ade5e27ce4b94d5763b6edcaf6ddd40624c4cc15c1ea83fa1af",
+      "orchestration/ledger/ledger.jsonl": "972ecfb2732208a36ea7f3ef824ecf73b2eed4ad43142032b3af1833df40631e",
+      "pids": "a5ac61b968107f16882a5c854d8eb12d128245dc60b37f76c125a8a1bd6bc115",
+      "preflight.json": "f66f1d8c0ad90775de49ba2187a010fe5f6dd525befae76148944ce684015b83",
+      "receipt.json": "55d7c3470bed3c8ceb31af2c923fb20500fbdb443a1fc926ee9dca6f8848135d",
+      "use": "8cce98e6896448ccf9d2d97ac9f51e75d8779421d4561308eba70b27b619e868",
+      "use-after": "8cce98e6896448ccf9d2d97ac9f51e75d8779421d4561308eba70b27b619e868"
+    },
+    "job": "68907512",
+    "prior": {
+      "commit": "c38452a7d4a4f49862e7fabbe1331fd53ce6daf0",
+      "prediction": "polymorphic-tensile/graph/burst12/r12-probe.json",
+      "sha256": "c42510c13a844754310f519abb7cdab16f980b3179f3cb25752ad80391110d59"
+    },
+    "start": "2026-12-18T09:24:47.034754-05:00",
+    "tag": "r12-probe"
+  },
+  "refused": [],
+  "scope": "s000, all 760 GEMM launches per pair; viability only, no attribution or timing"
+}

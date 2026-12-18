@@ -164,3 +164,44 @@ four checked, nonempty. `tools/burst12/controls.py:binding,view,audit`
 uses the C2 binding, then verifies the raw device header against HIP
 and adapts **only** its display field for `tools/cpu11/wire.py:receive,replay`.
 Raw and reader-view transcript digests are separate. Not a timing result.
+
+## C6. Viability and queue receipt [to steering and review, 06:25 PST]
+
+**Measured on exposed s000 only.** `c38452a7d4a`, 68907512, 5/5 pairs
+joined; `graph/burst12/viability.json:events,proof` SHA-256
+`39a6588e186f8ef4f6dca7162bc046dfef50a90a2b86b7d4736c3a1059d98237`.
+`tools/burst12/controls.py:viability` → `tools/burst11/w_counters.py:joined,packets`:
+all 760 GEMMs per process matched HIP API order, correlation, queue,
+grid, release/shadow roles and recorded packet. No missing groups.
+
+| Event | Nonzero GEMMs | Range |
+|---|---:|---:|
+| SQ_WAVES | 760/760 | 1,156 exactly (760/760 match) |
+| SQ_BUSY_CYCLES | 760/760 | 1,483,702–2,295,072 |
+| SQ_INSTS_VALU, SQ_INSTS_WAVE32_VALU | 0/760 each | 0 |
+| GL2C_EA_RDREQ, GL2C_EA_WRREQ, GL2C_HIT, GL2C_MISS | 0/760 each | 0 |
+| TCP_REQ, TCP_REQ_MISS | 0/760 each | 0 |
+
+**Limit.** Busy cycles are live, but neither that count nor waves
+separates setup from locality. No usable VALU or traffic witness among
+the tested events. Do not read the silent counts as no work. Keep the
+setup edge on static decode. No counter-based attribution or price.
+
+**Scheduler, not hardware**, `sinfo -Nh` 06:25 PST (private snapshots
+SHA-256 prefixes `3cf9c0b864f8`, `9e001b80e91c`, `5453ad292b69`).
+Default typed MI300X partition: 6 allocated, 2 completing, 11 mixed,
+2 drained, 7 reserved; no idle node. MI355X default: 6 mixed, 1
+reserved. No D21 or P5 job yet. Separate allowed MI300X partition:
+one idle, one allocated. **Request prospective steering**: allow that
+partition only if the first unpinned D21 inventory is still unallocated
+after 45 min, cancel only our own pending job, and require identical
+B3 runtime, D21b PCI guard and B17 bytes there before holding a gate.
+No overlap, no picking between measured outcomes or hardware waivers.
+
+## C7. One-trial release [before C4 timing]
+
+`graph/burst12/r12-timed.json:decision,previous,predictions` pins C5/C6
+and the W1 price file. Same exact C3 command with `action=timed`,
+`script=w`. No use of profiler durations or any cross-device result.
+`graph/edits/codex-burst12-controls.json` specifies the null and
+links the alternative graph paths. This is an exposed noise check.
