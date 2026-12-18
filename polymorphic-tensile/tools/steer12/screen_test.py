@@ -11,6 +11,10 @@ resolved None are refused (no singleton logic here). Ranking: ascending predicte
 Primary: share of resolved gains in the top half (k = round(n/2)); pass iff the 2.5th percentile of 10,000 paired row
 bootstraps (seeded) exceeds 0.5, the expected share for a random order. Secondary, descriptive: top 30% share, gain-size
 shares. Nothing is fitted; the budgets and seed are fixed here.
+D29c (secondary, added before any SG2 timing): the same capture share at the 20% budget for two rankings, P1 and the no-fit
+area baseline (ascending M*N from the label's problem "arch|M|N|K|batch", ties by plan order); paired bootstrap of the
+difference P1 - area with the same draws (seed 12009 stream); pass iff its 2.5th percentile > 0. The 50% budget is
+reported for both rankings, descriptively.
 With --additions LABELS [LABELS ...] (D29b), print instead the resolved-gain rate over the given fresh addition rows
 (natural == 1) and its exact one-sided 97.5% binomial upper bound; pass iff the bound is below 0.01.
 """
@@ -19,8 +23,8 @@ import argparse, json, random, subprocess
 def show(ref, path):
     return subprocess.run(['git', 'show', f'{ref}:polymorphic-tensile/{path}'], capture_output=True, text=True, check=True).stdout
 
-def shares(rows, frac):
-    order = sorted(range(len(rows)), key=lambda i: (rows[i][0], i))
+def shares(rows, frac, col=0):
+    order = sorted(range(len(rows)), key=lambda i: (rows[i][col], i))
     k = max(1, round(frac * len(rows)))
     gains = [r for r in rows if r[1]]
     if not gains:
@@ -69,7 +73,8 @@ def main():
         p = rel[l['case']]
         price = p[a.key] if a.key in p else p['predicted_delta']
         gain = bool(l['resolved']) and l['observed'] < 0
-        rows.append((price, gain, -l['observed'] if gain else 0.0))
+        _, m, nn, _, _ = l['problem'].split('|')
+        rows.append((price, gain, -l['observed'] if gain else 0.0, int(m) * int(nn)))
     n = len(rows)
     half, half_size = shares(rows, 0.5)
     third, third_size = shares(rows, 0.3)
@@ -85,6 +90,18 @@ def main():
     print(f'n {n}, resolved gains {sum(r[1] for r in rows)}')
     print(f'top 50%: {half:.4f} of gains [{lo:.4f}, {hi:.4f}], {half_size:.4f} of gain size; pass={lo > 0.5}')
     print(f'top 30% (descriptive): {third:.4f} of gains, {third_size:.4f} of gain size')
+    p20, _ = shares(rows, 0.2); a20, _ = shares(rows, 0.2, col=3); a50, _ = shares(rows, 0.5, col=3)
+    rng2 = random.Random(12009)
+    diffs = []
+    for _ in range(a.draws):
+        sample = [rows[rng2.randrange(n)] for _ in range(n)]
+        x, _ = shares(sample, 0.2); y, _ = shares(sample, 0.2, col=3)
+        if x is not None:
+            diffs.append(x - y)
+    diffs.sort()
+    dlo, dhi = diffs[int(0.025 * len(diffs))], diffs[int(0.975 * len(diffs)) - 1]
+    print(f'D29c top 20%: P1 {p20:.4f} vs area {a20:.4f}, difference {p20 - a20:+.4f} [{dlo:+.4f}, {dhi:+.4f}]; pass={dlo > 0}')
+    print(f'D29c top 50% (descriptive): P1 {half:.4f} vs area {a50:.4f}')
 
 if __name__ == '__main__':
     main()

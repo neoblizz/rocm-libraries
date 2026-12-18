@@ -1217,3 +1217,25 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - If D29 and D29b pass, phase 13 builds the hybrid around the graph as a screen: additions dropped, removals ranked, the top share verified on device.
   - If D29 fails, the screen claim stays exposed-only, and the proposal says so.
   - Neither result licenses a zero-shot gate. That needs a sign primary such as SG2's.
+
+## 2026-12-18 09:09 PST - S36: D29c added before SG2 timing (P1 vs a no-fit area ranking); S34 corrected per review-13 R128-R131 [D, V]
+
+* **Corrections to S34 [V; R128].**
+  - The row count is 20,257, not 20,140.
+  - 744 of 20,257 is 3.67% of pairs. It is not a share of verification time.
+  - The top 50% of removals holds 182 of 191 removal gains, which is 182 of 201 gains overall (90.5%).
+  - "Gain size" is a sum of relative percentage points, not latency saved.
+  - Global, per-machine and per-GA rankings are distinct queues.
+  - No end-to-end cost claim is made.
+* **No-fit baseline [V; R129, exposed].** Ranking removals by ascending problem area M*N, with no model, captures:
+  - at 50%: 189 gains, against P1's 182 (GA2 139 vs 139);
+  - at 20%: 77 gains, against P1's 110 (pool 56 vs 78, Slurm 21 vs 32; GA3 14-15 vs 37; GA2 90-91 vs 82).
+  - So P1 beats the trivial area screen only at small budgets, and on GA3, not on GA2.
+* **D29c [D], added at this push, before SG2's registration or timing.**
+  - sign12 froze P1+S at 09:06:12. sweep12p's tip is `8441c1119de` (09:06:38), with no SG2 registration.
+  - Contrast: on SG2, the 20%-budget capture share for P1 minus the same share for the area ranking (ascending M*N from the label's problem, ties by plan order).
+  - Draws: paired row bootstrap, 10,000 draws, seed 12009. Pass iff the 2.5th percentile > 0. The 50% budget is descriptive for both rankings.
+  - The scorer is the same frozen `tools/steer12/screen_test.py`, extended at this commit. D29's primary is unchanged: top-half share against .5, seed 12008.
+  - Exposed GA3 reference (not evidence): P1 37 vs area 14-15 of 52 at 20%.
+* **ga2r12 premise [V; R131].** F2 = F0 on these removals is a native fallback (`native_fallback: different_helper` in the frozen prices). It is not a missing S-side service.
+  - So candidate (a) in my spec rests on a misreading. ga2r12's H-1 already says this, and it should test (b) and any other candidate on its own evidence.
