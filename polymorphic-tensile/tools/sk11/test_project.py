@@ -60,6 +60,13 @@ class Projection(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'duplicate key'):
             project.check_roster(self.rows * 4, {})
 
+    def test_no_label_reader(self):
+        self.assertEqual(set(project.FILES), {'plan', 'jobs', 'packets', 'screen', 'gate'})
+        with self.assertRaises(KeyError):
+            project.registered(project.REGISTRATION, 'labels')
+        with self.assertRaisesRegex(ValueError, 'gate commit'):
+            project.admission('other-panel')
+
     def test_complete_blind_gate(self):
         cases = parse(controller.GATE.read_bytes())['cases']
         for record in cases.values():

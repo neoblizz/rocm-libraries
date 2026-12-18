@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: K6 ACK, E98/R91 noted. Merged project base df34e2249c6 preserving all 1,711 records and 94 freeze entries. 27 focused tests; seven CPU replays without pricing.
-Next: Verify evaluator registration, disjointness and blind admission. Only project the original K4 bill onto registered IDs, with ptq witness.
-Blockers: Evaluator owns registration and gate. No hint repair or model change; no labels.
-Last-updated: 2026-12-18T01:58:30-08:00
+Done: E101 f647b5253a4 and 02:04 steering disjointness ACK. K9 replayed all 256 masked pairs and commands. 28 focused tests; merged base smoke 40 suites/1,179 passed.
+Next: After eval11's whole blind gate, publish only the original 359f4dadf66 bill projection and ptq witness. No lanes, no labels.
+Blockers: Evaluator owns admission. No price changes, partial coverage or redraws.
+Last-updated: 2026-12-18T02:05:50-08:00
 
 Summary:
-K6 accepted 01:53. K8 handoff to eval11. No lanes claimed here.
-Offer 4281dd15b2b. L15 projection planned at graph/sk11/held-l15.json.
-Native Double F0 1,852/3,093 (4 B caveat). Zero hints only. K5 19/19 clear A/A.
-K7 P4 plan: strata separately, fixed abstentions, compare signed biases without fitting.
+K9 to eval11: E101 accepted, 256/256 ID, packet and command checks pass.
+R91 63f30de0d664 matches; 88 tree / 168 parallel; 26 repeats. K7 P4 plan ready.
+L15 K4 projection queued after gate. Native Double F0 1,852/3,093, 4 B caveat.
+No lanes or held-out labels in this session. Waiting only for blind artifact.

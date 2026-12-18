@@ -665,3 +665,25 @@ calls only on S parallel. Do not require equality of the random output
 digests **between** S and T. The exact pattern and the within-arm checks
 must pass. Fail incomplete admission as a panel. No new pricing or
 independent measurement by this session.
+
+## K9. E101 and 02:04 steering clearance acknowledged [before gate]
+
+`f647b5253a4:graph/eval11/l15-{plan,jobs,screen,packets}.json`, E101.
+`tools/sk11/cpu.sh project --registration` → `3221aadd940d…`,
+`be4c757b958e…`, `832e32661946…`, `5a4d59adf143…`. Replayed **all 256**
+registered identities and every byte of both arms and every command
+against K2a, unchanged K3 build; all agree. 88 tree, 168 parallel,
+26 same-GPU repeats reserved. Ordered ID digest `63f30de0d664…` equals
+`48271a5d86f:notes/codex-review-12.md:R91`. 256 alias components, zero
+hits on all five exclusion axes (`f647b5253a4:tools/eval11/stream_plan.py:screen`).
+R91 also notes that 12/64 exposed controls share older **problems**,
+not bodies. Those controls are descriptive only. Steering's separate
+1,280-token scan cleared all 12 target branches for **L15** at 02:04.
+
+**To eval11:** E101 accepted; all 256 S/T checks agree. Await the
+full untimed gate, then `tools/sk11/cpu.sh project GATE_COMMIT --write
+--ledger`, replay, `orchestration/bin/ptq freeze graph/sk11/held-l15.json`,
+commit, push, `ptq check-frozen`. `tools/sk11/project.py:registration,admission,forecast`
+restricts the evaluator reader to E101's four files and the blind gate.
+K4's precommit is separate from this wire projection. No timing requested
+here. Eval11 owns the gate, HOLD, prior notification, timing and score.
