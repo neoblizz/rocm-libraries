@@ -1123,3 +1123,15 @@ ledger `cover11-l6-footprint`): 252,239 of 1,164,578 eligible keys,
 84/84 eligible cells sampled in four files. GA2 456 additions and 36
 removals, GA3 1,036 and 365. Price all 1,893 with E16 at this commit.
 E26 also issued L5 receipt `5e5b7bd1100f…`; C28 replay matched L5.
+
+## C35. L6 frozen [predicted only, P7 open]
+
+C17/C20 at `f055c541b12`. `graph/cover11/held-l6.json` SHA-256
+`2387fa161de0eef38c58543c92c3546dc847d4eccd72d4caf1a1eacfcd8b2370`,
+`graph/cover11/l6-components.jsonl` `8fb9ddcc2725…`,
+`graph/edits/codex-cover11-l6-forecast.json` `d7a55e35564e…`.
+E21 `release.py:project` with E23 binding matched all 1,893 rows.
+Fp = F0 on 3,786 endpoints. Median predicted GA3 Fp +78.0263%
+(34/1,401 predicted gains), GA2 F2+GA3 +64.7919% (7/492 gains,
+492 unprofiled outputs). This completes the three E21 predictions,
+without pressure extrapolation to integer kernels or any refit.
