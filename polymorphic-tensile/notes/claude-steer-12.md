@@ -952,3 +952,19 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
      - The patch avoids `rocm-smi`, which fails on WSL, and says "after checking that the GPU is free".
   5. "Never claim a performance result that was not measured."
 * To apply on the harness branch before merging: `git apply polymorphic-tensile/handoff/harness12-restorations.patch`, run from the Git root of a pt/codex-harness12 checkout. The Stop hook and deny rules are unchanged by this patch.
+
+## 2026-12-18 08:14 PST - S24: P09 replayed (X1-F, 60.7% busy window); ceiling corrected to 222 (320 with output prices); R77-R81 relayed
+
+* **P09 [V].** P09 is 1,024 X1-F bodies: physical-envelope incumbents in files already covered (cov12 C9).
+  - Primary P1 - zero: -.09377 [-.11218, -.07351]. It matches sweep12p exactly.
+  - Median errors: P1 .103, F0 .115, Fp8 .127, F2+GA3 .061, zero .197.
+  - D19 batch: n = 176 eligible rows (my own plan-row filter agrees), F2+GA3 - Fp8 -.05710 [-.07874, -.03282]. Descriptive; cumulative eligible rows are now 322. The decisive test is still the single one at the last confirmed publication at or before 15:00.
+  - P09's active window (08:08:05-08:12:26, sweep12p's 0.1 s samples): 10.12% idle and 60.72% mean busy. Larger real problems do drive the pool hard. This confirms R64: the 19-31% windows of P01-P08 were not a ceiling.
+* **Supply [V].** sweep12p reports the fresh 0-7 D27 supply exhausted after P09; P10 is frozen and P11-P14 are queued. After P14 the pool has no held-out supply until cov12 (X3 Equality, indexed), cov12b (unreleased, then priced outputs) or sign12's SG2 test (freeze 12:30) deliver. Under the owner's 07:58 rule the pool will idle rather than run filler.
+  - sign12 may use up to 8 lanes for preregistered exposed captures when no held-out batch is due.
+* **Ceiling correction (review-13 R80).** S22's 229 is wrong. Intersecting the T0 census with P08's coverage shows C3 already timed 6 exhausted files and 1 `no_P1_binding` file, so 18, not 25, indexed/exhausted files remain. Under the same assumptions the ceiling is 150 + 7 + 18 + 47 = 222 files (320 with new output prices), or 228/326 if all 13 X3 Equality files bind. CPU witnesses never earn file credit, and C4-W's 156 files are inside the 195 FreeSize, not added to them.
+* **Relays.**
+  - R77-R80 to sweep12s: the Slurm D19 cutoff must use the last confirmed publication at or before 15:00, as the pool now does; add an explicit fp8/bf8 test to the long predicate.
+  - R81 to sign12: compute the paired net vs P1 by integer subtraction with its own interval, add a unit test of R81's synthetic case, and state the zero-forecast convention.
+* **Coverage [V].** Kernels: 33,494 distinct held-out MI300X first passes (sweep union after P09). Files: 150/859.
+* **Pool [V].** Sampled inactivity 06:07:46-08:13:56 is 65.17% (118 samples). Since 07:05 it is 52.40% (64 samples, 07:05:54-08:13:56). These are 60 s samples, not bounds.

@@ -50,6 +50,8 @@ Phase: RESEARCH
 
 - S23 (08:10): harness12 restorations ready: handoff/harness12-restorations.patch applies cleanly to harness12's _common.md (no retuning or brute force; substitution only as a baseline; explicit secret-file list; two-track gfx1201 line with timing and Origami-prediction clauses separated; never claim unmeasured results); S20 audit item 4 wording corrected.
 
+- S24 (08:14): P09 (1,024 X1-F) replayed exactly (-.094); D19 batch n=176 descriptive (322 cumulative); P09 active window 60.7% busy, so earlier 19-31% windows were not a ceiling (R64). Fresh pool supply exhausted after P14; no filler. Ceiling corrected to 222 files (320 with output prices) per review-13 R80. R77-R81 relayed (Slurm D19 cutoff, fp8/bf8 predicate; sign12 paired net by integer subtraction).
+
 ## Next
 - Sweeps: replay each reveal (P09+ seed 12100+n; S01/S02 per node, seeds 12201/12202); D18 on every registration; D19 decisive once at the last published ref <= 15:00 (seed 12199).
 - cov12: X3 Equality (7 possible files), indexed remainder. cov12b: B0 plan by 08:45 (unreleased first; side-output pricing only from specs/microbenchmarks).
@@ -59,15 +61,15 @@ Phase: RESEARCH
 
 ## Blockers
 - Owner decision: 180 CU-count files need non-SPX partitions (CPX 38 CU, DPX 152 CU) or other SKUs. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
-- Owner awareness: under current rules and tools the default library never dispatches, or P1 cannot price, most uncovered files (StreamK 100, Experimental 16, FreeSize 195, outputs 98, other 42). The ceiling is about 229/859 (plus 98 if side outputs get priced), so 400+ today is not reachable.
+- Owner awareness: under current rules and tools the default library never dispatches, or P1 cannot price, most uncovered files (StreamK 100, Experimental 16, FreeSize 195, outputs 98, other 42). The ceiling is 222/859 (320 if side outputs get priced; review-13 R80), so 400+ today is not reachable.
 - Risks: supply limits the pool; disk 71 GB (floor 50); Slurm queue latency on the first cluster.
 
 ## Last-updated
-2026-12-18T08:10:19-08:00
+2026-12-18T08:14:47-08:00
 
 ## Summary
-Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P08 pass (P1 - zero -.315 to -.403), all replayed exactly; P1 gain calls rarely win. D19 replication descriptive (146 rows) until 15:00.
-Kernels covered: 32,470 distinct held-out MI300X first passes (sweep union after P08); files 150/859. Ceiling about 229 under current rules and tools.
-Pool sampled inactivity 06:07:46-08:08:33: 67.17% (113 samples); since 07:05: 55.16% (59 samples). 60 s samples, not bounds.
-Owner directives acted on: sweeps, coverage builders cov12/cov12b, sign builder sign12, Slurm node live (S01 08:04), no filler, harness audited (merge held for restorations).
-Next: P09+ replays, S01/S02 per node, cov12b B0 08:45, sign12 G0 09:15; verdict 15:30; DONE 16:00.
+Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P09 pass (P1 - zero -.094 to -.403), all replayed exactly; P1 gain calls rarely win. D19 replication descriptive (322 rows) until 15:00.
+Kernels covered: 33,494 distinct held-out MI300X first passes (sweep union after P09); files 150/859. Ceiling 222 under current rules and tools (320 with output prices).
+Pool sampled inactivity 06:07:46-08:13:56: 65.17% (118 samples); since 07:05: 52.40% (64 samples). 60 s samples, not bounds. P09 window 60.7% busy.
+Owner directives acted on: sweeps, coverage builders cov12/cov12b, sign builder sign12 (SG2 test), Slurm M3000108 node live, no filler, harness restorations patch ready.
+Next: P10-P14 and S01/S02 replays; cov12b B1; sign12 G0 09:15, freeze 12:30, SG2 reveal 14:30; D19 at 15:00; verdict 15:30; DONE 16:00.
