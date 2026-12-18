@@ -1,0 +1,427 @@
+{
+  "deployment": false,
+  "edges": [
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:GRID_FILL->TIME",
+    "perf:L2_MISS_BYTES->TIME"
+  ],
+  "edit": "gsu_strict",
+  "evidence": {
+    "contract": "notes/codex-ga2r12.md:H\u22121",
+    "report": "graph/codex-ga2r12/h0.json:sites (including cell, logic_file and batch)",
+    "report_sha256": "30b60f6bc8085c9fea315f22af926e57f79d25e8cf58cfafb10db2b6fc38df84",
+    "rows_sha256": "16d8d5918eadc9e9dd407f59c4b2f430ecd66f32ec920d958f076f0009e56292"
+  },
+  "measured_delta": {
+    "endpoints": "All pairs in [S,T] order. Bias is predicted minus measured, per row.",
+    "provenance": "Original exposed first passes; A/C retrospective and not validation.",
+    "ranking": "Top 10/30/50 percent by ascending predicted delta, stable plan order. Counts of edits and resolved gains, not verification time.",
+    "sites": {
+      "SG": {
+        "gains": {
+          "P1_bias_us": [
+            0.6135632781910063,
+            3.8201692538649024
+          ],
+          "P1_over_count": [
+            72,
+            90
+          ],
+          "clock_delta_pct": [
+            0.3790111417384723,
+            0.15626269814627003
+          ],
+          "measured_us": [
+            9.78510687125,
+            8.599268272625
+          ],
+          "median_k": 4096.0,
+          "median_mn": 69376.0,
+          "n": 90,
+          "outputs": {
+            "bf8": 46,
+            "fp8": 44
+          },
+          "predicted_pct": {
+            "B": 18.02212527566114,
+            "P1": 18.357141796247987
+          }
+        },
+        "post": {
+          "R17_us": 17.661525116869626,
+          "floor_binds": 32,
+          "larger": 32,
+          "n": 32,
+          "native_us": 9.841986738078479
+        },
+        "ranking": {
+          "A": {
+            "10": {
+              "gains": 35,
+              "pairs": 43
+            },
+            "30": {
+              "gains": 75,
+              "pairs": 130
+            },
+            "50": {
+              "gains": 89,
+              "pairs": 216
+            }
+          },
+          "B": {
+            "10": {
+              "gains": 35,
+              "pairs": 43
+            },
+            "30": {
+              "gains": 73,
+              "pairs": 130
+            },
+            "50": {
+              "gains": 83,
+              "pairs": 216
+            }
+          },
+          "C": {
+            "10": {
+              "gains": 35,
+              "pairs": 43
+            },
+            "30": {
+              "gains": 73,
+              "pairs": 130
+            },
+            "50": {
+              "gains": 81,
+              "pairs": 216
+            }
+          },
+          "P1": {
+            "10": {
+              "gains": 35,
+              "pairs": 43
+            },
+            "30": {
+              "gains": 75,
+              "pairs": 130
+            },
+            "50": {
+              "gains": 90,
+              "pairs": 216
+            }
+          }
+        },
+        "slower": {
+          "P1_bias_us": [
+            0.6379731189365767,
+            12.311282258344047
+          ],
+          "P1_over_count": [
+            181,
+            271
+          ],
+          "clock_delta_pct": [
+            22.329716612344228,
+            0.6648335369392466
+          ],
+          "measured_us": [
+            53.938447808250004,
+            75.05771952375
+          ],
+          "median_k": 16384.0,
+          "median_mn": 779264.0,
+          "n": 316,
+          "outputs": {
+            "bf16": 14,
+            "bf8": 141,
+            "f16": 10,
+            "f32": 8,
+            "fp8": 143
+          },
+          "predicted_pct": {
+            "B": 39.622518241506626,
+            "P1": 66.90787497181651
+          }
+        }
+      },
+      "pool": {
+        "gains": {
+          "P1_bias_us": [
+            0.5938270112522028,
+            3.621681721664666
+          ],
+          "P1_over_count": [
+            80,
+            94
+          ],
+          "clock_delta_pct": [
+            0.3016547141517112,
+            0.1444803272890094
+          ],
+          "measured_us": [
+            9.668169310375,
+            8.1109585395
+          ],
+          "median_k": 2048.0,
+          "median_mn": 62976.0,
+          "n": 94,
+          "outputs": {
+            "bf8": 57,
+            "fp8": 37
+          },
+          "predicted_pct": {
+            "B": 11.66989861160268,
+            "P1": 11.664774951288571
+          }
+        },
+        "post": {
+          "R17_us": 20.34942060159863,
+          "floor_binds": 213,
+          "larger": 232,
+          "n": 232,
+          "native_us": 11.425947930819051
+        },
+        "ranking": {
+          "A": {
+            "10": {
+              "gains": 41,
+              "pairs": 82
+            },
+            "30": {
+              "gains": 75,
+              "pairs": 244
+            },
+            "50": {
+              "gains": 94,
+              "pairs": 408
+            }
+          },
+          "B": {
+            "10": {
+              "gains": 38,
+              "pairs": 82
+            },
+            "30": {
+              "gains": 78,
+              "pairs": 244
+            },
+            "50": {
+              "gains": 91,
+              "pairs": 408
+            }
+          },
+          "C": {
+            "10": {
+              "gains": 38,
+              "pairs": 82
+            },
+            "30": {
+              "gains": 77,
+              "pairs": 244
+            },
+            "50": {
+              "gains": 90,
+              "pairs": 408
+            }
+          },
+          "P1": {
+            "10": {
+              "gains": 41,
+              "pairs": 82
+            },
+            "30": {
+              "gains": 76,
+              "pairs": 244
+            },
+            "50": {
+              "gains": 94,
+              "pairs": 408
+            }
+          }
+        },
+        "slower": {
+          "P1_bias_us": [
+            -91.23049924856859,
+            -28.625153630087112
+          ],
+          "P1_over_count": [
+            85,
+            268
+          ],
+          "clock_delta_pct": [
+            39.96700951504154,
+            14.521853724265844
+          ],
+          "measured_us": [
+            389.07887538274997,
+            499.77361162500006
+          ],
+          "median_k": 16384.0,
+          "median_mn": 3784704.0,
+          "n": 692,
+          "outputs": {
+            "bf16": 105,
+            "bf8": 227,
+            "f16": 67,
+            "f32": 81,
+            "fp8": 212
+          },
+          "predicted_pct": {
+            "B": 35.094335840826915,
+            "P1": 67.468048782761
+          }
+        }
+      },
+      "slurm": {
+        "gains": {
+          "P1_bias_us": [
+            0.7206124396002416,
+            4.163694647935025
+          ],
+          "P1_over_count": [
+            34,
+            45
+          ],
+          "clock_delta_pct": [
+            0.3532009707368333,
+            0.1335489002722845
+          ],
+          "measured_us": [
+            10.164671888,
+            8.537671839249999
+          ],
+          "median_k": 4096,
+          "median_mn": 65536,
+          "n": 45,
+          "outputs": {
+            "bf8": 18,
+            "fp8": 27
+          },
+          "predicted_pct": {
+            "B": 18.29478171940435,
+            "P1": 18.68639503847358
+          }
+        },
+        "post": {
+          "R17_us": 20.190750241171877,
+          "floor_binds": 68,
+          "larger": 78,
+          "n": 78,
+          "native_us": 11.346854309692956
+        },
+        "ranking": {
+          "A": {
+            "10": {
+              "gains": 15,
+              "pairs": 24
+            },
+            "30": {
+              "gains": 35,
+              "pairs": 72
+            },
+            "50": {
+              "gains": 44,
+              "pairs": 120
+            }
+          },
+          "B": {
+            "10": {
+              "gains": 15,
+              "pairs": 24
+            },
+            "30": {
+              "gains": 33,
+              "pairs": 72
+            },
+            "50": {
+              "gains": 39,
+              "pairs": 120
+            }
+          },
+          "C": {
+            "10": {
+              "gains": 15,
+              "pairs": 24
+            },
+            "30": {
+              "gains": 32,
+              "pairs": 72
+            },
+            "50": {
+              "gains": 39,
+              "pairs": 120
+            }
+          },
+          "P1": {
+            "10": {
+              "gains": 15,
+              "pairs": 24
+            },
+            "30": {
+              "gains": 35,
+              "pairs": 72
+            },
+            "50": {
+              "gains": 45,
+              "pairs": 120
+            }
+          }
+        },
+        "slower": {
+          "P1_bias_us": [
+            -49.83992583054227,
+            -6.279256389254243
+          ],
+          "P1_over_count": [
+            23,
+            83
+          ],
+          "clock_delta_pct": [
+            40.28041679654542,
+            15.854312479808573
+          ],
+          "measured_us": [
+            263.99235675750003,
+            358.12210043287496
+          ],
+          "median_k": 16384.0,
+          "median_mn": 2428928.0,
+          "n": 184,
+          "outputs": {
+            "bf16": 19,
+            "bf8": 35,
+            "f16": 43,
+            "f32": 30,
+            "fp8": 57
+          },
+          "predicted_pct": {
+            "B": 36.655622918553874,
+            "P1": 67.30172540160828
+          }
+        }
+      }
+    },
+    "source": "Same rows: observed in percent, resolved; median_us=[S,T] diagnostic only."
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "POSTGSU",
+    "REDUCTION_TRAFFIC",
+    "L2_MISS_BYTES",
+    "TIME"
+  ],
+  "ops": [
+    "Keep the same incumbent, change the split only",
+    "Cross service and clock with P1 fallbacks"
+  ],
+  "predicted_delta": {
+    "path": "A: credit S native post, replace with matched R17 and incremental write floor; B: Fp8 both arms; C: both where supported. No refill. T/S time ratio minus one.",
+    "source": "graph/codex-ga2r12/h0-rows.jsonl:cycles,predicted_pct,clock_abstain,post_abstain"
+  },
+  "regime": "Exposed gfx942 static 304 CU 750 W USO1 GA2 2->1. No cross-machine pooling or new timing.",
+  "schema": "ga2r12/descriptive/1",
+  "structural_changes": []
+}

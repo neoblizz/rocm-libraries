@@ -69,3 +69,124 @@ for a post edge. Otherwise decline that mechanism. Report even adverse
 signs; a magnitude hypothesis is not a sign pass. Freeze at most one
 phase-13 candidate, or decline all. A future disjoint, preregistered
 joint magnitude and removals-only sign test must decide, not these data.
+
+## H0 · To steering: the sign hole is on D8; the large error reduction is not
+
+**Result [exposed only].** On the primary pool, the unmodified Fp8 clock
+cuts median absolute log error from .240979 to .077049 on 814 X1 pairs.
+But it calls only **3 of 94** resolved gains. The three calls win. **All
+94 gains have fp8 or bf8 output**, outside R17. The other machine gives
+the same warning: Fp8 captures 2/45, with one more unresolved call. The
+S helper is not missing from the bill. On **every** resolved gain T costs
+more in the model than in the measurements. This is a sign diagnosis,
+not a claim that one specific T instruction caused the error.
+
+**Replay [verified].** H−1 commands, then `tools/cover11/cpu.sh python3 -B
+-m ga2r12.report` for the lightweight replay (`--write` once). ACK 09:04
+and R130. `tools/ga2r12/exposed.py:load,replay,cell_name` matches the
+evaluator's P1 signs, rechecks leave-one-out resolution and reproduces
+every published removal price, including **all S and T cycles**, from
+serialized packets. 815 pool P01–15, 239 Slurm S01–02. I also replayed
+the 433 GA2 removals of the **already exposed SG**, separately as a
+cross-check, not part of the contract totals or a new test. P09–11
+use X1-F allocation with `GA2/…` stratum; S02 uses both X1-F allocation
+and prefix. My initial strict prefix check refused the former before
+publication. P05's lone BF16 x4p abstains from B; its P1 prediction is
+**+87.149%** vs **+55.306%** frozen F2 = Fp = F2+GA3 (pressure, not a
+post replacement). F2 and F2+GA3 equal F0 on all **1,053** FNUZ sweep rows.
+Sources: `graph/codex-ga2r12/h0.json:evidence,sites.*.frozen_vs_F0`,
+`h0-rows.jsonl:case=cov12-34466800b5288212` in the same directory,
+`4f8659fc5d8:tools/cov12/route.py:bind`, `tools/model12/pricing.py:endpoint`.
+
+### Which arm? [exposed, first-pass medians]
+
+Let `eX = ln((cyclesX/2100)/first.median_us[X])`. Each entry is the
+median of its own column. The last component of each triple is
+`median(eT−eS)`, **not** the difference of two medians. Positive means
+overpriced. `graph/codex-ga2r12/h0.json:sites.*.{allocation,outcome}`,
+`tools/ga2r12/exposed.py:errors,describe`.
+
+| Removal cell | n | P1 eS / eT / paired | B eS / eT / paired |
+|---|---:|---|---|
+| Pool X1 regular |333| +.011 / +.213 / +.227 | +.124 / +.273 / +.102 |
+| Pool X1-F |481| −.327 / −.192 / +.248 | −.106 / −.045 / +.014 |
+| Pool x4p |1| −.012 / +.266 / +.277 | abstain |
+| Slurm S01 X1 |153| −.072 / +.216 / +.263768 | +.140 / +.297 / +.081723 |
+| Slurm S02 X1-F |86| −.338 / −.234 / +.179 | −.162 / −.129 / +.030 |
+| SG X1 |433| +.036 / +.244 / +.235 | +.190 / +.306 / +.107 |
+| Pool resolved gains |94| +.059 / +.339 / +.279 | +.065 / +.340 / +.276 |
+| Pool resolved slower |692| −.281 / −.079 / +.228 | +.060 / +.097 / +.021 |
+| Slurm resolved gains |45| +.075 / +.379 / +.333 | +.078 / +.381 / +.330 |
+| Slurm resolved slower |184| −.239 / −.033 / +.254 | +.079 / +.163 / +.046 |
+
+On gains P1 is **high even on S** for 80/94 pool and 34/45 Slurm.
+Median paired S and T biases are **+.594, +3.622 µs** on the pool;
+**+.721, +4.164 µs** on Slurm. Contrast the pool slower rows: **−91.231,
+−28.625 µs**. The clock raises the bills only +.30% S, +.14% T on pool
+gains (median K 2,048; MN 62,976) but +39.97%, +14.52% on slower rows
+(K 16,384; MN 3,784,704). Thus it often corrects a *relative*
+undercharge of S on losses, without correcting T on gains. In regular
+X1 both absolute arm biases can get worse while the ratio improves.
+`graph/edits/codex-ga2r12-h0.json:measured_delta.sites.*.{gains,slower}`.
+
+### Magnitude and sign [exposed, canonical observed]
+
+Score `|ln(pred T/S) − ln(1+first.observed/100)|` on **all** pairs,
+including unresolved. `first.observed` uses the median of paired block
+ratios (`tools/splitx/score.py:paired`); e.g. S01 signed P1/B errors
+are +.269589/+.081077 on that definition. Point differences below are
+differences of medians on the same rows. Gate B abstentions to P1 and
+apply only supported components in C. **No threshold tuning.**
+
+| Cell | n | P1 | A | B | C | Δ A/B/C vs P1 |
+|---|---:|---:|---:|---:|---:|---|
+| Pool all |815|.241116|.228623|.077070|.071878|−.01249 / −.16405 / −.16924|
+| Pool regular |333|.228623|.212569|.107288|.099913|−.01605 / −.12134 / −.12871|
+| Pool X1-F |481|.260210|.248860|.066794|.061114|−.01135 / −.19342 / −.19910|
+| Pool x4p |1|.276858|.258367|.276858|.258367|−.01849 / 0 / −.01849|
+| Slurm all |239|.261524|.247537|.081058|.070206|−.01399 / −.18047 / −.19132|
+| Slurm S01 |153|.269589|.257027|.086813|.079643|−.01256 / −.18278 / −.18995|
+| Slurm S02 |86|.209335|.192605|.068292|.065525|−.01673 / −.14104 / −.14381|
+| SG only |433|.235806|.226345|.115163|.113096|−.00946 / −.12064 / −.12271|
+
+Calls = W+L+U. Precision = W/**all calls**, recall = W/**resolved
+gains**; — is undefined, not zero. A never changes P1's call set, nor C
+B's. `graph/codex-ga2r12/h0.json:sites.*.{all,allocation,support,matched,
+cell,logic_file,batch,out,operands,outcome}` has counts and paired errors
+**per file and per cell**, with each method's eligibility reflected by
+`post_applies,clock_applies`. All rows in `graph/codex-ga2r12/h0-rows.jsonl`
+(pool 1–815, Slurm 816–1054, SG 1055–1487) carry the measured median pair,
+canonical label, costs, signed predictions, support and packet digest.
+
+| Cell | Gains | P1=A calls: W/L/U; precision, recall | B=C calls: W/L/U; precision, recall |
+|---|---:|---|---|
+| Pool all |94|0: 0/0/0; —, 0|3: 3/0/0; 1, .0319|
+| Pool regular |89|0: 0/0/0; —, 0|3: 3/0/0; 1, .0337|
+| Pool X1-F |5|0: 0/0/0; —, 0|0: 0/0/0; —, 0|
+| Pool x4p |0|0: 0/0/0; —, —|0: 0/0/0; —, —|
+| Slurm S01 and Slurm all |45|2: 1/0/1; .5, .0222|3: 2/0/1; .667, .0444|
+| Slurm S02 |0|0: 0/0/0; —, —|0: 0/0/0; —, —|
+| SG only |90|6: 6/0/0; 1, .0667|8: 8/0/0; 1, .0889|
+
+**Where it fails.** A applies to 232 pool rows (231 joint with B),
+31 S01, 47 S02 and 32 SG: **zero gains on each support**. R17 would
+raise every supported S post (pool median 11.426→20.349 µs); the write
+floor binds on 213/232. Pool A abstains on 561 output types not profiled,
+11 non-VW4 and 11 out of range; Slurm 147/9/5. On joint support C−B
+is −.00983 pool, −.02420 Slurm, −.02188 SG. But A−P1 is **positive**
+in three pool files (up to +.01509), and C−B in three pool files
+(up to +.00884), one Slurm (+.00418) and four SG (up to +.07420).
+Even on pool gains the B median predicted delta stays **+11.67%** vs
+**−14.34%** observed; P1−observed bias +27.63 pp becomes +27.31 pp.
+On pool slower rows +34.38 becomes +2.92 pp. B improves 68/69 pool
+file medians, tying only the off-type file, and all 28 Slurm and 51 SG
+medians. None of A/B/C reaches .16 recall on any whole panel.
+
+**Screen vs sign [post hoc, per machine].** In the top half by ascending
+predicted time delta, stable batch and plan order, P1/B/C capture **94/91/90**
+of 94 pool gains (408 checks), **45/39/39** of 45 Slurm (120) and
+**90/83/81** of 90 SG (216). B is **+2** gains at 30% on pool, **−2**
+on each of the other two panels. Improved magnitude does not imply
+improved ranking. These are edit counts, not a claim about verification
+time or a new selector. `tools/ga2r12/report.py:rank,diagnostic`,
+`graph/edits/codex-ga2r12-h0.json:measured_delta.sites.*.ranking`.
