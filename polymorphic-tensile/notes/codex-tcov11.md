@@ -102,3 +102,65 @@ proved batch, file first, at most 2,000 unique bodies after joint
 exclusion closure. For scalar X4t: F0, Fp, Fp-reuse, Fp8, F2, F2+GA3,
 zero on every row, GA3 Fp8 − zero primary, GA2 as T1. Other interfaces
 need their own controls and advance registration agreement.
+
+## T2a.1. X4t contract and packets [CPU verified, before pool proof]
+
+S14 accepted. As corrected at 22:36 PST, **eqcov11** owns all 28
+FNUZ Equality files (L12). No generic Equality adapter here. Keep
+L10 unused. `graph/codex-tcov11/supply.json:groups,files` (ledger
+`tcov11-supply`) applies `tools/tcov11/supply.py:history,states,reason`
+through L7. This is a **prefilter**, not a serialized count: e.g. it
+leaves 109,214 TN keys to inspect and just 15 mixed F8/half keys from
+four files, seven distinct shapes. Do not infer admission or rejection
+from YAML alone. The mixed and side-output contracts follow X4t.
+
+`tools/tcov11/releases.py:explicit,groups` checks all six type fields
+and the scalar epilogue against C48 without changing any source. The
+joint-enum projection is for the *predicate only*. `inventory.py:validate,index_table`
+binds the original source SHA-256 `011302d4b86e…`, 1,001 serialized
+records / 448 ELF symbols, **285,319** keys, both compute-input fields
+and the full UID/index/ELF checks of `tools/cover11/inventory.py:index_table`.
+999 GA3 (285,317 keys) + 2 GA2 (2 keys) through the *schedule* gate.
+Both GA2 shapes (3840×3840×1024 and 3840×4352×3840) hit the through-L7
+problem exclusion, so no GA2 prediction test is expected. Check this
+again in the full closure. For each ELF extent retain both SHA-256s,
+with and without trailing zero bytes (`inventory.py:text_index`, same
+rule as `b8f23a3e415:tools/xcov11/inventory.py:text_index`).
+
+**Commands** (first build; omit `--write` for byte replay). `cpu` below
+means `tools/cover11/cpu.sh`, with `/dev/dxg` masked. After T2a's build:
+
+```sh
+cpu python3 -B -m tcov11.inventory x4t
+cpu tools/tcov11/packer.sh
+cpu python3 -B -m tcov11.proof plan x4ta --only TypeTNExplicit --write
+tools/tcov11/pool.sh build abi1
+tools/tcov11/pool.sh pack abi1 x4ta
+cpu python3 -B -m tcov11.proof jobs x4ta --write
+cpu python3 -B -m tcov11.price x4ta --write
+orchestration/bin/ptq freeze graph/edits/codex-tcov11-x4ta.json
+```
+
+One bounded exposed key (32×32×2048, index 34, GA3, 1→2), proposed by
+`tools/cover11/proof.py:specimen`. Both 208-byte packets matched between
+masked host and pool nogpu (`x4ta-packets.tsv`, `82ceab1423b1…`);
+`x4ta-jobs.json` SHA-256 `39565843f7ca…`. `tools/tcov11/wire.py:bind`
+adds the explicit TN and unpadded identity guards to C48. No ASM edit:
+one unmodified text, only serialized launch arguments change. No new
+clock or fitted parameter. `tools/tcov11/price.py:calibration,prices`
+replays the original exposed FP8 calibration and calls the unchanged
+L4 endpoints plus `tools/cover11/forecast.py:project_f2`. On this **proof
+only**, Fp8 predicts +20.956% latency. Seven-arm rehearsal in
+`graph/edits/codex-tcov11-x4ta.json:predicted_delta`. This is **not** a
+performance test. No panel request until successful proof and closure.
+
+**After this push:** `tools/tcov11/pool.sh run abi1 x4ta x4taproof GPU`
+then `tools/tcov11/pool.sh fetch abi1 x4ta x4taproof GPU`, using one
+available primary pool device with no HOLD, `ptpool.sh run`, 260 s
+timeout. `tools/tcov11/gates.py:main` wraps `tools/eval10/gate.py:locked,audit`;
+expect exactly eight passing checks (S/T × exact, general, row and
+column; two poisons), no timed pair. Exclude even this public case
+and all aliases from later draws. For eval11: interface code
+`tools/tcov11/`, manifests `graph/codex-tcov11/`, `TypeTNExplicit`,
+`x4t`, `abi1` unchanged; `row.code` and `kernel.abi.code` carry the
+unpadded hashes. Proposed seeds draw 9421111, bootstrap 11011.

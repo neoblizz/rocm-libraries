@@ -1,10 +1,10 @@
-Phase: RESEARCH
-Done: S13/D19 acknowledged. Published T0 audit, ledger and graph guard. Integrated cover11 at 919a30a067d read-only.
-Next: T2 source supply and serialized X4t. See notes/codex-tcov11.md T2a for contract.
-Blockers: No fresh T1 supply; not a blocker for T2. No open forecast.
-Last-updated: 2026-12-17T22:28:22-08:00
+Phase: BUILD
+Done: S14 and 22:36 correction acknowledged: T0 accepted, L10 unused, FNUZ Equality to eqcov11. T2a.1 X4t CPU packet cross-check and seven-arm rehearsal.
+Next: T2a.1 exposed proof under D19; publish closure and fresh supply, then L11 request. Mixed F8/half and side outputs next.
+Blockers: None. No open forecast. Check free pool lane and HOLD before proof.
+Last-updated: 2026-12-17T22:42:01-08:00
 Summary:
-T0: 210 files / 343,620 keys; 206 outside frozen interface, 4 serialized.
-2 files have 26 legal keys ignoring history; ALL collide. No fresh L10: do not draw.
-80 FNUZ files include explicit TN (285,319 keys). 12 ABI matches are all Equality.
-Next: T2a supply, explicit F8/B8 TN proof and L11 proposal. No dispatch yet.
+T0: 210 files / 343,620 keys; no fresh L10. No backfill.
+X4t: 1,001 entries / 285,319 keys, 2 GA2 problems both exposed.
+One bounded GA3 exposure; both ABI1 packets matched, Fp8 +20.956% predicted.
+No dispatch yet. L11 prospective after proofs and closure. L12 belongs to eqcov11.

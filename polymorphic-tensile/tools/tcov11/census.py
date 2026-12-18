@@ -4,7 +4,7 @@
 from pathlib import Path
 import subprocess
 
-from cover11.census import OUTPUT, ROOT, axes, prior, sections, totals
+from cover11.census import OUTPUT, ROOT, axes, prior, sections, summarize, totals
 from graph_origami.evidence import sha
 from perfwave9.panel import compact
 
@@ -12,6 +12,7 @@ from perfwave9.panel import compact
 DATA = Path.home() / 'pt-data/codex-tcov11'
 OUT = ROOT / 'graph/codex-tcov11'
 RESIDUAL = OUT / 'residual-census.json'
+__all__ = ['DATA', 'OUT', 'OUTPUT', 'RESIDUAL', 'ROOT', 'axes', 'ledger', 'prior', 'sections', 'summarize', 'totals']
 
 
 def ledger(kind, path, summary, **details):
