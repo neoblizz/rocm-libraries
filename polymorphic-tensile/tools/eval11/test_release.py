@@ -33,6 +33,19 @@ def test_two_peer_projection_preserves_scopes_and_nulls():
         release.project(frame, 'plan', 'stream', documents)
 
 
+def test_l4_needs_the_registered_pressure_arm_even_if_other_methods_exist():
+    frame, documents = sample()
+    frame.update(cohort='L4', forecasts={release.COVER: 'all'}, primary={'GA3': ['Fp8', 'F0']})
+    documents.pop(release.ADD)
+    document = documents[release.COVER]
+    document['methods'][2] = 'Fp-reuse'
+    with pytest.raises(ValueError, match='method'):
+        release.project(frame, 'plan', 'stream', documents)
+    frame['primary']['GA3'][0] = 'Fp-reuse'
+    projection = release.project(frame, 'plan', 'stream', documents)
+    assert projection['a']['Fp-reuse'] == 3 and 'Fp8' not in projection['a']
+
+
 @pytest.mark.parametrize('change', ['wrong_body', 'extra', 'different_pressure', 'same_delta', 'nonzero_null', 'nan', 'minus100'])
 def test_reject_missing_or_untrusted_prices(change):
     frame, documents = sample()

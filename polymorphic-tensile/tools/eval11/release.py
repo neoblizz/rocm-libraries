@@ -130,7 +130,7 @@ def inputs(group):
     tools = ('eval10/timed', 'eval10/score', 'eval10/audit', 'eval10/report', 'perfwave9/trace', 'perfwave9/noise',
              'perfwave9/score', 'eval11/release', 'eval11/timed', 'eval11/audit', 'eval11/score')
     return [*files(group), PTQ, ROOT / 'tools/eval11/suite.sh', *(ROOT / 'tools' / (name + '.py') for name in tools),
-            *(path(group, name + '.json') for name in ('kernels', 'screen', 'gate'))]
+            *(path(group, name + '.json') for name in ('kernels', 'screen', 'disjoint', 'gate'))]
 
 
 def staged(group, pin=None):
@@ -143,6 +143,9 @@ def contract(group, peers, registration, pin=None):
     jobs = gate.read(path(group, 'jobs.json'))
     gate_data = gate.read(path(group, 'gate.json'))
     plan_sha, packet_sha = digest(path(group, 'plan.json')), digest(path(group, 'packets.tsv'))
+    scans = gate.read(path(group, 'disjoint.json'))
+    require(scans['sources'][group] == plan_sha and scans['hits'] and not any(
+        any(counts.values()) for counts in scans['hits'].values()), 'invalid disjointness certificate')
     require(frame['cohort'] == group and registration['branch'] == OWN and jobs['registration'] == registration['revision']
             and frame['kernels_sha256'] == digest(path(group, 'kernels.json'))
             and frame['screen_sha256'] == digest(path(group, 'screen.json'))
@@ -193,7 +196,7 @@ def edit_file(group):
 def edit(receipt, measured=None):
     group = receipt['panel']
     stem = 'graph/eval11/' + group.lower() + '-'
-    evidence = [stem + name for name in ('screen.json', 'gate.json', 'packets.tsv', 'release.json')]
+    evidence = [stem + name for name in ('screen.json', 'disjoint.json', 'gate.json', 'packets.tsv', 'release.json')]
     if measured:
         evidence.extend(stem + name for name in ('commitment.json', 'trace.json', 'score.json'))
     return dict(schema='eval11/edit/1', architecture='gfx942', panel=stem + 'plan.json',

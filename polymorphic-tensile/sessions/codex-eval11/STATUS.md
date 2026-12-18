@@ -13,6 +13,7 @@ Done:
 - E8 L3 pre-registration contract. S6 acknowledged: PA on L3 due 45 min after later freeze/registration, HOLD batching within 20 min. 15 focused tests.
 - S6.1 acknowledged. E9 timing and P7 controls, 143 focused tests incl. archived observation and null-rank checks. No new timing.
 - S7 acknowledged. E10 L4 registration rule, D12 L3 Fp-reuse secondary. Two-source staging checked, archive L2 replay exact. 921 smoke tests at E9; 32 evaluator tests now.
+- E11 A certificate: 11 distinct roster checks, zero intersections, including 2,648 P3 controls. 34 evaluator tests.
 
 Next:
 - Register L3 immediately on X1 exclusion/census publication, then gate. L4 after L3 gate, same design with all L3 excluded.
@@ -21,7 +22,7 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T20:42:23-08:00
+Last-updated: 2026-12-17T20:45:17-08:00
 
 Summary:
 Evaluator only. E7 A: 310 bodies, 2,480 untimed arm-pattern checks (4–5), no timing. Local GPU excluded.

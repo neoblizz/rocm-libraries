@@ -27,6 +27,14 @@ def test_all_incumbent_and_calibration_sets_are_blocked():
                 assert source['body'] in blocked['body']
 
 
+def test_each_control_has_a_separate_uid_intersection():
+    record = parse(registry.path('A', 'disjoint.json').read_bytes())
+    assert record['cardinality']['P3 exposed']['uid'] == 2648
+    assert set('A vs ' + name for name in panel.REGISTRATIONS) <= record['hits'].keys()
+    assert len(record['hits']) == 11
+    assert all(values['uid'] == 0 and not any(values.values()) for values in record['hits'].values())
+
+
 @pytest.mark.parametrize('field', IDENTITY)
 def test_any_one_identity_blocks_a_candidate(field):
     samples = [dict(uid='0u1', id='case1', symbol='s1', body='b1', problem='p1', macro='m1'),

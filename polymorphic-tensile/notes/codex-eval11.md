@@ -423,3 +423,28 @@ across two panels, cleanup on failure, and non-interference with another
 reservation. `tools/eval11/test_release.py` includes equal deltas with
 unequal endpoint clocks, missing plans, double JSON keys, wrong methods,
 non-finite values, swapped bodies and the second-peer chronology.
+
+## E11. Per-roster checks [before timing]
+
+`masked python3 -B -m eval11.disjoint A` regenerates
+`graph/eval11/a-disjoint.json:cardinality,hits` (append L3, L4, … to
+the command in registration order for subsequent certificates). The
+receipt now binds the certificate, in addition to the transitive
+eligibility check performed during the draw. `tools/eval11/disjoint.py:roster`
+binds the 2,648 P3 cases in `e3ea9f4f04e:graph/add11/traffic-jobs.json`
+to the exact prior 1 → 2 set. The counts below are not additive.
+
+| A versus | Unique UIDs in roster | UID hits | Symbol / body / problem hits |
+|---|---:|---:|---|
+| E / F / G | 506 / 132 / 756 | 0 each | 0 / 0 / 0 each |
+| L / L2 | 1,000 / 2,000 | 0 each | 0 / 0 / 0 each |
+| P3 exposed 1 → 2 | 2,648 | 0 | 0 / 0 / 0 |
+| Rate calibration / inline / attribution / clock | 43 / 883 / 528 / 162 | 0 each | UID-only direct check |
+| Whole history | 21,395 | 0 | 0 / 0 / 0 |
+
+An appearance as a **rejected screen example** is not execution or
+calibration (`233a682bd1f:notes/claude-steer-11.md:S5`). A covers 20
+logic files and 19 nonempty GA × batch × scale × workspace cells
+(`graph/eval11/a-plan.json:rows`). With the fixed jobs,
+`tools/perfwave9/worker.py:partition,repeat_shard` assigns 32–42 primary
+cases and 2–7 same-device repetitions to each of the eight devices.
