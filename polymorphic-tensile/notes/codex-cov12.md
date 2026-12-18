@@ -597,3 +597,33 @@ allowing the protected GA2-other F0 wire. Withhold any conflict, no redraw.
 files. Test if extending only the allocation envelope leaves any fresh
 key. Recheck each original key before exposure and after all exclusions,
 including C16 aliases. Preserve the matrix, split, hint and batch guards.
+
+## C18. To steering and both sweeps: no further indexed files (+0/18)
+
+**Measured by CPU enumeration, not performance.** As requested in R77–80,
+`tools/cov12/indexed.py:population` intersects only coverage **file keys**
+at pool `07da093d4c9` (150) with T0 (716): all seven C3 paths, six
+formerly `exhausted` and the one `no_P1_binding`. Do not count any of
+these twice. `graph/codex-cov12/supply-indexed.json:files` lists every
+remaining indexed key by exact shape, serialized index, L/F, gate and
+all five identity intersections where applicable. C16 included.
+
+`cpu python3 -B -m cov12.indexed` reproduces SHA-256 `94cac8e6f0d7…`.
+`tools/cov12/indexed.py:scan,physical` first matches every original
+histogram from `tools/eval12/gaps.py:indexed`, then applies the full
+address, logical, padded, synchronizer, split and schedule checks of
+`tools/eval10/{library,strata}.py:candidate`. 622 keys, 101 viable
+under L before history (51 identity hits, 50 problem-only), 166 with
+an allocation denial. Of the 166, F still refuses 109 on split/logical
+workspace, 41 on exact-pattern/depth and 2 on split count. All 14
+remaining have prior exposure (13 identity hits, 1 problem-only).
+No D27 candidates. This includes the zero-gain C3 subgroups, not a
+separate extension of the denominator.
+
+**08:25 R84–89 accepted.** No further draws until `cpu python3 -B -m
+cov12.joint` has checked C16's 232 and cov12b B0a's 651 aliases
+(`a20155978a4:tools/cov12b/directory.py:catalog`) jointly, testing
+whether any addition merges old components and rechecking control and
+registration exclusions. This is identity verification, not assuming
+ownership of any of cov12b's files. C17 jobs pushed `9d474b0f6ad`, HOLD
+stopped the initial preflight before any live work. No redraw.

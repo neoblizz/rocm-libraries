@@ -343,6 +343,10 @@
     "sha256": "0813fe997ed0e397836ae833134d871e255cf492fb2b7a1e48f7a9a0ff32bafb",
     "time": "2026-12-18T07:47:06.090809-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-cov12-indexed.json": {
+    "sha256": "8fb07b88bb6f8cab8bf261191e0c318e03978a453fe57e7400567a86c677bcec",
+    "time": "2026-12-18T08:26:31.949000-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-cov12-integer.json": {
     "sha256": "b1f1726bead1c98f9326f11f4f61c70ef695c75684b8d04d899f2ecba566664f",
     "time": "2026-12-18T08:03:28.164025-08:00"
