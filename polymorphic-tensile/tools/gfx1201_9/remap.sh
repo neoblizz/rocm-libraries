@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: tools/gfx1201_9/remap.sh NEW_DIR [--write] (CPU only, isolated device libraries).
+# Usage: tools/gfx1201_9/remap.sh NEW_DIR [--cases PANEL] [--write] (CPU only, isolated device libraries).
 set -euo pipefail
 root=$(cd "$(dirname "$0")/../.." && pwd)
 project=$root/../projects/hipblaslt
@@ -9,7 +9,7 @@ mkdir "$work"
 export HIP_VISIBLE_DEVICES=-1 ROCISA_BACKEND=rocisa PYTHONDONTWRITEBYTECODE=1
 export PATH="/opt/rocm/bin:/usr/local/bin:/usr/bin:/bin" ROCM_PATH=/opt/rocm
 export PYTHONPATH=$root/tools:$root/tools/demand
-python3 -m gfx1201_9.remap stage "$work"
+python3 -m gfx1201_9.remap stage "$work" "${@:2}"
 for version in dense repeat panel strip; do
     (
         export TENSILELITE_GENERATOR_NATIVE_ROOT=$release/tensilelite/rocisa

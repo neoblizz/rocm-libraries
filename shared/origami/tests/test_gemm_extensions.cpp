@@ -257,6 +257,38 @@ TEST_CASE("GEMM: RDNA occupancy counts workgroups per WGP", "[gemm][mechanisms]"
   REQUIRE(estimate_with_mechanisms(problem, hardware, config, options).resident_workers == 68);
 }
 
+TEST_CASE("GEMM: serial L2 exposes miss service without changing traffic", "[gemm][mechanisms]") {
+  const auto hardware = hardware_t::get_hardware_for_arch(
+      hardware_t::architecture_t::gfx1201, 64, 131072, 524288, 8 << 20, 2970000);
+  const auto problem = make_problem(128, 128, 256);
+  auto config        = dense();
+  mechanisms_t options;
+  options.reuse = options.camping = true;
+  options.mall_bytes              = 64ULL << 20;
+  const auto traffic = estimate_with_mechanisms(problem, hardware, config, options);
+  const auto serial  = estimate_with_serial_l2(problem, hardware, config, options);
+  REQUIRE(serial.stock_cycles == compute_total_latency(problem, hardware, config));
+  REQUIRE(serial.cycles > traffic.cycles);
+  REQUIRE(serial.grid == traffic.grid);
+  REQUIRE(serial.l2_miss_bytes > 0);
+  REQUIRE(serial.hits == traffic.hits);
+  REQUIRE(serial.concentration == traffic.concentration);
+  REQUIRE(serial.dram_read_bytes == traffic.dram_read_bytes);
+  REQUIRE(estimate_with_mechanisms(problem, hardware, config, options).cycles == traffic.cycles);
+  options.warm = true;
+  const auto resident = estimate_with_serial_l2(problem, hardware, config, options);
+  REQUIRE(resident.l2_miss_bytes == 0);
+  REQUIRE(resident.cycles == estimate_with_mechanisms(problem, hardware, config, options).cycles);
+  REQUIRE_THROWS_AS(estimate_with_serial_l2(problem, make_hardware(942), config, options),
+                    std::invalid_argument);
+  REQUIRE_THROWS_AS(estimate_with_serial_l2(problem, hardware, dense(3), options),
+                    std::invalid_argument);
+  REQUIRE_THROWS_AS(estimate_with_serial_l2(problem, hardware, config, {}), std::invalid_argument);
+  options.parts = 2;
+  REQUIRE_THROWS_AS(estimate_with_serial_l2(problem, hardware, config, options),
+                    std::invalid_argument);
+}
+
 TEST_CASE("GEMM: static Stream-K counts only interior cuts", "[gemm][mechanisms]") {
   const auto problem  = make_problem(320, 64, 256);
   const auto config   = dense(3);

@@ -69,9 +69,9 @@ def archived(lookup):
     return groups
 
 
-def tracked(lookup):
+def tracked(lookup, revision=BASE, extra=()):
     roots = ('data', 'bench', 'graph', 'orchestration/libsample', 'orchestration/ledger')
-    command = ['git', 'archive', BASE + ':polymorphic-tensile', *roots]
+    command = ['git', 'archive', revision + ':polymorphic-tensile', *roots, *extra]
     with subprocess.Popen(command, stdout=subprocess.PIPE, cwd=ROOT.parent) as proc:
         with tarfile.open(fileobj=proc.stdout, mode='r|') as archive:
             for member in archive:

@@ -137,6 +137,13 @@ estimate = origami.estimate_with_mechanisms(problem, hardware, config, options)
   mask). `mall_phase_excess` and `dram_phase_excess` are fractional service
   increases at maximum concentration, both zero by default. This is an
   address proxy, not a physical channel decoder.
+* `estimate_with_serial_l2(problem, hardware, config, options)` is an
+  experimental alternative to `estimate_with_mechanisms` for a fixed,
+  single-part gfx1201 launch with `reuse` and `camping` enabled. It adds L2
+  service to the slower of MALL and DRAM instead of assuming all three
+  overlap. It changes neither the traffic trace nor compute overlap. Use
+  it to test the serial-service hypothesis, not to select a kernel. Stock
+  and default mechanism estimates are unchanged.
 * `demand` optionally replaces the fixed camping rates on static, unsplit
   MI300X launches with both `reuse` and `camping` enabled. Supply a
   `demand_curve_t` with two positive ordered knots in bytes per XCD and

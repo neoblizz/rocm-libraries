@@ -71,6 +71,18 @@
     "sha256": "0a9853ecf63e1d10fad699de23db47e6f5e82fbfa700d4987864d5fa8c8ea943",
     "time": "2026-12-17T18:12:54.478840-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-gfx1201-10-freeze.json": {
+    "sha256": "7876bb9c1e156cf19c871c213e37b74136c29f54770e93cd24325266bac86e55",
+    "time": "2026-12-17T16:20:44.526140-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-gfx1201-10-single-freeze.json": {
+    "sha256": "dbaa76130d892617bf559b8ee1857d09f88ec43b9075f60f27a6eadaa07b3e72",
+    "time": "2026-12-17T18:24:32.357442-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-gfx1201-10-wgm-freeze.json": {
+    "sha256": "b0abd81fe798a5c0d9b570ecb37027ae99a8aae7a1df93308780a176f537859d",
+    "time": "2026-12-17T17:22:41.008941-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-gfx1201-9-freeze.json": {
     "sha256": "5af4a8c8b01d6e0c55e8b7427142eb6997f54bbf813951500223a9d97b3c3977",
     "time": "2026-12-17T12:28:56-08:00"
@@ -114,6 +126,58 @@
   "polymorphic-tensile/graph/ga3-10/held-l2.json": {
     "sha256": "f968832a12b828641625e00bbd7d1591240aed975756acd795e07701d0868c70",
     "time": "2026-12-17T19:11:28.783819-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/confirm-plan.json": {
+    "sha256": "0ad6a4609d06ca9708ae777b2a25cbb685b90c02518f7115fb481c905f78a314",
+    "time": "2026-12-17T17:13:45.570185-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/jobs.jsonl": {
+    "sha256": "f40884dbbab382f785ed9fb4bdadeb9aac384e692fddbc97ba0f13eb2a9fa6a0",
+    "time": "2026-12-17T16:36:16.247486-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/predictions.jsonl": {
+    "sha256": "949c38322a4c894262bcc019a5c3735b64215c7fc95777161150d88bc88e18a9",
+    "time": "2026-12-17T16:20:44.582037-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/protocol.json": {
+    "sha256": "8b436413d4f5650602597817d8d369291c626168f0e7c732661cc1f215418d1f",
+    "time": "2026-12-17T16:23:25.847646-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/release.json": {
+    "sha256": "d0ac946c7dd3c35622324582206e5cc52ab0354bff68f57889a1ca53b7ae3e6e",
+    "time": "2026-12-17T16:36:16.194365-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/single/jobs.jsonl": {
+    "sha256": "4d46cf02c9142024527ad88c0bb82f9a7e6cc26b724fba87ea6414b7fd5da752",
+    "time": "2026-12-17T18:27:49.980996-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/single/predictions.jsonl": {
+    "sha256": "e8193ceed52947149e2c0589ec1c6de3999df6228b2fba6cb5742be272dccefd",
+    "time": "2026-12-17T18:24:32.302826-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/single/probe.json": {
+    "sha256": "f55bf28670ec72497cedea1d7e9fc2c7672b6943156c20670c3cdc3d941f145f",
+    "time": "2026-12-17T18:24:32.409859-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/single/release.json": {
+    "sha256": "a5ba0cea10ee30f98473b806be435c2098d4e113df5be79b1466ffa1887efeeb",
+    "time": "2026-12-17T18:27:50.042873-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/wgm/jobs.jsonl": {
+    "sha256": "0f6f709dbe83cf1f60059d3cd1bfb0663491cf7ad1ee9d949c7e7277dc12b76b",
+    "time": "2026-12-17T17:40:08.607936-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/wgm/predictions.jsonl": {
+    "sha256": "bcab7f2f0efc153ad94bad4b4af1d0487ebd77411019b4873b72430daee0a8e2",
+    "time": "2026-12-17T17:22:40.961608-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/wgm/probe.json": {
+    "sha256": "a4643002ca8685922102b164525888dcfd5918cde714f1d9b59a2d03c9919f4a",
+    "time": "2026-12-17T17:22:41.068975-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/wgm/release.json": {
+    "sha256": "87840b3d5e15ea03d4bf8b7f190abbcd0b9c061d027ca6ec7a9993a3afed5503",
+    "time": "2026-12-17T17:40:08.664040-08:00"
   },
   "polymorphic-tensile/graph/gfx1201-9/predictions.jsonl": {
     "sha256": "b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a",

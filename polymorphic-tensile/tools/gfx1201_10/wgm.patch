@@ -1,0 +1,65 @@
+--- events.cpp
++++ events.cpp
+@@ -228,2 +228,3 @@
+-    require(std::cin && arms >= 4 && arms <= 6 && traversal == 134283272 && height && height < rows
++    require(std::cin && arms == 2 && traversal == 0x08010008 && height && height < rows
+                 && step && (!calls || (calls == 1 && std::getenv("PT9_EVENTS"))), "design");
++    const uint32_t editedTraversal = (traversal & 0xffff0000U) | 1;
+@@ -265 +266 @@
+-    std::vector<hipblasLtMatmulDesc_t> descriptor(2);
++    std::vector<hipblasLtMatmulDesc_t> descriptor(1);
+@@ -314,7 +315,5 @@
+-    require(trials[0].tag == "on" && trials[1].tag == "strict" && trials[2].tag == "remove"
+-                && trials[0].word == std::stoul(argv[12]) && trials[1].word == std::stoul(argv[13])
+-                && (trials[1].word >> 16) == 0 && (trials[0].word & 0xff00ffffU) == trials[2].word,
++    require(trials[0].tag == "on" && trials[1].tag == "wgm1" && trials[0].axes == trials[1].axes
++                && trials[0].word == std::stoul(argv[12]) && trials[1].word == trials[0].word
++                && !trials[0].module && !trials[1].module,
+             "endpoint words");
+-    bool packed = arms == 6;
+-    require(!packed || (transA && trials[4].tag == "panel" && trials[5].tag == "strip"), "layout");
+-    StagedA staging(rows, depth, height, step, packed);
++    StagedA staging(rows, depth, height, step, false);
+@@ -338 +337 @@
+-            if(arm < 2)
++            if(arm == 0)
+@@ -347,8 +346,3 @@
+-                current = packets[1];
+-                std::memcpy(current.bytes.data() + 4, &trial.word, sizeof(trial.word));
+-                if(trial.module)
+-                {
+-                    require(trial.word == packets[1].word(4) && trial.function != packets[1].function,
+-                            "module isolation");
+-                    current.function = trial.function;
+-                }
++                current = packets[0];
++                require(current.word(8) == traversal, "expected captured WGM=8");
++                std::memcpy(current.bytes.data() + 8, &editedTraversal, sizeof(editedTraversal));
+@@ -367 +361,2 @@
+-                require(current.word(0) == 1 && current.word(4) == trial.word && current.word(8) == traversal
++                require(current.word(0) == 1 && current.word(4) == trial.word
++                            && current.word(8) == (arm ? editedTraversal : traversal)
+@@ -381,7 +376,4 @@
+-                Packet dense = current;
+-                if(trial.module)
+-                    dense.function = packets[0].function;
+-                require(dense.sameLaunch(packets[0])
+-                            && std::equal(current.bytes.begin(), current.bytes.begin() + 6, packets[0].bytes.begin())
+-                            && std::equal(current.bytes.begin() + 8, current.bytes.end(), packets[0].bytes.begin() + 8),
+-                        "non-stagger difference");
++                require(current.sameLaunch(packets[0]) && current.word(8) == editedTraversal
++                            && std::equal(current.bytes.begin(), current.bytes.begin() + 8, packets[0].bytes.begin())
++                            && std::equal(current.bytes.begin() + 9, current.bytes.end(), packets[0].bytes.begin() + 9),
++                        "non-WGM difference");
+@@ -422,4 +414,4 @@
+-            if(arm == 1)
++            if(arm == 0)
+                 reference = actual;
+-            if(arm == 2 || trial.module)
+-                require(actual == reference, "strict result mismatch");
++            else
++                require(actual == reference, "traversal changed output");
+@@ -444 +436,2 @@
+-        timeBlocks(packets, calls, prepare, verify);
++        for(unsigned cycle = 0; cycle < 3; ++cycle)
++            timeBlocks(packets, calls, prepare, verify);

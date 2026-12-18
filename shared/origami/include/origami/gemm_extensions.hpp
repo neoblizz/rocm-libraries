@@ -85,4 +85,9 @@ ORIGAMI_EXPORT mechanism_estimate_t estimate_with_mechanisms(const problem_t& pr
                                                              const hardware_t& hardware,
                                                              const config_t& config,
                                                              const mechanisms_t& options);
+
+ORIGAMI_EXPORT mechanism_estimate_t estimate_with_serial_l2(const problem_t& problem,
+                                                            const hardware_t& hardware,
+                                                            const config_t& config,
+                                                            const mechanisms_t& options);
 }  // namespace origami::gemm

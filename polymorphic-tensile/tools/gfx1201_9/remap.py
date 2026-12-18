@@ -22,8 +22,8 @@ GENERATOR = BUILD / 'tensilelite-generator/python'
 VARIANTS = ('dense', 'repeat', 'panel', 'strip')
 
 
-def packed():
-    return {row['uid']: row for row in read_lines(CASES) if row['cohort'].startswith('pack')}
+def packed(cases=CASES):
+    return {row['uid']: row for row in read_lines(cases) if row['cohort'].startswith('pack')}
 
 
 def edit(source, variant):
@@ -45,9 +45,9 @@ def edit(source, variant):
     return source.replace(marker, prologue + marker)
 
 
-def stage(work):
+def stage(work, cases=CASES):
     groups = defaultdict(list)
-    for row in packed().values():
+    for row in packed(cases).values():
         require(recovery(row) == row['cohort'], 'ineligible packed input')
         groups[row['file']].append(row)
     output = work / 'logic/gfx1201/GridBased'
@@ -118,8 +118,9 @@ def objects(work, variant, rows):
     return result
 
 
-def check(work, write):
-    rows = packed()
+def check(work, write, cases=CASES):
+    rows = packed(cases)
+    require(rows, 'empty assembly comparison')
     emitted = {variant: objects(work, variant, rows) for variant in VARIANTS}
     verified = {}
     for uid, row in rows.items():
@@ -135,7 +136,7 @@ def check(work, write):
             previous = current
         (work / f'{uid}.symbol').write_text(name)
         verified[uid] = proof
-    publish(MANIFEST, encode(verified), write)
+    publish(cases.resolve().with_name(MANIFEST.name), encode(verified), write)
     print(f'{len(rows)} ship = dense = repeat; panel and strip diffs verified')
 
 
@@ -143,9 +144,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['stage', 'check'])
     parser.add_argument('work', type=Path)
+    parser.add_argument('--cases', type=Path, default=CASES)
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     if args.action == 'stage':
-        stage(args.work)
+        stage(args.work, args.cases)
     else:
-        check(args.work, args.write)
+        check(args.work, args.write, args.cases)

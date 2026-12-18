@@ -11,6 +11,7 @@ struct memory_model_t {
   double mall_scale = 1;
   double dram_scale = 1;
   double exposure   = 0;
+  bool serial_l2    = false;
 };
 
 struct overlap_t {

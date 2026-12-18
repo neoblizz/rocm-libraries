@@ -79,13 +79,13 @@ def endpoint(incumbent, cell):
                 input_sha256=sha(encode([spec, launch])), grid=launch['grid'])
 
 
-def transition(ends, pair):
+def transition(ends, pair, methods=METHODS):
     after, before = (ends[tag]['cycles'] for tag in pair.split('/'))
-    return dict(delta_cycles={key: after[key] - before[key] for key in METHODS},
-                log_ratio=dict(zero=0.0, **{key: math.log(after[key] / before[key]) for key in METHODS}))
+    return dict(delta_cycles={key: after[key] - before[key] for key in methods},
+                log_ratio=dict(zero=0.0, **{key: math.log(after[key] / before[key]) for key in methods}))
 
 
-def predict(row, record, proof, graph):
+def predict(row, record, proof, graph, *, revision=BASE, price=endpoint, methods=METHODS, calls=None):
     incumbent, size = local_kernel(record), record['sizeMapping']
     require(sha(encode(size)) == row['size_sha256'] and row['uid'] == incumbent['uid']
             and uid_number(row['uid']) == record['solutionUid'] and row['solution_index'] == incumbent['index']
@@ -96,13 +96,13 @@ def predict(row, record, proof, graph):
     arms, proposal, pairs = design(row)
     ends = {}
     for name in arms:
-        _, cell, _, trace = backend.close(incumbent, regime(row), '', OPS[name], graph, revision=BASE)
+        _, cell, _, trace = backend.close(incumbent, regime(row), '', OPS[name], graph, revision=revision)
         require(cell['GSU'] == 1 and cell['WGM'] == 8 and cell['GA'] == 2, 'non-stagger schedule change')
         word = row['words'][1] | cell['SU'] << 16 | cell['shift'] << 24 | cell['mapping'] << 29
         verdict = correctness(cell)
         axes = [axis for axis in ('rows', 'cols') if verdict[axis[:-1].upper() + '_UNIFORM']]
         require(axes and verdict['ACCUMULATION'] == 'single', 'no protected axis')
-        priced = endpoint(incumbent, cell)
+        priced = price(incumbent, cell)
         require(priced['grid'] == row['grid'], 'native schedule differs')
         if name in ('panel', 'strip'):
             require(proof['dense']['code'] == row['code'] and proof[name]['symbol'] == row['symbol']
@@ -113,10 +113,11 @@ def predict(row, record, proof, graph):
             and ends['on']['axes'] == row['prediction']['axis_su_on']
             and ends['strict']['axes'] == ends['remove']['axes'] == ['rows', 'cols'], 'axis/packed mismatch')
     operations = 2 * row['M'] * row['N'] * row['K']
-    calls = max(4, min(128, ceil_div(2**36, operations)))
+    if calls is None:
+        calls = max(4, min(128, ceil_div(2**36, operations)))
     return dict(id=row['id'], uid=row['uid'], recipe_sha256=sha(encode(incumbent)), traversal=traversal,
                 calls=calls, arms=arms, ends=ends, proposal=proposal,
-                contrasts={pair: transition(ends, pair) for pair in pairs})
+                contrasts={pair: transition(ends, pair, methods) for pair in pairs})
 
 
 def predictions():
