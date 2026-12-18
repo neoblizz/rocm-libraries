@@ -1,0 +1,1458 @@
+{
+  "claim": "incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown",
+  "lane": 6,
+  "rows": [
+    {
+      "edit_id": "97590bd97f98fec7d39bd82f66d156ae226d14ea806389871e886d7f409211e5",
+      "index": 6,
+      "lane": 6,
+      "logic_sha256": "d776998724322e74b6e15193808e25099d6c7491bb2417baeb54e835ef75aad7",
+      "plan_sha256": "510b46729821507a858c415812202de6d5a44c22c86ecf4af4485e995be53a16",
+      "predicted_ln": 1.4235594620970538,
+      "scores": {
+        "formocast": {
+          "base_us": 67.55134033698967,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 280.4645592380953,
+          "predicted_delta_pct": 315.1872602955873,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "278e6ba0fdebd6c1fea36ea81ab8443f17955cc04cd0fe2a5beee8483880cc81",
+      "solution_uid": "0uR2w6mvlDJC",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/006.yaml",
+      "split": 7,
+      "to": 1
+    },
+    {
+      "edit_id": "5a9c20c0bd0358accd9a274373f6d5ac21f64f78b556594fec0b3cf84595fad5",
+      "index": 14,
+      "lane": 6,
+      "logic_sha256": "9d0cda7e8a12c8348ae5c43e0a98bbfa865fa9d633f029cb29fe1bad618b1c82",
+      "plan_sha256": "7c11b740925af5434387357ffa8ffda0a6441a9c7cd07c12afa115b8fa0ba652",
+      "predicted_ln": 0.2246705490074764,
+      "scores": {
+        "formocast": {
+          "base_us": 17.903393451758973,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 22.41344096969697,
+          "predicted_delta_pct": 25.191020518486653,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "c6927b6b4853e445ad433682a9e9ba4ad5128606f46946d8d9eceb55330daa35",
+      "solution_uid": "0uR2vuUQ7mJ5",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/014.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "6b40c0dd2d1cec4a5c21ef01bf69f9e6d05ae41038b731d3d05d2ee1fbcdf3a7",
+      "index": 22,
+      "lane": 6,
+      "logic_sha256": "c571a4ab1184868997645f7608cef2e0d6b3b02a5692077a4766581c7ffe46ed",
+      "plan_sha256": "9c23b207ce4950bef7b402d1c8f753d3be2b7f8bae65b55609bf65704220124d",
+      "predicted_ln": 0.978822275922157,
+      "scores": {
+        "formocast": {
+          "base_us": 81.85715070648409,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 217.848080076555,
+          "predicted_delta_pct": 166.1320094779438,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "ed1fab169c33cdc35e3b7a34a1bde144e29f763194a88a0a815902239dd0c980",
+      "solution_uid": "0uR2w8hKWfCo",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/022.yaml",
+      "split": 4,
+      "to": 1
+    },
+    {
+      "edit_id": "6a5180ec173837fb29f55d1354aeaa937c96121e1f8495261c67ca0581fb1c7b",
+      "index": 30,
+      "lane": 6,
+      "logic_sha256": "59f557c43769cfd4c5a879b34020fbf8b989010a08b19afff766a3b6d8d9e7b9",
+      "plan_sha256": "213227c74b81b3debd548eff4fce33f45dbae97faf3138a1bcc72e6ec668c083",
+      "predicted_ln": 0.3082859209934634,
+      "scores": {
+        "formocast": {
+          "base_us": 8.242505872762715,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 11.218793122334457,
+          "predicted_delta_pct": 36.10900975402221,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "ff88cad8e243fb211cd470297a380bfd7868cb6dbd20b2ef0898cbfd4e3dc496",
+      "solution_uid": "0uR2vrk28U7r",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/030.yaml",
+      "split": 5,
+      "to": 1
+    },
+    {
+      "edit_id": "0ea334353d0112c8e5e9df7950462a3c8b80534e36e998f0475adb5091ddae9b",
+      "index": 38,
+      "lane": 6,
+      "logic_sha256": "f097fef1338e16bfc51f671255f650e80c1cdff117d80b3d73f8722d8029c342",
+      "plan_sha256": "94225dc70006025031efcefdd9a26a31035c56eb3692bce8588d9ba1e3ac7e8c",
+      "predicted_ln": -0.013487591302028264,
+      "scores": {
+        "formocast": {
+          "base_us": 15.713706908830186,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 15.503189728395062,
+          "predicted_delta_pct": -1.3397041300091046,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "886fbf4613fed78b47bc03cbfbb727024b9c0da342fb84ba27ee5a86fd47738f",
+      "solution_uid": "0uR2vt6gejSK",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/038.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "aacf618a34124486963232c2cecd1cffe67462a7a50d3784be9e78b86bacd321",
+      "index": 46,
+      "lane": 6,
+      "logic_sha256": "f9735872d499d1343b0e25f49788b6dbc7ef8aada4a70a454c1a79e1f72d281c",
+      "plan_sha256": "1e8919fa5f97fa7eee6cd7d99652df661193c4203be8ec4814c67bcfb3d4840d",
+      "predicted_ln": 1.290325659020898,
+      "scores": {
+        "formocast": {
+          "base_us": 97.6689812440893,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 354.92612805436517,
+          "predicted_delta_pct": 263.3969798122006,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "85ccb87400ffdcace4c023ae688b7353816c8f2834016135553d1b204f3ac7cc",
+      "solution_uid": "0uR2w09ZMVAY",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/046.yaml",
+      "split": 6,
+      "to": 1
+    },
+    {
+      "edit_id": "9dd1806242cd643b086d6fea90401798ddf2fa17dde34048f6fadedf6fa4ff61",
+      "index": 54,
+      "lane": 6,
+      "logic_sha256": "c47445eac73a31319329e8665d6b15fc829c3339893fcd6958229c8b1a8399b5",
+      "plan_sha256": "a452a6cd0db42151eefe407966e194751143651acce70ec31b31d80a47c1fbd8",
+      "predicted_ln": 0.48956103061819894,
+      "scores": {
+        "formocast": {
+          "base_us": 347.7533747328824,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 567.3943506985645,
+          "predicted_delta_pct": 63.15998403592591,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "e981e9defd797e99152594eae95552f1c5395db2e1b9fc761fe2ae79c932d340",
+      "solution_uid": "0uR2w9Wm6g4y",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/054.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "9a9e53b1ab9d6676374ebb5c9a4c0f0b97b0ce91fceb2cdef576b95501262760",
+      "index": 62,
+      "lane": 6,
+      "logic_sha256": "3c8e82e9425bc97b8c12f444952c410e51ebd666d7ed1201974d18b05a4459d0",
+      "plan_sha256": "4669855a0681a9256560cad5feb877747839137a30df43a2a61b8bc441a9bc4a",
+      "predicted_ln": 2.8672017695198164,
+      "scores": {
+        "formocast": {
+          "base_us": 7.859635479917139,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 138.233184,
+          "predicted_delta_pct": 1658.7734743323917,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "92988fd470f985450c2c22b89cf8d1081acfdf5cda6aa29fc743fc42503ce502",
+      "solution_uid": "0uR2w2JJmE11",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/062.yaml",
+      "split": 76,
+      "to": 1
+    },
+    {
+      "edit_id": "b72c6e435a9540c0b19d4659121f4e5f1019873b70d8c815a3cfc80fef8b9e38",
+      "index": 70,
+      "lane": 6,
+      "logic_sha256": "d0833ff596e135d5524bd56a0587e5fa0deaca4e7d0f8ba5a788ff07f4db4438",
+      "plan_sha256": "f35a1aa4fb7f6369358e03e3c9a633d40e75ebc0715f090e1a4dacdb39ab6c9b",
+      "predicted_ln": 0.5483931984155795,
+      "scores": {
+        "formocast": {
+          "base_us": 3761.951594152352,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 6509.945354896692,
+          "predicted_delta_pct": 73.04702604403187,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "228ea455e502231161cc2dfcdf6d11d7fb1da8c9b6b59659513b8eabe28e7c92",
+      "solution_uid": "0uR2w7qXpE8A",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/070.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "2573b5bd712aebf2d8835e646022f2d0a9143ee04e451fdf9fb5b85f6860a0bd",
+      "index": 78,
+      "lane": 6,
+      "logic_sha256": "b083f5d8e8fb8adcfb464ee489333de13df48c02101a0848ae3be11747b644ab",
+      "plan_sha256": "3868711196c32f2e9e7cd7dbafcb05db40e0ecce4838881c99d5a9b7d0fe2786",
+      "predicted_ln": 0.5808793199273653,
+      "scores": {
+        "formocast": {
+          "base_us": 45.080699477093994,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 80.58669208959157,
+          "predicted_delta_pct": 78.76096206213163,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "f24e329739112d5c9e6858e732897935389740d62bffc60dccaaa6b73a424767",
+      "solution_uid": "0uR2vt6jl6JX",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/078.yaml",
+      "split": 3,
+      "to": 1
+    },
+    {
+      "edit_id": "677a83b24f60a466397108b8c81b6c9a1ea4dce53d38e2fa188af8cdd5b2ec2d",
+      "index": 86,
+      "lane": 6,
+      "logic_sha256": "cc936a3faa8c9fa70330e3061f68d3ee4a865d76909cb4239934ff509baa4ffa",
+      "plan_sha256": "d5fac62766547861d466db8b860d90e7688a556b6e3c43047978953dcbc042d2",
+      "predicted_ln": 0.7106454913597172,
+      "scores": {
+        "formocast": {
+          "base_us": 292.99756469141505,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 596.3392930398725,
+          "predicted_delta_pct": 103.53046062616147,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "c2b00e67033ded03ce703211478a99c3fecff5c41859ff294bcc31d9dfbeb533",
+      "solution_uid": "0uR2w9WcJgH7",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/086.yaml",
+      "split": 3,
+      "to": 1
+    },
+    {
+      "edit_id": "5a774df184e0e602c4adc2e52c3c0f070336d5365c288873998f670a87098591",
+      "index": 94,
+      "lane": 6,
+      "logic_sha256": "ce846e08406d76bc302c75190dcc1a9daee54278c6a415759ccd52381a20755e",
+      "plan_sha256": "fae26ed49fce449c1f927186a30d5bcd4da9edd6b3a977bf87e2b730955516be",
+      "predicted_ln": 1.3467974354786088,
+      "scores": {
+        "formocast": {
+          "base_us": 22.38578434134448,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 86.07539216161616,
+          "predicted_delta_pct": 284.5091637135218,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "c8008e94f819bd24ae48b590f9df5b081e44615b6cb74fe99d68958c71fa784b",
+      "solution_uid": "0uR2vpe8af4V",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/094.yaml",
+      "split": 12,
+      "to": 1
+    },
+    {
+      "edit_id": "54c6165693a085a31d002bf7075f7a37310769648a5a01614ec5ce9677514da7",
+      "index": 102,
+      "lane": 6,
+      "logic_sha256": "dccfa3809807d26fa2ce628ffb9fd94d42fabae3c6a54a62a0dafc074e3d012c",
+      "plan_sha256": "b006ad3e4f0a215d9c06bcb982d94a461ee7c6207e3e8408dd7f7c692220b594",
+      "predicted_ln": null,
+      "scores": {
+        "formocast": {
+          "base_us": null,
+          "detail": "Formocast requires XCC to divide the XCC group",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "6b144b4e57c7e90f3e6736ea6c22d7c5728a6b1b31e7fc4ccf2501e778331155",
+      "solution_uid": "0uR2vpe8HfN4",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/102.yaml",
+      "split": 19,
+      "to": 1
+    },
+    {
+      "edit_id": "3ebc310956d1e109947e8dbc683ed41b9d6458289d257505ef5e0e7bd0e28f0e",
+      "index": 110,
+      "lane": 6,
+      "logic_sha256": "6beb23a5b5c57ba5d3685d66fb1106b682eaf9175632c420e437088b2ce8d276",
+      "plan_sha256": "cca1adcef440d47a9fc341a3041ef2290e9d218746aebc66bd066233e52bcf08",
+      "predicted_ln": 0.7854176407502315,
+      "scores": {
+        "formocast": {
+          "base_us": 300.5009427243029,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 659.0955602169058,
+          "predicted_delta_pct": 119.3322770443348,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "7c23614ef6ea3e6c1de4a9b1212cfa05671dc0d78796578e70642adc4088d786",
+      "solution_uid": "0uR2w0KIwJuK",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/110.yaml",
+      "split": 3,
+      "to": 1
+    },
+    {
+      "edit_id": "94b279c8b6e39a8fd66c2bde70cfe1fdf57629890a9561fec931551ed61a4260",
+      "index": 118,
+      "lane": 6,
+      "logic_sha256": "0155afe3c5865757e38874778a9adb63775f40b459796430a7305889188bf9d6",
+      "plan_sha256": "b9cdd2e593bd2d36704430f0a916fcd3b89cf59aa434cb8a8e749555552d5c98",
+      "predicted_ln": 0.442348933231929,
+      "scores": {
+        "formocast": {
+          "base_us": 159.1885953038919,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 247.7545569888357,
+          "predicted_delta_pct": 55.63587109734268,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "87b2ef2cc23c3ebe15b66e990c55c4e174b322009a593f08127849c78709b42e",
+      "solution_uid": "0uR2vy1EPRjp",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/118.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "7f8e91b9920fa41cb9972caf5468dc7569028226abc32caaebee0d2d8084593a",
+      "index": 126,
+      "lane": 6,
+      "logic_sha256": "65ed18f46dfebfd527c076cf07f758a6fa8dc4e3bd332a93848adeb9c58f388e",
+      "plan_sha256": "e2201e4abde41bc0cb765f2846925c53456e7e60685ff16a057af439084d386c",
+      "predicted_ln": 1.0875288213027356,
+      "scores": {
+        "formocast": {
+          "base_us": 29.136297491735487,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 86.44544788405797,
+          "predicted_delta_pct": 196.69331838947014,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "e1aef16bf8e78a4e717d784d55995d224157d8be4c44505a2ca7affe1299b218",
+      "solution_uid": "0uR2vu2a5Qbn",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/126.yaml",
+      "split": 13,
+      "to": 1
+    },
+    {
+      "edit_id": "8d436bfc0fad8123ffe3f6b822387e254632c0087a5238ba6c9fbe06c5eca7a4",
+      "index": 134,
+      "lane": 6,
+      "logic_sha256": "5fc6bf4d2605a23e6eb906e473c772ab3039bca952e94532fc8a6959a43778f6",
+      "plan_sha256": "623c321e1172c44599212e54918c532a51faeb2c7022de93f8dfdbb9d1f0892a",
+      "predicted_ln": 0.8883699504207144,
+      "scores": {
+        "formocast": {
+          "base_us": 2091.737746139581,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 5085.356465454545,
+          "predicted_delta_pct": 143.11635026139655,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "90e8786f3c104da572fd9a568dbcf76022c99cd695bebba5f15ddd0f606cbfaf",
+      "solution_uid": "0uR2w7qv9ZXw",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/134.yaml",
+      "split": 3,
+      "to": 1
+    },
+    {
+      "edit_id": "fb4d93498cf763f252ad1e0a5b9f37b6fa39ccbd3b46d7c76fc1b68a4c2c9946",
+      "index": 142,
+      "lane": 6,
+      "logic_sha256": "adcf43a3ffb590e2d60a263c9d86b65966059a4e703d971b44ea95256b100971",
+      "plan_sha256": "f1a6ea95212b37c2f82d6ee1c76c371a2b884515096d502b315c3079a07869e3",
+      "predicted_ln": 0.507196155835953,
+      "scores": {
+        "formocast": {
+          "base_us": 2446.3774533575315,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 4062.524164133972,
+          "predicted_delta_pct": 66.06285177123259,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "f208451954da7b7b7f8d5dc26b93c6063f4952afd810cad131ce6a39a0993120",
+      "solution_uid": "0uR2w0KTi1vO",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/142.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "5d8f3f5033b0a4fb1d9f0957ee7b2503971ea151fbfb12dd9b871de2db2cfe41",
+      "index": 150,
+      "lane": 6,
+      "logic_sha256": "69554db4f7012cff021af0116ba14db36ee7611d4a075f9f15b2e8a58449755d",
+      "plan_sha256": "e4a2ce161f9df81eb5b0eb3b1b7b62661772c9a045f09f6bc5a19d044df1cf37",
+      "predicted_ln": 0.47082135338255027,
+      "scores": {
+        "formocast": {
+          "base_us": 2532.1601262805652,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 4054.7705304930673,
+          "predicted_delta_pct": 60.13088937029553,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "8cdfd48515c25a8a33064b175df50687a2f2d85625edb4b93ad4f23026007fe0",
+      "solution_uid": "0uR2w0KZ3Dct",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/150.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "5c8ff62c80007c099e2e7e3f2b945068c2f6ec8c89b9f5d1ed4c0d162bfafb1e",
+      "index": 158,
+      "lane": 6,
+      "logic_sha256": "38ad1401a10fd29d40ee9425b517129f34e886c9719eb75e73e332c4421e840c",
+      "plan_sha256": "bf784a13fde52d669c41776d72b2987626307503a4627b6c428859c21f32510f",
+      "predicted_ln": 0.4658204183389065,
+      "scores": {
+        "formocast": {
+          "base_us": 308.98254037375574,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 492.30832153110043,
+          "predicted_delta_pct": 59.3320842451446,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "b16fc663b7b8bbe83ddbecf8130009f40091a76cd167dd840a1acafc3beda7a8",
+      "solution_uid": "0uR2vyAUGqXW",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/158.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "7f71967c447996e4af4dea1adb65a2a24e94657b0a4a23e22877234c3f12e2c9",
+      "index": 166,
+      "lane": 6,
+      "logic_sha256": "efee1680c5751d0618bdc7a14bc2c8d791b24df4dc45f1ccff2477291b1a86e2",
+      "plan_sha256": "74d389f120328f0827b7177ef142568eb34b08d3c08ae549a4f6a40ffc614bb3",
+      "predicted_ln": 0.944211611569154,
+      "scores": {
+        "formocast": {
+          "base_us": 23.0709106350959,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 59.310369491841506,
+          "predicted_delta_pct": 157.07858016500427,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "1e449ce9c4e423dc21139de9d8971a6844462ad8a65b36d9496cf0ebb5ce547d",
+      "solution_uid": "0uR2vv6VvmZ4",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/166.yaml",
+      "split": 10,
+      "to": 1
+    },
+    {
+      "edit_id": "39b2f791af748e260183544a90b3847dd04d62abf770b5194232877c9a3b21e6",
+      "index": 174,
+      "lane": 6,
+      "logic_sha256": "bb63c76ce8837b768138fd91f41a20d0526f32f02105f8c4f4977ff06be662e1",
+      "plan_sha256": "3710bb6aa26cbeca7a7c6a9d3c2a6a152d9cf35f7ee70c22c7458136603cb18f",
+      "predicted_ln": 0.9031912332049099,
+      "scores": {
+        "formocast": {
+          "base_us": 72.33195640073588,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 178.47655748191596,
+          "predicted_delta_pct": 146.74648158707927,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "a6f55cb0a582ebde884a72222af0c0193ff53f039a893bd6969093ac002a46ae",
+      "solution_uid": "0uR2w65hN7GH",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/174.yaml",
+      "split": 4,
+      "to": 1
+    },
+    {
+      "edit_id": "813b8bd8bee2b3cdc3f02b5322d88947f0112f72412eed773b6342e3824d27d8",
+      "index": 182,
+      "lane": 6,
+      "logic_sha256": "103034b62ecd5acbdcbf136e3f42ecd2bbe6b14ee6040a5047df4aef91b601cf",
+      "plan_sha256": "5645dd3860ca39af50404f45f63775893f203d9dd94c78cac6d8e7e96e43515a",
+      "predicted_ln": 1.3374058102976567,
+      "scores": {
+        "formocast": {
+          "base_us": 28.150195392023686,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 107.22828923719958,
+          "predicted_delta_pct": 280.9149021664785,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "fdf08769694d1a0e6d73879265fae0b0fa5a71eecbf45cd89b05eea96b0589e7",
+      "solution_uid": "0uR2vsCLIpKF",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/182.yaml",
+      "split": 10,
+      "to": 1
+    },
+    {
+      "edit_id": "fee67eebefa0e9eb7bf2d13b1e79c6c7ccf41472213b1382a1ebee8d00fac397",
+      "index": 190,
+      "lane": 6,
+      "logic_sha256": "114d94edaad9fd64018a2cbab7bf70adf23dd542f437fda7ec052154948f4824",
+      "plan_sha256": "9a23fe993e5c7441f8f59714d0d64940665c77baa2a6a8e147def24964d1188c",
+      "predicted_ln": 0.705171513075311,
+      "scores": {
+        "formocast": {
+          "base_us": 16.107703147951383,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 32.605113341414146,
+          "predicted_delta_pct": 102.41938308604193,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "e0182e3670d3898570919db374c110474ff675581534f696fb983083e76cd934",
+      "solution_uid": "0uR2w4EExHrF",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/190.yaml",
+      "split": 5,
+      "to": 1
+    },
+    {
+      "edit_id": "59bd44ac2e9f65e8b9174a8dcc530c23814638a6ac510b1460954ef756dfa6d1",
+      "index": 198,
+      "lane": 6,
+      "logic_sha256": "2d6e03cf3ae108a602048c04b326ca7a0632495c23bb370291cda6cb345d2e28",
+      "plan_sha256": "7b9937c8ede49ca47dc705642418485791c67f917bb9ef282c744b5e40ee4a6f",
+      "predicted_ln": 2.0824577112382,
+      "scores": {
+        "formocast": {
+          "base_us": 46.69976391715339,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 374.72664766060615,
+          "predicted_delta_pct": 702.4165782194982,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "02fb3b007049b5c021665827fecbe0c198f54b6d679125144331e44a82d3ba70",
+      "solution_uid": "0uR2vrHXkk7F",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/198.yaml",
+      "split": 30,
+      "to": 1
+    },
+    {
+      "edit_id": "8da446c63b0587d7b52de884a68d77fa0714c0ddade4fee7e450775118308e9e",
+      "index": 206,
+      "lane": 6,
+      "logic_sha256": "2010c535275d3ed0d412c78527de996958fe1dde41b3e7f5f3b2d903a5f65b53",
+      "plan_sha256": "5380855c0252c02ee7ea559c37dff22850eaa04ed49e9db033d3391d5179db5f",
+      "predicted_ln": 0.9678632941573432,
+      "scores": {
+        "formocast": {
+          "base_us": 18.093217217868336,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 47.62702836363636,
+          "predicted_delta_pct": 163.2313965511965,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "d13bc28c1b4913796b5d12f8e274124675e52ffc707abfd11867557139a61c6d",
+      "solution_uid": "0uR2vuUWqFb4",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/206.yaml",
+      "split": 10,
+      "to": 1
+    },
+    {
+      "edit_id": "3ae80aa357a330e91029198dc5cc991cc7c7b938fb3c5dc681f29a7c394c2a1e",
+      "index": 214,
+      "lane": 6,
+      "logic_sha256": "8622c56fc88985c859a04bacb4606509039583ab89203597be4de1e2605fff04",
+      "plan_sha256": "9a4d9f2e21ddadcf15fc66863f2fcddc582de2f16c207c7e73f276cc013866d0",
+      "predicted_ln": 0.6931943878737992,
+      "scores": {
+        "formocast": {
+          "base_us": 122.49368860202756,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 244.99894267304626,
+          "predicted_delta_pct": 100.00944168562734,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "025bd83f672d5b5c4b5fe87faeb391fa347c9a25490856ac0bcdbafd6062b989",
+      "solution_uid": "0uR2vyAU5ms6",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/214.yaml",
+      "split": 3,
+      "to": 1
+    },
+    {
+      "edit_id": "ac56a2ae4b1703a59772e6a36f852920651df49b6c3067f7207c66c01878fe6c",
+      "index": 222,
+      "lane": 6,
+      "logic_sha256": "253ecf1ef1257d026a9fc22a7e1bf25c3694425a5991ff7429ce0bb99ec03088",
+      "plan_sha256": "7d894011d678b527b59ecca66495e84ccdd164b65dbfd0abae10ba8f95386c98",
+      "predicted_ln": 1.803842921145182,
+      "scores": {
+        "formocast": {
+          "base_us": 24.93108417027417,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 151.40499103030302,
+          "predicted_delta_pct": 507.2940510578606,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "41c218f7a428f6003f85cf449caa4975b0d55f3ff887fcf679bd99500156b104",
+      "solution_uid": "0uR2vr8YikoO",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/222.yaml",
+      "split": 42,
+      "to": 1
+    },
+    {
+      "edit_id": "038d9fbcc43c6aa50c618b2103de5454d9cde4c07320203ff006812e1c8c506c",
+      "index": 230,
+      "lane": 6,
+      "logic_sha256": "3d5e34c7214bbc09a8651b245eb85fe770370cb4d9eafc4c2046cb77d6331c93",
+      "plan_sha256": "6d4d791e18e4b1004ea6fa0e4ce92e588753904e073c3d0a0ef0ca4527a0dd88",
+      "predicted_ln": null,
+      "scores": {
+        "formocast": {
+          "base_us": null,
+          "detail": "Formocast rejected the launch",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "cf989ec91c2e9d7cccc2bd96986a4c365cd63365425cf04f5dd086b57e5557d8",
+      "solution_uid": "0uR2vpe9JmME",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/230.yaml",
+      "split": 304,
+      "to": 1
+    },
+    {
+      "edit_id": "714eee140ac6de2b9e426e0b692ba276bef73f86e50ad896d56f2b7d9eee37b2",
+      "index": 238,
+      "lane": 6,
+      "logic_sha256": "1f2c8a00803f9e38616586f26a17f3f2195bf28117d31eb3a65d77c6cd308d30",
+      "plan_sha256": "a7d19c53945cd1f1d463730d5a1e30f1a4475e1d90d821219efef3e66b922e9c",
+      "predicted_ln": 0.9346730240878087,
+      "scores": {
+        "formocast": {
+          "base_us": 19.333283370254264,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 49.22989995959596,
+          "predicted_delta_pct": 154.63807164457089,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "30f5433aab753aad15634cd1ecc5ad71a71893ae9a1fbededc5135df21b8bc13",
+      "solution_uid": "0uR2vrtL0Okt",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/238.yaml",
+      "split": 10,
+      "to": 1
+    },
+    {
+      "edit_id": "effaf26cb4f89359259cb4ec212210e4483e8a0b1d0294c9b629315ed810f20f",
+      "index": 246,
+      "lane": 6,
+      "logic_sha256": "b6741f2931d1dfceeeab1239c7a5e71547df9f794a3dae2cc85301a44c895716",
+      "plan_sha256": "06ca1cfb1920c41d06a3f662f1d73d9941548a0172071c056e6df4061906af01",
+      "predicted_ln": 1.8095232350428814,
+      "scores": {
+        "formocast": {
+          "base_us": 888.7078521326514,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 5427.814204478469,
+          "predicted_delta_pct": 510.7534879379345,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "b8f5ea47318e9aa8a4478c9d556b4d21b668f698baf7801a23ba4ad8b7c09aa6",
+      "solution_uid": "0uR2w75Q4aOk",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/246.yaml",
+      "split": 9,
+      "to": 1
+    },
+    {
+      "edit_id": "bbff5e24872a812f3dd50f1c0cbd4cb690b11f4cc2784a9a63a494849c8d2212",
+      "index": 254,
+      "lane": 6,
+      "logic_sha256": "8175fece946709712e4d4c36f652803e9782e11c2ac0419823cec112cd2c244f",
+      "plan_sha256": "524876ffa0337a2ea979d01c0f782967d083f1b4f61b3d1f15e20d17f241deb5",
+      "predicted_ln": null,
+      "scores": {
+        "formocast": {
+          "base_us": null,
+          "detail": "Formocast requires XCC to divide the XCC group",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "68cb306286d0545f90cbae00761e0c49739b9d66307667fdbc2b6781c6551743",
+      "solution_uid": "0uR2vpe8WlgM",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/254.yaml",
+      "split": 6,
+      "to": 1
+    },
+    {
+      "edit_id": "20caeaa8b804d636aeec1e7a58298c3ad8d83644f1001d6a27438f0eed516014",
+      "index": 262,
+      "lane": 6,
+      "logic_sha256": "d87c2121a4f3f58f4d85d53b7fbec85083c11d9faf939f4665ceb24b393b5b6b",
+      "plan_sha256": "93a39433db48d428b52d6745d7bda58c232796cdf4cb9ff406f9f4ee78cf2dc1",
+      "predicted_ln": 0.34994897381588375,
+      "scores": {
+        "formocast": {
+          "base_us": 63.50578358560311,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 90.11439832311922,
+          "predicted_delta_pct": 41.899514083861064,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "ab783b905b0d68bd2d06c5ec82b0a9201cdc78b870479d2bb4dfb35d40cfc079",
+      "solution_uid": "0uR2w7rzkKZ1",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/262.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "5b8674b6908f3e8f1d557f788be95875ca65a16ba0531203ac3eca0ba1f5682d",
+      "index": 270,
+      "lane": 6,
+      "logic_sha256": "8f1ac5032d886912b7c89abd55aa468d3b4d4b46cb0be9393f7b56103795be32",
+      "plan_sha256": "3408bb6d56d15e6a92e32035cb19e53b5c786d7790ee9ff5cbb5792ad9498a54",
+      "predicted_ln": 1.037035715356637,
+      "scores": {
+        "formocast": {
+          "base_us": 101.86486251817632,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 287.34476682615633,
+          "predicted_delta_pct": 182.08428276716495,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "797973868e8984f08b6496b1aafe916c24ad5dceae6086e63b678d124c84a575",
+      "solution_uid": "0uR2vv6ZfjxH",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/270.yaml",
+      "split": 5,
+      "to": 1
+    },
+    {
+      "edit_id": "cf40acde5a8b71d85f8e4f230acc8bbeef21cb8bfbc4df8206aab944d487586c",
+      "index": 278,
+      "lane": 6,
+      "logic_sha256": "7ba067ca2ff3f960659b773cc901876181511d7d8f6f3c4ba821538e74ab0761",
+      "plan_sha256": "92248296230dd946ffa594f4b29fb4d77ee6b1f71a65ab276fd021168bf6fa72",
+      "predicted_ln": 0.4711758968944283,
+      "scores": {
+        "formocast": {
+          "base_us": 2514.372087771948,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 4027.714133027114,
+          "predicted_delta_pct": 60.18767280367714,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "6be415d35b73d6ac48b1fcd7eda63809371c01292d73806f239cf8fcdfa257de",
+      "solution_uid": "0uR2w09sZ8wD",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/278.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "3280f6c6f5127a175c8d4d0ef7f7eb6c3bb3360e331486e376465604363adffd",
+      "index": 286,
+      "lane": 6,
+      "logic_sha256": "3efe9afb440111f6d4ed9ea883e161c36297267dc1536d06fc772b4f772e822b",
+      "plan_sha256": "65daa3d949b61dd19f96adc07c3ca459732bc7c349426ad83033a71f74b9116f",
+      "predicted_ln": 0.4976745885157394,
+      "scores": {
+        "formocast": {
+          "base_us": 294.3280955060588,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 484.1378618692185,
+          "predicted_delta_pct": 64.48917696314604,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "de40fa8d8c40f1b59324b96712f17df744f09ef4219e681f966901c6c3273ce3",
+      "solution_uid": "0uR2vyATTFRo",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/286.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "cca0a04a0b489e952ede43b9c21a0815f4c18713886a3566b36ab814926021c7",
+      "index": 294,
+      "lane": 6,
+      "logic_sha256": "f381f82011679102f43cd2888adc2ef7188beaa367a731e61c7b348a4f8ca145",
+      "plan_sha256": "00f05df4221dddbeb91f14b9bf9ed9f115ae6a4591bb5482fd8ee08c38cfaf81",
+      "predicted_ln": 1.0562704032207335,
+      "scores": {
+        "formocast": {
+          "base_us": 224.38672856733837,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 645.2523194616454,
+          "predicted_delta_pct": 187.56260389437668,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "953813a910c5877574b436836ccfe0541804d3860efae76aad3a8d7fbdf025b4",
+      "solution_uid": "0uR2vyATo31o",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/294.yaml",
+      "split": 4,
+      "to": 1
+    },
+    {
+      "edit_id": "3f3521395316ef63b6dda32c932db627b43c23d690d47cc988c2a2da365d0020",
+      "index": 302,
+      "lane": 6,
+      "logic_sha256": "6188ab3532ca62438675f68624dafe3c0bddb6ef48d20bd8a59898e7f76ab46b",
+      "plan_sha256": "14a8a2f54f6e2474a389c72b4950e022c2387a315a7767c3619d5eae959c2aa8",
+      "predicted_ln": 0.8627719592873035,
+      "scores": {
+        "formocast": {
+          "base_us": 2133.8642530873894,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 5056.661579483254,
+          "predicted_delta_pct": 136.97203663105583,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "70ce50ac8fec8712c4a0ef70e63e59d1639366a6ccb6f9caae28ceca2e8a7b72",
+      "solution_uid": "0uR2w75OdL3z",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/302.yaml",
+      "split": 3,
+      "to": 1
+    },
+    {
+      "edit_id": "cedd142dfdab528e065545d6b9b34f534b4e80c9fcf6c575a526b9faae774159",
+      "index": 310,
+      "lane": 6,
+      "logic_sha256": "a2e943d86890be60e803d439136c3f53739dfb68795378e21502a892984e3a31",
+      "plan_sha256": "693de9599e2c8e5707a449bbe5721ae3f45bd9047e6d7b5e6c28327661cffcb8",
+      "predicted_ln": 0.6202419667406117,
+      "scores": {
+        "formocast": {
+          "base_us": 6.979750045255184,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 12.977992946969696,
+          "predicted_delta_pct": 85.93778950282184,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "a152fa4be46291feb88fc04f3dd3666a95dd859e41822476000fbbae290c3269",
+      "solution_uid": "0uR2w5JY3qon",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/310.yaml",
+      "split": 10,
+      "to": 1
+    },
+    {
+      "edit_id": "b17a204a0e5d89d9c663342bc7aee3f7ff41a9c32f468231a7039b4854d9bd57",
+      "index": 318,
+      "lane": 6,
+      "logic_sha256": "516e3b38035d14265f907f77c3b5bbcd2777030f31519dedadc1b41c348c478a",
+      "plan_sha256": "15d40da0a92469e4758ac1c33f336171017072e639dce31ea1320b467b062c75",
+      "predicted_ln": 1.154787416442314,
+      "scores": {
+        "formocast": {
+          "base_us": 61.27245191497553,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 194.43885832938076,
+          "predicted_delta_pct": 217.33487440521077,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "5a25ca53c8b8e8150f7976f1bfee5f2afac8973a60fbec016629e66661b8958a",
+      "solution_uid": "0uR2w3BqfYLq",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/318.yaml",
+      "split": 6,
+      "to": 1
+    },
+    {
+      "edit_id": "732d49082709148b0fc69d282238c0a3f81dafcc3a89da1b730cafa8e062d944",
+      "index": 326,
+      "lane": 6,
+      "logic_sha256": "3ffc70f0611f020e11b4f308a715a0be7c47403bea904169c2449530d66c09c7",
+      "plan_sha256": "5edaa5a4b01484be09784e91d48c9d2a536655e49db2c8b40fe6bf33eedfe4a6",
+      "predicted_ln": 3.6395872228497126,
+      "scores": {
+        "formocast": {
+          "base_us": 14.164580231974922,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 539.3322075151516,
+          "predicted_delta_pct": 3707.6116530278164,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "c58191db93da8fd13f23d5421dec4649646f40d8616d3f542463f6fb6392cfa3",
+      "solution_uid": "0uR2w2AEWKMa",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/326.yaml",
+      "split": 101,
+      "to": 1
+    },
+    {
+      "edit_id": "e4cf2e1aa635be00652c634227965bbc42140b5f57bbe7190b04501d175a1af5",
+      "index": 334,
+      "lane": 6,
+      "logic_sha256": "561cdd0220c87b56e5c9a55b38004df6a32737b9f7881c79f505f8221160a54d",
+      "plan_sha256": "b078c69c21e3f015325f5e4bee18f8407c817f9c26909fe1d3bde609d2fcfbd6",
+      "predicted_ln": 0.7440872640022153,
+      "scores": {
+        "formocast": {
+          "base_us": 59.232846795358306,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 124.6566922105263,
+          "predicted_delta_pct": 110.45196872133931,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "cd811062b209093ec69bd9e73b4dfcd50637a76e8f4f89f50a90024c6c153037",
+      "solution_uid": "0uR2w3BioqyK",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/334.yaml",
+      "split": 3,
+      "to": 1
+    },
+    {
+      "edit_id": "61fce49a1266bf7334048569270d37a820cc9c144f803c1561a9167c074782c0",
+      "index": 342,
+      "lane": 6,
+      "logic_sha256": "2755b7e0701617f3042358812a0d9f74d5195511773c88991463d509ed5ee68f",
+      "plan_sha256": "d050379dad852c4ad2cdf1ef5e0abce8fa6159fbb5787d59f6d70885a4d8f368",
+      "predicted_ln": 1.0364796237669958,
+      "scores": {
+        "formocast": {
+          "base_us": 166.9654677199582,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 470.72150502073356,
+          "predicted_delta_pct": 181.92746167743397,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "2f0c18eb61f8181d351a880c68d6ecdcb6d78eefe77783ee338c7fa0b5d6f55a",
+      "solution_uid": "0uR2vyAUA1IF",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/342.yaml",
+      "split": 4,
+      "to": 1
+    },
+    {
+      "edit_id": "2e4ae7415af3969115293105344e76ddfb1b0c51b2c53cc9551180deacbe5ef9",
+      "index": 350,
+      "lane": 6,
+      "logic_sha256": "ef67d63e11a3fd4b164e76f706e8d4a3e315289bab2c4c39ce7ff77d9b5572c0",
+      "plan_sha256": "5f7cb620102231184d13bcc65fa1fc41eb185fc15ec24e26db0bbdbb00e6193b",
+      "predicted_ln": 0.4680314390168002,
+      "scores": {
+        "formocast": {
+          "base_us": 2462.38539358771,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 3932.0542188708137,
+          "predicted_delta_pct": 59.68476052165772,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "0c27c90a68fdf3f0f4491cc92d2ab9427a1392a20b1f15a4f70ccf860133e473",
+      "solution_uid": "0uR2vyAiBkmt",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/350.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "ce10fb1cb0f92d1bf80d10abeccb03c6467fce9ccdc8d232d2cceafb7b1885ea",
+      "index": 358,
+      "lane": 6,
+      "logic_sha256": "aff11ae3644edb2538a126b59d79959e2d06e7e3df02fa868d9e0e2c01921002",
+      "plan_sha256": "712079124ee2060a000a29497a40a52fe82b8f2d8c8d0968f1302f41c6378af6",
+      "predicted_ln": 0.49902745783398134,
+      "scores": {
+        "formocast": {
+          "base_us": 67.62284053811798,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 111.38283838130567,
+          "predicted_delta_pct": 64.71185992034872,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "7ef80f79193d6706f99ef1a0161146975086df0c023e50bc8d7b2be4f4a1f032",
+      "solution_uid": "0uR2w32eFifI",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/358.yaml",
+      "split": 3,
+      "to": 1
+    },
+    {
+      "edit_id": "9ce0ba8924ce9a6003c70776419bfd855b98c1489284dde5d575eee32f664bef",
+      "index": 366,
+      "lane": 6,
+      "logic_sha256": "df4b97c64606157dd7803c55b760ad31ada3811b827ebef00824260fc968e06f",
+      "plan_sha256": "9d4a7dc5148dd6f8268036873b33e1fd31fb02830aa416cac60c09a643ef83a6",
+      "predicted_ln": 0.4158572248806284,
+      "scores": {
+        "formocast": {
+          "base_us": 740.5594301888884,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 1122.4433068641522,
+          "predicted_delta_pct": 51.56694535344176,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "a92e0319f3d860784445b65b25ec73297009078171ab33482779d952bb898500",
+      "solution_uid": "0uR2w7qR0aKG",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/366.yaml",
+      "split": 2,
+      "to": 1
+    },
+    {
+      "edit_id": "e78ea5b202dbd42b81be86c861b89c7296a801f2f8327666dfc7dc5385f8f230",
+      "index": 374,
+      "lane": 6,
+      "logic_sha256": "f62431e8dedac422bbc5f7550b22281c298cfcaff4623ffa8efce233d8412e23",
+      "plan_sha256": "cc2a966e76239d6909cee26f39664f30a17455708f2ccc8c2f870ff9ca02a1d9",
+      "predicted_ln": 2.9170787781405183,
+      "scores": {
+        "formocast": {
+          "base_us": 44.70210884878039,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 826.41697332858,
+          "predicted_delta_pct": 1748.720327992148,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "1b96983ad34a9128e13d2aed761eb51e055b671e149bc39dd0f4420b2398c436",
+      "solution_uid": "0uR2w2cevgri",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/374.yaml",
+      "split": 33,
+      "to": 1
+    },
+    {
+      "edit_id": "6ad6210242741fd30aeae7bcbe7fc8d2fe4f7dd94f58db5cae1153aecc4d4397",
+      "index": 382,
+      "lane": 6,
+      "logic_sha256": "41c11b5ed20c0d989b89045e66acea7cfaa3cbc0751441c9a048f8c84592273d",
+      "plan_sha256": "6b18ee230a1e9cf24681fc9bae4a8eee5c9a7a25263cd4cb59262b4f1d5c6014",
+      "predicted_ln": 3.859346368188319,
+      "scores": {
+        "formocast": {
+          "base_us": 97.9927112167776,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 4648.219252363636,
+          "predicted_delta_pct": 4643.433664245634,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "942978b9e78ce96428a9a11cc653443d9b7ca8e148ae0aa7442682dd7e75aab2",
+      "solution_uid": "0uR2vpe7Tfiz",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/382.yaml",
+      "split": 76,
+      "to": 1
+    },
+    {
+      "edit_id": "6c068251f814b0ccf239778176d3e96fbd7b583b9829bf519c7866be09d3ad3f",
+      "index": 390,
+      "lane": 6,
+      "logic_sha256": "9bb1e0451a8a124c6a19543d9d799dc643fbcf6b60a1f193236fc82e333ab6cd",
+      "plan_sha256": "5f2c7f6d0bec70abadc2f13c2e4ba25fc6dc1bdd64ef90c0981ef623591e667e",
+      "predicted_ln": 0.9777646297285816,
+      "scores": {
+        "formocast": {
+          "base_us": 17.81441964211076,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 47.3597566060606,
+          "predicted_delta_pct": 165.85068476835954,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "f015d8821076248967ddb80abe091a2866eef9faedc7216f91d37c0cc514d8d2",
+      "solution_uid": "0uR2vta5qp6C",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/390.yaml",
+      "split": 10,
+      "to": 1
+    },
+    {
+      "edit_id": "13b5e53f625c4d42b80f9db8c63147e6a53ea781bcd8b6a77886e27037843646",
+      "index": 398,
+      "lane": 6,
+      "logic_sha256": "10994eaad7ace11df4f8dde1ac9395bcafc4ac85899cc570cd214a61b96fc64a",
+      "plan_sha256": "df3b3fb8c55d88141b6b50d228439d355c3e5b94d0b905d8ec3b7faea0ab6c34",
+      "predicted_ln": 0.6156738188205075,
+      "scores": {
+        "formocast": {
+          "base_us": 90.22406280401106,
+          "detail": "Missing loop clocks: estimated with compute_mt_compute_latency. Missing or nonpositive CUOccupancy: using 1.",
+          "edit_us": 166.99602036363638,
+          "predicted_delta_pct": 85.09033529823742,
+          "status": "ok"
+        },
+        "origami-analytical": {
+          "base_us": null,
+          "detail": "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.",
+          "edit_us": null,
+          "predicted_delta_pct": null,
+          "status": "unsupported"
+        }
+      },
+      "scores_sha256": "d71e1ad69e081360a5b39c8a6a5168260eb5f3ec8ca643fc3be6530ac94efa04",
+      "solution_uid": "0uR2w09aCzRe",
+      "source": "polymorphic-tensile/sessions/codex-p13-origami/build/e3/398.yaml",
+      "split": 3,
+      "to": 1
+    }
+  ],
+  "sample_sha256": "0b84e45eb0f9cec084df0064a5f945e1fcf5566bcfb361854b90dc44127f91e4",
+  "schema": "e3/forecast-lane/1"
+}
