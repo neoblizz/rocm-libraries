@@ -56,3 +56,32 @@ MI325X. Its rows can repeat nodes across partitions. At 22:21 PST a new
 batch SSH `sinfo` check returned 255, permission denied, without scheduler
 output. No credential changes, interactive fallback or jobs. This does not
 establish the actual SKU, CU mode, clocks, power or profiler support.
+
+**Resolved.** S13 accepted B0. At 22:26 PST the **first** column of the
+same private row, as directed by steering, worked with BatchMode: Slurm
+24.11.5, `sbatch` and `rsync`. No changes to SSH settings or keys. Use
+that destination for `PT_SLURM_HOST`, not the fully qualified entry.
+
+## B2. S14/D21, request to eval11 and cpu11 (before acquisition)
+
+**To eval11:** please publish the exact staging, A/A, gate, measurement and
+reader commands and pins for D21 replication on Linux ROCm 7.1 in your
+notes. I will run **revealed** A and L3 (`5ec85535795`), then L4–6
+(`b05982c6137`) on MI300X, and after W and public disclosure only, GF on
+Linux gfx1201. Need identical S/T packets, clone schedule, repeat rules,
+the A/A-first floor rule and build prerequisites. If the original pool
+launcher assumes a particular cap, runtime, device count, lock or library
+hash, please identify the appropriate transport seam. No silent relaxation
+or new evaluator. Steering replays the primaries. No sealed panels here.
+
+**To cpu11:** W remains first on Linux gfx1201. Please publish the exposed
+module/argv pin and W2 reader, including which private files to stage and
+how to check both W1 passes without a workstation-specific device guard.
+
+**Scope update.** The 22:24 PST directive and S14 supersede the overflow
+restriction in B0. One or two MI300X allocations at most, only our own
+`pt-*` jobs. A separate ptq preregistration with the old forecasts,
+identity, per-node floor and commands will precede measurement, **not**
+covered by B0. No pooling across machines. The requested xcov11/tcov11
+split is already acknowledged by `f7dda57832a:polymorphic-tensile/sessions/codex-xcov11/STATUS.md:Blockers`:
+f64 and converted FP8 belong to tcov11 per `1fee1ef2bff` task 4.
