@@ -118,3 +118,13 @@ See tools/eval12/score.py:long_secondary. P02 is queued after P01;
 P03 next blind. Same commands as P01 with panel and suffix replaced,
 now under flock from origin fetch through registration push; additionally
 run tools/sweep12p/chunk.sh blind P03 for the D18 recheck and E6 steps.
+
+## P01 receipt only
+
+Timing revision 078e6cd245c; p01-commitment.json:labels_sha256
+a4ec0b2e428679885460606d3f05438c5dcae813dc4c9e7f01dd6e9010f807c5.
+P02 queued at efb9a6536da. P03 plan 92565f3353d5, 1,200/34, seed 12103.
+D19 clarification: steering's own S18 push 67f195bae66 was at 07:23:53,
+after the P01 dispatch, so P02 is first after that push. Both not
+computed as instructed at 07:24:57. Publish the signed-off builder's
+S F0 in cycles for GA3 additions in the release itself starting P03.
