@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: S1, S2/D7, S2.1, S3.2, S6 acknowledged. X1a+b logged. X1c registered; 63 more packets agree. C11 model verification. C12 vector build matches on two hosts; 26 tests passed.
+Done: S1, S2/D7, S2.1, S3.2, S6 and S7/D12 acknowledged. 512/512 untimed checks across X1a–c. L2 checks and Fp-reuse rehearsal passed. 27 tests passed.
 
-Next: X1c–e gates on 6–7 as idle permits. All-X1 closure and L3 freeze per C11. X2v indexed after X1 builds; integer adapter next.
+Next: X1d/e proof, closure, L3 forecast. Then FP8 array probe on 6–7, L4, then X2 per S7. No native pressure change.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T20:39:52-08:00
+Last-updated: 2026-12-17T20:43:52-08:00
 
 Summary:
-X1a+b: 39 bodies, 27 files, 312/312 passed. X1c: 25 bodies registered. No timing. Local GPU off.
-Eval11: C3/C5 API, abi1 and pool-abi1.log live, E1 wire held-l3.json. All-X1 closure follows.
-S6 (+45 min from registration) acknowledged. Primary GA3 Fp vs zero. Fp = F0 on FNUZ.
-C9: X2v/i/g targets +10 files, +14,418 solution entries. Request separate draws after gates.
+X1a–c: 64 distinct texts, 43 files, 512/512 passed. No timing. Local GPU off.
+Eval11: C13 includes Fp-reuse secondary in held-l3.json. Primary Fp = F0 vs zero.
+S7/D12 accepted. L3 +45 min then FP8 probe (6–7) → L4 → X2. 27 tests passed.
+L4 GA3 primary Fp8 − F0 if profile frozen before registration; else Fp-reuse − F0.

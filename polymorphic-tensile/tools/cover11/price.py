@@ -4,7 +4,7 @@
 import argparse
 from collections import Counter
 
-from busyrate9 import predict, reduction
+from busyrate9 import held, neighbors, predict, reduction
 from cover11 import census, inventory, wire
 from ga3_10 import forecast, frontier
 from graph_origami import backend
@@ -13,7 +13,7 @@ from perfwave9 import forecast as native
 from perfwave9.panel import compact
 
 
-METHODS = ['F0', 'Fp', 'F2', 'F2+GA3', 'zero']
+METHODS = ['F0', 'Fp', 'F2', 'F2+GA3', 'Fp-reuse', 'zero']
 EDIT = 'gsu_strict'
 OUTPUT_BYTES = {'fp8': 1, 'bf8': 1, 'f16': 2, 'bf16': 2, 'f32': 4}
 
@@ -48,6 +48,22 @@ def costs(row, item, ladder, bill, occupancy, refill):
     return values, term
 
 
+def pressure(row, misses):
+    cell = row['cell']
+    require(cell['batch'] == 1 and cell['dtype'] in inventory.SOURCE and cell['dtypeB'] in inventory.SOURCE,
+            'pressure transfer only on single FNUZ GEMM')
+    depth = -(-cell['K'] // cell['DU']) * cell['DU']
+    padded = 2 * row['tiles'] * cell['MT0'] * cell['MT1'] * depth
+    return 512 * misses / padded
+
+
+def clock(row, recipe, item, graph, control, profiles):
+    load = pressure(row, control['misses'])
+    curve = neighbors.rates(profiles, load)
+    values, frequency = held.price(row, recipe, item, graph, control['base'], control, curve)
+    return values[2], dict(pressure=load, ghz=frequency)
+
+
 def endpoint(row, kernel, item, graph, control, refill):
     recipe = kernel['recipe']
     require('refusal' not in control, 'stock refusal: ' + row['id'])
@@ -61,7 +77,9 @@ def endpoint(row, kernel, item, graph, control, refill):
         values, bill = forecast.native_post(row, recipe, item, graph, control)
     ladder = forecast.factorial(values, bill, inline=row['ga'] == 3 and item['gsu'] > 1)
     cycles, term = costs(row, item, ladder, bill, recipe['size']['CUOccupancy'], refill)
-    bill.update(refill=term, input_sha256=control['spec'], diagnostic=control['diagnostic'],
+    reuse, bill['reuse'] = clock(row, recipe, item, graph, control, reduction.profiles()[2])
+    cycles.append(reuse)
+    bill.update(refill=term, input_sha256=control['spec'], diagnostic=control['diagnostic'], misses=control['misses'],
                 stock_ext=control['base'], packets=[launch['sha'] for launch in item['launches']])
     return cycles, bill
 

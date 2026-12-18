@@ -459,3 +459,54 @@ tools/cover11/cpu.sh python3 -m cover11.coverage --extension x2v --write --ledge
 passed. Require verified release, packer, four checks/arm, exclusions and
 verified price support before admitting either triple. Refusals retained.
 No held-out selection or timing by the builder.
+
+## C13. S7 / D12 accepted before L3 or any new calibration
+
+**Measured correctness only.** Unchanged X1c jobs ran at `31741e18169`
+after idle was re-established. The origin ancestry guard also stopped
+two staging attempts while commits were being pushed; neither dispatched.
+200/200 checks passed, gate SHA-256 `deb7fb6d6b57…` in
+`graph/cover11/x1c-gate.json:rows,run`, ledger `cover11-x1c-gate`.
+Cumulative 512/512 checks on 64 texts from 43 files. No timing.
+
+**Claim / command / done.** Extend C11 before L3. Use C11's exact
+commands plus this commit. **Primary unchanged**: protected GA3 Fp
+(= F0) versus zero, seed 11003. Add declared secondary **Fp-reuse**
+minus F0. Hypothesis: the pressure-to-clock relation transfers across
+the MFMA input type at equal bytes per padded FLOP. Only this arm uses
+`tools/cover11/price.py:pressure,clock`. For each endpoint,
+
+```text
+load = 512 * L2_miss_bytes / (2 * tiles * MT0 * MT1 * ceil(K/DU) * DU)
+```
+
+Interpolate and clamp the frozen `graph/busyrate9/array-rates.json:profiles`
+via `tools/busyrate9/neighbors.py:rates`. Reprice **only** the compute
+clock through `tools/busyrate9/held.py:price` on the bound launch. No
+native pressure API, helper replacement, service adjustment or refill
+on this arm. No refit. L3 method order supersedes C7:
+`F0, Fp, F2, F2+GA3, Fp-reuse, zero`. Masked exposed rehearsal on
+X1a/b/c succeeds for 128 endpoints; added vector and bill fields change
+their hashes, not the C7 formulas. 27 unit tests passed.
+
+**Sequence.** X1 → L3 freeze → exposed FP8 array calibration → L4 → X2.
+X2 source builds already queued by C9 may finish; no X2 GPU dispatch
+before the S7 priority work. L4 requires a fresh panel excluding L3,
+A, prior histories and proofs. Primary fixed independently of L3:
+GA3 Fp8 minus F0 (Fp-reuse with only the profile table changed) if the
+profile receipt is published **before L4 registration**, otherwise
+Fp-reuse minus F0; paired 10,000 body draws, seed 11004, upper endpoint
+strictly negative. Retain Fp = F0. L4 arms: F0, Fp, Fp-reuse, Fp8 if
+available, F2+GA3, zero. No L3 outcome input used for any arm.
+
+**Calibration proposal.** Separate contract and freeze before any
+measurement. Use two synchronized pool GPUs 6 and 7 at 750 W, not an
+eight-device neighbor claim. Port `tools/busyrate9/traffic.cpp:mixed,ladder`
+to 32×32×16 FNUZ MFMA with 8 accumulators. The four streaming loads are
+32 bytes per lane per iteration. One instruction has 2×32×32×16/64 = 512
+FLOPs per lane, so pressure is **4 / steps**, not the old **16 / steps**.
+Use steps 8, 4, 1 at 0.5, 1, 4 and an FP8 register-reuse control at 0.
+Keep fills 76/152/228/304, 15 rotated blocks, 32/1/32 warm/hot/tail,
+48 KiB dynamic LDS and the R14 matched-slot refusal rule
+(`notes/codex-busyrate9.md:R14`, `tools/busyrate9/traffic.py:mixed`).
+Verify machine instructions and occupancy, do not infer either by name.

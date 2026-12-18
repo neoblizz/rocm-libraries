@@ -34,3 +34,14 @@ def test_cannot_omit_operand_b_or_destination_width():
     for change in (dict(dtypeB='bf8'), dict(bpe_d=1), dict(ws_bpe=2), dict(GA=2)):
         with pytest.raises(ValueError, match='closure'):
             price.check_cell(row, recipe, dict(gsu=2), cell | change)
+
+
+def test_pressure_transfer_only_changes_the_dtype_gate():
+    cell = dict(dtype='fp8', dtypeB='bf8', batch=1, MT0=64, MT1=128, K=129, DU=128)
+    row = dict(cell=cell, tiles=11)
+    assert price.reduction.pressure(row, 10000) is None
+    equivalent = dict(row, cell=dict(cell, dtype='bf16', dtypeB='bf16'))
+    assert price.pressure(row, 10000) == price.reduction.pressure(equivalent, 10000)
+    assert price.pressure(row, 2 * 11 * 64 * 128 * 256 // 512) == 1.
+    with pytest.raises(ValueError, match='FNUZ'):
+        price.pressure(equivalent, 10000)

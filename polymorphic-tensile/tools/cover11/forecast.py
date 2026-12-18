@@ -35,6 +35,7 @@ def check():
 def graph_paths(previous):
     paths = {key: previous['graph_paths'][key] for key in (price.EDIT, 'F0', 'F2', 'F2+GA3')}
     paths['Fp'] = 'No FNUZ pressure profile -> frozen F0 base clocks and native reduction -> TIME'
+    paths['Fp-reuse'] = 'L2_MISS_BYTES / padded FNUZ FLOPs -> frozen phase-9 profiles -> compute -> overlap -> TIME'
     paths['zero'] = 'No-change comparator; no clock, traffic or refill claim'
     return paths
 
@@ -80,12 +81,14 @@ def document(group, pin, model):
     operations = [operation for operation in previous['ops'] if operation.get('name') != 'Fp+M']
     operations.append(dict(op='bind typed launch to existing graph', name=group, structural_changes=[],
                            edit='USO1 fixed; auto GSU g>1 to 1, else 1 to 2; no substitution'))
+    operations.append(dict(op='rewire pressure eligibility only', name='Fp-reuse', structural_changes=[],
+                           base='F0', profile='busyrate9/array-rates.json', fitted=False))
     rows, components = price.price(frame, packets, parent, profile)
     require(rows.keys() == {row['id'] for row in frame['rows']}, 'unpriced registered row')
     result = dict(schema='cover11/held/1', **binding, parent=PRIOR, tranche=group, methods=price.METHODS,
                   primary=dict(frame['primary'], metric='median absolute log-ratio error difference',
                                rule='paired bootstrap over bodies; upper 95% endpoint strictly below zero'),
-                  secondaries=['GA2: F2+GA3 minus F0 and zero', 'Spearman', 'resolution', 'direction', 'A/B/D',
+                  secondaries=['GA2: F2+GA3 minus F0 and zero', 'Fp-reuse minus F0', 'Spearman', 'resolution', 'direction', 'A/B/D',
                                'output width', 'layout', 'macro area', 'size'],
                   regime='MI300X gfx942 304 CU 750 W; typed GSU, static GA2/GA3, protected ST, same incumbent',
                   units='100 * (T - S) / S, percent. Positive means slower. Cycles exclude the zero comparator.',
