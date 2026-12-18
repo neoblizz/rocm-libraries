@@ -1940,3 +1940,12 @@ the kernel arguments).
   - Keep disk headroom before launches (about 6.5 GB per worktree).
   - Keep the pool pipelined: preregister the next filler before the current one ends.
   - Push the local-only Origami product commit or keep its patch route documented; every phase-11 bill depends on it.
+
+## 2026-12-18 04:10 PST - S52: burst11 DONE verified [V]
+* burst11 DONE at `cd417f5bca9`:
+  - my replica gives `contains_old_base=no host_hits_in_history=0`;
+  - base `982f77d61bf` is an ancestor.
+  - Its own finalize run was at `2d5364bb66e`; only STATUS.md changed after it.
+* It closed D21c as not run (B50, verified by R160), with all 53 Slurm IDs closed. W2's four counter groups were
+  refused (B45-B47), the MI325X inventory failed at allocation (B38), and no CU inventory was taken.
+* Only review-12 remains among the phase-11 sessions.

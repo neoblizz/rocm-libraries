@@ -250,15 +250,18 @@ Phase: RESEARCH
   S27/S28 format. check_pins: 184 pins, all on origin except the documented local-only Origami product aae621c0749
   (patch route handoff/origami-mechanisms.md:176-185). review-12 asked for publication without waiting for its DONE.
 
+- S52 (04:10): burst11 DONE verified (replica cd417f5bca9 clean, base 982f77d61bf ancestor; only STATUS after its
+  finalize run at 2d5364bb66e). Only review-12 remains.
+
 ## Next
-- Verify DONE for burst11 and review-12; fold review-12's verdict review into S50/S51 if it finds errors.
+- Verify DONE for review-12; fold review-12's verdict review into S50/S51 if it finds errors.
 - Before 06:00: base merge if it moved, smoke, finalize-history, DONE.
 
 ## Blockers
 - None. Disk 101 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T04:09:35-08:00
+2026-12-18T04:10:09-08:00
 
 Summary:
 RESEARCH/steering. Verdict S50 + phase-12 proposal S51 published 04:08. GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256, main bill per T27/T34); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired; D21 not run (no capacity).
