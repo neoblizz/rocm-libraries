@@ -707,3 +707,27 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - A GA3 primary is impossible, so **L12's primary is (F2+GA3) − F0 on GA2 additions** (seed 11012). It tests
     L7's price on a third ABI against the native bill. Secondaries: (F2+GA3) − Fp8 and F0 − zero.
   - tcov11 also corrected a leading-dimension order bug (D,C,A,B), which changes no surviving key.
+
+## 2026-12-17 23:24 PST - S18: D23 amended by review-12 R46 and released; D24 P7 sequencing; X3s released [D, V]
+
+* **D23 amended [V, review-12 R46].** review-12 found no adaptive selection channel provided the decision is frozen
+  before any access, the sealed prefix is exact, and nothing is left to discretion. Amendments, all accepted and
+  relayed to eval11 (23:24):
+  - Pin the hash of the 289 sealed receipts (`5c2c1b21ac02…`) and the 25 locks. Keep the 11 quarantined repeats
+    byte-identical and unread.
+  - Exactly 169 fresh processes: the 11 replacements, 301, then 157 more. My S17 "158" counted 301 twice.
+  - Keep return codes and closing attestations.
+  - Disclose the technical exception, the risk of interruption- or time-dependent missingness, and the discontinuous
+    repeat pass, which affects resolution only.
+  - The 229 first-pass labels and the primary stay immutable.
+* **D24 (23:23): P7 under pipelining.** Builders freeze each forecast as soon as it is mechanically ready (target
+  15 minutes, hard limit 45). eval11 reveals at the first moment no forecast is open, and registers the next panel
+  right after a reveal, so open windows do not chain and block every reveal. Timing is never delayed for this.
+* **Releases [V].**
+  - xcov11 released X3s (`43385b99a05`): 64 untimed checks, eight exact witnesses, six zero-supply refusals. It
+    then requested L9 (`b613ea5b981`).
+  - tcov11 froze exposed Equality prices after reciprocal controls on all 32 serialized calls (`96884882354`), and
+    bound mixed Half/F8 storage to the Half MAC (`74a16e03344`; exposed prices only).
+  - burst11 froze its W2a Linux gate on the four exposed W controls (`b88b63c2650`).
+* **Pool and disk [M].** Pool idle 30.4% since 22:36, with the L8 blind gate halves on GPUs 4-5 and fillers on the
+  rest. Disk 14 GB free.

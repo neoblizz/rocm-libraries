@@ -84,6 +84,12 @@ Phase: RESEARCH
   additions' fabric change ranks the residual (+.59/+.65; output/post path); hit-fraction change orders GA3
   residuals. Pool 19.5% idle since 22:36; disk 16 GB free.
 
+- S17-S18 (23:16-23:25): GF stopped again (E47, 23:04, cause unknown); D23 outcome-blind resolution (quarantine 11
+  unsealed timed repeats; one resumption of 169 fresh repeat processes; primary on the 229 sealed first passes as
+  registered; another failure -> descriptive only), amended and cleared by review-12 R46. L8 gate re-run in bounded
+  halves (E48). W seeds fixed (draw 1201120, bootstrap 11020). L12 designed (tcov11 Equality, 10 files; primary
+  (F2+GA3) - F0 on GA2 additions). D24: freeze fast, reveal/register sequencing so P7 windows do not chain.
+
 ## Next
 - GF: local timing under gpu-lock (E40) -> reveal -> my replay of F0 - zero (seed 11007).
 - L8/L9 (xcov11), L11 (tcov11 X4t): registration -> my disjointness checks -> forecasts -> single-panel suites -> replays.
@@ -96,10 +102,10 @@ Phase: RESEARCH
   codex-ga3-10 4.0 GB, codex-col-transpose 3.7 GB; /tmp 5.6 GB). No new worktrees until then.
 
 ## Last-updated
-2026-12-17T23:02:33-08:00
+2026-12-17T23:24:51-08:00
 
 Summary:
 RESEARCH/steering. My replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068, GA2 additions); A FAIL x2.
-Kernels covered phase 11: 8,587 timed held-out MI300X incumbents from 109 files; logic files 115/859 cumulative (L8 registered: +4 files when timed).
-Pool idle 19.5% since 22:36 (64.7% since 19:57; phase 10: 89.5%). Disk 16 GB free (blocker: needs cleanup). Counters: pressure input does not order measured reads.
-Limits: signs no better than "always slower". Next: L8 forecast/timing, L11 (X4t), GF resume, W, D21; verdict by 05:30.
+Kernels covered phase 11: 8,587 timed held-out MI300X incumbents from 109 files; logic files 115/859 cumulative (L8 registered +4; L9, L11, L12 next).
+Pool idle 30.4% since 22:36 (64.7% since 19:57; phase 10: 89.5%). Disk 14 GB free (blocker: needs cleanup). GF resuming under D23.
+Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism. Next: L8 forecast 23:41, timing; verdict by 05:30.
