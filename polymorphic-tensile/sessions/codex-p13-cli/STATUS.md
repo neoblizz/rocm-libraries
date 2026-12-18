@@ -1,6 +1,7 @@
-Phase: DONE
+Phase: BUILD
 
 Done:
+- ACK 13:38:16: E2 closed at 2e4a2e3c81a; reopening for E3 CPU-only protocol. Product integration 32a5273a57d already merged at d511b79811d. No pool run or live device access authorized.
 - Final integration 32a5273a57d (steering 13:35; A e1980cbd111, C 36c0211ab3a) merged back in d511b79811d and pushed to pt/p13-cli. Product trees identical. Masked 190 tests, 4 real CLI cases, native overlay, 43/43 store, and 88/88 C tests each on 3.10 and 3.11 passed. FNUZ and SD replay digests unchanged. Pre-commit passed on all 21 scoped files. Local build and planner scratch copies removed.
 - Finalize-history output (session label, actual branch pt/p13-cli): pt/codex-p13-cli tip=d511b79811d contains_old_base=no host_hits_in_history=0
 - Current origin/polymorphic-tensile e08c461685e is an ancestor. All deliverables pushed; E2 evidence and historical bundles preserved.
@@ -14,15 +15,15 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- None for this session. Operators must check actual 304-CU hardware before any separate AutoGSU experiment.
+- By 15:00: post E3 protocol candidate for review-13. Diagnose archived E2 probe, test staggered starts, bounded idle checks, terminal refusals, live 304-CU and PCI/cap checks, and masked E1c parity replay. Track B owns the 400-row E3 preparation.
 
 Blockers:
-- None. E2's one pre-bench refusal is final. No further device work.
+- None. No device work without a preregistration gate and steering relay. E2 lane 1 is final.
 
-Last-updated: 2026-12-18T13:38:07-08:00
+Last-updated: 2026-12-18T13:38:39-08:00
 
 Summary:
-DONE: E2 written predicate met (7/8 delivered, 7/7 passed); frozen aggregate aborted.
-Lane 1 index 137 refused before bench. No retry, speedup or stock delivery claim.
-R265–268 integrated at 32a5273a57d: 113/113 exposed wins covered on CPU.
-190 + 4 masked, native + 43 store passed. Cleanup and history audit clean.
+ACK 13:38:16. E3 protocol preparation, CPU only, candidate by 15:00.
+Stagger, idle probes, live profile, refusal accounting and E1c replay.
+E2 final 7/8 delivered and 7/7 passed; aggregate aborted. No retry.
+Integration 32a5273a57d merged; 190 + 4 masked, native + 43 store passed.
