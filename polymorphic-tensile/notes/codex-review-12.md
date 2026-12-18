@@ -1412,3 +1412,20 @@ retain the B34 pin, binding, worker and registered order. Summing
 `jobs/wh-{first,repeat}-*/out/receipt.json:start,end` gives 526.131 s
 inside a 1,222.663 s span. Inter-job gaps are not GPU idle samples.
 No event reads. Verify the transport digest and P7 label seal separately.
+
+## R95 — B40 transport matches, E98 commitment separate
+
+`python3 -B tools/review11_shadow.py --transport` verifies all 192
+sets of stdout, stderr and clocks hashes, including the raw device and
+gate prefixes against `40597fc501a:graph/eval11/w-gate.json:records`.
+Ordered transcript digest `dd4625feca03…` matches `dbdee98bad8:B40`.
+No event decoding. Each process falls inside its matching ptq ledger
+start/exit pair (`jobs/wh-*/out/orchestration/ledger/ledger.jsonl:time`).
+Those eight **command** windows total 461.064370 s in 1,218.109709 s;
+R94's longer **job** windows include admission and cleanup. Neither
+measures device utilization.
+
+Saw `c77fdd7c51c:graph/eval11/w-commitment.json` on origin by 01:56:06
+PST. Only the label digest `ae0e4e353fce…` and authority hashes, not
+the labels, trace or score. E98 names K6, not a registration of L15.
+Do not conflate the runner's transport hash with the label commitment.

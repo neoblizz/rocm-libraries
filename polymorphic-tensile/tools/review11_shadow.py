@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast | --gates | --custody [N] | --result PUBLIC_W_REV]."""
+"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast | --gates | --custody [N] | --transport | --result PUBLIC_W_REV]."""
 
 from datetime import datetime
 import json
@@ -297,7 +297,7 @@ def gates():
     print('W gates', len(names), 'packets', 5 * len(names), 'checks', 20 * len(names), 'last', end.isoformat())
 
 
-def custody(count='8'):
+def custody(count='8', transport=False):
     root = Path.home() / 'pt-data/codex-burst11/jobs'
     pin = git('rev-parse', 'd5bff977b47').decode().strip()
     path = 'graph/burst11/wh-timed.json'
@@ -311,6 +311,9 @@ def custody(count='8'):
             'timed roster')
     previous = datetime.fromisoformat('2026-12-18T01:31:53-08:00')
     seen = set()
+    windows, wires = [], []
+    if transport:
+        headers = json.loads(blob('40597fc501a', 'graph/eval11/w-gate.json'))['records']['gate']
     for index, tag in enumerate(tags[:int(count)]):
         phase = tag.split('-')[1]
         group = jobs[24 * (index % 4):24 * (index % 4 + 1)]
@@ -334,18 +337,41 @@ def custody(count='8'):
                 sha(json.dumps(plan['commands'][tag]).encode()) == receipt['command_sha256'], tag)
         seen.add(receipt['id'])
         require({file.stem for file in (folder / phase).glob('*.json')} == {job['id'] for job in group}, 'batch')
-        previous, pids = start, set()
+        begin, end = map(json.loads, (folder / 'orchestration/ledger/ledger.jsonl').read_bytes().splitlines())
+        lower, upper = (datetime.fromisoformat(event['time']) for event in (begin, end))
+        require(start <= datetime.fromisoformat(begin['started']) <= lower < upper <= finish and
+                begin['started'] == end['started'] and begin['kind'] == 'timed-start' and end['kind'] == 'timed-exit'
+                and end['returncode'] == 0 and all(event['tag'] == tag and event['job'] == receipt['id'] and
+                event['binding'] == plan['binding'] and event['gpu'] == '0' and event['meta'] == receipt['cards'] and
+                prior.items() <= event.items() for event in (begin, end)), 'command ledger ' + tag)
+        windows.append((lower, upper))
+        previous, pids = lower, set()
         for job in group:
             record = json.loads((folder / phase / (job['id'] + '.json')).read_bytes())
             require(record['case'] == job['id'] and record['pid'] not in pids and record['phase'] == phase and
                     record['returncode'] == 0 and not record['metrics'] and
                     record['stdin'] == sha(job['stdin'][phase].encode()) and
-                    previous <= datetime.fromisoformat(record['start']) < datetime.fromisoformat(record['end']) <= finish,
+                    previous <= datetime.fromisoformat(record['start']) < datetime.fromisoformat(record['end']) <= upper,
                     job['id'])
+            if transport:
+                name = job['id']
+                gate = headers[len(wires) % len(jobs)]
+                prefix = gate['header'].replace('AMD Radeon RX 9070 XT', 'AMD Radeon Graphics', 1).encode()
+                files = {name + '.' + suffix: (folder / phase / (name + '.' + suffix)).read_bytes()
+                         for suffix in ('stdout', 'stderr', 'clocks')}
+                out = files[name + '.stdout']
+                require(record['files'] == {file: sha(raw) for file, raw in files.items()} and gate['id'] == name
+                        and out.startswith(prefix + b'SLOT ') and out.endswith(b'\nEND\n'), 'transport ' + name)
+                wires.append([phase, name, sha(out + b'\nSTDERR\n' + files[name + '.stderr'])])
             previous = datetime.fromisoformat(record['end'])
             pids.add(record['pid'])
         previous = finish
         print(tag, head[:11], start.isoformat(), finish.isoformat(), len(group))
+    if transport:
+        digest = sha((json.dumps(wires, indent=2) + '\n').encode())
+        require(len(wires) == 192 and digest.encode() in blob('dbdee98bad8', 'notes/codex-burst11.md'), 'B40 seal')
+        print('transport', digest, 'command seconds', sum((end-start).total_seconds() for start, end in windows),
+              'span', (windows[-1][1] - windows[0][0]).total_seconds())
 
 
 def disclosure(pin):
@@ -375,7 +401,15 @@ def disclosure(pin):
     record = json.loads(digest)
     labels = blob(pin, root + 'labels.jsonl')
     events = blob(pin, root + 'trace.json')
-    report = json.loads(blob(pin, root + 'score.json'))
+    score = blob(pin, root + 'score.json')
+    report = json.loads(score)
+    graph = 'graph/edits/codex-eval11-w.json'
+    edit = json.loads(blob(pin, graph))
+    measured = edit['measured_delta']
+    require(dict(edit, measured_delta=None) == json.loads(blob('40597fc501a', graph)) and
+            measured['sha256'] == sha(labels) and measured['report_sha256'] == sha(score) and
+            measured['primary'] == report['comparison'] and measured['passed'] == report['passed'] and
+            not measured['dispatch'], 'graph drift')
     trace = json.loads(events)
     source = report['source']
     require(blob(pin, root + 'commitment.json') == digest and source['commitment_commit'] == seal and
@@ -388,7 +422,9 @@ def disclosure(pin):
         head = chunk['prior']['submitted_from']
         publication = trace['submitted_from'][head]
         folder = Path.home() / 'pt-data/codex-burst11/jobs' / chunk['tag'] / 'out'
+        begin, end = map(json.loads, (folder / 'orchestration/ledger/ledger.jsonl').read_bytes().splitlines())
         require(publication['revision'] == head and stamp(publication['pushed']) <= stamp(chunk['start']) and
+                chunk['start'] == begin['time'] and chunk['end'] == end['time'] and chunk['job'] == begin['job'] and
                 chunk['prior'] == json.loads((folder / 'prior.json').read_bytes()) and
                 all(sha((folder / file).read_bytes()) == digest for file, digest in chunk['hashes'].items()), 'job')
     require(stamp(trace['chunks'][-1]['end']) <= stamp(trace['transport']['pushed']) <=
@@ -422,7 +458,7 @@ def result(pin):
     import numpy as np
 
     trace, labels, report = disclosure(pin)
-    custody()
+    custody(transport=True)
     frame, prices = forecast()
     gates = json.loads(blob('40597fc501a', 'graph/eval11/w-gate.json'))['records']['gate']
     passes, transport = [], []
@@ -443,12 +479,28 @@ def result(pin):
     for pair in frame['contrasts']:
         actual = np.array([[values[pair]['log_ratio'] for values in sample.values()] for sample in passes])
         summary = report['contrasts'][pair]
+        gaps = abs(actual[0] - actual[1])
+        between = np.array([max(.035, np.median(np.delete(gaps, index))) for index in range(len(gaps))])
+        within = np.array([[values[pair]['floor'] for values in sample.values()] for sample in passes])
+        exceeds = abs(actual) > np.maximum(within, between)
+        confirmed = exceeds[1] & (actual[0] * actual[1] > 0)
+        resolved = exceeds[0] & ((abs(np.expm1(actual[0])) >= .03) | confirmed)
         require(np.median(actual, axis=1).tolist() == summary['median_log'] and
-                np.median(abs(actual[0] - actual[1])) == summary['median_abs_gap'], pair)
+                np.median(gaps) == summary['median_abs_gap'] and resolved.sum() == summary['resolved'] and
+                (resolved & confirmed).sum() == summary['both'] and
+                np.percentile(np.median(actual[0][draws], axis=1), [2.5, 97.5]).tolist() == summary['median_log_ci95'], pair)
+        costs = {}
+        for method in prices['methods']:
+            estimate = np.array([prices['rows'][name]['contrasts'][pair]['log_ratio'][method] for name in passes[0]])
+            costs[method] = abs(actual[0] - estimate)
+            metrics = summary['methods'][method]
+            require(np.median(costs[method]) == metrics['median_abs_error'] and
+                    (estimate < 0).sum() == metrics['calls'] and
+                    ((estimate < 0) & resolved & (actual[0] < 0)).sum() == metrics['wins'] and
+                    (resolved & (estimate * actual[0] > 0)).sum() == metrics['sign_hits'], pair + ' ' + method)
         if pair != 'B/N':
             continue
-        costs = {key: abs(actual[0] - [prices['rows'][name]['contrasts'][pair]['log_ratio'][key]
-                                      for name in passes[0]]) for key in ('total', 'zero', 'issue')}
+        print('B/N', summary['median_log'], 'resolved', summary['resolved'], 'both', summary['both'])
         passed = not failures
         for key in ('zero', 'issue'):
             gap = np.median(costs['total']) - np.median(costs[key])
@@ -470,6 +522,8 @@ if __name__ == '__main__':
         gates()
     elif sys.argv[1:2] == ['--custody']:
         custody(*sys.argv[2:])
+    elif sys.argv[1:] == ['--transport']:
+        custody(transport=True)
     elif sys.argv[1:2] == ['--result']:
         result(*sys.argv[2:])
     else:
