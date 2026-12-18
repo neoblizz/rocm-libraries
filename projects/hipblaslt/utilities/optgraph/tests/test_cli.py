@@ -109,7 +109,40 @@ def test_structural_queue_and_exclusions():
     assert candidates[1]["expected_delta_pct"] == -50
     assert candidates[4]["scores"] and candidates[4]["excluded"]
     assert rank(rows, scores["scores"], True)[1] == ids + [rows[4]["id"]]
-    assert rank(rows, [dict(score, status="unsupported") for score in scores["scores"]])[1] == []
+    assert rank(rows, [dict(score, status="unsupported") for score in scores["scores"]])[1] == ids
+    assert rank(rows, [])[1] == ids
+
+
+def test_projection_is_not_a_forecast_or_gate():
+    removal = edit(4)
+    unsupported = dict(
+        edit_id=removal["id"], backend="formocast", status="unsupported", predicted_delta_pct=None
+    )
+    projection = dict(unsupported, backend="origami-analytical", status="ok", predicted_delta_pct=0)
+    for scores in ([unsupported], [projection, unsupported]):
+        candidates, queue = rank([removal], scores)
+        assert queue == [removal["id"]]
+        assert candidates[0]["expected_backend"] is candidates[0]["expected_delta_pct"] is None
+    forecast = dict(unsupported, status="ok", predicted_delta_pct=20)
+    for scores in ([projection, forecast], [forecast, projection]):
+        candidates, queue = rank([removal], scores)
+        assert queue == [removal["id"]]
+        assert candidates[0]["expected_backend"] == "formocast"
+        assert candidates[0]["expected_delta_pct"] == 20
+        assert candidates[0]["expected_validation"] == "unvalidated"
+
+
+@pytest.mark.parametrize("failure", [SystemExit(-1), KeyError("non-logic YAML")])
+def test_logic_adapter_errors_are_reports(tmp_path, capsys, monkeypatch, failure):
+    def fail(path):
+        raise failure
+
+    from types import SimpleNamespace
+
+    monkeypatch.setitem(sys.modules, "tensilelite.OptGraph", SimpleNamespace(enumerate_edits=fail))
+    assert main(["plan", "--logic", str(tmp_path / "bad.yml"), "--json"]) == 2
+    output = json.loads(capsys.readouterr().out)
+    assert output["exit_code"] == 2 and output["schema"] == "optgraph.report/1"
 
 
 @pytest.mark.parametrize(
@@ -137,6 +170,17 @@ def test_duplicate_or_unlinked_data():
         decode(b'{"field": 1e400}')
     with pytest.raises(SchemaError):
         validate_edits(documents(dict(edit(1), kernel_name="other"))[0])
+
+
+def test_inconsistent_or_missing_score():
+    plan, scores = documents(edit(1), edit(2))
+    ids = validate_edits(plan)
+    for rows in ([], scores["scores"][:1]):
+        with pytest.raises(SchemaError, match="coverage"):
+            validate_scores(dict(scores, scores=rows), ids)
+    scores["scores"][0]["predicted_delta_pct"] = -50
+    with pytest.raises(SchemaError, match="endpoints"):
+        validate_scores(scores, ids)
 
 
 @pytest.mark.parametrize(

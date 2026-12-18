@@ -168,6 +168,9 @@ def enumerate_edits(
         identity, requests, unresolved = plans[index]
         problem = dict(zip(("m", "n", "batch", "k"), sizes[:4], strict=True))
         entry = dict(identity, exact_index=ordinal, problem=problem)
+        if min(problem.values()) <= 0:
+            requests = []
+            unresolved = dict(unresolved, problem="Problem dimensions must be positive")
         if unresolved:
             gaps.append(dict(entry, reasons=unresolved))
         for request in requests:

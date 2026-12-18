@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pytest
 
+from ... import LibraryIO
 from .. import (
     Fingerprint,
     dumps,
@@ -69,6 +70,38 @@ def test_auto_gsu_is_not_an_addition(logic_file):
     for entry in plan["unresolved"]:
         assert "calculateAutoGSU" in entry["reasons"]["GlobalSplitU"]
     assert [row["param"] for row in plan["edits"]] == ["WorkGroupMapping"] * 3
+
+
+def test_zero_extent_preserves_row_without_an_edit(logic_file, monkeypatch):
+    data = LibraryIO.read(str(logic_file), customizedLoader=True)
+    data["ExactLogic"][0][0] = [0, 0, 1, 32]
+    monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: data)
+    plan = enumerate_edits(logic_file)
+    assert [row["exact_index"] for row in plan["edits"]] == [1, 1]
+    (gap,) = plan["unresolved"]
+    assert gap["exact_index"] == gap["solution_index"] == 0
+    assert gap["problem"] == dict(m=0, n=0, batch=1, k=32)
+    assert "positive" in gap["reasons"]["problem"]
+
+
+@pytest.mark.parametrize("slot", [True, -1, 2])
+def test_invalid_slot_cannot_alias_an_incumbent(logic_file, monkeypatch, slot):
+    data = LibraryIO.read(str(logic_file), customizedLoader=True)
+    data["ExactLogic"][0][1][0] = slot
+    monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: data)
+    with pytest.raises(ValueError, match=r"ExactLogic\[0\].*slot"):
+        enumerate_edits(logic_file)
+
+
+@pytest.mark.parametrize("sizes", [[False, 2, 1, 4], [1, 2, 3.5, 4], [1, 2, 3]])
+def test_invalid_exact_dimensions(tmp_path, sizes):
+    path = tmp_path / "logic.yaml"
+    path.write_text(
+        "ArchitectureName: gfx942\nIndexOrder: [2, 3, 0, 1]\nSolutions: [{}]\n"
+        f"ExactLogic: [[{sizes}, [0, 1.0]]]\n"
+    )
+    with pytest.raises(ValueError, match=r"ExactLogic\[0\]"):
+        load_logic(path)
 
 
 def test_duplicate_declared_index_preserves_exact_table_slot(logic_file):

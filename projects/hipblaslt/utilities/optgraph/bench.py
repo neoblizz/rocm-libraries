@@ -201,13 +201,14 @@ def valid_uid(uid):
 def solution_identity(listing, splitk, wgm):
     """Remove only getSolutionNameFromData's terminal, argument-consistent annotation."""
     name, marker, suffix = listing.partition(" (Custom tuning: ")
+    expected = []
+    if splitk != "0":
+        expected.append(f"GSU: {splitk}")
+    if wgm != "0":
+        expected.append(f"WGM: {wgm}")
+    require(bool(marker) == bool(expected), "missing or unexpected custom tuning")
     if marker:
-        expected = []
-        if splitk != "0":
-            expected.append(f"GSU: {splitk}")
-        if wgm != "0":
-            expected.append(f"WGM: {wgm}")
-        require(expected and suffix == ", ".join(expected) + ")", "custom tuning mismatch")
+        require(suffix == ", ".join(expected) + ")", "custom tuning mismatch")
     require(name.strip() and "Custom tuning:" not in name, "invalid solution name")
     return name.strip()
 
@@ -302,6 +303,30 @@ def file_sha256(path):
     return digest.hexdigest()
 
 
+def capture_slot(argv, env, directory, evidence):
+    """Keep exact stdout only for a private fixed-pair audit, never in a public record."""
+    path = directory / f"{evidence['slot']}-{evidence['arm']}.log"
+    with path.open("xb") as stream:
+        try:
+            process = subprocess.run(
+                argv, env=env, timeout=10, stdout=stream, stderr=subprocess.PIPE
+            )
+            evidence["code"] = process.returncode
+        finally:
+            stream.flush()
+            os.fsync(stream.fileno())
+            raw = path.read_bytes()
+            evidence["sha256"] = sha256(raw)
+    require(process.returncode == 0, "bench call failed")
+    require(
+        not re.search(
+            rb"\b(error|failed|exception|abort|unsupported|invalid)\b", process.stderr, re.I
+        ),
+        "bench stderr failure",
+    )
+    return raw.decode("utf-8")
+
+
 class BenchVerifier:
     def __init__(
         self,
@@ -374,13 +399,17 @@ class BenchVerifier:
         stage_digests=None,
         lane=None,
         environment=None,
+        log_dir=None,
     ):
         """Run a fixed pair, optionally checking every symbol against untimed launch witnesses."""
         require(
             len(commands) == 2 and valid_uid(record["solution_uid"]), "invalid paired benchmark"
         )
         require(kernel_name or stage_digests, "missing launch identity")
+        if not os.access(self.executable, os.X_OK):
+            raise FileNotFoundError("missing bench executable")
         if stage_digests is not None:
+            require(self.checkpoint_dir is not None, "frozen pairs require a checkpoint directory")
             require(type(lane) is int and lane >= 0, "missing witness lane")
             fields(stage_digests, "S T")
             for arm in "ST":
@@ -404,32 +433,52 @@ class BenchVerifier:
             kernel_name=kernel_name,
             solution_name=solution_name,
             stages=stage_digests,
+            retain_stdout=log_dir is not None,
         )
         env = {
             name: value
             for name, value in (os.environ if environment is None else environment).items()
             if not name.startswith("HIPBLASLT_TUNING_")
         }
-        with checkpoint(self.checkpoint_dir, record["edit_id"], binding) as (state, save):
+        whole_pair = stage_digests is not None
+        with checkpoint(self.checkpoint_dir, record["edit_id"], binding, whole_pair=whole_pair) as (
+            state,
+            save,
+        ):
             samples = state["samples"]
+            if log_dir is not None:
+                require(whole_pair, "private audit logs require a launch witness")
+                log_dir.mkdir(parents=True, exist_ok=True)
+                record["slots"] = state.setdefault("slots", [])
             for slot in range(len(samples), 2 * REPEATS):
                 if state["failure"]:
                     break
-                if self.hold_file is not None and self.hold_file.exists():
+                if (
+                    (not whole_pair or slot == 0)
+                    and self.hold_file is not None
+                    and self.hold_file.exists()
+                ):
                     raise Paused("benchmark on hold")
                 command = commands[slot % 2]
-                state["pending"] = slot
+                argv = [self.executable, *command[1:]]
+                if log_dir is not None:
+                    evidence = dict(slot=slot, arm="ST"[slot % 2], code=None, sha256=None, us=None)
+                    record["slots"].append(evidence)
+                state.update(pending=slot, attempted=slot + 1)
                 save()
                 try:
-                    output = subprocess.run(
-                        [self.executable, *command[1:]],
-                        env=env,
-                        check=True,
-                        timeout=10,
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.STDOUT,
-                        text=True,
-                    ).stdout
+                    if log_dir is not None:
+                        output = capture_slot(argv, env, log_dir, evidence)
+                    else:
+                        output = subprocess.run(
+                            argv,
+                            env=env,
+                            check=True,
+                            timeout=10,
+                            stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT,
+                            text=True,
+                        ).stdout
                     samples.append(
                         parse_timing(
                             output,
@@ -442,6 +491,8 @@ class BenchVerifier:
                             ),
                         )
                     )
+                    if log_dir is not None:
+                        evidence["us"] = samples[-1]
                 except (
                     OSError,
                     subprocess.SubprocessError,
@@ -454,10 +505,9 @@ class BenchVerifier:
                     )
                 state["pending"] = None
                 save()
-            attempted = len(samples) + int(bool(state["failure"]))
-            record = dict(record, argv=(commands * REPEATS)[:attempted])
+            record = dict(record, argv=(commands * REPEATS)[: state["attempted"]])
             if state["failure"]:
-                return dict(record, detail=state["failure"])
+                return dict(record, detail=state["failure"], completed_us=samples)
             return measure(
                 record,
                 [dict(S=base, T=edited) for base, edited in zip(samples[::2], samples[1::2])],

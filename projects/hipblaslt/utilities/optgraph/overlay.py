@@ -65,10 +65,25 @@ def checked_win(record, edit, report, context):
     return expected["decision"] == "win"
 
 
+def cell(name, value):
+    if name == "bitwise_ok":
+        return {None: "null", True: "1", False: "0"}[value]
+    return "" if value is None else str(value)
+
+
+def row_checksum(row):
+    """FNV-1a-64 over sorted NUL-terminated name/value pairs, as in TuningCacheStore."""
+    checksum = 0xCBF29CE484222325
+    for name in sorted(row.keys() - {"overlay_checksum"}):
+        for byte in f"{name}\0{cell(name, row[name])}\0".encode("utf-8"):
+            checksum = ((checksum ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
+    return f"{checksum:016x}"
+
+
 def overlay_rows(report):
     """First verified win per full key. Never compose two independently measured edits."""
     fields(report, "previews proof_sha256")
-    fields(report["inputs"], "logic edits scores")
+    fields(report["inputs"], "logic edits scores plan")
     require(all(is_hex(value) for value in report["inputs"].values()), "invalid input digest")
     require(report["inputs"]["logic"] == report["source"]["logic_sha256"], "source mismatch")
     context = context_digest(report)
@@ -127,6 +142,7 @@ def overlay_rows(report):
                 **record["provenance"],
             }
         )
+        rows[-1]["overlay_checksum"] = row_checksum(rows[-1])
     return rows
 
 
@@ -157,15 +173,14 @@ def cache_bytes(rows):
         "power_cap_w",
         "vbios",
         "rocm_version",
+        "overlay_checksum",
     ]
     lines = []
     for row in rows:
         require(set(row) == set(columns), "incomplete cache row")
         require(row["verifier"] == "bench", "mock results cannot be deployed")
-        cells = ["" if row[name] is None else str(row[name]) for name in columns]
-        cells[columns.index("bitwise_ok")] = {None: "null", True: "1", False: "0"}[
-            row["bitwise_ok"]
-        ]
-        require(not any(re.search(r"[,\r\n]", cell) for cell in cells), "invalid cache cell")
+        require(row["overlay_checksum"] == row_checksum(row), "changed cache row")
+        cells = [cell(name, row[name]) for name in columns]
+        require(not any(re.search(r"[,\0\r\n]", value) for value in cells), "invalid cache cell")
         lines.extend(("    " + ",".join(columns), ",".join(cells)))
     return "".join(line + "\n" for line in lines).encode("utf-8")

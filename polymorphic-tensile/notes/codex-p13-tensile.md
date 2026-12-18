@@ -1,5 +1,13 @@
 # Phase 13 A: live TensileLite graph edits
 
+**Correction, 11:52 review.** Do not use any pre-A-1 signature count below
+for deduplication, kernel identity, launch selection or reuse of predictions.
+At `c0443443c4b`, `tensilelite/OptGraph/oracle.py:_signature` intersected
+reads with the parameter registry. That drops read geometry like `MIWaveTile`
+and unseen codegen parameters. The 3,769 Equality buckets and 273,764 corpus
+buckets are historical counts of this lossy projection, not equivalence classes.
+File, UID, row and independent legality counts do not depend on this projection.
+
 ## Source checks, December 18, 2026
 
 Baseline `bc8f6349532`. Paths below are relative to `projects/hipblaslt/tensilelite/`
@@ -98,7 +106,7 @@ the solution or file default. Check unique IDs, non-noops and exact-row coverage
 (edits union unresolved). All 72 files passed after the fix. This is a directory
 count: the MX auto fixture under Equality declares `GridBased` at line 759.
 
-- 3,929 solutions, 3,769 within-file active groups, 5,297 exact rows.
+- 3,929 solutions, 3,769 **unsafe pre-A-1 buckets**, 5,297 exact rows.
 - 8,711 edits (442 removals, 2,974 additions, 5,295 WGM). No failed generator
   verdicts on emitted rows in this subset. This is **not** device verification.
 - 1,881 rows with unresolved fields: 1,877 auto and two zero splits plus two
@@ -132,3 +140,129 @@ count: the MX auto fixture under Equality declares `GridBased` at line 759.
   --logic ... --output ... --json` at `8339d7a3cb0` emitted a native plan identical
   by `cmp` to `python -m tensilelite.OptGraph ...` on the BBS fixture at `77ff5041a0b`.
   This used an archive of the published CLI, not an integration merge or verifier.
+
+## Cross-track CPU preflight and packed mapping
+
+**Preflight only.** With A `240275a7029`, B `8608a3ec478` and C `8339d7a3cb0`,
+ran `python -m optgraph run --logic "$logic" --scorer "$scorer" --dry-run --json`
+on the two-row BBS fixture. B and C came from archives of the published tracks.
+Built only `_origami_edit_delta` with the CLI option in `shared/origami/README.md`
+and copied the original YAML into C's archive at its repository-relative path.
+Devices were masked. This does not substitute for M3 on the integration branch.
+
+- The two reports (`PYTHONHASHSEED=145,307`) were byte-identical, SHA-256
+  `7608223651fc5f5473aae536f3171fb66d8bdd6ef9a82e98270617a51862b23b`.
+  Four edits, eight OK scores, three mock records, addition excluded. No cache
+  was installed. The mock wins are fixture values, **not** device evidence.
+- In edit order (split, mapping for each row), stock predicted zero and Formocast
+  predicted +68.6331%, +9.9830%, +26.9448%, +10.8513% latency. These are model
+  outputs, not measurements. See `shared/origami/edit_delta/score.py.in:scores`
+  and `projects/hipblaslt/utilities/optgraph/__main__.py:score_edits,verify`.
+- With `--include-additions --backend formocast`, the duplicate-label fixture
+  retained slot 53 for both exact rows (ordinal 59 OK, 63 unsupported). The
+  MX auto fixture returned three unsupported mapping scores, no queued tests
+  and exit 3. The BBS fixture queued four.
+
+**Packed mapping guard (`c0443443c4b`).** `tensilelite/Contractions.py:1214-1231`
+and `src/msgpack/SolutionState.cpp:1759-1779` treat nonempty `SpaceFillingAlgo`
+as packed workgroup mapping even if `UseSFC` is false. A constructed control
+with `[1]` and that false flag exposed an unsafe scalar proposal. The new
+`tensilelite/OptGraph/tests/test_enumerate.py:test_packed_wgm_is_not_a_scalar_override`
+failed before the change. `tensilelite/OptGraph/enumerate.py:_candidates` now
+calls `InternalArgsSupport.FromOriginalState` directly. Both flag cases and all
+20 OptGraph tests pass. This does not change fingerprinting or generator code.
+
+## Shipped-library fingerprint census (CPU, pre-A-1; unsafe for deduplication)
+
+**Measured coverage, not dispatch or performance.** Ran
+`tensilelite/OptGraph/enumerate.py:solution_fingerprints` for the 679 YAMLs in
+`../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942`
+at `9bcf85fa511` and for the 180 `gfx942_*cu` siblings at `c0443443c4b`.
+The fingerprint path was unchanged. Verified every returned UID against the
+stored `SolutionUID` column in file order. No file failed to load. The 31 files
+with loader warnings all declare `MinimumRequiredVersion: 4.33.0` rather than
+5.0.0 (`tensilelite/LibraryIO.py:parseLibraryLogicData`).
+
+| Directory | Files | Distinct stored UIDs | Unsupported | Lossy buckets |
+| --- | ---: | ---: | ---: | ---: |
+| gfx942 | 679 | 268,395 | 82 | 208,238 |
+| gfx942_20cu | 32 | 16,092 | 0 | 10,973 |
+| gfx942_38cu | 21 | 15,841 | 0 | 10,944 |
+| gfx942_64cu | 20 | 342 | 0 | 309 |
+| gfx942_80cu | 70 | 45,534 | 0 | 24,928 |
+| gfx942_152cu | 7 | 1,961 | 0 | 1,736 |
+| gfx942_228cu | 30 | 30,511 | 0 | 28,768 |
+| Union | 859 | 378,676 | 82 | 273,764 |
+
+The 82 exclusions are 53 `NoReject` and another 29 handwritten controls, in
+that check order (`tensilelite/OptGraph/oracle.py:Oracle.__init__`). In `gfx942`
+alone 30,276 non-singleton groups contain 90,351 solutions. In the union 55,425
+contain 160,255. **12,101 groups span CU directories.** Equal observed parameters
+do not override a hardware predicate. These counts include FreeSize, StreamK,
+Experimental and CU-specific data, not just default MI300X incumbents.
+
+Reproduce by streaming all files in the table into
+`tensilelite/OptGraph/equivalence.py:equivalence_groups` as in `OptGraph/README.md`.
+No binary bindings or dominance hook. Grouping the 378,676 fingerprints in
+reverse order gave exactly the same array. Its SHA-256, using
+`tensilelite/OptGraph/oracle.py:dumps` on the array alone, is
+`dbdca09478bb3b79af8d675500172ebed40aef0b441bdd2a38a06e623dff610a`.
+
+## Integration and nonpositive exact rows (`54f11f019e3`)
+
+**Reproduced.** In the census tree, both `gfx942/GridBased/` and
+`gfx942_228cu/GridBased/` have an `aquavanjaram_Cijk_Ailk_Bjlk_D_B_UserArgs.yaml`
+beginning its table with `[0, 0, 1, 32]` (lines 715317–715318 and 505509–505510,
+respectively). Passing these through as editable sizes invalidates the entire
+plan for `projects/hipblaslt/utilities/optgraph/contracts.py:validate_edits`
+(C `8339d7a3cb0`). `tensilelite/OptGraph/enumerate.py:enumerate_edits` now keeps
+the exact ordinal, shape, incumbent and explanation in `unresolved` only. Both
+real plans passed the C validator: 3,931 rows, 3,841 edits (slot 989 at row 0)
+and 2,808 rows, 2,756 edits (slot 991 at row 0), all ordinals accounted for.
+Separately, a boolean slot `True` silently picked solution 1 in a constructed
+row. `tensilelite/OptGraph/logic.py:load_logic` checks slot type and bounds and
+the four dimensions before the matching library indexes its list.
+
+**Checks.** All four initial new regression cases failed before the change;
+27 tests passed after it, including three malformed-dimension cases. The first
+integration merge (`c63dcede76c`) also passed 76 adjacent tests. With B
+`cb4209010c7`, seeds 3 and 52 gave byte-identical BBS plans and eight OK scores
+for the same four edit IDs (score SHA-256
+`ae94bad706b63d6ef5d551d140554b59a28c6284ba7f08b402ecf1a61c94d68b`).
+This is A+B, not M3. The contract now records **no verdict** for E1b; E1c
+is separate from the CPU planner (`polymorphic-tensile/phase13/CONTRACT.md`,
+“What phase 12 established”).
+
+## M3: integrated dry run, 11:49 PST
+
+**Verified.** `pt/phase13-product` commit `c5ebfcae325` contains A `c0443443c4b`,
+B `7848f6d366c` and C `ac44e07b7aa` (`polymorphic-tensile/phase13/CONTRACT.md`,
+merge log). Tested that exact Git commit in a detached sparse checkout with
+masked devices. From its root, with the in-tree TensileLite, rocisa and
+`projects/hipblaslt/utilities` on the Python path, ran the command twice with
+`PYTHONHASHSEED=13` and `37`. The scorer was the Release `origami-score` rebuilt
+from the integrated `shared/origami` with `ORIGAMI_BUILD_EDIT_DELTA_CLI=ON`.
+
+```sh
+logic=projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml
+python -m optgraph run --logic "$logic" --scorer "$scorer" --dry-run --json
+```
+
+Both exited 0. Reports matched by `cmp` and independently matched R196:
+`a65ed3fd5a609333e5f724cf14b2e2288eec738c5bea7c5a359a1233a27efda6`.
+Checked the Git and YAML identities, canonical plan digest and exact candidate
+contents against `enumerate_edits`. All eight scores bound to the four original
+edit IDs. Removal first, addition excluded. Three mock previews in queue order,
+**zero verification records and zero emitted rows**. Unlike the earlier C
+preflight, `projects/hipblaslt/utilities/optgraph/__main__.py:verify,execute`
+separates previews from decisions. There was no bench launch or performance claim.
+
+**Additional controls.** On the Track A merge `8f02e6dd035`, including the
+R195 row guard, 75 tests passed jointly in `tensilelite/OptGraph/tests` (27)
+and `../utilities/optgraph/tests` (48); B's `shared/origami/tests/test_edit_delta_cli.py`
+passed 10. On `6290fb4307d` the six existing unit files (the four at M2 plus
+`test_matching_table.py` and `test_wgmxcc_kernel_name.py`) and selected
+`tensilelite/Tests/unit/characterization/{Solution*,LibraryIO,Component,Contractions,Naming}`
+passed 840, including 298 snapshots. The one existing expected failure is
+`SolutionValidity/test_r4_tdmsplit_pap_mx_char.py:92` under that directory.
+No snapshot updates, new skips or flags on normal solution creation.
