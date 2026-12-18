@@ -1,0 +1,443 @@
+# P6 — what can a traversal edit explain without a device?
+
+**The +8 setup path is real, but the 33-slot model is too small.**
+On multi-start bodies its predicted change is −0.14% against −1.34%
+observed; on the independent single-start panel, −0.51% against −2.63%.
+The rest cannot be assigned to L2. Gains persist with unchanged modeled
+miss traffic and even when concurrent sharing worsens. Keep the stock
+zero traversal delta; **no new price or enablement**. See A1 for evidence.
+
+**gfx1260:** the [native descriptor](../handoff/origami-gfx1260.md) can
+reject impossible resource requests, not price a device. **Recovery:**
+only one forced column word passed the stricter check in both runs. It
+is *not* the word the guarded single-problem host rule would emit. No
+two-axis recovery qualified. See B1 and C1.
+
+Paths without `projects/` or `shared/` are relative to `polymorphic-tensile/`.
+S1 (`dfcad6a9bee:notes/claude-steer-11.md`), S28 row 9 and S29
+(`notes/claude-steer-10.md`) specify **CPU only**. No new timing,
+selection, substitution, dispatch or change to the structural graph.
+
+## A. Attribution contract — exposed phase-10 data, before the replay
+
+**CLAIM.** How far does the existing +8-only issue term go, and do
+changes in concurrent reuse and modeled L2 misses point the same way as
+the remainder? An answer reports the two mechanisms and their overlap,
+including negative controls. A coefficient, a causal share inferred by
+subtraction, or a better in-sample fit would **not** answer this question.
+The labels and the phase-10 failures are already known
+(`notes/codex-gfx1201-10.md`, results 2 and 3). This is not another
+held-out trial. Do not reinterpret an unresolved label as a win.
+
+**Decision before analysis.** On each unchanged body, set only
+`WorkGroupMapping=1` from 8. Compare the signed after-minus-before cycles
+and log ratios of stock, the frozen issue-only model and the archived
+reuse/phase models separately. Stock predicts zero. For a verified
+33-VALU window, the issue counterfactual is `−33 × timesteps ×
+ceil(waves/2)` cycles under `tools/gfx1201_10/issue/estimate.cpp:estimate`.
+It is prospective only on the 96 original issue cases. Do not add a fitted
+multiplier or combine failed time bills. The other path is `WGM → tile
+order → panels shared at the same K step → L2 requests/misses → time`.
+Hold the incumbent's K rotation fixed per logical tile. Compute distinct
+A and B panel bytes in the resident cohorts of Origami's trace, accounting
+for rotation, clipped edge tiles and the last K step. This is a sharing
+opportunity, **not** an observation that the hierarchy merges loads.
+
+Report `observed log ratio − issue log ratio` against the signed changes
+in distinct bytes and in Origami warm misses, including zero-change
+groups. More bytes should correlate positively with this residual if the
+corresponding locality mechanism dominates. Check signs, midrank
+correlations, the clone placebo, body-resampled intervals (10,000 draws,
+seed 1217) and repeat stability. Keep WGM multi-start (240), secondary
+single-start (24) and the issue panel (96) separate. Do not treat the
+last two as tile-order nulls. Direct attribution would need independent
+variation of arithmetic and order, not just their common intervention.
+
+**COMMAND.** Input pin `268675db651c93441d66d8cce1babe4f32e12e74`,
+native Origami `43941be1dd518a18b62be68ca57557768a793f8b`, phase-10
+WGM/issue forecasts `5549aed7a84` / `4e9f0ca677e`. From `polymorphic-tensile/`:
+
+```sh
+tools/gfx1201_10/cpu.sh -m gfx1201_10.traversal_score
+tools/gfx1201_10/cpu.sh -m gfx1201_10.issue_score
+tools/cpu11/replay.sh wgm --check
+python3 -B tools/cpu11/attribute.py --check
+python3 -B -m unittest discover -s tools/cpu11
+```
+
+The two new tools also take `--write` for initial artifact creation.
+Pin the implementation on the session branch before running the diagnostic.
+The CPU scripts mask `/dev/dxg` before importing HIP-linked modules.
+
+**DONE by December 17, 2026, 23:30 PST.** Reproduce the two panels from
+the registered packets, record a per-body offline trace and attribution
+in `graph/cpu11/`, a non-enabling graph edit with evidence under
+`graph/edits/`, this note and a future disjoint test design. Include the
+signal and its limitations; no new price. Also plan a separate public-only
+gfx1260 architecture entry and a guarded StaggerU/USO recovery update.
+
+**Implementation pin.** S2 accepted A at `341c871e839`. The first
+commit adding `tools/cpu11/native.py` and `attribute.py` is the replay
+pin (`git log --diff-filter=A --format=%H -- tools/cpu11/native.py`).
+Initial commands as above with `--write` instead of `--check` for new
+products. No GPU contact. Normalize signed byte deltas for correlation
+by the invariant requested A+B sector bytes; also partition by sign.
+
+## A1. WGM attribution — December 17, 2026, CPU replay
+
+**Verified inputs.** `G` = `graph/gfx1201-10/`, `W` = `graph/cpu11/`,
+`T` = `tools/gfx1201_10/`, `O` = `shared/origami/src/origami/`.
+`T/traversal_score.py:results` and `T/issue_score.py:results` reproduced
+the two original scores, measurements and edits byte for byte. At
+`72075b91cf6` the new replay and its `--check` reproduced
+`W/wgm-work.jsonl:1–360`, `W/attribution.json:cohorts` and
+`graph/edits/codex-cpu11-wgm.json`. `tools/cpu11/attribute.py:inputs`
+checks the archived blobs at the input pin, replays **all 545** timed
+receipts (353 WGM and 192 issue) with `T/traversal_receipt.py:replay`,
+reconstructs each label from 18 mirrored blocks and checks the original
+resolution. A primary and its repeat never count as two independent
+bodies. These are prior measurements on the same local gfx1201 device,
+not new launches. The SKU, clock *property*, noise, runtime, protocol and
+timing caveats are in `G/{wgm,single}/scores.json:device,protocol` and
+`notes/codex-gfx1201-10.md` results 2–3. No L2 counters or realized clocks.
+
+**Verified edit.** `T/traversal_receipt.py:bindings` and
+`tools/gfx1201_9/receipt.py:packet` check v3 bytes `0x08010008 →
+0x08010001` at offset 8; every other byte is fixed. Grid, XCC=1,
+group=32, GSU=LSU=batch=1 and the logical tile's stagger remain fixed.
+`tools/cpu11/native.py:releases,trace` verifies release and body hashes,
+serialized mapping, both dispatch permutations and both native endpoints.
+The symbol only locates the linked bytes. This is a **natural** traversal
+edit, not a stagger-off or strict-USO recovery. The unprotected axis still
+differed on 224/240 at-risk primaries (`notes/codex-gfx1201-10.md`, result 2).
+
+**Issue work [verified structure, modeled cycles].** `T/issue_decode.py:window`
+follows the signed WGM tests and branch offsets in the linked body.
+All 360 bodies (two window hashes) bypass 33 VALU instructions at +1,
+including three `v_rcp_f64` instructions. The positive block also contains
+22 `s_delay_alu` and three `s_wait_alu` sites on every body; site counts
+are **not** elapsed cycles. See `W/wgm-work.jsonl:valu_slots,scalar`,
+`T/issue_decode.py:VALU`, and `projects/hipblaslt/tensilelite/tensilelite/Components/WorkGroupMappingAlgos.py:DefaultWGM`.
+The same physical kernel, not a replacement, supplies both endpoints.
+The signed diagnostic is `Origami(+1) − [Origami(+8) + I]`, where
+`I = 33 × ceil(grid/64) × ceil(waves/2)`. The unmodified cycle estimates
+are equal in every pair. `T/issue/estimate.cpp:estimate` and
+`tools/cpu11/native.py:endpoint` check the actual Origami step count,
+issue geometry, exact sum, and the originally frozen issue endpoints
+where available. At `1da9c0066ca` the first work replay stopped on
+`G/single/predictions.jsonl:51`: subtracting the two rounded doubles
+gives 857.9999999999854 for 858 integer slots. The fix checks the exact
+forward addition **and** the archived subtraction. No fitted factor.
+
+**Locality [offline model].** In `O/gemm_extensions.cpp:trace_panels`,
+`WGM` permutes tiles in the `min(grid, 32 × CUOccupancy)` worker
+window. Full requests sum `operand_t::access`'s 64-byte sectors,
+including edge clipping. For each operand, sum those sectors once per
+distinct `(panel index, K slice)` at a tick. Two full-slice sequences
+with the same panel coincide iff their clamped starting phases agree:
+adding the tick modulo the full iteration count is bijective. Thus each
+distinct start pays the full traversal once per window, but the shared
+unrotated tail pays once per panel. `tools/cpu11/panels.py:footprint`
+uses `tools/graph_core.py:wgm_tile,stagger_j` and that identity;
+`tools/cpu11/test_cpu11.py:tick_oracle` separately enumerates requests.
+Native requested bytes agree on **720/720 endpoints** and are unchanged
+within each pair. Distinct bytes are an idealized simultaneous-sharing
+proxy, not evidence of broadcast or a replacement for requested bytes.
+Origami's warm L2 misses and DRAM reads are separate, order-sensitive
+model outputs (`G/{wgm,single}/predictions.jsonl:ends.*.traffic`).
+
+**Archived measurements and model comparison.** Entries are `100 ×
+expm1(median log ratio)`; residual = median of *per-body* observed minus
+issue logs, then the same transform. Brackets are descriptive paired-body
+95% bootstrap intervals, not prospective tests. `W/attribution.json`:
+`cohorts.{multi,secondary,issue}.{median_log,median_log_ci95,issue,repeat}`.
+
+| Population | Resolved | Observed | Issue cycles; change | Residual | A/A clone |
+|---|---:|---:|---:|---:|---:|
+| WGM multi | 12/240 | −1.339% [−1.77, −1.04] | −264; −0.139% | −1.181% [−1.62, −0.92] | +0.085% |
+| WGM single (secondary) | 5/24 | −5.949% [−9.04, −3.05] | −693; −0.636% | −5.084% [−7.93, −2.45] | +0.082% |
+| Issue single | 5/96 | −2.632% [−3.27, −1.86] | −396; −0.506% | −2.083% [−2.80, −1.43] | +0.006% |
+
+The issue log scale is about 10%, 10% and 19% of the observed median
+log scale respectively, **not** a causal share. A/A median intervals
+all include zero. In the 80 multi-start repeats, first and second
+medians were −1.32% and −1.50%; 45/80 faster twice before noise gates.
+On the 96 issue bodies they were −2.63% and −2.93%; 69/96 faster twice.
+No new individual resolution. Median absolute log errors (issue / serial
+L2 / zero) are .02263 / .02405 / .02361 multi and .03289 / .03443 /
+.03547 issue single. **Only** serial on multi and issue on the fresh 96
+were the respective primary comparisons. Both failed against zero:
+`G/{wgm,single}/scores.json:primary`. Do not promote the retrospective
+issue result on multi.
+
+**Which observation discriminates?** Midrank ρ, with resampled ties
+reranked. Issue compares to the observed log ratio. For the other two,
+positive means more bytes track a slower residual. Repeat uses only the
+80 or 96 second measurements, not a pooled sample. The clone column
+substitutes the A/A placebo as response. `W/attribution.json:cohorts.*.associations`,
+`tools/cpu11/attribute.py:association,summarize`.
+
+| Predictor | Multi ρ [95%] | Repeat / clone | Issue single ρ [95%] | Repeat / clone |
+|---|---:|---:|---:|---:|
+| Issue | .583 [.489, .666] | .492 / −.021 | .200 [−.034, .413] | .268 / .035 |
+| Δdistinct / requested | −.287 [−.397, −.170] | −.084 / .138 | −.122 [−.300, .066] | −.203 / .110 |
+| Δwarm misses / requested | .169 [.043, .292] | −.091 / −.085 | .077 [−.113, .266] | .051 / −.031 |
+
+- Multi: 100 lower-distinct bodies had median residual −0.83%, but
+  **93 higher-distinct** bodies had −2.69%. Only 84/193 moves have the
+  hypothesized residual sign. The issue panel likewise has 86 increases
+  vs 10 decreases; 28/96 signs agree. Do not credit less simultaneous
+  traffic for the general gain. Nor does this identify a *negative* price.
+- Warm misses have a small positive primary association on multi; it
+  changes sign on repeats. 117 unchanged-miss bodies have median residual
+  −2.01%. Holding modeled misses, DRAM reads and concentration all fixed
+  leaves 109 multi (−2.28%) and 29 issue single (−2.92%). Requiring both
+  distinct operand counts fixed as well leaves 45 multi (−0.63%) but
+  **zero** issue single. `W/attribution.json:cohorts.*.{distinct,misses,lower_flat,model_flat}`.
+
+**Inference.** Issue work predicts some order, especially on the broad
+multi-start panel. It also scales with grid length and the stock time
+denominator. The locality signals neither consistently explain the
+residual nor rule out actual locality effects. Every treatment changes
+work and traversal together; even a proxy-null group is not a hardware null.
+Missing dependency latency, real cache sharing, dispatch order and
+host/event jitter remain possible. Do not label the unaccounted 81–90%
+as L2. Record the two edges separately, keep stock Δ=0 cycles and leave
+the new locality weight **unset**. No scheduling or library changes.
+
+### What would settle it [future design only]
+
+After explicit device reauthorization, register one fresh exact, static,
+single-part v3 cohort per start regime, at least 96 different bodies
+each. Exclude the union of prior registrations, aliases, calibration and
+refusals by release index, UID, symbol hash, padded and unpadded body.
+Wait for fresh library coverage if short; the old single-start draw alone
+left at most 47 bodies in its screened pool (`G/single/inventory.json:pool_codes,sampled_codes`).
+Do not recycle them across the calibration and test halves.
+
+For identification add one guarded shadow arm **on the same body**:
+execute +8 setup but feed the saved identity coordinates to the kernel.
+Compare +8 vs shadow (order with work held), shadow vs +1 (work with
+order held), and the natural total. Equalize save/restore instructions
+and resource allocation, verify linked paths and packet differences,
+and require unchanged D and protected axes. Refuse if the control itself
+changes occupancy or cannot reproduce natural endpoints within noise.
+Test first on separate, exposed controls; no charge calibrated on any
+evaluation labels. Freeze one analytical time hypothesis, zero, stock,
+issue and all contrasts, masks and denominators with ptq and a pushed
+hash **before** any corresponding timing. Independent evaluator, label
+commit then reveal, randomized mirrors and full repeats. Primary by
+regime: the paired 95% upper bound on the difference of median absolute
+log errors of the total vs zero must be below zero, with the same check
+vs issue alone for a proposed locality term. Record sign, rank, S9.3
+resolution, shadow contrasts and A/A separately. An estimator pass is
+not S9.4 dispatch permission. No workstation counters.
+
+## B. Architecture contract — no device inference
+
+**CLAIM.** Can Origami describe the *public compiler target* gfx1260,
+perform useful CPU resource checks and still reject a performance request?
+An answer is a typed native entry with a pinned source for each known
+field, a negative test for unknown performance inputs, and a CPU mock of
+same-incumbent structural edits. A fabricated CU count, an alias to a
+priced target, or a reachable scoring path on missing constants fails.
+Use the public LLVM change `7e97a27c1db257c2e994ca5122b5c7fecd121332`.
+Ship the product series as portable patches in `handoff/origami-gfx1260/`,
+applied and tested on the pinned Origami source in a scratch directory.
+This keeps session commits scoped to `polymorphic-tensile/` without
+requiring changes to the live selector, bindings or the canonical graph.
+
+**COMMAND.** Input pin `268675db651c93441d66d8cce1babe4f32e12e74`.
+`tools/cpu11/replay.sh gfx1260 --check` from `polymorphic-tensile/`
+under the same device guard; `--write` creates the first mock record.
+Pin the implementation before running. **DONE by December 18, 02:30 PST**:
+native entry, native tests, CPU replay, source table, refusal edit,
+handoff costs/limits and evidence. No architecture transfer of pricing.
+
+## B1. A compiler target, not a device model
+
+**Verified public inputs.** S4 accepted B/C. Pinned `llvm/llvm-project`
+commit `7e97a27c1db257c2e994ca5122b5c7fecd121332` (December 17, 2026).
+Rechecked the six raw files against `tools/cpu11/gfx1260.py:SOURCES`.
+`L/` = `llvm/lib/Target/AMDGPU/`, `F` = `L/GCNFeatures.td`, `U` =
+`llvm/docs/AMDGPUUsage.md`, `P` = `llvm/include/llvm/TargetParser/AMDGPUTargetParser.h`,
+`B` = `L/Utils/AMDGPUBaseInfo.cpp`. The inheritance matters: `F:2834–2836`
+defines `FeatureISAVersion12_60` from **12_5_Generic minus RequiresCOV6**;
+`F:2805–2806` includes `12_50_Common`. This is **not** permission to copy
+the gfx1250 product, ABI, instruction map or speed model. Each entry below
+is a default or limit of this revision of the compiler, not a measurement.
+
+| Descriptor field | Public value | LLVM table / definition at that commit |
+|---|---:|---|
+| Name, ISA tuple | `gfx1260`, `[12,6,0]` | `L/GCNProcessors.td:323–325` `GFX1260`; `U:1221–1236` AMDGPU processors, `amdgpu12.60`, product TBA |
+| ELF machine field | `0x60` | `llvm/include/llvm/BinaryFormat/ELF.h:652` `EF_AMDGPU_MACH_AMDGCN_GFX1260`; `U:4419–4421` |
+| Default wavefront | 32 threads | `F:2589` `FeatureWavefrontSize32`; `B:1187–1193` `getWavefrontSize` |
+| Maximum addressable LDS | 327680 B | `F:2809` `FeatureAddressableLocalMemorySize327680`; `P:202–214`, `B:1240–1245` distinguish the mode's allocation limit |
+| LDS allocation unit | 2048 B | `F:2810` `FeatureLDSAllocGranularity2048`; `P:249–251` |
+| LDS encoding unit | 2048 B | `F:2811` `FeatureLDSEncodingGranularity2048`; `P:253–257` |
+| LDS banks | 64 | `F:2812,441–451` `FeatureLDSBankCount64`, not memory channels |
+| VMEM data-cache line | 128 B | `F:2821,475–482` `FeatureDataCacheLineSize128`, **not** L2, DRAM striping or the trace sector |
+| Addressable architectural VGPRs at wave32 | 1024 | `F:2582,2589` `FeatureVGPRMSBs` + wave32; `B:1417–1422` `getAddressableNumArchVGPRs`, not RF capacity |
+| Workgroup clusters | true | `F:2659,1716–1718` `FeatureClusters`; `U:1226–1229` |
+
+**Design.** `handoff/origami-gfx1260/0001-target.patch` adds a typed
+`hardware_t::get_unpriced_architecture` entry to `shared/origami/include/origami/hardware.hpp`.
+It cannot construct a `hardware_t`. In `shared/origami/src/origami/hardware.cpp:136–160,194–228`,
+every non-sentinel enum is treated as supported or used to build a timed
+model. `hardware.hpp:get_arch_constants` even has a nonempty fallback.
+Do not extend that enum, call the fallback or fill the graph's hardware
+template with compiler features. With no sourced topology, cache
+capacities, clocks, bandwidths, issue or latency model, the prediction
+for either end and their difference is **null**, not zero.
+
+**Precommitted CPU check.** From the first commit adding
+`tools/cpu11/mock.cpp`, run `LLVM_SNAPSHOT="$HOME/pt-data/codex-cpu11"
+tools/cpu11/replay.sh gfx1260 --write` and then `--check` (the optional
+directory holds the six raw files by basename). `tools/cpu11/gfx1260.py:replay`
+uses `G/closure.json:fixtures.grouped` as a borrowed **source** fixture,
+never a serialized launch. At synthetic `1280×1408×8192` (5×11 full
+tiles, 64 K iterations), expect 55 unique WGM8 coordinates including
+the short last slab. For the same source `remove_node(StaggerU)` should
+leave waves and rounded LDS unchanged and reduce the distinct initial K
+iterations from five to one (`tools/graph_core.py:effective_su,stagger_j`).
+Require all resource-negative inputs and device pricing to refuse.
+
+**Verified CPU results at `c1797e7f932`.** Two clean, masked, host-only
+builds passed **255/255** Origami tests each (two new cases, 31 assertions).
+Same mock digest `a3227aaed10d` on write and check. The source in
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/`
+plus `W/gfx1260-mock.json:fixture.source` supplies the UID, index, LDS
+and workgroup (`:168,259,279–284,338–341` of that YAML). Source slot 0
+has 128 threads = four default waves and 229376 B = 112 allocation units.
+The 1020 VGPR count is from the **borrowed-capability** header in
+`G/closure.json:fixtures.grouped.edits.base.proposed.header_vgpr_count`,
+not an allocation observation or evidence that the target will compile.
+The old scheduler rejection remains (`G/closure.json:capabilities.scheduler`).
+
+`tools/cpu11/mock.cpp:main`, linked to patched Origami, rejects the fake
+device, checks the resource request and calls `O/gemm.cpp:wgm_to_grid`.
+`tools/cpu11/gfx1260.py:decode,phases` checked all 55 coordinates and
+the graph's five starts → one. Wave 0/64, partial waves, over-limit LDS,
+over-limit VGPRs and a nonfixture XCC map all failed this **mock's**
+guard (`W/gfx1260-mock.json:fixture.refused_mutations`). No assertion
+that those are the device's rejection modes. Same-body time delta remains
+unset: `graph/edits/codex-cpu11-gfx1260.json`. The [handoff](../handoff/origami-gfx1260.md)
+lists the three local product commits, portable series, tests and costs.
+
+## C. Pattern contract — recovery evidence, not a selector
+
+**CLAIM.** Can an edit consumer distinguish a one-axis alternative to
+removal, a packed two-axis recovery and a target refusal? Match the
+registered phase-10 proposals to measured primary and confirmation
+outcomes. Record requirements, direct and incumbent comparisons, costs,
+and non-transfer guards. WGM-only data cannot validate USO recovery.
+An answer never picks the fastest observed arm or grants enablement.
+
+**COMMAND.** Input pin as in B. Run `python3 -B tools/cpu11/patterns.py
+--check` (`--write` first), `python3 -B -m unittest discover -s tools/cpu11`,
+and `unshare -rm sh -ec 'mount --bind /dev/null /dev/dxg; exec orchestration/bin/ptgate smoke'`.
+**DONE by December 18, 06:00 PST**: machine-readable rules in `graph/edits/`,
+test evidence, the final note and history audit. Never update the frozen
+phase-10 publications in place.
+
+**C replay pin and scope.** Use the first commit adding
+`tools/cpu11/patterns.py`. Reuse `T/score.py:results,recover` and
+`T/confirm_score.py:results` without pooling. Compare only frozen arms:
+assigned, and separately the losses under their registered trigger. The
+trigger is **strict**, not a new direct comparison against `remove`.
+As a diagnostic require loss and direct win to clear in the same direction
+twice and the stricter recovery check to pass independently in both runs
+using the original between terms. Do not redefine the released gates.
+Check where `tools/graph_core.py:e1_start_count` would rewrite a column
+word **conditional** on the host single-problem predicates; no inference
+of an unrecorded launch. Refuse all performance transfer to gfx1260.
+
+## C1. Remove stagger → replace its spread duty, not the incumbent
+
+**Verified scope.** Replay pin `25b845db429`, original forecast `d19955a9e48`,
+timing release `9c353c5bb32`, full-repeat contract `05c5da2f929`.
+`tools/cpu11/patterns.py:bind,replay` reproduced both sets of labels and
+scores byte for byte. `T/audit.py:prefix`, `T/confirm.py:prepare` and
+`tools/gfx1201_9/{score.py:replay,receipt.py:packet,decode}` checked
+the 356 primary/replica and 264 confirmation receipts, including the
+pointer-free v3 bytes, remap images and output digests. `W/uso.json`
+records both score hashes and `graph/edits/codex-cpu11-uso.json` records
+the rules. No changes to the frozen phase-10 panels or canonical graph.
+
+**Structural distinction.** `tools/graph_core.py:apply_edit,V2_EDGES`:
+`remove_node(StaggerU)` clears SU alone; adding strict USO also clears
+mapping and shift. On **239/240** active bodies the words differ, yet
+`remove` and `strict` matched D bitwise for every gated input. Median
+remove/strict change +0.046%, zero resolved differences (`W/uso.json:contrasts,active_remove_word_not_strict`,
+`G/scores.json:active.remove/strict`). Neither bitwise equality nor this
+null result justifies inventing an unregistered recovery/remove timing.
+
+**Alternatives, not a menu.** `tools/gfx1201_9/predict.py:OPS,design`,
+`tools/gfx1201_9/panel.py:recovery`. Static exact gfx1201 v3, batch,
+GSU and LSU 1, WGM8, XCC1 group32. Each of 240 distinct multi-start
+bodies had one prespecified recovery. The 24 single-start controls had
+none. A required **literal** removal or both-axis USO rules out all of
+the first three rows below. Those edits start instead from the natural
+incumbent; appending a re-aim to a zero SU does not restore spread.
+
+| Prescribed edit after a strict loss | Assigned | Losses, released → full | Direct wins, released → full | Stricter passes, released → full | Direct median %, serial forecast / observed |
+|---|---:|---:|---:|---:|---:|
+| Need columns only: WG1 → WG0, keep SU and shift | 178 | 12 → 12 | 10 → 11 | 4 → 5 | 0 / +0.102 |
+| Need rows only: WG0 → WG1, keep SU and shift | 34 | 5 → 5 | 0 → 0 | 0 → 0 | 0 / −0.301 |
+| Columns only: WG0 with SU=8 for eight N tiles and >8 available M starts | 16 | 0 → 0 | 0 → 0 | 0 → 0 | 0 / −0.398 |
+| Keep strict: add StripA with 256 B panel gap | 12 | 4 → 5 | 4 → 5 | 0 → 0 | −0.00957 / −9.621 |
+| Keep strict: PanelPitchA gap alone, same 12, ablation only | 12 | 4 → 5 | 3 → 4 | 0 → 0 | −0.00893 / −6.570 |
+
+**Archived measurements.** `W/uso.json:recovery.*.{assigned,losses,released,full}`.
+Medians are `100 × expm1(median log ratio)` on **all assigned** bodies,
+direct = edit/strict. The losses column is the denominator for wins and
+passes, not for those medians. `T/score.py:recover` requires a resolved
+direct win, parity inside the floor or faster vs on, three log floors
+≤.03 and absolute clone median ≤.01. S8 replaces only small-effect
+confirmation, not the primary values. No gains qualify for S9.4. Stock
+and default traffic predict zero throughout. The serial-L2 numbers are
+frozen diagnostics; the primary error difference vs zero is −.000378 log
+[−.002091, +.001807]. Do not fit the observed benefits back into the graph.
+
+- The on arm broke its unprotected axis on 227/240, column-only on
+  198/204, row-only on 32/36 and cap8 on 16/16. **No protected-axis
+  failures** (`W/uso.json:gates`, all primary arms including controls).
+  This tests row/column equality, not a run-to-run stochastic mechanism.
+- For the four original packed losses, median StripA/strict was −11.39%
+  vs a −0.0082% serial forecast; median StripA/on was −0.48%. Its
+  .070271 direct between floor alone precludes the stricter check
+  (`G/scores.json:between.strip/strict`). This is not proof of parity.
+  `W/uso.json:prepared`, `G/remap.json`, `tools/gfx1201_9/record.py:gates`:
+  panel / strip add 5 / 7 instructions and 16 / 32 linked bytes before
+  terminal padding. A storage increases 512–5888 B (median 1792 B).
+  Only prepared full tiles with K-contiguous A and the recorded load,
+  stride and alignment guards qualify. Packing was **outside** the event;
+  end-to-end time stays unset. Cap8 vs *uncapped column* is a separate
+  trigger: three losses, one direct win, zero stricter passes. No cap2 claim.
+
+**Diagnostic: check the word before transferring even one recovery.**
+Only `r228` cleared the loss and direct-win floors twice and met the
+stricter check in both runs (`tools/cpu11/patterns.py:report,regrade`,
+`W/uso.json:recovery.col.clean_in_both`). It is an S8-only confirmation,
+not one of the original four. `G/{panel,predictions,measurements}.jsonl:229`
+and `G/confirm/comparisons.jsonl:229`: strict/on logs +.03546 / +.03549,
+forced column/strict −.02268 / −.02397, column/on +.01099 / +.01212
+inside .02040. No replacement of the primary with a faster second label.
+
+The pinned words were `0x22200001` on, `0x00000001` strict and
+`0x02200001` column. **Conditional deduction**, not a host observation:
+for the single, nonpersistent, one-index, exact-K, no-A2A, no-override
+path, `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1718–1774`
+and `tools/graph_core.py:e1_start_count` give 32 effective starts, four
+N tiles and 32 M tiles. Keep four starts, so column would be `0x02040001`.
+Across the 204 active natural WG1 cases the conditional rule would cap
+36 words (6 to 4, 27 to 8, 3 to 16), including all 16 cap8 assignments
+and **three of the five** full stricter column passes. `W/uso.json:conditional_host_su,cap8_matches`;
+`graph/edits/codex-cpu11-uso.json:column_word_guard`. Refuse transfer
+unless actual serialized words match. No measured cap4 delta for `r228`.
+
+**gfx1260 decision.** Carry only the questions, not effects or weights.
+`graph/edits/codex-cpu11-uso1260.json` ties each refusal to B1 and
+`graph/edits/codex-gfx1201-10-gfx1260.json:refuse`: no verified target
+launch, reducer or pricing inputs. Keep split, tail, grouped, work-stealing
+and scheduler obstacles; no extrapolation from a borrowed source probe.

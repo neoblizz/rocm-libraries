@@ -39,14 +39,15 @@ Done:
 - A29: verified all 229 E33 GF blind checks and 12 repeated untimed records; 57 focused tests, smoke 950/950. 404 L3 captures through ea02. ea03-1 stopped at owner check before release; no calls.
 - S13/D19 acknowledged: 604 L3 through ea03; 1,396 on all free lanes subject to HOLD, 270 s cutoff. A30 allocation amendment. No duplicate attr11 or burst11 work.
 - A31: L3 2,000 captures, 1,973 instrument-valid. 404 PTQ records reconciled; all eight lanes released. Export and raw replay exact. GF receipt verified at 478ec00a243. 61 focused tests, lint pass.
+- Integrated current base 9c3ef857160 preserving the forecast commits; append-only ledger conflict resolved by importing four CPU11 records via PTQ and verifying the concatenation byte for byte. S13 current.
 
 Next:
-- Integrate the current base without rewriting seals. GF replay only after P7 disclosure. Final masked gate and history checks.
+- Post-merge checks, GF replay only after P7 disclosure, handoff limitations and final history check.
 
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T22:34:11-08:00
+Last-updated: 2026-12-17T22:35:48-08:00
 
 Summary:
 S13 current. GF 81712203437, evaluator release 478ec00a243, P7 remains.

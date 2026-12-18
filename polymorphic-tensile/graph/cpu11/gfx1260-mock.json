@@ -1,0 +1,142 @@
+{
+  "base": "268675db651c93441d66d8cce1babe4f32e12e74",
+  "closure_sha256": "ae3173c18d55cc1990d9748ec48fa48fcaeb07e3857877efdd295e4e32d6245c",
+  "compiler_target": {
+    "addressable_arch_vgprs_wave32": 1024,
+    "default_wavefront_size": 32,
+    "elf_machine": 96,
+    "isa": [
+      12,
+      6,
+      0
+    ],
+    "lds_allocation_granule_bytes": 2048,
+    "lds_banks": 64,
+    "lds_encoding_granule_bytes": 2048,
+    "max_addressable_lds_bytes": 327680,
+    "supports_workgroup_clusters": true,
+    "vmem_cache_line_bytes": 128
+  },
+  "fixture": {
+    "after": {
+      "SU": 0,
+      "SU_eff": 0,
+      "cycles": null,
+      "distinct_starts": [
+        0
+      ],
+      "launch_validated": false,
+      "start_vector_sha256": "cd34a3b97379e247b6ddc7f3de1d24559967eff4f3dfbdfed836272e6709399c"
+    },
+    "before": {
+      "SU": 32,
+      "SU_eff": 32,
+      "cycles": null,
+      "distinct_starts": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "launch_validated": false,
+      "start_vector_sha256": "85f4c0dbe56e062c6e0920eed91405b1f52faa1bd89474d15482acbc2fb03b5e"
+    },
+    "borrowed_source_sha256": "75737efddfd6bf2921d07606758d3d9c21f10793cae81856f8fe2364ad2fb600",
+    "dispatch_sha256": "5c205f077f497684b0ce0530ad4a3ec8721d01badf17979825c34a7587745ea6",
+    "index": 0,
+    "logic_sha256": "f6835e36cede82bd1fea58215455d2854c340716dd82837e09d15df625c5a5d3",
+    "mock_cell": {
+      "DU": 128,
+      "GA": 2,
+      "GSU": 1,
+      "K": 8192,
+      "M": 1280,
+      "MT0": 256,
+      "MT1": 128,
+      "N": 1408,
+      "PGR": 2,
+      "SU": 32,
+      "TPS": "DP",
+      "WGM": 8,
+      "arch": "gfx1260",
+      "mapping": 0,
+      "shift": 0
+    },
+    "native_inputs": {
+      "lds": 229376,
+      "threads": 128,
+      "vgprs": 1020,
+      "wave": 32,
+      "wgm": 8,
+      "xcc_map": 1
+    },
+    "refused_mutations": [
+      {
+        "wave": 0
+      },
+      {
+        "wave": 64
+      },
+      {
+        "threads": 127
+      },
+      {
+        "lds": 327681
+      },
+      {
+        "vgprs": 1025
+      },
+      {
+        "xcc_map": 2
+      }
+    ],
+    "rounded_lds_bytes": 229376,
+    "source": "gfx1250/gfx1250/GridBased/gfx1250_Cijk_Alik_Bljk_HHS_BH_Bias_GG_HA_S_SAV_UserArgs.yaml",
+    "tiles": 55,
+    "uid": "0uU7R9Ctvxac",
+    "waves_per_group": 4
+  },
+  "llvm": "7e97a27c1db257c2e994ca5122b5c7fecd121332",
+  "origami_tree": "d15d2447b884552ffce175b1a29c9b1d1bb7d907",
+  "patches": {
+    "0001-target.patch": "af994fac4cf2512cf6ab9f9c1490c21a7a82c833ea15ab0ae814941a1d8328b8",
+    "0002-tests.patch": "3c3a1d6d7a30301206b8bc29ee4f666df8d3cac0811940ec2e30013e7d9b3649",
+    "0003-docs.patch": "afb8c48094cb438fe76997a59cdc505cbcb56fe79a826f972bc3dffb691f63a3"
+  },
+  "scope": "CPU mock only. No target binary, launch, timing or price.",
+  "source_sha256": {
+    "llvm/docs/AMDGPUUsage.md": "37a53cbf92485b0ed5766aae4442ac082f5d636ad97b0b48eb067e2bce40b691",
+    "llvm/include/llvm/BinaryFormat/ELF.h": "742593487ba894550ba9c45746db4cb9c37b883e9e9095ed59d86bec921fc98e",
+    "llvm/include/llvm/TargetParser/AMDGPUTargetParser.h": "7c524629644ffc03106f5f80995169f1b55298f297482792d87fa2dd2a451972",
+    "llvm/lib/Target/AMDGPU/GCNFeatures.td": "60992ddd40ea2ab7a3fe5bcd100198ac5d2115643a91c62d7e83a198e7dd38e9",
+    "llvm/lib/Target/AMDGPU/GCNProcessors.td": "172822170e939475005ceb0ef0df4dd0cd6eebc803c2c1d30bca81b495cd91eb",
+    "llvm/lib/Target/AMDGPU/Utils/AMDGPUBaseInfo.cpp": "f8fe2073fa2a57c1f3db7d07492c565bed64512b7ef9cb27575142fc92de6a01"
+  },
+  "unpriced": {
+    "bus_bits": null,
+    "channels": null,
+    "clock_ghz": null,
+    "cu": null,
+    "cu_fill_bytes_per_clk": null,
+    "dispatch_xcd": null,
+    "dram_gbs": null,
+    "granule": null,
+    "instruction_latencies": null,
+    "l1_capacity": null,
+    "l2_mb": null,
+    "lds_capacity": null,
+    "mall_mb": null,
+    "mem1_perf_ratio": null,
+    "mem2_perf_ratio": null,
+    "mem3_perf_ratio": null,
+    "mem_bw_per_wg_coefficients": null,
+    "mem_clock_ratio": null,
+    "memory_clock_ghz": null,
+    "num_xcd": null,
+    "parallel_mi_cu": null,
+    "peak_tflops": null,
+    "rf_capacity": null,
+    "simds_per_cu": null
+  }
+}
