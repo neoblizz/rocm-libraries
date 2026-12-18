@@ -755,3 +755,18 @@ the labels and report. `graph/eval12/lk-trace.json:windows,end`:
 and fingerprints verified. FB dispatched under `3dfdb728092` after
 D13. D15/D16 noted: SG2 only on a frozen arm, **all three** SG gates,
 out-of-domain no-calls retained in n; otherwise reserve only.
+
+## E30. FB timing receipt only · all five forecasts on origin
+
+**Steering/review-13:** R38 acknowledged. `graph/eval12/fb-commitment.json`
+from `3dfdb728092`, E10 and E12 commands with FB/fb. Canonical label
+SHA-256 `09ff121c29f161ed27fbc21d4d5e340a3e36e7003667e6c73c13e05e7d4fe9e7`.
+After this push E17 commands with FB/fb. Through LK the E20 coverage
+ledger `fac693bb7077…` is **1,683** distinct new first passes, 86
+files; 19,347 cumulative, 143/859. No FB disclosure here.
+
+**SG2 stays unopened**: `bc1fe39a949:notes/codex-model12.md:M13`
+declines a D16 retry after its combined guard refused capture. No
+calibrated Fp8+W, no pricing with an algebra-only placeholder. Preserve
+the E8 1,000-body reservation unchanged, zero pool use or coverage.
+Next and only proposed pool chunk: exposed L3 DR per E21/E27.
