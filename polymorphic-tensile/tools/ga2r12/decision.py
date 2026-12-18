@@ -1,7 +1,42 @@
 """Usage: from ga2r12.decision import qualify, contract  # H−1/H1a/H2a; no trial data."""
 
+from eval12.forecast import P1
 from ga2r12 import trial
-from graph_origami.evidence import require
+from ga3_10.frontier import CYCLES_PER_US
+from graph_origami.evidence import GRAPH, git, parse, require, sha, verified
+
+
+def anchors():
+    """Validate the independent array probe against both its raw ledger and the P1-era registry."""
+    registry = parse(git('show', f'{P1}:polymorphic-tensile/orchestration/ledger/frozen.json'))
+    parent = 'graph/edits/codex-model12-p1.json'
+    calibration = parse(verified('graph/eval11/l4-plan.json', P1))['calibration']
+    profile = 'graph/cover11/fp8-array-rates.json'
+    receipt = 'orchestration/ledger/busyrate9-fp8-array.jsonl'
+    base = 'graph/busyrate9/clocks.json'
+    hashes = {path: sha(verified(path, P1)) for path in (parent, profile, receipt, base, GRAPH,
+                                                        'graph/origami/constants-ext.json')}
+    require(all(registry['polymorphic-tensile/' + path]['sha256'] == hashes[path] for path in (parent, profile)),
+            'unregistered model or clock')
+    source = verified(profile, calibration['revision'])
+    array = parse(source)
+    require(calibration['profile'] == profile and sha(source) == hashes[profile] == calibration['sha256']
+            and hashes[receipt] == calibration['receipt_sha256'] == array['receipt_sha256'] == array['receipt']['sha256']
+            and array['sku'] == 'M3000100' and array['power_cap_w'] == 750 and array['arch'] == 'gfx942'
+            and array['fills'] == calibration['fills'] == [76, 152, 228, 304]
+            and [item['pressure'] for item in array['profiles']] == calibration['pressure_knots'] == [0., .5, 1., 4.],
+            'different clock calibration')
+    return dict(P1=P1, inputs_sha256=hashes, cycles_per_us=CYCLES_PER_US,
+                reference='tools/ga3_10/frontier.py:CYCLES_PER_US; only for endpoint diagnostics',
+                grid_groups=array['fills'], F0_ghz=parse(verified(base, P1))['compute_clocks_ghz'],
+                F0_source='notes/codex-busyrate9.md:R2; graph/busyrate9/clocks.json:ladder',
+                Fp8_ghz=array['profiles'], Fp8_revision=calibration['revision'],
+                Fp8_source='notes/codex-cover11.md:C14,C23; synthetic FNUZ array, 750 W, no GEMM fit',
+                rule='For each serialized endpoint: p = 512 * warm modeled L2 miss bytes / '
+                     '(2 * tiles * MT0 * MT1 * ceil(K/DU) * DU). Linear interpolation with endpoint clamping '
+                     'in pressure then main grid. Scale compute before overlap, not duration or helper.',
+                implementation=['tools/cover11/price.py:pressure,clock', 'tools/busyrate9/neighbors.py:rates',
+                                'tools/busyrate9/held.py:price', 'handoff/origami-mechanisms.md:Static MI300X compute rate'])
 
 
 def qualify(sites, transfer):

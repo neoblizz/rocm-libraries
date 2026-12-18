@@ -22,11 +22,12 @@ Done:
 - P18 cleared. 10:16:05–08 PST / 18:15:12–16 UTC: no idle builder lane at frozen preflight. No ptq, lock or dispatch; no ledger/result.
 - 10:18:20 PST additional read-only worker.empty(2) check not idle, no invocation. 49 masked tests + Ruff, per-site queue guard.
 - ACK 10:20 steering: H1 once when sweep12p posts E1b end. P17 waits six minutes maximum. No further action on pool until then.
+- 10:34: clock receipt replay exact (1c4fc138dbae), all 1,487 paired H0 quotes match. 50 tests and smoke 49 suites / 1,824 green. E1b 76/272 last synced.
 Next:
 - Watch origin/pt/codex-sweep12p STATUS for E1b end. Check HOLD and space, timestamp both clocks, tools/ga2r12/staged.sh run once. Stop on refusal. H2 by 13:30.
 Blockers:
 - No fresh removal test in phase 12. A literal reflection of the selector is a no-op: helper coverage, not direction, gates F2.
-Last-updated: 2026-12-18T10:21:38-08:00
+Last-updated: 2026-12-18T10:35:17-08:00
 Summary:
 H0 exposed: Fp8 pool X1 error .241→.077, but 3/94 gains; Slurm 2/45.
 All gains D8. Even perfect S-only repair cannot flip 92/94 pool; convex ceiling 5/94.

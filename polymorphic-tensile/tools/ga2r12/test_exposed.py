@@ -86,6 +86,15 @@ def test_clock_and_post_require_independent_support():
         decision.qualify(sites, True)
 
 
+def test_clock_constants_come_from_preexisting_receipts():
+    inputs = decision.anchors()
+    assert inputs['P1'] == exposed.P1 and inputs['cycles_per_us'] == 2100
+    assert len(inputs['F0_ghz']) == len(inputs['grid_groups']) == 4
+    assert all(len(profile['ghz']) == 4 for profile in inputs['Fp8_ghz'])
+    assert inputs['Fp8_ghz'][2]['ghz'][-1] < inputs['Fp8_ghz'][3]['ghz'][-1]
+    assert inputs['Fp8_revision'].startswith('4fc318fa855')
+
+
 def test_limit_distinguishes_shared_and_independent_endpoints():
     row = dict(cycles={'P1': [2100, 4200], 'B': [6300, 8400]}, median_us=[2., 1.])
     assert bounds.envelope(row) == (2100, -2100)

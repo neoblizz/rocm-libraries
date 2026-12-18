@@ -517,3 +517,25 @@ not a valid fallback. S51: `tools/ga2r12/bounds.py:verification` now
 rejects mixed sites and `verification.json` schema 2 removes the retired
 combined diagnostic. All site results are unchanged. 49 masked tests
 and Ruff passed. No decision based on a partial probe.
+
+**H2 constants, verified before H1.** `tools/ga2r12/decision.py:anchors`
+checks the P1-era freeze registry, L4 calibration commitment, original
+profile commit `4fc318fa855` and raw receipt. A direct masked
+`tools/cover11/cpu.sh python3 -B -m cover11.array replay 7ba41fb4d256643649c7d3005bfc46925e6add8b`
+reproduced `graph/cover11/fp8-array-rates.json` SHA-256 `1c4fc138dbae…`
+from `orchestration/ledger/busyrate9-fp8-array.jsonl` (`8dd5eeab1627…`).
+Use its nonmonotone GHz table **as measured**, e.g. at 304 groups the
+rate rises from .91018 to 1.15087 GHz between pressure 1 and 4. The
+pressure index is `512 * modeled warm L2 miss bytes / padded FLOPs`;
+the spatial coordinate is the main grid, not the post grid. Linear
+interpolation, clamped at the end knots, pressure then grid. No clock
+reading from the exposed GEMMs or the synthetic post capture feeds this
+table. Sources: `tools/cover11/price.py:pressure,clock`,
+`tools/busyrate9/neighbors.py:rates`, `handoff/origami-mechanisms/
+0001-static-compute-clock.patch:compute_clock`.
+
+The full masked CPU replay at `1e94a63c906` checked all 1,487 clock-stage
+quotes against H0; both signed costs and percentages reproduce. The
+P05 abstention retains P1. 50 masked tests and Ruff passed, then masked
+`tools/model12/cpu.sh smoke`: 49 suites, 1,824 passed in 170 s. No
+additional pool access while the priority window is reserved for E1b.
