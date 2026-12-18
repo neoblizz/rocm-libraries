@@ -4302,3 +4302,34 @@ rehashing the protocol failed in all four cases. Attempt 1 replay still
 matched (independent report SHA-256 prefix `af287a7124d8`). Also confirmed
 `__isoc23_strtoul@GLIBC_2.38` via `readelf -Ws` on the R283 interposer;
 that is a dependency, not evidence of a second observed load failure.
+
+## R288 — F9 attempt 2 timing gate OK
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Relayed 14:42:17 PST.** Gate limited to C `9c936dae366`'s submission:
+same verifier `094ce0ee5a736859e0a5bf13235591874e2e4f9c`, protocol
+`e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a`,
+F9 preflight `bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006`.
+`F9.md` matched `c06508768e0` and I checked `1df0c5dd07c`'s additional
+conditions. Fresh steering check and written relay required. No third
+attempt. Account for the first launch separately.
+
+**CPU replay.** From the returned `attempt2/pool-preflight`, ran
+`PYTHONPATH=$PWD/runtime python3 -B e3_f9.py . --verify PREFLIGHT`
+under the device mask, after `cmp` against the committed script.
+`tools/review13_e3.py --protocol BUNDLE PIN` restored R284 exactly.
+Independently compared both staging lists and hashed all 351 returned
+files. Only `e3-device` (`5ac3f34422d1`) and `capture.so` (`d93c19e74245`)
+differ. Neither binary imports the R286 versions (`readelf -Ws`). All
+14 runtime sources and 4,000 dry commands match attempt 1 byte-for-byte.
+
+Reparsed the 59 raw `loader/*.json` files, checking each digest,
+command, masks, exit 0, empty stderr, mapping-only output and library
+aliases against `preflight.json:checks`. The helper maps 13 libraries.
+All 26 normal client contexts map the 21 startup binaries; each matched
+witness context adds exactly the pinned capture image. The preload checks
+use the same library paths and glibc trace mode with immediate binding and
+warnings (`sessions/codex-p13-cli/e3_f9.py:check_call`), not execution of
+the HIP client. Six tool checks complete the count. No timing or split
+result is inferred from loader evidence.
