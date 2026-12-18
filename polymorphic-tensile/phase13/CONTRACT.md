@@ -45,6 +45,11 @@ Paths are disjoint, so merges stay trivial.
 - **C, p13-cli:**
   - in `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`: `TuningCacheStore.{cpp,hpp}` and `UserDrivenTuningParser.*` for the overlay columns;
   - `projects/hipblaslt/utilities/optgraph/**` (new): CLI, verifiers, ranking policy and end-to-end tests.
+  - Ownership extension, added 11:14:
+    - `L/rocblaslt_auxiliary.cpp`, limited to the tuned-entry and problem-override path (`problem_override_from_file`, `tuned_entry_identity_matches` and their callers), to call the guarded apply helper;
+    - `L/tensile_host.cpp:makeArgument`, only if the helper cannot reach the caller-owned `GemmTuning` otherwise.
+    - In both, `L` is `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`.
+    - Default-off, with byte-for-byte unchanged behaviour when there are no overlay columns. No shared-solution mutation and no different selection. CPU tests for the guard and the fallback.
 - **Every track:** `polymorphic-tensile/sessions/<session>/**` and `polymorphic-tensile/notes/<session>.md`.
 
 ## Data contracts
