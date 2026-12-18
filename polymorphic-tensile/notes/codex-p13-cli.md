@@ -335,7 +335,7 @@ the full plan on replay. `tests/test_cli.py:test_logical_ids_and_score_binding`
 and `tests/test_bench.py:test_logical_id_cannot_reuse_proof_after_evidence_change`
 hold the logical ID fixed but invalidate stale scores, manifests, reports and
 receipts. `0862701f84d` still uses the legacy scheme; its actual integrated
-dry run passed. The opt-in producer pair still needs integration replay.
+dry run passed. See the integrated replay below for the opt-in producer pair.
 
 ## Echoed layout and epilogue (R225, product only)
 
@@ -374,3 +374,24 @@ hash and verify the full saved state before resuming. Missing or mismatched
 checksums fail closed without executing any more slots. The synthetic test
 then passed. This is consistency checking, not adversarial authentication,
 and does not change D37's pinned code or results.
+
+## End-to-end handoff
+
+**CPU evidence, `470af8190b9`, including integration `ed8b45d3883`.** Ran
+`projects/hipblaslt/utilities/optgraph/README.md`'s staged plan, score,
+rank, verify and emit commands on the real gfx942 BBS file above and compared
+the saved dry-run verification, dry-run delivery and direct `run --logic`
+reports with `cmp`. All three matched within each mode. SHA-256:
+
+- Planner default (then legacy): `a7d45f256c2881ec585da2801859df549122daa8046291b6047b8303682f4848`.
+- Explicit `--edit-id-scheme logic-row-v1`: `3d9d64a64b9e3171f7838c404af8ee2af5f657cf523f60057fdb24d4effb6484`.
+
+These are per-revision hashes, not cross-revision golden files: the planner
+records its revision in `projects/hipblaslt/tensilelite/tensilelite/OptGraph/enumerate.py:_source`.
+With only `--backend origami-analytical`, the same file still queued the GSU
+2→1 removal and two WGM 8→1 changes, despite four unavailable forecasts. The
+1→2 addition stayed excluded. Mock previews are not verification or evidence
+of benefit. The combined planner, product and fixed-roster CPU suite passed
+134 tests; four real-input cases ran separately. Pre-commit passed across
+all 25 owned files. Review R232 also replayed both modes at integration
+`faac5aef2ff`; R231 and R233 accepted the subsequent parser and receipt fixes.
