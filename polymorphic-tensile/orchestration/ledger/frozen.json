@@ -527,6 +527,10 @@
     "sha256": "99098cee97ea6c1bb4d6130f5c5ade58489b46b2bfa12ae3ccb8d333afad3352",
     "time": "2026-12-18T00:44:45.461542-08:00"
   },
+  "polymorphic-tensile/graph/model12/probe.json": {
+    "sha256": "f05eba72d34a91b5f8d365cc551649e7b52cffa438587477c2a5cb5a49796884",
+    "time": "2026-12-18T06:32:10.889020-08:00"
+  },
   "polymorphic-tensile/graph/perfwave9/c-commitment.json": {
     "sha256": "28cd7a4d6279b4d22b0b9f910739606e06fc3a7df6bda206986e1bc6898406f7",
     "time": "2026-12-17T13:09:57.595533-08:00"

@@ -260,3 +260,50 @@ Probe grid 1–76, exact widths and groups, no extrapolation; an overlap
 floor is a hypothesis, **not** a universal physical bound. One tranche
 on lanes 0,1; **no further GPU work queued by model12** after the probes.
 Release both lanes immediately. All remaining work here is CPU-only.
+
+## M5. Pre-measurement K2 probe seal; P2b offer accepted conditionally
+
+**K2 verified build only.** M3 and S6 stand unchanged. `tools/model12/pool.sh:compile`
+ran under `ptpool.sh nogpu`. `graph/model12/probe.json:design.isa` and
+`tools/model12/probe.py:disassembly` verify 16 FP64 MFMAs (four independent
+chains), eight global 16 B loads, eight LDS stores and reads and two stage
+barriers. The reductions use one dwordx2 or dwordx4 plane load per loop,
+one matching store, no spills. A separate ushort load precedes the loop;
+it is not a plane read. The service unit for one visit is the arithmetic
+mean of eight separate event intervals (not a batched launch), then the
+paired slope and equal-weight medians in M3. Pre/post sentinel checks
+poison the output differently. The event duration is a proxy for one
+device dispatch, not a measurement of host enqueue time. See
+`tools/model12/probe.cpp:main,verify`, `tools/model12/calibration.py:visits,lane`.
+`tools/model12/cpu.sh test` passed 22 tests, including simulated negative
+slopes, incomplete coverage and corrupted intervals. Timing contract:
+`graph/edits/codex-model12-probe.json:predicted_delta`; no GEMM outcomes.
+
+**S10 D12 ACK and contract offered.** After the K2 model seal, I will
+attempt one **Fp8+W** arm for scalar-scale fp8 GA3 removals (X1, no
+helper). This supersedes M4's “no further GPU work”: the next potential
+chunk after K2 is **independent synthetic per-split and terminal service**
+on lanes 0,1, only after a separate design, ACK, `ptq` freeze and push.
+Release the lanes between chunks. No SG labels as input. Exposed support
+is restricted to L3/L4 removals and the prior in
+`graph/attr11/hypotheses.json:ga3-remove-work`, `notes/codex-attr11.md:T7,T8`.
+
+* Claim: deleting split-dependent non-useful work can outweigh worse
+  service. Keep useful GEMM FLOPs, pressure, clocks, occupancy law and
+  structural closure. Replace **only** the in-main split work counted
+  from serialized launch and generated instruction schedule, including
+  terminal waves, without a second native reduction charge. Rates only
+  from disjoint synthetic primitives, no library GEMM timing. No search.
+* Planned masked command: `tools/cover11/cpu.sh python3 -B -m model12.work
+  PLAN KERNELS PACKETS --power-cap-w 750 --cus 304` returns both prices,
+  +1/−1/0 signs, work decomposition and coverage. `tools/model12/cpu.sh
+  test` plus before/after native-identity tests. If a clean term cannot
+  be isolated and priced by 11:30 PST, decline rather than fit a constant.
+* Eval12 alone reserves SG2, gates before pricing, seals and tests. Fresh
+  scalar-fp8 GA3 removals stratified by serialized split count, macro tile
+  and output width; no sign enrichment. Primary paired sign hits over all
+  removals, Fp8+W minus always slower, lower 2.5th percentile >0. Gain iff
+  negative. Secondary vs Fp8: sign hits and median absolute log-ratio
+  error, gain calls, precision and recall. The work explanation separately
+  requires beating no work change on absolute log Q-ratio error on valid
+  counter pairs, not simply beating the sign test. P4 follows by 13:00.
