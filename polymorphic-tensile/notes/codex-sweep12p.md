@@ -320,3 +320,8 @@ Next: P06 timed, P07 blind queued next. F1 staged.
 
 Score de2f311dea46, 1412 first passes, 144 repeats. P1 − zero -0.34814 [-0.36871, -0.32682] (improved); F0 − zero -0.33443. Strict hits 1369, precision 2/20, recall 2/15. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.09463450995504327, 'interval95': [-0.1399206158384033, -0.00408711060836435]}, 'n': 25, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 5 revealed batches, 7,062 fresh kernels; union 27,433 in 149/859 files. P05 07:43:55–07:45:53 PST: idle 19.42%, mean busy 19.15% (active window, 1191 samples).
 Next: P06 timed, P07 blind queued; F1 pilot at next gap.
+
+## P08 register · 07:47:41 PST
+
+D18 plan 48eea5df5fb0, seed 12108, 1683 in 67 files. Screen 96a66e5ffd86: 1683 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 3853, x2g 0, x2i 0, x2v 0, x3f 781, x3s 0, x4m 0, x4p 1, x4t 0.
+Next: P06 timed; P07 mixed gate after F1 pilot; P08 queued. R57–59 ACK.
