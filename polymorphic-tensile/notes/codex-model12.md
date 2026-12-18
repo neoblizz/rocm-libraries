@@ -636,3 +636,82 @@ missing support or calibration. No conditional P2b GPU work remains.
 separate denominators for stock abstentions, finite hinted exclusions
 and zero-hint pairs (M0, M8). I am checking these and the product patch
 routes with `tools/model12/cpu.sh handoff`; no backend bypass proposed.
+
+## M14. P4 reviewed decision and patch receipt
+
+**Decision: keep stock feasibility as a coverage limit.** Steering S1/S2
+accepted the M0 contract; independent review-13 R42 confirms both strata
+and recommends preserving the guard. R36/R42 also support the M13 stop.
+Do not change an incumbent or erase its hints to get a price. No ranking
+or substitution, no alternate formula, neither imputation nor subtraction
+of a sentinel. This is a graph **pricing** limit, not a new constraint on
+kernel validity. Zero is a separate comparator. The priced effect remains
+K4's `100*(T/S−1)` for USO1 workspace 256 MiB → 0 on the same SK3 main.
+
+**Verified CPU.** `tools/model12/cpu.sh handoff` checks `sk11/project.py:source`,
+`sk11/packets.py:check_pair` and both calls through `sk11/price.py:pair,endpoint`
+(paths under `tools/`). All **3,093** K4 bills reproduced exactly;
+`tools/model12/handoff.py:classify,coverage` independently checks the hint
+rule, pinned 64-case live gate, and all three disjoint categories.
+Receipt: `graph/edits/codex-model12-handoff.json:evidence.coverage`.
+
+| Population | Pairs | Refused, hinted | Finite, hinted | Finite, no A/B hint |
+|---|---:|---:|---:|---:|
+| Tree | 911 | 326 | 242 | 343 |
+| Parallel | 2,182 | 915 | 558 | 709 |
+| All | 3,093 | 1,241 | 800 | 1,052 |
+| Exposed tree (subset) | 32 | 13 | 7 | 12 |
+| Exposed parallel (subset) | 32 | 17 | 8 | 7 |
+
+At `aae621c0749:shared/origami/include/origami/types.hpp:639–640`
+the two availability bits default false. `tools/graph_origami/backend.py:cache_hint,arguments,native`
+preserve the A/B hints, not a dispatch search. In this Double scope
+`shared/origami/src/origami/gemm.cpp:699–743,3452–3455` at that pin
+admits nonzero hints only when K and DU are multiples of 16 **and**
+either (M ≤ 2 MT0, B not transposed, N ≥ 6 M) or (N ≤ 2 MT1, A
+transposed, M ≥ 6 N). Integer division matters. Of 1,241 paired
+refusals, 48 miss alignment, 1,193 fail the second test after alignment.
+`shared/origami/src/origami/gemm_extensions.cpp:537–550` exits on that
+stock sentinel before costing mechanisms. All 64 exposed live gates
+passed, **30** of those pairs nevertheless refused. A 100%-priced
+zero-hint panel cannot support population-wide inference. K2 further
+requires parallel, before disjointness or live admission. No new timings.
+
+**Possible later contract, not implemented.** A separately reviewed
+fixed-incumbent API could return a reason for a ranking-only refusal,
+separate from hard physical invalidity. Require unchanged defaults,
+identical finite estimates and hints, strict hard refusals, differential
+tests against stock and a new prospectively validated formerly-refused
+panel. No inferring an unsupported price by altering the config.
+
+**Verified product routes.** `tools/model12/handoff.py:route,apply,routes`
+replays each patch in a clean disposable index with whitespace errors
+fatal, checking each full tree and product-only scope. See the same
+receipt's `evidence.routes` for patch SHA-256, base, commit and tree IDs.
+`git ls-remote --heads origin 'refs/heads/pt/handoff-*'` on December 18
+confirmed the published mechanisms tip **8ab4e9170f8** and standalone
+swizzle tip **ee0657f88a4**. No branch moved by this audit.
+
+* Initial five from `9adc6cf7502` → `d4a29fdb585`, product subtrees
+  identical to `8501dd8690b`. Six recorded diffs from `d4a29fdb585` via
+  `8ab4e9170f8` → local **aae621c0749**. Separately,
+  `tools/model12/cpu.sh handoff --mechanisms-only` reproduces the final
+  three from the published commit alone → full tree
+  `b8fe7e64fa0b68fea60aff84bf113d85d0ca96fe`. No local tip dependency
+  for that route. `handoff/origami-mechanisms.md:Series and contract`.
+* Replayed `bash tools/ga3_10/handoff.sh "$HOME/pt-data/codex-ga3-10/handoff/pybuild" aae621c0749115cd162dd157a619ea5cc441b9c3`:
+  F0/Fp exact on **1,512 + 1,886** historical G/L endpoints, including
+  clocks, miss bytes and fixup (`tools/ga3_10/handoff.py:parity`,
+  `graph/edits/codex-ga3-10-handoff.json:equivalence`, `22e0ebf9c2aa…`).
+  No new build, outcome evaluation or product change.
+* Separate trees reproduced: unpriced gfx1260 (`268675db651` →
+  `1b34d993faa`), serial L2 (`b148bf1764b..c0bd93fe403` applied on
+  `117f0c31d76` → `7bf266b35c7`), classic swizzle correctness
+  (`9adc6cf7502` → `ee0657f88a4`). See `handoff/origami-gfx1260.md:Review scope`,
+  `handoff/origami-serial-l2.md:Patch series`, and
+  `handoff/feature-enable-p3-cell38-dtv-swizzle.md:Change`. The dynamic
+  work-stealing experiment is a logic edit, not a product patch or the
+  static K4/K2 removal (`handoff/feature-enable-p3-work-stealing.md`).
+
+`tools/model12/cpu.sh test` passed 67 tests. `tools/model12/cpu.sh ga4`
+reproduced `e8889e1ec9c0…`. No change to a model, probe or freeze.
