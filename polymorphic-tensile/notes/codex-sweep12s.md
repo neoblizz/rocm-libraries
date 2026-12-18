@@ -563,3 +563,13 @@ for each timed release. S13 order `80ec3c5f16c`, `73bfbe71b1e`,
 `4b0f1521db4`, `71957c73331`, `51fc449bce9`: S05 `681fabc8ff7a…`
 12 components clear → 624147; S06 `4534a35daae4…` 886 clear → 624148.
 No result credit. R132–133 acknowledged: D29b scope belongs to steering.
+
+## S26 — Slurm D27 supply exhausted
+
+S09 `d797310a299` pushed 09:12:28 after locked D18: 49 → 42
+GridBased X3f pairs across two files, seed 12209, plan `a29738876ebc…`.
+`s09-supply.json:classes` has zero leads across every D27-bound class.
+Only a structural X4p census lead remains, not a priceable or admitted
+offer. No padding. S07–09 are independent registrations (160/160/42);
+do not move S07 between queues. S05/06 timing and S08 gate were still
+pending at 09:12:14. Figures here are exposure counts only.

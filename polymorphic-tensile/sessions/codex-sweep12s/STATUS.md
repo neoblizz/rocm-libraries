@@ -6,10 +6,10 @@ Next: S05/06 timing 624147/624148 submitted after D13; S08 gate 624141. Fetch/re
 
 Blockers: S07 Priority on M3000100 inv03 (estimate Dec 19); no duplicate/resubmit per 09:07 steering; report not run if not started by 14:45. D21 priority.
 
-Last-updated: 2026-12-18T09:12:14-08:00
+Last-updated: 2026-12-18T09:12:55-08:00
 
 Summary:
-S05/06 gates 624118/624117 complete, not timed. X1 EXHAUSTED. 42 GridBased X3f components left after S08.
+S05/06 timing submitted. S09 d797310a299: X1 and GridBased X3f EXHAUSTED. No fresh D27-bound leads remain.
 Eval12 + Slurm through S04: 25,171 incumbents, 143/859 files (+4,800, +0).
 S04 M3000108 ae9e5ea847de 1002:74a1:00 08:44:48–08:46:27 PST sampled mean busy 18.59%, idle 15.42%.
 S04 P1 − zero −.34720 [−.36861,−.33026] pass, 0/22 gain calls; D19 n22 −.04754 [−.09310,+.00599].
