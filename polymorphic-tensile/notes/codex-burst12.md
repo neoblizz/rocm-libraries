@@ -419,3 +419,16 @@ files and filters. `tools/burst12/build.sh` uses the hash-checked
 `tools/gfx950_11/build.sh` offline dependencies and CMake invocation,
 fresh build tree and a single full original file per job. No change
 to the old release. No draw until CPU replay.
+
+## C19. WGM-2 and -4 transfer frame [pre-outcome]
+
+Review R22–24 received. `tools/gfx1201_10/cpu.sh -m burst12.variant roster`
+→ `graph/burst12/v-roster.json`, then `jobs` → `v-jobs.json`. Bound
+before reading C9 labels. `tools/burst12/variant.py:draw,permutations`
+retains the first **48** in C10 order from 837. Before stopping, 170
+rejected by six-axis closure (including earlier draws), 11 more for a
+permutation collision. Verify actual tile permutation on each grid with
+`tools/graph_core.py:wgm_tile`. Every native launch must have the same
+function, output and packet except for WGM byte 8, G=2, H=4; no
+shadow module. `tools/burst12/variant.sh` adapts the C4-linked probe.
+This draw is not evidence for a price. No C10 dispatch until C9 is done.

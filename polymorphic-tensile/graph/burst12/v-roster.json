@@ -1,0 +1,3035 @@
+{
+  "WGM": {
+    "B": 1,
+    "G": 2,
+    "H": 4,
+    "J": 1,
+    "N": 8,
+    "U": 8
+  },
+  "cuts": {
+    "closure": 170,
+    "order_collision": 11
+  },
+  "history": "4ecdf98b71b7fd7015e38f053a86be36fb7fdde0e20f10c46cb3b43d25755256",
+  "initial": {
+    "counts": {
+      "body": 4980,
+      "code": 4978,
+      "index": 6750,
+      "problem": 4061,
+      "symbol": 6101,
+      "uid": 6750
+    },
+    "sha256": "96038ee87a4db06e2ca6dc8ab4cb3692696d5a386adfaca0668581e0d20784e1"
+  },
+  "jobs_sha256": "1b8a341d780aa240d56d2ca819fb0ac50edafe4f87e5d8ab3c78dfb3c479b7a0",
+  "n": 48,
+  "order": "SHA-256(burst12-v1: + id)",
+  "permutations": {
+    "w11-03b66a8c945f8127": {
+      "1": "c9f66351cfa6ba2945fad0d97cbf57f19ee6dd912b72522a5ed6edb4db1e7ca9",
+      "2": "e7befe681b7587ade8ae06b265b1facd59bc894c2640e94ea928deb93717c20f",
+      "4": "bfc5e617fbc8a39921da763d7642d7335e4f314dda601a7bfd0a839b3bfa0054",
+      "8": "b45723605cf778b1b877fe5ebc9e03c15e42a677d76ad1c3623e0758d5f3a1dc"
+    },
+    "w11-04ea22bc26be2ff9": {
+      "1": "59baae32a6dc8f05a75315aa2ddc1e00a6df25f3b8bb2295b9c97ef1424871e7",
+      "2": "d797a0b6d20ff1e1121c978ece2d760bdb5c98665ab12ea33e7ca767373607c5",
+      "4": "6afa6aa257a211189597de8b306fb6a66d11ffe07b31b38dce79d61da676525e",
+      "8": "5b936b5e7c3d731813ae02af6d5be4c6ebae58348afc80d9a5eabb31881c1ad0"
+    },
+    "w11-0ae1f41078c956bb": {
+      "1": "40fab06d1f508c35620ffff4393429a63360b40e8e4b67da7ab5927fec7e4282",
+      "2": "1d7ab139889ddd13bd6bda19e88fddba156c324803315ec54c708a13b2dbe3d6",
+      "4": "54760edf519dad930f8c3b2ab1cdf1d8244a1aba932d44573dea6295091804bc",
+      "8": "3a8c1d221d1546ee80fed5f8e9995e3ecd47b8720991684fd41881f41b422543"
+    },
+    "w11-11c500dc4c7bac75": {
+      "1": "36a4c59cfe1d0719728f133343ffffa6df84fd4474a65dff91d1a542625bf0c1",
+      "2": "5caf6533bf90238d307b680ee1521c45cee14aef83798b2d051f90b376be8b8d",
+      "4": "66172e80730e8233f63292a2d414d975482eebe8a8f8c5ff466ed2f903d60372",
+      "8": "076e6213031586a8c271dce79772c567e0711cd9ca243b15234db0fa6e744b48"
+    },
+    "w11-16815f83bb9317da": {
+      "1": "2feaeba71483319e109e6c575957db8636014af97817d871753ad70c9f0ecd5b",
+      "2": "b8520c09ed339134f0fcd73236d3a80cc527ed21c7f6b6296f118937096e7103",
+      "4": "23a0e030300f7e1b0aaa1d61d5d1a3b6ab69d288c18857cd68ee1a020336712d",
+      "8": "0b8a1c1bf1b5af9c1efc394d76c4d1e6c486078760c4d94e67ec4d6d8858a063"
+    },
+    "w11-1c27e76d2f022f19": {
+      "1": "bf96a93c25ace1bbe470cb288d77ed232b252c473abdf8139617cc4b838ac139",
+      "2": "6f0c5333dd892691f37be66edb3be805587f39942287d52c7aaf8ddc4bd7b44c",
+      "4": "93ecdcbb9115188db878c9c139d8124075ca9a339de9b3a61cd55791ba708b9d",
+      "8": "b6d4e7d7830ed6b471906170c25fa417fc7a3ce784e15e51faee340527f0cbdd"
+    },
+    "w11-262fbbba3ee978dd": {
+      "1": "801abfe3f9b02d5f3da1edefec3fbb5d95656f8b7c05e9d5ad8619941626a0e8",
+      "2": "42c257e3ce41fecdb700a306235237881ad8e51f793a87a7b4b9d888bf593fbd",
+      "4": "f6dd1fb2ddcc768f17e4e24dcf2e98b28c872055ad8ba94720e9094f8940805e",
+      "8": "3c01c56cd2242dd05feb6f15bc74ce11385fc3ada92a12689d19dea8c1b085a1"
+    },
+    "w11-2835f2129d87cb80": {
+      "1": "a2726a8b52c6db6850a182015b35cd9861d9487cd39c3cc3243de4a34394e1c2",
+      "2": "126d553866014baee4a05fa9dbdda4306f65406956a64bf4b54a9d2b50411004",
+      "4": "927aa89e4288afa0b92ec99add0f9829cf494de1e708f1039b023540dcbd8ecd",
+      "8": "cf207542b37a9f02f8ddcc8f2d7d6c67a1eb57191eaff7122d42f0d62596064a"
+    },
+    "w11-2e3ba9114c2b13e7": {
+      "1": "dfd3aa6836ce23361a83715346be734ac3a33ad7dbe3101018f6ffffa031ba43",
+      "2": "136b04e671f99cbc64da5209d5654f01c80076536651248c269e15cb64495a12",
+      "4": "31c10fb415fec75accd763c1e99e01e8562d972edf569e492c29bd0669a28fed",
+      "8": "d1aa9704b9c2209f5b2cbedc9926c1be0e5ab66152094bc98a07a5715285656f"
+    },
+    "w11-34845e96a3b5c879": {
+      "1": "a221191f735730b9e98b8e0106be5bd3e85e6ea70ca78ebdbfba3e6cf6cbc267",
+      "2": "10fe86ac5dbfe3c2a6fb0aab72a4ea95d2cdf0102e08c52f028a0d357c24b32b",
+      "4": "98cbde0ca1cdb2db39f76bded72979291de1ec67650335647e56241b9807f2c9",
+      "8": "fd4ef27902f202d676f6b319990d8a546a8b51118fa4af43cf1579bf9fb3a387"
+    },
+    "w11-3b8eb1d618575f3b": {
+      "1": "01d22b449669c5bf67553ff0f3519a7b3bf3de8dbfb7a509180a495cfe9f297c",
+      "2": "086aef56a2622245d3e29e8af5cb806159479c299438987979213b3aa157fe30",
+      "4": "c634b567552dbe042dcdfaf5f59fa3619d93fa8054c56cdf736405be659b6fe3",
+      "8": "b0a490c7afecdc41f94569ab3769eeb379c556b442b2671562c0e7fc752bc322"
+    },
+    "w11-526fe8e58c5b94d8": {
+      "1": "dbf31cba0d6bf8f00e433136907d23bf71c93b4294810435623ae038336fefd9",
+      "2": "a2599b234c83c8eec31d82f69d1f531137d5a227e3b6ae554224adc2de1205f4",
+      "4": "cde959c859c2234236778c2003adfe2796e18b8b90f075363e2f756bfd5103c3",
+      "8": "e1b1cb4a4e7658b2590d642cfd2f29b66140518f7d59a773d519318c99c22c34"
+    },
+    "w11-56634835066dec90": {
+      "1": "837d0e11e3a6083738d6acb3a0e56abd2f46e913d08a4a0d25416d8891c1e59a",
+      "2": "34c6dd82223dec0c1a3702d26d81eb76392ceb853578a46a63d7cab710a7b92a",
+      "4": "dd096fdcc877caf025b5a0f12da8570b19f70f4503fe9e4eba9252d5ec5e0d6f",
+      "8": "e16a089cd54bc4957026d770191076d0c643094084492b97ca657a34ab5d8984"
+    },
+    "w11-56ca91ca98bd8ea0": {
+      "1": "bff74ef3a7d384c6b1ba4292f53325ed66ed3d8d9b94586de8b853b0fb4e5b41",
+      "2": "b1814caa52100ffc7e53b8b06ec691a2e9c1d6c843d26b1fb8eb1d9b6c12b58c",
+      "4": "e14f77b6cd7c623449f370964db5d8e7c2f5ead92070ebe010cf3a980dc95416",
+      "8": "45aabcf44f2f632832967666b5b08f337e55ab36d7f9ab82ac883bd82020e570"
+    },
+    "w11-5f9999abf0039f1b": {
+      "1": "0a26a650fea10fcb6ff840411b9f38f22f2ca98c29b2fa607ca051d967d717f7",
+      "2": "4d2f6647014ca933460145b73b718081d702f239693354acaaeca88ada83ae97",
+      "4": "a6d8eeab245eff19be3bd39fbaea2bfcc77fa41c0871e0f136ec9cd47a2f3ded",
+      "8": "76eac5030086c5436533b198a93896f2bb5ff3e27dc6f92494f84a4381533817"
+    },
+    "w11-653c51e558a82d15": {
+      "1": "eca3c0b463ff8c92aae709920047c8008b88a06964d2161de45ef2d47f58be9f",
+      "2": "816e3980ffaf1436b6f526c65e2cd4b057f90645e031350e76d3f3d16d857b18",
+      "4": "e44aa165b795d45fe28e277abb879e1bcaf3946f1722c6c4583b2fb7a97a6ae2",
+      "8": "fe060c7dca5eee4c6c9b7701ce7870dda72628b344c7715d7843c6b78fbb897f"
+    },
+    "w11-68b64695cec95c09": {
+      "1": "ec1f00ad11873d9fd6a0d7b0a1f114feaad4159c0daf489918dcfcd00997dcc2",
+      "2": "a4de434ab3cb47ba136950f32a75699806e78dea65c0d3fd254229eb6f0eee00",
+      "4": "557af961a2a68db7681ecab7f389920e1a3003b8747ce7556341954734bb8a8e",
+      "8": "69cfde230952de73cf23e825df4b0ae252f423acd14fa28bc645a6ab2fd0b0f9"
+    },
+    "w11-68e6792e666b3a70": {
+      "1": "faa9f986a0984da00e3af735e0ad3b6627b0ee17413248a9c3e23ca0eb0c8c38",
+      "2": "c779917d360917bbaa776a03665a595de5f0372c5be88dacc9ca0335ee8132eb",
+      "4": "1a4e937f15564efab5582e5d06a183270e75609641abf9c9b11884aae5c87770",
+      "8": "aa2ec09902ade9fffcd1e5e1337b19f742ee0eeac5f7e3e47b4244907ee58c58"
+    },
+    "w11-74594a34acbdd5f7": {
+      "1": "dfcb018d0f6b5e5d12c7cc318961f2f0a192082f726037ab47ef375f9e0a38dd",
+      "2": "1e383d95aabe2eafd720f18dd10d407b5d45ad91e15323f34ba0f70c5cb81ce8",
+      "4": "ef4c155c6431ed208149f5d93d309af361bcc3f85c197b9459e557de0d685001",
+      "8": "6d75ec03548974c34f91e508bf90922de49827c7432815610278b175a054794e"
+    },
+    "w11-76e5b1f21aa84b10": {
+      "1": "20e928371bf518fdcc1d9828b1473360002f28e7104d46b79a0830fe1c42d8d7",
+      "2": "ba398871d19ffbd90a8bfca2649fa072772eebffe252c7ef8c9783411e7d3c61",
+      "4": "3a7bfab4e23bf783cb4dca9c5a586ece935c09443ccfc73721a307b07ce8f61f",
+      "8": "b84974511b3141ff7ca57e66b4fbc3ad2c31757595ec13f51a673562b56d1759"
+    },
+    "w11-7930a2f8914f4d7f": {
+      "1": "c67ff9059349c0c1953891af17e892e3bf6d8e55a85daa83365e5e0d5737e07f",
+      "2": "63dfaeaa3365daeaa73302091af3d91d35d4b220e282d4123ba7e73caa4b3b2d",
+      "4": "3ea24967a3b964bfd794ea81b84dd7b90c12a3d497d915574060f4250bd97175",
+      "8": "0979e22c926eccbc9dc7b7f2d72cbc10b7e3cfb94e1e758d386f56cdf7576cc8"
+    },
+    "w11-858aa878c91b47d9": {
+      "1": "32766b6ae0ff42d30c7b6eaa023cc03c9a50fa9f6af6f7858af1c4b7a9ac7f45",
+      "2": "b04c30bbbcc3ece364ab7c53d1e066354762c08f67ba8218e27ad33236224553",
+      "4": "6c78794e39bb3c686a87b0b2226ef2d6ff88f262534b791d55a6b1d7fcc5c4b9",
+      "8": "54ddba94e09d7c18056fb7ad8d73dbfdc22079ec5b3d76c02592cfcd3bae2c73"
+    },
+    "w11-871e1cfd4ec0b466": {
+      "1": "a724831ddc9e0744b9bfdca7efeea0790cfbface7724e8e25b8291e8fbb6ff7c",
+      "2": "6031d3fdfdfe9a05dfb4ca3e308df347dfe0b0c170b5a7de907c41a083ef5535",
+      "4": "4dad8947353e446f89eaf7270772caa818cb488dcb3a2ad7a751845e916fed26",
+      "8": "80443443e3ebbc7c92ce4e3d288a04e4777dd98adfda3572240e304e4a973a0e"
+    },
+    "w11-97ffa4424b065fcd": {
+      "1": "8c4ac65d91f8cd2a963dcb8c2064e9f1c885aef0d2bc383f6b306ec1c467df10",
+      "2": "e210361a2bbac2d03a677334d09db436de0ea514e70d0ae71b86aa11eec9a43e",
+      "4": "dc35ebbbf58ef272488107f84dcdd4a2d1b80f7f7d50313b3df34802a8511a14",
+      "8": "410401ef4d005817648d86f11e26b795e85619a87b09a59c824522df0a425629"
+    },
+    "w11-9f17b242b4d46ce4": {
+      "1": "3ebaba09822d4e5742d09f39313b11e902fbc610cc4a43646c1c72404914ee34",
+      "2": "714a1186973fe3f97277405c69d1568fa1ec8c37071c6e84ba2c74090a68e7b1",
+      "4": "f6d3356aebceff3d9c48cf2b49995c148ba13f175e17d077941051532c38a65f",
+      "8": "ba6a294c6ed045b7cedd77c203efca0d0a2ac604936b47eac35221ec02187514"
+    },
+    "w11-a2299050c90fd00b": {
+      "1": "c4aeb7d2ceed4f00074c91731bfdd6c6e856e34a655b0f0056816a0ae9e0288a",
+      "2": "9ae853a76d369b582dec14791ee257880c21e432a433768479e182672ea27091",
+      "4": "2951f172719dfff06112df15cc40347594d7a0ce15e446cbae8b94f621ae0e1e",
+      "8": "e15305d02e1fb4d8c2a4e6abbccc0f07cd6a7790f79e574c1edb90744982d382"
+    },
+    "w11-a3dbb9c7b8ac3b84": {
+      "1": "144570aa478297788d8a4be15025c0308c57fa75fa45d8b0eb97db6603652af7",
+      "2": "5e44773c5e64cca5fdf0234519634f85829f995dde9e87cc0024dfeabea3c0cf",
+      "4": "515eff14b07b03c3a4ee6ac4734f8ed2faee25671e248a2cbfe2f0e0f251e3d7",
+      "8": "22a0c34207362db0188d60cfeebf0359e5b39dffcb5f199628e59f30935d2a77"
+    },
+    "w11-b4447d0b9563db7f": {
+      "1": "2f3e112af83dd15c67d1c6a73a7863a7b19ccce4685d51e9ecc7065dafd2f8d3",
+      "2": "2ccf855931beb3357a60a604d87d3b0bb91f792a004e02c06fd009176518a27b",
+      "4": "6898f8e1064199419c63d14109c6049e1b8859304656decabf14edf50c6b8fd0",
+      "8": "16dc82df8bb9a9cc888a84e906bf1f9ac79fc5116d6a66adab8a21bb583eebb9"
+    },
+    "w11-b7f06c634a16ea1d": {
+      "1": "c81e316933ae9b108023c16da0e09c30c40f9889c415e72312695b8c7d89c654",
+      "2": "affb017d153a372e92023b840304b9dcd512fc01e90aa93b4a203920ddafca53",
+      "4": "9902fcc574f7a4a8a53ff7510bb26b672f0bd6b7148409b6a3b4456632ddd036",
+      "8": "425f850f21436779fd9186c4717334b2caa0e404805bad4c0d0d26128f8c1fe8"
+    },
+    "w11-bd3cae8f0d9966ef": {
+      "1": "7845fe729bab93404f8b6dab717bea666b68f01203f7685083642c590c8ff650",
+      "2": "6123e43ee419bb0e768bcd586593d276f4971474407f2a40f79cf5e590bf1637",
+      "4": "cfdd3529b240976a9b6d85d58cbbf6e05c8a5fcda2838638dc50d519ffae2b2c",
+      "8": "86a19a25355d6b6f4bf75ebb84f532f5dd092f4c07f17fde6fa8b87e59a5001b"
+    },
+    "w11-bd8e0473c41ef28e": {
+      "1": "197c2d896280325c56e6f7f37f89cc204c37720b9833449d60bceb604887d364",
+      "2": "66f7e6d110c023411f9819129d76395d7e3415f9561cb3d5be1f99fd031a7e0b",
+      "4": "dd8321596c50a5c3171e424c2130b2336c406f08e127b2085941fee97056d7ab",
+      "8": "41607b5d31e9e6ecea747bdee5bad974c7fcfd6c58dca140e5ed34a3bb4ef661"
+    },
+    "w11-beb9d2ed70f12f68": {
+      "1": "aa4b882809ade441059eea8a1b53bb5b1d2200b7360cef3311918b834c207d5d",
+      "2": "8685deee96944831f5bbfba33e48f948c90b36679e018d59900b558809a50d6f",
+      "4": "75cd0a14ee2463c9d58fd37838bcb85e03569df7ef6c0f52322951e6b5f3d86a",
+      "8": "e092fde3ecb4ca2ff14d6ef9df16ddf4cf70b9fb33f8388591f4289c8cbccec0"
+    },
+    "w11-c80c325fa0945764": {
+      "1": "c911b2787d47e8e3ecab6ded4d46835b190fd8b8427e60b626c3cca4b6b1c83f",
+      "2": "8c8b7af3989c497cdf4b45705fbd808d7fa238d08be1f69b22d81e780459e99b",
+      "4": "2ea69cb3dcf2f694983a5ebaaad4f50c7ce3cb35e0ee96b78295c24d3a5f2f40",
+      "8": "6b7c466b4ece971e03157b57bfeaceaba516f1942813a6ba5ab8fbdf8044fb4f"
+    },
+    "w11-cd69103c86512ba7": {
+      "1": "183b85dd3191652b8819b02af0c040e7776cbfcfe5e8e75643ed2a274641e1f2",
+      "2": "7caeb9251c09a30fec5b5e6148ad85d8f86d7223a4588101fbdfc48fa4357ed1",
+      "4": "762b67efc95ec21ad9b1e39b84e15f448829111f66cdb006538e591a06e5f668",
+      "8": "9af8948e006fa422a58b20dc5e460e0f53914c90c7e7e840795bdca1181c1cdb"
+    },
+    "w11-ce41e2ceaff28710": {
+      "1": "a2d0b0fb41e26c82696b0528756fa67cdae81746bf15cbd5636c1eb81a5b6efa",
+      "2": "fec8cedba0d86ff3c80fc830a7ce5eb487a1976c43e284a1d807ededf1c5b563",
+      "4": "c54c4ba1e299245fa04a8a359935914001133239cf8e7c088625c6c50204d1ae",
+      "8": "e6fb1fff227ef2d4c56c9c7203ef7d7cc8e892260b0b801c25f53b7f3898329b"
+    },
+    "w11-d060c3d10fc57f47": {
+      "1": "1c08c711ecb3147feca59fdbfc872176482e22859c6b75b1b16a544d478e7f84",
+      "2": "cb680822c4883d972e855a6b4a710504193d81bebab5c1a2c7b00444c3008fa4",
+      "4": "fc8b75ebf21bc461450aead387997a6dabb82a8eba0581e850e061f94ba7f151",
+      "8": "30801f991e74ac99931a6a0adde8e68f216973265b16538b731745709be4dbd4"
+    },
+    "w11-d11eb8f882809a52": {
+      "1": "67af3c1906ef11f80dc9d4863bf98b72224df2ceeace0bc7da5f1fa23c2605f0",
+      "2": "e982979268380f3c8cfb17d1f7fe08f7076041582f9b6d848e1299604489a506",
+      "4": "7e6de7ad81450eec371bc592196c7cbaa7d13cdf69067c57f930bb9cf4f0aabd",
+      "8": "d745ceb4b202455bcfb38624dd6f5b9382d0252f86a40ca09abf2d61a19a4fd2"
+    },
+    "w11-d429b09162cf4191": {
+      "1": "247a184eaaa744d3787468cd844205b8ed5bf1609afeb030c0abbb15e553a7b8",
+      "2": "32f77fafbb6216d72cc4fed61dc61855c0be154785af70c873713082e8745ead",
+      "4": "8cb5c76fc814fcc3bcb4d75c9d7e50a55b7024e18b54205577823136b7255c17",
+      "8": "fbb6d89650b5f740e4f785167d84313bc733242135c0a8ae16cafa103c3f9a79"
+    },
+    "w11-d628dfbb61821fb1": {
+      "1": "d15ce3fe4ca90c83344a2ca5bc8b0dd99ecedf574530520360f883c57e4f1b76",
+      "2": "7b8a5472fd3ba26419c6b51e44c2ec24e2c1be4a092009044e121047eba50c0f",
+      "4": "779bfbe416e4f6df38c588ae617d9d91f9d33b4859776721637f4568fcfb648a",
+      "8": "a00fd55dda2f9b2de60c5a019b7a5755325e36721ae083be1c518ecb74905994"
+    },
+    "w11-da5ff1c13a483a55": {
+      "1": "c75414bdcfed9338d642b35bd5eb72d66c5935c961fa018f678e6802a24e8d41",
+      "2": "b56a0ce1f95a7a4660b6458b8076130a0aaeaa716b17350933cdf0d55b8ec383",
+      "4": "8cec7c2337baea0d8f9514cc3402e50e99e15b2afc04fe1b0341eae80c309663",
+      "8": "809306cc03cec7fd764f3e446d8153e006ff5026f175c7c641722a85d7883d66"
+    },
+    "w11-deca1588b85df4f5": {
+      "1": "34d4a3f259748f8c1982aabc87584695551cb2eeb64a65aaf7cc1594e9957511",
+      "2": "430d0cb3016bb025a652c7ee395022fe46d8986c5a3b45b3eaa06b1c94ca4a29",
+      "4": "e89ca8107ec3708c58dd13c7de60514c553b0c8b5c5d9a3bd4165f997ee69d35",
+      "8": "ecb01ff708b2daee16a2dc13a9ade16baf77ccae43831932c52d7e07294b62d2"
+    },
+    "w11-e3d7bbb72a1219c1": {
+      "1": "94f2ca4ae913f4a4240d3aa363a7f3d98d5f01f2c34810d0c4eccf58f8a0ee3c",
+      "2": "95afd95e67e44d691ec2b1ef9c75d4f45744e63dfb980be1ab5132739dbb85ed",
+      "4": "c134763af997309ede6d3e69741e3eb3faf7a559356ef87c9c31230403f9e07e",
+      "8": "ff1c840d46a393da864496f3e951aad3466c98649026d5da8eddf5946c5137b7"
+    },
+    "w11-e65f7cfcd2774e01": {
+      "1": "5d07e31f9b9ec215be9ad1fbe634dcef26bfcc3a9e9bc61581f8ccbbc1085608",
+      "2": "720d1cbdfd0d56f9b38a44a6d8234c402d34dada648725fabb12091dea7ef3d0",
+      "4": "f049aa32afe9d71d23ffbff8b805d3de0261ffa10ac5fe89d5e187861abb0ca3",
+      "8": "1e78977704a07e2a47ee4a07f7f7e372ed08a6b0c5c268ceda0d875614fbdea3"
+    },
+    "w11-eb9e6b7dc3b98d6c": {
+      "1": "d3e42cca7d5dae2984cbf1ecad2b84681c61b675547744985bf5d1b96516ce2d",
+      "2": "b943fbc01093e8dfd292bfdfc795c5ca057fe0f59d8940146315fc579ec75438",
+      "4": "2329991f29b37bd6ec6f560d23095d4971cfd9e8036af94f6fde65dbf37b04b8",
+      "8": "57c5250f58599f7abba26552fe09d573c9997ba528230b92bae172533c41c73e"
+    },
+    "w11-f2af9bbed1f79060": {
+      "1": "bc59356d580075094b4fb4c9b5c9e50ba96fc81685fcc0aee4482961f6f56805",
+      "2": "15c6fded8aa85f83b44f86ac317ad379e6a44b6f1cc04c0fffa6deefc8f47211",
+      "4": "85369a6e5f0cc585b6b2d63f65b5818d410a34172cd6b5991b373ef407c6956a",
+      "8": "d369a48d9566ec42a39231dfe012e6cae511680fdb17565c0e57ae79f74982e7"
+    },
+    "w11-f99edff1e47fe925": {
+      "1": "332f1fe06b3f042cef5afacacb73e275884c2b2b79163973c0da36de2966b6ae",
+      "2": "c0bb5f37343e586fc8d5eea4eee3aa426eb890195b437217e49f9b20e0d2179c",
+      "4": "737d477173b1889f088516e0452dfde4fb797a621e0e763cf7e7f1767e3cf906",
+      "8": "461e530b5b78a316c1a45459f03f594b362a9f06a32d1895d110b18bf2a5f40b"
+    },
+    "w11-f9f797eef9825d81": {
+      "1": "7d9617119905868d187a7c7e46bfd0bf68fa1887fbc18942d7402f4fd92f604b",
+      "2": "52c83abafb4446e62c44bce4d768bec0aa036cfe6b3aa6c8617a5463ebaf11f1",
+      "4": "1a2f9ce0683a2743c4dba3ebaafe1be8e686a58935815e02520b0f3b608451ab",
+      "8": "c31e0808d92f95f63d38ea87d7ff118487adea645a05ba57692378e198950713"
+    },
+    "w11-fd18a93a4e80d5eb": {
+      "1": "6bc01c856f3c905b5c6e6ba64831f077673ec351940836ea739e40f726949706",
+      "2": "57dfff997456f252da80d46c12613887c2d506f8fd6819b25cd8cfa39a3b9db5",
+      "4": "70eb5c8796d503392a5745040fe6afd8f81afb3aba7d036dbf7f7178efeea240",
+      "8": "453515011668cc1745455aacdfddbee622880e22919f47e4360f3111384f3fbf"
+    }
+  },
+  "primary": {
+    "controls": [
+      "U/N",
+      "J/B"
+    ],
+    "criterion": "C10 all four paired 95% upper bounds < 0 and nulls clear",
+    "draws": 10000,
+    "methods": [
+      "total"
+    ],
+    "minimum": 32,
+    "pairs": [
+      "J/G",
+      "J/H"
+    ],
+    "references": [
+      "zero",
+      "issue"
+    ],
+    "seed": 1201202
+  },
+  "repeat": [
+    "w11-bd3cae8f0d9966ef",
+    "w11-d429b09162cf4191",
+    "w11-b7f06c634a16ea1d",
+    "w11-526fe8e58c5b94d8",
+    "w11-bd8e0473c41ef28e",
+    "w11-653c51e558a82d15",
+    "w11-97ffa4424b065fcd",
+    "w11-04ea22bc26be2ff9",
+    "w11-a3dbb9c7b8ac3b84",
+    "w11-68e6792e666b3a70",
+    "w11-f9f797eef9825d81",
+    "w11-9f17b242b4d46ce4",
+    "w11-5f9999abf0039f1b",
+    "w11-deca1588b85df4f5",
+    "w11-a2299050c90fd00b",
+    "w11-2835f2129d87cb80",
+    "w11-b4447d0b9563db7f",
+    "w11-11c500dc4c7bac75",
+    "w11-03b66a8c945f8127",
+    "w11-56634835066dec90",
+    "w11-262fbbba3ee978dd",
+    "w11-fd18a93a4e80d5eb",
+    "w11-d628dfbb61821fb1",
+    "w11-da5ff1c13a483a55",
+    "w11-f2af9bbed1f79060",
+    "w11-7930a2f8914f4d7f",
+    "w11-0ae1f41078c956bb",
+    "w11-c80c325fa0945764",
+    "w11-1c27e76d2f022f19",
+    "w11-16815f83bb9317da",
+    "w11-e3d7bbb72a1219c1",
+    "w11-2e3ba9114c2b13e7",
+    "w11-cd69103c86512ba7",
+    "w11-d11eb8f882809a52",
+    "w11-3b8eb1d618575f3b",
+    "w11-beb9d2ed70f12f68",
+    "w11-e65f7cfcd2774e01",
+    "w11-34845e96a3b5c879",
+    "w11-74594a34acbdd5f7",
+    "w11-871e1cfd4ec0b466",
+    "w11-d060c3d10fc57f47",
+    "w11-76e5b1f21aa84b10",
+    "w11-68b64695cec95c09",
+    "w11-858aa878c91b47d9",
+    "w11-eb9e6b7dc3b98d6c",
+    "w11-56ca91ca98bd8ea0",
+    "w11-ce41e2ceaff28710",
+    "w11-f99edff1e47fe925"
+  ],
+  "rows": [
+    {
+      "K": 64,
+      "M": 960,
+      "N": 768,
+      "body": "028d1875d29872af96ece329df47b123f2fa72ad18376155da55546f64aa5ef1",
+      "budget": "short",
+      "code": "8bf9a5482da27a09cf296caf71d2769e2f1f7df0bb55d0f60e0d54735594f2fb",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 180,
+      "id": "w11-bd3cae8f0d9966ef",
+      "index": 11843,
+      "layout": "NN",
+      "logic_index": 165,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|960|768|64|1",
+      "shape": [
+        960,
+        768,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "478eef5ff0bed159409603105c2ebc510d69a0d59ab1d97ae928c93784da0ef8",
+      "solution_index": 11843,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "667d66231ad316c6800333970ac9291ebc7e0e31b6a2cea792685f5d94364afa",
+      "threads": 128,
+      "uid": "0uR2wM9COb47",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 32,
+      "M": 128,
+      "N": 704,
+      "body": "d51b7a4263f5cab24ed658798630fe255db0ea3174d9e75db6e351b2dd7044ec",
+      "budget": "short",
+      "code": "2449278a4fe040cff6ee347b824eb6651a8aa2e9a7252c6fc23b9bfeb84afbb3",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 22,
+      "id": "w11-d429b09162cf4191",
+      "index": 12733,
+      "layout": "TN",
+      "logic_index": 538,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|128|704|32|1",
+      "shape": [
+        128,
+        704,
+        1,
+        32
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "5af9edb0aa4d0bbb29dd71c22107478671075a7ba67ec314c4b4cb9051beb192",
+      "solution_index": 12733,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "578d84fe46e42b8986aaf2c75a3ebc77b23a4934da23cb88b7ffb134719b1d44",
+      "threads": 128,
+      "uid": "0uR2wNMH38ZU",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 960,
+      "N": 1216,
+      "body": "d6fc2caef764be2235a8f068e18a3451d639333c078fc4d03d0dac5ebb5b1806",
+      "budget": "short",
+      "code": "a7c46b6fc0cd30aa7268505d97e7068c93829c82475c09c128e97e94602c5c0b",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 600,
+      "id": "w11-b7f06c634a16ea1d",
+      "index": 5336,
+      "layout": "NN",
+      "logic_index": 118,
+      "mt": [
+        16,
+        128,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|960|1216|64|1",
+      "shape": [
+        960,
+        1216,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "0ca39ecfeecad993bec1944d8aec3b0192c487e663d3d39937ddbe66ea31643d",
+      "solution_index": 5336,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "da21263629eeba8d75cfcdd71348ed265ccfadcf8cd988ba69a979d5c00bf695",
+      "threads": 32,
+      "uid": "0uR2wLrwkDip",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1152,
+      "N": 1536,
+      "body": "80ec49d2f32e7bd444ba393c68b773ec222aed830a82cc27e26600b8ed1e90c6",
+      "budget": "short",
+      "code": "18e90bd98f522fb35e3217e56b38353c41e4a859934457d7e3a1bdb8364986f8",
+      "cohort": "single",
+      "dest": "f16",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 108,
+      "id": "w11-526fe8e58c5b94d8",
+      "index": 9759,
+      "layout": "TT",
+      "logic_index": 251,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1152|1536|64|1",
+      "shape": [
+        1152,
+        1536,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "b5faeaf008b3f934013036c6d65b9fbc00a162aba64921357272a5eae4750024",
+      "solution_index": 9759,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "db312ef0f7efe655db686e7875509ea2cca44aef19638810ef044a0da05c1b70",
+      "threads": 128,
+      "uid": "0uR2wMRLC3uC",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 960,
+      "N": 320,
+      "body": "984c0ff10e3569db2fb4e3b46c714f8473be0512e214fd829430f4e1008d5edc",
+      "budget": "short",
+      "code": "b948f44e24a506bd7602abc61b2c5b073195b5210f04e61c31e097801957a56d",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 75,
+      "id": "w11-bd8e0473c41ef28e",
+      "index": 11346,
+      "layout": "NT",
+      "logic_index": 170,
+      "mt": [
+        64,
+        64,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|960|320|64|1",
+      "shape": [
+        960,
+        320,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "348f9c87a0687997ce1e5a7ca63657270822a7d677e1e18e6fe7b21905b2b2ae",
+      "solution_index": 11346,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "8eb71fe8649d0f8e696b5f007fcdcd41bf3679a07fa4bd2365362a979101c4fd",
+      "threads": 128,
+      "uid": "0uR2wLYLK1JV",
+      "words": [
+        589299713,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 384,
+      "N": 896,
+      "body": "77df823aade9a50c9b9bd881ee56bbfcb4b88d1950e9c72f43502f1f562ce3fd",
+      "budget": "short",
+      "code": "e90803e0b78a019850c6722fbb58178141991dfd4b7c4b876b56eedbb6c32564",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 84,
+      "id": "w11-653c51e558a82d15",
+      "index": 5377,
+      "layout": "NN",
+      "logic_index": 159,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|384|896|64|1",
+      "shape": [
+        384,
+        896,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "cb6917d17ba306660c11ec72b49839d3a0c56c0f12d6fca262afd551de4a4283",
+      "solution_index": 5377,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "75ac5737b93ccc54ec9f7ce3c225942002f9e0c43c320c010dccddf4bee1fd29",
+      "threads": 128,
+      "uid": "0uR2wLrvJHTj",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1152,
+      "N": 1152,
+      "body": "1a874e6ec884dc98c6f7ec59c776a69a8f3e7ecccab68c14f6678b70b1d93a8f",
+      "budget": "short",
+      "code": "5a00eea73c692978d484cf886a2483bb8968c635d1ceccae1934761b8afcd462",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 81,
+      "id": "w11-97ffa4424b065fcd",
+      "index": 3354,
+      "layout": "TT",
+      "logic_index": 260,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1152|1152|64|1",
+      "shape": [
+        1152,
+        1152,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "43a3c08452a0725028dcde3ef87698bd4077cf69822194a2a10a2cb318c682d9",
+      "solution_index": 3354,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "b22c3e063b0df2845b92b07b8bd96ba8feab2d6bb0409593e8587d9d5df4ecd8",
+      "threads": 128,
+      "uid": "0uR2wMJMljc8",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 960,
+      "N": 1088,
+      "body": "3f56e005e9d141bf37a31d8ef8d8843a38d09af82d7ea55174073e60d22e1b9b",
+      "budget": "short",
+      "code": "6a30a9d2a63796ec62da8377a3400a772e6c8477f7a406430e13e37fbb795dd4",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 255,
+      "id": "w11-04ea22bc26be2ff9",
+      "index": 3767,
+      "layout": "TN",
+      "logic_index": 304,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|960|1088|64|1",
+      "shape": [
+        960,
+        1088,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "ccb358d8237b9408aec7c2663ce1356ccd7f50da139e73ca95e31ee22ea52e27",
+      "solution_index": 3767,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "b3f466574730c4e7dc4e1d484e4b2c19ec32dd10e6f40671be43101b5817d2d8",
+      "threads": 128,
+      "uid": "0uR2wMt7cuLT",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 768,
+      "N": 512,
+      "body": "949a8314f5b6d8a0c465c484bb52d5f2ed87f2e8361fb767637f3f59778b1ec6",
+      "budget": "short",
+      "code": "d98fb265d05ba9dca516db4954aeac299c4bd2ba7cad5f62cdbcfde3680a7f2f",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 96,
+      "id": "w11-a3dbb9c7b8ac3b84",
+      "index": 4859,
+      "layout": "NT",
+      "logic_index": 164,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|768|512|64|1",
+      "shape": [
+        768,
+        512,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "be9c7e01b3e6786d47b2562198de33cf2045c5b635830bed5177d54dfc8e6846",
+      "solution_index": 4859,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "67d93891877c2b40df60bcd37d166d15888418024eeecd5eadf54f48286dbbbf",
+      "threads": 128,
+      "uid": "0uR2wLHrHfLl",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 4096,
+      "N": 3904,
+      "body": "f81ca59a29246ebceedc692ae5834205d8bbe22fdc590058640fb2c8eee88b06",
+      "budget": "original",
+      "code": "dc082848a875e07f836ef5a331caf832cb2e23dd7d273a7b54aa0f8b5b2fbccd",
+      "cohort": "single",
+      "dest": "f16",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 992,
+      "id": "w11-68e6792e666b3a70",
+      "index": 9762,
+      "layout": "TT",
+      "logic_index": 254,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|4096|3904|64|1",
+      "shape": [
+        4096,
+        3904,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "4d84d6e3ec614b4e9af185d85dc80992a8a1447f224de26f546430dfaf30a25c",
+      "solution_index": 9762,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "d26dbb1c16473137c8f31ca1fc9dc60db7694e2117eee6513b22665adf1f3607",
+      "threads": 128,
+      "uid": "0uR2wMRKsyVM",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1664,
+      "N": 1152,
+      "body": "a2d1f6b290171cb24aafbf687983737abb64b4b016142af16b8cfe7202125dbb",
+      "budget": "short",
+      "code": "00d15813b30439f27d6929150e5e33a28f0654e30eb2b2f2a956600a5ae0fb08",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 117,
+      "id": "w11-f9f797eef9825d81",
+      "index": 11069,
+      "layout": "TT",
+      "logic_index": 267,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1664|1152|64|1",
+      "shape": [
+        1664,
+        1152,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "dd36c400bb04f9667b7cf07ff153f8a0d4df08933b9fcb84e5aa7cd501575283",
+      "solution_index": 11069,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "33d203184dc76de7f6d700d8a1ef2f737274674d9cf30c75c71d185d9f5489cb",
+      "threads": 128,
+      "uid": "0uR2wMSIetnF",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 896,
+      "N": 448,
+      "body": "d16e3752babcc656abed4fd408b1278ed6e9c5c3f1ef3ac6281fc84584d8b444",
+      "budget": "short",
+      "code": "fba02a27294a9345ec657c834811be93eee17b9656543922794aaf166129a5a0",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 98,
+      "id": "w11-9f17b242b4d46ce4",
+      "index": 11848,
+      "layout": "NN",
+      "logic_index": 170,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|896|448|64|1",
+      "shape": [
+        896,
+        448,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "a69105ba05ebb5726cdfdc10b39e59ca8e83c16c2c96dff79840e31a55e8d2d8",
+      "solution_index": 11848,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "0ca2a0ebd90462788f323a652416ca54e2c9ffd4001a381983c6cb52a000d21e",
+      "threads": 128,
+      "uid": "0uR2wM9CFWUf",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 512,
+      "N": 576,
+      "body": "7121c65f062d22e44cf48e831ef7b71b570a7910c6995a10a27d8d36872fb4cc",
+      "budget": "short",
+      "code": "214037556e076445d01731b1bb67a28265fe053b36efe8a836c5fe303045b20d",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 72,
+      "id": "w11-5f9999abf0039f1b",
+      "index": 11383,
+      "layout": "NT",
+      "logic_index": 207,
+      "mt": [
+        64,
+        64,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|512|576|64|1",
+      "shape": [
+        512,
+        576,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "f69426f36f43cbd3877e6a3529d7598da1f08dc5259208e37aa2cd62308b96e0",
+      "solution_index": 11383,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "35e7446c352e63e54ff19de9330b612fd71700bd7120288cc720bc1f920803ba",
+      "threads": 128,
+      "uid": "0uR2wLYJidfQ",
+      "words": [
+        589299713,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 384,
+      "N": 832,
+      "body": "f290ebf05f1a4e63d0b14d5cbf8bd4fa390a1037b43226e1ae30c03ddbf57363",
+      "budget": "short",
+      "code": "e20dbd85597dd27873a5f647e764517872a57dc273f121cb7f9ce81761c2b386",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 78,
+      "id": "w11-deca1588b85df4f5",
+      "index": 12401,
+      "layout": "TN",
+      "logic_index": 206,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|384|832|64|1",
+      "shape": [
+        384,
+        832,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "c9704f2d5d3b23943ef74a643266bb18e57e0ba46b08ba5f3f530955180ba34b",
+      "solution_index": 12401,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "d50835f1641f131e59d240e6ed70e18cdde1d0de8bb9e971a05afcfd8cc48aab",
+      "threads": 128,
+      "uid": "0uR2wNMYTJek",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 32,
+      "M": 192,
+      "N": 1088,
+      "body": "7f7231e56755827a980be5f2e587f525a0587d6279e916a06a565b3ff9d51d97",
+      "budget": "short",
+      "code": "50b7b4e42dc21b38eb68cdf742ea6f60fcec61b6418a2ab525778cf71999caf9",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 51,
+      "id": "w11-a2299050c90fd00b",
+      "index": 3765,
+      "layout": "TN",
+      "logic_index": 302,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|192|1088|32|1",
+      "shape": [
+        192,
+        1088,
+        1,
+        32
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "c9704f2d5d3b23943ef74a643266bb18e57e0ba46b08ba5f3f530955180ba34b",
+      "solution_index": 3765,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "95f7c66cff4597900d3f99fd1758d5422dabdf228a6558129d84b36aa18961ff",
+      "threads": 128,
+      "uid": "0uR2wMt8pVsl",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 576,
+      "N": 896,
+      "body": "b419f8107c873c120d803ab22c90bd3c25298c06f3fbb13311a39db23b16e851",
+      "budget": "short",
+      "code": "c365c1ca66f8911c24eb4f0459abed1b9136d139e985966d65285e8c9737020b",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 126,
+      "id": "w11-2835f2129d87cb80",
+      "index": 11419,
+      "layout": "NT",
+      "logic_index": 243,
+      "mt": [
+        64,
+        64,
+        64
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|576|896|64|1",
+      "shape": [
+        576,
+        896,
+        1,
+        64
+      ],
+      "shift": 1,
+      "size_class": "medium/shortK",
+      "size_sha256": "854c30f356407f6c65168d6fecdad6d5c9fd76e8f8cb140ef99c091c3f4e3209",
+      "solution_index": 11419,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "09df1807065dabfe345701074d9f6b2ee4f82809765a195f96f1aa2c54bc5974",
+      "threads": 128,
+      "uid": "0uR2wLYH3GU9",
+      "words": [
+        555745281,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 512,
+      "N": 2560,
+      "body": "397241e71967ff94eb35bb810cb23a2155778c5a17d20535337d1c0b12babd75",
+      "budget": "short",
+      "code": "fbbcb2fca847ea14d79d2763c35b2422127b4e238867f58686854a30db4fc650",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 640,
+      "id": "w11-b4447d0b9563db7f",
+      "index": 10808,
+      "layout": "TT",
+      "logic_index": 6,
+      "mt": [
+        32,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|512|2560|64|1",
+      "shape": [
+        512,
+        2560,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "6a040f5bcf00bdca17825b2d976c6256c2db099786f51b7556856bd548442e3a",
+      "solution_index": 10808,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "46527123f6063bb5ae113a3355cab838ba010d248f03d6de68a7efea890ee53b",
+      "threads": 128,
+      "uid": "0uR2wMSTjASv",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1408,
+      "N": 1792,
+      "body": "356bc91c21d047813e904160548658dcf7944cd74c4e2dcf4776b15719f24193",
+      "budget": "original",
+      "code": "5028d186a619f35502cd28b2649b394832c287938b662319077e466baa01b222",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 154,
+      "id": "w11-11c500dc4c7bac75",
+      "index": 11053,
+      "layout": "TT",
+      "logic_index": 251,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1408|1792|64|1",
+      "shape": [
+        1408,
+        1792,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "8a6220e10591b6dfebb537fd84ba47ceb8bc25fd34b189cd7f057d35a99e8893",
+      "solution_index": 11053,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "0de22fdccdf46cbd4c1e18f590f8fb46b6b941a0b20657ab4f242da2e8b26eb0",
+      "threads": 128,
+      "uid": "0uR2wMSIaoNn",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 32,
+      "M": 1024,
+      "N": 896,
+      "body": "020906ab1a363c528bcb74df8efafe2f76bec52aa372d843b1ca7668eab7dd90",
+      "budget": "short",
+      "code": "7de7c42f3af51655a8b54282faba8ea4169fc26121e50b6cb01ab269a42291de",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 56,
+      "id": "w11-03b66a8c945f8127",
+      "index": 3893,
+      "layout": "TN",
+      "logic_index": 430,
+      "mt": [
+        128,
+        128,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1024|896|32|1",
+      "shape": [
+        1024,
+        896,
+        1,
+        32
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "eba9fa2a6f8b4a3cd8923f5afe802cdd133db597feb8b809784bf26f7310c124",
+      "solution_index": 3893,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "f9625c9df60afa8e0c5e466950fbb55fbf0665146ac4ad36131549c9731f1168",
+      "threads": 128,
+      "uid": "0uR2wMt0lIRe",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 192,
+      "N": 1472,
+      "body": "7e4ef5492393f935996338fdeb87094232c6d23c114f709df1f37f29cb0d48b1",
+      "budget": "short",
+      "code": "c121ba3f14d71a0921b935b086803b49b8e1ce8f0bfd04c232886c34caa99826",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 69,
+      "id": "w11-56634835066dec90",
+      "index": 3781,
+      "layout": "TN",
+      "logic_index": 318,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|192|1472|64|1",
+      "shape": [
+        192,
+        1472,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "379f1e3ac0758337ebce4a2425aa98edf7773cb89ad5d557bfeaf5f161b77d38",
+      "solution_index": 3781,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "3b10fb950e7baae7999bf808754e5607ab3cf01da03983c9578daa7a82c40ad4",
+      "threads": 128,
+      "uid": "0uR2wMt7fGly",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 832,
+      "N": 768,
+      "body": "6ab5ca44edb6f7f6dfb8b20db3036f9e61964f4dcfe39dfc1b0a2620071bffd8",
+      "budget": "short",
+      "code": "97a7db8789cf755fe359adc545a86f339553e34ac9dddc00bba1ce74ddbc6caa",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 156,
+      "id": "w11-262fbbba3ee978dd",
+      "index": 10939,
+      "layout": "TT",
+      "logic_index": 137,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|832|768|64|1",
+      "shape": [
+        832,
+        768,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "7f8e791a2b2f604e9e9aebfbba618f8c12c80748371d25cecb4997371b24535f",
+      "solution_index": 10939,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "bee8456e92ade1c54161faa20961f484ab56f5129810d4dc4dacec9315555512",
+      "threads": 128,
+      "uid": "0uR2wMSO2URg",
+      "words": [
+        35651585,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 640,
+      "N": 960,
+      "body": "9e2af32563e8b3415009026c62302afeb5406c255928f20092608e3ebcfe637c",
+      "budget": "short",
+      "code": "9b05c641fb6b3c14c03f3e697626cd6bbb79f9518f610a77274d3ec33e532f11",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 150,
+      "id": "w11-fd18a93a4e80d5eb",
+      "index": 4929,
+      "layout": "NT",
+      "logic_index": 234,
+      "mt": [
+        128,
+        32,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|640|960|64|1",
+      "shape": [
+        640,
+        960,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "45130a36431358c0adba6b51986d205fc419639a6e7093a088bdc378a236a16b",
+      "solution_index": 4929,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "93bf236d64d3f77351c08579113bfb84f288ff4234e9f1bb4e472f5585652ebc",
+      "threads": 128,
+      "uid": "0uR2wLHo4BQe",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 3392,
+      "N": 3392,
+      "body": "2c8f8a7ae4fcfcb305dad0352a2b9f8eb226db7b440d859e9c0bfe104274e48e",
+      "budget": "original",
+      "code": "2cd36bae6cb9bce0c73ba85e09ce334a571ebf545a5d8404dfeee82b4f79d4b8",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 729,
+      "id": "w11-d628dfbb61821fb1",
+      "index": 4593,
+      "layout": "TT",
+      "logic_index": 269,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|3392|3392|64|1",
+      "shape": [
+        3392,
+        3392,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "c11d61416bd1cb1a5c77298ebe5f3d87eef8dc08992966cd2afd438dffec4d13",
+      "solution_index": 4593,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "a9bcdfd0b21b92f7d3dc67fcd15c856db96f4569608d095bb696ad3f453225d4",
+      "threads": 128,
+      "uid": "0uR2wMKLOzPp",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1088,
+      "N": 320,
+      "body": "0595db93a522c6842843e8990024f2cf0fbe50ec70c28aba961e8ae57414026c",
+      "budget": "short",
+      "code": "648a253c2c929d82156ef5df34df68591d9aa8b32b4065e321328cdb764007e6",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 85,
+      "id": "w11-da5ff1c13a483a55",
+      "index": 4887,
+      "layout": "NT",
+      "logic_index": 192,
+      "mt": [
+        64,
+        64,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1088|320|64|1",
+      "shape": [
+        1088,
+        320,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "26d1b59c48717ed4a60e92e30345d87093093d27f853a3b7d907cbf01ba41335",
+      "solution_index": 4887,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "ae2ae427f36c1efba4296acd5b5f045bae8ec62c456ab1f3ff9987c13aa771f7",
+      "threads": 128,
+      "uid": "0uR2wLHqPuIt",
+      "words": [
+        589299713,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 896,
+      "N": 896,
+      "body": "f499618d1fecaedb74d0ca6f22d1e3ea683bfa2345867982f09a4852188a36a8",
+      "budget": "short",
+      "code": "711d4131199a729fe7c4d33bf311190715676fcab16f812df01177240e1c1001",
+      "cohort": "single",
+      "dest": "f16",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 49,
+      "id": "w11-f2af9bbed1f79060",
+      "index": 9661,
+      "layout": "TT",
+      "logic_index": 153,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|896|896|64|1",
+      "shape": [
+        896,
+        896,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "200878f43b9ca108a0bd95f25dfef369cfae0d9f636ddf6b1b61f3e63e221f8a",
+      "solution_index": 9661,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "1de34ddc7b984729ad0fd83732b6060b14c2e4f676245ad8e5ed59276bfa1e09",
+      "threads": 128,
+      "uid": "0uR2wMRPEIXZ",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 704,
+      "N": 704,
+      "body": "32a70bddbe21f8e282422ea9c78dc0d72bd818d6de54b506d5f235905e541f03",
+      "budget": "short",
+      "code": "b768dd4668a387580834c8c1a681f7737920a95be8f4c1cca60c6794636f8c5d",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 121,
+      "id": "w11-7930a2f8914f4d7f",
+      "index": 4922,
+      "layout": "NT",
+      "logic_index": 227,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|704|704|64|1",
+      "shape": [
+        704,
+        704,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "2911fa4b89b393f337ba723bfd01260bf2b0d9197ea6885e9420460e6f89bbe3",
+      "solution_index": 4922,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "b5006872114befaee048171cc8e69df35076c7a81a8b980d46ef6d710d5f423e",
+      "threads": 128,
+      "uid": "0uR2wLHp9qnQ",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 384,
+      "N": 768,
+      "body": "9f7076a8b1785a4623b1fc13b170a94d28afa2907a1fab15582217632069447f",
+      "budget": "short",
+      "code": "e59a413b70701be7f0e9b3b998cce3c8030c3b16b8c6976d9e0700f088b4e0b4",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 72,
+      "id": "w11-0ae1f41078c956bb",
+      "index": 4836,
+      "layout": "NT",
+      "logic_index": 141,
+      "mt": [
+        128,
+        32,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|384|768|64|1",
+      "shape": [
+        384,
+        768,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "350ba37394d3073ec6e5b9060f774857c095ae6a710bf465d0ca713317d6bd48",
+      "solution_index": 4836,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "484ee5cfa7bafc741f78d06df0794615b461f9815be3eb26910000919a9a1af9",
+      "threads": 128,
+      "uid": "0uR2wLHsIezs",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 704,
+      "N": 320,
+      "body": "b76d9ad6dffbd757a86b9994ce6caceda750432357febbe2951b261e4b86f6ed",
+      "budget": "short",
+      "code": "09f164097418e0518faccd8c9e31c3248816ea480db015c841f05f12a006af66",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 55,
+      "id": "w11-c80c325fa0945764",
+      "index": 12807,
+      "layout": "TN",
+      "logic_index": 612,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|704|320|64|1",
+      "shape": [
+        704,
+        320,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "685b704fa8141d978b860030e19ac07aa4505e4614f0a02f01cac6aaab9f0e64",
+      "solution_index": 12807,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "81f0475bd541a5364eb284c13cd56d49dddd6a752d58d18e28af2222522648b1",
+      "threads": 128,
+      "uid": "0uR2wNMBjxM1",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 192,
+      "N": 1984,
+      "body": "578791dc28a545007ae97fcc25a00fbe5604438d1289262337f087e30f65351d",
+      "budget": "short",
+      "code": "518665e8a67e6274b1034dc07c57c9a8f4537adf5687c4f0c341b7ce60f84adb",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 93,
+      "id": "w11-1c27e76d2f022f19",
+      "index": 4983,
+      "layout": "NT",
+      "logic_index": 288,
+      "mt": [
+        64,
+        64,
+        64
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|192|1984|64|1",
+      "shape": [
+        192,
+        1984,
+        1,
+        64
+      ],
+      "shift": 1,
+      "size_class": "medium/shortK",
+      "size_sha256": "3556d662332e5bb3196a84838351e0aa61e160e2fcd8b59fa44132383ac585da",
+      "solution_index": 4983,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "acdfcdedfee11ee1d7eb94fb8f57605341387bc844720a791204269433239712",
+      "threads": 128,
+      "uid": "0uR2wLHmszI0",
+      "words": [
+        555745281,
+        1
+      ]
+    },
+    {
+      "K": 16,
+      "M": 320,
+      "N": 1088,
+      "body": "041a5c63bc4300addf7e5fd91e2c81084576469f81f7ccca234738aa02372085",
+      "budget": "short",
+      "code": "89cf893ef7e161d058c9dd94b6e293e56514ed32d6c652a60c58dc21e7552c1f",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 85,
+      "id": "w11-16815f83bb9317da",
+      "index": 3766,
+      "layout": "TN",
+      "logic_index": 303,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|320|1088|16|1",
+      "shape": [
+        320,
+        1088,
+        1,
+        16
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "d416a8589d391d1e72cdeb5992d9790297824e32e94cf86c8d97f29253663c33",
+      "solution_index": 3766,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "772baa067ba683194519af919c31652101391869dede9d5f2c956c19f33d8460",
+      "threads": 128,
+      "uid": "0uR2wMt8P5Yk",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 896,
+      "N": 384,
+      "body": "9f66e1e7f9475fc7d8d4f07b244cbc9f49d51bd8eb224aeb4a00062ca0f558c5",
+      "budget": "short",
+      "code": "d5c43d6ef6d54375c139da02b02fb81ccc65244a2fb9976236afbffc5f31cf74",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 84,
+      "id": "w11-e3d7bbb72a1219c1",
+      "index": 4413,
+      "layout": "TT",
+      "logic_index": 89,
+      "mt": [
+        64,
+        64,
+        16
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|896|384|64|1",
+      "shape": [
+        896,
+        384,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "aa55ffa3b171a19b338001551c33407fd5d1a93a3e95680cc262038bc8a0647d",
+      "solution_index": 4413,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "fc849ee5ed144bb69df12509a3048775ca65969bfcd874263d5e5f9ebc64427b",
+      "threads": 128,
+      "uid": "0uR2wMKSbIVG",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1024,
+      "N": 704,
+      "body": "37aee0c7da7fd1041b5aa8a1a7d51189700d98005dd551e99d6c8054d719e318",
+      "budget": "short",
+      "code": "8344d16d9c8d1a93ba2b221606ea266b89ccfb1a8bb8ac51083604c1cc0e8525",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 176,
+      "id": "w11-2e3ba9114c2b13e7",
+      "index": 11860,
+      "layout": "NN",
+      "logic_index": 182,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1024|704|64|1",
+      "shape": [
+        1024,
+        704,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "94121474c28d1650ce75ba662c2758e7e55ba38827c19d7dd43d25bc05e5ff3c",
+      "solution_index": 11860,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "a44cfb2e131105ee5eaee36190aa532afc66d59566002f4d64d689186348db1a",
+      "threads": 128,
+      "uid": "0uR2wM9BiH6y",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1024,
+      "N": 1536,
+      "body": "aec0bc1db393890bb33b5b742a2be71310123f55144ad0e946dea4f2fad31241",
+      "budget": "short",
+      "code": "897da275f873946f02bcaf699097fca3f1ef3c6cbf115edd33316d39aff56716",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 96,
+      "id": "w11-cd69103c86512ba7",
+      "index": 11083,
+      "layout": "TT",
+      "logic_index": 281,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1024|1536|64|1",
+      "shape": [
+        1024,
+        1536,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "2e815407c601e982874a2b7e7ea00cac3c94475578de91a1371327233a22d060",
+      "solution_index": 11083,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "9f44ff1ef700f96581e1d4a917d30a799bfa1e4ba688d58fe9c77385cca3f331",
+      "threads": 128,
+      "uid": "0uR2wMSH95oC",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 32,
+      "M": 1856,
+      "N": 576,
+      "body": "11ed60cf85bea3db1cc42f9b4620a5841f2fce2ab9f9fba6eef07c765ba64482",
+      "budget": "short",
+      "code": "d4d2c70be0854b5e82b2698003bc7138f2721e3e3fe498a72401ed39740b36f0",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 261,
+      "id": "w11-d11eb8f882809a52",
+      "index": 3745,
+      "layout": "TN",
+      "logic_index": 282,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1856|576|32|1",
+      "shape": [
+        1856,
+        576,
+        1,
+        32
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "33ea7f76428b8fab8f4fb7b5c0bdb1e871a16b42263411eb12faf9f000cfa676",
+      "solution_index": 3745,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "aad8b27473afb7d5c78f307e26b347725029abb9c39ed212fc38193774a9c656",
+      "threads": 128,
+      "uid": "0uR2wMtAGBgD",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 896,
+      "N": 960,
+      "body": "b264866e27cca169f6e62edfe2443d1875ba8f1796c13e09ad0797028eca9189",
+      "budget": "short",
+      "code": "6f05bd9adf4631ab860bb824f6038b378109cb8b61f54de302a3c8caa5bf65b6",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 210,
+      "id": "w11-3b8eb1d618575f3b",
+      "index": 5405,
+      "layout": "NN",
+      "logic_index": 187,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|896|960|64|1",
+      "shape": [
+        896,
+        960,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "1bdbb0f69b8515f0baa42005aeac913200243ca90164f18b1af7279404b0e6e4",
+      "solution_index": 5405,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "9488948fefb9a937347b184cf856c9e96c8aa7e94e3fe85317d0eb6467162384",
+      "threads": 128,
+      "uid": "0uR2wLrtkYly",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1408,
+      "N": 1536,
+      "body": "d0edf157478e212656b48901cb39a34bcc95d94760c0ab251f39ff0cbe456011",
+      "budget": "original",
+      "code": "450ad35e39b59286af4b05f25f8fe29ee98ff255d07bf817b9c06e52a75e8b51",
+      "cohort": "single",
+      "dest": "f16",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 132,
+      "id": "w11-beb9d2ed70f12f68",
+      "index": 9793,
+      "layout": "TT",
+      "logic_index": 285,
+      "mt": [
+        128,
+        128,
+        16
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1408|1536|64|1",
+      "shape": [
+        1408,
+        1536,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "2f6b24a71bfd1b0b4a3c3a6926db762793011f067f4fb788ca0370604a049307",
+      "solution_index": 9793,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "659ef7e66a6033057dc708c7cce015bf07543e9a518352c567d051d13fa1a3b8",
+      "threads": 128,
+      "uid": "0uR2wMRJ3Hcp",
+      "words": [
+        52428801,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 576,
+      "N": 1984,
+      "body": "070ec3fe3944dea8553ffb3d99630b72270c875eb831bc569bcdddcc0699beb3",
+      "budget": "short",
+      "code": "94438a938febe5b32fe29b5c0825d665a321780ba54ae007169dcd4e68fb18c9",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 576,
+      "id": "w11-e65f7cfcd2774e01",
+      "index": 12455,
+      "layout": "TN",
+      "logic_index": 260,
+      "mt": [
+        16,
+        128,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|576|1984|64|1",
+      "shape": [
+        576,
+        1984,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "2ece516187bfefb81fd9ed7ff9cdb75c0191a227967d8e30b3711f8b7be68c05",
+      "solution_index": 12455,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "dc2dc5f624c02decd174b4b07407ff9a6547058e92912e0f63fb4b281923c523",
+      "threads": 32,
+      "uid": "0uR2wNMV0ZTG",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 128,
+      "N": 960,
+      "body": "6cdf49d5bb0a6a74371316f219459a67ca3ca8ea434b45ac1d0d6fd7eeeeff8a",
+      "budget": "short",
+      "code": "1b5972a6072e12725d1de11f95d7337e680dd1df8019bc5990e77776b2d1159b",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 30,
+      "id": "w11-34845e96a3b5c879",
+      "index": 10867,
+      "layout": "TT",
+      "logic_index": 65,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|128|960|64|1",
+      "shape": [
+        128,
+        960,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "6caece6fbd34c2462e07bc5c176ec622b81b95323d352e5abc182775ec8ac187",
+      "solution_index": 10867,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "0576f3344daed0fa7ee120957e16d27985dcacac5d341d77030fecff467960cf",
+      "threads": 128,
+      "uid": "0uR2wMSS3Tjs",
+      "words": [
+        35651585,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 704,
+      "N": 1472,
+      "body": "22dc366b422e971d872c2ee1d5ae330c429f415bae5f72e2c8c20ff8c74b459d",
+      "budget": "short",
+      "code": "e546c9d5f8dfd388bdef5c02031076dfae7dbfed31093104f24f279c00aa12ef",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 253,
+      "id": "w11-74594a34acbdd5f7",
+      "index": 12444,
+      "layout": "TN",
+      "logic_index": 249,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|704|1472|64|1",
+      "shape": [
+        704,
+        1472,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "ca4da097aa2e20d4734ba2a82ce0d128dc579c6b77e0c1f7342796185677f3c7",
+      "solution_index": 12444,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "3a77caec3e7b6fd97e27d8fc83590d2a648977a3e660e3c20b8efa24ccfbbfb3",
+      "threads": 128,
+      "uid": "0uR2wNMWB2Jl",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 192,
+      "N": 1216,
+      "body": "72724e14d1581d0d870e2b26271889b2aebdeae6eff756d688a1413b508de7a9",
+      "budget": "short",
+      "code": "df1d74ce1d74bc1a583ede692f142daea76bc58843bd2d5325fe4e29dc3e87ba",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 57,
+      "id": "w11-871e1cfd4ec0b466",
+      "index": 4914,
+      "layout": "NT",
+      "logic_index": 219,
+      "mt": [
+        64,
+        64,
+        64
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|192|1216|64|1",
+      "shape": [
+        192,
+        1216,
+        1,
+        64
+      ],
+      "shift": 1,
+      "size_class": "medium/shortK",
+      "size_sha256": "9b41c6beb533e167c0ad0716d16f625309c209d6471a0ecf29373d36c8d91072",
+      "solution_index": 4914,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "afacb5a533d731840a1a9b2318e53d9ef8e5f730e56fae7050a90ba1bb63b5d8",
+      "threads": 128,
+      "uid": "0uR2wLHp3HTw",
+      "words": [
+        555745281,
+        1
+      ]
+    },
+    {
+      "K": 16,
+      "M": 576,
+      "N": 1088,
+      "body": "8047a9d3081b3ee3701e88491b319b6c7de8b0e01ef7c363bd6682b63b2f9262",
+      "budget": "short",
+      "code": "f2ed4cfa2f07e093415433aca6d682fd3150da2f84f29c28350a864f5b7386ab",
+      "cohort": "single",
+      "dest": "bf16",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 153,
+      "id": "w11-d060c3d10fc57f47",
+      "index": 3755,
+      "layout": "TN",
+      "logic_index": 292,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|576|1088|16|1",
+      "shape": [
+        576,
+        1088,
+        1,
+        16
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "d8941a87ef38cb71f16322f4dd7de39af7769b31ce86173a0de7114c6178f3c1",
+      "solution_index": 3755,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "6b2b3423e0ade58d1704d3b59dcc5c08c0180cba42c9a79f58d3b7ed3dab857b",
+      "threads": 128,
+      "uid": "0uR2wMt9SuNT",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 960,
+      "N": 448,
+      "body": "4d854a873055dd735e3ce0d6e490b0f97fcf21ecf48969bb44dd9155e14b891a",
+      "budget": "short",
+      "code": "9b2a712b306b2f2ff61a47f1e160bae8578174e2a02cfb748a2e9d105a646ab8",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 105,
+      "id": "w11-76e5b1f21aa84b10",
+      "index": 4891,
+      "layout": "NT",
+      "logic_index": 196,
+      "mt": [
+        64,
+        64,
+        16
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|960|448|64|1",
+      "shape": [
+        960,
+        448,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "bebfcd4733d89655df01ac60a8cb9bc6151da519e102f6d2adcdc4e680574061",
+      "solution_index": 4891,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "2488b194a61e02bf1b9034c5c2b9f619df6360c2ba84ac58da218c548ade89c7",
+      "threads": 128,
+      "uid": "0uR2wLHpbENC",
+      "words": [
+        589299713,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1024,
+      "N": 448,
+      "body": "56fecac4262ab15b0173daadfde2f8023616fa49dcfb6db1f3624e9189263b0e",
+      "budget": "short",
+      "code": "56fecac4262ab15b0173daadfde2f8023616fa49dcfb6db1f3624e9189263b0e",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 112,
+      "id": "w11-68b64695cec95c09",
+      "index": 5280,
+      "layout": "NN",
+      "logic_index": 62,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1024|448|64|1",
+      "shape": [
+        1024,
+        448,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "56a1a3aa85531b5a837b7d4953a7d4549635de02d8e5080b5373db1eaa65b3c5",
+      "solution_index": 5280,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "94f388c446833ab849b0baedcff361bed9160d71e1dc64ea95028d087ecb5003",
+      "threads": 128,
+      "uid": "0uR2wLrzTNYp",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 16,
+      "M": 3072,
+      "N": 704,
+      "body": "95eae8a5ea3e9d1df4c9550fb7567320626ce64e9ea6474ef3f686f49416d447",
+      "budget": "short",
+      "code": "3de0990308f0133faea83f28696635d5bd9ace98aa6f652fc0db07c9c0222275",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 144,
+      "id": "w11-858aa878c91b47d9",
+      "index": 12757,
+      "layout": "TN",
+      "logic_index": 562,
+      "mt": [
+        128,
+        128,
+        32
+      ],
+      "pgr": 1,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|3072|704|16|1",
+      "shape": [
+        3072,
+        704,
+        1,
+        16
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "d1172e6a18281b01a35da15508d5910a28b294bcf08d5c2afb0f57016b40bb69",
+      "solution_index": 12757,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "92b648a56eedd7ea94b8d3f0ea5b89777cb21dc4f053aacaff48a49b20f500a4",
+      "threads": 128,
+      "uid": "0uR2wNMEvvSq",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 448,
+      "N": 832,
+      "body": "df702cdb72c045c3cd34997b16dc5298fd4aeaebcf2bb0b303e4d9e45086740e",
+      "budget": "short",
+      "code": "af8bbab874dd5d726db5d7732ae8ad255d0316c3ad03dc605dfd6fe1a30d4a87",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 91,
+      "id": "w11-eb9e6b7dc3b98d6c",
+      "index": 10945,
+      "layout": "TT",
+      "logic_index": 143,
+      "mt": [
+        64,
+        64,
+        64
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|448|832|64|1",
+      "shape": [
+        448,
+        832,
+        1,
+        64
+      ],
+      "shift": 1,
+      "size_class": "medium/shortK",
+      "size_sha256": "6865bcb2f04c63ff613e2c3f8c80c9181dd7a4d9c946711949e95881eac46430",
+      "solution_index": 10945,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "964559bc649b6096c6d8c54cb2091ce83b8fbc3a724253bcc13c28a4ab8f530a",
+      "threads": 128,
+      "uid": "0uR2wMSMjDSA",
+      "words": [
+        18874369,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 768,
+      "N": 320,
+      "body": "091ec5556e1f8af3ffa2566c0c75ff5ff0bf4395a8b94d0267f9087974f965bc",
+      "budget": "short",
+      "code": "19c1465ca7fed478e8eff4f55d9c80186010c8335b2043ef112841598d6098d7",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 60,
+      "id": "w11-56ca91ca98bd8ea0",
+      "index": 11343,
+      "layout": "NT",
+      "logic_index": 167,
+      "mt": [
+        128,
+        32,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|768|320|64|1",
+      "shape": [
+        768,
+        320,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "7a25f1b47e8bfe27f0caaded0e4ec267599d55f1be23e403728d7f9a8142f5fa",
+      "solution_index": 11343,
+      "starts": 1,
+      "su": 32,
+      "sum": 1,
+      "symbol": "16ed6be776c306a197b608e4cf40407872b842c24b40cb1e5fd64d5648c8c076",
+      "threads": 128,
+      "uid": "0uR2wLYKPsfJ",
+      "words": [
+        572522497,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1088,
+      "N": 576,
+      "body": "1d6ea280ad37aef8e513f844f1c2094defc045b870b2bf1acc106561065a7b3d",
+      "budget": "short",
+      "code": "04969038db9f261f1b41ddd6a9abb087baacdd4b2f0ba852e12b7e2acf3ee7b8",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "bf16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 153,
+      "id": "w11-ce41e2ceaff28710",
+      "index": 4551,
+      "layout": "TT",
+      "logic_index": 227,
+      "mt": [
+        64,
+        64,
+        32
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1088|576|64|1",
+      "shape": [
+        1088,
+        576,
+        1,
+        64
+      ],
+      "shift": 2,
+      "size_class": "medium/shortK",
+      "size_sha256": "6177925ec1f90964f3f35e0aa02d52738211eba6c17a678d2d30d0f1a97ce172",
+      "solution_index": 4551,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "9f4b115aaf5ab559cfbcc331d276bebc54b62bf1e653c6d4ddd536f644b77736",
+      "threads": 128,
+      "uid": "0uR2wMKMoyae",
+      "words": [
+        35651585,
+        1
+      ]
+    },
+    {
+      "K": 64,
+      "M": 1280,
+      "N": 1216,
+      "body": "3d2fb6cf63d92b37cf4ca81d24f1a67461bd49db9614628f4e5e843198eef4b6",
+      "budget": "short",
+      "code": "94955928bc2f1d954e1ec7fe8aa9ab10fa0e23f6d8321496e983d410031fbecc",
+      "cohort": "single",
+      "dest": "f32",
+      "dtype": "f16",
+      "effective": 0,
+      "file": "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+      "grid": 190,
+      "id": "w11-f99edff1e47fe925",
+      "index": 11073,
+      "layout": "TT",
+      "logic_index": 271,
+      "mt": [
+        128,
+        64,
+        16
+      ],
+      "pgr": 2,
+      "prediction": {
+        "axis_su_on": [
+          "rows",
+          "cols"
+        ],
+        "uso1": [
+          "rows",
+          "cols"
+        ]
+      },
+      "problem": "gfx1201|1280|1216|64|1",
+      "shape": [
+        1280,
+        1216,
+        1,
+        64
+      ],
+      "shift": 3,
+      "size_class": "medium/shortK",
+      "size_sha256": "8b70985aa20c0f7ddaae10e9c0366c941ae44e38f7c514360ca049678e0b757f",
+      "solution_index": 11073,
+      "starts": 1,
+      "su": 32,
+      "sum": 0,
+      "symbol": "b70f78a96c86f65de80e8d96032f123586b98e47ed3b40bce0296bfc0232e1b8",
+      "threads": 128,
+      "uid": "0uR2wMSIokk5",
+      "words": [
+        52428801,
+        1
+      ]
+    }
+  ],
+  "schema": "burst12/v1",
+  "support": "9f9bf11b4af13b804b554e07989bddefd8c32375b948dc4e3cf9788b8dcb3acf",
+  "wire_seed": 11008
+}
