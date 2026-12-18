@@ -2,11 +2,11 @@ Phase: BUILD
 
 Done: S1, S2/D7, S2.1, S3.2, S6 and S7/D12 acknowledged. 512/512 untimed checks across X1a–c. L2 checks and Fp-reuse rehearsal passed. 27 tests passed.
 
-Next: X1d/e proof, closure, L3 forecast. Then FP8 array probe on 6–7, L4, then X2 per S7. No native pressure change.
+Next: X1d (29 exposed jobs registered), X1e, closure and L3 forecast. Then FP8 array probe and L4; X2 after per S7.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T20:43:52-08:00
+Last-updated: 2026-12-17T20:44:29-08:00
 
 Summary:
 X1a–c: 64 distinct texts, 43 files, 512/512 passed. No timing. Local GPU off.

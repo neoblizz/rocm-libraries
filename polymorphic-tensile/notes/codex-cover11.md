@@ -510,3 +510,9 @@ Keep fills 76/152/228/304, 15 rotated blocks, 32/1/32 warm/hot/tail,
 48 KiB dynamic LDS and the R14 matched-slot refusal rule
 (`notes/codex-busyrate9.md:R14`, `tools/busyrate9/traffic.py:mixed`).
 Verify machine instructions and occupancy, do not infer either by name.
+
+### X1d before dispatch
+
+C6 command and done test unchanged. Five triples, 20 files, 29 exposed
+bodies (17 GA2, 12 GA3); 75 CPU/pool packets match. Expect 232 checks
+on GPUs 6–7. Jobs SHA-256: `a98286bba005b6384820ca6347dd970e94e57bf85a4f76f58836054bb527822d`.
