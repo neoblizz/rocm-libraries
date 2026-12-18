@@ -1,0 +1,34 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -245 +245,3 @@
+-        require(post ? bytes == 128 : (bytes == 172 || bytes == 192), "packet length");
++        const size_t scale = bytes >= (post ? 160 : 204) ? 32 : 0;
++        require(post ? bytes == 128 + scale : (bytes == 172 + scale || bytes == 176 + scale),
++                "gfx1201 packet length");
+@@ -256 +258 @@
+-        address(post ? 24 : 112, problem.bias, 5);
++        address(post ? 24 : 112 + scale + (bytes == 176 + scale ? 4 : 0), problem.bias, 5);
+@@ -269,7 +271,2 @@
+-            if(bytes == 192)
+-            {
+-                address(140, problem.output, 3);
+-                require(raw[37] || raw[38], "missing synchronizer");
+-                packet[37] = 6;
+-                packet[38] = 0;
+-            }
++            require(raw[1] && raw[1] < 0x4000 && raw[2] == 134283272 && config.mode == 1 && config.mask == 3,
++                    "strict gfx1201 GA2 only");
+@@ -503 +500 @@
+-    require(argc == 2 && std::getenv("PT_GPU") && std::getenv("PT_PERFWAVE_BUS"), "locked driver required");
++    require(argc == 2 && std::getenv("PT_G1_LOCKED"), "locked driver required");
+@@ -506 +503 @@
+-    const std::string arch = "gfx942";
++    const std::string arch = "gfx1201";
+@@ -513,3 +510 @@
+-    char bus[32];
+-    check(hipDeviceGetPCIBusId(bus, sizeof(bus), 0));
+-    require(devices == 1 && !strcasecmp(bus, std::getenv("PT_PERFWAVE_BUS"))
++    require(devices == 1 && properties.warpSize == 32
+@@ -517 +512 @@
+-                && properties.multiProcessorCount == 304, "device");
++                && properties.multiProcessorCount == 32, "device");
