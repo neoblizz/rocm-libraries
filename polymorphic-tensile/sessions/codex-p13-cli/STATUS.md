@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - M1: all six commands, three verifier interfaces and CPU fixtures integrated. ACK 11:07 disk rule, 11:14/11:43 C++ extension and merge-only history. No rebase or force-push after steering's correction.
@@ -9,7 +9,8 @@ Done:
 - ACK R231: R225 product echo guard accepted. ACK R233: changed saved samples refused on replay. E1c frozen version unchanged. Combined masked suite 134 passed, real integration 4 passed, native CLI handoff and 43/43 existing cache tests passed. All 25 scoped files passed pre-commit.
 
 - Sanitized native overlay test passed with GCC and AMD Clang. GCC ASan+UBSan: existing 43/43 pass. Additional AMD Clang ASan existing suite aborts before tests at tuning_store_test.cpp:32, identical on unmodified e08c461685e. No sanitizer checks disabled.
-- Preliminary finalize-history output: pt/codex-p13-cli tip=be5edfeaa7c contains_old_base=no host_hits_in_history=0. Current origin/polymorphic-tensile e08c461685e is an ancestor.
+- Finalize-history output (session label; actual branch pt/p13-cli): pt/codex-p13-cli tip=0e18ea75748 contains_old_base=no host_hits_in_history=0
+- Current origin/polymorphic-tensile e08c461685e is an ancestor. All deliverables pushed to pt/p13-cli only.
 
 - ACK 12:30: steering D37 PASS 265/272, required 255, no refusals. See f449f43dc71:polymorphic-tensile/graph/claude-steer-12/e1c-result.json:6625 and notes/codex-p13-cli.md. Exposed sign reproduction only. Bimodal cases reinforce retaining the dispersion gate.
 
@@ -18,15 +19,15 @@ Done:
 
 Next:
 - Merge candidate c3cec637697: integrated by steering via 32740984a21 (R233). No product changes pending.
-- Final history audit and status.
+- None for Track C. ACK R237–239: final integration review passed at 04ea93860a3, including identical gfx942 dry runs and no mock delivery.
 
 Blockers:
 - None. GPU deployment validation remains a separate nightly item, outside today's scope.
 
-Last-updated: 2026-12-18T12:32:50-08:00
+Last-updated: 2026-12-18T12:33:15-08:00
 
 Summary:
-ACK R234–236. Integrated 04ea93860a3. E1c pinned a205a691ac7 only.
-136 masked + 4 integrated + 43 cache tests pass. GCC sanitizers green.
-All six CLI commands agree in both ID modes, mock never delivers.
-ACK 12:30: D37 PASS 265/272, not a deployment verdict. No Track C GPU runs.
+DONE. ACK R237–239: integrated 04ea93860a3, history clean, builds removed.
+136 masked + 4 integrated + 43 cache tests and native handoff passed.
+Six CLI commands, default-off C++ delivery, no retuning or mock delivery.
+D37 PASS 265/272 at a205a691ac7; exposed sign check only, not GPU overlay proof.
