@@ -24,17 +24,19 @@ Done:
 
 - ACK R217. C-S2/R211 product guard: strictly positive floor and combined measured log SD required for delivery. 64 masked tests, 3 real integration tests, C++ CLI handoff and hooks pass.
 
+- C-S6/R212 and C-S4: complete lane set, original proof replay, single full-key winner and atomic no-clobber cache. 66 masked tests and 3 integration cases passed. ACK R219; validate B provenance on integration.
+
 Next:
-- Merge candidate 8f04d9af4be: positive floor and measured dispersion in verifier, emit and native reader. E1c pin unchanged.
-- C-S6 multi-lane emission, C-S4 atomic file; guarded launch handoff and final integration tests.
+- Merge candidate 5df662a8265: product dispersion gate, deterministic multi-lane merge and atomic delivery. E1c pin unchanged.
+- Guarded C++ launch handoff, A/B provenance after announced integration, final tests.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T12:06:42-08:00
+Last-updated: 2026-12-18T12:10:14-08:00
 
 Summary:
 ACK R215: E1c pinned at a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only.
 Steering owns preregistration, preflight and scoring. No GPU by Track C.
-Candidate 8f04d9af4be: C-S2 guard; 64 masked + 3 real + native pass.
-Next: unified lane delivery and C++ handoff. No group sharing.
+Candidate 5df662a8265: C-S2/S4/S6, 66 masked + 3 integrated tests pass.
+Next: per-instance C++ launch and producer binding. No group sharing.
