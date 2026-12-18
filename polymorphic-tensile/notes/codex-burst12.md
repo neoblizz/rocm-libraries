@@ -713,3 +713,24 @@ causality. No support here for inferring VALU or cache work from silent
 events. No per-body winner, generalized WGM speed guarantee, or gfx950
 effect implied. See `graph/edits/codex-burst12-v.json` for the graph
 path and `graph/burst12/v-{receipts,trace}.json` for independent replay.
+
+## C35. Packet and disjointness screen [no prices or draw]
+
+R43 acknowledged. Two identical masked `python3 -B -m burst12.transfer
+screen` runs, `graph/burst12/equality-screen.json` SHA-256 `bb25cb89bb66…`.
+`tools/burst12/transfer.py:inputs,check_pair` checked 428 S/T pairs,
+400 Hybrid and 28 StaticGrid, all **resolved static** per the strict
+`tools/sk11/pack.cpp:endpoint` no-dynamic-split guard in C24. Verify
+every word, including the six SK slots, zero GSU/SU and USO bit 29,
+helper symbol, ABI and geometry. All 122 helper launches use VW4
+(`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:4550`).
+Of 45 non-writable stagger fields, 4 have nonzero *stored* StaggerU.
+They are zero on the wire, not grounds for rejection or a hint rewrite
+(`ContractionSolution.cpp:1769,2150`, P6.2). No live claims yet.
+
+`transfer.py:expand,excluded,screen`: both P5a masks + stripped code,
+56 each on numeric UID, symbol, body and code; 348 problems. No alias
+expansion through 5,037 records. Four tree rows in file 07 removed
+for shared main bodies; remaining tree 302 in 7 files and parallel 122
+in 8 files (61+61 under file caps). This is **before** backend input
+checks. D21 68907533 still pending 07:12:59 PST. C27/C32 ACK requested.
