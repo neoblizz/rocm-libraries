@@ -2674,3 +2674,51 @@ These are still the same two exposed controls. Require reclosure with
 both excluded once, D27 and fresh forecasts for any new offer. No
 held-out timing, E adoption, or credit for the 22 gross files. Relayed
 to cov12b, steering and both sweeps.
+
+## R163 — S46 reproduces separately on both machines, not yet a decision
+
+`python3 -B tools/review12_cut.py p 41b7cf0ad45` and `s a0783a849a0`
+reconstruct 15,458 pool and 5,698 Slurm unique numbered bodies from
+the committed plans, labels and frozen prices. Not SG2, not E1. S02
+ratification `8e6b04b3422` changed only `history.tips` and `screen_sha256`.
+P01/02 are not in the preregistered replication. `collect` independently
+gears eligibility to schedule, scalar types, wire, F0 cycles, push and
+timing boundaries; 674 D28 and 898 D29b on `ae9e5ea847de`. `--final`
+rejected a pre-cut request; use only after the two decision records land.
+
+Cross-check `b83fa326b16:notes/claude-steer-12.md:S46` on `collect`'s
+D19 rows, 10,000 paired plan-order resamples, NumPy default_rng, median
+absolute log error F2+GA3 minus Fp8. Seed 12199 pool n=779: −.052572
+[−.061264,−.042780]. Seed 12299 Slurm n=263: −.040387
+[−.060585,−.027749]. Zero medians .067246 and .077214 vs F2+GA3
+.050371 and .054441. Lower point errors vs zero are not the primary
+contrast. No pooling or promotion before the 15:00 publication audit.
+
+## R164 — E1 order matches S45; require complete timing windows
+
+`1d206e18fd3:tools/sweep12p/e1_release.py:freeze,e1_time.py:capture`
+set ST five times in fresh processes, lane 0, `-j 4 -i 48 --use_gpu_timer 1`.
+`e1_score.py:measure,assess` use ln of the ratio of medians, reject a
+tie as agreement and keep bench failures out of the gap. Masked
+`pytest -q tools/sweep12p/test_e1.py` passed. At 09:50 PST
+`python3 -B tools/review12_e1.py 240` matches 480 arm receipts
+`aca787ba8280`, 171 helpers; `window` checked all 15 before/after
+pairs for cap, SKU, eight memory and core clocks and ordered brackets.
+
+**Correction before timing.** `e1_score.py:score` globs available
+`before-*`; an absent window pair can go unnoticed. Require exact chunk
+coverage, matching after files and per-slot timestamps within those
+windows (allow the metadata's one-second precision). Pin scorer and
+`bench/remote/fe2_run.py` parser too; `freeze.sources` currently covers
+execution only. No missing timed window observed or implied.
+
+## R165 — GA2R clock consistency is conditional on the bound P1 quote
+
+`tools/review12_snapshot.sh e08237391fe tools/cover11/cpu.sh python3 -B -m pytest -q -p no:cacheprovider tools/ga2r12`:
+43 passed. `tools/ga2r12/pricing.py:abstention,clock_projection` uses
+serialized packet hash, incumbent fields, geometry, F0 route, matching
+F2 bills and the two Fp8 endpoints, with no fitted coefficient. The
+delta check alone would not detect a common rescaling of both Fp8 bills.
+Keep independent `model12.pricing:bind,calculate` replay and D27; no
+H2 choice or held-out evidence here. R163–165 relayed by scope to
+steering, both sweeps and ga2r12.

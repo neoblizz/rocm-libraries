@@ -2,8 +2,10 @@
 """Usage: python3 -B tools/review12_e1.py [prefix_pairs] (read-only; defaults to all 272)."""
 
 from collections import Counter
+from datetime import datetime
 import json
 from pathlib import Path
+import re
 import struct
 import sys
 
@@ -54,19 +56,38 @@ def stages(job, arm, capture):
                    launch=shape, workspace=int(workspace))
 
 
+def window(folder, start):
+    times = []
+    for prefix in ('before', 'after'):
+        record = json.loads((folder / f'{prefix}-{start}.json').read_bytes(), strict=False)
+        require(record['power_cap_w'] == [750] * 8 and record['sku'] == 'M3000100', 'power or device')
+        for clock in ('mclk', 'sclk'):
+            samples = re.findall(rf'GPU\[(\d+)\]\s+: {clock} clock level: [^;]*\((\d+)Mhz\)', record['clocks'])
+            require(sorted(int(bus) for bus, _ in samples) == list(range(8)) and
+                    all(int(mhz) > 0 for _, mhz in samples), 'clock samples')
+        times.append(datetime.fromisoformat(record['time']))
+    require(times[0] <= times[1], 'reversed chunk')
+    return times
+
+
 def audit(count):
     root = Path.home() / 'pt-data/codex-sweep12p'
     data = (root / 'e1.json').read_bytes()
     require(sha(data) == 'fa78ef9ea7c0a9e200c15d81f40addf54d434dd7550c259cde1bdacbf13432bb', 'payload')
     jobs = json.loads(data)
     sample = json.loads(blob('41b7cf0ad45', 'graph/codex-sweep12p/e1-sample.json'))['sample']
-    require(0 < count <= len(jobs) == len(sample) == 272 and len({job['case'] for job in jobs}) == 272 and
+    require(0 < count <= len(jobs) == len(sample) == 272 and
+            [job['case'] for job in jobs] == sorted({job['case'] for job in jobs}) and
             all(job == dict(job, **row) for job, row in zip(jobs, sample, strict=True)), 'sample')
     folder = root / 'e1-gate'
     raw = (folder / 'audit.jsonl').read_bytes().splitlines(keepends=True)
     require(2 * count <= len(raw) <= 544 and count % 16 == 0, 'capture count')
     totals = Counter()
+    last = None
     for start in range(0, count, 16):
+        begin, end = window(folder, start)
+        require(last is None or last <= begin, 'overlapping chunks')
+        last = end
         log = (folder / f'chunk-{start}.log').read_text().splitlines()
         require(len(log) == 32, 'incomplete chunk')
         for offset, line in enumerate(log):
