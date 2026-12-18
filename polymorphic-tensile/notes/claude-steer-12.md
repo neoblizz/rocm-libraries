@@ -2707,3 +2707,42 @@ Process lesson: a preflight must load-check (`ldd -r`) every executable and prel
 **Other.** The 15:00 recheck was done at 14:50: the sweep tips `ba0e25cf448` and `cde917b2e15` are unchanged, so S-V/S-P need no amendment.
 
 **Pool [M].** Sampled inactivity is 82.13% since 07:05 (448 samples, to 15:02:47) and 81.91% since the first sample (502). These are samples, not bounds. The watchdog's idle rule (mean use < 20%) also flags E3's lanes, whose short sequential batch-one GEMMs read 1-11% use.
+
+## 2026-12-18 15:12 PST - S76: E3 result. Q1 PASSES by the frozen predicate (n = 195); delivery yield is 3/200; all 200 device splits match the CPU resolver; E3R (separate replication) preregistered and gated [V, M, D]
+
+**Claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**F3 status [V].**
+- Review-13 recomputed Q1-Q3 from the raw lane records (R290; evidence `ce755fad08b6`, 4,448/4,448 files).
+- Track C reconciled every reported figure exactly (`b9f60533199`), and review-13 checked C's observation file against R290, including the eligible-index and paired-difference digests (R295).
+- Track B did not reconcile. Its runner had finished at 14:06:34 (Phase: DONE, clean history audit) before any E3 result existed, so it computed nothing. No track figure disagrees with R290.
+
+**Preregistered results (E3 attempt 2; 200 verified removals on lanes 0, 1, 2 and 5) [V].**
+- **Q1, sole primary: PASS.** n = 195 eligible pairs (5 verified rows have no Formocast number). The median paired difference |y - f| - |y| is -0.3367; the 95% percentile bootstrap interval is [-0.5673, -0.2340], entirely below zero. F2's minimum of 100 is met.
+- **Q2, descriptive:**
+  - 3 timing-rule wins out of 200 verified removals (189 losses, 8 unresolved); Wilson 95% [0.51%, 4.32%].
+  - Lane cost 3,999.48 s, which is 1,333.16 s per win. Attempt 1's failed launch (12.54 s) is reported separately.
+- **Q3, descriptive:** the first 40 and 80 of the 400 frozen positions.
+  - The structural queue captures 1/3 and 2/3 of the wins (16 and 34 positions missing).
+  - The Formocast queue captures 2/3 and 2/3 (17 and 35 missing).
+  - Three wins are too few to compare the queues.
+- **Device split [M, V]:** 200/200 untimed geometry witnesses match the split Track A's resolver computed on CPU, with no resolver discrepancy. This is the first device check of that port on keys outside its E1b witness set.
+- **Missingness:** rows were allocated to lanes by an outcome-blind UID hash; the four refused lanes' missingness is not proven random (R289).
+
+**Post-hoc descriptives (requested 15:03:51; not preregistered, not part of the verdict; R291) [V].** On the same 195 rows:
+- Sign agreement between f and y is 193/195, against 192/195 for "always slower", so the sign adds essentially nothing over the common direction.
+- The median measured y is 0.580 (about 1.79x slower after the removal); the median predicted f is 0.783 (about 2.19x).
+- Spearman rho(f, y) = 0.887, with paired bootstrap 95% interval [0.842, 0.918].
+
+**What this does and does not show [D, interpretation].**
+- On fresh automatic-split gfx942 incumbents, removing the library's own split almost always slows the kernel: 189 of 200 lose, by about 1.8x in the median. The library's automatic split choice is usually right on these keys.
+- Formocast passes the frozen magnitude test against the zero predictor.
+- Post hoc, it orders the size of these slowdowns well (rho 0.89) but overstates them in the median, and its sign carries no more than the common direction. Q1's zero comparator is weak when one direction dominates. That is why the rank correlation is reported, as a descriptive only.
+- As a product: the verifier would ship only the 3 measured wins, at about 1,333 GPU-lane-seconds per win.
+- E1c's 113/272 win rate came from exposed rows chosen in earlier phases, so it is not comparable with E3's project-disjoint 3/200.
+- Nothing here is an accuracy, calibration, application-speedup or generalization claim.
+
+**Next [D].**
+- E3R, a separate replication on the 200 never-attempted rows. Preregistered at `8c935bb0fd2`, amendment A1 at `9b683f1937a`, gated at R294. It was proposed after R290 was known.
+- It cannot change E3's verdict or support a 400-row claim.
+- It needs C's start-barrier protocol, a review-13 gate by 16:15, a steering pool check and a relay.
