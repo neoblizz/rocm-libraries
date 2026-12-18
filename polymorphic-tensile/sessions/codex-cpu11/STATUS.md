@@ -1,6 +1,7 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
+- Gate at 244a06a5e5b: all 4 exposed cases, 20 bindings, 160 untimed dispatches, dual poisons and both axes verified in 11.997s under gpu-lock. HIP nominal only; SMI unavailable. No events yet.
 - W2a kit/reader 410a0f6dbe3. Local exposed driver preflight verified frozen commands and images. Stop, lock and phase barriers mandatory. E40/E41 allow control gaps.
 - W2a Linux kit staged for burst11 B2; reader supplied. Replayed support and pilot ptq freeze 3a1b9fb43ac byte for byte. 29 masked tests and Ruff pass.
 - W pilot freeze (829d0b893db implementation): 0574c716fa24… plan, 34f74f26011f… prices, 01ffcf0ea655… graph. No launches. S13/D19/D20 and eval11 E40 seen.
@@ -19,15 +20,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Recheck pilot plan. Prepare short workstation controls in eval11 E40 gaps; Linux runs separately via burst11. Eval11 owns held-out registration, timing and P7 disclosure.
+- W1 first then repeat in short E40/E41 gaps; Linux W2 separate via burst11. Send control decision to eval11. Eval11 owns held-out registration, timing and P7 disclosure.
 
 Blockers:
 - Multi-start W supply refused (<96). Single-start needs live ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T22:33:17-08:00
+Last-updated: 2026-12-17T22:35:03-08:00
 
 Summary:
 Burst11: kit ~/pt-data/codex-cpu11/w1/linux, W2a reader 410a0f6dbe3. Pilot freeze 3a1b9fb43ac.
-Workstation W1 gate command pinned here per E40/E41. No local counters. Untimed first.
-S13 seen. To steering: please confirm workstation control gap. 837 keys, capacity 236; no registration yet.
+Workstation W1 gate verified here per E40/E41. Two short locks for pilot next. No local counters.
+S13 and D21 seen. 837 keys, capacity 236. No W registration until controls complete.
 First results Dec 18 01:30 PST; DONE by 06:00. W1 planned 96 single only, full repeats, P7.

@@ -870,3 +870,24 @@ tools/gfx1201_10/cpu.sh -m cpu11.pilot audit "$phase"
 Read the actual steering file before using that digest. Release the
 lock and inspect the complete gate before any timing. This uses only
 the exposed control IDs in the pushed forecast, not the roster.
+
+**Untimed gate, December 17, 22:33 PST [observed].** At `244a06a5e5b`
+the command above (`phase=gate`) used 11.997 s under lock. Four
+processes, 160 dispatches, 20 actual bindings. `W/w-pilot-gate.json`
+and `orchestration/ledger/ledger.jsonl:cpu11_w_pilot_chunk` record the
+clock property, command hashes, exact packet bytes and checked digests.
+All five arms reproduced D and both protected axes for every fill
+and poison. `C/pilot_score.py:audit` compares raw and reconstructed
+receipts; `C/wire.py:bindings` verifies one private module per case
+and that the H marker never reached the native module. HIP runtime and
+driver 70226015, 32 reported units, Radeon RX 9070 XT. SMI printed
+`Driver not initialized` in this environment. Utilization, cap and
+measured clocks **unavailable**, not zero; holder and workload checks
+clear. The allowed `two_signals` diagnostic is retained. This is not
+yet timing clearance from the endpoint controls themselves.
+
+**Next command**: `phase=first` then `phase=repeat` as above in two
+separate E40/E41 lock gaps. `tools/gfx1201_10/cpu.sh -m cpu11.pilot_score
+events --write` then `--check` after P7 allows publication. Record all
+eight processes without replacing either pass. Never use these exposed
+contrasts as a held-out result, even if a point estimate looks accurate.
