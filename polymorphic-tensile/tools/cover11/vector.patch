@@ -1,0 +1,76 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -67,6 +67,6 @@
+         const bool cd = dest == "fp8" || dest == "bf8";
+         if(dtype.at(3) != '+' || left != abi.aType || right != abi.bType || output != abi.cType
+-           || output != abi.dType || abi.useScaleAB != "Scalar" || abi.useScaleCD != cd)
+-            throw std::runtime_error("wrong serialized scalar ABI");
++           || output != abi.dType || abi.useScaleAB != "Vector" || abi.useScaleCD || cd)
++            throw std::runtime_error("wrong serialized vector ABI");
+         bool transA = layout[0] == 'T', transB = layout[1] == 'T';
+         auto problem = Problem::GEMM_Strides(transA, transB, left, right, output, output, rows, cols, depth, batch,
+@@ -80,6 +80,6 @@
+         problem.setUseScaleAB(abi.useScaleAB);
+         problem.setUseScaleCD(cd);
+-        problem.setScaleA(Data::Float, 1);
+-        problem.setScaleB(Data::Float, 1);
++        problem.setScaleA(Data::Float, rows);
++        problem.setScaleB(Data::Float, cols);
+         if(cd)
+         {
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -124,4 +124,11 @@
+ enum Pattern { EXACT, ROWS, COLS, GENERAL };
+
++__host__ __device__ static float outerScale(bool first, unsigned index, Pattern pattern)
++{
++    if(first)
++        return pattern != ROWS && (index & 1) ? 2.f : 4.f;
++    return pattern != COLS && (index & 1) ? 0.125f : 0.5f;
++}
++
+ __global__ void generate(void* target, Format type, bool first, bool contiguous, unsigned extent,
+                          unsigned depth, unsigned batch, unsigned exactCount, Pattern pattern)
+@@ -167,5 +174,6 @@
+     const unsigned exponent = type == FLOAT ? 0x7f800000u : type == BFLOAT ? 0x7f80u : 0x7c00u;
+     const auto product = (1 + (row + instance) % 7) * (1 + (col + instance / 7) % 5);
+-    const auto expected = pattern == EXACT ? encode(product * exactCount / (narrow(type) ? 16384.f : 4096.f), type)
++    const float scale = outerScale(true, row, pattern) * outerScale(false, col, pattern);
++    const auto expected = pattern == EXACT ? encode(product * exactCount * scale / 8192.f, type)
+                          : pattern == GENERAL ? value : bitsAt(data, type, base + (pattern == ROWS ? col * rows : row));
+     if(narrow(type) ? value == 0x80u : (value & exponent) == exponent)
+@@ -214,13 +222,8 @@
+           output((narrow(outType) ? 1ULL : outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
+           workspace(bytes), bias(sizeof(float) * rows), previous(output.bytes), status(16),
+-          scaleA(4), scaleB(4), scaleC(narrow(outType) ? 4 : 0), scaleD(scaleC.bytes)
++          scaleA(sizeof(float) * rows), scaleB(sizeof(float) * cols), scaleC(0), scaleD(0)
+     {
+         require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
+-        require(narrow(inType) && narrow(secondType), "not a FNUZ input");
+-        const float scales[]{4.f, 0.5f, 1.f, 0.25f};
+-        unsigned index = 0;
+-        for(auto target : {&scaleA, &scaleB, &scaleC, &scaleD})
+-            if(target->ptr)
+-                check(hipMemcpy(target->ptr, &scales[index++], sizeof(float), hipMemcpyHostToDevice));
++        require(inType == FP8 && secondType == FP8 && (outType == HALF || outType == BFLOAT), "vector types");
+         check(hipMemset(bias.ptr, 0, bias.bytes));
+         check(hipStreamCreate(&stream));
+@@ -236,4 +239,9 @@
+             const bool contiguous = first ? transA : !transB;
+             const unsigned extent = first ? rows : cols;
++            const auto& scale = first ? scaleA : scaleB;
++            std::vector<float> values(extent);
++            for(unsigned index = 0; index < extent; ++index)
++                values[index] = outerScale(first, index, pattern);
++            check(hipMemcpy(scale.ptr, values.data(), scale.bytes, hipMemcpyHostToDevice));
+             hipLaunchKernelGGL(generate, dim3((extent * depth * batch + 255) / 256), dim3(256), 0, stream,
+                                target.ptr, first ? inputType : rightType, first, contiguous, extent, depth, batch,
+@@ -397,4 +405,7 @@
+                 check(hipblasLtMatmulDescSetAttribute(desc, attribute, &value.ptr, sizeof(value.ptr)));
+         };
++        const auto vectorMode = HIPBLASLT_MATMUL_MATRIX_SCALE_OUTER_VEC_32F;
++        for(auto attribute : {HIPBLASLT_MATMUL_DESC_A_SCALE_MODE, HIPBLASLT_MATMUL_DESC_B_SCALE_MODE})
++            check(hipblasLtMatmulDescSetAttribute(desc, attribute, &vectorMode, sizeof(vectorMode)));
+         scale(HIPBLASLT_MATMUL_DESC_A_SCALE_POINTER, problem.scaleA);
+         scale(HIPBLASLT_MATMUL_DESC_B_SCALE_POINTER, problem.scaleB);

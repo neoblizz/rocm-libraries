@@ -63,6 +63,34 @@
     "sha256": "d15b8916dcbaaaf9e931fc01228343dc7376609283413f1e0dd62ed30b28f0b4",
     "time": "2026-12-17T12:52:48.915045-08:00"
   },
+  "polymorphic-tensile/graph/cover11/fp8-array-rates.json": {
+    "sha256": "1c4fc138dbaee20dcce165438159cd087feb07fade6a2e9b477c4b2e32aa9c4b",
+    "time": "2026-12-17T21:11:39.704913-08:00"
+  },
+  "polymorphic-tensile/graph/cover11/fp8-array.json": {
+    "sha256": "554b75c9f7545963ea828195087d6b53914bf68206517b5473f2ac647801cf43",
+    "time": "2026-12-17T20:49:59.180087-08:00"
+  },
+  "polymorphic-tensile/graph/cover11/held-l3.json": {
+    "sha256": "bf4ab557d27bd7b70723886a23aec859e22d896645fa9c4b4f50d31f3057f88e",
+    "time": "2026-12-17T21:09:35.266992-08:00"
+  },
+  "polymorphic-tensile/graph/cover11/held-l4.json": {
+    "sha256": "edb22ff71fb649ffcb76d5003754268b79f441770b91970fdad035803e370da4",
+    "time": "2026-12-17T21:36:07.916856-08:00"
+  },
+  "polymorphic-tensile/graph/cover11/held-l5.json": {
+    "sha256": "62f90e8f4203c3eb17ab83379fb43300130118a762bfe8073a6924c01fb055e5",
+    "time": "2026-12-17T21:40:50.264930-08:00"
+  },
+  "polymorphic-tensile/graph/cover11/held-l6.json": {
+    "sha256": "2387fa161de0eef38c58543c92c3546dc847d4eccd72d4caf1a1eacfcd8b2370",
+    "time": "2026-12-17T21:44:33.304321-08:00"
+  },
+  "polymorphic-tensile/graph/cover11/held-l7.json": {
+    "sha256": "6b464d5b3f93ca776f0d19d19b1e137b8cfeef6f87410893506fe4ddbfa66440",
+    "time": "2026-12-17T22:19:01.867236-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-ga3-10-attribution.json": {
     "sha256": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
     "time": "2026-12-17T16:26:46.016188-08:00"
