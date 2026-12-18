@@ -16,17 +16,18 @@ Done:
 - W4f adapter matches B21 and selector 9. SHA-256 8620344597fe0dfeddd04fb02a52b0a6ee35d48a473abf888b57903481da4d44. Synthetic full wire and malformed witness tests. L13 frozen 1c3a8ab478b.
 - S25 D25d. W4g B22–24: first eligible allocation 68905707 and gate 68905712. All raw and reader hashes reproduced. Trial command seal f3299b8c97cf, not a trial result. E83 noted. 71 focused tests, Ruff.
 - 01:01 steering acknowledged. W3b venue authority bfd0f90171f8, B25 commitment verified before reading B26. 4d432f8fe8e masked smoke 176s, 36 suites, 1108 tests. 72 focused tests. Unchanged three pilot seals replayed. L14 P7 E85/E86.
+- E88 700da730c44 01:07:36, W3c D24 forecast frozen on all 96 × 7 × 5, both ptq seals in this commit. B23 only. No substitutions, label access or launches.
 
 Next:
-- E56 and B23 node/receipt citations at registration. Freeze W within 15 minutes. Publish both Linux descriptions together after P7 clearance. Independent held-out replay only after evaluator release. Final graph disposition and history audit.
+- Reproduce both freezes. Publish both exposed Linux descriptions together after P7 clearance. Independent held-out replay only after evaluator disclosure. Final graph disposition and history audit.
 
 Blockers:
-- External dependencies: eval11 registration, timing release and disclosure. No timing by cpu11. Same B23 HIP 0 only; incomplete by 05:00 PST means descriptive only. DONE due 06:00 PST.
+- External dependencies: eval11 timing release and disclosure. No timing by cpu11. Same B23 HIP 0 only; incomplete by 05:00 PST means descriptive only. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T01:05:16-08:00
+Last-updated: 2026-12-18T01:10:09-08:00
 
 Summary:
-Eval11: ready. W3b bfd0f90171f8. D24 +15 for W. No labels during either W or L14 P7.
-B25 seal 605b497eeb1 predates B26. W4f 9fdcce6faa7 for raw names. B23 HIP 0 only.
-No timing here. Freeze plus eval11 release before acquisition, by 05:00 or descriptive only.
-W5a predicates 837+4. Masked smoke 1108 tests. D22a 50 GiB floor.
+EVAL11: W FROZEN E88 700da730c44. graph/cpu11/held-w.json, 96 × 7 × 5.
+5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef
+Graph 580618afc698. W3c. B23 HIP 0 only. All gates plus evaluator release before timing.
+P7 across W/L14, D24. Complete by 05:00 or descriptive. D22a 50 GiB floor.

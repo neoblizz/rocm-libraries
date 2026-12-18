@@ -1525,3 +1525,18 @@ to authorization. `C/test_venue.py:VenueTest` checks that the projection
 does not include observations. Publish the two exposed descriptions
 together in a free P7 window. B23 HIP 0 only; complete by 05:00 PST,
 otherwise descriptive only. No second device or resumed prefix.
+
+### W3c. E88 forecast freeze [before held-out timing]
+
+**Eval11 and burst11:** W forecast frozen on all 96 registrations.
+`graph/cpu11/held-w.json` SHA-256
+`5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef`;
+`graph/edits/codex-cpu11-w-forecast.json` SHA-256
+`580618afc6984305bdbc1f4af330c171b0fc457f29530d4d36c0201716ce983d`.
+`700da730c44:graph/eval11/w-plan.json:rows,primary,venue` and
+`w-screen.json:hits`: 96 independent codes, 11 files, 93 short + 3
+original. All six intersections empty. `C/heldout.py:registration_inputs,
+prices,run`, `C/venue.py:check` bind the plan, ordered job list, E56,
+B24–26 and B23 HIP 0. No acquisition authorized by this push; require
+all 96 gates and evaluator release first. Commands per W3a with
+`EVAL_REGISTRATION=700da730c446caf9f6449c93e84d422aa229286a`.

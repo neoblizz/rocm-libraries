@@ -119,6 +119,10 @@
     "sha256": "6b464d5b3f93ca776f0d19d19b1e137b8cfeef6f87410893506fe4ddbfa66440",
     "time": "2026-12-17T22:19:01.867236-08:00"
   },
+  "polymorphic-tensile/graph/cpu11/held-w.json": {
+    "sha256": "5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef",
+    "time": "2026-12-18T01:09:11.437108-08:00"
+  },
   "polymorphic-tensile/graph/cpu11/w-linux-resolution.json": {
     "sha256": "49ce401c3ee9194b542cb48e89d297fc0b78ec6db8b6933a90fcdf1d3802eef1",
     "time": "2026-12-17T23:44:24.613997-08:00"
@@ -154,6 +158,10 @@
   "polymorphic-tensile/graph/edits/codex-add11-traffic-forecast.json": {
     "sha256": "640b2bd5a3a9b700507b7312ab551b87254f03a054c254b45b5d8951bcda6649",
     "time": "2026-12-17T20:17:12.239132-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cpu11-w-forecast.json": {
+    "sha256": "580618afc6984305bdbc1f4af330c171b0fc457f29530d4d36c0201716ce983d",
+    "time": "2026-12-18T01:09:11.488721-08:00"
   },
   "polymorphic-tensile/graph/edits/codex-cpu11-w-linux.json": {
     "sha256": "2e20022af7b64a866db01c80ca0e13cc32a8b5262f6793ae61cb2ffbd91158ec",

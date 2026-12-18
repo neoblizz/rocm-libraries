@@ -10,6 +10,8 @@ from perfwave9.panel import compact
 
 
 E46 = '7038daa5251b3afb6e4c8343a9503d70e068100a'
+E88 = '700da730c446caf9f6449c93e84d422aa229286a'
+PLAN = '637714872acbf7ec098f66c3fcf6a9b06316f74f9d83ed56fe465ee8b955c29d'
 JOBS = '24f6eff676a117a4e94468bcfb1802c52ed452ad5b40af0b2dc771d562bb995a'
 COMMITMENT = 'd18595041a4b2cbc73cab7d4bab86582cd1270e85e31b301dadeb78df8f92934'
 HELD = supply.OUT / 'held-w.json'
@@ -53,9 +55,11 @@ def registration_inputs(revision):
     require(int(git('show', '-s', '--format=%ct', controls)) <= int(git('show', '-s', '--format=%ct', pin)),
             'registration before disclosure')
     raw = supply.blob(pin, 'graph/eval11/w-plan.json')
+    require(pin == E88 and sha(raw) == PLAN, 'not the E88 registration')
     plan = parse(raw)
     jobs = parse(supply.blob(pin, 'graph/eval11/w-jobs.json'))
     check_plan(plan, jobs)
+    venue.check(plan['venue'], qualified)
     source = plan['controls']
     git('merge-base', '--is-ancestor', controls, source['control_release'])
     git('merge-base', '--is-ancestor', source['control_release'], 'origin/pt/codex-cpu11')
@@ -68,7 +72,7 @@ def registration_inputs(revision):
     require(all(plan[key] == evidence[key] for key in ('roster_sha256', 'paths_sha256', 'support_sha256',
                                                        'cases_sha256', 'jobs_sha256')), 'different W supply')
     return plan['rows'], jobs, proofs, dict(evidence, registration=pin, plan_sha256=sha(raw), control_release=controls,
-                                          venue=qualified)
+                                          venue=plan['venue'], venue_authority_sha256=sha(encode(qualified)))
 
 
 def prices(cases, jobs, proofs):
