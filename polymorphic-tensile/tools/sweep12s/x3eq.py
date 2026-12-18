@@ -9,6 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from graph_origami.evidence import ROOT, git, parse, require, sha
+from perfwave9.panel import compact
 
 
 PIN = 'a84d2f33630'
@@ -84,6 +85,36 @@ def serialize(frame):
     require(tasks.keys() == {row['id'] for row in frame['rows']} and
             all(job['packets_sha256'] == hashes[case] for case, job in tasks.items()), 'C20 packet drift')
     return raw, build, tasks
+
+
+def parts(frame, kernels, packets, builds):
+    from eval12.plan import frame_for
+
+    require(frame['extensions'] == list(WIRES) and frame['history']['C20'] == git('rev-parse', PIN), 'wrong C20 plan')
+    for extension in WIRES:
+        part = frame_for(dict(frame, kernels=kernels), extension)
+        require(part['rows'] == shard(extension), 'different Equality panel')
+        build = builds[extension]
+        size = 3 * len(part['rows'])
+        stream = b''.join(packets.splitlines(keepends=True)[:size])
+        require(sha(stream) == build['packets_sha256'], 'different C20 packet split')
+        packets = packets[len(stream):]
+        with adapter(extension) as module:
+            request = module.pack_input(part)
+            require(sha(request) == build['input_sha256'], 'C20 input drift')
+            yield module, part, stream, request
+    require(not packets, 'trailing packets')
+
+
+def forecast(frame, payload, builds):
+    rows, calls = {}, {}
+    for module, part, stream, _ in parts(frame, parse(payload[1]), payload[2], builds):
+        result = module.prices(part, stream.decode('ascii'), power_cap_w=750, cus=304)
+        require(rows.keys().isdisjoint(result), 'duplicate C20 case')
+        rows.update(result)
+        calls[part['extension']] = dict(revision=frame['history']['C20'], packets_sha256=sha(stream),
+                                        output_sha256=sha(compact(result)))
+    return rows, calls
 
 
 if __name__ == '__main__':

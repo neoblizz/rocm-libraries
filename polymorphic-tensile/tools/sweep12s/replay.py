@@ -102,7 +102,11 @@ def predict(group):
     with forecast.archive(forecast.P1, forecast.ARCHIVE) as (root, env):
         require(all(sha((root / name).read_bytes()) == digest for name, digest in
                     builder['evidence']['builder_sha256'].items()), 'wrong P1 export')
-        rows, calls = forecast.run_p1(root, env, payload, False)
+        if group == 'S05':
+            from sweep12s import x3eq
+            rows, calls = x3eq.forecast(frame, payload, config['builds'])
+        else:
+            rows, calls = forecast.run_p1(root, env, payload, False)
     require(rows.keys() == config['jobs'].keys(), 'partial forecast')
     for row in frame['rows']:
         forecast.check_price(row, rows[row['id']], config['jobs'][row['id']], False)

@@ -38,26 +38,55 @@ def stage(group, sku='M3000100'):
     kernels = verified(path(group, 'kernels.json'), OWN)
     packets = verified(path(group, 'packets.tsv'), OWN)
     jobs = verified(path(group, 'jobs.json'), OWN)
-    request = preflight.WIRES['x1'].pack_input(dict(frame, kernels=parse(kernels)))
-    build = parse(jobs)['builds']['x1']
-    require(frame['extensions'] == ['x1'] and frame['kernels_sha256'] == sha(kernels) and
-            frame['packets_sha256'] == sha(packets) == build['packets_sha256'] and
-            build['input_sha256'] == sha(request) and parse(jobs)['plan_sha256'] == sha(compact(frame)), 'input drift')
-    inputs = {'jobs.json': jobs, 'packets.tsv': packets, 'input': request,
+    config = parse(jobs)
+    require(frame['kernels_sha256'] == sha(kernels) and frame['packets_sha256'] == sha(packets) == config['packets_sha256']
+            and config['plan_sha256'] == sha(compact(frame)), 'input drift')
+    inputs = {'jobs.json': jobs, 'packets.tsv': packets,
               'dispatch.py': verified(ROOT / 'tools/sweep12s/dispatch.py', 'HEAD'),
               'd21.py': stratum.variant(source('tools/burst11/d21.py'), sku), 'w.py': source('tools/burst11/w.py'),
               'perfwave9/worker.py': verified(ROOT / 'tools/perfwave9/worker.py', 'HEAD')}
+    builds = config['builds']
+    files = {}
+    for name in ('build-gfx942/library/libhipblaslt.so', 'build-gfx942/tensilelite/libtensilelite-host.so'):
+        files[name] = sha((STASH / name).read_bytes())
+    if group == 'S05':
+        from sweep12s import x3eq
+        home = DATA / 'c20'
+        inputs['eqprobe.sh'] = verified(ROOT / 'tools/sweep12s/eqprobe.sh', 'HEAD')
+        for module, part, stream, request in x3eq.parts(frame, parse(kernels), packets, builds):
+            wire, abi = part['extension'], part['abi']
+            inputs[wire + '.input'] = request
+            check_probe(files, home, abi, builds[wire])
+            releases = home / 'd21/inputs'
+            for release, images in builds[wire]['releases'].items():
+                require(module.images(releases / release) == images, 'C20 image drift')
+            libs = [home / name for name in ('build-gfx942/library', 'build-gfx942/tensilelite', 'sdk/lib', 'sdk/llvm/lib')]
+            env = dict(os.environ, LD_LIBRARY_PATH=':'.join(map(str, libs)))
+            actual = subprocess.check_output([home / 'd21' / abi / 'pack', releases], input=request, env=env)
+            require(actual == stream, 'staged C20 serialization drift')
+    else:
+        request = preflight.WIRES['x1'].pack_input(dict(frame, kernels=parse(kernels)))
+        build = builds['x1']
+        require(frame['extensions'] == ['x1'] and sha(packets) == build['packets_sha256'] and
+                build['input_sha256'] == sha(request), 'wrong X1 inputs')
+        inputs['input'] = request
+        check_probe(files, STASH, 'abi1', build)
     for name, raw in inputs.items():
         file = folder / name
         file.parent.mkdir(exist_ok=True)
         file.write_bytes(raw)
-    files = {f'stage/{group}/{name}': sha(raw) for name, raw in inputs.items()}
-    for name in ('d21/abi1/pack', 'd21/abi1/probe', 'd21/abi1/pack.cpp', 'd21/abi1/probe.cpp',
-                 'build-gfx942/library/libhipblaslt.so', 'build-gfx942/tensilelite/libtensilelite-host.so'):
-        files[name] = sha((STASH / name).read_bytes())
-    for name in ('pack', 'probe'):
-        require(files['d21/abi1/' + name + '.cpp'] == build[name + '_source'], 'source change')
+        if name == 'eqprobe.sh':
+            file.chmod(0o700)
+        files[f'stage/{group}/{name}'] = sha(raw)
     return files
+
+
+def check_probe(files, home, abi, build):
+    for name in ('pack', 'probe'):
+        prefix = f'd21/{abi}/{name}'
+        for item in (prefix, prefix + '.cpp'):
+            files[item] = sha((home / item).read_bytes())
+        require(files[prefix + '.cpp'] == build[name + '_source'], 'source change')
 
 
 def inventory(spec):

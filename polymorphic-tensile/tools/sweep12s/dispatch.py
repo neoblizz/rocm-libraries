@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Usage: staged by sweep12s.transport on a pinned compute node; dispatch.py S01 gate|timed."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -33,10 +34,27 @@ def main(group, action):
     buses = d21.bus_map(plan, Path.cwd())
     source = base / 'stage' / group
     data = json.loads((source / 'jobs.json').read_bytes())
-    data['build'] = data['builds']['x1']
-    env, binary = d21.runtime(base, 'L4', data)
-    packet = subprocess.check_output([binary.parent / 'pack', env['PT_PERFWAVE_INPUTS']], env=env,
-                                     input=(source / 'input').read_bytes())
+    equality = group == 'S05'
+    abis = {'x3f': 'abi3f', 'x3s': 'abi3s'} if equality else {'x1': 'abi1'}
+    require(data['builds'].keys() == abis.keys(), 'wrong probe set')
+    if equality:
+        require(set(buses) == set(range(8)) and {job['forced_gpu'] for job in data['jobs'].values()} == set(buses)
+                and all(job['wire'] == ('x3f' if job['forced_gpu'] < 4 else 'x3s') for job in data['jobs'].values()),
+                'mixed Equality lanes')
+    packet = b''
+    for wire, abi in abis.items():
+        d21.ABIS[wire] = abi
+        env, binary = d21.runtime(base, wire, dict(data, build=data['builds'][wire]))
+        request = source / (wire + '.input' if equality else 'input')
+        stream = subprocess.check_output([binary.parent / 'pack', env['PT_PERFWAVE_INPUTS']], env=env,
+                                         input=request.read_bytes())
+        require(hashlib.sha256(stream).hexdigest() == data['builds'][wire]['packets_sha256'],
+                'wrong packet segment')
+        packet += stream
+        if equality:
+            Path('links').rename('links-' + wire)
+    if equality:
+        binary = source / 'eqprobe.sh'
     require(packet == (source / 'packets.tsv').read_bytes(), 'different serialized launch')
     timed = action == 'timed'
     if timed:

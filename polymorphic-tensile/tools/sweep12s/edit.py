@@ -26,6 +26,8 @@ def edit(group):
                   predicted_delta=dict(source='prices.json:rows[case].predicted_delta', sha256=sha(prices),
                                        median_pct=median(row['predicted_delta'] for row in rows.values())),
                   measured_delta=None, evidence=[str(file.relative_to(ROOT)) for file in files.values() if file.exists()])
+    if group == 'S05':
+        record['regime'] = 'C20 X3 Equality Float and packed A, GA2 1->2, protected USO, batch one'
     if files['score.json'].exists():
         score = parse(files['score.json'].read_bytes())
         seal = parse(files['commitment.json'].read_bytes())
