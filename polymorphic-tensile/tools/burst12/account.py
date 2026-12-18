@@ -16,6 +16,12 @@ REPORTS = profile.DATA / 'account'
 GROUPS = {'native': ('r12-', 'd12-'), 'p5': ('m12-',)}
 FIELDS = 'JobID,JobName,State,ExitCode,Elapsed,Submit,Start,End'
 CUTOFF = datetime.fromisoformat('2026-12-18T14:45:00-08:00')
+WIND_DOWN = datetime.fromisoformat('2026-12-18T10:54:00-08:00')
+WIND_DOWN_GATES = {'d12-a-gate': '68907975', 'm12-eq-gate-b': '40651'}
+
+
+def deadline(tag, job):
+    return WIND_DOWN if WIND_DOWN_GATES.get(tag) == job else CUTOFF
 
 
 def read(path):
@@ -52,7 +58,7 @@ done'''
 
 def cutoff(tag, job):
     now = datetime.now(timezone.utc)
-    require(now >= CUTOFF, 'before the pending cutoff')
+    require(now >= deadline(tag, job), 'before the pending cutoff')
     check = no_start(tag, job)
     require(catalog('native' if tag.startswith('d12-') else 'p5').get(job) == tag, 'local submission mismatch')
     folder = JOBS / tag
@@ -125,10 +131,10 @@ def audit(job, tag, accounting, events):
         request = folder.parent / 'cancel-request'
         record = read(request)
         require(not events and not folder.exists() and record['pending'] == f'{job}|pt-{tag}|PENDING'
-                and datetime.fromisoformat(record['time']) >= CUTOFF and accounting['start'] is None,
+                and datetime.fromisoformat(record['time']) >= deadline(tag, job) and accounting['start'] is None,
                 'inconsistent cancellation')
         return dict(accounting, job=job, action='unallocated', result=None, ledger_entries=0,
-                    request=profile.sha(request), node=None, pci={}, prior=None)
+                    request=profile.sha(request), requested_at=record['time'], node=None, pci={}, prior=None)
     proof = read(folder / 'receipt.json')
     result = int((folder / 'result').read_text())
     require(job == proof['id'] == (folder / 'id').read_text().strip() == (folder / 'started').read_text().strip()

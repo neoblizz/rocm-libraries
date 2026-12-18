@@ -15,6 +15,12 @@ DUPLICATE = b'42|pt-d12-a-gate|FAILED|1:0|00:00:00|01|None|01|\n'
 CANCEL = b'42|pt-d12-a-gate|CANCELLED by 123|0:0|00:00:00|01|None|03|\n'
 
 
+def test_owner_wind_down_matches_only_the_two_pending_gates():
+    assert account.deadline(TAG, '68907975') == account.deadline('m12-eq-gate-b', '40651') == account.WIND_DOWN
+    for tag, job in [(TAG, '40651'), ('m12-eq-gate', '40651'), ('d12-a-aa', '68907975'), (TAG, '42')]:
+        assert account.deadline(tag, job) == account.CUTOFF > account.WIND_DOWN
+
+
 @pytest.fixture
 def controller(tmp_path, monkeypatch):
     jobs = tmp_path / 'pt-data/codex-burst12/jobs'

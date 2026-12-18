@@ -43,9 +43,11 @@
     "binding": "graph/burst12/m12-eq-gate.json:binding",
     "exposed_only": "graph/burst12/profile-result.json",
     "refusals": [{"job": "40648", "attempts": 0, "reason": "different assigned PCI bus", "proof": "graph/burst12/m12-eq-gate-refusal.json"}],
-    "stage": "40651 pending at 09:20 PST on the unchanged C42 plan. No successful gate or timing.",
+    "stage": "not run (owner wind-down)",
+    "stop": {"job": "40651", "state": "CANCELLED", "started": false, "accounting": "graph/burst12/slurm-accounting.json:jobs.m12-eq-gate-b"},
+    "measured_bodies": 0,
     "scoring": "C32 requires the entire verified gate, firsts and repeats on that binding. Tree descriptive only."
   },
   "measured_delta": null,
-  "evidence": ["notes/codex-burst12.md:C32,C35,C37,C39,C40", "graph/burst12/equality-screen.json", "graph/burst12/equality-availability.json", "graph/burst12/equality-draw.json"]
+  "evidence": ["notes/codex-burst12.md:C32,C35,C37,C39,C40,C44,C54", "graph/burst12/equality-screen.json", "graph/burst12/equality-availability.json", "graph/burst12/equality-draw.json"]
 }

@@ -1,0 +1,1082 @@
+{
+  "actions": {
+    "counter": 1,
+    "cpu": 16,
+    "gate": 5,
+    "inventory": 6,
+    "refusal": 1,
+    "timed": 8,
+    "unallocated": 2
+  },
+  "clocks": "scheduler-local timestamps; no cross-cluster duration comparison",
+  "count": 39,
+  "groups": {
+    "native": {
+      "accounting_sha256": "832f3921c54287d7412ebaeae70afed4eb77332c2b8f7513b4e5ca2d133cd395",
+      "allocations": 21,
+      "requests": 22,
+      "startup_duplicates": 2
+    },
+    "p5": {
+      "accounting_sha256": "111fd294ad222ec34c5791493d75456dbf3603c41e6d0f26cd3b8855a298cfbc",
+      "allocations": 16,
+      "requests": 17,
+      "startup_duplicates": 0
+    }
+  },
+  "jobs": {
+    "d12-a-gate": {
+      "action": "unallocated",
+      "code": "0:0",
+      "elapsed": "00:00:00",
+      "end": "2026-12-18T14:02:25",
+      "job": "68907975",
+      "ledger_entries": 0,
+      "node": null,
+      "pci": {},
+      "prior": null,
+      "request": "775d4d42d35387c5451e2524a6bb35cc45bf9895d9274393b8d6d58ae5607d27",
+      "requested_at": "2026-12-18T19:02:23.378093+00:00",
+      "result": null,
+      "start": null,
+      "startup_duplicate": false,
+      "state": "CANCELLED",
+      "submit": "2026-12-18T10:41:15"
+    },
+    "d12-inventory": {
+      "action": "inventory",
+      "code": "1:0",
+      "elapsed": "00:00:11",
+      "end": "2026-12-18T10:13:25",
+      "job": "68907533",
+      "ledger_entries": 0,
+      "node": "c901e71d9d8ffc8b1d8550dba8344484fb0fa3bb70c553971a452fd1f87e132b",
+      "pci": {
+        "0": {
+          "bus": "ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "1": {
+          "bus": "6df53be44e7744d5d6547dbd7a899d257b9107d7d409d86b80987291f736e69f",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "2": {
+          "bus": "f597579022e9225b4eb1361f182a4ed0fdc2d84a9b4a892ad9acb86582b1de6c",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "3": {
+          "bus": "8ff2a06681fb361f827e8893a6c64ca91c3a8874ec81b6560367b6b3e260e73e",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "4": {
+          "bus": "b233faa80ec8ead55f076bc518bd7272ff0703e4b9247f44e010a6a9ae5c1d71",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "5": {
+          "bus": "25c5463048ebb6c215b5c16ed08a92ddcf3561e47b70e745c567145c2e0eab9f",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "6": {
+          "bus": "c4f3cc5230d290701193e2a898646419fabfefb3ac96c0d871b95716d6c8905a",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "7": {
+          "bus": "3431aef7d9094cc754786c26c89271fb7a23e13b7adf0910590bead03c0f9bf1",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        }
+      },
+      "prior": null,
+      "receipt": "d12e3ba9dfcd4e72e200172583afdfa790c8ab0a9a415feb12848025c4f15324",
+      "result": 1,
+      "start": "2026-12-18T10:13:14",
+      "startup_duplicate": true,
+      "state": "FAILED",
+      "submit": "2026-12-18T09:29:34"
+    },
+    "d12-inventory2": {
+      "action": "inventory",
+      "code": "3:0",
+      "elapsed": "00:00:13",
+      "end": "2026-12-18T10:16:28",
+      "job": "68907820",
+      "ledger_entries": 0,
+      "node": "2124a8df25ec948bb2873391f6bf41334f0eb71683df3636f890a67671cad1ca",
+      "pci": {
+        "0": {
+          "bus": "ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "1": {
+          "bus": "6df53be44e7744d5d6547dbd7a899d257b9107d7d409d86b80987291f736e69f",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "2": {
+          "bus": "f597579022e9225b4eb1361f182a4ed0fdc2d84a9b4a892ad9acb86582b1de6c",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "3": {
+          "bus": "8ff2a06681fb361f827e8893a6c64ca91c3a8874ec81b6560367b6b3e260e73e",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "4": {
+          "bus": "b233faa80ec8ead55f076bc518bd7272ff0703e4b9247f44e010a6a9ae5c1d71",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "5": {
+          "bus": "25c5463048ebb6c215b5c16ed08a92ddcf3561e47b70e745c567145c2e0eab9f",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "6": {
+          "bus": "c4f3cc5230d290701193e2a898646419fabfefb3ac96c0d871b95716d6c8905a",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        },
+        "7": {
+          "bus": "3431aef7d9094cc754786c26c89271fb7a23e13b7adf0910590bead03c0f9bf1",
+          "device": "0x74a1",
+          "revision": "0x00",
+          "sha256": "fb70f52cbe2e1594e070d8605000cd3e6f44841e1e25eed2667022327c786e55"
+        }
+      },
+      "prior": null,
+      "receipt": "7b89e6935f36fa308ef4bca37c88e462b6b8cff12af6e378e6c9e90be7429548",
+      "result": 3,
+      "start": "2026-12-18T10:16:15",
+      "startup_duplicate": true,
+      "state": "FAILED",
+      "submit": "2026-12-18T10:16:08"
+    },
+    "m12-build-01": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:03:12",
+      "end": "2026-12-18T14:53:15",
+      "job": "40623",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "f7b963a93ad4176ee1722feac4eb6ab648d7d64ac7e254cc97cc76d67bf3b84b",
+      "result": 0,
+      "start": "2026-12-18T14:50:03",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:50:03"
+    },
+    "m12-build-02": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:12",
+      "end": "2026-12-18T14:55:19",
+      "job": "40624",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "8fafc0ae3e6981e864757e5ee4db455ea336311fb74a133ef002b28b251532e5",
+      "result": 0,
+      "start": "2026-12-18T14:55:07",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:55:07"
+    },
+    "m12-build-03": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:02:01",
+      "end": "2026-12-18T14:57:42",
+      "job": "40625",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "c1f1f9e7c82277ef72f9fd3a9905c3b9bd9b3748255f789c8967d288419710d1",
+      "result": 0,
+      "start": "2026-12-18T14:55:41",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:55:41"
+    },
+    "m12-build-04": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:31",
+      "end": "2026-12-18T14:58:20",
+      "job": "40627",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "eee87c85b63a0eca7fa7c386e784462afdf47f228c7a5bff700dcc985e894170",
+      "result": 0,
+      "start": "2026-12-18T14:57:49",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:57:49"
+    },
+    "m12-build-05": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:11",
+      "end": "2026-12-18T14:58:36",
+      "job": "40628",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "cc8f9510566dfc4f347f26741076a488cb32c7b41d0ad6c1a3eb362da62faab0",
+      "result": 0,
+      "start": "2026-12-18T14:58:25",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:58:25"
+    },
+    "m12-build-06": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:01:02",
+      "end": "2026-12-18T15:00:01",
+      "job": "40629",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "484c8388a894bf1ab4f592d8609508a75b537b866e7216687c81629f0a5fd10c",
+      "result": 0,
+      "start": "2026-12-18T14:58:59",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:58:59"
+    },
+    "m12-build-07": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:05:41",
+      "end": "2026-12-18T15:06:47",
+      "job": "40630",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "a849b25f11985fdca712cf9bb51d4d06ff939e959ba7f623403359851175391f",
+      "result": 0,
+      "start": "2026-12-18T15:01:06",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T15:01:06"
+    },
+    "m12-build-08": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:07",
+      "end": "2026-12-18T15:07:27",
+      "job": "40631",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "c4bcc1a90260f90cc54ebc2abf99916d009e445425998ec72ac0eb03d040d45b",
+      "result": 0,
+      "start": "2026-12-18T15:07:20",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T15:07:20"
+    },
+    "m12-build-09": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:25",
+      "end": "2026-12-18T15:08:19",
+      "job": "40632",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "ec389c474056df852d26145b2b95ae790e386e8903d02d2eb4846b00865a4c91",
+      "result": 0,
+      "start": "2026-12-18T15:07:54",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T15:07:54"
+    },
+    "m12-eq-gate": {
+      "action": "refusal",
+      "code": "1:0",
+      "elapsed": "00:00:02",
+      "end": "2026-12-18T15:32:49",
+      "job": "40648",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {
+        "0": {
+          "bus": "ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8",
+          "device": "0x75a3",
+          "revision": "0x00",
+          "sha256": "a3e30b9e9ae243180f403367f9b9eb067f3c72be342bf608893210b10894532f"
+        }
+      },
+      "prior": {
+        "commit": "a8ca02977a5b6d756fb76d402c25f4fa0fed2afe",
+        "prediction": "polymorphic-tensile/graph/burst12/m12-eq-gate.json",
+        "sha256": "21875d582bc30f3393843ab8c2769cc5ee5dcd157a0788ba43c0e4d7ac3f821b"
+      },
+      "receipt": "4f57601dc718ddbbdf2c88d89328fb2e3a25e3d5a04c488d4954c4114f931e42",
+      "result": 1,
+      "start": "2026-12-18T15:32:47",
+      "startup_duplicate": false,
+      "state": "FAILED",
+      "submit": "2026-12-18T15:32:47"
+    },
+    "m12-eq-gate-b": {
+      "action": "unallocated",
+      "code": "0:0",
+      "elapsed": "00:00:00",
+      "end": "2026-12-18T19:07:13",
+      "job": "40651",
+      "ledger_entries": 0,
+      "node": null,
+      "pci": {},
+      "prior": null,
+      "request": "8377f4a03c04f2b971848910f976e96abe9f3d135551e7fc3d65618f63994142",
+      "requested_at": "2026-12-18T19:02:23.432361+00:00",
+      "result": null,
+      "start": null,
+      "startup_duplicate": false,
+      "state": "CANCELLED",
+      "submit": "2026-12-18T16:24:34"
+    },
+    "m12-inventory": {
+      "action": "inventory",
+      "code": "1:0",
+      "elapsed": "00:00:02",
+      "end": "2026-12-18T14:34:26",
+      "job": "40618",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {
+        "0": {
+          "bus": "8a8aa64716e25f2cb400f14c3e40f758e264531cd87d36706b88c04b351babe0",
+          "device": "0x75a3",
+          "revision": "0x00",
+          "sha256": "a3e30b9e9ae243180f403367f9b9eb067f3c72be342bf608893210b10894532f"
+        }
+      },
+      "prior": null,
+      "receipt": "5f4bd36b0e2931007e9786aa987cd14f7e09214725836fefa09f59a231bf71ac",
+      "result": 1,
+      "start": "2026-12-18T14:34:24",
+      "startup_duplicate": false,
+      "state": "FAILED",
+      "submit": "2026-12-18T14:34:22"
+    },
+    "m12-list": {
+      "action": "inventory",
+      "code": "0:0",
+      "elapsed": "00:00:02",
+      "end": "2026-12-18T14:36:22",
+      "job": "40619",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {
+        "0": {
+          "bus": "cacfd68bf20e07a6ec120c547857b5c3ed08b8f86d047999a0c0d4d4b573cbb9",
+          "device": "0x75a3",
+          "revision": "0x00",
+          "sha256": "a3e30b9e9ae243180f403367f9b9eb067f3c72be342bf608893210b10894532f"
+        }
+      },
+      "prior": null,
+      "receipt": "01af2c2818f834563ced17e2189f45c9d6c7570bf612c56c1c9db1436508a275",
+      "result": 0,
+      "start": "2026-12-18T14:36:20",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:36:18"
+    },
+    "m12-packets": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:09",
+      "end": "2026-12-18T15:08:55",
+      "job": "40633",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "6394239c64b9560fc8913077b0ed603c2e37341307ac5868067a935dcd6f2a60",
+      "result": 0,
+      "start": "2026-12-18T15:08:46",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T15:08:46"
+    },
+    "m12-profile": {
+      "action": "timed",
+      "code": "0:0",
+      "elapsed": "00:00:03",
+      "end": "2026-12-18T14:46:12",
+      "job": "40622",
+      "ledger_entries": 2,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {
+        "0": {
+          "bus": "cacfd68bf20e07a6ec120c547857b5c3ed08b8f86d047999a0c0d4d4b573cbb9",
+          "device": "0x75a3",
+          "revision": "0x00",
+          "sha256": "a3e30b9e9ae243180f403367f9b9eb067f3c72be342bf608893210b10894532f"
+        }
+      },
+      "prior": {
+        "commit": "4e6b6b9216936a25c5a55b60fa8fd2f58834b2e8",
+        "prediction": "polymorphic-tensile/graph/burst12/m12-profile.json",
+        "sha256": "1671f5e4e326e0568779afddd1f2d28ab2f07ac2c285a5dd46ad544146e622e3"
+      },
+      "receipt": "2cf49930180d202ec3f9bad84d7535287e8ceac782516354714309e4e994bb09",
+      "result": 0,
+      "start": "2026-12-18T14:46:09",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:46:09"
+    },
+    "m12-profile-build": {
+      "action": "cpu",
+      "code": "1:0",
+      "elapsed": "00:00:02",
+      "end": "2026-12-18T14:43:51",
+      "job": "40620",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "14457cbaf6edb3ae7658441a01b65345febd0f4dc1d763fbb66e50281016d892",
+      "result": 1,
+      "start": "2026-12-18T14:43:49",
+      "startup_duplicate": false,
+      "state": "FAILED",
+      "submit": "2026-12-18T14:43:47"
+    },
+    "m12-profile-build2": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:02",
+      "end": "2026-12-18T14:44:50",
+      "job": "40621",
+      "ledger_entries": 0,
+      "node": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+      "pci": {},
+      "prior": null,
+      "receipt": "d38dfd51f9ca94d7d27934b6b1b96313c1b1160eb1c965407f782553029fecfd",
+      "result": 0,
+      "start": "2026-12-18T14:44:48",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T14:44:48"
+    },
+    "r12-gate": {
+      "action": "gate",
+      "code": "0:0",
+      "elapsed": "00:00:28",
+      "end": "2026-12-18T09:23:32",
+      "job": "68907504",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "a89e3dabf89cffe2d9e9ae04a1205c9dde20779b",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-gate.json",
+        "sha256": "bfefd3aa81e81df1d8cdd71b4ad889b760165abf85c541f108593459fde64353"
+      },
+      "receipt": "7cd676309cc59eb066a4182f5a2ed1a287e43d0e5148b6e55246027a8345ae15",
+      "result": 0,
+      "start": "2026-12-18T09:23:04",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:23:04"
+    },
+    "r12-images": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:34",
+      "end": "2026-12-18T09:37:39",
+      "job": "68907576",
+      "ledger_entries": 0,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {},
+      "prior": null,
+      "receipt": "3a43f3c5f2740d0e63b0fb1c4c20800cac42d5760cd995de3ba78ef5d012059f",
+      "result": 0,
+      "start": "2026-12-18T09:37:05",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:31:08"
+    },
+    "r12-inventory": {
+      "action": "inventory",
+      "code": "3:0",
+      "elapsed": "00:00:11",
+      "end": "2026-12-18T09:17:21",
+      "job": "68907463",
+      "ledger_entries": 0,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": null,
+      "receipt": "59b05038e1d81e004231f527ce3d854e5728b946fa88c07ac176524a8c4d3e39",
+      "result": 3,
+      "start": "2026-12-18T09:17:10",
+      "startup_duplicate": false,
+      "state": "FAILED",
+      "submit": "2026-12-18T09:17:07"
+    },
+    "r12-list": {
+      "action": "inventory",
+      "code": "0:0",
+      "elapsed": "00:00:25",
+      "end": "2026-12-18T09:20:45",
+      "job": "68907496",
+      "ledger_entries": 0,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": null,
+      "receipt": "0b8211ebe6d54af0fa63208d60fe49bc7c554b2a55467aa389fcb19ba54fbd40",
+      "result": 0,
+      "start": "2026-12-18T09:20:20",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:20:18"
+    },
+    "r12-probe": {
+      "action": "counter",
+      "code": "0:0",
+      "elapsed": "00:00:47",
+      "end": "2026-12-18T09:25:19",
+      "job": "68907512",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "c38452a7d4a4f49862e7fabbe1331fd53ce6daf0",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-probe.json",
+        "sha256": "c42510c13a844754310f519abb7cdab16f980b3179f3cb25752ad80391110d59"
+      },
+      "receipt": "55d7c3470bed3c8ceb31af2c923fb20500fbdb443a1fc926ee9dca6f8848135d",
+      "result": 0,
+      "start": "2026-12-18T09:24:32",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:24:29"
+    },
+    "r12-stage": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:40",
+      "end": "2026-12-18T09:19:39",
+      "job": "68907473",
+      "ledger_entries": 0,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {},
+      "prior": null,
+      "receipt": "7671b6143dc36c1da8ac86b5cfa6cadfdaa935b6b251162a5abcee0878a7a015",
+      "result": 0,
+      "start": "2026-12-18T09:18:59",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:18:55"
+    },
+    "r12-timed": {
+      "action": "timed",
+      "code": "0:0",
+      "elapsed": "00:00:36",
+      "end": "2026-12-18T09:27:03",
+      "job": "68907524",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "c7335d81075eb01d4b211acf2aea5ff05b20dac3",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-timed.json",
+        "sha256": "7ae0ec4bbe821fc31f74bec29d6b495518f893df48c40c6c178cf008382bfda1"
+      },
+      "receipt": "2f687d066181ee6c95cee6dd20eb217085b52f020d58343ad808259b290a2770",
+      "result": 0,
+      "start": "2026-12-18T09:26:27",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:26:23"
+    },
+    "r12-v-gate-01": {
+      "action": "gate",
+      "code": "1:0",
+      "elapsed": "00:00:17",
+      "end": "2026-12-18T09:52:19",
+      "job": "68907686",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "bdcd83091c6e47eddccba92ac7ba6f6f823ea3fe",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-v-gate.json",
+        "sha256": "ffddcc268aabe651a10c5dae34c45bd1e08f20eab6cf167b3cee408ab692bf0b"
+      },
+      "receipt": "fb325d2843b7d1fc6cca0adfde28449faed207293ac59a70e8056f95ba28fcc5",
+      "result": 1,
+      "start": "2026-12-18T09:52:02",
+      "startup_duplicate": false,
+      "state": "FAILED",
+      "submit": "2026-12-18T09:52:01"
+    },
+    "r12-v2-first-01": {
+      "action": "timed",
+      "code": "0:0",
+      "elapsed": "00:01:10",
+      "end": "2026-12-18T10:04:23",
+      "job": "68907763",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "0b7c753d17c99b7c9dcf1785c668919fa7d3e116",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-v2-timed.json",
+        "sha256": "71debec93cf2c9c67043de41ae0498caf690cd13ed414c3695e7559b94d0c690"
+      },
+      "receipt": "3908f0608ccc6bbb5a4d9bbdcfe4c617b8a6ccd7df78ebe3d3f1dd344d637562",
+      "result": 0,
+      "start": "2026-12-18T10:03:13",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T10:03:11"
+    },
+    "r12-v2-gate-01": {
+      "action": "gate",
+      "code": "0:0",
+      "elapsed": "00:00:59",
+      "end": "2026-12-18T10:01:40",
+      "job": "68907729",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "b5fd3f340f260678baaef2007d30611816a50aa8",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-v2-gate.json",
+        "sha256": "4500cc0773aa6c1973da1fbd26f27d1cc39bd9c087a03e69544141a38e2399f5"
+      },
+      "receipt": "abb08a50aa2385eee9258dd1190383f52bd93f4358d57dffc80f3ad747a7bea4",
+      "result": 0,
+      "start": "2026-12-18T10:00:41",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T10:00:38"
+    },
+    "r12-v2-repeat-01": {
+      "action": "timed",
+      "code": "0:0",
+      "elapsed": "00:01:01",
+      "end": "2026-12-18T10:06:28",
+      "job": "68907770",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "0b7c753d17c99b7c9dcf1785c668919fa7d3e116",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-v2-timed.json",
+        "sha256": "71debec93cf2c9c67043de41ae0498caf690cd13ed414c3695e7559b94d0c690"
+      },
+      "receipt": "e17ae1a6297749c6fc632c65cf919c42d79a0379de2e977baf3c8a973e9d6313",
+      "result": 0,
+      "start": "2026-12-18T10:05:27",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T10:05:23"
+    },
+    "r12-variant": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:14",
+      "end": "2026-12-18T09:50:36",
+      "job": "68907682",
+      "ledger_entries": 0,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {},
+      "prior": null,
+      "receipt": "358921b25ca42cf0a9c22e9b6d684ba90375f929e50deb2bd25e1f04ddd55827",
+      "result": 0,
+      "start": "2026-12-18T09:50:22",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:50:19"
+    },
+    "r12-variant2": {
+      "action": "cpu",
+      "code": "0:0",
+      "elapsed": "00:00:08",
+      "end": "2026-12-18T09:59:35",
+      "job": "68907707",
+      "ledger_entries": 0,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {},
+      "prior": null,
+      "receipt": "3299a8a8ea2b931dc5cc37404e74e6cc4c142371f4f7e53ec10eb8427a681f75",
+      "result": 0,
+      "start": "2026-12-18T09:59:27",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:59:26"
+    },
+    "r12-w-first-01": {
+      "action": "timed",
+      "code": "0:0",
+      "elapsed": "00:01:11",
+      "end": "2026-12-18T09:43:29",
+      "job": "68907625",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "7689627fd830f7c1de7fe73a752482280656009d",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-w-timed.json",
+        "sha256": "9f12b21c4c535b93b15770cd9f0f7a2509012861a164abaebdf3d26f07e8411f"
+      },
+      "receipt": "071e4efec6dde2022eca80a1a327549b3612cc5737e34761d0299eb6983c458f",
+      "result": 0,
+      "start": "2026-12-18T09:42:18",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:42:15"
+    },
+    "r12-w-first-02": {
+      "action": "timed",
+      "code": "0:0",
+      "elapsed": "00:01:08",
+      "end": "2026-12-18T09:45:01",
+      "job": "68907647",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "7689627fd830f7c1de7fe73a752482280656009d",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-w-timed.json",
+        "sha256": "9f12b21c4c535b93b15770cd9f0f7a2509012861a164abaebdf3d26f07e8411f"
+      },
+      "receipt": "41ae9d78205dba781a21c08c3ed68378926e6a01a9e8dd230f9385b5d9e80353",
+      "result": 0,
+      "start": "2026-12-18T09:43:53",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:43:48"
+    },
+    "r12-w-gate-01": {
+      "action": "gate",
+      "code": "0:0",
+      "elapsed": "00:01:08",
+      "end": "2026-12-18T09:40:14",
+      "job": "68907593",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "4721a78dd769e9432a06c04c1ba4195801058bb7",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-w-gate.json",
+        "sha256": "b787ffa8b62b874b5b2a5a6f7707706e91b5f8b3bff1003d3f128bb30bbb43b8"
+      },
+      "receipt": "8a86d6882886179620b2560f7714ebb7c222af8844e099060a9d0bef4f8ba732",
+      "result": 0,
+      "start": "2026-12-18T09:39:06",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:39:02"
+    },
+    "r12-w-gate-02": {
+      "action": "gate",
+      "code": "0:0",
+      "elapsed": "00:01:01",
+      "end": "2026-12-18T09:41:22",
+      "job": "68907614",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "4721a78dd769e9432a06c04c1ba4195801058bb7",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-w-gate.json",
+        "sha256": "b787ffa8b62b874b5b2a5a6f7707706e91b5f8b3bff1003d3f128bb30bbb43b8"
+      },
+      "receipt": "f5ebfcde70d68d01232956e4a55c879f6ceb6f02b807d6b5b003573aab72f6fe",
+      "result": 0,
+      "start": "2026-12-18T09:40:21",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:40:18"
+    },
+    "r12-w-repeat-01": {
+      "action": "timed",
+      "code": "0:0",
+      "elapsed": "00:01:06",
+      "end": "2026-12-18T09:46:24",
+      "job": "68907655",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "f001e845481a1f0bff0e8c9adab191e17746d5a2",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-w-timed.json",
+        "sha256": "9f12b21c4c535b93b15770cd9f0f7a2509012861a164abaebdf3d26f07e8411f"
+      },
+      "receipt": "78dcf14a70f401fc1c29997bca3def8b45c5e1fa76faff2c196a474007e67f7f",
+      "result": 0,
+      "start": "2026-12-18T09:45:18",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:45:17"
+    },
+    "r12-w-repeat-02": {
+      "action": "timed",
+      "code": "0:0",
+      "elapsed": "00:01:15",
+      "end": "2026-12-18T09:48:54",
+      "job": "68907661",
+      "ledger_entries": 2,
+      "node": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+      "pci": {
+        "0": {
+          "bus": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        },
+        "1": {
+          "bus": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+          "device": "0x7550",
+          "revision": "0xc0",
+          "sha256": "16473126d009160fa93cbf97e111c05def5b2559c933fe184e63cb5f21ea58bf"
+        }
+      },
+      "prior": {
+        "commit": "0926989e2fcd4440c90e67b74792e6f9ec35a0e3",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-w-timed.json",
+        "sha256": "9f12b21c4c535b93b15770cd9f0f7a2509012861a164abaebdf3d26f07e8411f"
+      },
+      "receipt": "503db21a6960ecee9ddb25d389cb777db3fbe5e74b3b6f3d6e1fc5ff09b967e5",
+      "result": 0,
+      "start": "2026-12-18T09:47:39",
+      "startup_duplicate": false,
+      "state": "COMPLETED",
+      "submit": "2026-12-18T09:47:36"
+    }
+  },
+  "ledger_entries": 28,
+  "schema": "burst12/slurm/1",
+  "states": {
+    "CANCELLED": 2,
+    "COMPLETED": 30,
+    "FAILED": 7
+  }
+}

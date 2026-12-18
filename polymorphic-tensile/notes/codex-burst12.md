@@ -1091,3 +1091,62 @@ slower (C40). The exposed clocks cannot fill that gap. Neither the
 pending D21 gate nor P5 supplies a timing comparison yet. Do not carry
 these weights, a silent counter interpretation or a deployment decision
 to gfx1260 without its own hardware and held-out evidence.
+
+## C54. Final Slurm accounting [owner wind-down, steering and review]
+
+**December 18, 2026, PST.** Steering's 10:54 instruction relayed the
+owner's 10:47 stop. It supersedes the 14:45 pending limit **only** for
+the two named requests. `tools/burst12/account.py:deadline,cutoff,no_start`
+checked the tag/ID on both ends, exact owner, name, ID and PENDING in
+Slurm, and no start or batch markers immediately before cancellation.
+The same four filters applied to `scancel`. Both cancellations were requested at
+11:02:23 PST. No other job was changed. Both cutoff timers exited
+without further action. No additional reservation or measurement.
+
+| Panel | Pending tag | ID | Terminal accounting | Verdict |
+|---|---|---:|---|---|
+| D21 A | `pt-d12-a-gate` | 68907975 | CANCELLED, Start=None, elapsed 00:00:00 | Not run (owner wind-down) |
+| P5 Equality | `pt-m12-eq-gate-b` | 40651 | CANCELLED, Start=None, elapsed 00:00:00 | Not run (owner wind-down) |
+
+**Verified twice**, `sacct -D -Xpn` by owner, exact IDs and names;
+identical bytes on recheck. Empty campaign queues; no start, log,
+receipt or ledger markers on either cancelled request. Scheduler
+timestamps are scheduler-local, not workstation PST. The redacted
+`graph/burst12/slurm-accounting.json` SHA-256 is
+`2c04712b2a365bf47e58b91998fe4328732646f1effcc2eb181ff1716b550bfe`.
+Reproduce via C45 `burst12.account native`, `p5`, then masked
+`tools/gfx1201_10/cpu.sh -m burst12.account report`. The 22 native and
+17 transfer requests give **39 unique IDs: 30 completed, seven failed
+(five exit 1, two exit 3), two unallocated cancellations**. The two
+additional failed startup rows at Submit are duplicates, not allocations.
+All 28 payload ledger events matched. Raw receipts remain private.
+
+**D21:** no A gate, A/A floor, S/T label or primary on any panel. The
+8,587 staged commands are not observations. **P5:** C18 exposed
+diagnostics stand; 40648's C44 different-bus refusal attempted zero
+cases. No successful Equality gate, measured pairs or transfer verdict.
+Both graph edits retain their frozen predictions and null measured
+deltas. Neither is a model loss, a tie with zero or evidence of parity.
+
+**Final validation.** Workstation masked, `orchestration/bin/ptgate
+smoke`: 1,801 passed across 49 suites (180 s). Focused pytest on
+`tools/burst12`, `tools/burst11` and `orchestration/tests/test_slurm.py`:
+61 passed, including the two-ID deadline rule. `ruff check` clean on
+both tool directories and the Slurm transport, worker and tests. All
+17 campaign files still pass `ptq check-frozen`; the C54 report and
+each graph stop reference replay against the private audit.
+
+## C55. gfx1201 WGM product implication [final handoff]
+
+For native-Linux gfx1201 single-start kernels, use the graph's setup
+term to screen a change from WGM 8, 4 or 2 to 1 **on the same incumbent**.
+The setup-aware price beat both zero and issue-only error on a second
+node for 8→1 (96 original kernels, C30), and for 2→1 and 4→1 on 48
+fresh kernels (C34). A change between two values above one retains
+the modeled setup work; do not credit it with the same saving
+(`graph/edits/codex-burst12-v.json:predicted_delta`). Keep the term
+based on static decode: the exposed traffic and VALU events were
+silent, not evidence of zero work (C6). Before shipping an edit, check
+the actual launch, bitwise correctness and a short paired comparison
+on the target device. Otherwise retain the incumbent. This evidence
+does not establish a universal setting or a gfx1260 coefficient.

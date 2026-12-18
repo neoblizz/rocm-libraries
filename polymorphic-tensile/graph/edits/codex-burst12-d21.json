@@ -18,9 +18,11 @@
     "inventory": "68907533 wrong board; 68907820 admitted by PCI, revision and full D21b on all eight ordinals",
     "binding": "graph/burst12/d12-a-gate.json:binding",
     "staging": "C50: 8587 registered cases in six panels. File transport is not a hardware or dispatch receipt.",
-    "stage": "68907975 pending at 09:20 PST; no payload receipt, no second submission",
+    "stage": "not run (owner wind-down)",
+    "stop": {"job": "68907975", "state": "CANCELLED", "started": false, "accounting": "graph/burst12/slurm-accounting.json:jobs.d12-a-gate"},
+    "measured_bodies": 0,
     "scoring": "Only a complete bound gate, A/A and S/T with all repeats permits a primary. Do not filter by the AA floor."
   },
   "measured_delta": null,
-  "evidence": ["notes/codex-burst12.md:C0,C21,C27", "notes/codex-burst11.md:B15,B17,B18,B33,B36,B37"]
+  "evidence": ["notes/codex-burst12.md:C0,C21,C27,C38,C50,C54", "notes/codex-burst11.md:B15,B17,B18,B33,B36,B37"]
 }
