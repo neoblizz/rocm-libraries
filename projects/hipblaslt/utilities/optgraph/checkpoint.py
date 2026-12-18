@@ -16,7 +16,7 @@ class Paused(RuntimeError):
     """The operator has stopped new benchmark invocations."""
 
 
-def _save(path, state):
+def save_record(path, state):
     with NamedTemporaryFile(dir=path.parent, delete=False) as output:
         output.write(encode(state))
         output.flush()
@@ -30,12 +30,13 @@ def _save(path, state):
 
 
 @contextmanager
-def checkpoint(directory, identifier, binding):
+def checkpoint(directory, identifier, binding, *, whole_pair=False):
     """One writer per edit, even if two processes request the same lane."""
     state = dict(
         schema="optgraph.checkpoint/1",
         binding_sha256=sha256(encode(binding)),
         samples=[],
+        attempted=0,
         pending=None,
         failure=None,
     )
@@ -53,7 +54,7 @@ def checkpoint(directory, identifier, binding):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if path.exists():
             saved = decode(path.read_bytes())
-            document(saved, "checkpoint", "binding_sha256 samples pending failure")
+            document(saved, "checkpoint", "binding_sha256 samples attempted pending failure")
             require(saved["binding_sha256"] == state["binding_sha256"], "checkpoint inputs changed")
             samples = saved["samples"]
             require(
@@ -71,15 +72,27 @@ def checkpoint(directory, identifier, binding):
                 ),
                 "invalid checkpoint failure",
             )
+            attempted = saved["attempted"]
+            require(
+                type(attempted) is int
+                and len(samples) <= attempted <= min(2 * REPEATS, len(samples) + 1),
+                "invalid attempted count",
+            )
             if saved["pending"] is not None:
                 require(
                     type(saved["pending"]) is int
                     and saved["pending"] == len(samples)
+                    and attempted == len(samples) + 1
                     and len(samples) < 2 * REPEATS
                     and saved["failure"] is None,
                     "invalid pending slot",
                 )
                 saved.update(pending=None, failure="interrupted slot: unknown outcome; no retry")
-                _save(path, saved)
+                save_record(path, saved)
+            elif saved["failure"] is None:
+                require(attempted == len(samples), "missing slot outcome")
+                if whole_pair and len(samples) < 2 * REPEATS:
+                    saved["failure"] = "interrupted pair: no retry"
+                    save_record(path, saved)
             state = saved
-        yield state, lambda: _save(path, state)
+        yield state, lambda: save_record(path, state)
