@@ -8,7 +8,7 @@ import re
 from itertools import zip_longest
 from tempfile import NamedTemporaryFile
 
-from .bench import KEY_COLUMNS, WORKSPACE, bench_argv, check_case
+from .bench import KEY_COLUMNS, WORKSPACE, bench_argv, check_case, uid_number
 from .contracts import document, encode, fields, finite, is_hex, require, sha256
 from .verify import REPEATS, measure, result, validate_provenance
 
@@ -196,6 +196,7 @@ def overlay_rows(report):
                 "required_workspace": WORKSPACE,
                 "us": record["t_median_us"],
                 "overlay_schema": 1,
+                "solution_uid": uid_number(record["solution_uid"]),
                 "gsu": edit["to"] if edit["param"] == "GlobalSplitU" else None,
                 "wgm": edit["to"] if edit["param"] == "WorkGroupMapping" else None,
                 "verify_sha256": sha256(encode(record)),
@@ -229,6 +230,7 @@ def cache_bytes(rows):
         "required_workspace",
         "us",
         "overlay_schema",
+        "solution_uid",
         "gsu",
         "wgm",
         "verify_sha256",

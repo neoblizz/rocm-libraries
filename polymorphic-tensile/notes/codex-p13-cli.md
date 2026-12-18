@@ -285,3 +285,39 @@ exercise two synthetic winning edits to one key on different lanes, an empty
 lane, reversed order and merged replay, missing/repeated lanes, changed inputs
 and a failed flush. The structural queue's first win survived, not the faster
 of two independently measured edits. No device measurement is implied.
+
+## C++ delivery boundary
+
+**Source facts.** `L/rocblaslt_auxiliary.cpp:rocblaslt_algo_get_heuristic_cpp,problem_override_from_file_cpp`
+clear the instance's previous approval and pass only a naturally supported
+matched incumbent to `L/tensile_host.cpp:setGemmTuningOverlay`. That setter
+checks `getSolutionUidFromAlgoIndex` against the delivered unsigned 64-bit
+UID (`projects/hipblaslt/utilities/optgraph/bench.py:uid_number` inverts
+`projects/hipblaslt/clients/common/include/argument_model.hpp:format_solution_uid`).
+It checks host float alpha=1, beta=0 and C=D directly. In particular
+`projects/hipblaslt/tensilelite/include/Tensile/ScalarValueTypes.hpp:ScalarValue`
+has no distinct Zero member. `L/tensile_host.cpp:isSolutionSupported` on a
+private probe checks requested `RocTuningV2` and workspace; report the larger
+of the two requirements. See `projects/hipblaslt/library/src/amd_detail/hipblaslt-ext.cpp:GemmInstance::initialize`
+for the null/explicit handoff and `projects/hipblaslt/library/include/hipblaslt/hipblaslt-ext.hpp:GemmTuning`
+for the public setters. No public ABI change.
+
+**Binding and costs.** `L/include/rocblaslt_algo_fields.hpp:setUid,uid,setSolution`
+carry the genuine resolved UID on the approved result. In contrast,
+`L/tensile_host.cpp:getSolutionsFromIndex` alone calls `setSolution` without
+a UID. `L/TuningCacheStore.cpp:ValidatedOverlay::set,forLaunch` bind one
+immutable record to the instance. `L/tensile_host.cpp:makeArgument` requires
+null explicit tuning and rechecks the key, profile, both UIDs, kernel, index,
+support and workspace. One extra support probe per accepted heuristic, one
+private problem copy for an edited solve, no shared solution changes or new
+code object. Using a copy matters: `projects/hipblaslt/tensilelite/include/Tensile/ContractionProblem.hpp:ContractionProblemParameters::resetInternalArgs`
+clears GSU, **not** WGM. `L/tensile_host.cpp:getSolutionNameFromData` therefore
+does not expose this temporary edit: do not use that string as launch proof.
+
+**CPU evidence only.** The three consumer objects compiled. The standalone
+`projects/hipblaslt/utilities/optgraph/tests/overlay_test.cpp:testStore,testCliRow`
+passed with a high-bit UID round trip, foreign or absent UID, supported and
+unsupported GSU/WGM, unset and reset, short workspace, key, profile and kernel
+mismatches and a synthetic CLI row. This is not an execution, numerical or
+performance verdict. A later GPU integration test must inspect packed arguments
+or launch stages on the heuristic path; E1c tests explicit indexed tuning only.

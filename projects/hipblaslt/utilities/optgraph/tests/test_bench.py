@@ -532,6 +532,7 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
     report = decode(report_path.read_bytes())
     assert report["candidates"][0]["edit"]["solution_index"] == 17
     assert report["emitted"][0]["solution_index"] == 2219
+    assert report["emitted"][0]["solution_uid"] == 849798722102
     assert report["emitted"][0]["kernel_name"] == "kernel"
     assert report["emitted"][0]["solution_name"] == "incumbent with spaces"
     assert report["emitted"][0]["verify_sha256"] == sha256(encode(report["verification"][0]))

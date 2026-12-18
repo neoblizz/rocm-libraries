@@ -188,14 +188,18 @@ def bench_argv(edit, key, *, solution_index=None):
     return [base + TIMING, base + override + TIMING]
 
 
-def valid_uid(uid):
+def uid_number(uid):
     if not isinstance(uid, str) or not re.fullmatch(r"0u[1-9A-Za-z][0-9A-Za-z]{0,10}", uid):
-        return False
+        return 0
     alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
     number = 0
     for digit in uid[2:]:
         number = number * 62 + alphabet.index(digit)
-    return number < 2**64
+    return number if number < 2**64 else 0
+
+
+def valid_uid(uid):
+    return uid_number(uid) != 0
 
 
 def solution_identity(listing, splitk, wgm):

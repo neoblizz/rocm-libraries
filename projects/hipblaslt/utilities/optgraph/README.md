@@ -142,8 +142,9 @@ edits from different checks. Existing files are not overwritten.
 ## Cache format and opt-in
 
 `TuningCacheStore` reads the existing full problem key and solution identity.
-`overlay_schema=1` adds one positive GSU or WGM override (1–255), the SHA-256
-of the canonical `optgraph.verify/1` record, verifier, both medians, noise floor,
+`overlay_schema=1` adds the installed decimal `solution_uid`, one positive GSU
+or WGM override (1–255), the SHA-256 of the canonical `optgraph.verify/1`
+record, verifier, both medians, noise floor, observed log dispersion,
 bitwise result (`1` or `null`) and all seven provenance fields. `schema_version=1`
 describes the full cache key without inventing a tuning search. The two schema
 numbers are independent. `overlay_checksum` binds every other trimmed CSV
@@ -163,6 +164,29 @@ Set these before first use. Privileged execution, legacy rows, an unknown
 overlay schema, absent or malformed provenance, a non-win or a known bitwise
 failure cannot enable an edit. The normal cache identity and applicability
 checks still run. A stale kernel name cannot redirect a call to a new kernel.
+
+### Application point
+
+Only the **single-GEMM C++ heuristic** applies an overlay. In the internal
+`rocblaslt/src/rocblaslt_auxiliary.cpp`, `rocblaslt_algo_get_heuristic_cpp`
+clears the previous approval. `problem_override_from_file_cpp` first checks
+the named incumbent and its ordinary support. After a successful lookup,
+`tensile_host.cpp:setGemmTuningOverlay` tests that same solution with an
+internal `RocTuningV2` on a copy (the fields backing `GemmTuning::setSplitK`
+and `setWgm` in `hipblaslt-ext.hpp`). It requires the installed UID, host
+FP32 alpha=1 and beta=0, C=D, and workspace for **both** paths. Only then
+does the selected algo carry its real UID and the instance retain approval.
+
+`tensile_host.cpp:makeArgument` rechecks the full key, scalars, index, kernel,
+algo and loaded UIDs, support flags and workspace. It sets both fields on a
+private problem for `solve` (zero for the unedited one). No solution or
+caller tuning object is mutated. Explicit `GemmTuning` takes priority. An
+algo from `getSolutionsFromIndex` alone has no UID and stays unedited, even
+on the same instance. C and grouped calls do not apply edits. Initialization
+with insufficient edited workspace can still use the natural solution if
+there is room for it. The private copy prevents WGM leaking into later calls;
+`getSolutionNameFromData` reads the instance, so its suffix is **not** a
+receipt for the heuristic overlay. The bench verifier uses explicit tuning.
 
 ## CPU tests
 
@@ -206,3 +230,10 @@ python -m pytest -q utilities/optgraph/tests --basetemp "$BUILD/pytest-optgraph"
 
 The last command also checks the synthetic Python-to-C++ handoff. Run the
 executable without the CSV argument for the standalone round-trip and guard tests.
+To compile-check the consumers without building the full library:
+
+```sh
+target=CMakeFiles/hipblaslt.dir/$store
+cmake --build "$BUILD" --target "$target/UserDrivenTuningParser.cpp.o" \
+  "$target/rocblaslt_auxiliary.cpp.o" "$target/tensile_host.cpp.o" -j2
+```
