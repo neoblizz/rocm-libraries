@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: PT_POOL_HOST=... [ATTR11_SERIES=t19|t27|t34] bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
+# Usage: PT_POOL_HOST=... [ATTR11_SERIES=t19|t27|t34|t36] bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
 set -euo pipefail
 : "${PT_POOL_HOST:?set primary pool privately}"
 remote=pt-data/codex-attr11
@@ -34,6 +34,14 @@ case ${ATTR11_SERIES:-t1} in
             batch=11
         fi
         cutoff=$(date -d '2026-12-18T04:33:00-08:00' +%s) ;;
+    t36)
+        remote+=/t36
+        freeze=graph/edits/codex-attr11-t36-forecast.json
+        program=attr11.run36
+        panels=(L15)
+        kinds=(D)
+        batch=32
+        cutoff=$(date -d '2026-12-18T04:33:00-08:00' +%s) ;;
     *) exit 2 ;;
 esac
 data="$HOME/$remote"
@@ -47,6 +55,8 @@ if [[ ${1:-} == stage ]]; then
     PYTHONPATH="$data/v1/peer:tools" python3 -B -m "$program" stage "$data/stage2"
     if [[ $program == attr11.run34 ]]; then
         pool "test ! -e ~/pt-locks/pool/HOLD && test -d pt-data/codex-attr11/t27/v1 && mkdir $remote && ln -s ../t27/v1 $remote/v1"
+    elif [[ $program == attr11.run36 ]]; then
+        pool "test ! -e ~/pt-locks/pool/HOLD && mkdir $remote"
     elif [[ $program != attr11.run ]]; then
         rsync -az -e 'ssh -o BatchMode=yes' "$data/v1/peer/" "$PT_POOL_HOST:$remote/v1/peer/"
     fi
@@ -60,18 +70,22 @@ fi
 mkdir -p "$data/runs"
 exec 8>"$data/queue.lock"
 flock -n 8 || exit 75
-if [[ $program == attr11.run27 || $program == attr11.run34 ]]; then
+if [[ $program == attr11.run27 || $program == attr11.run34 || $program == attr11.run36 ]]; then
     [[ ${1:-all} != pilot ]]
     exec 9>"$HOME/pt-data/codex-attr11/t19/queue.lock"
     flock -n 9 || exit 75
 fi
 fetch() {
     local name=$1 state
-    [[ $name =~ ^[[:alnum:]]+-[RWC]-[0-9]+-[0-9]+-[0-9]+$ && " ${panels[*]} " == *" ${name%%-*} "* ]]
+    [[ $name =~ ^[[:alnum:]]+-[RWCD]-[0-9]+-[0-9]+-[0-9]+$ && " ${panels[*]} " == *" ${name%%-*} "* ]]
     state=$(pool "cd '$remote/$name' && for attempt in {1..155}; do if test -e status; then cat status; exit; fi; sleep 2; done")
     [[ $state =~ ^[0-9]+$ ]] || exit 75
     mkdir -p "$data/runs/$name"
     pool "cd '$remote/$name' && tar -cf - status worker.log result" | tar -xf - -C "$data/runs/$name"
+    if [[ $program == attr11.run36 ]]; then
+        cp "$data/stage2/result.clock" "$data/runs/$name/"
+        [[ $state == 0 ]] || { echo "T36 refused: check $name/worker.log"; exit 1; }
+    fi
     if [[ $state != 0 ]]; then
         if [[ -d $data/runs/$name/result && -z $(ls -A "$data/runs/$name/result") ]] &&
            grep -Fxq -e 'ValueError: requested GPUs unavailable' -e 'unknown KFD ownership' \
@@ -120,7 +134,7 @@ admit() {
             if test -e ~/pt-locks/pool/HOLD; then echo HOLD; exit; fi
             if lanes=$(bash orchestration/ptpool.sh gpus | paste -sd, -); then echo "$lanes"; fi')
         if [[ $idle =~ ^[0-7](,[0-7])*$ ]]; then
-            if [[ ( $program == attr11.run27 || $program == attr11.run34 ) && $idle != 0,1,2,3,4,5,6,7 ]]; then exit 75; fi
+            if [[ ( $program == attr11.run27 || $program == attr11.run34 || $program == attr11.run36 ) && $idle != 0,1,2,3,4,5,6,7 ]]; then exit 75; fi
             if [[ -n ${PT_REFUSED_GPU:-} ]]; then
                 [[ $PT_REFUSED_GPU =~ ^[0-7](,[0-7])*$ ]] || exit 75
                 idle=$(tr ',' '\n' <<<"$idle" | awk -v skip="$PT_REFUSED_GPU" '!index(skip,$1)' | paste -sd, -)
@@ -141,6 +155,12 @@ chunk() {
     done
     bash tools/attr11/headroom.sh
     window
+    if [[ $program == attr11.run36 ]]; then
+        [[ $name == L15-D-0000-0256-1 && $lanes == 0,1,2,3,4,5,6,7 && ! -e $data/stage2/result.clock ]]
+        { date +%s.%N; pool 'date +%s.%N'; date +%s.%N; } >"$data/stage2/result.clock"
+        rsync -az -e 'ssh -o BatchMode=yes' "$data/stage2/result.clock" "$PT_POOL_HOST:$remote/stage2/"
+        window
+    fi
     echo "$(date -Is) start $name GPUs $lanes"
     pool "cd $remote && test ! -e ~/pt-locks/pool/HOLD && bash -s -- $mode $name $lanes $pin $program" <<'REMOTE'
 set -euo pipefail
@@ -153,7 +173,9 @@ setsid -f bash -c '
     export PATH=/opt/rocm/bin:$PATH PYTHONPATH=tools:$PWD/../../v1/peer
     module=$1
     shift
-    test ! -e ~/pt-locks/pool/HOLD && python3 -B -m "$module" "$@"
+    guard=()
+    if [[ $module == attr11.run36 ]]; then guard=(timeout -k 5s 275s); fi
+    test ! -e ~/pt-locks/pool/HOLD && "${guard[@]}" python3 -B -m "$module" "$@"
     result=$?
     mkdir -p ../result
     if test -e orchestration/ledger/ledger.jsonl; then cp orchestration/ledger/ledger.jsonl ../result/; fi
@@ -168,7 +190,7 @@ REMOTE
     printf '%s\t%s\n' "$mode" "$name" >> "$data/complete.tsv"
 }
 for panel in "${panels[@]}"; do
-    total=$(wc -l <"$predictions/${panel,,}-predicted.jsonl")
+    if [[ $program == attr11.run36 ]]; then total=256; else total=$(wc -l <"$predictions/${panel,,}-predicted.jsonl"); fi
     for kind in "${kinds[@]}"; do
         if [[ $panel == L3 && $kind != C ]]; then continue; fi
         begin=$(awk -F'[-\t]' -v panel="$panel" -v kind="$kind" '$1==panel && $2==kind {if (last+0 != $3+0) exit 2; last=$4} END {print last+0}' "$data/complete.tsv")

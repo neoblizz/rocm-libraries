@@ -1,0 +1,2731 @@
+{
+  "bodies": [
+    {
+      "batch": "gpu7-0001",
+      "body": "67f99a3c2ba8d0fc86354097b5bce71aa08156b2b243c976a98d496a8f073d08",
+      "case": "sk11-002c57d4ff4bed16",
+      "command_sha256": "e7777b1a9557dfd643f07db0a1e88bb6294032cd2754ae6ac90b27c058ad1e9d",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "1aefce649920da2005bdbc47cebdf82675758af00be3845f34435ced0312432d",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0000",
+      "body": "3669dd45fe3014074736ac863ab9bf881bd2602e0870e7bc907647eb4572ca9c",
+      "case": "sk11-016aa81454fd0693",
+      "command_sha256": "bf37ce10b2119095f1fae9095837e350db2fb80e0595026719a76876866c9e85",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "e54a1317a0edaa1bd16d077c782ac2bdeb4c0bc2e281cf5c5bfa372b04a79683",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "1948d1f9219112eb0f667cce00e7bd1ae353f914685e7053d920a7c52e943d4c",
+      "case": "sk11-0422e99780c1cb9e",
+      "command_sha256": "c5752936c80b19d14325e19f54530255048a26694d2530aa2d96413adf5a8ed4",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "bd35e923c721f5a8caa071b2026bace790467560ff1a64d6559497ca537ad73a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "be902be98467780cb3b4342e28419061108e32fc67c4ba59efde4a636a91be5c",
+      "case": "sk11-0458a04b5244584d",
+      "command_sha256": "43759cfc4fc4b71babfc0fa12f51b0b2bfc90c84361da2744c80e5386e35ab88",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "062cb4f2f541deb4c277b58ae3b58d2650173a13dddaf4090873a2d18ff6cd4a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0000",
+      "body": "887d421f79c9e91597583daaa975e453b7f97855130e80a6ff50a2fc4d3b72e1",
+      "case": "sk11-05462ea623364eed",
+      "command_sha256": "aa084b42c87cb0b5a97039bca54d79791f649747faa3c4d9c7bf80e7d29c1c00",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "fd3fe6fb05af3a88715d397e990801c02a40d787b6c19ec2e6f58f1761c89312",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0002",
+      "body": "72f018ddfc30400a7b09023cbd7da3880a3c2365268aa315884ad83495a26313",
+      "case": "sk11-05e5a14694dcf43f",
+      "command_sha256": "12b8770e3b882c9c1b37b5ae12a94e1c150c00d832d1126b52afcaf4e07348a0",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "9bf9d08a0b7b6016efd043bfb680189dd347f398f7e1c955d3a6931bf3c116ea",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0002",
+      "body": "376f1147f62f717a5ee9da8d811913ac7494c18d50b2b20b7681f0c58062feb4",
+      "case": "sk11-065ed90c5e161e19",
+      "command_sha256": "c2226d0537852713b34c8087886c7e65d4cb22067e51f242cca374af56732c51",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "50f131b7cece2435d99a46e18869a93dcea3831992199a63009759bcbe592c82",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0002",
+      "body": "3f873226c9b655f5b32267fe5dd275cdcb73f62c5b52b448eb1db22ba0e7c4e6",
+      "case": "sk11-073968aa1cede9bc",
+      "command_sha256": "85a240bbc39b29de04bbfe8a185f0b727646a561d7a32fb89f0f2aab96e9795c",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "1104fef49e72bef1a34dc8f60d3a464fe794d1a6920378ff75c5ae5fbf190fad",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "e77dabf4f29d2a175b60eedac7fe4b3d352d60f26de9f1294ae6b1e563ed5487",
+      "case": "sk11-076ab098efbf4dcc",
+      "command_sha256": "b7888ca78a5c6d12f1a11e346081bf1adad46194afae5677d86528adb72fa59b",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "2d14f74bdabde9a52a1d5d3d2e652b3782522e7c579e3b7646b9c37867731f95",
+      "repeat_batch": "gpu4-0004"
+    },
+    {
+      "batch": "gpu5-0001",
+      "body": "82be5b6b8fc77c4642eef1b20a25640f5c253639b7db70af7b6ee7766b841530",
+      "case": "sk11-07e0241fe470b60a",
+      "command_sha256": "daec2445488e06e3e6f8743d90ba499f694114d7ec10abd2b41bcf3525f9a6f1",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "7b34a40b69685b8ef073b23433b9a061396080d65c7a8aea62f7adffc5191374",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "49e6eea6616f8786df9fb6b44b654026bb29f859d56a92ee3485ef83945b69e9",
+      "case": "sk11-0887538262a7e184",
+      "command_sha256": "be5be73dc0f47dc4d7b379154b1d7853f9697f386790f0bd82533d4eb1563cc6",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "ba9b5db9e2a3ce2889a0f361d7c9ae3c1a154c94a4162f6c4205458465c32df2",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "1b42a183bc78507ca1013b7830872bc21ef66ad29a05413a6e80f662a3e8843b",
+      "case": "sk11-09402c744295622f",
+      "command_sha256": "99116b56ab9e3c38ca812ba0eb0badc7321165a4be3ee2eed7e96a4697fb2b5b",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "0edcb3908d3f7037202a1862f560f598a313373111402b60daa6975c66ee2d25",
+      "repeat_batch": "gpu3-0006"
+    },
+    {
+      "batch": "gpu1-0003",
+      "body": "e2a17dbee5ed5243b3c975af1b233189e3d5119f942de4271459197199f925dd",
+      "case": "sk11-09ad8590430aaf5d",
+      "command_sha256": "9a2cce7b67efdc3a0c63a20d11222e5ac49101b726c5f0cf799f65279adf794b",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "f88fd2cbaed244183df87fb55e20dc885a3b8e744793fdf15c30991f25946e55",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "5f86cac89c85d36bd011d681241098fd8bbfe0db1e97bbaa423cdd0ab3b8df09",
+      "case": "sk11-0c8b9491cf6b0f22",
+      "command_sha256": "f4d753ff558731a6017ec9c2966ef624572531098819287a385ff5dad05a3e63",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "fd8da7668603e818d76161ac25fb20770ed1d7da2a445e4f0a15bef7001f602e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0000",
+      "body": "07823ef285fc0653036ea1dbe8941cf2e2f2e02b6be02267aacec8f89401a0b3",
+      "case": "sk11-0fec29945840fd76",
+      "command_sha256": "03970f23a4f555fedeaa9a543421912536893c9b026502185011168a65689817",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "83db43f1935bfa6824e9fbc6879b27932c85d7695645135e6c3d41057f9a2963",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0000",
+      "body": "b9609fdebca854aa3ff65b26f2e7eca6988e92544a6437afb991cb5b0cd65ade",
+      "case": "sk11-10183c5f52be743e",
+      "command_sha256": "9a9500114a6b171ff21535721320b0bafcc51b9df26a5e1a39ea569acd75320c",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "edb495a9519759f0de4a9f6204a1a4f40b8e379c8379ac499d52e6b0f24e6901",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "a98b2712c44fca2bd44c844c7dc9b2587f154b2a561205b03b4c7e8800b5ce2b",
+      "case": "sk11-1485f242f2b17833",
+      "command_sha256": "31849da90df6d7dd011dc94c2e0178179ebbc07b5f4edc04a49ed559bb68221c",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "7332c2cf22e1e32e6b9faa98bf9b0b673ef43a96e78b03f8c04fea61dd8f2c8f",
+      "repeat_batch": "gpu3-0005"
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "e8f6576e5ed1e71989b66a036a100aa11c484bdf1f1abc1018f7a51cf2e1466a",
+      "case": "sk11-14b5bf1fc9a1fbdb",
+      "command_sha256": "19626ff0a5cda3044366933a1b093bcddeba94f3224c938ca732f834d9b8f303",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "73f9d715fcf38ff02b86a9d47fd80c83504935b0081af08a3f721ea3a2c08bf7",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0001",
+      "body": "547e5bf8fc496bb8d14e1fbad01c8bb962d4230e9c59502fbb894de4f424bd0f",
+      "case": "sk11-17753c55614363db",
+      "command_sha256": "b60f8eb5b28a917e2ab0ca6f7aa50280e3649b96b42e1373dbee01ffa2209d9d",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "b96cb713f6a27c73543b7958ff0cb43ccd3e355d7e8f75501d72913b7c2b7014",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0000",
+      "body": "3b65d79b6aca8d43aa4a01693364b936bfc0f6c2eac011c6877542ceff9c8129",
+      "case": "sk11-17ea57ede155e53f",
+      "command_sha256": "571e341055c5af4d75ed4bca4a572b6d5e94ace015479f7c14826eb507f07ae9",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "0df87fe31ff068f844bcbef8dd4ca70f203641d72269678a6b6e46761bfc0d7a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "7098b70f477c81851993e3260fc5496098ff33e9aa9fea18e02de8148ac4cc63",
+      "case": "sk11-182962271b449ec6",
+      "command_sha256": "7f5c2ab77899e493ea9c16fc3985baf41674c974e5c118050da79c9c59e7cb01",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "422dbb12990ed3b38873ffd9d679fc802d99b98f9133eaf3fe860822cb5721fb",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "ec053c21cd2337d0b55537677fe5df17113472b2f5d0991f1046a88a68f84507",
+      "case": "sk11-18700c9243e86d6f",
+      "command_sha256": "25fe34f0882b8356bdd53861042056c5469b6adef86e14bf91dc81717434bd23",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "7ec0bbedcaf9b5d26e6e20e6f9744ce9e668f149d30161976e38e255830d5089",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0003",
+      "body": "f23e69dfdd230fab52b178ecbdcc1d09f31e685ea2a4498b57a5345b5bb2f794",
+      "case": "sk11-19cf1d74135c43f1",
+      "command_sha256": "94278364c694f5eb924e64d41833451a8f20aa5268881e45280143049d54eb48",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "bad82d6ba3cb3a725a8c01aca75228e81f9e5f9adb66f980abbeed007c15b497",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "87a09ffb5843a2f950155038907db7c95e1c00d352bd4c88044f4c1f837bf310",
+      "case": "sk11-19ded94426446866",
+      "command_sha256": "7c1c07ca7dee2b782ebdd5497eaeb3bcb7b4133dad8d62226c9acf36d68cfe41",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "8d8524a42ec4f8341a0895f43793bdac1acec3de1b84452f6ece82ad73fec0a6",
+      "repeat_batch": "gpu7-0006"
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "f6aaf6ea9e6bb3bdeeca75b7f38f7a0f7b853f3a484d463bc18e636fc36a3634",
+      "case": "sk11-1b2026e0263b404e",
+      "command_sha256": "dddf2d11c1ccc41087663665a4737b87b32fbfa1b03c4770dee516f0bd043927",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "0affac26207455064929acea8e13b849615ff7e6229ce8849cca69ca2da44311",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "754ba27743e5123a051ff3ef582b2368473563af9331474ea2856d5b6e7dfc54",
+      "case": "sk11-1d56cf0013f7f3a8",
+      "command_sha256": "ef397b0676decd4de56b6db35567ae83b0011c2f22e03f082ea32fa1c739816e",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "8c5dd9b40c6f46bfea53233003778ae7b60dc46ba0f6a08f028c06ff650a8cd6",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0000",
+      "body": "6977bc29a07c8612b3fc9474f7e73e1971250757683b2ca7215e5da2dc939777",
+      "case": "sk11-1e4bf3aa6d6bab93",
+      "command_sha256": "dee15cbefb6ad9f4cef896b175949e41a47e5cdaeb2d1e21a53203b820754528",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "338db92633d1969393bd7e3d29769dc2a36a81a70d6c64fb40367a47e4999783",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "0d53e2336bcf512db06408e18bf733f63d7afb75b3f48efc2477a42a1bb047c8",
+      "case": "sk11-1e7ef11bd169959e",
+      "command_sha256": "108177c21dd4829891780802cdccadd9d9d2d265aea6cbb65730c7f7d0331a0a",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "7fec067412a52b029c32abe89de8c5e49927d791e3d33dbf9613cd1420d59175",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0002",
+      "body": "e6da65c70cf9586ca4187715a1dc15357901814fa3ca58e55df621dac72b786e",
+      "case": "sk11-1fcc8308249624be",
+      "command_sha256": "02659885896f36304cd6ab4f464ab7fbb3c4555382ac5c6fa4b6bae5f7ad4f4a",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "d6f5aa12c55549531cb95c8faf86655e5757a4d61116ff2794e6572ee6cfa356",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0001",
+      "body": "dd0f7357f4c8aa21837e553a862a0b7bf2f51dcdf7a85ea1d17cfd0111bf7e7f",
+      "case": "sk11-1ff01b4b1bd7d864",
+      "command_sha256": "05b58e4456f630b9641dbc3147b7dbdbe2850201d292eee753f9c6e2d105749e",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "34d0c66d4e11732ec48cad0371d9ebfdc18cd71499149654d4b4ed4c41649dea",
+      "repeat_batch": "gpu3-0004"
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "5e1109138dd0d6d4c3ae971d6b57fa0f89d46a8a7f8b886294d68a309504fa9c",
+      "case": "sk11-201cf600a80a4df3",
+      "command_sha256": "54b539c2430efea7c4dcdac390b6b565446550cc9038d61b692496a735e404bd",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "abc5baeaff28fb051c141ee1b15ff8653b8a50fb1cb674403c8caea12359e16e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0000",
+      "body": "30a650a66d9de6bce5e07b5cc3e7adec8207c18e190640825299c51748c4fceb",
+      "case": "sk11-22b24a338aa8e372",
+      "command_sha256": "42f386be03687eadf229848c672c4638430279f31543432e79d58ade8a74ccd3",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "1149d04cfd6ee3ec318704ef37d1b340e2630286fb5be319cda6e9421c3389e8",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "b77ecc6f852578f4a20b61096bf3f0b2e4b9a0ea6a205ac4ecb20b7e098ec1da",
+      "case": "sk11-22cf3729e83f1274",
+      "command_sha256": "1a83a5318f29b24d1ca059449907a7ddf9b253012c55b258844181919a0e0d6b",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "3b695b1a52d2a73cb2eed2dbf8f361d1c8e6c102c59049c19b82264ffa4215a2",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "5a50858e7c5add0082aa042d8180ff503998eacb68b04e7dde4ae4adc4dfdfe4",
+      "case": "sk11-23096dbfcf37c4f4",
+      "command_sha256": "41aba4b926b4e07925b6f710cf4353a16cad360bc804e9f05013f293ab8953d1",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "310845d388ba353ad73c5ac8ad80b50d27fe3d63edbe83ed2c968a97fd688375",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0001",
+      "body": "16da83b6e3e976e35f260bf50740facaac66c2a3701a4d5b726633f4ab004a64",
+      "case": "sk11-232548dceaae0962",
+      "command_sha256": "6a021f8bc37fb654b8b126906fa1e050990444952aa212ece9404b890e221b71",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "53efe6c1cf443019414e61e593dc15d081e6f0906417324658663184d12242de",
+      "repeat_batch": "gpu2-0005"
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "7cb0b02daffb305a3b466d7afd8b2c01bcb2129913057b64d49c782245040ce6",
+      "case": "sk11-251c751cc703b8c8",
+      "command_sha256": "9826fd086bb0568908865f4b4fe740b67f06efd64e033e6a1016dc2359680e1b",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "8a47bcdfe4eb5287a6b405fe492cf58978c1961cce4337fbd24848480267db32",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "5e74f01297b3ddf415e180396ef0aa3336cef765be6a2bab877b5dc1f90a04e2",
+      "case": "sk11-25476edbbe4bc667",
+      "command_sha256": "9321c0beaf9fdc52e511ca2f20acf13d701ac50c94b9c89ca147e5d35a248bb2",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "6e55bebce88b7b3dea19f184b3fc4496958dd56b69e2cd9a7416c4e7fdc596f1",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0001",
+      "body": "c0dacb2c1fdaec279d45340f1ce377b1a79189ce0bcceaed3d04e766e2776cd1",
+      "case": "sk11-2795aa19ebc7bb64",
+      "command_sha256": "b131aacd22c0804c41c77d56929e96878c2bcd362a4ea43dfc31565a1382ed17",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "095bec2db9cdc15daa4aa6fea460af7053e792d5dc24229cda95d8cf0a62324c",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "8452ece80aa3110c450bb7c9bf43de34c15a4ab0d4bf511384dc8e95e18288a1",
+      "case": "sk11-2ab8b007671f2b14",
+      "command_sha256": "9153252421e72ee217d7d6961f4cf594c49e85145d43f1e7a11ebc8e6a9cc8c1",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "a91954d0999a964645e29324fba571df1f8fa41dea96de1e492ef047663836fc",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "7aa2a628bc0abcb02ac4fdf757caa00a266e1644c60b95e0be32fe5904e37611",
+      "case": "sk11-2abb0559145558c0",
+      "command_sha256": "8639799d73baaec9aa7168830b7b37a6fd6fb81e587d88bc37eaf7cbc3c54654",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "712b0417b89fdf6fc432bfa05471d177034695cbc0c6f6ca75fe342aac95a877",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "e0991663cf9a47c7ee7e76d68bd0637036c651ec57abf9d8de5457113c09e342",
+      "case": "sk11-2b27876161c2ef01",
+      "command_sha256": "d82becddf82c62a919587b6160b2f261ed86fc00c58ed4f5ab31190fdddd135a",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "569b6e728306b82997a30893536cf3492d52e11243709c9819e1f7b43385d04e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "8ffdbeb6a35daff3794cb13a7f127906afe31d5327b2e0eb136a0eadd902a2e3",
+      "case": "sk11-2c3d0c78c3013f58",
+      "command_sha256": "69adc4f7e3f9286468f9416943d2b4a5a17618d5bd3712a626bdf4e2c22cd79a",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "492a445fc12ce96867d3fcfc2d7d874ca2195e91aefa54487f70a46be4c41b1e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0001",
+      "body": "c7e4d63f23173d3a70392119ec913d4bb72bbea34cf58ac54b16833a0fd38897",
+      "case": "sk11-2e463e2f16d19912",
+      "command_sha256": "d0dffbc102110e890d431ae9147c4c915c40c00a3ce79c1a13f8a8455231f29e",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "1f8fef3397b7690c79a6ffa62237e1b172c3ce95e2bda5586cfd554683494b35",
+      "repeat_batch": "gpu2-0005"
+    },
+    {
+      "batch": "gpu6-0000",
+      "body": "38965023e7deedc0e9860e3f4f7dd148c33628afa0c2608db336ab66daf44e90",
+      "case": "sk11-308b5b573bbaf7fd",
+      "command_sha256": "2a066586c3df4c5520f41505b88113c10f840988181892417a125982f9c95d04",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "f3a9ae5b420de5144fc58abfb7bc7c657a1ce319ccf59007187da810ed3b3ff6",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "81806cef4f24bc1299dad81a051de1bc6e88e2c1a874f91b8b4569df18a20a2d",
+      "case": "sk11-30afd73e4b0016de",
+      "command_sha256": "ff27f2385b645d2a352e6e7c5031a3f5d2aee01fe2168230960eede54bfdf83a",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "43004040852f4ac3634ae937d6d5807f09a196fdac4f004cf5b5d3fb91a87bea",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0001",
+      "body": "21ad517f1d4f797acc4d8e55ac8fa8c22352567c51b07cf4e2aab4b2ef797244",
+      "case": "sk11-31aa03b39b0ca58d",
+      "command_sha256": "d39fd090ec9d10a16eb0ea0670c36532bbd75befbcb8e06ff59e0ede87ffb966",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "d881244a77a247a44c0c25adc458a93ed80094213f3082138999293e60c149a4",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "7ba393d7bb0c4d051c412643250d3f0910c0a833aa4d215efd195eff2cbb2ca3",
+      "case": "sk11-33b58f3e7599bd2e",
+      "command_sha256": "5185899042dae354150117ad1db520d9fafa8c2b3978564b8a2225d604204443",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "0c47b8e4fb6572252027ffb58af61b1815fc5c94b70f03fa0d8a5de65ba27a98",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0003",
+      "body": "55ace86f909e48460c4de064e27ffb9de16c807f7810eba51a804cd499bcc040",
+      "case": "sk11-35837e0ac7b7f298",
+      "command_sha256": "d4fb1fef61f502058056dd8fc94ee172cb85500f48ba004feebd7fb200796c5f",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "41811c8c0b4b9d315b941f2b5af3b50e08f98687b4ad2e68a523ba16be9c49ab",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "131c6979404b0005166951b7a4793675c985c203e0e47c842b7665e770748b58",
+      "case": "sk11-35edd30cbbd5cc89",
+      "command_sha256": "a648a3b158a2cbeec250f0b614b5e82df86d71ff1319cf0adc175619ccd5edac",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "65e089ee8ceb2bbe1a9558cf748f25ca9d4a6409788054129807810a997846cc",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0001",
+      "body": "29fc75595e0fe08f59411985fc2267dcb0d88ab0b3ad6fd63c7ef8ba5f682d94",
+      "case": "sk11-36fceae2c6c4ab52",
+      "command_sha256": "d51acdd0f8767bd67905e5dc7c75c187ea19668392d24d6bf048bc37418790a5",
+      "gpu": 3,
+      "kind": "tree",
+      "packets_sha256": "554a254bd1ef237c24e408aa1425e461f70306227851416babfef02da6d00106",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0003",
+      "body": "037862f07e7ee2858be7f84f35dbcd8be5b1e9f6d8754ddcbfb549735d1587c7",
+      "case": "sk11-37a101003dbec397",
+      "command_sha256": "f3aae55f1dd05addd696b57c71c88285ce5910e7791a7e2d24b71cd5590c6a48",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "42035fbf91e7f690fc9bac76f757ef6515b40e9136e1b8dc99d43c35f52ec4ba",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "b704e93781ce17ed9c77a7735ccc9b9b22ab86b9bd81cd6a2b550a9fb966f75a",
+      "case": "sk11-37b1d23a8a902461",
+      "command_sha256": "cadd3fe5e99e1fc581d9c887a74adb2c79140d814340e90ab08931bfbdcaeb0b",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "76cc2f7f271af4ecf2f7e91e5d69886a58b9c9e1b1c1cc033d9b6c544550496d",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0000",
+      "body": "9e09cf76b4bb85a2d8203fa0a4af5b13b92d42d4cb0e3b0c0192d9336ba45e37",
+      "case": "sk11-38eab2c8501f1e33",
+      "command_sha256": "721a3a83eba781ad7e94fbc39855c6238699b221660291acb5ebf459c8c47381",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "b007dd7973f8ffcb607b586bff7f3808cd6e48756c36dec33e056eae41e33f08",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0001",
+      "body": "e8d97cc2f40f1011625ada37792c71ba62d92634e9e41749a00727b9055501bf",
+      "case": "sk11-3b545c109c46a014",
+      "command_sha256": "c221dc1634176239192b5a2b1e2def2a46a14e06bab0720ffddd96f89c097bc4",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "02be0349a5ea171dd6f8f6573a27946f3b538a1928f79e6262925aa1aa3f5ee0",
+      "repeat_batch": "gpu1-0005"
+    },
+    {
+      "batch": "gpu3-0001",
+      "body": "41f4fecd774849aefa3fbbac8c269e4c1f1afb37c0aea534a71cd08097fec5df",
+      "case": "sk11-3d3d2d13690bc45a",
+      "command_sha256": "5880ba41a2799f9492f52af85c3d064944209f87258a636eb0127b12a7797246",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "9b10043f7d8107a12284c7a360b2e1d11e7cee801fd746069c8d2cd015bb6ad4",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0001",
+      "body": "f4804e29fca8aeff717c41f2c345e846463d9657539b9489ee156e8f2aa9aa39",
+      "case": "sk11-3da7647295c81a49",
+      "command_sha256": "757e9c811701d0cc1ea4f246bb6f967f0c0e7f4f597ba824a5df73cbb521f29f",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "2ad5591f290e13150da93af9bd2f7ab37932f0ea577c526ad2f1cc2e3584d7ee",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "b3c9db1d12d0b9ab88741adf9867f87bd05b85fdbc59dca2c4aa75718668f5c0",
+      "case": "sk11-3ed71c6c15a064d3",
+      "command_sha256": "f6d6d99cc0db5d31dde429f4f652a0f182a8fb6b4295227511e6d5e42a081099",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "eb3ad37146eaa39286459098a4c8e90dd33bee993d7f94f56510ac64532e396d",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0000",
+      "body": "823e5bc0d5286c58923b1f7a1303b5b569d665dc492f347b44da9eab6358ec5f",
+      "case": "sk11-40454a6ea0ee5f24",
+      "command_sha256": "9c022f2621068d8e45fbb18e3eaf07c744d57bea8ea9b87382c1dba386059018",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "3e9c21d1d423d1a0d1171a6b9771dc46f2b8ee401cb29fa45394cd17695f0367",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "5efeec884b074b7c7270196367308f3515a5fa940a7a85e9b96275463e139b0b",
+      "case": "sk11-41427890f3ee9a3d",
+      "command_sha256": "e525dcc98148a0b0edb99ff18c024d30589539712a566b3e35def21e45c2b946",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "115a8962cb1169f0cad0fd55f685750fe4c3c1a93418361cfa2a3b19d109389c",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "4255a703d3df832be5df068f7aa817ad211fe22940636b27baa70f31ce8c7812",
+      "case": "sk11-41d49923cf4b049d",
+      "command_sha256": "0d844ab076d78867bb6415c9e763cdfb1eeb959085967b5ff92dca11db7f8e3b",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "4d2ba9d2c652b248c9ae037ad926342b1c01746b72899fecc817ee810abf20a0",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0000",
+      "body": "b1dd44c0ee2323d8ea2f520cc59708175804fd5505c86ffdd2be26bdc7e4eb4b",
+      "case": "sk11-41f3e57caec388c6",
+      "command_sha256": "b8a183eb44daaaf1c266df813f6edd071351b675a4a01652c36fdc427e2a6825",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "942c8ece9678fb8fb4858b445aa848f86beab8b0f257e0e6e86a37bc6fdf0113",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0001",
+      "body": "6ceb181aac80d01b9ca073ce847d92a8726746c0472d4f912eaf2e34e363014e",
+      "case": "sk11-4271dda011056bf1",
+      "command_sha256": "cb4a28ac37cfe1a2992c4b6de588584597092936bafae85cc127fbc75946c113",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "a32ef7e9a1545996fe423194ba89aa977798c22a717ee74b79904300c4c51627",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "87146dfb193a25412bf649e25882097dcce595272cdbe9f6612b3a8eff7cc550",
+      "case": "sk11-449d46f1fc875eb8",
+      "command_sha256": "611ca015bc2393f9055931e114671217899e74d26906a9322ca473b2cda8cc76",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "d31cb47c61c0dbfc45218621ae1bb60543ac3f27ceb12955e038b6defb5a86a0",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "1c2d8ddbdd4964d7f9daa7a5fcc1d7bfd0f5765b57568216e482ed3a45057d79",
+      "case": "sk11-454f85aedde8c846",
+      "command_sha256": "1f1bd30a6d6859731e035f3df9c3e0610c8ab7c9fc3468bfa259dbaccc345370",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "17c1485be32f5ae814abdc0025b1a4dc25c4b59ad91f96bc6a32df1243abc8f3",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "7aef0d1eef331526d1f4c7b18581522dcaafe3f46d690878bdb47b38154d8206",
+      "case": "sk11-46a975a78c661f87",
+      "command_sha256": "c66c5dd2d7d4d5745f090770841c7e3ed912e9fbad5ead657a6b20cbbba414fe",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "98a9155a358be5b5672d205036ddfff085ce4af0012a777788f42e37e23d3c4f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "1d8afd5b81d69a907832e552d0b73a0ab1327d7a953ff3f35cec1e10c73ac7e3",
+      "case": "sk11-47afe4beb2283339",
+      "command_sha256": "0988565365b82c4aa34d5ce3b5af41445a6cfff78b52cbecac744251dc3f7396",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "491ceab47a1700b583b9f5986ff3e399b12611593208f4d8a35bb1af88241b71",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "ef079421bb04fdb8b927c419dfe98411bc21df7bd042656566f356d82f6175f6",
+      "case": "sk11-489c878a70bfa28f",
+      "command_sha256": "a8611fc9c3c32c573d8c4494f06a9a68bf93cb1bd21eacb90142000664785097",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "db8af0b47e1df1680b7c35997c340137519cfe25f3c34b0dd10e4072876daad2",
+      "repeat_batch": "gpu1-0004"
+    },
+    {
+      "batch": "gpu7-0002",
+      "body": "ae83233c89addc3c5307d0f9012cf2e342050c4c30a021e2a80af4c16fecb3a9",
+      "case": "sk11-494809fa11c8935d",
+      "command_sha256": "801572e6805d2d97d5890717bfa61b5ee7a72771aeb27824e5221e2484aed46a",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "02b4829c75a57a164977285567f7bf646146a3684a9fd3175416c7d0739056f2",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0001",
+      "body": "168b274821de43f8b1971212b510abf00cac761836880f6473e640f7bf9c409c",
+      "case": "sk11-494fe03a242576e8",
+      "command_sha256": "8ab7f1b18f36193147a386a4ab0a117746d1554a79240d13950439bd0b15e792",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "5032288dce2a0e9b9da0858ebb01e08d7b0daf769f1e2817c21f200a679200d4",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0003",
+      "body": "7af6af6f78081bfe80913fe632acbb6beed6e4bbe33e5d9fdd9ab663534b5e2a",
+      "case": "sk11-49a6fcffeefa3e21",
+      "command_sha256": "661e2683cff171ba2b6e71a47bb06d6e763e6f71b5ad1be663f4423a06616a82",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "8a6ff5a74c805fae710d5a95eaebefd6c66d8c4a1573a4ef8f91ee6e05136b6c",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0000",
+      "body": "07c156cf1e9aa94dce1034ebe79bedd32228d4a6d0aa6673c4fae5aae25f893a",
+      "case": "sk11-4a35a5531a8c69e8",
+      "command_sha256": "1bbdfcface6d66d91c649ac84e2209c5b78cec49a93536a49e1ee6b67f69490a",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "ea4e42535dd5fca813bd2e4bab7e3d489153aef408ac883e8efe032f1b0b9c47",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0001",
+      "body": "5ebcfa01817c44f11c82c4c314586ab3a336d9119ca3b1f837d677ee14d086c1",
+      "case": "sk11-4a9836272aab1f8a",
+      "command_sha256": "7b0b1a7ffa436dba7d36b0bd8a5c39c06887cb7da30ba4c5e2f0009fdc6a7f0b",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "1b32abf131c61cf30f917a409fbb9677e547054df7f6dab6da00a9229aef60cb",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0001",
+      "body": "e341f6513dbf3087576a943a7b4e949d8e635f0d0e48718061fe2de285d4e5bf",
+      "case": "sk11-4b571712bbb89775",
+      "command_sha256": "78c5258b33fe296ca79ffa921792ea459939bc09e170a4e37186594f726d10b0",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "ced6b7c5bf8fbb00c5b77f8629ef3dea0198ac006cdca4c7c5762bd9e9940753",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0001",
+      "body": "63b644278e143126339af4e96a410833fe415809e0e3a6f4d4084db0edd11a32",
+      "case": "sk11-4b716825354eff5a",
+      "command_sha256": "393cf56f3aad1cc54d9d1389ecb951ed184fb8c589bc94c42e2b3283712f38d2",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "2c11784405da0421c85d8d3990bbe9ebdf7bfc4fcf1fab83fdce9d99f23de008",
+      "repeat_batch": "gpu2-0005"
+    },
+    {
+      "batch": "gpu0-0002",
+      "body": "ac49cb505966aa37f80ae0e537768f06b29f784116b8bd2280c1c2058b6fb8bd",
+      "case": "sk11-4c0fc5dc11f9b70d",
+      "command_sha256": "31b21aa405bc17a3ca0fc273087c84363259f472ac0bf97a46fbc0687c4c488d",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "a1bfd129fa1e02582b368eda2a2bc6c45e2cf2684189c2ee3e43de619f954abd",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0002",
+      "body": "a5df1ad72e39adf9376da39c1e439413766180015628f6d84da5d21945f1cb29",
+      "case": "sk11-4e2520f973ee7407",
+      "command_sha256": "7fe358991f286d8b9b3f7bbb3d7bed349cd296c80b8d914a411293ff121273d7",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "59cc96b8cc52c7db58658cbd7e56915bc04afbc8ac8bba4a6934842d0ade5ec7",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0000",
+      "body": "f645c93382fe1efd3f596815853426967d1745a69315366be0a883d369bb53af",
+      "case": "sk11-4f1ab880ac157aec",
+      "command_sha256": "774cb56936a43ba168f9068d2e2bd4b75bed0c288962f390d67f98b6b358460f",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "4f18a921d1136e0300fc1448359fb9afe2aed1bd6e5c10f30d48b2fbdbbca7e3",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0003",
+      "body": "4f8a3fc8b60acf3b7dcddd111b206e58891ed214d16581aa009cce38add87a6a",
+      "case": "sk11-510ba9f233012c92",
+      "command_sha256": "daeb4085b6169495c44b9ad1b0214608678b939a560814669dfb472377560fb3",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "df5e05a77f4740f3e6343fa72b3a8f88a5d8eaa18a862afea8e8b01bd0898f0f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "08d7c86eb6757b2943f9b70cfc69f66a1d5a27319355e490c22363551326d86e",
+      "case": "sk11-515595a61eeaeaf7",
+      "command_sha256": "49130e5f9778031e7a4824af9b9fc084a5ff37014f5c4547e8fca0c4bcafd8b5",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "22cc67b0b0a2b283ce6362ff3e60bdf9c20462fb3e6ea86f5d7b42f301b80ca7",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "e2d707d995e2e6113c7a27ee113b505edc2c469b7eb9382731033430689c3e98",
+      "case": "sk11-54c1d85a507098ac",
+      "command_sha256": "a6f8c5b022b7a262fd87701b6389636697eb79c07c5f864a825727942bd8190b",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "d17ec7236af8f6d396cfd8712c1a03d962032b9484c84aee593b4e98197b8bd8",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0001",
+      "body": "df49742f4a53573839dafdafe1c8f68c07ec2b082df58f35df696c494632a7ae",
+      "case": "sk11-54fe7b25042412a6",
+      "command_sha256": "7cccc034c7345cd1af203ea113379dbf771d809581b807549cf320b93d875dc2",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "7c9714d3b1727cb9ef21dded174216089fbbe67c5b714cc7ac2880e93883face",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "ca1e9431ad1e935c97e4ab34ef46365b4a14c41a682b5c666508bb7303f33369",
+      "case": "sk11-56233f9992b55589",
+      "command_sha256": "a8ca39ebf5396c8d028d0a950cda34fe0acbc65e934b21fc8d8474f137edf415",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "1adfb0d8967c6f0a3339874672556e4dfa3bc2342c7d063774b84a916e5bdc5b",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "14463f9c13f45978d0adeb42c55898fd2da9032c62775da6de4339865a92d39b",
+      "case": "sk11-57a3123f6287bd8b",
+      "command_sha256": "38cdaf6dc22789d0d3f50416f54b560a163fb5ea6dff01a47226b3d8c10771e3",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "db02baf2393e4b29b701382df7b819f072b367fa0c7e6f7b0f0b7e10a5834d77",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0002",
+      "body": "ef2d5bd4aca1d4f5fd7f1844d1dba92ea2aa9debc374b7b88175c347e7f061ad",
+      "case": "sk11-586751b9ffb58cd7",
+      "command_sha256": "6884d751f3c32b767f696067e70a0248148aa1b777d07853d9fe87abbc54330f",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "e8ffe9439ad18d612125fdf9d6adda7198a33083ede77ee4cad21e29b0ebe155",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0003",
+      "body": "33c843e3d0f5e7a8b43d35c994f31f9b5215ab621aeb44ac93e3b471b8518645",
+      "case": "sk11-5a011f0f06f7c98c",
+      "command_sha256": "db75502a1c93d5ba4f10630cdd424fa809f3d9c42b72aac08c74bec521e1cc8d",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "5fdbccd9b8b1d2c83e5fd40d234d9a1a7c66fa7634292f95fa93b2e87aff9fcf",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0001",
+      "body": "090d006ef5018fb05e8195658f19eda693969b5b508e7142320222bada4f3ca2",
+      "case": "sk11-5b16c27d183fc960",
+      "command_sha256": "9c5bd23f6026450ecaa5be1f2fcce0eb7d81c13592a861ddf540571d854792a1",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "239e4e1205b481c7c01e63c9d7dd2c7abc7227f2a49d1540e3f7ead74e698ad3",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0000",
+      "body": "e2f6cc996f4d2881c899e6d40f4f857404d9b3afffc9934c8b4c15d7cfa90216",
+      "case": "sk11-5c748ceccbbc5bef",
+      "command_sha256": "7960b18c2037f9b477234083790dae7271332a627d117e3c412b4f4f8c4ec2a8",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "356833cf658e1f27ef135af6929a7a46858e8ca86385a91e85d60ac15e8b9786",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0003",
+      "body": "73eb41cac46ee04b08114f161cbb61e65c99c1b7032949d412855c38ba0d4290",
+      "case": "sk11-5e54e651d9eade21",
+      "command_sha256": "202113cd265e28e25ce34941f8ba0c6c9bb6a03a1bcd18a55b399b96bbb7d64a",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "0c6061756f935d2ed7b709a7d0cd828bea3e443a069d49b6826e6c97a9846fcb",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0003",
+      "body": "533bdf18d33e22c23d9e007cb0a34aca471443df0c01ca2400cd928be8946943",
+      "case": "sk11-60015fd5a996dae6",
+      "command_sha256": "bfaf3eda9e055d368b4ed0b39d63b2d150729c7ec183787f7eb87d6e92f6a852",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "54fc6a7260f8f427a31251a59f3f4e50ee4c13d566bc360d9a12480d802f02b5",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0001",
+      "body": "f407816fa770e09da61043b02fb844c1e867ab868561865aa917f28ce0c4aeca",
+      "case": "sk11-60b597ae00ada85c",
+      "command_sha256": "315aa2271f2bff8b08d3c2dd670712c961bb03717b1801194be432fd73bc4ae7",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "57b0add78d41624c74195ef6d466f50f647fd7aaebbf6032d8ae8dbdf76892bf",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0001",
+      "body": "f8eeef6e6f358207c93a0e7b56247f53a17f1237137cc9ae41f5ef441dcd60e2",
+      "case": "sk11-61e415a2b64ba9f2",
+      "command_sha256": "4b1645267c8fb20be61de5125d4db9e96f0190f2361a4eb8a7c07483677a10df",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "d49e877b80460e45fad90e5fadc6a45808cf2e84fa2544d6a6876690e442763a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "34174cdb4a3fa6831705dd9c44ecf508c6a7c02101318a1f8b252dca602ce0db",
+      "case": "sk11-62eec17762530c42",
+      "command_sha256": "fb46cdad5d07f1364a9f7e3423003ddf010b0209c53c47a351b5b53053e13143",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "01142fe61aa8618cd856184eb05dbb36b190c847189f0930d2c99f693b6406a0",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "97f4b59beba3ec5977f170c8f09e4c131d8e1ef8250ab034344288ddb8ba1770",
+      "case": "sk11-63b577ab4ec84979",
+      "command_sha256": "5bc92e8546d856687f5384016515a7f37ffa38c336df5bb723dd4bcc83898062",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "e7d043e9ce5b291604cc61fbc03d36641a8df6b519933c8a187cca00a6507c72",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0003",
+      "body": "3a887c24a4f72966c8fc5d3ce523df3879b6252364a408b549cdfa5fa7ba19b3",
+      "case": "sk11-649b99bb014ca8bf",
+      "command_sha256": "fabf44f17d8846951fcc3130cf2a6602c71f62b2745f6aadb9ad04cab0d3b7d3",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "279e2554358794c12f3d7b2dcd2ad04670b353ec2e0f789190e4012eba63c7c6",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "831e3670a1fd4d35eeca3e97703b545e64a6f905d637ab47ad416c95a4ff13e9",
+      "case": "sk11-6875ac291b49de9c",
+      "command_sha256": "4429b86b6bbbe9e58f8b4da0bdbed79edbe404983554774ef5d55032662780c0",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "e993fe0175b843011c3d67d4e2f7f3345eed28cbc1e9d86affba29421c457d4c",
+      "repeat_batch": "gpu2-0004"
+    },
+    {
+      "batch": "gpu5-0001",
+      "body": "229d00b20d4d7d6d6176933fc84264f68700e93992ecc75b932745beb6dc2e0e",
+      "case": "sk11-692a641227c9a5af",
+      "command_sha256": "564d4d73cf20c1291df1a61fa3cd5f86fce37b35535127261462302025eb0c81",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "577fca51e3e16013139d6ab4518ad7871b5e784f0f076c0f4f072cb37d4bf857",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0003",
+      "body": "2d602876d58cac5eff6a713535310b21d84e492e0563683bade347167004e168",
+      "case": "sk11-69f5d801f65e0f7f",
+      "command_sha256": "b62beb280d9ce38d0b7f212dc572fca9f88628e024b2ab248d2dc39148bf80f7",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "cbafe2b02d9355b6b90e7a9c3870d2e8b212acd81390d6051512b13ef006e4c4",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0000",
+      "body": "7b7d3569b2c3979ace6826b9af0d828c1f571db0817725556e71d5e82bad67a6",
+      "case": "sk11-6a808c68e25b273e",
+      "command_sha256": "b2c6395465554196dd9156be519037b6d9d14e11158f377ab17e7e93f8a4fff8",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "8738f177a4197dcf99ccf5a32dc51d95b59922c189ba5521fa3d92a5cf5da6e9",
+      "repeat_batch": "gpu7-0004"
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "068670df397109615cae93babaa3398b24016fd1e295b2294e9ce4ed2f336448",
+      "case": "sk11-6b27a3e258402387",
+      "command_sha256": "ea19d87f4610971b6fcced0fbbcf123569a926650a3310d679c918df5b3274c6",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "8a4b62ac2f5426855ae18d55a6aa8a5d40ffb9bb124af94f0737735c36b4b4a5",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "704f90ec0516be062eea6afd2dbc8d4390611351874097b0b6a466d899bc2bae",
+      "case": "sk11-6b42cd3d0ded8fc3",
+      "command_sha256": "a28d09481aebc771500b5400f9c64625e364aff1d1dba75c12abcde3cc6a6708",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "7e500c6bac66bb0cb7c8f7618f0ef5c0095c8ecf31546bb4788af8bcbc7df20b",
+      "repeat_batch": "gpu0-0004"
+    },
+    {
+      "batch": "gpu1-0003",
+      "body": "9a2be92170a0152d14b7e7de2e3397fa35057f72fdc922d23636162c097cc39a",
+      "case": "sk11-6bc39cd6490160f8",
+      "command_sha256": "8bb5bcb050cd6f8e34788289c5730721086193f7c11b9e084ebe94a9defecb9d",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "4c03b6c7c093adf6278f063bc8ba3de62e2b925de33b07b055f1ee0b4f9e98e0",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0002",
+      "body": "68e1caca2acc80a4e33540db8359b49ba865e730d64a7ecfb56c625fc3e56d42",
+      "case": "sk11-6c858ea3a534b2f1",
+      "command_sha256": "a1521265c19116f05e29a6f01bfa67225de372a6337786ef5bffffb2c2df9875",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "b9cd1224abf71964c21eb900503bf2259232165eef33989fc45ff6afe7cc01f8",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "a8a4df4c0f2f843c3ed177cbc7c48eae7c9a4ab59b51144659434522fd115a74",
+      "case": "sk11-6ce9bf0eccf140dd",
+      "command_sha256": "5bda1f588dbae639789ee08859872d98611a71672e67807a65f203b9e18735c0",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "533b8d84419f0f4ad537ee1cba1b8a90a2316f59fab0098490d465b30ee7bc2c",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0001",
+      "body": "12eed167bfa8eb84664a852962746c7b1c824e228cdebd7c5f67a7434a8bdd92",
+      "case": "sk11-6d064b08ab483536",
+      "command_sha256": "89e07c93f07e4c5510793b4dd66c46f62aafaf83a1e42ac058cb799b2e5636cf",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "a3af35438e7a660d98b1864818f27a2addb555657765d1df219925175b088590",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0000",
+      "body": "b52b7f5b12a243c209bd9e7c7bb6cbb3c3bd057dee89fc56f8a084e5e9b96286",
+      "case": "sk11-6d4b4c19723b197b",
+      "command_sha256": "f764611049a1fdcdcf6967fbf5d0609602eba4ea5586e92fb9693a8ca2eace82",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "9dc9416265addbe9275424d518d4c820dfd9906da7aa6101643c1b03447b5235",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "bec950696b58aa8eba3d7113126fcb517b7bfbdaa11027134e869c0cf57213d8",
+      "case": "sk11-6d725035c49bdd44",
+      "command_sha256": "a82919e6a7bfbdda74ce42d5b457a0475a06cc56c44076a6fd684e25f9dbf627",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "b19e702b2eef484224555c5f1e636b5955b6c69b318fcd7416324942e0f3b1d2",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0003",
+      "body": "fa925d14bf973b5564bed58e1180ce5750d6fe4005dd357a1af8209f055eac1d",
+      "case": "sk11-6e00a4ced478312d",
+      "command_sha256": "4772bf9abbe437b0a797dc815b21c1d52369b15bd98d4fb6ce0c46e8f0c4fd1e",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "3a10462c25cf936bd5bd25d6b579312e428d7ea70baa76b39d2b4ed1927d52ff",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "3a2f34d2e57ab165d6b79bbeb1bd4cc32aa9ad7ccb56b982bfa9e87dc07cbae0",
+      "case": "sk11-6e843d741573cbdb",
+      "command_sha256": "7d57f6c1facc2ad44f7602788eda47da590fc4da0fb0b389019b3cbca5d2fb15",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "cec5da8f19af077ac4c34a335064ce3ac1a77af6d1a25279eb225fbc5ee83c8a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0002",
+      "body": "b1d148270c973f1fce3391cc802ad157f054e6e1f37a82daafe941ef6a6f5109",
+      "case": "sk11-6f1611831addfb93",
+      "command_sha256": "d8e18f3b5578c807892a06df152c090bc8044b0e0853033387887ed22b4d5041",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "a3ccb49e4e2ed683e1e3442ee10116bc45d78aedd1b43a5c7b21b9cffc75feaa",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0002",
+      "body": "0f3572e91c55166d6b0924718bbfe49f3aacd7480381d8b40f2f4aab7148a77f",
+      "case": "sk11-70073b808409cb54",
+      "command_sha256": "e97e1f3f9812df0dab502328b78026e211d4cb88d91c552381e6097b785dec3c",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "22093413e59ada02924264e348f5cf4c5fddb9b79c44b294dacfd1c8c428c83f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "30d5f4a96813ac1972ff9e56542e5b7c84f7a73ba13efbd35d7dbf7450d3eec5",
+      "case": "sk11-70566e733f2edd69",
+      "command_sha256": "338d969e6826eaf817710b17ebfa50669a5efd85f375cadcb3b87259aba44ba6",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "16f9230f440afe1961a31d3b68585f708a87051e0881ac3f13286d9d65e04f66",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0000",
+      "body": "d40c19d5b5cd3a60faaf66af9b0b0901937bf4314188f7ac968ffefe084011da",
+      "case": "sk11-72219c55c4927b26",
+      "command_sha256": "346052a64de309074d54f8e0dd0007e86b71ed11f883d22f8b8dabbfc6593319",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "aec02a8144a12b43ad82f3d48b6e5bd2e104cfe86f3b1ad9f9aa55e071e01e2b",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "492fa76a7b4fe4215eaaf57a6988851f61b2630cc2cf536c6449e42375404127",
+      "case": "sk11-756af0c04ed74937",
+      "command_sha256": "e1e113d5345a0b9e49fbb39d920bd1632819222b9a9836e2351b44ef5b689a4a",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "4f72ce2f3865bc80140465c1f0ef542773476d2670e632f4a9c32be10f8c049d",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0001",
+      "body": "7299d722e36c54b96c6ceff3bad0417e9bc955bdf89963d17b41a04354ea57b2",
+      "case": "sk11-75aad32601d06579",
+      "command_sha256": "bcde3014f2adce338f847fea61ffdfc5451f21cb2cf8963461a726a2e519c454",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "87e129e1fb54ac7badb6fed1844f7f0408f0ec9e29ee054369fca9406fde2caa",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0001",
+      "body": "86844adfb91306e3f831ccb44d08876353492e2db8b9134b08481c2dd90d29bb",
+      "case": "sk11-75fe4a8c42bbfbb3",
+      "command_sha256": "3bb7526b2aa25d909a799970da2f97132b070334c3f0d0b6901aad090b04e0e0",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "5dcb1f89a8655a9ea63877c2b4934f269482062a3f8d26249bb1679d3a6741c1",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "260d80dad58ec3a5722311c7bcff6e49958406a78480d6b4aafc090e91440872",
+      "case": "sk11-776d3d10cf8d4e5b",
+      "command_sha256": "2cc36ba14481015af26eefc26ced75902b93b494fa8a70f97114540a0cbfca78",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "85add44d4e23a9bcf741fd117b9c4db367286b72f3010939d9a8211c657feea2",
+      "repeat_batch": "gpu7-0006"
+    },
+    {
+      "batch": "gpu7-0002",
+      "body": "3a8c0eb5deb178fad33f43661c609d030144b3a2269d41276a1f1b54412b5009",
+      "case": "sk11-78105178ff2b0ad8",
+      "command_sha256": "69aefa201fdbf9ad729d334fb3fe687665a983beb7c7a235bdfd484560a64501",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "47154ab7c95f6dc249cd8dc3b9a2da7defca55118e0ccbde1f3549251d66c191",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0000",
+      "body": "c9c94133afc097c404cb4475ac995f65e133a03166f44a5c3357e15a47951e3f",
+      "case": "sk11-7acd7081e747eba8",
+      "command_sha256": "f0cec64325b387b0a05b1dab861f6f7a7e9d09942ad21b874b26a0398a359156",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "179cc9891349dd161add39dc28cc6ef91d7fcd68598bf6d6276d6749d8e53393",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "e5115f01b8751f60b516e593a835ba696b44d163b2fbaab9cbd1ce8b394bbeaa",
+      "case": "sk11-7bc0dccf20c78796",
+      "command_sha256": "2d1c59339e34a58ce2eae3019a2e7607ad3cd2987e93c1a684a0191ca52be5db",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "03e4bf68e657313e3de0a7640a5bc0eed9800e09febf2065f7d72d0316645135",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0003",
+      "body": "2d39e5486560c305df28091257ca91ab54445193238f4c2a1ee246d64112c6d9",
+      "case": "sk11-7e4eb82b7956e896",
+      "command_sha256": "3bcc081ef13de43b3ea7a14df7b8a3516fb2066fd4330acb9a61f11fce609a2b",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "679e7b4d7025c5d10e7dc83e491cf36b6747813be7932c07fdded9cda410ce2a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0002",
+      "body": "a39abfbf7bb23cf60faf5b2f3a62af25412c8454488ee2ebd84a7160cd4b3f7c",
+      "case": "sk11-7fe957c56c3da9be",
+      "command_sha256": "5977763edd95fba01c051e5fc384a2062ef978ca8d0f35cbb097dd61874ee132",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "f4921297ee4e388fc5ee3ba63f3626b427e5fdf8bdd29500fda58584e0da4fdd",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "3c35b20f8b7a210cf3d7eee04c1e29ec33f5ad0901f5401f227608ca0a53445f",
+      "case": "sk11-802c9c86f9cff29a",
+      "command_sha256": "3617d63eb6fb5dc7cec5fdcd0711c0ba1838721c46fd02dc3255afa1b1c607fc",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "0222897db7808c02c136bdb7694d8dfb204e8788747102332aca4fe7ff1f63e6",
+      "repeat_batch": "gpu1-0004"
+    },
+    {
+      "batch": "gpu3-0000",
+      "body": "d821eb93387b6d7094926295f3d36f0b167362f21a1f74534060769b183aa9f5",
+      "case": "sk11-80b57da86dc8e460",
+      "command_sha256": "0469dbb205e6d14d12cfa80d146026cc6c0e4f3f01119a1cc3de1261494a6cd0",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "e22f851f7ef5561a85eccf849c8f53d67f3d9b99b9bdf6549ad1a6414de76e2b",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0000",
+      "body": "f5ecc78b01deaa6f78bd55b6b379effa4fddb15b3e032789e1ae77e47271c230",
+      "case": "sk11-80d24ef7c4205a40",
+      "command_sha256": "b510b0c6542ced8e2e02d95974e65014027ee581d1d97d8f16f069c2fce4b576",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "6b4b288a9837dae63cddf18d2a489728bed71b52100cdf8ccb457940d8f6f415",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "ad5a41367c25471a3fa24ab7897315eccf6be4879634e6bd23403802e67ea9b6",
+      "case": "sk11-819bbf66abf20c08",
+      "command_sha256": "2f511fc5173598a01c9f49a123298cf38cd9254c4811f476325b4e192a398a78",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "c7c9728100df302e8c1a9e01ca9dc70fb6f9ddf090198f7182d32d46e356913b",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "2c6c0a3c29ac68d99ff7f6f19bd269b80e04e2e80d60531c5a033c66ab7f1091",
+      "case": "sk11-835729fce0314ff5",
+      "command_sha256": "f9a5978e868092d7604db0675ba5611d2fdbd559225259b2e4eef17a4039562c",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "48bbaef4bee16b7e86fd667cda207a997389e0dc0d17300c01f38024834210b0",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "6590811c9ad3fc1189ace5b1749a69663fb7308463f7f25c9c93456eda00b622",
+      "case": "sk11-83691a85e2d3b616",
+      "command_sha256": "d28ffdb366e2805218288a984f2aaf8b59c747888ec5603e15592fdb8ca220bf",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "ca5e88f62ce6306bb252fed11c34407a58a205200969b80429ef25008b5f5dfa",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0001",
+      "body": "9801ed2f060b7b3583e848e2c4f452cfa0230644e4a41be3666fb9f13b2db314",
+      "case": "sk11-837e3efaf8e514a8",
+      "command_sha256": "3065f84b9f507769cc5554dad028294aa3b721ce9ef09e83167b7be16f8e4d01",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "690e8ed65119c5305d6631e218015feb2e99c0dc6e0b5ff001730f212150d933",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "8cbb3c4c0cb5515354adbbb3556e6d9e20ea56439356d9fd54ce5edb12e3b936",
+      "case": "sk11-848e22a2ed28d485",
+      "command_sha256": "eb6adb3d97df198f293548fe8b8d09df0b7c10fad9d112e19168b894fbd36b05",
+      "gpu": 3,
+      "kind": "tree",
+      "packets_sha256": "e8904e45cc1dc9e45c9c92326eefa6cbf90d20f31e2b302a0805a93518c662d4",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "82a4f172923c0d367fa11c3c1c0067c2dd78e716f304c53f67cbc55fadc92971",
+      "case": "sk11-860c64366735b856",
+      "command_sha256": "4c8a8d5f0ea7ec30b913c0cc406999449f9d3aaf157524c15acf3b6dd053765d",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "246e741735a31307694d8795311981bf780fd85794b785db0dc1d7e5b90e1973",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "223bfba4575ed6d9b6efac98bf16aaa68714402fb627ea84269465ad023ff7df",
+      "case": "sk11-86af08549d73a336",
+      "command_sha256": "fbf73c2e9f56047391cc4464537310edf755bd00375300d8ee27a45a5cde0975",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "b6ecde74e791d9710d406fba42c1e5b2579226313e8279fa0590db208f587473",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0002",
+      "body": "9ca155eff58b0a83e89f3ed0c5aaaab5bad5b6ccb0971307b1def1ac3fc2fe29",
+      "case": "sk11-87cbd042f58282f1",
+      "command_sha256": "850b2a38e94d8888f084e7b803c9c4b1368742a26fdd75bedb8252814034df28",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "f508433332c484965c3c0818a89b52b03b9b5eae71e67a495cb74f434f5f0d9d",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "c71ee69eb883f4d2ab012ce5cf6c416965267d2d8a57b26ab077c744a458513b",
+      "case": "sk11-87e17928c639d4f8",
+      "command_sha256": "ad241a1232fc77215e24134a11591259f40434c085a6b37fd8fc903c8122fa4b",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "6011f19000c3f33a342ba3593f5b5fd1afddbe2bbac66fb0a2cd5300e38ffa82",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0001",
+      "body": "13ac690e7ff8de8c6c68b3ba84ad682c3105dfa5955db71c6931f3b18f307b87",
+      "case": "sk11-882b491fc9da6838",
+      "command_sha256": "f8fcdfb2ba8cb87cfbd6cb49ddaa768abb1a15981b42dbcf49272666b177aa18",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "f735579d3a6a40ec9d2f22372a53f4582a7d9b2ce6ac6877dc2984b31c13ace5",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "5e3b824c226ee39145a500726019b0ad5beb87b5fd22f4c12324ce3965991f74",
+      "case": "sk11-89c2d4370699f202",
+      "command_sha256": "02296c7adfb6653fd36545e1c9640a9245dd1a52ce74202c6dbcd311205c09fa",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "05d75534a865dca2c1b42390c631fa18ad61e8276595600e1a0d555f37e1e251",
+      "repeat_batch": "gpu7-0006"
+    },
+    {
+      "batch": "gpu6-0001",
+      "body": "721756e227e3f936a3e863de839891af178bdbe3a5ef61ab52ff50210d5e1e46",
+      "case": "sk11-8abb0e46f5affd23",
+      "command_sha256": "33737b7bf4b750c9f4ef7555737dde22550a2b73d657dd334323f64547dc1479",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "181a50dd85e0ac59e917802e9904717d050013d4c08ea90c82b11f104f4d61fe",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "bb1765a11719c391a1368b506573f3f4f91dbc53746233b1c0543de3f47a0753",
+      "case": "sk11-8b5f40a02d47f1bc",
+      "command_sha256": "548f4500bedf765729c5d479d90546a5eecc94c00558293f3ddee5a20a8ed39f",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "65354639ccc12941cd64cac977d654a02385b82961d12b1f619cc45dbfc4ab3e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0003",
+      "body": "8f901e92d49a27fed8496a734466768ee30862fc1a1894572c5652d60bfdf321",
+      "case": "sk11-8b756b4ab2be3fc1",
+      "command_sha256": "cdb1a275c3e2cda311df17c96db64745d05c36745f01f5548d8d8e3707a3f59a",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "c954806d01b84da5e2e3b4ddc3b51649403eec79619f465f4c9477a11e1acb20",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0000",
+      "body": "77e037a2fcad323a2755ad4280c41a704cfac795db4eb17d0a9e15fc3647cb22",
+      "case": "sk11-8ce4cf49fd9130f0",
+      "command_sha256": "c8833db466a443b87c708780c7d7df89ed2b42911b73ef6120954b5427e17c47",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "7dc0212161f385b4fe856ef15e2721e6b406835e61c6e352df1dc98034bd9375",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "a22a7811989e0a18634e5f212ab8804c71a5c59b4604e4ce8ed8eca1daaa8a3a",
+      "case": "sk11-8cfb74ac4c3a051c",
+      "command_sha256": "e14e9da686b4a47fef23016341d65f7ff49c28bf18b210ed808c4ca8f96b8b1b",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "68ed13811c8728ab17a56e3ebf198b5abd2bbc9b05b274bf3511602bbe7894ca",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0000",
+      "body": "e37eb125046d5f2969c89d147d41fb9bbe2d02ecafdba62e1f58877c782a6b6d",
+      "case": "sk11-8fb47f98f1e7ce3c",
+      "command_sha256": "32b8bf24985c9700c87ee9b5e9ebaba7d7d8b26923f5dade50f2fb745c7e8e8e",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "1c7eaf8d9bf0da4884065a6a4e87ed8357e7dbab3e53e3b919db35b3cae9f1f9",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "deee43417ff1f7db03be15f9c519fd7122bb288891ab5d4b3a081c0033442c73",
+      "case": "sk11-8fc966c53413d48f",
+      "command_sha256": "88553f08875e8736daf08d94b6138451bd738f00ade0dc8dc9d3d3ee02dbd3c7",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "4c470f60d29c157d1f5422f3699aa698b7836b6c741f480dd9afb4dd69b3fa14",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "61d2b096c6c2c091ee746b3814423f30e7f9076d0f17d18a9b898d7b777648d1",
+      "case": "sk11-90d92ab31ef4be92",
+      "command_sha256": "fd781be9585635edf77f1cc8bd6cf2c95b0c41744f10407034f7b8cecd46db15",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "4da1a2e01872719398d9cae4af46be8df011d5ea8fbcde4ce469be5d85cf3e46",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0001",
+      "body": "e55dea997d8268bc8c4cbc4aac00ad9c545e70ae7c3d050344810cf21226ea6e",
+      "case": "sk11-91926cb0c3fa2e73",
+      "command_sha256": "534bcabb32b4f72fed01eb92bdd0f672e97dda840d30e046a7dfc1b363315756",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "2587203801f5d6393f39ad73d9e924a7178799374983a6ab1d473a3a4f6a3263",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0002",
+      "body": "63287b6022bd63600510f24e30546d4393dd3c333c33229f6c460e2a04850adc",
+      "case": "sk11-921a10173c8dd4c7",
+      "command_sha256": "aaf239dbd65e77e806d83a798653674f83edb27cb846b5a7b35fb948eeb1f588",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "e15e2516d3a6f3e6ef0ae74bd44400af61e55414525dc7cd2cdeba90d06e604f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0002",
+      "body": "f61125c75e42f105ffbac7cf09d473b8a6d52522f4517014d738ef42c828978e",
+      "case": "sk11-92bcbba5956ff316",
+      "command_sha256": "004eae685001e3774ac0839f48a9cdae9679da68ff754eef35118fc23049157a",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "11e568a3dea1066f819c0d449cc8f2cdac966d6ed69b30f8c8adae6eff1d41ec",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "1af1741c62c52ed6a43dd4cd510e17124bbf0a93fcb29172746683fabe95a6b8",
+      "case": "sk11-93051e4bce568bcf",
+      "command_sha256": "efb4eb1e980090535c59373d737cf2357eb91a1588f91bfee3413fe8922f2519",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "db317f814155babcc6013bd0d952d25e1de79186fe3c66a7a3d9c36ae4b08d91",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "c9cf0876086bf0bf54ad6051e00f44734f4c90af98a2c5fe5286fcf0b7ff00c9",
+      "case": "sk11-93b2b2fe78bb471c",
+      "command_sha256": "48756c346120a54b21dec20b23089213e02fa7d1e007567899527cbba8b4a506",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "990775d9ddae8c2aeddd113c2ee2d937bea934ecf78f34d9338599d6acc67e86",
+      "repeat_batch": "gpu3-0005"
+    },
+    {
+      "batch": "gpu5-0003",
+      "body": "4f4a651c4cfeb01fe5352781ba008b634f5f2dcb6d17c027dca155d2ce29645c",
+      "case": "sk11-94271b548d09ec9b",
+      "command_sha256": "8e8fe609a513c6cd5ce6934bc2ebb20185d4de9052061d6b315c458756a85551",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "ce01530c9335c668752953f5a0102a3720dac3e7b0c89f9f426c08fcf9e64c59",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0000",
+      "body": "cc18c97959d85f61befe915ceae69e5689cd8afc9563b1b03f12002739df866f",
+      "case": "sk11-94508878f28799b4",
+      "command_sha256": "7f45551c10ba307dd2c9460857c1820e8dd9d83c423fd834e2dc09d29c15c482",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "03a9b9aaba6ea15a7f9f5d70af627c88189f4d5eeb2c38ede47242edfb007526",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0001",
+      "body": "6b8572997859fdb6a5f84031d863229ab08554a86251854b4bef831f7a8a1148",
+      "case": "sk11-948438bf020b870d",
+      "command_sha256": "43b41387be200a42378db06d9dca598c261ac07b1e69d87389e18034cf5420c2",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "9b54a1f0e85858b78d1e2136969342313861577301a9b07f7b5e656cf519e9ec",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0000",
+      "body": "abca7215a2216523abc9781432d3fe2d2b79b7915ecc66f0642159d7f924d15d",
+      "case": "sk11-95c5f84a29370f5a",
+      "command_sha256": "19a5f326f0cde5fa02da52d7b123e0bb6606c1ef9212af39a6c70582ef6a4146",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "8b3674bb8a4f81431ad7b3484d6a7063b69e3b4aa085ab72e40aedc46fd3503f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "149ec2b36662be06e80f023d4ae7afe9351f8ff1b400982fcb6f797b5e0368a8",
+      "case": "sk11-96d3b6fbc418da27",
+      "command_sha256": "7b2d26065808fc9d9bec04ef0911c9e2225a8dab92d3c0412e1fc212b351ee0c",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "b7e993a66d3df8b8af198b0a09886d2466d59ef479ea54e802bcd0b35e7a7a4b",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0003",
+      "body": "bf1f61666b1c222bd7d7056b2028e6b7ff1fd43cf5059b7bd83265e480ea917a",
+      "case": "sk11-97231a903f2d579d",
+      "command_sha256": "d1a62bcef77a115bd3547092a7e57af83820fdfe5915922b2aaa2b9ac606270b",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "3d68a5cdcc3f6c3ec00a2e7f34d471712abe953803dc25e6c36556678d11869d",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0002",
+      "body": "a7524c407b7e6c19b75e4e8352a39719af04464581cab54084b2bc9e27cf58dd",
+      "case": "sk11-97fc662e23e034f8",
+      "command_sha256": "9f9aee947dabeed63b4278d6fce31fbdea0355f96851dd50e89816ca41a8825e",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "1b699a209b2312d7d06381fc1fc9a1cbddf9e72a2ea0f10bf85bb7054ad55f02",
+      "repeat_batch": "gpu7-0005"
+    },
+    {
+      "batch": "gpu1-0002",
+      "body": "1893870e151f6be3750ca3d6a7bbc62c0e35df9059d69b3982a8bf2bd9b6092c",
+      "case": "sk11-9991b0d18cd67f8e",
+      "command_sha256": "82b6039debe047fd772372525acd3718884c2c4e7ea4012965f6747396f2dece",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "52a1e96cd922539f1218ad3e3831240dc13d75ab58962832d3ca3701fea8992f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "eac725ce9a429e05e577715c25544301327c78d771a3f7f34c9993eecdbcce81",
+      "case": "sk11-9aaccbd19c602eba",
+      "command_sha256": "1f673bde9c7525ce3ed08d6125af3ce5a50f882f7e10fbcf5e30f31c44cf266e",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "2d9eb8430cf51d6ada05e1c746e2e8e6a0c50ea974df8df34dc031ec74957aac",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0003",
+      "body": "6527cea6b24ed551292ad3f28562380eb0e379540dfa84b3f70d399872ffcc40",
+      "case": "sk11-9ad08fe9bda5a7f0",
+      "command_sha256": "9137dfb657c748e2f83d2152834f2b96d9c5dad0e69d2448e1539d6b0262a76a",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "b1e4ce1c486ae0bb7bee2c72be063a45d192655524c91800d85debdfeb972845",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "be954e5c49a5298c5e96b51eedf5540ecda446f21379a3f01e55521cc92ec048",
+      "case": "sk11-9b4645199cb2b9ae",
+      "command_sha256": "b6a819efd3dd7bf2a1e816b0db2c68b963f29b7a6b1cc83c4eff461a340f43bb",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "c814c70e8a2848fbffbfe494be946c5d280eef5cb91c1eb2b7c1925a31dca68f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "f60628e942d5383dc06b4bb6b450d6ec849e82efda83325febe5d189c733a3c3",
+      "case": "sk11-9c86b79b321899ff",
+      "command_sha256": "8b86851b4f660ac38e77c4fb2904ba436aa4d896ad970ff62033d8b172685158",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "d77f38f2488901a0f19a221d1c186be8ed93f31ea52ab477d52fc3d41b1cc4f5",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "f10878c7ddefbcf4dd083af4a24b8399a48552f6d0cc7b7d7df1df14a3652ea3",
+      "case": "sk11-9e9a98f937eb2ac5",
+      "command_sha256": "05e6379cf73c3336ba03c2b41a965486d2af7ad59840d21fe33059c73ffc30da",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "67663f2a27f6670b95b1473631a9e5c94d93b333af10258fb7841e619de96a6f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0003",
+      "body": "aeac3c6bda957ae0945668d4a301eb58c39f2c9b48a549fe2c8b89ee8b1451eb",
+      "case": "sk11-9fd103369dad1f50",
+      "command_sha256": "94d539a101c2b6f88d71bc3dc77dc1e5b8e8a98a18bb04337ba48b7e697111cf",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "01cb9812d04753029075edcec5ebf3b5d3129018b8af92ce1b432997c191e1d9",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0000",
+      "body": "133473bfd4fd4a5ae21d142dbdf6632e0d7b054884c89819b3a923df8fa6ec99",
+      "case": "sk11-a0159b229a809157",
+      "command_sha256": "63ea0559e5234e02d6be97452816920fe33968bc24bfb5c3add23e087bad26aa",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "a5c99a718f761614c5e95076a0ed8909559970573f2cc3fbb852e3659df52d25",
+      "repeat_batch": "gpu5-0004"
+    },
+    {
+      "batch": "gpu4-0003",
+      "body": "ece66adb687b35aabb1082e54bfcb4534d49368d99bb8034e5d55a695652689b",
+      "case": "sk11-a071e3d994385a11",
+      "command_sha256": "92c45388fa7288586060238a8bc82114609826e27a664f3531768ada7cffe230",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "c7c6b0d5930d7ce7e787b6061fe06bcb88c63e92501dca7360b46ed76285813e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0000",
+      "body": "279f1158a544c291afb22f054e186e45c3db9561f1451b8b7413ebaeba0a28f5",
+      "case": "sk11-a1139072071e9578",
+      "command_sha256": "e9b2e8dec7a42ebd78d45070bd4436738a573de6183d56b2e2105004eac98b35",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "731c9b0690ef3f9ad140740037eadf74a7a45629ed2310aabb37e12c6c74a208",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0000",
+      "body": "6ace2c970b98733d3f4d1d01c5719bf588b4b2e874b978c88dd87fb34f704f94",
+      "case": "sk11-a21ae9e70d20cb47",
+      "command_sha256": "e8814973c370ab59f48db2ac653f4ee1905d6744ead68795941582be04bf52f5",
+      "gpu": 3,
+      "kind": "tree",
+      "packets_sha256": "272862403fb69837ac927258c073e9153801bee6472083c7460e6f837c285a54",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0000",
+      "body": "804b78048a9d814a5586d7acedb8e38a65daa6622dcf88800dd90c19413ed8b4",
+      "case": "sk11-a25e92cdefa209f4",
+      "command_sha256": "7adf2d049197277f62a555e36a10b05266be97833a949d23ad13aa654f48d71a",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "2e8b12c9e7e141aa055681449809c26cd45831ecf4f11a5a397a1cd0c6b01b9e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0000",
+      "body": "79365395ef4f19f254568dd1f7a31b15ae7f8fc8cb737e63247ed059c7e4dd32",
+      "case": "sk11-a2806a0e98004a2d",
+      "command_sha256": "d42c68d32d488b29270e148511582b91ce58342f3871e02e1b8b30b0e8265bc9",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "eaa67ca20dff9b5a3da5967da451eaeb1c49e70c615bb077eeac92b1d10d6207",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0001",
+      "body": "b792b18685a82f7000f71b396ec8fd2de1b9cad9655969e51cdc6f85b89b4edb",
+      "case": "sk11-a28f3162a93475af",
+      "command_sha256": "5aecae6d6bd704099278f97a899c57c7ee4d67ac50ae6f49738a0bd7658c8957",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "88204cf5deeaa83da0942d7b408a26254839e388d0b5b269167eb959cba25527",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "b3b0a95ef7f7bf7a41f1fba4dee5201b95e5d24fecc0688399b436af25cff828",
+      "case": "sk11-a2a5db9869630a8d",
+      "command_sha256": "aaac48c2cc30d265f542eab3403b5eb6ebb329d7b166730a57f27064f4621a6c",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "03ace79330ffbd73a1d53e40ee105c5242001b091ae05b8612a0d62b71d502d1",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0003",
+      "body": "d88ca84a1ac8625a476de216b9b6a490e53ca74020a1d9a4ce07a67758a76167",
+      "case": "sk11-a2b026b18eefecf5",
+      "command_sha256": "594ef58087963f899a71fa0f97df18212d82bb4e92648dbaee94caee88150c97",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "45b6198df4c1c8e7649b8fa41d10189b076c9a01a5359fc694a82f2d5af1fc3c",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0003",
+      "body": "2b72c5e4887ae0935ba7e8313133a130c971ea31491e626fb4d544b25958cb88",
+      "case": "sk11-a3261d65fee2f215",
+      "command_sha256": "6e53f5f634b9bd7bda912d5fdabd6b3e3c64f0d8fb4047f72b4b4bd469f0998e",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "c9b1746c7fcac8e60beeccf71d7c72a69014a01146acaf981418baa8fa065340",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "9dbd160622bb32bc380e264d5824db81b0d7d140952343eeb95cbf62bbca9496",
+      "case": "sk11-a39053e4bac4fc5f",
+      "command_sha256": "192dd4def26a0ac374bd85d7dd754dd45886094b335b3600ba44bf5067bbc780",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "bb0d8b1cda875fb9602710c01928542679aa7d3303b2f42cacda0419687a1a64",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0003",
+      "body": "9c42a24faa81a35b95d94d7c7645b2434d480587089ea18c86b65387ccd5e0ce",
+      "case": "sk11-a740702e7a7a9145",
+      "command_sha256": "6f547d6e86cc50f36d44c26ed68a4369b8cc26c868f6533d253d050bf544dc7b",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "0b175a3ff03ac55fe0cb1c6aacecb7e687877a2bd5e3fa9983414d9be23b3183",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0002",
+      "body": "9dd1d76660c844242021a36897686a1408ba98de2ce9ba1567c93e7ed8b9cf00",
+      "case": "sk11-a821adfa1aa77798",
+      "command_sha256": "568059b21b31ba34676a4be083cb3149a7059d4a316628310a0851fb0f0c63f6",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "d0f5f055c56c91741563d7d08cf99bfb6e3218b71700cac84c8ea24e2d0e0e18",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0002",
+      "body": "a1cc47862600ddeb434ccedfada1a5c5404d2f2ecfa43f66c4f53ce5f1de39b2",
+      "case": "sk11-a955c313c272958f",
+      "command_sha256": "e7bff7b964bfbb090b64ce65cae03e6f58a0c26cce19af217b6c4ae6a3e5bc7f",
+      "gpu": 0,
+      "kind": "tree",
+      "packets_sha256": "2b9465624155eaeb877af94b8271b1dcf54ee5f2b2cfb507f6973586789c314f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0001",
+      "body": "b6c2cc61980d53748d84caa61e00a389e5bc833bfa396927589d47eedab4ea90",
+      "case": "sk11-aa44d1d384151528",
+      "command_sha256": "b5bdd1ae3ece31fdea747b6bee1477ecfc1d05b28479d28a0795d9dbe88e1d04",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "08aa8503fa4a75be87eb8dd31821a17ec47f14f9cfaa4cf00e874a2647bf77d3",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "285fc51705608579d36e2dce3d9984dc91dca8640e3546f1ce699b005dc959a0",
+      "case": "sk11-ac96db7a46d5172e",
+      "command_sha256": "ecea90770ea5d2a34e4a70c716c111b2b00249f313016fb58849977072ce5619",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "819057152b580f4de3f3a55cf1f7b039bea2c6f6607641b9d580a8187664a591",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0001",
+      "body": "17a86c02f63c67a40d833e5efcbc150370032d791c487a2519648ce21d52449f",
+      "case": "sk11-af6764686a0058cd",
+      "command_sha256": "5da3493aab437270990b6ceb52dc49c8ca4153e0400c86b984ddcb84f3959815",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "d05db1b5d6b3b283c18c4604814b1e1a664b2a3de66c28aac3a5013297137a08",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "330e724b6046ede3d51c51093fa93bf27a75510d2313fa0e9b6665e3be2b2dcd",
+      "case": "sk11-b0aa4677f0469f30",
+      "command_sha256": "f8aae04d52407cbff183f18a68f8952cb7dd8dd92e6c017cae44fad79dfad76b",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "13c472629d77b6c9bea0e07bc06455a7a5d19b74c7875322369471bb984ce8a6",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0002",
+      "body": "5bfc7903952c52fc1752dd90bba030dfbe1dc9cdf6ed7d5bc5972f4cf6883b05",
+      "case": "sk11-b2f4893733d2b945",
+      "command_sha256": "2e2fe54aebb8351b0a64bcf64493f9dbfb4f6ce4e5b747249369c583e718dda9",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "772704f5605d18a9df3487d8ef4a4739b7791e11ce60e2d7a850c0a72f0aa374",
+      "repeat_batch": "gpu7-0005"
+    },
+    {
+      "batch": "gpu5-0000",
+      "body": "7a7731ce009b84e8205eb7c2a8019707e220b1d2d0c29c69928a7eabfad0be75",
+      "case": "sk11-b3820841101bfe2b",
+      "command_sha256": "9db2fdec33b2ce36b6a44d2316f446fb87517c36c55bad42eedeee5ceeb0ac08",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "70f478a8456e1c001900dc081069c9eba0dfc66c1972f3f533cb1256823d1211",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "62b14359ddd625433c8ffd70034515e96b34cc641373c1fc40d016e82eba41b5",
+      "case": "sk11-b3aaaefaf9f8b65e",
+      "command_sha256": "279845f87cbaf1455318a77429861fbcfa357d6e3e913e9a289eb7b20cca9e57",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "9046202fadce795abd4adf9b45992b96ce6512d8d4790ee23015e4558da82ce7",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0000",
+      "body": "5a211607b4f2d2de178eb7b1bd22d9590de93291b3e10960f13cdf7abebc0a14",
+      "case": "sk11-b4fea6cd41295a35",
+      "command_sha256": "c11eece77dad2720eed7829dbf8f09265ffa4b04f26b96f31ea9c0bad69e8c25",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "16c3ecac5fab5024bd195f93de042f731a8aae118acdc642d3b5752f3127b4e4",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0003",
+      "body": "5f8b71094323f652f9470c5977b9cb0a937f6639cd22cb0c030cc31123fd57f7",
+      "case": "sk11-b63715dfd874e7f3",
+      "command_sha256": "8f1c9cbee209d83826d9e83a22f39bfecb4366e8ba09bf0c0267db52d093a423",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "2291867fff9ba63c99884eb619ec349329253ba3d3ce637f7369b5d21e4814c6",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "2767ca637b5b0bacabfddb0decafb56fe71e8bab57d9e617b00b4a2db2b9d34c",
+      "case": "sk11-b67437606d3b5fe9",
+      "command_sha256": "1fef6f4d8ac8fa23add1da119288c26a608946b977517b2327bb711b9dba0efc",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "443963b14db6138eec0a52fa448317cbf78c2318c5069a290cadbf73a72aeb14",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0001",
+      "body": "d4417ffd8fc2d5340db1f7d099d9b96474f193dadcdb2c688a749b12c6fcb884",
+      "case": "sk11-b76805bceaf56fca",
+      "command_sha256": "7a257020bb77eca170983d101ae00e4451c4ee713f98151a7adfe695d94b7cae",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "d8e3d7ce7991366455cf2e48d1ede7e1e2d7c7dae42b0269db5c6c9658d2d4f7",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "fbf8f123753b84dbde2a2308b45b89a30f98e0666e964922861c6db40f0785fd",
+      "case": "sk11-bd3c838489600e0a",
+      "command_sha256": "88eee5f4d97b34b798a83d1056b6f5e572c70e6f707c187e05b7194332ee5f27",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "0ef21d30d8736ecb0d97393acd56a990dc199719acc97c462e3e5a45b3d2e21f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0001",
+      "body": "68759931a37b027e126312ebdddd8aa35891c5cc29c089ac1662246c938173e9",
+      "case": "sk11-c0f68435571d56e5",
+      "command_sha256": "6b27346611faf2333457bd45a78be30f47f69bc28dc366918b74405c8583b60b",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "f725aabc7c7010cbd5117d0e8527fa8008525ac2b32a59514936e3edd507c289",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0000",
+      "body": "5cab0113631795fdf3495415947412e134a2449df853e0634c69e0149b8c1800",
+      "case": "sk11-c14562d4209cddc3",
+      "command_sha256": "a791c2c29e5eed08417250a73a7bb65dfebbadf1153fc53fa7a297465834adaf",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "dc471a6a4792e6d2bb7bf0945009ad7ef208af63707d06e90271419251c4ff62",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0001",
+      "body": "43349ccc6f226b38d16c0d5212ddb3c6ee8f44836f99a1914f96c875ecb3c532",
+      "case": "sk11-c1aea6cbd41eb879",
+      "command_sha256": "bbc85e5f94a28f709da2580209717d30d86e8296d84b08d28b97edcec55983f8",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "080a135df8dc28bec357e66ba90f0cfee5833fd83f1c4aa6ce7eaf8e74abfacc",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "516c8c72a279a95ed4c61faf37729f307aa45f295f6a342b7ac9fd1a23d03282",
+      "case": "sk11-c213c28a3fc84ad2",
+      "command_sha256": "48b885f7d733caf7ded854867592604977ee9838fc6f0f28a8b41f576d8dff8e",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "6fd011381aed499695ee5f6cc883dcd0d4b7124505934cc2fc5442281e786529",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0003",
+      "body": "460e91ec31d265967d3c2d1c0b3e8032d378139f34c58629f4e7b64f76db6385",
+      "case": "sk11-c254e34ea32a54eb",
+      "command_sha256": "a044e7438186359bd0c1e570f2ab3f163f2aa60eda4e0df991c0e1806443af7e",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "2509b9fdd6ebb30a6d5e77a48ffdf48ba53ade0b71c074c2532ba9e05ecc031a",
+      "repeat_batch": "gpu6-0005"
+    },
+    {
+      "batch": "gpu7-0002",
+      "body": "7944360947bd4d2b9db12e2bdea751b598e9e4aca59525c7e0b0feb35bd5f69b",
+      "case": "sk11-c43ffb4d917f85cc",
+      "command_sha256": "973f52fa3b74955a6b59ba0abb7654435b4116500deb9d6c2857510a24bbf156",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "fabb5c102b86aa349e0d51c7f93b5c25cf1bd8b1f45bc37675748299e6f7f909",
+      "repeat_batch": "gpu7-0005"
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "2ec86a854a3b507d3df2f96056e7ed78dffea90ffa7f535417babc90350fe848",
+      "case": "sk11-c491fcb3dd73689d",
+      "command_sha256": "8ea605c35991d745c3c6dfdda8f576ada6cc97d589ccfe6feab9c8557b157c43",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "49e54a64c3a6ff54c98890377a8169254567ec96dfffeeacf42825ed978b99bd",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0002",
+      "body": "3bad9cdcf3740cba1d398a15ed2593ea0f73fa397390b94c3ed1aaefbd5bedf8",
+      "case": "sk11-c568d35ba55f8fcb",
+      "command_sha256": "81a135a552a9bdb663eeeb3211fa489b8c483d3c6c899746d0cee8d2bb973a88",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "9c8d3d1bd2e7869e771211c5a7b095356fc5046dd4aafbf5d3f5f0713a695c31",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "85e5779ab395e80f69d56a09ec2a122959ea0d8128baa108dd0438de3064b32f",
+      "case": "sk11-c62e18c189e1811a",
+      "command_sha256": "a90b95bf3ee5e754af93a301a35127d0d05b761de01a03aa8a7f431258f08500",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "21a1ff66b05e549621ce081bc33cf38bfef8984f0ae4c2078f0517788d0f9933",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "8ce0f0c2f9a11162553659bc8bf6311c23c8e39be7e5d05e31e143d9cdfb169f",
+      "case": "sk11-c742149e49a29a61",
+      "command_sha256": "172ab0da8e832bceee80ea5ec379fb0d9e0ac28286097ae65cb381d3f3d50bcf",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "f0b579e803bcb0fb2492d4e8a40bac3b722f159e27665f1376951a58775b3e7e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0003",
+      "body": "c355c9f989dd26240047d58c28c8ede5edbc4511e991678a3e20d828ade30d8f",
+      "case": "sk11-c893784a9b707097",
+      "command_sha256": "30ba7ab0eff784ad181e67639b86faa71428582cca5f77310f3abb6f932d8076",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "5adef5f3136ebcbdcfe96a9d71f9f50d6df8977b1e73cdfd5ae4327acb0a0e1d",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0003",
+      "body": "550a04f28d9186f755927983c0f00c4e5d63199167a2bc80eb871b5a3205f7d1",
+      "case": "sk11-c96d3eba57d73748",
+      "command_sha256": "57504104dca1f4e48f183548cb9643029290de5da794ca862961e7ab12855896",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "beddc600a0895419c9912bd835e0fe9688363ece84d9b7efb7b7d5897bb4603a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "b5b60717da585449fc50c1ab820ed3f9c906461a9fc521818a87eab4dbf07e12",
+      "case": "sk11-ca0c680199af0601",
+      "command_sha256": "c9ba2bbf3dfd4e67c3a57ea1a6e7b0e084246e489d7ad770bf0711fea8b8fd40",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "3397216e265d319fb698b14932fdf181b8b610ed5d7640ed3b843cece778f72c",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0003",
+      "body": "784af78a914da0ef7884bdba40b5e9ca6abdecab9e8d4f1c9413cf572959c317",
+      "case": "sk11-ceebdd8b759eaacf",
+      "command_sha256": "4ba23a532497df6c97648dee1d77cb6a0e6c65440f7020d57222fee8406a6b89",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "276d94b64d36f06d85cbd18e4afaa620c9f45ed0e9d2bf76b229ac4d13eb82a4",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "6d3bb0e858c900325b5e4bc42be8128c92b9178f0f2dbbf417bef5b71762f13a",
+      "case": "sk11-cfecc6d57c856aa2",
+      "command_sha256": "f18dc477d7c57a23012045aebeaaf925113bc7a8080fd69c566faaaf43c8c778",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "e541780bd1e5eea05aa512f3108927adfcf4543392fe06b2d0f8cc4e9420df55",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0003",
+      "body": "f2ac13d60c3483a157a47a86182cfd22b0f6157661ad2e04b46e308427a04878",
+      "case": "sk11-d05b804fd6a5f41a",
+      "command_sha256": "96b326a2d871ddb7923b5c498d8d605e62e441e4e59bf58212e2ac257ca5528b",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "14386510d9c6ea261d3ab92a8147f46338438a42834f0d8bf0343832567183e6",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "dd54c38727c83c915588f67eead6b97066e96c9f1381fc156ee8182cdd0524aa",
+      "case": "sk11-d0c66371f54c016c",
+      "command_sha256": "96510f007406c8885244d14cb4451478cb5d24b0ae3156c3c4bf8ce3349004bf",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "70c4cf000160ff66a12ddcd4cc2ca5f35559a5eb9d494f90cfce72de73babe69",
+      "repeat_batch": "gpu2-0004"
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "d0765ea4c87cd0d5addf00f2c14664f7e64fa9d721f92513a43720d3bdb3292e",
+      "case": "sk11-d1080b7a04806709",
+      "command_sha256": "c3c9a607ab2f5b43a3b67a5073c3d9b5fc80cdc620ec3feb90b8421646ddf2b8",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "39aab20c5505afc466fe2aace5845f51908e1eda4743792528cb4575d518027b",
+      "repeat_batch": "gpu6-0004"
+    },
+    {
+      "batch": "gpu3-0000",
+      "body": "da24471b1c89af297857c1d060410dfa6f4328517fb4bfd028092aba48a1a3f8",
+      "case": "sk11-d22d90e90679374c",
+      "command_sha256": "4e7a7669cb5636388674e5fee9108243d16368257df8e4bcc1fda33f994eae9a",
+      "gpu": 3,
+      "kind": "tree",
+      "packets_sha256": "484e20acb947c112daa1a756cfc92b8e1b387618223e2ce50dc1658eab78923b",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0000",
+      "body": "dff6fa9bc99ecdb16a93e8a4cce4a031c741dec06acda5a20a24ac26975024c6",
+      "case": "sk11-d2d8cdac9a64dd57",
+      "command_sha256": "85f7fa092c7d1f50eadd29a09116730896a3a44c6c780d9d51aa374c35164e9c",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "0ed5736ebcb0f93eb26b4103c5dc3b2132f1df0983b20a852c9165333617284a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "99464104b9970a4c5e01abeb365b2d884bdf1ebf67c3fed3625ade01abca1961",
+      "case": "sk11-d5393b5fef9ad6dd",
+      "command_sha256": "31cb913a4d4d130bc7fd040d175847ee25320dbbcb0be9616322abad6345567b",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "f5c8eca59446aceedc59b3573edaffa1870b88eff9c85e58cbb34c8498e3f9e3",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0003",
+      "body": "da7d69d6284a0d2d6a48807e009a1cca8b902d17b84d3bf6d8770f920ad32fc4",
+      "case": "sk11-d7af873294f71319",
+      "command_sha256": "6ec222cba2cf12937689184a0d46f0847b175f227ae59e48901ef7a562b08151",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "cdf96cfe7380bdb09a6f903efe4ee42bf096a60fcf85a4df41ff5e8f842ca518",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0003",
+      "body": "9bbb7bbf32808a6241cbe54a56f65e2eccdf39beb7607667b89f643683dbbdf8",
+      "case": "sk11-d947e13156486f18",
+      "command_sha256": "ef39aee30dec5fa5b47a73381ffbcc0cc8d28b0cb5d07ba6d915c61763f1002a",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "458dcb6760375b147e1701110dbd6391007b59d6fee597a1785389242f563a9e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0001",
+      "body": "c20ad60920699480d402270b8efe0edbc00d7716d0486c205e077fee292cd058",
+      "case": "sk11-d949330a49d3099b",
+      "command_sha256": "8a8daa89475ee5728f27f9b4d54f4226ecc492d0019474d138ed023cbd46bea9",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "8de681da481eaa874aec79e15120c76ff10e3a850ae411201fc8591513ef7f91",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0000",
+      "body": "98f25b20f3d9bce91694475ebd2f412b47599a79d5d921278c8cd2ee2ad694a2",
+      "case": "sk11-d99993dc53902006",
+      "command_sha256": "631f0239cba52bf61abac8f1812a3405dbcf5d41be314b6c28ccab6ee64694c1",
+      "gpu": 1,
+      "kind": "tree",
+      "packets_sha256": "45190716dc7271995bbc0214c583e8605a376311fdf62ad06304e133f6ba7bf2",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0001",
+      "body": "7c568bd48040171f8a9a34c8cf21b11b6cfd3686192c6397aa6852b3b11f096d",
+      "case": "sk11-d9e1e7d61516495c",
+      "command_sha256": "a07ec1a2d097b6f91a6ac499b6d86429592dd753b59e9438cef1111339965981",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "242403231e4216e1ad265a9554200de7cd4fe7baec7ea29d90117adb7076d75f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "4efd40029229db67fb9fd98d3f75fedc151fae0b283094fdcfa75a12a9309d61",
+      "case": "sk11-da545c739c8e46a4",
+      "command_sha256": "fe81b188a02b7a6534e05b33c72a35d464f8334615d2a2c57ce0875eafec10f0",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "f3a5fb04a6fe50dc86b4f45d6b79e08d93f97d0e875a0c181c286671c3311b24",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "662590189715051b5d04bbcdbf5c45954d31246297c16e53b1f970542290353a",
+      "case": "sk11-dc473c634fa0a9ea",
+      "command_sha256": "fffa53b3f135cfc07f63b5847badcd7aa4f2595921ce60218a0716bf0961bff8",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "97b58547ba5b0ba9beb76f19ae0b71d435baf31f3d1a50951fbc3db287afef57",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0001",
+      "body": "ac3411318191f610311645788cbb33ed6b58b23c52a3acc70fb046237d24ab75",
+      "case": "sk11-de51a84b4ef00979",
+      "command_sha256": "c5e451c3ef1090c45505e9e88ac6a0f8bfac9aa8c2d3411da3c24f2b67823847",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "21e626b73abe14bace4d6fee6949b024f869210e348ecd01d852488413716717",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "2039d374ab12628fde10f274fc89797520b477a7319f3214a4826e64f783f1ca",
+      "case": "sk11-df938dbbfc9721a0",
+      "command_sha256": "a04aba8c3455fa192037053a855a0080c4ac8bb1237e258c727b30a86eb3cba3",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "b1299df21d6dbdb65834e8d1b5400b980e7033bd86c782529f865fba0b572af3",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "90f71375778efa6a73abe7cddbf2498a99f96ecb0ca4741908eabfa20e6fff79",
+      "case": "sk11-e00d9c5637b15874",
+      "command_sha256": "b32caee11219850c105bd17479e9ca49d16b19df8b9bdbaa8470c62555bd54c3",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "2807139f28e48d7da4cef9e881ffe630ff97f6676fef6b78f004d989a9070c35",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0002",
+      "body": "7eec0966bf965f42d30faaac9fd8595e47d273dbbb8c1e52c47065f2191f5f39",
+      "case": "sk11-e07f059a4cef42de",
+      "command_sha256": "d5cedebd5b3e0da935ee6124006cf9587d7303781b06c9e2d987d1f72d1d6b9a",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "cec6536186a07b6cda230d570d40f84bebfe9197355e352c64707012d45fdaba",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0000",
+      "body": "ee5644fc2a274974ff797da749143f19afac8a83b82b03bbb220e9331033728e",
+      "case": "sk11-e1c2d7c31041f818",
+      "command_sha256": "72c045e722d8d8f4bb24b63bcd7cde652838447602b246cf023cea5fd4e0a196",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "2837943a9023cbed7924e4958e926939b6d4eae10ce536a7a2a175cc76aae278",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0003",
+      "body": "2ccc8af7f43a9955fe1da2718c3f33cda2815cc5516b2b38a2fe025ab734b47c",
+      "case": "sk11-e1e67c8bae231ea5",
+      "command_sha256": "15958d86f79b31b5b021e1ce0384d892721678659935b2b626b565410e39699e",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "3f84fa9c28fbd8bfa2b9c8ed4640acc38679df45adcadac197f6cefd1dc6420a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0003",
+      "body": "c6f9866f3dd3edf7bb93cf0722e91a3e19e6d318696f56c4bdc60dae2b8b35c7",
+      "case": "sk11-e29fe7c02fa7455e",
+      "command_sha256": "f09aee56bd411fa208625d5869a52ea347b41c38529179c38a397fa8f9465671",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "5a9ea332d28abf48d5d9362ef4445f99d701a60e3752067af4ab19826323b478",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "fcec831c21f2db7c82dccac783e6f8f5737d269aeb7f1a45bcdae96410ac00e4",
+      "case": "sk11-e32790809d83a156",
+      "command_sha256": "16a880c0682e1ef45aa1ad00b36b19a8b632612ee32c52773e5be7c20610484f",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "b53bc45d2b411e5acec56ce20bfd15c15198f030489689ad70e5ba466788b7e9",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0001",
+      "body": "abdae30e0f3866c15aac216affe2bf0fb10f4db3f99a6ab9c165b1fe91c4dbbc",
+      "case": "sk11-e3d8994c249387fd",
+      "command_sha256": "35715c14ae36e97ea0a4d964dc5774cbadfe1660c981539be26d30a7287f68c8",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "85c37cdcb9f440e24f567589e3ae3d3ab5e7f3679a82abb7f3e6458159fbfbc9",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0000",
+      "body": "b4415c5ee29af269e07ea90ee225238580f85b460b0ddcc26084a526c0a433c4",
+      "case": "sk11-e540e773b87ccb1e",
+      "command_sha256": "1dd17f9b1c6346e1d0a93b9be1cb6f988540fda9b71f2473e7288ba179379f60",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "672e62435f139eded5223268d67aeb1afe3768cab0cabf7a41c0637d2aa40158",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "6009eda64f486d390d6c22f4df2ccc0168f785eb457c1e0d23e957b36df44159",
+      "case": "sk11-e69f639fb3d8bb01",
+      "command_sha256": "3ba7b1d27f7b36adb7fe7112cc98610990fb5bee40cf4186d9e5a0a23b205cc0",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "613463fea90bb65a97888c5ea600e8f963245133d2622d9798ddc62fa1dbd247",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0000",
+      "body": "04a51e912ef7954a8e12572bb6a65237368f357cc1475ef3b88d940946cd2d56",
+      "case": "sk11-e7039dbd237a3e20",
+      "command_sha256": "66799351270742a0db34d1c7b95a1eca1f374239cd2924ca881fcbd9cce5182d",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "7be273883f35f976e3b3ca2cfdd60fa109a06514e3191e356e954e32aa775a8f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0001",
+      "body": "3828a25a1c7bab95352253bde357e0ebe5c5e4f001039440ae062cb91aa480c6",
+      "case": "sk11-e750a52f48b16ecd",
+      "command_sha256": "3c4b24b9a3fe5a6baa7ce6aaf1c3fac6c778381920715a920269fe600549fbd4",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "614c6a8ace7d2216301078b41a3a423a04903f373961154c52e365c2175ab6e8",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0001",
+      "body": "a51c09accc4550437f8d85fd29d62a41143babf3af4dfb00b0e5552d1948c4c0",
+      "case": "sk11-ebcccd6bc1d52346",
+      "command_sha256": "4eabf14f5ce1fc50a64e2adc2af1676b66a576a8e300ae2734224406679d376f",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "65682b1300b47b9eadc3e7c86ee40f27641123d39acce28a54118b2a081f92a1",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0000",
+      "body": "9b5594e89e4f62e91b4381179bd28c0b054d199efac44126826e2f1f3c49933e",
+      "case": "sk11-ed26868bc4949567",
+      "command_sha256": "62327d371a67822ded576b20f002792ab8a49a17315541fca14fa30f39448f41",
+      "gpu": 6,
+      "kind": "tree",
+      "packets_sha256": "f46e1a0fc83377ddbd9464d8b5dfc45d55c1b255435db241296176bd258c339a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0003",
+      "body": "c4cd296884d3c664cb326c84ef6e62a565cabed5295ba8bc3fccc4038d2035cf",
+      "case": "sk11-edd2e554247024f7",
+      "command_sha256": "31b119531fb288fa98a6fe0256371a61281d4157368db46045b1e93d9bfed75f",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "af5711cf6683f7f16f28a47e712fb371307233c4ae7d28de2583992707834b36",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0002",
+      "body": "ce5252c54189d63fb777a0453a84af72b3f923d7607a9ae85f58aad28f26f132",
+      "case": "sk11-ee2cf2f4b1c86b4d",
+      "command_sha256": "8d205a4cbb78f1153f6c16ce36f464269b34b0d93d872e1e4eb44046eda72308",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "267724549d50c35e393fc127e4f1164c910655cab6bc9a8109d81150271e5877",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0003",
+      "body": "a0109eb3acb5684fa613739916d298fad7fd2d9c9cfe9f21effc6ac13b4f0745",
+      "case": "sk11-eeff284072c99978",
+      "command_sha256": "b093059a8cfc8ab36783adc9ec5ba0fd87530a258c341536d35016d2a14af4e0",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "52038e7ebdb642159859a80d29767e0fd2e0d4726a89bc81afec2b80175494be",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "c5432cb960ebf72ea295cec64ff1787af22930d76add3e4d14428e434750bce2",
+      "case": "sk11-ef7a0728e21957ea",
+      "command_sha256": "7fe823844308feaaecb298a74794ddc4456b17eb08b6eabc78c9f31731ed0ae2",
+      "gpu": 5,
+      "kind": "tree",
+      "packets_sha256": "92121bd2900580a8e828cce337bad21bf61daadf671cf696c5c6d337ea7d8538",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0001",
+      "body": "ed6fc8c9c88d492e9784d044fc7ea36de8adcc625537aef06a07a898ed636a74",
+      "case": "sk11-f1526bc79f39c048",
+      "command_sha256": "0018dd4ea212ef4def6739736f065c9185635d8100f775d18311df3dc6dba83e",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "eee6d647471adf925b7a189a26f05bacfe1196dbe984ae009fe295bb1d3fc8e0",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "739bd0906132aba43a740380383ae167db2ae8451acb8ab299d1fc2da585bda2",
+      "case": "sk11-f1c0b5d4bf682a7e",
+      "command_sha256": "f004b9ac29f6abe13f7ada99d521daee67e2aed7decd431d787fdab141159426",
+      "gpu": 2,
+      "kind": "tree",
+      "packets_sha256": "ff2181f05283d8c58f96011b77283db824d8a5a85e81772cede5ddca6140a5c1",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0001",
+      "body": "faa586be40237d9db2aa4d40f88e8d52be9acaee3c97915d3a1697a390d808b5",
+      "case": "sk11-f1fd1d24a93206dd",
+      "command_sha256": "dd4ed78e9eb9d46bf84a29b21b7e37699df125a0cb8ebf5e7af70ceba960a1a4",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "f7e8cd510bfe717d32627220d7d77ad3db097a209b42f7aba9d5055a982330b4",
+      "repeat_batch": "gpu1-0005"
+    },
+    {
+      "batch": "gpu6-0000",
+      "body": "d8d3eec34ab4e0af453820f5ac1587c969da06400318d86e10b3d39df267b426",
+      "case": "sk11-f21bc1f400eaf6ae",
+      "command_sha256": "510a29c1c00e713826573c1e23a5e796ce472b992375a30827ed5ff9e3a619a9",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "ea5cb2875bf1f76899e7273c56c4e80597eaa8599780cf450924a302f82e8261",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0000",
+      "body": "4797f91b29b3e8a72d58b6f52df17b6a0b2752e973eef296f1959ebd2a543287",
+      "case": "sk11-f28d0fc8f58b1c47",
+      "command_sha256": "835227703aa8242afff85ce0ae99b78634763d31378ac2200a106e4ce7228c81",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "760adf2120f020ad1427c5b2fc50249776f28938f1c005ef6966884ae9afef7a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "e9905ae99d58ee9b25cba2662dd33479efd018d90fc3d7a039900118c0887ab8",
+      "case": "sk11-f3421b985b343e9f",
+      "command_sha256": "34aad446baadb57b74ed46785707234d6960f6229a7b8578086aeebc58289916",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "900e65907cf2b6903e1e497d54625b9a4a31eedbf0cbb7c51bb847555283f789",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0003",
+      "body": "fa413115c51c4fbd377875ee0bb1412df52517ef5739fa1ab2d66e0678e83ae6",
+      "case": "sk11-f34e18cf19afd2fd",
+      "command_sha256": "c02ca3e5b431e2023353e5698edfd9883cadcb25070386eb2877df317c109cbf",
+      "gpu": 7,
+      "kind": "tree",
+      "packets_sha256": "099e8665f2425fa84f25f43781c8250ef4d9465b5a934690d2e4d9418b811c74",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0002",
+      "body": "f3161b7079397a83b30268409510d51a5f9c9850d861bd6fd565df3a2ae41891",
+      "case": "sk11-f3c2bb58079cfecd",
+      "command_sha256": "67801d939977ccba9c75d173380191a0918f8c2568173d5161f959d34a64d82f",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "8455fe80ccff592ea1c3d71da8c688734df2199d5c5f79250efc434f1f64759b",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0003",
+      "body": "a2ee65054b95e9e82727963568e54b3db35896020c23e09ad2c451221093c0f9",
+      "case": "sk11-f4485a42e7143396",
+      "command_sha256": "46ee2b4c4d79630d851c421c887a40f621ce2e7497fca2bd62da072763248c33",
+      "gpu": 4,
+      "kind": "tree",
+      "packets_sha256": "636437a30b3a8b73cc3abd8c7cf055878a9cba88f14b6293e4e03f471e331ad0",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "8d33dd29a33156d3e9ceba6c2dfa0b9fed727b64e39fbe2ef1ceb850df351ab2",
+      "case": "sk11-f526d568326faff7",
+      "command_sha256": "c86de28a25ab1431913bf74b2927e390dbbac7a25210366882fc27182120fa0c",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "79f830e97b62b9250db5ab202bb5fe13722319c9d0c1e6e4192741afe6a5fb59",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0002",
+      "body": "281dbcda5053db6aa384db5fa3d8e7400628fb50d1e5c3f927a2167447d619a7",
+      "case": "sk11-f60d2c6ecabe2b60",
+      "command_sha256": "d8924402a45d0fbf40bd6a98f0731cefac72530093fbd8e7d324064ae935298c",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "217db9703d437d403010cd4688ddc4f3a63429c9a2d8f80fcf1ddd0df2fc9946",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu7-0002",
+      "body": "9b1df4c51bc30777213db267290faf1414ca45ec425cab56e6929335c25b34c2",
+      "case": "sk11-f6656db9ccef74f2",
+      "command_sha256": "17ea4ee1a3475f684585538b0c4cd87d1d088f2c0ab4a888eb57e6aff6b4a6fa",
+      "gpu": 7,
+      "kind": "parallel",
+      "packets_sha256": "246501060194fdbc60dd77d55f059b2260b491189a51f8822361b1de7d71863a",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu3-0002",
+      "body": "f18206e1017d74014b0fb00b5525ebb260703f42ae4ea0bc98f76111fbc75563",
+      "case": "sk11-f780b9de1407beed",
+      "command_sha256": "4dc03dc64189dc88c7b91790231fc767c28cd3f3afbf2ae8d2389d73a5108ec1",
+      "gpu": 3,
+      "kind": "parallel",
+      "packets_sha256": "10dac36536e2f2e5c42ce7750ad590e317a41e20064a4a5dcee5466d9bf10712",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu2-0000",
+      "body": "032918f28837d7b1c90bdb08851763da109ec30577a4cb55f152e8fc0a39d051",
+      "case": "sk11-f95784a6a63f1712",
+      "command_sha256": "a2538c29ed94fb42ad76121bb99bcb0156df1c5375a739db25c577e1f5af28e6",
+      "gpu": 2,
+      "kind": "parallel",
+      "packets_sha256": "0e4980ed70595d152820f0f419a720311139f8d21b0e01b62131409d07d32b04",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu0-0001",
+      "body": "5e3cc2915c763199cd2641543b1070753e590d51854c5c60a433a508b17b084e",
+      "case": "sk11-fc06a83edf1b7d55",
+      "command_sha256": "7b5a646eeb458b7f6544987b8207c25b7acc898b318257703da753ae757bff26",
+      "gpu": 0,
+      "kind": "parallel",
+      "packets_sha256": "fe1ff37b0ddc83cb8606fe5ab5f4514cddf4f1ce66247f665b93b43036351815",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0002",
+      "body": "1f2bcc318690675929fbe1ef0122f6af708821e055c1799a5996da44ec58b8df",
+      "case": "sk11-fcdf6bcebb55a291",
+      "command_sha256": "924dac7d0df13da70683957dbb0459e4695300e19b68367576cb03a1efd4d296",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "a0b6935a40b1019148ab5b7a9f5e51b2ef49b63930c953864148d950846a04ac",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu4-0002",
+      "body": "bdf67520c4c99ae296670d96e0e99fdd81a335368ef0d388923d2f5616e50a06",
+      "case": "sk11-fda3e653064b90a9",
+      "command_sha256": "2c10c01c0f928cd6ec4c588b90931a4090aa823f1819be11c1efd72f0c22478c",
+      "gpu": 4,
+      "kind": "parallel",
+      "packets_sha256": "a7a2cc21768bfeff0c114b5ea3ed1d76004fcdb5ca90781baddf89f09a68cb5e",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu1-0002",
+      "body": "416b5bdc2cc00af2f6feb79665c7903439013d82d889f0966306b717d5b27ae4",
+      "case": "sk11-fe39ec4094471fcf",
+      "command_sha256": "1a4a1cb70e4adff9450894233de6276ec09c464aa34975d7ea35744a5f2e366b",
+      "gpu": 1,
+      "kind": "parallel",
+      "packets_sha256": "75d442dee5bb1c56653fb4178dd11e013dce660822dccd9c16e9f2c67c949e75",
+      "repeat_batch": "gpu1-0006"
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "fe925fe95ac1ebb4df2a4819b88be13975e3c19fa014117efa471012aa192560",
+      "case": "sk11-fe503e90c57c1aa0",
+      "command_sha256": "7d4d0673e41900fc4f3ccd9dbb60f5a4613279ed8fd23f546a7219935e704f0c",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "02141369cd54c122c90fabcaafcaf0555282144360f3c07267b3a3fa59c1b36f",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu5-0002",
+      "body": "6408d6d2a05c7c1a3be003e85bec42da38e6389dd71dcc02e0aed814f129ecc0",
+      "case": "sk11-fed93b762b96ae5e",
+      "command_sha256": "7fc56fb7a23c46abafa8235a57517232458f3e7858138de630b6d3e1c838066d",
+      "gpu": 5,
+      "kind": "parallel",
+      "packets_sha256": "3a4430b19c1475d2440d5a14fca4a94689556fdfeaea21473db9e99236a145cf",
+      "repeat_batch": null
+    },
+    {
+      "batch": "gpu6-0000",
+      "body": "8f94e5ad583daf4d572bdef22b22c140d059eba5b3f2691bf1e5a001b88f9aac",
+      "case": "sk11-ff84ce7b6b9215f8",
+      "command_sha256": "38ef5cb7b56498bbeb5407f6291f15741bc880ea7cb0ac3fbb10f2df73983893",
+      "gpu": 6,
+      "kind": "parallel",
+      "packets_sha256": "0d7a9ed5425f30febee2ae6329bdf505e3fa44fe755a0652b64fc5c98a3f5b5e",
+      "repeat_batch": null
+    }
+  ],
+  "budget": {
+    "attempts": 1,
+    "gpus": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "last_start_exclusive": "2026-12-18T04:33:00-08:00",
+    "mode": "L15-D-0000-0256",
+    "rule": "0 < elapsed < 300 s; no overlap, prior <= 300 s; final <= 600 s; no retry",
+    "stop": "2026-12-18T04:39:00-08:00",
+    "timeout_s": 275
+  },
+  "caveat": "Double: actual 8 B; unmodified F0 split store charges 4 B (shared/origami/src/origami/gemm.cpp:2560-2567).",
+  "contract": {
+    "bootstrap": "paired bodies in case order, reset per set, linear 2.5/97.5 percentiles",
+    "draws": 10000,
+    "estimand": "first passes only: median abs(d), median d; d = new minus E107 ln(T/S)",
+    "primary": 256,
+    "repeats": "26 controls only",
+    "revision": "bee5247380a24d606fe86a79e7f6ba578b78d03e",
+    "secondary": {
+      "parallel": 168,
+      "tree": 88
+    },
+    "section": "notes/codex-attr11.md:T36",
+    "seed": 11114
+  },
+  "controller": {
+    "tools/attr11/diagnostics.py": "ec4b41f8bbf65d6d679d007286b2332b8d50a9b8752cc5beb55b1c79091f064d",
+    "tools/attr11/headroom.sh": "71e1aa3725c2609d8c7c55269d05e07155ce449cfdf202ba534735879cd7b83c",
+    "tools/attr11/plan36.py": "9b799007186ddfb114095a2b2c0d332b0be2bbfc7067aa4e25a62f26a13d311c",
+    "tools/attr11/queue.sh": "05d5a58d8f08a42c0ba06fe35bddc2de247a3653c8818cb46b863855174e4cfa",
+    "tools/eval10/audit.py": "043a0e520fb2e5db2f7c5afd3bda87b51d5189a1370188585d37fc5c2de5278f",
+    "tools/eval10/gate.py": "1eb02db74b60cf27254b427d145605ab6ae3b3dc2d11d007564945f5ff894d8a",
+    "tools/eval10/report.py": "0a0b0051ec768b863f07f34cb77703895ae69e1225855ea685ca8908638d96ba",
+    "tools/graph_origami/score.py": "879c1700e25225b25d558df0a860e5dd5a0f6bcd6cf68495ea9060136da6d6e8",
+    "tools/perfwave9/protocol.py": "fc070837407b2108cba4e5f7281f18f3d02ca63370e71db69c6be26d00f78443",
+    "tools/perfwave9/score.py": "1830a62f8e5f607f59b629d0a11659bb8daa1018df43ecd1fb6c27a8465e397c",
+    "tools/perfwave9/trace.py": "f133a30ef1eee84faf871db0ded2d75fb1ccc81f4b8dc5153f9cc65685bbf556",
+    "tools/splitx/score.py": "b7e5bb9bc5e8a015dc6a1045cb52c02841399bb91ba0598cf3d72d5ab4b6b5f2"
+  },
+  "deployment": false,
+  "edges": [
+    [
+      "WorkspaceBudget",
+      "StaticGrid",
+      "constraint"
+    ],
+    [
+      "USO",
+      "StaticGrid",
+      "constraint"
+    ],
+    [
+      "StaticGrid",
+      "PartialReduction",
+      "derivation"
+    ],
+    [
+      "PartialReduction",
+      "OutputConversion",
+      "codegen"
+    ],
+    [
+      "StaticGrid",
+      "TIME",
+      "performance"
+    ],
+    [
+      "PartialReduction",
+      "TIME",
+      "performance"
+    ],
+    [
+      "OutputConversion",
+      "TIME",
+      "performance"
+    ]
+  ],
+  "evidence": {
+    "hashes": {
+      "commitment.json": "35ebc0e47cac5caf533789a8be8293668c8442946efeb46820b40094f1842c3a",
+      "gate.json": "1edac86e218bbac7528d7feb3f9d7ba23e4cddd8f66c8a43123a1bcebe92ad72",
+      "jobs.json": "be4c757b958e04f158fc0033ee8e045788eaca94e200db77e14f17f5ba75d837",
+      "labels.jsonl": "13750eb4901884c47093e533fa96825ef5fe52587aabe679add527b6d44b79c4",
+      "packets.json": "5a4d59adf143e6fd2dc9a5697bbc020d0e8fdfc33b4fbd1fa89ce96adeaff74b",
+      "plan.json": "3221aadd940d145083ef1422a7f6e2a604c335abbca8ad04ce0100e3e54051b3",
+      "release.json": "e563a03c37508bf43ff51315dc6c9be9aff3c97342b53aa9f54026937b3c8115",
+      "reveal.json": "d6fe633dd7e49430d3b09743e0a15ded27b319988cbe5428b900b37b1d7497d0",
+      "score.json": "72c8be81dcbb5b7d46af3a5acf08962577c1b3c1d359d4467a68b74e1a70c2dd",
+      "screen.json": "832e32661946438024ad2c91dda74bcc233f93db3915c59840a42e3303345c48",
+      "trace.json": "24ae095c75804eab4af221ef389d1aa3af6abdf80f28afcafa04d324433ab1a6"
+    },
+    "original": "2af180a35dc9d1374defc2a1f49c41e512c9b7b3",
+    "reveal": "e60b0636fd55f01f596d373dba540f6cc88badce"
+  },
+  "experiment": "attr11t36",
+  "invariant": "same UID, image, main, tile, DU, GSU 0, USO1, WGM; no search or new assembly",
+  "measured_delta": null,
+  "nodes": [
+    "WorkspaceBudget",
+    "StaticGrid",
+    "StreamK",
+    "USO",
+    "PartialReduction",
+    "OutputConversion",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "after": 0,
+      "before": 268435456,
+      "node": "WorkspaceBudget",
+      "op": "rewire"
+    },
+    {
+      "condition": "uniform split p>1",
+      "node": "PartialReduction",
+      "op": "remove"
+    },
+    {
+      "condition": "parallel only",
+      "node": "OutputConversion",
+      "op": "remove"
+    }
+  ],
+  "path": "USO1 + WorkspaceBudget -> StaticGrid/StreamK uniform split -> serialized grid, reduction, partial traffic and conversion -> Origami static_region_model (fixup only) -> TIME",
+  "predicted_delta": {
+    "between_window_log_change": 0,
+    "commit": "6f68f2f94d0d11cddc2cf2c28568f91727136c6e",
+    "field": "delta_pct.F0 unchanged; no window input",
+    "forecast_sha256": "6b3436531849696dcbea312d2ab7ae89fcb7648182845360227e2b177c2784fb",
+    "tables": {
+      "L15P": {
+        "bodies": 168,
+        "kind": "parallel",
+        "path": "graph/attr11/t27/l15p-predicted.jsonl",
+        "sha256": "1149d5fdc957412d873b9806a256ffad2bee8ce7b4da39f73fdcc439c9649a1f"
+      },
+      "L15T": {
+        "bodies": 88,
+        "kind": "tree",
+        "path": "graph/attr11/t27/l15t-predicted.jsonl",
+        "sha256": "08ebf0eef9b4ccdb167c0eb20a8169cbd22bc64790bab665aa5d11e4b5f83d9f"
+      }
+    }
+  },
+  "regime": "gfx942, 304 CU, stock dense Double SK3 GA4, batch one, USO1, no override, S=256 MiB, T=0, zero A/B hints, L15 disjoint sample",
+  "schema": "attr11/t36/forecast/1",
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/attr11/budget27.py": "7726ecd5b63fdd41e84b1966250c5f098b60ba39bd269cf50968567583551ec6",
+    "tools/attr11/budget34.py": "ca45365d65f49b75123e2e0ed58b59c1e456e0c7c73ba82463bb3cc4d1a61367",
+    "tools/attr11/run36.py": "67501f23f8952d28b2869c5f3a84e1e866b5467c49b540387b40828948059e5d",
+    "tools/attr11/suite27.py": "a838ba9cb39e20c90d68d79dc0ff91af2e999afb8c9e16477939c13e5de2fd90",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+  },
+  "status": "exposed repeatability only",
+  "structural_changes": []
+}
