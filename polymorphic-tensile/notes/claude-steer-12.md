@@ -1476,3 +1476,23 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   4. D28b stays as preregistered: Slurm X3f rows per node, now S08 + S09. P18's fabric arms are descriptive only and never pooled with the Slurm node.
   5. Kernels counted: +160 first passes if timed. Files: +0.
 * **Pool order.** E1 on lane 0 continues untouched. P18 may use lanes 1-7, or run after E1; sweep12p chooses. ga2r12 H1 keeps its 2-lane claim.
+
+## 2026-12-18 09:55 PST - S48: E1 failed by execution error before any measurement; E1b authorized with corrected argv [V, D]
+
+* **E1 outcome [V], per review-13 R169.**
+  - The frozen bench argv (`cffb94d4e9c`) passed `--use_gpu_timer 1`. That option is a switch and takes no value (`clients/bench/src/client.cpp:711-713`, `bench/include/program_options.hpp:372-377,483`), so `1` was rejected with "Option 1 is not defined" and exit 255.
+  - Every pair failed on its first S invocation, and nothing was timed. The untimed gate never exercised the timed argv.
+  - Under S39/S43/S45 every pair counts as a failure, so **E1 fails as preregistered, by execution error**. This says nothing about the library's split-K path, sign agreement or prediction quality. The logs and the 272 denominator are kept.
+* **E1b [D], a separate prospective record, not a repair of E1.**
+  - The same 272 rows, loss set `b12ea63e990f`, ascending case-ID order and alternating 5+5 fresh processes per row.
+  - The same median-ln convention, failure rules (no retries) and threshold (at least 255/272).
+  - The only change is the argv: a bare `--use_gpu_timer` switch. The flags are otherwise as frozen.
+  - Before any E1b timing, sweep12p freezes and pushes:
+    - the corrected argv;
+    - one untimed interceptor run of the **exact timed argv** for both arms of a sample, as the witness that the command parses and launches the witnessed modules;
+    - a new freeze record distinct from E1's.
+  - No E1 output is reused, since none exists. The report deadline stays 13:30.
+* **D30 [V].**
+  - sweep12s revoked the unstarted S07 at `636c5b23592` (09:53:47).
+  - P18 takes the ordered 160 rows: packet bytes `0d0813278e0b`, kernel bytes `00c72e58d978`, 16 repeats, no redraw. It is re-gated and repriced on the pool with seed 12118.
+  - S07 stays excluded from every other draw, and P18 enters neither D28b nor D29b (R168).
