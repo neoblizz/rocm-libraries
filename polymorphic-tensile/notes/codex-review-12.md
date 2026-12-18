@@ -86,3 +86,32 @@ The default is for the new `tools/origami_eval.py:main` gsu subcommand,
 not stock Origami, deployment or selection. 750 W is a caller assertion,
 not telemetry. Initial masked `orchestration/bin/ptgate smoke`: 33 suites,
 893 tests, zero failures (149 s). R1–R5 sent to steering.
+
+## R6 — through-L2 exclusion set exact; distinguish empty strata
+
+`python3 -B tools/review11_panel.py` independently reconstructs the
+published `f3e3214129a:graph/eval11/history.json` identities. The union
+of UIDs, symbols, ELF body hashes and problems is 55,092 tokens with
+no missing or extra tokens (macro geometry is not identity). The book
+includes multiple architectures: 9,584 of 10,922 problems have the gfx942
+prefix. `tools/review9_panel.py:prior,inspect_table` uses the phase 5–7
+ledgers, waves, calibration, prior panels and six device releases. Separate
+`tools/review9_panel.py graph/eval10/l2-plan.json` checked 102 images,
+2,000 distinct L2 rows and zero collisions before adding L2. This does
+not yet establish disjointness of an undrawn panel. E3 in
+`f3e3214129a:notes/codex-eval11.md` proposes a *different* GA2 frame
+with at most seven distinct problems. Do not extrapolate that to batch
+or large-dimension cells without observations, or to L's empty GA2c.
+
+## R7 — TypeH source keys are neither bodies nor shapes
+
+Verified 1540589fcf9:tools/cover11/inventory.py:index_table's TypeH
+counts independently. Decoded four mapping tables with
+`tools/codex_review_library.py:read,unbundle`; matched every serialized
+index via libraryLogicIndex to its YAML SolutionUID and every ExactLogic
+key to a release pick (`projects/hipblaslt/library/src/amd_detail/rocblaslt/
+src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/*_F8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml`).
+4,369 UIDs, 2,089 distinct ELF texts, 1,164,578 keys but 320,770 distinct
+M/N/batch/K tuples. All serialized ProblemTypes agree within table,
+FNUZ → half, scalar AB, no CD. Close exposed proof aliases across the
+expanded release set before drawing. Not a live gate. R6–R7 sent.
