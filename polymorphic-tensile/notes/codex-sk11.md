@@ -156,3 +156,105 @@ software, USO and queue acceptance and identical main. This does not
 prove the live API selects it. `tools/sk11/capture.py:release` checks
 both maps, table and ELF extents, requires the same packet stream from
 two processes. Retain failures; no timing, no rescoring a prefix.
+
+### K2a. Exact native supply [verified CPU, December 18 01:21 PST]
+
+K0/K0b approved. `tools/sk11/remote.sh:library,build,packets,controls`:
+four complete stock tables and images, masked D3 host, P1b link with
+`liborigami.a` `12691f40f8a5…`, packer `60d82645844f…` at `bd20a2fd860`.
+Two passes per table; uncompressed capture `f8f047217d92…`. No assembly
+delta: two calls to *one* code object, not separately generated edits.
+`tools/sk11/cpu.sh packets --write --ledger` then replay without flags.
+`graph/sk11/binding.json:files,counts,controls` binds the census to
+release hashes, directory and packet digests, all 36 Double problem
+predicates (no `*Multiple`), hardware predicate, software and USO
+checks. Both selectors returned the original choice on all **11,082**
+tested Double keys. Of the other source Double keys, 109 miss the
+batch/size cut; 143 name the non-SK outlier, actually serialized **GA2**.
+7,241 tested keys are unsplit. No Double split was rejected by D27.
+
+| layout | native tree | native parallel | within validation: tree | parallel |
+|---|---:|---:|---:|---:|
+| NN | 364 | 667 | 238 | 574 |
+| NT | 339 | 574 | 200 | 497 |
+| TN | 323 | 607 | 230 | 553 |
+| TT | 340 | 627 | 243 | 558 |
+| total | 1,366 | 2,475 | **911** | **2,182** |
+
+After the 455 tree and 293 parallel validation-budget refusals, 3,093
+point pairs correspond to 3,092 UIDs, **3,008** main text bodies, 872
+layout-blind problems. Disjointness requires more than one key per UID:
+`tools/sk11/packets.py:draw` rejects a hit on **any** UID, symbol, padded
+body, zero-trimmed body or `split8.screen.problem`. Before any pricing
+reserved 8 per layout × stratum = 64 exposed bodies, `graph/sk11/exposed.json`
+`c33ea380b27d…`. Each record has full normalized bytes and artifact IDs.
+No optimization, no measurements. Representative rows (S → T):
+
+| case suffix | UID | image / main symbol hash prefixes | grid | p | required bytes | calls |
+|---|---|---|---|---|---|---|
+| 956c6e1d9ed15f41 | 0uU7RBa0yUfg | f4ab88250 / 00591fa69 | 192→48 | 4→1 | 393216→0 | 1→1 |
+| f805aa0c6911c492 | 0uU7RAYdY68m | aee1a57e9 / 2c3a01020 | 258→86 | 3→1 | 38043648→0 | 1→1 |
+| 270a89feb03c5d92 | 0uU7RDYFVSKR | 09b19b9f8 / 5039082d4 | 264→44 | 6→1 | 51904512→0 | 2→1 |
+| 701966fb9012b67c | 0uU7RCbJ4Y4T | e04b47156 / e71adb42f | 288→24 | 12→1 | 18874368→0 | 2→1 |
+
+`tools/sk11/packets.py:check_pair,magic` checks all 184 main bytes and
+104 parallel post bytes, not a name heuristic. SK slots at byte 72:
+I, unsigned reciprocal, shift with bit 29, floor(I/p), grid, L (tree)
+or p (parallel). Parallel writes D/C to workspace, null flag, then
+converts. T is tree p=1, no helper, null workspace. GSU 0 and packed
+stagger 0 throughout (632/3,841 store nonzero stagger in metadata);
+214 WGM=0 resolve to 7, not a fitted parameter. See
+`TL/src/ContractionSolution.cpp:calculateAutoWGM,calculateAutoStaggerU,generateOutputConversionCall`,
+`:1087,1176`, `TL/src/StreamK.cpp:computeParallelReductionSplit,calculateMagicDivision,usePerTileSplit`
+and `TL/include/Tensile/MagicDivision.hpp:magicNumberAlg2`.
+
+K0b `tools/sk11/capture.py:controls`, `packets.py:controls` also bound
+the two other real split keys to the existing exact tables (bias off,
+SAV off, extra `ActivationEnumWhiteList`). BF16 NT `0uR2vswmckEh` index
+1082: 288→32, p=9→1, 4,718,592→0 bytes, two→one calls. Float NN
+`0uR2w0hKqWmc` source 6557, serialized **14749**: 192→96, p=2→1,
+393,216→0 bytes, one→one. Both pass masked top1, predicates and solve,
+not plain Double device ABI or live admissions. This is a **Double edge**,
+not a replication of L3–L14. Eleven focused tests passed. First smoke
+attempt had four unrelated import collisions from exporting `tools/demand`
+globally; isolated `tools/sk11/cpu.sh smoke` passed 38 suites, 1,068 tests.
+
+## K3. To steering: claim and commands [01:22 PST; ACK requested]
+
+**K3a, live gate**: test that *all 64* K2a exposed rows preserve live
+default top1 S and T, same UID/main/bytes as the masked prediction,
+workspace query, full output exactness on exact inputs, bitwise row and
+column duplicates and repeatability per arm, finite output. No forced
+index. Adapt the existing `tools/perfwave9/build.sh` probe for plain FP64,
+SK3 packet normalization and distinct S/T budgets. One A arm identical
+to S for A/A. Use the consolidated `perfwave9.worker` and `ptpool`;
+only masked compile/stage and untimed gate continuations for these same
+IDs. Fail closed on any discrepancy; no replacement, no partial roster.
+
+**K3b, exposed only**, conditional on passing K3a and pushed price freeze:
+test F0 vs zero, no calibration. Double F0 uses actual 8-byte config but
+`O/src/origami/gemm.cpp:2560–2567` charges a four-byte split store. No
+service or pressure clock. Report signed log(T/S), SD of 8 balanced block
+contrasts, per-GPU A/A and median absolute log error F0 vs zero by stratum
+and pooled. Exposed diagnostic only. Freeze exact worker, endpoints,
+assignment and forecasts on origin before any timer. No L15 request yet.
+
+Exact commands requested (as K0: set `PT_EVAL_CLEAR` after schedule and
+HOLD review for **each**; abort on HOLD, no start across evaluator pool
+freeze or suite; one chunk ≤290 s per command):
+
+```sh
+bash tools/sk11/pool.sh probe
+bash tools/sk11/pool.sh gate
+bash tools/sk11/pool.sh stage-timed
+bash tools/sk11/pool.sh timed
+```
+
+Probe and stage-timed: `ptpool nogpu`, nice 19, ≤16 jobs, builds only
+on pool. Gate and timed: request an idle window on 8 lanes of the same
+MI300X node; require per-GPU lock, no other process, 750 W cap and
+SKU/clocks. `ptq timed` only after `ptq check-frozen`. Each GPU takes
+one case from each of eight strata, each body gets S/A and S/T, 8
+ABBA/BAAB blocks, 4 warm, 48 hot, same machine and GPU; short idle gap
+between runs. No other pool, local GPU, counters or held-out labels.
+Please confirm pool window or constraints. While awaiting ACK: CPU prep.
