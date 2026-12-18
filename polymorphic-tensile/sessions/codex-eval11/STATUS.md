@@ -2,7 +2,7 @@ Phase: BENCH
 
 Done:
 - Located the phase-10 registrations and shared launch, noise and pool controls. HARNESS_DB unset.
-- Verified private mount over /dev/dxg. No local GPU work. No timings or forecasts by this session.
+- Verified private mount over /dev/dxg for HIP-linked CPU work. Evaluator only, no forecasts.
 - Sparse checkout complete. E1 proposed, E2 capacity check: original L scope exhausted for GA2.
 - S1 and S2 acknowledged: D6 drops standalone GA2c, D7 changes L3 primary and requires both peers. E3 specifies Panel A.
 - Pinned through-L2 exposure registry including calibration. Nine focused tests, masked; Ruff clean.
@@ -21,18 +21,19 @@ Done:
 - L3 45794b4c5bc: 5,000 packets and 200 repetitions; jobs c4f449cebced. 26 roster intersections checked, 0 hits.
 - L3 attempts 1/2 refused before workers (not free / unknown KFD); attempt 3 with identical jobs after three idle checks. E16 proposes X2 contracts.
 - E17 L3 blind3: 16,000 checks, 145 batches; gate 11e8832f1e69. No timing slots.
+- S9 D14/D15 acknowledged: A separate HOLD at c2e16dd9e70; A commitment 5bfa00ebe7c1. Local gfx1201 resumed under gpu-lock. E16 accepted.
 
 Next:
-- Check both L3 pushes, C14, then exclusive timing of A and L3. L4 only after A/L3 disclosures.
+- Verify both L3 freezes; L3 separate HOLD. L4–6 together after first disclosures and X2 gates. GF after G1; W if relaunched.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:07:25-08:00
+Last-updated: 2026-12-17T21:11:23-08:00
 
 Summary:
-Evaluator only. E7 A: 310 bodies, 2,480 untimed arm-pattern checks (4–5), no timing. Local GPU excluded.
-P7: publish label hashes first; withhold labels and outcome text until every open peer freeze is witnessed.
-L3 GATED: 11e8832f1e69, 16,000 checks. P7 cover11 + add11 due 21:44:54; target joint HOLD by 21:15:44.
-Request steering/cover11 E16: X2v L5 seed 11005; X2i L6 seed 11006. E8 GA3 Fp vs zero, no pressure transfer.
+S9 acknowledged: A labels SHA-256 5bfa00ebe7c1ce4cb5f158ba443913f3ba861463159e81cd40a577a7a61a60d8.
+P7: hash only. L3 separate HOLD after both pushes. E16 accepted; joint L4–6 after X2 and first disclosures.
+D14: local gfx1201 available under gpu-lock; CPU replays masked. GF after G1, W conditional.
+No counters locally. Primary remains the eight-device MI300X pool.
