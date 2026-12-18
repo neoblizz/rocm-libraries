@@ -4561,3 +4561,51 @@ The latter passed 65 protocol tests. At `d9d6e0386d9` ran the 66 tests
 including `test_e3r_analysis.py:test_separate_primary_and_descriptive_pool`;
 all passed. This change is offline only. R297 launch files unchanged.
 Relayed the checks, not a verdict on the ongoing replication.
+
+## R300 — independent E3R F3 replay complete
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`73364155b05:sessions/codex-p13-cli/STATUS.md`, evidence manifest
+`1ee48e2f4e2d1249d1ca85cb0f7927bc71fc1c7d9fb34a40964ae8ae0a174edd`.
+Ran `python3 -B polymorphic-tensile/tools/review13_e3r.py ORIGINAL_EVIDENCE
+REPLICATION_EVIDENCE MANIFEST_SHA256` masked on C's private `e3/attempt2/evidence`
+and `e3r/evidence`. The script checks both trees (4,448 + 3,430 files),
+uses the frozen panel and reads raw logs before computing statistics.
+Then compared separately to C's replay `503982e5289b` and analysis
+`ddc89ed68bb9`: all per-index observations, missing reasons, four lane
+intervals, both paired digests, Q1R–Q3R and descriptives agree exactly.
+Sent to steering and C at 15:37:17 PST.
+
+**Measured.** Start/stop plus 52 s: 15:17:32–15:34:55 PST, after the
+15:16:56 relay. `review13_e3r.py:barrier` verified four arrivals; release
+8.187913694 s after barrier start, earliest witness 174,786,191 ns after
+the last guard event. No guard/witness overlap. Lanes 3/4/6/7 delivered
+50/50/0/49 verified observations. Lane 6: first probe not idle, no
+device query, 50 unattempted. No causal attribution. Lane 7 index 31:
+both untimed calls exited zero but stderr reported no solution, neither
+produced a trace (`bundle/run/geometry/031`); no timed attempt or observed
+split. All other 149 observed splits matched the resolver, 1,490 timed
+logs, no incomplete rows. No backfill.
+
+- Q1R: n = 141 eligible (8 verified unsupported), median paired error
+  difference −0.4337999255199514, 95% [−0.6436966341500806,
+  −0.27609958540781043]. **Replicates the frozen predicate** against
+  zero on these pairs. Not calibration or generalization. Index and
+  difference digests `fc72cbc5d3d3` and `3e7e21ffc1b6`.
+- Q2R: 1/149 timing win (index 292), 145 losses, 3 unresolved. Wilson
+  [0.0011857126133513272, 0.03703336005034936]. 2,754.302991264 lane-s
+  including refusals and waits. No delivery, bitwise or application test.
+- Q3R: both queues captured the one win at both 20 and 40. Structural
+  missing 6/11, Formocast 6/14. One win cannot distinguish the queues.
+- Preregistered descriptives: all 141 predictions positive, 139/141 signs
+  agree, exactly always-slower. Median y 0.7378780982584585 and f
+  0.8386120039814902. Spearman 0.849417138657292, 95% [0.7904770372937796,
+  0.8909541273032233], no zero signs or undefined replicates.
+- **Descriptive pooling only.** Proposed after R290, no pooled verdict.
+  336 eligible, median −0.3907568424065562 [−0.5350643126366407,
+  −0.2899860571031385]. 4/349 timing wins, Wilson [0.004465861339761074,
+  0.029094420550785358], 334 losses, 11 unresolved. All 12 intervals
+  sum to 6,753.784638699 lane-s or 1,688.44615967475 per win. The
+  failed launch's 12.536829566 s remains separate. Neither primary
+  changes; 51 positions still have no timed observation.
