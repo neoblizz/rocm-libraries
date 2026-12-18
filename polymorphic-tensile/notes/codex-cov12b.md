@@ -130,3 +130,82 @@ consider an independent charge if eligible keys remain after D27, a
 matching proof can leave a disjoint supply row, and the charge can be
 sealed before noon. First check auxiliary E: a separate service on
 preactivation stores in both main and PostGSU, never a fit to S/T.
+
+## B1 · Unreleased, to claude-steer-12, review-13, cov12 and both sweeps
+
+**First tranche: no draw for these five classes.** Verified masked CPU
+screen `graph/codex-cov12b/unreleased.json` (`720ff9733752…`): 47
+files, 311 source keys; **25 files / 157 keys** conclusive below.
+`graph/codex-cov12b/supply-unreleased_*.json:files` carries path digit,
+owner, per-key schedule, physical and collision witnesses separately.
+The T0 reason is a routing label, not a proof about every key.
+
+| T0 unreleased | Files | Keys | Added | Why no offer |
+|---|---:|---:|---:|---|
+| matrix_or_workgroup | 18 | 116 | 0 | Four-block mixed Half MAC; see below. |
+| split_schedule | 4 | 34 | 0 | 31 mixed Half/FNUZ GA3 without a P1 method. Three GA2 fixed 9, 3, 4; no priced direction. |
+| outside_X1_batch | 1 | 1 | 0 | Actual batch 8, not P1 batch 1. |
+| bias_type | 1 | 5 | 0 | D is BF16 but only Float / Half bias allowed. Even changing the carrier leaves four padding failures and one depth failure. |
+| unsupported_schedule | 1 | 1 | 0 | Literal XCC group 304 **and** MBSK −1 on GA3, not the protected zero-prefetch service. |
+
+**Why the instruction matters.** Including two multiple-guard files,
+all 128 mixed GridBased keys have 64 threads and `[16,16,4,4]`, not
+`[16,16,16,1]`. Their exact tile volume divided by M×N×K×blocks is
+one quarter of the three-coordinate instruction count (integral in
+every case). `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1506`
+and `KernelWriterAssembly.py:13007,14780` under that Python root include
+the block count. `shared/origami/include/origami/hardware.hpp:465`
+has a latency for this instruction, but `tools/graph_origami/backend.py:arguments`
+passes only three coordinates to `shared/origami/src/origami/gemm.cpp:1175`;
+more decisively `tools/tcov11/tariff.py:half_post` requires the other
+instruction. No alias to a one-block kernel or hidden factor-four
+correction. This is a P1 domain limit, **not** hardware impossibility.
+Other guards: `tools/cov12b/unreleased.py:classify`, `tools/cov12b/checks.py:inspect,physical`,
+`tools/xcov11/inventory.py:schedule,candidate`, `tools/tcov11/serial.py:service_guard`
+and `tools/model12/pricing.py:default,calculate,endpoint`.
+
+**R84–89 ACK.** `tools/cov12b/checks.py:close,bridges` adds both
+catalogs (C16 232 + B0 651) to `tools/cov12/history.py:closure`.
+27 shared typed tokens, **zero bridges**, 82,530 → 83,318 components.
+Both text extents share one namespace. E4 5,021 including 512
+quarantined and 2,000 LK parents; SG2 1,000; 24 identity manifests
+through P14/S03 including the seven C16 controls. Closure `f20800aeb11f…`.
+Use `graph/codex-cov12b/aliases.json` (`8778d52f570a…`) in addition
+to C16 at every subsequent draw. No sweep measurements or scores as
+inputs. Pin and per-file digests: `unreleased.json:inputs,closure,files,preflight`.
+
+**Commands** from `polymorphic-tensile/`, after B0a:
+
+```bash
+cpu tools/cov12b/prepare.sh selector
+cpu tools/cov12b/prepare.sh pack
+cpu python3 -B -m cov12b.unreleased   # --write only for initial publication
+```
+
+**Two classes still open.** Six disjoint-from-history FNUZ Equality
+pairs passed D27 (12/12 `11111`) and both packet checks including
+PostGSU symbol presence (`tools/cov12b/unreleased.py:packet_check`,
+`tools/cov12b/fnuz.py:identity,decode`, diagnostic `fnuz.patch` for
+plain FNUZ without ScaleCD). Two serialize XCC group 0, which
+`tools/graph_origami/extensions.py:resolved_launch` refuses; one bare
+FNUZ-output key has **no second fresh problem** for its new ABI proof.
+Neither is a zero prediction. Remaining three require proof; **none
+released yet**. No performance forecast or timing on these six.
+
+**Prospective proof contract.** For digit 3 (multiple guards, literal
+304) verify existing exposed X1d full fp8×bf8→Half and X4ea TN Equality
+full GA2 controls, their exclusion and byte/shape contracts, then use
+only the original `abi4m` executable and serialized XCC group. For digit
+b (allocation, bf8×fp8→Float, scalar AB only), claim only the lower-work
+fresh F key `1024×8192×57344` as exposed under D18; keep the separate
+`4096×4096×49152` key blind. The usual small control preference cannot
+be met: **every** exact K in this release is above 8192. Retain both
+physical workspace limits, address and exact depth checks. Exclude the
+control permanently even on failure. No redraw. `cpu python3 -B -m
+cov12b.control register --write` under the shared lock through push;
+compare local and pool packers via `ptpool.sh nogpu`, `cov12b.control
+jobs`, freeze and push, reclose under D18, then one blind correctness
+chunk via `eval10.gate` and `ptpool.sh`, 260 s cap, HOLD/free-space
+and sweep-priority checks. Require 8/8 pattern gates, both endpoints,
+exact pointers and packets, no timing. Only adopted GA2-other F0 vs
+zero, no method choice. Further commands before any exposed dispatch.
