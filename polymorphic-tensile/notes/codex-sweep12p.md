@@ -999,3 +999,18 @@ private e1b-timed/time.jsonl SHA-256
 ordered 0–15, ST ×5 each, all log hashes matched. Neither a HOLD nor
 the 184 s break is established as cause. No resume/retry, no score,
 no P18 timing or HOLD pending decision. Continue untimed P17 work.
+
+## D32 ACK · E1b continuation after P18 HOLD clears
+
+Read-only pool precondition at 18:10:33 UTC accepted FIRST 16, 16
+records, SHA-256 as above; no before-16, no HOLD. [0,8) 136.907 s,
+[8,16) 149.184 s from first pair start to last end, pool clock. No
+bench values read. `tools/sweep12p/e1b_continue.sh start` uses setsid
+nohup with a one-shot private directory, exit code, last window and
+both clocks. It verifies the sealed runner and applies only loop step
+and stop 8→4 to its local execution copy; pool sources, timeouts, flags,
+roster, score and 5a4023d3e994 remain unchanged. No further continuation.
+P17 timing waits. **Metadata interface:** `tools/sweep12p/e1_score.py:check_windows`
+expects 34 eight-pair windows. Need a lossless, separately checked
+metadata projection for D32 after full capture; do not change scoring
+or overwrite any original window. A further stop means descriptive only.
