@@ -290,3 +290,8 @@ held-out work. Commands (project root, private alias as before):
 
 P05/P06 held-out work has priority. P05 C3 forecasts came from the
 pinned binding export with both dense manifests; no helper substituted.
+
+## P06 gate · 07:43:09 PST
+
+Gate 1e044f3d8a8d: 2050 pairs admitted in 195 batches; 8 PCI witnesses. No timed slots.
+Next: P06 forecast and freeze during P05 timing, then P07 registration.
