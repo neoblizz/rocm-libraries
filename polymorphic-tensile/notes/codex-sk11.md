@@ -122,3 +122,37 @@ their existing stock tables, no assembly build or live calls. Not an
 L3–14 replication. K0 accepted with D19 schedule review, no HOLD,
 nice 19 and ≤16 jobs, builds retained on the pool. Every Double price
 will label the four-byte split-store limitation; complex stays refused.
+
+## K2. Masked build log and binding contract [before live gates]
+
+K0 inventory and staging (`tools/sk11/pool.sh:inventory,stage`): D3
+host matched `tools/detaxis/registry.py:LIBRARIES` (`8ce886660e7b…`
+TensileLite, `1d7e95282c5f…` hipBLASLt). No prepared generator.
+Use a separate build at `nice 19`, the exact 304-CU hardware inputs
+of `graph/origami/constants.json:profiles.gfx942` for the offline
+host, and the stock D3 rocisa sources. `git diff 5ecc792883c8 HEAD
+-- projects/hipblaslt/tensilelite/` only changes two Python codegen
+files plus characterization tests: stage this branch's unmodified
+`Components/{GSU,StreamK}.py`, not the older D3 pair. Initial configure
+lacked the ROCm CMake modules; supplied those from the same ROCm family
+without changing sources. `tools/sk11/remote.sh:generator` at
+`de4dc7a6a3e`: native extension `8f3861356232…`; NT image `aee1a57e9aea…`.
+The next evaluator pin changed before NN. No NN launch; drained for E89.
+
+Before every K0 command set `PT_EVAL_CLEAR` to the **reviewed** current
+evaluator SHA after checking STATUS, latest notes and any pending freeze.
+`tools/sk11/pool.sh` checks the tip, HOLD and free space. The masked
+remote wrapper bounds chunks and watches HOLD while compiling. Local
+tests use `tools/sk11/cpu.sh test` (five source tests passed), hiding
+the workstation device. No private harness database configured.
+
+`tools/sk11/pack.cpp:bindDirectory,endpoint` adapts the D27 selector
+and `tools/gfx950_11/sk.cpp:main` with the stock Double problem,
+**both** budgets and fixed synthetic pointer IDs. The XCC test
+constructor supplies the same two serialized values and CU=304,
+not a pass override (`TL/include/Tensile/ContractionProblemPredicates.hpp:WorkgroupMappingXCCCheck`).
+Require directory top1, hardware, initial and endpoint problem,
+software, USO and queue acceptance and identical main. This does not
+prove the live API selects it. `tools/sk11/capture.py:release` checks
+both maps, table and ELF extents, requires the same packet stream from
+two processes. Retain failures; no timing, no rescoring a prefix.

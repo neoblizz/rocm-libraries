@@ -40,11 +40,22 @@ REMOTE
             "$src"/{GSU,StreamK}.py polymorphic-tensile/{tools/sk11,orchestration/{bin/ptpool,ptpool.sh},graph/sk11/census.json} |
             gzip -1 | pool "$check && umask 077 && mkdir -p '$remote' && cd '$remote' && bash ~/pt-pool/ptpool.sh nogpu nice -n 19 timeout 285 tar -xzf -"
         pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout 285 bash polymorphic-tensile/tools/sk11/remote.sh stage" ;;
-    generator|library)
+    generator|library|build|packets)
         if [[ $1 == library ]]; then [[ $2 =~ ^[NT][NT]$ ]]; else test $# = 1; fi
         if [[ $1 == generator ]]; then
             tar -C /opt/rocm -czf - share/rocmcmakebuildtools | pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzf -"
         fi
-        pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout -k 5 285 bash -se -- '$1' '${2:-}'" < tools/sk11/remote.sh ;;
+        if [[ $1 == build || $1 == packets ]]; then
+            git archive HEAD tools/{sk11,detaxis/pack.sh,logic_param_stats.py,streamk_corpus.py,feature_enable.py,feature_enable_p2.py} \
+                tools/codex_review_{evidence,fp8,column,remote,guard,queue,sk4,phase3,library}.py |
+                gzip -1 | pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzmf -"
+        fi
+        pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout -k 5 285 bash -se -- '$1' '${2:-}'" < tools/sk11/remote.sh
+        if [[ $1 == packets ]]; then
+            df -B1G --output=avail / >&2
+            (( $(df -B1 --output=avail / | tail -1) >= 50 * 1024**3 ))
+            pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu cat host.json.gz" > "$HOME/$remote/host.json.gz.tmp"
+            gzip -t "$HOME/$remote/host.json.gz.tmp" && mv "$HOME/$remote/host.json.gz.tmp" "$HOME/$remote/host.json.gz"
+        fi ;;
     *) echo 'unsupported action' >&2; exit 2 ;;
 esac

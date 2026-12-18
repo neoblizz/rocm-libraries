@@ -1,8 +1,8 @@
 Phase: BUILD
-Done: S25 + K0 ACK acknowledged. Source census a76d8679e50b. Masked inventory matched D3 libraries; no generator.
-Next: Four table hashes staged. Resume masked native build with ROCm CMake modules (first configure lacked them); guard HOLD throughout.
+Done: K0 D3 inventory, isolated generator, full NT release. Five source tests pass. D27 CPU selector and packet capture prepared.
+Next: Respect E89 drain; masked NN, TT, TN, build + packets on clearance. K0b requested in K1.
 Blockers: Double F0 main store undercharge to be labelled on every price. Complex refused.
-Last-updated: 2026-12-18T01:01:53-08:00
+Last-updated: 2026-12-18T01:10:13-08:00
 
 Summary:
 61,306 entries, 61,305 SK3, 1 non-SK GSU=1. 34,616 point keys.

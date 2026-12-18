@@ -86,5 +86,12 @@ PY
             >build.log 2>&1 || { tail -c 1900 build.log; exit 1; }
         (cd Tensile/library/gfx942; sha256sum *) >device.sha256
         du -sh Tensile; cat device.sha256 ;;
+    build)
+        cp tools/sk11/pack.cpp .
+        guard bash tools/detaxis/pack.sh "$host/src" "$base" ;;
+    packets)
+        cmp pack.cpp tools/sk11/pack.cpp
+        export PYTHONPATH=$root/tools
+        guard python3 -B -m sk11.capture ;;
     *) exit 2 ;;
 esac
