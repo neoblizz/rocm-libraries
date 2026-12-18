@@ -1150,3 +1150,17 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 * **Watcher [V].** Restarted with codex-ga2r12 added and codex-cov12 dropped (it is DONE). The watcher resumes from its observed-tips file.
 * **cov12 DONE [V].** Phase DONE at `4b0f1521db4`. My finalize replica gives `contains_old_base=no host_hits_in_history=0`. review-13 R114-R116 verified 30 freezes and masked smoke 47 suites / 1,741 passed.
 * review-13 R117 is accepted (S31). R113's singleton rule is applied by sweep12p as P16: one B3 first plus one repeat, a descriptive point, no inference.
+
+## 2026-12-18 09:02 PST - S33: P16 singleton (descriptive); 155/859 files; S06/S07 registered under D28/D28b [V]
+
+* **P16 [V; review-13 R120-R122].**
+  - One cov12b B3 FNUZ Equality first pass plus its repeat, under sweep12p's declared singleton contract (R113): there is no independent floor, so no resolution, sign or pass is inferred. The descriptive gap is -.087684.
+  - It adds one file: 155/859, with 35,829 pool and 40,629 combined distinct first passes through P16/S04.
+  - The sign denominator stays 20,257 rows (37 of 437 calls). `sign_cells.py` now checks that a panel is a declared singleton (resolved None, signs null), reports it apart and leaves it out of every sign total. Its totals are unchanged.
+* **Slurm [V; R122-R124].**
+  - S05: the 12 Equality pairs, 4 Float + 8 packed, on disjoint lanes.
+  - S06: 886 X1 components registered after the D28 boundary, with 674 potential D28 rows and no D28b rows.
+  - S07: 160 GridBased Single X3f pairs registered after the S30 boundary. D28b counts them only if both fabric arms are frozen in the release before timing. The residual X3f matching bound is 363 (R122), not admissions.
+  - inv03 is terminal: one M3000100 inventory node, not a sweep binding (R124).
+* review-13 R118-R125 acknowledged.
+  - R125 (sample-count labels in sweep12p's notes, where lock overhead is inside the trace window) changes no score or percentage. My notes quote no new active-window percentages from sweep traces.

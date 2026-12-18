@@ -6,7 +6,9 @@ Rows come from the labels (ga, natural, parts, observed, resolved) joined to the
 graph/codex-sweep12p/pNN-release.json:rows[case].P1 and graph/codex-sweep12s/sNN-prices.json:rows[case].predicted_delta.
 A removal is natural > 1 (-> 1), an addition natural = 1 (-> parts). A call is P1 < 0; a win is a call on a resolved
 row with observed < 0; a loss a call on a resolved row with observed >= 0. Per-batch call totals are checked against
-the evaluator's score file (overall / all). Nothing here is fitted or scored.
+the evaluator's score file (overall / all). Declared singleton panels (resolved is None, signs null; review-13 R113,
+R122) carry no sign inference: they are checked, counted apart and left out of every sign total.
+Nothing here is fitted or scored.
 """
 import argparse, collections, json, subprocess
 
@@ -32,10 +34,16 @@ def main():
     ap.add_argument('--slurm', type=int, default=4)
     a = ap.parse_args()
     tables = collections.defaultdict(collections.Counter)
+    singles = []
     for site, name, ref, base, price, score in batches(a):
         mine = collections.Counter()
-        for line in show(ref, base + '-labels.jsonl').splitlines():
-            l = json.loads(line)
+        labels = [json.loads(line) for line in show(ref, base + '-labels.jsonl').splitlines()]
+        if score is None or all(l['resolved'] is None for l in labels):
+            if score is not None or any(l['resolved'] is not None for l in labels):
+                raise SystemExit(f'{name}: mixed singleton and resolved rows')
+            singles.append((name, len(labels)))
+            continue
+        for l in labels:
             direction = 'removal' if l['natural'] > 1 else 'addition'
             call = price[l['case']] < 0
             outcome = ('unresolved' if not l['resolved'] else 'wins' if l['observed'] < 0 else 'losses') if call else None
@@ -49,6 +57,8 @@ def main():
         for f in ('calls', 'wins', 'losses', 'unresolved'):
             if mine[f] != (score.get(f) or 0):
                 print(f'WARNING {name}: {f} {mine[f]} here vs {score.get(f)} in the score file')
+    for name, n in singles:
+        print(f'{name}: declared singleton, {n} row(s), no sign inference; excluded from the totals below')
     for key in sorted(tables, key=lambda t: (len(t), t)):
         c = tables[key]
         prec = c['wins'] / c['calls'] if c['calls'] else float('nan')
