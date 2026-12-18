@@ -18,30 +18,50 @@ LIMIT, CAP = 1200, 80
 PEER = 'origin/pt/codex-sweep12s'
 
 
-def closure(group):
+def closure(group, recheck=()):
     blocked, entries, manifests, proof = history.history(['SG', 'ST', 'LK', 'FB', 'K2'])
     reserved = [row for panel in screen.ORDER for _, row in screen.reserved(panel)]
     raw = sg2.PRIVATE.read_bytes()
     require(sha(raw) == parse(verified(sg2.OUT, 'HEAD'))['sha256'] and len(reserved) == 5021, 'reservation drift')
     fresh.include(blocked, reserved + parse(raw))
     proof.update(E4=len(reserved), SG2=sha(raw), plans={})
-    refs = [pool.branch(group)]
-    if PEER in git('for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin/pt').splitlines():
-        refs.append(PEER)
+    refs = [pool.branch(group), PEER, 'origin/pt/codex-cov12', pool.OWN]
     proof['tips'] = {ref: git('rev-parse', ref) for ref in refs}
     for ref, pin in proof['tips'].items():
-        directory = 'polymorphic-tensile/graph/' + ref.split('/')[-1]
+        directory = 'polymorphic-tensile/graph/' + ('eval12' if ref == pool.OWN else ref.split('/')[-1])
         for name in git('ls-tree', '-r', '--name-only', pin, '--', directory).splitlines():
-            if not name.endswith(('-plan.json', '-reserve.json', '-reservations.json')):
+            base = name.split('/')[-1]
+            if ref == pool.OWN and base in ('reservations.json', 'sg2-reserve.json'):
+                verified(history.OUT / base, pin)
+                continue
+            if not name.endswith('.json') or not any(token in base for token in ('plan', 'reserv', 'control', 'proof')):
                 continue
             data = subprocess.check_output(['git', 'show', f'{pin}:{name}'], cwd=ROOT.parent)
+            if ref == pool.branch(group) and base in {panel.lower() + '-plan.json' for panel in recheck}:
+                require(data == (ROOT.parent / name).read_bytes(), 'changed registration')
+                continue
             frame = parse(data)
             fresh.include(blocked, frame['rows'])
             proof['plans'][name] = sha(data)
-    require(not pool.path(group, 'plan.json').exists(), 'already registered')
+    require(recheck or not pool.path(group, 'plan.json').exists(), 'already registered')
     fresh.close(blocked, entries)
     proof['after'] = history.digest({key: blocked[key] for key in fresh.packets.KEYS})
     return blocked, entries, manifests, proof
+
+
+def check(groups, write):
+    blocked, entries, _, proof = closure(groups[0], groups)
+    plans = {group: verified(pool.path(group, 'plan.json'), proof['tips'][pool.branch(group)]) for group in groups}
+    rows = [row for raw in plans.values() for row in parse(raw)['rows']]
+    files = parse(verified(ROOT / 'graph/eval10/l-census.json', history.BASE))['files']
+    require(all(row['logic_file'] in files and sha(row['logic_file'].encode())[0] in '01234567' for row in rows),
+            'partition drift')
+    proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
+                 path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..7',
+                 ratified={group: sha(raw) for group, raw in plans.items()})
+    if write:
+        save(pool.path(groups[0], 'd18.json'), compact(proof), True)
+    print(proof['n'], proof['joint'], proof['tips'])
 
 
 def cell(row):
@@ -112,7 +132,12 @@ def register(group, write):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group')
+    parser.add_argument('group', nargs='+')
+    parser.add_argument('--check', action='store_true')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    register(args.group, args.write)
+    if args.check:
+        check(args.group, args.write)
+    else:
+        group, = args.group
+        register(group, args.write)

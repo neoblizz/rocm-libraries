@@ -62,3 +62,18 @@ plan 4be75235c394. Next P02 admission and P03 registration.
     tools/sweep12p/mask.sh python3 -B -m eval12.forecast P01 --write
     tools/sweep12p/mask.sh python3 -B -m eval12.release P01 --issue
     orchestration/bin/ptq freeze graph/codex-sweep12p/p01-release.json
+
+### D18 and R49 — ratification before any prices or timings
+
+D18 arrived during P02 publication (07:19:14 steering, push completed
+07:19:40); P01 registration predated it. Neither original registration
+was under the new shared flock. Both admission commands checked the S
+branch had no plans. Before timing, under the shared sweep12-register
+lock, fetched all four tips, reclosed all five identities jointly over
+both unchanged registrations and published p01-d18.json (2,400 rows).
+This is a supplementary ratification, not a backdated lock claim. No
+redraw or substitution. All further registrations under that lock through
+push; rerun sweep12p.register GROUP --check before live admission.
+R49 acknowledged. The initial P01 publication lookup used eval12 rather
+than this branch and failed before price execution; corrected the origin
+witness lookup in tools/eval12/forecast.py:publication.

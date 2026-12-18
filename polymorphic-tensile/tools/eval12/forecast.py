@@ -33,7 +33,7 @@ def publication(file):
     name = file.relative_to(ROOT.parent).as_posix()
     pin = git('log', '--diff-filter=A', '--format=%H', '--', name)
     require(len(pin) == 40 and verified(file, pin) == verified(file, 'HEAD'), 'missing or amended ' + name)
-    return origin_push(pool.OWN, pin)
+    return origin_push(pool.branch(file.name.split('-')[0].upper()), pin)
 
 
 def observe(group):
