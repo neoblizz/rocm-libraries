@@ -16,7 +16,7 @@ from perfwave9.worker import PTQ, ROOT, committed, digest, distinct, output, req
 
 ADD, COVER = 'codex-add11', 'codex-cover11'
 XCOV, TCOV = 'codex-xcov11', 'codex-tcov11'
-BUILDERS = {ADD: 'add11', COVER: 'cover11', XCOV: 'xcov11', TCOV: TCOV}
+BUILDERS = {ADD: 'add11', COVER: 'cover11', XCOV: 'xcov11', TCOV: TCOV, 'codex-cpu11': 'cpu11'}
 FOLLOWUP = {'L8': (XCOV, 'x3f', 'abi3f'), 'L9': (XCOV, 'x3s', 'abi3s'), 'L11': (TCOV, 'x4t', 'abi1'),
             'L12': (TCOV, 'x4e', 'abi4m'), 'L13': (TCOV, 'x4m', 'abi4m'), 'L14': (TCOV, 'x4p', 'abi4p')}
 TARIFF = {'L12', 'L13'}

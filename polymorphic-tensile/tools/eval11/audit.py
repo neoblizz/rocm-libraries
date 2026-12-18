@@ -87,6 +87,11 @@ def witness_all():
         if group in registry.REFUSED:
             result[group] = registry.withdrawal(group, sha(file.read_bytes()))
             continue
+        if group == 'W':
+            from eval11 import shadow_forecast
+
+            result[group] = shadow_forecast.witness()
+            continue
         record_path = path(group, 'release.json')
         require(record_path.exists(), f'P7: open peer on {group}')
         record = parse(verified(record_path, 'HEAD'))

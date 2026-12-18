@@ -2461,3 +2461,22 @@ seal L14 "$data/l14-timed1"`, labels SHA-256
 E9 disclosure awaits the W forecast witness under D24. E88 B27–28
 transport in registered contiguous groups of 24 acknowledged; same
 commands and strict pass barriers. No timing release for W yet.
+
+## E91. W3c forecast witness [not a timing release]
+
+E90 `82213df24bb` on origin at 01:09:14 PST. Both peer freezes now
+observed. `origin_masked python3 -B -m eval11.shadow_forecast --observe
+b841f74aa34` witnesses `graph/cpu11/held-w.json` `5c5eb788ff86…`
+on origin at 01:10:12 PST, 151 s after E88. `tools/eval11/shadow_forecast.py:contract,projection`
+checks both ptq entries, unchanged W1 price and wire sources, 96 ordered
+commands, six endpoints and 3,360 log ratios with cycle differences.
+W3c uses the **full** E88 venue, not W3b's shorter authority schema;
+the first parser stopped on `ordinal` before writing. Now require exact
+venue equality for both the forecast and its graph.
+
+`graph/eval11/w-forecast.json` SHA-256
+`a8e81c73baad44951dd657cb6d027e8210795768d81f930fe68593823662a4ec`.
+`tools/eval11/audit.py:witness_all` rechecks W3c independently of W
+gate acquisition, as D24 requires. E9 L14 reveal immediately on this
+push. B29 `2da70e82ab0` untimed only. Still require all 96 gate records
+and a separate evaluator release before W timing.
