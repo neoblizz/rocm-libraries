@@ -212,3 +212,8 @@ route and both P1 digests, then runs only that adapter in the archived
 671aebfb541 tree. P1 GA2-other = F0. Placement fixed before admission;
 same lane per pair and repeat. No D19 on Equality. F1 requested after
 held-out work; no counter run authorized here. P04 next timed.
+
+## P04 freeze · 07:35:30 PST
+
+P1 freeze af71479a7a0f, prices cb2d595e3f9f; 16 gain calls, 910 GA3 addition bills. Not yet timed.
+Next: P04 timed then P05 gate; Equality first.
