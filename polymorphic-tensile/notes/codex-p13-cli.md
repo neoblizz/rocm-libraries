@@ -1308,3 +1308,147 @@ Thus Q1 can use **at most** 195 pairs. Counting `index % 8` in the
 refused set on each frozen prefix gives at least 16/40 and 34/80 missing
 for structural order and 17/40 and 35/80 for Formocast. Do not compress
 the queues. These bounds require no timing data.
+
+### E3 attempt 2 · December 18, 2026 · terminal measurements and F3
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Measured.** Four lanes (0, 1, 2, 5) finished all 50 keys each on the
+primary MI300X machine. `bundle/run/lane-*/guard.json:device,before` and
+`status.json:after` record live gfx942:sramecc+:xnack-, 304 CUs, SKU
+M3000100, PCI 1002:74a9 rev 00, VBIOS 113-M3000100-102, ROCm 7.2.0,
+750 W and clock snapshots. Pool start/stop 22:43:12–23:00:47 UTC;
+with the preregistered 52 s correction, 14:44:04–15:01:39 PST. These
+readings do not show continuous idleness or clock stability. On 3, 4,
+6 and 7 the earlier guard refusals remained terminal: 200 **unattempted**,
+not losses. Rows were allocated to lanes by an outcome-blind UID hash;
+missingness from the four refused lanes is not proven random.
+
+For the same loaded incumbent, S used automatic GSU and T overrode 1.
+The separate S/T witnesses matched the planned `g` for all 200 timed
+rows (64 GA2 with the S helper, 136 GA3; 400 untimed exits 76). These
+were not traces of the 2,000 timed processes. All ten slots validated
+for every attempted key, including six bias-off and 48 FNUZ outputs.
+No discrepancy, incomplete row or invalid worker. Exit 4 reflects the
+guard refusals, not a clean eight-lane launch. See `e3_geometry.py:resolve`,
+`e3_replay.py:audit_row,audit_lane,aggregate` and the per-lane intervals
+and hashes in `sessions/codex-p13-cli/e3-attempt2-observations.json`.
+Session scripts here and below are under `polymorphic-tensile/sessions/codex-p13-cli/`.
+
+**Offline reproduction.** From `~/pt-data/codex-p13-cli/e3/attempt2/evidence`
+on the workstation, using a new report outside the evidence tree:
+
+```bash
+export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 CUDA_VISIBLE_DEVICES=-1
+export PYTHONPATH="$PWD/runtime"
+sha256sum --quiet -c evidence.sha256
+python3 -B e3_f9.py . --verify bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006
+python3 -B runtime/e3_replay.py bundle e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a NEW_PATH_OUTSIDE_EVIDENCE
+```
+
+Use the archived F9 sidecar (`9c936dae366`), not a later file with a
+different source hash. All 4,448 digests matched. Python 3.10.20, 3.11.15
+and 3.12.3 produced the same replay `50ed05a17eb9`. Review-13 R290
+independently reparsed the raw records and matched all medians, log ratios,
+dispersions, 1% decisions, intervals and missing positions. C recomputed
+Q1–3 from that frozen roster and C's own replay (`b9f60533199`); R295
+matched the resulting `b8a7289b4dc` record, including both array digests.
+Track B had closed before the run and did not calculate results. Steering
+recorded the result at `8dae1399d78` (S76).
+
+**Sole primary, Q1.** Join by frozen index and edit ID. Of 384 numeric
+Formocast forecasts, 195 paired with verified rows; 5 verified and 11
+unattempted were unsupported. Stock analytical abstained on all 400.
+For the 195 pairs, `f = ln(edit_us/base_us)` from the frozen endpoints
+and `y = ln(median(T_us)/median(S_us))` from the five pairs per key.
+Median of `abs(y-f) - abs(y)` was **−0.3367290182509406**, bootstrap
+95% **[−0.5673108294885565, −0.23400367264743682]**. `Random(130304)`,
+ascending frozen index, 20,000 paired resamples, order statistics 500
+and 19,500. This passes F2 and the frozen test: on these project-disjoint
+paired keys, Formocast's absolute error on the log time ratio is smaller
+than the zero predictor's in the paired median. No calibration, accuracy
+or generalization claim. The later Spearman calculation on this set is
+**post hoc**, not a second primary.
+
+**Descriptive only.** Q2 uses `decision` at 1% plus dispersion, not
+`sign_decision` (`projects/hipblaslt/utilities/optgraph/verify.py:measure`).
+**3/200** timing-rule wins, 189 losses, 8 unresolved. Wilson 95%
+[0.005114237793258312, 0.04316572879269027]. F7 charges 3999.481647435 s
+over all eight lanes, including refusals, or 1333.160549145 s/win. The
+failed first launch cost 12.536829566 s **separately**. No emitted row,
+bitwise check, or application speedup follows. Q3 retains the full 400
+positions: in the first 40/80, structural captured 1/3 and 2/3 with
+16/34 missing, Formocast 2/3 and 2/3 with 17/35 missing. Three wins do
+not establish queue superiority. Reproduction: `e3r_analysis.py:summarize`
+on the original replay's rows keyed by index, `e3_plans.py:frozen` for
+the forecast array, and `e3r_analysis.py:capture` on the original orders
+with prefixes `[40, 80]`. No second draw or reranking by observations.
+
+## E3R · December 18, 2026 · separately gated replication
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Design and disclosure.** Steering proposed this **after** R290 was
+known. `9b683f1937a:polymorphic-tensile/orchestration/specs/e3r-prereg.md`
+(A1, R292–294) binds exactly the 200 never-attempted positions on 3, 4,
+6 and 7, on the same GPUs, in the same order. C matched index, lane,
+edit ID and absence of a witness against the earlier pinned replay;
+R297 independently matched the UIDs. No new forecasts (189 numeric,
+11 unsupported). This cannot change E3's primary or replace its refusals.
+There is no 400-row confirmatory claim. Pooled Q1 and Q2 are descriptive
+only, charging all eight original and four replication lane intervals.
+
+**Controller.** R297 gated `e738a2ba4b8f18879f68664143a810d137cddc54`.
+On the masked pool, copied F9 inputs, not its `run/`, to a separate
+`~/pt-data/codex-p13-cli/e3r` tree. `e3r.py:prepare,definition,load`
+bind A1, the original `e009a331dc50` protocol, the SHA-256 of the earlier
+replay, both controller files, lane assignments and a new F9 proof.
+`e3_f9.py:collect` accepts a separate installation for the inventory
+check: `e3_protocol.py:inventory` still requires the original literal
+installation path. Only that read-only installation supplies timed
+libraries; the new tree has its own identical helper and preload. No
+change to the 14 original runtime files, the installed bindings, product
+`32a5273a57d`, the 4,000 dry argv or timed environment. Checked all 351
+staged digests, 59 masked relocation contexts, both original trees intact.
+The controller and tests passed 177 masked tests on Python 3.12 and
+58 protocol tests on 3.10, including concurrent simulated workers.
+
+`e3r_barrier.py:Barrier.arrive,coordinate,wait,check,audit`: each worker
+publishes its terminal guard result, not a progress file. It binds the
+campaign start (including a nonce), lane, GPU, ordered index/edit/UID
+digest and guard bytes. Launches are staggered 2 s. The parent makes an
+atomic release only after all four arrivals; an ordinary refusal counts
+as an arrival, **not** permission for that lane to time. A stale or
+absent record cannot authorize work. The common deadline is 600 s after
+admission. Timeout, HOLD and low disk stop work; the row cutoff remains
+45 min from the lane's first probe. The wait is charged. `e3r.py:worker`
+uses the unchanged `e3_run.py:run_rows` only after release. Offline
+`e3r.py:aggregate` checks the cross-lane order before accepting
+`e3_replay.py:audit_lane` results. Unassigned lanes must have no rows.
+
+**Operations.** Under `bundle/ptpool.sh nogpu`, `PYTHONPATH="$PWD/runtime"`,
+`/usr/bin/python3 -B e3r.py prepare .` produced protocol
+`1dd80e0d16522118dd1c1eaa67624037be648c9ff92cc4bbadff503abc7966b8`
+and F9 preflight
+`7d27b49410811dad89862792045cbaff029f7f0a04b2aeb396140c91938c6bf2`.
+Verified on the workstation copy `~/pt-data/codex-p13-cli/e3r/pool-preflight`
+with `python3 -B e3r.py verify . PROTOCOL_SHA`. After the 15:16:56 PST
+written relay, verified again, then one detached masked parent ran
+`/usr/bin/python3 -B e3r.py launch . PROTOCOL_SHA --steering-relayed-gate-ok`
+on the primary MI300X machine, `ptpool.sh run` per assigned GPU. No
+relaunch. `bundle/run/start.json:time` 23:16:40.210801 UTC pool clock.
+
+**Guard measurements, not a performance result.** Relative to the shared
+monotonic `barrier_start_ns`, the last arrival was at 8,177,957,049 ns,
+release at 8,187,913,694 ns, and first witness at 8,349,751,091 ns
+(`lane-*/arrival.json:end_ns`, `barrier.json:resolved_ns`,
+`geometry/*/witness.json:calls[0].start_ns`). Lanes 3, 4 and 7 passed
+live gfx942/304. Lane 6's only idle probe returned an empty list, so
+`e3_guard.py:idle_status` refused it before the HIP check, with no retry.
+Its sample interval [4,395,061,984, 4,907,044,085] ns enclosed lane 4's
+HIP helper interval [4,397,285,661, 4,737,200,709] ns
+(`lane-6/guard.json:attempts[0]`, `lane-4/guard.json:device`). No witness
+or timed client had started. This establishes overlap, **not** a cause.
+No external process can be attributed from an empty list. The refusal
+leaves at most 142 numeric pairs. The restricted global orders retain
+at least 6/11 structural and 6/14 Formocast omissions at 20/40 (R298).
