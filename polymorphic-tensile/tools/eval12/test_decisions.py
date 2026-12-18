@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import pytest
 
-from eval12 import ga4, long, score
+from eval12 import ga4, long, score, timed
 from eval12.history import path
 from graph_origami.evidence import parse
 
@@ -46,6 +46,26 @@ def test_lk_first_of_each_preserves_parent_order():
     bills.pop('a')
     with pytest.raises(ValueError):
         long.select(rows, bills)
+
+
+def test_lk_membership_from_committed_parent_only():
+    parent = parse(path('LK', 'plan.json').read_bytes())
+    config = parse(path('LK', 'jobs.json').read_bytes())
+    bills = parse(path('LK', 's-only.json').read_bytes())
+    choice = parse(path('LK', 'draw.json').read_bytes())
+    actual = long.draw(parent, config, bills)
+    assert actual == choice and choice['counts'] == {'long': 99, 'short': 1901}
+    subset = timed.config_for('LK', config)
+    frame = long.selected_frame(parent)
+    assert len(subset['jobs']) == 198 and len(subset['replicate']) == 20
+    assert list(subset['jobs']) == choice['cases'] == [row['id'] for row in frame['rows']]
+    assert all(job == config['jobs'][case] for case, job in subset['jobs'].items())
+    with pytest.raises(ValueError):
+        long.selected_frame(parent, dict(choice, cases=choice['cases'][::-1]))
+    unselected = next(case for case in config['jobs'] if case not in subset['jobs'])
+    bills['rows'][unselected]['t_f0_cycles'] = 1000
+    with pytest.raises(ValueError):
+        long.draw(parent, config, bills)
 
 
 @pytest.mark.parametrize('change', ['geometry', 'S', 'T', 'both', 'command', 'body'])

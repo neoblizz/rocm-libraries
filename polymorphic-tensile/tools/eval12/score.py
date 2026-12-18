@@ -155,6 +155,12 @@ def evaluate(frame, labels):
         require(len(panels['long']) == len(panels['short']) > 0, 'unbalanced LK')
         primary = magnitude(summary['long'], 'F2+GA3', 'Fp8')
         secondary = magnitude(summary['short'], 'F2+GA3', 'Fp8')
+    elif group == 'FB':
+        from eval12.fabric import ARM, PARENT
+
+        require(set(panels) == {'native'} and len(labels) == 1024, 'incomplete FB panel')
+        primary = magnitude(summary['native'], ARM, PARENT)
+        secondary = {key: magnitude(summary['native'], ARM, key) for key in ('F0', 'zero')}
     else:
         raise ValueError('no registered contrast')
     return dict(schema='eval12/score/1', panel=group, seed=seed, draws=10000, order='plan', methods=frame['contract'],

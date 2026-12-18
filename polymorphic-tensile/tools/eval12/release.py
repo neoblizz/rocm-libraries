@@ -50,6 +50,12 @@ def graph(record, measured=None):
                       edges=['req:WorkspaceBudget->StreamK', 'perf:StreamK->GRID_FILL', 'perf:GRID_FILL->TIME',
                              'perf:StreamK->REDUCTION_TRAFFIC', 'perf:REDUCTION_TRAFFIC->TIME', 'perf:POSTGSU->TIME'])
         result['recovery']['cost'] = 'S uses Double partial planes and one conversion helper; T has no workspace or helper.'
+    elif group == 'FB':
+        result['nodes'].append('OUTPUT_EA_REQUESTS')
+        result['edges'].extend(['perf:REDUCTION_TRAFFIC->OUTPUT_EA_REQUESTS', 'perf:POSTGSU->OUTPUT_EA_REQUESTS',
+                                'perf:OUTPUT_EA_REQUESTS->TIME'])
+        result['ops'].append('Apply the frozen joint service shortfall on T only, net of the existing output bill.')
+        result['regime']['limitation'] = '2^22 transfer missed by -29.04%; only the independent 2^24 service is priced.'
     return result
 
 
@@ -83,6 +89,11 @@ def contract(group):
 
         builder = ga4.provenance(witnesses['builder'])
         contract_terms = stream.CONTRACT
+    elif group == 'FB':
+        from eval12 import fabric
+
+        builder = fabric.provenance(witnesses['builder'])
+        contract_terms = plan.CONTRACTS[group]
     else:
         builder = forecast.provenance(witnesses['builder'])
         contract_terms = plan.CONTRACTS[group]
@@ -114,6 +125,16 @@ def contract(group):
                  'helper-only': 'S helper packet -> VW, groups, planes -> conversion service -> TIME',
                  'both': 'S helper-only and T main-only; no additional launch charge', 'zero': 'Null ratio = 1'}
         methods = stream.METHODS
+    elif group == 'FB':
+        require(len(frame['rows']) == 1024 and frame['forecast'] == plan.FABRIC and
+                data['calibration_sha256'] == builder['evidence']['calibration_sha256'], 'wrong FB price')
+        for row in frame['rows']:
+            case = row['id']
+            rows[case] = fabric.project(row, data['rows'][case], config['jobs'][case])
+        paths = parse(blob(forecast.P1, 'polymorphic-tensile/' + forecast.POLICY))['paths']
+        paths[fabric.ARM] = 'GA2 reduction and POSTGSU -> OUTPUT_EA_REQUESTS -> unpaid service at T -> TIME'
+        paths['zero'] = 'Null ratio = 1'
+        methods = ['F0', fabric.PARENT, fabric.ARM, 'zero']
     else:
         for row in frame['rows']:
             case = row['id']
@@ -143,7 +164,7 @@ def check(group, pin):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=['SG', 'ST', 'K2', 'LK'])
+    parser.add_argument('group', choices=['SG', 'ST', 'K2', 'LK', 'FB'])
     parser.add_argument('--issue', action='store_true')
     args = parser.parse_args()
     group = args.group

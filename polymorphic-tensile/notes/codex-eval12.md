@@ -699,3 +699,18 @@ SHA-256 `d7b7de9510ed1517d3e882322f2f4d4be4324bb13146a9e84a84a132077596a2`.
 E10 timed commands from `11be2cb65c5`, `592b088e51b` seal;
 E12 audit with LK/lk. No LK metrics. Next FB gate completion,
 forecast from the F5 freeze, then LK reveal under D3.
+
+## E27. FB admission; exposed repeat and uncovered-file request
+
+**Steering/review-13:** R34–35 and 06:59:03 steering acknowledged.
+`graph/eval12/fb-gate.json` **e7b4fe44650c…** from `e1468777798`:
+1,024/1,024, 65 batches, four clean exits, no timed slots. E6 with
+FB/fb. After push `mask python3 -B -m eval12.fabric --write`, then
+the E10 evaluator commands with FB. `tools/eval12/fabric.py:provenance,run,project`
+verifies published M2/edge/manifest/calibration pins and takes the
+**experimental** delta, not the P1 default. 39 focused tests and
+the three disclosed scores replayed. Next: FB timed first; D4 DR
+ACK accepted as E21 **after** FB (fresh HOLD/receipt, exposed only,
+not a new score), lower priority than future held-out timing.
+CPU-only census requested: publish first failures and any surviving
+demand for all 716 uncovered files by 13:00, no timing.

@@ -133,7 +133,7 @@ def run_p1(root, env, payload, screen):
     return result['rows'], dict(inputs=hashes, output_sha256=sha(raw))
 
 
-def check_price(row, item, job, screen):
+def check_price(row, item, job, screen, *, expected_method=None):
     require(all(row[key] == item[key] for key in ('uid', 'problem', 'body')) and
             job['packets_sha256'] == item['packets_sha256'], 'mismatched incumbent or launch packet')
     if screen:
@@ -151,7 +151,7 @@ def check_price(row, item, job, screen):
                 'missing endpoint')
     delta = {name: 100 * (costs['T'][name] / value - 1) for name, value in costs['S'].items()}
     delta['zero'] = 0.
-    method = 'Fp8' if row['ga'] == 3 else 'F0'
+    method = expected_method or ('Fp8' if row['ga'] == 3 else 'F0')
     require(item['delta_pct'] == delta and all(isfinite(value) and value > -100 for value in delta.values()) and
             item['default'] == method and item['predicted_delta'] == delta[method] and item['path'],
             'non-reproducing delta or abstention, not zero')
