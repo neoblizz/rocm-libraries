@@ -264,3 +264,29 @@ published eadec9b3371. R55–56 and D24 ACK. C5 requires a new frozen offer.
 
 P1 freeze 09c9fa59e0a5, prices 72ebeba4a623; 20 gain calls, 626 GA3 addition bills. Not yet timed.
 Next: P05 timed after P06 blind; P07 S4 intake queued.
+
+## F1 exposed counters only — preregistration, D24
+
+graph/codex-sweep12p/f1.json:panels enumerates **only** P01–P04,
+5,650 revealed first passes in plan order. No inference, labels,
+price change or coverage. Separate F1 ledger tags. For each contiguous
+32-row chunk, lane = position mod 8, up to 4 rows/lane, same ABI1
+binary and both arms in gate mode. Three passes R,W,C (frozen names and
+expressions in f1.json:metrics,definitions from attr11/common.py:METRICS,
+ga3_10/clock_run.py:SCHEMA; TCP and TCC/EA, SQ waves and busy CU cycles,
+GRBM activity per XCC). Dispatch times from counter CSV. No selection
+by result. Pilot P01 R offset 0 first. Original probe gate includes fill,
+compare and copies, not timed ABBA. Use serialized geometry and order
+only; refuse ambiguous dispatches. Check HOLD, disk, ptq and D13;
+56 s timeout + 3 s kill guard; yield before next chunk to eligible
+held-out work. Commands (project root, private alias as before):
+
+    tools/cover11/cpu.sh python3 -B -m sweep12p.filler plan
+    orchestration/bin/ptq freeze graph/codex-sweep12p/f1.json
+    # commit, push, then stage; >=60 s before launch
+    tools/sweep12p/f1.sh stage
+    tools/sweep12p/f1.sh launch P01 R 0
+    tools/sweep12p/f1.sh fetch P01 R 0
+
+P05/P06 held-out work has priority. P05 C3 forecasts came from the
+pinned binding export with both dense manifests; no helper substituted.
