@@ -115,8 +115,8 @@ def project(frame, plan_sha, packets_sha, documents, binding):
     packets, endpoints = {}, {}
     baseline = set(BASELINE)
     if frame.get('cohort') == 'L4':
-        baseline.remove('F2')
-        baseline.update(('Fp-reuse', frame['primary']['GA3'][0]))
+        require(frame['primary']['GA3'] == ['Fp8', 'F0'], 'D16: wrong L4 primary')
+        baseline.update(('Fp-reuse', 'Fp8'))
     for owner, scope in frame['forecasts'].items():
         document = documents[owner]
         require(document['cohort'] == frame['cohort'] and document['plan_sha256'] == plan_sha

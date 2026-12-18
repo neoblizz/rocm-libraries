@@ -56,18 +56,29 @@ def test_x2_no_transferred_pressure(group, dtype):
         release.project(frame, 'plan', 'stream', documents, BINDING)
 
 
-def test_l4_needs_the_registered_pressure_arm_even_if_other_methods_exist():
+@pytest.mark.parametrize('missing', [*release.BASELINE, 'Fp-reuse', 'Fp8'])
+def test_l4_requires_all_seven_methods(missing):
     frame, documents = sample()
     frame.update(cohort='L4', forecasts={release.COVER: 'all'}, primary={'GA3': ['Fp8', 'F0']})
     documents.pop(release.ADD)
     document = documents[release.COVER]
     document['cohort'] = 'L4'
-    document['methods'][2] = 'Fp-reuse'
+    document['methods'][-1:-1] = ['Fp-reuse', 'Fp8']
+    for record in document['rows'].values():
+        record['cycles']['S'].extend([100, 100])
+        record['cycles']['T'].extend([105, 106])
+        record['delta_pct']['gsu_strict']['edit'][-1:-1] = [100 * (after / 100 - 1) for after in (105, 106)]
+    projection = release.project(frame, 'plan', 'stream', documents, BINDING)
+    assert projection['a']['Fp-reuse'] == pytest.approx(5) and projection['a']['Fp8'] == pytest.approx(6)
+    index = document['methods'].index(missing)
+    document['methods'].pop(index)
+    for record in document['rows'].values():
+        record['delta_pct']['gsu_strict']['edit'].pop(index)
+        if missing != 'zero':
+            for values in record['cycles'].values():
+                values.pop(index)
     with pytest.raises(ValueError, match='method'):
         release.project(frame, 'plan', 'stream', documents, BINDING)
-    frame['primary']['GA3'][0] = 'Fp-reuse'
-    projection = release.project(frame, 'plan', 'stream', documents, BINDING)
-    assert projection['a']['Fp-reuse'] == pytest.approx(3) and 'Fp8' not in projection['a']
 
 
 @pytest.mark.parametrize('change', ['wrong_body', 'extra', 'different_pressure', 'same_delta', 'nonzero_null', 'nan', 'minus100'])

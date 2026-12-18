@@ -741,3 +741,34 @@ origin_masked python3 -B -m eval11.extensions 8e5efbf466e --l4 --write
 origin_masked python3 -B -m eval11.extensions 8e5efbf466e --extension x2v --write
 origin_masked python3 -B -m eval11.extensions 8e5efbf466e --extension x2i --write
 ```
+
+## E21. L4, L5 and L6 joint registration [before blind gates]
+
+`30de240805a` E20 commands. **5,893** fresh incumbents, 593 repeat
+IDs, 13,792 serialized launches, 0/0/0/0 UID/symbol/body/problem
+intersections in each sequential joint closure. All 117,185 solution
+entries including 131 proof exposures in the closure calculation,
+not in the eligible denominator. Sources `graph/eval11/l{4,5,6}-screen.json:files,reasons,directions,selected_cells`
+and `l{4,5,6}-plan.json:history,replicate,primary,secondary`. The
+1,893 are what the fixed draw returned, **not** a maximum-matching
+claim. No backfill or borrowed arms. Each file is represented.
+
+| Panel | Keys eligible / scanned | Files | Cells sampled / eligible | GA2 add / remove | GA3 add / remove | Repeats |
+|---|---:|---:|---:|---:|---:|---:|
+| L4 | 4,091,665 / 23,006,415 | 79 | 1,561 / 1,662 | 500 / 500 | 500 / 500 | 200 |
+| L5 | 328,355 / 1,450,691 | 5 | 106 / 106 | 464 / 50 | 1,024 / 462 | 202 |
+| L6 | 252,239 / 1,164,578 | 4 | 84 / 84 | 456 / 36 | 1,036 / 365 | 191 |
+
+| Panel | Plan SHA-256 | Packet SHA-256 |
+|---|---|---|
+| L4 | `da8cab756d9cab27f9ded427c4baaf202e4d0d47920b6ee31dda1cc84abbff32` | `44d61fddf5c801ea3de2309a372e922874de36605eed28f80d640989f7b38c91` |
+| L5 | `9e8030bbe988d259d9611a49af52179755f63d6f61d6bf866a0a265cee6691c9` | `436e1cbdecb95233aa4b8dedba7b62fcb34f533b91dfcb278ba70d5753786333` |
+| L6 | `b0b8b3ae1370c261bd88e36976f7c02e7138736b8a4f73953d6063e7081490cf` | `43ce9e58449c1ce1c588cc254c0ff9307535d763836f48d47c2f0bc9ee48eb67` |
+
+**P7 opens for cover11 only**, three panels, same deadline +45 min
+from this push. S10.1: `bdf44af5a10:notes/codex-cover11.md:C27`
+confirms all seven L4 arms: F0, Fp, **F2**, F2+GA3, Fp-reuse, Fp8,
+zero. `tools/eval11/release.py:project` now requires all seven on
+every row; `tools/eval11/test_release.py:test_l4_requires_all_seven_methods`
+checks each omission with consistent remaining endpoints. E20 D16
+secondaries and strict primaries apply. 68 masked evaluator tests.
