@@ -77,3 +77,46 @@ row per `(GA,natural,A-type)` in each. No delta discrepancy against
 `graph/eval11/*-release.json:rows` for the common non-PA arms. This is
 not the full regression or a fresh accuracy claim. Run M0 replay for the
 complete receipt, including legacy comparators and controls.
+
+## M2. P1 and LK model freeze to eval12 (supersedes M1's GA2 null)
+
+**Decision, before fresh forecasts.** ACK steering S1 D1–D6 at
+`651d842d7eb` and review-13 R3/R4. P3b has moved to fabric12. Handoff:
+`tools/model12/pricing.py:calculate` yields the P1 `result`, component
+`bills` and `controls` on the same pair, including the pre-refill F2
+and the refill itself. For X3f use `xcov11/price.py:fallback` and
+`ga3_10/forecast.py:native_post` if its helper is not profiled; a new
+edge must not charge a post twice. See `notes/codex-attr11.md:T19,T21–25`
+and `notes/codex-review-12.md:R151`. No fabric fit or measured clock here.
+
+* Pin **this commit** for SG/ST/LK. `graph/edits/codex-model12-p1.json:evidence`
+  records inputs. No phase-12 label or score was read. The M1 command
+  stands, except **other GA2 now explicitly returns F0**, including
+  removals and A-like, mixed or swizzled additions. F2+GA3 adoption is
+  restricted by ABI, release, matrix instruction, input, compute and
+  output types, storage, direction, gradient, batch, architecture and cap
+  (`tools/model12/pricing.py:default,bind`). Never turn null into zero.
+  S1's SG sign comparator is F0 for **all** GA2, including the additions
+  clip secondary; the L7/L8 adoption is a magnitude decision.
+* LK (`seed=12005`): preregister the parent, deterministic draw order
+  and below-cut rule, then gate **every parent** before screening.
+  `tools/model12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304 --screen-s`
+  returns `rows[id].{s_f0_cycles,s_f0_us,long_ga3}` plus identity. It
+  binds both packets but sends **only S** to the backend. Use the long
+  flag, not a rounded duration. Without `--screen-s` it prices both
+  endpoints and includes the same S stratum on GA3 additions. Evaluator
+  separately binds jobs, gate and full file digests and seals before timing.
+* **Derivation (not a clock measurement):** map the existing instrument
+  floor, `tools/ga3_10/clock_read.py:FLOOR` = 262,144 cycles, to the
+  reference model rate `tools/ga3_10/frontier.py:CYCLES_PER_US` = 2,100.
+  Long iff the **total predicted S F0 bill** is ≥262,144 reference cycles
+  (124.830476… μs), including launch, for protected batch-one GA3 1→2.
+  The inequality inherits `tools/busyrate9/gemm.py:classify`'s inclusive
+  floor. This is one duration proxy, not a prediction of counter acceptance:
+  the latter also requires T and other checks (`tools/attr11/physics.py:clock_terms`).
+  Test F2+GA3 minus P1 on long; below-cut is secondary. No price switching.
+* **CPU checks.** `tools/model12/cpu.sh test` passed 14 tests. A separate
+  S-only check on the first 12 released L4 GA3 additions exactly reproduced
+  the corresponding F0 S cycles in `graph/cover11/held-l4.json:rows`.
+  No new panel, measurements or accuracy claim. K2 ceiling is 32 distinct
+  problems before final closure per review-13, **not** a 32–47 range.

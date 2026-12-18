@@ -1,11 +1,12 @@
-"""Usage: tools/model12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304 > prices.json"""
+"""Usage: tools/model12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304 [--screen-s]"""
 
 import argparse
 from functools import lru_cache
+from math import isfinite
 from pathlib import Path
 import sys
 
-from busyrate9 import predict, reduction
+from busyrate9 import held, predict, reduction
 from cover11 import price as fnuz, wire
 from eval10 import panel
 from ga3_10 import forecast, frontier
@@ -45,16 +46,26 @@ def default(row, kernel, *, abi, power_cap_w, cus):
         if not fp8 and cell['dtype'] != cell['dtypeB']:
             return None
         return POLICY['ga3']['fp8' if fp8 else 'other']
-    rule = POLICY['ga2_additions'].get(abi)
-    if not rule or (row['ga'], row['natural'], row['parts']) != (2, 1, 2):
+    if row['ga'] != 2:
         return None
+    rule = POLICY['ga2_additions'].get(abi)
+    if not rule or (row['natural'], row['parts']) != (1, 2):
+        return POLICY['ga2_other']
     if (row['release'] != rule['release'] or row.get('gradient') != rule['gradient']
             or kernel.get('gradient') != rule['gradient'] or size['matrixInstruction'] != [16, 16, rule['depth'], 1]
             or any(types[key] != rule['type'] for key in ('a', 'b', 'c', 'd', 'mi'))
             or recipe['swizzleA'] or recipe['swizzleB'] or row.get('swizzle') or row['scale_ab'] or row['scale_cd']
             or cell['layoutA'] != 'natural' or not cell['dtype'] == cell['dtypeB'] == row['out']):
-        return None
+        return POLICY['ga2_other']
     return rule['method']
+
+
+def long_ga3(row, s_f0_cycles):
+    """Preregistered LK partition. No T estimate, measured duration, outcome or clock is an input."""
+    require(isfinite(s_f0_cycles) and s_f0_cycles > 0, 'invalid F0 S bill')
+    if (row['ga'], row['natural'], row['parts']) != (3, 1, 2):
+        return None
+    return s_f0_cycles >= POLICY['long_ga3_test']['minimum_cycles_inclusive']
 
 
 def bind(frame, text):
@@ -131,7 +142,8 @@ def calculate(frame, packets, *, power_cap_w, cus):
         result = dict(uid=row['uid'], body=row['body'], problem=row['problem'], ga=row['ga'],
                       natural=row['natural'], parts=row['parts'], packets_sha256=sha(compact(arms)),
                       cycles=costs, delta_pct=deltas, default=method, predicted_delta=deltas.get(method),
-                      path=POLICY['paths'].get(method), native_fallback=reason)
+                      path=POLICY['paths'].get(method), native_fallback=reason,
+                      long_ga3=long_ga3(row, costs['S']['F0']), s_f0_us=costs['S']['F0'] / frontier.CYCLES_PER_US)
         yield case, result, bills, controls[case]
 
 
@@ -140,18 +152,47 @@ def prices(frame, text, *, power_cap_w, cus):
     return unique((case, result) for case, result, _, _ in calculate(frame, bound, power_cap_w=power_cap_w, cus=cus))
 
 
+def screen(frame, text, *, power_cap_w, cus):
+    """After the D27 parent gate only: bind both packets, pass only S to Origami."""
+    bound = bind(frame, text)
+    parent, _, graph, _ = inputs()
+    joined = []
+    for row in frame['rows']:
+        kernel = frame['kernels'][row['uid']]
+        method = default(row, kernel, abi=frame.get('abi'), power_cap_w=power_cap_w, cus=cus)
+        require(method in ('Fp', 'Fp8') and (row['ga'], row['natural'], row['parts']) == (3, 1, 2),
+                'LK requires protected GA3 additions')
+        joined.append((row, kernel['recipe'], {'S': bound[row['id']]['S']}))
+    controls = forecast.references(parent, joined)
+    require(controls.keys() == bound.keys() and len(controls) == len(joined), 'different LK roster')
+    rows = {}
+    for row, recipe, arms in joined:
+        case, item = row['id'], arms['S']
+        control = controls[case]['S']
+        require('refusal' not in control and item['gsu'] == 1, 'unpriced or split LK incumbent')
+        forecast.protected(row, recipe, item, control['launch']['grid'])
+        costs, _ = held.price(row, recipe, item, graph, control['base'], control, reduction.profiles()[0])
+        rows[case] = dict(uid=row['uid'], body=row['body'], problem=row['problem'],
+                          packets_sha256=sha(compact(bound[case])), s_f0_cycles=costs[2],
+                          s_f0_us=costs[2] / frontier.CYCLES_PER_US, long_ga3=long_ga3(row, costs[2]))
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for field in ('plan', 'kernels', 'packets'):
         parser.add_argument(field, type=Path)
     parser.add_argument('--power-cap-w', required=True, type=int)
     parser.add_argument('--cus', required=True, type=int)
+    parser.add_argument('--screen-s', action='store_true', help='LK only: gated parent rows, S F0 only, no T bill')
     args = parser.parse_args()
     raw, text = args.plan.read_bytes(), args.packets.read_bytes()
     frame = parse(raw)
     panel.attach_kernels(frame, args.kernels.read_bytes())
-    rows = prices(frame, text.decode('ascii'), power_cap_w=args.power_cap_w, cus=args.cus)
-    sys.stdout.buffer.write(compact(dict(schema='model12/prices/1', plan_sha256=sha(raw), packets_sha256=sha(text),
+    evaluate = screen if args.screen_s else prices
+    rows = evaluate(frame, text.decode('ascii'), power_cap_w=args.power_cap_w, cus=args.cus)
+    schema = 'model12/screen-s/1' if args.screen_s else 'model12/prices/1'
+    sys.stdout.buffer.write(compact(dict(schema=schema, plan_sha256=sha(raw), packets_sha256=sha(text),
                                          policy_sha256=sha(CONFIG.read_bytes()), deployment=False, rows=rows)))
 
 

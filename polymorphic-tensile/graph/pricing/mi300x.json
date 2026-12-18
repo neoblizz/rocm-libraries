@@ -11,7 +11,17 @@
     "abi2g": {"release": "GradB", "type": "BFloat16", "depth": 16, "gradient": "B", "method": "F2+GA3", "evidence": "L7"},
     "abi3f": {"release": "Single", "type": "Float", "depth": 4, "gradient": null, "method": "F2+GA3", "evidence": "L8"}
   },
+  "ga2_other": "F0",
+  "long_ga3_test": {
+    "population": "protected GA3 additions only; descriptive stratum, not a price switch",
+    "endpoint": "S",
+    "method": "F0",
+    "minimum_cycles_inclusive": 262144,
+    "cycles_per_us": 2100,
+    "sources": ["tools/ga3_10/clock_read.py:FLOOR", "tools/ga3_10/frontier.py:CYCLES_PER_US"]
+  },
   "paths": {
+    "F0": "GlobalSplitU -> GRID_FILL + warm reuse -> fill-only compute rate + native reduction -> TIME",
     "Fp": "GlobalSplitU -> GRID_FILL + warm L2_MISS_BYTES / padded work -> Half/BF16 compute rate (otherwise F0) + native reduction -> TIME",
     "Fp8": "GlobalSplitU -> GRID_FILL + warm L2_MISS_BYTES / padded work -> FNUZ array compute rate + native reduction -> TIME",
     "F2+GA3": "GlobalSplitU -> GRID_FILL + pressure clock -> typed reduction service or native POSTGSU -> extra resident refills -> TIME"
