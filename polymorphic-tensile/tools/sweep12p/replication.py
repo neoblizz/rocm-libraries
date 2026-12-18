@@ -1,4 +1,4 @@
-"""Usage: tools/cover11/cpu.sh python3 -B -m sweep12p.replication P09 | --cut (once at 15:00 PST)."""
+"""Usage: masked python3 -B -m sweep12p.replication --pin; publish receipt; --cut once at pool close."""
 
 import argparse
 from datetime import datetime
@@ -10,7 +10,8 @@ from graph_origami.evidence import git, parse, require, sha, verified
 from perfwave9.panel import compact, save
 
 
-CUT = datetime.fromisoformat('2026-12-18T15:00:00-08:00')
+CUT = datetime.fromisoformat('2026-12-18T10:57:45-08:00')
+CLOSE = '662192258f6880a6edf936dcab9d2d0d8d035923'
 ARMS = ('F2+GA3', 'Fp8')
 RECEIPT = pool.path('P01', 'plan.json').parent / 'd19-cut.json'
 
@@ -31,8 +32,9 @@ def pin_cut():
     require(datetime.now().astimezone() >= CUT and not RECEIPT.exists(), 'cannot repin cutoff')
     revision, pushed = published_at(CUT)
     witness = origin_push(pool.branch('P01'), revision)
-    require(witness['pushed'] == pushed, 'ambiguous publication')
-    save(RECEIPT, compact(dict(cut=CUT.isoformat(), publication=witness)), True)
+    require(witness['pushed'] == pushed and revision == CLOSE, 'ambiguous publication')
+    save(RECEIPT, compact(dict(cut=CUT.isoformat(), publication=witness, original_cut='2026-12-18T15:00:00-08:00',
+                               reason='Owner wind-down 10:47, steering 10:54: pool roster closed before final replay')), True)
     print(revision, pushed)
 
 
@@ -65,7 +67,7 @@ def decide():
     receipt = verified(RECEIPT, pool.branch('P01'))
     witness = parse(receipt)['publication']
     pin = witness['revision']
-    require((pin, witness['pushed']) == published_at(CUT) and parse(receipt)['cut'] == CUT.isoformat(), 'cut drift')
+    require(pin == CLOSE and (pin, witness['pushed']) == published_at(CUT) and parse(receipt)['cut'] == CUT.isoformat(), 'cut drift')
     frames = sorted((name.split('/')[-1].split('-')[0].upper() for name in
                     git('ls-tree', '-r', '--name-only', pin, '--', 'polymorphic-tensile/graph/codex-sweep12p').splitlines()
                     if name.endswith('-score.json') and name.split('/')[-1].startswith('p')), key=lambda panel: int(panel[1:]))
