@@ -4,8 +4,9 @@
 from collections import Counter
 from datetime import datetime
 import json
-from math import isclose, log1p
+from math import copysign, expm1, isclose, log1p
 from pathlib import Path
+from statistics import median
 import sys
 
 from scipy.stats import spearmanr
@@ -33,16 +34,34 @@ def publication(revision, panel, prefix, trace):
     require(sha(blob(receipt, prefix + 'jobs.json')) == start['jobs_sha256'] and
             sha(blob(receipt, prefix + 'packets.tsv')) == release['packets_sha256'], 'timed packet drift')
     require(frame['forecasts'].keys() == release['peers'].keys() == start['prices'].keys(), 'peer set')
+    if panel == 'GF':
+        lower = datetime.fromtimestamp(trace['records'][0]['start_ns'] / 1e9).astimezone().isoformat()
+        require(datetime.fromisoformat(start['publication']['verified_at']) < datetime.fromisoformat(lower),
+                'unverified local run')
+    else:
+        lower = corrected(trace)
+    publication = start['publication']
+    require(publication['revision'] == receipt and datetime.fromisoformat(publication['pushed']) <
+            datetime.fromisoformat(lower), 'timing before receipt')
+    return projections(revision, panel, prefix, trace, release, frame, lower, raw)
+
+
+def corrected(trace):
     windows = trace['windows']
     before, pool, after = windows['clock_bracket_s']
     first = min(datetime.fromisoformat(batch['started']).timestamp() for batch in trace['batches'].values())
     lower, upper = windows['first_batch_bracket']
     require(before <= after and all(abs(first + offset - pool - datetime.fromisoformat(stamp).timestamp()) < .0011
             for offset, stamp in ((before, lower), (after, upper))), 'clock correction')
-    publication = start['publication']
-    require(datetime.fromisoformat(publication['verified_at']).timestamp() <= before and
-            publication['revision'] == receipt and datetime.fromisoformat(publication['pushed']) <
-            datetime.fromisoformat(lower), 'timing before receipt')
+    require(datetime.fromisoformat(trace['start']['publication']['verified_at']).timestamp() <= before,
+            'timing before verification')
+    print('suite', windows['dispatch'], windows['suite_s'], 'idle', windows['idle_pct'], 'offset', windows['offset_s'])
+    return lower
+
+
+def projections(revision, panel, prefix, trace, release, frame, lower, raw):
+    start = trace['start']
+    receipt, publication = start['commit'], start['publication']
     prices = {row['id']: {} for row in frame['rows']}
     for owner, peer in release['peers'].items():
         require(datetime.fromisoformat(peer['pushed']) <= datetime.fromisoformat(peer['verified_at']) <=
@@ -85,7 +104,6 @@ def publication(revision, panel, prefix, trace):
         for owner, witness in witnesses.items():
             require(all(witness[key] == saved['peers'][owner][key] for key in ('pushed', 'revision', 'sha256')),
                     'changed P7 witness')
-    print('suite', windows['dispatch'], windows['suite_s'], 'idle', windows['idle_pct'], 'offset', windows['offset_s'])
     print(panel, 'receipt', receipt[:11], publication['pushed'], 'first', lower, 'seal', pin[:11],
           'labels', sha(labels), 'registered', sorted(reveal['all_registered']))
     return frame, prices, list(map(json.loads, labels.splitlines()))
@@ -117,11 +135,77 @@ def transcripts(revision, panel, prefix, folder):
     print(panel, 'raw transcripts verified')
 
 
+def workstation(frame, labels, blind, trace):
+    from review10_timed import snapshot
+
+    records = trace['records']
+    planned = [(phase, row['id']) for phase in ('first', 'repeat') for row in frame['rows']]
+    require([(item['phase'], item['case']) for item in records] == planned, 'local pass coverage')
+    gates = {row['case']: row for row in blind['records']}
+    offset = 0
+    for chunk in trace['chunks']:
+        count = chunk['count']
+        batch_rows = records[offset:offset+count]
+        encoded = ''.join(json.dumps(row, sort_keys=True, separators=(',', ':')) + '\n' for row in batch_rows)
+        require(0 < count <= 12 and chunk['offset'] == offset and 0 < chunk['lock_s'] < 300 and
+                sha(encoded.encode()) == chunk['receipts_sha256'] and chunk['freeze'] == trace['start']['freeze'] and
+                all(row['phase'] == chunk['phase'] for row in batch_rows), 'chunk binding')
+        for field in ('before_gap', 'initial', 'final'):
+            snapshot(chunk[field])
+        offset += count
+    require(offset == len(records), 'unlogged dispatch')
+    measured = {}
+    end = 0
+    for item in records:
+        case = item['case']
+        require(end < item['start_ns'] < item['end_ns'] and item['rc'] == 0 and not item['failed'] and
+                all(item[field] == gates[case][field] for field in ('command_sha256', 'device', 'gates')) and
+                set(item['pairs']) == {'ST', 'SU'}, case)
+        end = item['end_ns']
+        measured[item['phase'], case] = {arm: measurement(pair[0]) for arm, pair in item['pairs'].items()}
+    gaps = {case: abs(log1p(measured['first', case]['ST']['observed'] / 100) -
+                      log1p(measured['repeat', case]['ST']['observed'] / 100)) for case in gates}
+    results = {}
+    for label in labels:
+        case = label['case']
+        between = max(.035, median(value for other, value in gaps.items() if case != other))
+        hits = []
+        for phase, clone_name, field in [('first', 'clone', 'floor_pp'), ('repeat', 'clone_repeat', 'repeat_floor_pp')]:
+            edit, clone = (measured[phase, case][key] for key in ('ST', 'SU'))
+            require(close(label[phase]['observed'], edit['observed']) and
+                    close(label[clone_name]['observed'], clone['observed']), 'GF observation')
+            cost = edit['observed']
+            noise = max(between, abs(log1p(clone['observed'] / 100)))
+            threshold = max(edit['floor'], clone['floor'], 100 * abs(expm1(copysign(noise, cost))))
+            require(close(threshold, label[field]) and close(between, label['between_log']), 'GF noise')
+            hits.append(abs(cost) > threshold)
+        first = measured['first', case]['ST']
+        confirmed = hits[1] and cost * first['observed'] > 0
+        results[case] = dict(**first, between_pp=100 * expm1(between), combined=label['floor_pp'],
+                             resolved=hits[0] and (abs(first['observed']) >= 3 or confirmed))
+    print('local locks', len(trace['chunks']), 'longest', max(row['lock_s'] for row in trace['chunks']))
+    return results
+
+
 def audit(revision, panel, archive=None):
     prefix = 'graph/eval11/' + panel.lower() + '-'
     trace = json.loads(blob(revision, prefix + 'trace.json'))
     frame, prices, labels = publication(revision, panel, prefix, trace)
     blind = json.loads(blob(revision, prefix + 'gate.json'))
+    start = trace['start']
+    if panel == 'GF':
+        resolved = workstation(frame, labels, blind, trace)
+        first = resolved
+        repeats = frame['replicate']
+    else:
+        first, repeats = pool(blueprint=frame, blind=blind, trace=trace, prices=prices)
+        resolved = resolutions(first, repeats)
+    check_labels(panel, revision, prefix, frame, labels, resolved, first, repeats, start, prices)
+    if archive:
+        transcripts(revision, panel, prefix, Path(archive).expanduser())
+
+
+def pool(blueprint, blind, trace, prices):
     same_arm(blind, trace)
     start, end = trace['start'], trace['end']
     require(start['initial'] == end['codes'] == [0] * 8 and set(start['gpus']) == set(range(8)) and
@@ -130,9 +214,12 @@ def audit(revision, panel, archive=None):
         require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], 'pool')
     first, repeats = [{key: measurement(row['pairs']['ST'][0]) for key, row in trace[field].items()}
                       for field in ('rows', 'replicates')]
-    require(first.keys() == prices.keys() and sorted(repeats) == frame['replicate'] and all(
+    require(first.keys() == prices.keys() and sorted(repeats) == blueprint['replicate'] and all(
             trace['replicates'][case]['gpu'] == trace['rows'][case]['gpu'] for case in repeats), 'repeat binding')
-    resolved = resolutions(first, repeats)
+    return first, repeats
+
+
+def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeats, start, prices):
     for row, label in zip(frame['rows'], labels, strict=True):
         case = row['id']
         require(case == label['case'] and all(row[key] == label[key] for key in
@@ -183,8 +270,6 @@ def audit(revision, panel, archive=None):
             if other == right:
                 require(published['upper_below_zero'] == passed and published['draws'] == 10000, 'decision')
             print(panel, group, count, '/', len(cases), left, other, point, low, high, stats['rank'][left]['rho'])
-    if archive:
-        transcripts(revision, panel, prefix, Path(archive).expanduser())
 
 
 if __name__ == '__main__':

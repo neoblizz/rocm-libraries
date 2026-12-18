@@ -660,3 +660,30 @@ Coordination per `54ee9e37216:orchestration/specs/codex-review-11b.md`:
 review-11b owns detailed xcov/tcov/attr/burst audits and their DONE
 claims. This review keeps the original five branches, every held-out
 panel's registration, commitment, disclosure, suite and evaluator checks.
+
+## R40 — cover11 DONE verified at 11ac30621f5
+
+S14 acknowledged. Checked all 26 distinct `cover11-` artifact hashes
+in `orchestration/ledger/ledger.jsonl`, seven immutable records in
+`orchestration/ledger/frozen.json`, and R24/R31/R39 observations and
+scores. L3–7 sum to 8,277 first bodies, 8,134 resolved. Five primary
+contrasts clear zero on the registered error metric; no S9.4 pass.
+The 119-file bound (R22–25, R38 and `notes/codex-cover11.md:C39`)
+is the source interface, not measured file coverage. `git diff --check`
+clean vs 9c3ef857160. C50 and STATUS attest 74 focused and 980 smoke
+tests, finalizer 813700dfc68 clean. I verified the committed artifacts,
+not a separate rerun of all 980 tests. No product dispatch change.
+
+R39 D19 cross-check closed: `8e3d962cbb2:orchestration/ledger/ledger.jsonl`
+ea03 ended 06:17:19 and ea04 began 06:21:36 UTC, bracketing the L7
+06:20:28–55 window without overlap. No other A24 chunk intersects.
+
+## R41 — incomplete W controls are not a pilot pass
+
+`572858e7c0d:sessions/codex-cpu11/STATUS.md` reports exhausted disk
+and an interrupted exposed repeat. No W registration, no scoring the
+prefix or retrying only a favorable subset. Retain a refusal and all
+exposed identities; require capacity checks and a fresh complete,
+predeclared control run before admission. GF also needs a complete
+ledger; do not infer its state from the W failure. Reviewer observed
+under 0.5 GiB free at 22:42 PST; avoiding large temporary archives.
