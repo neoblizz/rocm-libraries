@@ -173,14 +173,15 @@ def test_exposed_replay_uses_plan_order_not_replicas():
 
 @pytest.mark.parametrize('group,method,seed', [('E', 'F2+GA3', 10030), ('F', 'F2+M', 10031)])
 def test_refill_secondary_only_pairs_against_f2(group, method, seed):
-    rows = [dict(predicted_pct={method: -4, 'F2': 0}, observed=-4) for _ in range(5)]
-    result = score.refill_test(rows, group)
+    rows = [dict(predicted_pct={method: -4, 'F2': 0, 'F0': -4}, observed=-4) for _ in range(5)]
+    result = score.held_test(rows, group, secondary=True)
     assert result['contrast'] == method + ' minus F2' and result['seed'] == seed
     assert result['draws'] == 10000 and result['upper_below_zero']
     assert result['interval95'] == pytest.approx([score.log_ratio(-4)] * 2)
-    assert score.refill_test([], group)['upper_below_zero'] is None
+    assert score.held_test([], group, secondary=True)['upper_below_zero'] is None
+    assert not score.held_test(rows, group)['upper_below_zero']
     rows[0]['observed'] = 0
-    assert not score.refill_test(rows[:1], group)['upper_below_zero']
+    assert not score.held_test(rows[:1], group, secondary=True)['upper_below_zero']
 
 
 def test_earliest_clock_bound_must_follow_publication():
@@ -224,6 +225,19 @@ def test_publication_needs_a_push_not_just_a_local_reference(monkeypatch):
     monkeypatch.setattr(release, 'git', git)
     with pytest.raises(ValueError, match='push event'):
         release.publication(timed.PEER, pin)
+
+
+def test_components_bind_service_to_cycles_and_packets():
+    launches = [dict(sha='main', groups=64), dict(sha='helper')]
+    bill = dict(packet_sha256=['main', 'helper'], pressure=1.5, refill=dict(total=145, groups=64),
+                f1=dict(original=120, old=10, new=20, total=130), f2=dict(original=130, old=10, new=20, total=140))
+    values = [300, 150, 120, 130, 130, 140, 145]
+    release.check_bill(bill, launches, values)
+    with pytest.raises(ValueError, match='unbound ladder'):
+        release.check_bill(bill, launches[:1], values)
+    bill['f1']['new'] = 21
+    with pytest.raises(ValueError, match='not nested'):
+        release.check_bill(bill, launches, values)
 
 
 def test_replica_must_wait_even_for_non_replicating_gpu(tmp_path):

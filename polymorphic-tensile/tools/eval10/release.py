@@ -7,13 +7,14 @@ import math
 import re
 
 from eval10 import gate, panel, score, timed
-from graph_origami.evidence import ROOT, git, parse, require, sha, verified
+from graph_origami.evidence import ROOT, git, parse, require, sha, unique, verified
 from perfwave9.panel import compact, save
 from perfwave9.protocol import packets as decode_packets
 from splitx.score import finite
 
 
 MODEL = '1d85937ff1912bcf0a80bd3648a16380bcdbb20c'
+ADAPTER = 'c69c937604adaf19230e362ef676fb3e98c8936e'
 REFILL = 'polymorphic-tensile/graph/ga3-10/refill.json'
 PROFILE = 'bc5a91cf3b9e395e2d3ec261ad99033610fd35ab56744ecdcc032b92c40f32c1'
 
@@ -85,35 +86,78 @@ def check_cycles(row, cycles, deltas, occupancy, refill_us, native=False):
             'not after / before')
 
 
-def project(group, held, refill_us):
+def components(group, held, revision):
+    folder = 'polymorphic-tensile/graph/ga3-10/'
+    parent = verified('graph/busyrate9/held-c.json', '1d39f7aea2a')
+    inherited = parse(parent)
+    require(sha(parent) == held['parent_sha256'] and held['parent'] == git('rev-parse', '1d39f7aea2a')
+            and all(held[key] == inherited[key] for key in ('stock', 'ext', 'rate', 'native', 'graph_sha256',
+                                                           'constants_sha256', 'profiles', 'sources')),
+            'changed reference model')
+    for name in ('forecast.py', 'roster.py', 'frontier.py', 'factorial.py', 'replay.py', 'blind.sh'):
+        source = 'polymorphic-tensile/tools/ga3_10/' + name
+        require(sha(timed.blob(revision, source)) == held['adapter'][name] == sha(timed.blob(ADAPTER, source)),
+                'changed prediction code: ' + name)
+    require(held['disjoint_sha256'] == sha(timed.blob(ADAPTER, folder + 'admission.json'))
+            and held['term'] == MODEL and held['decoder'] == git('rev-parse', '71433c1df17')
+            and held['peer'] == git('rev-parse', '02b0700c7d6'), 'wrong admission')
+    data = timed.blob(revision, folder + group.lower() + '-components.jsonl')
+    require(sha(data) == held['components_sha256'], 'changed component bills')
+    return unique((record['case'], record['arms']) for record in map(parse, data.splitlines()))
+
+
+def check_bill(bill, launches, values):
+    fill, pressure = bill['f1'], bill['f2']
+    require(bill['packet_sha256'] == [packet['sha'] for packet in launches]
+            and bill['refill']['groups'] == launches[0]['groups']
+            and [fill['original'], pressure['original'], fill['total'], pressure['total'], bill['refill']['total']]
+            == values[2:] and (bill['pressure'] is not None or fill == pressure), 'unbound ladder')
+    for arm in (fill, pressure):
+        expected = arm['original'] - arm.get('old', 0) + arm.get('new', 0) + arm.get('store_floor', 0)
+        require(math.isclose(arm['total'], expected, rel_tol=1e-12), 'not nested reduction')
+
+
+def project(group, held, profile, revision):
     frame = panel.plan(group)
     _, registration, plan_digest = panel.REGISTRATIONS[group]
     config = gate.read(timed.path(group, 'jobs.json'))
     packets = timed.path(group, 'packets.tsv').read_text()
+    images = panel.bind(frame, packets, resolve=panel.strict)
     require(sha(compact(panel.jobs(frame, packets))) == gate.PANELS[group][0] == sha(compact(config)), 'job drift')
     blind = verified(timed.path(group, 'gate.json'), '749d0a976ef' if group == 'E' else '02b0700c7d6')
     require(sha(blind) == timed.GATES[group] and parse(blind)['rows'].keys() == config['jobs'].keys(), 'blind gate')
     methods = score.METHODS[group]
-    require(held['tranche'] == group and held['plan'] == registration and held['plan_sha256'] == plan_digest
+    bills = components(group, held, revision)
+    require(held['schema'] == 'ga3-10/held/1' and held['refill'] == profile and held['reference_ghz'] == 2.1
+            and held['peer_sha256'] == {'jobs.json': gate.PANELS[group][0], 'gate.json': timed.GATES[group],
+                                        'packets.tsv': sha(packets.encode())}
+            and held['tranche'] == group and held['plan'] == registration and held['plan_sha256'] == plan_digest
             and held['packets_sha256'] == config['build']['packets_sha256'] and tuple(held['methods']) == methods
-            and held['graph_paths'] and held['rows'].keys() == config['jobs'].keys(), 'forecast registration')
-    primary = held['primary']
+            and held['arms'] == {'gsu_strict': 'ST'} and held['graph_paths'].keys() == {'gsu_strict', *methods[2:-1]}
+            and held['rows'].keys() == config['jobs'].keys() == bills.keys(), 'forecast registration')
     candidate, seed = score.PRIMARY[group]
-    require((primary['edit'], primary['contrast'], primary['method'], primary['comparator']) ==
-            ('gsu_strict', 'edit', candidate, 'F0') and primary['inference'] == dict(draws=10000, seed=seed),
-            'wrong primary')
+    for field, method, comparator in [('primary', candidate, 'F0'), ('key_secondary', methods[-2], 'F2')]:
+        test = held[field]
+        require((test['edit'], test['contrast'], test['arms'], test['method'], test['comparator']) ==
+                ('gsu_strict', 'edit', 'ST', method, comparator) and test['inference'] == dict(draws=10000, seed=seed),
+                'wrong test: ' + field)
     prices = {}
     fallback = native_fallback(frame, packets) if group == 'F' else []
     for row in frame['rows']:
         case = row['id']
         item = held['rows'][case]
-        require(all(item[key] == row[key] for key in ('uid', 'body', 'ga', 'natural', 'parts'))
+        require(all(item[key] == row[key] for key in ('uid', 'body', 'ga', 'natural', 'parts', 'tiles', 'novel_macro'))
+                and item['packets_sha256'] == sha(compact(images[case]))
+                and bool(item['native_fallback']) == (case in fallback)
                 and item['comparisons'] == {'gsu_strict': {'edit': 'ST'}}, 'wrong forecast identity')
         prices[case] = item['delta_pct']['gsu_strict']['edit']
         occupancy = frame['kernels'][row['uid']]['recipe']['size']['CUOccupancy']
-        check_cycles(row, item['cycles'], prices[case], occupancy, refill_us, case in fallback)
+        check_cycles(row, item['cycles'], prices[case], occupancy, profile['refill_us'], case in fallback)
+        for arm in 'ST':
+            check_bill(bills[case][arm], images[case][arm]['launches'], item['cycles'][arm])
     return dict(registration=registration, plan_sha256=plan_digest, packets_sha256=held['packets_sha256'],
-                methods=list(methods), primary=primary, graph_paths=held['graph_paths'], rows=prices,
+                methods=list(methods), primary=held['primary'], key_secondary=held['key_secondary'],
+                graph_paths=held['graph_paths'], rows=prices, components_sha256=held['components_sha256'],
                 replicate=config['replicate'], native_fallback=fallback)
 
 
@@ -121,7 +165,7 @@ def contract(group, peer, prior):
     held = timed.verify_joint(peer)
     profile = timed.blob(peer['revision'], REFILL)
     require(sha(profile) == PROFILE and timed.blob(MODEL, REFILL) == profile, 'different calibration')
-    projections = {key: project(key, data, parse(profile)['refill_us']) for key, data in held.items()}
+    projections = {key: project(key, data, parse(profile), peer['revision']) for key, data in held.items()}
     if group == 'F':
         require(prior and prior['score_sha256'] == sha(verified(timed.path('E', 'score.json'), prior['revision']))
                 and peer == gate.read(timed.path('E', 'release.json'))['peer'], 'E not settled')

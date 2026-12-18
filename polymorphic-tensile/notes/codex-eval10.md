@@ -311,3 +311,15 @@ with matching within-run checksum trials but a changed fingerprint across
 runs. No S-vs-T comparison required. Cross-run fingerprints sample every
 256th element (`tools/perfwave9/probe.patch:compare`), not a full-output
 hash, distinct from the within-run bitwise replay. 18 focused tests passed.
+
+**Builder contract before launch.** `c69c937604a:tools/ga3_10/forecast.py:primary,document`
+requests the primary contrast per cell too. Report both contrasts per
+cell with the panel seed reset; only the full-panel primary decides the
+confirmatory test. `tools/eval10/score.py:held_test`. Check all six adapter
+digests against that pre-price code, the inherited reference engines and
+profiles against `1d39f7aea2a:graph/busyrate9/held-c.json`, and both
+component streams against the corresponding forecast. Verify by construction
+that the packet digests, unchanged-clock originals, substituted-service
+totals, refill addend and final signed deltas agree. `tools/eval10/release.py:components,check_bill,check_cycles,project`.
+19 focused tests including missing launch, changed service and failed
+primary alongside a passed secondary; Ruff clean.

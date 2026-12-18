@@ -140,14 +140,15 @@ def paired(rows, methods, seed, contrasts=None):
     return results
 
 
-def refill_test(rows, group, comparisons=None):
-    candidate, seed = METHODS[group][-2], PRIMARY[group][1]
-    contrast = candidate + ' minus F2'
+def held_test(rows, group, comparisons=None, *, secondary=False):
+    candidate, seed = PRIMARY[group]
+    candidate, comparator = (METHODS[group][-2], 'F2') if secondary else (candidate, 'F0')
+    contrast = candidate + ' minus ' + comparator
     test = dict(n=len(rows), contrast=contrast, seed=seed, draws=10000 if rows else 0)
     if not rows:
         return dict(**test, difference=None, interval95=None, upper_below_zero=None)
     if comparisons is None:
-        methods = (candidate, 'F2')
+        methods = (candidate, comparator)
         comparisons = paired(rows, methods, seed, [methods])
     result = comparisons[contrast]
     return dict(**test, **result, upper_below_zero=result['interval95'][1] < 0)
@@ -165,7 +166,8 @@ def evaluate(group, labels):
         subset = [row for row in labels if row['cell'] == cell]
         strata[cell] = describe(subset, methods, eligible=group != 'C')
         if group != 'C':
-            strata[cell]['key_secondary'] = refill_test(subset, group)
+            strata[cell]['primary_contrast'] = held_test(subset, group)
+            strata[cell]['key_secondary'] = held_test(subset, group, secondary=True)
     require(sum(item['n'] for item in strata.values()) == len(labels), 'unreported cell')
     slices = {'all': labels, 'new_macro': [row for row in labels if row['novel_macro']]}
     if group == 'F':
@@ -173,7 +175,7 @@ def evaluate(group, labels):
             slices[direction_name] = [row for row in labels if row['direction'] == direction_name]
         slices['R17_supported'] = [row for row in labels if not row['native_fallback']]
         slices['native_fallback'] = [row for row in labels if row['native_fallback']]
-    secondary = {} if group == 'C' else dict(key_secondary=refill_test(labels, group, comparisons))
+    secondary = {} if group == 'C' else dict(key_secondary=held_test(labels, group, comparisons, secondary=True))
     return dict(schema='eval10/score/1', panel=group, exposed=group == 'C', methods=methods, **secondary,
                 inference=dict(n=len(labels), draws=10000, seed=seed, contrast=primary,
                                metric='difference of median absolute log errors; first pass in plan order',

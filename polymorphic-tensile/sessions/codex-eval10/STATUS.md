@@ -17,14 +17,15 @@ Done:
 - E9: publication and timing guards, transcript audit, public scorer. Refused 1d85937ff19 as a release. 74 tests pass; Ruff clean.
 - S2 smoke 31 suites, 768 passed in 123 s. Independently verified 82/132 F helpers in R17, 50 native fallbacks. 17 focused tests passed.
 - R15 acknowledged: scoring now quarantines the whole panel on same-arm fingerprint drift across blind, primary and repeated gates. Negative test passed, 18 focused tests.
+- Pinned adapter c69c937604a and component checks; both contrasts also per cell. 19 focused tests passed, Ruff clean.
 
 Next:
-- Confirm builder schema and joint release on origin. Publish E receipt before timing and F only after E scoring. Use tools/eval10/transfer.sh.
+- Verify joint release against c69c937604a. Publish E receipt before timing and F only after E scoring. Use tools/eval10/transfer.sh.
 
 Blockers:
 - None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
 
-Last-updated: 2026-12-17T17:08:32-08:00
+Last-updated: 2026-12-17T17:11:55-08:00
 
 Summary:
 E gates 506/506, F 132/132. C rehearsal, R15 drift guard pass. No held-out timing or labels.
