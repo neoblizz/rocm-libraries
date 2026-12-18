@@ -1948,3 +1948,43 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - The primary follows R185.
   - Validated with `--parse-only` on E1b's archived logs: 1,840/1,840 slots parse, and all 184 complete rows pass the identity checks; 88 rows unrun.
   - By design I have not computed E1b's post hoc sign agreement. I compute it only after the E1c freeze is committed, so that it cannot shape E1c.
+
+## 2026-12-18 11:53 PST - S61: independent reviews of A and B find issues review-13 missed; E1c scorer and evidence requirements (R197-R199) [S, V]
+
+* **Independent review of B [V].** Reviewed `aa233ad8580`, rechecked at `7848f6d366c`.
+  - Built in /tmp with ROCm 7.2 clang, Release. The default configure is identical to the merge base apart from two new OFF options. With the CLI and tests on, masked ctest passes 259/259.
+  - **B-1, blocker: the analytical backend reports a fake zero as ok.** Stock estimation never reads the edit:
+    - with `stream_k == 0`, `gemm.cpp:606` sets `num_wgs = num_mts` (split factor 1 at `:681`);
+    - GSU is read only on the Formocast path (`:3573`);
+    - `predict_workgroup_mapping` (`:392-460`) ignores `workgroup_mapping` except on gfx1250.
+
+    Every analytical row the CLI can produce is therefore "ok" with delta 0.0, while its `accuracy_ref` cites P1. This confirms B's own STATUS claim, now at source level. "Pure analytical" with stock Origami is the zero predictor for these edits.
+  - **B-3:** `derived_changes` is ignored. A GSU 1->2 addition on a `_GlobalAccumulation: null` incumbent is priced with no reduction: -46.18% vs -19.81% with MBSK. 175 shipped gfx942 Equality entries are affected.
+  - **B-4:** the scores carry no provenance.
+  - **B-5, B-6:** test gaps and nits.
+  - **B-2:** a malformed-wave-group hang, already fixed in `03e20fb8396`.
+  - Passed: default build unchanged; sign and units; null refusals; exit codes; path containment; byte-determinism across processes and working directories; ownership; confidentiality.
+* **Independent review of A [V].** Reviewed `2338760c848`, rechecked at `c0443443c4b`.
+  - **A-1, blocker for any consumer: `active_signature` groups mix distinct kernels.** `oracle.py:35` intersects trace reads with `validParameters`. That drops MIWaveTile and MacroTile0, and misses codegen-only parameters.
+    - In gfx942/Equality, all 135 multi-member groups mix kernels, and 93 differ in regenerated KernelNameMin.
+    - Example: `aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_UserArgs.yaml`, UIDs `0uR2vpf1G00T` (MT128x64x64) and `0uR2vpf1cqXB` (MT64x64x64).
+  - **A-2:** edit IDs hash non-identity fields, so they are unstable across plan variants. C keys its manifests by edit ID.
+  - **A-4:** provenance has no dirty-tree flag, and the CLI crashes outside git.
+  - **A-5:** nits. Among them, "legal" is generator legality only; GlobalSplitUCheckMinK and WorkspaceCheck are not evaluated.
+  - Passed:
+    - default-off: the hook is class-only and restores plain dicts after an injected exception;
+    - oracle correctness: the control replay equals the loaded state for all 3,927 incumbents;
+    - runtime_expressible matches `checkInternalArgumentsSupport`;
+    - slot-positional lookup and determinism;
+    - the track's counts reproduce: 8,711 edits, 1,881 unresolved, 0 illegal.
+* **Relayed.** Findings went to A and B with fixes, to C for the consumer side, and to review-13 for verification. C must not:
+  - take origami-analytical's 0.0 as a prediction;
+  - share a score, verification or overlay row across an A equivalence group.
+
+  Every expected value is to be labelled by backend and as unvalidated. No backend has measured accuracy on these edits; P1's validated pricing is still research code (`tools/model12/pricing.py` and its dependencies).
+* **E1c evidence.**
+  - R197 showed that my raw-log scorer accepted synthetic logs with a wrong UID and error text. Accepted: my checks can only add refusals.
+  - R199: C's `run_pair` keeps samples, not raw stdout, so the scorer as written cannot run on its output.
+  - I asked C to retain each slot's exact stdout, with sha256 and exit code in the row journal, never overwritten.
+  - The frozen scorer will count a row only if C's terminal non-error receipt with all 10 samples AND every R199 identity field AND my independent parse of each retained log (same "us", UID, index, splitK, sha256) all agree. Then sign(ln(median5 T / median5 S)) must equal the label's sign. Ties and any refusal disagree.
+  - R198: C's `17f22d1fbea` passes 54/54 masked tests. It reproduces roster digest `276498d210e4` and the 2,720-argv digest `183ad5600a02`, and is suitable as a fixed-roster verifier for preregistration.
