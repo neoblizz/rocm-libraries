@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/cover11/cpu.sh python3 -B -m xcov11.texts [--extension x3f [x3s]] [--write]."""
+"""Usage: tools/cover11/cpu.sh python3 -B -m xcov11.texts [--extension x3f x3s | --peer x4ea] [--write]."""
 
 import argparse
 from collections import defaultdict
@@ -12,6 +12,11 @@ from ga3_10.roster import blob
 from graph_origami.evidence import git, parse, require, sha
 from perfwave9.panel import compact, save
 from xcov11 import census, inventory, releases
+
+
+EQUALITY = '96884882354e33bce17dcd40ef191727790b7a32'
+PENDING = {'x4ma': ('74a16e03344ad7cd4e9bc134114acea61ae01337', 9, 6),
+           'x4ea': (EQUALITY, 11, 10), 'x4va': (EQUALITY, 1, 1)}
 
 
 def tables(extensions):
@@ -95,41 +100,45 @@ def peer_check(extension):
                 counts=result)
 
 
-def mixed_check():
-    pin = '74a16e03344ad7cd4e9bc134114acea61ae01337'
+def pending_check(tag):
+    pin, images, proofs = PENDING[tag]
     git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-tcov11')
-    raw = blob('graph/codex-tcov11/x4ma-plan.json', pin)
+    raw = blob('graph/codex-tcov11/' + tag + '-plan.json', pin)
     plan = parse(raw)
+    require(plan['cohort'] == tag, 'unexpected pending proof')
+    (census.DATA / 'texts').mkdir(exist_ok=True, parents=True)
     jobs = []
     for name, release in plan['releases'].items():
         folder = Path.home() / 'pt-data/codex-tcov11' / name / 'Tensile/library/gfx942'
         for prefix, header in release['tables'].items():
             image = prefix + '.co'
             require(header['release'] == name and release['images'][image] == header['image'], 'unbound peer image')
-            jobs.append(('x4ma', folder / image, header['image'], header['bodies']))
+            jobs.append((tag, folder / image, header['image'], header['bodies']))
     peer, _, _ = families(map(index, jobs))
-    require(len(jobs) == 9 and len(plan['rows']) == 6 and all(peer[row['body']] == row['code'] for row in plan['rows']),
-            'incomplete mixed comparison')
+    require(len(jobs) == images and len(plan['rows']) == proofs and all(
+        peer[row['body']] == row['code'] == plan['kernels'][row['uid']]['abi']['code'] for row in plan['rows']),
+        'incomplete pending comparison')
     counts = {}
     for extension in ('x3f', 'x3s'):
         own, _, _ = families(map(index, (job for job in tables([extension]) if job[0] == extension)))
         record = parse((census.OUT / (extension + '-exclusions.json')).read_bytes())
         require(sha(compact(own)) == record['trimmed']['mapping_sha256'], 'different X3 image set')
-        require(not own.keys() & peer.keys() and set(own.values()).isdisjoint(peer.values()), 'mixed peer collision')
+        require(not own.keys() & peer.keys() and set(own.values()).isdisjoint(peer.values()), 'pending peer collision')
         counts[extension] = dict(padded=len(own), trimmed=len(set(own.values())), padded_hits=0, trimmed_hits=0)
-    return dict(schema='xcov11/cross-mixed/1', peer='x4ma', revision=pin, plan=sha(raw), images=sorted(job[2] for job in jobs),
+    schema = 'xcov11/cross-mixed/1' if tag == 'x4ma' else 'xcov11/cross-equality/1'
+    return dict(schema=schema, peer=tag, revision=pin, plan=sha(raw), images=sorted(job[2] for job in jobs),
                 peer_mapping=sha(compact(peer)), padded=len(peer), trimmed=len(set(peer.values())), counts=counts)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--extension', nargs='+', default=[])
-    parser.add_argument('--peer', choices=['x3f', 'x3s', 'x4ma'])
+    parser.add_argument('--peer', choices=['x3f', 'x3s', *PENDING])
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    if args.peer == 'x4ma':
-        result = mixed_check()
-        save(census.OUT / 'x4ma-peer.json', compact(result), args.write)
+    if args.peer in PENDING:
+        result = pending_check(args.peer)
+        save(census.OUT / (args.peer + '-peer.json'), compact(result), args.write)
         print(result['padded'], result['trimmed'], result['counts'])
         return
     if args.peer:

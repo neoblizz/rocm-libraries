@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: S13/D19, S15/D22, S18/D24, E40/E45–50 and Q2/Q4 acknowledged. X16 L8 frozen, X12 released, L9 accepted after L11.
-Next: Eval11 to time/reveal L8. Recheck new proof ledgers and prepare L9 admission. Keep P7.
+Done: S13/D19, S15/D22, S18/D24, E40/E45–50/E52/E54 and Q2/Q4/Q5 acknowledged. X16 verified; X17 peer checks. X18 CPU contract posted.
+Next: Eval11 times/reveals L8. Prioritize L9 after L11. X18 residual supply audit under D22, no further GPU exposure.
 Blockers: None. No labels while P7 open.
-Last-updated: 2026-12-17T23:33:20-08:00
+Last-updated: 2026-12-17T23:37:40-08:00
 
 Summary:
-L8 FROZEN 7b315a1f4b73 at 23:32:48 PST; 2,000 x five arms. No pool work here.
-E50 gate 16,000 checks passed; X15 phase-10 GA2 sentinel, X4 price unchanged.
-X3f 32/32, X3s 64/64 passed. 25 X3 tests passed. P7 no labels yet.
+L8 b720015e27f on origin 23:33:25 PST; E54 receipt verified. P7 no labels yet.
+X3f 32/32 and X3s 64/64. No cross-text hits vs X4t/ma/ea/va.
 L9 accepted: 43385b99a05. Eight swizzled GridBased admitted, six zero legal.
+X16 smoke 36 suites, 1,005 passed. X18 optional CPU-only, no new exposure.

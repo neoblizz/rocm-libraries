@@ -198,7 +198,8 @@ Same registered helper and in-profile counts only for profiled GA2 service;
 otherwise `tools/ga3_10/forecast.py:native_post`. Fp = F0 on native
 Float and FP8, frozen pressure on half/bfloat, no new coefficient.
 `tools/cover11/cpu.sh python3 -B -m xcov11.price x3fa`: 8/8 exposed
-endpoints, three different helpers and one inline, row digest
+endpoints, three `different_helper` fallbacks (one distinct helper
+symbol, Q5 correction) and one inline, row digest
 `dd0ca9930cdfc86e94fe222b905974dcd37235c8e5dee6d414d68005c2cd2b20`,
 components `9aab48e43e81a74133b0dc1713b3e737da1107115602de08d0e5fdf9ae72e039`.
 These are rehearsal prices, not validation labels.
@@ -539,3 +540,47 @@ and 60 outside profile. The inherited `fallback` histogram's `inline`
 bucket actually counts **all** null fallback reasons (1,608); use
 `rows[case].ga,native_fallback` to separate them. 25 masked tests
 passed. All fillers drained. No labels, timing or refit here.
+
+## X17. Origin receipt and E52 exclusions [no outcomes]
+
+**E54.** X16 `b720015e27f` on origin at 23:33:25 PST, **37 min 02 s**
+from E45 push; 8 min 26 s from complete gate publication. `ptq
+check-frozen graph/xcov11/held-l8.json` matches X16. `9fd0cea6d0c`'s
+`graph/eval11/l8-release.json:peers` binds the same digest and pin,
+receipt `d4c09d93b94f4717716ed5ea09319b0e47b8dfd551b4bf1b29c825e547ae88de`.
+E54 independently confirmed X15. No pool jobs here. Masked `ptgate
+smoke` on X16: 36 suites, 1,005 tests passed, 190 s. X3f and X3s
+`xcov11.coverage` replays reproduce both exclusion SHA-256 values.
+
+**Q5 corrected.** X4's three `different_helper` invocations are one
+distinct symbol, `c07697c3e01a…`. Verified with `tools/xcov11/wire.py:bind`
+and `tools/xcov11/price.py:fallback` against `graph/xcov11/x3fa-packets.tsv`.
+
+**E52 accepted.** Masked `python3 -B -m xcov11.texts --peer x4ea --write`
+and `--peer x4va --write` (`tools/xcov11/texts.py:pending_check`).
+At `96884882354`, 11 and 1 images, 1,081/1,080 and 8/8 padded/trimmed
+texts, respectively. Zero hits on either X3 class in either representation
+(`graph/xcov11/{x4ea,x4va}-peer.json:counts`). X4ma replay unchanged.
+Include all 17 pending proof rows in L9 history. Require L11 first;
+then X8 commands with L9's own pin. Target D24 immediately on readiness.
+
+## X18. Optional residual contract [to steering; CPU only]
+
+**Claim.** Test whether a selector-only extension can cover X1's remaining
+source files under the *same* eligibility and fresh-evidence rules. Count
+13 Equality tables and the 12 additional-output files separately. Check
+the latter against the minimum logical split workspace and a disjoint
+proof/holdout on different problems before considering an output ABI.
+For Equality use the E0 selector crosswalk and **actual** serialized
+schedule, not YAML defaults alone. No new exposure, registration, price,
+timing or change to either release. Failing a necessary condition is a
+refusal; surviving is only an upper bound, not a proof.
+
+**Command/done.** `tools/cover11/cpu.sh python3 -B -m xcov11.residual
+--build --write` at the first push of that tool, D22, masked workstation,
+one bounded set at a time, reusing `96884882354:tools/tcov11/{disk,tables,serial}.py`
+via a Git export. Reconcile 25 files / 244 entries / 287 keys, document
+every refusal and any remaining supply. Close on at least E52's history
+through L8; refresh when new gates arrive. This cannot expand L8 or L9.
+Any further exposed dispatch would require a separate contract after
+the current draws and all exclusions. L9 freeze supersedes this audit.
