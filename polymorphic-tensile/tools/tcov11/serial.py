@@ -150,9 +150,14 @@ def guard(item, blocked):
     depth = MI_K.get(recipe['types']['mi'])
     if item['threads'] not in (128, 256) or size['matrixInstruction'] != [16, 16, depth, 1]:
         return 'matrix_or_workgroup'
+    return service_guard(item)
+
+
+def service_guard(item):
+    size = item['recipe']['size']
     if any(cache_hint(size, side) for side in 'AB'):
         return 'outside_zero_hint_contract'
-    if mode == 3 and item['mbsk'] != 0:
+    if size['globalAccumulation'] == 3 and item['mbsk'] != 0:
         return 'other_mbsk_schedule'
     return None
 

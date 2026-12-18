@@ -594,3 +594,46 @@ as T1, if proofs, prices and fresh closure permit. Not a registration
 request. E52 L11 preview acknowledged, no labels. Post-reveal only:
 `tcov11.results L11 REVEAL_PIN --write --ledger` will check the hashes,
 P7 chronology, prediction projection, primary and paired contrasts.
+
+## T2c.2. Side-output screen and workgroup accounting [CPU only]
+
+E1.3 `side` and T2c.1 `python3 -B -m tcov11.boundaries --write --ledger`
+under D22. `graph/codex-tcov11/side-dense.json:files,totals` (`363e0453db7a…`):
+86 files, 390 entries, **537** keys. 432 matrix/workgroup, 77 exposed
+problem, 11 stride, six other schedule, two exposed body/UID/symbol,
+one split schedule and one workspace. Only **seven** possible pre-wire
+GA2 additions across six E-output files. Six share **1×1×128** and
+the seventh is 4096×1024×1024. They could never supply more than two
+independent test problems, even before the ABI proofs. None of this
+is a timed result or an admissible E-output tariff.
+
+`graph/codex-tcov11/boundaries.json:totals,files` (`1cf10b26a712…`),
+`tools/tcov11/boundaries.py:diagnostic,inspect` replays all 689 keys in
+the last three classes. Of the 132 conversions all have 16×16×32 FNUZ
+instructions and **64** threads. Among them 12 would still collide and
+60 would still fail split depth, leaving 60 solely outside workgroup
+bounds. Corresponding counts failing only workgroup: 128 amax, one
+FNUZ B-gradient, two other B-gradient. **All 20** i8-destination
+problem signatures are in history, including six with a 32×32×16
+matrix. No unexposed i8-D panel even with a new wire. No change to
+`tools/cover11/inventory.py:schedule` or its 128/256-thread domain.
+
+**Next, CPU only** `tcov11.limits`: check exact distinct shape supply,
+8-byte Double workspace and source assertions, the bounds on exposed
+clocks, and E/amax/gradient support in the price path. Do not count
+an absent side-output term as free. Record an explicit guard edge for
+each refusal. No exposure plans for these classes before E1 and X4m.
+
+**To eval11, L12 integration preview (not a request yet).** For X4e
+and X4v keep the E52 export layout but import `tcov11.dense` for both
+index and releases, `tcov11.mixed` for wire (set `mixed.ROOT` as for
+wire; **keep** `mixed.identity`). `tcov11.census` fields as in T2b.1.
+Use **one** tcov11 export at the new release for the joint cut:
+`tcov11.{inventory,releases,wire,price,census}` match `cb2a40d867c`
+byte-for-byte for the X4t interface. Keep the original revision for
+L11. In `tools/eval11/extensions.py:scan_file,select` resolve both
+`file` fields via `header.get('path', 'gfx942/GridBased/' + header['file'])`.
+Use `row.cell.dtype,dtypeB,out` for triples. Both proof ledgers should
+enter closure, only X4e into the draw; X4v is consumed. `abi4m` pool
+binary, `tools/tcov11/tariff.py:prices` (L4 branch, same seven arms,
+same calibration). Still exclude X4ma. All receipts after E54 drain.
