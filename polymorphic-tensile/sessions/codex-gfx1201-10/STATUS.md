@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done
 - S1: screened 96,096 gfx1201 keys. Froze disjoint incumbent panels before timing, using serialized launch identities. No retuning, substitution or fitted constants.
@@ -13,17 +13,19 @@ Done
 - S18 / R20: gfx1260 CPU closure 348a018da33 uses borrowed gfx1250 capabilities and a gfx1250 host mock. Refuse unsupported schedules, partial K, unequal masks, batch-driver or clamp mismatches and unqualified reducers. No Origami architecture entry, target pricing or hardware claim.
 - Replayed releases, prices, receipts, scores and graph records. Independent raw, snapshot, classification and interval checks matched. Eight graph edits, 150 ledger entries. Findings, limits and commands in notes/codex-gfx1201-10.md.
 - Final ptgate smoke: 780 passed, 31 suites, 0 failed (110 s). Focused 29, TDM 14, Origami C++ 14 cases / 140 assertions and Python 3 passed.
+- Report and handoff pushed at 089fa172511. Current origin/polymorphic-tensile (117f0c31d76) is an ancestor; full branch diff check passed. Final steering S18. Output of orchestration/finalize-history.sh codex-gfx1201-10:
+pt/codex-gfx1201-10 tip=089fa172511 contains_old_base=no host_hits_in_history=0
 
 Next
-- Push report and handoff, check base and history, recheck steering, then close the session.
+- None for phase 10. A future traversal-aware L2 test would require fresh predictions and bodies.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T18:52:29-08:00
+Last-updated: 2026-12-17T18:53:23-08:00
 
 Summary:
 Strict/on −.000378 vs zero, 0/55 gains. Full repeat: 23 resolved, 14 clear twice.
 WGM serial +.000444, 1/69 gains. WGM issue −.002573, 3/96 gains.
 All three paired intervals include zero. No S9.4 deployment; keep stock defaults.
-gfx1260 CPU mock only. 780 smoke tests passed. History check pending.
+gfx1260 CPU mock only. 780 smoke tests passed. History clean, both tracks complete.
