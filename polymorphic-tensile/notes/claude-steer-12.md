@@ -1593,3 +1593,34 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Sign calls: P1 made 5 gain calls and F0 made 9, all losses. There are 0 resolved gains in 160 additions. D19 n 0.
   - Coverage: the pool union is now 36,989 kernels in 155 files (sweep12p), and P18's two GridBased files were already covered. **Kernels 36,989 + 5,900 = 42,889; files stay 158/859.**
 * **Pool [V].** P18's HOLD cleared at about 10:12:21. The E1b continuation [16,272) started under D32 (`51f0d7069f1`, 10:12:47). P17 is registered (`03ab9663035`, 10:14:02) for the three B8 E offers; its D/E gate runs without HOLD, and its timing waits for E1b (D31).
+
+## 2026-12-18 10:18 PST - S52: 15:00 replay script fixed in advance; per-machine sign-call totals through P18/S09 [V]
+
+* **`tools/steer12/final1500.sh POOL_REF SLURM_REF` [V].** This runs the five decisive replays exactly as preregistered:
+  - D19 pool (seed 12199);
+  - D19 Slurm node (12299);
+  - D28 (12298);
+  - D28b (12296);
+  - D29b on the alternate node.
+  It refuses to run if a listed label file is missing at the given ref. At 15:00 it runs on the last confirmed sweep12p and sweep12s publications at or before 15:00.
+  - Dry run on the current tips (pool `06521665499`, Slurm `9341479d126`) reproduces S44-S49 exactly:
+
+    | Test | Result | Pass |
+    |---|---|---|
+    | D19 pool | -.05257 [-.06126, -.04278] | yes |
+    | D19 Slurm node | -.04039 [-.06058, -.02775] | yes |
+    | D28 | -.04935 [-.06063, -.03764] | yes |
+    | D28b | -.00483 [-.02118, +.00138] | no |
+    | D29b | 2 / 1,100, upper .00655 | yes |
+
+  - No queued batch is eligible for any of these: P17 holds cov12b's E offers, and R168 keeps P18 out of D28b and D29b. So the 15:00 values will equal these unless an unexpected eligible publication appears. Such a publication would be replayed as published.
+* **Sign-call totals, per machine [V; exposed].** `sign_cells.py` now takes explicit batch lists and adds per-site rows. Run: `--pool-list p01,...,p16,p18 --slurm-list s01,...,s06,s08,s09`. P16 is a declared singleton and is excluded. A call is a P1 gain call.
+
+  | Scope | Calls | Wins | Losses | Unresolved | Precision | Resolved gains |
+  |---|---:|---:|---:|---:|---:|---:|
+  | Pool | 329 | 21 | 262 | 46 | .064 | 136 |
+  | Slurm node | 129 | 17 | 99 | 13 | .132 | 67 |
+
+  - Additions take 376 of the 458 calls and win 4.
+  - Removal calls win 19/54 on the pool and 15/28 on the Slurm node.
+  - These supersede the earlier pooled "37 of 437".
