@@ -1115,3 +1115,14 @@ checks the sample width. P18: 302 observations × 5 lanes, 665 zeroes.
 Across P01–16 and P18, excluding SG2 and gaps, 136,633 lane samples,
 idle 20.89%, mean busy 37.18% (`tools/sweep12p/receipt.py:summarize`).
 These miss both utilization targets even during assigned windows.
+
+### Base merge and D32 prefix audit · 2026-12-18T10:33:24-08:00
+
+Merged e08c461685e at 30f40b8a8e2: both receipt lineages preserved,
+213 frozen objects and 9,351 distinct ledger events. Masked ptgate
+smoke: 49 suites, 1,787 passed (164 s). E1b ptq seal 5a4023d3e994
+and both scorer digests unchanged. Metadata check at 10:30:46 PST:
+first 68 JSONL lines SHA-256 fe6cc1ed45575b0a14c6b48ddcc70130bf011bfeffd15df7ddfb242713f71661,
+680 opaque log hashes and 15 physical brackets matched, longest
+post-16 bracket 107 s by whole-second metadata. No values parsed,
+no sign claim. B9a is a builder control prospect, **not** an offer.
