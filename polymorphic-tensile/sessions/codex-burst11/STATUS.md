@@ -27,17 +27,18 @@ Done:
 - B22: D25d next-allocation rule sealed. No steering threshold changes. No timing until full witness and gate replay.
 - B23: index 9, 68905707, admitted on both PCI 1002:7550/c0, exact B5 usable VRAM. Node fixed; untimed gate sealed. cpu11 adapter needed for generic name.
 - B24: W4f adapter pinned, 68905712 passed all four untimed gates, raw and reader digests bound to the sole prospective command.
+- B25: 68905724 exit 0. Sealed prospective receipt and full audit digest before reading or disclosing the result. No retry.
 
 Next:
-- One D25d trial by 03:30, commit digest first. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 inventory then B15 gate → A/A → S/T whenever MI300X starts.
+- D24 check then publish the two exposed receipts together. Only on qualification: evaluator registration/forecast/release before W on same device by 05:00. D21 whenever MI300X starts.
 
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T00:56:15-08:00
+Last-updated: 2026-12-18T00:58:35-08:00
 
 Summary:
-D25d: all four untimed gates replayed. One prospective command frozen.
+D25d: sole trial 68905724 sealed at B25. No verdict in this push.
 Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
 All 6,080 cache GEMMs silent. Need updated worker seal after D25d.
 8,587 jobs packet-identical. MI pending. R64 single-node rule in B18.

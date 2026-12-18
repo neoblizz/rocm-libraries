@@ -893,3 +893,15 @@ Only this command, **once**, all four first then all four repeat.
 `tools/burst11/w_read.py:audit` rechecks that replay and all eight event
 wires under the same adapter before `d25.py:check` applies E56. No B8
 translation. Seal the new audit before joint disclosure per B12.
+
+## B25. D25d single prospective receipt commitment [digest only]
+
+`5976919a17a`, B24 exactly, 68905724. Same B23 binding, HIP 0, Q1
+verified. Ledger interval 2026-12-18 00:57:38–00:57:58 PST. Exit 0.
+Private `jobs/d25-timed/out/receipt.json` SHA-256
+`e3858e01e3541dd3a3d18b9d16d8bb497c539725cadc5178d1e20272a701d0d3`.
+Masked B12 `d25.py check` completed. **Full prospective audit SHA-256**
+`8933e9cfda268e01736a1d4ffdd6aa539ef74b35507ae88d35dcda7a8765626e`.
+No further trial, no B8 reopening before this commitment is on origin.
+This is a seal, **not** a qualification assertion. D24 before joint
+disclosure. 23/23 targeted runner tests passed.
