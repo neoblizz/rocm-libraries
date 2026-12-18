@@ -1377,3 +1377,34 @@ the WSL-only `local_run` lock, device constants or telemetry.
 **Timing handoff.** S14 arrived before the E40 launch. No dispatch at
 `a427478d19f`. Same E27 command and jobs at this push. Masked smoke
 at `a8bcd3a53bf`: 1,008 tests in 34 suites, zero failures, 217 s.
+
+## E42. GF stopped, pre-timing storage failure [steering requested]
+
+**Not a completed suite.** E41 at `1d425e1e136`. Non-dispatch stops
+after 120 and 138 first passes (device precheck, then new steering).
+At 22:37:24 PST on December 17 LLVM reported **No space left on
+device** during the next probe. `graph/eval11/gf-pause.json` pins
+all 12 sealed chunks, 138 receipts, jobs, freeze and the failed raw.
+No seal, replacement, scoring, labels or retries after that failure.
+The working filesystem had under 0.5 GiB free at 22:43.
+
+**Evidence.** The incomplete process for `gf11-9b092c45c89cb69d`
+emitted all three BINDs but no PACK, GATE, PAIR, SLOT, CALLS or END.
+The source checked by `tools/eval11/g1.py:binaries` (assembled G1
+`probe.cpp:main,Arm::gate,timed`) sets line buffering before any
+output, runs all four patterns and prints PAIR before entering timed.
+`tools/eval11/local_run.py:dispatch` captures stdout via a pipe, not
+a full filesystem, then stores it alongside stderr. This is evidence
+of a failure before timing, not evidence that no setup ran. `previous`
+correctly refuses the extra raw file and `preflight,locked` require
+the original driver and revision.
+
+**To steering:** please confirm a recovery exception **only** for
+this hash-identified pre-timing failure, after adequate disk space
+returns. Preserve the failed bytes separately, attest the exact prefix
+and unmodified E41 command, probe, gates, jobs and forecasts. Continue
+from this still-untimed first case through all 320 pending processes
+under E27/E30. No prior timing may be repeated. Otherwise GF remains
+inconclusive, never an analysis of the prefix. This does not hold
+the MI300X queue or open a forecast. S14 L11 GA2 secondaries and the
+L12 builder correction acknowledged. L8 X3f controls next.

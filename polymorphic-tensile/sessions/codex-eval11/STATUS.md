@@ -52,18 +52,23 @@ Done:
 - L7 timed1 at a8bcd3a53bf, HOLD released, commitment ac4b32adb383.
 - E39 L7 commitment 72f2ff0691d before seven-plan disclosure. 8,587 MI300X bodies from 109 files. E40 GF pin and X0 reply.
 - S14 D21 acknowledged. E41 replication kit for burst11 through L7 at a427478d19f. Masked smoke 1,008 tests.
+- E41 1d425e1e136. GF paused at the pre-dispatch device check after 120 sealed first cases. No unsealed or replayed timed case.
+- W seed steering acknowledged: bootstrap 11020 for W, traversal seed 11008. GF resumed after holder exit and idle checks.
+- L12 steering acknowledged: eqcov11, seed 11012, conditional on fresh supply. Steering pause at GF 138, prefix verified.
+- E42 GF stopped at LLVM ENOSPC before first GATE on case 139. Hashes only, retained entire acquisition. S14 L11 secondaries acknowledged.
 
 Next:
-- GF E27 on workstation: check private gf-measure1.log and exit before seal. W, L8–11 peer protocols as available.
+- L8 X3f proof and launch replay, registration and gate. W only after cpu11's exposed pilot. No L10. L11/L12 conditional.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
+- GF awaiting steering after E42 pre-timing ENOSPC. No retry, seal or partial scoring. Local disk nearly full.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:26:48-08:00
+Last-updated: 2026-12-17T22:43:34-08:00
 
 Summary:
-S14 D21 kit E41. A, L3–L7 released at a427478d19f. GF not yet released.
-GF TIMING INTENT E41 at this push. Under gpu-lock in 12-case chunks with gaps. Stop marker monitored.
-GF peer 81712203437; receipt 707459253c2c. Next push hash only, recheck every freeze before reveal.
-W controls can use gaps. L8/L9 X0 accepted, L10/L11 prospective. Replication by burst11 separately.
+E42 GF STOPPED: ENOSPC before GATE/PAIR on 139. 138 sealed, 320 pending. No GF labels released.
+Steering requested: preserve failed raw, resume identical still-untimed case after space recovery? Never repeat a timing.
+A, L3–L7 revealed. L8 X3f next. L9/L11/L12 conditional. No L10 (T0).
+W seed 11020 after pilot. S14: L11 GA2 removals Fp8 − F0; additions F2+GA3 − Fp8.
