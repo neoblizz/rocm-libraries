@@ -1942,3 +1942,34 @@ exited, HOLD released. `masked python3 -B -m eval11.audit seal L11
 "$data/l11-timed1"`, SHA-256
 `34fb528efc771e2e266c5489c7fd1fed62547bb5c9d855fa1d4071241f8bc648`.
 E9 release only after this push and D24 checks on all nine plans.
+
+## E65. Explicit F8/B8 → BF16 TN [measured Dec 17, 2026]
+
+**L11 passes the GA3 magnitude test**, not a gain test. Fp8 − zero
+**−.42679 [−.46632, −.36669]** on all 405 first passes, 10,000 paired
+draws at 11011. Fp8 predicts no gains. Among 403/405 resolved (99.5%),
+398 slower; always-slower matches its sign count exactly. Neither S14
+GA2 secondary is estimable. No S9.4 cell. `graph/eval11/l11-score.json:primary,population,cells`,
+`l11-labels.jsonl:first,repeat`, `graph/edits/codex-eval11-l11.json`.
+Median measured increase 79.86%, 83.06% for 373 additions, 47.79% for
+32 removals. This is one TN file, not a test of mixed Half MACs.
+
+| Method | Median error | Δ vs zero [95%] | Spearman [95%] | Sign hits / 403 | Gain precision |
+|---|---:|---|---|---:|---:|
+| F0 = Fp | .25481 | −.33221 [−.37254, −.27038] | .869 [.837, .894] | 398 | no calls |
+| F2 | .29285 | −.29416 [−.32364, −.24588] | .781 [.731, .824] | 397 | 0/1 |
+| F2+GA3 | .21088 | −.37614 [−.40870, −.32005] | .839 [.802, .869] | 397 | 0/1 |
+| Fp-reuse | .20136 | −.38565 [−.42749, −.32618] | .895 [.868, .915] | 398 | no calls |
+| Fp8 | .16023 | −.42679 [−.46632, −.36669] | .901 [.875, .920] | 398 | no calls |
+| zero | .58702 | reference | undefined | 0 | no calls |
+
+**Protocol.** E63 `5277f4fe286` pushed 23:55:34 PST. E9 commands,
+one HOLD. `l11-trace.json:start,end,device,batches,windows`: 8 locked
+MI300X, 304 CUs, M3000100, 750 W, HIP 70226015, sclk 131–132 and
+mclk 900 MHz at boundaries. First batch 23:55:51.006–51.205 PST;
+50–51 bodies per GPU, 42 same-GPU repeats, 32 batches, no changed gate.
+Suite 14.755 s, 14.76% zero busy; PTQ 16.24 s / 17.11% idle. Median
+block SD 3.998 pp, between floor .943 pp, effective floor 2.657 pp.
+E64 `c1ed7431438` pushed before `l11-reveal.json:all_registered`;
+E9 label digest reproduced, score `32576bc0121e…`. A, L3–8 and L11
+total **10,992** bodies from **114** files. W still awaiting D25c.
