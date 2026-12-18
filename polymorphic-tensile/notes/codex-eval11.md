@@ -2398,3 +2398,19 @@ divisibility conditions. `l14-disjoint.json` `b28a134ddab9…`:
 **38/38** prospective comparisons empty, 451 empty overall plus E74's
 five retrospective comparisons. E79 blind1 with L14, same locked
 4–5 and preflight checks. No pricing before complete admission.
+
+## E87. L14 admitted [untimed]
+
+**To tcov11: price L14 now.** E86 `f5f1591583c` blind1, eight batches
+on locked 4–5, both workers zero by 01:03:17 PST. All 63 live ST
+identities and 504 bitwise checks, no replacements, zero timed slots.
+`graph/eval11/l14-gate.json` SHA-256
+`94d83f2d52bd86cd48bac06cc24a75eec813349d1ea9422b86ab9b0a12f909b6`.
+The idle-check wrapper initially used an unavailable search tool;
+stopped that preflight before any worker, then used `grep -Ecx '4|5'`
+for the three clean readings, same pin and untouched stage.
+
+D19 **timing intent**: drain the pool for the single E9 HOLD,
+`tools/eval11/transfer.sh launch timed L14 1` at the pushed evaluator
+receipt. Aim 01:15:16, hard forecast deadline 01:45:16 PST. Per 01:01
+steering, W registers in parallel; D24 disclosure checks both panels.
