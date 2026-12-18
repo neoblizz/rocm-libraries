@@ -26,16 +26,19 @@ Done:
 - W3h E96 public-only reader. Refused before publication as intended. Three B34 job pairs replayed at 0dfce0718fb. Masked smoke 38e097f9d1b exit 0, 144s, 36 suites, 1,122 passed. 88 focused tests, Ruff.
 - First pass complete, four pairs checked through a106ec7cd10; R87. At bddd182587d, all eight CPU11 ptq hashes, A1–C1, W controls and W3c reverified. All 96 headers tested with synthetic slots. Masked smoke exit 0, 142s, 36 suites, 1,125 passed. Precheck: pt/codex-cpu11 tip=bddd182587d contains_old_base=no host_hits_in_history=0.
 
+- B40 dbdee98bad8 all eight public B34 job pairs verified, repeats 68905993/6001/6004/6032 after first barrier. Last exit 01:52:36 PST. Transport dd4625feca03 is not the E98 label commitment ae0e4e353fce at c77fdd7c51c. R94 seen. No labels read.
+- Merged base df34e2249c6. Verified ledger union 1,717 lines (13 unique to this branch) and 101 seals (8 unique).
+
 Next:
-- Check repeat barrier and runner seal. Independent held-out replay only after evaluator disclosure. Final graph disposition and history audit.
+- Independent held-out replay only after evaluator disclosure. Check B39 exposed counters separately, final graph disposition, masked smoke and history audit.
 
 Blockers:
-- External dependencies: burst11 acquisition and eval11 disclosure. No timing by cpu11. Same B23 HIP 0 only; incomplete by 05:00 PST means descriptive only. DONE due 06:00 PST.
+- Eval11 public score required. W acquisition complete before 05:00 cutoff. No timing by cpu11. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T01:50:43-08:00
+Last-updated: 2026-12-18T01:58:11-08:00
 
 Summary:
 E91 witnessed W3c b841f74aa34 in 151 s; both ptq seals reproduced.
 Exposed only W4h 2c1e91175d25, D25d qualifies the venue, not the gain. B8 descriptive only.
-W3h ready. B34 four first-pass job pairs verified, 96 bodies. Repeats pending.
-No label access. Complete by 05:00 or descriptive. D22a 50 GiB floor.
+All eight B34 job pairs verified at B40, 96 first + 96 repeat, one B23 device.
+E98 label commitment only. W3h ready for disclosure. D22a 50 GiB floor.

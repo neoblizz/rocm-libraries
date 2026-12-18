@@ -1,0 +1,209 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -63,10 +63,18 @@
+         const auto& abi = solution->problemType;
+         const auto left = format(dtype.substr(0, 3));
+-        const auto right = format(dtype.substr(4));
++        const auto right = format(dtype.substr(4, 3));
++        const auto epilogue = dtype.substr(8);
++        const bool scaled = epilogue != "plain";
++        const bool bias = epilogue == "full" || epilogue == "bias";
++        const bool mixed = left == Data::Half || right == Data::Half;
+         const auto output = format(dest);
+         const bool cd = dest == "fp8" || dest == "bf8";
+-        if(dtype.at(3) != '+' || left != abi.aType || right != abi.bType || output != abi.cType
+-           || output != abi.dType || abi.useScaleAB != "Scalar" || abi.useScaleCD != cd)
+-            throw std::runtime_error("wrong serialized scalar ABI");
++        if(dtype.at(3) != '+' || dtype.at(7) != ':' || (!bias && scaled && epilogue != "ab")
++           || left != abi.aType || right != abi.bType || output != abi.cType || output != abi.dType
++           || abi.useScaleAB != (scaled ? "Scalar" : "") || abi.useScaleCD != cd
++           || abi.useBias != int(bias) || abi.useScaleAlphaVec != int(epilogue == "full")
++           || abi.computeInputTypeA != (mixed ? Data::Half : left)
++           || abi.computeInputTypeB != (mixed ? Data::Half : right))
++            throw std::runtime_error("wrong serialized storage, MAC or epilogue");
+         bool transA = layout[0] == 'T', transB = layout[1] == 'T';
+         auto problem = Problem::GEMM_Strides(transA, transB, left, right, output, output, rows, cols, depth, batch,
+@@ -80,6 +88,9 @@
+         problem.setUseScaleAB(abi.useScaleAB);
+         problem.setUseScaleCD(cd);
+-        problem.setScaleA(Data::Float, 1);
+-        problem.setScaleB(Data::Float, 1);
++        if(scaled)
++        {
++            problem.setScaleA(Data::Float, 1);
++            problem.setScaleB(Data::Float, 1);
++        }
+         if(cd)
+         {
+@@ -88,6 +99,9 @@
+         }
+         problem.setWorkspaceSize(256ULL << 20);
+-        problem.setUseBias(1);
+-        problem.setBias(Data::Float, rows, 0);
++        if(bias)
++        {
++            problem.setUseBias(1);
++            problem.setBias(Data::Float, rows, 0);
++        }
+         ContractionInputs inputs{};
+         inputs.alpha = 1.0f;
+@@ -96,8 +110,12 @@
+         inputs.c = inputs.d = reinterpret_cast<void*>(3);
+         inputs.ws = reinterpret_cast<void*>(4);
+-        inputs.bias = reinterpret_cast<void*>(5);
++        if(bias)
++            inputs.bias = reinterpret_cast<void*>(5);
+         inputs.Synchronizer = reinterpret_cast<void*>(6);
+-        inputs.scaleA = reinterpret_cast<void*>(7);
+-        inputs.scaleB = reinterpret_cast<void*>(8);
++        if(scaled)
++        {
++            inputs.scaleA = reinterpret_cast<void*>(7);
++            inputs.scaleB = reinterpret_cast<void*>(8);
++        }
+         if(cd)
+         {
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -146,5 +146,8 @@
+         value = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U)
+                            ^ (instance * 0x9e3779b9U), type);
+-    static_cast<uint8_t*>(target)[pos] = value;
++    if(narrow(type))
++        static_cast<uint8_t*>(target)[pos] = value;
++    else
++        static_cast<uint16_t*>(target)[pos] = value;
+ }
+
+@@ -156,5 +159,5 @@
+
+ __global__ void compare(const void* data, const void* previous, unsigned* status, Format type,
+-                        unsigned rows, unsigned cols, unsigned batch, unsigned exactCount, Pattern pattern)
++                        unsigned rows, unsigned cols, unsigned batch, unsigned exactCount, Pattern pattern, bool scaled)
+ {
+     const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
+@@ -167,5 +170,6 @@
+     const unsigned exponent = type == FLOAT ? 0x7f800000u : type == BFLOAT ? 0x7f80u : 0x7c00u;
+     const auto product = (1 + (row + instance) % 7) * (1 + (col + instance / 7) % 5);
+-    const auto expected = pattern == EXACT ? encode(product * exactCount / (narrow(type) ? 16384.f : 4096.f), type)
++    const float divisor = !scaled ? 8192.f : narrow(type) ? 16384.f : 4096.f;
++    const auto expected = pattern == EXACT ? encode(product * exactCount / divisor, type)
+                          : pattern == GENERAL ? value : bitsAt(data, type, base + (pattern == ROWS ? col * rows : row));
+     if(narrow(type) ? value == 0x80u : (value & exponent) == exponent)
+@@ -202,4 +206,5 @@
+     unsigned rows, cols, depth, batch;
+     bool transA, transB;
++    bool full;
+     Format inputType, rightType, outputType;
+     Buffer left, right, output, workspace, bias, previous, status;
+@@ -208,14 +213,20 @@
+
+     Problem(unsigned height, unsigned width, unsigned inner, unsigned count, const std::string& layout, Format inType,
+-            Format secondType, Format outType, size_t bytes)
++            Format secondType, Format outType, size_t bytes, const std::string& epilogue)
+         : rows(height), cols(width), depth(inner), batch(count), transA(layout.at(0) == 'T'), transB(layout.at(1) == 'T'),
+-          inputType(inType), rightType(secondType), outputType(outType), left(size_t(rows) * depth * batch),
+-          right(size_t(cols) * depth * batch),
++          full(epilogue == "full"), inputType(inType), rightType(secondType), outputType(outType),
++          left(size_t(rows) * depth * batch * (narrow(inType) ? 1 : 2)),
++          right(size_t(cols) * depth * batch * (narrow(secondType) ? 1 : 2)),
+           output((narrow(outType) ? 1ULL : outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
+-          workspace(bytes), bias(sizeof(float) * rows), previous(output.bytes), status(16),
+-          scaleA(4), scaleB(4), scaleC(narrow(outType) ? 4 : 0), scaleD(scaleC.bytes)
++          workspace(bytes), bias(full || epilogue == "bias" ? sizeof(float) * rows : 0),
++          previous(output.bytes), status(16), scaleA(epilogue == "plain" ? 0 : 4), scaleB(scaleA.bytes),
++          scaleC(narrow(outType) ? 4 : 0), scaleD(scaleC.bytes)
+     {
+         require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
+-        require(narrow(inType) && narrow(secondType), "not a FNUZ input");
++        require((narrow(inType) && narrow(secondType)) ||
++                    (((inType == HALF && secondType == FP8) || (inType == FP8 && secondType == HALF))
++                     && outType == HALF), "operand pair");
++        require((full || epilogue == "bias" || epilogue == "plain" || epilogue == "ab")
++                    && (!narrow(outType) || full), "epilogue");
+         const float scales[]{4.f, 0.5f, 1.f, 0.25f};
+         unsigned index = 0;
+@@ -223,5 +234,6 @@
+             if(target->ptr)
+                 check(hipMemcpy(target->ptr, &scales[index++], sizeof(float), hipMemcpyHostToDevice));
+-        check(hipMemset(bias.ptr, 0, bias.bytes));
++        if(bias.ptr)
++            check(hipMemset(bias.ptr, 0, bias.bytes));
+         check(hipStreamCreate(&stream));
+     }
+@@ -268,6 +280,8 @@
+         require(symbol == expected.symbol, "wrong function");
+         const bool cd = narrow(problem.outputType);
+-        const size_t scaleBytes = cd ? 32 : 16;
+-        require(post ? bytes == 128 + scaleBytes : (bytes == 172 + scaleBytes || bytes == 192 + scaleBytes),
++        const size_t scaleBytes = cd ? 32 : problem.scaleA.ptr ? 16 : 0;
++        const size_t mainBytes = 136 + scaleBytes + (problem.full ? 36 : problem.bias.ptr ? 16 : 0);
++        const size_t postBytes = 96 + scaleBytes + (problem.full ? 32 : problem.bias.ptr ? 16 : 0);
++        require(post ? bytes == postBytes : (bytes == mainBytes || bytes == mainBytes + 20),
+                 "packet length");
+         raw.resize(bytes / 4);
+@@ -281,7 +295,10 @@
+             packet[offset / 4 + 1] = 0;
+         };
+-        const size_t scaleStart = post ? 32 : 104;
+-        address(scaleStart, problem.scaleA, 7);
+-        address(scaleStart + 8, problem.scaleB, 8);
++        const size_t scaleStart = post ? (problem.bias.ptr ? 32 : 24) : 104;
++        if(problem.scaleA.ptr)
++        {
++            address(scaleStart, problem.scaleA, 7);
++            address(scaleStart + 8, problem.scaleB, 8);
++        }
+         if(cd)
+         {
+@@ -289,5 +306,6 @@
+             address(scaleStart + 24, problem.scaleD, 10);
+         }
+-        address(post ? 24 : 112 + scaleBytes, problem.bias, 5);
++        if(problem.bias.ptr)
++            address(post ? 24 : 104 + scaleBytes + (problem.full ? 8 : 0), problem.bias, 5);
+         if(post)
+         {
+@@ -302,8 +320,8 @@
+             address(72, config.space ? problem.workspace : problem.output, config.space ? 4 : 3);
+             address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+-            if(bytes == 192 + scaleBytes)
++            if(bytes == mainBytes + 20)
+             {
+-                address(140 + scaleBytes, problem.output, 3);
+-                const auto sync = 37 + scaleBytes / 4;
++                address(mainBytes - 32, problem.output, 3);
++                const auto sync = (mainBytes - 24) / 4;
+                 require(raw[sync] || raw[sync + 1], "missing synchronizer");
+                 packet[sync] = 6;
+@@ -389,4 +407,11 @@
+         const auto compute = problem.inputType == FLOAT ? HIPBLAS_COMPUTE_32F_FAST_TF32 : HIPBLAS_COMPUTE_32F;
+         check(hipblasLtMatmulDescCreate(&desc, compute, HIP_R_32F));
++        if(problem.inputType == HALF || problem.rightType == HALF)
++        {
++            const auto mac = HIP_R_16F;
++            for(auto attr : {HIPBLASLT_MATMUL_DESC_COMPUTE_INPUT_TYPE_A_EXT,
++                             HIPBLASLT_MATMUL_DESC_COMPUTE_INPUT_TYPE_B_EXT})
++                check(hipblasLtMatmulDescSetAttribute(desc, attr, &mac, sizeof(mac)));
++        }
+         hipblasOperation_t opA = problem.transA ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+         hipblasOperation_t opB = problem.transB ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+@@ -486,5 +511,6 @@
+                                dim3(256), 0, problem.stream,
+                                problem.output.ptr, trial ? problem.previous.ptr : nullptr, status + trial * 2,
+-                               problem.outputType, problem.rows, problem.cols, problem.batch, problem.exactCount(), pattern);
++                               problem.outputType, problem.rows, problem.cols, problem.batch, problem.exactCount(), pattern,
++                               problem.scaleA.ptr != nullptr);
+             check(hipGetLastError());
+             if(!trial)
+@@ -594,7 +620,7 @@
+             space = std::max(space, config.space);
+         }
+-        require(dtype.size() == 7 && dtype[3] == '+', "ordered operand pair");
+-        Problem problem(rows, cols, depth, batch, layout, format(dtype.substr(0, 3)), format(dtype.substr(4)),
+-                        format(dest), space);
++        require(dtype.size() > 8 && dtype[3] == '+' && dtype[7] == ':', "ordered operand pair");
++        Problem problem(rows, cols, depth, batch, layout, format(dtype.substr(0, 3)), format(dtype.substr(4, 3)),
++                        format(dest), space, dtype.substr(8));
+         std::map<char, std::unique_ptr<Arm>> arms;
+         for(auto& config : configs)
