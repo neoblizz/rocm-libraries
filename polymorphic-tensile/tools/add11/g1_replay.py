@@ -6,7 +6,7 @@ from datetime import datetime
 
 from add11 import admission, g1_receipts as receipts, g1_score, replay
 from eval10 import timed
-from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, unique
+from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, unique, verified
 from perfwave9 import trace
 from perfwave9.panel import compact
 from perfwave9.score import measure
@@ -15,6 +15,8 @@ from perfwave9.score import measure
 RESULT = ROOT / 'graph/edits/codex-add11-gf-result.json'
 PAUSE = '61048af5a47b53ffd56df5e10b895d19f2c10d52'
 RECOVERY = '120009d86b3a4fac2b078e13f712f47645b47d2b'
+STOP_REPORT = 'b522b4736671abdb5ed15fdc6bb2d56172d9a12f'
+RESOLUTION = '27c4d3fcb5ea419d83f9f73a6eaa51eafa298143'
 
 
 def released(pin):
@@ -78,22 +80,65 @@ def authorization(revision=RECOVERY):
     return permit
 
 
-def controller(evidence, pause, permit):
-    start, continuation = evidence['start'], evidence['continuation']
+def publication_change(evidence, key, offset, permit, source):
+    start, continuation = evidence['start'], evidence[key]
     publication = continuation['publication']
     pin = publication['revision']
-    prefix = evidence['chunks'][:pause['chunks']]
-    require(sha(compact(start)) == permit['start_sha256'] and start['prices'] == permit['prices'] and
-            sha(b''.join(map(compact, prefix))) == permit['canonical_ledger'] and
-            publication['branch'] == admission.PEER and
+    require(publication['branch'] == admission.PEER and
             continuation == dict(start, commit=pin, publication=publication, driver=permit['driver']),
             'changed GF controller inputs')
-    before, after = evidence['records'][pause['sealed'] - 1:pause['sealed'] + 1]
-    committed, pushed, verified = [datetime.fromisoformat(publication[key]).timestamp() * 1.e9
-                                   for key in ('committed', 'pushed', 'verified_at')]
-    require(before['end_ns'] < committed <= pushed <= verified < after['start_ns'], 'GF recovery chronology')
-    return dict(permit=RECOVERY, sha256=sha(compact(permit)), driver=permit['driver'], guard=permit['guard'],
-                publication=publication)
+    before, after = evidence['records'][offset - 1:offset + 1]
+    committed, pushed, observed = [datetime.fromisoformat(publication[field]).timestamp() * 1.e9
+                                   for field in ('committed', 'pushed', 'verified_at')]
+    require(before['end_ns'] < committed <= pushed <= observed < after['start_ns'], 'GF recovery chronology')
+    return dict(permit=source, sha256=sha(compact(permit)), driver=permit['driver'], guard=permit['guard'],
+                publication=publication, gap_s=(after['start_ns'] - before['end_ns']) / 1.e9)
+
+
+def controller(evidence, pause, permit):
+    start = evidence['start']
+    prefix = evidence['chunks'][:pause['chunks']]
+    require(sha(compact(start)) == permit['start_sha256'] and start['prices'] == permit['prices'] and
+            sha(b''.join(map(compact, prefix))) == permit['canonical_ledger'], 'changed GF controller prefix')
+    return publication_change(evidence, 'continuation', pause['sealed'], permit, RECOVERY)
+
+
+def repeat_permit(jobs, revision=RESOLUTION):
+    prior = parse(verified('graph/edits/codex-add11-gf-stop.json', STOP_REPORT))['evidence']
+    stop = prior['stop']
+    git('merge-base', '--is-ancestor', prior['evaluator'], RESOLUTION)
+    git('merge-base', '--is-ancestor', RESOLUTION, revision)
+    git('merge-base', '--is-ancestor', revision, admission.PEER)
+    raw = replay.blob(RESOLUTION, 'GF', 'resolution.json')
+    permit = parse(raw)
+    offset = stop['sealed'] - len(jobs['replicate'])
+    pending = [('repeat', case) for case in jobs['replicate'][offset:]]
+    require(permit['schema'] == 'eval11/gf-resolution/1' and replay.blob(revision, 'GF', 'resolution.json') == raw and
+            permit['stop'] == prior['evaluator'] and replay.blob(revision, 'GF', 'stop.json') == compact(stop) and
+            permit['stop_sha256'] == prior['stop_sha256'] and permit['jobs_sha256'] == sha(compact(jobs)) and
+            permit['quarantined_receipts'] == stop['unsealed_receipts_sha256'] and permit['failed_raw'] == stop['raw_sha256']
+            and permit['sealed'] == stop['sealed'] == 289 and permit['chunks'] == stop['chunks'] == 25 and
+            len(pending) == permit['pending'] == stop['unsealed'] + stop['remaining'] == 169 and
+            pending[stop['unsealed']] == (stop['phase'], stop['case']) and sha(compact(pending)) == permit['pending_sha256'],
+            'wrong D23 stop or restart order')
+    for field, file in [('driver', 'local_run'), ('guard', 'final_repeat')]:
+        require(sha(timed.blob(revision, f'polymorphic-tensile/tools/eval11/{file}.py')) == permit[field],
+                'GF repeat source drift')
+    return stop, permit
+
+
+def final_repeat(evidence, stop, permit):
+    ledger = evidence['chunks'][:stop['chunks']]
+    sealed_only = dict(mode='measure', sealed=stop['sealed'], ledger_sha256=stop['artifacts']['ledger/ledger.jsonl'],
+                       receipts_sha256=permit['receipts_sha256'])
+    require(receipts.prefix(evidence, sealed_only) == stop['chunks'] and
+            sha(b''.join(map(compact, ledger))) == permit['chunks_sha256'] and
+            all(sha(compact(evidence[key])) == stop['artifacts'][key + '.json'] for key in ('start', 'continuation')) and
+            evidence['continuation']['commit'] == stop['commit'], 'D23 sealed prefix drift')
+    change = publication_change(evidence, 'resolution', stop['sealed'], permit, RESOLUTION)
+    return dict(change, sealed=stop['sealed'], quarantined=stop['unsealed'], fresh_repeats=permit['pending'],
+                sealed_receipts_sha256=permit['receipts_sha256'], pending_sha256=permit['pending_sha256'],
+                stop=permit['stop'], rule='S17 D23; no observations from the unsealed chunk')
 
 
 def verify_labels(plan, jobs, runs, rows, labels):
@@ -149,12 +194,17 @@ def run(pin, write):
             all(start[key] == gate_start[key] for key in ('device', 'probe', 'driver', 'ptq', 'lock')),
             'GF instrument or pause drift')
     resume_pin = evidence['continuation']['commit']
-    git('merge-base', '--is-ancestor', resume_pin, proof['commitment'])
+    repeat_pin = evidence['resolution']['commit']
+    git('merge-base', '--is-ancestor', resume_pin, repeat_pin)
+    git('merge-base', '--is-ancestor', repeat_pin, proof['commitment'])
     permit = authorization(resume_pin)
-    locks = receipts.chunks(evidence, jobs, proof['receipt_sha256'], resume_at=permit['sealed'])
+    interruption, final = repeat_permit(jobs, repeat_pin)
+    locks = receipts.chunks(evidence, jobs, proof['receipt_sha256'], resume_at=permit['sealed'],
+                            repeat_epoch=(final['sealed'], repeat_pin))
     stop = parse(pause)
     proof['continuation'] = resumed(evidence, stop)
     proof['continuation'].update(controller(evidence, stop, permit))
+    proof['final_repeat'] = final_repeat(evidence, interruption, final)
     events = evidence['records']
     first_call = events[0]['start_ns'] / 1.e9
     require(datetime.fromisoformat(proof['publication']).timestamp() <

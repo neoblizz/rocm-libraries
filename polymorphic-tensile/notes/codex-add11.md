@@ -1453,3 +1453,29 @@ and pin the **289 sealed receipts alone** before resuming. An aggregate
 hash of 300 lines cannot be checked against 289 without the discarded
 bytes. Keep the E41 commands and instrument, D22 and P7. Only a full
 authorized acquisition can be used for A31. No launch by this builder.
+
+## A37. Final repeat attestation [E51, before disclosure]
+
+**Verified metadata.** `27c4d3fcb5e:graph/eval11/gf-resolution.json`
+SHA-256 `df525d63a399…` matches the E47 event, command order and E51
+sources. First **289** receipts only: `5c2c1b21ac02…`, the digest
+also reported by `notes/codex-review-12.md:R46`. Twenty-five ledger
+entries: original bytes `8626403f1784…`, compact `3d5b28d5dc5c…`.
+The 169 ordered repeat identities hash to `fe806d5d7638…`. These are
+the evaluator's commitments, not another acquisition. No direct access
+to the old receipt file or the quarantined observations. From A1:
+
+```sh
+masked python3 -B -c 'from add11 import g1_replay, g1_receipts; from graph_origami.evidence import sha; from perfwave9.panel import compact; print(sha(compact(g1_replay.repeat_permit(g1_receipts.released()[3])[1])))'
+```
+
+**Full replay condition.** `tools/add11/g1_replay.py:repeat_permit,final_repeat,publication_change`
+and `tools/add11/g1_receipts.py:chunks,prefix` require the original
+commands at all 458 positions, exact changes of controller at 138 and
+289, two ledger encodings, three publications and both sealed receipt
+prefixes. No branch for a third retry or estimating from a subset.
+After P7 disclosure only, A31 command with the commit adding GF's
+score, then repeat without `--write`. A further incomplete run cannot
+pass this check. Synthetic three-controller check on all 458 positions
+and 229 joins, 67 focused tests and 39 subtests, Ruff clean; masked
+`ptgate smoke` 35 suites / 973 tests passed in 155 s.

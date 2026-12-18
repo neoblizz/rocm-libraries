@@ -198,3 +198,24 @@ class ReceiptsTest(TestCase):
         projected['comparisons']['F0 minus zero']['difference'] = .1
         with self.assertRaisesRegex(ValueError, 'margin'):
             g1_replay.cross_check(results, report)
+
+    def test_d23_checks_sealed_only_digest_and_both_ledger_encodings(self):
+        start, continuation = dict(commit='base', probe='same'), dict(commit='second')
+        publication = dict(branch='origin/pt/codex-eval11', revision='third', committed='2026-12-17T23:20:01-08:00',
+                           pushed='2026-12-17T23:20:02-08:00', verified_at='2026-12-17T23:20:03-08:00')
+        last = dict(start, commit='third', driver='final', publication=publication)
+        chunks = [dict(time='now', offset=0, count=1), dict(offset=1, count=1)]
+        records = [dict(end_ns=10), dict(start_ns=2_000_000_000_000_000_000)]
+        evidence = dict(start=start, continuation=continuation, resolution=last, records=records, chunks=chunks)
+        artifacts = {'ledger/ledger.jsonl': sha(b'{"count": 1, "offset": 0, "time": "now"}\n'),
+                     'start.json': sha(compact(start)), 'continuation.json': sha(compact(continuation))}
+        stop = dict(sealed=1, unsealed=1, chunks=1, artifacts=artifacts, commit='second')
+        permit = dict(receipts_sha256=sha(compact(records[0])), chunks_sha256=sha(compact(chunks[0])),
+                      driver='final', guard='guard', stop='stop', pending=1, pending_sha256='remaining')
+        self.assertEqual(g1_replay.final_repeat(evidence, stop, permit)['fresh_repeats'], 1)
+        for key in ('receipts_sha256', 'chunks_sha256', 'driver'):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                g1_replay.final_repeat(evidence, stop, dict(permit, **{key: 'changed'}))
+        for key in artifacts:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                g1_replay.final_repeat(evidence, dict(stop, artifacts={**artifacts, key: 'changed'}), permit)
