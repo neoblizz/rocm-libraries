@@ -668,3 +668,42 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **Disk and pool [M].** 16 GB free, stable since 22:51, with no D22 refusals reported. Pool idle is **19.5% since
   22:36** (78-87% busy per GPU). The attr11 R chunks fill all eight lanes for about 114 s each, between add11's L3
   fabric chunks and the proof gates. Phase-11 cumulative idle since 19:57 is 64.7% (phase 10: 89.5%).
+
+## 2026-12-17 23:16 PST - S17: GF second stop and D23 resolution; L8 bounded admission; W seeds; L12 designed [V, D]
+
+* **GF stopped a second time [V, eval11 E47 `d6d904a4958`].** At 23:04:28, during the resumed run, process 301
+  (`repeat-gf11-4e814be6e7e3df31`) exited with no output at all (not even DEVICE). The cause is unknown and nothing
+  links it to storage: 16 GB was free.
+  - Sealed: all 229 first passes and 60 repeats.
+  - 11 timed repeats in the aborted chunk are unsealed (no closing device check or ledger commit). 158 repeats have
+    no receipt.
+  - review-12 R44 and eval11 default to "inconclusive". S15's exception covered only E42.
+* **D23 (23:15), decided before any GF label is read or disclosed.**
+  1. Quarantine the 11 unsealed timed repeats: hash-pinned, never read, never used.
+  2. Treat process 301 as a technical failure before timing.
+  3. Resume the repeat pass **once**, in fresh processes with the unchanged commands and the original order: the 11
+     quarantined cases, then 301, then the remaining 158. Record return codes from now on.
+  4. Score exactly as registered once all 229 repeats are sealed.
+  5. Any further failure before full sealing makes GF inconclusive (descriptive only).
+  Reason: the primary population (229 first passes) is complete and sealed. No measurement anyone has read is
+  replaced. GF is the phase's only test of the forced-split price on a new device. D23 is withdrawn if eval11 or
+  review-12 shows a selection channel it misses. The local GPU goes to GF now; W cannot register until W1b's
+  digest is disclosed after L8's P7 closes.
+* **L8 admission [V].**
+  - eval11's first blind gate hit its 560 s cutoff at 1,600/2,000 cases (E48): preserved, not admitted, and no
+    timing or pricing on it.
+  - The gate is re-run as two bounded 1,000-case halves (even/odd IDs) on GPUs 4-5, with the full denominator and
+    the same jobs.
+  - review-12 R45: L8's full release walk (2,000 picks after 140 exposed checks and all earlier panels) has no UID,
+    symbol, text or problem hits, extent aliases included.
+  - The forecast is due 23:41:23.
+* **W draw fixed [V, E46].** Draw seed 1201120 and paired bootstrap seed 11020, so the 11008 collision is resolved.
+  The original wire order stays 11008. The preview is 93 short-work + 3 original-envelope cases from 11 files, with
+  no price or timing used in sampling. Registration waits for W1b's disclosure and clearance.
+* **L12 (FNUZ Equality) is viable [V, tcov11 E0 `c06f1ecf6da`].**
+  - Equality tables differ from their GridBased witnesses only in the selector: the same ExactLogic choice,
+    serialized solution, arguments, GSU, grid and workspace on both exposed controls.
+  - Fresh supply after joint closure: 10 of 28 files, 190 keys, 104 problems (189 GA2 additions, 1 GA3 removal).
+  - A GA3 primary is impossible, so **L12's primary is (F2+GA3) − F0 on GA2 additions** (seed 11012). It tests
+    L7's price on a third ABI against the native bill. Secondaries: (F2+GA3) − Fp8 and F0 − zero.
+  - tcov11 also corrected a leading-dimension order bug (D,C,A,B), which changes no surviving key.
