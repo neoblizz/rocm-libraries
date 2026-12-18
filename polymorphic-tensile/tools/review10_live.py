@@ -48,30 +48,40 @@ def trace_slots(folder, panel, trace, rows, jobs):
     print(panel, count, 'timed slots bound; no fingerprint drift')
 
 
-def forecast(panel, rows, trace):
-    pin = '31ce5fd7317' if panel == 'G' else JOINT
+def forecast(panel, rows, trace, revision=RESULT):
+    pin = {'G': '31ce5fd7317', 'L': 'f2f2d1aa58b'}.get(panel, JOINT)
     lane = panel.lower()
     path = 'graph/eval10/' + lane + '-'
-    receipt = json.loads(blob(RESULT, path + 'release.json'))
+    receipt = json.loads(blob(revision, path + 'release.json'))
     start = trace['start']
     raw = blob(pin, f'graph/ga3-10/held-{lane}.json')
     frozen = json.loads(raw)
     parent = json.loads(blob(JOINT, 'graph/ga3-10/held-e.json'))
     require(receipt['peer']['revision'].startswith(pin) and receipt['decision'] == 'released' and
             start['prices'] == receipt['peer']['joint'][panel] == sha(raw) and
-            start['freeze'] == sha(blob(RESULT, path + 'release.json')) and
-            start['jobs_sha256'] == sha(blob(RESULT, path + 'jobs.json')) and
-            frozen['packets_sha256'] == receipt['packets_sha256'] == sha(blob(RESULT, path + 'packets.tsv')) and
+            start['freeze'] == sha(blob(revision, path + 'release.json')) and
+            start['jobs_sha256'] == sha(blob(revision, path + 'jobs.json')) and
+            frozen['packets_sha256'] == receipt['packets_sha256'] == sha(blob(revision, path + 'packets.tsv')) and
             frozen['components_sha256'] == receipt['components_sha256'] ==
             sha(blob(pin, f'graph/ga3-10/{lane}-components.jsonl')), 'forecast identity')
     for field in ('adapter', 'refill', 'sources', 'profiles', 'graph_sha256', 'constants_sha256', 'reference_ghz'):
         require(frozen[field] == parent[field], field)
     for name, digest in parent['adapter'].items():
         require(sha(blob(pin, 'tools/ga3_10/' + name)) == digest, name)
-    plan = json.loads(blob(RESULT, 'graph/perfwave9/e-plan.json' if panel == 'E' else path + 'plan.json'))
+    plan = json.loads(blob(revision, 'graph/perfwave9/e-plan.json' if panel == 'E' else path + 'plan.json'))
     methods = frozen['methods']
     require(methods == receipt['methods'] and rows.keys() == frozen['rows'].keys() == receipt['rows'].keys(), panel)
-    supported_cases = supported() if panel == 'F' else set(rows)
+    supported_cases = supported(panel) if panel in ('F', 'L') else set(rows)
+    if panel == 'L':
+        coverage = json.loads(blob(revision, path + 'coverage.json'))
+        require(coverage['forecast_sha256'] == sha(raw) and not frozen['stock_refusals'] and
+                coverage['rows'].keys() == rows.keys(), 'L pricing support')
+        for case, row in rows.items():
+            witness = coverage['rows'][case]
+            require(witness['priced'] and witness['unpriced_reason'] is None and
+                    bool(witness['native_fallback']) == (case not in supported_cases) and
+                    all(witness[key] == row[key] for key in ('uid', 'logic_file', 'natural', 'parts')) and
+                    witness['stratum'] == '/'.join([row['cell']['dtype'], row['out'], row['layout'], row['stratum']]), case)
     estimates = {}
     for case, row in rows.items():
         price = frozen['rows'][case]
@@ -83,7 +93,7 @@ def forecast(panel, rows, trace):
             charge = 2100 * REFILL_US * extra(row['tiles'], occupancy, parts)
             require(all(isfinite(value) and value > 0 for value in cycles.values()) and
                     isclose(cycles[methods[6]], cycles['F2'] + charge, rel_tol=1e-13), case)
-            if panel == 'G':
+            if panel in ('G', 'L'):
                 require(isclose(cycles['Fp+M'], cycles['Fp'] + charge, rel_tol=1e-13), case)
             if case not in supported_cases:
                 require(cycles['F1'] == cycles['F0'] and cycles['F2'] == cycles['Fp'], case)
@@ -97,17 +107,17 @@ def forecast(panel, rows, trace):
     return estimates
 
 
-def check(panel):
+def check(panel, revision=RESULT):
     lane = panel.lower()
     path = 'graph/eval10/' + lane + '-'
     folder = ROOT / (lane + '-run1')
-    trace = pool(RESULT, path + 'trace.json', folder)
-    rows, jobs = load(RESULT, panel)
-    blind = json.loads(blob(RESULT, path + 'gate.json'))
+    trace = pool(revision, path + 'trace.json', folder)
+    rows, jobs = load(revision, panel)
+    blind = json.loads(blob(revision, path + 'gate.json'))
     require(trace['device'] == blind['device'], panel)
     same_arm(blind, trace)
     trace_slots(folder, panel, trace, rows, jobs)
-    return rows, trace, forecast(panel, rows, trace)
+    return rows, trace, forecast(panel, rows, trace, revision)
 
 
 if __name__ == '__main__':

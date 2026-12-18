@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_held.py [E F G] (independent timed replay)."""
+"""Usage: python3 -B tools/review10_held.py [E F G L] (independent timed replay)."""
 
 import json
 from math import log1p
@@ -32,7 +32,7 @@ def observations(trace, report):
     return results, repeats
 
 
-def interval(errors, left, right, seed, published=None):
+def interval(errors, left, right, seed, published=None, exercised=True):
     size = len(errors[left]) if errors else 0
     if published is not None:
         require(published['contrast'] == left + ' minus ' + right and published['seed'] == seed and
@@ -44,23 +44,42 @@ def interval(errors, left, right, seed, published=None):
     point, low, high, passed = primary_interval(errors, left, right, seed)
     if published is not None:
         require(close([published['difference'], *published['interval95']], [point, low, high]) and
-                passed == published['upper_below_zero'], (left, right, size))
+                (passed if exercised else None) == published['upper_below_zero'], (left, right, size))
     return tuple(round(value, 7) for value in (point, low, high))
 
 
 def category(row):
+    if 'logic_file' in row:
+        return f"GA{row['ga']}/" + ('g1' if row['natural'] == 1 else 'g>1')
     if row['ga'] == 2:
         return row['stratum'] + ('/g1' if row['natural'] == 1 else '/g>1')
     return 'GA3/' + ('g' + str(row['natural']) if row.get('stratum', 'primary') == 'primary' else row['stratum'])
 
 
+def marginals(rows, results, costs, report, seed):
+    axes = ('dtype', 'input_output', 'layout', 'macro_class', 'size_class')
+    require(report['strata'].keys() == set(axes), 'marginal axes')
+    for axis in axes:
+        groups = {'small/longK': []} if axis == 'size_class' else {}
+        for case, row in rows.items():
+            fields = dict(row, dtype=row['cell']['dtype'], input_output=row['cell']['dtype'] + '/' + row['out'])
+            groups.setdefault(fields[axis], []).append(case)
+        require(groups.keys() == report['strata'][axis].keys(), axis)
+        for name, keys in groups.items():
+            stats = report['strata'][axis][name]
+            errors = check_group(keys, results, costs, report['methods'], stats, False)
+            interval(errors, 'Fp', 'F0', seed, stats['primary_contrast'])
+        print(axis, len(groups), 'marginal groups verified')
+
+
 def run(panel):
-    rows, trace, costs = check(panel)
+    revision = 'ed5c4b14b41' if panel == 'L' else RESULT
+    rows, trace, costs = check(panel, revision)
     prefix = 'graph/eval10/' + panel.lower() + '-'
-    report = json.loads(blob(RESULT, prefix + 'score.json'))
-    labels = list(map(json.loads, blob(RESULT, prefix + 'labels.jsonl').splitlines()))
+    report = json.loads(blob(revision, prefix + 'score.json'))
+    labels = list(map(json.loads, blob(revision, prefix + 'labels.jsonl').splitlines()))
     results, repeats = observations(trace, report)
-    method, seed = {'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032)}[panel]
+    method, seed = {'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032), 'L': ('Fp', 10034)}[panel]
     refill = 'F2+M' if panel == 'F' else 'F2+GA3'
     require(not report['exposed'] and report['panel'] == panel and list(next(iter(costs.values()))) == report['methods'], panel)
     for case, label in zip(rows, labels, strict=True):
@@ -84,6 +103,15 @@ def run(panel):
         for key in rows:
             summaries['R17_supported' if key in valid else 'native_fallback'].append(key)
             summaries['GA2/g1' if rows[key]['natural'] == 1 else 'GA2/g>1'].append(key)
+    if panel == 'L':
+        from review10_frontier import supported
+        valid = supported('L')
+        cells['GA2/g>1'] = []
+        for family in ('GridBased', 'Equality'):
+            summaries[family] = [key for key in rows if rows[key]['logic_file'].split('/')[1] == family]
+        summaries['R17_supported'] = [key for key in rows if key in valid and rows[key]['ga'] == 2]
+        summaries['native_fallback'] = [key for key in rows if key not in valid]
+        marginals(rows, results, costs, report, seed)
     for key, row in rows.items():
         cells[category(row)].append(key)
     require(cells.keys() == report['cells'].keys() and summaries.keys() == report['summaries'].keys(), 'group coverage')
@@ -96,13 +124,18 @@ def run(panel):
             interval(errors, method, 'F0', seed, group['primary_contrast'])
         else:
             continue
-        secondary = (report if name == full else group)['key_secondary']
-        if panel != 'G':
+        record = report if name == full else group
+        secondary = record['key_secondary']
+        if panel not in ('G', 'L'):
             interval(errors, refill, 'F2', seed, secondary)
         indices = [index for index, case in enumerate(keys) if costs[case][refill] != costs[case]['F2']]
+        if panel == 'L':
+            interval(errors, refill, 'F2', seed, secondary, bool(indices))
+            interval(errors, 'Fp+M', 'Fp', seed, record['composition_secondary'], bool(indices))
+            secondary = record['restricted']
         selected = {model: values[indices] for model, values in errors.items()}
-        restriction = interval(selected, refill, 'F2', seed, secondary.get('refill') if panel == 'G' else None)
-        if panel == 'G':
+        restriction = interval(selected, refill, 'F2', seed, secondary.get('refill') if panel in ('G', 'L') else None)
+        if panel in ('G', 'L'):
             require(secondary['changed'] == len(indices) and secondary['population'] == len(keys), name)
             if indices:
                 interval(selected, 'Fp+M', 'Fp', seed, secondary['composition'])

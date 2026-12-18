@@ -636,3 +636,37 @@ F unchanged. `tools/review10_follow.py:chunks` and `review10_wgm.py:verify`
 checked `c5ab03930ed:graph/gfx1201-10/single/timed`: eight primary
 chunks, 96 matching headers, 10,368 slots. First t0 18:28:15.602 PST,
 after R26's release. No score until full repeats.
+
+## R28 — L transfer confirmed on represented strata, no enablement
+
+`python3 -B tools/review10_held.py L` verified `f2f2d1aa58b` (origin
+tracking ref 18:41:35 PST), `fbc9545d2b8` release (18:44:36), earliest
+batch bracket 18:45:10.901–11.108, completion about 18:46:33, score
+`ed5c4b14b41` (18:48:29). All December 17, before both cutoffs. Exact
+G adapter digests, profiles, graph, constants, same nine methods. No
+unpriced body, substitution or weight change. Matched every release
+disposition, including the 12 R27 fallbacks, to `graph/eval10/l-coverage.json`.
+
+87 batches on eight locked devices, all seals matched, 35,232 timed
+slots, 1,000 primaries, 101 same-device repeats, 104 ms barrier gap,
+no fingerprint changes. Suite 81.794 s, 14.10% idle. Median drift 1.101%;
+none of 15 small effects resolved. Independent score replay matched
+`graph/eval10/l-score.json` including all 24 marginal groups and empty
+cells (10,000 paired draws, seed 10034). **Fp − F0 −.036442
+[−.045701,−.026725]** on all 1,000. Both GA3 directions improved,
+GA2 additions tied, no GA2 removals. Fp signs 950/983 vs 963/983 always
+slower. Only 8/37 gains (0/18 additions, 8/19 removals); **no S9.4
+pass**. Adding M to F2 helps (−.027094), adding M to Fp hurts (+.021282).
+Only 474 prices move. This tests prediction, not speedup or all 859 files.
+
+## R29 — third workstation primary also failed
+
+`python3 -B tools/review10_issue.py 4661396bca6` verified 192 receipts,
+16 timed chunks, 20,736 slots, 32-pair floor and 96 confirmatory pairs
+against `graph/gfx1201-10/single/scores.json`. Same-packet gates clear.
+Issue minus zero **−.002573 [−.006118,+.000645]**; issue minus flat
+median prediction **−.001150 [−.003350,+.000829]** (10,000 paired
+draws, seed 1217). Neither supports applying an issue-cost term. Three
+resolved gains on 96 calls; zero calls above twice the drift floor.
+No change to WGM or constants. S2-isolated smoke: 751 passed, exit 0,
+129 seconds.

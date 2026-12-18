@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_issue.py (S18 workstation freeze, CPU only)."""
+"""Usage: python3 -B tools/review10_issue.py [4661396bca6] (S18 freeze or complete replay)."""
 
 import json
 import sys
