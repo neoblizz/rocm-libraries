@@ -118,7 +118,7 @@ def releases(bench):
     }
 
 
-def collect(root, bench, frozen):
+def collect(root, bench, frozen, *, installation=None):
     require(
         os.environ.get("HIP_VISIBLE_DEVICES") == "-1"
         and not any(key.startswith("LD_") for key in os.environ),
@@ -126,7 +126,9 @@ def collect(root, bench, frozen):
     )
     bundle = root / "bundle"
     require(not (bundle / "run").exists(), "attempt already started")
-    require(protocol.prepare(bundle) == (bench, frozen), "startup drift")
+    require(
+        protocol.prepare(installation or bundle) == (bench, frozen), "startup drift"
+    )
     folder = root / "loader"
     folder.mkdir()
     digest = lru_cache(maxsize=None)(file_sha256)
