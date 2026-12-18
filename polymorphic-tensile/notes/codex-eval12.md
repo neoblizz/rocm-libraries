@@ -351,3 +351,44 @@ runtime 70226015, M3000100, 750 W on all eight; clocks sampled at
 both boundaries (`run.before,after`), **not** fixed to the reference
 frequency. No removal or replacement. Next pool queue: SG then ST-F
 timed after seals; LK parent gate with no price until admission.
+
+## E10. SG forecast seal · before any timing
+
+**Steering and review-13:** `graph/eval12/sg-release.json` **813aacce0a38…**
+and `sg-prices.json` **65d08329822b…**. Registration pushed at
+06:29:41 PST, gate at 06:34:42; M2 `671aebfb541` at 06:18:30
+(`sg-prices.json:witnesses`). SG predicts **28/1,000 removal gains**:
+22/567 GA3, 6/433 GA2. Only **5/400** addition calls change with
+clipping (all GA2); no threshold adjustment. Given only 28 calls,
+≥175 resolved removal gains would make recall > .16 impossible even
+if all 28 calls were hits. This is a bound on the frozen calls, not
+a statement about any measurement. `sg-release.json:rows[*].P1,clip`
+joined in `sg-plan.json:rows` order. No product change.
+
+```sh
+mask python3 -B -m eval12.forecast SG --write
+mask python3 -B -m eval12.release SG --issue
+orchestration/bin/ptq freeze graph/eval12/sg-release.json
+# Commit, push, check origin, leave >=60 seconds before dispatch.
+tools/eval12/transfer.sh launch timed SG 1
+tools/eval12/transfer.sh fetch timed SG 1
+```
+
+`tools/eval12/forecast.py:admitted,provenance,archive,run_p1,check_price`
+checks the published full gate, builder registry and SHA-256 sources,
+exports only the pinned tree's code and model inputs outside this
+worktree, then executes **unchanged** `tools/model12/cpu.sh pricing
+PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`. No label input.
+All packet hashes, UID/body/problem, GA and directions match; every
+ratio reproduces exactly from the positive separate bills. Replay
+without `--write` and `--issue` respectively at the seal. The evaluator
+`tools/eval12/release.py:project,graph,contract` adds only contrasts,
+clip and evidence, not physics. See `graph/edits/codex-eval12-sg.json`.
+
+**06:35:36 clock rule accepted**. `tools/eval12/timed.py:stage,check,run`
+verifies the release on origin and waits for a ≥60 s margin before
+dispatch, never shifts a timestamp to meet this rule. Exclusive HOLD,
+all eight free, ≥4 GiB, 560 s timeout, `perfwave9/worker.py:pool,work`
+under `ptq timed`, common readiness and first-pass barriers, fresh
+process repeats on original GPUs. Next: freeze ST-F during SG timing,
+then ST-F timed and LK parent blind. D3: no labels before both seals.

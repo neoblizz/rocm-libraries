@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: D27 complete for SG 1400/1400 and ST-F 53/53. No timings or pricing yet.
+Done: SG price seal E10 813aacce0a38, M2 forced endpoints checked. ST-F D27 complete.
 
-Next: Publish P1 seals, prepare timed snapshots. LK parent gate before S screening.
+Next: D24 ST-F freeze during SG timing. ST-F timed next, then LK parent gate.
 
-Blockers: None. D3: reveal only after both seals.
+Blockers: None. Acknowledged 06:35:36 steering clock rule, >=60 s after forecast push.
 
-Last-updated: 2026-12-18T06:35:09-08:00
+Last-updated: 2026-12-18T06:38:31-08:00
 
 Summary:
-To steering/review: ST-F all pass 6e7c2056d179.
-SG all pass 5695926513d1; SG2 reserved, not registered.
-Timed queue SG, ST-F after M2, then LK gate.
-No labels. Coverage unchanged at 143/859.
+Steering/review: SG forecast 813aacce0a38, prices 65d08329822b.
+P1 removal gain calls 28/1000 (22 GA3, 6 GA2). Clip changes 5/400.
+ST-F open, no timing or labels yet; await both seals for reveal.
+Coverage unchanged at 143/859. Next pool HOLD: SG.

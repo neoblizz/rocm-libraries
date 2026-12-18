@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Usage: masked python3 -B -m eval12.timed stage PANEL DIR; use transfer.sh to run under HOLD and ptq."""
+
+import argparse
+from datetime import datetime
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+from eval10 import gate
+from eval12 import pool
+from eval12.pool import HOLD, OWN, path
+from perfwave9 import worker
+from perfwave9.worker import LEDGER, PTQ, ROOT, committed, digest, output, require
+
+
+def config_for(group, config):
+    if group != 'ST':
+        return config
+    jobs = {case: dict(job, forced_gpu=job['timed_gpu']) for case, job in config['jobs'].items()}
+    require(all((job['wire'] == 'x4m' and job['forced_gpu'] == 7) or
+                (job['wire'] == 'x3s' and 0 <= job['forced_gpu'] < 7) for job in jobs.values()), 'ST-F placement')
+    return dict(config, jobs=jobs)
+
+
+def check(group):
+    freeze = path(group, 'release.json')
+    output(PTQ, 'check-frozen', freeze)
+    receipt = gate.read(freeze)
+    config = pool.checked(group)
+    for name, expected in receipt['inputs'].items():
+        file = ROOT / name
+        committed(file)
+        require(digest(file) == expected, 'forecast input drift')
+    require(receipt['panel'] == group and receipt['decision'] == 'released'
+            and receipt['rows'].keys() == config['jobs'].keys() and receipt['replicate'] == config['replicate']
+            and receipt['jobs_sha256'] == digest(path(group, 'jobs.json'))
+            and receipt['prices_sha256'] == digest(path(group, 'prices.json')), 'unregistered jobs')
+    proof = gate.read(ROOT.parent / 'publication.json')
+    published = proof['snapshot']
+    require(published['revision'] == output('git', 'rev-parse', 'HEAD') and published['branch'] == OWN
+            and published['committed'] == output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD')
+            and proof['seal']['branch'] == OWN and proof['sha256'] == digest(freeze), 'different publication')
+    require(not path(group, 'commitment.json').exists() and not path(group, 'labels.jsonl').exists(), 'already run')
+    return config_for(group, config), proof
+
+
+def stage(group, folder):
+    from eval10.release import origin_push
+    from eval11.release import chronology
+    from eval12 import forecast, release
+    from perfwave9.stage import snapshot
+
+    require(not path(group, 'commitment.json').exists() and not path(group, 'labels.jsonl').exists(), 'already run')
+    pin = output('git', 'rev-parse', 'HEAD')
+    published = origin_push(OWN, pin)
+    freeze = path(group, 'release.json')
+    seal = forecast.publication(freeze)
+    receipt = release.check(group, pin)
+    output('git', 'merge-base', '--is-ancestor', seal['revision'], pin)
+    require(chronology(seal)[1] <= chronology(published)[1] and all(chronology(witness)[2] <= chronology(seal)[0]
+            for witness in receipt['witnesses'].values()), 'seal order')
+    files = [*pool.files(group), *release.inputs(group), PTQ, LEDGER.with_name('frozen.json'),
+             Path(__file__).resolve(), release.edit_file(group), freeze]
+    snapshot(folder, pin, list(dict.fromkeys(files)))
+    worker.write(folder / 'publication.json', dict(snapshot=published, seal=seal, sha256=digest(freeze)))
+    subprocess.run([sys.executable, '-B', '-m', 'eval12.timed', 'check', group, folder], check=True,
+                   cwd=folder / ROOT.name, env=dict(os.environ, PYTHONPATH='tools'))
+    require(time.time() >= chronology(seal)[1].timestamp() + 60, '60 s clock guard after forecast push')
+    print('published snapshot', group, pin, 'seal', seal['revision'], seal['pushed'])
+
+
+def run(args):
+    group = args.mode
+    owner, target, stamp = HOLD.read_text().split()
+    require(owner == 'codex-eval12' and target == group, 'missing evaluator HOLD')
+    args.timed, args.lane, args.gpus = True, group.lower(), gate.GPUS
+    config, proof = check(group)
+    freeze = path(group, 'release.json')
+    require(time.time() >= datetime.fromisoformat(proof['seal']['pushed']).timestamp(), 'pool clock guard')
+    if args.step == 'locked':
+        runtime = pool.runtime(config, int(os.environ['PT_GPU']), args.gpus)
+        worker.work(args, config, *runtime, freeze=freeze, repeat=True)
+        return
+    require(not LEDGER.exists() and not args.folder.exists(), 'already dispatched')
+    for wire, build in config['builds'].items():
+        worker.runtime(build, gate.WORK.parent / pool.BINARIES[wire])
+    identity = dict(publication=proof['snapshot'], seal=proof['seal'], prices=digest(path(group, 'prices.json')),
+                    jobs_sha256=digest(path(group, 'jobs.json')))
+    command = ['-m', 'eval12.timed', 'locked', group, args.folder]
+    marker = args.folder.parent / (group.lower() + '-dispatched.json')
+    worker.write(marker, proof)
+    try:
+        worker.pool(args, config, freeze, command, identity, 'eval12-' + group)
+    finally:
+        if LEDGER.exists() and args.folder.is_dir():
+            shutil.copyfile(LEDGER, args.folder / 'ledger.jsonl')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('step', choices=['stage', 'check', 'run', 'locked'])
+    parser.add_argument('mode')
+    parser.add_argument('folder', type=Path)
+    args = parser.parse_args()
+    args.folder = args.folder.resolve()
+    os.environ['PATH'] = '/opt/rocm/bin:' + os.environ['PATH']
+    if args.step == 'stage':
+        stage(args.mode, args.folder)
+    elif args.step == 'check':
+        check(args.mode)
+    else:
+        run(args)
