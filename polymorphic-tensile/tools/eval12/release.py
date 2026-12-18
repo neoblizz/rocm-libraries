@@ -27,7 +27,7 @@ def graph(record, measured=None):
     evidence = [*record['inputs'], stem + 'release.json', 'notes/codex-eval12.md']
     if measured:
         evidence.extend(stem + name for name in ('commitment.json', 'reveal.json', 'trace.json', 'score.json'))
-    return dict(schema='eval12/edit/1', architecture='gfx942', panel=stem + 'plan.json', structural_changes=[],
+    result = dict(schema='eval12/edit/1', architecture='gfx942', panel=stem + 'plan.json', structural_changes=[],
                 regime=dict(cus=304, power_cap_w=750, batch=1, uso=1, scope=record['contract']['scope']),
                 ops=['Set GlobalSplitU=2 if automatic S=1 else 1; preserve incumbent, storage, problem and USO',
                      'Propagate existing grid, workspace, reduction and helper closure on each endpoint'],
@@ -43,6 +43,13 @@ def graph(record, measured=None):
                 measured_delta=measured, evidence=evidence,
                 recovery=dict(cost='S/T serialized workspace and helper launches; input packing not timed',
                               decision='Forecast test only. Do not tune, suggest a replacement or dispatch.'))
+    if group == 'K2':
+        result.update(ops=[record['contract']['operation']],
+                      nodes=['WorkspaceBudget', 'StreamK', 'GRID_FILL', 'REDUCTION_TRAFFIC', 'POSTGSU', 'TIME'],
+                      edges=['req:WorkspaceBudget->StreamK', 'perf:StreamK->GRID_FILL', 'perf:GRID_FILL->TIME',
+                             'perf:StreamK->REDUCTION_TRAFFIC', 'perf:REDUCTION_TRAFFIC->TIME', 'perf:POSTGSU->TIME'])
+        result['recovery']['cost'] = 'S uses Double partial planes and one conversion helper; T has no workspace or helper.'
+    return result
 
 
 def project(group, row, item, job):
@@ -66,21 +73,40 @@ def contract(group):
     data = parse(path(group, 'prices.json').read_bytes())
     witnesses = data['witnesses']
     config = forecast.admitted(group, witnesses)
-    require(data['builder'] == forecast.provenance(witnesses['builder']) and not data['s_only'] and
+    if group == 'K2':
+        from eval12 import ga4, stream
+
+        builder = ga4.provenance(witnesses['builder'])
+        contract_terms = stream.CONTRACT
+    else:
+        builder = forecast.provenance(witnesses['builder'])
+        contract_terms = plan.CONTRACTS[group]
+    require(data['builder'] == builder and not data['s_only'] and
             data['panel'] == group and data['jobs_sha256'] == sha(compact(config)) and
             data['gate_sha256'] == sha(verified(path(group, 'gate.json'), 'HEAD')) and
             data['packets_sha256'] == config['packets_sha256'] and data['plan_sha256'] == config['plan_sha256'] and
             data['rows'].keys() == config['jobs'].keys(), 'different inputs or missing forecasts')
     frame = parse(verified(path(group, 'plan.json'), 'HEAD'))
-    require(frame['contract'] == plan.CONTRACTS[group] and len(frame['rows']) == len(data['rows']), 'changed contract')
+    require(frame['contract'] == contract_terms and len(frame['rows']) == len(data['rows']), 'changed contract')
     rows = {}
-    for row in frame['rows']:
-        case = row['id']
-        rows[case] = project(group, row, data['rows'][case], config['jobs'][case])
-    paths = parse(blob(forecast.P1, 'polymorphic-tensile/' + forecast.POLICY))['paths']
-    paths.update(zero='Null ratio = 1, not a solution', P1='Fp8 on GA3 scalar fp8, F0 on GA2',
-                 clip='Additions only: max(0, P1); clipped zero is a non-gain, not a strict sign hit')
-    methods = sorted({name for result in rows.values() for name in result})
+    if group == 'K2':
+        geometry = parse(verified(path(group, 'screen.json'), 'HEAD'))['d27']['geometry']
+        for row in frame['rows']:
+            case = row['id']
+            rows[case] = ga4.project(row, data['rows'][case], config['jobs'][case], geometry[case])
+        paths = {'F0': builder['evidence']['source']['path'],
+                 'main-only': 'T unsplit grid -> staged bytes, MFMA and LDS per iteration -> main service -> TIME',
+                 'helper-only': 'S helper packet -> VW, groups, planes -> conversion service -> TIME',
+                 'both': 'S helper-only and T main-only; no additional launch charge', 'zero': 'Null ratio = 1'}
+        methods = stream.METHODS
+    else:
+        for row in frame['rows']:
+            case = row['id']
+            rows[case] = project(group, row, data['rows'][case], config['jobs'][case])
+        paths = parse(blob(forecast.P1, 'polymorphic-tensile/' + forecast.POLICY))['paths']
+        paths.update(zero='Null ratio = 1, not a solution', P1='Fp8 on GA3 scalar fp8, F0 on GA2',
+                     clip='Additions only: max(0, P1); clipped zero is a non-gain, not a strict sign hit')
+        methods = sorted({name for result in rows.values() for name in result})
     return dict(schema='eval12/release/1', panel=group, decision='released', witnesses=witnesses,
                 inputs={str(file.relative_to(ROOT)): sha(file.read_bytes()) for file in inputs(group)},
                 plan_sha256=config['plan_sha256'], packets_sha256=config['packets_sha256'],
@@ -102,7 +128,7 @@ def check(group, pin):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=['SG', 'ST'])
+    parser.add_argument('group', choices=['SG', 'ST', 'K2'])
     parser.add_argument('--issue', action='store_true')
     args = parser.parse_args()
     group = args.group

@@ -79,6 +79,18 @@ def magnitude(data, candidate, reference):
                 verdict='improved' if upper < 0 else ('worse' if lower > 0 else 'inconclusive'))
 
 
+def signed_residuals(rows, seed):
+    methods = list(rows[0]['predicted_pct'])
+    values = np.asarray([[score.log_ratio(row['observed']) - score.log_ratio(row['predicted_pct'][method])
+                          for method in methods] for row in rows])
+    generator = np.random.default_rng(seed)
+    draws = np.concatenate([np.median(values[generator.integers(len(rows), size=(250, len(rows)))], axis=1)
+                            for _ in range(40)])
+    return {method: dict(median=float(np.median(values[:, index])),
+                         interval95=np.quantile(draws[:, index], [.025, .975]).tolist())
+            for index, method in enumerate(methods)}
+
+
 def load(group):
     artifacts = {name: path(group, name).read_bytes() for name in
                  ('commitment.json', 'reveal.json', 'trace.json', 'labels.jsonl', 'release.json', 'plan.json')}
@@ -110,7 +122,7 @@ def evaluate(frame, labels):
     for row, label in zip(frame['rows'], labels, strict=True):
         require(row['id'] == label['case'] and all(row[key] == label[key] for key in
                 ('uid', 'body', 'symbol', 'problem', 'logic_file')), 'changed body or plan order')
-        stratum = row['stratum']
+        stratum = row['kind'] if group == 'K2' else row['stratum']
         if group == 'SG':
             stratum = 'removals' if row['natural'] > 1 else 'additions'
         panels[stratum].append(label)
@@ -132,6 +144,12 @@ def evaluate(frame, labels):
         require(len(panels['packed']) == 52 and len(panels['mixed']) == 1, 'wrong ST-F strata')
         primary = magnitude(summary['packed'], 'F2+GA3', 'F0')
         secondary = dict(mixed='descriptive only, no decision')
+    elif group == 'K2':
+        require(set(panels) == {'parallel'} and len(labels) == 32 and all(label['gsu'] == [0, 0] and
+                label['launches'] == [2, 1] and label['workspace_bytes'][0] > label['workspace_bytes'][1] == 0
+                for label in labels), 'wrong K2 launches')
+        primary = magnitude(summary['parallel'], 'both', 'helper-only')
+        secondary = dict(signed_log_observed_minus_predicted=signed_residuals(labels, seed))
     else:
         raise ValueError('no registered contrast')
     return dict(schema='eval12/score/1', panel=group, seed=seed, draws=10000, order='plan', methods=frame['contract'],

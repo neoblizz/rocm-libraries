@@ -83,6 +83,7 @@ def archive(pin, names):
     with TemporaryDirectory(dir=DATA) as directory:
         root = Path(directory) / ROOT.name
         files = [f'{ROOT.name}/{name}' for name in names]
+        files.append('projects/hipblaslt/tensilelite/tensilelite/ExecutionPolicy.py')
         with subprocess.Popen(['git', 'archive', pin, '--', *files], cwd=ROOT.parent, stdout=subprocess.PIPE) as source:
             subprocess.run(['tar', '-x', '-C', directory], stdin=source.stdout, check=True)
             require(source.wait() == 0, 'incomplete builder export')

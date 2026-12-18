@@ -467,3 +467,27 @@ chunk K2 timed after live admission, M8 price and origin seal.
 no timing; first patterns match across endpoints in addition to regular
 checks (`tools/eval12/pool.py:audit`). Next: masked M8 command, time
 only after evaluator publication and D13. Then LK.
+
+## E16. K2 forecast seal · before K2 timing
+
+**Steering/review-13**: `graph/eval12/k2-release.json` **6a25b41ce75b…**,
+`k2-prices.json` **9039ae7fa4c7…**, unchanged M8 stdout **394034912b26…**.
+All 32 complete in `rows`, no extrapolation, no gains called by any
+arm. `tools/eval12/ga4.py:provenance,run,project` checks the 11 source
+hashes, K4, K6, M7 rates `eb144e0341c5…` and frozen M8 `e8889e1ec9c0…`,
+per-job geometry, S unaffected by main-only and T unaffected by
+helper-only, and all arithmetic from endpoint costs. Only the second
+accepted independent capture; first capture not used. Initial masked
+export stopped at an import before pricing; added pinned
+`projects/hipblaslt/tensilelite/tensilelite/ExecutionPolicy.py` for
+`tools/gfx950_11/census.py:normalize`. No change to forecaster or jobs.
+
+```sh
+mask python3 -B -m eval12.ga4 --write
+mask python3 -B -m eval12.release K2 --issue
+orchestration/bin/ptq freeze graph/eval12/k2-release.json
+```
+
+`graph/edits/codex-eval12-k2.json` records both changes to the bill
+on each same-incumbent workspace edit. After this push: D3 check and
+reveal SG/ST-F, E10 timed command for K2 after clock margin, LK gate.

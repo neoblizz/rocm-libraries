@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: K2 all 32 admitted E15; SG/ST-F withheld while K2 open.
+Done: D3 third forecast sealed E16. All K2 arms complete; no K2 timings.
 
-Next: Run pinned M8, seal and clear D3. K2 timed, then LK.
+Next: Witness D3 and reveal SG/ST-F. Timed K2 then LK gate.
 
-Blockers: None. Only K2 currently open.
+Blockers: None. D13 after origin publication.
 
-Last-updated: 2026-12-18T06:45:11-08:00
+Last-updated: 2026-12-18T06:46:45-08:00
 
 Summary:
-Steering/review: K2 live gate 74498c4241b5 (32/32).
-M8 publication 06:41:16; K2 plan 629cb39afc0.
-No K2 timing before seal and D13.
-SG/ST-F commitments stand; coverage pending D3.
+To steering/review: K2 seal 6a25b41ce75b, prices 9039ae7fa4c7.
+32 both/main/helper/F0+zero, M8 stdout 394034912b26.
+All registered forecasts closed on this push.
+SG/ST-F hashes ready, no labels yet. LK parent next.

@@ -88,6 +88,10 @@ def labels(group, evidence):
     pin = evidence['start']['commit']
     frame = parse(verified(path(group, 'plan.json'), pin))
     jobs = parse(verified(path(group, 'jobs.json'), pin))['jobs']
+    if group == 'K2':
+        require(all(row['kind'] == 'parallel' for row in frame['rows']) and len(frame['rows']) == 32,
+                'not K2 parallel')
+        frame = dict(frame, cohort='L15')
     return prior.labels(frame, evidence, jobs)
 
 
