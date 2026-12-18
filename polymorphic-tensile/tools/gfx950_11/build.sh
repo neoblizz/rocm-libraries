@@ -40,7 +40,7 @@ sha256sum --status -c "$root/archive.sha256"
 mkdir -p "$logic/${filter%/*}"
 if ! cmp -s "$bundle/logic.yaml" "$logic/$filter.yaml"; then cp "$bundle/logic.yaml" "$logic/$filter.yaml"; fi
 test "$(find "$logic" -type f -name '*.yaml' | wc -l)" = 1
-if [[ ! -f $root/installed.deps ]]; then
+if ! cmp -s DEPS "$root/installed.deps"; then
     space
     python3 -m venv --without-pip "$root/venv"
     python3 -m pip --isolated --python "$root/venv/bin/python" install --no-index --no-deps "$bundle"/wheels/*.whl
@@ -54,7 +54,7 @@ if [[ ! -f $root/installed.deps ]]; then
     cp DEPS "$root/installed.deps"
 fi
 cmp DEPS "$root/installed.deps"
-export VIRTUAL_ENV=$root/venv PATH=$root/venv/bin:$PATH
+export VIRTUAL_ENV=$root/venv PATH=$root/venv/bin:$PATH PIP_NO_INDEX=1
 export CPLUS_INCLUDE_PATH=$root/deps/include
 {
     python3 --version

@@ -23,6 +23,6 @@ python3 -m pip --isolated --disable-pip-version-check download --quiet --no-cach
     --python-version 3.12 --implementation cp --abi cp312 \
     PyYAML==6.0.2 joblib==1.5.3 msgpack==1.1.2 filelock==3.25.2 packaging==26.0 \
     numpy==2.2.6 pandas==2.3.3 python-dateutil==2.9.0.post0 pytz==2025.2 tzdata==2025.2 six==1.17.0 \
-    nanobind==2.6.1 ninja==1.11.1.4
+    nanobind==2.6.1 ninja==1.11.1.4 pip==24.3.1 setuptools==80.9.0 wheel==0.45.1
 space
 sha256sum msgpack.tar.gz wheels/*.whl >DEPS

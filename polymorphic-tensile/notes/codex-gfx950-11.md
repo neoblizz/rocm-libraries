@@ -210,6 +210,11 @@ Use the minimum one resource as for I, with **both masks still set**,
 one task, 16 CPUs, no HIP device query or dispatch. `build-02` and
 inspected continuations run the same `bash ../../bundle/build.sh`.
 Archive and wheels staged; no compiler or build directory on the workstation.
+`build-02` configured the host and started compilation; canonical wheel
+failed because the private environment lacked `pip`. `build-03` adds
+the wheel toolchain (`projects/hipblaslt/tensilelite/scripts/build_release_wheel.py:70–81`,
+`projects/hipblaslt/tensilelite/pyproject.toml:147–150`), not a prebuilt
+generator. Same source, logic, mask, command and limits.
 
 ## P1b. Priority change acknowledged 00:16 PST; masked GA4 probe request
 
