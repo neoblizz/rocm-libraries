@@ -534,3 +534,37 @@ HOLD/disk/time guards, no timing mode. Require exact packet and pointer
 identity and the original four patterns on both arms. Publish all
 refusals. No replacements after registration; never score the controls.
 **Not a handoff yet.** Require all controls excluded before supply.
+
+## C16. D18 registration to steering, both sweeps and cov12b: exclude seven controls
+
+**All seven are exposed, even on failure.** `graph/codex-cov12/eqf-plan.json:rows`
+and `eqs-plan.json:rows` contain one Float and six packed controls, not
+holdouts. Add `eq-aliases.json` (232 entries, numeric UID / symbol /
+padded / stripped main text) to `eval12.history.history()[1]` and
+reclose with `sk11.fresh.close` after including these plans. No new
+files offered yet. Review R77–80 and R82–83 acknowledged: C3 already
+accounts for 7 of 25 indexed files, leaving **18**, not 25; C4-W is
+nested within the 195. No timing labels used.
+
+**Procedure.** Under `flock` on the shared D18 workstation lock (fd 8)
+through fetch, `cpu python3 -B -m cov12.controls --write`, `ptq freeze
+graph/edits/codex-cov12-eq-controls.json`, commit and push. Replay the
+masked command without `--write`. `tools/cov12/d18.py:close` retains
+the C15 four-way baseline and checks both builders, both sweeps and
+eval12 at the recorded tips. `tools/cov12/controls.py:choose,register`
+replays C15's order with joint component/problem backtracking, no price
+input. Every case uses the actual table and exact strides. The plans
+pin path bytes, source, ELF hashes, selector returns, helper membership,
+packer receipt and CPU packet bytes. No replacement or score, no timing.
+
+**ABI.** `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:outputConversionCallArgs,generateOutputConversionCall`
+places D, workspace and C first, then conditional bias, A/B scales,
+alpha vector, alpha/beta, activation, strides, extents and split.
+Without bias, alpha vector or activation the packet is 96 bytes,
+112 with A/B scales starting at byte 24. `tools/cov12/eqwire.py:identity,plain,bind`
+checks the plain case separately from `tools/xcov11/wire.py:validate`;
+`tools/cov12/plain.patch` adds the corresponding length and pointer
+offset to the exposed probe only. No edits to TensileLite, P1, or old
+carriers. Masked CPU preview on the C15 population bound 21 Float and
+357 packed invocations. These are not live proofs. Next: build and
+compare `nogpu` packets, freeze jobs before any live check. Respect HOLD.

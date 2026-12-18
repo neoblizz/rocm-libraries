@@ -1,0 +1,82 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "files": {
+      "graph/codex-cov12/eq-aliases.json": "cd85613f0ffe2b541872244ef6325fd09f958eeb0e83e2b5f62e3abea6262e1d",
+      "graph/codex-cov12/eqf-packets.tsv": "41aecc73a14403f8610649417a9b12d158817569fb681c19b00c2f22d2ebb76d",
+      "graph/codex-cov12/eqf-plan.json": "3d680fcbf8dafed991490a1cc05a47cc52adcf8f18436cc04320fb146afaf904",
+      "graph/codex-cov12/eqs-packets.tsv": "4513d783e494c928bb23277cca554d1a241c8449ca6185800f543a809c6faaf3",
+      "graph/codex-cov12/eqs-plan.json": "db45f37ef015e30f69a576736c1ee753747c6912caab7289ffa72d6e955b432e"
+    },
+    "inputs": {
+      "choices": {
+        "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_STA_BH_Bias_HAS_SAV_UserArgs.yaml": 2,
+        "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_BBS_STA_BH_UserArgs.yaml": 18,
+        "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_F8NBS_STA_BH_Bias_HAS_SABV_SAV_UserArgs.yaml": 3,
+        "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_F8NBS_STA_BH_Bias_HAS_SAB_SAV_UserArgs.yaml": 3,
+        "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_F8NBS_STA_BH_SABV_UserArgs.yaml": 21,
+        "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_F8NBS_STA_BH_SAB_UserArgs.yaml": 21,
+        "gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_SB_Bias_HAS_SAV_UserArgs.yaml": 2
+      },
+      "cut": "daf322e56f7",
+      "leads": "4ed951bb5619cf1517b46e490086369ca0f029dca4ca5d54544d51a6430a7707",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "modules": {
+        "controls.py": "bcec62de9d9053564b43fd07f8f35bce305e058649bf09b60f3b0de861dfecf5",
+        "d18.py": "24ca241bbfe90d9a0e8def6e8007baff472cc163fe9ed58dba3fdb7b2b86b503",
+        "equality.py": "9c953f110952e546d8c939a7e0fd6983e3e4d059083d0347999e109027cd2a46",
+        "eqwire.py": "724fdd5396275aaa77cbd6779057af128f6d425c6a5a818b84acb794379f4ca4",
+        "plain.patch": "e27a6a11e2eb9b9457da5a7e328329448da6b2ade44f8668b1abaeed937a0a4c",
+        "prepare.sh": "012e3896c49996ed988199a4e4378c5c7cfecab385cc7c2f4fdf80a544d17102"
+      },
+      "order": [
+        "cov12-1ef8fcb6e690aff1",
+        "cov12-ba005a6a0f7f35c8",
+        "cov12-19b7e7b952f54a03",
+        "cov12-64080369a7407ee7",
+        "cov12-f8f7a2ebde3f33e0",
+        "cov12-721c7c1922136a19",
+        "cov12-8515f9a0674a1feb"
+      ],
+      "p1": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "screen": "77c437be0cb99cf99f792e74c235233d51cd4e89cf44d2e2ac254f9ae2476a58",
+      "selectors": {
+        "x3f": {
+          "binary": "39404df538ce89092fede91b7a43af17285e6375efb6ba6b6b87807d3a455e53",
+          "library": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+          "source": "fcee85428a531823747cd6b43fb3cf447ae2c18108abc3e36ade2d9e133303f3"
+        },
+        "x3s": {
+          "binary": "38b7c86ae7d09b67ea4353a83d9af67ab43719fb4236bdedd48d523f1b13bed5",
+          "library": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+          "source": "9a17eb170fe9b1ee369703bc741968b1d1cfd12533e1830b87afa9953ab81252"
+        }
+      },
+      "tested": "9e94e85bf730eb4d04cf8400f6de14814811630c637e93685d052696f3a129f4"
+    }
+  },
+  "graph_path": "Equality -> S strict GSU1 -> T same UID GSU2 + PostGSU -> GA2-other F0, zero alongside",
+  "id": "codex-cov12-eq-controls",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "protected GA2 1->2",
+    "expose one proof per exact table; never time"
+  ],
+  "predicted_delta": "100*(Origami_F0(T)/Origami_F0(S)-1) after gate; no timing of proofs",
+  "regime": "gfx942 304 CU 750 W USO=1 X3 Equality",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}
