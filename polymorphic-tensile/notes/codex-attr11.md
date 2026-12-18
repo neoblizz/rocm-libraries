@@ -1056,6 +1056,11 @@ universal cost term.
 | Add | 267 | 256 / 247 / 239 | +.215 / −.276 / −.404 | −.297 / −.363 | 267 / 90 / 86 |
 | Remove | 166 | 136 / 138 / 118 | +.697 / +.781 / +.752 | +.164 / +.213 | 166 / 112 / 89 |
 
+**R119 denominator clarification.** The last two columns inside the
+final field are **paired** clock supports. S alone has 90/112 valid
+clocks on additions/removals. T alone has 110/134, so 244 T endpoints
+but only 202 matched pairs (`graph/attr11/t19/l8g-c.jsonl:S.n,T.n,paired`).
+
 On paired additions, measured 1.726→1.726 GHz vs F0 1.886→1.857. F0
 level error .082 vs nominal .196, but worse change error .026 vs .014
 and change ρ +.040. Removals: measured 1.613→2.025 vs F0 1.878→2.065,
@@ -1197,3 +1202,22 @@ and check ≤600 s cumulative on final read, even without another start.
 including both synthetic counterexamples. Run `tools/attr11/cpu.sh python3 -B -m attr11.budget27 --write`
 then `orchestration/bin/ptq freeze graph/attr11/t27/budget.json` and
 push. Re-stage at the amendment pin, check both PTQ seals before use.
+
+## T28. First L15 receipts [exposed, not another timing set]
+
+**02:44, 02:45, 02:47 steering acknowledged.** Original forecast
+`6f68f2f94d0` (`6b3436531849…`), limiter `e3cd11acb7a` (`0ebd7993e04f…`),
+both PTQ checks passed locally and on the pool before C. R122 correctly
+flagged an offline reference missing in the limiter commit. Use
+`budget27.FORECAST_PIN` in `tools/attr11/plan27.py:freeze`; masked
+replay matches the original bytes, not just the inputs. No change to
+either seal, no measurement repeated. Check every interval on final
+replay (`tools/attr11/accounting.py:window`); include the dispatch table.
+
+**T clock support is not paired support.** First pass L15P C: 168
+parallel removals, 8/8 calibration sets passed. 167 valid work/service
+pairs, 158 all-six. **103 T** and **19 S** supported clocks, but only
+**18 paired**, ten all-six. Ten bodies have a sampled wave mismatch,
+which disqualifies that visit; it need not disqualify the whole C pair.
+See `graph/attr11/t27/l15p-c.jsonl:1–168`, `runs.jsonl:1` and
+`tools/attr11/read.py:observe`. No inference from short-launch M/U.

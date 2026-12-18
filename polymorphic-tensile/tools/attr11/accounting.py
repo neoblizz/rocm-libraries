@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/attr11/cpu.sh python3 -B -m attr11.accounting [--raw] [--write | --partial]."""
+"""Usage: tools/attr11/cpu.sh python3 -B -m attr11.accounting [--t19 | --t27] [--raw] [--write | --partial]."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -84,8 +84,43 @@ def coverage(runs, plan, complete):
     return {key: utilization(items) for key, items in groups.items()}
 
 
+def window(runs, attempts):
+    from datetime import datetime
+
+    from attr11 import budget27
+    from attr11.suite27 import PANELS, PASSES
+
+    verified(budget27.SEAL, released.T27_RUNNER)
+    schedule = [f'{group}-{kind}-0000-{size:04}' for group, (_, size) in PANELS.items() for kind in PASSES]
+    require(all(run['metadata']['start']['gpus'] == list(range(8)) for run in runs)
+            and [run['run'].rsplit('-', 1)[0] for run in runs] == schedule[:len(runs)], 'T27 order or lanes')
+    times = []
+    for run in runs + attempts:
+        info = run.get('metadata', run)
+        if 'start' not in info:
+            require(not run['released'], 'unaccounted release')
+            continue
+        start, end = info['start']['started'], info['end']['ended']
+        times.append((start, end, run['run'], info.get('elapsed_s')))
+    intervals, table = [], []
+    for start, end, name, observed in sorted(times, key=lambda row: datetime.fromisoformat(row[0])):
+        before = budget27.spent(intervals, datetime.fromisoformat(start))
+        elapsed = budget27.spent([(start, end)])
+        require(observed is None or abs(elapsed - observed) < 1e-6, 'T27 interval differs from receipt')
+        intervals.append((start, end))
+        table.append(dict(run=name, started=start, ended=end, prior_s=before, elapsed_s=elapsed,
+                          cumulative_s=budget27.spent(intervals)))
+    return dict(budget_seconds_used=budget27.spent(intervals), intervals=table)
+
+
 def audit(args):
-    if args.t19:
+    if args.t27:
+        from attr11.budget27 import FORECAST_PIN
+        from attr11.suite27 import DATA, FROZEN, OUT, TAG
+
+        out, forecast, pin = OUT, FROZEN, FORECAST_PIN
+        source = dict(tag=TAG, folder=DATA / 'runs')
+    elif args.t19:
         from attr11.suite19 import DATA, FROZEN, OUT, TAG
 
         out, forecast, pin = OUT, FROZEN, released.T19_PIN
@@ -102,9 +137,11 @@ def audit(args):
     require(len({row['run'] for row in runs + attempts}) == len(runs) + len(attempts), 'attempts')
     frozen = verified(forecast, pin)
     plan = parse(frozen)['predicted_delta']
+    if args.t19 or args.t27:
+        runner = released.T27_RUNNER if args.t27 else pin
+        require(all(run['metadata']['start']['experiment'] == TAG and run['metadata']['start']['commit'] == runner
+                    and run['metadata']['start']['freeze'] == sha(frozen) for run in runs), 'acquisition pin')
     if args.t19:
-        require(all(run['metadata']['start']['experiment'] == TAG and run['metadata']['start']['commit'] == pin
-                    and run['metadata']['start']['freeze'] == sha(frozen) for run in runs), 'T19 pin')
         require(len(cutoffs) == 1 and cutoffs[0]['run'] == 'L8A-R-0000-0448-1' and cutoffs[0]['accepted'] == 0
                 and cutoffs[0]['end']['codes'] == [1] * 8, 'T19 cutoff history')
     else:
@@ -114,6 +151,9 @@ def audit(args):
     result = dict(scope='New successful ranges only for utilization; PTQ includes pre-release failures.',
                   rocm='7.2.0', sku='M3000100', power_cap_w=750, pre_release_attempts=refused,
                   total=utilization(runs), by_pass=passes, ptq=ledger(runs, attempts, args.raw, **source))
+    if args.t27:
+        require(parse(frozen)['contract']['cumulative_seconds'] == 600, 'T27 budget')
+        result.update(window(runs, attempts))
     if cutoffs:
         result.update(scope='Successful ranges only for utilization; PTQ also includes refusals and the failed release.',
                       cutoff_attempts=len(cutoffs), cutoff_lane_seconds=sum(row['lane_seconds'] for row in cutoffs))
@@ -124,7 +164,9 @@ def audit(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--t19', action='store_true', help='audit only the separate T19 tranches')
+    tranche = parser.add_mutually_exclusive_group()
+    tranche.add_argument('--t19', action='store_true', help='audit only the separate T19 tranches')
+    tranche.add_argument('--t27', action='store_true', help='audit only the separate T27 tranches')
     parser.add_argument('--raw', action='store_true', help='also compare the complete private event multiset')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--write', action='store_true')

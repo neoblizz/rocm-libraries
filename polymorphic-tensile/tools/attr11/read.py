@@ -36,6 +36,8 @@ class Series:
     panels: dict
     subset: Callable
     cutoff: Callable | None = None
+    keep_clock_visits: bool = False
+    amended_sources: Callable | None = None
 
     @property
     def runs(self):
@@ -68,7 +70,7 @@ def controls(directory, gpu, kind):
     return dict(receipt=proof, **{key: result[key] for key in ('supported', 'offsets', 'validation', 'exceptions')})
 
 
-def observe(directory, gpu, kind, case, job, control):
+def observe(directory, gpu, kind, case, job, control, keep_clock_visits=False):
     proof, lines, rows = reader.read_case(directory, gpu, case, job, METRICS[kind])
     grids = reader.witness(lines, job)
     if kind == 'C':
@@ -84,6 +86,8 @@ def observe(directory, gpu, kind, case, job, control):
         require(len(errors) == sum('waves' in sample[-1] for visit in visits for sample in visit.values()),
                 'wave guards disagree')
         metrics = physics.clock_terms(visits)
+        if keep_clock_visits:
+            metrics.update(visits=visits, grids=grids)
         flags = {key: Counter(flag for visit in visits for flag in visit[key][-1]) for key in visits[0]}
         metrics.update(refused=flags)
     else:
@@ -109,7 +113,8 @@ def check_chunk(series, name):
     if kind == 'C':
         require((directory / 'pmc.yaml').read_text() == clock_run.SCHEMA, 'clock definitions drift')
     calibration = {gpu: controls(directory, gpu, kind) for gpu in start['gpus']}
-    rows = [dict(observe(directory, assignment[case], kind, case, job, calibration[assignment[case]]), run=name)
+    rows = [dict(observe(directory, assignment[case], kind, case, job, calibration[assignment[case]],
+                         series.keep_clock_visits), run=name)
             for case, job in jobs.items()]
     receipt = dict(run=name, metadata=meta, worker_sha256=sha(transcript), use_sha256=digest(directory / 'use.jsonl'),
                    controls=calibration, invalid=len([row for row in rows if row['invalid']]))
@@ -164,7 +169,7 @@ def failures(series, completed):
             require(series.cutoff is not None and (folder / 'ledger.jsonl').is_file(), 'partial acquisition')
             record.update(series.cutoff(folder, record))
         else:
-            require(not list(folder.glob('*-pw11-*')), 'partial acquisition')
+            require(not list(folder.glob('*-pw11-*')) and not list(folder.glob('*-sk11-*')), 'partial acquisition')
         if (folder / 'ledger.jsonl').exists():
             record.update(start=parse((folder / 'start.json').read_bytes()), end=parse((folder / 'end.json').read_bytes()),
                           ledger_sha256=digest(folder / 'ledger.jsonl'))
@@ -198,7 +203,8 @@ def replay(args, series=FIRST):
         require(digest(ROOT / 'tools/attr11/run.py') == parse(verified(OUT / 'ledger-read.json', RUNNER))['runner'],
                 'amendment drift')
     else:
-        require(all(digest(ROOT / name) == expected for name, expected in record['staged'].items()), 'staged drift')
+        sources = series.amended_sources(record) if series.amended_sources else record['staged']
+        require(all(digest(ROOT / name) == expected for name, expected in sources.items()), 'staged drift')
     git('merge-base', '--is-ancestor', series.runner, 'origin/pt/codex-attr11')
     rows, receipts, names = defaultdict(list), [], []
     for entry in (series.data / 'complete.tsv').read_text().splitlines():

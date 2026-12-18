@@ -165,7 +165,7 @@ def freeze(args):
     record = {key: edit[key] for key in ('ops', 'nodes', 'edges', 'regime', 'invariant', 'caveat')}
     staged = run27.staged()
     staged.pop(budget27.CHECK)
-    staged[budget27.RUNNER] = sha(released.read_at(released.T27_PIN, budget27.RUNNER))
+    staged[budget27.RUNNER] = sha(released.read_at(budget27.FORECAST_PIN, budget27.RUNNER))
     record.update(schema='attr11/t27/forecast/1', status='exposed analysis only', path=forecast['graph_paths']['gsu_strict'],
                   structural_changes=[], deployment=False, measured_delta=None, predicted_delta=tables, evidence=proof,
                   binaries=built, peers=peers, staged=staged, metrics=first['metrics'], definitions=first['definitions'],
@@ -190,7 +190,8 @@ def freeze(args):
             require(path.read_bytes() == raw, 'job drift')
         else:
             publish(path, raw, args.write and not path.exists())
-    publish(FROZEN, encode(record), args.write)
+    require(encode(record) == verified(FROZEN, budget27.FORECAST_PIN), 'T27 freeze replay drift')
+    print('verified forecast', sha(encode(record)))
 
 
 if __name__ == '__main__':

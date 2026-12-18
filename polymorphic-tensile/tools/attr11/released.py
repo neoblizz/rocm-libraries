@@ -13,6 +13,7 @@ OUT = ROOT / 'graph/attr11'
 FORECAST = ROOT / 'graph/edits/codex-attr11-forecast.json'
 PIN = 'c5c4bde745e03a788bec5b0c776e41e34a05fb21'
 T19_PIN = 'fa274607159dfac29f04edc81ed998c5da9b5ba6'
+T27_RUNNER = 'e3cd11acb7acd123c3ea7c90eeb1a09b9df4a78b'
 L3_COUNTERS = '8e3d962cbb245e726032b60e8b8ef02791051794'
 PASSES = {'A': 'RWC', 'L3': 'C', 'L4': 'RWC', 'L5': 'RWC', 'L6': 'RWC'}
 PAIR = ['ea_total', 'ea_read', 'ea_write', 'ea_main_read', 'tcp_read', 'tcp_write']
@@ -113,9 +114,11 @@ def check_add11(results, peer):
 
 def counters(panel, kind, forecast):
     from attr11.suite19 import PANELS, OUT as SECOND
+    from attr11.suite27 import PANELS as STREAM, OUT as THIRD
 
-    require((panel in PANELS and kind in 'RWC') or kind in PASSES.get(panel, ''), 'unregistered pass')
-    out = SECOND if panel in PANELS else OUT
+    require(len(kind) == 1 and ((panel in PANELS or panel in STREAM) and kind in 'RWC'
+            or kind in PASSES.get(panel, '')), 'unregistered pass')
+    out = THIRD if panel in STREAM else SECOND if panel in PANELS else OUT
     path = out / f'{panel.lower()}-{kind.lower()}.jsonl'
     rows = keyed(path.read_bytes(), len(forecast))
     require(rows.keys() == forecast.keys(), 'wrong cases')

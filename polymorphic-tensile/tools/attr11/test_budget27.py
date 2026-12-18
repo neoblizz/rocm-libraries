@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from attr11 import accounting
 from attr11.budget27 import spent
 
 
@@ -34,3 +35,22 @@ def test_reserve_and_final_read():
     assert spent(final) == 600
     with pytest.raises(ValueError, match='cumulative'):
         spent([*final, span(650, 650.000001)])
+
+
+def test_replay_checks_every_actual_dispatch_and_unreleased_time():
+    def receipt(kind, start, end):
+        begin, finish = span(start, end)
+        return dict(run=f'L15P-{kind}-0000-0168-1', metadata=dict(start=dict(started=begin, gpus=list(range(8))),
+                    end=dict(ended=finish), elapsed_s=clock(end).timestamp() - clock(start).timestamp()))
+
+    runs = [receipt('C', 2, 102.123), receipt('R', 103, 302.877)]
+    report = accounting.window(runs, [])
+    assert report['budget_seconds_used'] == 300 and report['intervals'][1]['prior_s'] == 100.123
+    attempt = dict(run='refused', released=False, start=dict(started=clock(0).isoformat()),
+                   end=dict(ended=clock(1).isoformat()))
+    with pytest.raises(ValueError, match='reserve'):
+        accounting.window([*runs, receipt('W', 310, 320)], [attempt])
+    with pytest.raises(ValueError, match='overlap'):
+        accounting.window([*runs, receipt('W', 302, 311)], [])
+    with pytest.raises(ValueError, match='order'):
+        accounting.window(list(reversed(runs)), [])
