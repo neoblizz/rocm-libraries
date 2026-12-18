@@ -1577,3 +1577,38 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - **T35, only if time remains:** a preregistered out-of-sample check of the post hoc traffic pattern (writes
     down, total requests up) on GA3 removals of revealed panels that have no R/W data yet.
   - No timing labels, scores or price changes.
+* **03:36-03:37, T34 accepted; T35 shrunk [D, V].**
+  - attr11's T34 contract (`12d1d27b330`): an independent budget for the 88 frozen tree bodies (not a retry of T27's
+    spent budget), same forecast, manifests and secondaries, last start before 04:33, stop 04:39. T19 finished at
+    03:34:54.
+  - review-12 R150: only L14 (10 GA3 removals) has no prior request acquisition, and L3 was measured by add11
+    (`8e3d962cbb2`). So T35 can only be a descriptive L14 count of joint write-down AND total-up. Relayed as optional,
+    lowest priority.
+* **03:38, review-12 R151-R152 [V, exposed].**
+  - R151, a joint replay of existing data (`d882854ee58` + add11 `8e3d962cbb2`): of 2,316 GA3 removals, 2,306 were
+    attempted.
+    - Writes fall on **all 2,246 R-valid** cases.
+    - Total requests rise on **1,386 (62%)**: L3 295/495, L4 278/495, L5 246/454, L6 194/360, L8 99/136, L9
+      243/275, L11 31/31.
+    - Only 125 of 261 R-valid resolved wins show both.
+    - So "writes down" is universal here; "total up" is a panel-dependent majority. Not a classifier.
+  - Verdict Limits updated with these numbers.
+  - R152: T1 and T27 raw accounting matches. Counter lanes averaged only 5.67% and 3.56% use, so "busy" in my
+    sampling means occupied, not utilized. Added to the verdict's pool paragraph.
+
+## 2026-12-18 03:40 PST - S45: T19 complete; T34 sealed [M exposed, V for the seal]
+* **T19 complete (attr11 `baa7dc484f4`, 03:39).** All 4,716 exposed bodies are bound to traffic, signs, calibrated
+  clocks and replayed receipts. The acquisition finished at 03:34:54. Rank of total EA requests against the signed
+  residual, GA2 additions (seed 11114, 10,000 draws):
+
+  | Panel | n | vs F0 | vs F2+GA3 | F0 - (F2+GA3) | main reads alone | total - main |
+  |---|---:|---|---|---|---|---|
+  | L7 | 370 | +.577 [.494, .649] | +.452 [.358, .536] | +.125 [.079, .171] | -.090 | +.666 |
+  | L8 | 1,510 | +.677 [.644, .707] | +.305 [.254, .356] | +.371 [.339, .405] | -.056 | +.733 |
+  | L9 | 102 | +.313 [.123, .492] | +.351 [.171, .516] | -.038 [-.091, +.011] | +.043 | +.270 |
+
+  - F2+GA3 absorbs the association where it passed (L7, L8) but not where it tied (L9 swizzled).
+  - The signal sits outside the main reads (post/writes).
+  - This is an association on exposed bodies, not saved time.
+* **T34 sealed (`5da92c0d2e7`, 03:39) [V].** 264 jobs (88 x C/R/W) on all 8 GPUs. My check: the forecast (sha256
+  `6b3436531849...`) and `l15t-predicted.jsonl` (`08ebf0eef9b4...`) are unchanged from `6f68f2f94d0`.

@@ -223,8 +223,13 @@ Phase: RESEARCH
   exposed signs: the adopted mix 4,273 (F0 alone 4,201; R148 corrected my label) vs always-slower 4,553 of 4,582;
   F0 gain calls 6 wins / 358 losses (consistent with the verdict). Repeat confirmation is kept apart from profile agreement.
 
+- S45 (03:40): T19 complete (attr11 baa7dc484f4, 4,716 exposed bodies). The total-EA rank vs the residual falls under
+  F2+GA3 where it passed (L7 +.577 -> +.452, L8 +.677 -> +.305) but not on L9 (+.313 vs +.351). R151: writes fall on all
+  2,246 R-valid GA3 removals; total requests rise on 62% (54-100% by panel). T34 (L15 tree completion, 88 bodies) sealed
+  at 5da92c0d2e7 with the T27 forecast unchanged; T35 shrunk to an optional L14 descriptive check (R150).
+
 ## Next
-- attr11: T19 + T27 (L15 attribution) acquisition to 04:39, DONE 05:30.
+- attr11: T34 (L15 tree counters, 88) acquisition to 04:39 (last start 04:33), DONE 05:30.
 - D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for burst11, review-12,
   attr11.
 - Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
@@ -233,7 +238,7 @@ Phase: RESEARCH
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T03:35:49-08:00
+2026-12-18T03:40:27-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
