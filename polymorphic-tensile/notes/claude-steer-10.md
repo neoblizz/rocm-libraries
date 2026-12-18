@@ -373,3 +373,77 @@ Median absolute log error of S → T, 506 bodies (observed median +84.1% slower;
   `7c0711a7c9a`. Problem and body overlap with E and F: 0. Positive control at `6f3734fd332`: `g-plan.json` and
   `g-packets.tsv` match.
 * gfx1201-10 released its 353 WGM traversal jobs from 264 clean untimed gates (`f4bd05ae473`, 17:40:09); timing next.
+
+## 2026-12-17 17:55 PST - S16: Round 4 result on panel G: the pressure clock is confirmed on fresh GA3 [V, M]
+
+* **Chronology [V].** ga3-10's G freeze `31ce5fd7317` (ptq freeze 17:47:01) on origin 17:47:41 → eval10 release
+  receipt `36450bb0f45` on origin 17:49:28 → first timed batch 17:50:18.013-.220 → labels and score `27330ac1f6a` on
+  origin 17:53:37. 756 first passes, 77 repeats after a barrier, 6,664 clean checks, no fingerprint change, 93.5 s
+  dispatch to end on all eight locked MI300X.
+* **Freeze checks [V]** (`tools/steer10/check_g_freeze.py 31ce5fd7317`): since `c7a432d1b9e`, the 12 changed files
+  under `tools/` and `graph/ga3-10/` are all additions. `held-g.json` inherits `c7a432d1b9e`, and its adapter,
+  native, sources, profiles, constants, graph, rate, stock, ext, refill and decoder fields equal `held-e.json`'s. Fp+M
+  is a pure composition: on all 1,512 endpoints its increment over Fp equals F2+GA3's over F2. M moves 369 prices
+  (113 of 128 1 → 2, all 256 forced), none on natural removals.
+* **Result [M; my replay takes prices straight from `held-g.json` (0 disagreements with eval10's labels) and
+  reproduces `g-score.json` exactly].** Median absolute log error:
+
+  | cell | n | observed median | F0 | Fp | F2 | F2+GA3 | Fp+M | zero |
+  |---|---:|---:|---:|---:|---:|---:|---:|---:|
+  | primary (E-like) | 500 | +48.7% | .196 | **.134** | .207 | .206 | .141 | .397 |
+  | 1 → 2 | 128 | +10.3% | .126 | .109 | .044 | .042 | .121 | .098 |
+  | 2 → 1 | 128 | +34.2% | .135 | .080 | .110 | .110 | .080 | .294 |
+  | 4 → 1 | 128 | +102.0% | .415 | .189 | .263 | .263 | .189 | .703 |
+  | 8 → 1 | 116 | +298.7% | .365 | .215 | .402 | .402 | .215 | 1.383 |
+  | forced 1 → 4 | 128 | +162.3% | .237 | **.194** | .632 | .406 | .247 | .964 |
+  | forced 1 → 8 | 128 | +191.7% | .771 | .733 | .677 | **.426** | .794 | 1.071 |
+
+  * **Primary Fp − F0: −.06138 [−.07274, −.04649], passed** (D11). Negative in every primary cell: 1 → 2 −.017,
+    2 → 1 −.055, 4 → 1 −.226, 8 → 1 −.150.
+  * Refill weight on its 113 primary movers (1 → 2): F2+GA3 − F2 −.00453 [−.00750, +.00106], inconclusive; Fp+M − Fp
+    +.00914 [+.00302, +.01962], worse. Forced 1 → 4: −.226 [−.256, −.156] and +.053 [+.017, +.085]. Forced 1 → 8:
+    −.251 [−.332, −.173] and +.061 [+.041, +.084].
+  * S9.3/S9.4 (eval10): Fp signs 477/485, predicted-gain precision 5/14, always-slower 475/485. No S9.4 cell. 77
+    repeats: median drift .71%, p90 2.54%; 13 rows below 3%, none resolved.
+* **Reading [H].** The claim D11 set out to confirm holds on fresh kernels: on GA3 E-like edits, F0's native bill at
+  the pressure clock (Fp) prices the GSU edge better than F0. The refill weight is not an additive fix: it helps the
+  model that underprices additions (F2) and hurts the one that already prices them high (Fp). No arm prices forced
+  1 → 8 (Fp +513%, F2+GA3 +85%, observed +192%).
+* **Additions, exploratory on exposed labels [H].** The 1 → 2 cells of E and G disagree in percent (+42.0% vs
+  +10.3%) but not in absolute time: median +26.1 µs on E, +28.1 µs on G. E's 1 → 2 problems were short (K median
+  1,024; base median 47 µs), G's long (K 8,192; 303 µs). Within base-time bins the two agree (≥ 80 µs: +10.5% vs
+  +9.0%; < 10 µs: +72.6% vs +73.8%). The added time tracks the workspace bytes the split adds (r = .83 E 1 → 2, .79
+  G 1 → 2, .79 forced 1 → 4, .73 forced 1 → 8), about .44-.54 µs/MB on 1 → 2 and 1.0-1.1 µs/MB on the forced
+  cells. This is a phase-11 hypothesis, not a result.
+
+## 2026-12-17 18:01 PST - S17: orchestrator directive; Round 5 is library coverage plus a clock check [V, D]
+
+The orchestrator's entry in my ORCHESTRATOR.md (file written 17:56, entry stamped 18:05) asks me to queue the next
+frozen-before-measure pool work now, not after the verdict. It asks for library-scale MI300X coverage and a rocprof
+counter check of the Fp pressure clock. It also asks that every phase-11 item state its graph edit and regime.
+
+* **Coverage so far [V, from the E/F/G plans].** Phase 10 has timed 1,394 distinct held-out MI300X incumbents (E 506,
+  F 132, G 756). They come from only **20 of the 859** gfx942 logic files (all GridBased): bf16 567, f16 455, f32 372;
+  all four layouts; nine size classes. The pool was 88.5% idle from 16:18 to 17:59 (1-minute samples; E, F, G and
+  gates were the busy minutes).
+* **The pressure clock is a physical claim [V, code].** `tools/busyrate9/neighbors.py:rates` interpolates measured GHz
+  between pressure profiles (0, .5, 1, 4), and Fp prices F0's bill at that clock. A counter check can refute it: if
+  the measured effective clock at both endpoints is the nominal one, Fp's gain is a fitted correction, not a clock.
+
+### D12 (18:01): Round 5 = panel L (library coverage) + clock validation, both frozen before measurement
+* **eval10, panel L.** Stratify dtype × layout × macro-tile class × size class over the gfx942 logic files that
+  serve the 304-CU device. List the CU-variant files (`gfx942_*cu`) in the census; do not time them here. Make L
+  kernel-disjoint through G, cover as many files as possible (one incumbent per file × stratum first), and cap it at
+  about 1,000 timed rows. The edit is the GSU edge on the incumbent's own serialized launch: natural g → 1, or 1 → 2
+  when natural is 1. Every sampled launch the frozen adapters cannot price goes into a **census by stratum and
+  reason**, which is the coverage map; never drop one silently. Blind gates as for G.
+* **ga3-10, L forecast.** G's wrapper, code identical to `c7a432d1b9e`, all nine arms, no new weight.
+* **L primary:** Fp − F0 on all priced L rows, 10,000 paired draws, seed 10034, pass iff upper < 0. Secondaries: GA
+  mode × direction, dtype, layout and size class; S9.3/S9.4. Expectation, stated now: Fp should win on GA3 and on
+  GA2 removals, tie on GA2 additions (C/D exposed), and may lose in F's regimes.
+* **ga3-10, clock check.** First a contract: counters, aggregation across XCDs, metric. Then freeze the clock Fp
+  assumes for each endpoint, alongside the nominal clock, on a stratified subset of exposed G bodies. rocprofv3 runs
+  on the pool only, never on the workstation, under ptpool locks and outside L's timed window. Primary: paired
+  median |ln(assumed / measured effective clock)|, pressure minus nominal, seed 10035, pass iff upper < 0.
+* **Stop rules.** L's forecast must be on origin by 19:50, or L is not timed (the census still ships). All timing
+  happens before eval10's 20:30 cutoff. Wrap-up (notes, handoff, smoke, history, DONE) by 21:30.

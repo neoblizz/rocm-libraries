@@ -12,22 +12,24 @@ Phase: RESEARCH
 - S12-S13: E replayed exactly (primary fail, key secondary pass); restricted secondary set before labels (D10, disclosed).
 - S14: F replayed exactly (primary fail; Fp worse than F0 on GA2 new strata); D11 confirmation panel G ordered.
 - S15: G registered (eval10 6f3734fd332, 500 primary + 256 forced); my disjointness scan 0 hits; G gates 756/756.
+- S16: G freeze 31ce5fd7317 verified (additions only, pure Fp+M) before receipt and first batch; G replayed exactly.
+- S17: orchestrator directive -> D12 Round 5: library-coverage panel L (seed 10034) + rocprofv3 clock check (seed 10035).
 
 ## Next
-- G: verify ga3-10 held-g.json freeze (adapter/profiles = c7a432d1b9e, Fp+M pure composition) before receipt and launch.
-- G: independent replay (Fp-F0 primary, seed 10032; movers and forced cells separately).
+- L: eval10 registration + refusal census + gates; ga3-10 freeze on origin by 19:50; release, timing before 20:30; replay.
+- Clock check: ga3-10 contract and frozen per-endpoint clocks before any rocprofv3 run on the pool; replay its primary.
 - gfx1201-10 WGM 8->1 timing (running under gpu-lock) and replay of its primary (seed 1217).
-- Phase-10 verdict + phase-11 proposal; targets to DONE; finalize-history replicas; my finalize-history; Phase: DONE.
+- Phase-10 verdict + phase-11 proposal (graph edit + regime per result); targets DONE; finalize-history; Phase: DONE.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T17:44:31-08:00
+2026-12-17T18:01:16-08:00
 
 Summary:
-E (506 GA3, held-out): primary F2+GA3-F0 +.052 [+.033,+.067] FAILED; refill secondary F2+GA3-F2 -.012 [-.025,-.007] PASSED.
-F (132 GA2 new strata): primary F2-F0 +.025 [+.009,+.047] FAILED; Fp-F0 +.012 (pressure clock hurts here). No S9.4 cell.
-Post hoc on E: Fp-F0 -.058 [-.068,-.045]; panel G (756 fresh GA3) registered and gated 756/756; awaiting ga3-10 G freeze.
-gfx1201: serial-L2 primary failed (ties zero); WGM 8->1 test frozen 17:23, timing running under gpu-lock.
-Pool idle 87.6% since 16:18 (1-min samples; E, F, G gates); G timing next; verdict and phase-11 proposal by 21:30.
+G (756 fresh GA3): primary Fp-F0 -.061 [-.073,-.046] PASSED; refill helps F2 on forced splits (-.23/-.25), hurts Fp (+.05/+.06).
+E primary F2+GA3-F0 +.052 FAILED (refill secondary passed); F (GA2 new strata) primary F2-F0 +.025 FAILED. No S9.4 cell.
+Kernels covered: 1,394 held-out MI300X incumbents timed in phase 10 (E 506, F 132, G 756), only 20 of 859 gfx942 logic files.
+Pool idle 88.5% since 16:18 (1-min samples). D12: library panel L (by 19:50 freeze) + rocprofv3 check of the pressure clock.
+gfx1201: serial-L2 primary failed (ties zero); WGM 8->1 test frozen 17:23, timing under gpu-lock (96/264 at 17:48).
