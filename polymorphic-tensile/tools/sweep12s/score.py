@@ -3,7 +3,6 @@
 
 import argparse
 from collections import defaultdict
-from datetime import datetime
 import json
 import subprocess
 
@@ -12,7 +11,7 @@ from eval12 import coverage, history
 from eval12.score import describe
 from graph_origami.evidence import ROOT, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
-from sweep12s.register import OUT, OWN, path
+from sweep12s.register import OUT, path
 from sweep12s.replay import read
 from sweep12s.transport import PTQ
 
@@ -58,18 +57,6 @@ def secondary(rows, seed, decisive=False):
     if decisive and len(subset) >= 32:
         return dict(result, status='decisive', passed=result['F2+GA3 minus Fp8']['interval95'][1] < 0)
     return dict(result, status='descriptive')
-
-
-def cutoff():
-    cut = datetime.fromisoformat('2026-12-18T15:00:00-08:00')
-    require(datetime.now().astimezone() >= cut, 'D19 is not yet closed')
-    nodes = defaultdict(list)
-    for group in revealed():
-        _, rows, trace = joined(group)
-        if datetime.fromisoformat(trace['end']) <= cut:
-            binding = trace['binding']
-            nodes[binding['node_sha256'] + ':' + sha(compact(binding))].extend(rows)
-    return {node: secondary(rows, 12299, True) for node, rows in nodes.items()}
 
 
 def evaluate(group):
@@ -118,11 +105,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('group', nargs='?')
     parser.add_argument('--write', action='store_true')
-    parser.add_argument('--cutoff', action='store_true')
     args = parser.parse_args()
-    if args.cutoff:
-        save(OUT / 'd19.json', compact(cutoff()), args.write)
-    elif args.group:
+    if args.group:
         result = evaluate(args.group)
         raw = compact(result)
         save(path(args.group, 'score.json'), raw, args.write)
