@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_score.py EVALUATOR_REVISION PANEL ... (after public reveal)."""
+"""Usage: python3 -B tools/review11_score.py EVALUATOR_REVISION {--signs | PANEL ...} (after public reveal)."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime
 import json
 from math import isclose, log1p
@@ -322,6 +322,53 @@ def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeat
             print(panel, group, count, '/', len(cases), left, other, point, low, high, stats['rank'][left]['rho'])
 
 
+def signs(revision):
+    """Reconstruct S30 (with A) and S33 (without A) and show panel sensitivity."""
+    totals, panels, files = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter)
+    for name in 'a l3 l4 l5 l6 l7 l8 l9 l11 l13 l14'.split():
+        prefix = 'graph/eval11/' + name + '-'
+        labels = blob(revision, prefix + 'labels.jsonl')
+        release = blob(revision, prefix + 'release.json')
+        seal = json.loads(blob(revision, prefix + 'commitment.json'))
+        require(sha(labels) == seal['labels_sha256'] and sha(release) == seal['receipt_sha256'], name)
+        prices = json.loads(release)['rows']
+        for label in map(json.loads, labels.splitlines()):
+            price = prices.pop(label['case'])
+            observed, resolved = label['observed'], label['resolved']
+            removal = label['natural'] > 1
+            require((removal and label['parts'] == 1) or (not removal and label['parts'] > 1), 'direction')
+            direction = 'remove' if removal else 'add'
+            row = Counter(n=1, resolved=int(resolved), gains=int(resolved and observed < 0))
+            totals['all', direction].update(row)
+            if name == 'a':
+                continue
+            for method in ('F0', 'Fp', 'F2+GA3'):
+                call = price[method] < 0
+                diff = int(resolved and price[method] * observed > 0) - int(resolved and observed > 0)
+                data = Counter(row, calls=int(call), wins=int(call and resolved and observed < 0),
+                               losses=int(call and resolved and observed > 0), unresolved=int(call and not resolved),
+                               net=diff)
+                totals[method, direction, label['ga']].update(data)
+                if removal and method == 'Fp':
+                    require(call == (price['F0'] < 0), 'different F0 and Fp removal calls')
+                    panels[name].update(data)
+                    files[label['logic_file']].update(data)
+        require(not prices, 'missing observations')
+    for key, counts in totals.items():
+        print(*key, dict(counts))
+    overall = Counter()
+    for name, counts in panels.items():
+        overall.update(counts)
+        print(name, 'removals', dict(counts))
+    print('pooled removals', dict(overall))
+    for groups in (panels, files):
+        net = [overall['net'] - item['net'] for item in groups.values()]
+        print('leave one out', len(groups), min(net), max(net))
+
+
 if __name__ == '__main__':
-    for group in sys.argv[2:]:
-        audit(sys.argv[1], *group.split(':', 1))
+    if sys.argv[2:] == ['--signs']:
+        signs(sys.argv[1])
+    else:
+        for group in sys.argv[2:]:
+            audit(sys.argv[1], *group.split(':', 1))

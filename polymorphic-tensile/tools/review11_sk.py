@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_sk.py [SK_REV] [--prices | --offer]. Offline GA4 supply and exposure audit."""
+"""Usage: python3 -B tools/review11_sk.py [SK_REV] [--prices | --offer [EVAL_REV]]. Offline GA4 audit."""
 
 from collections import Counter, defaultdict
 import gzip
@@ -8,6 +8,8 @@ from math import isfinite, log
 from pathlib import Path
 from struct import pack
 import sys
+
+import msgpack
 
 from detaxis.packet import uid_number
 from review9_clock import blob, require, sha
@@ -116,41 +118,96 @@ def keys(row):
     return {str(uid_number(row['uid'])), row['symbol'], row['body'], row['problem'], row.get('code', row['body'])}
 
 
-def offer(pin, rows, chosen, report):
+def catalog(manifests, evidence):
+    data = Path.home() / 'pt-data'
+    mapping = json.loads((data / 'codex-eval11/gfx942-extents.json').read_bytes())
+    entries = []
+    for group, releases in manifests.items():
+        for name, release in releases.items():
+            if group == 'base':
+                path = 'codex-eval10/l-index' if name == 'EqBias' else 'codex-perfwave9/index'
+            else:
+                owner = {'x1': 'cover11', 'x2': 'cover11', 'x3': 'xcov11', 'x4': 'tcov11'}[group[:2]]
+                path = f'codex-{owner}/index'
+            for table, descriptor in release['tables'].items():
+                raw = (data / path / name / (table + '.mpk')).read_bytes()
+                header, records, _ = msgpack.unpackb(raw, strict_map_key=False)
+                require(header.items() <= descriptor.items() and len(records) == descriptor['kernels'] and
+                        ('index' not in descriptor or sha(raw) == descriptor['index']), table)
+                for record in records.values():
+                    recipe = record['recipe']
+                    body = record['abi']['body']
+                    if 'code' in record['abi']:
+                        code = record['abi']['code']
+                        require(mapping.setdefault(body, code) == code, 'conflicting extent')
+                    entries.append((str(uid_number(recipe['uid'])), recipe['symbol_sha256'], body))
+    require(sha(compact(mapping)) == evidence['mapping_sha256'] == evidence['including_legacy_sha256'], 'extent map')
+    require({entry[2] for entry in entries} == mapping.keys() and
+            len(entries) == evidence['prior_entries'] + evidence['legacy_entries'], 'prior catalog')
+    return [(uid, symbol, body, mapping[body]) for uid, symbol, body in entries]
+
+
+def offer(pin, rows, chosen, report, full=False):
     raw = blob(pin, 'graph/sk11/l15-supply.json')
     supply = json.loads(raw)
     base = 'graph/eval11/'
     history = blob('f94efca888f', base + 'history.json')
     require(sha(history) == supply['evidence']['history'], 'registry')
-    blocked = {value for key, values in json.loads(history)['keys'].items() if key != 'macro' for value in values}
+    prior = json.loads(history)['keys']
+    ledger = {key: set(prior.get(key, [])) for key in FIELDS}
+    manifests = {}
+
+    def expose(row):
+        ledger['uid'].add(str(uid_number(row['uid'])))
+        for field in FIELDS[1:]:
+            if field in row:
+                ledger[field].add(row[field])
+
     for name in 'a gf w l3 l4 l5 l6 l7 l8 l9 l11 l12 l13 l14'.split():
         data = blob('f94efca888f', base + name + '-plan.json')
         require(sha(data) == supply['evidence']['plans'][name.upper()]['plan'], name)
         plan = json.loads(data)
+        if name == 'a':
+            manifests['base'] = plan['releases']
         for row in plan['rows']:
-            blocked.update(keys(row))
+            expose(row)
     for name, source in plan['history']['proof_sources'].items():
         proof = blob(source['revision'], source['path'].removeprefix('polymorphic-tensile/'))
         require(sha(proof) == plan['history']['proof_ledgers'][name], 'proof')
         book = json.loads(proof)
-        for values in book['keys'].values():
-            blocked.update(values)
-        blocked.update(book.get('trimmed', {}).get('keys', []))
+        manifests[name] = book['releases']
+        for field, values in book['keys'].items():
+            ledger[field].update(values)
+        ledger['code'].update(book.get('trimmed', {}).get('keys', []))
+    blocked = set().union(*ledger.values())
     zero = [row for row in rows if coverage(row) == 'zero-hint']
     print('prior problem hits: exposed', sum(row['problem'] in blocked for row in chosen),
           'zero-hint', sum(row['problem'] in blocked for row in zero))
     for row in chosen:
+        expose(row)
         blocked.update(keys(row))
     snapshot = gzip.decompress((Path.home() / 'pt-data/codex-sk11/host.json.gz').read_bytes())
     require(sha(snapshot) == report['host_sha256'], 'Double directory')
-    links = defaultdict(set)
+    entries = []
     for release in json.loads(snapshot)['releases'].values():
         for item in release['directory'].values():
-            identity = {str(item['solutionUid']), item['symbol'], item['abi']['body'], item['abi']['code']}
-            for value in identity:
-                links[value].update(identity)
+            entries.append((str(item['solutionUid']), item['symbol'], item['abi']['body'], item['abi']['code']))
+    if full:
+        entries.extend(catalog(manifests, supply['evidence']))
+    links = defaultdict(set)
+    for entry in entries:
+        for value in entry:
+            links[value].update(entry)
     from review11_panel import close
     close(blocked, links)
+    if full:
+        for entry in entries:
+            if entry[0] in blocked:
+                for field, value in zip(FIELDS[:4], entry, strict=True):
+                    ledger[field].add(value)
+        digest = sha(compact({field: sorted(values) for field, values in ledger.items()}))
+        require(digest == supply['evidence']['closed_sha256'], 'alias closure')
+        print('catalog', len(entries), 'closed', digest)
     candidates = {row['id']: row for row in zero if blocked.isdisjoint(keys(row))}
     require(candidates.keys() == {row['id'] for row in supply['rows']} and
             len(candidates) == len(supply['rows']), 'eligibility mismatch')
@@ -184,9 +241,45 @@ def offer(pin, rows, chosen, report):
         require(closed.isdisjoint(group), 'transitive draw alias ' + name)
         closed.update(group)
     print('offer', len(candidates), sha(raw), 'draw', sha(compact(draw)), Counter(candidates[key]['kind'] for key in draw))
+    return supply, draw
 
 
-def audit(pin='f254b91fa7c', mode=None):
+def registration(revision, supply, draw, rows):
+    root = 'graph/eval11/'
+    raw = {key: blob(revision, root + 'l15-' + key + '.json') for key in ('plan', 'jobs', 'screen', 'packets')}
+    plan, jobs, screen, packets = (json.loads(raw[key]) for key in ('plan', 'jobs', 'screen', 'packets'))
+    require(plan['cohort'] == 'L15' and plan['seed'] == 9421115 and plan['ids_sha256'] == sha(compact(draw)) and
+            plan['primary'] == dict(GA4=['F0', 'zero'], draws=10000, seed=11015) and
+            plan['secondary'] == ['tree', 'parallel'] and plan['forecasts'] == {'codex-sk11': 'all'}, 'contract')
+    require(plan['offer_sha256'] == sha(compact(supply)) and plan['screen_sha256'] == sha(raw['screen']) and
+            supply['evidence'] == screen['evidence'] and screen['components'] == len(draw) and
+            screen['hits'] == dict.fromkeys(FIELDS, 0), 'screen')
+    for name, prior in supply['evidence']['plans'].items():
+        require(sha(blob(revision, root + name.lower() + '-plan.json')) == prior['plan'], 'prior ' + name)
+    require(plan['price_revision'].startswith('359f4dadf66') and
+            plan['freeze_sha256'] == sha(blob('359f4dadf66', 'graph/sk11/freeze.json')) and
+            plan['all_sha256'] == json.loads(blob('359f4dadf66', 'graph/sk11/prices.json'))['all_sha256'] and
+            jobs['build'] == json.loads(blob('359f4dadf66', 'graph/sk11/jobs.json'))['build'], 'K4 drift')
+    require(jobs['plan_sha256'] == sha(raw['plan']) and
+            jobs['packets_sha256'] == plan['packets_sha256'] == sha(raw['packets']) and
+            jobs['jobs'].keys() == packets.keys() == set(draw), 'job manifest')
+    source = {row['id']: row for row in supply['rows']}
+    bound = {row['id']: row for row in rows}
+    strata = defaultdict(list)
+    for key, item in zip(draw, plan['rows'], strict=True):
+        row, job = bound[key], jobs['jobs'][key]
+        require(item == dict(source[key], noise_cell=row['kind']) and row['arms'] == packets[key] and
+                sha(job['command'].encode()) == item['command_sha256'] and
+                sha(compact(packets[key])) == job['packets_sha256'] and job['release'] == row['layout'] and
+                all(job[field] == row[field] for field in (*FIELDS, 'kind')), key)
+        strata[row['kind']].append((sha(('pw11-L15-replicate:' + row['uid']).encode()), key))
+    repeats = sorted(key for cell in strata.values() for _, key in sorted(cell)[:(len(cell) + 9) // 10])
+    require(len(repeats) == 26 and repeats == plan['replicate'] == jobs['replicate'], 'replica drift')
+    print('registered', {key: sha(value) for key, value in raw.items()}, 'repeats', len(repeats))
+
+
+def audit(pin='f254b91fa7c', mode=None, evaluator=None):
+    require(not evaluator or mode == '--offer', 'evaluator requires --offer')
     raw = (Path.home() / 'pt-data/codex-sk11/bound.json').read_bytes()
     binding, exposed, jobs = (blob(pin, f'graph/sk11/{key}.json') for key in ('binding', 'exposed', 'jobs'))
     report, sample, dispatch = map(json.loads, (binding, exposed, jobs))
@@ -225,7 +318,10 @@ def audit(pin='f254b91fa7c', mode=None):
                  used.isdisjoint(row[field] for field in FIELDS)]
     print('after exposed only', len(remaining), {field: len({row[field] for row in remaining}) for field in FIELDS})
     if mode == '--offer':
-        offer(pin, rows, chosen, report)
+        supply, draw = offer(pin, rows, chosen, report, full=bool(evaluator))
+        if evaluator:
+            prices('359f4dadf66', rows, chosen, sha(raw))
+            registration(evaluator, supply, draw, rows)
     elif mode:
         require(mode == '--prices', 'unknown audit mode')
         prices(pin, rows, chosen, sha(raw))

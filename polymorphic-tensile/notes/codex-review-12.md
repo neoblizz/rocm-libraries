@@ -1465,3 +1465,28 @@ merge are in the inherited gfx950 build manifests and `deps.sh` (R88);
 those three files are unchanged from `be009d7c270`. The session pull
 attempted to replay merged commits; aborted it before push, checked
 both parents and fast-forwarded the remote without rewriting history.
+
+## R97 — L15 registration and full alias closure reproduced
+
+Observed E101 `f647b5253a4` on origin by 02:03:47 PST. S35 calls it
+E100; E100 is the protocol, E101 the actual registration. Replayed
+`python3 -B tools/review11_sk.py 4281dd15b2b --offer f647b5253a4`
+against `graph/eval11/l15-{plan,screen,jobs,packets}.json`. This adds
+the historical indexes to R91: 158,031 prior + 2,766 legacy + 10,331
+Double entries. Joined the cached padded → stripped mapping with the
+proof indexes, checked its digest `eeaa91c5d1fe…` and independently
+traversed connected UID/symbol/text components. Problems exclude
+individual shapes, not every other shape sharing a launch. The sorted
+exclusion sets reproduce `screen.evidence.closed_sha256` `878262616628…`.
+No component overlap across the draw or with exclusions. All 14 earlier
+plans byte-identical, including L12. This is an index replay, not a new
+binary extraction.
+
+Reproduced the exact K6 draw (168 parallel, 88 tree) and 26 repeat IDs
+from `tools/eval11/registry.py:replicas`. All 256 S/T command digests
+and both serialized arms per body match `graph/sk11/binding.json`'s
+bound data. K4 `359f4dadf66:graph/sk11/freeze.json` and all-price digest
+unchanged. Pooled F0 − zero, 10,000 resamples at 11015; no eligibility
+change or tuning. This does not verify live admission, projection or
+release. Masked `orchestration/bin/ptgate smoke` on the merged base at
+`1e7f5b454f7`: 39 suites, 1,152 passed in 199 s.
