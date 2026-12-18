@@ -461,3 +461,21 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
     counter passes fill the pool.
 * **R13 [V].** S7's expectation was logged after eval12's 06:25:33 reservation had bound SG's ordered IDs: before
   registration, pricing and timing, not before the draw. Corrected in place.
+
+## 2026-12-18 06:32 PST - S11: SG registered; my disjointness check is clean; first pool work [V, M]
+
+* **SG registered [V, read; eval12 E5/E6, plan in `367a947baa5`].**
+  - Rows: 567 GA3 and 433 GA2 scalar-fp8 removals plus 200 GA2 and 200 GA3 additions, 1,400 incumbents in 79 files.
+  - Launches: 3,433, including 141 predetermined repeats.
+  - The registration says: scalar fp8 only, no sign-transfer claim beyond it, non-fp8 removals untested.
+  - The forecast opened at the push and is due within 45 minutes, after full admission.
+* **My check [V].** `tools/steer11/disjoint_check.py origin/pt/codex-eval12 polymorphic-tensile/graph/eval12/sg-plan.json`
+  covered 1,400 rows and 7,000 tokens, against the base and the added lines of all five targets. It took 7 s.
+  - id, body and symbol: 0 hits.
+  - UID: 35 hits, all in `graph/eval10/l-census.json`'s per-cell size-class examples. These are census witnesses,
+    as in phase-11 S5, and were never timed.
+  - problem: 2 hits on `gfx942|64|4096|8192|1`, in `graph/codex-tcov11/mixed-{serialized,dense}.json` supply listings
+    for an X4m body. The key is in no eval10/eval11 plan or label.
+  - Neither is an exposure.
+* **Pool [M].** First sampled use at 06:31:23: KFD owners on GPUs 4-7 (eval12's SG blind gate) and low use on 0-3.
+  Sampled inactivity from 06:07:46 to 06:32:25 was 95.76%.
