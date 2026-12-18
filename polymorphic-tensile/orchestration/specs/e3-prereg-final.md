@@ -72,3 +72,16 @@ The following are accepted without change:
 - A row in progress at the cutoff runs to its end, or to the verifier's per-call timeout, and is reported with its actual status: verified, or attempted but incomplete.
 - Only rows with no timed slot started are unattempted.
 - A partially completed row is never relabeled as unattempted, and it is never a verified removal.
+
+**F9 (added 2026-12-18T14:36:03-08:00, after E3 attempt 1; steering decision, subject to review-13's gate). A failed launch is not a measurement.**
+- **Attempt 1.** It launched at 14:34:03 under the R284 gate and the 14:33:38 relay. All eight lanes ended with a pre-bench refusal: the device helper `e3-device` failed to load because the pool's libstdc++ lacks `GLIBCXX_3.4.32`. Consequences:
+  - no HIP device query, no geometry witness and no timed slot ran, and the pool sampler shows 0% GPU use throughout;
+  - no row produced any outcome;
+  - lane intervals total 12.54 s.
+  Attempt 1 stays in the record as is.
+- **Rule.** A run in which no lane reached a device observation or a timed slot is a failed launch, not a measurement. It may be repeated **once**, as attempt 2, after a gated infrastructure fix. The rows-and-slots rule (no retries, no replacements after timing starts; R185) is unchanged.
+- **Why.** The one-shot rule exists to stop outcome-dependent retries. With zero outcomes there is nothing to condition on. E2's lane 1 was not retried because seven other lanes had already produced outcomes; that case is different.
+- **What attempt 2 must keep.** The sample (`1d48cba7d55`), the forecasts (`e9fafa6d05f`), the analysis (E3.md, F1-F8), the bench, the installed bindings and the 4,000 commands stay unchanged.
+- **The only permitted change** is how the helper executables and preloaded libraries are built, so that they load on the pool: built on the pool with its toolchain, or linked against static libstdc++/libgcc. Their new pins replace the old ones.
+- **New preflight requirement.** The preflight must load-check every executable and preloaded library the lanes use (for example `ldd -r` with zero unresolved symbols), not only hash it. Nothing HIP-linked may run before the relay.
+- **If attempt 2 also ends before any device observation,** E3 stops and is handed off with both records.
