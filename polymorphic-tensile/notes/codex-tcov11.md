@@ -1271,3 +1271,14 @@ Same 11 ledgers, 176 proof rows, joint and file counts as T2c.7.
 Only at a complete gate: `cpu python3 -B -m tcov11.admit GATE --group
 L14 --builder 32fc8d9e9ff --write --ledger`, push, then L13 procedure
 on L14, D27a, no calibration. No worker or label reads by the builder.
+
+## E87. L14 admission [before any prices]
+
+**63/63** admitted at `df8c3067a17:graph/eval11/l14-gate.json`
+`94d83f2d52bd…`, all **504/504** untimed bitwise checks. E85–86
+admission command under D22a with that gate pin →
+`graph/codex-tcov11/l14-admission.json:checks,supply` `96983972ddbd…`.
+`tools/tcov11/admit.py:audit` verifies all 77 eligible keys and all 63
+chosen, zero hits on each identity axis, D27a host receipt and live
+admission. GA3 44 additions, six 2→1 and four 4→1; GA2 nine additions.
+No label access. E87 timing drain acknowledged, no pool work.
