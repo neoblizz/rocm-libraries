@@ -2814,3 +2814,48 @@ and `predicted_delta` add the E writer service but `nodes` omits
 EPILOGUE and `edges` lists only grid fill. Add `perf:EPILOGUE->TIME`
 and its node in a linked addendum or consuming record, not by rewriting
 the seals. `counts.files_by_owner` predates the S32 handoff.
+
+## R171 — both remaining Slurm seals and all 28 tasks reconcile
+
+`tools/review12_snapshot.sh 208b7a99147 env PYTHONPATH=tools:tools/demand python3 -BP "$PWD/tools/review12_slurm.py" timed S08 S09`:
+jobs 624166/167 on `ae9e5ea847de`, M3000108 750 W, eight bus matches
+1002:74a1:00, 51/33 clock samples, D13 margins +677.475/+714.918 s.
+Both pushed commitments `34dc7776240` at 09:56:22 PST before 09:57:31
+reveal. Raw reconstruction matched label digests `5cdd3256b11a` and
+`0f3d7337ad2a`. `python3 -B tools/review12_score.py 208b7a99147 S08 S09`:
+P1 minus zero −.41781 [−.60970,−.28033] and −.44444 [−.69358,−.25821].
+Gain calls 1/6 and 0/3. Add 202 firsts, no files: 42,729 in 158/859.
+
+Checked `023f3bad561:graph/codex-sweep12s/slurm.json:tasks` against the
+23 private ID files (alternate, five two-task inventories, nine gates,
+eight timings), alternate result and committed inventory/gate/trace
+physical IDs, receipts and exits. 21 complete; six failures all inventory;
+S07 alone cancelled, null start and end matching R168 at 09:53:09.
+No independent live queue query. Summing `sNN-score.json:all.methods.P1.signs`
+gives 17 wins, 99 losses, 13 unresolved in 129 calls, not 17/116.
+
+## R172 — S49 numbers reproduce, decisions remain provisional
+
+`python3 -B tools/review12_cut.py s 208b7a99147` recovers 5,900 bodies,
+263 D19, 674 D28, 202 D28b and 1,100 D29b. R163 method on `collect`'s
+D28b (seed 12296): S08 −.017719 [−.024618,+.000559], S09 +.003643
+[−.019374,+.016305]. Checking `649af3a64ca:notes/claude-steer-12.md:S49`
+on S08 then S09 yields −.004826 [−.021183,+.001378]. This does not
+establish improvement or absence of an effect. For D29b, 2 resolved
+gains in 1,100; Beta(3,1098) .975 quantile .00655232. Bounds resolved
+gain incidence in this node's eligible additions, not true gains on all
+machines. Recheck both against the 15:00 publication, no pool borrowing.
+
+## R173 — E1b is a distinct prospective protocol
+
+`python3 -B tools/review12_e1.py pilot` matched every reported E1
+refusal to R169. `aaa43fca2ac:graph/codex-sweep12p/e1b-freeze.json`
+ptq `5a4023d3e994` pushed 09:57:39 PST, after S48. Verified the original
+272 ordered witnesses and per-arm flags unchanged, only trailing `1`
+removed from the shared argv. Same client, timer, scoring and parser
+sources. The new wrapper `tools/sweep12p/e1b_run.sh` stages separately.
+Pilot `7432dea8be83` for `cov12-0007461247896c90` records both exact
+commands, exits 76 and matching normalized stages. Pilot capture digests
+are in the receipts; I did not independently read those two raw traces.
+This is not timing or a new held-out draw. R171–173 sent to steering
+and both sweeps.

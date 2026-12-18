@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_e1.py [prefix_pairs|freeze|failures] (read-only; defaults to all 272)."""
+"""Usage: python3 -B tools/review12_e1.py [prefix_pairs|freeze|failures|pilot] (read-only; defaults to all 272)."""
 
 from collections import Counter
 from datetime import datetime, timedelta
@@ -16,6 +16,7 @@ from review12_cut import pushes
 ROOT = Path.home() / 'pt-data/codex-sweep12p'
 STEM = 'graph/codex-sweep12p/e1-'
 PIN = 'cffb94d4e9c'
+SECOND = 'aaa43fca2ac'
 
 
 def arguments(expected, captured, positions, aliases):
@@ -181,8 +182,53 @@ def failures():
         start, begin, end, stop = map(datetime.fromisoformat, [record['start'], slot['start'], slot['end'], record['end']])
         require(max(last, low) <= start <= begin <= end <= stop < high + timedelta(seconds=1), 'slot outside window')
         last = stop
+    result = json.loads(blob(SECOND, STEM + 'result.json'))
+    require(result['captures'] == sha(capture) and result['refusals'] == {'bench error': 272} and
+            result['n'] == 272 and not result['passed'] and result['agree'] == result['gap_n'] == 0 and
+            result['median_abs_log_gap'] is None, 'E1 reported outcome')
+    for row, record in zip(result['rows'], records, strict=True):
+        require(row['slots'] == record['slots'] and row['case'] == record['case'] and not row['agree'] and
+                row['refusal'] == 'bench error' and 'gap' not in row, 'E1 scored a refusal')
     print('rejected', len(records), sha(capture), 'first dispatch margins local / pool',
           (local[0] - pushed).total_seconds(), (datetime.fromisoformat(records[0]['start']) - pushed).total_seconds())
+    return seal
+
+
+def pilot():
+    parent = failures()
+    path = 'graph/codex-sweep12p/e1b-freeze.json'
+    raw = blob(SECOND, path)
+    proof = json.loads((ROOT / 'e1b-witness.json').read_bytes())
+    branch = 'origin/pt/codex-sweep12p'
+    revision = git('rev-parse', SECOND).decode().strip()
+    pushed = pushes(branch)[revision]
+    registry = json.loads(blob(SECOND, 'orchestration/ledger/frozen.json'))['polymorphic-tensile/' + path]
+    require(sha(raw) == proof['sha256'] == registry['sha256'] and proof['publication']['branch'] == branch and
+            proof['publication']['revision'] == revision and datetime.fromisoformat(proof['publication']['pushed']) == pushed
+            and (ROOT / 'e1b/e1-freeze.json').read_bytes() == raw and
+            json.loads((ROOT / 'e1b/e1-witness.json').read_bytes()) == proof, 'E1b publication')
+    require(blob(PIN, STEM + 'freeze.json') == blob(SECOND, STEM + 'freeze.json') and
+            sha(blob(SECOND, STEM + 'sample.json')) == parent['sample'], 'changed parent')
+    pilot_raw = (ROOT / 'e1b-pilot.json').read_bytes()
+    witness = json.loads(pilot_raw)
+    job = parent['rows'][0]
+    flags = parent['flags'][:-1]
+    require(set(witness) == {'S', 'T'}, 'pilot arms')
+    for arm, entry in witness.items():
+        require(entry['code'] == 76 and entry['argv'] == job['flags'][arm] + flags and
+                entry['stages'] == job['witness'][arm]['stages'] and re.fullmatch('[0-9a-f]{64}', entry['capture']),
+                'different pilot')
+    sources = dict(parent['sources'], **{'e1b_run.sh': sha(blob(SECOND, 'tools/sweep12p/e1b_run.sh'))})
+    for name, digest in sources.items():
+        require(sha(blob(SECOND, 'tools/sweep12p/' + name)) == digest, name)
+    for name in ('tools/sweep12p/e1_score.py', 'bench/remote/fe2_run.py', STEM + 'scorer.sha256'):
+        require(blob(PIN, name) == blob(SECOND, name), 'changed scorer')
+    expected = dict(parent, schema='sweep12p/e1b-freeze/1', panel='E1b', flags=flags, sources=sources,
+                    pilot=witness, pilot_sha256=sha(pilot_raw), original=sha(blob(PIN, STEM + 'freeze.json')),
+                    scorer=sha(blob(PIN, STEM + 'scorer.sha256')))
+    require(json.loads(raw) == expected, 'unauthorized E1b change')
+    print('E1b', sha(raw), 'push', pushed.isoformat(), 'pilot', job['case'], sha(pilot_raw))
+    return expected, pushed
 
 
 if __name__ == '__main__':
@@ -190,5 +236,7 @@ if __name__ == '__main__':
         freeze()
     elif sys.argv[1:] == ['failures']:
         failures()
+    elif sys.argv[1:] == ['pilot']:
+        pilot()
     else:
         audit(int(sys.argv[1]) if len(sys.argv) > 1 else 272)
