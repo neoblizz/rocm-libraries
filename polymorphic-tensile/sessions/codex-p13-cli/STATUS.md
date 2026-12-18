@@ -2,6 +2,7 @@ Phase: BENCH
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- Lane 7 terminal exit 4, 49 journals. Index 31 F4 refused: both untimed processes exited 0 with no solution at the pinned client's testing_matmul.hpp:6280, no trace or timed slot. Device split unobserved, not a resolver discrepancy. Lane 4 terminal exit 0, 50 journals. Lane 3 running. No verdict before F3.
 - ACK R299: reviewer matched all 1,811 synthetic Wilson endpoint pairs, 66 masked tests at d9d6e0386d9 and smoke 48 suites / 1,774 tests at 653e080b9b2. At 23:26:43Z pool time: 28,32,0,35 terminal journals on 3,4,6,7 respectively. Counts only, not verified outcomes.
 - Masked regressions including separate-primary vs pooled synthetic check: 185 passed (Python 3.12), 66 protocol/analysis tests passed (3.10). Offline path reproduced R290 summaries exactly. Reviewed gate files unchanged. Commands in notes.
 - ACK 15:05:44, 15:07:06, R292–294, S76 and 15:12:41. E3R-A1 (9b683f1937a) was proposed after R290: separate replication on lanes 3,4,6,7 only, 200 never-attempted positions. No backfill or change to E3. Pooling is descriptive only. C and review-13 compute independently; B had closed before the first result.
@@ -21,10 +22,10 @@ Next:
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:27:56-08:00
+Last-updated: 2026-12-18T15:33:11-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-E3R 3,4,7 running. Lane 6 refused; its idle probe overlapped lane 4's HIP query.
-No witness until 161837397 ns after release. Overlap is not attribution.
-R299 closed R298. 95 terminal journals at 23:26:43Z pool time. No verdict before F3.
+E3R 3 running; 4 finished; 6 refused; 7 finished with one F4 refusal.
+Index 31 no solution S/T, exit zero but no trace. No timed slot or resolver claim.
+R299 closed R298. Will send evidence at terminal. No verdict before F3.

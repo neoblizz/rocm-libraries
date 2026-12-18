@@ -1497,3 +1497,21 @@ uv run --offline --python 3.10 --no-project --with pytest python -B -m pytest -p
 
 185 passed under 3.12.3, 66 passed under 3.10. The second set is a
 subset on a second interpreter, not 66 additional unique tests.
+
+### E3R index 31 · F4 refusal [operations]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+On lane 7, index 31 had **two exit-zero untimed processes but no trace**.
+Both diagnostics in `bundle/run/geometry/031/{S,T}.err` have SHA-256
+`1fdff88d46af100c8a7ce6f08c845fa02973422478c344c78803a4c643e5c6c8`.
+They identify `testing_matmul.hpp:6280` (no solution). In the frozen
+client `f117d96005a:projects/hipblaslt/clients/common/include/`,
+`testing_matmul.hpp:6261–6280` puts this check on the explicit-index path
+**after** selection was attempted. The `heuristicResult` list was empty.
+`hipblaslt_test.hpp:CHECK_SOLUTION_FOUND` prints the diagnostic and returns
+when its count is zero. That does not identify which constraint failed.
+The frozen `e3_geometry.py:resolve` requires the capture exit and trace,
+not exit zero. `e3_run.py:run_rows` recorded the refusal without a timed
+slot. Planned `g=3`; device split unobserved, **not** a discrepancy or
+a loss. No replacement, altered flags, new timing or hypothesis test.
