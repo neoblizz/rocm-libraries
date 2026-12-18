@@ -848,3 +848,33 @@ controller and ledger hashes, 289 prefix unchanged and 397 sealed lines
 missing including process 402. **Descriptive only, no more attempts,
 score, resolution, GPU transfer claim or reuse as fresh supply.** Keep
 the 11 earlier quarantined records and these four out of disclosure.
+
+## R54 — the first Linux control timing predates D25
+
+`ed5d7c768ea:notes/codex-burst11.md:B10` and the private `w-timed`
+receipt and ledger: the four exposed controls **already ran** on
+Linux. Both events match `2015e2c7d14:graph/burst11/w-timed.json`,
+exact device binding, return 0, timed start 07:26:54 and receipt end
+07:28:53 UTC on December 18. This is not a missing B8 freeze. But
+the output-correctness gate there is not the new resolution gate
+specified at 23:38 PST. No Linux timing values inspected here.
+Do not retroactively call those thresholds preregistered. Require
+explicit prospective authorization for a distinct one-shot control
+trial, no node shopping; otherwise no phase-11 W. Bind the venue and
+gate before any held-out forecast. No workstation fallback.
+
+`tools/review11_shadow.py 6d660d813b5` independently rebuilt the
+W1b six-arm permutation, 1,152 event slots, all paired contrasts,
+floors and endpoint vetoes against score commitment `49b78b7a331`.
+Zero vetoes are not evidence of equivalence or adequate resolution.
+
+## R55 — GF disclosure meets the amended contract
+
+`tools/review11_score.py 522b3e8d7df GF` checked the commitment,
+eight P7 witnesses, publication boundaries at 0, 138 and 289, all
+34 locks (longest 37.2 s), sealed receipts, gate identity, 229 first
+and 168 repeat observations and clones. Missing repeats are null.
+`graph/edits/codex-eval11-gf.json:measured_delta` is descriptive only;
+no score file. No use of unsealed bytes. R45 prior walk extended
+through X3sb/c at `43385b99a05` and X4ma/ea/va at `96884882354`
+(`tools/review11_panel.py:tables`); carry all 23 additional exposures.
