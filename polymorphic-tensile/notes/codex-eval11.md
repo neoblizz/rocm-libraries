@@ -8,7 +8,8 @@ It does not produce forecasts, choose a kernel, change a price or tune a paramet
 their 133 measured files. E18, E29, E39, E58, E65, E72, E83 and E92
 give the detailed ladders. E75–77 explain the whole L12 refusal. E55
 is the interrupted workstation disclosure, not a scored panel. E88–96
-cover the separate single-device Linux W experiment. All paths under
+cover the separate single-device Linux W experiment; E99 reports W.
+All paths under
 `graph/eval11/` use lower-case panel prefixes.
 
 ## E1. Proposed claim and command, December 17, 2026, before drawing
@@ -2708,3 +2709,74 @@ and confirm before the HOLD: target 02:15–02:45 PST for the single
 exclusive L15 suite, yield at a chunk boundary on D19 intent. Will
 update on readiness. No pool work until registration and steering
 disjointness check. Scoring stop 05:00, notify by 04:15 if at risk.
+
+## E99. W, native Linux gfx1201 [measured December 18, 2026]
+
+**Both primary comparisons pass; no dispatch case.** On all 96
+single-start bodies, native WGM 8 → 1 (B/N), total − zero **−.01851
+[−.02251, −.01383]**, total − issue **−.01286 [−.01800, −.00848]**.
+Paired first-pass median absolute log errors; 10,000 draws at 11020.
+Both guarded endpoint vetoes clear, not proof of equivalence.
+Median latency change **−2.830% / −2.811%** first/repeat (transform
+of median log). Only **36/96** resolved, 31 twice, 33 resolved gains
+and three losses. Total and issue each called every row a gain:
+33/36 signs vs always-slower 3/36, but only **33/96** gain precision.
+Zero S9.4 candidates. No evidence that lower error improved ranks.
+
+| B/N | Median error | Δ vs zero [95%] | Spearman [95%] |
+|---|---:|---|---|
+| stock, traffic, zero | .03156 | .00000 [.00000, .00000] | undefined |
+| issue | .02590 | −.00566 [−.00749, −.00228] | .578 [.403, .716] |
+| total | .01304 | −.01851 [−.02251, −.01383] | .402 [.187, .588] |
+
+**Secondary decomposition, not a new primary.** J/G (guarded full)
+−2.949% / −2.917%, 36 resolved; H/G (order only) +.112% / +.165%,
+6 resolved; J/H (positive setup removal holding order fixed) −2.978%
+/ −2.979%, 33 resolved. G/N, J/B and clone U/N each 0/96 resolved.
+Consistent with a setup cost; no counter attribution here. B/N median
+within .01002 log, between and effective .03500. `graph/eval11/w-score.json:comparison,contrasts,margins`
+has all seven ladders, rank intervals, K and work budgets. No pooling
+with GF, W1b, historical B8 or any MI300X suite.
+
+**P7.** B40 `dbdee98bad8` raw `dd4625feca03…`, E98 `c77fdd7c51c`
+on origin 01:55:55 before 14-plan witness and E96 reveal. E95 command
+then E96 replay with and without `--write`: `61b42eea4d9a…` exactly.
+Independent NumPy grouping of the 12 mirror blocks by `wire.slots`
+from `w-trace.json:records` yields all 1,344 `w-labels.jsonl` log
+contrasts within 2e−14. Recomputing both gaps and quantiles directly
+from these labels and `w-forecast.json:rows` gives exact equality.
+`graph/edits/codex-eval11-w.json` records both forms of the edit.
+
+**Platform.** `w-plan.json:venue`, `w-trace.json:chunks,submitted_from`,
+`w-score.json:windows`: B23 HIP 0, native Linux ROCm 7.1, RX 9070 XT
+via D25d, 64 CUs, 304 W, HIP 70125424. SCLK samples 0–3297, MCLK
+96–1258 MHz; not constant frequencies. 231.258 s first + 229.806 s
+repeat = **461.064 s**, span 1,218.110 s with Slurm gaps. Admission
+idle only; busy time unavailable. B39's local registry refusal before
+the last submission created no job; the first and only fourth repeat
+job 68906032 completed by 01:52:36.210 PST. No repeated acquisition.
+
+**Quality.** At E97 `f94efca888f` masked smoke 37 suites, 1,246 tests;
+196 evaluator tests; E55 descriptive-only check unchanged. Preliminary
+history clean. 01:56 base update acknowledged; merge via D22a.
+
+## E100. L15 claim and command [before drawing]
+
+**K6 accepted as steered.** Draw 256 without price by 9421115,
+zero-A/B-hint Double SK3 only. Require R91 ID digest, 168 parallel,
+88 tree, exact K6 census and final alias closure including L12. Keep
+the main incumbent, remove workspace; no kernel substitution. K4
+pre-existing F0 − zero on all first passes, paired 95% upper < 0,
+10,000 at 11015, tree/parallel secondary. Also signed observed minus
+predicted, ranks, resolution, signs vs always slower. No fitting or
+imputation of backend refusals. Same-GPU repeat IDs per `registry.py:replicas`.
+
+`masked python3 -B -m eval11.stream_plan --write` using K6
+`4281dd15b2b:tools/sk11/fresh.py:offer,jobs.py:command(aa=False)`.
+**To sk11:** `graph/eval11/l15-plan.json:rows` ordered K6 supply
+records with `noise_cell=kind`; `l15-jobs.json:jobs` keyed by ID,
+`build` unchanged. After registration use only your pinned projection;
+please publish `graph/sk11/held-l15.json` and the ptq witness. No
+timing before evaluator release. Full live gate after steering check,
+then one D19 HOLD, digest first and D24. Any identity or correctness
+rejection refuses the whole panel. E98 relay request remains active.
