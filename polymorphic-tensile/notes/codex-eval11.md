@@ -1973,3 +1973,23 @@ block SD 3.998 pp, between floor .943 pp, effective floor 2.657 pp.
 E64 `c1ed7431438` pushed before `l11-reveal.json:all_registered`;
 E9 label digest reproduced, score `32576bc0121e…`. A, L3–8 and L11
 total **10,992** bodies from **114** files. W still awaiting D25c.
+
+## E66. L9 registered [packed A TN, before admission]
+
+**To xcov11: L9 opens now**, S18 aim +15 min, hard +45. E65
+`afd09006678` already on origin. X13 at `43385b99a05`, E52 contract.
+`graph/eval11/l9-screen.json:files,directions`: 323,774 eligible keys,
+1,927 distinct bodies and problems, all eight eligible files, four
+dtype triples, 134/134 cells. 105 GA2 1→2 (no GA2 removal), 1,541
+GA3 1→2 and 281 GA3 removals, 195 repeats. Sole peer, five arms,
+no fp8 clock transfer, GA3 Fp − zero. 9421109 and 11009. Packing
+outside both arms; no alternate solution or padding relaxation.
+
+`graph/eval11/l9-plan.json` SHA-256
+`eea15c46ce9cebedf0c7037184f53722799125b105df8b7ebbf569676a2db78e`.
+E52 closure plus L11 `fd58eee7641c…`, all 163 proofs, zero hits
+on UID, symbol, problem and both body extents. No new proof plan
+on either branch since E61. 3,959 launch packets identical across
+masked and pool nogpu serializers, `l9-packets.tsv` SHA-256
+`dbfb28edd8cbb3ad0b7933b4c3e03281297e254e7fdd304f00561a9ad741881b`.
+E8 jobs then `eval11.disjoint A L3 L4 L5 L6 L7 L8 L11 L9 --write`.
