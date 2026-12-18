@@ -41,6 +41,22 @@ kernels. Missing hashes have a reason and never form a group. An optional
 `dominance(fingerprint)` callback can return an external group key or `None`;
 no scorer, comparison or kernel choice runs by default.
 
+To deduplicate across files without materializing edit plans for all shapes,
+pass a stream of `solution_fingerprints` to `equivalence_groups`:
+
+```python
+from tensilelite.OptGraph import equivalence_groups, solution_fingerprints
+
+groups = equivalence_groups(
+    fingerprint for path in logic_files for fingerprint in solution_fingerprints(path)
+)
+```
+
+This visits unreferenced solutions and non-exact libraries too. Look at
+`fingerprint.unsupported_reason` for incumbents that cannot be replayed, e.g.
+handwritten code or `NoReject`. These have no active-signature group. The
+solution ID is the stored UID or, if absent, the YAML digest and slot.
+
 ## Inspect the graph
 
 `load_logic(path)` uses `LibraryIO` to construct live gfx942 solutions.
