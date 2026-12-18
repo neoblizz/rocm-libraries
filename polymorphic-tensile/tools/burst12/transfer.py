@@ -169,6 +169,30 @@ def screen():
     return admitted, dict(summary=summary, masks=masks, proof=proof, rows=detail)
 
 
+def availability():
+    from burst12 import rates95
+
+    hardware = rates95.hardware()
+    rows, report = screen()
+    checked = (PUBLIC / 'equality-screen.json').read_bytes()
+    require(checked == encode(report), 'different CPU frame')
+    results = {}
+    ready = {}
+    for key, row in rows.items():
+        bill = rates95.pair(row)
+        reason = bill.get('abstain')
+        if reason is None:
+            ready[key] = row
+        results[key] = dict(file=row['file'], reduction=row['reduction'], refusal=reason, hints=row['hints'],
+                            endpoints=bill['endpoints'] if reason else None)
+    summary = {}
+    for kind in STRATA:
+        files = Counter(row['file'] for row in ready.values() if row['reduction'] == kind)
+        summary[kind] = dict(files=files, capped=sum(min(count, 12) for count in files.values()),
+                             outcome=Counter(row['refusal'] or 'priced' for row in results.values() if row['reduction'] == kind))
+    return ready, dict(screen=sha(checked), hardware=hardware, rows=results, summary=summary)
+
+
 if __name__ == '__main__':
-    require(sys.argv[1:] == ['screen'], __doc__)
-    sys.stdout.buffer.write(encode(screen()[1]))
+    require(sys.argv[1:] in (['screen'], ['availability']), __doc__)
+    sys.stdout.buffer.write(encode({'screen': screen, 'availability': availability}[sys.argv[1]]()[1]))

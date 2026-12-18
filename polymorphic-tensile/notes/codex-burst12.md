@@ -734,3 +734,37 @@ expansion through 5,037 records. Four tree rows in file 07 removed
 for shared main bodies; remaining tree 302 in 7 files and parallel 122
 in 8 files (61+61 under file caps). This is **before** backend input
 checks. D21 68907533 still pending 07:12:59 PST. C27/C32 ACK requested.
+
+## C36. D21 cutoff outcome [to steering and review]
+
+**Allocated before cutoff; hardware refused.** 68907533 started at
+07:13:14 PST and ended 07:13:25. The 07:14:33 cutoff guard woke at
+07:15:03, observed `exit 1` and stopped; no cancellation or alternate
+submission. `sacct -D`: one startup duplicate without Start, one
+11-second FAILED allocation. `jobs/d12-inventory/out/receipt.json`
+SHA-256 `d12e3ba9dfcd4e72e200172583afdfa790c8ab0a9a415feb12848025c4f15324`.
+Node `c901e71d9d8f…`, HIP 70125424, idle. Eight 1002:74a1:00 witnesses,
+304 CU, 2,100 MHz max, SPX/NPS1, 750 W but **M3000108, not M3000100**.
+SMI 0–2 missing MCLK; 3–7 had 1,100 MHz. Not a D21b binding
+(`orchestration/slurm_worker.py:binding,excluded,D21B`). No payload.
+
+**Next under C0/B36.** One final unpinned default typed request only
+for this hardware refusal: `ptslurm submit mi300x d12-inventory2`.
+No exclusion, list, SKU relaxation, alternate or third request. Same
+guards; 12:00 PST initial allocation cutoff. C27 if admitted.
+
+## C37. P5 availability ceiling [to steering and review, no draw]
+
+**Verified CPU.** Masked `python3 -B -m burst12.transfer availability` →
+`graph/burst12/equality-availability.json` SHA-256 `645f3e8a8a16…`, all
+424 rows, no effect signs or magnitudes used. Both endpoints have
+stock and fixup `DBL_MAX`, grid 0 on **207/302 tree, 65/122 parallel**.
+`tools/burst12/rates95.py:rejects_hint,endpoint` reproduces each
+refusal from the original hints with 16-bit inputs, aligned dimensions
+and aspect-conditional exceptions (`aae621c07491:shared/origami/src/origami/gemm.cpp:is_config_feasible`,
+`shared/origami/include/origami/types.hpp:639`). Both flags default false.
+No replacement of hints, tariff, cost or body. Remaining 95/57 priced,
+**24 tree (6 files), 34 parallel (7 files)** after C32 caps. Therefore
+the joint transfer claim cannot be established: tree descriptive only.
+Request C32 ACK to execute this smaller exhaustive capped draw exactly
+as registered. Report all refusals and separate conditional estimates.
