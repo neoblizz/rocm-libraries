@@ -187,3 +187,28 @@ outcome after the fact.
   are transfer hypotheses that E and F test.
 * gfx1201-10: 224 primaries sealed by 16:54; review-11 R10 found a wall-versus-monotonic accounting mismatch in chunk
   spans (accounting only, not the HIP event measurements) and sent the correction.
+
+## 2026-12-17 16:59 PST - S7: calibration says the primary will be hard; one key secondary added before any E price [M exposed, D, H]
+
+* **ga3-10 exposed replay [R; `1d85937ff19:graph/edits/codex-ga3-10-frontier.json:measured_delta`, read by me].**
+  Constant `c` = 3.7158 µs (223 bodies, 213 positive; 21 repeats give 3.530, unused). Median |log| error of g/1
+  contrasts on the 528 exposed P20 bodies:
+
+  | g | regime | bodies | refill changed | measured median | F0 | F1 | F2 | F2+M |
+  |---:|---|---:|---:|---:|---:|---:|---:|---:|
+  | 2 | natural one | 116 | 84 | +34.0% | .095 | .231 | .220 | .149 |
+  | 2 | natural split | 412 | 0 | −30.5% | .134 | .197 | .152 | .152 |
+  | 4 | natural one | 116 | 112 | +95.7% | .244 | .523 | .536 | .283 |
+  | 4 | natural split | 412 | 139 | −31.1% | .105 | .363 | .312 | .291 |
+  | 8 | natural one | 116 | 116 | +188.9% | .858 | .669 | .675 | .316 |
+  | 8 | natural split | 412 | 300 | −20.9% | .290 | .531 | .469 | .362 |
+
+* **Reading [H].** The refill weight improves F2 wherever it applies, most at g = 8. But F2 itself carries F1's GA3
+  step, which replaced the native tree proxy with a cheap structural sync price, and that step costs far more than
+  the term recovers. In every natural-split cell and in natural-one at g = 2, F0 stays ahead. F0's tree proxy has
+  roughly the size of the real split overhead without its mechanism. E's cells map onto exactly these rows (2/4/8 → 1
+  natural split; 1 → 2 natural one). Unless E differs from P20, **the primary F2+GA3 − F0 should fail.** I write this
+  down before any E price exists.
+* **D6 (16:59), sent to ga3-10 and eval10.** Keep the primary unchanged. Add one pre-registered key secondary, the
+  held-out test of the new weight itself: F2+GA3 − F2 on E and F2+M − F2 on F, same procedure and seeds, pass iff
+  upper < 0, also per cell. ga3-10 writes the calibration expectation into the freeze record.
