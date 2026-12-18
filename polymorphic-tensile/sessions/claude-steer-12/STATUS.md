@@ -32,6 +32,8 @@ Phase: RESEARCH
 
 - S14: P5 gfx950 node bound (first clean inventory; ROCm 7.2.2 re-pinned before any measurement, disclosed, uniform); exposed profiles + masked builds ACKed. D21 request pending since 06:29 (fallback cutoff 07:14).
 
+- S15: SG forecast frozen 06:38 (P1 price calls only 28/1,000 removals gains -> recall > .16 nearly impossible; logged pre-timing). K2 service calibration measured on independent primitives (repeat run; capture 1 quarantined).
+
 ## Next
 - Watch for: model12 P3a microbenchmark contract (07:00) and P1 replay (08:00); eval12 SG registration (07:45); first pool chunks (fabric12 synthetic, model12 microbenchmarks, eval12 gates); burst12 counter viability.
 - Pool: lanes 0-3 builders, 4-7 eval12 gates; track sampled inactivity with explicit cutoffs.
@@ -40,7 +42,7 @@ Phase: RESEARCH
 - None. Risk: GA4 fresh supply is small (at most 32 rows before D27 closure).
 
 ## Last-updated
-2026-12-18T06:37:11-08:00
+2026-12-18T06:39:29-08:00
 
 ## Summary
 Phase 12 steering started 06:06; S1 issued 06:14 (owners, primaries, pool lanes, deadlines; P3b -> new codex-fabric12).

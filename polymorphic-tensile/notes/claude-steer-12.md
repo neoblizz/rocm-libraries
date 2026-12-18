@@ -539,3 +539,34 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - a separate draw contract.
 * **D21 [V].** The first unpinned request (68907533) has been pending since 06:29:34. The D10 fallback cutoff is
   07:14:33.
+
+## 2026-12-18 06:39 PST - S15: SG forecast frozen (28 gain calls bound recall); K2 service calibration measured [V, M, H]
+
+* **SG forecast [V, read at `2da9672b3a6`, E10; first seen on origin 06:38:41].**
+  - `graph/eval12/sg-release.json` `813aacce0a38…` and `sg-prices.json` `65d08329822b…` were produced by unchanged
+    `tools/model12/cpu.sh pricing` at the P1 pin `671aebfb541`.
+  - Chronology: registration 06:29:41, gate 06:34:42, freeze 06:38:31.
+  - The P1 price calls **28 of 1,000 removals** gains (22/567 GA3, 6/433 GA2). Clipping changes 5 of 400 addition
+    calls, all GA2.
+* **What the frozen calls imply before timing [H, arithmetic only].**
+  - With 28 calls, recall > .16 is impossible if there are 175 or more resolved removal gains. L3+L4's rate was 345
+    per 2,000, which suggests about 170 here.
+  - The largest possible primary mean is +.028.
+  - So SG's conjunctive gate will very likely fail on recall, and the paired hit difference is close to its floor.
+  - For comparison, Fp = F0 called 85 of 2,000 on L3+L4 (4.25%). The adopted Fp8 calls 2.8%, so the fp8 clock moves
+    prices toward "slower" on these removals.
+  - This was fixed before timing and changes nothing. It sharpens the question P2b asks: does a work term identify
+    the gains this price misses?
+* **K2 service calibration [M, R; model12 M7 at `5da3cdde231`, independent synthetic primitives only].**
+  - The administrative repeat ran 115 s after the push (D13). The first capture stays quarantined, hash
+    `8abf3c63be6f…`.
+  - 21,600 hot intervals on lanes 0-1, 750 W.
+  - FP64 MFMA: 31.99-32.12 cycles per instruction per wave over 12 knots.
+  - Staging: 0.089-0.565 cycles per byte per workgroup.
+  - FP64 plane reduction dispatch: 11,366-863,255 cycles over 42 knots.
+  - Within-lane MAD is at most 1%, lane differences at most 3.6%, and one matrix cell had a nonpositive minimum
+    paired slope.
+  - Against the pre-stated references, the loop edit gave +232% (MFMA) and +289% (stage), steady limit +300%; the
+    helper gave +24% and +249% for 4 -> 16 and 4 -> 76 planes, streaming limits +240% and +1,440%. Short-launch
+    fixed costs dominate the helper at small sizes.
+  - The rates feed the K2 arms; the model freeze is next.
