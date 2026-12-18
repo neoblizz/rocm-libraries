@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G LABEL_COMMIT [--write]. No pricing or GPU access."""
+"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G|L LABEL_COMMIT [--write]. No pricing or GPU access."""
 
 import argparse
 from statistics import median
 
 import numpy as np
 
-from ga3_10 import confirm, forecast, released, support
+from ga3_10 import confirm, forecast, library, released, support
 from ga3_10.frame import OUT
 from graph_origami.evidence import ROOT, encode, parse, publish, require, sha, verified
 from perfwave9.panel import compact
@@ -141,7 +141,77 @@ def confirm_score(rows, peer):
                 overall=overall, cells=cells, restricted=restricted)
 
 
+def library_score(rows, peer):
+    methods, seed = confirm.METHODS, library.SEED
+    test = 'Fp minus F0'
+    secondary = [('F2+GA3', 'F2'), ('Fp+M', 'Fp')]
+    contrasts = [(name, 'F0') for name in methods if name != 'F0'] + [('F2', 'Fp'), ('F2', 'F1'), *secondary]
+    names = [' minus '.join(pair) for pair in secondary]
+    require(peer['inference']['n'] == len(rows) == 1000 and peer['inference']['contrast'] == test
+            and peer['inference']['seed'] == seed and peer['inference']['draws'] == 10000, 'different L primary')
+    overall = summary(rows, methods, seed, contrasts)
+    agree(overall, peer['summaries']['all'])
+    same_interval(overall['paired'][test], peer['inference'])
+    for key, value in overall['paired'].items():
+        same_interval(value, peer['contrasts'][key])
+
+    def refills(items, stats, audit):
+        moved = [item for item in items if item['extra']]
+        support = audit['restricted']
+        require(len(moved) == support['changed'] and all(item['natural'] == 1 for item in moved), 'wrong L movers')
+        for name, label in zip(names, ['key_secondary', 'composition_secondary'], strict=True):
+            if items:
+                same_interval(stats['paired'][name], audit[label])
+            else:
+                require(audit[label]['difference'] is None, 'empty L cell was scored')
+        restricted = summary(moved, methods, seed, secondary)
+        if moved:
+            for name, label in zip(names, ['refill', 'composition'], strict=True):
+                same_interval(restricted['paired'][name], support[label])
+            restricted['status'] = 'restricted, defined from predictions before labels'
+        elif items:
+            restricted['status'] = 'M not exercised (0 by construction)'
+        return restricted
+
+    movers = {'all': refills(rows, overall, peer)}
+    cells = {}
+    for cell, count in released.L_CELLS.items():
+        selected = [row for row in rows if row['cell'] == cell]
+        audit = peer['cells'][cell]
+        require(len(selected) == audit['n'] == count, 'wrong L cell')
+        stats = summary(selected, methods, seed, contrasts, exact=True)
+        if selected:
+            agree(stats, audit)
+            same_interval(stats['paired'][test], audit['primary_contrast'])
+        movers[cell] = refills(selected, stats, audit)
+        require(movers[cell]['n'] == released.L_SUPPORT.get(cell, 0), 'wrong L support')
+        cells[cell] = stats
+    strata = {}
+    for field in ('dtype', 'input_output', 'layout', 'size_class', 'macro_class'):
+        levels = {row[field] for row in rows}
+        if field == 'size_class':
+            levels = {size + '/' + depth for size in ('small', 'medium', 'large')
+                      for depth in ('shortK', 'midK', 'longK')}
+        require(levels == peer['strata'][field].keys(), 'different library strata')
+        strata[field] = {}
+        for level in sorted(levels):
+            selected = [row for row in rows if row[field] == level]
+            audit = peer['strata'][field][level]
+            stats = summary(selected, methods, seed, [('Fp', 'F0')])
+            require(stats['n'] == audit['n'], 'different marginal denominator')
+            if selected:
+                agree(stats, audit)
+                same_interval(stats['paired'][test], audit['primary_contrast'])
+            strata[field][level] = stats
+        require(sum(item['n'] for item in strata[field].values()) == len(rows), 'incomplete L stratum')
+    return dict(primary=test, population='All priced L incumbents; S9.4 only in GA x direction cells',
+                key_secondary=names, seed=seed, draws=10000, overall=overall, cells=cells, restricted=movers,
+                strata=strata)
+
+
 def analyze(group, rows, peer):
+    if group == 'L':
+        return library_score(rows, peer)
     if group == 'G':
         return confirm_score(rows, peer)
     methods, seed = forecast.methods(group), forecast.SEEDS[group]
@@ -191,6 +261,16 @@ def record(group, rows, source, results, observed, digest):
     full = results['overall']['paired']
     measured = dict(file=observed.relative_to(ROOT).as_posix(), sha256=digest, key='observed',
                     metric='100*(T/S-1), median block ratio, positive slower; first passes in plan order')
+    if group == 'L':
+        contract = parse(verified(library.EDIT, released.L_FREEZE))
+        source['contract'] = contract['evidence']
+        return dict(contract, schema='ga3-10/library-measured/1', panel=group, status='held-out; scored',
+                    measured_delta=measured, evidence=source, tests=results, noise=noise, qualified=decisions,
+                    verdict=dict(primary=full[results['primary']]['upper_below_zero'],
+                                 key_secondary={name: full[name]['upper_below_zero'] for name in results['key_secondary']},
+                                 enable=any(decisions.values())),
+                    interpretation='Class sample, not traffic weighted. No inference on GA2 removals or small/longK. '
+                                   'No selection or substitution. Marginal intervals are not deployment tests.')
     if group == 'G':
         contract = parse(verified(confirm.EDIT, released.G_FREEZE))
         source['contract'] = contract['evidence']
@@ -225,6 +305,10 @@ def score(group, revision, write):
     publish(observed, raw, write)
     publish(ROOT / f'graph/edits/codex-ga3-10-{group.lower()}.json', encode(result), write)
     print(group, result['verdict'], result['noise'])
+    if group == 'L':
+        for name in (results['primary'], *results['key_secondary']):
+            print(name, results['overall']['paired'][name])
+        return
     if group == 'G':
         print(results['primary'], results['overall']['paired'][results['primary']])
         for population, item in results['restricted'].items():
@@ -237,7 +321,7 @@ def score(group, revision, write):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=[*support.CELLS, 'G'])
+    parser.add_argument('group', choices=[*support.CELLS, 'G', 'L'])
     parser.add_argument('revision')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()

@@ -935,3 +935,65 @@ strata and all 12 native fallbacks by packet and reason. Fp changes 11
 GA2 adds / 213 GA3 adds / 179 GA3 removals vs F0. M changes 37 / 437 /
 0 respectively. Verified every endpoint increment using `released.py:composition`
 and `support.py:activation`. No change to G pricing code or profiles.
+
+## 18. L held-out result [S17; library transfer]
+
+**Primary passed for magnitude, not deployment.** On all 1,000 priced
+incumbents Fp minus F0 **−.036442 [−.045701, −.026725]**. Individual
+errors fell on 293, tied on 597 and rose on 110. No dropped dispatch,
+label, or fallback. First passes in plan order; median absolute error in
+ln(T/S); paired differences of medians, 10,000 resampled bodies, percentile
+95% intervals, seed 10034 restarted per population. Observed % is median
+100 × (T/S − 1), positive slower. `graph/ga3-10/l-observed.jsonl`,
+`graph/edits/codex-ga3-10-l.json:tests`. No pooling across interventions
+for decisions. All subgroup intervals are marginal, not simultaneous.
+
+|Intervention|n|Observed %|F0|Fp|F1|F2|F2+GA3|Fp+M|Fp vs F0|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+|All|1000|+56.60|.18555|.14911|.28401|.26273|.23563|.17039|−.03644 [−.04570,−.02673]|
+|GA2 add|57|+67.36|.26268|.26268|.14388|.14319|.12590|.19271|0 [−.00699,0]|
+|GA2 remove|0|–|–|–|–|–|–|–|no test|
+|GA3 add|650|+69.05|.16354|.14849|.32477|.33460|.26839|.18675|−.01505 [−.02770,−.00418]|
+|GA3 remove|293|+39.20|.19869|.14056|.25771|.18185|.18185|.14056|−.05813 [−.07769,−.04348]|
+
+**Why not combine every term?** Stock and zero tie at .44855, ext .20673.
+Replacing native reduction at Fp's clock (F2 minus Fp) adds **+.11362
+[+.09478, +.12883]** error. M helps on this weaker bill: F2+GA3 minus
+F2 **−.02709 [−.03730, −.01821]**. Fp+M minus Fp **+.02128 [+.01040,
++.02934]**: hurts the primary model. On 474 price movers alone, respective
+differences **−.12096 [−.14736, −.08454]** and **+.03828 [+.02327,
++.05664]**. Among 437 GA3 movers, M improves F2 by .12961 and worsens Fp
+by .05278. The direction is not universal: on 37 GA2 movers, Fp+M minus
+Fp −.05326 [−.14266, −.00342]. Small secondary subset, not a policy or
+a substitute primary. No M test on automatic removals.
+
+**Transfer limits.** `tests.strata` reports all nine methods and the
+primary separately by input type, input/output, layout, size and macro
+class. bf16 −.05108 (410), f16 −.04448 (337); all four corresponding
+input/output intervals exclude zero. f32 (253) identical by construction.
+NN, TN and TT favor Fp, NT −.01757 [−.02603,+.00621] inconclusive.
+Medium and large macros favor Fp; small +.00195 [−.00334,+.00383].
+Only medium/longK and large/longK have strictly negative upper bounds
+among size classes, no small/longK supply. This estimates the class
+sample in §17, not traffic, all gfx942 entries or another architecture.
+
+**S9.3/4.** 101 repeats, median between-run drift 1.101 pp, within-run
+SD 3.194 pp, combined floor 2.173 pp. None of the 15 effects below 3%
+resolved twice. Fp 950/983 signs vs always-slower 963, F0 952. Of 37
+predicted Fp gains, **8** wins, 21 losses, 8 unresolved; **7/29** wins
+above two floors. GA2 add, GA3 add and GA3 removal respectively: 51/57,
+637/642, 262/284 signs; 0/6, 0/12, 8/19 gains. No arm in any cell meets
+the gate. Retain incumbents unchanged; **no automatic enablement**.
+
+**Replay.** `f2f2d1aa58b` pushed 18:41:35 PST, verified; `fbc9545d2b8`
+receipt pushed 18:44:36 PST. Timing by eval10 only. `PYTHONPATH=tools
+python3 -B -m ga3_10.score L ed5c4b14b41` verified the freezes, receipt,
+commands and all 1,000+101 timed slot pairs, floor and sign decisions,
+published labels, mover sets, cell and marginal intervals. No fingerprint
+drift across 8,808 timed pattern checks. Same primary eight locked
+MI300X, 750 W, M3000100, gfx942 304 CUs, runtime/driver 70226015. First
+batch 18:45:10.900–11.108 PST; 81.794 s / 14.10% idle direct. Clocks and
+metadata `ed5c4b14b41:graph/eval10/l-trace.json:start.before,end.after,ledger`.
+`tools/ga3_10/released.py:transfer,observations`, `score.py:library_score`.
+All E/F/G/L observations and graph results reproduced byte-for-byte on a
+second CPU pass; 48 focused tests and Ruff passed.

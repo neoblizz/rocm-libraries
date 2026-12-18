@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G EVALUATOR_COMMIT. Public Git objects only."""
+"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G|L EVALUATOR_COMMIT. Public Git objects only."""
 
 from collections import defaultdict
 import math
 import re
 from statistics import median
 
-from ga3_10 import confirm, forecast, roster, support
+from ga3_10 import confirm, forecast, library, roster, support
 from ga3_10.factorial import resolve
 from graph_origami.evidence import git, parse, require, sha, unique, verified
 from perfwave9 import trace
@@ -17,6 +17,9 @@ EVALUATOR = 'origin/pt/codex-eval10'
 REGISTRY = 'orchestration/ledger/frozen.json'
 G_FREEZE = '31ce5fd73170eb2ec21ff6cf49c31b7e9010411b'
 G_SUPPORT = {'primary': 113, 'forced4': 128, 'forced8': 128}
+L_FREEZE = 'f2f2d1aa58be24794de81e72d964e412ce9e2f55'
+L_SUPPORT = {'GA2/g1': 37, 'GA3/g1': 437}
+L_CELLS = {**library.CELLS, 'GA2/g>1': 0}
 
 
 def confirmation():
@@ -50,6 +53,39 @@ def confirmation():
     return frame, held, bills
 
 
+def transfer():
+    raw = verified(library.HELD, L_FREEZE)
+    held = parse(raw)
+    plan = roster.blob(library.PLAN, library.REGISTRATION)
+    record = parse(verified(library.EDIT, L_FREEZE))
+    proof = record['evidence']
+    admission = verified(library.PROOF, L_FREEZE)
+    components = verified(library.BILLS, L_FREEZE)
+    prior = parse(verified(confirm.HELD, G_FREEZE))
+    require(sha(raw) == proof['forecast'] and sha(plan) == held['plan_sha256'] == proof['plan'] == library.PLAN_SHA
+            and sha(components) == held['components_sha256'] == proof['components']
+            and held['packets_sha256'] == proof['packets'] == library.PACKETS_SHA
+            and sha(admission) == held['disjoint_sha256'] == proof['proof']
+            and held['plan'] == library.REGISTRATION and held['peer'] == library.BLIND
+            and held['library_wrapper'] == proof['library_wrapper'] and proof['composition'] == G_FREEZE
+            and all(held[key] == prior[key] for key in ('inherited', 'wrapper', 'adapter', 'refill', 'ops', 'graph_paths',
+                    'native', 'sources', 'profiles', 'constants_sha256', 'graph_sha256', 'rate', 'stock', 'ext')),
+            'different L calibration or admission')
+    require(held['methods'] == record['methods'] == confirm.METHODS and held['primary'] == library.primary()
+            and held['primary_n'] == held['strict_stock_bodies'] == 1000 and not held['stock_refusals']
+            and held['primary_stratum'] == 'all' and held['secondary_groups'] == library.GROUPS
+            and [held['key_secondary'], held['composition_secondary']] == record['secondaries'] == library.secondaries(),
+            'changed L estimand')
+    frame = parse(plan)
+    rows = frame['rows']
+    bills = unique((item['case'], item['arms']) for item in map(parse, components.splitlines()))
+    require(len({row['body'] for row in rows}) == len({row['uid'] for row in rows}) == len(rows) == 1000
+            and set(bills) == held['rows'].keys() == {row['id'] for row in rows}
+            and library.replicas(rows) == parse(admission)['replicate']
+            and library.coverage(rows, held['rows'], parse(admission)) == record['coverage'], 'different L population')
+    return frame, held, bills
+
+
 def composition(price, arms, delta, active):
     for arm in ('S', 'T'):
         cycles = dict(zip(confirm.METHODS[:-1], price['cycles'][arm], strict=True))
@@ -70,7 +106,7 @@ def replicas(group, rows):
 
 def costs(row, command, bills):
     fields = command.split()
-    if row['ga'] == 2:
+    if row['ga'] == 2 or 'logic_file' in row:
         require(int(fields.pop(4)) == row['cell']['batch'], 'changed strided batch')
     case, arms, pairs = trace.decode(' '.join(fields))
     require(case == row['id'] and pairs == ['ST'] and set(arms) == {'S', 'T'}, 'different contrast')
@@ -128,6 +164,8 @@ def evidence_for(group, revision, held):
             and sha(files['jobs.json']) == start['jobs_sha256'], 'changed blind inputs')
     jobs, blind = parse(files['jobs.json']), parse(files['gate.json'])
     freeze, paths = (G_FREEZE, {'G': confirm.HELD}) if group == 'G' else (support.FREEZE, forecast.PATHS)
+    if group == 'L':
+        freeze, paths = L_FREEZE, {'L': library.HELD}
     joint = {key: sha(verified(path, freeze)) for key, path in paths.items()}
     require(receipt['peer']['joint'] == joint and receipt['panel'] == group and joint[group] == start['prices']
             and all(receipt[key] == held[key] for key in ('plan_sha256', 'packets_sha256', 'methods', 'primary',
@@ -141,6 +179,13 @@ def evidence_for(group, revision, held):
                 and all(receipt[key] == held[key] for key in
                         ('primary_n', 'primary_stratum', 'composition_secondary', 'inherited', 'cells')),
                 'different G release populations')
+    if group == 'L':
+        admission = parse(verified(library.PROOF, freeze))
+        require(receipt['admission_sha256'] == held['disjoint_sha256'] and receipt['composition'] == G_FREEZE
+                and receipt['cells'] == L_CELLS and receipt['changed'] == L_SUPPORT
+                and receipt['fallback_reasons'] == admission['native_fallback'] and all(receipt[key] == held[key]
+                        for key in ('primary_n', 'primary_stratum', 'composition_secondary', 'inherited', 'secondary_groups')),
+                'different L release populations')
     ordered(group, receipt, evidence, freeze)
     require(evidence['schema'] == 'eval10/evidence/1' and not evidence['gate_fingerprint_changes']
             and evidence['device'] == blind['device'] and evidence['device'].startswith('DEVICE gfx942 304 ')
@@ -186,9 +231,16 @@ def noise(first, repeat):
 
 
 def observations(group, revision):
-    frame, held, bills = confirmation() if group == 'G' else support.frozen(group)
+    if group == 'L':
+        frame, held, bills = transfer()
+        category, selected = library.category, library.replicas(frame['rows'])
+    elif group == 'G':
+        frame, held, bills = confirmation()
+        category, selected = confirm.category, confirm.replicas(frame['rows'])
+    else:
+        frame, held, bills = support.frozen(group)
+        category, selected = support.category, replicas(group, frame['rows'])
     evidence, jobs, blind, published, report, source = evidence_for(group, revision, held)
-    selected = confirm.replicas(frame['rows']) if group == 'G' else replicas(group, frame['rows'])
     require(selected == jobs['replicate'], 'wrong hash replicas')
     primary = {case: read_pair(case, evidence, blind) for case in evidence['rows']}
     repeats = {case: read_pair(case, evidence, blind, True) for case in evidence['replicates']}
@@ -199,13 +251,19 @@ def observations(group, revision):
         price, arms = held['rows'][case], bills[case]
         term = support.activation(row, frame['kernels'][row['uid']]['recipe'], price, arms)
         delta = dict(zip(held['methods'], price['delta_pct']['gsu_strict']['edit'], strict=True))
-        if group == 'G':
+        if group in ('G', 'L'):
             composition(price, arms, delta, term['extra'] > 0)
-        cell = confirm.category(row) if group == 'G' else support.category(row)
+        cell = category(row)
         first, second = primary[case], repeats.get(case)
         record = dict(case=case, uid=row['uid'], body=row['body'], natural=row['natural'], parts=row['parts'], pair='ST',
                       cell=cell, gpu=evidence['rows'][case]['gpu'], observed=first['observed'],
                       **floors[case], **costs(row, jobs['jobs'][case]['command'], arms))
+        if group == 'L':
+            record.update(dtype=row['cell']['dtype'], input_output=row['cell']['dtype'] + '/' + row['out'],
+                          family=row['logic_file'].split('/')[1], native_fallback=bool(price['native_fallback']),
+                          conditional_after_stock_refusal=False,
+                          **{key: row[key] for key in ('logic_file', 'layout', 'size_class', 'macro_class', 'ga',
+                                                     'problem', 'macro', 'novel_macro', 'tiles', 'out')})
         require(all(label[key] == value for key, value in record.items()) and label['first'] == first
                 and label['repeat'] == second and label['predicted_pct'] == delta, 'label replay drift: ' + case)
         record.update(delta_pct=delta, extra=term['extra'], occupancy=term['occupancy'], stock=not price.get('conditional'),

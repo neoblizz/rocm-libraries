@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from ga3_10 import confirm, library, roster
+from ga3_10 import confirm, library, released, roster
 from graph_origami.evidence import parse, sha
 
 
@@ -59,3 +59,24 @@ def test_missing_or_refused_endpoint_never_counts_as_priced():
     del price['cycles']['S']
     with pytest.raises(ValueError, match='unreported refusal'):
         library.coverage([row], {'case': price}, admission)
+
+
+def test_l_strided_wire_and_composed_charges_on_both_modes():
+    frame, held, bills = released.transfer()
+    jobs = parse(roster.blob('graph/eval10/l-jobs.json', library.BLIND))['jobs']
+    seen = Counter()
+    for row in frame['rows']:
+        case = row['id']
+        cost = released.costs(row, jobs[case]['command'], bills[case])
+        assert cost['launches'] == [1, 2 if row['ga'] == 2 else 1]
+        price = held['rows'][case]
+        delta = dict(zip(held['methods'], price['delta_pct']['gsu_strict']['edit'], strict=True))
+        moved = delta['F2+GA3'] != delta['F2']
+        released.composition(price, bills[case], delta, moved)
+        if moved:
+            seen[library.category(row)] += 1
+    assert seen == released.L_SUPPORT and released.L_CELLS['GA2/g>1'] == 0
+    fields = jobs[case]['command'].split()
+    fields[4] = '2'
+    with pytest.raises(ValueError, match='changed strided batch'):
+        released.costs(row, ' '.join(fields), bills[case])
