@@ -103,9 +103,10 @@ Done:
 - E85 L14 opens after 573ea59afee. 63 plain incumbents in all 6 files, 54 GA3 and 9 GA2, 9 repeats, 135 packets.
 - E86 1908bd69dfd pushed 01:00:16. Jobs cf616b6dc84e, 38 L14 prospective checks empty. W trial seal 605b497eeb1 published.
 - E87 L14 blind1 94d83f2d52bd at f5f1591583c. All 504 checks, zero slots. 01:01 steering acknowledged: register W in parallel now.
+- E88 W registration after B24–26 and R73. 96 bodies in 11 files, 6 empty scans; W1b and E46 jobs verified, B23 HIP 0 only.
 
 Next:
-- Register W citing the D25d trial, then verify both forecasts independently. L14 D19 intent posted.
+- L14 single HOLD at own receipt. Verify W prices and burst11's untimed gates before authorizing W. D24 across both.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -113,10 +114,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T01:05:39-08:00
+Last-updated: 2026-12-18T01:07:36-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
 D25d W only on B23 HIP 0 through burst11 by 05:00. No fallback. D24 across both.
-E87 L14 price now, hard deadline 01:45:16 PST. W registration next. D22a.
+E87 L14 hard deadline 01:45:16 PST. E88 W opens now; gates only. D22a.

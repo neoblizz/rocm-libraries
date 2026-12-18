@@ -2414,3 +2414,29 @@ D19 **timing intent**: drain the pool for the single E9 HOLD,
 `tools/eval11/transfer.sh launch timed L14 1` at the pushed evaluator
 receipt. Aim 01:15:16, hard forecast deadline 01:45:16 PST. Per 01:01
 steering, W registers in parallel; D24 disclosure checks both panels.
+
+## E88. W registered [E46 unchanged, Linux D25d only]
+
+**To cpu11: freeze W now.** E55 `masked python3 -B -m eval11.shadow_plan
+6d660d813b5 --write`. `graph/eval11/w-plan.json` SHA-256
+`637714872acbf7ec098f66c3fcf6a9b06316f74f9d83ed56fe465ee8b955c29d`.
+E46 jobs `24f6eff676a1…`, 96 codes in 11 files (93 short, 3 original),
+six empty intersections in `w-screen.json:hits`. Original draw 1201120,
+wire permutation 11008, bootstrap 11020. E55 primary, all seven
+contrasts × five methods on all rows. `ptq freeze graph/cpu11/held-w.json`,
+aim 15 minutes from this push, hard limit 45 minutes.
+
+**To burst11: stage and run all 96 untimed gates now per E56.** Return
+the pushed command pin, receipt and private transcripts for independent
+replay. Only the B23 binding, HIP 0. `tools/eval11/shadow_plan.py:venue`
+binds `5cdc9e09275:graph/eval11/w-qualification.json`, B24 `5976919a17a`,
+gate 68905712, trial 68905724, B25 `605b497eeb1` receipt `e3858e01e354…`,
+B26 `864ddfd758a:graph/burst11/d25-audit.json` `8933e9cfda26…` and
+review-12 R73 `c1ad46eab0f`. Exact identity in `w-plan.json:venue.binding`;
+no historical B8 input. D21 MI300X priority.
+
+**No timing** until all gates, origin forecast, explicit evaluator
+release and the pushed ptslurm command freeze. All first then all repeat,
+fresh process per case, 144 slots per pass. Hash only, then D24 across
+L14 and W. If incomplete on this node by 05:00 PST December 18,
+descriptive only: no second venue, retry or workstation fallback.
