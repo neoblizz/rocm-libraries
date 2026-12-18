@@ -1,5 +1,12 @@
 # P6 — what can a traversal edit explain without a device?
 
+**The +8 setup path is real, but the 33-slot model is too small.**
+On multi-start bodies its predicted change is −0.14% against −1.34%
+observed; on the independent single-start panel, −0.51% against −2.63%.
+The rest cannot be assigned to L2. Gains persist with unchanged modeled
+miss traffic and even when concurrent sharing worsens. Keep the stock
+zero traversal delta; **no new price or enablement**. See A1 for evidence.
+
 Paths without `projects/` or `shared/` are relative to `polymorphic-tensile/`.
 S1 (`dfcad6a9bee:notes/claude-steer-11.md`), S28 row 9 and S29
 (`notes/claude-steer-10.md`) specify **CPU only**. No new timing,
@@ -69,6 +76,156 @@ pin (`git log --diff-filter=A --format=%H -- tools/cpu11/native.py`).
 Initial commands as above with `--write` instead of `--check` for new
 products. No GPU contact. Normalize signed byte deltas for correlation
 by the invariant requested A+B sector bytes; also partition by sign.
+
+## A1. WGM attribution — December 17, 2026, CPU replay
+
+**Verified inputs.** `G` = `graph/gfx1201-10/`, `W` = `graph/cpu11/`,
+`T` = `tools/gfx1201_10/`, `O` = `shared/origami/src/origami/`.
+`T/traversal_score.py:results` and `T/issue_score.py:results` reproduced
+the two original scores, measurements and edits byte for byte. At
+`72075b91cf6` the new replay and its `--check` reproduced
+`W/wgm-work.jsonl:1–360`, `W/attribution.json:cohorts` and
+`graph/edits/codex-cpu11-wgm.json`. `tools/cpu11/attribute.py:inputs`
+checks the archived blobs at the input pin, replays **all 545** timed
+receipts (353 WGM and 192 issue) with `T/traversal_receipt.py:replay`,
+reconstructs each label from 18 mirrored blocks and checks the original
+resolution. A primary and its repeat never count as two independent
+bodies. These are prior measurements on the same local gfx1201 device,
+not new launches. The SKU, clock *property*, noise, runtime, protocol and
+timing caveats are in `G/{wgm,single}/scores.json:device,protocol` and
+`notes/codex-gfx1201-10.md` results 2–3. No L2 counters or realized clocks.
+
+**Verified edit.** `T/traversal_receipt.py:bindings` and
+`tools/gfx1201_9/receipt.py:packet` check v3 bytes `0x08010008 →
+0x08010001` at offset 8; every other byte is fixed. Grid, XCC=1,
+group=32, GSU=LSU=batch=1 and the logical tile's stagger remain fixed.
+`tools/cpu11/native.py:releases,trace` verifies release and body hashes,
+serialized mapping, both dispatch permutations and both native endpoints.
+The symbol only locates the linked bytes. This is a **natural** traversal
+edit, not a stagger-off or strict-USO recovery. The unprotected axis still
+differed on 224/240 at-risk primaries (`notes/codex-gfx1201-10.md`, result 2).
+
+**Issue work [verified structure, modeled cycles].** `T/issue_decode.py:window`
+follows the signed WGM tests and branch offsets in the linked body.
+All 360 bodies (two window hashes) bypass 33 VALU instructions at +1,
+including three `v_rcp_f64` instructions. The positive block also contains
+22 `s_delay_alu` and three `s_wait_alu` sites on every body; site counts
+are **not** elapsed cycles. See `W/wgm-work.jsonl:valu_slots,scalar`,
+`T/issue_decode.py:VALU`, and `projects/hipblaslt/tensilelite/tensilelite/Components/WorkGroupMappingAlgos.py:DefaultWGM`.
+The same physical kernel, not a replacement, supplies both endpoints.
+The signed diagnostic is `Origami(+1) − [Origami(+8) + I]`, where
+`I = 33 × ceil(grid/64) × ceil(waves/2)`. The unmodified cycle estimates
+are equal in every pair. `T/issue/estimate.cpp:estimate` and
+`tools/cpu11/native.py:endpoint` check the actual Origami step count,
+issue geometry, exact sum, and the originally frozen issue endpoints
+where available. At `1da9c0066ca` the first work replay stopped on
+`G/single/predictions.jsonl:51`: subtracting the two rounded doubles
+gives 857.9999999999854 for 858 integer slots. The fix checks the exact
+forward addition **and** the archived subtraction. No fitted factor.
+
+**Locality [offline model].** In `O/gemm_extensions.cpp:trace_panels`,
+`WGM` permutes tiles in the `min(grid, 32 × CUOccupancy)` worker
+window. Full requests sum `operand_t::access`'s 64-byte sectors,
+including edge clipping. For each operand, sum those sectors once per
+distinct `(panel index, K slice)` at a tick. Two full-slice sequences
+with the same panel coincide iff their clamped starting phases agree:
+adding the tick modulo the full iteration count is bijective. Thus each
+distinct start pays the full traversal once per window, but the shared
+unrotated tail pays once per panel. `tools/cpu11/panels.py:footprint`
+uses `tools/graph_core.py:wgm_tile,stagger_j` and that identity;
+`tools/cpu11/test_cpu11.py:tick_oracle` separately enumerates requests.
+Native requested bytes agree on **720/720 endpoints** and are unchanged
+within each pair. Distinct bytes are an idealized simultaneous-sharing
+proxy, not evidence of broadcast or a replacement for requested bytes.
+Origami's warm L2 misses and DRAM reads are separate, order-sensitive
+model outputs (`G/{wgm,single}/predictions.jsonl:ends.*.traffic`).
+
+**Archived measurements and model comparison.** Entries are `100 ×
+expm1(median log ratio)`; residual = median of *per-body* observed minus
+issue logs, then the same transform. Brackets are descriptive paired-body
+95% bootstrap intervals, not prospective tests. `W/attribution.json`:
+`cohorts.{multi,secondary,issue}.{median_log,median_log_ci95,issue,repeat}`.
+
+| Population | Resolved | Observed | Issue cycles; change | Residual | A/A clone |
+|---|---:|---:|---:|---:|---:|
+| WGM multi | 12/240 | −1.339% [−1.77, −1.04] | −264; −0.139% | −1.181% [−1.62, −0.92] | +0.085% |
+| WGM single (secondary) | 5/24 | −5.949% [−9.04, −3.05] | −693; −0.636% | −5.084% [−7.93, −2.45] | +0.082% |
+| Issue single | 5/96 | −2.632% [−3.27, −1.86] | −396; −0.506% | −2.083% [−2.80, −1.43] | +0.006% |
+
+The issue log scale is about 10%, 10% and 19% of the observed median
+log scale respectively, **not** a causal share. A/A median intervals
+all include zero. In the 80 multi-start repeats, first and second
+medians were −1.32% and −1.50%; 45/80 faster twice before noise gates.
+On the 96 issue bodies they were −2.63% and −2.93%; 69/96 faster twice.
+No new individual resolution. Median absolute log errors (issue / serial
+L2 / zero) are .02263 / .02405 / .02361 multi and .03289 / .03443 /
+.03547 issue single. **Only** serial on multi and issue on the fresh 96
+were the respective primary comparisons. Both failed against zero:
+`G/{wgm,single}/scores.json:primary`. Do not promote the retrospective
+issue result on multi.
+
+**Which observation discriminates?** Midrank ρ, with resampled ties
+reranked. Issue compares to the observed log ratio. For the other two,
+positive means more bytes track a slower residual. Repeat uses only the
+80 or 96 second measurements, not a pooled sample. The clone column
+substitutes the A/A placebo as response. `W/attribution.json:cohorts.*.associations`,
+`tools/cpu11/attribute.py:association,summarize`.
+
+| Predictor | Multi ρ [95%] | Repeat / clone | Issue single ρ [95%] | Repeat / clone |
+|---|---:|---:|---:|---:|
+| Issue | .583 [.489, .666] | .492 / −.021 | .200 [−.034, .413] | .268 / .035 |
+| Δdistinct / requested | −.287 [−.397, −.170] | −.084 / .138 | −.122 [−.300, .066] | −.203 / .110 |
+| Δwarm misses / requested | .169 [.043, .292] | −.091 / −.085 | .077 [−.113, .266] | .051 / −.031 |
+
+- Multi: 100 lower-distinct bodies had median residual −0.83%, but
+  **93 higher-distinct** bodies had −2.69%. Only 84/193 moves have the
+  hypothesized residual sign. The issue panel likewise has 86 increases
+  vs 10 decreases; 28/96 signs agree. Do not credit less simultaneous
+  traffic for the general gain. Nor does this identify a *negative* price.
+- Warm misses have a small positive primary association on multi; it
+  changes sign on repeats. 117 unchanged-miss bodies have median residual
+  −2.01%. Holding modeled misses, DRAM reads and concentration all fixed
+  leaves 109 multi (−2.28%) and 29 issue single (−2.92%). Requiring both
+  distinct operand counts fixed as well leaves 45 multi (−0.63%) but
+  **zero** issue single. `W/attribution.json:cohorts.*.{distinct,misses,lower_flat,model_flat}`.
+
+**Inference.** Issue work predicts some order, especially on the broad
+multi-start panel. It also scales with grid length and the stock time
+denominator. The locality signals neither consistently explain the
+residual nor rule out actual locality effects. Both mechanisms changed
+in every treatment; even a proxy-null group is not a hardware null.
+Missing dependency latency, real cache sharing, dispatch order and
+host/event jitter remain possible. Do not label the unaccounted 81–90%
+as L2. Record the two edges separately, keep stock Δ=0 cycles and leave
+the new locality weight **unset**. No scheduling or library changes.
+
+### What would settle it [future design only]
+
+After explicit device reauthorization, register one fresh exact, static,
+single-part v3 cohort per start regime, at least 96 different bodies
+each. Exclude the union of prior registrations, aliases, calibration and
+refusals by release index, UID, symbol hash, padded and unpadded body.
+Wait for fresh library coverage if short; the old single-start draw alone
+left at most 47 bodies in its screened pool (`G/single/inventory.json:pool_codes,sampled_codes`).
+Do not recycle them across the calibration and test halves.
+
+For identification add one guarded shadow arm **on the same body**:
+execute +8 setup but feed the saved identity coordinates to the kernel.
+Compare +8 vs shadow (order with work held), shadow vs +1 (work with
+order held), and the natural total. Equalize save/restore instructions
+and resource allocation, verify linked paths and packet differences,
+and require unchanged D and protected axes. Refuse if the control itself
+changes occupancy or cannot reproduce natural endpoints within noise.
+Test first on separate, exposed controls; no charge calibrated on any
+evaluation labels. Freeze one analytical time hypothesis, zero, stock,
+issue and all contrasts, masks and denominators with ptq and a pushed
+hash **before** any corresponding timing. Independent evaluator, label
+commit then reveal, randomized mirrors and full repeats. Primary by
+regime: the paired 95% upper bound on the difference of median absolute
+log errors of the total vs zero must be below zero, with the same check
+vs issue alone for a proposed locality term. Record sign, rank, S9.3
+resolution, shadow contrasts and A/A separately. An estimator pass is
+not S9.4 dispatch permission. No workstation counters.
 
 ## B. Architecture contract — no device inference
 
