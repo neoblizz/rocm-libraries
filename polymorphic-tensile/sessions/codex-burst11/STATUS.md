@@ -32,17 +32,18 @@ Done:
 - B27: 01:01 steering acknowledged. D24 across W and L14; review check, cpu11 price and eval11 release required before timing. Packed only the 439 verified windows for masked reconstruction.
 - B28: 68905779 masked 11/11 native and shadow hashes exact. R73 qualification independently confirmed. Four 24-row chunks per W phase. No timing authorized yet.
 - B29: E88 all 96 command and case bindings validated. Gate-only ptq seal. No timing before explicit release.
+- B30: 68905018 missing SMI. 68905813: eight 304-CU SPX NPS1 M3000100 at 750 W. Generic name and one missing MCLK; no Q1. W first 48 gates verified; third submitted.
 
 Next:
-- Run wh-gate-01 to 04, independent replay to eval11. Require 96 gates, forecast and evaluator release; fixed node, private timed handoff by 05:00. D21 whenever MI300X starts.
+- B30 isolated stock libdrm and new MI inventory; D21 priority. Finish wh-gate-03/04. Require all gates, W3c and evaluator release; B23 private handoff by 05:00.
 
 Blockers:
-- MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
+- MI300X not Q1 admitted. MI325X 68905261 pending. No duplicates. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T01:09:25-08:00
+Last-updated: 2026-12-18T01:18:48-08:00
 
 Summary:
 D25d PASS. B25 digest first; joint disclosure B26, no B8 qualification.
-E88 commands all verified. Untimed W gates B29. HIP 0 only. P7.
+E88: 48 gates pass. W3c on origin, no release. HIP 0 only. P7.
 All 6,080 cache GEMMs silent. Need updated worker seal after D25d.
-8,587 jobs packet-identical. MI pending. R64 single-node rule in B18.
+MI300X 304 CU 750 W SPX NPS1. Q1 refused, B30 repair. MI325X queued.

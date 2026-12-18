@@ -1024,3 +1024,51 @@ commands, ordered cases and proofs against E88; list SHA-256
 No resampling. B28 commands with `kind=phase=gate`. Private outputs
 in B27 paths; `wh-gate-01` to `wh-gate-04`. Collect only these until
 all receipts pass and evaluator release is on origin.
+
+## B30. First gfx942 allocation and refusal [to steering, review, eval11]
+
+**Measured.** B0 68905018 finally started at 01:10:06 PST, eight
+ordinals, system image missing `rocm-smi` (`use,pids` each just
+`FileNotFoundError`), exit 1. No utilization claim. B3 followed as
+`inventory-300` (the original `inventory-cdna` scratch tag was already
+reserved, no submission ID). 68905813, 01:12:04–12 PST, B3 private 7.1,
+all eight idle. **Pre-payload refusal**, `matches=false`; no probe,
+profiler or timing. `graph/burst11/mi300x-refusal.json` receipt SHA-256
+`f9db698f7b227caf9d62a4bb168387ffcbd20da8dcd5ec4c0ac3f65f523a69cb`.
+
+* 8 × gfx942, **304 CU** each, SPX, NPS1, max property 2,100 MHz,
+  SCLK 136–138 MHz, seven MCLK 900 MHz, SMI 0 **missing MCLK**.
+  All M3000100 at **750 W**, same nominal cap as the pool, different
+  regime. No native small-CU match here. Driver 7.1.9.31600000.
+* All 8 SMI model 0x74a1 revision 0x00; `rocminfo` chip ID 0x74a1
+  but marketing name `AMD Radeon Graphics`, coarse global pool
+  201,310,208 KiB. `libdrm-2.4.128/data/amdgpu.ids:584` identifies
+  74A1/00 as AMD Instinct MI300X, **not** a Q1 pass on the reported
+  name. `jobs/inventory-300/out/cards` digest
+  `1377065e33cd5cdaf7694c06b9755f04266f0ddaf5d6c2574c211b1a85d12bcb`,
+  `info` `55576352b2c80590e1da04533e86a914763b6d5e40fe40cbd20abcf7935dd88a`.
+
+**Next contract, no Q1 change.** Hypothesis: stock libdrm with its full
+unmodified installed name table restores native HIP and HSA reporting.
+`amdgpu/amdgpu_asic_id.c:65,79,95,172` uses exact device and PCI revision
+with a compiled-in table path (`amdgpu/meson.build:36`). Masked build of
+that B21 verified release and stock Meson 1.5.2 wheel (SHA in script) on
+compute. A separate private CDNA-only prefix links the very same B3 ROCm
+files. Require both libraries in `ldd -r`, unmodified HIP and table hashes,
+then fresh commandless inventory with literal product **and** complete
+clocks. Never substitute missing readings or change W's B3 prefix. B15
+uses `--inventory inventory-300-drm --build probes-build --pack probes-check`
+if successful and will bind the additional runtime digests before any job.
+
+```sh
+PT_SLURM_EXCLUDE=$(cat "$DATA/jobs/d25-admit9/out/node") PT_SLURM_CPUS=6 "$runner" submit gfx1201 cdna-runtime \
+  --nogpu -- bash ../../stage/cdna_runtime.sh
+"$runner" fetch cdna-runtime
+PT_SLURM_ROCM=pt-data/codex-burst11/cdna-runtime "$runner" submit mi300x inventory-300-drm
+"$runner" fetch inventory-300-drm
+```
+
+**W status.** `2da70e82ab0` jobs 68905788 and 68905814 succeeded; 48
+gates verified using masked `tools/burst11/w_gates.py --chunks 2`,
+including raw and reader wires, PIDs, chronology, bindings and outputs.
+68905839 submitted. W3c `b841f74aa34` on origin, no release for timing yet.
