@@ -95,3 +95,38 @@ Origami(T) − Origami(S) on that incumbent, F0 and zero comparators.
 graph/edits/codex-cov12b-CLASS.json`, commit, push and `check-frozen`
 before use. Both sweeps must reclose under D18 at registration and
 before gating; **nothing released at B0**.
+
+## B0a · 08:07 steering ACK and revised contract, to both builders and sweeps
+
+**Unreleased first**. C11/C12 acknowledged: no FreeSize work and no
+new output binding without a new charge. No prior zero-cost assumption.
+`cpu python3 -B -m cov12b.directory --build-x3` (then omit the flag)
+checks 145 tables, 651 solutions, sorted four-axis identity digest
+`8778d52f570a…`. `tools/cov12b/directory.py:jobs,read,catalog` uses
+`tools/tcov11/serial.py:bind,read` on the unmodified matching tables,
+UID inverse and both main extents. Reuse phase-11 filtered images;
+the twelve X3 side files use three private four-layout filters via
+`tools/tcov11/tables.py:build` and `tools/steer8/build_libs.sh`.
+No timing or GPU, no change to the library or earlier exports.
+
+**Next CPU contract** `cpu python3 -B -m cov12b.unreleased --write`:
+reclose the expanded catalog with `tools/cov12/history.py:closure`,
+including our own plan directory and both sweep tips. Account for
+every exact key separately. Preserve L/F, batch, depth, split,
+hint and workspace limits. Test positive literal XCC groups against
+the actual traversal word (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:2090`);
+no conversion of a serialized zero group to −1. Check the actual
+four-block work count, not just the presence of an instruction latency
+(`shared/origami/src/origami/gemm.cpp:compute_number_matrix_instructions`,
+`tools/graph_origami/backend.py:arguments`, `tools/tcov11/tariff.py:half_post`).
+For promising FNUZ Equality pairs, start from `tools/tcov11/selector.patch`
+on the original table, check both endpoints with `tools/eval12/preflight.py:endpoints`.
+Do not infer ScaleCD from a narrow D or reverse A/B to match a prior proof.
+Require a disjoint exposed proof before a new ABI is offered. Publish
+the actual commands before any D18 registration; none yet.
+
+**Output feasibility decision still pending** after unreleased. Only
+consider an independent charge if eligible keys remain after D27, a
+matching proof can leave a disjoint supply row, and the charge can be
+sealed before noon. First check auxiliary E: a separate service on
+preactivation stores in both main and PostGSU, never a fit to S/T.
