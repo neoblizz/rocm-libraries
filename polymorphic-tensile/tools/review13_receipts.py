@@ -20,7 +20,7 @@ def digest(value):
                            allow_nan=False) + '\n').encode())
 
 
-def parse(raw, command, uid, stages):
+def parse(raw, command, uid, stages, *, bias_off_type=None):
     lines = [line.strip() for line in raw.decode().splitlines()]
     indices = [index for index, line in enumerate(lines) if re.match(r'^\[\d+\]:', line)]
     require(len(indices) == 1 and lines[indices[0]].startswith('[0]:'), 'ambiguous result')
@@ -55,10 +55,13 @@ def parse(raw, command, uid, stages):
     require(row['use_gpu_timer'] == '1' and float(row['alpha']) == 1 and float(row['beta']) == 0,
             'wrong timing profile')
     m, n, k = (int(row[axis]) for axis in 'mnk')
+    bias_on = '--bias_vector' in command
+    require(bias_on == (bias_off_type is None), 'unexpected bias mode')
     layout = dict(lda=m if row['transA'] == 'N' else k, ldb=k if row['transB'] == 'N' else n,
                   ldc=m, ldd=m, stride_a=m*k, stride_b=n*k, stride_c=m*n, stride_d=m*n,
                   grouped_gemm=0, rotating_buffer=0, flush=0, amaxD=0, swizzle_a=0, swizzle_b=0,
-                  activation_type='none', bias_vector=1, bias_type=option('--bias_type'),
+                  activation_type='none', bias_vector=int(bias_on),
+                  bias_type=option('--bias_type') if bias_on else bias_off_type,
                   aux_type=row['d_type'])
     for key in ('scaleA', 'scaleB', 'scaleC', 'scaleD'):
         flag = '--' + key

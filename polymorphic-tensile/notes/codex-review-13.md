@@ -4063,3 +4063,38 @@ These are real paths to losing F7 accounting, not false verified removals.
 Record a timed terminal readiness refusal, check the preceding probe prefix
 and absence of slots, and retain elapsed cost. Distinguish a missing start
 from a measured zero. This is a draft review, not timing clearance.
+
+## R277 — E3 safety stops and full-plan binding
+
+Claim bound: incumbents never measured by this project; overlap with
+Formocast's upstream fit data is unknown.
+
+**R276 closed at C `04a0744d1b8`; relayed to C and steering.** In
+`sessions/codex-p13-cli/`, `e3_guard.py:guard_lane` records a timed halt;
+`check_halt` checks the prefix and `e3_replay.py:audit_lane` charges from
+the first attempt (the halt itself when it precedes the first probe).
+All 33 masked `test_e3.py` tests passed. Called `simulate` with holds
+`{0:1,1:2,2:2,3:3}` and checked with `tools/review13_e3.py:lane_cost`
+and `bound_row`: four pre-bench refusals, 5 simulated seconds total,
+four complete rows with identical statistics. Substituting a zero context
+digest was rejected on all four. No GPU use.
+
+From R269's masked archive, ran `python3 -B e3_plans.py BUNDLE` (C's
+script by absolute path) with R275's relative inputs, seed 37, F8
+`d4d7a37f3348`, reconstructed sample `0b84e45eb0f9`, and B's forecasts
+at `e9fafa6d05f`. All 400 full plans matched `40695a048c53`.
+`tools/review13_e3.py:commands` separately matched the integrated
+`optgraph/bench.py:bench_argv` for all keys using synthetic installed
+indices `9000 + index` (377 bias on, 23 off). Not an installed-identity
+or geometry check. The final protocol and steering relay are still required.
+
+**Raw reader rehearsal.** Run `python3 -B tools/review13_e3.py` from
+the project directory with each of `--self-test`, `--frozen`, and
+`--d37 DIR` (D37 archive containing `bench.json` and `run/`), masked
+with real Git, not the archive shim. Verified both frozen queues and
+reparsed 2,720 exposed logs (113 wins, 130 losses, 29 unresolved); no
+join of historical times to new predictions. At `2326c2c8fd9`, using
+`simulate(fail_slot=True, cutoff=True)` on the CPU fixture, `raw_slots`
+accepted six complete rows, kept the two-slot failure incomplete and
+rejected all six rehashed missing-T-annotation controls. Ruff passed for
+both review scripts. Final lane ingestion awaits the geometry format.
