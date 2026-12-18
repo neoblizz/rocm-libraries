@@ -391,6 +391,14 @@
     "sha256": "e3023fdd6a2a7ce45801fe4d1dd43f9d73598f956b573f315f86c26178fc916f",
     "time": "2026-12-17T12:45:36.345747-08:00"
   },
+  "polymorphic-tensile/graph/sk11/freeze.json": {
+    "sha256": "a806dcc13296944498fac481510f436dc0406913f0670cfc07243ddbc2f6d07a",
+    "time": "2026-12-18T01:37:25.517589-08:00"
+  },
+  "polymorphic-tensile/graph/sk11/held-l15.json": {
+    "sha256": "e05cc3d7c6a86ae14427808f25db52990d6602139b2acb4068517d9463adef78",
+    "time": "2026-12-18T02:11:13.245167-08:00"
+  },
   "polymorphic-tensile/graph/split8/freeze.json": {
     "sha256": "b4b95464b2388591006064433b0421655f2df3489b111c9814b996ad28ead9fb",
     "time": "2026-12-17T10:35:39-08:00"
