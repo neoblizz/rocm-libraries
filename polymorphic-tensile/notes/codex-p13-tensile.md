@@ -357,3 +357,56 @@ was enabled. A table match does not imply actual dispatch.
 - 93 masked A+C tests passed against product `f4280703f7c` plus these changes.
   Rebuilt the targeted Release scorer under the disk limit and passed all 11
   adapter tests at B `e4c01872005`. No GPU work.
+
+## A-2: ID migration fixture (`e9f0d7c6602`)
+
+**Reader handoff.** `tensilelite/OptGraph/enumerate.py:enumerate_edits` can
+emit `source.edit_id_scheme = "logic-row-v1"` via the Python keyword
+`edit_id_scheme="logic-row-v1"`. `_logical_id` uses just the six keys below.
+`from` and `to` are integers. Hash the UTF-8 serialization including one final
+LF (`tensilelite/OptGraph/oracle.py:dumps`). Example for the first BBS removal:
+
+```json
+{
+  "exact_index": 0,
+  "from": 2,
+  "logic_sha256": "7c9511b772c597c93ce898323c75e6fdaada046003b3d2cf8eb395ba290f77eb",
+  "param": "GlobalSplitU",
+  "solution_index": 0,
+  "to": 1
+}
+```
+
+Expected ID `27a7ad49a04bc99de5d7344765eb90de58cb028b4159a2b702af264386a41e5a`.
+The logic hash binds the **whole file**; the ordinals bind its exact row and
+local slot despite duplicate labels. Logical equality is not integrity or proof
+of eligibility: consumers must separately bind the complete plan, check the
+incumbent and reject unknown schemes. With no marker the legacy convention is
+the entire row excluding `id`.
+
+**Transition check.** Supplying two file bindings changes 4/4 legacy IDs but
+0/4 logical IDs; both complete plan digests change. Each identity field has a
+negative control (`tensilelite/OptGraph/tests/test_enumerate.py:test_logical_*`).
+At product `0862701f84d` the legacy plan passed both consumers. With the new
+marker `shared/origami/edit_delta/score.py.in:scores` returned exit 2 and
+`projects/hipblaslt/utilities/optgraph/contracts.py:validate_edits` refused the
+ID. Keep legacy default until both validators have migrated.
+
+**Integration and regression checks.** At `0862701f84d`, repeated the M3
+command in a detached checkout using B `81fe074dc1c` and C `06b47244107`.
+Seeds 13/37 produced identical report SHA-256
+`72a440e670ed56d03a93826102bae32b8a6465a62ef646ba5cdcc09d880aabff`.
+Four Formocast scores OK, four stock analytical abstentions (not a zero
+prediction), three mock previews, no verification or emission. B adapter:
+15 passed. A+C with the A-2 opt-in: 100 passed. After the proxy fix the
+same adjacent suite passed 840 plus one expected failure, 298 snapshots;
+the untouched/off/on comparison still matched for all 186 replays.
+
+**R218 count reconciliation.** Replayed all 3,927 supported Equality-directory
+states at `48535b15f1e`; all matched their loaded states. There are two pairs
+within files (slots 48/51 and 49/52 in
+`gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_HF8N_HHS_BH_UserArgs.yaml`).
+The third pair is cross-file: UIDs `0uR2vpiGaQLr` and `0uR2vpiL9DEM`, in the
+same directory under `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml`
+and `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_Bias_HAS_SAV_UserArgs.yaml`.
+No group mixed kernel names; the combined array digest still matches A-1.

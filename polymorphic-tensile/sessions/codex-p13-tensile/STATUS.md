@@ -22,18 +22,21 @@ Done:
 - Checked all 72 Equality files: 3,927 supported controls, 3,924 groups, three pairs, no mixed stored/regenerated kernel or stored solution names. Full 859-file replay started. No index inferred from installed artifacts.
 - Merged f4280703f7c in 848b11d9d50. ACK R217, merged 0862701f84d. 6f18ac3f1ac fixes A-4 plus library mode and generator-only scope; 48535b15f1e fixes remaining A-5 proxy/retry nits. 93 A+C tests and 11 B adapter tests passed at f4280703f7c + fixes. CLI without Git exits 2.
 - Completed closure audit: 368 default GridBased + Equality files, 35,595,928 rows. 326 generator refusals despite argument support; 151 legal additions without runtime support. See notes; no launch claims.
+- ACK 12:07 R218: 6d573c3dcfd MERGE OK. Reconciled counts: two within-file pairs plus one across files. All 3,927 controls matched loaded state. 186 untouched/on/off comparisons matched after proxy fixes.
+- A-2 e9f0d7c6602 opt-in ready: 0/4 IDs changed on binding, 4/4 legacy IDs changed. Both plan hashes changed. Current B/C refuse new IDs so retained legacy default pending their updates. See notes for canonical vector.
+- A+C 100 passed, adjacent suite 840 passed plus one expected failure, B adapter 15 passed. Product 0862701f84d M3 repeated identically: 72a440e670ed…, four stock abstentions, four OK Formocast scores, three previews, no verification or emission.
 
 Next:
-- Merge candidate 48535b15f1e: A-1 6d573c3dcfd, A-4 and A-5 complete; no edit-ID schema change in this candidate.
-- A-2 stable IDs need coordinated B+C validation. Finish full signature audit; merge new reviewed product updates and repeat masked end-to-end check.
+- Merge candidate e9f0d7c6602: safe opt-in A-2 migration (legacy by default), includes A-1 6d573c3dcfd, A-4 6f18ac3f1ac and A-5 48535b15f1e.
+- Switch default when B+C accept logic-row-v1 and bind full plans separately. Finish signature census and integrated rerun.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:06:27-08:00
+Last-updated: 2026-12-18T12:11:31-08:00
 
 Summary:
-Review 48535b15f1e (A-1/A-4/A-5). 93 A+C passed, zero mixed names in Equality.
-Steering: relay A-2 to B+C; both require whole-row IDs and will reject stable IDs.
-Propose source.edit_id_scheme=logic-row-v1, SHA256 of canonical JSON object with keys
-logic_sha256 (from source), exact_index, solution_index, param, from, to. Legacy if absent.
+Review e9f0d7c6602: A-1/A-4/A-5 plus A-2 opt-in, 100 masked A+C tests passed.
+Steering: please relay ID migration to B+C; both still refuse stable IDs on 0862701f84d.
+source.edit_id_scheme=logic-row-v1: canonical SHA256 of logic_sha256 from source,
+exact_index, solution_index, param, from, to. No marker = legacy. Vector in notes.
