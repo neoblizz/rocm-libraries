@@ -434,3 +434,8 @@ the new cov12b branch (`tools/sweep12p/register.py:closure`). R67–68 ACK.
 Masked `tools/cover11/cpu.sh python3 -B -m pytest -q tools/sweep12p tools/eval12`:
 48 passed. `tools/sweep12p/replication.py:check` independently matched all
 P03–08 arm sets. `--cut` remains guarded until 15:00 PST on December 18.
+
+## P09 freeze · 08:06:33 PST
+
+P1 freeze 38dfb4c189c9, prices 17e6b8b2f4f2; 19 gain calls, 249 GA3 addition bills. Not yet timed.
+Next: P09 then P10 timing, P11 C9 next.
