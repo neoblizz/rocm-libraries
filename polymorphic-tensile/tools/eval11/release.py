@@ -18,7 +18,7 @@ ADD, COVER = 'codex-add11', 'codex-cover11'
 XCOV, TCOV = 'codex-xcov11', 'codex-tcov11'
 BUILDERS = {ADD: 'add11', COVER: 'cover11', XCOV: 'xcov11', TCOV: TCOV}
 FOLLOWUP = {'L8': (XCOV, 'x3f', 'abi3f'), 'L9': (XCOV, 'x3s', 'abi3s'), 'L11': (TCOV, 'x4t', 'abi1'),
-            'L12': (TCOV, 'x4e', 'abi4m'), 'L13': (TCOV, 'x4m', 'abi4m')}
+            'L12': (TCOV, 'x4e', 'abi4m'), 'L13': (TCOV, 'x4m', 'abi4m'), 'L14': (TCOV, 'x4p', 'abi4p')}
 TARIFF = {'L12', 'L13'}
 CALIBRATED = {'L11', 'L12'}
 BASELINE = ('F0', 'Fp', 'F2', 'F2+GA3', 'zero')
@@ -115,6 +115,12 @@ def check_identity(row, item, methods, *, mixed=False):
     return vector
 
 
+def price_module(group):
+    if group == 'L14':
+        return 'plain.py'
+    return 'tariff.py' if group in TARIFF else 'price.py'
+
+
 def extension_contract(frame, cases, baseline):
     group = frame['cohort']
     owner, extension, abi = FOLLOWUP[group]
@@ -127,6 +133,11 @@ def extension_contract(frame, cases, baseline):
             'wrong extension design')
     require(len({row['code'] for row in cases.values()}) == len(cases) and not frame['history']['trimmed']['hits'],
             'unpadded alias in follow-up')
+    if group == 'L14':
+        descriptive = sum(row['ga'] == 3 for row in cases.values()) < 20
+        require(frame.get('descriptive_only') is descriptive and all(any('GA2' in text and
+                'F2+GA3 minus ' + reference in text for text in frame['secondary']) for reference in ('F0', 'zero')),
+                'D27a: wrong primary threshold or GA2 contrasts')
     for row in cases.values():
         cell = row['cell']
         require(cell['arch'] == 'gfx942' and cell['batch'] == 1 and row['ga'] in (2, 3), 'unexpected follow-up regime')
@@ -138,6 +149,11 @@ def extension_contract(frame, cases, baseline):
         elif group == 'L11':
             require((cell['dtype'], cell['dtypeB'], row['out'], row['layout']) == ('fp8', 'bf8', 'bf16', 'TN'),
                     'not explicit F8/B8 TN')
+        elif group == 'L14':
+            require(row['extension'] == extension and row['logic_file'].startswith('gfx942/Equality/')
+                    and row['epilogue'] == 'plain' and not any(row[key] for key in ('scale_ab', 'scale_cd', 'bias'))
+                    and cell['dtype'] == cell['dtypeB'] == row['out'] and row['out'] in ('f16', 'bf16', 'f32'),
+                    'D27a: not plain storage')
         elif group in TARIFF:
             require(row['extension'] == extension and (row['ga'], row['natural'], row['parts']) == (2, 1, 2),
                     'not a GA2 addition')
@@ -240,7 +256,7 @@ def wave_evidence(frame, document, registration):
     require(coverage['joint_sha256'] == history['closure_sha256'] and not any(coverage['hits'].values())
             and coverage['proof_ledgers'] == history['proof_ledgers'] and coverage['predecessors'] == history['predecessors']
             and coverage['bodies'] == len(frame['rows']), 'different independent alias closure')
-    definition = 'tariff.py' if group in TARIFF else 'price.py'
+    definition = price_module(group)
     require(document['wrapper'].get(definition) == frame['prerequisite']['price_sha256'] and
             all(document['primary'][key] == value for key, value in frame['primary'].items()), 'changed price or primary')
     if group in FOLLOWUP:
@@ -360,7 +376,8 @@ def edit(receipt, measured=None):
                                    'L9': 'TN swizzled input; packing excluded from both endpoints',
                                    'L11': 'TN explicit FNUZ F8/B8 to BF16; unchanged L4 clock',
                                    'L12': 'FNUZ Equality, GA2 additions; unchanged L4 clock',
-                                   'L13': 'mixed F8/Half storage, Half MAC, GA2 additions; no FNUZ clock'}[group]
+                                   'L13': 'mixed F8/Half storage, Half MAC, GA2 additions; no FNUZ clock',
+                                   'L14': 'plain Equality Half, BF16 or XF32 MAC; no XF32 pressure clock'}[group]
     if group in TARIFF:
         record['ops']['gsu_strict'] = 'Force GSU 1 to 2 on the same USO1 incumbent with native PostGSU.'
     return record
@@ -383,8 +400,7 @@ def issue(group, pairs):
     if group in FOLLOWUP:
         owner = FOLLOWUP[group][0]
         frame = gate.read(path(group, 'plan.json'))
-        module = 'tariff' if group in TARIFF else 'price'
-        definition = f'polymorphic-tensile/tools/{owner.removeprefix("codex-")}/{module}.py'
+        definition = f'polymorphic-tensile/tools/{owner.removeprefix("codex-")}/{price_module(group)}'
         pin = frame['prerequisite']['price_definition']
         output('git', 'merge-base', '--is-ancestor', pin, peers[owner]['revision'])
         require(pin == frame['cover_revision'] and blob(pin, definition) == blob(peers[owner]['revision'], definition),

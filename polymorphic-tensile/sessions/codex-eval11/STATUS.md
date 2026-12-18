@@ -100,9 +100,10 @@ Done:
 - E82 L13 timed1 at d4589cf8c94. All eight workers exited; HOLD released. Commitment 5396efb60bb5.
 - E83 L13 revealed after 0ed18c998ea. Exact frozen scorer replay after checking D27 terminal separately. 12,951 MI300X bodies in 127 files.
 - E84 D27a X4p contract. S25 acknowledged: await specific steering on L15, no action on sk11 yet.
+- E85 L14 opens after 573ea59afee. 63 plain incumbents in all 6 files, 54 GA3 and 9 GA2, 9 repeats, 135 packets.
 
 Next:
-- L14 after X4pa live proofs, predicates and closure. W only after D25d admission. Check S25 updates.
+- L14 full live checks before forecasting. Check D25d trial seal and S25 updates.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -110,10 +111,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:55:36-08:00
+Last-updated: 2026-12-18T01:00:11-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
 E56 W gate: D25d Q1 hardware witness, exclude B8; sealed trial by 03:30. No fallback.
-E83 L13 disclosed, exact frozen replay. E84 D27a X4p next. No X4e redraw. D22a.
+E85 L14 registered. D27a X4p, GA3 Fp vs zero. No X4e redraw. D22a.

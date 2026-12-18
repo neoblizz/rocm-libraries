@@ -116,6 +116,12 @@ def evaluate(frame, labels):
         if key in ('GA2', 'GA3'):
             primary[key] = score.contrast_test(groups[key], *contrast, seed,
                                                 comparisons=summaries.get(key, {}).get('comparisons'))
+    if group == 'L14':
+        descriptive = len(groups['GA3']) < 20
+        require(frame.get('descriptive_only') is descriptive, 'D27a: wrong primary denominator')
+        if descriptive:
+            primary['GA3'].pop('upper_below_zero')
+            primary['GA3']['descriptive_only'] = True
     if group == 'L7':
         require(set(cells) == {'GA2/g1'} and set(primary) == {'GA2'}, 'D18: unexpected direction or mode')
         for key in ('GA2/g>1', 'GA3/g1', 'GA3/g>1'):

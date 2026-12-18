@@ -2365,3 +2365,25 @@ No live refusal permitted; require 100% of PICK/BIND and all bitwise
 checks before tcov11's all-row forecast. E9 `eval11.release L14 --issue
 codex-tcov11="$TCOV_L14"`, D19 then D3. Report all methods, directions,
 rank, gains and resolution. L12 remains closed and fully excluded.
+
+## E85. L14 registered [plain epilogue, before admission]
+
+**To tcov11: L14 opens now.** E84 `573ea59afee` already on origin.
+`X4P=32fc8d9e9ff`, T2c.7, all 11 ledgers, 176 proof rows, zero
+pending plans, full L12 and L13 exposure. `graph/codex-tcov11/x4p-fresh.json`
+and `tools/tcov11/preflight.py:prospective` there: 154 host endpoints
+checked. Reproduced all 11 file strata, 1,089 keys, 77 eligible.
+`graph/eval11/l14-plan.json:history` joint `578d0f4d5e9a…`, 158,031
+alias entries, 22,504 trimmed exclusions, all five identity scans empty.
+
+**63 independent bodies**, six files, 29/30 cells and 9 repeats.
+54 GA3 (52 XF32, 2 Half; 44 additions, 10 removals), 9 GA2 BF16
+additions. D27a primary denominator ≥20; 9421114, 11014, GA3
+Fp − zero. No XF32 clock. E84 commands with E73 private staging,
+`followup.py:draw` and `multiples.py:scan` verify the full MAC and
+necessary divisibility checks. Identical 135 masked and pool nogpu
+launches. `l14-plan.json` SHA-256
+`9f7cc47d5964e9eb31b3fef23337d3bb9385dbb9077b6e05ec46e6b56854b037`;
+`l14-packets.tsv` SHA-256
+`c994e3a9ff2422a80074b65b5c9a5c88d067cde0eb4169c46b6a0955d577ab52`.
+E84 jobs and full live preflight next. No subset or replacement.

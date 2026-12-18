@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t|x3s|x4e|x4m [--preview | --write]  # hidden device."""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t|x3s|x4e|x4m|x4p [--preview | --write]."""
 
 import argparse
 from functools import lru_cache
@@ -20,29 +20,32 @@ from perfwave9.panel import compact
 
 
 XCOV, TCOV = 'codex-xcov11', 'codex-tcov11'
-PANELS = {'x3f': 'L8', 'x3s': 'L9', 'x4t': 'L11', 'x4e': 'L12', 'x4m': 'L13'}
-DENSE = {'x4e', 'x4v', 'x4m'}
+PANELS = {'x3f': 'L8', 'x3s': 'L9', 'x4t': 'L11', 'x4e': 'L12', 'x4m': 'L13', 'x4p': 'L14'}
+DENSE = {'x4e', 'x4v', 'x4m', 'x4p'}
 PUBLISHERS = {'x3f': XCOV, 'x3s': XCOV, 'x4t': TCOV, **dict.fromkeys(DENSE, TCOV)}
-ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1', 'L12': 'abi4m', 'L13': 'abi4m'}
+ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1', 'L12': 'abi4m', 'L13': 'abi4m', 'L14': 'abi4p'}
 FLOAT = 'b8f23a3e4153cc1f2498685944c410fe5d373c2e'
 EXPLICIT = 'cb2a40d867c52d103ecc35e9afff287667842dfc'
 SWIZZLE = '43385b99a053c0e9f1c13c03601c793737ab3251'
 FNUZ = 'b66e8d87ce24a2bd7adad31d806cebc576930670'
 JOINT = 'fc8b425a77e5e7af1281e03a4e924dbd5870121e'
 PLAIN = ('f46f5153dcbfe6b9277d5f16aa7baa1334a26952', TCOV)
-PINS = {'x3f': FLOAT, 'x4t': EXPLICIT, 'x3s': SWIZZLE, 'x4e': JOINT, 'x4m': JOINT}
+PLAIN_RELEASE = '32fc8d9e9ff81598f1eef4822aa20f5e773bc2c8'
+PINS = {'x3f': FLOAT, 'x4t': EXPLICIT, 'x3s': SWIZZLE, 'x4e': JOINT, 'x4m': JOINT, 'x4p': PLAIN_RELEASE}
 PACKED_A = ('d829640ce1fb1637dd7fff72440be490a04223fb', 'xcov11')
 MIXED = ('74a16e03344ad7cd4e9bc134114acea61ae01337', TCOV)
 EQUALITY = ('96884882354e33bce17dcd40ef191727790b7a32', TCOV)
 PENDING = {'x4ma': MIXED, 'x4ea': EQUALITY, 'x4va': EQUALITY}
-EXPOSED = {'x3f': {'x3sa': PACKED_A}, 'x4t': PENDING, 'x3s': PENDING, 'x4e': {'x4pa': PLAIN}, 'x4m': {'x4pa': PLAIN}}
+EXPOSED = {'x3f': {'x3sa': PACKED_A}, 'x4t': PENDING, 'x3s': PENDING, 'x4e': {'x4pa': PLAIN}, 'x4m': {'x4pa': PLAIN},
+           'x4p': {}}
 
 
 def sources(target):
     if target == 'x3f':
         return {'x3f': FLOAT, 'x4t': EXPLICIT}
-    if target in ('x4e', 'x4m'):
-        return {'x3f': SWIZZLE, 'x3s': SWIZZLE, 'x4t': JOINT, 'x4e': JOINT, 'x4v': JOINT, 'x4m': JOINT}
+    if target in DENSE:
+        names = ['x4t', 'x4e', 'x4v', 'x4m'] + (['x4p'] if target == 'x4p' else [])
+        return {'x3f': SWIZZLE, 'x3s': SWIZZLE, **dict.fromkeys(names, PINS[target])}
     return {'x3f': SWIZZLE, 'x3s': SWIZZLE, 'x4t': EXPLICIT}
 
 
@@ -246,7 +249,7 @@ def draw(revision, extension):
     history['trimmed'].update(trimmed_scan(rows, codes))
     require(interface.wire.abi(frame) == ABI[group] and rows and
             (extension in DENSE or any(row['ga'] == 3 for row in rows)), 'missing ABI or primary')
-    module = 'tariff' if extension in DENSE else 'price'
+    module = {'x4m': 'tariff', 'x4e': 'tariff', 'x4p': 'plain'}.get(extension, 'price')
     definition = f'polymorphic-tensile/tools/{interface.package}/{module}.py'
     frame.update(extension=extension, abi=ABI[group], forecasts={PUBLISHERS[extension]: 'all'},
                  prerequisite=dict(price_definition=revision, price_sha256=sha(blob(revision, definition))),
@@ -280,18 +283,39 @@ def draw(revision, extension):
         frame['primary'] = dict(seed=11012, draws=10000, GA2=['F2+GA3', 'F0'])
         frame['secondary'] = ['GA2 1->2: F2+GA3 minus Fp8', 'GA2 1->2: F0 minus zero', 'all methods vs zero',
                               'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
-    if group == 'L13':
+    if group in ('L13', 'L14'):
         from eval11 import multiples
 
+        require(not multiples.scan(frame, interface)['refused'], 'D27: dimension multiple violation')
+    if group == 'L13':
         require('L12' in history['predecessors'] and all(row['extension'] == 'x4m'
                 and (row['ga'], row['natural'], row['parts']) == (2, 1, 2)
                 and kernels[row['uid']]['compute_inputs'] == ['Half', 'Half']
                 and kernels[row['uid']]['recipe']['size']['matrixInstruction'] == [16, 16, 16, 1]
                 for row in rows), 'D26: not mixed Half MAC GA2 additions')
-        require(not multiples.scan(frame, interface)['refused'], 'D27: dimension multiple violation')
         frame['primary'] = dict(seed=11013, draws=10000, GA2=['F2+GA3', 'F0'])
         frame['secondary'] = ['GA2 1->2: F2+GA3 minus zero', 'GA2 1->2: F2+GA3 minus Fp', 'GA2 1->2: F0 minus zero',
                               'all methods vs zero', 'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
+    if group == 'L14':
+        expected = parse((interface.census.OUT / 'x4p-fresh.json').read_bytes())
+        joint = expected['joint']
+        supply = expected['classes']['x4p']
+        require({'L12', 'L13'} <= history['predecessors'].keys() and len(target.rows) == 13 and not joint['pending']
+                and joint['sha256'] == history['closure_sha256'] and joint['trimmed_sha256'] == history['trimmed']['sha256']
+                and joint['mapping_sha256'] == history['trimmed']['mapping_sha256']
+                and screen['reasons']['eligible'] == supply['totals']['eligible'] and all(
+                    item['by_stratum'] == supply['files'][name]['by_stratum'] for name, item in screen['files'].items()),
+                'D27a: changed plain population')
+        mac = {'f32': 'XFloat32', 'f16': 'Half', 'bf16': 'BFloat16'}
+        require(all(row['extension'] == 'x4p' and row['epilogue'] == 'plain' and row['logic_file'].startswith(
+                    'gfx942/Equality/') and row['cell']['dtype'] == row['cell']['dtypeB'] == row['out']
+                    and kernels[row['uid']]['recipe']['types']['mi'] == mac[row['out']] for row in rows),
+                'D27a: mixed storage, missing XF32 or non-plain epilogue')
+        primary = {row['code'] for row in rows if row['ga'] == 3}
+        require(primary, 'D27a: no GA3 supply')
+        frame['descriptive_only'] = len(primary) < 20
+        frame['secondary'] = ['GA2: F2+GA3 minus F0', 'GA2: F2+GA3 minus zero', 'all methods vs zero',
+                              'GA x direction', 'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
     return frame, kernels, screen
 
 
