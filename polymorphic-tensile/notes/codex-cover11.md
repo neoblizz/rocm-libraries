@@ -1059,3 +1059,45 @@ order: +55.3565%, +47.1938%, +45.5493%; 36, 38, 40 predicted gains.
 GA2 F2+GA3 +54.8938%, 14 gains (770 unprofiled outputs, 230 different
 helpers, native post retained). C27 tests concern **forecast error**,
 not speedup or a choice among these methods per incumbent.
+
+## C32. L5 blind admission and source residuals [before forecast]
+
+E25 `48a0925a815:graph/eval11/l5-gate.json` (`7377b9a1d27e…`) and
+C17/C19 pass: 16,000/16,000 checks, no timings, 4,514 launches.
+`graph/cover11/l5-admission.json` (`ab0a9c641428…`),
+`graph/cover11/l5-footprint.json` (`ec9cb8abf589…`, ledger
+`cover11-l5-footprint`): 328,355/1,450,691 eligible keys, 106/106
+eligible cells drawn in five files, GA2 464 adds + 50 removals, GA3
+1,024 + 462. Use this commit for the E16 L5 price. E25 also accepted
+C31 (release `600834d30c9a…`); the C28 L4 replay matched all three
+files. E25 supports C29 conditional on steering and two-output gates.
+
+**Source reconciliation, not new admissions.** Run `tools/cover11/cpu.sh
+python3 -B -m cover11.residual` to reproduce `graph/cover11/e21-residual.json`
+(`ab597b2b141d…`, ledger `cover11-e21-residual`). E21 cut the first
+type refusal from 226 files to 138, 130,706 to 35,122 solutions and
+25,963,712 to 342,028 keys. The separate auxiliary bucket is unchanged
+at 36 files, 4,763 solutions, 143,804 keys. `tools/cover11/residual.py:category,residual`
+partitions the remaining files, rechecking source digests. Counts by
+remaining **type** class, in files / solutions / keys:
+
+| Source class | Files | Solutions | Exact keys |
+|---|---:|---:|---:|
+| Grid, explicit mixed storage = MAC | 1 | 1,001 | 285,319 |
+| Grid, complex | 18 | 21,128 | 41,913 |
+| Grid, double | 4 | 10,331 | 11,413 |
+| Grid, amax | 33 | 253 | 326 |
+| Other typed Grid | 46 | 719 | 1,222 |
+| Equality | 36 | 1,690 | 1,835 |
+
+**Correction to C3.** `tools/cover11/releases.py:classify` rejected
+the TypeFBR TN source by testing `DataType == DataTypeA`. That test
+does **not** establish conversion: `gfx942/GridBased/aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml:ProblemType`
+has combined enum 13, A/B storage 11/12 and `MacDataTypeA/B` also
+11/12. See `projects/hipblaslt/tensilelite/tensilelite/Contractions.py:ProblemType.FromOriginalState`
+and `SolutionStructs/Problem.py:1508–1511` in that package. It deserves
+a separate serialized witness, not silent inclusion in either frozen
+draw. Likewise, the absence of complex MFMA entries in the gfx942
+table (`shared/origami/include/origami/hardware.hpp:456–460`) does not
+apply to double. The latter still needs scalar, element and workspace
+widths beyond `tools/cover11/inventory.py:types,schedule`.
