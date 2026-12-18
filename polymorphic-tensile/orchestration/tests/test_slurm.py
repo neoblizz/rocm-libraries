@@ -1,6 +1,7 @@
 """Usage: python3 -m pytest -q orchestration/tests/test_slurm.py (offline)."""
 
 import argparse
+from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
@@ -109,6 +110,19 @@ def test_missing_worker_freeze(tmp_path, monkeypatch):
     monkeypatch.setenv('HIP_VISIBLE_DEVICES', '-1')
     monkeypatch.setenv('ROCR_VISIBLE_DEVICES', '')
     assert WORKER['execute'](dict(cpu_only=True), 'masked', command) == 0 and Path('launched').exists()
+
+
+def test_frozen_deadline():
+    bounded = WORKER['bounded']
+    deadline = '2026-12-18T03:30:00-08:00'
+    command = ['python3', '-B', 'w.py', 'timed']
+    now = datetime.fromisoformat('2026-12-18T11:29:40+00:00')
+    assert bounded({}, command, now) == command
+    for plan in (dict(deadline=deadline), dict(d25=dict(rule=dict(deadline=deadline)))):
+        assert bounded(plan, command, now) == ['timeout', '-k', '3s', '17s', *command]
+        for late in ('11:29:59', '11:30:00', '11:35:03'):
+            with pytest.raises(ValueError, match='expired'):
+                bounded(plan, command, datetime.fromisoformat('2026-12-18T' + late + '+00:00'))
 
 
 def test_inventory_binding(tmp_path, monkeypatch):

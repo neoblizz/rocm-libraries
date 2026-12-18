@@ -69,7 +69,7 @@ def catalog(panel, data, source, gpus):
     sets = dict(aa=aa, st=data)
     schedules = {action: {key: d21.schedule(sets[key], gpus, action != 'gate')
                           for key in (sets if action == 'gate' else [action])} for action in STEPS}
-    return dict(schema='burst11/d21/1', panel=panel, source=source, schedule=schedules,
+    return dict(schema='burst11/d21/1', panel=panel, source=source, schedule=schedules, deadline='2026-12-18T06:00:00-08:00',
                 controls={key: entry['forced_gpu'] for key, entry in aa['jobs'].items()}, aa_rule=FLOOR,
                 completion='Score only if all registered rows and repeats complete on one bound node. '
                            'Otherwise descriptive only, no continuation on another node or retiming.',

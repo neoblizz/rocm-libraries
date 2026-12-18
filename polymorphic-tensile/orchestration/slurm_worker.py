@@ -177,6 +177,16 @@ def check_freeze(record, prior, raw, tag, command, base):
     return selected
 
 
+def bounded(plan, command, now):
+    deadline = plan['d25']['rule']['deadline'] if 'd25' in plan else plan.get('deadline')
+    if deadline is None:
+        return command
+    remaining = (datetime.datetime.fromisoformat(deadline) - now).total_seconds()
+    if remaining <= 4:
+        raise ValueError('expired registration')
+    return ['timeout', '-k', '3s', f'{int(remaining - 3)}s', *command]
+
+
 def execute(record, tag, command):
     if record['cpu_only']:
         if (os.getenv('PT_CPU_ONLY') != '1' or os.getenv('HIP_VISIBLE_DEVICES') != '-1'
@@ -186,7 +196,10 @@ def execute(record, tag, command):
     if not Path('freeze.json').is_file():
         raise ValueError('GPU command requires a freeze')
     prior = json.loads(Path('prior.json').read_bytes())
-    selected = check_freeze(record, prior, Path('freeze.json').read_bytes(), tag, command, Path.cwd().parents[1])
+    raw = Path('freeze.json').read_bytes()
+    plan = json.loads(raw)
+    selected = check_freeze(record, prior, raw, tag, command, Path.cwd().parents[1])
+    bounded(plan, command, datetime.datetime.now(datetime.timezone.utc))
     event = dict(**prior, job=record['id'], gpu=','.join(selected), meta=record['cards'],
                  binding=record['binding'], tag=tag, started=utc(), transport='slurm')
 
@@ -194,7 +207,7 @@ def execute(record, tag, command):
         subprocess.run([sys.executable, '-B', 'orchestration/bin/ptq', 'ledger-add',
                         json.dumps(dict(event, kind=kind, **fields))], check=True)
 
-    kind = json.loads(Path('freeze.json').read_bytes()).get('kind', 'timed')
+    kind = plan.get('kind', 'timed')
     if kind not in ('timed', 'gate', 'counter'):
         raise ValueError('unknown run type')
     log(kind + '-start')
@@ -202,7 +215,7 @@ def execute(record, tag, command):
         os.environ['PT_PERFWAVE_FROZEN'] = prior['sha256']
     status = None
     try:
-        status = subprocess.run(command).returncode
+        status = subprocess.run(bounded(plan, command, datetime.datetime.now(datetime.timezone.utc))).returncode
         return status
     finally:
         log(kind + '-exit', returncode=status)

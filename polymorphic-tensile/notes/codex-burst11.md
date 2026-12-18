@@ -729,3 +729,37 @@ device barriers, the complete panel and repeat set before evaluating.
 New negatives in `tools/burst11/test_d21.py:test_missing_replication_never_scored,test_barrier`.
 Masked B17 certificate reproduced byte-for-byte. No submission for D21
 other than the still pending commandless B0 smoke.
+
+## B19. 00:30 capacity, deadline guard and outstanding W2 groups
+
+**Observed, no new measurement.** At 00:28 PST B5's scheduler snapshot
+command (private `state-0028`, SHA-256
+`8ce6178490be2a629bbe19cf12cc1d92ea60142dfb4a3162275e39db5a277fab`)
+showed **zero idle** default-partition MI300X or MI325X nodes and zero
+idle non-excluded gfx1201 nodes. All five then-idle gfx1201 nodes were
+already in the frozen exclusion set. Neither absence nor future availability
+can be inferred from one snapshot. `pt-smoke-cdna`, `pt-inventory-325`
+and `pt-d25-admit8` remain pending. No duplicated jobs. At 00:30 verified
+all eleven `3a1b9fb43ac:graph/cpu11/w-support.json:images` existing
+shadow file digests (368,903,344 bytes total) and `w-paths.jsonl`
+against `paths_sha256` without any copying, draw, staging or timing.
+
+**Queue safety.** `orchestration/slurm_worker.py:bounded,execute`
+check the frozen wall deadline before ptq start and again immediately
+before the payload. GNU `timeout -k 3s` inside B0's existing allocation
+limit terminates pending work at the registered cutoff even if it starts
+late. E56 supplies 03:30 PST for prospective D25c; B15 D21 jobs and the
+remaining exposed passes use 06:00. Still require the complete receipt
+in time. Already pending 68905463 uses the previous worker; only `true`,
+no kernels. Twenty tests pass including UTC conversion and expiry.
+
+**W2, not yet launched.** B8 commands for `ea`, `sq`, `size` only,
+on B8 only, one at a time **after** the D25c work as required by S19.
+Use `--freeze graph/burst11/w-counter-remaining.json`, generated with
+`python3 -B tools/burst11/w_register.py host-rdna-rpath counter --after-cache`.
+`w_register.py:remaining` checks the actual 68905288 seal and removes the
+already captured command and metrics. Verified no change to the rest
+except worker SHA and expiry. No reading of B8 event values. Follow B11's
+strict raw join and silent-event refusal, with `tools/burst11/w_counters.py`
+under the masked cpu11 export. If there is no D25c trial by 03:30, retain
+the historical event values under seal pending disclosure clearance.

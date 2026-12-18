@@ -1,4 +1,4 @@
-"""Usage: python3 -B tools/burst11/w_register.py BUILD_JOB {gate,timed,counter} [--gate TAG] [--prefix PREFIX]."""
+"""Usage: python3 -B tools/burst11/w_register.py BUILD_JOB {gate,timed,counter} [--gate TAG] [--prefix PREFIX] [--after-cache]."""
 
 import argparse
 import json
@@ -68,10 +68,24 @@ def plan(args):
                 gate='five arms; exact PICK/packet/module and all output checks; stop on any failure')
 
 
+def remaining(current):
+    from receipts import checked_job
+
+    _, original, _ = checked_job('w-cache')
+    require(current['kind'] == 'counter' and current == dict(original, worker_sha256=current['worker_sha256'])
+            and set(current['groups']) == {'cache', 'ea', 'sq', 'size'}, 'different W2 counter registration')
+    return dict(current, commands={key: argv for key, argv in current['commands'].items() if key != 'w-cache'},
+                groups={key: values for key, values in current['groups'].items() if key != 'cache'},
+                deadline='2026-12-18T06:00:00-08:00')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build')
     parser.add_argument('kind', choices=('gate', 'timed', 'counter'))
     parser.add_argument('--gate', default='w-gate')
     parser.add_argument('--prefix', default='w')
-    print(json.dumps(plan(parser.parse_args()), sort_keys=True, indent=2))
+    parser.add_argument('--after-cache', action='store_true')
+    args = parser.parse_args()
+    current = plan(args)
+    print(json.dumps(remaining(current) if args.after_cache else current, sort_keys=True, indent=2))
