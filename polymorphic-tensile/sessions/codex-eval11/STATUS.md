@@ -80,6 +80,7 @@ Done:
 - E64 L11 timed1 at 5277f4fe286, all eight exits, commitment 34fb528efc77.
 - E65 L11 disclosure after c1ed7431438. Nine plans checked. 10,992 MI300X bodies in 114 files. S14 cells empty.
 - E65 afd09006678. E66 L9 registration 1,927 bodies in all eight packed-A files. 195 repeats and 3,959 serialized launches.
+- E66 5b3d2a48bc8 pushed Dec 17 23:59:33 PST. E67 L9 jobs 5b2165ecf533, all 30 target comparisons empty.
 
 Next:
 - L9 jobs and blind gate. W only after D25c admission. Check L12 proofs.
@@ -89,10 +90,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:59:26-08:00
+Last-updated: 2026-12-18T00:00:36-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E66 L9 opens for xcov11 at this push. 1,927 packed-A bodies, 195 repeats. L11 revealed.
+E67 L9 blind1 next. Forecast due Dec 18 00:44:33 PST. L11 revealed.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
 L12 pending. D22. No peer forecast open at GF disclosure.

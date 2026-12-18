@@ -1993,3 +1993,13 @@ on either branch since E61. 3,959 launch packets identical across
 masked and pool nogpu serializers, `l9-packets.tsv` SHA-256
 `dbfb28edd8cbb3ad0b7933b4c3e03281297e254e7fdd304f00561a9ad741881b`.
 E8 jobs then `eval11.disjoint A L3 L4 L5 L6 L7 L8 L11 L9 --write`.
+
+## E67. L9 launches and prospective comparisons
+
+`5b3d2a48bc8` pushed by 23:59:33 PST on Dec 17, aim 00:14:33,
+hard deadline 00:44:33 on Dec 18. `graph/eval11/l9-jobs.json`
+SHA-256 `5b2165ecf533939a6538dfa471bfc68b8937b4e059ccf96abfbef3035fddac94`,
+`l9-disjoint.json` `1aece09b2553…`: **30/30** target comparisons empty,
+267 empty comparisons overall plus E62's three separately witnessed
+post-disclosure comparisons. E8 `tools/eval11/transfer.sh launch blind
+L9 1` from this push, free 4–5 only. No timing without admission.
