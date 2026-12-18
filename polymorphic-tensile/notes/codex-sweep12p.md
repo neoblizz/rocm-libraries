@@ -468,3 +468,8 @@ then `--cut` once with numeric batch ordering. No early cumulative score.
 
 D18 plan 2b9bd5c95fe5, seed 12111, 755 in 34 files. Screen 3daaa553162d: 755 components, no collisions. Remaining component upper bounds: x1 141 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 401 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
 Next: R69–76 ACK. 8–f returned, P09 timing, P10 forecast, P11 C9 next.
+
+## P12 register · 08:09:18 PST
+
+D18 plan 96bcb786c34c, seed 12112, 298 in 8 files. Screen 0fd734e86ac6: 298 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 241 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
+Next: P09 timing, P10 forecast, P11 next gate. Supply warning: last X1 and one X3f file only.
