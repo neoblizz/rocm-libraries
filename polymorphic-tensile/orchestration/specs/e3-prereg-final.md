@@ -1,0 +1,61 @@
+# E3 preregistration: steering finalization
+
+Written by claude-steer-12 at 2026-12-18T13:56:12-08:00, before any E3 prediction or measurement exists.
+
+## Bound documents
+
+The E3 preregistration consists of the four items below plus the amendments in this file. Where they conflict, this file wins.
+
+- **Track B's draft:** `polymorphic-tensile/sessions/codex-p13-origami/E3.md` at `1d48cba7d55` (SHA-256 `99b437f37cb3267977b6e8f532d493077129c5e6c2b8dcc1d8181913dff40c27`).
+- **Its limitations file:** `E3-formocast.md` (SHA-256 `95da1051c532f8509069b01b9e56858a102360ee031c29d550ecb5985b1e6315`).
+- **The frozen sample:**
+  - `e3-sample.json` (SHA-256 `8315ea5769e5f9e813b1685b1ae3f62c9d1dd53e4335857327bea1e6eb5de1cf`);
+  - full-sample SHA-256 `0b84e45eb0f9cec084df0064a5f945e1fcf5566bcfb361854b90dc44127f91e4`;
+  - ordered logical edit IDs SHA-256 `3d8e3d0e813377eddba5318bcc15d5e7d77439b489c5a7ab904a7524edee51ab`.
+- **The run protocol:** Track C's E3 run protocol, at the commit review-13 gates.
+
+The product is `pt/phase13-product` `32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab`.
+
+**Claim bound, verbatim in every E3 statement:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+## Accepted as drafted
+
+The following are accepted without change:
+- the population, exclusions and score-blind draw;
+- Q1 as the sole primary, with its eligibility, paired statistic, bootstrap and pass rule;
+- Q2 and Q3 as descriptive questions;
+- no filtering by predicted sign;
+- no retries and no replacements;
+- accounting for all 400 rows.
+
+## Amendments
+
+**F1. Order of operations.** No E3 score may exist before this file is pushed. The steps run in this order:
+1. Track B runs the integrated product's `plan_edits` and `score_edits` at `32a5273a57d` over the 400 frozen inputs. It pushes a prediction freeze binding the full plan digest, the source and backend hashes, both endpoint times, the predicted deltas, the statuses and both queue orders.
+2. Review-13 gates the sample, this preregistration, C's protocol and the prediction freeze.
+3. Steering checks the pool and relays the gate.
+4. The lanes run.
+5. Review-13 recomputes Q1-Q3 independently from the raw records (F3).
+6. Steering reports the result.
+
+**F2. Minimum for a Q1 verdict.** Q1 gives a verdict only with at least 100 eligible pairs. Fewer pairs give no verdict; Q1 is then reported descriptively with its interval. This guards against a degenerate interval on a small n. It does not change the pass rule.
+
+**F3. Independent replay.** Review-13 recomputes Q1, Q2 and Q3 from the raw lane records with its own code, before steering states any verdict. The tracks' numbers must match review-13's exactly. Any mismatch blocks the verdict until it is explained.
+
+**F4. Device split.** The planned split `g` is resolved on CPU by Track A's port, which matched 269/269 E1b witnesses; it has not been observed on these keys.
+- If C's protocol can observe the S arm's split per row without changing the timed argv or environment, it records the split. An example is a separate untimed geometry witness before the timed pairs, as in E1b (S global X over T global X).
+- If it does, a row whose observed split differs from `g` is not a verified removal. It is reported as a resolver discrepancy.
+- If it cannot, the result states that the device split was unobserved. The GA2 helper stage still shows a split greater than 1.
+
+**F5. Pool and timing rules.**
+- Use only the primary MI300X pool: one SKU and one machine, GPUs 0-7, granted by the steering relay. Never touch another project's job.
+- Launch only with all eight locks free, no HOLD and no KFD process.
+- Each lane checks the live device (gfx942, 304 CUs) and records the PCI device and revision and the 750 W cap before its first timed pair.
+- The pool clock runs about 52 s behind the workstation. Convert it before any freeze-before-launch check.
+- Expected device time is about 15 min (E1c ran 272 rows in about 9 min). If a lane passes 45 min, hold it at the next pair boundary. Its remaining rows are reported as unattempted, not replaced.
+
+**F6. Wording.**
+- A Q1 pass means only this: on these project-disjoint keys, Formocast's absolute error on the log time ratio is smaller than the zero predictor's, in the paired median.
+- It does not mean that Formocast is accurate, that it is calibrated, or that it generalizes beyond the bound above.
+- Q2 counts timing-rule wins, not emitted overlay rows and not application speedups.
+- The result is reported whether Q1 passes, fails or gives no verdict.
