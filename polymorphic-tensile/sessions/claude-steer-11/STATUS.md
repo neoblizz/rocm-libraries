@@ -253,6 +253,10 @@ Phase: RESEARCH
 - S52 (04:10): burst11 DONE verified (replica cd417f5bca9 clean, base 982f77d61bf ancestor; only STATUS after its
   finalize run at 2d5364bb66e). Only review-12 remains.
 
+- S53 (04:12): S50/S51 corrected in place per review-12 R163-R166 (GA2 "never worse" narrowed; A GA2 row added; L4 GA2
+  adopted F2+GA3 with Fp8 a comparator only; D21 final request unallocated vs B30's refused allocation; pool figures with
+  explicit cutoffs 43.53%/29.41% through 03:55:00; counter use 3.27-5.67%; rounding). No primary outcome changes.
+
 ## Next
 - Verify DONE for review-12; fold review-12's verdict review into S50/S51 if it finds errors.
 - Before 06:00: base merge if it moved, smoke, finalize-history, DONE.
@@ -261,10 +265,10 @@ Phase: RESEARCH
 - None. Disk 101 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T04:10:09-08:00
+2026-12-18T04:12:13-08:00
 
 Summary:
 RESEARCH/steering. Verdict S50 + phase-12 proposal S51 published 04:08. GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256, main bill per T27/T34); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired; D21 not run (no capacity).
 Kernels covered phase 11: 13,270 timed held-out MI300X incumbents from 137 files (+96 gfx1201 W bodies); logic files 143/859 cumulative (phase 10: 26).
-Pool sampled inactivity (1-min samples, not a bound) 43% 19:57-03:55 (last acquisition), 29% from 22:36; 45%/32% through 04:08, idle by design after T36 (phase 10: 89.5%). Disk 101 GB.
+Pool sampled inactivity (1-min samples, not a bound) 43.53% 19:57-03:55:00 (last acquisition), 29.41% from 22:36; 44.76%/31.75% through 04:08:00, idle by design after T36 (phase 10: 89.5%). Disk 101 GB.
 Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; one MI300X machine (D21 not run); FNUZ Equality GA2 untested; W mechanism has no counter witness.

@@ -1711,14 +1711,16 @@ refit:
   packed A (L9), explicit F8/B8 -> BF16 (L11) and plain XF32/Half Equality (L14): -.18 to -.43;
 * the fp8 compute clock from an exposed microbenchmark beat F0 (L4 -.035);
 * F2+GA3 is the GA2-additions price where it passed (L7 -.068 vs Fp, L8 -.127 vs F0). It tied F0 on swizzled (L9) and
-  mixed F8/Half (L13) storage and was never worse.
+  mixed F8/Half (L13) storage. Its point gaps are negative on L7, L8, L9 and L13, which is not a noninferiority result.
+  On A's 7 GA2 additions it was worse than F0 (.117 vs .020; R165).
 * A new edge was tested held out for the first time: losing a native Stream-K split on gfx942 (GA4 workspace removal).
   Native F0 beat zero on 256 fresh Double kernels (L15 -.510), with Spearman .971. But it overstated the slowdown on 251
   of 256 (median +488% priced vs +210% observed) and did not beat zero on the tree stratum (inconclusive, not
   equivalence). Exposed counters place the overcharge in the unsplit kernel's main bill in both strata (T27, T34).
 
 The additions price PA failed (A).
-* **Signs** are no better than "always slower": 472 of 12,734 resolved rows are speedups, 448 of them removals. On
+* **Signs** are no better than "always slower": 472 of the 12,734 resolved A-L14 rows (GA4 excluded) are speedups, 448
+  of them removals. On
   removals the price's gain calls are right half the time (73 of 144; recall .16), a small, panel-dependent advantage
   (+17 net, +30 from fp8 alone). On additions they are nearly all wrong (-354 net on GA2).
 * **No cell passed the S9.4 enablement gate:** the graph prices forced edits; it does not find faster launches.
@@ -1727,9 +1729,9 @@ The additions price PA failed (A).
   gfx950 has no supply for the frozen edit. A different edge did pass on a new device: on one gated native-Linux
   gfx1201 node, cpu11's WGM setup-cost model beat zero (-.019) and the issue-only edge (-.013) on 96 kernels whose
   native WGM 8 -> 1 change was -2.8% (W). Ranks were weak (.40).
-* **Process.** L12 was retired before timing: its supply screen missed a problem predicate. D21 was not run. The
-  second cluster gave no MI300X allocation before the 04:00 cutoff (D21c), and the request was cancelled unallocated
-  (burst11 B50). So replication on a second MI300X machine is untested.
+* **Process.** L12 was retired before timing: its supply screen missed a problem predicate. D21 was not run. The final
+  D21c request was never allocated before the 04:00 cutoff and was cancelled unallocated (burst11 B50); an earlier
+  allocated MI300X inventory had been refused (B30). So replication on a second MI300X machine is untested.
 
 | Round | Fresh, timed | Question | Primary [95%] | Verdict |
 |---|---|---|---|---|
@@ -1748,26 +1750,27 @@ The additions price PA failed (A).
 | L14 | 63 plain Equality (54 GA3, 9 BF16 GA2; 6 files) | Fp(=F0) - zero, GA3 | -.32777 [-.51279, -.23634] | pass; Spearman .941 |
 | W | 96 gfx1201 single-start incumbents, native WGM 8 -> 1 (11 files), one gated Linux node | W3c total - zero; total - issue | -.01851 [-.02251, -.01383]; -.01286 [-.01800, -.00848] | both pass; -2.83% median, 36/96 resolved, Spearman .402; setup cost, not order |
 | K5 | 64 exposed gfx942 Double SK3 removals | go/no-go for L15 | 19/19 zero-hint above own A/A | go; all 64 slower; F0 abstains on 30/64 |
-| L15 | 256 gfx942 Double SK3 workspace removals (168 parallel, 88 tree; 4 new files) | F0 - zero, GA4 (F0 frozen for all 3,093 pairs before any timing) | -.50958 [-.59934, -.34837] | pass pooled; parallel -.609 pass; tree +.009 [-.055, +.049] no pass; F0 overstates 251/256 |
-| D21 | second MI300X machine | registered primaries replicated | none: 0 measured bodies (8,587 commands bound) | not run: no MI300X capacity by 04:00 (B50) |
+| L15 | 256 gfx942 Double SK3 workspace removals (168 parallel, 88 tree; 4 new files) | F0 - zero, GA4 (F0 frozen for all 3,093 pairs before any timing: 1,852 finite prices and 1,241 abstentions) | -.50958 [-.59934, -.34837] | pass pooled; parallel -.609 pass; tree +.009 [-.055, +.049] no pass; F0 overstates 251/256 |
+| D21 | second MI300X machine | registered primaries replicated | none: 0 measured bodies (8,587 commands bound) | not run: the final D21c request was never allocated by 04:00 (B50) |
 
 **North star [V, registered scorecards].** The adopted price in each cell against zero: median |log error|, Spearman
 [95%], n (resolved).
 | Panel | Cell | n (resolved) | Adopted price | Error: price / zero | Spearman |
 |---|---|---|---|---|---|
 | A | GA3 | 303 (303) | Fp | .276 / .619 | .872 [.834, .900] |
+| A | GA2 | 7 (7) | F2+GA3 | .117 / .134 (F0 .020) | .929 [.412, 1.000] |
 | L3 | GA3 | 1,000 (975) | Fp=F0 | .165 / .345 | .856 [.835, .875] |
 | L3 | GA2 | 1,000 (973) | F2+GA3 | .227 / .312 | .587 [.541, .630] |
 | L4 | GA3 | 1,000 (975) | Fp8 | .121 / .347 | .856 [.834, .875] |
-| L4 | GA2 | 1,000 (979) | Fp8 | .176 / .325 | .632 [.586, .674] |
+| L4 | GA2 | 1,000 (979) | F2+GA3 | .231 / .325 (Fp8 .176 is a comparator only; on L4's additions Fp8 .271 vs F0 .251) | .586 [.540, .630] |
 | L5 | GA3 | 1,486 (1,466) | Fp=F0 | .169 / .428 | .827 [.806, .846] |
 | L5 | GA2 | 514 (511) | F2+GA3 | .156 / .605 | .734 [.685, .775] |
-| L6 | GA3 | 1,401 (1,385) | Fp=F0 | .191 / .435 | .809 [.786, .829] |
+| L6 | GA3 | 1,401 (1,385) | Fp=F0 | .190 / .435 | .809 [.786, .829] |
 | L6 | GA2 | 492 (490) | F2+GA3 | .106 / .601 | .748 [.697, .792] |
 | L7 | GA2 | 384 (380) | F2+GA3 | .161 / .636 | .829 [.790, .859] |
 | L8 | GA3 | 433 (418) | Fp=F0 | .159 / .392 | .829 [.786, .863] |
 | L8 | GA2 | 1,567 (1,476) | F2+GA3 | .091 / .222 | .755 [.728, .780] |
-| L9 | GA3 | 1,822 (1,803) | Fp | .280 / .658 | .904 [.894, .912] |
+| L9 | GA3 | 1,822 (1,803) | Fp | .279 / .658 | .904 [.894, .912] |
 | L9 | GA2 | 105 (102) | F2+GA3 | .141 / .271 | .584 [.427, .715] |
 | L11 | GA3 | 405 (403) | Fp8 | .160 / .587 | .901 [.875, .920] |
 | L13 | GA2 | 32 (26) | F2+GA3 | .145 / .170 | .846 [.614, .963] |
@@ -1788,19 +1791,21 @@ The additions price PA failed (A).
     180 CU variants (no partitioned hardware; the MI325X inventory job failed at allocation), 100 StreamK (not
     static) and 16 Experimental.
   - About 225 GridBased/Equality files remain, refused for remaining types, scale/aux, sparse or epilogue ABI.
+  - Panels are kernel-disjoint, not file-disjoint: all 47 of L4's GA3 files also appear in L3 (R163).
 * **Descriptive and exposed work.** GF 229 gfx1201 first passes (descriptive); K5 64 and the gfx950 controls 5
   (exposed).
-* **Pool.** 8x MI300X sampled inactivity was 43% from 19:57 to 03:55, when the last acquisition (T36) ended, and 29%
-  from 22:36, after the 22:00 directive (phase 10: 89.5%). That includes a 23-minute quiet run at 00:46-01:10 (22
+* **Pool.** 8x MI300X sampled inactivity from 19:57 to 03:55:00, when the last acquisition (T36) had ended, was 43.53%;
+  from 22:36 it was 29.41%, after the 22:00 directive (phase 10: 89.5%; R166 reproduces both). That includes a 23-minute quiet run at 00:46-01:10 (22
   samples); L13's and L14's short suites (9 s in all) ran inside it.
   - After 03:55 the pool stayed idle by design: every pool session was DONE and no approved acquisition remained.
-    Through 04:08 the figures are 45% from 19:57 and 32% from 22:36.
+    Through 04:08:00 the figures are 44.76% from 19:57 and 31.75% from 22:36.
   - These are 1-minute samples, not bounds (R143). Short work between samples is missed. A GPU with zero use but a
-    KFD owner counts as busy; since 02:00 that is another 27% of GPU samples.
-  - "Busy" means occupied, not utilized. Counter passes averaged 3.6-5.7% use (R152).
+    KFD owner counts as busy. Since 02:00 that is another 24.76% of GPU samples through 03:55:00, and 22.34% through
+    04:08:00 (R166).
+  - "Busy" means occupied, not utilized. Counter studies averaged 3.27-5.67% mean use (R152, R158).
   - The evaluator's 12 timed MI300X suites used 1,039.5 s in total. The rest was counter attribution, gates and
     exposed probes. attr11 allocated about 103,600 lane-seconds (T1 42,838, T19 57,522, T27 2,042, T34 1,191), in
-    13,253 s of chunks at 3-6% mean use, plus T36's 43 s timing window.
+    13,253 s of chunks at 3.27-5.67% mean use, plus T36's 43 s timing window.
   - As in phase 10, the limit was CPU-side registration and supply, not GPU time.
 
 **Process [V].**
@@ -1858,7 +1863,7 @@ The additions price PA failed (A).
 * **Regime.** Batch 1; protected ST; static GA2/GA3 plus Double GA4 removals.
 * **Devices.** No new-device transfer of the split price (GF descriptive; gfx950 exposed only). W is one node, one
   edit and 96 bodies, and its setup-cost mechanism has no counter witness: the EA request and VALU instruction
-  counters read zero there (B45-B47; all four W2 groups refused, only SQ_WAVES counted).
+  counters read zero there (B45-B47; all four W2 groups refused; SQ_WAVES counted and matched the launch geometry).
   - D21 was not run (no capacity by the 04:00 cutoff). So every MI300X result comes from one machine, and T36's
     drift estimate covers only that machine.
 * **Instrument.** Floors are within-window.
@@ -1880,11 +1885,11 @@ the kernel arguments).
 
 | # | Phase-11 result | Graph edit it implies | Regime where it holds | Phase-12 action |
 |---|---|---|---|---|
-| 1 | GA3 adopted price beats zero on every new class: L3 -.181, L5 -.260, L6 -.244, L8 -.232, L9 -.379, L11 -.427, L14 -.328 (Spearman .81-.94) | none new: native F0 bill + pressure clock (Fp = F0 outside f16/bf16) | gfx942, 750 W, static GA3, protected ST, batch 1; fp8 scalar/vector, i8, f32, swizzled, F8/B8 -> BF16, plain Equality | adopt as default; regression replay only |
-| 2 | Fp8 - F0 -.035 (L4, pass); -.095 on L11 (descriptive) | fp8 MFMA compute clock from the measured fp8 array profile | fp8 GA3 on gfx942 | adopt for fp8 GA3; fp8 GA2 (best on L4) needs a fresh test |
-| 3 | GA2 additions: F2+GA3 - Fp -.068 (L7), - F0 -.127 (L8); ties on L9 swizzled (-.006) and L13 mixed F8/Half (-.008); never worse than F0 | keep F1's GA2 service (POSTGSU + partial traffic) for GA2 additions | GA2 1 -> 2, batch 1, native storage | adopt where it passed; one larger fresh GA2 panel stratified by storage (swizzled, mixed) |
+| 1 | GA3 adopted price beats zero on every new class: L3 -.181, L5 -.260, L6 -.244, L8 -.232, L9 -.379, L11 -.427 (Fp8, row 2), L14 -.328 (Spearman .81-.94) | none new: native F0 bill + pressure clock (Fp = F0 outside f16/bf16) | gfx942, 750 W, static GA3, protected ST, batch 1; fp8 scalar/vector, i8, f32, swizzled, F8/B8 -> BF16, plain Equality | adopt as default; regression replay only |
+| 2 | Fp8 - F0 -.035 (L4, pass); -.095 on L11 (descriptive) | fp8 MFMA compute clock from the measured fp8 array profile | fp8 GA3 on gfx942 | adopt for fp8 GA3. fp8 GA2 is a comparator only: best on L4's pooled GA2 cell (.176), but it loses to F0 on L4's additions (.271 vs .251, R165). Any fp8 GA2 use needs a fresh test |
+| 3 | GA2 additions: F2+GA3 - Fp -.068 (L7), - F0 -.127 (L8); ties on L9 swizzled (-.006) and L13 mixed F8/Half (-.008). Point gaps are negative on L7, L8, L9 and L13, not a noninferiority result. Worse than F0 on A's 7 GA2 additions (.117 vs .020, R165) | keep F1's GA2 service (POSTGSU + partial traffic) for GA2 additions | GA2 1 -> 2, batch 1, native storage | adopt only where it passed (L7, L8 regimes); one larger fresh GA2 panel stratified by storage (swizzled, mixed) decides the rest |
 | 4 | PA fails on A (GA3 -.005 [-.065, +.040]; GA2 +.001) | drop PA | all | none |
-| 5 | signs no better than always-slower; 448 of 472 resolved gains are removals; removal gain calls .51 precision, .16 recall, +17 net but panel-dependent (L3+L4 +30, rest -13); additions -354 net (GA2 F0) | hypothesis (not a law, R84): additions add nonnegative time in the protected regime (24 of 9,455 resolved additions were faster) | batch 1, protected ST | preregistered removals-only sign primary with per-panel/per-file breakdown; the additions >= 0 clip as a fresh secondary |
+| 5 | signs no better than always-slower (12,734 resolved A-L14 rows; GA4 excluded); 448 of 472 resolved gains are removals; removal gain calls .51 precision, .16 recall, +17 net but panel-dependent (L3+L4 +30, rest -13); additions -354 net (GA2 F0) | hypothesis (not a law, R84): additions add nonnegative time in the protected regime (24 of 9,455 resolved additions were faster) | batch 1, protected ST | preregistered removals-only sign primary with per-panel/per-file breakdown; the additions >= 0 clip as a fresh secondary |
 | 6 | counters: pressure input does not order measured main reads (T5); GA2 additions' fabric change ranks the residual (+.59/+.65, T14); L8 GA2 additions total EA demand rho +.677 vs F0 residual, +.305 after F2+GA3 (the reduction-service step does most of it, T21-T22); but on L9 swizzled GA2 additions (102) the association does not attenuate: +.313 vs F0, +.351 vs F2+GA3 (T25), matching F2+GA3's tie there; T19 complete (exposed, `baa7dc484f4`): L7 GA2 additions (370) +.577 -> +.452, attenuation +.125 [.079, .171]. On all three panels the association sits outside main reads (main reads alone -.09 to +.04; total minus main +.27 to +.73). On GA3 removals writes fall on all 2,246 R-valid bodies, while total requests rise on 62% (R151). The GA3 request rank flips at the Fp -> F2 inline step (T30) | output/post-path fabric edge (EA requests -> TIME) for GA2 additions, beneath the reduction-service price; L2 hit-fraction edge for GA3 | exposed, descriptive | one spec-constant or Origami-backed edge frozen from exposed counters, then a fresh panel; nothing fitted |
 | 7 | Stream-K (GA4) workspace removal: L15 F0 - zero -.510 pooled, parallel -.609, tree no pass (+.009, inconclusive); Spearman .971; F0 overstates 251/256 (+488% vs +210%); leave-one-layout-out pooled gaps -.522 to -.439 (post hoc, R105-R107); Origami abstains on 40.1% (A/B-hinted); gfx950 one tree body understated (+76% vs +134%); T27 (exposed, parallel 167/168, frozen primary passes): residual -.708 = main -.558 [-.588, -.526] + post -.177 + profile +.026; T tile/work +.702; main EA reads rise on 153/163 (no universal traffic saving); T34 tree (88, separate budget): main gap -.228 [-.258, -.197], no post term, T tile/work +.586, traffic mixed (total requests fall on 46/84) | WORKSPACE_AVAILABLE -> SK_PARTS -> {fixup traffic, conversion launch, main K-loop} -> TIME. T27 and T34 place the error in the unsplit (T) main bill in both strata: its tile/work term exceeds busy cycles per serialized group (work falls, service rises). In parallel, the S conversion proxy is also undercharged relative to its main (same sign). Removing the partial stream does not save traffic universally | gfx942 Double SK3, zero A/B hints, removal only | test attr11's 2x2 corrected bill (main tile-service x helper geometry) as a new model with fresh, disjoint predictions; strata kept separate; abstentions stay missing |
 | 8 | gfx1201: GF descriptive (three interruptions; WSL instrument unresolved). W on native Linux: setup-cost model beats zero and the issue edge (-.019, -.013), -2.83% median, Spearman .40, 36/96 resolved | WGM -> per-workgroup setup work (VALU instructions) -> TIME, beside the issue-slot edge | gfx1201, single-start, WGM 8 -> 1, native Linux | replicate on a second gated node and other WGM values; exposed counters to separate setup from locality. On the W node, `GL2C_EA_RDREQ/WRREQ` (B45) and `SQ_INSTS_VALU` (B46) read zero on every GEMM, and only `SQ_WAVES` matched the launch geometry. So first find a counter path that is not silent, or keep the setup edge on static decode and say so |
@@ -1892,8 +1897,9 @@ the kernel arguments).
 | 10 | no S9.4 enablement cell anywhere (including W and L15) | no enablement edge | all | the graph prices forced edits; it is not a selector |
 
 **Order of work [D].**
-* **P1, adopt (rows 1-3).** Fp/F0 for GA3 across the phase-11 classes, Fp8 for fp8 GA3, F2+GA3 for GA2 additions.
-  Replay every phase-11 panel as the regression check, with no new timing.
+* **P1, adopt (rows 1-3).** Fp/F0 for GA3 across the phase-11 classes and Fp8 for fp8 GA3. Adopt F2+GA3 for GA2
+  additions only in the regimes where it passed (L7, L8), not as a general GA2 price: it tied on L9 and L13 and lost
+  on A's 7 additions (R165). Replay every phase-11 panel as the regression check, with no new timing.
   - One open question (R138, post hoc): F2+GA3 may be the better GA3-additions price on long kernels. Test it only
     in a preregistered stratum defined by the frozen *predicted* S time, never by measured clocks.
 * **P2, signs (row 5).** One fresh removal-heavy panel with a preregistered removals-only sign primary against
@@ -1929,8 +1935,8 @@ the kernel arguments).
   no Fp/F2 tariff exists there.
 * **P6, gfx1201.** W's setup-cost edge passed once on one native-Linux node. Replicate it on a second gated node (PCI
   device/revision witness, D25c-style gate) and other WGM values. Before any new price, attribute setup vs
-  locality with exposed counters. First establish counter events that actually count on that SDK and node: all
-  four W2 groups read zero (B47). The workstation stays CPU-only for held-out timing.
+  locality with exposed counters. First establish counter events that actually count on that SDK and node. The
+  selected EA, VALU and request-size events read zero, and only `SQ_WAVES` counted (B45-B47). The workstation stays CPU-only for held-out timing.
 * **P7, process.**
   - Supply screens bind every serialized problem predicate, and a full untimed identity preflight precedes each
     forecast (D27).
@@ -1949,3 +1955,26 @@ the kernel arguments).
 * It closed D21c as not run (B50, verified by R160), with all 53 Slurm IDs closed. W2's four counter groups were
   refused (B45-B47), the MI325X inventory failed at allocation (B38), and no CU inventory was taken.
 * Only review-12 remains among the phase-11 sessions.
+
+## 2026-12-18 04:12 PST - S53: S50/S51 corrected per review-12 R163-R166 [V]
+Corrected in place; no primary outcome changes:
+* **R165, GA2 claims.**
+  - "Never worse than F0" was too broad. Point gaps are negative on L7, L8, L9 and L13, which is not
+    noninferiority. On A's 7 GA2 additions F2+GA3 was worse than F0 (.117 vs .020), and that row was added to the
+    north-star table.
+  - P1 now adopts F2+GA3 only in the regimes where it passed (L7, L8).
+  - L4 GA2's adopted price is F2+GA3 (.231). Fp8 (.176) is a comparator only, since on L4's additions it loses to F0
+    (.271 vs .251).
+  - Row 1 marks L11 as Fp8. The sign census is stated as 12,734 resolved A-L14 rows, GA4 excluded.
+* **R165 addendum.** Rounding fixed (L6 GA3 .190, L9 GA3 .279). L15's freeze covers 3,093 pairs: 1,852 finite F0
+  prices and 1,241 abstentions.
+* **R166.**
+  - D21: the *final D21c request* was never allocated. An earlier allocated MI300X inventory had been refused (B30).
+  - W: only the selected counters read zero; `SQ_WAVES` counted.
+  - Pool figures now carry explicit cutoffs. Through 03:55:00 sampled inactivity is 43.53% from 19:57 and 29.41%
+    from 22:36 (my tool: 43.5 and 29.4); KFD-only since 02:00 is 24.76%. Through 04:08:00 the figures are 44.76%,
+    31.75% and 22.34%.
+  - Counter studies' mean use ranges 3.27-5.67%.
+* **R163.** Coverage confirmed: 13,270 distinct bodies, 137 files, 143 union, 127 GridBased / 16 Equality. Panels are
+  kernel-disjoint, not file-disjoint (L4's 47 GA3 files all appear in L3).
+* **R164.** burst11 DONE verified by review-12 as well.
