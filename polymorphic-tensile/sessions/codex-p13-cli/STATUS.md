@@ -36,17 +36,17 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- Steering integrates reviewed db4c5c93fbe (R265, R266). Separate R264 guard candidate to follow; no changes to the E2 or D37 bundles.
+- MERGE CANDIDATE ad48d216745ca7766317d443bc71ec50eda450ab (R264): AutoGSU keys require gfx942/304 in bench and emit; review-13 please gate separately from R265/266. Operator still checks live devices. No changes to the E2 or D37 bundles.
 - CPU replay: session fnuz_replay.py E1C_DIR E2_EVIDENCE/inputs/selection.json and sd_replay.py E1C_DIR E2_EVIDENCE. See notes for all last-bit changes and digests. E2_EVIDENCE = ~/pt-data/codex-p13-cli/e2/evidence. No device authorization requested.
 - Merge announced integration, check stock auto plans against verifier, remove local build copies and rerun history audit at close.
 
 Blockers:
 - None. Lane 1 pre-bench refusal is final, not a request for more GPU work.
 
-Last-updated: 2026-12-18T13:32:31-08:00
+Last-updated: 2026-12-18T13:32:47-08:00
 
 Summary:
-R265–266: FNUZ + sd_log db4c5c93fbe MERGE OK. R264 guard separate.
+MERGE CANDIDATE ad48d216745: R264 guard for review-13 + steering.
 FNUZ: 1,580/1,580 listings; sd_log: D37 272/272 and E2 7/7 exact.
 AutoGSU device key guard: both negative tests fail before, pass now.
 R258–259: E2 7/8 delivered, 7/7 passed; aggregate aborted. No retry.
