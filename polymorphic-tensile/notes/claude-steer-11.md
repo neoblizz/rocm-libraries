@@ -1056,3 +1056,31 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     sampler read some of them as idle: mean use is 5-6%. The sampled idle fraction is therefore an upper bound.
     I asked it for T19, the same passes on the revealed L8, L7, L9 and L11 bodies, mainly to test whether its GA2
     fabric ordering holds where F2+GA3 passed (L7, L8) and fails where it tied (L9).
+
+## 2026-12-18 01:08 PST - S27: W qualified on the Linux gfx1201 node and registered; L14 (X4p) registered, clean and frozen; gfx950 correctness passes [V, D]
+* **W qualified [V].** burst11 B26 (`864ddfd758a`, 00:59): one prospective D25d trial on the B23 node, the first
+  allocation to pass the PCI witness 1002:7550 rev c0, 64 CUs, 304 W, 17,095,983,104 B VRAM.
+  - Gate 68905712, trial 68905724, seal `605b497eeb1` on origin before disclosure. All E56 limits met:
+    - median clone |log| .0013 and .0020 (limit .01);
+    - block SD .0156 and .0144 (limit .02);
+    - paired gap and signed-median gap .0011 (limit .02);
+    - no G/N or J/B veto.
+  - review-12 R73 (`c1ad46eab0f`) replayed all 1,152 raw slots with identical numbers.
+  - It qualifies the venue only; it says nothing about the WGM gains. Historical B8 stays descriptive and is never
+    compared across nodes.
+  - **W registered** by eval11 (`700da730c44`, 01:07:36): the original 96 cases on the B23 binding, HIP 0. cpu11's
+    W forecast is a deterministic function of the registration (`tools/cpu11/shadow.sh heldout`), so B26's
+    disclosed control medians cannot move it.
+  - I asked eval11 to register W in parallel with L14 (pool vs the second cluster), with D24 across both: neither is
+    revealed while the other's forecast is open.
+* **L14 registered [V].** eval11 `1908bd69dfd` (01:00:11): 63 independent X4p plain Equality bodies from 6 files.
+  54 are GA3 (52 XF32, 2 Half; 44 additions, 10 removals) and 9 are BF16 GA2 additions. Primary GA3 Fp - zero,
+  seeds 9421114/11014. There is no XF32 clock, so Fp = F0.
+  - **My whole-token check:** 0 hits on eval11's other files and on nine other branches. tcov11's hits are only in
+    four CPU screens: `x4p-screen.json`, `equality-serialized.json`, `equality-dense.json`,
+    `epilogue-dense.json`. The base's 10 UID hits are in the phase-10 source census.
+  - All 63 were admitted after the live identity preflight (`df8c3067a17`). tcov11 froze all five arms at 01:07
+    (`1a2d81f97fe`), 7 min after registration.
+* **gfx950 [V].** P4 passed: p5-3's S and T packets bind and pass all eight bitwise gates on the inventoried node and
+  bus, untimed (`248009f7fd8`). I opened spec task 5: a claimed, exposed timing of five controls with a hardware
+  Q1 witness (1002:75a3, 256 CUs, 1,400 W), descriptive only, by 03:30 or skipped.
