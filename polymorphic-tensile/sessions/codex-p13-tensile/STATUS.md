@@ -44,17 +44,22 @@ Done:
 - ACK 13:05 R256: include both GA2 and GA3 main-stage geometry. Fetched develop: no overlap. No harness database set. Planner changes do not emit assembly.
 - Feasible on the fixed gfx942 profile (shared/origami/edit_delta/bindings.cpp:18, 304 CUs), ordinary GEMM. Contractions.py:SizeMapping.FromOriginalState binds sync use; include/Tensile/ContractionSolution.hpp:106,113 bind capacity. Resolve per exact row, not per solution.
 - Integration caveat for steering: at 04ea93860a3, shared/origami/edit_delta/score.py.in:102-119,145-146,209-232 returns unsupported for new derivations AND positive from != raw -1, regardless of marker. C ranking.py:rank still queues removals. Different YAML hashes require different logic-row-v1 IDs; incumbent signatures must also stay source-bound.
+- ACK 13:09 marker and 13:22 integration. Merged 576edb032b6 (B 4539530d2a8, R260) normally at 72344ef04b1. A uses derived_changes.AutoGSU = [-1, from], with the effective split in WorkspaceCheck. No CONTRACT changes by A.
+- d8f0a96013f pushed. Red before: two per-row planner tests and witness row 169. Green: 71 masked A tests, 152 A+C, 4 separate real CLI with OPTGRAPH_SCORER set, 20 B adapter. Black, Pyflakes and pre-commit passed.
+- replay_autogsu.py: matched 269/269 automatic E1b splits (191 GA2, 78 GA3) and 3 explicit controls. All 8 unspecialized E2 inputs rank legal runtime 2 -> 1 first. With R260, all 8 Formocast scores match the specialized controls, stock abstains. Only AutoGSU and source-bound id/active_signature differ on the edit bytes. CPU fixtures only.
+- M3 on clean d8f0a96013f, seeds 13/37: identical full reports versus the 04ea93860a3 planner loaded in the same checkout, SHA-256 869aad1dcf0165f48ac05e8e2a419f4aafdef249f50bc64756c5bfe220c1e902. Four candidates; three previews; no verification or delivery.
 
 Next:
-- Implement and validate against E1b, unspecialized E2 and M3. Proposed derived_changes.AutoGSU = [-1, resolved] and WorkspaceCheck at the resolved split. Steering: if numeric Formocast scores are required, please assign B a reader change. No A-side workaround or evidence substitution.
+- Merge candidate d8f0a96013f: resolve automatic GSU per exact gfx942 key with AutoGSU + WorkspaceCheck, R260 integrated. Review-13 gates; steering merges.
+- Validate all Equality plans and final integration; record notes and history audit.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T13:06:32-08:00
+Last-updated: 2026-12-18T13:25:36-08:00
 
 Summary:
-AUTO-GSU feasible for fixed gfx942 304 CU; ACK R256 GA2 + GA3.
-Steering: B at 04ea93860a3 must abstain (raw -1 != from); C can still rank.
-Propose derived_changes.AutoGSU = [-1, resolved]. Assign B if numeric scores needed.
-Continuing masked CPU implementation. No A blocker; candidate by 15:30.
+AUTO-GSU merge candidate d8f0a96013f on 576edb032b6. ACK R260 integration.
+E1b 269/269 auto + 3 controls match. E2 unspecialized 8/8 rank 2 -> 1 first.
+8/8 Formocast scores match specialized controls; stock abstains. Explicit M3 byte-identical.
+152 A+C + 4 real CLI + 20 B tests. CPU only. Review-13 gate next. No blockers.
