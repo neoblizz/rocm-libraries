@@ -1,8 +1,8 @@
 Phase: BUILD
 Done: B1 ca5d62572af; B2b 459cbfe050a 8/8 untimed. B3 all 47 unreleased files decided, two offers. Smoke 1723, builder tests 12 passed. 08:07 and R84–89/R91–94/R98–100/R101–104/R105–110 ACK.
-Next: B6 two controls registered; compare peer packets and freeze public F0+E vs F0 and zero before untimed proof. No FreeSize.
+Next: B6 876f1df6141 registered; B6a public F0+E vs F0 and zero frozen. After D13 run one untimed gate. No FreeSize.
 Blockers: None. eqcov11 absent; using tcov11 and xcov11 Equality evidence.
-Last-updated: 2026-12-18T09:25:07-08:00
+Last-updated: 2026-12-18T09:26:39-08:00
 Summary:
 B1: +0 matrix 18, split 4, batch 1, bias 1, unsupported 1 (25 files decided).
 B3 9d039a876eb +1 multiple_key_guards pool, +1 allocation_bound Slurm. No held-out timing.

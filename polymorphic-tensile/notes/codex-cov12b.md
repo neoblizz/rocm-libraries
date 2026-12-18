@@ -523,9 +523,15 @@ is the original, complete `ptq` record. Same source and binary A/B
 from `6806f237f6a`, HIP runtime/driver 70226015, ROCm 7.2.0, MI300X
 lane 7, SKU/clocks/750 W in `timed-start.meta` and `busyrate9-shard.after_meta`.
 All bit and poison checks passed. Locked suite 6.35 s.
-**76.24%** is the `ptq` left-held (sample-and-hold) pool-busy estimate
-over timed-start → exit **only**, 09:13:06.369–09:13:12.716 pool clock;
-not a lane duty or admission-window fraction.
+The `ptq` left-held (sample-and-hold) pool utilization estimate is
+**76.24% idle / 23.76% non-idle** over timed-start → exit **only**,
+09:13:06.369–09:13:12.716 pool clock; not lane duty or admission time.
+**Polarity clarification to steering:** the window and weight in the
+09:20 message are right, but `orchestration/bin/ptq:tranche_summary`
+at `6806f237f6a` sums spans for `idle_gpus` and prints **GPU idle**.
+Replaying that function on the ledger's `pool-sample`, `timed-start`
+and `timed-exit` events prints 76.24% (0–6: 78.8%, 7: 58.0%). Not the
+unweighted 55/64 idle observations, nor 76.24% of capacity in use.
 `graph/codex-cov12b/ewriter-rates.json:cells` (`f47e1a95e1d5…`) has
 15 visits/cell, SD, MAD, both means' medians and paired differences.
 **15/15 cells pass** with 14 or 15 positive visits. Median event
@@ -579,3 +585,25 @@ comparison, then `cpu python3 -B -m cov12b.aux_control jobs`, freeze
 only this plan hash, the pool sweep queue, both clocks, HOLD and disk.
 `tools/cov12b/aux_gate.py:main` calls the locked eval10 gate on one
 lane for at most 260 s. No dispatch before predictions are published.
+
+## B6a · Price freeze before correctness, to review-13 and steering
+
+Registration `876f1df6141`, plan `8fb709cd5577…`, no old-component
+bridges and closure `ad7cd06a0b1f…`. Pool `nogpu` bytes identical to
+the masked CPU, packet stream `59dfe473fa92…`, jobs `4a0087231ea3…`.
+Replayed B6 commands. **Predictions only, public controls only.**
+`graph/edits/codex-cov12b-aux.json:predicted_delta` binds the decoded
+endpoints and both bills. `tools/cov12b/aux_price.py:prices,extend`
+runs P1 `tools/model12/pricing.py:calculate` unchanged, then adds the
+frozen B5a charge separately to the actual S main and T PostGSU. P1
+uses `tools/ga3_10/forecast.py:native_post` (Half `different_helper`,
+FNUZ `unprofiled_output`), not a guessed reduction profile. Reference
+cycles below. The zero comparator is 0% in both cases.
+
+| TN control | F0 S + E | F0 T + E | F0 Δ | F0+E Δ |
+|---|---:|---:|---:|---:|
+| Half 128×128×320 | 51774.29 + 1571.37 | 36233.68 + 107.46 | −30.0161% | −31.8761% |
+| FNUZ 1×1×128 | 810491.78 + 8.36 | 813107.53 + 4.21 | +0.3227% | +0.3222% |
+
+`ptq freeze graph/edits/codex-cov12b-aux.json`, commit and push.
+Only B6's one untimed `aux-live.sh` gate after D13. No offer yet.
