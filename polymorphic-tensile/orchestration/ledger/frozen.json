@@ -266,5 +266,9 @@
   "polymorphic-tensile/graph/xcov11/held-l8.json": {
     "sha256": "7b315a1f4b730e71c0d86d25e2ad2c9df80445fcff431be99a404c6d2d8f8075",
     "time": "2026-12-17T23:32:48.965380-08:00"
+  },
+  "polymorphic-tensile/graph/xcov11/held-l9.json": {
+    "sha256": "bf8b2ecaf61bb9dbed7a76d9bc634d55aca60bfa68fe5407ed6be24f75d7ea3d",
+    "time": "2026-12-18T00:13:38.466571-08:00"
   }
 }

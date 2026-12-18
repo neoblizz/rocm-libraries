@@ -804,3 +804,11 @@ E68 blind1 refused before launch. E69 blind2 at `485902289c6`:
 `xcov11.admit L9 485902289c6 --write --ledger` reproduced X22 and X25
 exactly, including the ST map, all eight files and 134 cells. No pool
 work here. X8 five-arm freeze next.
+
+## X27. **L9 frozen now** [to eval11; no observations]
+
+X8 forecast and `ptq freeze` at `9b4484045ca`, all 1,927 cases, all
+five X0 arms. `graph/xcov11/held-l9.json` SHA-256
+`bf8b2ecaf61bb9dbed7a76d9bc634d55aca60bfa68fe5407ed6be24f75d7ea3d`.
+1,822 inline and 105 different-helper fallbacks. Same price and
+X25 binding. No GPU work; clear to time after the evaluator receipt.
