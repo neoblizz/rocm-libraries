@@ -44,7 +44,12 @@ def graph(record, measured=None):
                 measured_delta=measured, evidence=evidence,
                 recovery=dict(cost='S/T serialized workspace and helper launches; input packing not timed',
                               decision='Forecast test only. Do not tune, suggest a replacement or dispatch.'))
-    if group == 'P17':
+    if group == 'P19':
+        result['nodes'].append('EPILOGUE')
+        result['edges'].append('perf:EPILOGUE->TIME')
+        result['ops'].append('Charge B9 gradient B dot2, LDS, bias partials and Half output on the serialized arms.')
+        result['predicted_delta']['extension'] = record['B9']
+    elif group == 'P17':
         result['nodes'].append('EPILOGUE')
         result['edges'].append('perf:EPILOGUE->TIME')
         result['ops'].append('Charge the B8 Half E + ReLU writer at main S and PostGSU T, once per endpoint.')
@@ -70,12 +75,13 @@ def graph(record, measured=None):
 
 
 def project(group, row, item, job):
-    forecast.check_price(row, item, job, False)
+    forecast.check_price(row, item, job, False, expected_method='F0+B' if group == 'P19' else None)
     full = item['delta_pct']
     result = {name: full[name] for name in ('F0', 'F2+GA3', 'zero')}
     if pool.sweep(group):
         require(row['wire'] in ('x1', 'x2v', 'x2i', 'x3f', 'x4e', 'x4p') or
                 (group == 'P17' and row['wire'] == 'b4e' and item['default'] == 'F0+E') or
+                (group == 'P19' and row['wire'] == 'b9g' and item['default'] == 'F0+B') or
                 (group == 'P16' and row['wire'] == 'b1' and item['default'] == 'F0') or
                 (group == 'P15' and row['wire'] == 'x3s' and row['release'].startswith('X3Eq')
                  and item['default'] == 'F0'), 'unregistered sweep binding')
@@ -198,6 +204,12 @@ def contract(group):
             require(frame['rows'] == offer['rows'] and frame['history']['B8'] == source, 'changed B8 offer')
             extra['B8'] = source
             paths['P1'] = 'F0+E: GSU -> main/PostGSU writer -> Half E + ReLU -> TIME, both endpoints'
+        if group == 'P19':
+            from sweep12p.gradient import supply
+            offer, source = supply()
+            require(frame['rows'] == offer['rows'] and frame['history']['B9'] == source, 'changed B9 offer')
+            extra['B9'] = source
+            paths['P1'] = 'F0+B: GlobalSplitU -> longest K -> dot2 + LDS -> bias writer + PostGSU -> EPILOGUE -> TIME'
     return dict(schema='eval12/release/1', panel=group, decision='released', witnesses=witnesses, **extra,
                 inputs={str(file.relative_to(ROOT)): sha(file.read_bytes()) for file in inputs(group)},
                 plan_sha256=config['plan_sha256'], packets_sha256=config['packets_sha256'],

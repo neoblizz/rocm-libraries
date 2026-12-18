@@ -130,6 +130,11 @@ def run_p1(root, env, payload, screen):
         file.write_bytes(raw)
     extension = parse(payload[0]).get('extension')
     prefix = ['tools/model12/cpu.sh', 'pricing']
+    if extension == 'b9g':
+        from sweep12p.gradient import route
+        require(not screen and parse(payload[0])['cohort'] == 'P19', 'not the B9 panel')
+        env = env.copy()
+        prefix = route(root, env)
     if extension == 'b4e':
         from sweep12p.auxiliary import route
         require(not screen and parse(payload[0])['cohort'] == 'P17', 'not the B8 panel')
@@ -182,6 +187,14 @@ def check_price(row, item, job, screen, *, expected_method=None):
         method = 'Fp'
     if expected_method is None and row.get('wire') == 'x3f':
         method = 'F2+GA3'
+    if row.get('wire') == 'b9g':
+        from sweep12p.gradient import supply
+        offer, _ = supply()
+        method = 'F0+B'
+        require(expected_method in (None, method) and row in offer['rows'] and item['base_method'] == 'F0'
+                and item['profile'] == offer['inputs']['profile'] and set(item['b_service']) == {'S', 'T'}
+                and all(costs[arm][method] == costs[arm]['F0'] + item['b_service'][arm]['cycles'] > costs[arm]['F0']
+                        for arm in 'ST'), 'missing or changed gradient endpoint bill')
     if row.get('wire') == 'b4e':
         from sweep12p.auxiliary import supply
         method = 'F0+E'

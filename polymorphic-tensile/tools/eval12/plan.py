@@ -22,7 +22,7 @@ P1 = '671aebfb541'
 FABRIC = '7b48310691b804fc8af1811450a850521bde457e'
 EXTENSIONS = dict(SG=['x1'], ST=['x3s', 'x4m'], LK=['x1'], FB=['x3f'])
 PROBES = dict(x1=('codex-cover11', 'abi1'), x3s=('codex-xcov11', 'abi3s'), b1=('codex-cov12b', 'abi4m'),
-              b4e=('codex-cov12b/b7', 'abi4aux'),
+              b4e=('codex-cov12b/b7', 'abi4aux'), b9g=('codex-cov12b', 'abi9grad'),
               x2v=('codex-cover11', 'abi2v'), x2i=('codex-cover11', 'abi2i'),
               x4e=('codex-tcov11', 'abi4m'), x4p=('codex-tcov11', 'abi4p'),
               x4m=('codex-tcov11', 'abi4m'), x3f=('codex-xcov11', 'abi3f'))
@@ -73,6 +73,14 @@ def materials(group, previous, selection=None):
                     d27={})
     releases, kernels = {}, {}
     for extension in EXTENSIONS[group]:
+        if extension == 'b9g':
+            from sweep12p import gradient
+            offer, source = gradient.supply()
+            require(group == 'P19' and rows == offer['rows'] and source == proof['B9'], 'wrong B9 panel')
+            evidence['d27'][extension] = source
+            releases.update(offer['releases'])
+            kernels.update(offer['kernels'])
+            continue
         if extension == 'b4e':
             from sweep12p import auxiliary
             offer, source = auxiliary.supply()
@@ -149,7 +157,7 @@ def materials(group, previous, selection=None):
     if len(EXTENSIONS[group]) == 1:
         extension, = EXTENSIONS[group]
         frame.update(extension=extension, abi=PROBES[extension][1])
-    if group == 'P16':
+    if group in ('P16', 'P19'):
         frame['primary'].update(draws=0, confidence='singleton descriptive point only; no inference')
     if group == 'SG2':
         frame['forecast'] = proof['G2']
@@ -212,7 +220,10 @@ def register(group, previous, remote, selection=None):
     jobs, packets, builds = {}, [], {}
     for extension in EXTENSIONS[group]:
         part = frame_for(dict(frame, kernels=kernels), extension)
-        if extension == 'b4e':
+        if extension == 'b9g':
+            from sweep12p import gradient
+            raw, builds[extension], tasks = gradient.serialize(part, remote)
+        elif extension == 'b4e':
             from sweep12p import auxiliary
             raw, builds[extension], tasks = auxiliary.serialize(part, remote)
         elif extension == 'b1':

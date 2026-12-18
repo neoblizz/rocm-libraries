@@ -190,7 +190,7 @@ def evaluate(frame, labels):
         files = defaultdict(list)
         for label in labels:
             files[label['logic_file']].append(label)
-        if group == 'P16' and frame['contract'].get('singleton'):
+        if group in ('P16', 'P19') and frame['contract'].get('singleton'):
             label, = labels
             require(label['resolved'] is None and label['repeat'] is not None, 'singleton cannot resolve sign')
             observed = score.log_ratio(label['observed'])

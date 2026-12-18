@@ -45,8 +45,11 @@ def test_no_independent_sign_floor():
         original.measurements(dict(frame, cohort='P15'), trace, [case], {case: 'ST'})
 
 
-def test_singleton_receipt_chain(tmp_path, monkeypatch):
+@pytest.mark.parametrize('panel', ['P16', 'P19'])
+def test_singleton_receipt_chain(tmp_path, monkeypatch, panel):
     frame = fixture()
+    frame['cohort'] = panel
+    frame['primary']['seed'] = 12100 + int(panel[1:])
     case, = frame['replicate']
     evidence = parse(pool.path('P15', 'trace.json').read_bytes())
     raw_jobs = pool.path('P15', 'jobs.json').read_bytes()
@@ -54,10 +57,10 @@ def test_singleton_receipt_chain(tmp_path, monkeypatch):
     evidence.update(rows={case: sample}, replicates={case: sample})
     evidence['start'].update(gpus=[0], initial=[0])
     evidence['end']['codes'] = [0]
-    receipt = {'rows': {case: {'P1': 5, 'F0': 5, 'zero': 0}}}
+    receipt = {'rows': {case: {'P1': 5 if panel == 'P16' else 7, 'F0': 5, 'zero': 0}}}
     revision = 'fixture'
     gate = dict(commitment={'revision': revision}, all_registered={
-        'P16': dict(release={'revision': revision}, sha256=sha(compact(receipt)))})
+        panel: dict(release={'revision': revision}, sha256=sha(compact(receipt)))})
     target = tmp_path / 'graph'
     target.mkdir()
     for module in (audit, score, coverage):
@@ -73,10 +76,10 @@ def test_singleton_receipt_chain(tmp_path, monkeypatch):
     monkeypatch.setattr(audit, 'validate', lambda *args: receipt)
     monkeypatch.setattr(score, 'git', lambda *args: None)
     monkeypatch.setattr(pool, 'timed_lanes', lambda panel: [0])
-    audit.disclose('P16', tmp_path, False)
+    audit.disclose(panel, tmp_path, False)
     assert not (target / 'labels.jsonl').exists()
-    audit.disclose('P16', tmp_path, True)
-    plan, labels, source, _, meta = score.load('P16')
+    audit.disclose(panel, tmp_path, True)
+    plan, labels, source, _, meta = score.load(panel)
     assert labels[0]['resolved'] is None and labels[0]['between_pp'] is None
     assert all('floor' in labels[0][name] for name in ('first', 'repeat'))
     report = compact(dict(score.evaluate(plan, labels), source=source, **meta))
@@ -85,12 +88,15 @@ def test_singleton_receipt_chain(tmp_path, monkeypatch):
     edit = target / 'edit.json'
     monkeypatch.setattr(coverage.release, 'edit_file', lambda panel: edit)
     edit.write_bytes(compact(dict(measured_delta=dict(bodies=1, sha256=source['labels_sha256'], report_sha256=sha(report)))))
-    admitted = list(map(parse, coverage.measured('P16', event)[1].splitlines()))
-    assert coverage.resolution_count('P16', admitted) is None
+    admitted = list(map(parse, coverage.measured(panel, event)[1].splitlines()))
+    assert coverage.resolution_count(panel, admitted) is None
+    assert parse(report)['primary']['passed'] is None and parse(report)['draws'] == 0
+    if panel == 'P19':
+        assert parse(report)['primary']['difference'] != parse(report)['secondary']['difference']
     assert coverage.resolution_count('P15', [{'resolved': False}, {'resolved': True}]) == 1
     with pytest.raises(ValueError):
-        coverage.resolution_count('P16', [dict(admitted[0], resolved=False)])
+        coverage.resolution_count(panel, [dict(admitted[0], resolved=False)])
     evidence['end']['codes'] = [1]
     (target / 'trace.json').write_bytes(compact(evidence))
     with pytest.raises(ValueError):
-        coverage.measured('P16', event)
+        coverage.measured(panel, event)

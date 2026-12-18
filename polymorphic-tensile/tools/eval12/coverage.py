@@ -68,7 +68,7 @@ def counts(rows):
 
 
 def resolution_count(name, labels):
-    if name == 'P16':
+    if name in ('P16', 'P19'):
         require(len(labels) == 1 and labels[0]['resolved'] is None and labels[0]['repeat'] is not None,
                 'expected descriptive singleton')
         return None

@@ -1146,3 +1146,21 @@ exact local/pool packets; live all-element D and dBias proof separately
 on both arms; only then archived P1 plus the builder's sealed B9 overlay
 on both endpoints, graph EPILOGUE edge, ptq freeze, push, D13 on both
 clocks, timed, label seal, push, reveal, ledger. Not registered yet.
+
+### D33–35 ACK · 2026-12-18T10:51:56-08:00
+
+No pool HIP until E1b exit posted. H1 gets six minutes, then P17,
+then P19/P20 serialized. Timing cutoff 15:00 PST. No replacements.
+P19 contract approved at 10:48. Masked local preview via
+`tools/sweep12p/gradient.py:supply,intake,serialize` matches fd92a5cf1a6:
+NN packet 2ae3ad57b127, stream c6e7d2f0aa68. No pool pack, gate,
+prices or registration yet. First preview lacked native module path,
+second lacked archived census inputs; both corrected before dispatch.
+Singleton chain tests passed for P16/P19. Full test precommit run:
+68 passed, SG2 refused the uncommitted pool module; rerun after commit.
+
+P20 accepts the missed S29 handoff (04ab9f0d7a1) under D35, only
+cov12b-e6c32cdcc449ebb4 from 9d039a876eb, with B1AB still excluded.
+Same P16 descriptive singleton contract and P0 sequence as P19 but
+seed 12120, b1 wire, F bounds, frozen F0, no B9 overlay. File credit
+only for newly covered files after a verified reveal, never controls.
