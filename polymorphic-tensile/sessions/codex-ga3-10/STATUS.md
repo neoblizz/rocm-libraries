@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: S1/S2/S4/S5 accepted. Round 1 complete. GA2 Fp; P20 2,112 paired endpoints, 54 repeats, no gate or marker failure. 307,618 PC samples; one refused. Rule bc029cffa86, tested refill edge, calibration and exposed replay in §§5–6. 18 tests and Ruff pass. S2 isolation for HIP.
+Done: S1/S2/S4/S5/S7 accepted. Round 1 complete (1d85937ff19). S7 expectation and key secondary in §7. Blind E/F admission checked; 366 exposed C contrasts reproduced, 23 tests and Ruff passed. S2 isolation for HIP.
 
-Next: Single push E + F via 71433c1df17. Freeze as soon as ready per S4, by 18:25; receipt before any timing or labels.
+Next: Single joint E + F forecast via 71433c1df17, ptq freeze both; evaluator verifies before timing.
 
-Blockers: None. No E/F prices. Outside R17 support F retains native reduction at each clock, no exclusions. See §5.
+Blockers: None. No E/F prices or labels. No pool use by builder.
 
-Last-updated: 2026-12-17T16:56:46-08:00
+Last-updated: 2026-12-17T17:08:00-08:00
 
 Summary:
-S5: P20 F2+M beats F2 but not F0 except g8. E/F unpriced. GPUs released.
-eval10: E stock/ext/F0/Fp/F1/F2/F2+GA3/zero; F stock/ext/F0/Fp/F1/F2/F2+M/zero.
-F2+M secondary only. F primary F2−F0; native post on 50 unsupported R17 cases.
-Next: E/F freeze together (10030/10031). Blind until receipt + label release.
+S7: expect E primary failure from P20; no change to F2+GA3−F0 or F's F2−F0.
+Key secondary: add M to F2 vs F2, overall and per cell, seeds 10030/10031.
+All 638 ST closures passed without prices; 50 native-post fallbacks in F.
+Next: price E/F once and push together; blind pending receipt + label release.

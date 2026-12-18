@@ -22,7 +22,7 @@ PAIRS = OUT / 'pressure.jsonl'
 SEED = 10021
 
 
-def factorial(values, bill):
+def factorial(values, bill, *, inline=False):
     """Native/replaced post crossed with fill/pressure clock, at a single launch."""
     fill, pressure = bill['f1'], bill['f2']
     cells = dict(F0=fill['original'], Fp=pressure['original'], F1=fill['total'], F2=pressure['total'])
@@ -31,7 +31,12 @@ def factorial(values, bill):
     for term in (fill, pressure):
         expected = term['original'] - term.get('old', 0) + term.get('new', 0) + term.get('store_floor', 0)
         require(math.isclose(expected, term['total'], rel_tol=1e-12), 'unaccounted reduction service')
-    require(all(fill.get(key) == pressure.get(key) for key in ('new', 'old'))
+    invariant = ('new', 'sync', 'reads', 'adds', 'final_store') if inline else ('new', 'old')
+    if inline:
+        for arm in (fill, pressure):
+            require(0 < arm['old'] < arm['epilogue'] and arm['store_floor'] == 0 and arm['new'] ==
+                    arm['sync'] + max(arm['reads'], arm['adds']) + arm['final_store'], 'invalid inline credit')
+    require(all(fill.get(key) == pressure.get(key) for key in invariant)
             and (bill['pressure'] is not None or fill == pressure), 'not a clock-only change')
     return cells
 

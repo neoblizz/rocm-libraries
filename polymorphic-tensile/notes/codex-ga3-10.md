@@ -325,3 +325,54 @@ unshare -rm sh -c 'mount --bind /dev/null /dev/dxg &&
 python3 -B -m ga3_10.replay
 python3 -B -m pytest -q tools/ga3_10
 ```
+
+## 7. Joint test contract [S7, before E/F pricing]
+
+**Expect E's primary to fail unless the new panel differs from P20.**
+The following are calibration errors, not held-out estimates. P20's
+natural-split analogues pool all natural counts, comparing the given g
+to 1. Inverting both ratios leaves absolute log error unchanged.
+`graph/edits/codex-ga3-10-frontier.json:measured_delta`, `tools/ga3_10/forecast.py:expectation`.
+
+|E cell|P20 analogue|F0|F2|F2+GA3|
+|---|---|---:|---:|---:|
+|GA3/g1|natural-one, 1→2|.09499|.21957|.14887|
+|GA3/g2|natural-split, 2 vs 1|.13421|.15163|.15163|
+|GA3/g4|natural-split, 4 vs 1|.10453|.31196|.29058|
+|GA3/g8|natural-split, 8 vs 1|.28951|.46896|.36205|
+
+**Primaries unchanged.** S7 adds a key secondary on each panel:
+F2+GA3 minus F2 on E, F2+M minus F2 on F. This isolates the new weight.
+Expect a reduction in error vs F2 at 4 and 8; no assumption of transfer
+to F's GA2 helpers. Score the primary and secondary separately for the
+whole panel and by registered cell. Use the difference of medians of
+absolute natural log-ratio errors, 10,000 paired body draws from the
+full first pass in registration order. Restart NumPy `default_rng` with
+the same panel seed (E 10030, F 10031) per comparison and cell. Require
+the 97.5th percentile **strictly below zero**; empty cells have no test.
+Secondary intervals are descriptive, not multiplicity-adjusted and not
+a rescue for a failed primary. S9.3/S9.4 apply separately to resolution
+and enablement (`tools/ga3_10/forecast.py:primary,record`).
+
+**Blind checks.** `tools/ga3_10/roster.py:prepare,material,fallback`,
+`graph/ga3-10/admission.json:panels`. Replayed both draws with decoder
+`71433c1df17`, registrations `2301a8476b9` and `26faa6a8a63`, and both
+gate streams at `02b0700c7d6`. All 506 E and 132 F jobs are strict ST,
+no failed arm or timing pair in either gate. E has 506/506 MBSK=0.
+F retains the native post on 20 strided batches, 8 other helpers and
+22 additional out-of-profile sizes. `tools/ga3_10/forecast.py:preflight`
+checked all 638 paired graph closures including true batch, flags and grid
+without estimates. `:rehearse` matched both endpoints and all inherited
+strict deltas on 366 **exposed C** power-of-two cases, 183 per GA mode;
+Fp and F0 also agreed with the fallback calculation on all 183 GA2.
+For GA3 the credited tree is part of the live epilogue, not a constant
+parallel post (`tools/busyrate9/reduction.cpp:service`); only the new
+winner charge is clock-invariant (`tools/ga3_10/factorial.py:factorial`).
+23 focused tests and Ruff passed. No change to the weight at `1d85937ff19`.
+
+```sh
+# From polymorphic-tensile/. CPU checks, no E or F estimates.
+bash tools/ga3_10/blind.sh roster
+bash tools/ga3_10/blind.sh forecast --preflight
+bash tools/ga3_10/blind.sh forecast --rehearse
+```

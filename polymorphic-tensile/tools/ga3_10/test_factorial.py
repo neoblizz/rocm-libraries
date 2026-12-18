@@ -30,6 +30,21 @@ def test_no_pressure_fallback_and_guards():
         factorial([70, 80, 101, 150, 150], bill)
 
 
+def test_inline_credit_tracks_the_live_epilogue_not_a_fixed_native_post():
+    fill = dict(original=100, total=93, old=20, new=13, store_floor=0, epilogue=25,
+                sync=5, reads=6, adds=1, final_store=2)
+    mixed = dict(fill, original=126, total=121, old=18, epilogue=22)
+    values = [70, 80, 100, 93, 121]
+    bill = dict(pressure=1., f1=fill, f2=mixed)
+    assert factorial(values, bill, inline=True) == dict(F0=100, Fp=126, F1=93, F2=121)
+    with pytest.raises(ValueError, match='clock-only'):
+        factorial(values, bill)
+    with pytest.raises(ValueError, match='clock-only'):
+        factorial(values, dict(bill, f2=dict(mixed, adds=3)), inline=True)
+    with pytest.raises(ValueError, match='invalid inline credit'):
+        factorial(values, dict(bill, f2=dict(mixed, epilogue=16)), inline=True)
+
+
 def test_repeat_needed_below_three_and_never_pooled():
     row = dict(observed=-2, floor=.5)
     assert not resolve(row, None, 0.)
