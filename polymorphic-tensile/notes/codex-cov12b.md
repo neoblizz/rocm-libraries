@@ -253,3 +253,24 @@ replays jobs `6f1e161d1568…` without SSH. Same B2 stage/run/fetch rule.
 `tools/model12/pricing.py:calculate`): public GA2 1→2, S 2,658,249.97,
 T 2,935,759.08 cycles, T−S **+277,509.10 cycles / +10.4395%** F0 vs
 zero. Not a selection decision. No timed validation by the builder.
+
+## B2b · Exposed ABI passed, no timed result
+
+**R101–104 ACK.** `37aca452b30` observed on origin at 08:40:14 PST,
+`ptq check-frozen` OK. Started `tools/cov12b/pool.sh run 7` at
+08:41:22 PST after `stage 7`; `fetch 7` completed 08:41:36. One
+lane, no HOLD or frozen sweep due, pool free space above 4 GiB.
+`graph/codex-cov12b/b1ab-d18.json:closure` replays all registrations
+through S04 excluding only the exact plan under test, 1 component,
+0 hits. With AB restored the cut is `dbaa916b9191…`. Keep the control
+excluded. Reclose again before offer.
+
+**Measured correctness** `graph/codex-cov12b/b1ab-gate.json:run,device,rows`
+(`06e3777a0eea…`), primary MI300X pool, gfx942 304 CU, 750 W, HIP
+runtime/driver 70226015, clock snapshots in `run.before,after`:
+**8/8** checks pass on one AB-only bf8×fp8→Float exact incumbent
+under `tools/cover11/coverage.py:check_gate`. No pair timings, no
+claim that the split and unsplit results match for arbitrary inputs.
+Only the untouched second AB problem could be offered. Next CPU
+`cpu python3 -B -m cov12b.supply --write` for both remaining tranches,
+then replay, verify other exposed proofs and freeze before registration.
