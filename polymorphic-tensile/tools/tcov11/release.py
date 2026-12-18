@@ -133,7 +133,7 @@ def main():
     cut = {} if args.write else parse(dest.read_bytes())['cut']
     prior = parse((ROOT / 'graph/edits/codex-tcov11-x4t-interface.json').read_bytes())['counts']['combined_source']
     complete = []
-    for name in ('x4e', 'x4v', 'x4m'):
+    for name in ('x4e', 'x4v', 'x4m', 'x4p'):
         path = census.OUT / (name + '-exclusions.json')
         record = ROOT / 'graph/edits' / ('codex-tcov11-' + name + '-interface.json')
         if name in names:

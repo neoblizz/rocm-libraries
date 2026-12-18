@@ -54,7 +54,7 @@ def reports(x3=None):
 def directory(group, report):
     if group == 'x4t':
         return inventory.CACHE, inventory.load, inventory.tables(sorted(report['releases']))
-    if group in ('x4e', 'x4v', 'x4m'):
+    if group in ('x4e', 'x4v', 'x4m', 'x4p'):
         from tcov11 import dense
         return dense.CACHE, dense.load, dense.tables(sorted(report['releases']))
     if group.startswith('x3'):

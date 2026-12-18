@@ -35,7 +35,7 @@ def declared(cut):
         revision = cut['tcov11']
         names = sources(revision, 'codex-tcov11')
         for item in sorted(names):
-            if re.fullmatch(r'x4[emv]-exclusions.json', item):
+            if re.fullmatch(r'x4[emvp]-exclusions.json', item):
                 ledgers[item.split('-')[0]] = parse(blob('graph/codex-tcov11/' + item, revision))
         for item in sorted(names):
             if re.fullmatch(r'x4[a-z]{2}-plan.json', item) and item[:3] not in ledgers:

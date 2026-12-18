@@ -781,3 +781,26 @@ replay and all six frozen artifacts rechecked. Other sessions' published
 status shows subsequent progress (X25, D25c); I cannot attest to their
 private state. Local data 83 MiB at this check. `tools/tcov11/disk.py`
 now enforces **50 GiB** start and in-flight; no large capture planned.
+
+## E1.4. Scalar Equality proof passes [untimed]
+
+`tools/tcov11/dispatch.sh abi4m x4ea 7 staged` under the disk wrapper,
+same `f7365c458cd`, E57/E64 drain observed. The 23:58:31 PST attempt
+was refused at the final lane check, no output directory. After three
+new confirmations, 00:00:42–53 December 18: **80/80 passed**, all ten
+public cases, no timed slot. Eight of eight idle before and after.
+`graph/codex-tcov11/x4ea-gate.json:device,run,rows` `9649015e0702…`:
+MI300X GPU 7, M3000100, 304 CU, 750 W, HIP/driver 70226015,
+2,100,000 kHz device field and 131/900 MHz boundary sclk/mclk.
+`tools/tcov11/release.py:coverage` rechecked serialized image, proof,
+freeze and closure (11 UIDs, 10 symbols and bodies, nine problems).
+Still require vector proof and joint fresh supply before L12.
+
+**X4p CPU work during holds.** `tools/tcov11/packer.sh x4p` with
+the mask, `tcov11.dense epilogue`, `tools/tcov11/mixed.py:draw,bind,reciprocal`
+and `tools/tcov11/plain.py:prices`. Eleven tables, 908 entries, 1,089
+keys. All **39** calls on 15 CPU draft controls reproduced after the
+selector change. `tools/tcov11/plain.patch` checks F32 XDL mode,
+reinstates TF32 on Float and uses four input bytes for it; Half/BF16
+retain two. No GPU work on X4p, no plan yet. Before drawing controls,
+avoid additional problem-only reuse with the registered panels (E60).

@@ -31,11 +31,15 @@ def extension(frame):
 
 
 def abi(frame):
-    return 'abi2v' if extension(frame) == 'x4v' else 'abi4m'
+    return {'x4v': 'abi2v', 'x4p': 'abi4p', 'x4e': 'abi4m', 'x4m': 'abi4m'}[extension(frame)]
 
 
 def transport(row):
     cell = row['cell']
+    if row['extension'] == 'x4p':
+        require(row['epilogue'] == 'plain' and cell['dtype'] == cell['dtypeB'] == row['out']
+                and row['out'] in ('f16', 'bf16', 'f32'), 'incorrect plain ABI')
+        return row
     pair = cell['dtype'] + '+' + cell['dtypeB']
     if row['extension'] != 'x4v':
         pair += ':' + row['epilogue']
@@ -64,7 +68,12 @@ def identity(row, kernel):
     require(cell['dtype'] == kernel['dtype'] == serial.TOKEN[types['a']]
             and cell['dtypeB'] == kernel['dtypeB'] == serial.TOKEN[types['b']]
             and row['out'] == serial.TOKEN[types['d']] and types['d'] == types['c'], 'unbound storage')
-    if row['extension'] == 'x4m':
+    if row['extension'] == 'x4p':
+        transport(row)
+        require(types['mi'] == ('XFloat32' if row['out'] == 'f32' else types['a'])
+                and kernel['compute_inputs'] == [types['a'], types['b']] and kernel['family'] == 'Equality',
+                'plain MAC contract')
+    elif row['extension'] == 'x4m':
         require({cell['dtype'], cell['dtypeB']} == {'f16', 'fp8'} and row['out'] == 'f16'
                 and types['mi'] == 'Half' and kernel['compute_inputs'] == ['Half', 'Half']
                 and row['epilogue'] in ('plain', 'full'), 'mixed MAC contract')

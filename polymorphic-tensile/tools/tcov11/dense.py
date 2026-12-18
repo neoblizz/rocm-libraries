@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/tcov11/disk.py tools/cover11/cpu.sh python3 -B -m tcov11.dense mixed|equality."""
+"""Usage: tools/tcov11/disk.py tools/cover11/cpu.sh python3 -B -m tcov11.dense mixed|equality|epilogue."""
 
 import argparse
 from collections import Counter
@@ -16,7 +16,7 @@ from tcov11 import census, releases, serial, tables as sources
 
 
 CACHE = census.DATA / 'index'
-TARGETS = {'x4m': 'mixed', 'x4e': 'equality', 'x4v': 'equality'}
+TARGETS = {'x4m': 'mixed', 'x4e': 'equality', 'x4v': 'equality', 'x4p': 'epilogue'}
 EPILOGUES = {('Scalar', 1, 1, 'Hipblaslt_all'): 'full', ('', 0, 0, 'None'): 'plain',
              ('Scalar', 0, 0, 'None'): 'ab', ('Scalar', 1, 0, 'None'): 'bias',
              ('Vector', 1, 1, 'Hipblaslt_all'): 'vector'}
@@ -60,7 +60,9 @@ def contract(problem, extension):
     left, right = (problem[side + 'Type'] for side in 'ab')
     pair = (problem['computeInputTypeA'], problem['computeInputTypeB'])
     output = problem['dType']
-    require(problem['computeType'] == 'Float' and problem['cType'] == output and problem['highPrecisionAccumulate']
+    xf32 = extension == 'x4p' and left == 'Float'
+    require(problem['computeType'] == 'Float' and problem['cType'] == output
+            and bool(problem['highPrecisionAccumulate']) == (not xf32)
             and problem['stridedBatched'] and not any(problem[key] for key in ('groupedGemm', 'sparse', 'useGradient',
             'useE', 'outputAmaxD', 'swizzleTensorA', 'swizzleTensorB')), 'not dense FP32 accumulation')
     fields = tuple(problem[key] for key in ('useScaleAB', 'useBias', 'useScaleAlphaVec', 'activationType'))
@@ -68,7 +70,11 @@ def contract(problem, extension):
             (not problem['useBias'] or ('Float' in problem['biasDataTypeWhiteList'] and problem['biasSrcWhiteList'] == [3])),
             'unproved epilogue')
     mode = EPILOGUES[fields]
-    if extension == 'x4m':
+    if extension == 'x4p':
+        require(left == right == output and left in ('BFloat16', 'Half', 'Float') and pair == (left, right)
+                and mode == 'plain' and problem['f32XdlMathOp'] == ('XFloat32' if xf32 else 'Float'),
+                'not a plain BF16, Half or XF32 MAC')
+    elif extension == 'x4m':
         require({left, right} == {'Half', 'Float8_fnuz'} and pair == ('Half', 'Half') and output == 'Half'
                 and mode in ('full', 'plain'), 'not mixed fp8/half with half MAC')
     else:
