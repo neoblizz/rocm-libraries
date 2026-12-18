@@ -73,7 +73,7 @@ def summarize():
         panel = report['panel']
         panels[panel] = active(report)
         if report['primary']['passed'] is None:
-            assert panel in ('P16', 'P19') and report['overall']['resolved'] is None
+            assert panel in ('P16', 'P19', 'P20') and report['overall']['resolved'] is None
             continue
         calls = report['overall']['methods']['P1']['signs']
         signs.update({key: calls[key] for key in ('strict_hits', 'always_slower_hits', 'wins', 'losses',
@@ -145,7 +145,7 @@ def checkpoint(panel, step, queue):
                f"pass={primary['passed']}. Paired vs P1: {paired['net_hits']} hits, mean {paired['difference']} "
                f"{paired['interval95']}. Magnitude vs P1 {secondary['difference']:.6f} {secondary['interval95']}. "
                f"{coverage} {utilization}")
-    elif panel in ('P16', 'P19'):
+    elif panel in ('P16', 'P19', 'P20'):
         assert latest == panel and report['primary']['passed'] is None and report['draws'] == 0
         msg = (f"Score {digest(file('score'))}, 1 first pass, 1 repeat. P1 minus zero "
                f"{report['primary']['difference']:.5f}, F0 minus zero {report['secondary']['difference']:.5f} "

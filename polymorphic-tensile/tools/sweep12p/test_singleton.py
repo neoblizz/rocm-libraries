@@ -45,7 +45,7 @@ def test_no_independent_sign_floor():
         original.measurements(dict(frame, cohort='P15'), trace, [case], {case: 'ST'})
 
 
-@pytest.mark.parametrize('panel', ['P16', 'P19'])
+@pytest.mark.parametrize('panel', ['P16', 'P19', 'P20'])
 def test_singleton_receipt_chain(tmp_path, monkeypatch, panel):
     frame = fixture()
     frame['cohort'] = panel
@@ -57,7 +57,7 @@ def test_singleton_receipt_chain(tmp_path, monkeypatch, panel):
     evidence.update(rows={case: sample}, replicates={case: sample})
     evidence['start'].update(gpus=[0], initial=[0])
     evidence['end']['codes'] = [0]
-    receipt = {'rows': {case: {'P1': 5 if panel == 'P16' else 7, 'F0': 5, 'zero': 0}}}
+    receipt = {'rows': {case: {'P1': 7 if panel == 'P19' else 5, 'F0': 5, 'zero': 0}}}
     revision = 'fixture'
     gate = dict(commitment={'revision': revision}, all_registered={
         panel: dict(release={'revision': revision}, sha256=sha(compact(receipt)))})

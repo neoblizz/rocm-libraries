@@ -91,8 +91,8 @@ def materials(group, previous, selection=None):
             continue
         if extension == 'b1':
             from sweep12p import b1
-            offer, digest = b1.supply()
-            require(group == 'P16' and rows == offer['rows'] and proof['supply'] == digest, 'wrong B1 panel')
+            offer, digest = b1.supply(group)
+            require(rows == offer['rows'] and proof['supply'] == digest, 'wrong B1 panel')
             evidence['d27'][extension] = digest
             releases.update(offer['releases'])
             kernels.update(offer['kernels'])
@@ -157,7 +157,7 @@ def materials(group, previous, selection=None):
     if len(EXTENSIONS[group]) == 1:
         extension, = EXTENSIONS[group]
         frame.update(extension=extension, abi=PROBES[extension][1])
-    if group in ('P16', 'P19'):
+    if group in ('P16', 'P19', 'P20'):
         frame['primary'].update(draws=0, confidence='singleton descriptive point only; no inference')
     if group == 'SG2':
         frame['forecast'] = proof['G2']

@@ -43,7 +43,7 @@ def timed_lanes(group):
         return [4, 5, 6]
     if group == 'P18':
         return [1, 2, 3, 4, 5]
-    if group in ('P16', 'P19'):
+    if group in ('P16', 'P19', 'P20'):
         frame = gate.read(path(group, 'plan.json'))
         require(frame['cohort'] == group and len(frame['rows']) == 1 and frame['contract']['singleton']
                 and frame['replicate'] == [frame['rows'][0]['id']], 'not a registered singleton')

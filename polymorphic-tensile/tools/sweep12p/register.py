@@ -40,9 +40,10 @@ def contract(group):
     if group == 'P18':
         terms.update(scope='D30 exact revoked S07 transfer, 160 X3f GA2 additions on pool lanes 1–5',
                      source='S07 no Slurm dispatch; no D28b, D29b or D19 evidence')
-    if group in ('P16', 'P19'):
-        scope = ('B1 full FNUZ Equality, digit 3, GA2 1->2, P1 F0 vs zero; pool lane 0 only' if group == 'P16' else
-                 'B9 Half gradient B, NN K1023 digit b via S32, GA2 1->2, P1 F0+B vs zero; pool lane 0 only')
+    if group in ('P16', 'P19', 'P20'):
+        scope = {'P16': 'B1 full FNUZ Equality, digit 3, GA2 1->2, P1 F0 vs zero; pool lane 0 only',
+                 'P19': 'B9 Half gradient B, NN K1023 digit b via S32, GA2 1->2, P1 F0+B vs zero; pool lane 0 only',
+                 'P20': 'B3 FNUZ Equality F bounds, digit b via S29, GA2 1->2, P1 F0 vs zero; pool lane 0 only'}[group]
         terms.update(scope=scope,
                      singleton=True, primary='descriptive point only: first-pass absolute log error P1 minus zero',
                      pass_iff=None, secondary='no independent floor: resolution, sign, rank and inference unavailable')
@@ -108,12 +109,16 @@ def check(groups, write):
         from sweep12p.gradient import intake
         offered, source = intake(proof)
         require(groups == ['P19'] and rows == offered and parse(plans['P19'])['history']['B9'] == source, 'B9 drift')
-    require(all(row['logic_file'] in files and (group in ('SG2', 'P17', 'P18', 'P19') or int(group[1:]) < 11 or owns(row))
+    if 'P20' in plans:
+        offered, source = b1.intake(proof)
+        require(groups == ['P20'] and rows == offered and parse(plans['P20'])['history']['S29'] == source, 'S29 drift')
+    require(all(row['logic_file'] in files and (group in ('SG2', 'P17', 'P18', 'P19', 'P20') or int(group[1:]) < 11 or owns(row))
                 for group, raw in plans.items() for row in parse(raw)['rows']),
             'partition drift')
     proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
                  path_bytes='UTF-8 census file key unchanged; ' + {'P18': 'D30 exact S07, not a new draw',
-                    'P17': 'B8 incl. digit a via S32', 'P19': 'B9 digit b via S32'}.get(groups[0], 'sha256 first nibble 0..7 from P11'),
+                    'P17': 'B8 incl. digit a via S32', 'P19': 'B9 digit b via S32',
+                    'P20': 'B3 digit b via S29'}.get(groups[0], 'sha256 first nibble 0..7 from P11'),
                  ratified={group: sha(raw) for group, raw in plans.items()})
     if write:
         save(pool.path(groups[0], 'd18.json'), compact(proof), True)
@@ -194,17 +199,21 @@ def register(group, write):
     seed = 12100 + int(group[1:])
     blocked, entries, manifests, proof = closure(group)
     base = verified(history.OUT / 'mi300x-coverage.json', 'HEAD')
-    if group in ('P17', 'P19'):
+    if group in ('P17', 'P19', 'P20'):
         from sweep12p import auxiliary, gradient
         if group == 'P17':
             selected, proof['B8'] = auxiliary.intake(proof)
             rule = 'Both B8 offers in Half then FNUZ file order; no substitutions'
-        else:
+        elif group == 'P19':
             selected, proof['B9'] = gradient.intake(proof)
             rule = 'Only B9 NN K1023 nominee, S32 handoff; no substitutions'
+        else:
+            selected, proof['S29'] = b1.intake(proof)
+            proof['supply'] = proof['S29']['supply']
+            rule = 'Only B3 allocation_bound nominee, S29 handoff; no substitutions'
         proof.update(coverage=sha(base), remaining={}, ordered_ids=sha(compact([row['id'] for row in selected])),
                      rule=rule)
-        plan.EXTENSIONS[group] = ['b4e' if group == 'P17' else 'b9g']
+        plan.EXTENSIONS[group] = [selected[0]['wire']]
         plan.CONTRACTS[group] = contract(group)
         screen.SEEDS[group] = seed
         result = plan.register(group, [], write, (blocked, entries, manifests, proof, selected))

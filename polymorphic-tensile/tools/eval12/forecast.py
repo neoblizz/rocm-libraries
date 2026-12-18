@@ -143,7 +143,7 @@ def run_p1(root, env, payload, screen):
     if extension == 'b1':
         from sweep12p.b1 import route
         env = env.copy()
-        prefix = route(root, env)
+        prefix = route(root, env, parse(payload[0])['cohort'])
     if extension == 'x3s' and parse(payload[0]).get('history', {}).get('C20'):
         from sweep12p.x3eq import route
         env = env.copy()

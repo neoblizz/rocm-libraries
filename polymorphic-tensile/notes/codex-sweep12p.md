@@ -1164,3 +1164,14 @@ cov12b-e6c32cdcc449ebb4 from 9d039a876eb, with B1AB still excluded.
 Same P16 descriptive singleton contract and P0 sequence as P19 but
 seed 12120, b1 wire, F bounds, frozen F0, no B9 overlay. File credit
 only for newly covered files after a verified reveal, never controls.
+
+### D35 S29 replay · 2026-12-18T10:53:39-08:00
+
+P19 postcommit masked tests 69/69, including SG2. P20 local preview
+`tools/cover11/cpu.sh python3 -B -m sweep12p.register P20`: one
+eligible b1 F row, stream 54e0435088f4, packet 8f87bf72a0f2.
+`tools/sweep12p/b1.py:intake,serialize` checks S29 origin ancestry,
+control plan, selector 11111 on both arms, logical 134,217,728 and
+padded 139,460,608 bytes, frozen B3 probe and exact per-case packets.
+Both singleton previews are CPU only. P19/P20 D18 and remote pack
+deferred to after H1 and P17 to keep the pool quiet. No coverage yet.

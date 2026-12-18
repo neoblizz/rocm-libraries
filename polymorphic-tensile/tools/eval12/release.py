@@ -82,7 +82,7 @@ def project(group, row, item, job):
         require(row['wire'] in ('x1', 'x2v', 'x2i', 'x3f', 'x4e', 'x4p') or
                 (group == 'P17' and row['wire'] == 'b4e' and item['default'] == 'F0+E') or
                 (group == 'P19' and row['wire'] == 'b9g' and item['default'] == 'F0+B') or
-                (group == 'P16' and row['wire'] == 'b1' and item['default'] == 'F0') or
+                (group in ('P16', 'P20') and row['wire'] == 'b1' and item['default'] == 'F0') or
                 (group == 'P15' and row['wire'] == 'x3s' and row['release'].startswith('X3Eq')
                  and item['default'] == 'F0'), 'unregistered sweep binding')
         prices = dict(P1=item['predicted_delta'], F0=full['F0'], zero=full['zero'])
@@ -210,6 +210,12 @@ def contract(group):
             require(frame['rows'] == offer['rows'] and frame['history']['B9'] == source, 'changed B9 offer')
             extra['B9'] = source
             paths['P1'] = 'F0+B: GlobalSplitU -> longest K -> dot2 + LDS -> bias writer + PostGSU -> EPILOGUE -> TIME'
+        if group == 'P20':
+            from sweep12p.b1 import intake
+            offered, source = intake(frame['history'])
+            require(frame['rows'] == offered and frame['history']['S29'] == source, 'changed B3 transfer')
+            extra['S29'] = source
+            paths['P1'] = 'F0: GA2 1->2, full FNUZ B3 with physical F bounds, both endpoints'
     return dict(schema='eval12/release/1', panel=group, decision='released', witnesses=witnesses, **extra,
                 inputs={str(file.relative_to(ROOT)): sha(file.read_bytes()) for file in inputs(group)},
                 plan_sha256=config['plan_sha256'], packets_sha256=config['packets_sha256'],
