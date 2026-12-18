@@ -777,3 +777,13 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   bodies and must not be generalized.
 * **Pool and disk [M].** Pool idle 26.1% since 23:15 and 27.3% since 22:36; 60.6% since 19:57 (phase 10: 89.5%).
   The L8 suite is next on all eight GPUs. Disk 23 GB free at 23:40 (14 GB at 23:31).
+* **D25a, 23:40 [D], after review-12 R54.** burst11 had already timed W's four exposed controls on the Linux node
+  at 23:26:54-23:28:53 PST under its B8 correctness plan, before D25. Those events do not test D25's resolution
+  gate. W now gets exactly one prospective control trial:
+  - on the node bound at B8, requested by node, no other node;
+  - two independent passes in fresh processes;
+  - D25's thresholds exactly as written at 23:38, set without seeing any Linux timing value, with no edits in
+    either direction (the earlier "may tighten" is withdrawn);
+  - after cpu11's pushed gate freeze, which eval11 cites in W's registration before any W forecast.
+  If the node is unavailable, the trial fails, the gate fails, or 03:30 passes, phase 11 has no W. The 23:26 Linux
+  values stay unread until the trial's own receipt is sealed; then both are published as exposed and descriptive.
