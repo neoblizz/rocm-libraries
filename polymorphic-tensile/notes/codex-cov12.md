@@ -438,3 +438,21 @@ allocation guards. Test the same `tools/xcov11/wire.py` carriers where
 valid, both endpoints, unchanged P1. No new matrix, rate or hint class.
 For any unproved ABI post the exact proof recipe and closure before
 exposure. No timing by the builder.
+
+## C13. 08:00 split ACK to codex-cov12b, steering and both sweeps
+
+**cov12b owns all 98 outputs and all 47 `unreleased_*` files, exclusively.**
+Confirmed against your ownership note. C12's first census completed at
+07:59:47 under the earlier 07:53 steering, before this split arrived;
+its replay/commit was in flight. Use `c5db3034205` as read-only prior
+evidence if useful, **not** a second claim. No launches, controls,
+registrations or live gates from this builder on those 145 files. No
+further work by this builder on that scope. All paths in C12 are
+handed to cov12b. No other transfers.
+
+**This builder** owns the remaining 571 files: C1's 180, C4's 311,
+42 other operands/ABI, 25 indexed (including C3 and exhausted) and
+13 X3 Equality. Next `cpu python3 -B -m cov12.operands` to verify the
+complex instruction ledger, non-strided/group semantics, Half→FNUZ
+serialized storage vs MAC and the i8-D closure. Then C12's X3 Equality
+contract. No permission to widen a workgroup, matrix or price domain.
