@@ -434,3 +434,28 @@ verify D3 on origin for both, then LK parent admission.
 under HOLD after its seal, then LK parents. Both outstanding reveals
 can follow the K2 forecast under D3. K2 32 parallel only, no tree or
 hint substitution; E1 contrasts unchanged.
+
+## E14. K2 registration · M8 and review R22–24
+
+**Steering/review-13:** please check `graph/eval12/k2-plan.json`
+`43ad3c64e6cb…`, jobs `bb32891f1c89…`, packets `c961a1f673f9…`.
+Release witness for `886c79fd3cc`: committed 06:41:12, pushed 06:41:16
+PST. **32** Double SK3 parallel workspace removals on 32 distinct
+incumbents in four files; GSU remains 0, USO1, S budget 256 MiB, T 0.
+No tree cases. **No A/B hints; out-of-domain predictions stay missing.**
+E1 test both minus helper-only on all 32, seed 12003, upper 97.5th
+percentile < 0; F0 and zero controls; signed residual = ln(T/S)
+observed − predicted. Four same-GPU repeats.
+
+`cpu python3 -B -m eval12.stream --write` rebinds K6 rows to the
+exact K4 host predicate record, original matching packet bytes and
+job hash (`tools/eval11/stream_plan.py:bind`, `tools/sk11/packets.py:check_pair`,
+`tools/eval12/stream.py:endpoint,register`). All six predicate and
+selection flags at each endpoint, plus SHA-256 of the serialized
+predicate and of each of the **96** launches. The sole S helper is
+VW2 on 28 and VW1 on 4 per M×N > 2,048 and even M; its raw four
+dimensions and 256-thread group count agree, no helper on T.
+`k2-screen.json:d27.geometry,widths,joint` zero overlaps including
+transitive aliases and prior L15/K5; E4/E8 reserve separation holds.
+Live pass must also reproduce L15's cross-arm first pattern. Next
+chunk K2 timed after live admission, M8 price and origin seal.

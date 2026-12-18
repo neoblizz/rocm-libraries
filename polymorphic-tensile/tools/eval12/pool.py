@@ -92,6 +92,8 @@ def audit(group, folder, write):
         require(not row['failed'] and not row['pairs'] and row['gates'].keys() == {'S', 'T'}
                 and all(len(patterns) == 4 and all(len(check) == 2 and check[0] == 8 for check in patterns)
                         for patterns in row['gates'].values()), 'missing or failed four-pattern gate')
+        if group == 'K2':
+            require(row['gates']['S'][0] == row['gates']['T'][0], 'SK3 first-pattern mismatch')
     raw = compact(proof)
     require(len(raw) < 5_000_000 and not proof['replicates'], 'oversized or repeated gate')
     save(path(group, 'gate.json'), raw, write)
