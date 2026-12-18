@@ -555,3 +555,23 @@ An explicit legacy plan passed `--edits` as well. Both modes: four edits,
 three previews, no verification or delivery. Masked A+C passed 109, the
 separately invoked `../utilities/optgraph/tests/real_logic.py` passed three,
 and the rebuilt B adapter passed 18. No measurement or launch occurred.
+
+## R234: all Equality-directory plans through both readers (`9aa970db186`)
+
+**Measured on CPU.** Read all 72 gfx942 Equality-directory files through
+`projects/hipblaslt/utilities/optgraph/__main__.py:plan_edits,score_edits`
+with the new default, both backends and no verification. Used the reviewed
+Track B scorer from `21701486f69`. Checked the complete request hash against
+`tensilelite/OptGraph/oracle.py:dumps` independently of the scorer and
+required unique logical IDs across files. All 72 passed, including the
+duplicate-index and runtime-auto fixtures. Totals: 8,711 edits, 1,881 rows
+with unresolved fields, 17,422 score records. Stock abstained on all 8,711;
+Formocast scored 5,735 and abstained on 2,976. No score errors. Coverage is
+not prediction accuracy; no verification decisions came out of this check.
+
+**Unit checks.** `python -m coverage run --branch --source=tensilelite.OptGraph
+--omit='*/OptGraph/tests/*' -m pytest -q -m 'not gpu' tensilelite/OptGraph/tests`
+from `projects/hipblaslt/tensilelite`: 48 passed, 96.01% combined statement and
+branch coverage in the package (not the proxy in `SolutionStructs/Solution.py`).
+Black (line length 100), Pyflakes and pre-commit passed. Independent R234
+cleared `3787888eb58`, including the default switch and naming regression.

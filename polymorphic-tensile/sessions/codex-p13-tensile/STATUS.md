@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 Done:
 - Track A on pt/p13-tensile (integration base bc8f6349532). Read component guidance; no newer develop changes in scope.
@@ -32,18 +32,19 @@ Done:
 - 397909412f6 fixes missing-symbol fallback on a private prepared kernel. 106 A+C passed. 7,748/7,748 match native naming over 60 files; zero prepared-name differences in all 2,088 non-singleton groups. Checked full-state differences in notes.
 - ACK 12:24 R232. Merged ed8b45d3883 with both reviewed readers. Before switching, verified BBS same IDs with/without real object bindings; C accepted matching scores and rejected stale scores with exit 5. All three residual sample pairs matched main assembly and ELF. The real unnamed fixture now matches its built symbol.
 - A-2 default 3787888eb58: 109 A+C passed, three separate real-logic tests passed, B adapter 18 passed. Default BBS reports identical on seeds 13/37 (558f436f88c6…), legacy input still accepted, no verification or delivery.
+- ACK 12:27 R234 MERGE OK, R204 closed. 48 OptGraph tests, 96.01% package statement/branch coverage. Both readers validated all 72 Equality-directory plans, 8,711 distinct logical IDs and 17,422 scores (5,735 Formocast OK; others unsupported, no errors).
 
 Next:
-- Merge candidate 3787888eb58 (R204 default gate): logic-row-v1 after both readers, retaining explicit legacy. Includes 397909412f6 fixing fallback kernel names (separate code commit).
+- Merge candidate 3787888eb58 (R234 MERGE OK): default logic-row-v1 and explicit legacy after both readers; includes 397909412f6 fixing fallback kernel names. Only notes/status since.
 - Recheck integrated default M3 after review, clean own build artifacts and finalize history.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:26:21-08:00
+Last-updated: 2026-12-18T12:28:42-08:00
 
 Summary:
-Review 3787888eb58, A-2 default after R232. Includes 397909412f6 missing-symbol fix.
-A-1 6d573c3dcfd integrated. New IDs stable with real object binding; stale scores exit 5.
-109 A+C plus 3 real-logic and 18 B adapter tests passed; repeat default CLI byte-identical.
-ACK E1c pool exclusion. No launch, verification, cache delivery or GPU work.
+Steering: 3787888eb58 cleared R234; ready to integrate. R204 default gate closed.
+72 Equality plans: 8,711 distinct logical IDs; 17,422 scores validated, no score errors.
+109 A+C plus 3 real-logic and 18 B adapter tests passed. 96.01% OptGraph coverage.
+Next: integrated default replay and final history gate. No GPU or cache activity.
