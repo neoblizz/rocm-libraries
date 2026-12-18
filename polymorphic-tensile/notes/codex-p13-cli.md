@@ -560,3 +560,108 @@ LD_DEBUG=bindings` with `--link-only` under `ptpool.sh nogpu` confirmed
 all three bindings to this executable in **both** loader configurations.
 This proves neither dispatch nor overlay application. The harness database
 is unset; no assembly or library code changed in this step.
+
+### E2 preregistration A1 · December 18, 2026 · before any device use
+
+**Claim:** apply path on device; the overlay rows come from a planner
+input specialized auto → 2 (pinned by digest), because the stock planner
+never infers auto GSU (`tensilelite/OptGraph/enumerate.py:_candidates`).
+Not an evaluation of stock planning or fresh accuracy. No performance
+acceptance threshold on the consumer. **Pass iff at least 6/8 deliver and
+(a), (b), (c) hold for every delivery.** No replacement, retry, tuning
+search, kernel substitution, changed threshold or retroactive re-selection.
+All original, control and positive paths use **only** the installed E1c
+libraries for device code. The specialized YAMLs stay on the workstation.
+
+Everything below is pinned by `sessions/codex-p13-cli/e2-freeze.json`
+SHA-256 `a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8`.
+The following filenames are relative to this session. `e2_freeze.py:freeze`
+binds the exact source bytes, loader sets, commands, per-key inputs, UID,
+index, image, stage symbol and dimensions. `build` includes both CMake
+cache hashes and the two identical 165-file ROCm CMake inventories.
+`libraries.artifacts` includes the patched bench, both DSOs and the single
+consumer linked to either host build. `libraries.e1c_manifest_sha256`
+binds all 108 original files in 22 families, 21 mapped ELF hashes and three
+original binaries (`e1c.py:inventory`). Each selected family is also
+listed explicitly. `git_sha` and `git_version` must both be the full
+`04ea93860a3` product SHA. The separate FNUZ admission work is **excluded**.
+
+| Lane | E1c index | Installed index | S global X | T global X | Predicted time Δ % |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 256 | 1017 | 47104 | 23552 | -3.1475 |
+| 1 | 137 | 1140 | 73728 | 36864 | -8.9596 |
+| 2 | 218 | 918 | 77824 | 38912 | -14.6145 |
+| 3 | 155 | 889 | 73728 | 36864 | -10.9603 |
+| 4 | 124 | 151 | 52224 | 26112 | -4.5551 |
+| 5 | 181 | 857 | 77824 | 38912 | -11.8836 |
+| 6 | 214 | 830 | 59392 | 29696 | -8.8995 |
+| 7 | 95 | 830 | 53248 | 26624 | -7.0917 |
+
+Predictions: `e2-freeze.json:graph,rows[].predicted_delta_pct`, unvalidated
+Origami Formocast time change, **not** a gate or a choice. The only edit
+is GSU 2 → 1 with the same UID. Source of the eight ranked plans:
+`1a093848b6d:e2_prepare.py:plan` with `--scorer` on the masked workstation;
+the original `04ea93860a3` product tree matches that commit. No specialized
+logic reaches either library. A single full ranked plan per installed key
+and lane, `--limit 1 --lane 0/1`; eight independent physical workers.
+
+**Protocol.** `e2_protocol.py:schedule` specifies every argument and the
+entire environment for every call with a portable home root. Its normalized
+bytes are pinned per lane (`calls_sha256`), as are all ten bench argvs,
+effective manifests, full keys and exact E1c journal digests. No preload
+or audit, one OMP thread, one visible GPU, one library search path per
+arm. The E1c incumbent data path is common to both hosts. In a new lane
+directory run `e2_capture.py verify --verifier bench` (the unchanged
+`optgraph.__main__` via `runpy`; a Python return observer copies completed
+subprocess text pipes and argv, not a replacement bench). S,T × 5, fresh
+processes, 4 warm/48 hot per call. The product's `verify.py:measure`
+requires both >1% gain and log margin beyond the measured dispersion.
+Then `python3 -B -m optgraph emit --report verify.json --overlay cache.csv`
+with report and JSON flags as scheduled. No hand-edited report or cache
+is a delivery. Record every loss, unresolved decision or error and reason;
+do not run the consumer on undelivered keys.
+
+**Checks.** `e2_run.py:run_lane,inspect_launch` and
+`e2_replay.py:verification,check_consumer,verdict` enforce these rules:
+
+1. (b) One synchronized public C++ run per process: original and patched
+   with neither setting must agree, including UID, names, workspace,
+   dispatch and validated output. Both must be S. The patched host with
+   `HIPBLASLT_TUNING_MODE=cache` and the emitted path, **without**
+   `HIPBLASLT_TUNING_OVERLAY`, must also be S.
+2. (c) Two new negative-control files with opt-in on the patched host:
+   `power_cap_w` spelled `750.00` with the original checksum (only the
+   spelling changes), then a foreign full base SHA in both stamp fields
+   with the **recomputed valid** checksum (`e2_protocol.py:controls`).
+   Both must be S. The original cache is left untouched.
+3. (a) With that original cache and `HIPBLASLT_TUNING_OVERLAY=1`, require T.
+   All checks include the live PCI bus, 304 CU architecture, actual loaded
+   DSOs, UID, installed index, names, image, ordered symbol and **every
+   dispatch dimension**, not a suffix or time. S and T both have exactly
+   one stage and identical symbols. S is runtime GSU 2, T is GSU 1, local
+   X 256; global X as above. Validate every output for a simple constant
+   witness (FNUZ ones, scale 1, FP32 bias 32, beta 0, expected 2080).
+   This is a smoke check, not a general bitwise equivalence claim.
+4. (d) Descriptive only after passing controls: five fresh invocations of
+   the same opt-in consumer, each with a checked first call, three more
+   warmups and 48 event-timed calls. Check all 52 launches. Retain the
+   median and sample SD of five per-call values and ratios to that GPU's
+   E1c S and T medians privately. Different processes, observation overhead
+   and measurement windows preclude a performance claim.
+
+**Execution guard.** On the primary MI300X pool only, run the masked
+`e2_run.py audit <digest>` first. Only **after** a written steering relay
+of review-13 GATE OK, `python3 -B evidence/bundle/e2_run.py launch <digest>
+--steering-relayed-gate-ok` starts one `ptpool.sh run N` worker per GPU.
+Require all idle, per-GPU lock, no HOLD and ≥50 GiB free. Check tracked
+`ptpool.sh meta` before and after plus SKU, clocks, 750 W cap, PCI IDs,
+revision, VBIOS, ROCm and manifest (`e2_run.py:snapshot`). The device
+directory is exclusive and never reused. Incomplete or mismatched evidence
+cannot establish a pass. Copy privately, replay on CPU using the frozen
+bundle and request independent review. No raw logs published.
+
+**Pre-device checks:** masked `audit` matched. Session pytest: 31 passed
+including identical-symbol, wrong-geometry negatives. A separate temporary
+CPU fixture supplied the 80 archived listings as text instead of running
+HIP; all eight CLI/capture/checkpoint/emit/control-byte replays reproduced
+the original samples. Its files were discarded. No GPU result yet.
