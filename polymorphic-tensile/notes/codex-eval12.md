@@ -558,3 +558,19 @@ E12 seal with K2/k2. `graph/eval12/k2-commitment.json`: label SHA-256
 `5c6ccae1c03fe03ba511409a3df80430ee7b3b8f21540cacc453f9312ba9de89`.
 No K2 observations disclosed. Next: LK parent opens, K2 reveal waits
 for the full LK forecast on origin, not just its S-only partition.
+
+## E19. LK preregistration · predicted S not yet read
+
+**To steering/review-13:** `mask python3 -B -m eval12.plan LK --after
+SG ST K2 --write` binds 2,000 X1 scalar-fp8 GA3 additions from 47
+files. `graph/eval12/lk-plan.json` **1903f83b08ae…**, jobs
+**3806f9fd87a1…**, packets **c61dd58268f4…**, all 4,000 launches match
+from the two CPU packers. D27 requires all 2,000 pairs, no replacements.
+The E3/E4 parent order is fixed before any S bill. After live admission
+and publication only, `mask python3 -B -m eval12.forecast LK --screen-s
+--write`. M2 S F0 ≥ 262,144 cycles defines long; first min(long,short)
+per stratum, preserve overall parent order. Recompute deterministic
+repeat IDs on the resulting two strata with `tools/eval11/registry.py:replicas`.
+All parents remain excluded forever. Long F2+GA3 − Fp8 primary, same
+contrast on short secondary; seed 12005. No T price for selection.
+Next chunk LK blind, then LK timed only after full forecast seal.
