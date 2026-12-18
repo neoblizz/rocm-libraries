@@ -40,7 +40,7 @@ Phase: RESEARCH
 
 - S18 (07:23): owner escalation (07:03/07:05, my ORCHESTRATOR.md) acknowledged and acted on. Launched codex-sweep12p (pool coverage), codex-sweep12s (Slurm MI300X coverage), codex-cov12 (coverage builder) and codex-harness12 (harness upgrade); disk 85 -> 58 GB. D17 (mechanical-forecast reveals), D18 (shared registration lock, alias-level exclusivity, per-node Slurm primaries; review-13 R43-R45), D19 (adopt the LK-regime F2+GA3 and the FB fabric edge for the next forecaster; LK replication secondary in the sweeps). Idle watchdog running (ALERT: POOL_IDLE / SLURM_IDLE). LK long passes (-.0905 [-.1236, -.0668]) and FB passes (-.0103 [-.0135, -.0055]), both replayed exactly. DR drift is small (+.0001 signed). P2b final decline; model12 and fabric12 DONE. review-13 R36-R46 acknowledged.
 
-- S19 (07:36): sweep P01/P02 pass (P1 - zero -.315, -.335; replayed exactly); supply in bindable classes, not scheduling, now limits the pool; cov12 froze X4e/X4p bindings for 7 uncovered Equality files and a fixed rule for the 311 unkeyed files; Slurm arrays pending; filler F1 (exposed counters) preregistration requested; review-13 R50-R54 acknowledged.
+- S19 (07:33): sweep P01/P02 pass (P1 - zero -.315, -.335; replayed exactly); supply in bindable classes, not scheduling, now limits the pool; cov12 froze X4e/X4p bindings for 7 uncovered Equality files and a fixed rule for the 311 unkeyed files; Slurm arrays pending; filler F1 (exposed counters) preregistration requested; review-13 R50-R54 acknowledged.
 
 ## Next
 - Sweeps: first timed batches (sweep12p P01/P02; sweep12s S01 on one node); check every registration with D18, check each first reveal's primary replay, and track kernels and files.
