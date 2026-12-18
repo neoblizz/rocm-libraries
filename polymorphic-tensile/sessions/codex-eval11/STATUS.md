@@ -71,19 +71,20 @@ Done:
 - E54 9fd0cea6d0c L8 timed1. E55 GF descriptive-only disclosure and check, all eight plans witnessed. W1b 6d660d813b5 replayed.
 - S19 D25 acknowledged. E55 522b3e8d7df enforces R53. E56 Linux W qualification frozen, timing kit to burst11. No further workstation timing.
 - E57 L8 commitment c6394eb2e00c. D25a acknowledged: E56 gate superseded; cite cpu11 gate and burst11 trial receipt before W registration.
+- E58 L8 reveal after 12dc053d9b9; 10,587 MI300X bodies, 113 files. D25b and final correction: use E56 on first Q1 admission excluding B8. E57 W instructions withdrawn.
 
 Next:
-- L8 audit, hash and reveal; L11 then L9. D25 Linux W only. Check L12 proofs.
+- Register L11 then L9. D25 Linux W only after the one prospective gate. Check L12 proofs.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:42:26-08:00
+Last-updated: 2026-12-17T23:46:06-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E57 L8 hash c6394eb2e00c, all eight exits at 9fd0cea6d0c, HOLD released. A, L3–7 revealed.
-D25a supersedes E56: only cpu11's gate and one B8 trial. No workstation fallback. L11 then L9.
+E58 A, L3–8 revealed. 10,587 bodies in 113 files. L11 then L9.
+E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
 L12 pending. D22. No peer forecast open at GF disclosure.

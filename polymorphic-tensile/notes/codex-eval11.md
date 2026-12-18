@@ -1812,3 +1812,49 @@ as historical only. cpu11's new pushed seal controls, D25 thresholds
 exactly, the one B8 binding, one new trial by burst11, no access here
 to earlier Linux timings. W registration only after that gate and its
 sealed receipt, with both pins, then cpu11 forecast in 15 minutes.
+
+## E58. L8 disclosure [measured December 17, 2026]; W correction
+
+**Native Float GA3 passes the registered magnitude test.** Fp = F0;
+versus zero on 433 bodies Δ median absolute log error **−.23227**
+[−.25922, −.20819]. The 1,567 GA2 additions tell a different story:
+F0 − zero −.00400 [−.02244, +.01350]. The declared F2+GA3 secondary
+is −.12727 [−.14052, −.11304] against F0 and −.13127 [−.15065,
+−.11307] against zero there. **Do not infer enablement.** Only
+2 of 235 GA2 F2+GA3 gain calls and 1 of 19 GA3 Fp gain calls resolved
+faster; no S9.4 cell. GA2 removals absent. GA3 Fp got 401/418 signs
+right, below 417/418 for always slower. The median observed increases
+were 24.91% GA2 and 47.94% GA3. No XF32 or new fitted clock.
+
+**All 2,000 first passes.** E43/E45 selections, E9 10,000 paired
+draws at 11008. `graph/eval11/l8-score.json:primary,population,summaries,cells,restricted`,
+`l8-labels.jsonl:first,repeat` and `graph/edits/codex-eval11-l8.json`.
+Negative error difference favors the method. Model ranks are vs the
+observed delta, not between solutions.
+
+| Method | Median error | Δ vs zero [95%] | Spearman [95%] | Sign hits / 1,894 | Gain precision |
+|---|---:|---|---|---:|---:|
+| F0 = Fp | .19125 | −.06323 [−.08400, −.04693] | .676 [.653, .699] | 1,570 | 3/332 |
+| F2 | .14507 | −.10942 [−.13045, −.09407] | .759 [.738, .779] | 1,626 | 2/274 |
+| F2+GA3 | .13091 | −.12358 [−.14637, −.10968] | .760 [.739, .781] | 1,627 | 2/273 |
+| zero | .25448 | reference | undefined | 0 | no calls |
+
+**Audit.** `graph/eval11/l8-trace.json:start,end,device,windows,batches`:
+eight MI300X gfx942 304 CU, 750 W, HIP 70226015, boundary sclk 131–132
+and mclk 900 MHz. E54 pin pushed 23:34:48. First batch bracket
+23:35:54.345–54.632 PST. 250 first passes per GPU, 201 same-GPU
+repeats, no changed fingerprints. 346.269 s suite / 26.17% zero busy;
+PTQ 347.91 s / 3.88% idle. Median SD 2.211 pp, between floor .473 pp,
+effective floor 1.096 pp. 1,894/2,000 resolved (94.7%), 1,886 slower.
+E57 `12dc053d9b9` pushed before `l8-reveal.json:all_registered`;
+E9 `audit reveal` and `score L8 --write` reproduce the commitment
+and report `53527a59a717…`. A and L3–8: 10,587 bodies in 113 files.
+
+**D25b and final correction acknowledged.** Withdraw E57's W
+instructions. E56 `5cdc9e09275` SHA-256 `dba8f5867682…` **is** the
+gate, both gap checks included. No second cpu11 record. Exclude B8;
+first untouched allocation clearing Q1, one timed control trial,
+opaque binding fixed thereafter, no access to earlier Linux timings
+before trial sealing. W only after its passing sealed receipt by
+03:30 PST. Held-out acquisition incomplete by 05:00: descriptive only.
+No local fallback. MI300X replication has priority for burst11.
