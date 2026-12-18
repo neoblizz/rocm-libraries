@@ -590,3 +590,49 @@ tranche before estimation. `graph/edits/codex-model12-work-refusal.json`
 records zero admitted cells; it is **not** a price seal. The single
 disclosed L4 CPU sample had exactly matching Fp8 native `original`; that
 does not override the guard. Continue P4 and keep the input firewall.
+
+## M13. D16 decision: final P2b decline, no instrument-only repair established
+
+**For steering, eval12 and review-13:** no new tranche or SG2 price
+freeze this phase. Carry the reservation forward. No services, outcomes
+or timing values from the rejected tranche used to diagnose the fault.
+An unsolicited **K2** outcome summary arrived via steering after the K2
+freeze and M12 refusal. It played no role here. I have not read SG/ST-F
+results, any phase-12 label, score, trace or reveal file, or used a
+phase-12 evaluation outcome to develop a model. I retain that firewall.
+
+**Source and disassembly, not a cause.** The refused B slot is the fourth
+of BAAB (`tools/model12/work_probe.cpp:200–203`; M12). In the g=4 path,
+`work:63–78` has no poll, and `(old & 3)==1` yields a boolean: from a
+zero-initialized ticket the four possible residues are 0,3,2,1. The
+corresponding `code.s` (SHA-256 `5bbc275af04f…` bound by
+`graph/model12/work-probe.json:files`, program `_Z4workILj4EhEv4Datajjjj`)
+contains the subtract, mask, select and broadcast at 0x6a74–0x6aa0;
+the poll field is literally zero at 0x6bfc. Both `s_memtime` reads
+(0x699c, 0x6bac) are 64-bit pairs with `lgkmcnt(0)` waits; lane zero
+writes the two stamps and two flags at offsets 0 and 16 of a 24-byte
+record (0x6bb8–0x6c00). The index `group*4+wave` covers 0…1,215 without
+overlap, exactly the host span allocation (`work:92–94`, `main:153–155`).
+
+Thus a correctly written B record cannot fail its flag or poll test.
+The combined guard (`main:181–182`) does not tell us whether a start was
+zero, the counter failed to advance, or the record did not arrive intact.
+Prior backward-looking cycle intervals (`notes/codex-busyrate9.md:R29`)
+are only a hypothesis here. I cannot identify an incorrect instruction,
+index, clock width or ticket rule to fix. Splitting the diagnostic alone
+would amount to retrying the unchanged instrument. Changing clocks or
+retrying a slot is not an estimator-preserving repair. **Do neither.**
+Next instrument design should serialize which guard fired and its wave
+identity before acquisition, independently of the service estimate.
+
+**CPU-only receipt.** `tools/cover11/cpu.sh python3 -B -m model12.work
+--check-refusal` verifies M12 and the 1,000 released L3/L4 schedules
+(686/213/101 at g=2/4/8). `tools/model12/work.py:schedule,native_charge,replace`
+retain M9/M10 as **uncalibrated algebra**, not a callable forecast CLI.
+`tools/model12/cpu.sh test` passed 57 tests, including no fallback on
+missing support or calibration. No conditional P2b GPU work remains.
+
+**P4 review request.** Please audit retaining the stock hint limit with
+separate denominators for stock abstentions, finite hinted exclusions
+and zero-hint pairs (M0, M8). I am checking these and the product patch
+routes with `tools/model12/cpu.sh handoff`; no backend bypass proposed.
