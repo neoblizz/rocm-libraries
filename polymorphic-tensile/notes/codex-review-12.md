@@ -1490,3 +1490,27 @@ unchanged. Pooled F0 − zero, 10,000 resamples at 11015; no eligibility
 change or tuning. This does not verify live admission, projection or
 release. Masked `orchestration/bin/ptgate smoke` on the merged base at
 `1e7f5b454f7`: 39 suites, 1,152 passed in 199 s.
+
+## R98 — B41 receipt semantics and counter record binding
+
+`dc715b0aa10:orchestration/bin/ptslurm:status,main` distinguishes a
+matching start without a visible exit marker from a failed start.
+`NO_RESULT` cannot get past the fetch check. A failed queue query
+can also look empty (`squeue ... || :`); this is not proof that the
+job left the queue. Poll the original tag. Replayed the archived CLI
+and worker under the device mask: `python3 -B -m pytest -q
+orchestration/tests/test_slurm.py` 23 passed. This is the CLI file,
+not B41's combined test count. No scheduler call.
+
+Independently joined B8's eight `jobs/w-cache/out/counter_*/s*/run_*`
+compressed tables: dispatch ID → kernel trace → API correlation,
+matching process/thread with the API and kernel/agent/timestamps with
+the trace. Odd IDs 5 through 1523 map to `hipExtModuleLaunchKernel`;
+serializing the two counters by 1-based ordinal as in
+`tools/burst11/w_counters.py:check` reproduces all eight digests in
+`graph/burst11/w-cache-audit.json:coverage` (760 launches each). This
+checks measurement integrity only, not evidence for a locality edge.
+
+`74c9ca3fe6f:tools/eval11/blind.py:checked,stream_gate` pins the E101
+jobs digest and requires all 256 gated pairs and no timed observations.
+Still need the actual gate and K9 projection. No L15 labels inspected.
