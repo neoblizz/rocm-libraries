@@ -3574,3 +3574,34 @@ when supplied, as in E1c. Do not promise raw logs for ordinary CLI runs.
 mechanisms series is not the integrated backend. `ranking.py:rank` reports
 estimates but its queue tuples use direction, natural GSU for removals,
 area and ID, never price. Replacing a forecast cannot reorder this queue.
+
+## R246–248 — final track tips and M3
+
+**R246 A `baa1a6eb514` MERGE OK; R247 C `36f5ee448a7` MERGE OK.**
+Compared with `04ea93860a3`, each adds only its own final notes and
+session status. Both `projects/` and `shared/` trees match the integrated
+tip exactly. No scope, whitespace or confidentiality issue found. Neither
+documentation tail is required to run the product. B `7254033d408` is
+already included (R239). All three `sessions/codex-p13-*/STATUS.md`
+files on their respective branches report DONE.
+
+**R248 integrated `04ea93860a3` MERGE OK WITH FOLLOW-UPS.** Compared
+the ordered second parents from `git log --first-parent --merges` since
+`e08c461685e` with `polymorphic-tensile/phase13/CONTRACT.md:Merge log`:
+all 17 match. Verdicts in order: R187, R188, R191, R193, R195, R198/R206,
+R207, R215, R216, R222, R219, R221, R227, R228/R229, R237, R238, R239.
+The early conditional verdicts do not authorize enabling an overlay.
+
+Rehashed the archive against `git ls-tree -r` for `shared/origami`,
+`projects/hipblaslt/tensilelite/tensilelite` and `projects/hipblaslt/utilities/optgraph`:
+3,276 blobs matched, none missing. Reran R237–239's masked commands:
+129 combined pytest, four more real-logic cases, 261 CTests and the
+native overlay guard all passed. The two fresh gfx942 BBS processes
+(seeds 13 and 37) returned identical bytes, SHA-256
+`0183be0c4b3fbc22ac5cacf3b1b982729adbaab5e44b705660778ac9a2f29074`.
+Both exit 0 with four candidates and three mock previews, no verification
+or emitted rows. This matches the independent Track A report at
+`baa1a6eb514:polymorphic-tensile/notes/codex-p13-tensile.md:Final integration`.
+M3 met. R228's device check remains separate from both M3 and D37;
+retain R240–245's qualifications in the handoff. Relayed to all tracks
+and steering. This verdict is for the named tip, not future merges.
