@@ -26,17 +26,19 @@ Done
 - S18 acknowledged: result 5e50efffefb and chronology independently reproduced. Keep serial opt-in. Documented traversal-aware L2 traffic for phase 11. CPU closure means borrowed caps and a gfx1250 host mock only, no Origami gfx1260 row or target price. All replays match; 24 focused, 14 TDM and 775 smoke tests passed (31 suites).
 - S18 test chosen: fresh 96/143 single-start bodies, 21 strata. Static disassembly shows 33 vector instructions skipped by WGM 1. Separate offline Origami issue edge, no fitted coefficient or product change. Median forecast −.005075 log. One primary vs zero; flat median forecast as secondary. Same checked probe; all 96 repeated, first 32 hash pairs for between. No device results on this panel yet.
 - S18 forecast 4e9f0ca677e pushed by 18:25:15 PST. All 96 untimed gates passed in six chunks; 384 output pairs, 18 snapshots, linked paths and serializations verified. Issued 192 jobs, 29 focused tests passed, forecast replay matches. No S18 timing yet.
+- S18 packet release 137ce6b8e71 pushed by 18:27:55 PST, preflight 0/192. Starting issue_run under the local lock.
+- S18 first launch 18:28:15 PST. All 96 primaries completed 18:37:29 PST. Eight chunks, 96 transcripts, 24 device snapshots replayed at the all-primary barrier.
 
 Next
-- Audit and time 192 S18 jobs after release push, score by 20:45. Refresh smoke, notes and history by 21:30.
+- Finish 96 S18 hash repeats, score by 20:45. Refresh smoke, notes and history by 21:30.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T18:27:50-08:00
+Last-updated: 2026-12-17T18:37:30-08:00
 
 Summary:
 Strict .014692 vs .015069 zero; 22→23 resolutions, 14 clear twice.
 WGM f4bd05ae473: all 353 pass. Error gap +.000444 [−.001322,+.003757].
 WGM 5/12 signs, rho .196; 1/69 predicted gains. No S9.4 edit on either panel.
-S18: 96 fresh single-start gates pass. 192 packet-bound jobs ready.
+S18: 96 primaries passed under 137ce6b8e71; all repeats next.
