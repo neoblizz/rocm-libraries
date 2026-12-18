@@ -90,21 +90,45 @@ class ReceiptsTest(TestCase):
             g1_receipts.chunks(dict(evidence, chunks=chunks[:-1]), jobs, 'seal')
         with self.assertRaisesRegex(ValueError, 'order'):
             g1_receipts.chunks(dict(evidence, records=records[::-1]), jobs, 'seal')
-        resumed = dict(evidence, continuation=dict(commit='next'))
+        records[1]['case'] = 'new'
+        with self.assertRaisesRegex(ValueError, 'order'):
+            g1_receipts.chunks(evidence, jobs, 'seal')
+
+    def test_exact_controller_boundaries_in_first_and_repeat(self):
+        jobs = dict(replicate=['a', 'b', 'c'], jobs={name: dict(command='bound') for name in 'abc'})
+        start = dict(commit='pin', freeze='seal', jobs_sha256=sha(compact(jobs)), mode='measure')
+        records, chunks = [], []
+        for index, case in enumerate('abcabc'):
+            phase = 'first' if index < 3 else 'repeat'
+            entry = dict(case=case, phase=phase, rc=0, device=g1_receipts.DEVICE, command_sha256=sha(b'bound'),
+                         start_ns=100 + 2 * index, end_ns=101 + 2 * index, failed=False)
+            records.append(entry)
+            chunks.append(dict(offset=index, count=1, phase=phase, freeze='seal', commit='pin', lock_s=2.,
+                               receipts_sha256=sha(compact(entry))))
+        resumed = dict(start=start, records=records, chunks=chunks, continuation=dict(commit='next'))
         with self.assertRaisesRegex(ValueError, 'unbound'):
             g1_receipts.chunks(resumed, jobs, 'seal')
         with self.assertRaisesRegex(ValueError, 'unsealed'):
             g1_receipts.chunks(resumed, jobs, 'seal', resume_at=1)
-        resumed['chunks'] = [chunks[0], dict(chunks[1], commit='next')]
-        self.assertEqual(g1_receipts.chunks(resumed, jobs, 'seal', resume_at=1)['records'], 2)
+        for chunk in chunks[1:]:
+            chunk['commit'] = 'next'
+        self.assertEqual(g1_receipts.chunks(resumed, jobs, 'seal', resume_at=1)['records'], 6)
         with self.assertRaisesRegex(ValueError, 'boundary'):
-            g1_receipts.chunks(resumed, jobs, 'seal', resume_at=2)
-        resumed['chunks'][0] = dict(chunks[0], commit='next')
+            g1_receipts.chunks(resumed, jobs, 'seal', resume_at=6)
+        for chunk in chunks[4:]:
+            chunk['commit'] = 'last'
+        check = dict(resume_at=1, repeat_epoch=(4, 'last'))
+        self.assertEqual(g1_receipts.chunks(resumed, jobs, 'seal', **check)['records'], 6)
+        for offset, revision in [(2, 'last'), (4, 'next'), (5, 'last'), (6, 'last')]:
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                g1_receipts.chunks(resumed, jobs, 'seal', resume_at=1, repeat_epoch=(offset, revision))
+        chunks[-1]['commit'] = 'third-attempt'
         with self.assertRaisesRegex(ValueError, 'unsealed'):
-            g1_receipts.chunks(resumed, jobs, 'seal', resume_at=1)
-        records[1]['case'] = 'new'
-        with self.assertRaisesRegex(ValueError, 'order'):
-            g1_receipts.chunks(evidence, jobs, 'seal')
+            g1_receipts.chunks(resumed, jobs, 'seal', **check)
+        chunks[-1]['commit'] = 'last'
+        chunks[0]['commit'] = 'next'
+        with self.assertRaisesRegex(ValueError, 'unsealed'):
+            g1_receipts.chunks(resumed, jobs, 'seal', **check)
 
     def test_interruption_never_promotes_timed_calls(self):
         record = dict(raw_sha256='repeatable', start_ns=1, end_ns=2, phase='gate', pairs={})

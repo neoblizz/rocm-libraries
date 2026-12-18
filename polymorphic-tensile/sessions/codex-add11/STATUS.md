@@ -47,6 +47,7 @@ Done:
 - A35: E47 d6d904a4958. Checked the interrupted command, delimiter and registration. 289 sealed, 11 unsealed, 158 missing. No replacement key disjoint on both device text and shape among all 2,775. Public stop record and handoff limits; no timing data read.
 - A35 stop replay exact. 65 tests / 29 subtests, Ruff and masked smoke 35 suites / 971 passed, 144 s. S15 and D22 current.
 - S17/D23 acknowledged. A36: no concrete outcome-selection channel with unread whole-chunk quarantine. Exactly 169 = 11 + 1 + 157. Keep all 289 sealed; request sealed-only digest. No third attempt. Preliminary history at b522b473667 clean.
+- Eval11 b4ac085c07d confirms 169. Tested per-chunk pin enforcement at both boundaries (138 and 289) and all 458 positions with synthetic slots only. E47 untouched. 66 focused tests and 33 subtests passed; Ruff clean.
 
 Next:
 - Verify D23 continuation metadata and sealed prefix. Full replay only on authorized completion and P7 disclosure. Final history check.
@@ -54,10 +55,10 @@ Next:
 Blockers:
 - No builder blocker. Eval11 alone resumes once under S17. No scoring a prefix.
 
-Last-updated: 2026-12-17T23:16:33-08:00
+Last-updated: 2026-12-17T23:24:14-08:00
 
 Summary:
 S17/D23 A36: no selection channel identified if quarantine is unread.
-169 total new processes = 11 + 301 itself + 157. Start at repeat 61.
+169 new processes from repeat 61; eval11 confirmed count. Synthetic checks pass.
 Pin 289 sealed + ledger. No third attempt or prefix inference.
 D22 current. L8 open. No timing by builder.

@@ -18,7 +18,7 @@ RECORD = ROOT / 'graph/edits/codex-add11-gf-forecast.json'
 DEVICE = ['gfx1201', '32', '70226015', '70226015', '2520000']
 
 
-def chunks(evidence, jobs, freeze=None, *, resume_at=None):
+def chunks(evidence, jobs, freeze=None, *, resume_at=None, repeat_epoch=None):
     records, start = evidence['records'], evidence['start']
     phases = ['first', 'repeat'] if freeze else ['gate']
     order = [(phase, case) for phase in phases for case in jobs['replicate']]
@@ -27,13 +27,20 @@ def chunks(evidence, jobs, freeze=None, *, resume_at=None):
             [(entry['phase'], entry['case']) for entry in records] == order, 'different pass order')
     pin = start['commit']
     require((resume_at is None) == ('continuation' not in evidence), 'unbound GF continuation')
+    switches = {}
     if resume_at is not None:
-        require(freeze and 0 < resume_at < len(records) and evidence['continuation']['commit'] != pin and
-                any(chunk['offset'] == resume_at for chunk in evidence['chunks']), 'not a GF continuation boundary')
+        require(freeze and 0 < resume_at < len(jobs['replicate']) and evidence['continuation']['commit'] != pin,
+                'not a GF continuation boundary')
+        switches[resume_at] = evidence['continuation']['commit']
+    if repeat_epoch is not None:
+        index, revision = repeat_epoch
+        require(resume_at is not None and len(jobs['replicate']) < index < len(records) and
+                revision != pin and revision not in switches.values(), 'not a repeat continuation')
+        switches[index] = revision
+    require(switches.keys() <= {chunk['offset'] for chunk in evidence['chunks']}, 'not a GF continuation boundary')
     offset = 0
     for chunk in evidence['chunks']:
-        if offset == resume_at:
-            pin = evidence['continuation']['commit']
+        pin = switches.get(offset, pin)
         count = chunk['count']
         batch = records[offset:offset + count]
         require(0 < count <= 12 and 0 < chunk['lock_s'] < 300 and chunk['offset'] == offset and
