@@ -2,7 +2,7 @@
 
 import pytest
 
-from cover11 import census, inventory, wire
+from cover11 import census, gradient, inventory, wire
 from graph_origami.evidence import parse, sha
 
 
@@ -76,3 +76,16 @@ def test_exact_pattern_in_integer_units(depth):
     right = [(-1 if inner < (depth - count) // 2 else 1) * (3 - value) for inner, value in enumerate(left)]
     assert sum(first * second for first, second in zip(left, right, strict=True)) == 2 * count
     assert 2 * sum(right) == 3 * count
+
+
+def test_bf16_preserves_pressure_and_native_post_before_refill():
+    bill = dict(pressure=0.5, refill=dict(cycles=2, total=14))
+    cycles = [9, 9, 10, 12, 10, 12, 14]
+    assert gradient.project(cycles, bill) == [10, 12, 12, 14]
+    with pytest.raises(ValueError, match='different-helper'):
+        gradient.project(cycles, dict(bill, pressure=None))
+    for index in (4, 5, 6):
+        changed = list(cycles)
+        changed[index] += 1
+        with pytest.raises(ValueError, match='different-helper'):
+            gradient.project(changed, bill)

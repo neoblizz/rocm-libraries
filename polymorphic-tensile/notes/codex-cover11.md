@@ -1311,3 +1311,26 @@ manifests and alias closure. Only after steering approval and full
 E21 disclosure. F2 retains native post on a different helper; no
 gradient-specific fit. First publish admission and price separately as
 for L6, within +45 min. The E21 protocol and forecasts stay frozen.
+
+## C40. Proposed L7 price definition [before E21 score replay or L7 draw]
+
+**Verified, exposed only.** C39 release `c9ac5a9fdf8`, price pin the
+first commit adding `tools/cover11/gradient.py`. No change to the C14
+and E16 definitions. `tools/cover11/cpu.sh python3 -B -m cover11.gradient`
+binds all six C37 packets, row hash `6ecb2151e88d…`, component hash
+`fc35f5ab6ae8…`. Both helpers differ from the profiled set. All four
+endpoints have **zero** L2 miss pressure, not an unsupported dtype.
+`tools/cover11/test_gradient.py:test_bf16_preserves_pressure_and_native_post_before_refill`
+also checks a nonzero-pressure projection. 67 masked tests pass.
+
+**Claim / command / done.** C29 as proposed: price **all** registered
+BF16 GA2 1→2 rows with `tools/ga3_10/forecast.py:references,endpoint`.
+`tools/cover11/gradient.py:prices,project` transmits F0, Fp (actual
+frozen BF16 pressure), F2 (= Fp on `different_helper`), F2+GA3 (the
+frozen resident refill), zero. No separate time for reducing or storing
+the bias gradient. Thus the primary F2+GA3 − Fp tests **only refill**,
+not a new helper model. Fp need not equal F0. If no refill is exposed,
+identical forecasts do not pass. No retuning, fitted constants, fallback
+to FP8 calibration or pruning. If approved, bind this source digest to
+the C17 admission → publication → evaluator receipt procedure with L7,
+then C19 replay after P7. L7 is not open at this checkpoint.
