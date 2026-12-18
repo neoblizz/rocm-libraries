@@ -418,3 +418,40 @@ The subset was defined from predictions by the builder and steering
 before E labels were published (steering 17:29:22, after the evaluator's
 local 17:28:10 score); not a new primary. Preserve the original all-row
 and cell scores. E-release smoke: 31 suites, 774 passed in 125 s.
+
+## E14. Panel F [measured; primary failed]
+
+`96010590473` on origin 17:30:50 PST before the first batch bracket
+17:31:02.597–02.825 PST. `graph/eval10/f-trace.json`: all eight locked
+M3000100 gfx942, 750 W, HIP runtime/driver 70226015, clocks at
+`start.before,end.after,ledger`. 132 primaries, 15 repeats starting 107 ms
+after all primary markers. 1,176 pattern checks, no exclusions, zero
+fingerprint changes. Dispatch to end 28.998 s / 18.46% idle, ptq 30.61 s
+/ 15.35% idle (six missed pool samples). All locks released.
+
+`graph/eval10/f-score.json:inference,key_secondary,cells` (10,000 paired
+draws, seed 10031): **F2 minus F0 +.025116 [+.008922, +.046953]**,
+failed. F2+M minus F2 **−.004706 [−.017244, +.010028]**, inconclusive.
+F2 signs **110/118**, gain precision **0/10**, always slower **117/118**.
+No S9.4 cell. D's magnitude result did not transfer to these new strata.
+`graph/edits/codex-eval10-f.json` links both endpoint costs and labels.
+
+**S12 restricted, defined from predictions before labels reached steering.**
+`tools/eval10/score.py:held_test`, same seeds and 10,000 paired draws on
+the E13 support: E 103, **−.075838 [−.116684, −.003289]**; F 84,
+**−.007360 [−.026028, +.010851]**. These test additions only. The builder
+published the support proof `3fc0d815d7b` at 17:28:42, before E labels
+reached origin but after local E scoring.
+
+## E15. S13/D11: one fresh confirmation [decision before drawing G]
+
+E's **post hoc** pressure-only contrast Fp minus F0 was −.05804
+[−.06845, −.04546] (`e-score.json:contrasts`). Keep the failed primary.
+One new GA3 test: run the same E-like strict edits on fresh bodies,
+**Fp minus F0** primary, seed 10032, 10,000 paired draws, E1 decision rule.
+Up to 128 per exact cell, exhausting honest supply through F. Separate
+secondary cells: force 1 → 4 and 1 → 8 on other eligible natural-one
+bodies, not in the primary. Refill contrasts on price movers only, same
+seed, by intervention. No G price or label used for selection. Plan to
+keep the E packet and job schema, one ST pair per body, under
+`graph/eval10/g-{plan.json,packets.tsv,jobs.json,gate.json}`.

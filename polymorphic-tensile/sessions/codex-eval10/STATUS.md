@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: BUILD
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -23,17 +23,18 @@ Done:
 - S11/D9 acknowledged. E receipt ccb1fd67415 on origin at 17:26:02 PST; all 8 GPUs available before dispatch. Detached e-run1 under ptq, eight ready markers. No R3 outcome gate.
 - E12: 506+52 timed and scored; 4,464 checks, no drift, 60.007 s / 17.17% idle. Failed primary, passed refill secondary. Labels, trace, scores and edit released.
 - E13: E scores ecc2b513b9b on origin at 17:29:41 PST; F receipt 2ec4a453e5d0… frozen here. S12 accepted: restricted secondary on 103 E and 84 F additions, M not exercised on removals. E smoke 774 passed.
+- E14: F receipt 96010590473, 132+15 gates and timings, 1,176 checks no drift. Failed primary, inconclusive refill. S13/D11 acknowledged; E15 fixes G primary and separate fresh forced cells.
 
 Next:
-- Time F under S11, with independent replicas and barrier. Then full tables, S12, replay and history check.
+- G registration, packets, blind admission by 18:05 PST, forecast verification and receipt before launch; full scores, S12 supplement, smoke and history.
 
 Blockers:
-- None. S1/S2/S4/S7/S9 and R15 current. Both builder forecasts closed together.
+- None for admission. No G timing or outcomes before verified G publication and receipt.
 
-Last-updated: 2026-12-17T17:30:46-08:00
+Last-updated: 2026-12-17T17:32:57-08:00
 
 Summary:
-E 506: F2+GA3−F0 +.051852 [+.032726,+.067245] failed. Refill−F2 −.011928 [−.025466,−.006604] passed.
-491/499 signs, 1/9 gains; always slower 495/499. Fp error .14107 vs F0 .19911 (secondary). No S9.4 cell.
-E receipt ccb1fd67415 pushed 17:26:02; first batch after 17:26:58.178 PST. No exclusions.
-S11/D9: F receipt here for 132 GA2 (131 strict stock); S12 secondary defined before labels reached steering.
+F: F2−F0 +.025116 [+.008922,+.046953] failed; refill−F2 −.004706 [−.017244,+.010028]. No S9.4 cell.
+E/F restricted movers 103/84: −.07584 [−.11668,−.00329] / −.00736 [−.02603,+.01085]. No removal exercises M.
+S13: G next, graph/eval10/g-plan.json, g-packets.tsv, g-jobs.json, g-gate.json. One strict ST pair per body.
+Fp−F0 on E-like cells, 10032. Forced 1→4, 1→8 on separate natural-one bodies as secondary. No G labels.
