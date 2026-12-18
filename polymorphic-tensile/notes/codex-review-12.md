@@ -452,3 +452,42 @@ This is a guard defect, not evidence of a missing forecast. Sent to
 steering. Independent extension of R19 with both X2 plans at 8e5efbf466e
 found 0 UID/symbol/body overlaps and 8 + 7 reused problem identities on
 the exposed proofs. These are exclusions, not held-out observations.
+
+## R27 — joint registration and packet review
+
+`21be7868633:tools/eval11/release.py:project` now keeps F2 and
+requires both extra prices on L4. Negative coverage in
+`tools/eval11/test_release.py:73`. R26 resolved. Registration seen
+by 21:27:25, after both 5ec85535795 and 8e5efbf466e. Plans
+`graph/eval11/l{4,5,6}-plan.json:forecasts,primary,secondary,history`:
+cover alone; 10,000 draws, seeds 11004–6; L4 Fp8 vs F0 with all D16
+secondaries, L5/L6 Fp vs zero, GA3. Calibration is R22's exact revision,
+profile and receipt, observed at 21:13:20. No peer outcome input.
+
+```sh
+python3 -B tools/review11_panel.py dcde717abdf:graph/cover11/x1{a,b,c,d,e}-plan.json \
+  cd3f096fb2b:graph/eval11/a-plan.json 45794b4c5bc:graph/eval11/l3-plan.json \
+  8e5efbf466e:graph/cover11/x2{v,i}a-plan.json 21be7868633:graph/eval11/l{4,5,6}-plan.json
+for panel in L4 L5 L6; do python3 -B tools/review11_packets.py 92290cb5484 "$panel"; done
+```
+
+All 5,893 exact picks rebound to release files and device text;
+zero UID/body/symbol/problem overlaps after closure through 131 proofs
+and both earlier panels. 5,000/4,514/4,278 packets and 200/202/191
+repeats reproduce. GA3 counts 1,000/1,486/1,401. Do not call L5/L6
+balanced: only 50 and 36 GA2 removals. `50feec487bd L4 l4-blind1`
+also matched all 147 raw batches and 16,000 gates, no timing.
+
+## R28 — G1 frame reproduced, distinguish host and analytical counts
+
+Replayed `007d9fce854:tools/add11/g1.py:census` under device mask
+using its archived add11 modules and `tools/graph_origami/gsu.py` on
+the base. `encode(result)` exactly matches `graph/add11/g1-census.json`;
+4,811 candidate keys including stored one, SHA-256 c2bca646b06b.
+Exclusion closure rejects 6,237 indices and withholds 2,647 shapes.
+The 2,594 prior BIND words support 32 host units; 64 is the analytical
+CU count (`g1.py:geometry`). The 319 + 59 directional auto counts
+share 37 bodies; there are **341**, not 378, before pilot, packet and
+model refusals. No GA3. Require fresh serialized confirmation and
+exclude pilot bodies and problems from GF; this is not yet a launch
+or a held-out certificate.
