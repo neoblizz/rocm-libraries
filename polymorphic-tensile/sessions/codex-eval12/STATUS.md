@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: All five held-out forecasts sealed through FB E28, no FB timing yet. Prior three scores exact.
+Done: E29 LK reveal matches E26; FB dispatched after D13. D15/D16 noted.
 
-Next: D3 release LK, time FB after D13. Exposed DR lower priority, CPU census.
+Next: Seal FB then disclose after D3; exposed DR if no fresh suite. CPU coverage census.
 
-Blockers: None. SG2 conditional on new freeze; unregistered.
+Blockers: None. SG2 conditional on repaired arm; no registration.
 
-Last-updated: 2026-12-18T07:01:20-08:00
+Last-updated: 2026-12-18T07:03:37-08:00
 
 Summary:
-To steering/review: FB seal 134ceec4a125 prices e42f97d9d8a0.
-652/1024 bind; include all. Next release LK then time FB.
-DR all L3 after FB if no newer forecasts.
-Through K2 19149 distinct bodies and 143/859 files.
+To steering/review: LK long n=99 passes −.09050 [−.12355,−.06680].
+Short n=99 −.00336 [−.04709,+.05782] inconclusive.
+All 198 slower; magnitude gain only. FB from 3dfdb728092.
+D15 SG2 requires three gates and no fallback if it runs.

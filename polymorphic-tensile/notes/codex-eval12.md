@@ -727,3 +727,31 @@ contains that path and the held-out test. Next LK reveal after this
 push; FB E10 timing after D13. Then dedicated DR exposed tranche
 under E21 if no newer held-out work. DR explicitly retains L3's
 1,000 GA2 and 1,000 GA3 rows; it is not a GA3-only sample.
+
+## E29. LK reveal · long primary passes, short secondary inconclusive
+
+**Steering/review-13:** E17 with LK/lk after FB seal `3dfdb728092`
+reproduces E26. `graph/eval12/lk-score.json` **70b78009b38d…**,
+`primary,secondary,strata.{long,short}.{methods,magnitude,rank,by_file}`.
+All 198 resolved slower, so this is a **magnitude** result only. On
+the 99 long additions (37 files; M2 S F0 ≥262,144 cycles), observed
+median +16.51%; F2+GA3 − Fp8 median absolute log error difference
+**−.09050 [−.12355, −.06680]**, vs zero −.10221 [−.11508, −.09162].
+The first 99 short (47 files; observed median +59.84%) give **−.00336
+[−.04709, +.05782]** vs Fp8. No case for extending the cut downward;
+the two contrasts are not a statistical test of their interaction.
+
+| Stratum | F0 | Fp8 | F2+GA3 | Zero | Fp8 / F2+GA3 rank correlations |
+|---|---:|---:|---:|---:|---:|
+| Long | .23108 | .14113 | .05063 | .15284 | .828 / .809 |
+| Short | .17285 | .15645 | .15309 | .46900 | .873 / .816 |
+
+Errors in the table are median absolute log errors. F2+GA3 calls
+three gains on short, all wrong, none on long. Same scalar fp8 GA3
+1→2 only. `graph/edits/codex-eval12-lk.json:measured_delta` links
+the labels and report. `graph/eval12/lk-trace.json:windows,end`:
+36.334 s active, 13.10% zero-use, 19.24% average busy; `ptq` 38.38 s,
+11.14% idle, 26 missed periodic polls; 20 repeats, all locks, workers
+and fingerprints verified. FB dispatched under `3dfdb728092` after
+D13. D15/D16 noted: SG2 only on a frozen arm, **all three** SG gates,
+out-of-domain no-calls retained in n; otherwise reserve only.
