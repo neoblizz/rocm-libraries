@@ -2614,3 +2614,39 @@ Disclosed change: a preliminary count with a 16-row per-file ceiling admitted on
 - E2 lane 1's cause is not recoverable: no `--showpidgpus` output was archived.
 
 The candidate is due 15:00.
+
+## 2026-12-18 14:17 PST - S73: E3 sample, preregistration and forecast freeze gated (R271, R272, R275); run-protocol gaps found and closed (R270, R273, R276, R277); A and B tails merged (`60fb4ce7879`) [V, D]
+
+**Amendments [D].** All three were added to `orchestration/specs/e3-prereg-final.md` before any forecast or timing existed.
+- F7 (`82d6a777a24`, 13:57:57; per R270): Q2's GPU cost is one interval per lane, from its first attempt (a pre-bench refusal included) through its terminal record. Every probe and device event must carry ordered, bounded integer times; a record that fails this fails integrity.
+- F8 (`b505aa932f0`, 13:58:39; per R272): the 45-min cutoff holds at a row boundary. A row in progress keeps its actual status and is never relabeled unattempted.
+
+**Gates [V, review-13].**
+- R271: sample GATE OK.
+- R272: preregistration `87f6e2af45a` GATE OK.
+- R274: an independent redraw of the full census (35,595,928 keys) matched all 11 files.
+- R275: B's forecast freeze `e9fafa6d05f` GATE OK. It was computed 14:00:11-14:00:56, after the F7 and F8 pushes. Review-13 regenerated the full plans (`40695a048c53`) and scores (`d0ba7c798036`):
+  - 384 numeric Formocast forecasts and 16 abstentions (13 rejected simulator launches, 3 XCC-group divisibility refusals);
+  - the analytical backend abstains on all 400;
+  - 79 of the 83 FNUZ keys have numbers.
+
+All gates carry the claim bound and grant no timing clearance.
+
+**Protocol gaps closed [V, review-13].**
+- R270, closed in R273 at `45ba63a77ce`: probe intervals were unchecked, and refusal costs could be dropped.
+- R276, closed in R277 at `04a0744d1b8`: a HOLD or low disk between probes invalidated a lane's refusal and lost its cost. Review-13 replayed four simulated holds independently.
+
+Still open before any relay:
+- the final protocol gate;
+- installed-identity bindings on the pool's library;
+- F4 (device split witness or a stated limitation).
+
+**Archive caveat [V as reported by Track B].** All 400 UIDs map to one main code image each, but the archived solution indices differ between archives on 8 rows (95, 106, 123, 177, 196, 248, 332 and 358). The runner must bind each UID to the index of the library actually installed on the pool; it must never guess. By archived recipe the sample has 273 GA3 and 127 GA2 removals, so F4 matters most for the GA3 rows.
+
+**Integration [V].** `pt/phase13-product` moved from `32a5273a57d` to `60fb4ce7879` (pushed 14:16:56). It merges A's docs tail `b965fb56ee2` and B's tail `48d0a38e718` (E3 frozen sample, forecasts and records), both R278 MERGE OK.
+- The merged set equals the union of the two tails (2 + 30 files).
+- Every blob equals its tip, and all paths are session- and notes-owned.
+- The confidentiality scan found 0 hits. B's session directory is 1.8 MB (largest file 215 KB).
+- No code changed. The product branch now carries the frozen E3 inputs before any timing. E3's code pin stays `32a5273a57d`.
+
+**Pool [M].** Sampled inactivity since 07:05 is 83.01% (404 samples, 07:05:54-14:16:14), and 82.66% since the first sample (458). These are samples, not bounds. The pool has been idle since E2 (13:16) while E3's gates proceed; no filler. Workstation disk: 69 GB free.
