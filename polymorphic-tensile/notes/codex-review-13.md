@@ -530,3 +530,47 @@ The builder's DONE does not imply a held-out result.
 `python3 -B tools/review12_exposure.py e1468777798 SG ST K2 LK FB`
 finds 1,024 distinct GA2 natural-one FB rows, three files, no reuse,
 post digest `cdf981ed973b`. Score **all** 1,024, not a binding subset.
+
+## R36 — P2b guard refusal is binding, not a sign score
+
+The private work1 ledger matches `9e6707c833d:orchestration/ledger/model12-work.jsonl`
+`30477a6edf18`, 28 capture records including the refusal, only one
+completed shard, exits [1,0]. Masked `python3 -B -m model12.work_rates`
+with the full `b9509e61db5` pin correctly throws `incomplete work tranche`.
+No partial estimates. Push 06:53:47 PST; acquisition ledger starts
+14:56:20 UTC. `tools/model12/work_probe.cpp:work,main` has no g=4 poll
+loop. The pinned g=4 byte-output assembly (`code.s`, `workILj4Eh`)
+has waited local stamps around the work and separate writes of the
+stamp pair and role fields. A combined guard cannot identify its failed
+predicate. D16 requires a source diagnosis, separate failure reasons,
+unchanged design/estimator and full fresh admission. Simply removing a
+guard, repeating to seek success or accepting the surviving lane fails.
+
+Disclosure boundary: I relayed a K2-only result summary to model12 at
+06:58, **after** its own P3a and M11 freezes. No SG/ST outcome was sent
+to that builder. This is not evidence of a pre-freeze leak or of use,
+but do not claim blanket isolation from all phase-12 summaries for any
+later repair. Keep any D16 review source-only (`fc40e5252ca:S17`).
+
+## R37 — V2 native-only reader and forecast verified
+
+`b5fd3f340f2:tools/burst12/variant.sh` pins both inherited sources,
+removes the G loader and checks the same events source. Original roster
+and job bytes unchanged from `0926989e2fc`. `tools/review12_pci.py
+b5fd3f340f2 r12-v2-gate-01` verifies 68907729, 7550:c0. Masked
+`tools/burst12/panel.py:replay('v','gate')` reproduces 48 gates
+`52df21ad4f35`; `variant.py:receive` tests byte 8 alone before
+normalization. Masked `a064df53e88:tools/burst12/variant.py:prices`
+reproduces `graph/burst12/v-forecast.json` `1d8c6fca6525` exactly.
+Forecast and timed release pushed 07:02:43 and 07:03:09 PST.
+
+## R38 — FB full admission and pricing replay
+
+`f137fd1096f:tools/eval12/pool.py` masked FB audit: 1,024 pairs, 65
+batches, `e7b4fe44650c`, push 07:00:07 PST. `3dfdb728092` 07:01:24:
+`python3 -B tools/review12_release.py 3dfdb728092 FB` verifies charge
+and release `134ceec4a125`, 103 repeats. Masked `python3 -B -m eval12.fabric`
+reproduces `graph/eval12/fb-prices.json` `e42f97d9d8a0`. The independent
+request formula is `2*(ceil(MN/16)+ceil(32773*MN/1048576))`. Exactly
+652 bind, 372 unchanged. No result inferred. Masked evaluator smoke at
+`4b226b53ad4`: 44 suites, 1,581 tests passed.

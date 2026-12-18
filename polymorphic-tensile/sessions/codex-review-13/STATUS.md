@@ -1,10 +1,10 @@
 Phase: RESEARCH
-Done: R1–R35. Acknowledged 06:19 steering adding fabric12. SG/ST-F/K2 raw and scores exact. LK release verified. Fabric12 DONE independently checked, 1,575 smoke tests.
-Next: LK/FB/SG2, D21, W/V, P5 and remaining four DONE claims.
+Done: R1–R38. Acknowledged 06:19 steering adding fabric12. Fabric12 DONE verified. SG/ST-F/K2 raw exact, FB 1024 forecasts exact, V2 gate and prices, P2b refusal replayed.
+Next: D16 source review if proposed, LK/FB, DR, D21, W/V, P5 and four DONE claims.
 Blockers: None for ongoing review. No final claims yet.
-Last-updated: 2026-12-18T06:58:35-08:00
+Last-updated: 2026-12-18T07:04:11-08:00
 Summary:
 Phase 12 independent reviewer; CPU only.
-R34: extra K2 main correction hurts, +.28209 [.15034,.42778].
-R35: fabric12 DONE verified, distinct FB supply, no FB result yet.
-Next: LK, FB, SG2, Slurm and four final reviews.
+R36: P2b combined guard failed. No partial estimation.
+R37/38: V2 admission and FB 1024 forecasts replayed.
+Next: LK, FB, D16, DR, Slurm and four final reviews.
