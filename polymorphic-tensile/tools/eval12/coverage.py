@@ -67,6 +67,14 @@ def counts(rows):
     return output
 
 
+def resolution_count(name, labels):
+    if name == 'P16':
+        require(len(labels) == 1 and labels[0]['resolved'] is None and labels[0]['repeat'] is not None,
+                'expected descriptive singleton')
+        return None
+    return sum(row['resolved'] for row in labels)
+
+
 def inventory(sweep=False):
     population = verified(census.OUTPUT, BASE)
     available = parse(population)['files']
@@ -102,7 +110,7 @@ def inventory(sweep=False):
                                  problem=row['problem'], body=row['body'], file=row['logic_file']))
                 files[row['logic_file']][name] += 1
             panels[name] = dict(phase=phase, **counts(rows), labels_sha256=sha(raw),
-                                resolved=sum(row['resolved'] for row in labels),
+                                resolved=resolution_count(name, labels),
                                 repeats=sum(row['repeat'] is not None for row in labels), **extra)
             current.extend(rows)
             if pool.sweep(name):

@@ -85,7 +85,11 @@ def test_singleton_receipt_chain(tmp_path, monkeypatch):
     edit = target / 'edit.json'
     monkeypatch.setattr(coverage.release, 'edit_file', lambda panel: edit)
     edit.write_bytes(compact(dict(measured_delta=dict(bodies=1, sha256=source['labels_sha256'], report_sha256=sha(report)))))
-    assert len(coverage.measured('P16', event)[1].splitlines()) == 1
+    admitted = list(map(parse, coverage.measured('P16', event)[1].splitlines()))
+    assert coverage.resolution_count('P16', admitted) is None
+    assert coverage.resolution_count('P15', [{'resolved': False}, {'resolved': True}]) == 1
+    with pytest.raises(ValueError):
+        coverage.resolution_count('P16', [dict(admitted[0], resolved=False)])
     evidence['end']['codes'] = [1]
     (target / 'trace.json').write_bytes(compact(evidence))
     with pytest.raises(ValueError):

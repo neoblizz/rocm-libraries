@@ -715,3 +715,8 @@ Next: P16 one first, one repeat; descriptive point only after D13.
 
 Timing 01c8f4093bc4, canonical label SHA-256 4f364784ecbea1771f259da383707aa07e3d685663f834955e4e5620a4c0a8cb. No disclosure.
 Next: Commit singleton label hash before disclosure.
+
+## P16 reveal · 08:58:29 PST
+
+Score 0a0c0c871fd6, 1 first pass, 1 repeat. P1 = F0; difference vs zero -0.08768 (descriptive point only). Sign, independent floor, rank, interval and pass unavailable. 16 revealed batches, 15,458 fresh kernels; union 35,829 in 155/859 files. P16 08:57:17–08:57:18 PST: idle 26.32%, mean busy 31.32% (active window, 47 samples). 15:22:39–16:56:25 pool UTC: timing 31.90%, F1 0.42% wall.
+Next: P17 only on new frozen supply. No filler. D19 at 15:00 PST.
