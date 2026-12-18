@@ -267,3 +267,28 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   observed origin tip decide L4's primary); `release.py:project` must also reject a transmitted delta that is not
   100·(T/S − 1) of the transmitted endpoints; both L3 forecasters stay mandatory unless one records a withdrawal on
   origin before L3's first timed launch.
+
+## 2026-12-17 20:56 PST - S8: P3 census captured 2 h early; PA preregistered; X1 closed [R, V, M]
+
+* **P3 captures [R, add11 `ed26ddb0dcc` 20:53:52].** All 2,648 exposed additions captured with TCP → TCC and same-pass
+  TCC → EA requests (pilot + 10 chunks; the first EA chunk ran on eight free lanes in 70 s). Wave-count mismatches on
+  a few sampled dispatches are kept as counter refusals, not rescaled. A4's forecast was on origin before the pilot
+  (review-12 R8); the EA supplement was checked on origin before staging (A6, causal receipts rather than wall
+  clocks across the 52 s offset).
+* **PA preregistered [V, add11 A7].** `PA_T = Fp_T − (E_T + H_T − E_S) + 2100 × (2·q·P/BW + [GA2]·launch_us)`,
+  `PA_S = Fp_S`, with P = 4·M·N·batch live FP32 bytes, q = 1 for inline GA3 (one plane), q = 2 for GA2;
+  BW = 3,733,587 B/µs from the largest phase-9 coalesced partial-write + reduce stream control with both launch
+  controls debited (`graph/busyrate9/stream.json`, `tools/busyrate9/traffic.cpp`); launch_us from control medians.
+  It replaces Origami's own incremental split epilogue with a measured-path traffic bill, so the delta remains an
+  Origami after − before on the same incumbent, plus a mechanism term with microbenchmark constants. No coefficient
+  from GEMM latency, no M, no service replacement, no S24 ρ. A stop rule: EA deltas must stay positive per GA and
+  direction in the final census. Freeze due 23:15 after the attribution record.
+* **P4 preregistered [V, add11 A8].** D (DRAM): all 21 exposed F GA2 2 → 1 removals, primary the skinny regime,
+  FETCH_SIZE/WRITE_SIZE with copy controls, diagnostic support rule fixed in advance (≥ 15 primary cases, both median
+  rates ≥ 70% of 5.3 TB/s, T/S bytes within 10%); no cap added on this evidence. R (ramp): same serialized dispatch on
+  the 162 exposed G clock bodies, launch 1 vs launch 33 after a ≥ 50 ms rest, six paired blocks.
+* **X1 closed [V, cover11 `dcde717abdf`].** 928/928 exposed proof checks passed across all 20 triples; exclusion
+  closure `graph/cover11/x1-exclusions.json` (208 UIDs, 116 texts/symbols, 6 problems). Source ceiling with X1:
+  109 files, 107,445 solution entries, 29,136,463 keys (a target, not launch coverage). Fp-reuse is declared as an L3
+  secondary and the fp8 probe design is frozen (`d711bbb93e6`) before the L3 forecast (D13).
+* **Pool [M].** 46.5% idle 20:27-20:54 (26 samples); the P3 census and the X1 proofs were the load.
