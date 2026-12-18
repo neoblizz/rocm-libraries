@@ -105,3 +105,35 @@ def test_reciprocal_controls_bind_each_equality_arm_and_only_that_arm(tag, count
     row['logic_file'] = row['logic_file'].replace('Equality', 'GridBased')
     with pytest.raises(ValueError, match='incumbent'):
         mixed.bind(frame, stream)
+
+
+def test_plain_controls_only_use_protected_keys_and_bind_every_fresh_file_mode():
+    from tcov11 import controls
+
+    screen = parse(controls.SCREEN.read_bytes())
+    frame = parse((census.OUT / 'x4pa-plan.json').read_bytes())
+    stream = (census.OUT / 'x4pa-packets.tsv').read_text()
+    controls_by_id = parse((census.OUT / 'x4pa-selector.json').read_bytes())
+    packets = mixed.bind(frame, stream)
+    assert set(packets) == controls_by_id.keys()
+    assert screen['before']['fresh'] == 116 and screen['totals']['fresh'] == 95
+    assert {key: sum(values.values()) for key, values in screen['reservations'].items()} == {'L12': 179, 'L13': 132}
+    assert len(protocol.packets(stream)) == 34 and len(frame['rows']) == len(packets) == 13
+    assert {(row['logic_file'], 'GA' + str(row['ga'])) for row in frame['rows']} == controls.cells(screen['files'])
+    for row in frame['rows']:
+        case = row['id']
+        assert controls_by_id[case]['both'] == sha(''.join(line for line in stream.splitlines(True)
+                                                    if line.split()[0] == case).encode())
+        assert any(all(row[key] == item[key] for key in ('index', 'uid', 'problem', 'body'))
+                   for item in screen['files'][row['logic_file']]['witnesses'])
+        assert len(packets[case]['T']['launches']) == (2 if row['ga'] == 2 else 1)
+    floating = next(row for row in frame['rows'] if row['out'] == 'f32')
+    kernel = frame['kernels'][floating['uid']]
+    kernel['recipe']['types']['mi'] = 'Float'
+    assert dense.schedule(kernel, {}) == 'matrix_or_workgroup'
+    with pytest.raises(ValueError, match='different serialized incumbent'):
+        mixed.bind(frame, stream)
+    kernel['recipe']['types']['mi'] = 'XFloat32'
+    kernel['compute_inputs'][0] = 'Half'
+    with pytest.raises(ValueError, match='plain MAC'):
+        mixed.bind(frame, stream)

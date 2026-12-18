@@ -82,7 +82,7 @@ def census_rows(directory, blocked):
     return dict(files=result, totals=totals, modes=modes, distinct={key: len(values) for key, values in eligible.items()})
 
 
-def recount(target, cut):
+def material(target, cut):
     ledgers, extra, pending = declared(cut)
     pool, codes = closure.universe(ledgers)
     blocked, prior = closure.closure(ledgers, extra, catalog=(pool, codes))
@@ -90,11 +90,15 @@ def recount(target, cut):
     extra_plans(blocked, codes, pending)
     directory = list(serial.directory(target))
     padded, joint = augment(directory, blocked, codes, pool)
-    results = census_rows(directory, blocked)
-    return dict(schema='tcov11/serialized-screen/2', target=target, cut=cut, prior=prior,
-                leading_dimensions=['D', 'C', 'A', 'B'],
-                pending={tag: sha(raw) for tag, raw in pending.items()}, padded=padded, joint=joint,
-                mapping_sha256=sha(compact(codes)), alias_entries=len(pool), **results,
+    receipt = dict(target=target, cut=cut, prior=prior, leading_dimensions=['D', 'C', 'A', 'B'],
+                   pending={tag: sha(raw) for tag, raw in pending.items()}, padded=padded, joint=joint,
+                   mapping_sha256=sha(compact(codes)), alias_entries=len(pool))
+    return receipt, directory, blocked, pool, codes
+
+
+def recount(target, cut):
+    receipt, directory, blocked, _, _ = material(target, cut)
+    return dict(schema='tcov11/serialized-screen/2', **receipt, **census_rows(directory, blocked),
                 units='Necessary serialized schedule, shape, FP32 workspace and closure checks only. '
                       'Fresh is before endpoint wire, syntax, service, price and proof; not a draw or admission.')
 

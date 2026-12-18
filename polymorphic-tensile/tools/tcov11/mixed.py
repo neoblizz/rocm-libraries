@@ -13,7 +13,7 @@ from unittest.mock import patch
 from cover11 import proof, wire as typed
 from detaxis.registry import HOST, LIBRARIES
 from eval10.panel import strict
-from graph_origami.evidence import ROOT, require, sha
+from graph_origami.evidence import ROOT, parse, require, sha
 from perfwave9 import protocol, schedule
 from perfwave9.panel import compact, save
 from tcov11 import census, dense, equality, releases, serial
@@ -153,6 +153,12 @@ def draw(tag):
     name = tag[:-1]
     selected, kernels, manifests = [], {}, {}
     files = dense.screen(dense.TARGETS[name])
+    if name == 'x4p':
+        protected = parse((census.OUT / 'x4p-screen.json').read_bytes())
+        require(protected['schema'] == 'tcov11/proof-screen/1' and protected['files'].keys() == files.keys()
+                and all(item['source'] == files[path]['source'] for path, item in protected['files'].items()),
+                'different plain proof population')
+        files = protected['files']
     fresh_problems = {item['problem'] for file in files.values() for item in file['witnesses']}
     fresh_bodies = {item['body'] for file in files.values() for item in file['witnesses']}
     for release, group in sorted(dense.groups(name).items()):
@@ -165,15 +171,20 @@ def draw(tag):
             if not file['fresh']:
                 continue
             eligible = defaultdict(list)
+            witnesses = {(item['index'], item['uid'], item['body'], item['problem']) for item in file['witnesses']}
             for shape, index in choices:
                 kernel = items[index]
                 if dense.schedule(kernel, None):
                     continue
                 reason, row = dense.candidate(shape, kernel, defaultdict(set))
                 if reason == 'eligible':
+                    if name == 'x4p' and (index, row['uid'], row['body'], row['problem']) not in witnesses:
+                        continue
                     score = (row['problem'] in fresh_problems, row['body'] in fresh_bodies, prod(shape), row['id'])
                     eligible[row['ga']].append((score, row))
             require(eligible, 'missing proof for fresh table')
+            if name == 'x4p':
+                require(sum(map(len, eligible.values())) == file['fresh'] == len(witnesses), 'plain witness drift')
             for mode in sorted(eligible):
                 _, row = min(eligible[mode], key=lambda pair: pair[0])
                 require(row['uid'] not in kernels, 'proof UID collision')

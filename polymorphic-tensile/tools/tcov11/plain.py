@@ -89,6 +89,7 @@ def rehearsal():
                 nodes=graph['nodes'], edges=graph['edges'], methods=METHODS, paths=paths(previous),
                 predicted_delta=rows, measured_delta=None,
                 evidence=dict(inputs={key: sha(value) for key, value in raw.items()}, components=sha(details),
+                              proof_screen=sha((census.OUT / 'x4p-screen.json').read_bytes()),
                               graph=previous['graph_sha256'], constants=previous['constants_sha256'], parent=typed.PRIOR))
 
 

@@ -28,6 +28,9 @@ def gate(tag):
     book = parse(blob('orchestration/ledger/frozen.json', pin))
     require(sha(raw) == book[str(path.relative_to(ROOT.parent))]['sha256'], 'not frozen at dispatch')
     prediction = parse(raw)
+    if tag == 'x4pa':
+        require(prediction['evidence']['proof_screen'] == sha(verified(census.OUT / 'x4p-screen.json', pin)),
+                'changed plain control exclusions')
     files = {key: verified(census.OUT / (tag + '-' + key), pin) for key in ('plan.json', 'jobs.json', 'packets.tsv',
                                                                          'selector.json')}
     require(prediction['evidence']['inputs'] == {key: sha(value) for key, value in files.items()}

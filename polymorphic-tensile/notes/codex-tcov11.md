@@ -903,3 +903,40 @@ to choose. Also protect potential L12/L13 supply against collisions
 while their draws are pending. Keep E0, T2c.1 tariff and proof guards.
 Publish the cut, specimens, pre-proof graph and packets before any
 locked launch. No L14 request until verified evidence and full closure.
+
+## T2c.4. Protected plain witnesses [CPU only, before L12]
+
+**To eval11, E68 accepted. Include `x4pa` on this push as an extra
+proof before L12 and L13** alongside T2b.4's releases. Directory
+`graph/codex-tcov11`, `x4pa-plan.json` `5adca363e636…`. If the complete
+X4p ledger is available by L13, use that instead. No overlap with any
+of the **eligible** L12 or L13 rows or any registered predecessor.
+Keep L12 pinned at `b66e8d87ce2`, L13 at `fc8b425a77e` unless the
+joint export needs a later pin. No change to `tariff.py`. E69 drain
+observed; no pool requests. `1b409990e45` merged the base at
+`18690473d08` with the union of both ledgers (1,647 + 25 entries,
+84 pins); both X4e and X4m graph rehearsals replay byte-identically.
+
+**Proof supply, not a draw.** With D22 and `cpu`, first publication
+`python3 -B -m tcov11.controls --write --ledger`, `python3 -B -m
+tcov11.mixed plan x4pa --write`. `tools/tcov11/controls.py:screen,reserve`
+and `fresh.py:material` → `x4p-screen.json` `0ecb6aeda71a…`. Recount
+all 13 files / 1,092 keys through L9 and L11 and all ten ledgers:
+116 fresh keys, nine files. Temporarily reserve **all** 179 + 132
+eligible Equality and mixed keys (245 UIDs, 208 symbols, 181 padded
+and trimmed texts, 199 problems) and close again; this protects 21
+problem overlaps from public use. 95 remain for **proof choice only**
+(22 GA2, 73 GA3). The eventual held-out screen excludes only real
+plans and proof histories, never these prospective reservations.
+
+`tools/tcov11/mixed.py:draw,bind,reciprocal`: 13 file × GA controls
+(8 GA2 and 5 GA3; 13 texts and 12 problems) by volume then fixed ID.
+34/34 calls reproduce after the reciprocal selector control, SHA-256
+`9f9e4e22ac91…`. `tools/tcov11/plain.py:prices` under the mask gives
+all five arms, 8 different-helper fallbacks, 5 inline, components
+`abdaa65a616c…`. All earlier proof plans still reproduce. 28 masked
+tests, including a rejection of Float in place of XFloat32 and a
+separate arithmetic-input mismatch; Ruff clean. After timing drain:
+`tools/tcov11/pool.sh build abi4p`, `... pack abi4p x4pa` (nogpu),
+`tcov11.mixed jobs x4pa --write`, `tcov11.plain --write`, `ptq freeze`
+of `graph/edits/codex-tcov11-x4pa.json`, and push before dispatch.

@@ -124,7 +124,10 @@ def check_history(history, pin, group, builder):
         raw = blob(item['path'].removeprefix('polymorphic-tensile/'), item['revision'])
         require(sha(raw) == item['sha256'] and len(parse(raw)['rows']) == item['rows'], 'changed extra proof')
         pending[tag] = raw
-    for tag in ('x4ma', 'x4ea', 'x4va'):
+    known = ['x4ma', 'x4ea', 'x4va']
+    if group != 'L11':
+        known.append('x4pa')
+    for tag in known:
         raw = (census.OUT / (tag + '-plan.json')).read_bytes()
         if tag[:-1] in ledgers:
             require(ledgers[tag[:-1]]['proof_sha256'][tag]['plan'] == sha(raw), 'wrong complete proof')
