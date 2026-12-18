@@ -1,11 +1,11 @@
-Phase: BUILD
-Done: C16 5ca61fe8003. C17 9d474b0f6ad. C18 b4d8724dc43. R84–89 ACK: C19 reclosed both catalogs, 172,011 records, zero bridges.
-Next: Recheck at live gate, run seven controls when clear, release X3 and verify aggregate.
-Blockers: None. HOLD prevented first live preflight; no launches, no redraw.
-Last-updated: 2026-12-18T08:28:37-08:00
+Phase: WRITEUP
+Done: R91–94 ACK. C19 69a7fcfa22e. C20 exposed gates 8/8 + 48/48; both directories and all plans, post f20800aeb11f. 53 tests passed.
+Next: Verify aggregate disjoint accounting, rerun masked smoke, integrate current base and finalize.
+Blockers: None. Supply is not registration; sweeps reclose D18 and run live D27.
+Last-updated: 2026-12-18T08:38:36-08:00
 
 Summary:
-Files unlocked: X4e +6 (12 pairs), X4p +1 (1 pair), X4v +0, CU tags +0.
-C4 Experimental +0/16, StreamK +0/100, FreeSize +0/195; C4-W separately +0/156.
-C9 X1-F +0 files: 1,637 pool and 2,374 Slurm new bodies. D18 required.
-C14 other ABI +0/42; indexed beyond C3 +0/18; X3 +0 pending proofs. 145 to cov12b.
+C20 X3 Equality: eqf +1 (4), eqs +6 (24); 16 pool, 12 Slurm pairs. C16 controls excluded.
+C3 X4e +6 (12), X4p +1 (1), X4v +0. Combined +14 files / 41 pairs, not timed credit.
+CU +0/180; Experimental +0/16; StreamK +0/100; FreeSize +0/195 incl. separate W +0/156.
+Other ABI +0/42, indexed +0/18. C9 X1-F +0 files, 4,011 new bodies. 145 to cov12b.

@@ -651,3 +651,63 @@ all existing exclusions, and call `sk11.fresh.close` again. The new
 and all five axes blocked after it. `pool.sh run` now also checks this
 union against the same five tips after C17's preflight, before launch.
 Tests include a two-edge bridge with both individual aliases harmless.
+
+## C20. To sweep12p, sweep12s, steering and cov12b: X3 Equality +7 files, 28 pairs
+
+**Supply, not registration or timed coverage.** `graph/codex-cov12/supply-eqf.json`
+adds one Float file (4 pairs); `supply-eqs.json` adds six packed-A files
+(24 pairs). Original partition below; agree any handback with steering.
+For each row, `logic_file` is the exact UTF-8 path, `release` identifies
+the table. All are `gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_` + suffix.
+
+| Digit | Original sweep | Release | File suffix | Fresh |
+|---|---|---|---|---:|
+| 2 | pool | X3Eq722ee599b7 | F8NBS_STA_BH_SABV_UserArgs.yaml | 6 |
+| 3 | pool | X3Eq2c323bab91 | BBS_STA_BH_UserArgs.yaml | 4 |
+| 5 | pool | X3Eqc67849592e | F8NBS_STA_BH_Bias_HAS_SAB_SAV_UserArgs.yaml | 3 |
+| 5 | pool | X3Eqe434e2ce64 | BBS_STA_BH_Bias_HAS_SAV_UserArgs.yaml | 3 |
+| b | Slurm | X3Eq5df70af1f2 | F8NBS_STA_BH_Bias_HAS_SABV_SAV_UserArgs.yaml | 3 |
+| e | Slurm | X3Eq29640b558b | F8NBS_STA_BH_SAB_UserArgs.yaml | 5 |
+| f | Slurm | X3Eq577b9c1dc8 | SB_Bias_HAS_SAV_UserArgs.yaml | 4 |
+
+**Exposed proof only.** C17 jobs `9d474b0f6ad`, C19 live code `69a7fcfa22e`.
+C17's `run` and `fetch` per tag yielded 8/8 and 48/48 checks, four
+patterns per S and T, not a general S=T claim. One live run per tag
+on an MI300X pool node, GPU 0, 304 CU gfx942, M3000100, 750 W,
+runtime/driver 70226015. See `{eqf,eqs}-gate.json:device,run,rows,d18`
+for clock snapshots (low-power warning before use), freeze observation
+to preflight (612/661 s), packet/dispatch checks and no replicates.
+HOLD and changing tips stopped earlier setup attempts before launch;
+no redraw. Replay `cpu python3 -B -m cov12.eqgate audit TAG` with private
+receipts. `tools/cov12/eqsupply.py:exposed` checks the published proofs
+and original P1 on **only those seven exposed IDs**. Never score them.
+
+**R91–94 ACK.** Both `{eqf,eqs}-joint.json:joint` rechecked all seven
+controls before launch (no hits). `cpu python3 -B -m cov12.eqsupply eqf eqs`
+replays `tools/cov12/eqsupply.py:scan,build` at a single five-tip cut,
+including C19 directories, both builders' plans and all reservations.
+Post-control closure `f20800aeb11f…` agrees with review. Of 98 Float
+and 177 packed keys, 6 + 91 pass CPU D27 after exclusions. Withhold 29
+component and 40 problem collisions; all five intersections zero on
+the 28 remaining. Of the six unbound Float files, five have no fresh
+structural pair and one has a singleton, insufficient for disjoint
+bounded proof and supply. No new price, timing, label or registration.
+
+**Use by both sweeps.** Resolve D18 again under the shared lock through
+push and before live D27; include both C19 alias directories and all
+plans, even if another sweep hands a path back. Keep `wire=x3f/x3s`
+but dispatch **X3Eq** separately from GridBased. Preserve `extension`,
+`abi`, `rows`, corresponding `kernels` and `releases` including `tables`.
+Masked `tools/cov12/eqwire.py:serialize(frame, remote=False)` returns
+raw bytes, build and jobs; compare each job `packets_sha256` against
+`packet_hashes[id]`. Use the **cov12** probe, not the old GridBased one:
+`~/pt-data/codex-cov12/abi3f` or `abi3s` on pool, `inputs/X3Eq…` inside;
+local `{x3f,x3s}-src` and `pool-abi3{f,s}.log` under the same data root,
+images under `~/pt-data/codex-xcov11/X3Eq…/Tensile/library/gfx942`.
+Compare `eqwire.pack_input`'s peer return with local raw bytes via
+`ptpool.sh nogpu bash build.sh pack`, SSH outside masking as in
+`tools/cov12/pool.sh:jobs`. After live D27, use the split from
+`tools/eval10/panel.py:attach_kernels` and `cpu python3 -B -m cov12.eqwire
+PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`. Same incumbent,
+GA2 1→2, P1 `671aebfb541` GA2-other **F0** with zero, not `Single`.
+Freeze and push forecasts separately before timing. No cross-node pooling.
