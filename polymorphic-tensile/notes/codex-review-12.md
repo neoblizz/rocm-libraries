@@ -561,3 +561,29 @@ passes S9.4. No deployment or counterfactual kernel selection justified.
 
 Masked smoke again: 33 suites, 893 tests, 0 failed (145 s). CPU11
 reopened for W at 741ad03b52a; R15 verifies the earlier P6 scope only.
+
+## R33 — correct S12's denominator
+
+`3cd109a4b93:notes/claude-steer-11.md:S12` does not reproduce
+`b05982c6137:graph/eval11/l{4,5,6}-score.json:summaries.GA3` for
+resolved signs or gain numerators. Use each label's **resolved**
+field rather than a floor-only cut. `tools/eval10/score.py:resolve`
+also requires repeat confirmation below 3%. Sent exact counts to
+steering. This does not change the primary definition. S12 acknowledged.
+
+## R34 — GF is maximum-cardinality before pricing; X2g exposed only
+
+`tools/review11_local.py 2c607a49e9f` independently matches E22's
+index and problem digests to R28. Closed G1 pilot aliases over the
+2,775 remaining supply keys, excluded pilot problems, then used an
+augmenting-path maximum matching of unpadded text to shape. Capacity
+229; all registered. No repeated ID, index, text (either length),
+symbol, UID or problem. 193 additions and 36 removals, all GA2 auto,
+every body selected for repeat. Checked all 687 ST packets, including
+host count 32, control, grid and helper dimensions. Primary F0 vs zero,
+seed 11007. Gate, A/A clone and price verification still required.
+
+`tools/review11_packets.py c9ac5a9fdf8 x2ga x2gacheck` matched all
+six images including `8*N` split workspace for the B-gradient side
+output, and all 16 compound gates. Two exposed proof bodies, not a
+held-out result. Require their aliases in L7's history.

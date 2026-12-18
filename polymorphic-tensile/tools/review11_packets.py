@@ -66,6 +66,12 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
         tiles = ceil(height / cell['MT0']) * ceil(cols / cell['MT1']) * batch
         parts = row['natural'] if arm == 'S' else row['parts']
         padded = 4 * tiles * cell['MT0'] * cell['MT1'] * parts if parts > 1 else 0
+        gradient = row.get('gradient') == 'B'
+        if gradient:
+            require(row['ga'] == 2 and batch == 1 and row['layout'] == 'NT' and row['out'] == 'bf16' and
+                    parts in (1, 2) and row['bias_bytes'] == 2 * cols and row['bias_workspace'] == 8 * cols, case)
+            if parts > 1:
+                padded += 8 * cols
         require(tiles == row['tiles'] and row['ga'] == size['globalAccumulation'] and
                 (int(natural), int(split), int(space)) == (row['natural'], parts, padded), case)
         binary = bytes.fromhex(image)
@@ -82,6 +88,9 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
             require(int(groups) == ceil(height * cols * batch / (256 * vector)), case)
             expected = (3, 0, 4, 0, 3, 0) + (() if integer else (5, 0)) + scales + (0, 0, alpha, 0, 0, 0, 0)
             expected += stride * 3 + (() if integer else (0,)) + (height, cols, batch, parts) + (0,) * (6 + integer)
+            if gradient:
+                expected = (3, 0, 4, 0, 3, 0, 5, 0, 0, 0, alpha, 0) + stride * 3
+                expected += (0, height, cols, batch, parts) + (0,) * 7
             symbol = sha(symbol.encode())
         else:
             require(helper == '0' and int(groups) == tiles * parts and int(width) == kernel['threads'] and
@@ -94,7 +103,7 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
                         cols if row['layout'][1] == 'T' else depth, cols * depth, alpha, 0,
                         4 if parts > 1 else 3, 0, 4 if parts > 1 and row['ga'] == 2 else 3, 0)
             bias = 0 if scales or integer else {'f16': 4, 'bf16': 7, 'f32': 0}[row['out']]
-            expected += stride * 2 + scales + ((0,) * 5 if integer else (0, 0, 5, 0, bias) + (0,) * 4)
+            expected += stride * 2 + scales + ((0,) * 5 if integer else (0, 0, 5, 0, bias) + (0,) * (1 if gradient else 4))
             expected += ((3, 0, 6, 0, 0) if row['ga'] == 3 else ()) + (0,) * 8
         require(words == expected and (case, arm, helper) not in images, (case, arm, helper))
         images[case, arm, helper] = [space, groups, width, symbol, sha(binary)]
