@@ -5,7 +5,8 @@
 
 import math
 import re
-from statistics import median, stdev
+from fractions import Fraction
+from statistics import median
 from typing import Protocol
 
 from .contracts import document, fields, finite, is_hex, require
@@ -69,6 +70,14 @@ def result(edit, verifier, provenance, floor, argv=()):
     }
 
 
+def _log_stdev(samples):
+    """Round the exact sample variance of the float logs before sqrt, as in Python 3.10."""
+    logs = [Fraction(math.log(sample)) for sample in samples]
+    mean = sum(logs) / len(logs)
+    variance = sum((value - mean) ** 2 for value in logs) / (len(logs) - 1)
+    return math.sqrt(float(variance))
+
+
 def measure(record, pairs, bitwise_ok=None):
     """Keep the raw E1b sign; require both fixed and measured margins for delivery."""
     require(isinstance(pairs, list) and len(pairs) == REPEATS, "incomplete ST pairs")
@@ -80,7 +89,7 @@ def measure(record, pairs, bitwise_ok=None):
     ratio = edited / baseline
     require(math.isfinite(ratio) and ratio > 0, "invalid timing ratio")
     ln_ratio = math.log(ratio)
-    sd_log = {arm: stdev(math.log(pair[arm]) for pair in pairs) for arm in "ST"}
+    sd_log = {arm: _log_stdev(pair[arm] for pair in pairs) for arm in "ST"}
     dispersion = math.hypot(sd_log["S"], sd_log["T"])
     floor = record["noise_floor_pct"]
     delta = 100 * (edited - baseline)

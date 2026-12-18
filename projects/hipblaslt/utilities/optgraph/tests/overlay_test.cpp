@@ -239,6 +239,46 @@ namespace
               "unsupported WGM");
     }
 
+    void testFnuzOutput(const std::string& name, rocisa::DataType output, int32_t aux)
+    {
+        using hipblaslt_clients::ScopedEnv;
+        ScopedEnv mode("HIPBLASLT_TUNING_MODE", "cache");
+        ScopedEnv path("HIPBLASLT_TUNING_CACHE_PATH", "unused");
+        auto      key         = problem();
+        key.inputTypeA        = rocisa::DataType::BFloat8_fnuz;
+        key.inputTypeB        = rocisa::DataType::Float8_fnuz;
+        key.computeInputTypeA = static_cast<int32_t>(key.inputTypeA);
+        key.computeInputTypeB = static_cast<int32_t>(key.inputTypeB);
+        key.outputTypeC = key.outputTypeD = output;
+        key.auxType                       = aux;
+        key.epilogue                      = 4;
+        key.biasType                      = 0;
+        key.hasBias = key.hasScaleA = key.hasScaleB = key.hasScaleC = key.hasScaleD = true;
+        key.scaleAFormat = key.scaleBFormat = 1;
+        key.uniformSummationOrder           = 1;
+        auto entry                          = incumbent();
+        entry.search.reset();
+        entry.winnerTimeUs = winner().editedUs;
+        entry.overlay      = std::make_shared<TuningOverlay>(winner());
+        const TuningRowTypes formats{"bf8_fnuz_r", "f8_fnuz_r", name, name, "f32_r"};
+        const auto           csv = formatTuningRow(key, formats, entry, build);
+        for(bool enabled : {false, true})
+        {
+            ScopedEnv          optIn("HIPBLASLT_TUNING_OVERLAY", enabled ? "1" : nullptr);
+            const auto         config = TuningModeConfig::fromEnvironment(false);
+            std::istringstream input(csv);
+            OverrideMap        map;
+            check(loadTuningRows(input, map, build, config.overlayEnabled).accepted == 1,
+                  "FNUZ cache row not loaded");
+            const auto found = map.find(key);
+            check(found.size() == 1 && found.front().sameIdentity(entry), "FNUZ key mismatch");
+            const auto& edit = found.front().overlay;
+            check(enabled ? edit && edit->gsu == 1 && edit->solutionUid == winner().solutionUid
+                          : !edit,
+                  "FNUZ opt-in mismatch");
+        }
+    }
+
     void testOptIn()
     {
         using hipblaslt_clients::ScopedEnv;
@@ -285,6 +325,8 @@ try
 {
     testStore();
     testOptIn();
+    testFnuzOutput("f8_fnuz_r", rocisa::DataType::Float8_fnuz, 1000);
+    testFnuzOutput("bf8_fnuz_r", rocisa::DataType::BFloat8_fnuz, 1001);
     if(argc == 2)
         testCliRow(argv[1]);
     std::cout << "overlay store, opt-in and fallback passed\n";

@@ -20,7 +20,7 @@ from ..contracts import (
     validate_scores,
 )
 from ..ranking import rank
-from ..verify import MockVerifier
+from ..verify import MockVerifier, measure
 
 
 def canonical(row):
@@ -282,6 +282,18 @@ def test_mock_decision(elapsed, bitwise, decision):
     assert record["t_median_us"] == elapsed
     assert record["ln_ratio"] == math.log(elapsed / 100)
     assert record["sd_log"]["T"] > 0
+
+
+def test_log_sd_rounds_variance_before_sqrt():
+    """Both arms distinguish the Python 3.10 and 3.12 statistics.stdev algorithms."""
+    baseline = (10, 10.1, 10.2, 10.1, 10)
+    edited = (8, 8.1, 8.2, 8.4, 8.6)
+    pairs = [dict(S=before, T=after) for before, after in zip(baseline, edited)]
+    record = measure({"noise_floor_pct": 1.0}, pairs)
+    assert record["sd_log"]["S"].hex() == "0x1.0fa50076cf88ap-7"
+    assert record["sd_log"]["T"].hex() == "0x1.db65e5f518542p-6"
+    assert record["dispersion_log"].hex() == "0x1.ee6b7b1bf7658p-6"
+    assert record["decision"] == "win"
 
 
 @pytest.mark.parametrize("arm", ["S", "T"])

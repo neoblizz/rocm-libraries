@@ -76,6 +76,23 @@ architecture (including feature suffixes) and CU count. See
 and `hip/library_types.h:hipDataType`. Missing identities and ambiguous results
 fail closed.
 
+An edit with `derived_changes.AutoGSU` is valid only for the planner's
+`gfx942` profile with 304 CUs (`tensilelite/OptGraph/auto_gsu.py:AutoGSU.bind`).
+The natural split depends on CU count. The verifier and saved-report replay
+reject mismatched keys. The caller must check the actual device against the
+manifest before running; the key is not a hardware probe.
+
+For `gfx942` with two FNUZ inputs, C and D may also be `f8_fnuz_r` or
+`bf8_fnuz_r`. These are not the OCP formats. `TuningCacheStore.cpp:formatTuningRow`
+writes the HIP `aux_type` of D (E4M3 FNUZ = 1000, E5M2 FNUZ = 1001), not
+the rocisa compute-input codes (11 and 12). The explicit bias vector is
+FP32 (`bias_type=0`); without a bias vector the keyed default for either
+FNUZ output is FP16 (`bias_type=2`). Scalar A/B formats are both 1 when
+either scale is present, otherwise both 0. C/D scale flags are independent.
+See `clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`,
+`clients/common/include/testing_matmul.hpp:derive_unset_aux_type,extMatrixScale`
+and `UserDrivenTuningParser.cpp:tuningDataTypeToString`.
+
 `bench.py:parse_timing` requires a single `[0]:` row, the exact index and
 canonical solution UID. It trims outer whitespace and splits the kernel listing
 on semicolons, preserving internal spaces. The first symbol must exactly match
@@ -145,6 +162,14 @@ available even when the gain is unresolved. A known bitwise failure cannot win;
 indexed timing alone leaves `bitwise_ok` null, not true. `--overlay NEW.csv` on
 `run` or `emit` writes only verified bench wins, one per full key, never combining
 edits from different checks. Existing files are not overwritten.
+
+Replay checks `sd_log` exactly. `verify.py:_log_stdev` treats each of the five
+`math.log` results as an exact rational, computes the sample variance (divisor
+four), rounds that variance to a float and then calls `math.sqrt`. This pins
+the rounding order of CPython 3.10 (`Lib/statistics.py:variance,stdev`).
+CPython 3.12 `stdev` takes the square root of the fraction directly, which can
+change the last bit. Use the original environment to replay older reports
+with different rounding; do not edit them to pass the check.
 
 ## Cache format and opt-in
 
