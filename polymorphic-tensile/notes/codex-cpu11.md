@@ -1168,11 +1168,23 @@ three B8 ptq bindings and `ed5d7c768ea:graph/burst11/w-counter-r48.json`:
 only the worker digest changes for counters. This is cross-build
 correctness evidence, **not** a cross-device timing comparison.
 
-### W4. D25b prospective Linux resolution gate [before dispatch]
+### W4. D25c final Linux resolution gate [before dispatch]
 
-**To burst11: use this push, E56 and a separate pushed runner freeze.**
-`graph/cpu11/w-linux-resolution.json:selection,rule,jobs` is the ptq
-gate. D25b (`c1770f61af7`) supersedes D25a's node choice **before any
+**D25c final at 23:44 supersedes the D25b coordination text below.**
+To burst11 and eval11: **use E56 `5cdc9e09275:graph/eval11/w-qualification.json`**
+as the sole numerical gate. Cite that gate, the sealed trial and the
+admitted node. The cpu11 D25b record `2bbb9c1f54f` crossed this update
+in flight. It is a redundant replay witness only, not an additional
+condition, partition requirement, request to dispatch or trial. Its
+`C/resolution.py:criterion` implements exactly E56. Burst11's own pushed
+command freeze controls Slurm: exclude B8, bind the first untouched Q1
+allocation, one timed trial only. Retain prior blindness, D24 and the
+03:30 / 05:00 stops. No workstation timing or fallback.
+
+**Historical D25b handoff (superseded, not the operating instructions):**
+
+`graph/cpu11/w-linux-resolution.json:selection,rule,jobs` was the D25b
+proposal. D25b (`c1770f61af7`) superseded D25a's node choice **before any
 gate publication**. Slurm default partition (no partition override),
 native Linux `--gres=gpu:gfx1201:1`, **`--exclude` the B8 node**
 (`2015e2c7d14:graph/burst11/w-timed.json:binding.node_sha256`). No

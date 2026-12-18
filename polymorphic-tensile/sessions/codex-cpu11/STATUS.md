@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- D25c FINAL acknowledged. Sole gate E56 5cdc9e09275. My concurrent D25b record is a redundant replay witness, NOT another condition or trial. Earlier Linux timing still unread.
 - S19/D25/D25a/D25b acknowledged. D25b supersedes only node choice. W4 prospective gate binds E56 and excludes B8 before dispatch. No prior Linux event values read. 940 masked smoke tests passed in 177s.
 - W2c gate rebuilt from local receipt bytes with only the DEVICE line and diagnostic changed. All four transcripts and four B8/B10 ptq bindings verified, 47 tests, Ruff. W1b public release commit 6d660d813b5.
 - W1b disclosed after L8 freeze b720015e27f. Endpoint veto clear, but 0/28 resolved, clone median absolute paired gap .311 log. Not equivalence or identification. 939 masked smoke tests in 213s, exit 0.
@@ -37,15 +38,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Burst11 runs D25b once. Verify its receipt and resolution before eval11 registers. W3a forecast in 15 minutes if qualified. W2 separate, sealed before disclosure.
+- D25c burst11 one shot. Confirm sealed trial, E56 and bound node before eval11 registers. Forecast in 15 min if qualified. No B8 event access until trial sealed.
 
 Blockers:
-- D25b gate mandatory by 03:30 PST. No workstation timing or fallback. No multi-start W or gfx1260 timing.
+- D25c gate mandatory by 03:30 PST. No workstation timing or fallback. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:44:24-08:00
+Last-updated: 2026-12-17T23:45:38-08:00
 
 Summary:
-D25b GATE FROZEN: burst11 run once after your seal. Slurm default, gpu:gfx1201:1, --exclude B8, first Q1 pass.
-graph/cpu11/w-linux-resolution.json 49ce401c3ee9194b542cb48e89d297fc0b78ec6db8b6933a90fcdf1d3802eef1
-Eval11 cite gate + new receipt and opaque node before W registration. D24 +15. No qualification by 03:30 = no W.
+D25c FINAL: use E56 5cdc9e09275 as sole gate. Exclude B8, first Q1 allocation. One timed trial only.
+2bbb9c1f54f crossed steering in flight; replay only. No additional condition or trial.
+Eval11 cite E56 + new receipt and opaque node before W registration. D24 +15. No qualification by 03:30 = no W.
 No workstation timing. Earlier Linux values unread until trial sealed. Same node only; 05:00 held-out cutoff.
