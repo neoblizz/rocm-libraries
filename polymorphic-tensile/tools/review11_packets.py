@@ -105,6 +105,11 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
         scales = (7, 0, 8, 0) if row.get('scale_ab') else ()
         if row.get('scale_cd'):
             scales += (9, 0, 10, 0)
+        compact = row.get('extension') in ('x4m', 'x4e', 'x4p') and row['epilogue'] != 'full'
+        if compact:
+            require((row['scale_ab'], row['bias'], row['scale_cd']) == {
+                'plain': ('', 0, False), 'ab': ('Scalar', 0, False), 'bias': ('Scalar', 1, False)
+            }[row['epilogue']], case)
         stride = (height, height * cols)
         if helper == '1':
             require(row['ga'] == 2 and parts > 1 and width == '256', case)
@@ -115,6 +120,9 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
             if gradient:
                 expected = (3, 0, 4, 0, 3, 0, 5, 0, 0, 0, alpha, 0) + stride * 3
                 expected += (0, height, cols, batch, parts) + (0,) * 7
+            if compact:
+                expected = (3, 0, 4, 0, 3, 0) + ((5, 0) if row['bias'] else ()) + scales + (alpha, 0)
+                expected += stride * 3 + (0,) * row['bias'] + (height, cols, batch, parts) + (0,) * (6 + row['bias'])
             symbol = sha(symbol.encode())
         else:
             require(helper == '0' and int(groups) == tiles * parts and int(width) == kernel['threads'] and
@@ -130,6 +138,8 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
             epilogue = (0,) * 5 if integer else (0, 0, 5, 0, bias) + (0,) * (1 if gradient else 4)
             if row.get('swizzle') and not row['bias']:
                 epilogue = ()
+            if compact:
+                epilogue = (5, 0, 0, 0) if row['bias'] else ()
             expected += stride * 2 + scales + epilogue
             expected += ((3, 0, 6, 0, 0) if row['ga'] == 3 else ()) + (0,) * 8
         require(words == expected and (case, arm, helper) not in images, (case, arm, helper))
@@ -139,6 +149,8 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
         job = work['jobs'][case]
         tokens = job['command'].split()
         dtype = row['cell']['dtype'] + ('+' + row['cell']['dtypeB'] if row.get('scale_ab') else '')
+        if row.get('extension') in ('x4e', 'x4m'):
+            dtype = row['cell']['dtype'] + '+' + row['cell']['dtypeB'] + ':' + row['epilogue']
         if row.get('swizzle'):
             scale = {'': 'N', 'Scalar': 'S', 'Vector': 'V'}[row['scale_ab']]
             dtype = row['cell']['dtype'] + '+' + row['swizzle'] + scale + str(row['bias'])

@@ -961,3 +961,26 @@ verified registry bf8b2ecaf61b, registration, all five predictions
 and both endpoints per case, seen at 00:14:02 PST. GA3 1,541 adds,
 281 removals; GA2 105 adds, no removals. Keep packing out of both
 arms and do not infer packing-inclusive speedup or GA2 removal.
+
+## R63 — L9 held-out replay
+
+`tools/review11_score.py 639ea7559c5 L9:<raw>` verified all ten P7
+witnesses, push `926c51c0da2` at 00:15:10 before corrected first
+batch 00:16:20.647 PST, commitment `6cbd2a63295`, 160 batches, 1,927
+primary plus 195 repeat observations (67,904 slots). GA3 Fp − zero
+−0.378732 [−0.414548, −0.340241], rank .9037; 1,803/1,822 resolved.
+This is not a comparison with an unpacked library or an enablement
+decision. A/L3–9/L11 now cover 12,919 disjoint bodies.
+
+## R64 — compact epilogues and replication boundaries
+
+`tools/review11_packets.py bdcdcd8ad38` independently parsed X4ea,
+X4va and X4ma: 29/3/18 packets, 80/8/48 raw untimed checks. Compact
+plain, scale-only and bias-only words are not full activation records
+(`tools/tcov11/mixed.py` at that pin, lines 111–126). X4pa has 34
+packets for 13 additional exposures, not yet a gate at that pin.
+
+`a3742d30f17:tools/burst11/d21_read.py:floors,conservative,analyze`
+adds the larger node/device A/A p90 as a **supplemental** resolution
+screen. Report both counts; no redefinition of the full-body error
+denominator, pooled clocks, or inference from schedule validation alone.
