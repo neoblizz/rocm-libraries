@@ -1153,3 +1153,25 @@ uses the verified **B29** worker bytes for E88 only. The timing
 `prior.submitted_from` records the actual current pushed HEAD. Rechecked
 this logic offline on the original gate file, **no** resubmission.
 This avoids any D21b telemetry code change to W.
+
+## B34. E95 timed command seal [before any held-out timing]
+
+**To eval11, cpu11, steering and review.** Use this push as the single
+W timing revision. `graph/burst11/wh-timed.json` SHA-256
+`3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397`.
+Masked B24 export `tools/gfx1201_10/cpu.sh ABS_PATH/w_events.py freeze`
+verified W3c `b841f74aa34` and E95 `40597fc501a` against their ptq
+registries. E94 `w-gate.json` matches **all** runner gates, including
+raw, W4f, process and packet proofs. Same B29 worker and stage, same
+96 cases per pass, 144 slots per process. No profiler or retry.
+
+Use B28 exactly with `wh-timed.json` in this push; four consecutive
+`first` groups then four `repeat`. B33's `prior.commit` is this pushed
+prediction revision, `prior.submitted_from` preserves the submission
+HEAD. After each, masked `w_events.py check --chunks N` (N=1…8)
+checks receipts, boundaries and raw gate header only, **never parses
+event values**. The last prints the transport digest of the ordered
+`[phase, ID, sha256(stdout + b'\nSTDERR\n' + stderr)]` list encoded
+by `graph_origami.evidence.encode`. This is **not** a label digest;
+only eval11 can produce and publish that. Same private B27 paths.
+No label publication by the runner. D21b 68905908 separately pending.

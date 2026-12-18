@@ -95,6 +95,10 @@
     "sha256": "c14fdecf5b1ff7776379f4c7fb26928e6c8a9c561a7ca45bf61d2957cb2ee8a7",
     "time": "2026-12-18T01:09:02.720841-08:00"
   },
+  "polymorphic-tensile/graph/burst11/wh-timed.json": {
+    "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+    "time": "2026-12-18T01:31:10.783073-08:00"
+  },
   "polymorphic-tensile/graph/busyrate9/array.json": {
     "sha256": "5df5d1632b313a2d913e85458ae768ee31ddce3886400cb9f06304e041bfa50d",
     "time": "2026-12-17T13:01:13.962562-08:00"
