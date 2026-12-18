@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2 LK FB] (public blobs only)."""
+"""Usage: python3 -B tools/review12_score.py REVEAL_REV SG ST [K2 LK FB] or SWEEP_REV P01 P02 ... ."""
 
 import json
 from math import expm1, isclose, log1p
@@ -33,8 +33,16 @@ def committed(revision, panel):
     for suffix, field in (('prices', 'forecast_sha256'), ('release', 'receipt_sha256')):
         path = stem + suffix + '.json'
         require(sha(blob(seal['timing_revision'], path)) == seal[field] == sha(blob(revision, path)), 'release drift')
-    first = subprocess.check_output(['git', 'log', '-1', '--format=%H', '--diff-filter=A', revision, '--',
-                                     ':(top)polymorphic-tensile/' + stem + 'reveal.json'], text=True).strip()
+    def addition(suffix):
+        path = ':(top)polymorphic-tensile/' + stem + suffix
+        commits = subprocess.check_output(['git', 'log', '--format=%H', '--diff-filter=A', revision, '--', path],
+                                          text=True).splitlines()
+        require(len(commits) == 1, 'missing or reintroduced ' + suffix)
+        return commits[0]
+
+    first = addition('reveal.json')
+    require(first == addition('labels.jsonl') and raw == blob(first, stem + 'labels.jsonl'), 'label publication')
+    subprocess.run(['git', 'merge-base', '--is-ancestor', commitment, first + '^'], check=True)
     if sweep:
         require(reveal['rule'] == 'D17' and set(reveal['all_registered']) == {panel}, 'not mechanical D17')
         check_release(seal['timing_revision'], panel)
@@ -67,11 +75,12 @@ def committed(revision, panel):
                 and row['resolved'] == (clear(row['first']) and (abs(observed) >= 3 or confirmed)), 'resolution')
         row['price'] = release['rows'][case]
         row['stratum'] = planned.get('stratum')
+        row['long'] = release.get('D19_s_f0_cycles', {}).get(case, 0) >= 262144
     print(panel, sha(raw)[:16], len(rows), 'repeats', len(repeats), 'peers', sorted(reveal['all_registered']))
     return frame['primary']['seed'], rows, read('score')
 
 
-def verify(rows, seed, result, candidate, base=None):
+def verify(rows, seed, result, candidate, base=None, *, descriptive=False):
     generator = np.random.default_rng(seed)
     values = np.array([row['observed'] for row in rows])
     prices = np.array([row['price'][candidate] for row in rows])
@@ -100,8 +109,10 @@ def verify(rows, seed, result, candidate, base=None):
     interval = np.quantile(draws, [.025, .975])
     passed = passed and (interval[0] > 0 if base is None else interval[1] < 0)
     require(len(rows) == result['n'] and isclose(point, result['difference'], abs_tol=1e-12)
-            and np.allclose(interval, result['interval95'], atol=1e-12, rtol=0) and passed == result['passed'], 'score')
-    print(candidate, base or 'always-slower', len(rows), point, interval, 'passed', bool(passed))
+            and np.allclose(interval, result['interval95'], atol=1e-12, rtol=0)
+            and (descriptive or passed == result['passed']), 'score')
+    print(candidate, base or 'always-slower', len(rows), point, interval,
+          'descriptive' if descriptive else f'passed {bool(passed)}')
 
 
 def audit(revision, *panels):
@@ -130,6 +141,24 @@ def audit(revision, *panels):
             verify(rows, seed, score['primary'], 'F2+GA3+fabric', 'F2+GA3')
         elif panel.startswith('P') and panel[1:].isdigit():
             verify(rows, seed, score['primary'], 'P1', 'zero')
+            verify(rows, seed, score['secondary'], 'F0', 'zero')
+            signs = score['overall']['methods']['P1']['signs']
+            resolved = [row for row in rows if row['resolved']]
+            calls = [row for row in rows if row['price']['P1'] < 0]
+            wins = sum(row['resolved'] and row['observed'] < 0 for row in calls)
+            hits = sum(row['observed'] * row['price']['P1'] > 0 for row in resolved)
+            slower = sum(row['observed'] > 0 for row in resolved)
+            require((signs['wins'], signs['calls'], signs['strict_hits'], signs['always_slower_hits']) ==
+                    (wins, len(calls), hits, slower), 'P1 direction counts')
+            print('P1 gain precision', wins, '/', len(calls), 'strict hits', hits, 'vs', slower)
+            if int(panel[1:]) >= 3:
+                long_rows = [row for row in rows if row['long']]
+                batch = score['D19']['batch']
+                require(batch['n'] == len(long_rows) and batch['status'] ==
+                        ('descriptive' if len(long_rows) >= 10 else 'insufficient'), 'D19 denominator')
+                if len(long_rows) >= 10:
+                    verify(long_rows, seed, dict(batch['F2+GA3 minus Fp8'], n=len(long_rows)),
+                           'F2+GA3', 'Fp8', descriptive=True)
         else:
             raise ValueError('unrecognized panel')
 

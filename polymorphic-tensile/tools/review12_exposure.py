@@ -4,6 +4,7 @@
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 from review9_clock import blob, require, sha
@@ -13,6 +14,45 @@ from review11_sk import FIELDS, compact, uid_number
 
 def identities(row):
     return dict(uid=str(uid_number(row['uid'])), **{field: row[field] for field in FIELDS[1:] if field in row})
+
+
+def partition(frame, jobs):
+    group, prior = frame['cohort'], frame['history']
+    digits = '01234567' if group.startswith('P') else '89abcdef'
+    if group.startswith('P') and int(group[1:]) >= 5:
+        peer = prior['tips']['origin/pt/codex-sweep12s']
+        require(prior['release'].startswith('ce9e73739f5'), 'unknown transfer')
+        subprocess.run(['git', 'merge-base', '--is-ancestor', prior['release'], peer], check=True)
+        digits += '89ab'
+    for row in frame['rows']:
+        require(sha(row['logic_file'].encode())[0] in digits, 'outside documented partition: ' + row['id'])
+    if group != 'P05':
+        return
+    pin = prior['binding']
+    require(pin.startswith('4f8659fc5d8'), 'wrong C3 pin')
+    registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    expected = []
+    for wire in ('x4e', 'x4p'):
+        edit = f'graph/edits/codex-cov12-{wire}.json'
+        raw = blob(pin, edit)
+        require(sha(raw) == registry['polymorphic-tensile/' + edit]['sha256'], 'C3 freeze')
+        evidence = json.loads(raw)['evidence']
+        raw = blob(pin, evidence['supply'])
+        require(sha(raw) == evidence['sha256'], 'C3 supply')
+        supply = json.loads(raw)
+        for name, digest in supply['inputs']['p1'].items():
+            require(sha(blob('671aebfb541', name)) == digest, 'P1 drift')
+        for row in supply['rows']:
+            if sha(row['logic_file'].encode())[0] in digits:
+                case = row['id']
+                require(jobs[case]['packets_sha256'] == supply['packet_hashes'][case], 'C3 packet drift')
+                expected.append(row)
+    rows = frame['rows']
+    require(len(expected) == prior['equality'] == 12 and len(rows) == 12 + prior['x1_cap']
+            and all(row['wire'] == 'x1' for row in rows[12:]), 'P05 count')
+    for planned, original in zip(rows[:12], expected, strict=True):
+        require(planned == dict(original, stratum=planned['stratum'], allocation=original['stratum']), 'C3 draw')
+    print('P05 C3', len(expected), 'files', len({row['logic_file'] for row in expected}))
 
 
 def audit(revision, *panels):
@@ -132,11 +172,11 @@ def audit(revision, *panels):
             seed = (12100 if group[0] == 'P' else 12200) + int(group[1:])
             require(current['cohort'] == group and current['primary']['seed'] == seed and
                     current['primary']['draws'] == 10000 and current['primary']['order'] == 'plan', 'sweep decision')
-            require(all((int(sha(row['logic_file'].encode())[0], 16) < 8) == (group[0] == 'P') for row in rows),
-                    'different file partition; require documented release before transfer')
             for field, suffix in [('screen', 'json'), ('kernels', 'json'), ('packets', 'tsv')]:
                 require(current[field + '_sha256'] == sha(blob(pin, stem + field + '.' + suffix)), 'sweep ' + field)
-            require(json.loads(blob(pin, stem + 'jobs.json'))['jobs'].keys() == {row['id'] for row in rows}, 'jobs')
+            jobs = json.loads(blob(pin, stem + 'jobs.json'))['jobs']
+            require(jobs.keys() == {row['id'] for row in rows}, 'jobs')
+            partition(current, jobs)
         else:
             frame = artifact('eval12/' + panel.lower() + '-plan')
             rows = frame['rows']

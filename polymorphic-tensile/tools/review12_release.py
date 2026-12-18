@@ -84,6 +84,7 @@ def audit(pin, panel):
     require(len(expected) == len(frame['rows']) and expected == prices['rows'].keys() == release['rows'].keys()
             and parents == jobs['jobs'].keys() == gate['rows'].keys(), 'roster')
     totals = Counter()
+    d19_cycles = {}
     for row in frame['rows']:
         case = row['id']
         price = prices['rows'][case]
@@ -99,10 +100,12 @@ def audit(pin, panel):
         require(price['default'] == method and price['predicted_delta'] == deltas[method], 'adoption')
         projection = {key: deltas[key] for key in ('F0', 'F2+GA3', 'zero')}
         if sweep:
-            require(row['wire'] == 'x1' and row['ga'] in (2, 3), 'not the frozen X1 binding')
+            require((row['wire'] == 'x1' and row['ga'] in (2, 3)) or
+                    (panel == 'P05' and row['wire'] in ('x4e', 'x4p') and row['ga'] == 2), 'unknown P1 binding')
             projection = dict(P1=deltas[method], F0=deltas['F0'], zero=0)
             if int(panel[1:]) >= 3 and (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
                 require(price['long_ga3'] is (before['F0'] >= 262144), 'changed D19 eligibility')
+                d19_cycles[case] = before['F0']
                 projection.update({key: deltas[key] for key in ('F2+GA3', 'Fp8')})
         if panel == 'FB':
             totals['binding', fabric(row, price, before, after)] += 1
@@ -116,7 +119,13 @@ def audit(pin, panel):
                 projection['clip'] = max(0, projection['P1'])
         require(projection == release['rows'][case], 'released price')
         totals[row['stratum'], method, deltas[method] < 0] += 1
-    print(panel, sha(raw), len(expected), 'repeats', len(frame['replicate']), 'gain calls by bucket', dict(totals))
+    if sweep:
+        require(d19_cycles == release.get('D19_s_f0_cycles', {}), 'D19 release membership or cycles')
+        report = 'not computed' if int(panel[1:]) < 3 else (
+            f'{sum(cycles >= 262144 for cycles in d19_cycles.values())} of {len(d19_cycles)}')
+        print(panel, sha(raw), len(expected), 'repeats', len(frame['replicate']), 'D19', report)
+    else:
+        print(panel, sha(raw), len(expected), 'repeats', len(frame['replicate']), 'gain calls by bucket', dict(totals))
 
 
 if __name__ == '__main__':

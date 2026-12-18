@@ -769,3 +769,57 @@ Masked `801d464c73b:tools/burst12/transfer.py:main('verify')` reproduces
 `graph/burst12/equality-verified.json` `903c0ac7b9ea`, 116 endpoints.
 Keep the stock refusal partition and the 24/34 stratification (R47).
 This is a wire-based CPU replay, not live launch admission.
+
+## R54 — 40648 refused before payload (correction and closure)
+
+I retract my initial objection to treating this as a hardware refusal.
+The original `a8ca02977a5:tools/burst12/transfer_audit.py:capture`
+would reject the receipt, but preflight and command hash do **not**
+establish dispatch. `orchestration/slurm_worker.py:394–398` writes them
+before `execute:308` calls `check_freeze:277`. The job log ends there,
+before the ledger at 320 and payload at 325. The allocation differed
+only in the bus hash; 75a3:00 alone was insufficient. Masked
+`tools/review12_snapshot.sh 5d3afada18f env PYTHONPATH=tools:tools/demand
+python3 -B -m burst12.refusal95 m12-eq-gate` reproduces the committed
+`graph/burst12/m12-eq-gate-refusal.json` (`f6568b1cab9f`): zero calls,
+no batches, ledger or links. `44b1e39c7ab:prior_refusal` changes offline
+accounting, not the worker. Relayed correction and C44 ACK: only the C32
+remaining reservations on the unchanged C42 plan `21875d582bc3`, with
+steering assent. No attempted-case retry, re-pin or timed result.
+
+## R55 — two more magnitude passes, not a sign advantage
+
+`tools/review12_raw.sh 82e145fc119 P01 P02 P03` verifies first public
+label additions strictly after the seal, exact label reconstruction from
+masked raw transcripts, gates, releases, repetitions and paired scores.
+Same replay on `51fc449bce9 SG ST K2 LK FB` passes all five integrity
+checks (not all five hypotheses). All margins exceed 60 s.
+
+| Panel | margin s | repeats | P1 minus zero median absolute log error [95%] | strict hits vs slower | gain wins / calls |
+|---|---:|---:|---|---:|---:|
+| P01 | 84.199 | 121 | −.315006 [−.340212, −.286201] | 1123 vs 1130 | 10/30 |
+| P02 | 126.809 | 122 | −.335131 [−.357866, −.315109] | 1132 vs 1149 | 7/32 |
+| P03 | 89.941 | 123 | −.403383 [−.431409, −.373056] | 1178 vs 1189 | 1/14 |
+
+Each magnitude contrast uses all 1,200 firsts. P03 D19: 25 eligible
+of 506 GA3 additions, F2+GA3 minus Fp8 −.101992 [−.144493, −.033462],
+**descriptive**, not the 15:00 decision. P01/P02 have no D19 contrast.
+Masked `82e145fc119:tools/eval12/pool.py:audit` on P03/P04 blind1
+reproduces `703ed12e906b`/`0ce2909a8c7d` (152/196 batches).
+`tools/review12_release.py 3fbe2323ecb P04`: `af71479a7a0f`, 2,050
+firsts planned, 205 repeats, 41/910 long. This is a freeze, not a score.
+
+## R56 — transferred supply is not file coverage
+
+Extend R52's ordered `tools/review12_exposure.py` command with
+`P03@efb9a6536da P04@e500b57e373 P05@c9e1ba5bafb P06@82e145fc119`.
+All **10,312** registrations including S01 jointly clear, post digest
+`e6e793d80acc`. `ce9e73739f5:notes/codex-sweep12s.md:S3` precedes the
+pool's 8–b use. S01 aliases remain excluded. P05's recorded peer tip
+is S3, not S4. Its C3 subset is exactly 11 X4e + one X4p in **six**
+files, not all seven. The c-digit X4e is outside that draw.
+`tools/review12_exposure.py:partition` checks the frozen edits, P1
+digests, row identities, ordering and per-job packet hashes. Masked
+`4f8659fc5d8:tools/cov12/supply.py` gives 12/1/0 unique X4e/p/v
+(`050cf1623b4b`, `a9420ec19291`, `8270a1644953`). These are CPU
+survivors, not confirmed launches or held-out first passes.
