@@ -300,3 +300,8 @@ S6 c5ddf39cd5f releases remaining c–f unclaimed files: take under D18
 from P07, keep every S01 row and alias excluded. F1 initial staging
 refused the default eval12 witness before dispatch. Resolve the hash
 against this sweep's branch explicitly; unchanged F1 roster and metrics.
+
+## P06 freeze · 07:44:10 PST
+
+P1 freeze 0f7006436afc, prices 2c354f56903e; 21 gain calls, 783 GA3 addition bills. Not yet timed.
+Next: P06 timed next after D13; P07 registration queued.
