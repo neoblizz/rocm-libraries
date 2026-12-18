@@ -163,3 +163,64 @@ with `[1]` and that false flag exposed an unsafe scalar proposal. The new
 failed before the change. `tensilelite/OptGraph/enumerate.py:_candidates` now
 calls `InternalArgsSupport.FromOriginalState` directly. Both flag cases and all
 20 OptGraph tests pass. This does not change fingerprinting or generator code.
+
+## Shipped-library fingerprint census (CPU)
+
+**Measured coverage, not dispatch or performance.** Ran
+`tensilelite/OptGraph/enumerate.py:solution_fingerprints` for the 679 YAMLs in
+`../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942`
+at `9bcf85fa511` and for the 180 `gfx942_*cu` siblings at `c0443443c4b`.
+The fingerprint path was unchanged. Verified every returned UID against the
+stored `SolutionUID` column in file order. No file failed to load. The 31 files
+with loader warnings all declare `MinimumRequiredVersion: 4.33.0` rather than
+5.0.0 (`tensilelite/LibraryIO.py:parseLibraryLogicData`).
+
+| Directory | Files | Distinct stored UIDs | Unsupported | Active signatures |
+| --- | ---: | ---: | ---: | ---: |
+| gfx942 | 679 | 268,395 | 82 | 208,238 |
+| gfx942_20cu | 32 | 16,092 | 0 | 10,973 |
+| gfx942_38cu | 21 | 15,841 | 0 | 10,944 |
+| gfx942_64cu | 20 | 342 | 0 | 309 |
+| gfx942_80cu | 70 | 45,534 | 0 | 24,928 |
+| gfx942_152cu | 7 | 1,961 | 0 | 1,736 |
+| gfx942_228cu | 30 | 30,511 | 0 | 28,768 |
+| Union | 859 | 378,676 | 82 | 273,764 |
+
+The 82 exclusions are 53 `NoReject` and another 29 handwritten controls, in
+that check order (`tensilelite/OptGraph/oracle.py:Oracle.__init__`). In `gfx942`
+alone 30,276 non-singleton groups contain 90,351 solutions. In the union 55,425
+contain 160,255. **12,101 groups span CU directories.** Equal observed parameters
+do not override a hardware predicate. These counts include FreeSize, StreamK,
+Experimental and CU-specific data, not just default MI300X incumbents.
+
+Reproduce by streaming all files in the table into
+`tensilelite/OptGraph/equivalence.py:equivalence_groups` as in `OptGraph/README.md`.
+No binary bindings or dominance hook. Grouping the 378,676 fingerprints in
+reverse order gave exactly the same array. Its SHA-256, using
+`tensilelite/OptGraph/oracle.py:dumps` on the array alone, is
+`dbdca09478bb3b79af8d675500172ebed40aef0b441bdd2a38a06e623dff610a`.
+
+## Integration and nonpositive exact rows (`54f11f019e3`)
+
+**Reproduced.** In the census tree, both `gfx942/GridBased/` and
+`gfx942_228cu/GridBased/` have an `aquavanjaram_Cijk_Ailk_Bjlk_D_B_UserArgs.yaml`
+beginning its table with `[0, 0, 1, 32]` (lines 715317–715318 and 505509–505510,
+respectively). Passing these through as editable sizes invalidates the entire
+plan for `projects/hipblaslt/utilities/optgraph/contracts.py:validate_edits`
+(C `8339d7a3cb0`). `tensilelite/OptGraph/enumerate.py:enumerate_edits` now keeps
+the exact ordinal, shape, incumbent and explanation in `unresolved` only. Both
+real plans passed the C validator: 3,931 rows, 3,841 edits (slot 989 at row 0)
+and 2,808 rows, 2,756 edits (slot 991 at row 0), all ordinals accounted for.
+Separately, a boolean slot `True` silently picked solution 1 in a constructed
+row. `tensilelite/OptGraph/logic.py:load_logic` checks slot type and bounds and
+the four dimensions before the matching library indexes its list.
+
+**Checks.** All four initial new regression cases failed before the change;
+27 tests passed after it, including three malformed-dimension cases. The first
+integration merge (`c63dcede76c`) also passed 76 adjacent tests. With B
+`cb4209010c7`, seeds 3 and 52 gave byte-identical BBS plans and eight OK scores
+for the same four edit IDs (score SHA-256
+`ae94bad706b63d6ef5d551d140554b59a28c6284ba7f08b402ecf1a61c94d68b`).
+This is A+B, not M3. The contract now records **no verdict** for E1b; E1c
+is separate from the CPU planner (`polymorphic-tensile/phase13/CONTRACT.md`,
+“What phase 12 established”).
