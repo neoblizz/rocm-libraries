@@ -295,3 +295,8 @@ pinned binding export with both dense manifests; no helper substituted.
 
 Gate 1e044f3d8a8d: 2050 pairs admitted in 195 batches; 8 PCI witnesses. No timed slots.
 Next: P06 forecast and freeze during P05 timing, then P07 registration.
+
+S6 c5ddf39cd5f releases remaining c–f unclaimed files: take under D18
+from P07, keep every S01 row and alias excluded. F1 initial staging
+refused the default eval12 witness before dispatch. Resolve the hash
+against this sweep's branch explicitly; unchanged F1 roster and metrics.

@@ -18,7 +18,7 @@ CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic
 LIMIT, CAP = 2050, 160
 PEER = 'origin/pt/codex-sweep12s'
 RELEASE = 'ce9e73739f5'
-DIGITS = '0123456789ab'
+DIGITS = '0123456789abcdef'
 
 
 def contract(group):
@@ -29,7 +29,7 @@ def contract(group):
         terms.update(scope='P1 protected batch-one GSU edits; pool only; SHA256(census path UTF-8)[0] in 0..b per S3',
                      D19='X1 scalar fp8 GA3 1->2 only, S F0 >=262144 cycles; descriptive at n>=10; R50 at 15:00 PST')
     if int(group[1:]) >= 7:
-        terms['scope'] += '; plus S4 c-digit X4e'
+        terms['scope'] = 'P1 protected batch-one GSU edits; pool only; 0..f per S3/S4/S6, S01 remains excluded'
     return terms
 
 
@@ -44,6 +44,8 @@ def closure(group, recheck=()):
     proof['tips'] = {ref: git('rev-parse', ref) for ref in refs}
     git('merge-base', '--is-ancestor', RELEASE, proof['tips'][PEER])
     proof['release'] = git('rev-parse', RELEASE)
+    git('merge-base', '--is-ancestor', 'c5ddf39cd5f', proof['tips'][PEER])
+    proof['S6'] = git('rev-parse', 'c5ddf39cd5f')
     for ref, pin in proof['tips'].items():
         directory = 'polymorphic-tensile/graph/' + ('eval12' if ref == pool.OWN else ref.split('/')[-1])
         for name in git('ls-tree', '-r', '--name-only', pin, '--', directory).splitlines():
@@ -74,7 +76,7 @@ def check(groups, write):
     require(all(row['logic_file'] in files and owns(row) for row in rows),
             'partition drift')
     proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
-                 path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..b',
+                 path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..f per S6',
                  ratified={group: sha(raw) for group, raw in plans.items()})
     if write:
         save(pool.path(groups[0], 'd18.json'), compact(proof), True)

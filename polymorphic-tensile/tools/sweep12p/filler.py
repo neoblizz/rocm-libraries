@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import time
 from types import SimpleNamespace
 
@@ -46,12 +45,12 @@ def plan():
 
 
 def stage(folder):
-    from eval12.forecast import publication
+    from eval10.release import origin_push
     from perfwave9.stage import snapshot
 
     pin = worker.output('git', 'rev-parse', 'HEAD')
     worker.output('git', 'merge-base', '--is-ancestor', pin, pool.branch('P01'))
-    witness = publication(FREEZE)
+    witness = origin_push(pool.branch('P01'), worker.output('git', 'log', '--diff-filter=A', '--format=%H', '--', FREEZE))
     files = [FREEZE, worker.PTQ, worker.POOL, worker.LEDGER.with_name('frozen.json'), Path(__file__).resolve(),
              Path(worker.__file__).resolve(), Path(pool.__file__).resolve(), Path(pool.gate.__file__).resolve()]
     files += [pool.path(panel, 'jobs.json') for panel in pool.gate.read(FREEZE)['panels']]
