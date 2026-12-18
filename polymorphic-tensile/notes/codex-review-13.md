@@ -3729,3 +3729,26 @@ returns unresolved for that parameter. This is CPU coverage of exposed
 timing wins, not a zero win rate. E2 tests only device apply with a
 digest-pinned auto → 2 planner input; no installed logic specialization.
 Relayed to both.
+
+**R256 Remaining 81 (13:02:05 request).** Expanded the same masked
+`--coverage` join to 39 shipped gfx942 files. Every FNUZ removal below
+has explicit `GlobalSplitU: -1` and therefore no matching GSU candidate
+at `04ea93860a3` (`enumerate.py:_candidates` as in R255). D37 indices:
+
+```text
+2 69 88 89 96 97 100 103 104 109 117 119 120 121 123 128 130 132 136 138
+141 143 146 148 154 158 159 160 163 164 165 167 168 169 173 175 180 183 186 187
+188 189 190 193 194 196 197 198 202 203 204 208 210 211 212 213 217 220 222 223
+226 230 233 234 236 239 240 243 244 245 250 251 252 253 254 255 263 266 267 270
+```
+
+Row 87 is different: `gfx942/Equality/aquavanjaram_Cijk_Ailk_Bjlk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml:3671,32278`
+has UID `0uR2vpeX2v8g`, slot 23, GSU omitted (default 1 at
+`projects/hipblaslt/tensilelite/tensilelite/Common/GlobalParameters.py:648`).
+Ran masked `python3 -B -m optgraph plan --logic` on that exact entry
+and unchanged solution with only the exact slot reference rebased to 0,
+using R248's archived code and archive revision shim. It emits legal
+runtime GSU 1 → 2 and WGM 38 → 1. Thus 80 need both fixes, 32 need
+auto resolution only and 87 needs FNUZ admission only with respect to
+these two gates. Additions still require opt-in; this is not a claim
+about future legality, verification or delivery. Sent to steering and tracks.

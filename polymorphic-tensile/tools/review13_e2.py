@@ -176,16 +176,16 @@ def restriction(row, bench, anchors):
             == row['argv'], 'verification command drift')
 
 
-def stock_coverage(lanes):
-    grid = LIBRARY + 'Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased'
+def stock_coverage(lanes, denied):
+    grid = LIBRARY + 'Tensile/Logic/asm_full/aquavanjaram/gfx942'
     admitted = [row for lane in lanes for _, _, row in lane]
-    patterns = ['-eSolutionUID: ' + row['solution_uid'] for row in admitted]
+    patterns = ['-eSolutionUID: ' + row['solution_uid'] for row in admitted + denied]
     files = subprocess.check_output(['rg', '-lF', *patterns, grid]).decode().splitlines()
     matches = {}
     for path in files:
         source = git('show', PRODUCT + ':' + path)
         solutions, table = source.split(b'\nExactLogic:\n')
-        for row in admitted:
+        for row in admitted + denied:
             marker = f"\n  SolutionUID: {row['solution_uid']}\n".encode()
             if marker not in solutions:
                 continue
@@ -198,10 +198,23 @@ def stock_coverage(lanes):
             dims = [int(command[command.index(flag) + 1]) for flag in ('-m', '-n', '--batch_count', '-k')]
             require(table.count(f'- - {dims}\n  - [{slot},'.encode()) == 1, 'missing exact incumbent')
             require(row['index'] not in matches, 'ambiguous UID')
-            matches[row['index']] = config['GlobalSplitU']
-    require(len(matches) == len(admitted), 'missing grid UID')
-    require(len(matches) == 32 and set(matches.values()) == {-1}, 'stock auto coverage changed')
+            require(config['InternalSupportParams']['SupportUserGSU'], 'unsupported override')
+            if 'GlobalSplitU' not in config:
+                print('omitted GSU, default 1:', row['index'])
+            matches[row['index']] = config.get('GlobalSplitU', 1)
+    require(len(matches) == len(admitted) + len(denied), 'missing incumbent UID')
+    require(len(admitted) == 32 and all(matches[row['index']] == -1 for row in admitted),
+            'stock auto coverage changed')
     print('stock splits', Counter(matches.values()), 'row 21', matches[21], 'files', len(files))
+    groups = {}
+    for row in denied:
+        split = matches[row['index']]
+        command = row['argv'][1]
+        target = int(command[command.index('--splitk') + 1])
+        emitted = split > 0 and target == (1 if split > 1 else 2)
+        groups.setdefault((split, target, emitted), []).append(row['index'])
+    for key, indices in sorted(groups.items()):
+        print('FNUZ (split, target, proposed)', key, len(indices), indices)
 
 
 def selection():
@@ -213,7 +226,7 @@ def selection():
     roster = json.loads(pinned(E1C / 'bench.json', freeze['roster_sha256']))
     published = json.loads(blob('f449f43dc71', 'graph/claude-steer-12/e1c-result.json'))['evidence']
     lanes = [[] for _ in range(8)]
-    rejected = 0
+    rejected = []
     require(len(set(roster['order'])) == len(roster['order']) == published['rows'] == 272, 'roster')
     for index, identifier in enumerate(roster['order']):
         key = f'{index:03}'
@@ -241,12 +254,12 @@ def selection():
             except bench.SchemaError as exc:
                 require(str(exc) == 'unsupported precision' and key_fields['d_type'].endswith('_fnuz_r'),
                         'unexpected key rejection')
-                rejected += 1
+                rejected.append(row)
                 continue
             lanes[index % 8].append((excess, index, row))
-    print('full-key rejects / accepts:', rejected, sum(map(len, lanes)))
+    print('full-key rejects / accepts:', len(rejected), sum(map(len, lanes)))
     if '--coverage' in sys.argv:
-        stock_coverage(lanes)
+        stock_coverage(lanes, rejected)
     selected = []
     for lane, wins in enumerate(lanes):
         wins.sort(reverse=True)
