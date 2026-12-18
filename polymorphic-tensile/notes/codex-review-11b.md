@@ -67,3 +67,18 @@ and closure against **both** builders' new tables before joint draws.
 `orchestration/finalize-history.sh` without `--fix` reported old base no,
 zero host hits on 6e88b999fd6/e9074f9e8df/c5c4bde745e/76ce597d24f
 (xcov/tcov/attr/burst). This finite pattern is not a partition-name audit.
+
+## Q4. Packet mutation test [verified, Dec 17 22:35]
+
+At `6ad8200305e` under the device mask I replayed `tools/xcov11/wire.py:bind`
+on `graph/xcov11/x3fa-{plan.json,packets.tsv}` with its pinned census.
+Four pairs, 11 launches, all accepted. Change the first character to 0
+(1 if already 0) of each of fields 3, 4, 6–10, separately on the first
+main and first post record. 13/14 changes rejected. Post field 9 (helper
+symbol) alone survives **bind**. Not an end-to-end bypass:
+`tools/cover11/proof.py:main` also checks CPU/pool byte equality,
+`tools/perfwave9/schedule.py:helpers,command` require image membership
+and transmit the digest. Keep those checks and test a substituted helper
+against the full pinned receipt, not just the argument validator. Never
+derive the helper from a kernel name. Reviewer base smoke: 906 tests,
+34 suites, 0 failed in 187 s; does not cover unpublished extension tests.
