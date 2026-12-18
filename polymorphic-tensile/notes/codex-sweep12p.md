@@ -1218,3 +1218,38 @@ descriptive only. On the 15,617 nonsingleton P firsts, P1 had 14,860
 strict hits versus 15,101 always slower and 21 wins among 329 calls,
 136 resolved gains. No justification for automatic gain selection.
 SG2 is separate: P1+S failed its sign gates. No new pool panels.
+
+### E1b terminal D32 stop and frozen-score disposition · 2026-12-18T11:01:42-08:00
+
+**No primary verdict. No measured sign comparison.** Exit 141 before
+the [184,188) capture, 10:58:24 PST / pool 18:57:32 UTC. No HOLD at
+the exit probe. The last output was the low-power warning and GPU 0
+use 0%. Neither a failed idle check nor any cause for 141 is proven.
+The runner uses pipefail and a quiet grep on a producer, so SIGPIPE
+is plausible, not established (`tools/sweep12p/e1b_run.sh`, remote
+preconditions; `orchestration/ptpool.sh:idle_gpus`). No retry.
+The pool and local captures independently had 184 records, 1,840 logs,
+no before/after-184, identical time.jsonl SHA-256 bcce1c13d1ad… and
+identical sorted log/metadata hash manifest 70c4b1ee68ad….
+
+`tools/cover11/cpu.sh python3 -B -m sweep12p.d32 --stopped --write`
+produced `graph/codex-sweep12p/e1b-result.json` c544d4e09499….
+`tools/sweep12p/d32.py:stopped` pins that receipt and prefix,
+checks all 44 physical windows, all slots and both frozen scorer
+hashes, then calls unchanged `tools/sweep12p/e1_score.py:assess`
+on each completed pair. It does not call the 272-row test or treat
+88 unrun cases as failures. **184/184 prefix refusals** (67 research
+gains, 117 research losses), all ambiguous listing; no valid magnitude
+gaps, median undefined. Zero credited agreements reflects refusals,
+not opposite signs. This does not test performance of the library path.
+
+Diagnostic only: all 1,840 slot exits were zero. Running the unchanged
+`bench/remote/fe2_run.py:parse_listings_strict` on each private log
+returned one index/UID matching the frozen job per slot, but rejects
+whitespace in names (IDENT_LINE). All 920 T solution names carry
+the spaced custom-tuning suffix; 635 S and 30 T kernel names contain
+semicolon-space joined names. Only 285 S listings and no T listing
+pass strict parsing. The earlier 544 untimed launch witnesses cannot
+override that gate; no relaxed scorer, remeasurement or claim about
+installed binaries. E1b adds no coverage. Future verification must
+exercise the full output parser before freezing, not only argv parsing.
