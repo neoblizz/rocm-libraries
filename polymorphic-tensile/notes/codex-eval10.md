@@ -215,3 +215,23 @@ All **132/132** identities including 20 strided batches, 264 arms,
 **1,056/1,056** pattern checks passed. No refusal or replacement, zero timed
 slots. Admission SHA-256 `eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462`.
 This is a correctness screen under the E3 limitations, not a release.
+
+## E7. S9.3/S9.4 scored on exposed C [CPU replay, not new evidence]
+
+S4 accepted. F has passed blind admission. **Untimed only** until the
+simultaneous peer publication. Exercise the worker on the existing C
+transcripts, not a fresh timed GPU job unless steering explicitly allows it.
+
+`tools/eval10/score.py:calibration,observations,resolve,audit_method,paired`
+uses C's original 512 first passes, 52 hash repeats and strict projection
+(`747badb1544:graph/perfwave9/c-C.json,c-jobs.json`,
+`02e0037825b:graph/perfwave9/c-strict-projection.json`). C has 360 ST pairs
+and 152 physical AG aliases registered as strict. E and F allow **only** ST.
+`python3 -B -m eval10.score C` replays `graph/eval10/c-calibration.json`.
+Original seed 9315, F2 minus F0 **−.026655 [−.070780, +.006166]**: no
+change to C's failed primary. Median strict-pair drift .656%, p90 3.072%.
+512 clear the mirror and leave-one-out floors; the two-run rule removes
+all four below 3%. F2 signs **498/508** next to gain precision **0/9**
+(eight losses, one unresolved). C is exposed and cannot qualify an edit.
+11 focused tests and Ruff passed, including strict thresholds, sign and
+precision denominators, empty-cell refusal, and the C paired interval.

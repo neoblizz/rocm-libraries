@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.score C [--write]  # exposed CPU replay"""
+
+import argparse
+import math
+from statistics import median
+
+import numpy as np
+
+from eval10 import panel
+from graph_origami.evidence import encode, parse, require, sha, verified
+from graph_origami.score import spearman
+from perfwave9 import cohort_c, nested, protocol
+from perfwave9.noise import uid_drifts
+from perfwave9.panel import save
+from perfwave9.score import fraction, log_ratio, measure, med
+from splitx.score import finite
+
+
+METHODS = {'C': nested.METHODS, 'E': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+GA3', 'zero'),
+           'F': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'zero')}
+PRIMARY = {'C': ('F2', 9315), 'E': ('F2+GA3', 10030), 'F': ('F2', 10031)}
+F_CELLS = ('batch/g1', 'batch/g>1', 'large/g1', 'large/g>1')
+
+
+def direction(row):
+    return f"GA{row['ga']}/" + ('g1' if row['natural'] == 1 else 'g>1')
+
+
+def resolve(case, first, repeat, drifts):
+    others = [gap for key, gap in drifts.items() if key != case]
+    require(others, 'no independent between-run floor')
+    relative = math.expm1(median(others))
+
+    def threshold(run):
+        return max(run['floor'], (100 + run['observed']) * relative)
+
+    cost = first['observed']
+    floor = threshold(first)
+    second = threshold(repeat) if repeat else None
+    confirmed = bool(repeat and cost * repeat['observed'] > 0 and abs(repeat['observed']) > second)
+    small = abs(cost) < 3
+    return dict(between_pp=100 * relative, floor_pp=floor, repeat_floor_pp=second, small=small,
+                confirmed=confirmed, resolved=abs(cost) > floor and (not small or confirmed))
+
+
+def observations(frame, trace, prices, aliases=None):
+    group, rows = frame['cohort'], frame['rows']
+    methods = METHODS[group]
+    capture, repeats = trace['rows'], trace['replicates']
+    cases = {row['id'] for row in rows}
+    require(len(cases) == len({row['body'] for row in rows}) == len({row['uid'] for row in rows}) == len(rows)
+            and prices.keys() == cases == capture.keys(), 'not one observation per registered body')
+    if group == 'C':
+        require(aliases and aliases.keys() == cases and set(aliases.values()) <= {'ST', 'AG'}, 'C aliases')
+        selected = cohort_c.replicas(frame)
+    else:
+        require(aliases is None, 'no aliases on held-out panels')
+        aliases = dict.fromkeys(cases, 'ST')
+        selected = panel.replicas(rows, group)
+    require(sorted(repeats) == selected, 'wrong hash replicas')
+
+    def read(records, case):
+        run = records[case]
+        require(not run['failed'] and run['gpu'] == capture[case]['gpu'] and
+                (group == 'C' or set(run['pairs']) == {'ST'}), 'gate, GPU or pair mismatch')
+        return measure(run['pairs'][aliases[case]])
+
+    primary = {case: read(capture, case) for case in cases}
+    replicas = {case: read(repeats, case) for case in selected}
+    drifts = uid_drifts(dict(case=case, dp_pct=primary[case]['observed'], repeat_pct=run['observed'])
+                        for case, run in replicas.items())
+    labels = []
+    for row in rows:
+        case = row['id']
+        first, second, values = primary[case], replicas.get(case), prices[case]
+        require(len(values) == len(methods) and all(finite(value) and value > -100 for value in values)
+                and values[-1] == 0, 'invalid price vector')
+        labels.append(dict(case=case, uid=row['uid'], body=row['body'], novel_macro=row['novel_macro'],
+                           cell=direction(row) if group == 'C' else panel.category(row), direction=direction(row),
+                           natural=row['natural'], parts=row['parts'], gpu=capture[case]['gpu'], pair=aliases[case],
+                           predicted_pct=dict(zip(methods, values)), observed=first['observed'], first=first,
+                           repeat=second, drift_log=drifts.get(case), **resolve(case, first, second, drifts)))
+    return labels
+
+
+def gains(calls):
+    wins = sum(row['resolved'] and row['observed'] < 0 for row in calls)
+    lost = sum(row['resolved'] and row['observed'] > 0 for row in calls)
+    return dict(calls=len(calls), wins=wins, losses=lost, unresolved=len(calls) - wins - lost,
+                precision=fraction(wins, len(calls)))
+
+
+def audit_method(rows, method, eligible):
+    predicted = [row['predicted_pct'][method] for row in rows]
+    observed = [row['observed'] for row in rows]
+    errors = [abs(log_ratio(price) - log_ratio(cost)) for price, cost in zip(predicted, observed)]
+    resolved = [row for row in rows if row['resolved']]
+    hits = sum(row['predicted_pct'][method] * row['observed'] > 0 for row in resolved)
+    calls = [row for row in rows if row['predicted_pct'][method] < 0]
+    strong = [row for row in calls if -row['predicted_pct'][method] > 2 * row['between_pp']]
+    gain = gains(calls)
+    sufficient = gain['calls'] >= 20 and gain['precision'] >= .8
+    qualified = [row['case'] for row in strong] if eligible and sufficient else []
+    return dict(median_predicted_pct=med(predicted), median_abs_log_error=med(errors),
+                spearman=spearman(predicted, observed), hits=hits, resolved=len(resolved),
+                sign_accuracy=fraction(hits, len(resolved)), gains=gain, above_two_floors=gains(strong),
+                s94=dict(held_out_cell=eligible, precision_support=sufficient, passed=bool(qualified),
+                         qualified=qualified))
+
+
+def describe(rows, methods, *, eligible=False):
+    resolved = [row for row in rows if row['resolved']]
+    losses = sum(row['observed'] > 0 for row in resolved)
+    return dict(n=len(rows), median_observed_pct=med(row['observed'] for row in rows),
+                median_floor_pp=med(row['floor_pp'] for row in rows), resolved=len(resolved),
+                always_slower=dict(hits=losses, sign_accuracy=fraction(losses, len(resolved)), gains=gains([])),
+                methods={method: audit_method(rows, method, eligible) for method in methods})
+
+
+def paired(rows, methods, seed):
+    errors = {method: np.array([abs(log_ratio(row['predicted_pct'][method]) - log_ratio(row['observed']))
+                                for row in rows]) for method in methods}
+    points = {method: float(np.median(values)) for method, values in errors.items()}
+    generator = np.random.default_rng(seed)
+    draws = {method: [] for method in methods}
+    for _ in range(40):
+        indices = generator.integers(len(rows), size=(250, len(rows)))
+        for method, values in errors.items():
+            draws[method].append(np.median(values[indices], axis=1))
+    medians = {method: np.concatenate(values) for method, values in draws.items()}
+    contrasts = [(method, 'F0') for method in methods if method != 'F0'] + [('F2', 'F1')]
+    if 'Fp' in methods:
+        contrasts.append(('F2', 'Fp'))
+    if 'F2+GA3' in methods:
+        contrasts.append(('F2+GA3', 'F2'))
+    results = {}
+    for candidate, base in contrasts:
+        interval = np.quantile(medians[candidate] - medians[base], [.025, .975]).tolist()
+        results[f'{candidate} minus {base}'] = dict(difference=points[candidate] - points[base], interval95=interval)
+    return results
+
+
+def evaluate(group, labels):
+    methods = METHODS[group]
+    candidate, seed = PRIMARY[group]
+    primary = candidate + ' minus F0'
+    comparisons = paired(labels, methods, seed)
+    drifts = [row['drift_log'] for row in labels if row['repeat']]
+    cells = sorted({row['cell'] for row in labels}) if group != 'F' else F_CELLS
+    strata = {cell: describe([row for row in labels if row['cell'] == cell], methods, eligible=group != 'C')
+              for cell in cells}
+    require(sum(item['n'] for item in strata.values()) == len(labels), 'unreported cell')
+    slices = {'all': labels, 'new_macro': [row for row in labels if row['novel_macro']]}
+    if group == 'F':
+        for direction_name in ('GA2/g1', 'GA2/g>1'):
+            slices[direction_name] = [row for row in labels if row['direction'] == direction_name]
+    return dict(schema='eval10/score/1', panel=group, exposed=group == 'C', methods=methods,
+                inference=dict(n=len(labels), draws=10000, seed=seed, contrast=primary,
+                               metric='difference of median absolute log errors; first pass in plan order',
+                               **comparisons[primary], upper_below_zero=comparisons[primary]['interval95'][1] < 0),
+                contrasts=comparisons, cells=strata, summaries={name: describe(rows, methods) for name, rows in slices.items()},
+                noise=dict(replicated=len(drifts), median_drift_pct=100 * math.expm1(median(drifts)),
+                           p90_drift_pct=100 * math.expm1(float(np.quantile(drifts, .9))),
+                           mirror_resolved=sum(abs(row['observed']) > row['first']['floor'] for row in labels),
+                           drift_resolved=sum(abs(row['observed']) > row['floor_pp'] for row in labels),
+                           below_three=sum(row['small'] for row in labels),
+                           below_three_resolved=sum(row['small'] and row['resolved'] for row in labels)))
+
+
+def calibration():
+    base = panel.PATH.parent
+    raw = verified(base / 'c-C.json', '747badb1544')
+    projection = verified(nested.projection('C'), '02e0037825b')
+    prices = parse(projection)
+    require(sha(projection) == nested.PROJECTIONS['C'] and tuple(prices['ordered_methods']) == METHODS['C'],
+            'wrong calibration projection')
+    jobs = parse(verified(base / 'c-jobs.json', '747badb1544'))['jobs']
+    aliases = {case: job['pairs']['gsu_strict']['edit'] for case, job in jobs.items()}
+    labels = observations(protocol.plan('C'), parse(raw), prices['rows'], aliases)
+    result = evaluate('C', labels)
+    result.update(trace_sha256=sha(raw), forecast_sha256=sha(projection))
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('panel', choices=['C'])
+    parser.add_argument('--write', action='store_true')
+    args = parser.parse_args()
+    report = calibration()
+    save(panel.OUT / 'c-calibration.json', encode(report), args.write)
+    print(report['inference'], report['noise'])

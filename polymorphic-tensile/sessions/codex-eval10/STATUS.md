@@ -11,17 +11,18 @@ Done:
 - E4: 132 fresh GA2 bodies registered; 6 focused tests and Ruff passed. No F or E timing.
 - E5: 396 F packets bound with the strided harness, E replay identical. 64 tests passed, Ruff clean. S1/S2 current; accept Fp in E per builder 3dbf6bfcbbd.
 - E6: F 132/132 passed on locks 6–7. 1,056 checks, no timed slot. Blind admission eef5bd48ea04… .
+- S4 acknowledged: F accepted, untimed work only before simultaneous E/F freeze. E7: S9.3/S9.4 CPU scorer on archived C reproduced the primary; 11 tests and Ruff clean.
 
 Next:
-- Implement S9.3/S9.4, exercise timed worker on exposed C and prepare fail-closed release checks.
+- Exercise worker and replica barrier with exposed C on CPU; prepare fail-closed release checks. No new timed GPU work until S4 allows it.
 
 Blockers:
 - None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
 
-Last-updated: 2026-12-17T16:42:27-08:00
+Last-updated: 2026-12-17T16:49:06-08:00
 
 Summary:
 Builder: E packets aebd1dfc6a5, gates 506/506. held-e.json seed 10030, Fp accepted, strict S → T.
 F gates 132/132. Plan 26faa6a8a63; graph/eval10/f-packets.tsv 62df7d7405d8… and bind at 71433c1df17.
 F request held-f.json seed 10031 stock/ext/F0/Fp/F1/F2/zero in same push as E; see notes E4–5.
-S1/S2 acknowledged. No measurement or labels before verified freeze and published release.
+S1/S2/S4 acknowledged. No timing or labels before verified freeze and published release.

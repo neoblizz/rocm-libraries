@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from eval10 import gate, panel, strata
+from eval10 import gate, panel, score, strata
 from perfwave9 import worker
 from perfwave9.trace import decode
 
@@ -116,3 +116,54 @@ def test_strided_packet_chain():
     frame['rows'][0]['cell']['batch'] -= 1
     with pytest.raises(ValueError, match='wrong launch'):
         panel.bind(frame, text, resolve=panel.strict)
+
+
+def test_pair_order_and_real_between_run_floor():
+    samples = [100, 120, 120, 100, 120, 100, 100, 120] * 4
+    stats = score.measure([samples, samples])
+    assert stats['observed'] == pytest.approx(20)
+    assert stats['sd_pp'] == stats['floor'] == 0
+    with pytest.raises(ValueError, match='independent'):
+        score.resolve('self', stats, None, {'self': 0.9})
+    result = score.resolve('self', stats, None, {'self': 0.9, 'other': score.log_ratio(2)})
+    assert result['between_pp'] == pytest.approx(2)
+    assert result['floor_pp'] == pytest.approx(2.4)
+    assert result['resolved'] and not result['confirmed']
+
+
+def test_strict_floor_and_two_run_boundary():
+    def accepted(cost, repeat=None, mirror=0):
+        return score.resolve('case', dict(floor=mirror, observed=cost), repeat, {'other': 0})['resolved']
+
+    assert accepted(3) and accepted(-3)
+    assert not accepted(3, mirror=3)
+    assert not accepted(-2.99)
+    assert not accepted(-2.99, dict(observed=4, floor=0))
+    assert not accepted(2.99, dict(observed=1.9, floor=1.9))
+    assert accepted(2.99, dict(observed=1.91, floor=1.9))
+    assert not accepted(2.99, dict(observed=1.91, floor=1.9), 3)
+
+
+def test_precision_includes_every_gain_and_gate_is_local():
+    rows = [dict(case=str(index), observed=-4 if index < 16 else 5, resolved=index < 18, between_pp=1,
+                 predicted_pct={'method': -2 if index == 0 else -2.1, 'zero': 0}) for index in range(20)]
+    result = score.audit_method(rows, 'method', True)
+    assert result['sign_accuracy'] == 16 / 18
+    assert result['gains'] == dict(calls=20, wins=16, losses=2, unresolved=2, precision=.8)
+    assert result['above_two_floors']['calls'] == 19
+    assert result['s94']['passed'] and result['s94']['qualified'] == [str(index) for index in range(1, 20)]
+    assert not score.audit_method(rows, 'method', False)['s94']['passed']
+    assert not score.audit_method(rows[:-1], 'method', True)['s94']['passed']
+    assert score.audit_method(rows, 'zero', True)['gains']['precision'] is None
+    assert score.audit_method(rows, 'zero', True)['hits'] == 0
+    assert not score.audit_method([], 'method', True)['s94']['passed']
+    rows[1]['resolved'] = False
+    assert not score.audit_method(rows, 'method', True)['s94']['passed']
+
+
+def test_exposed_replay_uses_plan_order_not_replicas():
+    report = score.calibration()
+    assert report['exposed'] and report['noise']['replicated'] == 52
+    assert report['inference']['n'] == 512 and not report['inference']['upper_below_zero']
+    assert report['inference']['interval95'] == pytest.approx([-.07078024019, .00616581745])
+    assert not any(item['s94']['passed'] for cell in report['cells'].values() for item in cell['methods'].values())
