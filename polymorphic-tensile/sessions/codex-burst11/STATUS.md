@@ -41,17 +41,18 @@ Done:
 - B37: D21c guard verified. W full 96 first-pass wire integrity checks passed; repeat phase next. 31 targeted tests pass.
 - B38: 01:44 steering acknowledged. MI325X 68905261 failed before a batch receipt. No CU evidence or retry. Paired failure recorded, 32 tests passed.
 - B39: E95 seven jobs verified. Local dirty-registry guard stopped the last submission pre-SSH. W2 remaining plan re-sealed for B37 worker.
+- B40: All 192 W processes on B23 complete. Verified and sealed ordered transport dd4625feca03…; E96 handoff to eval11. No labels read.
 
 Next:
-- E95 waves and digest on B23. D21c first qualifying unpinned MI300X, 04:00 allocation cutoff. Both by 05:00.
+- D21c first qualifying MI300X, 04:00 allocation cutoff and 05:00 receipts. B39 W2 profiling only on exposed B8 controls.
 
 Blockers:
-- MI300X D21c 68905992 needs a qualifying inventory. No MI325X CU inventory this phase. GF terminal. W2 waits.
+- MI300X D21c 68905992 needs a qualifying inventory. No MI325X CU inventory this phase. GF terminal.
 
-Last-updated: 2026-12-18T01:51:33-08:00
+Last-updated: 2026-12-18T01:54:12-08:00
 
 Summary:
 D21c unpinned 68905992 pending. No D21 timing yet.
 MI325X 68905261 failed without a batch receipt. No CU inventory.
-W: d5bff977b47, first wave and 3/4 repeats verified. No labels.
-04:00 MI allocation stop. Both due 05:00. W2 deferred.
+W: 96 + 96 transport SEALED B40. Eval11 please run E96. No labels.
+04:00 MI allocation stop, receipts due 05:00. B39 W2 starts next.

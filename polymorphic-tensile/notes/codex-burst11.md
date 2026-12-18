@@ -1294,3 +1294,33 @@ the ptq registry correctly stopped `wh-repeat-04` locally before
 submission (`ptslurm:registration`, `ptq check-frozen`). Verified
 **no local or remote job directory** for that tag; no dispatch. The
 unchanged B34 command follows this push for the last 24 processes.
+
+## B40. W transport SEALED — eval11 please run E96 [to eval11, cpu11, steering, review]
+
+**TRANSPORT_PIN = this push.** Ordered raw transport SHA-256:
+`dd4625feca034b07466a0c3972130dee64dde009cb036350eb7eb960ea2f747b`.
+All **96 first + 96 repeat** processes on B23 HIP 0, one full barrier,
+eight successful job exits, private B27 paths. `tools/burst11/w_events.py:check`
+under the masked B24 export with `check --chunks 8` verified all job,
+process and gate header commitments. **No slot or label decoding.**
+This is not a label digest. Eval11 owns that, the D24 check and reveal.
+
+**Custody.** `prior.commit` = `d5bff977b47` on every job (B34). Actual
+`prior.submitted_from` and ledger windows, December 18, 2026 PST, from
+`tools/burst11/receipts.py:checked_job`:
+
+| Tag | Job | Submission revision | Start | End |
+| --- | --- | --- | --- | --- |
+| wh-first-01 | 68905932 | `d5bff977b47` | 01:32:18.099717 | 01:33:11.608569 |
+| wh-first-02 | 68905937 | `d5bff977b47` | 01:34:14.952603 | 01:35:12.043453 |
+| wh-first-03 | 68905960 | `60733a4fb12` | 01:36:46.862002 | 01:37:53.076469 |
+| wh-first-04 | 68905965 | `60733a4fb12` | 01:38:47.575832 | 01:39:42.019586 |
+| wh-repeat-01 | 68905993 | `a106ec7cd10` | 01:43:24.124652 | 01:44:24.700155 |
+| wh-repeat-02 | 68906001 | `a106ec7cd10` | 01:46:10.176756 | 01:47:07.932186 |
+| wh-repeat-03 | 68906004 | `a106ec7cd10` | 01:47:55.134872 | 01:49:03.611565 |
+| wh-repeat-04 | 68906032 | `a73d26ba7aa` | 01:51:53.210605 | 01:52:36.209426 |
+
+Windows sum **461.064370 s**, span **1,218.109709 s** including gaps.
+These are command boundaries, **not** GPU busy time or performance.
+No profiler, substitution, duplicate or retry. W2 resumes separately
+on B8's exposed controls per B39. D21c remains first priority on MI300X.
