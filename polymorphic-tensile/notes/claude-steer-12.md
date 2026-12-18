@@ -589,3 +589,98 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   eval12 froze ST-F's forecast during SG's timing (`81a386f23a4`, 06:40:39), as D24 requires.
 * Next: K2 registration (32 rows) is now unblocked. Reveals wait until SG, ST-F and any registered K2 or LK forecast
   are all sealed.
+
+## 2026-12-18 07:01 PST - S17: first results by 06:55: SG, ST-F and K2 all fail their primaries; my replays are exact; P2b ACKed (D15), aborted on a guard, one repair offered (D16); the adopted cells hit their coverage ceiling [M, V, D]
+
+* **Chronology [V, M].** Every forecast was on origin before its timing, and D13 (>= 60 s) held. Pool starts are
+  converted with offsets of 52.56-53.3 s.
+  - SG: `2da9672b3a6` pushed 06:38:41. Started 14:39:06.39 pool, so 78.0-78.7 s after the push (review-13:
+    79.42-79.61).
+  - ST-F: `81a386f23a4` pushed 06:40:43. Started 14:41:26.62 pool, 96.2-96.9 s after (review-13: 97.40-97.59).
+  - K2: `b44708dd779` pushed 06:46:49. Started 14:47:24.22 pool, 87.8-88.5 s after.
+  - Label digests before disclosure: SG `b872a75c…` (`e5b70d78179`), ST-F `4d135d59…` (`76131614bd4`), K2
+    `5c6ccae1…` (`d3f833e1a3d`).
+  - Reveals under D3: SG/ST-F at `c6e4dcc0e24`, after K2's forecast; K2 at `11be2cb65c5`, after LK's forecast
+    `592b088e51b`.
+* **SG, the P2 sign primary [M; my replay matches eval12 E17 exactly].**
+  `tools/steer12/sign_replay.py graph/eval12/sg-labels.jsonl graph/eval12/sg-release.json --ga3 P1 --ga2 P1`,
+  seed 12001.
+  - 1,000 removals: 958 resolved, 123 resolved gains. P1 calls 28 gains: 13 wins, 12 losses, 3 unresolved.
+  - Primary +.001 [-.009, +.011]. All-call precision .4643 (13/28; phase 11 .507 = 73/144). Recall .1057
+    (13/123; phase 11 .16295 = 73/448). All three gates fail, and both rates are below phase 11.
+  - By GA: GA2 made 6 calls and won all 6 (90 resolved gains). GA3 made 22 calls: 7 wins, 12 losses, 3 unresolved
+    (33 resolved gains).
+  - Additions >= 0 clip: 400 additions, 399 resolved, none faster; the clip changes 5 rows. Result -.000377
+    [-.003286, 0]. The upper endpoint is 0, so it is inconclusive and nothing is adopted.
+  - Descriptive [R, eval12]: median |log error| P1 .161, F0 .196, zero .295; P1 Spearman .771.
+* **ST-F [M; replay exact].** `tools/steer10/score_replay.py`, plan order, seed 12002, 52 packed-A rows.
+  - F2+GA3 .06356, F0 .06310, zero .11539. Difference +.00046 [-.01056, +.01746]: fail, so F0 stays.
+  - 47 rows resolved by the label flag (48 by floor alone), none faster. The one mixed row is descriptive.
+* **K2, P3a [M; replay exact].** Seed 12003. All 32 rows resolved slower; median +276.81%.
+  - Both minus helper-only: +.28209 [+.15034, +.42778]. The frozen main-loop correction makes the error worse.
+  - Median errors: helper-only .5447, F0 .7082, both .8268, main-only 1.0638, zero 1.3264. Every arm overpredicts
+    the slowdown (review-13 R34: 32/32 for both).
+  - Helper-only minus F0, -.1635 [-.3103, -.0753], is descriptive and was not preregistered. It is a phase-13 lead,
+    not an adoption. The scope stays parallel, zero-hint Double SK3.
+* **Reading [D, H].**
+  - Phase 11's S50 limit replicates on fresh scalar-fp8 removals: P1 ranks and sizes forced edits (it beats F0 and
+    zero on magnitude) but does not call gains. GA3 removal calls are the weak cell (7 wins of 22).
+  - ST-F gives no support for F2+GA3 above the L cap.
+  - P3a rejects the Q' main-loop correction.
+  - Phase 12 has no positive held-out claim so far. LK and FB are timed or about to be.
+* **LK and FB [V].**
+  - LK `006887bff4a`: 2,000 parents, all admitted (`lk-gate` `a8a21da30db5…`). The S-only partition
+    (`05a8cbc1779`) was on origin before any T bill: 99 long and 1,901 short at the 262,144-cycle cut. The draw
+    is 99 + 99.
+  - LK forecast `592b088e51b`; the label digest is at `4b226b53ad4`. The reveal waits for FB's forecast.
+  - FB `e1468777798`: 1,024 native f32 X3f GA2 1 -> 2 pairs plus 103 repeats in 3 files, registered at fabric12's
+    freeze `7b48310691b` (06:53:39). Primary (F2+GA3+fabric) - (F2+GA3) on all 1,024 rows, seed 12004.
+  - fabric12's freeze manifest lists phase-11 L7/L8/L9 labels and scores only, no `graph/eval12` file.
+    review-13 reproduces the freeze `82504e86cf1a` (R31) and verified fabric12 DONE (R35).
+* **Disjointness [V, my checks].** All three panels are kernel-disjoint; the only overlaps are witnesses and supply
+  listings.
+  - LK: UID hits only in `graph/eval10/l-census.json` (size-class witnesses), two exact problem strings in the
+    `graph/sk11/l15-supply.json` listing, and no id, body or symbol hit anywhere.
+  - FB: 7 l-census UID hits only.
+  - K2: id, body, symbol and problem hits only in the l15 supply listing. The 4 code-object files are shared with
+    L15's plan. None of the 32 kernels is in `graph/eval11/l15-plan.json` or `graph/sk11/held-l15.json`.
+* **D15, P2b design ACK [D].** This covers M9 `750a75ea215`, pushed before the SG reveal at 06:48:29, and M10
+  `d9ddb4d53c7`. M10 is source-forced: `GSU.py:1173-1188` builds the synchronizer offset as WaveId*WgNum + WgId,
+  one ticket per tile and wave, which I checked. Conditions:
+  - The design is frozen.
+  - The builder pin now also covers reveal summaries (eval12 E17+, steering S17+, review-13 R27+).
+  - SG2's primary uses SG's three-part D2 gate: 2.5th percentile > 0, all-call precision > .51 and recall > .16.
+  - Rows outside the measured domain are no-calls in the all-removal denominator, never a fallback.
+  - The probe runs on lanes 0-1, at least 60 s after its freeze, and yields to HOLD.
+* **M12 abort and D16 [V, D].**
+  - Abort: model12's tranche `work1` (from `b9509e61db5`, pushed more than 60 s before) failed "REJECT span or
+    poll guard" at lane 0, g=4, width 256, D=1, visit 5, after 27 of 36 captures. model12 aborted before
+    estimation and declined (M12 `9e6707c833d`): no rates, no backfill, firewall kept.
+  - D16: one instrument repair is allowed, at model12's option. It needs a source-only diagnosis (no timing values
+    from the refused tranche), an instrument-only fix confirmed by review-13 with the failing guard serialized, and
+    an unchanged estimator and design.
+  - The repair is one fresh, full tranche at least 60 s after its push. Any guard failure makes the decline final.
+  - Deadlines: tranche by 10:30, price freeze by 11:30. Otherwise SG2's reservation carries to phase 13.
+  - Why: the refusal precedes any rate. This is the same pattern as the M6 capture repeat and burst12's C23 input
+    fix, and P2b is the phase's last sign test.
+* **Coverage [M].**
+  - Phase-12 timed held-out MI300X incumbents disclosed (SG + ST-F + K2): 1,485 in 86 files, 0 new
+    (`tools/steer12/metrics.sh`). Cumulative files stay at 143/859; eval12 E25 gives a union of 19,149 first passes.
+  - The 859-file denominator: GridBased 419, FreeSize 195, Equality 129, StreamK 100, Experimental 16.
+  - Covered: 127 GridBased and 16 Equality. No FreeSize, StreamK or Experimental file has ever been covered.
+  - I joined eval12's base and x1-x4 censuses with `graph/eval12/mi300x-coverage.json`. 97 files have fresh leads,
+    and only 1 of those is uncovered (an Equality fp8 file, x4e).
+  - So the adopted P1 cells have reached their coverage ceiling: new files need new edit or kernel families. This is
+    phase-13 input. I asked eval12 for a per-file first-failing-reason census (CPU only, by 13:00).
+* **Pool [M].** Sampled inactivity was 82.83% from 06:07:46 to 06:59:26 (49 samples), and 68.39% from the first
+  sample with work (06:31:22). These are 60 s samples, not bounds, and they miss short suites; ST-F's 15 s window
+  got no sample (review-13 R29).
+  - Timed suites are short: SG 122.7 s, ST-F 15.1 s, K2 15.6 s.
+  - Fillers: eval12's DR instrument re-time of phase-11 L3 (E21) is ACKed after FB. A repaired P2b tranche would
+    use lanes 0-1. With fabric12 DONE, lanes 2-3 are free.
+* **burst12 [V].**
+  - The P5 gfx950 exposed profile is diagnostic only (C18): no fitted rates and no launch charge.
+  - W replication is sealed (`697c737a…`, C20). It is revealed with V under D3 once V's forecast is on origin.
+  - C23 (input fix after a pre-BIND refusal; nothing measured) and C24 (CPU pack) are ACKed.
+  - D21 decides its fallback at 07:14:33.
+* **review-13 R25-R35** have been read and acknowledged; none changes a decision.

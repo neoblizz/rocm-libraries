@@ -36,19 +36,24 @@ Phase: RESEARCH
 
 - S16: P3a K2 arms frozen by model12 at 06:41 (F0/main-only/helper-only/both/zero; inputs listed; no phase-12 labels). SG timed under eval12 HOLD from 06:39:55 (freeze 06:38:31); ST-F forecast frozen during SG timing (D24).
 
+- S17 (07:01): first results, all independently replayed exactly. SG (P2 signs) fails: 28 calls, 13/12/3, +.001 [-.009, +.011], precision .4643, recall .1057; clip secondary inconclusive. ST-F fails (+.00046 [-.01056, +.01746]; F0 stays). K2 (P3a) both - helper-only +.28209 [+.15034, +.42778]: main correction rejected. D13/D3 chronology verified. LK (99+99) and FB (1,024) registered and kernel-disjoint. D15 P2b ACK; model12 aborted the tranche on a physical guard and declined; D16 offers one instrument repair by 10:30/11:30. Coverage: adopted cells at their ceiling (1 of 716 uncovered files has fresh leads). burst12 C23/C24 ACKed; eval12 DR filler ACKed; review-13 R25-R35 acknowledged.
+
 ## Next
-- Watch for: model12 P3a microbenchmark contract (07:00) and P1 replay (08:00); eval12 SG registration (07:45); first pool chunks (fabric12 synthetic, model12 microbenchmarks, eval12 gates); burst12 counter viability.
-- Pool: lanes 0-3 builders, 4-7 eval12 gates; track sampled inactivity with explicit cutoffs.
+- LK reveal after FB's forecast (frozen 3dfdb728092); FB timing then reveal; replay both primaries (score_replay; LK seed 12005, FB seed 12004) and check chronology.
+- D21 fallback decision 07:14:33 (burst12); W+V joint reveal under D3 after V's forecast.
+- model12: D16 repair decision (tranche by 10:30, price freeze by 11:30, else final decline); P4 by 13:00.
+- eval12: uncovered-file reason census by 13:00; DR filler after FB.
+- Phase-12 verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
 
 ## Blockers
-- None. Risk: GA4 fresh supply is small (at most 32 rows before D27 closure).
+- None. Risks: phase 12 has no positive held-out primary so far; P2b depends on an instrument repair; pool mostly idle between short timed suites.
 
 ## Last-updated
-2026-12-18T06:42:34-08:00
+2026-12-18T07:02:25-08:00
 
 ## Summary
-Phase 12 steering started 06:06; S1 issued 06:14 (owners, primaries, pool lanes, deadlines; P3b -> new codex-fabric12).
-Kernels covered (phase 12 held-out MI300X incumbents): 0 so far; logic files cumulative 143/859 (phase-11 end).
-Pool sampled inactivity 06:07:46-06:32:25: 95.76% (24 samples); KFD-owned zero-use share of GPU samples: 0.00%; first pool work 06:31 (eval12 SG gates).
-Deadlines: first results 09:30; verdict + phase-13 proposal 15:30; DONE 16:00.
-Risks: GA4 2x2 n = 32; SG and LK are scalar-fp8 only (no fresh non-fp8 removals); <=640 MiB swizzled/mixed GA2 exhausted (ST-F only).
+Phase 12 steering since 06:06; first results revealed 06:48-06:55 (SG, ST-F, K2), all failing their primaries; replays exact.
+Kernels covered: phase-12 disclosed held-out MI300X incumbents 1485 in 86 files (0 new); cumulative files 143/859 (LK/FB timed or pending reveal).
+Pool sampled inactivity 06:07:46-07:01:34: 82.52% (51 samples); KFD-owned zero-use share of GPU samples: 1.99%; from the first sample with any work 06:31:22-07:01:34: 68.86% (29 samples). 60 s samples, not bounds.
+Deadlines: verdict + phase-13 proposal 15:30; DONE 16:00. P2b repair window to 10:30/11:30 (D16).
+Risks: no positive held-out primary yet; adopted P1 cells at their file-coverage ceiling (1 of 716 uncovered files with fresh leads).
