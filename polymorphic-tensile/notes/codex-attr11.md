@@ -1125,7 +1125,33 @@ observed − F0 = (work + service − m) + (post − h) + (observed − full)
   body resampling as T19 (10,000, seed 11114, sorted IDs). Associations
   only; neither counterfactual time saved nor causal attribution.
 
-**Command.** Same T1 R/W/C order, controls and refusal rules, one
+**02:31 steering amendment, before freeze or acquisition.** T alone is
+the first diagnostic. Check `91d89f50f0d:notes/codex-review-12.md:R111`
+on each endpoint separately: model cycles / (2,100 × first median µs).
+This ratio of endpoint levels does not replace the within-block label.
+Measure T main busy, waves and GHz first (C pass), then R and W; retain
+the exact alternating ST/TS order *within* each pass for T1 controls.
+Conversion belongs only to S parallel. For T, let model total be M
+cycles, native tile cost B, g serialized groups, U first-pass median
+in ns, and Q, C busy cycles and profiled ns from a valid visit. Check
+this factorization per visit before averaging logs within each body:
+
+```text
+ln[M/(2.1 U)] = ln[M/B] + ln[B/(Q/g)] + ln[Q/(g C × 2.1)] + ln[C/U]
+                  launch     tile/work      normalized service   profile
+```
+
+The service term equals `ln(duty × 304/g) + ln(GHz/2.1)` only on
+calibrated visits. No inference of one group per CU, pure issue cost
+or a true launch time. Expect positive mean tile/work gap on parallel
+T (report paired body interval), not an explanation by higher clock
+alone. Report T-only ≥4/6 support separately from paired and include
+T EA per padded work. Check required all-cost clock `M/U` against
+the 2.31 GHz calibration ceiling only as a scale check, not a new
+frequency estimate or a physical upper bound. Keep the original
+primary paired contrast, unchanged controls and all first passes.
+
+**Command.** Same T1 controls and refusal rules, one
 all-eight-lane pass per stratum and kind (504 + 264 jobs). HOLD and
 50 GiB checks, primary pool only. Under five minutes per chunk and at
 most ten minutes cumulative pool time, parallel first, tree only if
