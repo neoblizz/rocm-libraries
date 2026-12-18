@@ -16,6 +16,8 @@ more panels; [T27](t27/README.md) decomposes Double SK3 workspace
 removal, with the conversion on S in the parallel stratum. The same
 forecast's tree stratum has its own [T34](t34/README.md) budget and
 record. Do not pool their results with each other or with this census.
+[T36](t36/README.md) compares a second unprofiled L15 window against
+the first. It measures repeatability, not a new score or label set.
 
 ## What is measured
 

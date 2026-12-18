@@ -36,7 +36,9 @@ Double SK3 (`graph/attr11/t27/README.md`). On 167 parallel profiles the
 main gap is larger than the relative conversion gap. Work falls, service
 worsens and total EA usually rises. The later **T34** tree-only budget
 finds a negative main gap with no conversion and mixed traffic signs
-(`graph/attr11/t34/README.md`). No new timing labels.
+(`graph/attr11/t34/README.md`). T36 repeats the exposed L15 window:
+median absolute movement **.00923 ln(T/S)**, about 0.93% in ratio
+terms (`graph/attr11/t36/README.md`). No new timing labels.
 
 ## T1. Claim and command for S13, before acquisition (December 17, 2026 PST)
 
@@ -1476,6 +1478,64 @@ are not identical even where their counts match.
 `tools/tcov11/price.py:prices`, `tools/cover11/price.py:endpoint,costs`,
 `tools/cover11/forecast.py:project_f2`. No new clock curve or fitted term.
 
+### L11 clocks and signs [measured, exposed]
+
+**Reuse gets the levels much closer, but not the movement.** Just
+18/373 additions have paired GHz (16 all-six), out of 18 S and 43 T
+clocks. On these 18 the measured endpoint medians are 1.360 → 1.424
+GHz and the median paired log change is **+.034**. Every nonconstant
+bill below predicts a *negative* median change. Error is median absolute
+log error: levels pool both endpoints of the pairs, changes stay paired.
+
+| Addition clock | S → T GHz | Log change | Level error | Change error | ρ change |
+|---|---|---:|---:|---:|---:|
+| Nominal | 2.100 → 2.100 | 0 | .424 | .034 | undefined |
+| F0 | 1.894 → 1.857 | −.020 | .317 | .061 | +.257 |
+| Fp-reuse | 1.362 → 1.299 | −.053 | .044 | .088 | +.346 |
+| Fp8 | 1.088 → 1.028 | −.077 | .255 | .095 | +.255 |
+
+All 373 original additions lose. All have profiles (364 all-six),
+mean +.607 work and −.067 service. On removals there are nine T clocks
+but **zero S clocks**. All 32 have six-block profiles; means −.328
+work and +.656 service. Five of 30 resolved removals win, four keep
+the sign in profile. Each of the four saves busy cycles despite worse
+service; all three with request support increase total EA. Fewer total
+requests cannot explain those three wins. The frequency change is
+unobserved. `graph/attr11/t19/atlas.json:strata.L11G`,
+`l11g-{clocks,mechanisms}.jsonl:1–4`, `runs.jsonl:65–66`,
+`tools/attr11/mechanisms.py:clocks,signs`, `tools/attr11/report.py:confirmed_wins`.
+
+### T19 closeout [verified]
+
+The four additional panels contribute **4,716** bodies disjoint from
+T1. R 4,565, W 4,567, joint 4,436; 4,714 profiles (4,609 all-six);
+997 S clocks, 1,273 T, 994 paired (900 all-six). The three GA2 addition
+primaries all order F0 residuals positively (T22, T24, T25). This does
+not transfer to a universal sign or a GA3 charge (T30, T33).
+
+Of 4,582 resolved labels, **29 gains**: 11 GA2 adds, two GA3 adds,
+16 GA3 removals. Respectively seven, one and 15 remain gains in profile.
+All 15 matching removals save work despite worse service; seven of 13
+with R save total EA. Of the seven matching GA2 additions, five have
+matched clocks, **none faster**. The original 435 T1 gains without
+paired clocks are a different population. The recorded comparison
+(F2+GA3 on GA2, Fp on L8/L9 GA3, Fp8 on L11) gets **4,273/4,582**
+signs vs **4,553** always slower. Of 312 gain calls, six win, 286 lose,
+20 are unresolved. No enablement rule.
+
+**Receipts.** MI300X M3000100, 750 W, ROCm 7.2.0. All 14,148 jobs in
+66 successful ranges; 65 used eight lanes, one six. 526/526 control
+sets passed; all initial and final utilization readings zero. Total
+7,215.493 s (max 162.373), 57,522.14 allocated lane-seconds. 559,278
+lane samples: 3.46% mean use, 37.55% at zero. Separate T20 cutoff
+1,890.08 lane-seconds, no results used. **4,763 PTQ events** including
+that attempt. Last successful pool end 11:33:55.243 UTC, December 18.
+Uncached receipt audit and public replay agree. See
+`graph/attr11/t19/atlas.json:counts,sign_counts`, `accounting.json:total,ptq`,
+`graph/edits/codex-attr11-t19-observed.json:measured_delta`,
+`tools/attr11/score19.py:build,evaluate`, `tools/attr11/record19.py:build`,
+`tools/attr11/accounting.py:utilization,ledger` and `graph/attr11/t19/README.md`.
+
 ## T34. L15 tree only: separate acquisition contract [before dispatch]
 
 **03:35 PST steering accepted.** T19 finished at 03:34:54 PST; no
@@ -1643,3 +1703,59 @@ ATTR11_SERIES=t36 bash tools/attr11/queue.sh all
 tools/attr11/cpu.sh python3 -B -m attr11.read36 --write --ledger
 tools/attr11/cpu.sh python3 -B -m attr11.drift36 --write
 ```
+
+### T36 results [measured, exposed]
+
+**Typical between-window movement is about 0.93% in the T/S ratio.**
+The signed center is +0.21%; its all-body interval includes zero.
+The parallel secondary shifts slightly upward; the tree interval
+straddles zero. The log estimates below are the primary quantities;
+the percentages above are `100 × expm1(estimate)`, not percentage-point
+changes in latency. Two windows do not establish a noise bound or
+distinguish drift from other run-to-run variation.
+
+| First passes | n | Median abs(d) [95%] | Median d [95%] |
+|---|---:|---|---|
+| All | 256 | .009230 [.007576,.010860] | +.002097 [−.000130,+.003527] |
+| Parallel | 168 | .009192 [.007493,.011407] | +.002921 [+.001272,+.005858] |
+| Tree | 88 | .009871 [.006545,.011223] | −.000378 [−.002804,+.001955] |
+
+These are paired **body** intervals conditional on these two windows.
+Every draw was defined. The movements are small compared with the
+E107 median signed F0 residuals (parallel −.727, tree −.257; T28–T29),
+but not a calibration for those errors or for another panel. No sign,
+score, resolution floor, prediction or decision rule was updated.
+
+**Receipts.** Contract `bee5247380a`, freeze and runner `80217ff51bd`,
+PTQ `887d6024ab66…`, unmodified E107 jobs `be4c757b958e…`. Same
+primary 750 W MI300X pool, SKU M3000100, ROCm 7.2.0, GPUs 0–7.
+Original and fresh starts are 1 h 37 min 15.608 s apart, on the pool
+clock. Independent budget, one attempt, December 18 pool UTC:
+
+| Start | End | Prior s | Overlap | Elapsed and final s | After release s |
+|---|---|---:|---|---:|---:|
+| 11:53:49.230 | 11:54:32.556 | 0 | none | 43.326 | 40.020 |
+
+The workstation verified the published tip at 11:53:37.208 UTC. The
+pre-launch clock bracket puts workstation minus pool at 53.813–54.006 s
+(rounded); even the lower bound puts the first batch **69.246 s or
+more** after verification. Local controller finished 03:55:31 PST.
+All eight locked exits passed, preflight and final readings zero.
+All 256 firsts and 26 repeats match the original GPU, batch and blind
+four-pattern fingerprints; 48 batches, firsts before repeats. No HOLD,
+partial result or retries. PTQ reconciles **47** events (31 pool samples,
+eight starts and eight exits). The controller missed 12 coarse pool
+samples, as did E107; the PTQ bracket is complete but its 14.01% idle
+estimate is sparse. Separately, 416 sensor polls across the full run;
+inside the released interval mean busy 39.24%, 28.55% at zero. Neither
+measure is a throughput comparison.
+
+`graph/attr11/t36/drift.json:first_pass,fresh_window,ledger`,
+`changes.jsonl:1–256`, `trace.json:start,end,windows,rows,replicates`,
+`e60b0636fd5:graph/eval11/l15-trace.json:start,end`,
+`tools/attr11/{plan36.py:census,launches,changes,summarize,run36.py:reserve,elapsed}`,
+`tools/attr11/read36.py:collect`, `tools/attr11/drift36.py:validate,reconcile`,
+`tools/eval10/gate.py:transcripts`, `tools/eval10/audit.py:barriers`,
+`tools/perfwave9/trace.py:windows`, `orchestration/bin/ptq:tranche_summary`.
+The public and uncached private replays agree. Independent slot-sum
+reduction and vector bootstrap also reproduce the estimates and limits.
