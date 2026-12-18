@@ -341,3 +341,13 @@ used. `tools/eval12/sg2.py:draw,reserve`, `graph/eval12/sg2-reserve.json:selecte
 Verify these structural fields against the serialized launch at
 registration. **Not registered, gated, forecast or timed** pending
 the Fp8+W freeze. No new coverage from gates or reservations.
+
+## E9. Admission ST-F · D3 clear to forecast both panels
+
+`graph/eval12/st-gate.json:run,batches,rows` `6e7c2056d179…`: 53/53
+S/T pairs passed, seven batches, four clean exits, zero timed slots.
+E6 replay with ST, `st-blind1`. Both gates report gfx942, 304 CU,
+runtime 70226015, M3000100, 750 W on all eight; clocks sampled at
+both boundaries (`run.before,after`), **not** fixed to the reference
+frequency. No removal or replacement. Next pool queue: SG then ST-F
+timed after seals; LK parent gate with no price until admission.
