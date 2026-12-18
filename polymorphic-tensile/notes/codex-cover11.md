@@ -323,3 +323,39 @@ split contrast does not estimate it. For an incumbent already using
 Stream-K, a queue-policy change is a further distinct contrast requiring
 a non-experimental dispatch witness. Without those inputs the predicted
 delta is **unidentified, not zero**. No held-out rows claimed here.
+
+## C9. X2 source and build contract [before X2 dispatch]
+
+**Claim.** Three more *disjoint* 304-CU dense grid populations can be
+bound to serialized solutions without accepting the two swizzled vector
+tables. Source counts, not launch claims (`tools/cover11/releases.py:secondary,groups`,
+`tools/cover11/test_inventory.py:test_x2_separate_dense_abis`):
+
+| Extension | A/B → D | Files | Solutions | Keys | File × cells |
+|---|---|---:|---:|---:|---:|
+| X2v | F8N × F8N → BF16/Half, vector AB | 5 | 5,371 | 1,450,691 | 121 |
+| X2i | i8 × i8 → i32, no bias | 4 | 4,369 | 1,164,578 | 98 |
+| X2g | BF16 × BF16 → BF16, gradient, bias from B | 1 | 4,678 | 143,664 | 23 |
+
+The X2g YAML `gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml:ProblemType`
+under C2's root explicitly sets `Gradient: true`, `UseE: false` and
+`Activation: false`. Treat this as a gradient/bias output, **not** an E
+input. Its reduction and side output must both be verified before pricing.
+Vector scales must be nonconstant in the numeric probe. Integer alpha/beta
+and in/out widths must match; FP32 bit patterns are not integer scalars.
+
+**Command.** Pin the first commit adding `releases.py:secondary`. After X1
+compilation, use the same C3 compiler serially:
+
+```sh
+for extension in x2v x2i x2g; do
+  tools/cover11/cpu.sh python3 -m cover11.releases --extension "$extension" --build --jobs 7
+done
+```
+
+**Done.** Report source → built → ABI-bound → blind gate → disjoint draw
+separately, including refusals. Require the same frozen models, unit checks
+and per-extension pre-timing commitments as X1. Target admission by 04:00
+PST on December 18, not acceptance of an unmodeled helper. This contract
+does not authorize any timings. Request separate L-style panels for each
+successfully gated extension from eval11.

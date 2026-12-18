@@ -21,3 +21,16 @@ def test_second_abi_refusal_behind_dtype_gate():
     for extra in [dict(UseE=True), dict(Gradient=True), dict(UseScaleAB='Vector'), dict(OutputAmaxD=True),
                   dict(DataTypeA=11), dict(UseBias=0), dict(BiasSrc='A')]:
         assert releases.classify(problem | extra) is None
+
+
+def test_x2_separate_dense_abis():
+    totals = {'x2v': (5, 5371, 1450691), 'x2i': (4, 4369, 1164578), 'x2g': (1, 4678, 143664)}
+    population = {item['path'] for group in releases.groups().values() for item in group.values()}
+    for extension, expected in totals.items():
+        groups = releases.groups(extension)
+        assert all(releases.extension(name) == extension for name in groups)
+        files = {item['path']: item for group in groups.values() for item in group.values()}
+        counts = census.totals(files)
+        assert (counts['files'], counts['solutions'], counts['exact_keys']) == expected
+        assert not population.intersection(files)
+        population.update(files)

@@ -53,7 +53,7 @@ def draw(tag, names):
                 require(row['uid'] not in kernels, 'duplicate proof UID')
                 selected.append(row)
                 kernels[row['uid']] = kernel
-        require(len(tables) == len(releases.groups()[name]), 'missing tables')
+        require(len(tables) == len(releases.groups(releases.extension(name))[name]), 'missing tables')
         manifests[name] = dict(images=images, tables=tables)
     require(selected and {row['release'] for row in selected} == set(names), 'empty exposed release')
     return dict(schema='cover11/proof/1', cohort=tag, rows=selected, kernels=kernels, releases=manifests,

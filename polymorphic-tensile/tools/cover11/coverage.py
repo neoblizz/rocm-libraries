@@ -87,7 +87,7 @@ def scan(args):
 
 def coverage(extension, workers):
     manifests, proof_rows, direct, receipts = proofs(extension)
-    groups = releases.groups()
+    groups = releases.groups(extension)
     require(set(manifests) == set(groups), 'incomplete release set')
     reports, work = {}, []
     for name in sorted(groups):

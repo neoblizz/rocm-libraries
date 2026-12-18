@@ -42,7 +42,7 @@ def index_table(job):
     first = next(iter(records.values()))['problemType']
     left, right, dest = types(first)
     layout = ''.join('T' if first['trans' + operand] else 'N' for operand in 'AB')
-    entry = releases.groups()[name][layout]
+    entry = releases.groups(releases.extension(name))[name][layout]
     require(entry['dtype'] == '/'.join(SOURCE.get(token, token) for token in (left, right, dest)), 'wrong types')
     raw = (census.prior.BASE / entry['path']).read_bytes()
     require(sha(raw) == entry['source'], 'changed YAML')
