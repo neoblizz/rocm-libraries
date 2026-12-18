@@ -100,6 +100,19 @@ def projections(revision, panel, prefix, trace, release, frame, lower, raw):
         if cohort == 'L12':
             withdrawal(disclosed, registry, witnesses)
             continue
+        if cohort == 'W':
+            require(set(witnesses) == {'codex-cpu11'}, 'W peer')
+            witness = witnesses['codex-cpu11']
+            name = 'graph/cpu11/held-w.json'
+            raw_price = blob('b841f74aa34', name)
+            registry_entry = json.loads(blob('b841f74aa34', 'orchestration/ledger/frozen.json'))
+            reveal_time = int(git('show', '-s', '--format=%ct', disclosed))
+            require(witness['revision'].startswith('b841f74aa34') and witness['sha256'] == sha(raw_price) ==
+                    registry_entry['polymorphic-tensile/' + name]['sha256'] and json.loads(raw_price)['plan_sha256'] ==
+                    sha(blob(disclosed + '^', registry + 'plan.json')) and datetime.fromisoformat(witness['pushed']) <=
+                    datetime.fromisoformat(witness['verified_at']) and
+                    datetime.fromisoformat(witness['verified_at']).timestamp() <= reveal_time, 'W forecast not closed')
+            continue
         saved = json.loads(blob(disclosed + '^', registry + 'release.json'))
         require(saved['peers'].keys() == witnesses.keys() == json.loads(blob(disclosed, registry + 'plan.json'))[
                 'forecasts'].keys(), 'open forecast')

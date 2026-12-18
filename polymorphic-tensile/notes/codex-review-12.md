@@ -1099,3 +1099,28 @@ Median absolute clone log .001300/.001959; block sample SD medians
 .015564/.014406; paired and signed-median gaps both .001112. G/N
 and J/B vetoes clear. All E56 conditions met; this only qualifies
 the venue, not a gain or a transferable floor. Do not pool with B8.
+
+## R74 — W prospective registration and price replay
+
+`tools/review11_shadow.py --forecast` reconstructed the original
+96 ordered bodies from 837 inputs at `3a1b9fb43ac`, seed 1201120.
+No GF intersections on six identity axes. `700da730c44:graph/eval11/w-plan.json`
+binds R73's qualification record, sealed audit and opaque binding,
+HIP 0. Observed 01:07:41, then `b841f74aa34:graph/cpu11/held-w.json`
+5c5eb788ff86 at 01:10:12 PST. All 3,360 cycle and log deltas match
+the endpoint bills. This closes the forecast window, not the
+admission, release or command-freeze requirements for timing.
+
+## R75 — X4p L14 verifies; native XF32 is not a pressure validation
+
+Prior walk through R71 plus `1908bd69dfd` yielded 63 independent
+rows, all divisible. `tools/review11_packets.py 700da730c44 L14
+l14-blind1`: 135 calls, 504 checks, nine repeats. Five-arm prices
+`1a2d81f97fe` observed 01:07:47 PST. `tools/review11_score.py
+bebb8b04af3 L14:<raw>`: release `b6a66ca3a62` 01:08:24 before first
+lower 01:08:38.069, seal `82213df24bb`, all 14 P7 witnesses including
+the R67 withdrawal and W forecast before disclosure. 23 batches,
+63 first plus nine repeat. GA3 Fp − zero −0.327769 [−0.512795,
+−0.236336], 53/54 resolved, rank .9407. On the 52 XF32 bodies Fp
+equals F0. Nine GA2 additions are secondary, not a powered primary.
+Total verified on the primary MI300X: **13,014** disjoint first passes.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification]. No device access."""
+"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast]. No device access."""
 
 from datetime import datetime
 import json
@@ -139,8 +139,59 @@ def qualification():
     print('D25d qualification', clear, absolute, deviations, paired, signed)
 
 
+def forecast():
+    registration = '700da730c44'
+    pin = 'b841f74aa34'
+    raw = blob(registration, 'graph/eval11/w-plan.json')
+    frame = json.loads(raw)
+    venue = frame['venue']
+    require(venue['binding'] == json.loads(blob('5976919a17a', 'graph/burst11/d25-timed.json'))['binding']
+            and venue['hip'] == 0 and venue['audit_sha256'] == sha(blob('864ddfd758a', 'graph/burst11/d25-audit.json'))
+            and venue['qualification_sha256'] == sha(blob('5cdc9e09275', 'graph/eval11/w-qualification.json')),
+            'W venue drift')
+    roster = blob('3a1b9fb43ac', 'graph/cpu11/w-supply.jsonl')
+    require(sha(roster) == frame['roster_sha256'] and frame['primary']['seed'] == 11020 and frame['seed'] == 1201120,
+            'roster or seed')
+    rows = list(map(json.loads, roster.splitlines()))
+    seen = {key: set() for key in ('body', 'code', 'index', 'problem', 'symbol', 'uid')}
+    chosen = []
+    for row in sorted(rows, key=lambda item: sha(f'[1201120,"{item["id"]}"]\n'.encode())):
+        if any(row[key] in items for key, items in seen.items()):
+            continue
+        for key, items in seen.items():
+            items.add(row[key])
+        chosen.append(row)
+        if len(chosen) == 96:
+            break
+    gf = json.loads(blob(registration, 'graph/eval11/gf-plan.json'))['rows']
+    require(chosen == frame['rows'] and all(not items.intersection(row[key] for row in gf)
+            for key, items in seen.items()), 'draw or GF overlap')
+    path = 'graph/cpu11/held-w.json'
+    registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    price = blob(pin, path)
+    doc = json.loads(price)
+    require(sha(price) == registry['polymorphic-tensile/' + path]['sha256'] and doc['plan_sha256'] == sha(raw) and
+            doc['rows'].keys() == {row['id'] for row in chosen} and doc['jobs_sha256'] == frame['jobs_sha256'] and
+            doc['methods'] == ['zero', 'stock', 'issue', 'traffic', 'total'], 'incomplete prediction')
+    for row in chosen:
+        item = doc['rows'][row['id']]
+        require(all(row[key] == item[key] for key in ('uid', 'index', 'code', 'id')) and
+                set(frame['contrasts']) == item['contrasts'].keys(), 'identity or coverage')
+        for pair, bill in item['contrasts'].items():
+            left, right = (item['arms'][arm]['cycles'] for arm in pair.split('/'))
+            for method in doc['methods']:
+                after, before = (1, 1) if method == 'zero' else (left[method], right[method])
+                require(min(after, before) > 0 and math.isclose(after - before, bill['delta_cycles'][method],
+                        abs_tol=1e-10) and math.isclose(math.log(after / before), bill['log_ratio'][method],
+                        abs_tol=1e-12), 'endpoint drift')
+    print('W', len(rows), 'to', len(chosen), sha(price), 'all deltas matched')
+    return frame, doc
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--qualification']:
         qualification()
+    elif sys.argv[1:] == ['--forecast']:
+        forecast()
     else:
         controls(*sys.argv[1:])
