@@ -458,3 +458,12 @@ use the old E41 export and new folder for D21; `--seal` before reading
 any S/T score. 35 masked scheduler and D21 tests passed. Original
 forecasts and B15 commands preserved apart from path, tag prefix,
 inventory, PCI mandate and time limit. No request for a second outcome.
+
+## C22. C10 launch release [gate only]
+
+Masked compile 68907682 exit 0, after the last W reservation cleared.
+`tools/burst12/variant.py:artifacts` checked the native-only adaptation,
+same header and node. `graph/burst12/r12-v-gate.json` binds the 48 C19
+jobs, new probe, old release and strict PCI guard. C9/C10 command
+`r12-v-gate-01`, `w_panel.py gate 01`; no timing. Require the same
+packet, unique serial order, checked bits and digests on every body.
