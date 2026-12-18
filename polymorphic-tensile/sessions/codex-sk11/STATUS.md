@@ -1,8 +1,8 @@
 Phase: BUILD
 Done: K0 stock Double builds all four layouts. K0b ACK 01:11; exact BF16 and Float table pins. E90 released HOLD. W is off-pool.
-Next: Masked packer and packets; two masked K0b controls. Smoke rerun isolating import paths after four module collisions.
+Next: K0 masked packer retry (C++ Problem name collision), S/T packets and K0b controls. Isolated smoke rerun.
 Blockers: Double F0 main store undercharge to be labelled on every price. Complex refused.
-Last-updated: 2026-12-18T01:15:16-08:00
+Last-updated: 2026-12-18T01:16:02-08:00
 
 Summary:
 61,306 entries, 61,305 SK3, 1 non-SK GSU=1. 34,616 point keys.

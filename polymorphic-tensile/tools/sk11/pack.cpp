@@ -14,8 +14,8 @@
 #include <stdexcept>
 
 using namespace TensileLite;
-using Problem = ContractionProblemGemm;
-using Library = SolutionLibrary<Problem, ContractionSolution>;
+using GemmProblem = ContractionProblemGemm;
+using Library = SolutionLibrary<GemmProblem, ContractionSolution>;
 using Data = rocisa::DataType;
 
 static std::string hexBytes(const void* source, size_t count)
@@ -41,12 +41,12 @@ static std::string digest(const std::string& name)
 static void bindDirectory(std::shared_ptr<Library> library, size_t units)
 {
     using Xcc = Predicates::Contraction::WorkgroupMappingXCCCheck;
-    auto master = std::dynamic_pointer_cast<MasterSolutionLibrary<Problem, ContractionSolution>>(library);
+    auto master = std::dynamic_pointer_cast<MasterSolutionLibrary<GemmProblem, ContractionSolution>>(library);
     if(!master || master->solutions.empty())
         throw std::runtime_error("no predicate directory");
     for(auto const& [index, candidate] : master->solutions)
     {
-        auto conjunction = std::dynamic_pointer_cast<Predicates::And<Problem>>(candidate->problemPredicate);
+        auto conjunction = std::dynamic_pointer_cast<Predicates::And<GemmProblem>>(candidate->problemPredicate);
         if(!conjunction || conjunction->value.empty())
             throw std::runtime_error("not a predicate conjunction");
         for(auto& test : conjunction->value)
@@ -56,7 +56,7 @@ static void bindDirectory(std::shared_ptr<Library> library, size_t units)
 }
 
 static std::string endpoint(Library& library, const ContractionSolution& solution,
-                            hip::HipAMDGPU& device, size_t rows, size_t cols, size_t depth,
+                            TensileLite::hip::HipAMDGPU& device, size_t rows, size_t cols, size_t depth,
                             size_t budget)
 {
     const auto& abi = solution.problemType;
@@ -69,7 +69,7 @@ static std::string endpoint(Library& library, const ContractionSolution& solutio
        || (wide && (input != Data::Double || abi.useBias || abi.useScaleAlphaVec))
        || (!wide && (compute != Data::Float || (input != Data::BFloat16 && input != Data::Float))))
         throw std::runtime_error("ABI");
-    auto problem = Problem::GEMM_Strides(abi.transA, abi.transB, input, input, output, output,
+    auto problem = GemmProblem::GEMM_Strides(abi.transA, abi.transB, input, input, output, output,
                                          rows, cols, depth, 1, abi.transA ? depth : rows, rows * depth,
                                          abi.transB ? cols : depth, cols * depth, rows, rows * cols,
                                          rows, rows * cols, 0.0);
@@ -106,7 +106,7 @@ static std::string endpoint(Library& library, const ContractionSolution& solutio
     outputLine << picked << ' ' << hardware << initial << final << software << uso << queue;
     if(!initial || !final)
     {
-        auto tests = std::dynamic_pointer_cast<Predicates::And<Problem>>(solution.problemPredicate);
+        auto tests = std::dynamic_pointer_cast<Predicates::And<GemmProblem>>(solution.problemPredicate);
         for(const auto& test : tests->value)
             if(!(*test)(problem))
                 outputLine << ':' << test->type();
@@ -169,7 +169,7 @@ int main(int argc, char** argv)
        || device.skTiles != -1 || device.skSplit != -1 || device.persistentDynamicGrid != 6
        || device.persistentFixedGrid || device.persistentMaxCUs || device.persistentGridMultiplier > 1)
         return 3;
-    auto library = LoadLibraryFile<Problem, ContractionSolution>(argv[1]);
+    auto library = LoadLibraryFile<GemmProblem, ContractionSolution>(argv[1]);
     bindDirectory(library, device.computeUnitCount);
     int index;
     uint64_t uid;
