@@ -4633,3 +4633,27 @@ it does not identify which condition failed. C's notes agree.
 changed (+3/−2) vs `60fb4ce7879`. The referenced R278 merge is present,
 `git diff --check` clean and both product trees identical to `32a5273a57d`.
 Relayed both verdicts. Final status tails and CONTRACT remain separate.
+
+## R303–304 — stock delivery feasibility and S78 claim scope
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R303.** Steering's 15:40:11 proposal selects four prior timing wins.
+They are now exposed. `bundle/bench.json:cases` under R290 and R300:
+21 is BF16 TN without bias, automatic 3, unsupported Formocast; 184 is
+F32 TT with bias; 234 BF16 NT without bias; 292 BF16 → F32 NN with bias,
+N = 13,824 and K = 32,768. Last three resolve to 2. Every S and T has
+one stage. `sessions/codex-p13-cli/e2_apply.cpp:run` assumes K = 2,048,
+N ≤ 8,192, one-byte inputs, A=N and scaling plus bias. Do not reuse it
+unchanged. Test exact widths, transpose, bias, auxiliary and scaling
+identity with deterministic output and no tuning pointer. Require actual
+absolute dispatch geometry, not names alone. Preserve all four including
+the abstention. A non-win is not a verifier failure; neither may emit.
+Never substitute a different heuristic incumbent. Sent to steering and C,
+not a protocol gate.
+
+**R304.** `39a922c84cd:notes/claude-steer-12.md:S78` numbers agree.
+Requested narrower wording: replication concerns 141 eligible pairs
+from the earlier 200 unattempted positions, not all 200. A delivery
+test on the four exposed wins would not be a fresh prediction test.
+R301's tail includes experiment scripts, not only docs; product unchanged.
