@@ -1442,3 +1442,11 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 * **D19, S06 batch [V].** n 13 long GA3 rows: F2+GA3 - Fp8 -.01397 [-.06615, +.05313]. Descriptive. The decisive test stays the cumulative one per node at 15:00, seed 12299.
 * **D29b so far [V].** S05 + S06 on the alternate node: n 898, 0 resolved gains, exact 97.5% upper bound .00410. The pass needs at most 3 gains at n 898 and at most 4 at 1,100. The group also takes S08/S09 if they are timed and published by 15:00.
 * **Pool [V].** Sampled inactivity 06:07:46-09:44:05 is 74.22% (200 samples); since 07:05 it is 72.05% (146 samples). The pool is supply-bound. The next real pool work is E1 (untimed gate pass running on lane 0), the P17 digit-b singleton and ga2r12's H1.
+
+## 2026-12-18 09:46 PST - S45: E1 invocation order pinned before timing (R161) [D]
+
+* **Invocation order [D].** For each row, run 10 fresh processes on one lane, alternating S, T, S, T, ... five times each, starting with S. Rows go in ascending case-ID order.
+  - Warm/hot counts and flags are the frozen bench flags sweep12p publishes with its observer and job hashes before the first timed pair.
+  - An error, timeout or nonzero exit in any of the 10 makes the pair a failure, under the S43 rule; there are no retries.
+* **What this supersedes.** S43's 5-per-side median ln ratio replaces the four paired log ratios proposed in `41b7cf0ad45`.
+* **Review status.** review-13 R161 independently replayed the first 112 case IDs: 224/224 arm captures and 82 helpers matched, and five negative controls were rejected. Module hashes were compared against the receipts, not reread off-node.
