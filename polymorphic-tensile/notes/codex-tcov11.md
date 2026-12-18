@@ -1372,3 +1372,40 @@ T2c.3 account for 132 / 54,023 not released. Another 41 / 266 had no
 fresh dense pre-proof candidate (`graph/codex-tcov11/{mixed,equality,epilogue}-dense.json:files`),
 and 4 / 220 were already serialized (T0): 33 + 132 + 41 + 4 = 210.
 The large TN table drives the released-key fraction, not file breadth.
+
+## E92. L14 plain Equality [measured December 18, 2026]
+
+**Primary passes on magnitude, not gain identification.** On 54 GA3
+bodies, Fp − zero in median absolute log-ratio error is **−0.32777
+[−0.51279, −0.23634]** (10,000 paired body draws at 11014). Median
+observed **+55.12% slower** versus predicted +72.32%. Additions
++57.04% (44), removals +51.31% (10). All 53 resolved slower: Fp
+matches always slower; the one predicted gain is unresolved. **Fp = F0
+on all 52 XF32 bodies**, by design. Only two Half cases. This panel
+does not establish a pressure-clock improvement.
+
+| Arm | GA3 median error | GA3 Spearman | Hits / 53 | Gain wins/calls | GA2 median error | GA2 Spearman |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| F0 | .11122 | .938 | 53 | 0/1 | .42128 | .833 |
+| Fp | .11122 | .941 | 53 | 0/1 | .40681 | .817 |
+| F2 | .31812 | .706 | 49 | 0/5 | .40681 | .817 |
+| F2+GA3 | .27482 | .726 | 49 | 0/5 | .32123 | .817 |
+| zero | .43898 | undefined | 0 | none | .48089 | undefined |
+
+**GA2 secondaries** are nine BF16 additions only. (F2+GA3) − F0
+−0.10006 [−0.18913, +0.00294] includes zero. (F2+GA3) − zero
+−0.15966 [−0.60543, −0.15238]. All nine resolved slower (median
++61.75%): every nonzero method hits nine, no gain calls. No GA2
+removal estimate. **No enablement.**
+
+**Protocol.** E89 `b6a66ca3a62`, evaluator `tools/eval11/transfer.sh
+launch timed L14 1`, E90 `82213df24bb` before E91 `fce8dfd0999` and
+E92 `bebb8b04af3`. `graph/eval11/l14-trace.json:device,windows,batches`,
+`notes/codex-eval11.md:E92`: eight locked MI300X, gfx942 304 CU,
+M3000100, 750 W, HIP 70226015, SCLK/MCLK 131–132/900 MHz at boundaries,
+23 batches, nine same-GPU repeats; first acquisition scored. Only at
+public reveal after the W witness, `cpu python3 -B -m tcov11.results
+L14 bebb8b04af3 --write --ledger`. `tools/tcov11/results.py:report,replay`
+checked origin freezes, chronology, labels, arm projections and paired
+comparisons against E92 `graph/eval11/l14-score.json` `2961b38ce533…`.
+`graph/edits/codex-tcov11-l14-observed.json:measured_delta` `ad3f3f37cbc2…`.
