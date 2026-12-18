@@ -14,7 +14,7 @@ def checked(pin, path, digest):
     return json.loads(raw)
 
 
-def pool(panel, evaluator='ed5c4b14b41', builder='9226e39de21'):
+def pool(panel, evaluator='e34b4db03e0', builder='01baf06ae4d'):
     record = json.loads(blob(evaluator, f'graph/edits/codex-eval10-{panel}.json'))
     result = json.loads(blob(builder, f'graph/edits/codex-ga3-10-{panel}.json'))
     require(record['structural_changes'] == result['structural_changes'] == [], panel)
@@ -47,6 +47,7 @@ def pool(panel, evaluator='ed5c4b14b41', builder='9226e39de21'):
             require(all(one[key] == two[key] for key in ('gains', 'above_two_floors', 'hits', 'resolved')),
                     (panel, name, method))
     print(panel, len(labels), 'paired records and gate summaries agree')
+    return labels
 
 
 def local(name, pin='4661396bca6'):
@@ -66,7 +67,9 @@ def local(name, pin='4661396bca6'):
 
 
 if __name__ == '__main__':
-    for panel in ('e', 'f', 'g', 'l'):
-        pool(panel)
+    labels = [row for panel in ('e', 'f', 'g', 'l', 'l2') for row in pool(panel)]
+    for field in ('case', 'uid', 'body', 'problem'):
+        require(len(labels) == len({row[field] for row in labels}) == 4394, field)
+    require(sum(row['repeat'] is not None for row in labels) == 447, 'replica count')
     for name in ('measured', 'confirm', 'wgm-measured', 'single-measured'):
         local(name)

@@ -788,3 +788,32 @@ and **ρ(Δµs, S µs) .600357 [.567943,.632542]**. Lower workspace bound
 exceeds .5. This is required space, not measured traffic. Output size,
 padding, grid and reduction work can confound the association. Do not
 derive a cost per byte from this evaluation set.
+
+## R37 — cross-panel verdict and correction sent to steering
+
+`python3 -B tools/review10_records.py` with `e34b4db03e0` evaluator and
+`01baf06ae4d` builder: all five measured graph pairs match. 4,394 distinct
+UIDs, bodies, case IDs and problems, 447 repeats. This is an identity
+count, **not** a pooled score. `58057681859:notes/claude-steer-10.md:S23,S25`:
+clarify “Fp = F0” on GA2 additions as a **tie in median absolute log
+error**. `graph/eval10/{l,l2}-labels.jsonl:predicted_pct` shows distinct
+prices on 11/57 L and 2/13 L2 GA2 additions. L's difference interval
+extends below zero but includes it. Sent to steering at 19:24 PST;
+no change to primary or gate. All represented GA3 direction cells on
+G, L and L2 favor Fp with negative upper bounds (marginal tests).
+
+**Decision.** Keep incumbent dispatch and graph structure unchanged.
+For the tested static gfx942 GA3 split edits only, the pressure clock
+with native reduction improves offline error magnitude on fresh panels.
+It does not clear S9.4, validate a causal clock change or justify adding
+the refill charge to that bill. Do not infer GA2 transfer, a gfx1201
+recovery or gfx1260 hardware support. No E embargo breach found in the
+published material under R2/R16's limits. S12 remains a restricted
+analysis, not a preregistered E primary.
+
+History checks use `tools/review9_history.sh` on published snapshots,
+not assurances about future pushes. At 19:25 PST all six refs checked
+had zero flagged added lines: reviewer `36b40ef1204`, evaluator
+`e34b4db03e0`, builder `01baf06ae4d`, workstation `2e3e3bd7a57`,
+steering `58057681859`, product remote `8ab4e9170f8`. The local pressure
+series is separate (R32); peer status and own finalization in STATUS.md.
