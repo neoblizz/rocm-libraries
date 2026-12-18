@@ -19,11 +19,14 @@ def extension(frame):
 
 
 def abi(frame):
-    return {'x1': 'abi1', 'x2v': 'abi2v'}[extension(frame)]
+    return {'x1': 'abi1', 'x2v': 'abi2v', 'x2i': 'abi2i'}[extension(frame)]
 
 
 def transport(row):
     cell = row['cell']
+    if row['release'] == 'Int8':
+        require(cell['dtype'] == cell['dtypeB'] == 'i8' and row['out'] == 'i32', 'wrong integer transport')
+        return row
     require(cell['dtype'] in inventory.SOURCE and cell['dtypeB'] in inventory.SOURCE, 'unbound operand type')
     return dict(row, cell=dict(cell, dtype=cell['dtype'] + '+' + cell['dtypeB']))
 
@@ -48,7 +51,7 @@ def identity(row, kernel):
                 *recipe['size']['macroTile'][:2], recipe['size']['depthU'])
             and row['tiles'] == prod(-(-cell[key] // cell[tile]) for key, tile in [('M', 'MT0'), ('N', 'MT1')]),
             'wrong problem or tiling')
-    scale = {'x1': 'Scalar', 'x2v': 'Vector'}[releases.extension(row['release'])]
+    scale = {'x1': 'Scalar', 'x2v': 'Vector', 'x2i': ''}[releases.extension(row['release'])]
     require(cell['dtype'] == kernel['dtype'] == inventory.TOKEN[recipe['types']['a']]
             and cell['dtypeB'] == kernel['dtypeB'] == inventory.TOKEN[recipe['types']['b']]
             and row['out'] == kernel['out'] == inventory.TOKEN[recipe['types']['d']]
@@ -69,18 +72,22 @@ def validate(row, kernel, arm, item, main, post):
             and main['width'] == kernel['threads'] and main['groups'] == row['tiles'] * parts
             and main['symbol'] == row['symbol'] and bool(post) == (parts > 1 and row['ga'] == 2),
             f"{row['id']} {arm} main geometry or allocation")
-    scales = [7, 0, 8, 0] + ([9, 0, 10, 0] if row['scale_cd'] else [])
+    integer = row['release'] == 'Int8'
+    alpha = 1 if integer else 0x3f800000
+    scales = [] if integer else [7, 0, 8, 0] + ([9, 0, 10, 0] if row['scale_cd'] else [])
     destinations = [4 if parts > 1 else 3, 0, 4 if post else 3, 0]
     tail = [3, 0, 6, 0, 0] if row['ga'] == 3 else []
     words = [1, item['control'], item['traversal'], main['groups'], rows, cols, 1, depth, 1, 0, 2, 0,
              depth if row['layout'][0] == 'T' else rows, rows * depth,
-             cols if row['layout'][1] == 'T' else depth, cols * depth, 0x3f800000, 0]
-    words += destinations + strides * 2 + scales + [0, 0, 5, 0, 0] + [0] * 4 + tail + [0] * 8
+             cols if row['layout'][1] == 'T' else depth, cols * depth, alpha, 0]
+    epilogue = [0] * 5 if integer else [0, 0, 5, 0, 0] + [0] * 4
+    words += destinations + strides * 2 + scales + epilogue + tail + [0] * 8
     require(main['raw'] == words and len(words) * 4 == kernel['abi']['packed'], f"{row['id']} {arm} main packet")
     if post:
         span = 256 * (gcd(rows, 4) if rows * cols > 2048 else 1)
-        expected = [3, 0, 4, 0, 3, 0, 5, 0] + scales + [0, 0, 0x3f800000, 0, 0, 0, 0] + strides * 3
-        expected += [0, rows, cols, 1, parts] + [0] * 6
+        bias = [] if integer else [5, 0]
+        expected = [3, 0, 4, 0, 3, 0] + bias + scales + [0, 0, alpha, 0, 0, 0, 0] + strides * 3
+        expected += ([] if integer else [0]) + [rows, cols, 1, parts] + [0] * (7 if integer else 6)
         require(post['natural'] == row['natural'] and post['gsu'] == parts and post['space'] == padded
                 and post['raw'] == expected and post['width'] == 256 and post['groups'] == -(-rows * cols // span),
                 f"{row['id']} {arm} PostGSU packet")

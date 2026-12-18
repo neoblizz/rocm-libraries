@@ -19,12 +19,21 @@ from split8.screen import exact_keys
 
 
 CACHE = census.DATA / 'index'
-TOKEN = {'Float8_fnuz': 'fp8', 'BFloat8_fnuz': 'bf8', 'Half': 'f16', 'BFloat16': 'bf16', 'Float': 'f32'}
+TOKEN = {'Float8_fnuz': 'fp8', 'BFloat8_fnuz': 'bf8', 'Half': 'f16', 'BFloat16': 'bf16', 'Float': 'f32',
+         'Int8': 'i8', 'Int32': 'i32'}
 SOURCE = {'fp8': 'f8n', 'bf8': 'b8n'}
 
 
 def types(problem, extension='x1'):
     left, right, dest = (TOKEN[problem[side + 'Type']] for side in 'abd')
+    if extension == 'x2i':
+        require(left == right == 'i8' and dest == 'i32' and problem['cType'] == problem['computeType'] == 'Int32'
+                and problem['computeInputTypeA'] == problem['computeInputTypeB'] == 'Int8'
+                and not (problem['useScaleAB'] or problem['useScaleCD'] or problem['useBias'] or problem['useE']
+                         or problem['useGradient']) and problem['useScaleAlphaVec']
+                and problem['activationType'] == 'Hipblaslt_all' and problem['activationComputeDataType'] == 'Int32',
+                'wrong integer ABI')
+        return left, right, dest
     mode = {'x1': 'Scalar', 'x2v': 'Vector'}[extension]
     require(left in SOURCE and right in SOURCE and problem['dType'] == problem['cType'] and problem['useScaleAB'] == mode
             and problem['useScaleCD'] == (dest in SOURCE) and problem['useBias'] == 1
@@ -109,7 +118,8 @@ def schedule(item, blocked):
     if (internal['version'] != 3 or internal['useSFC'] or
             not all(internal[key] for key in ('gsu', 'wgm', 'staggerU', 'useUniversalArgs'))):
         return 'control_word'
-    if item['abi']['packed'] != {2: 188, 3: 208}[mode] + 16 * item['scale_cd']:
+    sizes = {2: 156, 3: 176} if item['release'] == 'Int8' else {2: 188, 3: 208}
+    if item['abi']['packed'] != sizes[mode] + 16 * item['scale_cd']:
         return 'packet_length'
     if item['threads'] not in (128, 256) or size['matrixInstruction'] != [16, 16, 32, 1]:
         return 'matrix_or_workgroup'

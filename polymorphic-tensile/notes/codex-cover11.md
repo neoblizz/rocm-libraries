@@ -682,3 +682,61 @@ the closed exposure registry. `tools/cover11/admit.py:history,primary`
 checks predecessor hashes and fixes the test. `tools/cover11/forecast.py:calibration`
 checks the C14 definition, profile and receipt with array replay. It
 accepts no profile on L3. All 32 masked focused tests passed. No timing.
+
+## C18. X2 CPU preflight and X2i contract [not admission]
+
+The C9 builds finished on the CPU while the evaluator prepared L3. No
+pool gate or X2 draw yet: the C14 probe and L4 take priority. X1 still
+uses `abi1`, and its excluded cases have not changed. The following are
+**exposed** verification inputs, not held-out selections. Never put these
+UIDs or aliases in an evaluation set.
+
+**Verified CPU.** `tools/cover11/inventory.py:index_table,schedule` bound
+the five X2v files and the four i8 files. Of 5,371 vector schedules, three
+in VectorR TN are refused (indices 4369 and 4371 at the schedule guard,
+4370 fixed GSU 5), one key each. 4,369/4,369 i8 entries pass the schedule
+guard. No schedule pass is a timing or a result on all its mapped keys.
+The C12 masked pack produced 19 X2va packets for eight bodies. C7 backend
+rehearsal `tools/cover11/cpu.sh python3 -B -m cover11.price x2va` priced
+all 16 endpoints (row SHA-256 `7705892327a4…`). No eligibility change to
+Fp. For X2ia, seven bodies, 17 packets; an initial CPU rehearsal using
+`tools/ga3_10/forecast.py:references,native_post` and
+`tools/busyrate9/reduction.py:price` returned all 14 endpoints with
+4-byte output/workspace. Both still need a byte-identical pool pack,
+live verification and exclusion closure. 37 focused masked tests passed.
+
+**Claim.** An i8 × i8 → i32 strict split uses a distinct no-bias ABI.
+X2ia `graph/cover11/x2ia-packets.tsv` and the serialized code objects
+contradicted the draft 160/180/116-byte assumption: 156/176-byte main
+(GA2/GA3), 120-byte post, output/sync pointers at byte 124/132 on GA3.
+`tools/cover11/integer.patch:Packet,Arm,generate,compare` and
+`tools/cover11/wire.py:validate` require the actual lengths, integer
+alpha=1, beta=0 and correct pointer tags. Signed input magnitudes ≤127
+and K ≤65,536 give absolute sum ≤1,057,030,144, no i32 overflow. On the
+exact even-K pattern complementary factors contribute 2 per product
+before row/column multipliers, with a signed count equal to the largest
+power of two ≤ K. Require exact output, bitwise equivalence on identical
+rows/columns and repeat checks for both arms. No i8 pressure transfer.
+
+**Command.** At the commit introducing this section and the subsequent
+published blind jobs, after C17 in pool order (C6 lock protocol):
+
+```sh
+tools/cover11/cpu.sh tools/cover11/packer.sh x2i
+tools/cover11/cpu.sh python3 -B -m cover11.inventory --only Int8 --jobs 2
+tools/cover11/cpu.sh python3 -B -m cover11.proof plan x2ia --only Int8 --write
+tools/cover11/pool.sh build abi2i
+tools/cover11/pool.sh pack abi2i x2ia
+tools/cover11/cpu.sh python3 -B -m cover11.proof jobs x2ia --write
+# Commit and push jobs, then:
+tools/cover11/pool.sh run abi2i x2ia proof7
+tools/cover11/pool.sh fetch abi2i x2ia proof7
+tools/cover11/cpu.sh python3 -B -m cover11.coverage --extension x2i --write --ledger
+```
+
+**Done.** Require 56/56 untimed checks, no substitutions on failure,
+then request a separate evaluator draw. C12 requires 64/64 on X2va.
+For both, request strict GSU on GA3 Fp (= F0) vs zero as on L3 and
+GA2 F2+GA3 vs F0 and zero. Propose no additional pressure treatment.
+Await the registered sampling protocol, not performance labels, for
+the cohort names and bootstrap seeds. No X2 panel by the builder.

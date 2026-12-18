@@ -1,6 +1,8 @@
 """Usage: tools/cover11/cpu.sh python3 -m pytest -q tools/cover11/test_inventory.py."""
 
-from cover11 import census, releases
+import pytest
+
+from cover11 import census, inventory, releases
 
 
 def test_x1_footprint_including_scale_cd():
@@ -34,3 +36,15 @@ def test_x2_separate_dense_abis():
         assert (counts['files'], counts['solutions'], counts['exact_keys']) == expected
         assert not population.intersection(files)
         population.update(files)
+
+
+def test_integer_compute_input_and_epilogue_are_descriptor_fields():
+    integer = dict(aType='Int8', bType='Int8', cType='Int32', dType='Int32', computeType='Int32',
+                   computeInputTypeA='Int8', computeInputTypeB='Int8', activationComputeDataType='Int32',
+                   activationType='Hipblaslt_all', useScaleAlphaVec=1, useScaleAB='', useScaleCD=False,
+                   useBias=0, useE=False, useGradient=False)
+    assert inventory.types(integer, 'x2i') == ('i8', 'i8', 'i32')
+    for change in (dict(useBias=1), dict(useScaleAB='Scalar'), dict(computeType='Float'), dict(useGradient=True),
+                   dict(activationComputeDataType='Float'), dict(bType='Half'), dict(computeInputTypeB='Float')):
+        with pytest.raises(ValueError, match='integer ABI'):
+            inventory.types(integer | change, 'x2i')
