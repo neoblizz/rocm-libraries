@@ -54,6 +54,16 @@ def closure(group, check):
             require(sha(data) == 'cd85613f0ffe2b541872244ef6325fd09f958eeb0e83e2b5f62e3abea6262e1d', 'C16 catalog drift')
             entries.extend(parse(data))
             proof['C16'] = dict(catalog=catalog, sha256=sha(data), controls=0)
+            catalog = directory + '/b0-aliases.json'
+            data = subprocess.check_output(['git', 'show', f'{tip}:{catalog}'], cwd=ROOT.parent)
+            entries.extend(parse(data))
+            digest = sha(compact(entries))
+            require(len(entries) == 172011 and digest == '3557f074c462eddfb7809191b113aad7530d9148541a71122f9ed9179e5a0640',
+                    'C19 joint directory drift')
+            proof['C19'] = dict(catalog=catalog, sha256=sha(data), joint_sha256=digest, entries=len(entries))
+        if ref.endswith('codex-cov12b'):
+            data = subprocess.check_output(['git', 'show', f'{tip}:{directory}/aliases.json'], cwd=ROOT.parent)
+            require(sha(data) == proof['C19']['sha256'], 'B0 catalog changed')
         for name in git('ls-tree', '-r', '--name-only', tip, '--', directory).splitlines():
             if not name.endswith('.json') or not any(key in Path(name).name for key in ('plan', 'reserv', 'control', 'proof')):
                 continue
