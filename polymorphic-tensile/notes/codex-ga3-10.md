@@ -135,3 +135,101 @@ No ATT per S1. `capture.py:stage,run,locked` uses published Git objects,
 `ptq timed` and `ptpool.sh` with per-device locks, idle checks and a
 barrier. GPUs 0–5 only after the evaluator's blind pass. ROCm 7.2,
 MI300X, 750 W only. No changes to the installed stack.
+
+## 4. Real incumbent attribution [measured; calibration only]
+
+**The handoff hypothesis failed.** Between four and eight parts, median
+paired last-ready → winner and sync-frontier changes are both **0.00 µs**.
+The main completion frontier grows **6.225 µs** even though an individual
+wave spends **4.63 µs less** on its prefix. Also, reads/adds grow 1.08 µs
+on the frontier. Do not use a synthetic election constant. No E prices.
+
+`graph/edits/codex-ga3-10-calibration.json:stages.all.median_us` (body
+medians of the 16 visit medians, µs). Wall columns are successive latest
+completion frontiers starting from earliest entry. Wave handoff uses
+the last producer for the same wave key, not the winner's personal wait.
+`tools/ga3_10/events.py:stages,combine`. The last nonwinner drain has
+median zero for each g. For unsplit, direct epilogue setup appears under
+setup. Median columns need not add. The event column is uninstrumented.
+
+|g|Wall main|Setup|Write|Sync|Read/add|D|Wave main|Writer|Handoff|Event|Copy/event|
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|1|36.49|.98|–|–|–|.72|35.68|–|–|39.49|1.018|
+|2|26.60|1.08|.55|.93|1.08|1.08|21.40|.88|.82|31.46|1.040|
+|4|28.93|1.09|1.12|.36|2.39|1.04|13.27|1.16|.36|36.27|1.035|
+|8|35.09|1.08|.99|.36|3.57|1.00|8.24|1.16|.32|44.50|1.041|
+
+**Where does the wall growth come from?** Additional diagnostic within
+the frozen main window, `stages.*.paired_8_minus_4.tail`: for the wave
+that finishes the prefix last (first slot breaks ties), its **start**
+relative to earliest entry shifts +11.345 µs and its own prefix shrinks
+4.93 µs. Latest entry irrespective of winner shifts +11.40 µs. This is
+not direct evidence of scheduler stalls. Earlier waves can be computing,
+writing or reducing; those intervals can overlap later admissions.
+Do not sum wave delays over the entire grid. Paired medians by regime:
+
+|Natural|Bodies|Wall main|Latest entry|Wave main|Wall write|Wall sync|Wall read/add|Wall D|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+|One|116|+17.505|+21.855|−2.80|−.04|0|+3.562|0|
+|Split|412|+4.900|+9.745|−5.30|−.04|0|+.777|0|
+
+**Stochastic cross-check.** `tools/ga3_10/pc.py:dispatches,process,summary`,
+`graph/ga3-10/pc.jsonl`. All 67,584 targeted dispatches bound to the
+registered jobs, device, grid and loaded descriptor. 307,618 samples
+matched exact operations. 105,620 other-dispatch samples ignored. One
+target-dispatch record had a **different code object** (dispatch 1528,
+g=8, expected 8, got 3, PC offset 5776). First decoder stopped. Quarantined
+that single sample under `refused`, never remapped it. No clock data lost.
+
+|g|Bodies with samples|Samples|Loop|Poll|Partial|Election region|Read/add|
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|1|313|125801|71075|0|0|0|0|
+|2|299|62016|1956|18373|809|602|3492|
+|4|270|57002|1276|0|1004|1314|18105|
+|8|257|62799|1040|0|766|1121|24678|
+
+Only 256 bodies supplied samples on **all four** arms, 325 on any.
+Zero samples are not zero cost. The g=2-only poll and increased reducer
+residency on the election path are consistent with the clocks; availability
+and concentration differ by arm. No PC count enters a price.
+
+**Original-only positive-slower contrasts.** `:measured_delta` uses
+`tools/ga3_10/attribution.py:drifts,calls,diagnostics`. First pass only;
+between is on unchanged baseline in pp, scaled by the measured ratio
+when resolving. Resolved sign hits / predicted gain hits:calls below.
+Every edit stays off: the population was already exposed, and all
+three contrasts here are *from 1*, not a claim of untapped opportunity
+on shipped natural splits.
+
+|g/1|Median %|Between|Resolved|F0|F1|F2|
+|---:|---:|---:|---:|---|---|---|
+|2|−25.23|.743|517|503 / 390:411|491 / 390:425|490 / 390:427|
+|4|−17.25|.686|499|480 / 317:348|431 / 325:419|430 / 325:420|
+|8|−2.71|.795|503|435 / 193:198|379 / 257:406|386 / 257:399|
+
+**Capture proof.** `3dbf6bfcbbd`, `graph/ga3-10/receipts.json:runs`,
+`tools/ga3_10/audit.py:audit,transcript` and `attribution.py:private`.
+ROCm 7.2.0, gfx942, 304 CUs, M3000100, 750 W, reported 100 MHz wall
+counter; actual before/after clock snapshots in each run, not assumed
+constant under load. Eight-body pilot on GPU 0; validation, events and
+profiles on GPUs 0–5, identical device and gate digest per body. All
+2,112 arms × four patterns × two poisons passed. All 33,792 primary and
+3,456 repeat clock buffers passed (58,956,480 + 6,088,320 wave records).
+First PC staging attempt did not produce a pool run; the sole full
+profile run is `pc2`. Six workers exited 0. Pool elapsed seconds / idle
+fraction in assigned-device busy sensors: pilot 71.179/.112, validate
+50.388/.286, events 79.629/.173, profile 251.591/.105. Periodic `ptq`
+ownership polls missed 2, 8, 10 and 16 respectively; the busy sensors
+and locked start/exit records are separate. Locks released by ~16:37:08
+PST after S1's clock correction. S2 device isolation for local HIP work.
+
+```sh
+# Acquisition recipe only, not a request to rerun the expired contract.
+# Under tools/ga3_10/transfer.sh with PT_POOL_HOST set privately:
+# pilot pilot1 0; validate gates1 0,1,2,3,4,5; events events1 0,1,2,3,4,5; profile pc2 0,1,2,3,4,5
+export PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1
+data="$HOME/pt-data/codex-ga3-10"
+python3 -B -m ga3_10.events "$data/events1"
+python3 -B -m ga3_10.pc "$data/pc2"
+python3 -B -m ga3_10.attribution --private # omit --private for public summaries only
+```

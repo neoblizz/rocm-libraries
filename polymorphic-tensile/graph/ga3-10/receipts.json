@@ -1,0 +1,572 @@
+{
+  "runs": {
+    "events": {
+      "batches": 59,
+      "elapsed_s": 79.62899994850159,
+      "end": {
+        "ended": "2026-12-18T00:31:13.849+00:00",
+        "meta": {
+          "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+          "power_cap_w": [
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0
+          ],
+          "sku": "M3000100",
+          "skus": [
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100"
+          ],
+          "time": "2026-12-18T00:31:15.882420+00:00"
+        },
+        "missed": 10,
+        "status": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "use": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "idle_pct": 17.263681592039802,
+      "ledger_sha256": "b1934c9e9cda5f89954d1d4789961497359ed199f6bd88d786289f4518d6d7c2",
+      "receipts": {
+        "events-0-000": "51400eab96a33f73ca3a945dfd1154f8c48ce50e5843304f6bd907b6853c3f78",
+        "events-0-001": "b77f0d07b25156aa7522cacfb4bcd825acf8557d4f9a8433a1a4f211f46267ab",
+        "events-0-002": "99fbe7faf2bc980a88346942f9a49418cc792896449828c793ae0907153f5a9a",
+        "events-0-003": "1a72be2d2c63f91e45d0307fc83c967f27373f12512cb5018ff85b9cf72ada98",
+        "events-0-004": "ae48f411eb2e21928d1bc05be40d734f11e3f474ee54478f8171a2abd78578ab",
+        "events-0-005": "52bfbd811c7ee20686ecbda2da76fce693260f07213055039fd537b20975b68e",
+        "events-0-006": "39ed01cc91d70634d905af08bbe30797502fb27a9ed74de40cc2e945335b11cf",
+        "events-0-007": "53aafa6d5199e3a31274609dd3fda6daf3920946c32ae75e869e16d911c31ac5",
+        "events-0-008": "8f8194e4d6ee395a356077beedbe847be64cb9acba5f3d53810c08aff96d8099",
+        "events-1-000": "7d846644f13208da9007cd388dcedbd545e06077e95e7cd01599754f9614d73c",
+        "events-1-001": "29654cb97b6e00740e87fc6ca284e6c839a58cea94594d7c26cd20fc9972fe2f",
+        "events-1-002": "e3db3b96b314ea92836dbf9bc4414dd47686b79bd11abded30f6bb2b349e5352",
+        "events-1-003": "14e655658a85f4ffa6eab7e5c918621b8abbd41a4a7ce7bc401c76bcab217979",
+        "events-1-004": "4654e7e2137996002ad63d2ffd780d35939344b1589123059335e30109c0aa25",
+        "events-1-005": "c6da257e2a90ab3052ed70aa7dc29632dda381cd0dc7bc3208a643c6e13f4178",
+        "events-1-006": "97e05e6fa88ebe78698c0f23e2feb7e525fd4b23a65e89b5a5419eaa139d1874",
+        "events-1-007": "7184b492add7991f3efc4e974d108f0bb96ea1b5578bf2c5a97e7f3369f8f96a",
+        "events-1-008": "bd13e3aff4ae8a45b39709c8fd5710ec5a13928401294498955de55c146faeb9",
+        "events-1-009": "1e926d72b862d9ca74e8f84841106ee04c1f1ce4b6382d1e8d1b97b9fb3bcb0a",
+        "events-2-000": "6fdcdcd4958c772e984fa5b792a9c79ba39c498ba5cdef562f0ed7e47467d500",
+        "events-2-001": "377f65a1b2305c957bd25055e21f7c77af4605281080708d85726ebb45d14874",
+        "events-2-002": "5ac58227e40d7eefa60efabf54b19a54065d69af084f9f848021dad47ddd2a34",
+        "events-2-003": "39ad43ff6557385ea916ada88b3522502abffd6879eac510041bbfe3383d4ad2",
+        "events-2-004": "645f765bfb77e318ef9f02b69b941ee0e844e452d72e2685f4c6e3829ae7f537",
+        "events-2-005": "6aa74fcb546b354f20b278ff4e4e282152ee77ea431a6cbc04058247c1e5506e",
+        "events-2-006": "1250a9d482c5b29c6243c17eaefd0faaa27236bbdb66636071d05564d2e340f9",
+        "events-2-007": "90135763f13c124b99ac949eab84433713214c612a5eed4ed9219bc4d6015d88",
+        "events-2-008": "db3b799a3b499884a00c2bb103a22ae70eae55c6504ca1ea891df9c202d2c792",
+        "events-2-009": "80ccd156aa5e478b2ef100c0fc26d0a5fd7ab1f50995ad2ac365984fcc2b256d",
+        "events-3-000": "bbfaa5cb58a86ee21f66d11bd5d4deb4b2d25325a41a7034d0c2119a99e98714",
+        "events-3-001": "9561995657c28e6aaef9bd49aca59854f170d3fa396dfbde69d99a95548da1e0",
+        "events-3-002": "e2ca0804d128eed213fc25d673ecffce15e714ff87ee6c1687ad38a9073141ab",
+        "events-3-003": "3469a7121f88492e316b9d74d31c114834d75d970bcc71134f3d1bd8dcf1dda3",
+        "events-3-004": "0ee75b1cd15690c829565dbe38919b65a639b7fd38e9e3d520cde5065a47b46c",
+        "events-3-005": "7d32a10960327f2024e3f0cc4a58543495a8822cd03c94c2988d3e56ce390a4c",
+        "events-3-006": "c6ec070cfbfbd3af33c51ed5baeb927c7130ab5d2c91c8f30f783713d06f2c5e",
+        "events-3-007": "4ee034d785972a2d209471f0addec08f135927fbeaf02138830dcb1d03895243",
+        "events-3-008": "a992a6a4f3f5c803313e90a7e0ccc84bd4dd80b3889010accd656ad7de9d79db",
+        "events-3-009": "c77c5238bd10abae06e0c86fbb5f6267684166b20052db61fb297eb833b65985",
+        "events-4-000": "0b0b5276fac932a1d778d3cfe3bff428e32ee48a4d75eb6a5f363398d362a49d",
+        "events-4-001": "1e313503e8c16cdd76beb4ac8e109b6b9edd696712b3f05bdd6aefe3f81f6811",
+        "events-4-002": "36c69cd7f8af452d14c3763a42e77b4d283e1b240078bcbdb6332a0f2cc9fcfa",
+        "events-4-003": "a8ff053a67c35e5bf28371be9d7cefb645f32124b6de7e5b07235a1fb1cfd416",
+        "events-4-004": "914a336af22663544d049a994fa0412e4dbb98b373dd0757cfa76dac847f9241",
+        "events-4-005": "976af43975fa1e3d4686e44da200f9962d27951aa55b38b28690e031644b7eb1",
+        "events-4-006": "7a354fd2762f35d2e728930789fa4811267112cfa9a0688b5b2e823281a64c1c",
+        "events-4-007": "16e4faf7c7b4f424ccf4797249893752986775ddc8e2acfd31c122a66ab82cfb",
+        "events-4-008": "6ca5fe9f1e685777b5614c6c40aeb56c28c5399ebf3363d7972b5a17a36f9795",
+        "events-5-000": "f29b297f41597849c2ce1f5920962fdc20ff64d9eb9f1cccb3639af4f9abaa07",
+        "events-5-001": "1105ccee79b306cb3c5c42f5a5ca4338858572e2b039172e706f5af4c56bdb63",
+        "events-5-002": "753b2ef88d82f5a4cd40be6f473b09055a631120bbafd9e8d2b5b9c4066c48a8",
+        "events-5-003": "f603bb82d04694b785b179a6bc15a1b24f2fcd360fef91eb7d54a7aa6cdc2b54",
+        "events-5-004": "ee25a62e8d5df5ab5a43aef421d595b10d602ecf2da5c4d238fc2fe63cce774c",
+        "events-5-005": "679559eca0478550a69625ee67190b4ba0bd8bbdda2e9f48f2e6e78b6d793f4c",
+        "events-5-006": "345fc0b08afbae7bc7b00b237ff664ef57d3326060b59789f47338242fa63668",
+        "events-5-007": "09aff5be4ac9b0bf24b6729d57ef9f664a2f5d36e8c5543af173ea40dce83a6b",
+        "events-5-008": "c851a532aeed45716880fd9e38a55f15bfb73b2d40aa66f9f9a1d3e8f802cefb",
+        "events-5-009": "f546e5a330329d98893a88fa234ec38b86db918e6c06dc2f2079caa3067ebf8c",
+        "events-5-010": "3726e609c611a17c6c874be3b8f9f827937fd26f5b1ec0e5a7044fb64dcf2590"
+      },
+      "samples": 335,
+      "start": {
+        "commit": "3dbf6bfcbbdb214f02d283d01c86a60405be57d1",
+        "freeze": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
+        "gpus": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "jobs": 528,
+        "meta": {
+          "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (131Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+          "power_cap_w": [
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0
+          ],
+          "sku": "M3000100",
+          "skus": [
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100"
+          ],
+          "time": "2026-12-18T00:29:54.212191+00:00"
+        },
+        "mode": "events",
+        "rocm": "7.2.0",
+        "time": "2026-12-18T00:29:54.220+00:00",
+        "use": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "pilot": {
+      "batches": 6,
+      "elapsed_s": 71.17900013923645,
+      "end": {
+        "ended": "2026-12-18T00:27:42.302+00:00",
+        "meta": {
+          "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+          "power_cap_w": [
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0
+          ],
+          "sku": "M3000100",
+          "skus": [
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100"
+          ],
+          "time": "2026-12-18T00:27:44.797173+00:00"
+        },
+        "missed": 2,
+        "status": [
+          0
+        ],
+        "use": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "idle_pct": 11.188811188811188,
+      "ledger_sha256": "b17fb5cb8c5345500938fbf11f0b744f45cf188569f8f2132a2db2245da6ead4",
+      "receipts": {
+        "events-0-000": "d89abe0b11f03f4bee59ee1ef45fb5cca49b6c9243156a352d7984db8541ebcd",
+        "events-0-001": "6bb7e1869f70ad27e9c9f3a39d2929fc52918668a331223e968a568cccd54d63",
+        "events-0-002": "d98928175233c12aab978ff834079ffdea7f765d320b22b343f66e777d5b9b7a",
+        "profile-0-000": "0f878ce833797c8c658bf344702acecd9bbf10513b840e1715c1d523edb007df",
+        "profile-0-001": "db39786a743452042b8ac40493d795bc44765533b9005c9593ae181ef6335ef0",
+        "profile-0-002": "f53a2a04e5f2ddd0f8a6389eb071eb1c36e7af9081ce661d735544e4674b0e2e"
+      },
+      "samples": 286,
+      "start": {
+        "commit": "3dbf6bfcbbdb214f02d283d01c86a60405be57d1",
+        "freeze": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
+        "gpus": [
+          0
+        ],
+        "jobs": 8,
+        "meta": {
+          "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+          "power_cap_w": [
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0
+          ],
+          "sku": "M3000100",
+          "skus": [
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100"
+          ],
+          "time": "2026-12-18T00:26:31.113491+00:00"
+        },
+        "mode": "pilot",
+        "rocm": "7.2.0",
+        "time": "2026-12-18T00:26:31.123+00:00",
+        "use": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "profile": {
+      "batches": 42,
+      "elapsed_s": 251.59100008010864,
+      "end": {
+        "ended": "2026-12-18T00:36:15.480+00:00",
+        "meta": {
+          "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (131Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+          "power_cap_w": [
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0
+          ],
+          "sku": "M3000100",
+          "skus": [
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100"
+          ],
+          "time": "2026-12-18T00:36:18.238544+00:00"
+        },
+        "missed": 16,
+        "status": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "use": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "idle_pct": 10.522742701968772,
+      "ledger_sha256": "566a9dabd304ac5235b143abecc9cf063bafd29ac303cb11d7c134cfd2b93dbf",
+      "receipts": {
+        "profile-0-000": "036f65fbf0c6bac8a14544df0b5dc26a468c582aace8661b849e30e9ded85a7f",
+        "profile-0-001": "ac24af2996dbbfdd1b7fc3a063f2476d5eb32b9269c2866b30edb466c9482b65",
+        "profile-0-002": "f453b780aebd27a0964029888e316601afebb4a3c6f172d4a98fe22b5e796a09",
+        "profile-0-003": "26493b921f6492f2bfc52dd4eee3f0fa8381b0ab457952dc911e1083e0c84fcd",
+        "profile-0-004": "17b19e61372ecb7c3468e12402b9cd139795d109ef70444f7bb96312d87a7651",
+        "profile-0-005": "aef62cf91af77c366980d05d7abc5eca99a3817cb434320fd401b6c3b83efb1f",
+        "profile-1-000": "6607269b56dae44239fa8c10c9694518db791cd7868376f98ce5290af7dcc9a0",
+        "profile-1-001": "be3e6f5e26611c93526763446e0880ae28a4e5848c3265a2dbd9a6b81eb8a405",
+        "profile-1-002": "041eaa57996f722205150835f5d13ff81f5322181ca2792db4ee8012f28f474e",
+        "profile-1-003": "4306b9da2692d73c50bff935230f77256c768a5589ab50a351dc521eaac1c5cb",
+        "profile-1-004": "74f1ccbd523721e874d9fa9e3d5237c4d72a6e41a313490e2a79711cd4d1c124",
+        "profile-1-005": "9b3576030701aee61f864ef3a8bcfcf4b260353d1466394b9650b4645eb21b9c",
+        "profile-1-006": "1e8976b75b04fb4de5b51d330e5a9335256993c440edc1755d62fe818bfbbfc3",
+        "profile-2-000": "edf460c415e21773cca9c81f71bce3f75af16d8ae2966c767d785dc59a972fbc",
+        "profile-2-001": "9ed8807aa04f8e1073b6a28bffa66d501c575aa0002cfd591a0088b5b161d93b",
+        "profile-2-002": "75b2b110340b0ce89f6d28dc054146db7f9fbd3ba1b9e7a0750b0691abe9c77b",
+        "profile-2-003": "947e775d88d95a73477e0a515e01a9e277dba58ad72c56c0aa4e7a351d3171dc",
+        "profile-2-004": "24741d234d251136c083e820f5ff40c02b03a6dbbb46b1003727d97c0e393ab7",
+        "profile-2-005": "5f487780dab82d0636e98569b3cc9e102fca7cbe4df6bfc8727cfbee79384259",
+        "profile-2-006": "7cd23b65a6bc7ee2aa4f1293ea50c9c7bcd1fea4a17d867d0deaa38a875525ec",
+        "profile-3-000": "abe6c3b4d48072083f4d705c76d0328a10a7ee26601009179d4332ca2e21cdbf",
+        "profile-3-001": "afc78a738b4e6f0f44e0f0a9390c52f710a4189abbb9fc04ab7f91eed1573ee4",
+        "profile-3-002": "23de4293b8110cdf46daf15e67b06abfb5761ec647e0f6a8bb1ff36bc7dc3a6e",
+        "profile-3-003": "a03ff68c2984fa49985cc8c07641b1112e5a6d99f72ef53d1781fa9569b4e848",
+        "profile-3-004": "be5656d301a5a5038e4abbef1ef46e033910740ce7188e693df8ac29e9079ef4",
+        "profile-3-005": "7bfb6d82acf2bac1ae9a3a11cfe61b043bfff5cbccf2d42ea54f42027377be3f",
+        "profile-3-006": "6ee36d5e5471781226c280559ef4967a93d9c602f21addd8463b19c451f9b00b",
+        "profile-4-000": "27a1358aab550bab11bba21c135c567a9abe691f82f67ef2083f1b5b02b7e2f3",
+        "profile-4-001": "4bc7159e3ded267e24f6166457e87d8c76747c43d313e4bcbbdc906ce4e758dd",
+        "profile-4-002": "2317d0c6898ba88ba12552c134781d5fb95e8dbe20a687dac3fbc4dc6e4c569e",
+        "profile-4-003": "f633a373a3e93758ac3980c9967234b24d8af0de14816cd2ca771a56085a6ded",
+        "profile-4-004": "a6da753df2b5728031ec0fc4ff6fa0530142b4060da9a44265e99bbd3669283a",
+        "profile-4-005": "4797a0edfbf055c3479e5f99e7ab47063fb03c87d74a7f88253a7256c655924a",
+        "profile-4-006": "88adee840d30be27024aaa2c62b2146a0edf8f8800bce4ff3cd0aeae8f0aaead",
+        "profile-5-000": "6f6645b9f87af9e89113fc14450d5ede48334bc718a20a479edc9fd1f9904a2a",
+        "profile-5-001": "2f5430555e2866ec02a3354d0fb156d54a8bbc6ae58880d5d2a019f3e6e7c8b9",
+        "profile-5-002": "274f7027e37ecffd68612ec78cc957093d6964e4e372a5a1f3353cf605e7649b",
+        "profile-5-003": "a057300be1e1ac54c60125843fdddfba63524612f50de144034e66feaf62dfad",
+        "profile-5-004": "811ce8d43fede52a0361d193c55e009312998105589662f449f9750cd0cd6224",
+        "profile-5-005": "c767975bf334141e4f5738bc51f6e99160c012fe2d6a1967c87757588a0b0ffb",
+        "profile-5-006": "5a588b84fa38fb6d91112d3514640174f378b675fa984e634d537f60735acdbe",
+        "profile-5-007": "e5fb11a193428c76d7f0bd0131aa055c7c73057d50c17b2b2c159bd3c0e33b16"
+      },
+      "samples": 982,
+      "start": {
+        "commit": "3dbf6bfcbbdb214f02d283d01c86a60405be57d1",
+        "freeze": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
+        "gpus": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "jobs": 528,
+        "meta": {
+          "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+          "power_cap_w": [
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0
+          ],
+          "sku": "M3000100",
+          "skus": [
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100"
+          ],
+          "time": "2026-12-18T00:32:03.884564+00:00"
+        },
+        "mode": "profile",
+        "rocm": "7.2.0",
+        "time": "2026-12-18T00:32:03.889+00:00",
+        "use": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "validate": {
+      "batches": 42,
+      "elapsed_s": 50.38800001144409,
+      "end": {
+        "ended": "2026-12-18T00:29:30.075+00:00",
+        "meta": {
+          "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+          "power_cap_w": [
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0
+          ],
+          "sku": "M3000100",
+          "skus": [
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100"
+          ],
+          "time": "2026-12-18T00:29:32.133077+00:00"
+        },
+        "missed": 8,
+        "status": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "use": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "idle_pct": 28.594771241830067,
+      "ledger_sha256": "9b4778d4a14d8c91529b5b861e944a67bdfc7d96a8689c90c5fb4f80d54781f2",
+      "receipts": {
+        "validate-0-000": "af53017543141582443152870bb37e5c84409567a1cc04b8e284ff690028e45b",
+        "validate-0-001": "60a200d6727e02e9b8888b9525ef5d85e3f7dc09267bfe64fcdf77a420da02d0",
+        "validate-0-002": "5a652d8f973c5b1eb4b2382e27003887a936b137740cb6ada559963234fc1c88",
+        "validate-0-003": "ba1f5f87ee5c34e423d77d6c14230fca326bf7eee7837893ccc5e2181a58b40a",
+        "validate-0-004": "b8d9871b7cef1e7eb13390137cec2b6ebc6128f18d7d9917ee3f980d3c4a8a72",
+        "validate-0-005": "f357783f1ffb81d7faba322cb7a034b5f604c7a908bb0d28f8f2a0161c1db082",
+        "validate-1-000": "2738a95417c20ed523a3804bc43af11c680f394199e57b7c94851642e7e7232a",
+        "validate-1-001": "95c2dd15cab38d6e4e2ceeeac2cba99bddd098565229045bb2cec29f0564e83c",
+        "validate-1-002": "6ab13ff213d2782f75adfd6a62e6730d68e91a93c074b33d205ae1aa3279b8f2",
+        "validate-1-003": "b897f2df98702fe47595c860436b20a1eb03eefe4cad2802ea6d046ec04a9d57",
+        "validate-1-004": "b20fe41b05af99a1805182572742e73304e0d6f774e8df47a08b83da12432bb4",
+        "validate-1-005": "dfe4b9795f02721227feb2f9ddf93e4897c757b475c2a2f62bfe2b7714c7fbd9",
+        "validate-1-006": "fb16974b25edf326d1a2ae28085fb6e979631ac3faa37779826ca8eecd23508e",
+        "validate-2-000": "978e1ed5e8e2d0cd96ae58bccc88db6381b9d81211089291fc844f2420fbecfc",
+        "validate-2-001": "0052cf6494497477cde59c7699819498e56aee8ae0ac3a2cb5ac2b5846b0043e",
+        "validate-2-002": "a771b512898105a2ce10137067ece64eb4e95835e87ea8098c9b2ad302b477d5",
+        "validate-2-003": "f8127fd50ea2fa0730f883544178ca6ca212001785d71b48a6ddbc24d10ad6f1",
+        "validate-2-004": "93fb333c6725b9951948e18197a6215da53ac54f743448ef5ebbf7adc63ae2d8",
+        "validate-2-005": "17b4337907052ba9fa4d20829c40325675b387828b9ed611791d23b45069da9a",
+        "validate-2-006": "0b7e77f99c5f0f35552b89eb9d55320ca431c865c28bfe9364968196235a9451",
+        "validate-3-000": "eac036921b49849b1cd0d1064b7ebec0978e70c1fd5d4c4f7b73fb55a3221cb5",
+        "validate-3-001": "e090c75a6eae805a5ee76159fa4ff1ece8f7bb4e66b8744911cc0b156c973daa",
+        "validate-3-002": "bf8368a00f67266959ae74911fa0ffcd6ea4471a44f5a89bc9d041528a755559",
+        "validate-3-003": "3f425c4c993ad1c8375929d9c537fcc7b112fc80ea37f97921d5b227980711d0",
+        "validate-3-004": "3bfeb8e0739aa02951fc0c48e833fc778a998d081fb0ac5db4c0a5f38f876e9f",
+        "validate-3-005": "ebab51dc9bf17f31768759e6876010e541461022507b157d5bfedd0cbd503879",
+        "validate-3-006": "285a23e67d53280483c2c85dc8eab4f27a4048c9148186969249c4b0b379ef4e",
+        "validate-4-000": "931638daa57e49b33c094760dc5806f08ba8b03b5a4ec861fd6528348492da02",
+        "validate-4-001": "622acf08346d5ffc06362ebc8e2906bf34769e35c3e873b798b35bc0bde0d22e",
+        "validate-4-002": "1a705bb3ed520034b9e460ab20c34ef88f05a3cd316b0be5107eaba1029a1b27",
+        "validate-4-003": "2a9213c8509630f7b425f7b0141b0c9e868f4cc0d07880960a5fe7e9214047c2",
+        "validate-4-004": "fba5cbe2edaa1c5755b1c704fb99fa5366bbd8cb4874bff59931dd5402eac42e",
+        "validate-4-005": "e17b4347187c8a41fe6b0e00f2c682c2921dee9c1f3d6692a8478c6bc3b718d9",
+        "validate-4-006": "8f5d7dad5ab28af6a9e38e6eed7856f6ac790e48a150f5bfd8bac210006c4631",
+        "validate-5-000": "9649c8861c204a73cce5844ae8bba24828640bb67620a0ef2144b332d0c3b4b1",
+        "validate-5-001": "63e9e462fcb725e437fe1d87bdeac566852b290fee6092d98e248d4a4ee8cd78",
+        "validate-5-002": "652ba7a3baad6546feb20e9595944ea69fd0acda63b49f93f561bd80ebcfdfef",
+        "validate-5-003": "76f4d988f2090b0d9d83d5048eab008cbdb2f49276a1bcdee23ab48538fcf701",
+        "validate-5-004": "9c9be7a8d43658cdb97bb9bfeb41698f1fb696e155e969cc2fd5c59f644efe68",
+        "validate-5-005": "81ea1ae6c5769705603369756da9dcdd407caa433b6bcf293b6dc4370ef8bd00",
+        "validate-5-006": "26cf3862e14683171c389204aa4992ee9711c2c4ae6e25d12f14d8283c03f9fa",
+        "validate-5-007": "ebcf52c52bc0a2984d78b8fe57653e8ac8a97031978bfc423e745a6f0dc91d4c"
+      },
+      "samples": 204,
+      "start": {
+        "commit": "3dbf6bfcbbdb214f02d283d01c86a60405be57d1",
+        "freeze": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
+        "gpus": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "jobs": 528,
+        "meta": {
+          "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (131Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+          "power_cap_w": [
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0,
+            750.0
+          ],
+          "sku": "M3000100",
+          "skus": [
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100",
+            "M3000100"
+          ],
+          "time": "2026-12-18T00:28:39.676687+00:00"
+        },
+        "mode": "validate",
+        "rocm": "7.2.0",
+        "time": "2026-12-18T00:28:39.687+00:00",
+        "use": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "witnesses": "07bb736f65d6af74b124d81c97ee8cdffa8a6977992edfb25fd777b33803b40c"
+}

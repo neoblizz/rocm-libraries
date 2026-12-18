@@ -1,0 +1,1152 @@
+{
+  "conclusion": "No growth in median handoff. Main completion frontier grows despite shorter wave prefixes. Last-entry delays grow. Read/add also grows. PC counts are sparse, not elapsed time.",
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "hashes": {
+      "graph/edits/codex-ga3-10-attribution.json": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
+      "graph/ga3-10/attribution-prices.jsonl": "9ac715623db8ef1b2c97b6ce1e7e78080109896e7bd222168205e69130733ea7",
+      "graph/ga3-10/pc.jsonl": "6b43303c9592a9fb67d90cd085277d7e6abb9e69f1d01afdebdfeaf0f8e77a31",
+      "graph/ga3-10/receipts.json": "8d0cc0ea3982645b998b92d705a0d1b3dac0d939ad2f35d1f2d3e9cf99cb6ab9",
+      "graph/ga3-10/repeats.jsonl": "d8bd91d25622554e6a0f94177eba6f8f8f7d5cc4d8247c65903a300c1393e677",
+      "graph/ga3-10/stages.jsonl": "4310551c475aed100dd6aba935020455fddd1a31f5b937e8902f7672177dca8c"
+    },
+    "pin": "3dbf6bfcbbdb214f02d283d01c86a60405be57d1"
+  },
+  "floor": "Fresh same-GPU process after primary barrier, first ceil(10%) per natural-one/split by SHA256(ga3-10:UID). Larger of mirrored gap and other-UID median log drift; below 3% require same sign resolved twice. Never pool.",
+  "graph_path": "g -> tiles*g, K per part -> compute/overlap + GA3 write -> sync -> winner reads/adds -> D -> TIME",
+  "measured_delta": {
+    "2": {
+      "enable": false,
+      "median_between_pp": 0.7430908135790362,
+      "median_mirror_pp": 1.5438123202324658,
+      "median_pct": -25.229127529971542,
+      "median_sd_pp": 1.4981551643162798,
+      "predictions": {
+        "F0": {
+          "gain_calls": 411,
+          "gain_hits": 390,
+          "median_abs_log": 0.12854357273215478,
+          "over_hits": 390,
+          "over_precision": 0.9512195121951219,
+          "over_two": 410,
+          "precision": 0.948905109489051,
+          "sign_hits": 503
+        },
+        "F1": {
+          "gain_calls": 425,
+          "gain_hits": 390,
+          "median_abs_log": 0.19841027461502353,
+          "over_hits": 390,
+          "over_precision": 0.9198113207547169,
+          "over_two": 424,
+          "precision": 0.9176470588235294,
+          "sign_hits": 491
+        },
+        "F2": {
+          "gain_calls": 427,
+          "gain_hits": 390,
+          "median_abs_log": 0.15796995841351807,
+          "over_hits": 390,
+          "over_precision": 0.9154929577464789,
+          "over_two": 426,
+          "precision": 0.9133489461358314,
+          "sign_hits": 490
+        }
+      },
+      "resolved": 517
+    },
+    "4": {
+      "enable": false,
+      "median_between_pp": 0.686059592103382,
+      "median_mirror_pp": 2.016589510965038,
+      "median_pct": -17.25351106712135,
+      "median_sd_pp": 1.4245809138600598,
+      "predictions": {
+        "F0": {
+          "gain_calls": 348,
+          "gain_hits": 317,
+          "median_abs_log": 0.1297467796013505,
+          "over_hits": 317,
+          "over_precision": 0.9109195402298851,
+          "over_two": 348,
+          "precision": 0.9109195402298851,
+          "sign_hits": 480
+        },
+        "F1": {
+          "gain_calls": 419,
+          "gain_hits": 325,
+          "median_abs_log": 0.38054157134704125,
+          "over_hits": 325,
+          "over_precision": 0.7793764988009593,
+          "over_two": 417,
+          "precision": 0.7756563245823389,
+          "sign_hits": 431
+        },
+        "F2": {
+          "gain_calls": 420,
+          "gain_hits": 325,
+          "median_abs_log": 0.33912876637620226,
+          "over_hits": 324,
+          "over_precision": 0.782608695652174,
+          "over_two": 414,
+          "precision": 0.7738095238095238,
+          "sign_hits": 430
+        }
+      },
+      "resolved": 499
+    },
+    "8": {
+      "enable": false,
+      "median_between_pp": 0.7951658104249159,
+      "median_mirror_pp": 1.754773222544448,
+      "median_pct": -2.7133787512242824,
+      "median_sd_pp": 1.772248567983616,
+      "predictions": {
+        "F0": {
+          "gain_calls": 198,
+          "gain_hits": 193,
+          "median_abs_log": 0.3809301034369472,
+          "over_hits": 193,
+          "over_precision": 0.9796954314720813,
+          "over_two": 197,
+          "precision": 0.9747474747474747,
+          "sign_hits": 435
+        },
+        "F1": {
+          "gain_calls": 406,
+          "gain_hits": 257,
+          "median_abs_log": 0.5503027974402868,
+          "over_hits": 257,
+          "over_precision": 0.6393034825870647,
+          "over_two": 402,
+          "precision": 0.6330049261083743,
+          "sign_hits": 379
+        },
+        "F2": {
+          "gain_calls": 399,
+          "gain_hits": 257,
+          "median_abs_log": 0.49370276338944685,
+          "over_hits": 257,
+          "over_precision": 0.6506329113924051,
+          "over_two": 395,
+          "precision": 0.6441102756892231,
+          "sign_hits": 386
+        }
+      },
+      "resolved": 503
+    }
+  },
+  "nodes": [
+    "GlobalAccumulation",
+    "GlobalSplitU",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    "set g on same body; follow serialized grid, protected mode, workspace and inline reduction",
+    "observe stage boundaries in a measurement-only copy; never a dispatch option"
+  ],
+  "predicted_delta": "graph/ga3-10/attribution-prices.jsonl:arms[g].delta_pct vs 1, positive slower",
+  "prediction": "F2 sync is fixed per output round. Hypothesis: 8 minus 4 grows beyond that proxy on real waves. Contrast partial readiness, handoff, read/add, output and main separately. No synthetic charge.",
+  "profile": {
+    "1": {
+      "bodies": 313,
+      "counts": {
+        "direct": 14779,
+        "fast": 7882,
+        "loop": 71075,
+        "main": 16158,
+        "other": 8973,
+        "setup": 6934
+      },
+      "covered": {
+        "direct": 279,
+        "election": 0,
+        "fast": 57,
+        "loop": 197,
+        "main": 293,
+        "other": 297,
+        "output": 0,
+        "partial": 0,
+        "poll": 0,
+        "read_add": 0,
+        "setup": 231
+      },
+      "refused": 0,
+      "sampled_launches": 6615,
+      "samples": 125801
+    },
+    "2": {
+      "bodies": 299,
+      "counts": {
+        "election": 602,
+        "loop": 1956,
+        "main": 6019,
+        "other": 4846,
+        "output": 21585,
+        "partial": 809,
+        "poll": 18373,
+        "read_add": 3492,
+        "setup": 4334
+      },
+      "covered": {
+        "direct": 0,
+        "election": 122,
+        "fast": 0,
+        "loop": 83,
+        "main": 283,
+        "other": 268,
+        "output": 284,
+        "partial": 93,
+        "poll": 248,
+        "read_add": 256,
+        "setup": 244
+      },
+      "refused": 0,
+      "sampled_launches": 6383,
+      "samples": 62016
+    },
+    "4": {
+      "bodies": 270,
+      "counts": {
+        "election": 1314,
+        "loop": 1276,
+        "main": 4357,
+        "other": 5815,
+        "output": 22617,
+        "partial": 1004,
+        "read_add": 18105,
+        "setup": 2514
+      },
+      "covered": {
+        "direct": 0,
+        "election": 226,
+        "fast": 0,
+        "loop": 55,
+        "main": 266,
+        "other": 260,
+        "output": 261,
+        "partial": 153,
+        "poll": 0,
+        "read_add": 256,
+        "setup": 200
+      },
+      "refused": 0,
+      "sampled_launches": 6274,
+      "samples": 57002
+    },
+    "8": {
+      "bodies": 257,
+      "counts": {
+        "election": 1121,
+        "loop": 1040,
+        "main": 3916,
+        "other": 5977,
+        "output": 22996,
+        "partial": 766,
+        "read_add": 24678,
+        "setup": 2305
+      },
+      "covered": {
+        "direct": 0,
+        "election": 204,
+        "fast": 0,
+        "loop": 48,
+        "main": 256,
+        "other": 253,
+        "output": 253,
+        "partial": 140,
+        "poll": 0,
+        "read_add": 252,
+        "setup": 178
+      },
+      "refused": 1,
+      "sampled_launches": 6315,
+      "samples": 62799
+    }
+  },
+  "profile_bodies_all_four": 256,
+  "profile_bodies_any": 325,
+  "regime": "P20 GA3 only, 528 exposed common-support UIDs, USO1, 1->2/4/8; 750 W MI300X",
+  "schema": "ga3-10/calibration/1",
+  "stages": {
+    "all": {
+      "bodies": 528,
+      "median_us": {
+        "1": {
+          "captures": 8448,
+          "inflation": 1.0176980385382355,
+          "observer_us": 40.0754539295,
+          "original_us": 39.489125833,
+          "rejects": 0,
+          "span_us": 38.614999999999995,
+          "tail": {
+            "entry_delay": 0.08,
+            "last_entry": 0.17,
+            "prefix": 36.349999999999994
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 36.489999999999995,
+            "output": 0.72,
+            "read_add": 0.0,
+            "setup": 0.98,
+            "sync": 0.0,
+            "write": 0.0
+          },
+          "wave": {
+            "handoff": 0.0,
+            "main": 35.68,
+            "nonwinner": 0.0,
+            "output": 0.64,
+            "read_add": 0.0,
+            "setup": 1.0,
+            "winner": 0.0,
+            "write": 0.0
+          },
+          "waves": 3930432
+        },
+        "2": {
+          "captures": 8448,
+          "inflation": 1.0397380920548258,
+          "observer_us": 32.930969261,
+          "original_us": 31.460734084499997,
+          "rejects": 0,
+          "span_us": 31.9325,
+          "tail": {
+            "entry_delay": 0.095,
+            "last_entry": 0.21,
+            "prefix": 21.92
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 26.6,
+            "output": 1.08,
+            "read_add": 1.08,
+            "setup": 1.08,
+            "sync": 0.93,
+            "write": 0.5525
+          },
+          "wave": {
+            "handoff": 0.81875,
+            "main": 21.4,
+            "nonwinner": 0.48,
+            "output": 0.92,
+            "read_add": 1.2,
+            "setup": 1.085,
+            "winner": 1.6,
+            "write": 0.88
+          },
+          "waves": 7860864
+        },
+        "4": {
+          "captures": 8448,
+          "inflation": 1.0349007718491232,
+          "observer_us": 37.60670404875,
+          "original_us": 36.26549895875,
+          "rejects": 0,
+          "span_us": 37.207499999999996,
+          "tail": {
+            "entry_delay": 0.305,
+            "last_entry": 0.45499999999999996,
+            "prefix": 12.530000000000001
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 28.93,
+            "output": 1.0425,
+            "read_add": 2.3925,
+            "setup": 1.0899999999999999,
+            "sync": 0.36,
+            "write": 1.1175000000000002
+          },
+          "wave": {
+            "handoff": 0.36,
+            "main": 13.27,
+            "nonwinner": 0.36,
+            "output": 0.88,
+            "read_add": 2.32,
+            "setup": 1.12,
+            "winner": 0.36,
+            "write": 1.16
+          },
+          "waves": 15721728
+        },
+        "8": {
+          "captures": 8448,
+          "inflation": 1.0412697847676784,
+          "observer_us": 45.557375065749994,
+          "original_us": 44.50246784825,
+          "rejects": 0,
+          "span_us": 44.650000000000006,
+          "tail": {
+            "entry_delay": 22.7925,
+            "last_entry": 22.822499999999998,
+            "prefix": 7.470000000000001
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 35.09,
+            "output": 1.0,
+            "read_add": 3.5725,
+            "setup": 1.08,
+            "sync": 0.36,
+            "write": 0.985
+          },
+          "wave": {
+            "handoff": 0.32,
+            "main": 8.24,
+            "nonwinner": 0.36,
+            "output": 0.92,
+            "read_add": 3.6,
+            "setup": 1.2,
+            "winner": 0.32,
+            "write": 1.16
+          },
+          "waves": 31443456
+        }
+      },
+      "paired_8_minus_4": {
+        "tail": {
+          "entry_delay": {
+            "increases": 512,
+            "median_us": 11.345000000000002
+          },
+          "last_entry": {
+            "increases": 519,
+            "median_us": 11.399999999999999
+          },
+          "prefix": {
+            "increases": 52,
+            "median_us": -4.93
+          }
+        },
+        "wall": {
+          "drain": {
+            "increases": 0,
+            "median_us": 0.0
+          },
+          "main": {
+            "increases": 450,
+            "median_us": 6.224999999999998
+          },
+          "output": {
+            "increases": 152,
+            "median_us": 0.0
+          },
+          "read_add": {
+            "increases": 526,
+            "median_us": 1.08
+          },
+          "setup": {
+            "increases": 148,
+            "median_us": 0.0
+          },
+          "sync": {
+            "increases": 215,
+            "median_us": 0.0
+          },
+          "write": {
+            "increases": 195,
+            "median_us": -0.040000000000000036
+          }
+        },
+        "wave": {
+          "handoff": {
+            "increases": 154,
+            "median_us": 0.0
+          },
+          "main": {
+            "increases": 8,
+            "median_us": -4.630000000000001
+          },
+          "nonwinner": {
+            "increases": 190,
+            "median_us": 0.0
+          },
+          "output": {
+            "increases": 135,
+            "median_us": 0.0
+          },
+          "read_add": {
+            "increases": 528,
+            "median_us": 1.1699999999999997
+          },
+          "setup": {
+            "increases": 201,
+            "median_us": 0.0
+          },
+          "winner": {
+            "increases": 153,
+            "median_us": 0.0
+          },
+          "write": {
+            "increases": 225,
+            "median_us": 0.0
+          }
+        }
+      }
+    },
+    "natural_one": {
+      "bodies": 116,
+      "median_us": {
+        "1": {
+          "captures": 1856,
+          "inflation": 1.0286641082279941,
+          "observer_us": 24.0600625985,
+          "original_us": 23.51820282625,
+          "rejects": 0,
+          "span_us": 22.6725,
+          "tail": {
+            "entry_delay": 0.095,
+            "last_entry": 0.2225,
+            "prefix": 18.5
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 18.6425,
+            "output": 1.38,
+            "read_add": 0.0,
+            "setup": 0.88,
+            "sync": 0.0,
+            "write": 0.0
+          },
+          "wave": {
+            "handoff": 0.0,
+            "main": 18.0,
+            "nonwinner": 0.0,
+            "output": 1.27,
+            "read_add": 0.0,
+            "setup": 0.84,
+            "winner": 0.0,
+            "write": 0.0
+          },
+          "waves": 1813696
+        },
+        "2": {
+          "captures": 1856,
+          "inflation": 1.0555703463249333,
+          "observer_us": 35.672906786249996,
+          "original_us": 34.15563981975,
+          "rejects": 0,
+          "span_us": 34.7,
+          "tail": {
+            "entry_delay": 17.45,
+            "last_entry": 17.490000000000002,
+            "prefix": 10.98
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 28.424999999999997,
+            "output": 1.64,
+            "read_add": 1.81,
+            "setup": 0.9299999999999999,
+            "sync": 0.3675,
+            "write": 0.0
+          },
+          "wave": {
+            "handoff": 0.38,
+            "main": 11.54,
+            "nonwinner": 0.36,
+            "output": 1.5,
+            "read_add": 1.85,
+            "setup": 1.04,
+            "winner": 0.38,
+            "write": 2.1500000000000004
+          },
+          "waves": 3627392
+        },
+        "4": {
+          "captures": 1856,
+          "inflation": 1.0324735660445703,
+          "observer_us": 58.437484316500004,
+          "original_us": 56.097156368,
+          "rejects": 0,
+          "span_us": 57.35,
+          "tail": {
+            "entry_delay": 35.3125,
+            "last_entry": 35.3925,
+            "prefix": 5.94
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 41.754999999999995,
+            "output": 1.49,
+            "read_add": 4.9825,
+            "setup": 0.96,
+            "sync": 0.36,
+            "write": 1.56
+          },
+          "wave": {
+            "handoff": 0.32,
+            "main": 6.88,
+            "nonwinner": 0.32,
+            "output": 1.48,
+            "read_add": 5.3100000000000005,
+            "setup": 1.04,
+            "winner": 0.32,
+            "write": 2.0
+          },
+          "waves": 7254784
+        },
+        "8": {
+          "captures": 1856,
+          "inflation": 1.0386397934829121,
+          "observer_us": 82.15365745125,
+          "original_us": 78.39190773675,
+          "rejects": 0,
+          "span_us": 80.92,
+          "tail": {
+            "entry_delay": 58.81,
+            "last_entry": 58.82,
+            "prefix": 4.029999999999999
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 62.81,
+            "output": 1.47,
+            "read_add": 8.432500000000001,
+            "setup": 0.96,
+            "sync": 0.35,
+            "write": 1.52
+          },
+          "wave": {
+            "handoff": 0.32,
+            "main": 4.12,
+            "nonwinner": 0.32,
+            "output": 1.42,
+            "read_add": 10.46,
+            "setup": 0.94,
+            "winner": 0.32,
+            "write": 1.72
+          },
+          "waves": 14509568
+        }
+      },
+      "paired_8_minus_4": {
+        "tail": {
+          "entry_delay": {
+            "increases": 115,
+            "median_us": 21.8325
+          },
+          "last_entry": {
+            "increases": 115,
+            "median_us": 21.854999999999997
+          },
+          "prefix": {
+            "increases": 2,
+            "median_us": -1.95
+          }
+        },
+        "wall": {
+          "drain": {
+            "increases": 0,
+            "median_us": 0.0
+          },
+          "main": {
+            "increases": 115,
+            "median_us": 17.505
+          },
+          "output": {
+            "increases": 29,
+            "median_us": 0.0
+          },
+          "read_add": {
+            "increases": 116,
+            "median_us": 3.5624999999999996
+          },
+          "setup": {
+            "increases": 30,
+            "median_us": 0.0
+          },
+          "sync": {
+            "increases": 48,
+            "median_us": 0.0
+          },
+          "write": {
+            "increases": 39,
+            "median_us": -0.040000000000000036
+          }
+        },
+        "wave": {
+          "handoff": {
+            "increases": 24,
+            "median_us": 0.0
+          },
+          "main": {
+            "increases": 0,
+            "median_us": -2.8
+          },
+          "nonwinner": {
+            "increases": 12,
+            "median_us": 0.0
+          },
+          "output": {
+            "increases": 30,
+            "median_us": 0.0
+          },
+          "read_add": {
+            "increases": 116,
+            "median_us": 4.6000000000000005
+          },
+          "setup": {
+            "increases": 13,
+            "median_us": -0.040000000000000036
+          },
+          "winner": {
+            "increases": 25,
+            "median_us": 0.0
+          },
+          "write": {
+            "increases": 17,
+            "median_us": -0.10000000000000009
+          }
+        }
+      }
+    },
+    "natural_split": {
+      "bodies": 412,
+      "median_us": {
+        "1": {
+          "captures": 6592,
+          "inflation": 1.0149028412739343,
+          "observer_us": 45.611280947750004,
+          "original_us": 45.02054676425,
+          "rejects": 0,
+          "span_us": 44.004999999999995,
+          "tail": {
+            "entry_delay": 0.08,
+            "last_entry": 0.16,
+            "prefix": 42.05
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 42.16,
+            "output": 0.625,
+            "read_add": 0.0,
+            "setup": 1.0025,
+            "sync": 0.0,
+            "write": 0.0
+          },
+          "wave": {
+            "handoff": 0.0,
+            "main": 41.43,
+            "nonwinner": 0.0,
+            "output": 0.56,
+            "read_add": 0.0,
+            "setup": 1.0,
+            "winner": 0.0,
+            "write": 0.0
+          },
+          "waves": 2116736
+        },
+        "2": {
+          "captures": 6592,
+          "inflation": 1.035836758426336,
+          "observer_us": 31.24214056875,
+          "original_us": 30.353828799,
+          "rejects": 0,
+          "span_us": 30.6675,
+          "tail": {
+            "entry_delay": 0.085,
+            "last_entry": 0.185,
+            "prefix": 25.78
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 25.9175,
+            "output": 0.92,
+            "read_add": 0.975,
+            "setup": 1.12,
+            "sync": 1.01,
+            "write": 0.76
+          },
+          "wave": {
+            "handoff": 0.86,
+            "main": 24.880000000000003,
+            "nonwinner": 0.52,
+            "output": 0.8,
+            "read_add": 1.09,
+            "setup": 1.12,
+            "winner": 1.74,
+            "write": 0.8
+          },
+          "waves": 4233472
+        },
+        "4": {
+          "captures": 6592,
+          "inflation": 1.0359114849980078,
+          "observer_us": 30.43779637675,
+          "original_us": 29.71489029,
+          "rejects": 0,
+          "span_us": 30.095,
+          "tail": {
+            "entry_delay": 0.135,
+            "last_entry": 0.28500000000000003,
+            "prefix": 15.09
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 23.7,
+            "output": 0.92,
+            "read_add": 1.9475,
+            "setup": 1.12,
+            "sync": 0.36,
+            "write": 1.04
+          },
+          "wave": {
+            "handoff": 0.36,
+            "main": 15.379999999999999,
+            "nonwinner": 0.36,
+            "output": 0.81,
+            "read_add": 1.82,
+            "setup": 1.16,
+            "winner": 0.36,
+            "write": 1.01
+          },
+          "waves": 8466944
+        },
+        "8": {
+          "captures": 6592,
+          "inflation": 1.0417917837093804,
+          "observer_us": 36.1840780825,
+          "original_us": 34.7125623375,
+          "rejects": 0,
+          "span_us": 35.337500000000006,
+          "tail": {
+            "entry_delay": 16.28,
+            "last_entry": 16.48,
+            "prefix": 8.690000000000001
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 29.0625,
+            "output": 0.885,
+            "read_add": 2.84,
+            "setup": 1.14,
+            "sync": 0.36,
+            "write": 0.92
+          },
+          "wave": {
+            "handoff": 0.32,
+            "main": 9.82,
+            "nonwinner": 0.36,
+            "output": 0.81,
+            "read_add": 2.76,
+            "setup": 1.24,
+            "winner": 0.32,
+            "write": 1.04
+          },
+          "waves": 16933888
+        }
+      },
+      "paired_8_minus_4": {
+        "tail": {
+          "entry_delay": {
+            "increases": 397,
+            "median_us": 9.745000000000001
+          },
+          "last_entry": {
+            "increases": 404,
+            "median_us": 9.745000000000001
+          },
+          "prefix": {
+            "increases": 50,
+            "median_us": -6.1
+          }
+        },
+        "wall": {
+          "drain": {
+            "increases": 0,
+            "median_us": 0.0
+          },
+          "main": {
+            "increases": 335,
+            "median_us": 4.9
+          },
+          "output": {
+            "increases": 123,
+            "median_us": 0.0
+          },
+          "read_add": {
+            "increases": 410,
+            "median_us": 0.7775
+          },
+          "setup": {
+            "increases": 118,
+            "median_us": -0.012500000000000011
+          },
+          "sync": {
+            "increases": 167,
+            "median_us": 0.0
+          },
+          "write": {
+            "increases": 156,
+            "median_us": -0.04000000000000001
+          }
+        },
+        "wave": {
+          "handoff": {
+            "increases": 130,
+            "median_us": 0.0
+          },
+          "main": {
+            "increases": 8,
+            "median_us": -5.3
+          },
+          "nonwinner": {
+            "increases": 178,
+            "median_us": 0.0
+          },
+          "output": {
+            "increases": 105,
+            "median_us": 0.0
+          },
+          "read_add": {
+            "increases": 412,
+            "median_us": 0.81
+          },
+          "setup": {
+            "increases": 188,
+            "median_us": 0.0
+          },
+          "winner": {
+            "increases": 128,
+            "median_us": 0.0
+          },
+          "write": {
+            "increases": 208,
+            "median_us": 0.020000000000000018
+          }
+        }
+      }
+    },
+    "repeat_only": {
+      "bodies": 54,
+      "median_us": {
+        "1": {
+          "captures": 864,
+          "inflation": 1.0142662592922984,
+          "observer_us": 44.62651629,
+          "original_us": 44.52190641325,
+          "rejects": 0,
+          "span_us": 43.295,
+          "tail": {
+            "entry_delay": 0.0775,
+            "last_entry": 0.1725,
+            "prefix": 41.239999999999995
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 41.34,
+            "output": 0.68,
+            "read_add": 0.0,
+            "setup": 0.92,
+            "sync": 0.0,
+            "write": 0.0
+          },
+          "wave": {
+            "handoff": 0.0,
+            "main": 40.485,
+            "nonwinner": 0.0,
+            "output": 0.5800000000000001,
+            "read_add": 0.0,
+            "setup": 0.9199999999999999,
+            "winner": 0.0,
+            "write": 0.0
+          },
+          "waves": 405888
+        },
+        "2": {
+          "captures": 864,
+          "inflation": 1.0375981513174255,
+          "observer_us": 30.365108977749998,
+          "original_us": 29.389750212499997,
+          "rejects": 0,
+          "span_us": 29.240000000000002,
+          "tail": {
+            "entry_delay": 0.0825,
+            "last_entry": 0.19,
+            "prefix": 23.73
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 25.6175,
+            "output": 0.895,
+            "read_add": 1.06,
+            "setup": 1.0,
+            "sync": 0.8574999999999999,
+            "write": 0.6
+          },
+          "wave": {
+            "handoff": 0.74125,
+            "main": 23.799999999999997,
+            "nonwinner": 0.45999999999999996,
+            "output": 0.86,
+            "read_add": 1.1600000000000001,
+            "setup": 1.0,
+            "winner": 1.585,
+            "write": 0.88
+          },
+          "waves": 811776
+        },
+        "4": {
+          "captures": 864,
+          "inflation": 1.041260505230445,
+          "observer_us": 34.7745781765,
+          "original_us": 33.22418686025,
+          "rejects": 0,
+          "span_us": 33.4625,
+          "tail": {
+            "entry_delay": 0.325,
+            "last_entry": 0.4375,
+            "prefix": 14.67
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 25.0225,
+            "output": 0.8725,
+            "read_add": 2.055,
+            "setup": 0.98,
+            "sync": 0.36,
+            "write": 1.04
+          },
+          "wave": {
+            "handoff": 0.35,
+            "main": 14.05,
+            "nonwinner": 0.36,
+            "output": 0.84,
+            "read_add": 2.0,
+            "setup": 1.06,
+            "winner": 0.35,
+            "write": 1.15
+          },
+          "waves": 1623552
+        },
+        "8": {
+          "captures": 864,
+          "inflation": 1.0416092464049824,
+          "observer_us": 40.0052974,
+          "original_us": 39.1640160235,
+          "rejects": 0,
+          "span_us": 39.125,
+          "tail": {
+            "entry_delay": 21.86,
+            "last_entry": 21.9225,
+            "prefix": 7.48
+          },
+          "wall": {
+            "drain": 0.0,
+            "main": 32.3,
+            "output": 0.87,
+            "read_add": 3.33,
+            "setup": 1.03,
+            "sync": 0.345,
+            "write": 1.04
+          },
+          "wave": {
+            "handoff": 0.34,
+            "main": 8.58,
+            "nonwinner": 0.36,
+            "output": 0.87,
+            "read_add": 3.16,
+            "setup": 1.06,
+            "winner": 0.34,
+            "write": 1.16
+          },
+          "waves": 3247104
+        }
+      },
+      "paired_8_minus_4": {
+        "tail": {
+          "entry_delay": {
+            "increases": 54,
+            "median_us": 14.0625
+          },
+          "last_entry": {
+            "increases": 54,
+            "median_us": 14.035
+          },
+          "prefix": {
+            "increases": 2,
+            "median_us": -6.7
+          }
+        },
+        "wall": {
+          "drain": {
+            "increases": 0,
+            "median_us": 0.0
+          },
+          "main": {
+            "increases": 46,
+            "median_us": 6.469999999999995
+          },
+          "output": {
+            "increases": 21,
+            "median_us": 0.0
+          },
+          "read_add": {
+            "increases": 54,
+            "median_us": 1.0600000000000003
+          },
+          "setup": {
+            "increases": 17,
+            "median_us": 0.0
+          },
+          "sync": {
+            "increases": 19,
+            "median_us": 0.0
+          },
+          "write": {
+            "increases": 24,
+            "median_us": -0.0025000000000000022
+          }
+        },
+        "wave": {
+          "handoff": {
+            "increases": 13,
+            "median_us": 0.0
+          },
+          "main": {
+            "increases": 0,
+            "median_us": -5.1
+          },
+          "nonwinner": {
+            "increases": 17,
+            "median_us": 0.0
+          },
+          "output": {
+            "increases": 14,
+            "median_us": 0.0
+          },
+          "read_add": {
+            "increases": 54,
+            "median_us": 1.21
+          },
+          "setup": {
+            "increases": 18,
+            "median_us": -0.01999999999999985
+          },
+          "winner": {
+            "increases": 14,
+            "median_us": 0.0
+          },
+          "write": {
+            "increases": 23,
+            "median_us": 0.0
+          }
+        }
+      }
+    }
+  },
+  "status": "exposed calibration only; no held-out selection or enablement",
+  "structural_changes": []
+}

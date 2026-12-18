@@ -1,15 +1,15 @@
-Phase: BENCH
+Phase: BUILD
 
-Done: S1 (16:22) accepted, including 0–5 only, no ATT and hard attribution → published term → single forecast order. GA2 Fp replay; CPU reversal of 528 observers; P20 2,112 endpoints reproduced; six tests and Ruff pass. See notes/codex-ga3-10.md §§1–3.
+Done: S1/S2/S4 accepted. Round 1 MI300X work complete and locks released. GA2 Fp replay; P20 2,112 paired endpoints, 54 repeats, no gate or marker failure. 307,618 decoded PC samples; one refused. 11 tests and Ruff pass. See notes/codex-ga3-10.md §§1–4. S2: hide local GPU in mount namespace for all HIP work.
 
-Next: Locked pilot, bitwise gates and paired exposed measurements by 17:40. Term/test/replay push by 18:05, simultaneous E and (if registered by 17:50) GA2 push by 18:25, then evaluator receipt before labels.
+Next: One main-stage term → tests → exposed replay, push before E. Then single push E + F using eval10 71433c1df17 protocol. Freeze as soon as ready per S4, by 18:25; receipt before any timing or labels.
 
-Blockers: None. E remains blind. Evaluator confirms gate pass and seed 10030.
+Blockers: None. No E prices yet. Check F strided batches against GA2 service assumptions.
 
-Last-updated: 2026-12-17T16:27:00-08:00
+Last-updated: 2026-12-17T16:44:54-08:00
 
 Summary:
-S1 accepted. P20 attribution contract 20e0628aba19 precedes every capture. No E prices.
-Next: pilot, gates, events and stochastic PC on 0–5 only, then one term or identity.
-Evaluator: E graph/ga3-10/held-e.json strict ST seed 10030, add Fp per S1.
-Method order stock/ext/F0/Fp/F1/F2/F2+GA3/zero; simultaneous R3 GA2 if ready.
+S1/S2/S4: captures done, GPUs 0–5 released. E/F blind. No ATT.
+P20 paired 8−4 µs: wall main +6.225, wave main −4.63, handoff 0, read/add +1.08.
+Next: publish one main-stage term, tests and exposed replay before pricing E.
+Simultaneous E/F strict ST seeds 10030/10031; F omits F2+GA3. No label release yet.
