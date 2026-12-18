@@ -8,7 +8,7 @@ import json
 import subprocess
 
 from eval10 import score
-from eval12 import coverage, history
+from eval12 import coverage, fabric, history, plan
 from eval12.score import describe
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
@@ -29,6 +29,7 @@ def d19_long(row, price):
 
 
 D28_PUSH = datetime.fromisoformat('2026-12-18T08:51:38-08:00')
+D28B_PUSH = datetime.fromisoformat('2026-12-18T08:54:09-08:00')
 
 
 def registration(group):
@@ -54,11 +55,23 @@ def d28(rows, decisive=False):
     require(all(set(methods) <= row['predicted_pct'].keys() for row in subset), 'missing D28 arm')
     result = dict(n=len(subset), seed=12298, gains={method: score.gains(
         [row for row in subset if row['predicted_pct'][method] < 0]) for method in methods})
+    return contrast(subset, methods, result, decisive)
+
+
+def d28b(rows, decisive=False):
+    subset = [row for row in rows if row['d28b']]
+    if not subset:
+        return dict(n=0, seed=12296, status='not run')
+    return contrast(subset, [fabric.ARM, fabric.PARENT], dict(n=len(subset), seed=12296), decisive)
+
+
+def contrast(subset, methods, result, decisive):
+    require(all(set(methods) <= row['predicted_pct'].keys() for row in subset), 'missing contrast arm')
     if len(subset) < 10:
         return dict(result, status='insufficient' if subset else 'untested')
     result.update(score.paired(subset, methods, result['seed'], [tuple(methods)]))
     if decisive and len(subset) >= 32:
-        return dict(result, status='decisive', passed=result['F2+GA3 minus P1']['interval95'][1] < 0)
+        return dict(result, status='decisive', passed=result[' minus '.join(methods)]['interval95'][1] < 0)
     return dict(result, status='descriptive')
 
 
@@ -66,6 +79,12 @@ def joined(group):
     frame = read(group, 'plan')
     pushed = datetime.fromisoformat(registration(group)['pushed']) if int(group[1:]) >= 6 else D28_PUSH
     prices = read(group, 'prices')
+    extension = prices['calls'].get('D28b')
+    if extension:
+        require(pushed > D28B_PUSH and frame['extensions'] == ['x3f'] and
+                frame['history']['optional_fabric'] == extension['witness']['revision'] == plan.FABRIC and
+                fabric.provenance(extension['witness']) == extension['builder'], 'wrong D28b release')
+        jobs = read(group, 'jobs')['jobs']
     raw = path(group, 'labels.jsonl').read_bytes()
     trace = parse(path(group, 'trace.json').read_bytes())
     seal = read(group, 'commitment')
@@ -77,8 +96,11 @@ def joined(group):
         require(row['id'] == label['case'] and all(row[key] == label[key] for key in
                 ('uid', 'body', 'symbol', 'logic_file', 'problem', 'ga', 'natural', 'parts')), 'first pass mismatch')
         price = prices['rows'][row['id']]
+        if extension:
+            fabric.project(row, price, jobs[row['id']])
         rows.append(dict(label, stratum=row['stratum'], long=d19_long(row, price),
                          d28=d28_eligible(row, frame['history'], pushed),
+                         d28b=bool(extension),
                          predicted_pct=dict(price['delta_pct'], P1=price['predicted_delta'])))
     return frame, rows, trace
 
@@ -108,6 +130,8 @@ def evaluate(group):
                   all=describe(data), D19=secondary(rows, seed))
     if int(group[1:]) >= 6:
         result['D28'] = dict(d28(rows), registration=registration(group))
+    if int(group[1:]) >= 7:
+        result['D28b'] = d28b(rows)
     for field in ('logic_file', 'stratum'):
         cells = defaultdict(list)
         for row in data:

@@ -511,3 +511,26 @@ S07 primary P1 F2+GA3 minus zero. No label pooling between bindings;
 D28b only if both arms pass FB checks before timing. S05 and S06
 retain timing priority on their node; this gate requests neither it nor
 the D21 node.
+
+## S24 — queue reconciliation, D28b ready but not priced
+
+S07 gate `07f3c770338` reclosed at submission under lock after fetch:
+`07f3c770338`, `2567b2ac6f9`, `4b0f1521db4`, `19d699b9325`,
+`51fc449bce9` in S13 order, `63b69f274400…`, 160 components,
+zero hits. `68908490_0` pending Priority at 09:05 PST. The scheduler
+estimate is December 19, beyond the cutoff. This is not terminal:
+keep watching, recheck before 09:50 and reconcile before finalization.
+S05 and S06 still pending at 09:03. No first-pass credit for any of
+these jobs. If moving a gate, require a new freeze for its binding and
+terminal disposition for the old one; never time an incumbent twice.
+
+`tools/sweep12s/replay.py:predict,with_fabric` runs the optional builder
+only after the gate and checks the candidate against independently
+generated P1 endpoints. `eval12.fabric.provenance` with the actual
+publication passed on CPU (`82504e86cf1a…` edit); **no row prices**.
+`--without-fabric` is coverage-only if the optional builder is unavailable,
+before the release only. `score.py:joined,d28b` rechecks provenance and
+FB projection; `replication.py:decide` uses the D19 pin and binding,
+seed 12296. No eligible published arm pair → not run. Masked `pytest -q
+tools/sweep12s tools/eval12`: 55 passed. `sweep12s.score` reproduces
+the unchanged through-S04 ledger. No early decisive calculation.

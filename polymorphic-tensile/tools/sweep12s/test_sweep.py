@@ -4,7 +4,7 @@ from datetime import timedelta
 
 import pytest
 
-from sweep12s.score import D28_PUSH, d19_long, d28, d28_eligible, secondary
+from sweep12s.score import D28_PUSH, d19_long, d28, d28_eligible, d28b, secondary
 
 
 def test_long_requires_both_fp8_inputs():
@@ -56,3 +56,15 @@ def test_d28_arms_signs_and_cutoffs():
     assert result['gains']['F2+GA3']['unresolved'] == 32 and not result['gains']['P1']['calls']
     with pytest.raises(ValueError, match='missing D28 arm'):
         d28([dict(d28=True, predicted_pct={'P1': 0})])
+
+
+def test_fabric_contrast_is_not_primary():
+    rows = [dict(d28b=True, predicted_pct={'F2+GA3+fabric': 5., 'F2+GA3': 0.}, observed=5.)] * 32
+    assert d28b([dict(d28b=False)], True)['status'] == 'not run'
+    assert d28b(rows)['status'] == 'descriptive'
+    assert d28b(rows[:31], True)['status'] == 'descriptive'
+    result = d28b(rows, True)
+    assert result['seed'] == 12296 and result['passed']
+    assert result['F2+GA3+fabric minus F2+GA3']['difference'] < 0
+    with pytest.raises(ValueError, match='missing contrast arm'):
+        d28b([dict(d28b=True, predicted_pct={'F2+GA3': 0})])

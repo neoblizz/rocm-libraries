@@ -10,7 +10,7 @@ import subprocess
 from eval10 import gate, report
 from eval10.release import origin_push
 from eval11.audit import labels
-from eval12 import forecast
+from eval12 import fabric, forecast, plan
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
 from sweep12s.register import DATA, OWN, path
@@ -93,7 +93,34 @@ def audit(group, timed):
     return evidence
 
 
-def predict(group):
+def with_fabric(group, frame, config, parents):
+    witness = origin_push(fabric.BRANCH, plan.FABRIC)
+    builder = fabric.provenance(witness)
+    paths = [path(group, name) for name in ('plan.json', 'kernels.json', 'packets.tsv')]
+    with forecast.archive(plan.FABRIC, [*forecast.ARCHIVE, fabric.CALIBRATION]) as (root, env):
+        require(all(sha((root / name).read_bytes()) == digest for name, digest in builder['code'].items()),
+                'unverified fabric export')
+        raw = subprocess.check_output(['tools/fabric12/cpu.sh', 'pricing', *paths, '--power-cap-w', '750', '--cus', '304'],
+                                      cwd=root, env=env)
+    result = parse(raw)
+    require(compact(result) == raw and result['schema'] == 'model12/prices/1' and result['deployment'] is False and
+            frame['history']['optional_fabric'] == plan.FABRIC and result['plan_sha256'] == config['plan_sha256'] and
+            result['kernels_sha256'] == frame['kernels_sha256'] and result['packets_sha256'] == config['packets_sha256'] and
+            result['rows'].keys() == parents.keys() == config['jobs'].keys() and
+            all(result[key] == builder['evidence'][key] for key in ('calibration_sha256', 'policy_sha256')),
+            'different fabric inputs')
+    for row in frame['rows']:
+        case = row['id']
+        item = result['rows'][case]
+        fabric.project(row, item, config['jobs'][case])
+        parent = parents[case]
+        require(item['predicted_delta'] == parent['predicted_delta'] and
+                all(item['cycles'][side][key] == value for side, prices in parent['cycles'].items()
+                    for key, value in prices.items()), 'fabric modified a P1 endpoint')
+    return result['rows'], dict(witness=witness, builder=builder, output_sha256=sha(raw))
+
+
+def predict(group, include_fabric=True):
     frame, config, admission = [read(group, suffix) for suffix in ('plan', 'jobs', 'gate')]
     require(admission['rows'].keys() == config['jobs'].keys() and not admission['replicates'] and
             admission['binding'] == read(group, 'gate-freeze')['binding'], 'missing live admission')
@@ -108,16 +135,20 @@ def predict(group):
         else:
             rows, calls = forecast.run_p1(root, env, payload, False)
     require(rows.keys() == config['jobs'].keys(), 'partial forecast')
+    single = frame['extensions'] == ['x3f']
     for row in frame['rows']:
-        forecast.check_price(row, rows[row['id']], config['jobs'][row['id']], False)
+        forecast.check_price(row, rows[row['id']], config['jobs'][row['id']], False,
+                             expected_method=fabric.PARENT if single else None)
+    if single and include_fabric:
+        rows, calls['D28b'] = with_fabric(group, frame, config, rows)
     return dict(schema='sweep12s/prices/1', panel=group, builder=builder, revision=forecast.P1,
                 calls=calls, plan_sha256=sha(payload[0]), gate_sha256=sha(compact(admission)), rows=rows)
 
 
-def run(group, step, write):
+def run(group, step, write, include_fabric=True):
     require(Path('/dev/dxg').samefile('/dev/null'), 'mask dxg')
     if step in ('gate', 'forecast'):
-        result = audit(group, False) if step == 'gate' else predict(group)
+        result = audit(group, False) if step == 'gate' else predict(group, include_fabric)
         suffix = 'gate.json' if step == 'gate' else 'prices.json'
         raw = compact(result)
         require(len(raw) < 5_000_000, 'oversized evidence')
@@ -145,5 +176,6 @@ if __name__ == '__main__':
     parser.add_argument('group')
     parser.add_argument('step', choices=['gate', 'forecast', 'seal', 'reveal'])
     parser.add_argument('--write', action='store_true')
+    parser.add_argument('--without-fabric', action='store_true', help='coverage-only if optional D28b unavailable')
     args = parser.parse_args()
-    run(args.group, args.step, args.write)
+    run(args.group, args.step, args.write, not args.without_fabric)

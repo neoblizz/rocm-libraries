@@ -8,7 +8,7 @@ from eval10.release import origin_push
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
 from sweep12s.register import OUT, OWN, path
-from sweep12s.score import d28, joined, registration, secondary
+from sweep12s.score import d28, d28b, joined, registration, secondary
 
 
 CUT = datetime.fromisoformat('2026-12-18T15:00:00-08:00')
@@ -65,13 +65,16 @@ def decide():
         proof[group] = dict(binding=key, hashes=hashes, long_cases=[row['case'] for row in rows if row['long']])
         if int(group[1:]) >= 6:
             proof[group].update(registration=registration(group), d28_cases=[row['case'] for row in rows if row['d28']])
+        if int(group[1:]) >= 7:
+            proof[group]['d28b_cases'] = [row['case'] for row in rows if row['d28b']]
     require(nodes, 'no published labels')
     results = {key: secondary(rows, 12299, True) for key, rows in nodes.items()}
     record = dict(schema='sweep12s/D19/1', revision=pin, cut=CUT.isoformat(), receipt_sha256=sha(receipt),
                   order=list(proof), evidence=proof, draws=10000, nodes=results,
-                  D28={key: d28(rows, True) for key, rows in nodes.items()})
+                  D28={key: d28(rows, True) for key, rows in nodes.items()},
+                  D28b={key: d28b(rows, True) for key, rows in nodes.items()})
     save(RESULT, compact(record), True)
-    print(results, record['D28'])
+    print(results, record['D28'], record['D28b'])
 
 
 if __name__ == '__main__':
