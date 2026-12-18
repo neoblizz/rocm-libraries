@@ -952,3 +952,46 @@ commit introducing `tools/add11/g1_gf.py` (`GF` = registration and
 bash tools/add11/g1-cpu.sh gf "$GF" "$BIND" --write
 orchestration/bin/ptq freeze graph/add11/gf-prices.json
 ```
+
+## A23. Why PA called 60 gains on L3 [S10; exposed CPU audit]
+
+Replay `masked python3 -B -m add11.pa_audit` with A1's environment.
+`tools/add11/pa_audit.py:audit,decompose` checks every A18 addition
+against the exact forecast, component, plan, receipt and disclosure
+digests at `79c1c0fcd9a` and `5ec85535795`. No new price or observation.
+See `graph/edits/codex-add11-pa-diagnosis.json:measured_delta` and
+`graph/add11/pa-gain-calls.jsonl:1–65` (A then L3). As in
+`tools/eval10/score.py:gains,audit_method`, calls are strictly negative
+time deltas and unresolved calls stay in the precision denominator.
+
+**Accounting.** Write Fp's time change as `other + debit`, where
+`debit` is the change in native epilogue plus the post term. PA keeps
+`other` but replaces `debit` by `charge` (partial read and write time
+plus one launch for GA2). Hence the credit relative to Fp is exactly
+`debit − charge` (`tools/add11/price.py:price`). A gain can be called
+only if the remaining work appears to save more than `charge`.
+
+* L3 had **one** resolved gain in 1,000 additions. The 60 PA calls
+  were 57 resolved losses and three unresolved. Fp already called
+  seven of them (two GA2, five GA3). The other **53** were *all GA3*:
+  replacing the native term changed the sign. Of those, 52 resolved
+  slower, one was unresolved, and 49 calls exceeded two between-run
+  floors. The median time effects were Fp +20.36%, PA −8.48%, measured
+  +38.82%. Medians of the individual accounting terms in µs: `other`
+  −0.655, `debit` 2.208, `charge` 0.0549, credit 2.153, PA Δ −0.593.
+  They need not sum across bodies.
+* In 37/53 cases even the doubled grid had ≤304 workgroups (A1's CU
+  count; not a measured occupancy). Merely multiplying the transfer
+  term by padded/live tile area would not cover the forecast saving
+  on **any** of the 53. This is an arithmetic bound on that particular
+  increment, not a bound on actual service time or a new predictor.
+* A had no resolved gain. Five GA3 calls, two inherited and three
+  introduced, all resolved slower. No GA2 calls on A.
+
+This localizes the reversal to the substitution of a small streaming
+bill for native reduction work; it does **not** measure the latency of
+that work in isolation or identify a missing coefficient. A18 stands.
+Masked smoke: 34 suites, 936 tests, 118 s, exit 0 with `PYTHONPATH`
+unset. An earlier run inherited G1-specific imports from A17 and failed
+four suites; no gate or test was weakened. 44 focused tests including
+the new charge, padding and corrupted-bill check; `ruff check tools/add11`.

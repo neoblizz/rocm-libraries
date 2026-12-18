@@ -30,17 +30,18 @@ Done:
 - A20 E22 reply YES. G1 typed wire ready; all 2,775 auto candidates bind, 8,325 CPU launches and 5,550 resolved F0 endpoints. No GF selection. No local GPU call. 39 masked tests before adding the supply test.
 - A21: pilot frozen on 12 exposed GA2 bodies (8 additions, 4 removals), 36 serialized launches. 43 focused tests passed. No dispatch as of seal.
 - A22: G1 exposed gate at 3ec4a2a3f0d complete. 12 bodies, 36 serialized launches, 96/96 checks, 13.08 s locked. No timing. All raw transcripts checked. GF contract published before registration.
+- S10 current. A23: CPU-only component audit of A18, 1,310 additions replayed. 44 focused tests, lint, masked smoke 34 suites / 936 tests, 118 s, exit 0.
 
 Next:
-- GF forecast after independent registration. CPU-only PA diagnosis and possible L3 diagnostic, final gate.
+- E27 GF packet and identity checks, forecast after independent registration. Possible exposed L3 counter diagnostic, final gate.
 
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T21:41:43-08:00
+Last-updated: 2026-12-17T21:48:27-08:00
 
 Summary:
 S10 current. G1 READY for eval11: 12/12 gated at 3ec4a2a3f0d, no timing.
 Pilot excluded on all six identities. A20 wire f7406fbec81; A22 GF contract.
 GF F0 (native resolved parallel schedule) and zero, freeze by registration +45 min.
-P7 applies. No local counters. L4–6 not pricing here. No pool reservations.
+P7 applies. No local counters. A23 CPU audit complete. No pool reservations.
