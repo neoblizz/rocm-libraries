@@ -1,0 +1,52 @@
+{
+  "edges": [
+    "USO -> packed stagger",
+    "GSU -> split origin, stride and WGM decode",
+    "GSU, GA -> workspace, conversion or synchronizer",
+    "StaggerU, loop count -> SU_eff",
+    "WorkQueueStealing -> StreamK -> PartialsBuffer"
+  ],
+  "edit_ops": [
+    "transfer_structure(gfx1250,gfx1260)",
+    "set(GlobalSplitU=4)",
+    "set(GlobalSplitU=4,GA=3)",
+    "remove_node(StaggerU)",
+    "add_node(StreamK,WA=static)",
+    "add_node(WorkQueueStealing)",
+    "add_node(USO,mode=1)",
+    "add_node(USO,mode=2)"
+  ],
+  "enable": false,
+  "evidence": {
+    "path": "graph/gfx1201-10/closure.json",
+    "procedure": "tools/gfx1201_10/closure.py:report; slices.py:index_checks; host.cpp:main",
+    "sha256": "ae3173c18d55cc1990d9748ec48fa48fcaeb07e3857877efdd295e4e32d6245c"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "StaggerU",
+    "StaggerUMapping",
+    "USO",
+    "WorkGroupMapping",
+    "StreamK",
+    "GlobalAccumulation",
+    "WorkQueueStealing",
+    "SU_eff"
+  ],
+  "predicted_delta": null,
+  "reason": "No target hardware row, launch or qualified reducer. Never substitute the reference price.",
+  "refuse": [
+    "SIA4 unsupported",
+    "partial K with tail folding",
+    "one mask across unequal splits",
+    "batch driver 2 or batched serial driver 3",
+    "auto GSU",
+    "unmodeled column-start clamp",
+    "unverified sync/helper ABI",
+    "null GA3 synchronizer",
+    "work stealing"
+  ],
+  "regime": "CPU source probes only, copied 12.5.0 caps, no native target",
+  "session": "codex-gfx1201-10"
+}

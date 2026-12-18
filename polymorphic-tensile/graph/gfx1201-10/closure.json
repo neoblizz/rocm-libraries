@@ -1,0 +1,1812 @@
+{
+  "base": "117f0c31d76373f47f6f0789eefcb00ebf3fd1ad",
+  "capabilities": {
+    "copied": {
+      "archCaps": "1939acb4b32c3ce6be6541b44035c14f0bcc387455a0e1bcee8a9694a7148cc8",
+      "asmBugs": "de54c50d97fe3cb28b5611b1706df9d460a4f6825aa62b6e00bf1de26fc12b70",
+      "asmCaps": "31998db596f33322f051812b2c308d0a0aabfe3b07a8dbbe3cc7dbd6fbdfcb44",
+      "regCaps": "c9fb7f10f3f8a931c21cafc0f2aca94e8cf8aa1eb46fa73e66da531b81145150"
+    },
+    "native_binding": "c45e038265b04b1439cdf0495836507e09ac544a291f79c08ad413e14804d479",
+    "reference": [
+      12,
+      5,
+      0
+    ],
+    "scheduler": {
+      "(12, 5, 0)": true,
+      "(12, 6, 0)": false
+    },
+    "target": [
+      12,
+      6,
+      0
+    ]
+  },
+  "fixtures": {
+    "fp64": {
+      "edits": {
+        "base": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 2,
+              "GSU": 1,
+              "SU": 0,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": ""
+          },
+          "proposed": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "7e0f930583c2cf1dd7dac02a2b7db5fef7bbefb36193798c45da05b3022cf505"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 4,
+              "GlobalSplitU": 1,
+              "LocalSplitU": 1,
+              "MacroTile0": 8,
+              "MacroTile1": 16,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 1,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 1,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                8,
+                0,
+                1
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": false,
+              "enableTDMB": false
+            },
+            "header_vgpr_count": 96,
+            "kernarg_preload": false,
+            "tail_folding": false
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "a1b6bc4484a7f61a9967a557a7ac4f2858e7c6f8d0793e77f3e85e75da7ddc7b"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 4,
+              "GlobalSplitU": 1,
+              "LocalSplitU": 1,
+              "MacroTile0": 8,
+              "MacroTile1": 16,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 1,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 1,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                8,
+                0,
+                1
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": false,
+              "enableTDMB": false
+            },
+            "header_vgpr_count": 39,
+            "kernarg_preload": true,
+            "tail_folding": false
+          }
+        },
+        "inline": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 3,
+              "GSU": 4,
+              "SU": 0,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "set(GlobalSplitU=4,GA=3)"
+          },
+          "proposed": {
+            "refusal": "MultipleBufferSingleKernel not support D yet"
+          },
+          "reference": {
+            "refusal": "MultipleBufferSingleKernel not support D yet"
+          }
+        },
+        "split": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 2,
+              "GSU": 4,
+              "SU": 0,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "set(GlobalSplitU=4)"
+          },
+          "proposed": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "7e0f930583c2cf1dd7dac02a2b7db5fef7bbefb36193798c45da05b3022cf505"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 4,
+              "GlobalSplitU": 4,
+              "LocalSplitU": 1,
+              "MacroTile0": 8,
+              "MacroTile1": 16,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 1,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 1,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                8,
+                0,
+                4
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": false,
+              "enableTDMB": false
+            },
+            "header_vgpr_count": 96,
+            "indices": {
+              "batch_drivers": [
+                {
+                  "batch_index": 0,
+                  "generated": 7,
+                  "graph": 0,
+                  "loops": 8,
+                  "mapping": 2,
+                  "matches": false
+                },
+                {
+                  "batch_index": 1,
+                  "generated": 0,
+                  "graph": 5,
+                  "loops": 8,
+                  "mapping": 3,
+                  "matches": false
+                }
+              ],
+              "checked": {
+                "dispatch": 1215,
+                "increment": 140,
+                "local_loops": 70,
+                "stagger": 432,
+                "start": 140
+              },
+              "partial_K": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 50,
+                "generated_rotations": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  12,
+                  24,
+                  36
+                ],
+                "graph_rotation": 1,
+                "graph_starts": [
+                  0,
+                  12,
+                  24,
+                  36
+                ],
+                "loop_counts": [
+                  3,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": true
+              },
+              "slices": {
+                "offsets": {
+                  "A": "5960eaafa9b2cefbd1385f064461239ebdccd73301a51b506f24a47609cd9d14",
+                  "B": "bd7c49f9ead738a9d99c04845cd874bec408ffaee5fbac3b1a47d201b6d5a200"
+                },
+                "order": "8b0be3c8aea9e1d0876bfff1ec45d2585f8d7e6f994ce42ad5fc2b8592d85774",
+                "stagger": "c8907f5a505527ec594b71c39574404e28569ab912cc736f5255bdb79b2f43a2",
+                "steps": "eee62b4f165b3b4758c98dff77b7a5231ed4b54b6becd8618aecd07bec975c16"
+              },
+              "unequal_splits": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 52,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  16,
+                  28,
+                  40
+                ],
+                "graph_rotation": 3,
+                "graph_starts": [
+                  0,
+                  16,
+                  28,
+                  40
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              }
+            },
+            "kernarg_preload": false,
+            "reduction": {
+              "atomic_dec_return": 0,
+              "helper_sources": [
+                "021b6d10937332638ac26dde34e1b8b8e1088283a9f461b33f4ed3bb0fc7568d",
+                "fdc50b4f1074315a03b0baef62c2c5908d64fc91d87ac46c35e2b031974cfd1b"
+              ],
+              "reduction_loops": 0,
+              "synchronizer_argument_loads": 0
+            },
+            "tail_folding": false
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "a1b6bc4484a7f61a9967a557a7ac4f2858e7c6f8d0793e77f3e85e75da7ddc7b"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 4,
+              "GlobalSplitU": 4,
+              "LocalSplitU": 1,
+              "MacroTile0": 8,
+              "MacroTile1": 16,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 1,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 1,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                8,
+                0,
+                4
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": false,
+              "enableTDMB": false
+            },
+            "header_vgpr_count": 39,
+            "indices": {
+              "batch_drivers": [
+                {
+                  "batch_index": 0,
+                  "generated": 7,
+                  "graph": 0,
+                  "loops": 8,
+                  "mapping": 2,
+                  "matches": false
+                },
+                {
+                  "batch_index": 1,
+                  "generated": 0,
+                  "graph": 5,
+                  "loops": 8,
+                  "mapping": 3,
+                  "matches": false
+                }
+              ],
+              "checked": {
+                "dispatch": 1215,
+                "increment": 140,
+                "local_loops": 70,
+                "stagger": 432,
+                "start": 140
+              },
+              "partial_K": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 50,
+                "generated_rotations": [
+                  1,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  12,
+                  24,
+                  36
+                ],
+                "graph_rotation": 1,
+                "graph_starts": [
+                  0,
+                  12,
+                  24,
+                  36
+                ],
+                "loop_counts": [
+                  3,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": true
+              },
+              "slices": {
+                "offsets": {
+                  "A": "5960eaafa9b2cefbd1385f064461239ebdccd73301a51b506f24a47609cd9d14",
+                  "B": "bd7c49f9ead738a9d99c04845cd874bec408ffaee5fbac3b1a47d201b6d5a200"
+                },
+                "order": "759f04158b2f1c8118822142e00c51a49e1f45e756300b95cfee2168a6ad672f",
+                "stagger": "c8907f5a505527ec594b71c39574404e28569ab912cc736f5255bdb79b2f43a2",
+                "steps": "91eefd1fc8e5c50bb69047c55699efbbfe7cf3ae8152610faf8a675f5f4ea2ae"
+              },
+              "unequal_splits": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 52,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  16,
+                  28,
+                  40
+                ],
+                "graph_rotation": 3,
+                "graph_starts": [
+                  0,
+                  16,
+                  28,
+                  40
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              }
+            },
+            "kernarg_preload": true,
+            "reduction": {
+              "atomic_dec_return": 0,
+              "helper_sources": [
+                "021b6d10937332638ac26dde34e1b8b8e1088283a9f461b33f4ed3bb0fc7568d",
+                "fdc50b4f1074315a03b0baef62c2c5908d64fc91d87ac46c35e2b031974cfd1b"
+              ],
+              "reduction_loops": 0,
+              "synchronizer_argument_loads": 0
+            },
+            "tail_folding": false
+          }
+        },
+        "steal": {
+          "graph": {
+            "edges": [
+              "req:WorkQueueStealing->StreamK",
+              "req:WorkQueueStealing->StreamK",
+              "clamp:StreamK->GlobalSplitU"
+            ],
+            "fields": {
+              "GA": "PartialsBuffer",
+              "GSU": 1,
+              "SU": 0,
+              "TPS": "SK",
+              "WA": "queue",
+              "WQS": 1,
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "add_node(WorkQueueStealing)"
+          },
+          "proposed": {
+            "refusal": "StreamKWorkStealing requires scalar atomics (HasSAtomic); the work-stealing steal path emits s_atomic_inc with no vector fallback (e.g. gfx1250 has HasSAtomic=false)"
+          },
+          "reference": {
+            "refusal": "StreamKWorkStealing requires scalar atomics (HasSAtomic); the work-stealing steal path emits s_atomic_inc with no vector fallback (e.g. gfx1250 has HasSAtomic=false)"
+          }
+        },
+        "stream": {
+          "graph": {
+            "edges": [
+              "clamp:StreamK->GlobalSplitU"
+            ],
+            "fields": {
+              "GA": "PartialsBuffer",
+              "GSU": 1,
+              "SU": 0,
+              "TPS": "SK",
+              "WA": "static",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "add_node(StreamK,WA=static)"
+          },
+          "proposed": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "75d188466ef080a1bcf81bd4afdc1ba9845ecc185de79acd05956a73bda79f50"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 4,
+              "GlobalSplitU": 0,
+              "LocalSplitU": 1,
+              "MacroTile0": 8,
+              "MacroTile1": 16,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 1,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "StreamK",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 1,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                8,
+                0,
+                0
+              ],
+              "_GlobalAccumulation": "PartialsBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": false,
+              "enableTDMB": false
+            },
+            "header_vgpr_count": 128,
+            "kernarg_preload": false,
+            "tail_folding": false
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "5040cdcd614ff24b9b0612f3a3c23431107dd5e5aa4bdd3b4a9191d5e537822f"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 4,
+              "GlobalSplitU": 0,
+              "LocalSplitU": 1,
+              "MacroTile0": 8,
+              "MacroTile1": 16,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 1,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "StreamK",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 1,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                8,
+                0,
+                0
+              ],
+              "_GlobalAccumulation": "PartialsBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": false,
+              "enableTDMB": false
+            },
+            "header_vgpr_count": 46,
+            "kernarg_preload": true,
+            "tail_folding": false
+          }
+        }
+      },
+      "logic": "gfx1250/gfx1250/GridBased/gfx1250_Cijk_Alik_Bljk_D_B_UserArgs.yaml",
+      "sha256": "a39b46234be23a654ea052973656fa00aec5fb22ca3bf6ee2e15bc9377868f6c",
+      "solution_index": 0,
+      "uid": "0uR2wNSVmxvq"
+    },
+    "ga2": {
+      "edits": {
+        "base": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 2,
+              "GSU": 1,
+              "SU": 0,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": ""
+          },
+          "proposed": {
+            "refusal": "ScheduleIterAlg=4 is not supported for SemanticVersion(major=12, minor=6, patch=0): no StinkyTofu backend for this architecture. Supported: ['gfx1250']"
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 5,
+              "sha256": "2d36a1cbcda2a6ed22f3fa3cd95439b9e9b4f8842d783c9f8a7c2d0dbfa725e4"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 1,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 256,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 4,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 1,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                1
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 1024,
+            "kernarg_preload": true,
+            "tail_folding": true
+          }
+        }
+      },
+      "logic": "gfx1250/gfx1250/Equality/gfx1250_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml",
+      "sha256": "2a0c44780f14d880cf16b92007181b4d1a4ceb95f6f01755a34072793e0403b9",
+      "solution_index": 0,
+      "uid": "0uU7R80xhOWZ"
+    },
+    "ga3": {
+      "edits": {
+        "base": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 3,
+              "GSU": 1,
+              "SU": 0,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": ""
+          },
+          "proposed": {
+            "refusal": "ScheduleIterAlg=4 is not supported for SemanticVersion(major=12, minor=6, patch=0): no StinkyTofu backend for this architecture. Supported: ['gfx1250']"
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "652a34daa539383759e04a52ea1fe9f87e54263d68c8a35c9e44c1795a2efd11"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 1,
+              "LocalSplitU": 1,
+              "MacroTile0": 64,
+              "MacroTile1": 64,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 4,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 1,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                1
+              ],
+              "_GlobalAccumulation": "MultipleBufferSingleKernel",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 172,
+            "kernarg_preload": true,
+            "tail_folding": true
+          }
+        }
+      },
+      "logic": "gfx1250/gfx1250/Equality/gfx1250_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml",
+      "sha256": "2a0c44780f14d880cf16b92007181b4d1a4ceb95f6f01755a34072793e0403b9",
+      "solution_index": 8,
+      "uid": "0uU7R80xy7hi"
+    },
+    "grouped": {
+      "edits": {
+        "base": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 2,
+              "GSU": 1,
+              "SU": 32,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": ""
+          },
+          "proposed": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "75737efddfd6bf2921d07606758d3d9c21f10793cae81856f8fe2364ad2fb600"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 1,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 128,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 0,
+              "StaggerU": 32,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 8,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                1
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 1020,
+            "kernarg_preload": false,
+            "tail_folding": true
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "b55ab5799cb4b92c6cd7899901b9ee1d67275ece08e55f347293cee0fb792cea"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 1,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 128,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 0,
+              "StaggerU": 32,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 8,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                1
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 898,
+            "kernarg_preload": false,
+            "tail_folding": true
+          }
+        },
+        "inline": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 3,
+              "GSU": 4,
+              "SU": 32,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "set(GlobalSplitU=4,GA=3)"
+          },
+          "proposed": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "46cbd810964fceeb84dc3f577ae59e63939030278fd36b28ec6953ed2483bf34"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 4,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 128,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 0,
+              "StaggerU": 32,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 8,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                4
+              ],
+              "_GlobalAccumulation": "MultipleBufferSingleKernel",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 1019,
+            "indices": {
+              "batch_drivers": [
+                {
+                  "batch_index": 0,
+                  "generated": 7,
+                  "graph": 0,
+                  "loops": 8,
+                  "mapping": 2,
+                  "matches": false
+                },
+                {
+                  "batch_index": 1,
+                  "generated": 0,
+                  "graph": 5,
+                  "loops": 8,
+                  "mapping": 3,
+                  "matches": false
+                }
+              ],
+              "checked": {
+                "dispatch": 1215,
+                "increment": 140,
+                "local_loops": 70,
+                "stagger": 432,
+                "start": 140
+              },
+              "partial_K": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 1600,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "graph_rotation": 1,
+                "graph_starts": [
+                  0,
+                  384,
+                  768,
+                  1152
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              },
+              "slices": {
+                "offsets": {
+                  "A": "b37e0a0f6d85c7706872eeb60d08c822386128f83b93341ba29de2211a124c1e",
+                  "B": "7ac890cd0a3ce9f8de8797a70abe58089152540bc61a0a05f41a418145ffeb34"
+                },
+                "order": "87bc2f14e6ab10411b4d826208d610c8b08356a2848cd13911a3eee297f6336c",
+                "stagger": "c8907f5a505527ec594b71c39574404e28569ab912cc736f5255bdb79b2f43a2",
+                "steps": "09cbea2fe6a4ae5543c3fb88eecaaac9c67c247f4f815c916c6ae76e4d5b7de2"
+              },
+              "unequal_splits": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 1664,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "graph_rotation": 3,
+                "graph_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              }
+            },
+            "kernarg_preload": false,
+            "reduction": {
+              "atomic_dec_return": 2,
+              "helper_sources": [],
+              "reduction_loops": 32,
+              "synchronizer_argument_loads": 3
+            },
+            "tail_folding": true
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "9cfa3f2f94b2125ef44047f9ca101d1532c30d3c44b52c9507e2b3a4cbe937b0"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 4,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 128,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 0,
+              "StaggerU": 32,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 8,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                4
+              ],
+              "_GlobalAccumulation": "MultipleBufferSingleKernel",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 933,
+            "indices": {
+              "batch_drivers": [
+                {
+                  "batch_index": 0,
+                  "generated": 7,
+                  "graph": 0,
+                  "loops": 8,
+                  "mapping": 2,
+                  "matches": false
+                },
+                {
+                  "batch_index": 1,
+                  "generated": 0,
+                  "graph": 5,
+                  "loops": 8,
+                  "mapping": 3,
+                  "matches": false
+                }
+              ],
+              "checked": {
+                "dispatch": 1215,
+                "increment": 140,
+                "local_loops": 70,
+                "stagger": 432,
+                "start": 140
+              },
+              "partial_K": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 1600,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "graph_rotation": 1,
+                "graph_starts": [
+                  0,
+                  384,
+                  768,
+                  1152
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              },
+              "slices": {
+                "offsets": {
+                  "A": "b37e0a0f6d85c7706872eeb60d08c822386128f83b93341ba29de2211a124c1e",
+                  "B": "7ac890cd0a3ce9f8de8797a70abe58089152540bc61a0a05f41a418145ffeb34"
+                },
+                "order": "073cb8af934291c15a9d3572181a2e1a6385a6868de706a847f2c35f2ebfa06f",
+                "stagger": "c8907f5a505527ec594b71c39574404e28569ab912cc736f5255bdb79b2f43a2",
+                "steps": "09cbea2fe6a4ae5543c3fb88eecaaac9c67c247f4f815c916c6ae76e4d5b7de2"
+              },
+              "unequal_splits": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 1664,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "graph_rotation": 3,
+                "graph_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              }
+            },
+            "kernarg_preload": false,
+            "reduction": {
+              "atomic_dec_return": 2,
+              "helper_sources": [],
+              "reduction_loops": 32,
+              "synchronizer_argument_loads": 3
+            },
+            "tail_folding": true
+          }
+        },
+        "off": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 2,
+              "GSU": 1,
+              "SU": 0,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "remove_node(StaggerU)"
+          },
+          "proposed": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "75737efddfd6bf2921d07606758d3d9c21f10793cae81856f8fe2364ad2fb600"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 1,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 128,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 0,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 8,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                1
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 1020,
+            "kernarg_preload": false,
+            "tail_folding": true
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "b55ab5799cb4b92c6cd7899901b9ee1d67275ece08e55f347293cee0fb792cea"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 1,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 128,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 0,
+              "StaggerU": 0,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 8,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                1
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 898,
+            "kernarg_preload": false,
+            "tail_folding": true
+          }
+        },
+        "split": {
+          "graph": {
+            "edges": [],
+            "fields": {
+              "GA": 2,
+              "GSU": 4,
+              "SU": 32,
+              "TPS": "DP",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "set(GlobalSplitU=4)"
+          },
+          "proposed": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "75737efddfd6bf2921d07606758d3d9c21f10793cae81856f8fe2364ad2fb600"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 4,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 128,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 0,
+              "StaggerU": 32,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 8,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                4
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 1020,
+            "indices": {
+              "batch_drivers": [
+                {
+                  "batch_index": 0,
+                  "generated": 7,
+                  "graph": 0,
+                  "loops": 8,
+                  "mapping": 2,
+                  "matches": false
+                },
+                {
+                  "batch_index": 1,
+                  "generated": 0,
+                  "graph": 5,
+                  "loops": 8,
+                  "mapping": 3,
+                  "matches": false
+                }
+              ],
+              "checked": {
+                "dispatch": 1215,
+                "increment": 140,
+                "local_loops": 70,
+                "stagger": 432,
+                "start": 140
+              },
+              "partial_K": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 1600,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "graph_rotation": 1,
+                "graph_starts": [
+                  0,
+                  384,
+                  768,
+                  1152
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              },
+              "slices": {
+                "offsets": {
+                  "A": "b37e0a0f6d85c7706872eeb60d08c822386128f83b93341ba29de2211a124c1e",
+                  "B": "7ac890cd0a3ce9f8de8797a70abe58089152540bc61a0a05f41a418145ffeb34"
+                },
+                "order": "7d8b206e16f1b6d7efcf5b41724d0339580f979217e4c0b9fc8b7bab2dd23d18",
+                "stagger": "c8907f5a505527ec594b71c39574404e28569ab912cc736f5255bdb79b2f43a2",
+                "steps": "09cbea2fe6a4ae5543c3fb88eecaaac9c67c247f4f815c916c6ae76e4d5b7de2"
+              },
+              "unequal_splits": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 1664,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "graph_rotation": 3,
+                "graph_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              }
+            },
+            "kernarg_preload": false,
+            "reduction": {
+              "atomic_dec_return": 0,
+              "helper_sources": [
+                "06b58571f24888a1d677aec04b0d9a0df7a2e87371e3f333ac5c8f849286ed43",
+                "1b33f4c88413748556d2ceaf2787cf18622a080e3325c682831253fa94a608ce",
+                "86a9fdc23b7578803366530e9ae65d1cd3257c5865c4eaa19146dd800fe80c9c",
+                "9953ee891984284ee59df9c849285fb52fc80246bbf2d2193efec632cf8b073b",
+                "a6884dac0f3e4269bf2342afc7f9f69f74a1c5802159c0d285389f2ae00d2290",
+                "be7f99a75f77489def895b891bec2c9f51f63b142f1122396413eadfc89b284d"
+              ],
+              "reduction_loops": 0,
+              "synchronizer_argument_loads": 0
+            },
+            "tail_folding": true
+          },
+          "reference": {
+            "assembly": {
+              "renamed_barrier_labels": 0,
+              "sha256": "b55ab5799cb4b92c6cd7899901b9ee1d67275ece08e55f347293cee0fb792cea"
+            },
+            "derived": {
+              "AssertSummationElementMultiple": 1,
+              "DepthU": 128,
+              "GlobalSplitU": 4,
+              "LocalSplitU": 1,
+              "MacroTile0": 256,
+              "MacroTile1": 128,
+              "PrefetchGlobalRead": 2,
+              "ScheduleIterAlg": 0,
+              "StaggerU": 32,
+              "StaggerUMapping": 0,
+              "TileProcessingStrategy": "None",
+              "WavefrontSize": 32,
+              "WorkAssignment": "StaticGrid",
+              "WorkGroupMapping": 8,
+              "WorkGroupMappingXCC": 1,
+              "WorkspaceCheck": [
+                4,
+                0,
+                4
+              ],
+              "_GlobalAccumulation": "MultipleBuffer",
+              "_staggerStrideShift": 0,
+              "enableTDMA": true,
+              "enableTDMB": true
+            },
+            "header_vgpr_count": 898,
+            "indices": {
+              "batch_drivers": [
+                {
+                  "batch_index": 0,
+                  "generated": 7,
+                  "graph": 0,
+                  "loops": 8,
+                  "mapping": 2,
+                  "matches": false
+                },
+                {
+                  "batch_index": 1,
+                  "generated": 0,
+                  "graph": 5,
+                  "loops": 8,
+                  "mapping": 3,
+                  "matches": false
+                }
+              ],
+              "checked": {
+                "dispatch": 1215,
+                "increment": 140,
+                "local_loops": 70,
+                "stagger": 432,
+                "start": 140
+              },
+              "partial_K": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 1600,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "graph_rotation": 1,
+                "graph_starts": [
+                  0,
+                  384,
+                  768,
+                  1152
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              },
+              "slices": {
+                "offsets": {
+                  "A": "b37e0a0f6d85c7706872eeb60d08c822386128f83b93341ba29de2211a124c1e",
+                  "B": "7ac890cd0a3ce9f8de8797a70abe58089152540bc61a0a05f41a418145ffeb34"
+                },
+                "order": "fdadc3d104cdbd8a04b72920d3421fd536bfc082fce6667a53b30c4a230af451",
+                "stagger": "c8907f5a505527ec594b71c39574404e28569ab912cc736f5255bdb79b2f43a2",
+                "steps": "09cbea2fe6a4ae5543c3fb88eecaaac9c67c247f4f815c916c6ae76e4d5b7de2"
+              },
+              "unequal_splits": {
+                "GSU": 4,
+                "GSUC": 1,
+                "K": 1664,
+                "generated_rotations": [
+                  3,
+                  1,
+                  1,
+                  1
+                ],
+                "generated_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "graph_rotation": 3,
+                "graph_starts": [
+                  0,
+                  512,
+                  896,
+                  1280
+                ],
+                "loop_counts": [
+                  4,
+                  3,
+                  3,
+                  3
+                ],
+                "matches": false
+              }
+            },
+            "kernarg_preload": false,
+            "reduction": {
+              "atomic_dec_return": 0,
+              "helper_sources": [
+                "06b58571f24888a1d677aec04b0d9a0df7a2e87371e3f333ac5c8f849286ed43",
+                "1b33f4c88413748556d2ceaf2787cf18622a080e3325c682831253fa94a608ce",
+                "86a9fdc23b7578803366530e9ae65d1cd3257c5865c4eaa19146dd800fe80c9c",
+                "9953ee891984284ee59df9c849285fb52fc80246bbf2d2193efec632cf8b073b",
+                "a6884dac0f3e4269bf2342afc7f9f69f74a1c5802159c0d285389f2ae00d2290",
+                "be7f99a75f77489def895b891bec2c9f51f63b142f1122396413eadfc89b284d"
+              ],
+              "reduction_loops": 0,
+              "synchronizer_argument_loads": 0
+            },
+            "tail_folding": true
+          }
+        },
+        "steal": {
+          "graph": {
+            "edges": [
+              "req:WorkQueueStealing->StreamK",
+              "req:WorkQueueStealing->StreamK",
+              "clamp:StreamK->GlobalSplitU"
+            ],
+            "fields": {
+              "GA": "PartialsBuffer",
+              "GSU": 1,
+              "SU": 32,
+              "TPS": "SK",
+              "WA": "queue",
+              "WQS": 1,
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "add_node(WorkQueueStealing)"
+          },
+          "proposed": {
+            "refusal": "Grouped GEMM is not supported with persistent execution"
+          },
+          "reference": {
+            "refusal": "Grouped GEMM is not supported with persistent execution"
+          }
+        },
+        "stream": {
+          "graph": {
+            "edges": [
+              "clamp:StreamK->GlobalSplitU"
+            ],
+            "fields": {
+              "GA": "PartialsBuffer",
+              "GSU": 1,
+              "SU": 32,
+              "TPS": "SK",
+              "WA": "static",
+              "mapping": 0,
+              "shift": 0
+            },
+            "operation": "add_node(StreamK,WA=static)"
+          },
+          "proposed": {
+            "refusal": "Grouped GEMM is not supported with persistent execution"
+          },
+          "reference": {
+            "refusal": "Grouped GEMM is not supported with persistent execution"
+          }
+        }
+      },
+      "logic": "gfx1250/gfx1250/GridBased/gfx1250_Cijk_Alik_Bljk_HHS_BH_Bias_GG_HA_S_SAV_UserArgs.yaml",
+      "sha256": "f6835e36cede82bd1fea58215455d2854c340716dd82837e09d15df625c5a5d3",
+      "solution_index": 0,
+      "uid": "0uU7R9Ctvxac"
+    }
+  },
+  "hardware": {
+    "logic": false,
+    "origami": false,
+    "unfilled": [
+      "bus_bits",
+      "channels",
+      "clock_ghz",
+      "cu",
+      "cu_fill_bytes_per_clk",
+      "dram_gbs",
+      "granule",
+      "l2_mb",
+      "mall_mb",
+      "peak_tflops"
+    ]
+  },
+  "host": {
+    "conservative": {
+      "TPS": "gate:USO->GATE_STREAMK",
+      "handwritten": "gate:USO->GATE_HANDWRITTEN",
+      "mx": "gate:USO->GATE_MX",
+      "packed_index": "gate:USO->GATE_PACKED_INDEX"
+    },
+    "custom_declared_baked_admitted": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        16,
+        0
+      ],
+      [
+        1,
+        0,
+        1
+      ],
+      [
+        1,
+        16,
+        0
+      ]
+    ],
+    "grouped_streamk_refusals": [
+      "StreamKAtomic",
+      "UseInitialStridesCD",
+      "PackedC0Index",
+      "PackedC1Index",
+      "WaveSplitK",
+      "MXScaleFormat",
+      "MXBlockSize",
+      "MXMatrixInstK",
+      "StreamKGridZero"
+    ],
+    "groups_02_20_12_21": [
+      [
+        0,
+        16,
+        2
+      ],
+      [
+        0,
+        16,
+        2
+      ],
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ],
+    "host_library": "1fb07302248f4194ec0986e53ccf946b45d82046f497b9c81fa9214bf2de8bfb",
+    "mock": "gfx1250 only; no gfx1260 host enum or launch",
+    "packets": [
+      {
+        "arg0": "22100001",
+        "arg1": "00410008",
+        "fields": {
+          "SU": 16,
+          "mapping": 1,
+          "shift": 2
+        },
+        "ga_0_through_4": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "graph": {
+          "edges": [],
+          "fields": {
+            "GA": 2,
+            "GSU": 1,
+            "SU": 16,
+            "mapping": 1,
+            "shift": 2
+          },
+          "operation": ""
+        },
+        "mode": 0,
+        "refused_fields": [],
+        "split": 1
+      },
+      {
+        "arg0": "00000001",
+        "arg1": "00410008",
+        "fields": {
+          "SU": 0,
+          "mapping": 0,
+          "shift": 0
+        },
+        "ga_0_through_4": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "graph": {
+          "edges": [
+            "clamp:USO1->StaggerU",
+            "clamp:USO1->StaggerUMapping",
+            "clamp:USO1->strideShift"
+          ],
+          "fields": {
+            "GA": 2,
+            "GSU": 1,
+            "SU": 0,
+            "mapping": 0,
+            "shift": 0
+          },
+          "operation": "add_node(USO,mode=1)"
+        },
+        "mode": 1,
+        "refused_fields": [],
+        "split": 1
+      },
+      {
+        "arg0": "02020001",
+        "arg1": "00410008",
+        "fields": {
+          "SU": 2,
+          "mapping": 0,
+          "shift": 2
+        },
+        "ga_0_through_4": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "graph": {
+          "edges": [
+            "clamp:USO2->StaggerUMapping"
+          ],
+          "fields": {
+            "GA": 2,
+            "GSU": 1,
+            "SU": 16,
+            "mapping": 0,
+            "shift": 2
+          },
+          "operation": "add_node(USO,mode=2)"
+        },
+        "mode": 2,
+        "refused_fields": [
+          "SU"
+        ],
+        "split": 1
+      },
+      {
+        "arg0": "2210c004",
+        "arg1": "00410008",
+        "fields": {
+          "SU": 16,
+          "mapping": 1,
+          "shift": 2
+        },
+        "ga_0_through_4": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "graph": {
+          "edges": [],
+          "fields": {
+            "GA": 2,
+            "GSU": 4,
+            "SU": 16,
+            "mapping": 1,
+            "shift": 2
+          },
+          "operation": ""
+        },
+        "mode": 0,
+        "refused_fields": [],
+        "split": 4
+      },
+      {
+        "arg0": "0000c004",
+        "arg1": "00410008",
+        "fields": {
+          "SU": 0,
+          "mapping": 0,
+          "shift": 0
+        },
+        "ga_0_through_4": [
+          0,
+          0,
+          1,
+          1,
+          1
+        ],
+        "graph": {
+          "edges": [
+            "clamp:USO1->StaggerU",
+            "clamp:USO1->StaggerUMapping",
+            "clamp:USO1->strideShift"
+          ],
+          "fields": {
+            "GA": 2,
+            "GSU": 4,
+            "SU": 0,
+            "mapping": 0,
+            "shift": 0
+          },
+          "operation": "add_node(USO,mode=1)"
+        },
+        "mode": 1,
+        "refused_fields": [],
+        "split": 4
+      },
+      {
+        "arg0": "0210c004",
+        "arg1": "00410008",
+        "fields": {
+          "SU": 16,
+          "mapping": 0,
+          "shift": 2
+        },
+        "ga_0_through_4": [
+          0,
+          0,
+          1,
+          1,
+          1
+        ],
+        "graph": {
+          "edges": [
+            "clamp:USO2->StaggerUMapping"
+          ],
+          "fields": {
+            "GA": 2,
+            "GSU": 4,
+            "SU": 16,
+            "mapping": 0,
+            "shift": 2
+          },
+          "operation": "add_node(USO,mode=2)"
+        },
+        "mode": 2,
+        "refused_fields": [],
+        "split": 4
+      }
+    ],
+    "solve_strict_gsu4": [
+      {
+        "arg0": "0000c004",
+        "calls": 2,
+        "ga": 2,
+        "helper_split": 4,
+        "refuse_null_sync": false,
+        "supplied": false,
+        "sync_field": false
+      },
+      {
+        "arg0": "0000c004",
+        "calls": 2,
+        "ga": 2,
+        "helper_split": 4,
+        "refuse_null_sync": false,
+        "supplied": true,
+        "sync_field": false
+      },
+      {
+        "arg0": "0000c004",
+        "calls": 1,
+        "ga": 3,
+        "helper_split": 0,
+        "refuse_null_sync": true,
+        "supplied": false,
+        "sync_field": true
+      },
+      {
+        "arg0": "0000c004",
+        "calls": 1,
+        "ga": 3,
+        "helper_split": 0,
+        "refuse_null_sync": false,
+        "supplied": true,
+        "sync_field": true
+      }
+    ],
+    "source": "2e29161b97998dbcfc07a4cf968ff5310c6ba21737c52778c0f371c102902be8",
+    "stdout": "b99897da35c9fbebaba1cddb9f9ec2466d65be275a1c8fe329510f9d95220f32"
+  },
+  "scope": "synthetic ISA with copied caps; no target assembly, loading, timing or enablement"
+}
