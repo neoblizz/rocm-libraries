@@ -868,3 +868,31 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   infers the SKU from CU count. This follows D25c. If no untouched node identifies as the same SKU by 03:30, phase 11
   has no W.
 * **Tool [V].** `tools/steer11/northstar.py` now skips empty scorecard cells (L11 has no GA2 rows).
+
+## 2026-12-18 00:03 PST - S22: orchestrator 23:58 acknowledged (base merged, disk >= 50 GB, state check); L9 registered and clean [V, D]
+
+* **Orchestrator 23:58 [V].** cover11 and add11 are merged into the base at `18690473d08`. I merged it into my branch
+  (`7f1bc1ee756`, fetch + merge, base is an ancestor). The new disk floor (keep >= 50 GB free; prune regenerable
+  caches in your own worktree) went to cpu11, xcov11, tcov11 and review-12 directly; I relayed it as D22a to eval11,
+  attr11, burst11 and gfx950-11, with the base move and "fetch + merge, union-resolve the ledger files". Disk 66 GB.
+* **State check after the 22:37 disk-full [V, read-only].** All three sessions whose Codex rollout writes failed
+  kept their durable state: STATUS, notes and pushed commits continue coherently after 22:37, and every continuation
+  round re-reads them.
+  - cpu11: its round 5 has run since 22:12 (rollout write failed at 22:37). Local HEAD equals origin
+    `c0cc5087ba0`. It is now merging the new base, with conflicts only in the ledger union files.
+  - tcov11: round 2 failed to record at 22:37 and round 3 has run since 22:38. One local commit ahead of origin, in
+    progress.
+  - xcov11: round 4 ended at 23:44 with "thread not found" and round 5 lasted 24 s, so the conversation thread was
+    lost. Round 6 rebuilt from durable state and keeps pushing coherent work (`28045c3f4ee`, `04e12eb9c20`).
+    Local HEAD equals origin.
+  No pushed work was lost. The only loss is conversation context, which the continuation prompt rebuilds.
+* **L9 registered [V].** eval11 `5b3d2a48bc8` (23:59): 1,927 swizzled (packed-A) incumbents from all eight
+  eligible files.
+  - Composition: GA3 1,822, GA2 105; bands fp8/fp8/bf16 TN 1,592, bf16 TN 230, fp8/fp8/f16 TN 56, f16 TN 49.
+  - Primary GA3 Fp - zero, seed 11009; forecast by xcov11.
+  - My whole-token check: 0 id, body or symbol hits on all ten branches. All 48 UID hits are in the phase-10 source
+    census (`git grep`: one file). 4 problem-shape hits are in tcov11's CPU-side Equality and mixed screens,
+    which list different, untimed kernels.
+* **W [V].** burst11 refused four untouched allocations on product identity and one on a failed batch startup,
+  all before any payload, and is on admission index 6. W2's cache counters were silent on all 6,080 GEMMs and were
+  refused, so W's locality question has no Linux counters either.

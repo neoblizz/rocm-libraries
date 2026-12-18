@@ -110,6 +110,11 @@ Phase: RESEARCH
   groundwork, CPU first, no held-out timing; MI355X cluster had no idle node). add11 DONE verified (fe2922b85f7). W:
   three untouched gfx1201 allocations refused on identity before any payload (D25c).
 
+- S22 (00:03): ACK orchestrator 23:58: base 18690473d08 (cover11 + add11) merged into my branch (7f1bc1ee756); disk
+  floor >= 50 GB relayed (D22a) to eval11, attr11, burst11, gfx950-11; state check after the 22:37 disk-full: cpu11,
+  tcov11 and xcov11 lost no pushed work (xcov11 lost its conversation thread at 23:44 and rebuilt from durable
+  state). L9 registered (5b3d2a48bc8, 1,927 swizzled, 8 files); my check: 0 kernel-identity hits.
+
 ## Next
 - L9 (xcov11 X3s), L12 (Equality): registration -> my disjointness checks -> forecasts -> suites -> replays.
 - codex-gfx950-11: census by 01:30, claims before cluster jobs; DONE by 05:30. W: E49 registration with the Linux venue and gate -> gate on exposed controls -> timing only if it passes.
@@ -120,7 +125,7 @@ Phase: RESEARCH
 - None. Disk recovered to 72 GB free at 23:50 (cleanup by the orchestrator/user; was full at 22:37). D22 headroom rule stays.
 
 ## Last-updated
-2026-12-18T00:00:02-08:00
+2026-12-18T00:03:05-08:00
 
 Summary:
 RESEARCH/steering. Replays: L3/L5/L6 PASS vs zero, L4 PASS (Fp8 vs F0 -.035), L7 PASS (F2+GA3 vs Fp -.068), L8 PASS (-.232; GA2 F2+GA3 vs F0 -.127), L11 PASS (Fp8 vs zero -.427); A FAIL x2; GF descriptive.
