@@ -248,3 +248,8 @@ Next: P05 mixed gate, then P06 blind; P07 preview pending.
 
 Score fa3dd94eaa68, 2050 first passes, 205 repeats. P1 − zero -0.38051 [-0.39950, -0.36195] (improved); F0 − zero -0.36007. Strict hits 2027, precision 0/16, recall 0/2. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.09383894602834997, 'interval95': [-0.12495333653644153, -0.04387062541858731]}, 'n': 41, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 4 revealed batches, 5,650 fresh kernels; union 26,021 in 143/859 files. P04 07:37:11–07:38:52 PST: idle 8.45%, mean busy 31.17% (active window, 1022 samples).
 Next: P05 mixed forecast next; P06 blind queued.
+
+## P05 gate · 07:40:33 PST
+
+Gate c136b9d0fa61: 1412 pairs admitted in 147 batches; 8 PCI witnesses. No timed slots.
+Next: P05 C3 freeze next, P06 blind queued, P07 typed intake.
