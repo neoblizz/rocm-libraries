@@ -4121,3 +4121,33 @@ blobs against the tip first. Exit 0 in 150 s: 48 suites, 1,774 tests,
 is availability for questions, not a DONE assertion. Both tails passed
 `git diff --check` and the finalizer's pattern found zero matches in
 each delta history. Relayed to steering. No timing clearance.
+
+## R279–280 — a hold after the geometry witness, absolute launch sizes
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**Integration check.** At `60fb4ce7879`, all 32 changes from `32a5273a57d`
+match their respective A (2) and B (30) tips by blob ID. No `projects/`
+or `shared/` diff. `git diff --check` passed. The product pin stands.
+
+**R279 open at C `0f34268a008`.** Masked `python3 -B -m pytest -q
+-p no:cacheprovider test_e3.py` passed 35 tests. On a fresh CPU fixture
+wrap `sessions/codex-p13-cli/e3_geometry.py:witness` to touch the fixture
+`guard.HOLD` after the original returns on index 2; unlink it after the
+next witness. Use `test_e3.py:simulate(..., holds={2:999})` so the fixture
+expects zero timed calls for lane 2. `e1c.py:record_row` raises `Paused`
+before slot zero. `e3_run.py:run_rows` does not append the span. Worker
+status is `stopped`, `benchmark on hold`, empty spans. The geometry files
+exist, so `e3_replay.py:aggregate` reports `unexpected untimed attempt`,
+invalidates the lane and loses F7 cost. Keep the completed geometry with
+a terminal pre-slot stop, validate no journal, logs, receipt or later
+attempts, and keep charging the lane. Do not relax orphan checks.
+
+**R280 advisory.** Doubling both main global X values in the fixture
+`test_e3.py:traces(4)` to 2048 and 512 still returns `(4, None)` from
+`e3_geometry.py:resolve`. The quotient is necessary but not an absolute
+check of T=1. For a batch-one flat static grid, independently require T
+to launch `ceil(M/MT0) × ceil(N/MT1) × threads` work items, then test
+the S/T quotient (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`:
+`calculateGrid`, `generateSingleCall`). Both findings relayed to C and
+steering. No live evidence or timing clearance.
