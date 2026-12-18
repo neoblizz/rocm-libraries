@@ -27,17 +27,18 @@ Done:
 - A16: R20 order and digest on record; tracked-only bootstrap replay exact, six P4 tests passed. Exposed padding diagnostic only. A17 GF contract; CPU preflight confirms GA2-only in the 12-table frame.
 - A18: A/L3 commitments 294550af706 and 1135430426a verified at reveal 5ec85535795. All price, label and interval checks match on masked replay. Handoff note updated, existing product unchanged. 36 focused tests.
 - S10/D17 acknowledged. No PA on L4–6. A19: G1 masked census 96,096 keys, stricter historical shape screen, 32 host units from all 2,594 traversal words vs 64 CUs analytical. Three tests passed. P4 report A12–16.
+- A20 E22 reply YES. G1 typed wire ready; all 2,775 auto candidates bind, 8,325 CPU launches and 5,550 resolved F0 endpoints. No GF selection. No local GPU call. 39 masked tests before adding the supply test.
 
 Next:
-- G1: verify CPU packets and the native resolved parallel schedule. Then exposed pilot and independent GF, PA post-mortem and final gate.
+- G1: freeze and gate the exposed pilot. Then independent GF, PA post-mortem and final gate.
 
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T21:31:24-08:00
+Last-updated: 2026-12-17T21:36:57-08:00
 
 Summary:
-S10 acknowledged; no L4–6 PA. A15 joined in A18, P4 reported A12–16.
+S10 current. E22 yes, GF F0 and zero only. A20 gives typed launch wire and commands.
 G1: 341 distinct auto GA2 bodies (319 add, 59 remove), GA3 none. Stored 1 excluded.
-A19 proposal F0: native gfx1201 + resolved fixup only. CPU packet checks next.
-No local dispatch yet. GF by eval11 after pilot; P7 applies. Pool lanes free.
+g1-supply.jsonl and g1-support.json available; eval11 to register after G1 pilot.
+Next exposed pilot under gpu-lock, no local timing or counters. P7 applies.

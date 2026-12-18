@@ -3,7 +3,7 @@
 from unittest import TestCase
 
 from add11 import g1
-from graph_origami.evidence import parse
+from graph_origami.evidence import parse, sha
 
 
 SIZE = dict(macroTile=[64, 64, 1], depthU=32, workGroup=[32, 4, 1], globalAccumulation=2, globalSplitU=-1,
@@ -40,3 +40,16 @@ class G1Test(TestCase):
                              if 'auto' in key or 'fixed-split' in key), 24564)
         self.assertEqual(record['distinct_body_supply']['GA3']['all'], 0)
         self.assertGreaterEqual(record['distinct_body_supply']['GA2']['auto_or_split'], 240)
+
+    def test_supported_population(self):
+        proof = parse((g1.OUT / 'g1-support.json').read_bytes())
+        supply = (g1.OUT / 'g1-supply.jsonl').read_bytes()
+        self.assertEqual(sha(supply), proof['supply_sha256'])
+        rows = list(map(parse, supply.splitlines()))
+        self.assertEqual(len(rows), proof['supported'])
+        self.assertEqual(len({row['code'] for row in rows}), proof['bodies'])
+        self.assertEqual(len({tuple(row['shape']) for row in rows}), proof['problems'])
+        self.assertEqual(3 * len(rows), proof['launches'])
+        self.assertEqual(len(rows), proof['schedule_changed'])
+        self.assertTrue(all(row['stored'] == -1 and row['ga'] == 2 and row['shape'][2] == 1 and
+                            row['parts'] == (1 if row['natural'] > 1 else 2) for row in rows))

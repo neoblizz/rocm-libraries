@@ -828,3 +828,70 @@ and `gemm.cpp:compute_parallel_reduction_latency`; no additional
 or price if this native path cannot reproduce the requested geometry.
 Pilot and GF commands to follow after CPU packet checks; no local timing
 by this builder. GF must be registered by eval11, not drawn here.
+
+## A20. G1 wire for eval11 [verified CPU; pilot contract]
+
+**E22 reply: yes.** `880fe99d905:graph/eval11/local-history.json` has
+the identical 6,237-index digest (`6ead71babe1a…`). Use E22's 0.035 log
+floor, body-excluded repeat rule and seed. `graph/add11/gf-prices.json`
+will have `cohort=GF`, `methods=[F0,zero]`, E1 `rows`, `gsu_strict`,
+`cycles={S:[...],T:[...]}`, `packets_sha256=sha(compact(arms))` and
+exact endpoint percentage arithmetic. GF handoff in this commit:
+
+* `graph/add11/g1-supply.jsonl`: **all** 2,775 auto candidates in A19,
+  not a draw. Numeric UID as a string in the supply; `plan` converts to
+  canonical base62. Unique by unpadded body 341, M/N/K 1,313. Exclude
+  pilot and any later exposures before registration. Keep the same
+  fields and assign new `id` values. No price-based ordering.
+* `tools/add11/g1_wire.py:plan,pack,bind,jobs`: for a list of selected
+  supply objects use `frame=plan(samples); text=pack(frame, packer);
+  bound=bind(frame,text); tasks=jobs(frame,bound)`. UTF-8 TSV text in
+  frame order. `tasks[case]['command']` is the unstrided batch-1
+  `tools/perfwave9/schedule.py:command` with ST only. Gates via the
+  same `perfwave9.trace:validate` on lines after DEVICE, i.e. CASE
+  through END inclusive. Run `probe gate`
+  under `gpu-lock.sh` with `gfx1201_axis.worker.ENV` plus
+  `PT_G1_LOCKED=1`. Only evaluator after a valid release: `probe measure`
+  also needs `PT_PERFWAVE_FROZEN`. No protocol timing change.
+* CPU checks `graph/add11/g1-support.json`: 8,325 serialized invocations,
+  5,550 valid F0 endpoints, **no** refusals. The unmodified unscheduled
+  stock context has the wrong worker count on exactly 2,775 endpoints.
+  A19's resolved `fixup` calls the native parallel path there; it
+  reproduces stock exactly on every nonsplit arm. No adjusted hardware,
+  clocks, reuse, extra post, or response-trained correction. This checks
+  the analytical **interface**, not latency or the live launch.
+* `tools/add11/g1_wire.py:pack,validate` accounts for the HIP-only ESM
+  zero at byte 104 on expert-scheduling kernels in this HIP 7.2 build
+  (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:74,1243–1256`).
+  The release scale flags, **not** the output type, determine the extra
+  32 bytes: 24 FP32-output candidates have them too. Complete launch
+  images, including these fields, must match the live bytes after
+  pointer validation. No device bytes edited. Post presence, width,
+  symbol in the helper object, count, shape, workspace and all words
+  checked. A7's frozen `cpu.sh` is not used for G1.
+
+**CLAIM.** On ≤16 previously exposed auto GA2 bodies, check the exact
+reference, duplicate row and column uniformity, general finite outputs
+and same-arm bitwise replays after poisoning. Require exact natural and
+edited kernel identity including helper and control bytes on all
+dispatches; stop and report any disagreement rather than substitute.
+Attempt one body per ABI family × ESM × direction in fixed hash order,
+distinct problems and bodies. No local timing, clocks or counters.
+
+**COMMAND/DONE.** CPU commands below, from this project. Build once
+per new directory; `--write` only to create artifacts. The pilot pin is
+the commit introducing its graph forecast; before dispatch check the
+origin witness, steering, `ptq check-frozen`, the no-GPU marker, and
+the workstation under lock including SMI and device holders. One chunk
+≤550 s. Pilot and receipts by 22:30 PST. No repeats to replace a failure.
+
+```sh
+data=$HOME/pt-data/codex-add11
+bash tools/add11/g1-build.sh "$data/g1-pack-v1" pack
+bash tools/add11/g1-build.sh "$data/g1-probe-v3" probe
+bash tools/add11/g1-cpu.sh price
+bash tools/add11/g1-cpu.sh pilot --write
+orchestration/bin/ptq freeze graph/edits/codex-add11-g1-forecast.json
+# After commit, push, check-frozen and availability checks:
+orchestration/gpu-lock.sh -w 2 env PYTHONPATH=tools:tools/demand python3 -B -m add11.g1_run "$PILOT"
+```
