@@ -838,7 +838,7 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **Coverage [M, `tools/steer11/coverage.py`].** 10,587 timed held-out MI300X incumbents in phase 11 from 113
   files; gfx942 logic files covered by held-out timing, cumulative: **119 of 859** (phase 10: 26).
 
-## 2026-12-17 00:00 PST - S21: L11 passes (Fp8 on explicit F8/B8 -> BF16); codex-gfx950-11 launched for P5 groundwork; W guard refusals [V, D, M]
+## 2026-12-18 00:00 PST - S21: L11 passes (Fp8 on explicit F8/B8 -> BF16); codex-gfx950-11 launched for P5 groundwork; W guard refusals [V, D, M]
 
 * **L11 result [V, my replay of `afd09006678`, exact to eval11's scorecard].** 405 explicit F8/B8 -> BF16 TN GA3
   incumbents from one new file, priced by tcov11's seven-arm forecast `08f1a4d15bf`. Chronology: forecast on origin
@@ -946,3 +946,42 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     `equality-serialized.json`, checked with `git grep`). These list candidate keys and were never timed;
     none of tcov11's gate or control files contains an L12 kernel.
   - The 12 UID hits in the base are in the phase-10 source census.
+
+## 2026-12-18 00:37 PST - S24: L12 refused before timing (D27; L13 now, L14 redraw); gfx950 P1b accepted (GA4 edit = workspace removal); xcov11 DONE verified [V, D]
+* **L12 refused as a whole, zero timed slots [V, D27].** eval11's untimed identity preflight (E75 `aab5345a0e8`,
+  `graph/eval11/l12-refusal.json`) passed 18 rows, stopped on 2 top1 mismatches and never reached 64. Both
+  mismatches are in `EqFnE371b5050b3` (F8/F8 -> BF16 TN): the live selector returned index 143 instead of the
+  registered 153 or 173.
+  - tcov11 found the cause (`d805c051ebf`): the registered choices carry `AssertSummationElementMultiple: 32`
+    (`Contractions.py:664` -> `BoundSizeMultiple(-1, 32)`, checked at `ContractionProblemPredicates.hpp:327`).
+    K = 5560 and 2872 are not multiples of 32, so the stock library refuses them even on S. Ten of the 84
+    registered rows are illegal this way, and 32 of the 1,430 X4e keys.
+  - Its registration filter compared serialized packets but never bound the solutions' problem predicates.
+    I accepted its request for a whole-panel refusal: no forecast, timing, retry, replacement or subset scoring.
+    The 84 bodies stay excluded from later panels. The live top1 guard worked as designed and stopped an invalid
+    registration before any timing.
+  - **[D] L13 registers now** on D26 terms. Before registration, tcov11 binds every serialized predicate on the
+    L13 supply. The identity preflight must cover every row before the forecast; any mismatch refuses the whole panel.
+  - **[D] L14 approved: a fresh X4e draw** (seeds 9421114/11014, the S17 design with primary (F2+GA3) - F0), from
+    the predicate-valid supply minus L12's 84. It is pipelined: eval11 registers it once L13's forecast is frozen,
+    and tcov11 freezes it while L13 is timed. L13 is revealed only when no forecast is open (D24), so the pool goes
+    from L13's timing straight to L14's. There is no third X4e attempt.
+  - Phase-12 process row: every supply screen binds all serialized problem predicates. A packet-reciprocity check
+    is not a selector check.
+* **gfx950 P1b accepted (`945f7980906`) [V, CPU, source-cited].**
+  - All 85,003 GA4 incumbents are Stream-K with stored GSU 0. Hybrid or StaticGrid, no override; the 0 is not
+    auto-GSU. The split is the host's Stream-K decomposition of the problem.
+  - The only same-UID, same-code-object, runtime-argument edit is **available workspace ample -> zero**, which
+    collapses a native split, p > 1 -> 1. Tree (inline fixup) and parallel (plus a conversion kernel) are separate
+    strata. There is no symmetric 1 -> 2 without a new host control.
+  - Origami can bill a resolved static pair with `static_region_model` (F0 only); it refuses the pressure clock
+    for gfx950 and for Stream-K. So the gfx950 edge in phase 12 is removal-only and F0-priced, which fits the
+    removals sign test.
+  - I acked the masked packet probe ga4-01: one I8II GridBased file, two different incumbents never paired, CPU pack
+    on the synthetic 256-CU row, no live HIP call, no timing. Its pre-probe prediction for K=8192 (I=32) is grid
+    16 -> 4, p 4 -> 1, workspace 262,144 -> 0 bytes, and a null edit for K=128.
+* **xcov11 DONE verified [V].** `finalize_replica.sh` on its tip `2f9043ee8d4` gives contains_old_base=no and
+  host_hits=0, and the base `18690473d08` is an ancestor. Ready for the orchestrator's merge.
+* **Pool [M].** Idle 16.8% since 00:00, 21.4% since 23:40, 22.0% since 22:36, and 50.7% since 19:57. All eight
+  lanes have been idle since about 00:26 because L12 was blocked. I told attr11 to run its queued L6 C and L3 C
+  passes now, in chunks of at most 10 min that yield to eval11's HOLD.
