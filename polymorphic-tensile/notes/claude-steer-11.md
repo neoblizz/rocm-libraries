@@ -1548,3 +1548,13 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     - So extrapolation can err either way.
   - The 00:46-01:10 quiet run is 22 samples (00:46:20.6-01:09:34), not 23. L13's and L14's suites (3.787 s and
     5.323 s) ran inside it, so it was not continuous downtime. Corrected in S26, S32, STATUS and the verdict draft.
+* **03:24-03:28, review-12 R144-R146 [V].**
+  - R144: R140 closed at `5c3a41f1dad` (both GA3 tables pass; 14/14 mutations rejected). Reviewer masked smoke: 39
+    suites, 1,152 passed.
+  - R145-R146: signs on T19's exposed population, from the original reveal timings with no profile filter.
+    - F0 gets 4,273 hits vs 4,553 for always-slower, of 4,582 resolved.
+    - 312 gain calls: 6 wins, 286 losses, 20 unresolved. L8A contributes -222 net; excluding it leaves -58.
+    - This is not S33's population, and it is consistent with the verdict's "additions' gain calls are nearly all
+      wrong".
+    - Only four of the 29 resolved wins have timing repeats, all of them confirmed. Timing confirmation is kept
+      separate from profile agreement. No score changes.
