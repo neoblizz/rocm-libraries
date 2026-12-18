@@ -32,3 +32,73 @@ for missing cells. I publish the forecast and graph record with
 `orchestration/bin/ptq freeze`, commit and push within 45 min of a
 registration. Only eval11 registers, times, commits and reveals labels.
 No label access during an open forecast. T2 proof contracts follow T0.
+
+## T0 result and T1 disposition [verified CPU, before any build]
+
+**No fresh L10 draw.** Of **210 files / 36,314 entries / 343,620 keys**,
+206 are outside the frozen interface, two have no legal S/T split,
+and two would bind **26** keys ignoring history, **all previously
+exposed**. Zero lost to a panel cap, design or draw. Request to eval11:
+do **not** register an empty L10 or backfill from covered files. Keep
+11010 unused unless steering explicitly reassigns it.
+
+`tools/tcov11/audit.py:population,source_gate,check_release,audit` →
+`graph/codex-tcov11/residual-census.json:by_class,files,evidence` (SHA-256
+`78c80edb85d16e72a624edfecfc5f3f65b2bc9032fc90aa566c667adcdb9fca4`,
+ledger `tcov11-T0`). Re-run T0 without `--write --ledger`. L and L2
+cover 26 files; L3–L6 cover 88 more. L7's one additional registered
+BF16 B-gradient file brings **114 to 115**. That leaves 744 = 210 here,
+43 X3f/X3s, 311 no exact key, 180 other CU targets. C32's *category*
+`bias_gradient_B` includes six more files, **not** all X2g. Only the
+manifest member was removed. No labels used.
+
+| Residual source class | Files | Keys | Effective boundary before T2 |
+|---|---:|---:|---|
+| FNUZ Equality (matching X1/X2v ABI / other) | 12 / 16 | 1,152 / 390 | `tools/cover11/releases.py:groups` requires GridBased |
+| FNUZ with amax / E only / B-gradient | 33 / 2 / 16 | 326 / 15 / 56 | `releases.py:classify,secondary` reject side outputs |
+| Explicit F8/B8 → BF16 TN | 1 | 285,319 | `classify` compares joint enum 13 against A=11; **not** evidence of conversion (C32) |
+| Mixed F8/half or half/F8 | 32 | 1,424 | `classify` requires two FNUZ inputs; includes eight Equality tables |
+| Double / i8 destination | 4 / 4 | 11,413 / 20 | `tools/cover11/inventory.py:TOKEN,types` lack Double and require i32 D |
+| Complex single / double | 9 / 9 | 26,401 / 15,512 | `inventory.py:TOKEN`; no complex gfx942 MFMA table in `shared/origami/include/origami/hardware.hpp:459` |
+| E / gradients A, B, D | 20 / 4 / 6 / 5 | 84 / 12 / 24 / 20 | `releases.py:secondary`; not X2g |
+| Other epilogue / converted half / grouped | 13 / 12 / 8 | 1,092 / 132 / 8 | `tools/eval10/census.py:reason` |
+| Already serialized Equality | 4 | 220 | detailed below |
+
+Thus the **80** FNUZ-pair files include the explicit TN file; counting
+it additionally gives 139 rather than 138 type files. Only 12 of the
+80 pass X1/X2v type and epilogue checks unchanged, all Equality.
+
+**Collision and schedule replay.** For the four EqBias tables I checked
+both `graph/eval10/{l,l2}-screen.json:files` against `tools/eval10/library.py:schedule,candidate`
+with and without `graph/eval11/history.json:keys` at the pinned E35 gate.
+BBS NT has 158 UID+symbol+body collisions (7 also problem), 2 depth
+refusals; HHS NT 25 such collisions and 1 depth refusal. Without history
+22 + 4 would bind. XF32 NT has 31 unsupported schedules (fixed GSU > 1
+or XCCGroup ≠ −1), 1 depth refusal. XF32 TT has one 512-thread refusal
+and one depth refusal (`tools/perfwave9/panel.py:supported`,
+`tools/eval10/strata.py:candidate`). The through-L2 closure already
+suffices: unioning the later proofs and plans can only remove supply.
+`graph/edits/codex-tcov11-residual.json` records a refusal, **not** a
+zero-price prediction for an unobservable edit.
+
+## T2a. Claim and command for steering and eval11 [before builds]
+
+**Claim.** Distinguish storage, compute input, and epilogue ABI on the
+same ExactLogic kernel. First screen cheap classes for split supply;
+in parallel prepare the explicit F8/B8 TN table (X4t), the one large
+source missed by the joint-enum predicate. If its serialized storage
+and MFMA inputs agree, use the **unchanged** scalar FNUZ wire and L4
+price ladder; this is a one-file adapter, not a new constant. Treat
+real conversions separately. Require UID/index/source/ELF agreement,
+an untimed two-poison four-pattern gate for S and T, published alias
+closure and positive fresh supply before requesting a panel. No timing
+by this session. Exposed proof commands and graph record before launch.
+
+**Commands.** `tools/cover11/cpu.sh python3 -B -m tcov11.supply --write`
+then `tools/cover11/cpu.sh python3 -B -m tcov11.releases --build x4t --jobs 4`.
+Stand-alone `tools/tcov11` modules and `graph/codex-tcov11` artifacts;
+no edits to the adapters at C48. Proposed L11 (11011) for the first
+proved batch, file first, at most 2,000 unique bodies after joint
+exclusion closure. For scalar X4t: F0, Fp, Fp-reuse, Fp8, F2, F2+GA3,
+zero on every row, GA3 Fp8 − zero primary, GA2 as T1. Other interfaces
+need their own controls and advance registration agreement.
