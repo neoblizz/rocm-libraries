@@ -61,7 +61,7 @@ def describe(rows, seed, *, rank=False, exact=False):
         references.extend(['Fp', 'F0'] if modes == {3} else ['F2+GA3', 'F0', 'Fp'])
     if 'Fp-reuse' in methods and 'Fp8' in methods:
         references.append('Fp-reuse')
-    contrasts = [(name, ref) for name in methods for ref in references if name != ref]
+    contrasts = [(name, ref) for name in methods for ref in references if ref in methods and name != ref]
     result = score.describe(rows, methods, eligible=exact)
     result.update(resolved_fraction=result['resolved'] / len(rows),
                   comparisons=score.paired(rows, methods, seed, contrasts),
@@ -73,7 +73,10 @@ def describe(rows, seed, *, rank=False, exact=False):
 
 def strata(group, row, label):
     mode = 'GA' + str(row['ga'])
-    if group == 'A':
+    if group == 'GF':
+        for field in ('dtype', 'layout', 'size_class'):
+            yield f'{mode}/{field}/' + row[field]
+    elif group == 'A':
         yield row['stratum']
         time_bin, work_bin = row['stratum'].split('/')[-2:]
         yield mode + '/proxy/' + time_bin

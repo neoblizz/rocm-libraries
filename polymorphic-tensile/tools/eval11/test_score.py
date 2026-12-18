@@ -9,6 +9,17 @@ from eval11 import audit, score
 from graph_origami.evidence import parse
 
 
+def test_gf_ranks_and_contrasts_need_only_the_two_admitted_arms():
+    labels = [dict(case=str(num), ga=2, observed=num, resolved=True, between_pp=4, floor_pp=4,
+                   predicted_pct=dict(F0=num + 1, zero=0)) for num in (5, 8, 12)]
+    report = score.describe(labels, 11007, rank=True)
+    assert set(report['comparisons']) == {'F0 minus zero', 'zero minus F0'}
+    assert report['rank']['zero']['rho'] is None
+    assert report['rank']['F0']['rho'] == pytest.approx(1.)
+    row = dict(ga=2, dtype='f16', layout='NT', size_class='large')
+    assert list(score.strata('GF', row, labels[0])) == ['GA2/dtype/f16', 'GA2/layout/NT', 'GA2/size_class/large']
+
+
 def test_rank_intervals_rerank_ties_on_the_actual_paired_indices():
     cases = [(1, 1), (2, 3), (2, 2), (4, 2)]
     labels = [dict(observed=actual, predicted_pct={'Fp': estimate, 'F0': estimate, 'zero': 0})

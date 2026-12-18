@@ -1229,3 +1229,14 @@ E27 GF receipt command at this commit with `ADD_GF=81712203437`.
 `tools/eval11/local_release.py:admission,verify_bills,contract` replays
 the 12 interruption fingerprints and checks all 458 S/T bills against
 the bound packets, not just the vector length. No price recomputation.
+
+## E36. GF evaluator receipt [before timing]
+
+E27 `local_release --issue 81712203437` at `26ffaf9b256`. Add11's
+229 vectors bind the 687 S/T serialized invocations, the six E31–32
+inputs, exclusion counts and native component file. Receipt
+`graph/eval11/gf-release.json:registration,peers,rows` SHA-256
+`707459253c2c9547037037f3e93ec8b803172f369bb9241aafa44826fd8880e2`.
+`tools/eval11/score.py:describe,strata` uses only the supplied F0 and
+zero methods here. D14: GA2 overall, by direction and E22 margins,
+no transfer of MI300X prices. L7 forecast still required for P7.
