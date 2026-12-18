@@ -3752,3 +3752,31 @@ runtime GSU 1 → 2 and WGM 38 → 1. Thus 80 need both fixes, 32 need
 auto resolution only and 87 needs FNUZ admission only with respect to
 these two gates. Additions still require opt-in; this is not a claim
 about future legality, verification or delivery. Sent to steering and tracks.
+
+## R257 E2 GATE OK — `d527b172fe9`, relayed 13:14 before device use
+
+Only for `polymorphic-tensile/sessions/codex-p13-cli/e2-freeze.json`
+SHA-256 `a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8`,
+after steering's written relay. No other product or run authorized.
+This tests device apply; the planner inputs alone specialize auto → 2
+because the frozen planner never infers auto GSU (R255). It is not
+end-to-end stock delivery or a performance experiment.
+
+- Masked `tools/review13_e2.py:build,selection,restriction,gate` matched
+  the private copy, Git product, tracked bundle, source/build pins, equal
+  dependency manifests, binary digest lists, D37 inventory, eight plan
+  inputs, keys, installed identities and dispatch anchors. No product
+  changes or confidential data found. 24 masked `test_e2.py` cases passed.
+- `e2_protocol.py:schedule,controls,parse_launch` isolates the installed
+  data from the restricted logic. `e2_capture.py` retains verification
+  pipes; `e2_run.py:run_lane` uses CLI verify and emit without report
+  edits. Check (a) original emitted cache with opt-in → T; (b) same cache
+  without opt-in and both bare hosts → S; (c) opt-in spelling-only stale
+  checksum and rechecksummed foreign stamp → S. `e2_apply.cpp:run` uses
+  the public no-tuning overload, synchronizes and checks output. Its
+  `hipExtModuleLaunchKernel` observer retains actual geometry (R251).
+- `e2_replay.py:replay_lane,verdict` requires all six controls for every
+  delivery, at least six deliveries. No retries or replacements. Five
+  fresh timing invocations are descriptive only. `e2_run.py:launch,
+  locked_lane,snapshot,invoke` checks lock, visibility, HOLD, free space,
+  metadata before and after, and exclusive paths. Post-run replay pending.

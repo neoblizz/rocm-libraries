@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 import yaml
 
 from review9_clock import blob, git, require, sha
-from review13_receipts import parse
+from review13_receipts import digest, parse
 
 
 BASE = 'e08c461685e'
@@ -22,6 +22,8 @@ LIBRARY = 'projects/hipblaslt/library/src/amd_detail/rocblaslt/src/'
 DATA = Path.home() / 'pt-data'
 E1C = DATA / 'claude-steer-12/e1c'
 E2 = DATA / 'codex-p13-cli/e2/evidence'
+PREREG = 'd527b172fe9'
+SESSION = 'polymorphic-tensile/sessions/codex-p13-cli/'
 
 
 def sources():
@@ -73,6 +75,50 @@ def build():
     require(revision in (E2 / 'hipblaslt-version.h').read_text(), 'generated version stamp')
     pinned(E2 / 'CMakeCache.txt', 'f9a0dca6066ff917e01d482c9c062566fe5d0265343dd050365e19ac26576b78')
     print('six preimages, library patch, six postimages, stamp and', len(after), 'common settings match')
+
+
+def gate(rows):
+    tracked = git('show', PREREG + ':' + SESSION + 'e2-freeze.json')
+    frozen = json.loads(pinned(E2 / 'e2-freeze.json', sha(tracked)))
+    for name, checksum in frozen['build'].items():
+        pinned(E2 / name, checksum)
+    require(frozen['build']['rocm-cmake-source.json'] == frozen['build']['rocm-cmake-copy.json'],
+            'dependency drift')
+    for name, checksum in frozen['sources'].items():
+        path = SESSION + name
+        if name.startswith('optgraph/'):
+            path = 'projects/hipblaslt/utilities/' + name
+        if name == 'ptpool.sh':
+            path = 'polymorphic-tensile/orchestration/ptpool.sh'
+        require(pinned(E2 / 'bundle' / name, checksum) == git('show', PREREG + ':' + path), name)
+    require(pinned(E2 / 'e2_apply.cpp', frozen['build']['e2_apply.cpp']) ==
+            git('show', PREREG + ':' + SESSION + 'e2_apply.cpp'), 'consumer source')
+    require(not git('diff', '--name-only', PRODUCT, PREREG, '--', 'projects', 'shared'), 'product drift')
+    flight = json.loads(blob('f449f43dc71', 'graph/claude-steer-12/e1c-preflight.json'))
+    library = flight['library_manifest']
+    require(frozen['original'] == library['binaries'] and frozen['libraries']['e1c_manifest_sha256']
+            == digest(library) and digest(frozen['libraries']) == frozen['library_sha256'], 'host pin')
+    artifacts = {Path(path).name: checksum for name in ('apply', 'binaries')
+                 for checksum, path in (line.split() for line in (E2 / (name + '.sha256')).read_text().splitlines())}
+    require(artifacts.pop('e2_apply.cpp') == frozen['build']['e2_apply.cpp']
+            and artifacts == frozen['libraries']['artifacts']['patched'], 'binary manifest')
+    anchors = json.loads(pinned(E2 / 'e1b-freeze.json', frozen['witnesses']))['rows']
+    pinned(E2 / 'inputs/selection.json', frozen['selection'])
+    for pins, row in zip(frozen['rows'], rows, strict=True):
+        folder = E2 / 'inputs' / str(row['lane'])
+        for name, checksum in pins['inputs'].items():
+            pinned(folder / name, checksum)
+        prepared = json.loads((folder / 'row.json').read_bytes())
+        require(pins['lane'] == row['lane'] and pins['index'] == row['index']
+                and pins['solution_uid'] == row['solution_uid'] and pins['bench_argv_sha256'] == digest(row['argv'])
+                and pins['key_sha256'] == digest(prepared['key']) and pins['identity_sha256'] == digest(prepared['identity'])
+                and pins['installed_files'] in library['objects'].values(), 'frozen row')
+        for arm in 'ST':
+            expected, = anchors[row['index']]['witness'][arm]['stages']
+            require(pins['stages'][arm] == [{field: expected[field] for field in ('image', 'symbol', 'launch')}],
+                    'dispatch pins')
+    print('prereg', sha(tracked), 'matches private evidence')
+    return frozen
 
 
 def margin(pairs):
@@ -284,4 +330,4 @@ def selection():
 if __name__ == '__main__':
     build()
     print('lane wins index margin output target same-symbol S-X T-X')
-    selection()
+    gate(selection())
