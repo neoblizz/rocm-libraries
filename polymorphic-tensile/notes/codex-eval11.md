@@ -597,3 +597,107 @@ and both directions of A ↔ L3. `l3-plan.json:history` records the
 5,000 serialized launches. The E13 arm map SHA-256 is
 `b46818ae0df33e034470935ab0d63a7f8f20b338ff2f9ecf8edaae97cc0b412e`.
 P7 still requires both L3 peers before timing L3 or disclosing A.
+
+## E18. First-wave disclosure [measured December 17, 2026]
+
+**Neither A primary passes. L3 GA3 passes versus zero, not versus a
+different pressure treatment.** Fp and F0 are identical on all 2,000
+fp8 rows. This tests the value of pricing the graph edit at all. It
+is not evidence that a specific kernel should be changed.
+
+**P7 and chronology [verified].** E9 commands, run 1 per panel.
+`graph/eval11/{a,l3}-release.json:peers,registration` and
+`{a,l3}-trace.json:start,windows.first_batch_bracket` (PST):
+
+| Panel | Peer pushes | Receipt / run pin | First batch bracket | Digest-only push commit |
+|---|---|---|---|---|
+| A | `9130e06b68b` 20:55:44 | `e2d23fb2451` / `c2e16dd9e70` | 21:10:30.719–30.920 | `294550af706` |
+| L3 | `9bc3180e86c` 21:09:04, `7ba41fb4d25` 21:10:13 | `e45d7ea9a16` / same | 21:12:14.683–14.882 | `1135430426a` |
+
+S9 D15 requested a separate A HOLD at 21:10:08. A had already run and
+its commitment was on origin before the 21:12 S9.1 request for a joint
+HOLD; no rerun. Two exclusive suites. `tools/eval11/suite.sh:release_hold`
+and `tools/eval11/timed.py:run` create and check HOLD before any work
+and inside each of the eight locked workers. The pool clock is behind
+by 53.59/53.62 s respectively; the table uses the workstation bracket,
+not uncorrected pool time. Both commitments preceded **both** reveals.
+The exact JSONL SHA-256 values, rechecked on disclosure, are:
+
+* A `5bfa00ebe7c1ce4cb5f158ba443913f3ba861463159e81cd40a577a7a61a60d8`
+* L3 `7e1348a78f2ddbb7ad76cd076f6919f7dce74d410054ef5d640252dbba480354`
+
+`graph/eval11/{a,l3}-reveal.json:all_registered` witnesses both panels
+and all three peer publications. The full mapping from kernel UID/body
+and problem to prices and outcome uses plan row ID = receipt key =
+label `case` (`a-labels.jsonl:1–310`, `l3-labels.jsonl:1–2000`).
+`graph/edits/codex-eval11-{a,l3}.json:measured_delta` binds those files.
+
+**Scores [measured].** Δ is a difference of two median absolute log
+errors, not a latency change. Negative favors the left method. All
+intervals here and below are 95% paired percentiles, 10,000 draws,
+including unresolved bodies in error and rank. Sources for the table
+and restricted comparisons: `graph/eval11/{a,l3}-score.json:primary,
+summaries,cells,restricted`. A's primaries are PA versus the listed
+comparator. L3's primary is **only** GA3 Fp versus zero.
+
+| Panel / GA | n resolved / all | Arm | Median error | Δ vs comparator [interval] | Δ vs zero [interval] | Spearman [interval] | Sign on resolved | Gain precision |
+|---|---:|---|---:|---|---|---|---:|---:|
+| A GA3 | 303/303 | PA | .27071 | Fp −.00492 [−.06466, .03977] | −.34859 [−.38650, −.30391] | .843 [.804, .873] | 98.35% | 0/5 |
+| A GA2 | 7/7 | PA | .11764 | F2+GA3 +.00103 [.00014, .00724] | −.01655 [−.12488, .05426] | .929 [.412, 1] | 100% | 0 calls |
+| L3 GA3 | 975/1,000 | Fp | .16464 | F0 0 [0, 0] | −.18053 [−.20011, −.16613] | .857 [.835, .875] | 90.97% | 23/45 |
+| L3 GA2 | 973/1,000 | F2+GA3 | .22697 | Fp = F0 −.02229 [−.02776, −.01477] | −.08544 [−.09676, −.06959] | .587 [.541, .630] | 89.72% | 4/10 |
+
+* A GA3 singles (287): PA − Fp −.00492 [−.06708, .03977]; A-batch
+  (16): +.00057 [−.33059, .16636]. The GA2 result is for seven
+  problems only. D6 there: F2+GA3 − Fp +.03342 [0, .03433], versus
+  F0 +.09624 [−.00807, .11776]; six in-profile versus Fp +.03292
+  [.00441, .04949]. No general GA2 confirmation on A.
+* L3 D6 GA2 **additions** (500): F2+GA3 − Fp (= F0) −.05045
+  [−.06321, −.03516]; removals (500): exactly zero difference.
+  Same PA as A, additions only: PA − (F2+GA3) on GA2 −.10254
+  [−.12576, −.08168], PA − Fp on GA3 **+.08210** [.04921, .11534].
+  PA's predicted gains here resolved in its favor **0/2 and 0/58**
+  respectively. The secondary cannot rescue a failed A primary.
+* L3 GA3 Fp − zero: additions −.26041 [−.29216, −.22521], removals
+  −.12533 [−.15434, −.09634]. Fp-reuse − F0 pooled over the two
+  directions: −.02410 [−.03294, −.01544], a diagnostic only. No
+  coefficient, scope or primary changes on this evidence. **No S9.4
+  cell qualifies for any method** in either panel. The high sign scores
+  do not imply safe predicted gains. No enablement.
+
+**Acquisition and coverage [measured].** Same primary MI300X machine,
+8 × gfx942, 304 CUs, SKU M3000100 and 750 W cap per GPU. Boundary
+sclk 131–132 MHz and mclk 900 MHz (not sustained in-kernel clocks).
+`graph/eval11/{a,l3}-trace.json:start.before,end.after,windows,ledger`
+records clocks per device, PTQ and 100 ms samples. `tools/perfwave9/trace.py:windows`
+measures from barrier release to last exit, idle = fraction of GPU
+samples with zero busy, not 100 minus mean busy. PTQ uses its own
+lock brackets. Both are distinct from queue or whole-project idle.
+
+| Panel | Disjoint bodies / files | First cases per GPU | Repeats | Median between / effective floor (pp) | Suite / zero busy | PTQ time / idle |
+|---|---|---|---:|---|---|---|
+| A | 310 / 20 | 32–42 | 33 | .616 / 2.240 | 32.14 s / 14.65% | 33.72 s / 10.09% |
+| L3 | 2,000 / 79 | 250 each | 200 | .745 / 1.858 | 141.84 s / 13.50% | 144.29 s / 7.14% |
+
+2,310 held-out bodies total; no blind-to-timed fingerprint changes,
+no substitution or repair. Noise-resolved: 310/310 and 1,948/2,000.
+All method rows, undefined ranks, defined draw counts, gain denominators,
+per-file counts and crossed strata are retained in the two scorecards.
+
+## E19. S9 and S9.1 [before the second wave]
+
+S9 reopens local timing **only under gpu-lock**, never counters. CPU
+replays remain device-hidden. GF will be separate, only after the
+exposed G1 pilot and an independent release-index/UID/symbol/padded
+and unpadded device text/problem scan. W conditional on its builder.
+
+E16 accepted with a joint L4–6 registration **after** E18 and both X2
+live proof closures. `4fc318fa855:graph/cover11/fp8-array-rates.json`
+was first verified on origin at 21:13:20 PST, before either disclosure.
+`graph/eval11/fp8-observed.json`: SHA-256 `1c4fc138dbae…`, receipt
+`8dd5eeab1627…`, 14–15 complete slots per fill × pressure. Replay of
+the pinned `d711bbb93e6` design and source passed E13; D12 therefore
+requires **Fp8 − F0** on L4. `e5dd3c8d664:notes/codex-cover11.md:C20`
+fixes L5/L6's price definitions. A single 45-minute forecast window
+and one HOLD for these three if ready within 20 minutes. No retroactive
+calibration of A or L3.
