@@ -648,3 +648,23 @@ preserve the F bounds and b1 wire, require B3 live proof and P1 F0
 archive, D13 and seal, descriptive magnitude only like P16. No sign,
 resolution, interval or pass from a singleton. R153 ACK: both B6e
 controls still excluded after veto, B7 prospective only. No E handoff.
+
+## S30 — S05 reveal and back-to-back inv05 jobs
+
+Supplemental masked `sweep12s.register SNN --check` at 09:37, S29
+tips except own `04ab9f0d7a1`: S05–09 closure prefixes `107bc943fb87`,
+`089e937e8093`, `982d93fe9db5`, `8f94d04dfe93`, `f7562f2e6108`,
+respectively 12/886/160/160/42 components, zero hits including SG2
+and B6e. Jobs on inv05 M3000108, all completed 0:0 PST: S08 624141
+09:38:23–09:38:52, S05 624147 09:38:53–09:39:04, S06 624148
+09:39:05–09:40:36, S09 624149 09:40:37–09:40:55. S26 fetches,
+masked `sweep12s.replay SNN gate --write` admitted 160 S08 and 42
+S09. S05 seal `17c55129595` before S10 reveal and score commands;
+`sweep12s.edit S05 --write` for graph measurements. S06 seal only.
+
+`s05-score.json` seed 12205, 12 first passes, P1 = F0 .26267 vs
+zero .60085, difference −.33818 [−.42691,−.18896], pass. All 12
+resolved slower, no gain calls or gains, D19 n=0. Median predicted
++35.53% vs observed +82.52%. Eval12 + Slurm 25,183 / 146 files
+(+12/+3); samples 09:39:00.427–03.947 PST, 3.25% busy, 45.31%
+idle over 64 device samples. Not whole-window duty or a speedup.
