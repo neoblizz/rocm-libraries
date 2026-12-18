@@ -188,11 +188,31 @@ def environment(data, identity):
         for name in ("libhipblaslt.so", "libtensilelite-host.so")
     ]
     return dict(
-        os.environ,
+        {
+            name: os.environ[name]
+            for name in ("PATH", "HOME", "TMPDIR", "PT_GPU", "HIP_VISIBLE_DEVICES")
+            if name in os.environ
+        },
         HIPBLASLT_TENSILE_LIBPATH=str(folder(data, identity)),
         LD_LIBRARY_PATH=os.pathsep.join(map(str, [*libraries, ROCM / "lib"])),
         OMP_NUM_THREADS="1",
     )
+
+
+def launch_environment(data, env):
+    """Retain the pinned settings with portable roots, never local path prefixes."""
+    return {
+        "LD_PRELOAD": None,
+        "LD_AUDIT": None,
+        **{
+            key: env.get(key)
+            for key in ("OMP_NUM_THREADS", "PT_GPU", "HIP_VISIBLE_DEVICES")
+        },
+        **{
+            key: env[key].replace(str(data), "$DATA").replace(str(ROCM), "$ROCM")
+            for key in ("HIPBLASLT_TENSILE_LIBPATH", "LD_LIBRARY_PATH")
+        },
+    }
 
 
 def linked(data, identity, digest):
@@ -329,6 +349,7 @@ def check_logs(record, directory, *, interrupted=False):
 def record_row(verifier, roster, identifier, path, data, hold):
     """The outer journal is authoritative even before the first slot is reserved."""
     case = roster["cases"][identifier]
+    env = environment(data, case["identity"])
     record = dict(
         result({"id": identifier}, "bench", verifier.device, 0),
         case=case["case"],
@@ -342,6 +363,7 @@ def record_row(verifier, roster, identifier, path, data, hold):
         manifest_sha256=verifier.manifest_sha256,
         library_manifest_sha256=verifier.library_sha256,
         context_sha256=verifier.context_sha256,
+        environment=launch_environment(data, env),
     )
     receipt = verifier.checkpoint_dir / (identifier + ".json")
     logs = verifier.checkpoint_dir / f"{case['index']:03}"
@@ -358,6 +380,7 @@ def record_row(verifier, roster, identifier, path, data, hold):
                     "lane",
                     "solution_uid",
                     "stage_digests",
+                    "environment",
                     "manifest_sha256",
                     "context_sha256",
                     "library_manifest_sha256",
@@ -407,13 +430,18 @@ def record_row(verifier, roster, identifier, path, data, hold):
         if hold.exists():
             raise Paused("benchmark on hold")
         require(shutil.disk_usage(data).free >= 4 * (1 << 30), "low space")
+        require(
+            os.access(verifier.executable, os.X_OK)
+            and file_sha256(verifier.executable) == verifier.binary_sha256,
+            "bench absent or changed",
+        )
         save_record(path, dict(record, pending=True))
         checked = verifier.run_pair(
             record,
             case["argv"][:2],
             lane=case["lane"],
             stage_digests=case["stage_digests"],
-            environment=environment(data, case["identity"]),
+            environment=env,
             log_dir=logs,
         )
         check_logs(checked, logs)

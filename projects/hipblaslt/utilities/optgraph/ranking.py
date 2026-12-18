@@ -15,13 +15,17 @@ def rank(edits, scores, include_additions=False):
     candidates, queue = [], []
     for edit in edits:
         identifier = edit["id"]
-        predictions = sorted(
-            by_edit[identifier],
-            key=lambda row: (row["backend"] != "origami-analytical", row["backend"]),
-        )
-        expected = next(
-            (row["predicted_delta_pct"] for row in predictions if row["status"] == "ok"), None
-        )
+        predictions = sorted(by_edit[identifier], key=lambda row: row["backend"])
+        available = {
+            row["backend"]: row["predicted_delta_pct"]
+            for row in predictions
+            if row["status"] == "ok"
+        }
+        backend = None
+        if "formocast" in available:
+            backend = "formocast"
+        elif available.get("origami-analytical"):
+            backend = "origami-analytical"
         reason = None
         if not edit["legal"] or edit["reject_reasons"]:
             reason = "illegal"
@@ -29,18 +33,21 @@ def rank(edits, scores, include_additions=False):
             reason = "not a runtime bench edit"
         elif edit["direction"] == "addition" and not include_additions:
             reason = "addition excluded by default"
-        elif expected is None:
-            reason = "no prediction"
         else:
             shape = edit["problem"]
             area = shape["m"] * shape["n"]
             if edit["direction"] == "removal":
                 queue.append((0, edit["from"], area, identifier))
             else:
-                queue.append(
-                    (1 if edit["direction"] == "change" else 2, area, expected, identifier)
-                )
+                queue.append((1 if edit["direction"] == "change" else 2, area, identifier))
         candidates.append(
-            dict(edit=edit, scores=predictions, expected_delta_pct=expected, excluded=reason)
+            dict(
+                edit=edit,
+                scores=predictions,
+                expected_delta_pct=available.get(backend),
+                expected_backend=backend,
+                expected_validation="unvalidated" if backend else "unavailable",
+                excluded=reason,
+            )
         )
     return candidates, [row[-1] for row in sorted(queue)]

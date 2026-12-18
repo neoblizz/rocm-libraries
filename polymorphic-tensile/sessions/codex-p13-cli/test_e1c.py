@@ -96,6 +96,8 @@ def test_outer_journal_no_retry_or_midrow_hold(tmp_path, monkeypatch, interrupte
 
     def run(command, **kwargs):
         assert decode(path.read_bytes())["pending"]
+        assert kwargs["env"]["OMP_NUM_THREADS"] == "1"
+        assert "LD_PRELOAD" not in kwargs["env"]
         calls.append(command)
         hold.touch()
         if interrupted == len(calls):
@@ -130,6 +132,10 @@ def test_outer_journal_no_retry_or_midrow_hold(tmp_path, monkeypatch, interrupte
         assert decode(path.read_bytes())["pending"]
     checked = resume()
     assert not checked["pending"]
+    assert checked["environment"]["OMP_NUM_THREADS"] == "1"
+    assert checked["environment"]["LD_PRELOAD"] is None
+    assert checked["environment"]["HIPBLASLT_TENSILE_LIBPATH"].startswith("$DATA/")
+    assert str(tmp_path).encode() not in encode(checked)
     assert checked["decision"] == ("win" if interrupted is None else "error")
     assert checked == resume()
     assert (
@@ -153,6 +159,21 @@ def test_outer_journal_no_retry_or_midrow_hold(tmp_path, monkeypatch, interrupte
             resume()
         assert log.read_bytes() == raw + b"changed"
         assert len(calls) == len(checked["argv"])
+
+
+def test_interposer_refused_and_paths_pinned(tmp_path, monkeypatch):
+    identity = dict(wire="x1", release="test")
+    monkeypatch.setenv("LD_PRELOAD", "reject")
+    with pytest.raises(SchemaError, match="interposer"):
+        e1c.environment(tmp_path, identity)
+    monkeypatch.delenv("LD_PRELOAD")
+    monkeypatch.setenv("OMP_NUM_THREADS", "9")
+    monkeypatch.setenv("LD_LIBRARY_PATH", "unexpected")
+    monkeypatch.setenv("HIPBLASLT_TENSILE_LIBPATH", "unexpected")
+    actual = e1c.environment(tmp_path, identity)
+    assert actual["OMP_NUM_THREADS"] == "1"
+    assert actual["HIPBLASLT_TENSILE_LIBPATH"] == str(e1c.folder(tmp_path, identity))
+    assert actual["LD_LIBRARY_PATH"].endswith(":/opt/rocm/lib")
 
 
 def test_preflight_checks_every_frozen_file_and_all_file_backed_mappings(

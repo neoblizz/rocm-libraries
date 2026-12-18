@@ -16,7 +16,7 @@ from ..checkpoint import Paused
 from ..contracts import SchemaError, decode, encode, sha256
 from ..overlay import cache_bytes
 from ..verify import result
-from .test_cli import canonical, edit, inputs
+from .test_cli import canonical, documents, edit, inputs
 
 
 def bench_case():
@@ -74,6 +74,7 @@ def bench_case():
         provenance=device,
         cases={proposal["id"]: case},
         library_manifest_sha256="b" * 64,
+        plan_sha256=sha256(encode(documents(proposal)[0])),
     )
 
 
@@ -272,6 +273,7 @@ def test_complete_listing_normalizes_suffix_but_not_a_different_symbol():
     )
     for malformed in (
         output.replace("GSU: 1", "GSU: 2"),
+        output.replace(" (Custom tuning: GSU: 1)", ""),
         output.replace("2219", "2218"),
         output.replace("kernel;", "other;"),
         output.replace("; reduction", "; ; reduction"),
@@ -282,6 +284,14 @@ def test_complete_listing_normalizes_suffix_but_not_a_different_symbol():
             parse_timing(malformed, changed, "kernel", "0uExample")
     with pytest.raises(SchemaError):
         parse_timing(output, baseline, "kernel", "0uExample")
+    wgm = dict(proposal, param="WorkGroupMapping", to=2)
+    command = bench_argv(wgm, manifest["cases"][proposal["id"]]["key"])[1]
+    listing = printed(command, 9)
+    assert parse_timing(listing, command, "kernel", "0uExample") == 9
+    with pytest.raises(SchemaError, match="custom tuning"):
+        parse_timing(
+            listing.replace(" (Custom tuning: WGM: 2)", ""), command, "kernel", "0uExample"
+        )
     assert (
         parse_timing(
             printed(baseline, 10).replace("; reduction helper", ""), baseline, "kernel", "0uExample"
@@ -334,6 +344,44 @@ def test_failed_slot_is_terminal_on_resume(tmp_path, monkeypatch):
     first = verifier.verify(proposal)
     assert first["decision"] == "error" and verifier.verify(proposal) == first
     assert len(calls) == 1
+
+
+def test_missing_binary_does_not_start_or_poison_an_edit(tmp_path):
+    proposal, manifest = bench_case()
+    executable = tmp_path / "absent"
+    receipts = tmp_path / "slots"
+    with pytest.raises(FileNotFoundError):
+        BenchVerifier(manifest, executable=str(executable), checkpoint_dir=receipts)
+    assert not receipts.exists()
+
+
+def test_manifest_bound_to_entire_plan_before_any_launch(tmp_path, monkeypatch):
+    proposal, manifest = bench_case()
+    config = tmp_path / "bench.json"
+    config.write_bytes(encode(manifest))
+    args = inputs(tmp_path, proposal)
+    plan = decode(Path(args[1]).read_bytes())
+    plan["equivalence"] = [dict(level="active_signature", members=["first", "second"])]
+    Path(args[1]).write_bytes(encode(plan))
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: pytest.fail("launched"))
+    assert (
+        main(
+            [
+                "run",
+                *args,
+                "--verifier",
+                "bench",
+                "--bench-input",
+                str(config),
+                "--bench",
+                sys.executable,
+                "--checkpoint-dir",
+                str(tmp_path / "slots"),
+            ]
+        )
+        == 5
+    )
+    assert not (tmp_path / "slots").exists()
 
 
 def test_interrupted_slot_refuses_without_retry(tmp_path, monkeypatch):
@@ -444,6 +492,7 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
     loaded = manifest["cases"].pop(proposal["id"])
     proposal = canonical(dict(proposal, solution_index=17, kernel_name="file_name"))
     manifest["cases"][proposal["id"]] = loaded
+    manifest["plan_sha256"] = sha256(encode(documents(proposal)[0]))
     config = tmp_path / "bench.json"
     config.write_bytes(encode(manifest))
     report_path = tmp_path / "report.json"

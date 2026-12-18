@@ -201,13 +201,14 @@ def valid_uid(uid):
 def solution_identity(listing, splitk, wgm):
     """Remove only getSolutionNameFromData's terminal, argument-consistent annotation."""
     name, marker, suffix = listing.partition(" (Custom tuning: ")
+    expected = []
+    if splitk != "0":
+        expected.append(f"GSU: {splitk}")
+    if wgm != "0":
+        expected.append(f"WGM: {wgm}")
+    require(bool(marker) == bool(expected), "missing or unexpected custom tuning")
     if marker:
-        expected = []
-        if splitk != "0":
-            expected.append(f"GSU: {splitk}")
-        if wgm != "0":
-            expected.append(f"WGM: {wgm}")
-        require(expected and suffix == ", ".join(expected) + ")", "custom tuning mismatch")
+        require(suffix == ", ".join(expected) + ")", "custom tuning mismatch")
     require(name.strip() and "Custom tuning:" not in name, "invalid solution name")
     return name.strip()
 
@@ -405,6 +406,8 @@ class BenchVerifier:
             len(commands) == 2 and valid_uid(record["solution_uid"]), "invalid paired benchmark"
         )
         require(kernel_name or stage_digests, "missing launch identity")
+        if not os.access(self.executable, os.X_OK):
+            raise FileNotFoundError("missing bench executable")
         if stage_digests is not None:
             require(self.checkpoint_dir is not None, "frozen pairs require a checkpoint directory")
             require(type(lane) is int and lane >= 0, "missing witness lane")
