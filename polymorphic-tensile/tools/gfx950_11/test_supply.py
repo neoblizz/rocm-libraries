@@ -38,3 +38,27 @@ class Removal(unittest.TestCase):
         counts = supply.describe(cases)
         self.assertEqual(counts['tree']['singleton_both'], 0)
         self.assertEqual(counts['parallel']['singleton_both'], 1)
+
+    def test_native_fixed_zero_is_generated_only(self):
+        problem = dict(NumIndicesC=3, NumIndicesFree=2, NumIndicesSummation=1)
+        state = dict(TileProcessingStrategy='StreamK', WorkAssignment='Hybrid', GlobalSplitU=0, StreamKAtomic=0,
+                     KernelLanguage='Assembly', ISA=[9, 5, 0], WorkGroup=[64, 4, 1], _WorkspaceSizePerElemC=4,
+                     BufferLoad=True, BufferStore=True, InternalSupportParams=dict(SupportCustomStaggerU=False,
+                     SupportUserGSU=False, UseUniversalArgs=True))
+        self.assertEqual(supply.obstacle(problem, state), 'missing_control_word')
+        self.assertIsNone(supply.obstacle(problem, state, native=True))
+        self.assertEqual(supply.obstacle(problem, dict(state, CustomKernelName='frozen'), native=True), 'custom')
+        self.assertEqual(supply.obstacle(problem, dict(state, StreamKAtomic=1), native=True), 'not_generated_plain_static_SK')
+
+    def test_registered_capacity_is_not_a_draw(self):
+        screen = parse(supply.NATIVE.read_bytes())
+        self.assertEqual(screen['exclusion_set_sizes'], dict(body=56, problem=348, symbol=56, uid=56))
+        for directory, result in screen['by_directory'].items():
+            self.assertEqual(sum(result['first_reason'].values()), result['counts']['GA4'])
+            for group in result['frame'].values():
+                self.assertEqual(sum(group['singleton_files'].values()), group['singleton_both'])
+                self.assertEqual(sum(group['singleton_hints'].values()), group['singleton_both'])
+                self.assertEqual(sum(min(supply.FILE_CAP, count) for count in group['singleton_files'].values()),
+                                 group['singleton_capped'])
+                if directory == 'gfx950_id75a3':
+                    self.assertEqual(group['singleton_capped'], 61)

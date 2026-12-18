@@ -605,3 +605,35 @@ paths and keep the actual A/B hints: the F0 adapter carries them
 otherwise-simple, hint-inclusive frame with a per-file cap **before**
 any release draw. Same CPU-only contract: `python3 -B -m gfx950_11.supply
 --native --write --ledger --materialize`. No change to P1 or to prices.
+
+### P6.2 Native source envelope (use this frame, not P6.1)
+
+`graph/gfx950-11/native.json:by_directory` (`5ae45c272493…`),
+`tools/gfx950_11/supply.py:inspect,screen,describe`. Reproduce with
+`python3 -B -m gfx950_11.supply --native --materialize` (P0 environment).
+`~/pt-data/codex-gfx950-11/supply/native.jsonl` contains **guarded**
+source rows, not a panel. Match `candidates_sha256`, then restrict by
+directory and `frame=true`. Same hardware geometry throughout; do not
+combine PCI variants. No other device, release or price is assumed.
+
+| L Equality | Modeled native p>1 tree / parallel | After P5a UID and problem cuts | Guarded | Frame | Singleton both | Cap 12/file/stratum |
+|---|---:|---:|---:|---:|---:|---:|
+| **id75a3** | **863 / 715** | **852 / 690** | **334 / 190** | **325 / 143** | **306 / 122** | **61 / 61** |
+| default | 713 / 804 | 697 / 775 | 244 / 203 | 231 / 141 | 214 / 121 | 55 / 62 |
+| id75a8 | 252 / 142 | 252 / 142 | 78 / 27 | 78 / 23 | 78 / 23 | 24 / 21 |
+
+**Cuts, id75a3.** 5,797 GA4 keys −351 batch/degenerate −3,868 outside
+the small-grid region. All remaining 1,578 pass the modeled static USO
+and budget test under the regenerated capabilities. Subtract 11/25
+exposed; first further refusals tree/parallel are K 3/185, allocation
+35/39, local split 315/41, adaptive 58/132, mapping 98/101 and workgroup
+9/2. The frame excludes a further 9/31 non-half and 0/16 p>8; **no**
+hint rewrite. Of its 325/143 rows, 322/135 unique UIDs and 320/138
+unique problems. Count multiplicity in the whole frame across *both*
+reductions; retain only multiplicity one in **both** UID and problem.
+Of the resulting 306/122, 11/34 have a non-writable zero, 20/25 have
+both A/B hints zero, 262/92 divide K steps evenly. Tree p=2/3/4/6:
+126/122/57/1; parallel p=4/5/6/7/8: 55/4/26/1/36. The largest files
+hold 234 of 306 and 50 of 122. The last column is the sum of capped
+file sizes over 7/8 files, **not** 122 certified kernels. An available
+workspace budget is not the measured workspace traffic.

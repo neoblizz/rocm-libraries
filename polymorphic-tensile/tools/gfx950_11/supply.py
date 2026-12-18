@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m gfx950_11.supply [--write --ledger] [--materialize]"""
+"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m gfx950_11.supply [--native] [--write --ledger] [--materialize]"""
 
 import argparse
 from collections import Counter
@@ -14,6 +14,8 @@ from perfwave9.panel_c import LIMITS
 
 
 OUTPUT = census.OUT / 'supply.json'
+NATIVE = census.OUT / 'native.json'
+FILE_CAP = 12
 DIRECTORIES = ('gfx950_id75a3', 'gfx950', 'gfx950_id75a8')
 RESOURCES = 256
 MIN_ITERS = 8
@@ -41,7 +43,7 @@ def split(tiles, iters, tile_bytes, threads, budget, *, extra_iters=True):
     return parts, 'tree'
 
 
-def obstacle(problem, state):
+def obstacle(problem, state, *, native=False):
     custom = state.get('CustomKernel')
     handwritten = bool(state.get('CustomKernelName'))
     if isinstance(custom, dict) and custom.get('name'):
@@ -60,7 +62,8 @@ def obstacle(problem, state):
         return 'uso_packing_or_mx'
     if state['WorkGroup'][2] > 1 and state.get('LocalSplitU', 1) <= 1:
         return 'uso_wave_split_k'
-    if not internal.get('SupportCustomStaggerU') or not internal.get('UseUniversalArgs'):
+    writable = internal.get('SupportCustomStaggerU')
+    if not internal.get('UseUniversalArgs') or not (writable is True or (native and writable is False)):
         return 'missing_control_word'
     if state.get('_WorkspaceSizePerElemC') != 4 or not state.get('BufferLoad') or not state.get('BufferStore'):
         return 'different_partial_or_buffer_abi'
@@ -111,7 +114,7 @@ def exclusions():
     return excluded
 
 
-def inspect(name, record, blocked):
+def inspect(name, record, blocked, *, native=False):
     raw = (census.BASE / name).read_bytes()
     require(sha(raw) == record['sha256'], 'source digest drift')
     doc = census.load(raw)
@@ -137,7 +140,7 @@ def inspect(name, record, blocked):
         if len(shape) != 4:
             cuts['nonstandard_leading_dimensions'] += 1
             continue
-        reason = obstacle(problem, state)
+        reason = obstacle(problem, state, native=native)
         if reason:
             cuts[reason] += 1
             continue
@@ -169,11 +172,15 @@ def inspect(name, record, blocked):
                                reduction=reduction, assignment=state['WorkAssignment'], grid=tiles * parts,
                                workspace=parts * tiles * args[2], parts=parts, iters=iters, simple=not reason,
                                schedule_cut=reason, even=(iters % parts == 0), original_su=state['StaggerU']))
+        if native:
+            candidates[-1].update(writable_su=state['InternalSupportParams']['SupportCustomStaggerU'],
+                                  mi=state['MatrixInstruction'], hints=[state['NonTemporalA'], state['NonTemporalB']],
+                                  frame=reason in (None, 'nonzero_hint'))
     require(sum(cuts.values()) == counts['GA4'] == record['key_modes'].get('GA4', 0), 'lost GA4 key')
     return counts, cuts, candidates
 
 
-def describe(candidates):
+def describe(candidates, *, frame=False):
     uid = Counter(item['uid'] for item in candidates)
     problems = Counter(item['problem'] for item in candidates)
     groups = {}
@@ -187,10 +194,18 @@ def describe(candidates):
                                  dtype=Counter(row['dtype'] for row in items), even=sum(row['even'] for row in items),
                                  singleton_both=len(singletons),
                                  singleton_files=Counter(row['source'] for row in singletons))
+        if frame:
+            sizes = groups[reduction]['singleton_files'].values()
+            groups[reduction].update(
+                singleton_capped=sum(min(count, FILE_CAP) for count in sizes),
+                singleton_fixed_zero=sum(not row['writable_su'] for row in singletons),
+                singleton_hints=Counter('/'.join(map(str, row['hints'])) for row in singletons),
+                singleton_parts=Counter(str(row['parts']) for row in singletons),
+                singleton_even=sum(row['even'] for row in singletons))
     return groups
 
 
-def screen():
+def screen(*, native=False):
     source = parse(census.OUTPUT.read_bytes())
     ga4_source = parse(ga4.OUTPUT.read_bytes())
     blocked = exclusions()
@@ -201,7 +216,7 @@ def screen():
         for name, record in sorted(source['files'].items()):
             if not (name.startswith(prefix + '/') and record['abi'] and record['key_modes'].get('GA4')):
                 continue
-            summary, refusals, controls = inspect(name, record, blocked)
+            summary, refusals, controls = inspect(name, record, blocked, native=native)
             files[name] = dict(source=record['sha256'], counts=summary, first_reason=refusals)
             counts.update(summary)
             cuts.update(refusals)
@@ -211,35 +226,47 @@ def screen():
                 reference.get('tree_region', 0) + reference.get('parallel_region', 0), 'GA4 geometry mismatch')
         directories[directory] = dict(files=files, counts=counts, first_reason=cuts, guarded=describe(rows),
                                       simple=describe([item for item in rows if item['simple']]))
+        if native:
+            frame = describe([row for row in rows if row['frame']], frame=True)
+            directories[directory]['frame'] = frame
+            print('Frame before/after cap', {key: (result['singleton_both'], result['singleton_capped'])
+                                              for key, result in frame.items()})
         candidates.extend(rows)
         print(directory, dict(counts))
     raw = b''.join(map(compact, candidates))
-    return dict(schema='gfx950-11/removal-supply/1', by_directory=directories,
+    result = dict(schema='gfx950-11/removal-supply/1', by_directory=directories,
                 allocation=LIMITS['allocation'], logical=strata.SPACE, ample=strata.PREFERENCE,
                 exclusion_set_sizes={key: len(value) for key, value in blocked.items()},
                 sources={path.name: sha(path.read_bytes()) for path in (census.OUTPUT, ga4.OUTPUT, release.EXPOSURE,
                                                                         sk_packets.EXPOSURE)},
                 candidates_sha256=sha(raw), count=len(candidates),
                 scope='Source model for a regenerated static USO1 launch. Not an executed roster. No labels or prices. '
-                      'Only UID and problem exclusions at source; full body and symbol closure required at release.'), raw
+                      'Only UID and problem exclusions at source; full body and symbol closure required at release.')
+    if native:
+        result.update(schema='gfx950-11/native-removals/1', singleton_file_cap=FILE_CAP,
+                      frame='Generated USO1, writable or fixed-zero stagger, otherwise simple with actual cache hints.')
+    return result, raw
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--native', action='store_true', help='P6.2: include generated fixed-zero stagger')
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--ledger', action='store_true')
     parser.add_argument('--materialize', action='store_true')
     args = parser.parse_args()
-    result, data = screen()
-    save(OUTPUT, compact(result), args.write)
+    result, data = screen(native=args.native)
+    output = NATIVE if args.native else OUTPUT
+    save(output, compact(result), args.write)
     if args.materialize:
         directory = census.DATA / 'supply'
         directory.mkdir(parents=True, exist_ok=True)
-        target = directory / 'guarded.jsonl'
+        target = directory / ('native.jsonl' if args.native else 'guarded.jsonl')
         save(target, data, not target.exists())
-    print(sha(OUTPUT.read_bytes()), result['count'], 'source candidates, variants not pooled')
+    print(sha(output.read_bytes()), result['count'], 'source candidates, variants not pooled')
     if args.ledger:
-        census.ledger('removals', OUTPUT, 'Equality GA4 native split removals, source only, pre-draw and pre-binary')
+        kind = 'native' if args.native else 'removals'
+        census.ledger(kind, output, 'Equality GA4 native split removals, source only, pre-draw and pre-binary')
 
 
 if __name__ == '__main__':
