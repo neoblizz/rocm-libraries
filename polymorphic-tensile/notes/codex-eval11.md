@@ -142,3 +142,18 @@ masked python3 -B -m eval11.registry
 masked python3 -B -m pytest -q -p no:cacheprovider tools/eval11
 masked python3 -B -m eval11.additions --write
 ```
+
+## E4. Screen before A registration [CPU inventory only]
+
+S3 accepts E3, adding the separate A-batch stratum only if the PA
+adapter is confirmed by 21:15. `tools/eval11/additions.py:scan,match`
+(`masked python3 -B -m eval11.additions --preview`) checks all
+6,130,048 keys. For batch 1 the 15 GA2 candidates match seven unique
+problems. The 5,119 GA3 candidates span 4,077 problems but the 309
+bodies admit only **287** simultaneous body/problem pairs. The other
+22 cannot be added without duplicating a body or problem. The benefit
+of a match exceeds the combined scarcity and tie-break weights over
+all bodies, so cardinality comes first. UID/symbol/body/problem hits:
+0/0/0/0. Do not count 127 multi-batch candidate bodies as 127
+independent additions: there is overlap with the single-batch pool.
+No timing, labels, or peer prices enter the draw.

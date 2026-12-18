@@ -2,6 +2,8 @@
 """Usage: PYTHONPATH=tools python3 -B -m eval11.registry [--write]  # offline exposure closure through L2"""
 
 import argparse
+from collections import defaultdict
+from math import ceil
 from pathlib import Path
 
 from detaxis.registry import expand
@@ -77,6 +79,41 @@ def history():
     keys = book['keys']
     require(sha(compact(keys)) == book['keys_sha256'] and set(keys) == set(FIELDS), 'exposure drift')
     return {key: set(values) for key, values in keys.items()}, sha(raw)
+
+
+def path(group, artifact):
+    return OUT / f'{group.lower()}-{artifact}'
+
+
+def plan(group, revision='HEAD'):
+    raw = verified(path(group, 'plan.json'), revision)
+    frame = parse(raw)
+    require(frame['cohort'] == group and frame['history']['registry_sha256'] == HISTORY_SHA256,
+            'wrong panel or exposure base')
+    require(frame['screen_sha256'] == sha(verified(path(group, 'screen.json'), revision)), 'screen changed')
+    panel.attach_kernels(frame, verified(path(group, 'kernels.json'), revision))
+    return frame, sha(raw)
+
+
+def replicas(rows, group):
+    strata = defaultdict(list)
+    for row in rows:
+        rank = sha(f"pw11-{group}-replicate:{row['uid']}".encode('ascii'))
+        strata[row['noise_cell']].append((rank, row['id']))
+    return sorted(case for cell in strata.values() for _, case in sorted(cell)[:max(2, ceil(len(cell) / 10))])
+
+
+def publish(frame, kernels, screen, write):
+    group = frame['cohort']
+    require(frame['rows'] and len(kernels) == len(frame['rows']), 'missing incumbents')
+    frame = dict(frame, kernels_sha256=sha(compact(kernels)), screen_sha256=sha(compact(screen)),
+                 replicate=replicas(frame['rows'], group))
+    for name, value in [('screen', screen), ('kernels', kernels), ('plan', frame)]:
+        raw = compact(value)
+        target = path(group, name + '.json')
+        require(len(raw) < 5_000_000, 'oversized ' + target.name)
+        save(target, raw, write)
+        print(target.name, sha(raw), len(raw))
 
 
 if __name__ == '__main__':
