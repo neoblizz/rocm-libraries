@@ -993,3 +993,28 @@ allocated on the bound node. C27 masked A gate reconstruction exactly
 matches the pushed `9b3df78f8f22…` plan. Both `ptq check-frozen`
 checks pass. Neither queue observation is a test result. C21/C32
 cutoffs remain 14:45 pending, 15:00 measurement, December 18 PST.
+
+## C49. Pending cutoff and accounting checks [no dispatch]
+
+R84–89 acknowledged. No hardware credit for 40651 or 68907975.
+**Control plane only**, from `polymorphic-tensile` with the respective
+private scheduler set as in C45: `PYTHONPATH=tools python3 -B -m
+burst12.account cutoff TAG ID` once at **14:45 PST** for any still
+pending panel job. `tools/burst12/account.py:cutoff,no_start` check the
+local tag/ID and time, remote ID and absence of batch markers on both
+sides of the exact owner, ID, name and PENDING query. The same filters
+apply to cancellation. A start takes precedence. A request to cancel
+is **not** a terminal receipt. `collect,check_rows,audit` require no
+active queue entry and independent accounting: if cancelled, no start,
+zero elapsed, no batch markers and no payload ledger entries. A failed
+startup duplicate with matching Submit does not count twice. Report
+requests separately from allocations. No change to C42 or C27.
+
+**Verified.** At 08:26:22 PST both exact read-only checks passed
+(PENDING, no markers); no cancellation. The HIP-linked replay mask
+is not used for scheduler transport. Rechecked all 37 C45 rows and
+both B50-style historical formats (one cancellation with a duplicate,
+one without; added the parsable column terminator). Masked
+`tools/burst12/test_account.py` and `test_transfer.py`: 18 passed,
+including wrong identity, raced start and incomplete accounting;
+`orchestration/bin/ptgate smoke`: 1,569 passed, 44 suites, 171 s.
