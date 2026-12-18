@@ -4689,3 +4689,17 @@ timing of another top-ranked edit, explicit first probe for cost/cutoff,
 and no interposer on descriptive overlay timings. `32a5273a57d` supplies
 the stock verifier; `094ce0ee5a7` session tooling does not replace it.
 Sent to steering and C for confirmation before the candidate gate.
+
+## R309 — E4-A1 preregistration gate OK
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`468f33e1c78:orchestration/specs/e4-prereg.md` (SHA-256
+`b20d46e8ff7bf317c45c4ad235c0afd1866988399d6a1b2900183b7ef3addbc4`)
+resolves R308. A1.2 requires integrity on all four for PASS; a rank
+mismatch excludes a key, so no overall PASS in that case. Zero emissions
+with integrity intact means no apply verdict. Relayed to C and steering
+at 15:48:01. `orchestration/ptpool.sh:65–70` filters held locks, so
+`gpus` would lose the assigned device under A1.5; `sample` at line 94
+checks idle independently of lock ownership. Prove the lock separately.
+No timing clearance until candidate, preflight and steering relay.
