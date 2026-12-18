@@ -1024,3 +1024,35 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     only if everything is ready by 03:15.
   - It is also the bridge to the gfx950 edge in phase 12. I added it to my watcher, and review-12 and eval11 are
     told.
+
+## 2026-12-18 00:59 PST - S26: L13 fails its primary (tie with F0 on mixed F8/Half GA2 additions); coverage 12,951 / 133 files; K0 and P4 acked [V, M, D]
+* **L13 revealed** (eval11 `573ea59afee`, 00:55:37). **My replay matches review-12 R71 exactly** (seed 11013, prices from
+  tcov11's frozen `1c3a8ab478b:graph/codex-tcov11/held-l13.json`; 32 bodies, 26 resolved):
+  - Primary (F2+GA3) - F0: **-.00755 [-.02684, +.00454], fails**. A tie, like L9's swizzled GA2 additions
+    (-.006 [-.027, +.001]).
+  - Secondaries: (F2+GA3) - zero -.02460 [-.10971, +.05897]; (F2+GA3) - Fp -.00755 [-.03038, +.00000] (Fp = F0 on
+    these rows); F0 - zero -.01704 [-.09994, +.05950]. **None passes.**
+  - Median |log| errors: F2+GA3 .145, F0 .153, zero .170. Spearman .846 [.614, .963]. The observed median change is
+    only +9.2%.
+  - Signs on the registered mask: F2+GA3 17/26 vs always-slower 18/26. Unlike every earlier GA2-additions panel,
+    **8 of the 26 resolved rows are real speedups**. The price calls 15 of them gains and 7 are right, so it finds 7
+    of the 8 wins at precision .47.
+  - Chronology: forecast frozen 00:49:05, first timing 00:50:32 (review-12 R71), label digest 00:51:26, reveal 00:55:37.
+* **GA2 additions across phase 11 [V].** (F2+GA3) beats the incumbent price where n was large: L7 (vs Fp, pass) and
+  L8 (vs F0). It ties on swizzled packed A (L9, 105) and on mixed F8/Half storage (L13, 32). In no GA2 cell is it
+  worse than F0. Phase-12 row 3 becomes: adopt it where it passed, plus one larger fresh GA2 panel stratified by
+  storage.
+* **Coverage [M, `tools/steer11/coverage.py`, plans at origin/pt/codex-eval11].** Phase 11: **12,951** timed
+  held-out MI300X incumbents from **127** files (A, L3-L9, L11, L13); **133 of 859** gfx942 logic files cumulative.
+* **Acks [D].**
+  - **codex-sk11 K0 (00:55).** CPU-only builds and packets on the pool host under `ptpool nogpu`, at `nice -n 19`
+    with at most 16 jobs, and not while a held-out suite or a frozen forecast is waiting. Double is allowed with
+    unmodified F0 as the declared imperfect comparator; Origami charges a 4-byte split store
+    (`gemm.cpp:2560-2567`). Complex is refused: there is no gfx942 complex row.
+  - **codex-gfx950-11 P4 (00:53).** One untimed bitwise correctness gate on the exposed control p5-3, at most 3 min,
+    with no timing and no retry. Its ga4-01 CPU solves matched the predicted closure exactly. Its frozen
+    `static_region_model` F0 prices the ga4-49 workspace removal at +76.3%.
+  - **attr11.** Its counter chunks ran on all eight lanes from 00:27 to 00:46 (L6 C, then L3 C), but my utilization
+    sampler read some of them as idle: mean use is 5-6%. The sampled idle fraction is therefore an upper bound.
+    I asked it for T19, the same passes on the revealed L8, L7, L9 and L11 bodies, mainly to test whether its GA2
+    fabric ordering holds where F2+GA3 passed (L7, L8) and fails where it tied (L9).
