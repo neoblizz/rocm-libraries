@@ -14,7 +14,7 @@ from ..__main__ import main
 from ..bench import KEY_COLUMNS, BenchVerifier, bench_argv, check_case, parse_timing
 from ..checkpoint import Paused
 from ..contracts import SchemaError, decode, encode, sha256
-from ..overlay import cache_bytes
+from ..overlay import cache_bytes, context_digest, overlay_rows, proof_digest
 from ..verify import result
 from .test_cli import canonical, documents, edit, inputs, logical_documents
 
@@ -252,6 +252,23 @@ def test_reject_keys_the_argv_cannot_represent(field, value):
         check_case(case, "gfx942", proposal)
 
 
+@pytest.mark.parametrize("arch,units", [("gfx942", 228), ("gfx950", 304)])
+def test_auto_gsu_requires_the_planner_device_profile(arch, units):
+    explicit, manifest = bench_case()
+    case = manifest["cases"][explicit["id"]]
+    changes = {
+        "AutoGSU": [-1, explicit["from"]],
+        "WorkspaceCheck": [[4, 0, explicit["from"]], [4, 0, explicit["to"]]],
+    }
+    automatic = canonical(dict(explicit, derived_changes=changes))
+    case["key"]["gcnArchName"] = "gfx942:sramecc+:xnack-"
+    check_case(case, "gfx942", automatic)
+    case["key"].update(gcnArchName=arch, CUs=units)
+    check_case(case, arch, explicit)
+    with pytest.raises(SchemaError, match="AutoGSU"):
+        check_case(case, arch, automatic)
+
+
 def test_no_bias_defaults_and_loaded_identity():
     proposal, manifest = bench_case()
     case = manifest["cases"][proposal["id"]]
@@ -319,6 +336,91 @@ def echo(output, **fields):
         values[names.index(name)] = str(value)
     lines[1] = "    " + ",".join(values)
     return "\n".join(lines) + "\n"
+
+
+@pytest.mark.parametrize("output,aux", [("f8_fnuz_r", 1000), ("bf8_fnuz_r", 1001)])
+@pytest.mark.parametrize("scaled_bias", [True, False])
+def test_fnuz_output_key_and_listing(output, aux, scaled_bias):
+    proposal, manifest = bench_case()
+    case = manifest["cases"][proposal["id"]]
+    key = case["key"]
+    scalar = int(scaled_bias)
+    key.update(
+        b_type="f8_fnuz_r",
+        compute_input_type_b=11,
+        c_type=output,
+        d_type=output,
+        aux_type=aux,
+        bias_vector=scalar,
+        bias_type=0 if scaled_bias else 2,
+        epilogue=4 if scaled_bias else 1,
+        scaleA_format=scalar,
+        scaleB_format=scalar,
+        scaleA=scalar,
+        scaleB=scalar,
+        scaleC=scalar,
+        scaleD=scalar,
+    )
+    check_case(case, "gfx942", proposal)
+    for change in (
+        {"aux_type": 1001 if aux == 1000 else 1000},
+        {"aux_type": 11 if aux == 1000 else 12},
+        {"bias_type": 2 if scaled_bias else 0},
+        {"bias_type": aux},
+        {"scaleA_format": 1 - scalar},
+        {"scaleB_format": 2},
+        {"scaleC": 2},
+        {"compute_input_type_b": 1000},
+        {"c_type": "f16_r"},
+        {"c_type": "f8_r", "d_type": "f8_r", "aux_type": 28},
+        {
+            "a_type": "f16_r",
+            "b_type": "f16_r",
+            "compute_input_type_a": 4,
+            "compute_input_type_b": 4,
+        },
+    ):
+        with pytest.raises(SchemaError):
+            check_case(dict(case, key={**key, **change}), "gfx942", proposal)
+    with pytest.raises(SchemaError):
+        check_case(dict(case, key=dict(key, gcnArchName="gfx950")), "gfx950", proposal)
+
+    stages = [sha256(b"kernel"), sha256(b"reduction helper")]
+    for command in bench_argv(proposal, key):
+        listing = echo(
+            printed(command, 9),
+            b_type="f8_fnuz_r",
+            c_type=output,
+            d_type=output,
+            aux_type=output,
+            bias_vector=scalar,
+            bias_type="f32_r" if scaled_bias else "f16_r",
+            scaleA=scalar,
+            scaleB=scalar,
+            scaleC=scalar,
+            scaleD=scalar,
+        )
+        assert parse_timing(listing, command, "kernel", "0uExample", stage_digests=stages) == 9
+        for field, wrong in (
+            ("aux_type", "f16_r"),
+            ("bias_type", output),
+            ("bias_vector", 1 - scalar),
+            ("scaleA", 1 - scalar),
+            ("scaleB", 1 - scalar),
+            ("scaleC", 1 - scalar),
+            ("scaleD", 1 - scalar),
+            ("amaxD", 1),
+            ("swizzle_a", 1),
+            ("swizzle_b", 1),
+        ):
+            with pytest.raises(SchemaError, match="bench problem mismatch"):
+                parse_timing(
+                    echo(listing, **{field: wrong}),
+                    command,
+                    "kernel",
+                    "0uExample",
+                    stage_digests=stages,
+                )
 
 
 @pytest.mark.parametrize(
@@ -662,6 +764,12 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
     replay.unlink()
     assert main(["emit", "--dry-run", "--report", str(report_path), "--overlay", str(replay)]) == 0
     assert not replay.exists()
+    changed = deepcopy(report)
+    deviations = changed["verification"][0]["sd_log"]
+    deviations["T"] = math.nextafter(deviations["T"], math.inf)
+    changed["proof_sha256"] = proof_digest(changed, context_digest(changed))
+    with pytest.raises(SchemaError, match="inconsistent verification result"):
+        overlay_rows(changed)
     for path, value in (
         (("candidates", 0, "edit", "kernel_name"), "different"),
         (("source", "logic_file"), "different.yaml"),

@@ -20,7 +20,7 @@ TIMING = ["-j", "4", "-i", "48", "--use_gpu_timer"]
 TYPES = ("a_type", "b_type", "c_type", "d_type", "compute_type")
 SCALES = ("scaleA", "scaleB", "scaleC", "scaleD")
 COMPUTE_INPUT = {"f32_r": 0, "f16_r": 4, "bf16_r": 7, "f8_fnuz_r": 11, "bf8_fnuz_r": 12}
-HIP_TYPE = {"f32_r": 0, "f16_r": 2, "bf16_r": 14}
+HIP_TYPE = {"f32_r": 0, "f16_r": 2, "bf16_r": 14, "f8_fnuz_r": 1000, "bf8_fnuz_r": 1001}
 FNUZ = {"f8_fnuz_r", "bf8_fnuz_r"}
 
 KEY_COLUMNS = """transA transB m n k batch_count a_type b_type c_type d_type compute_type
@@ -44,7 +44,9 @@ def dense_layout(rows, cols, depth, trans_a, trans_b):
 
 
 def default_bias(input_type, output_type):
-    return "bf16_r" if input_type in FNUZ and output_type == "f32_r" else output_type
+    if input_type in FNUZ:
+        return "bf16_r" if output_type in ("f32_r", "bf16_r") else "f16_r"
+    return output_type
 
 
 def check_key(key, arch, edit):
@@ -63,6 +65,8 @@ def check_key(key, arch, edit):
         and 0 < key["CUs"] < 2**31,
         "device mismatch",
     )
+    if "AutoGSU" in edit.get("derived_changes", {}):
+        require(arch == "gfx942" and key["CUs"] == 304, "AutoGSU requires gfx942 with 304 CUs")
     require(
         all(key[name] == shape[name] for name in ("m", "n", "k"))
         and key["batch_count"] == shape["batch"],
@@ -79,6 +83,10 @@ def check_key(key, arch, edit):
         and (key["a_type"] == key["b_type"] or {key["a_type"], key["b_type"]} == FNUZ)
         and key["c_type"] == key["d_type"]
         and key["d_type"] in HIP_TYPE
+        and (
+            key["d_type"] not in FNUZ
+            or (arch == "gfx942" and key["a_type"] in FNUZ and key["b_type"] in FNUZ)
+        )
         and key["compute_type"] == "f32_r",
         "unsupported precision",
     )

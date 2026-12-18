@@ -67,14 +67,68 @@ def test_exact_edits_contract(logic_file, incumbents):
     assert all(group["level"] == "active_signature" for group in plan["equivalence"])
 
 
-def test_auto_gsu_is_not_an_addition(logic_file):
+def test_auto_gsu_requires_matching_hardware(logic_file, monkeypatch):
     auto = logic_file.with_name("aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml")
+    data = LibraryIO.read(str(auto), customizedLoader=True)
+    data["CUCount"] = 228
+    monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: data)
     plan = enumerate_edits(auto)
     assert plan["source"]["library_type"] == "GridBased"
     assert [row["solution_index"] for row in plan["unresolved"]] == [0, 2, 1]
     for entry in plan["unresolved"]:
         assert "calculateAutoGSU" in entry["reasons"]["GlobalSplitU"]
     assert [row["param"] for row in plan["edits"]] == ["WorkGroupMapping"] * 3
+
+
+def test_auto_gsu_is_resolved_on_each_exact_key(logic_file):
+    auto = logic_file.with_name("aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml")
+    plan = enumerate_edits(auto)
+    assert not plan["unresolved"]
+    assert [row["param"] for row in plan["edits"]] == ["GlobalSplitU", "WorkGroupMapping"] * 3
+    splits = plan["edits"][::2]
+    assert [(row["solution_index"], row["from"], row["to"]) for row in splits] == [
+        (0, 1, 2),
+        (2, 304, 1),
+        (1, 1, 2),
+    ]
+    for split, mapping in zip(splits, plan["edits"][1::2], strict=True):
+        assert split["active_signature"] == mapping["active_signature"]
+        assert "AutoGSU" not in mapping["derived_changes"]
+        assert split["derived_changes"]["AutoGSU"] == [-1, split["from"]]
+        assert split["id"] == _logical_id(plan["source"]["logic_sha256"], split)
+    assert dumps(plan) == dumps(enumerate_edits(auto))
+
+
+def test_one_auto_slot_can_add_and_remove_without_rebinding(logic_file, monkeypatch):
+    auto = logic_file.with_name("aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml")
+    data = LibraryIO.read(str(auto), customizedLoader=True)
+    data["ExactLogic"] = [
+        [[16, 32, batch, depth], [2, 1.0]]
+        for batch, depth in [(1, 383), (1, 384), (2, 960), (1, 384), (0, 384)]
+    ]
+    monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: deepcopy(data))
+    plan = enumerate_edits(auto)
+    splits = [row for row in plan["edits"] if row["param"] == "GlobalSplitU"]
+    assert [(row["from"], row["to"], row["direction"]) for row in splits] == [
+        (1, 2, "addition"),
+        (2, 1, "removal"),
+        (5, 1, "removal"),
+        (2, 1, "removal"),
+    ]
+    assert len({row["id"] for row in splits}) == 4
+    assert len({row["active_signature"] for row in plan["edits"]}) == 1
+    for row in splits:
+        assert row["legal"] and row["runtime_expressible"]
+        assert row["derived_changes"] == {
+            "AutoGSU": [-1, row["from"]],
+            "WorkspaceCheck": [[4, 0, row["from"]], [4, 0, row["to"]]],
+        }
+    (gap,) = plan["unresolved"]
+    assert gap["exact_index"] == 4 and "positive" in gap["reasons"]["problem"]
+    legacy = enumerate_edits(auto, edit_id_scheme=None)
+    for row in legacy["edits"]:
+        expected = dumps({name: value for name, value in row.items() if name != "id"})
+        assert hashlib.sha256(expected.encode()).hexdigest() == row["id"]
 
 
 @pytest.mark.parametrize("status", ["", " M modified.py\n", "A  added.py\n", "?? untracked.py\n"])

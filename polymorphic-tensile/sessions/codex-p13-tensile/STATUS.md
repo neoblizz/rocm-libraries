@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: AUTO-GSU
 
 Done:
 - Track A on pt/p13-tensile (integration base bc8f6349532). Read component guidance; no newer develop changes in scope.
@@ -33,18 +33,33 @@ Done:
 - ACK 12:24 R232. Merged ed8b45d3883 with both reviewed readers. Before switching, verified BBS same IDs with/without real object bindings; C accepted matching scores and rejected stale scores with exit 5. All three residual sample pairs matched main assembly and ELF. The real unnamed fixture now matches its built symbol.
 - A-2 default 3787888eb58: 109 A+C passed, three separate real-logic tests passed, B adapter 18 passed. Default BBS reports identical on seeds 13/37 (558f436f88c6…), legacy input still accepted, no verification or delivery.
 - ACK 12:27 R234 MERGE OK, R204 closed. 48 OptGraph tests, 96.01% package statement/branch coverage. Both readers validated all 72 Equality-directory plans, 8,711 distinct logical IDs and 17,422 scores (5,735 Formocast OK; others unsupported, no errors).
+- ACK 12:30 steering: D37 E1c passed at a205a691ac7, 265/272 signs matched on recount of steering's published rows. Retain C's dispersion gate. Not fresh prediction accuracy, overlay speedup or proof of C++ apply.
+- ACK 12:32 R237–239: A c9b9e87fe21 integrated at 2adc28632ff (R238 MERGE OK). Fast-forwarded to product 04ea93860a3. Code unchanged since 3787888eb58. No outstanding Track A review findings.
+- M3 on 04ea93860a3: 129 A+C and 4 real-logic tests passed. Identical reports on seeds 13/37 (0183be0c4b3f…), 4 candidates, 3 previews, no verification or emission. Bound and legacy scores passed; stale scores refused (exit 5).
+- All 72 plan digests matched between relative/absolute paths and two seeds at c9b9e87fe21. Independently recomputed 8,711 IDs. Evidence in notes/codex-p13-tensile.md. Removed session builds and detached scratch checkout.
+- Final evidence pushed at 6e3f1e81866. Pre-commit and diff checks passed. Verified origin/polymorphic-tensile e08c461685e is an ancestor. finalize-history.sh codex-p13-tensile checks this worktree's HEAD and prints the session label, not the branch name:
+  pt/codex-p13-tensile tip=6e3f1e81866 contains_old_base=no host_hits_in_history=0
+
+- ACK R243, R246–248 and 13:02 steering: reopen at baa1a6eb514 for R255. Exact-key auto-GSU only; CPU masked, merge-only, review-13 then steering. No CONTRACT edits.
+- ACK 13:05 R256: include both GA2 and GA3 main-stage geometry. Fetched develop: no overlap. No harness database set. Planner changes do not emit assembly.
+- Feasible on the fixed gfx942 profile (shared/origami/edit_delta/bindings.cpp:18, 304 CUs), ordinary GEMM. Contractions.py:SizeMapping.FromOriginalState binds sync use; include/Tensile/ContractionSolution.hpp:106,113 bind capacity. Resolve per exact row, not per solution.
+- Integration caveat for steering: at 04ea93860a3, shared/origami/edit_delta/score.py.in:102-119,145-146,209-232 returns unsupported for new derivations AND positive from != raw -1, regardless of marker. C ranking.py:rank still queues removals. Different YAML hashes require different logic-row-v1 IDs; incumbent signatures must also stay source-bound.
+- ACK 13:09 marker and 13:22 integration. Merged 576edb032b6 (B 4539530d2a8, R260) normally at 72344ef04b1. A uses derived_changes.AutoGSU = [-1, from], with the effective split in WorkspaceCheck. No CONTRACT changes by A.
+- d8f0a96013f pushed. Red before: two per-row planner tests and witness row 169. Green: 71 masked A tests, 152 A+C, 4 separate real CLI with OPTGRAPH_SCORER set, 20 B adapter. Black, Pyflakes and pre-commit passed.
+- replay_autogsu.py: matched 269/269 automatic E1b splits (191 GA2, 78 GA3) and 3 explicit controls. All 8 unspecialized E2 inputs rank legal runtime 2 -> 1 first. With R260, all 8 Formocast scores match the specialized controls, stock abstains. Only AutoGSU and source-bound id/active_signature differ on the edit bytes. CPU fixtures only.
+- M3 on clean d8f0a96013f, seeds 13/37: identical full reports versus the 04ea93860a3 planner loaded in the same checkout, SHA-256 869aad1dcf0165f48ac05e8e2a419f4aafdef249f50bc64756c5bfe220c1e902. Four candidates; three previews; no verification or delivery.
 
 Next:
-- Merge candidate 3787888eb58 (R234 MERGE OK): default logic-row-v1 and explicit legacy after both readers; includes 397909412f6 fixing fallback kernel names. Only notes/status since.
-- Recheck integrated default M3 after review, clean own build artifacts and finalize history.
+- Merge candidate d8f0a96013f: resolve automatic GSU per exact gfx942 key with AutoGSU + WorkspaceCheck, R260 integrated. Review-13 gates; steering merges.
+- Validate all Equality plans and final integration; record notes and history audit.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:28:42-08:00
+Last-updated: 2026-12-18T13:25:36-08:00
 
 Summary:
-Steering: 3787888eb58 cleared R234; ready to integrate. R204 default gate closed.
-72 Equality plans: 8,711 distinct logical IDs; 17,422 scores validated, no score errors.
-109 A+C plus 3 real-logic and 18 B adapter tests passed. 96.01% OptGraph coverage.
-Next: integrated default replay and final history gate. No GPU or cache activity.
+AUTO-GSU merge candidate d8f0a96013f on 576edb032b6. ACK R260 integration.
+E1b 269/269 auto + 3 controls match. E2 unspecialized 8/8 rank 2 -> 1 first.
+8/8 Formocast scores match specialized controls; stock abstains. Explicit M3 byte-identical.
+152 A+C + 4 real CLI + 20 B tests. CPU only. Review-13 gate next. No blockers.
