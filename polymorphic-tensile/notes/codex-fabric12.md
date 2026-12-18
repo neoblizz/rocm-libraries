@@ -122,3 +122,34 @@ width or rate. No change after exposed L7/L8 replay.
 **Queue, ACK 06:26:41.** Lanes 2–3 only. First available lane for 2²⁴,
 then the same lane for 2²², correctness before timing and counters in each
 chunk. Next after 2²²: release the lane, no further approved acquisition.
+
+## F2. Probe freeze [before pool staging]
+
+ACK review-13 R11 and S5: F1 fixes the exact disagreement test, both
+denominators including final-store cancellation, and aborts. This is a
+**hypothesized service floor**, not a physical lower bound on GEMM.
+`tools/fabric12/edge.py:identify` admits only 2²⁴. The 2²² transfer
+is not a fallback or a tuning input. `graph/edits/codex-fabric12-probe.json`
+pins code, device ISA, executable and the synthetic prior. Direct and
+split use the same producer; only split appends the consumer. Two masked
+builds reproduce the same executable and assembly. One vector store in
+the producer; two vector loads, two packed additions and one vector store
+in the consumer (`tools/fabric12/probe.py:compile_only`, `chain.cpp:produce,consume`).
+
+| Elements | Expected extra EA requests | Predicted chain minus direct |
+|---|---:|---:|
+| 2²⁴ | 3,145,728 | +73.574 µs |
+| 2²² | 786,432 | +19.651 µs |
+
+These **synthetic priors only** come from a 16-byte incremental stream
+per element at 3,733,587 B/µs (`tools/add11/price.py:bandwidth`,
+`graph/busyrate9/stream.json:stream_us[-1]`) plus the single Origami
+launch in F0. No held-out prediction uses that prior bandwidth. The
+calibration uses the non-profiled paired difference from 12 mirrored
+blocks and the independent six-visit counter median. Keep all visits;
+wrong lane, binary, count, order or fifth-call waves invalidates the
+chunk. `tools/fabric12/control.py:binding,locked,run`,
+`tools/fabric12/calibrate.py:events,requests,receipts`. Commands from
+F0; `pool.sh run 24` followed by `pool.sh run 22` on the same GPU. Check
+HOLD before each chunk, then release to the other queued work. The
+workstation only compiled and replayed under a mask; HARNESS_DB unset.
