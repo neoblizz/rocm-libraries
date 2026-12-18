@@ -376,3 +376,65 @@ match `graph/cover11/fp8-array-rates.json:profiles` (1c4fc138dbae),
 provided L4 binds this exact frozen table before registration. Not a
 GEMM result. R20 order now explicit in
 `e6d8ddb7c5f:graph/edits/codex-add11-ramp.json:case_order`.
+
+## R23 — A and L3 released in order, separate pool windows
+
+Verified `5ec85535795:graph/eval11/{a,l3}-{release,trace,commitment,reveal}.json`.
+The digest-only pushes 294550af706 and 1135430426a were visible by
+21:11:38 and 21:15:14 PST, both before disclosure. Rehashed both
+label streams (5bfa00ebe7c1 and 7e1348a78f2d). Both reveal witnesses
+cover both registered panels and all three peer forecasts. Projected
+prices, receipt hashes, plans, jobs, packets and graph links match.
+
+| Panel | Latest forecast seen by | Receipt / timing pin seen by | First batch PST, Dec 17 | Suite / zero busy |
+|---|---|---|---|---|
+| A | 20:55:49 | e2d23fb2451 20:58:57 / c2e16dd9e70 21:07:36 | 21:10:30.719–30.920 | 32.136 s / 14.65% |
+| L3 | 21:10:16 | e45d7ea9a16 21:12:06 / same | 21:12:14.683–14.882 | 141.840 s / 13.50% |
+
+Used raw clock brackets (+53.589 and +53.621 s midpoints), not a
+nominal 52 s. Pool UTC Dec 18: A ended 05:10:09.265; R22 controls
+05:10:25.309–42.897; L3 started 05:11:16.866. No overlap. Two HOLDs
+required by `tools/eval11/suite.sh:release_hold` and
+`tools/eval11/timed.py:run`; eight PTQ entries and exits per run,
+idle KFD at readiness, 750 W, M3000100, clocks recorded. This is
+positive evidence of lock admission, not continuous observation of a
+transient HOLD file or proof no outside process could intervene.
+
+## R24 — first-wave scoring replicated, no authorization to deploy
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 -B tools/review11_score.py 5ec85535795 \
+  A:$HOME/pt-data/codex-eval11/a-timed1 L3:$HOME/pt-data/codex-eval11/l3-timed1
+```
+
+The suffixes add the raw archive check; omit to replay from Git only.
+Matched all 42 + 278 batches, 81,376 slots, 310 + 2,000 first bodies,
+33 + 200 same-device repeats, PICK/BIND/PACK and same-arm fingerprints.
+Recomputed leave-one-out floors, rank points, exact-cell gain calls,
+S9.4 and primaries against `graph/eval11/{a,l3}-score.json` and
+`graph/edits/codex-eval11-{a,l3}.json`. 310 and 1,948 resolved.
+
+| Test | Difference of median absolute log errors [paired 95%] | Reading |
+|---|---|---|
+| A GA3 PA − Fp (303) | −.004920 [−.064663, .039773] | inconclusive, even though PA beats zero |
+| A GA2 PA − F2+GA3 (7) | +.001028 [.000139, .007241] | worse on small realized sample; no broad claim |
+| L3 GA3 Fp − zero (1,000) | −.180528 [−.200111, −.166127] | useful native price, **not** pressure transfer |
+
+No S9.4 qualification. Do not turn high rank or sign into a dispatch
+decision. Retain Fp=F0 on FP8 as the frozen equality control.
+
+## R25 — X2 proofs and G1 eligibility preflight
+
+`tools/review11_packets.py 8e5efbf466e x2va proof6` and `x2ia proof7`
+reconstructed 19 + 17 serialized packets and 64 + 56 untimed checks
+on 8 + 7 exposed bodies. Integer alpha is one, not float one; no bias
+pointer in the integer post packet (`tools/cover11/wire.py:validate`).
+Exclude these proofs transitively before evaluating L5 and L6.
+
+Replayed the 12 tables with `tools/gfx1201_axis/frame.py:read_table`
+and counted explicit `sizeMapping.globalSplitU` by `globalAccumulation`
+over batch-one M,N ≥ 2. GA2 only: 68,502/24,562/2 keys at 1/−1/8,
+5,335/994/2 release indices respectively. Agrees with
+`e6d8ddb7c5f:notes/codex-add11.md:A17`. These are not actual split
+directions or eligible disjoint bodies. Require packet resolution,
+exposure closure and the 96-body floor before registering GF.

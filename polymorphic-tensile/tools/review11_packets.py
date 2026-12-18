@@ -70,6 +70,8 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
                 (int(natural), int(split), int(space)) == (row['natural'], parts, padded), case)
         binary = bytes.fromhex(image)
         words = unpack(f'<{len(binary) // 4}I', binary)
+        integer = row['out'] == 'i32'
+        alpha = 1 if integer else 0x3f800000
         scales = (7, 0, 8, 0) if row.get('scale_ab') else ()
         if row.get('scale_cd'):
             scales += (9, 0, 10, 0)
@@ -78,8 +80,8 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
             require(row['ga'] == 2 and parts > 1 and width == '256', case)
             vector = 1 if height * cols * batch <= 2048 else gcd(height, 4)
             require(int(groups) == ceil(height * cols * batch / (256 * vector)), case)
-            expected = (3, 0, 4, 0, 3, 0, 5, 0) + scales + (0, 0, 0x3f800000, 0, 0, 0, 0)
-            expected += stride * 3 + (0, height, cols, batch, parts) + (0,) * 6
+            expected = (3, 0, 4, 0, 3, 0) + (() if integer else (5, 0)) + scales + (0, 0, alpha, 0, 0, 0, 0)
+            expected += stride * 3 + (() if integer else (0,)) + (height, cols, batch, parts) + (0,) * (6 + integer)
             symbol = sha(symbol.encode())
         else:
             require(helper == '0' and int(groups) == tiles * parts and int(width) == kernel['threads'] and
@@ -89,10 +91,10 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
             control = size['globalSplitUCoalesced'] << 15 | size['globalSplitUWorkGroupMappingRoundRobin'] << 14 | parts
             expected = (1, control, traversal, int(groups), height, cols, batch, depth, 1, 0, 2, 0,
                         depth if row['layout'][0] == 'T' else height, height * depth,
-                        cols if row['layout'][1] == 'T' else depth, cols * depth, 0x3f800000, 0,
+                        cols if row['layout'][1] == 'T' else depth, cols * depth, alpha, 0,
                         4 if parts > 1 else 3, 0, 4 if parts > 1 and row['ga'] == 2 else 3, 0)
-            bias = 0 if scales else {'f16': 4, 'bf16': 7, 'f32': 0}[row['out']]
-            expected += stride * 2 + scales + (0, 0, 5, 0, bias) + (0,) * 4
+            bias = 0 if scales or integer else {'f16': 4, 'bf16': 7, 'f32': 0}[row['out']]
+            expected += stride * 2 + scales + ((0,) * 5 if integer else (0, 0, 5, 0, bias) + (0,) * 4)
             expected += ((3, 0, 6, 0, 0) if row['ga'] == 3 else ()) + (0,) * 8
         require(words == expected and (case, arm, helper) not in images, (case, arm, helper))
         images[case, arm, helper] = [space, groups, width, symbol, sha(binary)]
