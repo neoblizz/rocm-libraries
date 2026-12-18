@@ -345,3 +345,8 @@ Next: R60–61 ACK. X2 excluded from D19. P07 forecast then P08 gate.
 
 P1 freeze 64eb818aaa33, prices eb52594b7123; 39 gain calls, 343 GA3 addition bills. Not yet timed.
 Next: P07 timed next after D13; P08 gate; P09 C9 intake.
+
+## P08 gate · 07:53:07 PST
+
+Gate 677a49f30760: 1683 pairs admitted in 159 batches; 8 PCI witnesses. No timed slots.
+Next: P07 queued D13. P08 forecast. C9 F intake next.
