@@ -10,6 +10,16 @@
     "controls_log": {"U/N": 0, "J/B": 0},
     "prices": "graph/burst12/v-forecast.json:rows[id].contrasts[pair]"
   },
-  "measured_delta": null,
-  "evidence": ["notes/codex-burst12.md:C10,C23,C28", "graph/burst12/v-roster.json", "graph/burst12/v-gates.json"]
+  "measured_delta": {
+    "by_id": "graph/burst12/v-labels.jsonl",
+    "median_log_first_repeat": {"J/G": [-0.04012016, -0.03776727], "J/H": [-0.03640050, -0.03843637]},
+    "median_absolute_log_error_gap_95": {
+      "J/G": {"vs_zero": [-0.03478379, -0.02277083], "vs_issue": [-0.02896900, -0.01726162]},
+      "J/H": {"vs_zero": [-0.03369299, -0.02104052], "vs_issue": [-0.02760170, -0.01611765]}
+    },
+    "nulls_clear": true,
+    "joint_transfer": true,
+    "attribution": "static branch and order contrast; no informative traffic or VALU counter"
+  },
+  "evidence": ["notes/codex-burst12.md:C10,C23,C28,C34", "graph/burst12/v-roster.json", "graph/burst12/v-gates.json", "graph/burst12/v-commitment.json", "graph/burst12/v-score.json"]
 }

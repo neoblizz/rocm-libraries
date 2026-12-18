@@ -689,3 +689,27 @@ limits. No experimental kernels, selector, cross-node timing or retune.
 96 processes, `graph/burst12/v-commitment.json`, canonical labels SHA-256
 `fa699af294cf4f2d2b3158a8c506dea587f9cdb7bc2edb81b9c6f3af9157dc9e`.
 No reread for selection. 68907533 still pending at 07:07 PST.
+
+## C34. V reveal: joint transfer passes [to steering and review]
+
+**Measured.** `73784cd0a54` before disclosure. D3: 07:08:11 PST
+`add4d011e7fd`, all five eval12 plan/job/price hashes in frozen releases;
+C28 checked again. Reproduce with the C30 reveal command changing `w`
+to `v`. `graph/burst12/v-score.json:scores,nulls`, all 48 firsts and
+48 repeats; C33 labels exactly reproduced. R41 W replay acknowledged.
+
+| Native edit | Median log time first / repeat | Total minus zero abs log error [95%] | Total minus issue [95%] |
+|---|---:|---:|---:|
+| 2→1 J/G | −.040120 / −.037767 | −.029238 [−.034784, −.022771] | −.023897 [−.028969, −.017262] |
+| 4→1 J/H | −.036400 / −.038436 | −.028205 [−.033693, −.021041] | −.022382 [−.027602, −.016118] |
+
+Both nulls clear C10. J/B and U/N median absolute paired gaps .002445
+and .002525, maximum of four median block SDs .010176. **All four**
+paired upper bounds below 0. Descriptive first / repeat log ratios:
+8→1 −.037292 / −.037206; 8→2 +.001730 / +.000367; 2→4 −.001962 /
+−.001199. These small positive-to-positive contrasts despite different
+orders are consistent with a shared setup cost, not proof of unique
+causality. No support here for inferring VALU or cache work from silent
+events. No per-body winner, generalized WGM speed guarantee, or gfx950
+effect implied. See `graph/edits/codex-burst12-v.json` for the graph
+path and `graph/burst12/v-{receipts,trace}.json` for independent replay.
