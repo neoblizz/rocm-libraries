@@ -12,7 +12,7 @@ import yaml
 from cover11 import census as base, releases as parent
 from graph_origami.evidence import git, parse, require, sha
 from perfwave9.panel import compact, save
-from xcov11 import census
+from xcov11 import capacity, census
 
 
 GENERATOR = parent.GENERATOR
@@ -81,7 +81,7 @@ def population():
 
 
 @lru_cache(maxsize=None)
-def groups(extension):
+def source_groups(extension):
     result = defaultdict(dict)
     for entry in population()[extension].values():
         name, layout = entry['release'], entry['layout']
@@ -91,8 +91,17 @@ def groups(extension):
     return dict(result)
 
 
+def groups(extension):
+    """Evaluator boundary: all and only tables with legal split specimens before exposure."""
+    candidates = source_groups(extension)
+    if extension != 'x3s':
+        return candidates
+    supply = capacity.supply(candidates)
+    return {name: group for name, group in candidates.items() if supply[name]['eligible']}
+
+
 def extension(name):
-    target, = [target for target in EXPECTED if name in groups(target)]
+    target, = [target for target in EXPECTED if name in source_groups(target)]
     return target
 
 
@@ -125,7 +134,7 @@ def main():
         require(Path('/dev/dxg').samefile('/dev/null'), 'run with cover11/cpu.sh')
         census.DATA.mkdir(exist_ok=True, parents=True)
         for target in args.build:
-            for name, group in groups(target).items():
+            for name, group in source_groups(target).items():
                 if args.only and name not in args.only:
                     continue
                 print('build', name, base.totals(group), flush=True)

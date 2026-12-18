@@ -7,7 +7,7 @@ from unittest.mock import patch
 from cover11 import census as prior, coverage as typed, report
 from graph_origami.evidence import ROOT, encode, parse, require, sha
 from perfwave9.panel import compact, save
-from xcov11 import census, inventory, proof, releases, texts, wire
+from xcov11 import capacity, census, inventory, proof, releases, texts, wire
 
 
 def bind_codes(proofs, tables):
@@ -23,6 +23,17 @@ def bind_codes(proofs, tables):
                 direct={case: by_body[row['body']] for case, row in proofs['proofs'].items()})
 
 
+def check_supply(data):
+    tables = capacity.supply(releases.source_groups('x3s'))
+    expected = {case: (name, mode) for name, table in tables.items() for case, mode in table['specimens'].items()}
+    require(expected == {case: (row['release'], 'GA' + str(row['ga'])) for case, row in data['proofs'].items()},
+            'not the first bounded X3s specimens')
+    for name, release in data['releases'].items():
+        item, = release['tables'].values()
+        require(all(item[key] == tables[name][key] for key in ('source', 'image', 'table', 'index', 'kernels', 'keys')),
+                'changed X3s serialization')
+
+
 def coverage(extension, jobs):
     for path in sorted(census.OUT.glob(extension + '?-plan.json')):
         proof.recheck(path.name.removesuffix('-plan.json'))
@@ -31,6 +42,8 @@ def coverage(extension, jobs):
     tables = (inventory.load(job)[1] for job in inventory.tables(sorted(data['releases'])))
     data['trimmed'] = bind_codes(data, tables)
     require(data['totals']['tested_files'] == data['totals']['files'], 'unwitnessed source file')
+    if extension == 'x3s':
+        check_supply(data)
     return data
 
 
@@ -43,6 +56,13 @@ def guard(data, previous, aliases):
                         + ('native FP32' if extension == 'x3f' else 'pre-swizzled TN, excluding sparse'))
     record['evidence'].update(unpadded_exclusions=len(data['trimmed']['keys']),
                               unpadded_file=str(aliases.relative_to(ROOT)), unpadded_sha256=sha(aliases.read_bytes()))
+    if extension == 'x3s':
+        tables = capacity.supply(releases.source_groups(extension))
+        record['counts'].update(grid_serialized=dict(files=len(tables), solutions=sum(row['kernels'] for row in tables.values()),
+                                                     exact_keys=sum(row['keys'] for row in tables.values())),
+                                no_legal_split=sorted(name for name, row in tables.items() if not row['eligible']),
+                                eligible_before_exposure=sum(row['eligible'] for row in tables.values()))
+        record['evidence'].update(supply=str((census.OUT / capacity.OUTPUT).relative_to(ROOT)), supply_sha256=capacity.SUPPLY)
     return record
 
 

@@ -5,7 +5,7 @@ from copy import deepcopy
 import pytest
 
 from graph_origami.evidence import parse, sha
-from xcov11 import capacity, census, proof, wire
+from xcov11 import capacity, census, coverage, proof, releases, wire
 from xcov11.inventory import dense_grid
 from xcov11.swizzle import offset
 
@@ -44,23 +44,25 @@ def test_grid_projection_requires_dense_tn_strides_in_d_c_a_b_order():
         dense_grid(full.replace(b'2, 3', b'3, 2'))
 
 
-def test_each_exposed_packed_word_and_the_operand_side_are_bound():
-    frame = parse((census.OUT / 'x3sa-plan.json').read_bytes())
-    text = (census.OUT / 'x3sa-packets.tsv').read_text()
+@pytest.mark.parametrize('tag', ['x3sa', 'x3sb', 'x3sc'])
+def test_each_exposed_packed_word_and_the_operand_side_are_bound(tag):
+    frame = parse((census.OUT / (tag + '-plan.json')).read_bytes())
+    text = (census.OUT / (tag + '-packets.tsv')).read_text()
     packets = wire.bind(frame, text)
-    assert {row['bias'] for row in frame['rows']} == {0, 1}
+    assert {row['bias'] for row in frame['rows']} == ({1} if tag == 'x3sb' else {0, 1})
     for row in frame['rows']:
         kernel = frame['kernels'][row['uid']]
-        for changed in (dict(swizzle='B'), dict(scale_ab='Vector'), dict(bias=1 - row['bias']), dict(code='other')):
+        different = 'Scalar' if row['scale_ab'] == 'Vector' else 'Vector'
+        for changed in (dict(swizzle='B'), dict(scale_ab=different), dict(bias=1 - row['bias']), dict(code='other')):
             with pytest.raises(ValueError):
                 wire.identity(dict(row, **changed), kernel)
         for arm, item in packets[row['id']].items():
-            main, = item['launches']
-            for index in range(len(main['raw'])):
-                corrupted = deepcopy(main)
-                corrupted['raw'][index] ^= 1
-                with pytest.raises(ValueError, match='TN main'):
-                    wire.validate(row, kernel, arm, item, corrupted, None)
+            for position, packet in enumerate(item['launches']):
+                for index in range(len(packet['raw'])):
+                    changed = deepcopy(item['launches'])
+                    changed[position]['raw'][index] ^= 1
+                    with pytest.raises(ValueError, match='TN PostGSU' if position else 'TN main'):
+                        wire.validate(row, kernel, arm, item, changed[0], changed[1] if len(changed) == 2 else None)
 
 
 @pytest.mark.parametrize('field', ['uid', 'symbol', 'body', 'code', 'problem'])
@@ -85,3 +87,28 @@ def test_empty_and_unwitnessed_tables_are_distinct():
     empty['specimens'] = dict(forged='GA2')
     with pytest.raises(ValueError, match='supply'):
         capacity.check(report, set(tables))
+
+
+def test_release_requires_all_witnesses_and_the_original_supply(tmp_path, monkeypatch):
+    source = releases.source_groups('x3s')
+    ready = releases.groups('x3s')
+    tables = capacity.supply(source)
+    assert len(source) == 14 and len(ready) == 8 and len(releases.groups('x3f')['Single']) == 4
+    assert sum(tables[name]['keys'] for name in source.keys() - ready.keys()) == 45
+    assert sum(tables[name]['eligible'] for name in ready) == 378750
+    assert all(releases.extension(name) == 'x3s' for name in source)
+    proofs = {case: dict(release=name, ga=int(mode[-1])) for name, item in tables.items()
+              for case, mode in item['specimens'].items()}
+    data = dict(proofs=proofs, releases={name: dict(tables={'one': dict(tables[name])}) for name in ready})
+    coverage.check_supply(data)
+    changed = deepcopy(data)
+    changed['proofs'].popitem()
+    with pytest.raises(ValueError, match='specimens'):
+        coverage.check_supply(changed)
+    data['releases']['PackAHHFull']['tables']['one']['index'] = 'other'
+    with pytest.raises(ValueError, match='serialization'):
+        coverage.check_supply(data)
+    (tmp_path / capacity.OUTPUT).write_bytes((census.OUT / capacity.OUTPUT).read_bytes() + b' ')
+    monkeypatch.setattr(census, 'OUT', tmp_path)
+    with pytest.raises(ValueError, match='changed packed supply'):
+        releases.groups('x3s')

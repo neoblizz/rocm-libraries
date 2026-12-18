@@ -427,3 +427,49 @@ prices: `graph/edits/codex-xcov11-x3sc.json:predicted_delta`;
 `19f0211e84cc2e3239b0dc4c91e4f10e9c7621386c590dbd66b34d67fd8a560f`.
 After push, `tools/xcov11/pool.sh run abi3s x3sc x3sccheck` then
 `fetch abi3s x3sc x3sccheck`, require 32/32 untimed checks, both receipts.
+
+## X12. Swizzled proof release [measured correctness; no timing]
+
+**Measured.** X10/X11 commands at `f9721db774f` on the primary MI300X
+pool GPUs 6–7. Deferred when busy or KFD ownership was unknown. Free at
+admission, no HOLD. `graph/xcov11/x3sb-gate.json:run,device,rows`
+SHA-256 `2d63202e147fd2153295fafc8e7ab0f2ecba9e4d8e179de70b866207c03e2022`,
+**16/16**; `graph/xcov11/x3sc-gate.json` SHA-256
+`db3cc200f6264670e7a6bb3bef3c1973a58ce00ff2e12895d4bacc6773308ae9`,
+**32/32**. Together with X7 **64/64** (both poisons), zero timed pairs.
+M3000100, gfx942 304 CU, 750 W caps, 2,100,000 kHz device field,
+runtime/driver 70226015; clock samples in each receipt. Rechecked using
+X7's validators. Not a general S=T bitwise claim.
+
+**Verified.** Masked `python3 -B -m xcov11.coverage x3s --write --ledger`
+at this release, `graph/xcov11/x3s-exclusions.json:releases,keys,trimmed`
+SHA-256 `a1f6848e89019801ada70741586ef80813e92a18b544c9fac79339b9deb26a32`.
+Eight direct proofs close to **24 UIDs, 8 symbols, 8 bodies, 8 trimmed
+codes, 4 problems**. `tools/xcov11/releases.py:source_groups,groups`,
+`tools/xcov11/capacity.py:supply` and `tools/xcov11/coverage.py:check_supply`
+keep all 14 indexed, admit exactly eight, require the X11 ledger and
+first specimens. The guard `graph/edits/codex-xcov11-x3s-interface.json:counts`
+adds only the eight to X4: **123 → 131 / 859 files**, 144,937 → 153,998
+entries and 33,528,749 → 35,252,196 keys. This is an interface ceiling,
+not the number of files or keys timed and not including X4t.
+
+| Packed A TN release | Source keys | Schedule keys | Legal before exposure | Proof |
+|---|---:|---:|---:|---|
+| PackARRFull | 271,523 | 52,587 | 11,215 | GA3 |
+| PackARRPlain | 271,523 | 52,587 | 11,215 | GA3 |
+| PackAFRScalarFull | 294,310 | 291,268 | 88,947 | GA3 |
+| PackAFRScalarPlain | 294,310 | 291,268 | 88,947 | GA3 |
+| PackAFRVectorFull | 294,310 | 291,268 | 88,947 | GA3 |
+| PackAFRVectorPlain | 294,310 | 291,268 | 88,947 | GA3 |
+| PackAFHScalarFull | 2,497 | 2,397 | 338 | GA2 |
+| PackAHHFull | 664 | 512 | 194 | GA2 |
+
+**Q2/Q4.** `graph/xcov11/x3s-texts.json`: 69,637 padded, 69,635 trimmed
+in the 131 files; no multiple extents touch X3. Masked `python3 -B -m
+xcov11.texts --peer x3s --write` and `--peer x4ma --write`: zero hits
+for X3s's 2,974 vs X4t's 448 and for both X3 classes vs X4ma's 391
+padded / 390 trimmed (all nine images at `74a16e03344`, not just the six
+exposed cases). `graph/xcov11/{x3s,x4ma}-peer.json:counts`. No claim
+about the peer's readiness. 23 masked X3 tests passed, including each
+packed main and post word; Ruff clean. Five arms and price implementation
+unchanged from X4. No held-out price or label input here.

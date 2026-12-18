@@ -7,6 +7,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from codex_review_library import unbundle
@@ -72,7 +73,7 @@ def index_table(job):
     """Reuse the frozen YAML, UID, ELF and ExactLogic crosswalk. Add link-extent-independent text IDs."""
     name, folder, prefix = job
     extension = releases.extension(name)
-    entry_by_layout = releases.groups(extension)[name]
+    entry_by_layout = releases.source_groups(extension)[name]
     expected = library.object_table
     encode = typed.local_kernel
     formats = {}
@@ -103,7 +104,8 @@ def index_table(job):
                                    bias_types=problem['biasDataTypeWhiteList'])
         return dict(result, epilogue=formats[layout])
 
-    with (patch.multiple(typed, releases=releases, types=types, CACHE=CACHE, schedule=schedule, local_kernel=recipe,
+    source = SimpleNamespace(extension=releases.extension, groups=releases.source_groups)
+    with (patch.multiple(typed, releases=source, types=types, CACHE=CACHE, schedule=schedule, local_kernel=recipe,
                          exact_keys=keys),
           patch.object(library, 'object_table', images)):
         return typed.index_table(job)
@@ -176,7 +178,7 @@ def main():
     parser.add_argument('--only', nargs='+')
     parser.add_argument('--jobs', type=int, default=2)
     args = parser.parse_args()
-    groups = releases.groups(args.extension)
+    groups = releases.source_groups(args.extension)
     names = args.only or sorted(groups)
     require(set(names) <= groups.keys(), 'unknown release')
     totals = Counter()

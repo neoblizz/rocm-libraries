@@ -7,15 +7,18 @@ from concurrent.futures import ProcessPoolExecutor
 from unittest.mock import patch
 
 from cover11 import proof
-from graph_origami.evidence import require, sha
+from graph_origami.evidence import parse, require, sha
 from perfwave9.panel import compact, save
-from xcov11 import census, inventory, releases
+from xcov11 import census
 
 
-OUTPUT = census.OUT / 'x3s-capacity.json'
+OUTPUT = 'x3s-capacity.json'
+SUPPLY = '6650878bebe528d0e759fea4320c8465690109ba76428bda1379ca4b1326f128'
 
 
 def scan(job):
+    from xcov11 import inventory, releases
+
     name, _, prefix = job
     header, items, choices = inventory.load(job)
     entry = releases.population()['x3s']['gfx942/GridBased/' + header['file']]
@@ -53,7 +56,24 @@ def check(report, names):
             for name, table in report['tables'].items() if not table['specimens']}
 
 
+def supply(groups):
+    raw = (census.OUT / OUTPUT).read_bytes()
+    require(sha(raw) == SUPPLY, 'changed packed supply ledger')
+    report = parse(raw)
+    empty = check(report, set(groups))
+    require(len(groups) == 14 and len(empty) == 6 and set(empty.values()) == {'no_legal_split'},
+            'cannot drop an eligible or unwitnessed table')
+    for name, table in report['tables'].items():
+        source, = groups[name].values()
+        require(source['source'] == table['source'] and source['path'] == 'gfx942/GridBased/' + table['file']
+                and source['keys'] == table['keys'] and source['solutions'] == table['kernels']
+                and sorted(table['specimens'].values()) == sorted(table['eligible_by_ga']), 'unbound supply: ' + name)
+    return report['tables']
+
+
 def main():
+    from xcov11 import inventory, releases
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--only', nargs='+')
     parser.add_argument('--jobs', type=int, default=2)
@@ -72,8 +92,9 @@ def main():
         report = dict(schema='xcov11/supply/1', source=sha((census.OUT / 'source.json').read_bytes()), tables=tables,
                       units='GridBased exact keys after schedule and shape guards; before exposure. Not a held-out panel.')
         empty = check(report, names)
-        save(OUTPUT, compact(report), args.write)
-        print(sha(OUTPUT.read_bytes()), 'untested:', empty)
+        path = census.OUT / OUTPUT
+        save(path, compact(report), args.write)
+        print(sha(path.read_bytes()), 'untested:', empty)
 
 
 if __name__ == '__main__':
