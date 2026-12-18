@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- W2d cache group: both events silent per B11; refusal graph, not measured zero. Checked R48 ledger and five D25c no-op seals. 58 masked tests, Ruff. Masked smoke: exit 0 in 202s, 34 suites, 948 tests. L11 forecast 08f1a4d15bf.
 - W4b checks E56, the two public B12/B13 no-op admission seals and exclusion chain. 55 focused masked tests and Ruff. B8 event values still unread; E59 L11 P7 hold observed.
 - D25c/E58 sole E56 gate replay covered by synthetic tests. 51 focused checks and Ruff; W4a file and command handoff conditional on registration. No held-out prices or launches.
 - D25c FINAL acknowledged. Sole gate E56 5cdc9e09275. My concurrent D25b record is a redundant replay witness, NOT another condition or trial. Earlier Linux timing still unread.
@@ -45,10 +46,10 @@ Next:
 Blockers:
 - D25c gate mandatory by 03:30 PST. No workstation timing or fallback. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:53:13-08:00
+Last-updated: 2026-12-17T23:58:25-08:00
 
 Summary:
 D25c sole gate E56 5cdc9e09275. First Q1 allocation excluding B8, one timed trial only.
-W4b B12/B13 admission replay ready. Burst11 please include exposed w_read audit outputs at disclosure.
+W4b admission chain through c4352337187, four guard receipts. Request exposed w_read audits at disclosure.
 Eval11 cite E56 + sealed receipt and opaque node before W registration. D24 +15. Qualification by 03:30.
-P7 hold. No workstation timing. Earlier Linux values unread until trial sealed. Same node only, by 05:00.
+No workstation timing. B8 Linux timings unread until trial sealed. W2d silent cache counters refused.

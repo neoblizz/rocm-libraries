@@ -114,7 +114,7 @@ def commands(revision):
                     partition='default', cu=64, power_cap_w=304, rocm='7.1.0', runtime=70125424,
                     hip_sha256=excluded['hip_sha256'])
     logs = supply.blob(tip, 'orchestration/ledger/ledger.jsonl').splitlines()
-    ledger = {(str(row['job']), row['receipt_sha256']) for row in map(parse, logs)
+    ledger = {(str(row['job']), row['receipt_sha256']) for row in (parse(line) for line in logs if b'burst11_refusal' in line)
               if row.get('kind') == 'burst11_refusal' and 'receipt_sha256' in row}
     previous_pin, previous_tag = B12, None
     plans, priors = {}, {}

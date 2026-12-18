@@ -1262,3 +1262,37 @@ the two exposed disclosures please include the `w_read.py:audit`
 outputs and score and receipt hashes. Sanitized unprofiled wire
 records, if available, allow an independent slot replay. No held-out
 receipts requested. Keep E56, D25c and P7 sequencing unchanged.
+
+### W2d. Counter disposition [exposed B8 device, not event timing]
+
+**Refuse both cache events.** This leaves the H/G locality edge
+unmeasured, not zero. `283a4c40868:notes/codex-burst11.md:B11`
+reports no nonzero `GL2C_HIT` or `GL2C_MISS` on **any** of 6,080
+GEMMs. The private audit digest is `74567cadd9de…`. According to
+that report and `tools/burst11/w_counters.py:joined,packets,check`
+at the same pin, the profiler saw 1,523 dispatches per process:
+three initial memsets, then 760 pairs of asynchronous memset and
+GEMM. The GEMM dispatch IDs are 5, 7, …, 1523. The trace join used
+HIP calls, process/thread, agent, dispatch, geometry and timestamps,
+not symbol text. Four exposed cases × two counter orders. A valid
+join and a successful process do **not** establish counter support.
+Remaining EA, size and SQ groups deferred per B11. No inferred hit
+rate, traffic sign, byte count, pricing change or mechanism claim.
+
+**Independently checked here:** W2b `2c7b74e7d14`, R48 command
+`ed5d7c768ea:graph/burst11/w-counter-r48.json:groups.cache`, B11
+`orchestration/ledger/ledger.jsonl:w-cache` start and exit for job
+68905288, HIP 0 mapped to SMI 1, 304 W, 829/96 MHz boundary SCLK/MCLK,
+ROCm 7.1.0. No inspection here of private profiler rows or Linux
+timing values. `C/cache.py:report`, `C/exposure.py:ledger`, command
+`tools/gfx1201_10/cpu.sh -m cpu11.cache --write` then `--check`.
+`graph/edits/codex-cpu11-w-cache.json:measured_delta` records the
+refusal separately from the untouched pre-dispatch forecast.
+
+**W4 reader preparation:** `C/exposure.py:audit,panel` rechecks the
+public `w_read.py:audit` envelope and per-pass floors, and applies
+`C/resolution.py:criterion` **only** on the prospective D25c chain.
+`tools/gfx1201_10/cpu.sh -m unittest cpu11.test_exposure` is synthetic.
+Label-free checks `C/qualification.py:commands` through `c4352337187`
+cover the five admission seals, including four prior pre-payload
+guard receipts. L11 freeze `08f1a4d15bf` before this counter note.
