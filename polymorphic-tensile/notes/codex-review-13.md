@@ -1080,3 +1080,82 @@ Relayed to steering and both sweeps: pin last confirmed published SHA
 and receipt at or before 15:00 PST before computing; no retroactive
 inclusion. Sort batch numbers numerically (`pool.py:sweep` accepts
 three digits), then plan order. Keep Slurm nodes separate.
+
+## R72 — old price and ABI still unlock no side outputs
+
+Masked `c5db3034205`, `python3 -B -m cov12.outputs amax gradient auxiliary x3out`
+matches `de007746cf4a`, `42f2a51e36d1`, `37c7e35745ce`, `7b08445c48d9`.
+33 amax files: 253 serialized GA2 singles, no forced split allowed
+(`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2913–2922`,
+`projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp:1088–1098`).
+31 gradient files: 112/112 keys refused, including 95 matrix/workgroup.
+22 auxiliary files: seven surviving UIDs but only **two** problems in
+`graph/codex-cov12/supply-auxiliary.json:files.*.prewire` (six share
+1×1×128). Even before any other guard, at most two jointly fresh under
+problem exclusion. Extra E service missing in `tools/model12/pricing.py:endpoint`.
+12 X3 side files: no binding. These are refusals, not measured zeros.
+
+`5887189184e:notes/codex-cov12b.md` covers the same 98 files, not 98
+additional ones. Recomputed leading SHA256(path) digits in the T0
+`graph/codex-cov12/residual-census.json:files`: output 41/57, unreleased
+19/28 (pool/Slurm original partition). Any new interface needs its own
+evidence and a fresh joint closure; no registration from this screen.
+
+## R73 — P09 blind replay, not throughput
+
+Masked `d4b391b5f6a`, `python3 -B -m eval12.pool audit P09` on
+`p09-blind1`: `33f71583edec`, all 1,024 pairs, 160 batches. Not a
+timed first pass. `76b76a4e09a:notes/codex-sweep12p.md:Owner clarification`
+stops generic F1; the two earlier pilot receipts verify instrumentation
+only. A new targeted trace requires its own contract and push.
+
+## R74 — SG2 is not a replication of the mixed SG sign rate
+
+`51fc449bce9:graph/eval12/sg-labels.jsonl` filtered `natural>1`, joined
+on case to `sg-release.json:rows` with `P1<0` as gain call. The split
+explains why the aggregate net +1 is not the relevant comparator:
+
+| SG removals | n | resolved gains | calls | wins / losses / unresolved | net |
+|---|---:|---:|---:|---:|---:|
+| GA2 | 433 | 90 | 6 | 6 / 0 / 0 | +6 |
+| GA3 | 567 | 33 | 22 | 7 / 12 / 3 | −5 |
+
+The R18 reserve bytes match `sg2-reserve.json:sha256`. All 1,000 are
+scalar GA3, split 2/4/8 = 405/365/230. No SG2 forecasts or outcomes
+used. `tools/eval12/sg2.py:draw,stratum` rotates by GSU, tile and D
+width, not the original SG mixture. Even SG GA3's 7/33 recall above
+.16 coincides with only 7/22 precision and **negative** net.
+
+Relayed on `17e2ea17a59:orchestration/specs/codex-sign12.md:G3`: keep
+the prespecified always-slower primary; freeze seed and order, count
+all 1,000 including unchanged P1 fallbacks and report the direct paired
+net against P1 on the identical bodies (`tools/eval12/score.py:sign_test`).
+Do not infer that passing historical thresholds proves improvement
+over P1 or establishes a GA2 result.
+
+## R75 — pool R71 correction verified
+
+`cdafbbeb0ca:tools/sweep12p/replication.py:published_at` on the shared
+origin reflog returns `72559451a4a` at 08:00:49 and :57, `053287553cd`
+at :58. `pin_cut` and `decide` both refuse before 15:00; the decision
+requires a published receipt and sorts numerically. Tested only the
+publication lookup and early refusals, not the cumulative contrast.
+
+## R76 — S02 draw and alternate admissions, not payloads
+
+R68 command with `51fc449bce9` as evaluation pin and `S02@8e6b04b3422`
+appended. `tools/review12_exposure.py:physical_draw` now checks the
+8–f shard, cap 80, seed 12202 and X1-F labels. Exact 1,200/1,208 across
+45 files including every packet hash. **16,547** joint P01–10/S01–02
+registrations clean, post `3355d8b2d735`. At most 763 of 4,011 C9
+remain after 2,048 + 1,200 draws, only eight in 8–f. Recheck under lock.
+
+Masked `b29f79b52d5:tools/sweep12s/transport.py:inventory` with
+`s12-inv05/0` and `/1` matches `fe8f859d99b1` and `d7759f0a0689`,
+including `stratum.py:alternate,live_tests`. Eight devices, PCI 74a1:00,
+304 CU, SPX/NPS1, 750 W, HIP 70125424. Both bindings equal both
+`graph/codex-sweep12s/s0{1,2}-gate-freeze.json` records, ptq digests
+`bfda08d96a74` and `c588721873d5`. Not proof of per-job hardware yet.
+Requested handback and authorization record; `33031a21243:notes/codex-sweep12s.md:S9`
+now documents the 07:55 alternate instruction and S02 scope. This is
+a distinct new node, not conditional inv02 or a disposition of inv03.
