@@ -1,0 +1,138 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "abi": "3d9a3d8d7ed90c15ab33b05424f136477d65e262b250d2e9109ff5f3ef5ca20c",
+    "builder": {
+      "census.py": "d7814068c6b52a7bd077f777e618b4f53e40e06d6383c246133383a845484ba4",
+      "history.py": "c52449cd0d6995a0ec1120d58a61f6b4b10fbe7ed57963b18e12784b2335c01f",
+      "physical.py": "8c38f3612a6b7adb96f89bfd4924f9165934844e8ee0bccce8e69de8fb13c20d"
+    },
+    "catalog": "80970d0fbb08fa3f3be3ce3364c3ccd80b5c33ca39d1533591e8c1b74930b165",
+    "closure": {
+      "also_protect": {
+        "x4e": "050cf1623b4b92b1f20e26f3ce1184ae5d5b5c0941b6abb3c7605cf1ce5d6f14",
+        "x4p": "a9420ec192919830f0a9e9e8adcade66c03628f7dba89d5aab7b936ac0b8f4a3"
+      },
+      "base": "f7f8f26486e9141e566eaa63353789ae4c01f4fdf97aeee30b54899618574c3d",
+      "closed": "e6e793d80acc6ad88a99fb1ffebfb506c355a5228bc4bdbb178e662033aed65d",
+      "counts": {
+        "body": 41272,
+        "code": 39545,
+        "problem": 41013,
+        "symbol": 42131,
+        "uid": 86009
+      },
+      "expanded": "62727cfdd25f8be9a31d06623677ff108a19d629649b57351af72c8110391476",
+      "plans": {
+        "polymorphic-tensile/graph/codex-sweep12p/p01-plan.json": {
+          "rows": 1200,
+          "sha256": "f4d35514793debab723be38254dc6a100af88a8bb28252e6b422e04f89ddadb6"
+        },
+        "polymorphic-tensile/graph/codex-sweep12p/p02-plan.json": {
+          "rows": 1200,
+          "sha256": "4be75235c3940eb4aa8c57ffb803c33f0dacbc280c8f5c088c5401ec382715d6"
+        },
+        "polymorphic-tensile/graph/codex-sweep12p/p03-plan.json": {
+          "rows": 1200,
+          "sha256": "92565f3353d58251c6ff457b3de734c6d30febafd0ce00aa8c8865d1e7c1a5f5"
+        },
+        "polymorphic-tensile/graph/codex-sweep12p/p04-plan.json": {
+          "rows": 2050,
+          "sha256": "1bc4bc820049432b770bf2d194ab1ead3230b2bb444b9383e45bb70a54e5c76f"
+        },
+        "polymorphic-tensile/graph/codex-sweep12p/p05-plan.json": {
+          "rows": 1412,
+          "sha256": "cca5900880cefc6612825b3dde844716699efd38cc44d56f88f978ff55c170ef"
+        },
+        "polymorphic-tensile/graph/codex-sweep12p/p06-plan.json": {
+          "rows": 2050,
+          "sha256": "c881751444a204ba280f5f151e796e9a8199c973f30ac7dee7c3d0583a6434c1"
+        },
+        "polymorphic-tensile/graph/codex-sweep12s/s01-plan.json": {
+          "rows": 1200,
+          "sha256": "a2314de47f2effce0e084a84fefc3a4f0f071def725e43ea5f1357c6ebf1fee2"
+        },
+        "polymorphic-tensile/graph/eval12/fb-plan.json": {
+          "rows": 1024,
+          "sha256": "1eda6c93be1536a0591d8083ddcb90b3f8fea6eca2ce67c5124be9beec1ea3ae"
+        },
+        "polymorphic-tensile/graph/eval12/k2-plan.json": {
+          "rows": 32,
+          "sha256": "43ad3c64e6cb18bfe6fa57a933744c4d4f5a611e3750995efd31ebe2c2202b27"
+        },
+        "polymorphic-tensile/graph/eval12/lk-plan.json": {
+          "rows": 2000,
+          "sha256": "1903f83b08ae0bf9f51d561ff435f6ee317b9b7bfe470d58824f16001918a423"
+        },
+        "polymorphic-tensile/graph/eval12/sg-plan.json": {
+          "rows": 1400,
+          "sha256": "736967f1e71d1d3b058e2bb976402a11ce2ccbf8f30f1845d900d4dc98120862"
+        },
+        "polymorphic-tensile/graph/eval12/st-plan.json": {
+          "rows": 53,
+          "sha256": "39609215e8f1e82577028b32c8f2d6341471410eac9929cec14b2210b31bbbab"
+        }
+      },
+      "predecessors": {},
+      "reservations": {
+        "e4": 5021,
+        "e8": 1000,
+        "through_e4": "5caa7be13679a7503a562faba5260e418deb444b9a9d6800b0f2b22e883ce2eb",
+        "through_e8": "1e8635cb9ac26850e8200605c2b135abd0f95cfc6cfadebb76ce1a15e112598f"
+      },
+      "tips": {
+        "codex-cov12": "188dae4fb645dc1ddd85f3f732bcb08222990433",
+        "codex-eval12": "51fc449bce9142e60dc9e8062a6a53f8f884197f",
+        "codex-sweep12p": "d6e2cbfcefb204be0cedafe27d09b421ca4d00c5",
+        "codex-sweep12s": "c5ddf39cd5f255236c3293faa6f5b85cf0843dc6"
+      }
+    },
+    "counts": {
+      "extra_components": 5023,
+      "ordinary_components": 13814,
+      "preflight": 4011,
+      "selected_sha256": "6f7a1da53cb564f7faa03acaedb7c27009959cb0b7ac63b90c7a44fcce1ad575"
+    },
+    "eval": "8c5ca5404f31e2c766c49bde847d78810c2663e9",
+    "files": "2a2d487e2676714da2f512d5fc00c3452bde7cd3b097c3ae01d9e01c59cbea5f",
+    "gates": {
+      "x1a-gate.json": "92d2ce196d9a321cac502de4654dbd158d979ea048ef4bf3778e17924cd0d5fa",
+      "x1b-gate.json": "740e1592b2274d8e2502b5a41fe2e2088846124920f9406a7cb65520d996442c",
+      "x1c-gate.json": "deb7fb6d6b576829e9e84a5fc76dace22061c4c38619e417444df6cdb4c4b320",
+      "x1d-gate.json": "a60a380a85402a4cc3152866470cb65966af92b180e25883f717da560c581648",
+      "x1e-gate.json": "46165eb68bc50af363faac629ab73e76f18d788b9393e5e919c2c6b948dbc922"
+    },
+    "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770"
+  },
+  "graph_path": "GSU -> grid fill and warm reuse -> P1 GA2 F0 / GA3 Fp8 -> TIME",
+  "guards": [
+    "cover11.inventory.schedule (including zero A/B hints)",
+    "batch=1",
+    "cover11.inventory.candidate == allocation_bound",
+    "eval10.strata.candidate",
+    "GA3 synchronizer capacity",
+    "GA2 1/2; GA3 1/2/4/8",
+    "perfwave9.inline.refusal",
+    "remove every ordinary component, E4 including quarantine and LK, SG2, proofs, controls, sweep plans, C3 supply; UID, symbol, padded and stripped text closure, problem"
+  ],
+  "id": "codex-cov12-x1f-rule",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "TIME"
+  ],
+  "ops": [
+    "require an allocation-bound X1 key on a non-L component",
+    "test the same incumbent GSU edit"
+  ],
+  "order": "Sorted releases and deterministic table order. Keep the first 16 distinct candidate IDs by SHA256(compact([9421205,file,uid,problem])). Fewest retained options then smallest digest. One per component and problem, skip occupied problems. No redraw after D27.",
+  "predicted_delta": "Origami(T) - Origami(S) after sweep registration and live gate",
+  "regime": "X1 F, 304 CU, 750 W, batch=1, USO=1",
+  "schema": "cov12/input/1",
+  "structural_changes": []
+}

@@ -1,0 +1,96 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "d27": 91,
+      "files": 6,
+      "files_by_owner": {
+        "codex-sweep12p": 4,
+        "codex-sweep12s": 2
+      },
+      "keys": 177,
+      "pairs_by_owner": {
+        "codex-sweep12p": 16,
+        "codex-sweep12s": 8
+      },
+      "unique": 24,
+      "unlocked": 6,
+      "withheld": {
+        "component": 27,
+        "problem": 40
+      }
+    },
+    "inputs": {
+      "builder": {
+        "controls.py": "bcec62de9d9053564b43fd07f8f35bce305e058649bf09b60f3b0de861dfecf5",
+        "d18.py": "24ca241bbfe90d9a0e8def6e8007baff472cc163fe9ed58dba3fdb7b2b86b503",
+        "eqgate.py": "c3bbc0244a7f6b06e151963851a1ad196ae0ac6931c2cea6cbbc3bfd0fbc7b47",
+        "equality.py": "9c953f110952e546d8c939a7e0fd6983e3e4d059083d0347999e109027cd2a46",
+        "eqwire.py": "724fdd5396275aaa77cbd6779057af128f6d425c6a5a818b84acb794379f4ca4",
+        "joint.py": "62c464f87060587ea3b1c903cb8bf4a9b7a74fb2a96a15e2866adabbf58bb77e",
+        "plain.patch": "e27a6a11e2eb9b9457da5a7e328329448da6b2ade44f8668b1abaeed937a0a4c",
+        "pool.sh": "0d7fd1e5faf416e4f47d0ad552a2c036539cd0ab77da4d02da5dae2ce52c0f14",
+        "prepare.sh": "012e3896c49996ed988199a4e4378c5c7cfecab385cc7c2f4fdf80a544d17102",
+        "supply.py": "e84d2641c495224e423ce2bfd16381b9c6f2cc7bd527593d759e5b4ccf833024"
+      },
+      "control_freeze": "70ca45de5fb9722b220a8c18540a72abe6dd87561920be77beec8015279a915a",
+      "cut": "daf322e56f7",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "p1": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "packets": "54dbb0dfe7ca6476da75eb4a1ae067ce9b1f22f8cd707752d1dca1c114aec3a6",
+      "proofs": {
+        "checks": 48,
+        "controls": 6,
+        "exposed_F0": {
+          "cov12-19b7e7b952f54a03": 44.354799629672925,
+          "cov12-1ef8fcb6e690aff1": 9.677482262690361,
+          "cov12-64080369a7407ee7": 0.4946254265354,
+          "cov12-721c7c1922136a19": 15.373676309196593,
+          "cov12-8515f9a0674a1feb": 20.634542462782445,
+          "cov12-f8f7a2ebde3f33e0": 45.05162797619005
+        },
+        "gate": "02930a549bd08f469713cd9c95034084448f5ceeb24368b43336265acfa0f301",
+        "jobs": "e8021c9493ccd3fe41c5ca0349e05a67d621af4add8bb1324433452b709d19ec",
+        "joint": "313af8e3ec176c28d4a41b97734c3bf09b061760e8d0bf277d76c37c70eec09f",
+        "packets": "4513d783e494c928bb23277cca554d1a241c8449ca6185800f543a809c6faaf3",
+        "plan": "db45f37ef015e30f69a576736c1ee753747c6912caab7289ffa72d6e955b432e"
+      },
+      "screen": "77c437be0cb99cf99f792e74c235233d51cd4e89cf44d2e2ac254f9ae2476a58",
+      "union": "3b7c0e644980d62fae54c4f1f032fba7871a2a1d0df06d25187ccb1da0f220c8"
+    },
+    "sha256": "70d8a6b3dab5a36e5d89d1093222c6af1a11f93928996fa16f5b58993002dfcb",
+    "supply": "graph/codex-cov12/supply-eqs.json",
+    "sweep_inputs": "identity plans only"
+  },
+  "graph_path": "Selected Equality launch -> GlobalSplitU -> grid fill and native reduction -> F0 -> TIME",
+  "id": "codex-cov12-eqs",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "bind the original X3 Equality table and live-proved epilogue",
+    "same incumbent protected GA2 GSU 1->2",
+    "require D18 and D27 before the P1 GA2-other price"
+  ],
+  "predicted_delta": {
+    "comparator_pct": 0,
+    "delta": "Origami(T) - Origami(S)",
+    "delta_pct": "100 * (F0(T) / F0(S) - 1)",
+    "method": "F0",
+    "rule": "P1 GA2-other. Numeric forecasts only by sweeps after live D27."
+  },
+  "regime": "gfx942 304 CU 750 W, USO=1, batch=1, x3s",
+  "schema": "cov12/binding/1",
+  "structural_changes": []
+}

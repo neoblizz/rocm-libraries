@@ -1,0 +1,1439 @@
+{
+  "all": {
+    "P1": {
+      "always_slower_hits": 905,
+      "binary_hits": 901,
+      "calls": 58,
+      "difference": -0.004,
+      "losses": 27,
+      "net": -4,
+      "precision": 0.39655172413793105,
+      "precision_resolved": 0.46,
+      "recall": 0.32857142857142857,
+      "resolved_gains": 70,
+      "strict_hits": 901,
+      "unresolved": 8,
+      "wins": 23
+    },
+    "P1+S": {
+      "always_slower_hits": 905,
+      "binary_hits": 903,
+      "calls": 9,
+      "difference": -0.002,
+      "losses": 4,
+      "net": -2,
+      "precision": 0.2222222222222222,
+      "precision_resolved": 0.3333333333333333,
+      "recall": 0.02857142857142857,
+      "resolved_gains": 70,
+      "strict_hits": 903,
+      "unresolved": 3,
+      "wins": 2
+    },
+    "n": 1000
+  },
+  "descriptive": {
+    "logic_file": {
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 27,
+          "binary_hits": 26,
+          "calls": 1,
+          "difference": -0.03571428571428571,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 26,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 27,
+          "binary_hits": 27,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 27,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 28
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8F8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 27,
+          "binary_hits": 25,
+          "calls": 5,
+          "difference": -0.0625,
+          "losses": 3,
+          "net": -2,
+          "precision": 0.2,
+          "precision_resolved": 0.25,
+          "recall": 0.3333333333333333,
+          "resolved_gains": 3,
+          "strict_hits": 25,
+          "unresolved": 1,
+          "wins": 1
+        },
+        "P1+S": {
+          "always_slower_hits": 27,
+          "binary_hits": 26,
+          "calls": 1,
+          "difference": -0.03125,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 3,
+          "strict_hits": 26,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 32
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8F8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 40,
+          "binary_hits": 42,
+          "calls": 7,
+          "difference": 0.041666666666666664,
+          "losses": 2,
+          "net": 2,
+          "precision": 0.5714285714285714,
+          "precision_resolved": 0.6666666666666666,
+          "recall": 0.8,
+          "resolved_gains": 5,
+          "strict_hits": 42,
+          "unresolved": 1,
+          "wins": 4
+        },
+        "P1+S": {
+          "always_slower_hits": 40,
+          "binary_hits": 41,
+          "calls": 2,
+          "difference": 0.020833333333333332,
+          "losses": 0,
+          "net": 1,
+          "precision": 0.5,
+          "precision_resolved": 1.0,
+          "recall": 0.2,
+          "resolved_gains": 5,
+          "strict_hits": 41,
+          "unresolved": 1,
+          "wins": 1
+        },
+        "n": 48
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 23,
+          "binary_hits": 23,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 4,
+          "strict_hits": 23,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 23,
+          "binary_hits": 23,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 4,
+          "strict_hits": 23,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 27
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 24,
+          "binary_hits": 26,
+          "calls": 3,
+          "difference": 0.07407407407407407,
+          "losses": 0,
+          "net": 2,
+          "precision": 0.6666666666666666,
+          "precision_resolved": 1.0,
+          "recall": 1.0,
+          "resolved_gains": 2,
+          "strict_hits": 26,
+          "unresolved": 1,
+          "wins": 2
+        },
+        "P1+S": {
+          "always_slower_hits": 24,
+          "binary_hits": 24,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 24,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 27
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 43,
+          "binary_hits": 42,
+          "calls": 5,
+          "difference": -0.022222222222222223,
+          "losses": 3,
+          "net": -1,
+          "precision": 0.4,
+          "precision_resolved": 0.4,
+          "recall": 1.0,
+          "resolved_gains": 2,
+          "strict_hits": 42,
+          "unresolved": 0,
+          "wins": 2
+        },
+        "P1+S": {
+          "always_slower_hits": 43,
+          "binary_hits": 43,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 43,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 45
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 26,
+          "binary_hits": 25,
+          "calls": 1,
+          "difference": -0.03571428571428571,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 25,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 26,
+          "binary_hits": 26,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 26,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 28
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 27,
+          "binary_hits": 28,
+          "calls": 1,
+          "difference": 0.034482758620689655,
+          "losses": 0,
+          "net": 1,
+          "precision": 1.0,
+          "precision_resolved": 1.0,
+          "recall": 0.5,
+          "resolved_gains": 2,
+          "strict_hits": 28,
+          "unresolved": 0,
+          "wins": 1
+        },
+        "P1+S": {
+          "always_slower_hits": 27,
+          "binary_hits": 28,
+          "calls": 1,
+          "difference": 0.034482758620689655,
+          "losses": 0,
+          "net": 1,
+          "precision": 1.0,
+          "precision_resolved": 1.0,
+          "recall": 0.5,
+          "resolved_gains": 2,
+          "strict_hits": 28,
+          "unresolved": 0,
+          "wins": 1
+        },
+        "n": 29
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 47,
+          "binary_hits": 46,
+          "calls": 7,
+          "difference": -0.019230769230769232,
+          "losses": 4,
+          "net": -1,
+          "precision": 0.42857142857142855,
+          "precision_resolved": 0.42857142857142855,
+          "recall": 0.6,
+          "resolved_gains": 5,
+          "strict_hits": 46,
+          "unresolved": 0,
+          "wins": 3
+        },
+        "P1+S": {
+          "always_slower_hits": 47,
+          "binary_hits": 47,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 5,
+          "strict_hits": 47,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 52
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 26,
+          "binary_hits": 25,
+          "calls": 1,
+          "difference": -0.034482758620689655,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 3,
+          "strict_hits": 25,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 26,
+          "binary_hits": 26,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 3,
+          "strict_hits": 26,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 29
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 34,
+          "binary_hits": 35,
+          "calls": 5,
+          "difference": 0.02564102564102564,
+          "losses": 1,
+          "net": 1,
+          "precision": 0.4,
+          "precision_resolved": 0.6666666666666666,
+          "recall": 1.0,
+          "resolved_gains": 2,
+          "strict_hits": 35,
+          "unresolved": 2,
+          "wins": 2
+        },
+        "P1+S": {
+          "always_slower_hits": 34,
+          "binary_hits": 34,
+          "calls": 1,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": 0.0,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 34,
+          "unresolved": 1,
+          "wins": 0
+        },
+        "n": 39
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_F8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 40,
+          "binary_hits": 42,
+          "calls": 4,
+          "difference": 0.0392156862745098,
+          "losses": 0,
+          "net": 2,
+          "precision": 0.5,
+          "precision_resolved": 1.0,
+          "recall": 0.3333333333333333,
+          "resolved_gains": 6,
+          "strict_hits": 42,
+          "unresolved": 2,
+          "wins": 2
+        },
+        "P1+S": {
+          "always_slower_hits": 40,
+          "binary_hits": 40,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 6,
+          "strict_hits": 40,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 51
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 21,
+          "binary_hits": 22,
+          "calls": 1,
+          "difference": 0.041666666666666664,
+          "losses": 0,
+          "net": 1,
+          "precision": 1.0,
+          "precision_resolved": 1.0,
+          "recall": 0.5,
+          "resolved_gains": 2,
+          "strict_hits": 22,
+          "unresolved": 0,
+          "wins": 1
+        },
+        "P1+S": {
+          "always_slower_hits": 21,
+          "binary_hits": 21,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 21,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 24
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8F8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 21,
+          "binary_hits": 21,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 21,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 21,
+          "binary_hits": 21,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 21,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 21
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8F8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 31,
+          "binary_hits": 31,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 31,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 31,
+          "binary_hits": 31,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 31,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 31
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 25,
+          "binary_hits": 24,
+          "calls": 1,
+          "difference": -0.038461538461538464,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 24,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 25,
+          "binary_hits": 25,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 25,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 26
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 22,
+          "binary_hits": 22,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 22,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 22,
+          "binary_hits": 22,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 22,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 24
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 36,
+          "binary_hits": 36,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 36,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 36,
+          "binary_hits": 36,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 36,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 36
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 23,
+          "binary_hits": 24,
+          "calls": 1,
+          "difference": 0.041666666666666664,
+          "losses": 0,
+          "net": 1,
+          "precision": 1.0,
+          "precision_resolved": 1.0,
+          "recall": 1.0,
+          "resolved_gains": 1,
+          "strict_hits": 24,
+          "unresolved": 0,
+          "wins": 1
+        },
+        "P1+S": {
+          "always_slower_hits": 23,
+          "binary_hits": 23,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 23,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 24
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 31,
+          "binary_hits": 30,
+          "calls": 1,
+          "difference": -0.03225806451612903,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 30,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 31,
+          "binary_hits": 31,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 31,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 31
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 40,
+          "binary_hits": 38,
+          "calls": 2,
+          "difference": -0.04878048780487805,
+          "losses": 2,
+          "net": -2,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 38,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 40,
+          "binary_hits": 39,
+          "calls": 1,
+          "difference": -0.024390243902439025,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 39,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 41
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 27,
+          "binary_hits": 27,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 27,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 27,
+          "binary_hits": 27,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 27,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 27
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 21,
+          "binary_hits": 21,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 21,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 21,
+          "binary_hits": 21,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 21,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 21
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bljk_F8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 33,
+          "binary_hits": 32,
+          "calls": 1,
+          "difference": -0.029411764705882353,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 32,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 33,
+          "binary_hits": 32,
+          "calls": 1,
+          "difference": -0.029411764705882353,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 32,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 34
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 10,
+          "binary_hits": 10,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 3,
+          "strict_hits": 10,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 10,
+          "binary_hits": 10,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 3,
+          "strict_hits": 10,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 13
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8F8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 13,
+          "binary_hits": 13,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 13,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 13,
+          "binary_hits": 13,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 13,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 16
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8F8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 25,
+          "binary_hits": 26,
+          "calls": 1,
+          "difference": 0.03333333333333333,
+          "losses": 0,
+          "net": 1,
+          "precision": 1.0,
+          "precision_resolved": 1.0,
+          "recall": 0.25,
+          "resolved_gains": 4,
+          "strict_hits": 26,
+          "unresolved": 0,
+          "wins": 1
+        },
+        "P1+S": {
+          "always_slower_hits": 25,
+          "binary_hits": 25,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 4,
+          "strict_hits": 25,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 30
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 11,
+          "binary_hits": 11,
+          "calls": 1,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": 0.0,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 11,
+          "unresolved": 1,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 11,
+          "binary_hits": 11,
+          "calls": 1,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": 0.0,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 11,
+          "unresolved": 1,
+          "wins": 0
+        },
+        "n": 12
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 15,
+          "binary_hits": 14,
+          "calls": 1,
+          "difference": -0.058823529411764705,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 14,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 15,
+          "binary_hits": 15,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 1,
+          "strict_hits": 15,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 17
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 12,
+          "binary_hits": 13,
+          "calls": 1,
+          "difference": 0.06666666666666667,
+          "losses": 0,
+          "net": 1,
+          "precision": 1.0,
+          "precision_resolved": 1.0,
+          "recall": 0.5,
+          "resolved_gains": 2,
+          "strict_hits": 13,
+          "unresolved": 0,
+          "wins": 1
+        },
+        "P1+S": {
+          "always_slower_hits": 12,
+          "binary_hits": 12,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 12,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 15
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 13,
+          "binary_hits": 13,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 13,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 13,
+          "binary_hits": 13,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 13,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 15
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 13,
+          "binary_hits": 14,
+          "calls": 1,
+          "difference": 0.0625,
+          "losses": 0,
+          "net": 1,
+          "precision": 1.0,
+          "precision_resolved": 1.0,
+          "recall": 0.3333333333333333,
+          "resolved_gains": 3,
+          "strict_hits": 14,
+          "unresolved": 0,
+          "wins": 1
+        },
+        "P1+S": {
+          "always_slower_hits": 13,
+          "binary_hits": 13,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 3,
+          "strict_hits": 13,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 16
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8B8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 25,
+          "binary_hits": 23,
+          "calls": 4,
+          "difference": -0.06451612903225806,
+          "losses": 3,
+          "net": -2,
+          "precision": 0.25,
+          "precision_resolved": 0.25,
+          "recall": 0.25,
+          "resolved_gains": 4,
+          "strict_hits": 23,
+          "unresolved": 0,
+          "wins": 1
+        },
+        "P1+S": {
+          "always_slower_hits": 25,
+          "binary_hits": 25,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 4,
+          "strict_hits": 25,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 31
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 12,
+          "binary_hits": 12,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 12,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 12,
+          "binary_hits": 12,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 12,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 14
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 14,
+          "binary_hits": 14,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 14,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 14,
+          "binary_hits": 14,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 14,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 16
+      },
+      "gfx942/GridBased/aquavanjaram_Cijk_Alik_Bjlk_F8NSS_BH_BiasSHB_HAS_SAB_SAV_UserArgs.yaml": {
+        "P1": {
+          "always_slower_hits": 27,
+          "binary_hits": 25,
+          "calls": 2,
+          "difference": -0.06666666666666667,
+          "losses": 2,
+          "net": -2,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 3,
+          "strict_hits": 25,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 27,
+          "binary_hits": 26,
+          "calls": 1,
+          "difference": -0.03333333333333333,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 3,
+          "strict_hits": 26,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 30
+      }
+    },
+    "natural": {
+      "2": {
+        "P1": {
+          "always_slower_hits": 315,
+          "binary_hits": 327,
+          "calls": 35,
+          "difference": 0.02962962962962963,
+          "losses": 9,
+          "net": 12,
+          "precision": 0.6,
+          "precision_resolved": 0.7,
+          "recall": 0.3088235294117647,
+          "resolved_gains": 68,
+          "strict_hits": 327,
+          "unresolved": 5,
+          "wins": 21
+        },
+        "P1+S": {
+          "always_slower_hits": 315,
+          "binary_hits": 314,
+          "calls": 8,
+          "difference": -0.0024691358024691358,
+          "losses": 3,
+          "net": -1,
+          "precision": 0.25,
+          "precision_resolved": 0.4,
+          "recall": 0.029411764705882353,
+          "resolved_gains": 68,
+          "strict_hits": 314,
+          "unresolved": 3,
+          "wins": 2
+        },
+        "n": 405
+      },
+      "4": {
+        "P1": {
+          "always_slower_hits": 360,
+          "binary_hits": 345,
+          "calls": 22,
+          "difference": -0.0410958904109589,
+          "losses": 17,
+          "net": -15,
+          "precision": 0.09090909090909091,
+          "precision_resolved": 0.10526315789473684,
+          "recall": 1.0,
+          "resolved_gains": 2,
+          "strict_hits": 345,
+          "unresolved": 3,
+          "wins": 2
+        },
+        "P1+S": {
+          "always_slower_hits": 360,
+          "binary_hits": 359,
+          "calls": 1,
+          "difference": -0.0027397260273972603,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 359,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 365
+      },
+      "8": {
+        "P1": {
+          "always_slower_hits": 230,
+          "binary_hits": 229,
+          "calls": 1,
+          "difference": -0.004347826086956522,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 229,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 230,
+          "binary_hits": 230,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 230,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 230
+      }
+    }
+  },
+  "draws": 10000,
+  "historical": {
+    "P1": {
+      "precision": {
+        "above": false,
+        "denominator": 58,
+        "reference": [
+          73,
+          144
+        ],
+        "wins": 23
+      },
+      "recall": {
+        "above": true,
+        "denominator": 70,
+        "reference": [
+          73,
+          448
+        ],
+        "wins": 23
+      }
+    },
+    "P1+S": {
+      "precision": {
+        "above": false,
+        "denominator": 9,
+        "reference": [
+          73,
+          144
+        ],
+        "wins": 2
+      },
+      "recall": {
+        "above": false,
+        "denominator": 70,
+        "reference": [
+          73,
+          448
+        ],
+        "wins": 2
+      }
+    }
+  },
+  "inputs": {
+    "labels": "87dca06ad475b8307bf4271b449de9960de42f3536cce96a1da1249aea53dd78",
+    "plan": "e5bb9da38d25cb873ceec97554cf62171ab7696d46bb6bf23b5f683cf2b6c1ed",
+    "release": "7c675cbb81bd7c6cba7f234308acb5061ba0573f6b53df321d1f4b2d0a53c03c"
+  },
+  "magnitude": {
+    "contrast": "P1+S minus P1",
+    "difference": 0.0686349490013501,
+    "interval95": [
+      0.05005213494338025,
+      0.08243408762049148
+    ],
+    "medians": {
+      "P1": 0.1058935671299167,
+      "P1+S": 0.1745285161312668
+    }
+  },
+  "paired": {
+    "contrast": "P1+S minus P1",
+    "difference": 0.002,
+    "interval95": [
+      -0.011,
+      0.015
+    ],
+    "interval95_hits": [
+      -11.0,
+      15.0
+    ],
+    "net": 2
+  },
+  "primary": {
+    "calls": {
+      "always_slower_hits": 905,
+      "binary_hits": 903,
+      "calls": 9,
+      "difference": -0.002,
+      "exact_history": {
+        "beats_precision": false,
+        "beats_recall": false,
+        "precision": 0.5069444444444444,
+        "recall": 0.16294642857142858
+      },
+      "losses": 4,
+      "net": -2,
+      "precision": 0.2222222222222222,
+      "precision_resolved": 0.3333333333333333,
+      "recall": 0.02857142857142857,
+      "resolved_gains": 70,
+      "strict_hits": 903,
+      "unresolved": 3,
+      "wins": 2
+    },
+    "contrast": "P1+S minus always-slower",
+    "difference": -0.002,
+    "gates": {
+      "lower_positive": false,
+      "precision": false,
+      "recall": false
+    },
+    "interval95": [
+      -0.007,
+      0.003
+    ],
+    "n": 1000,
+    "passed": false
+  },
+  "schema": "sign12/sg2-score/1",
+  "seed": 12006
+}

@@ -1,0 +1,242 @@
+{
+  "failures": {
+    "C": {
+      "chunks": [
+        {
+          "dispatches": 512,
+          "errors": [
+            {
+              "arm": "T",
+              "case": "pw12-b6b9494abf608d0f",
+              "dispatch": 53,
+              "expected": 520,
+              "observed": 1040,
+              "pmc": "240ce68a6d71ddab2167f0475012b25981920c19ff5c90547f979120b8ba50fa"
+            }
+          ],
+          "hashes": "62f96a7e516805788fe76b9ab6981b27c833ecaa4680b3fddceaf62982fcb6d2"
+        },
+        {
+          "dispatches": 512,
+          "errors": [],
+          "hashes": "47023e1e6516773beb86c7ead193a4e63ffe7126e4b541667c61e39f0a917472"
+        },
+        {
+          "dispatches": 320,
+          "errors": [],
+          "hashes": "9f160921300aa498b095de012b52a21e3df5a83a04cb17822a81da7df7be483e"
+        }
+      ],
+      "telemetry": [
+        {
+          "busy_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busy_before": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "F1-SG-C-0000",
+          "pool_samples": 8,
+          "seconds": 12.205
+        },
+        {
+          "busy_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busy_before": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "F1-SG-C-0032",
+          "pool_samples": 5,
+          "seconds": 11.192
+        },
+        {
+          "busy_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busy_before": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "F1-SG-C-0064",
+          "pool_samples": 6,
+          "seconds": 9.381
+        }
+      ]
+    },
+    "R": {
+      "chunks": [
+        {
+          "dispatches": 512,
+          "errors": [
+            {
+              "arm": "S",
+              "case": "pw12-2a6b159184116118",
+              "dispatch": 13,
+              "expected": 1040,
+              "observed": 1048,
+              "pmc": "8697c98ac0a15b485e840857dc332b7cc0dffb6693ab952ea5c8afb7c475fc8e"
+            }
+          ],
+          "hashes": "cf8fb98ceb7b23f038dde01c08cb8a5c80cc28fe2c8ce043f183642e47c0de70"
+        },
+        {
+          "dispatches": 512,
+          "errors": [],
+          "hashes": "80cf6390360fbe98d3094f4099c22287659701b1a4be63b2fecfe07f4e0f7029"
+        },
+        {
+          "dispatches": 320,
+          "errors": [
+            {
+              "arm": "T",
+              "case": "pw12-a3527a100ee735c1",
+              "dispatch": 77,
+              "expected": 552,
+              "observed": 548,
+              "pmc": "5625c9ae3f7fc0eff99dd12a0e7d7d293f4d06863cb46ba5465dcc6bd16d130a"
+            },
+            {
+              "arm": "T",
+              "case": "pw12-18cede7480c485b6",
+              "dispatch": 101,
+              "expected": 560,
+              "observed": 556,
+              "pmc": "9cb3a24e77a91e2b1137d045b2ef0a482c172444f3cf87798e10306a0d3a560b"
+            },
+            {
+              "arm": "T",
+              "case": "pw12-f44beaec63fda805",
+              "dispatch": 77,
+              "expected": 272,
+              "observed": 280,
+              "pmc": "541b1599ea9e27d2be98b8661f39f584b77c1480baa6cd5b088828805cd5e28b"
+            }
+          ],
+          "hashes": "06d70e32b14f5b6785b75df40cb88819c892dad0253a8c5b3f0df5a7464d8c74"
+        }
+      ],
+      "telemetry": [
+        {
+          "busy_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busy_before": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "F1-SG-R-0000",
+          "pool_samples": 7,
+          "seconds": 10.815
+        },
+        {
+          "busy_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busy_before": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "F1-SG-R-0032",
+          "pool_samples": 7,
+          "seconds": 10.624
+        },
+        {
+          "busy_after": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "busy_before": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "name": "F1-SG-R-0064",
+          "pool_samples": 4,
+          "seconds": 9.164
+        }
+      ]
+    }
+  },
+  "forecast": "31ad6186760946ad7d7e8f207977a6117a4f8d9f4993c678d7ddb6d8c5926f3f",
+  "schema": "sign12/integrity/1",
+  "scores": null
+}

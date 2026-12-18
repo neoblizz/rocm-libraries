@@ -1,0 +1,41 @@
+{
+  "deployment": false,
+  "edges": [
+    "split -> concurrent producers -> whole completion premium -> inline reduction -> time"
+  ],
+  "edit_ops": [
+    "replace g partial writes by one complete join on the same g*n grid"
+  ],
+  "evidence": [
+    "notes/codex-sign12.md:G1b",
+    "tools/sign12/join.cpp:exchange,verify"
+  ],
+  "measured_delta": null,
+  "mode": "join",
+  "nodes": [
+    "GlobalSplitU",
+    "LocalSplitU",
+    "WORKSPACE",
+    "INLINE_REDUCTION",
+    "JOIN_PREMIUM",
+    "TIME"
+  ],
+  "plan": "graph/codex-sign12/join.json",
+  "plan_sha256": "2a8409265ccb2ac44bb9a4674c2a236015a1cbdfb0e6c6a607cbb8e66153beb9",
+  "predicted_delta": {
+    "bytes_pct": {
+      "2/2": 25.0,
+      "2/4": 50.0,
+      "4/2": 112.5,
+      "4/4": 125.0,
+      "8/2": 106.25,
+      "8/4": 112.5
+    },
+    "path": "payload only: W=4g, J=8*(1 if fixed else g)+D bytes per output; one winner critical path, not g-1 serial completions",
+    "units": "us",
+    "wall": "J-W positive; H4<3H2 and H8<7H2 on median common cells"
+  },
+  "regime": "Independent synthetic one-round suffix. No problem or GEMM data.",
+  "schema": "sign12/join/1",
+  "structural_changes": []
+}
