@@ -118,7 +118,7 @@ def describe(rows, methods, *, eligible=False):
                 methods={method: audit_method(rows, method, eligible) for method in methods})
 
 
-def paired(rows, methods, seed):
+def paired(rows, methods, seed, contrasts=None):
     errors = {method: np.array([abs(log_ratio(row['predicted_pct'][method]) - log_ratio(row['observed']))
                                 for row in rows]) for method in methods}
     points = {method: float(np.median(values)) for method, values in errors.items()}
@@ -129,14 +129,28 @@ def paired(rows, methods, seed):
         for method, values in errors.items():
             draws[method].append(np.median(values[indices], axis=1))
     medians = {method: np.concatenate(values) for method, values in draws.items()}
-    contrasts = [(method, 'F0') for method in methods if method != 'F0'] + [('F2', 'F1')]
-    if 'Fp' in methods:
-        contrasts.extend([('F2', 'Fp'), (methods[-2], 'F2')])
+    if contrasts is None:
+        contrasts = [(method, 'F0') for method in methods if method != 'F0'] + [('F2', 'F1')]
+        if 'Fp' in methods:
+            contrasts.extend([('F2', 'Fp'), (methods[-2], 'F2')])
     results = {}
     for candidate, base in contrasts:
         interval = np.quantile(medians[candidate] - medians[base], [.025, .975]).tolist()
         results[f'{candidate} minus {base}'] = dict(difference=points[candidate] - points[base], interval95=interval)
     return results
+
+
+def refill_test(rows, group, comparisons=None):
+    candidate, seed = METHODS[group][-2], PRIMARY[group][1]
+    contrast = candidate + ' minus F2'
+    test = dict(n=len(rows), contrast=contrast, seed=seed, draws=10000 if rows else 0)
+    if not rows:
+        return dict(**test, difference=None, interval95=None, upper_below_zero=None)
+    if comparisons is None:
+        methods = (candidate, 'F2')
+        comparisons = paired(rows, methods, seed, [methods])
+    result = comparisons[contrast]
+    return dict(**test, **result, upper_below_zero=result['interval95'][1] < 0)
 
 
 def evaluate(group, labels):
@@ -146,14 +160,19 @@ def evaluate(group, labels):
     comparisons = paired(labels, methods, seed)
     drifts = [row['drift_log'] for row in labels if row['repeat']]
     cells = sorted({row['cell'] for row in labels}) if group != 'F' else F_CELLS
-    strata = {cell: describe([row for row in labels if row['cell'] == cell], methods, eligible=group != 'C')
-              for cell in cells}
+    strata = {}
+    for cell in cells:
+        subset = [row for row in labels if row['cell'] == cell]
+        strata[cell] = describe(subset, methods, eligible=group != 'C')
+        if group != 'C':
+            strata[cell]['key_secondary'] = refill_test(subset, group)
     require(sum(item['n'] for item in strata.values()) == len(labels), 'unreported cell')
     slices = {'all': labels, 'new_macro': [row for row in labels if row['novel_macro']]}
     if group == 'F':
         for direction_name in ('GA2/g1', 'GA2/g>1'):
             slices[direction_name] = [row for row in labels if row['direction'] == direction_name]
-    return dict(schema='eval10/score/1', panel=group, exposed=group == 'C', methods=methods,
+    secondary = {} if group == 'C' else dict(key_secondary=refill_test(labels, group, comparisons))
+    return dict(schema='eval10/score/1', panel=group, exposed=group == 'C', methods=methods, **secondary,
                 inference=dict(n=len(labels), draws=10000, seed=seed, contrast=primary,
                                metric='difference of median absolute log errors; first pass in plan order',
                                **comparisons[primary], upper_below_zero=comparisons[primary]['interval95'][1] < 0),

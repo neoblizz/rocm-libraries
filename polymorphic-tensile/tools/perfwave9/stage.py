@@ -58,7 +58,7 @@ def export(lane, mode, target):
     print('published snapshot', pin)
 
 
-def snapshot(target, pin, files, peer=None, remote=PEER):
+def snapshot(target, pin, files, peer=None, remote=PEER, peer_files=()):
     """Export only the committed files and Git objects needed for a pool run."""
     target.mkdir()
     subprocess.run(['git', 'init', '-q'], cwd=target, check=True)
@@ -69,10 +69,11 @@ def snapshot(target, pin, files, peer=None, remote=PEER):
         shallow.append(revision)
         objects.update([revision, git('rev-parse', revision + '^{tree}')])
         objects.update(git('rev-list', '--ancestry-path', f"{revision}..{peer['observed_tip']}").splitlines())
-        relative = Path(peer['path'])
-        while relative.parts:
-            objects.add(git('rev-parse', f'{revision}:{relative}'))
-            relative = relative.parent
+        for name in [peer['path'], *peer_files]:
+            relative = Path(name)
+            while relative.parts:
+                objects.add(git('rev-parse', f'{revision}:{relative}'))
+                relative = relative.parent
     for path in files:
         source = verified(path, pin)
         relative = path.relative_to(ROOT.parent)

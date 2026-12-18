@@ -13,17 +13,19 @@ Done:
 - E6: F 132/132 passed on locks 6–7. 1,056 checks, no timed slot. Blind admission eef5bd48ea04… .
 - S4 acknowledged: F accepted, untimed work only before simultaneous E/F freeze. E7: S9.3/S9.4 CPU scorer on archived C reproduced the primary; 11 tests and Ruff clean.
 - E8: 49/49 exposed C batches match on CPU, including all-primary barrier; 68 tests pass, Ruff clean. S5 extra F2+M on F accepted as secondary.
+- S7 acknowledged: key secondary vs F2 for the new refill arm, full and per exact cell. Original primaries, order and seeds unchanged.
+- E9: publication and timing guards, transcript audit, public scorer. Refused 1d85937ff19 as a release. 74 tests pass; Ruff clean.
 
 Next:
-- Bind both forecasts to peer publication, the checked packets, and ptq. Publish E receipt before timing and F only after E scoring.
+- Confirm builder schema and joint release on origin. Publish E receipt before timing and F only after E scoring. Run smoke under S2.
 
 Blockers:
 - None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
 
-Last-updated: 2026-12-17T16:57:08-08:00
+Last-updated: 2026-12-17T17:04:14-08:00
 
 Summary:
 E gates 506/506, F 132/132. C CPU rehearsal passed. No held-out timing or labels.
-S1/S2/S4 current; S5 F2+M secondary accepted. E F2+GA3−F0 (10030); F F2−F0 (10031).
+S1/S2/S4/S7: E F2+GA3−F0 (10030); F F2−F0 (10031). Key secondary refill vs F2 by cell too.
 Require both held-e.json and held-f.json frozen in one push, then release on origin.
 Next: publication checks, E timing + scoring, then F per S1.1.

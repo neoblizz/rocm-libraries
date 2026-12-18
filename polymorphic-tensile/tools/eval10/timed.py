@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.timed stage|run E|F NEW_DIR"""
+
+import argparse
+from datetime import datetime
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from eval10 import gate
+from perfwave9 import worker
+from perfwave9.worker import LEDGER, PTQ, ROOT, committed, digest, distinct, output, require
+
+
+OWN = 'origin/pt/codex-eval10'
+PEER = 'origin/pt/codex-ga3-10'
+REGISTRY = 'polymorphic-tensile/orchestration/ledger/frozen.json'
+FORECASTS = {group: f'polymorphic-tensile/graph/ga3-10/held-{group.lower()}.json' for group in gate.PANELS}
+GATES = {'E': 'f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8',
+         'F': 'eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462'}
+CUTOFF = datetime.fromisoformat('2026-12-17T20:30:00-08:00')
+
+
+def path(group, item):
+    return gate.OUT / f'{group.lower()}-{item}'
+
+
+def inputs(group):
+    plan = worker.RECORDS / 'e-plan.json' if group == 'E' else path(group, 'plan.json')
+    scripts = [ROOT / 'tools/eval10' / (name + '.py') for name in ('timed', 'release', 'score', 'panel', 'audit', 'report')]
+    prior = [path('E', 'score.json'), path('E', 'release.json')] if group == 'F' else []
+    return [*gate.files(group), PTQ, plan, path(group, 'packets.tsv'), path(group, 'gate.json'),
+            ROOT / 'tools/perfwave9/trace.py', *scripts, *prior]
+
+
+def staged(group):
+    return {file.relative_to(ROOT).as_posix(): digest(file) for file in inputs(group)}
+
+
+def blob(revision, name):
+    return subprocess.check_output(['git', 'show', f'{revision}:{name}'], cwd=ROOT)
+
+
+def verify_joint(peer):
+    revision = peer['revision']
+    require(peer['branch'] == PEER and peer['observed_tip'] == revision and len(revision) == 40, 'joint push')
+    output('git', 'merge-base', '--is-ancestor', revision, PEER)
+    stamp = output('git', 'log', '-1', '--no-walk', '--format=%cI', revision)
+    require(stamp == peer['committed'] and datetime.fromisoformat(stamp) <= datetime.fromisoformat(peer['pushed'])
+            <= datetime.fromisoformat(peer['verified_at']), 'peer chronology')
+    registry = json.loads(blob(revision, REGISTRY), object_pairs_hook=distinct)
+    forecasts = {}
+    require(set(peer['joint']) == FORECASTS.keys(), 'missing peer panel')
+    for group, name in FORECASTS.items():
+        raw = blob(revision, name)
+        require(hashlib.sha256(raw).hexdigest() == registry[name]['sha256'] == peer['joint'][group], 'peer ptq freeze')
+        forecasts[group] = json.loads(raw, object_pairs_hook=distinct)
+    return forecasts
+
+
+def ordering(group, receipt, publication):
+    committed_at = datetime.fromisoformat(publication['committed'])
+    pushed = datetime.fromisoformat(publication['pushed'])
+    require(publication['branch'] == OWN and datetime.fromisoformat(receipt['peer']['verified_at'])
+            <= committed_at <= pushed <= datetime.fromisoformat(publication['verified_at']), 'receipt chronology')
+    if group == 'F':
+        prior = receipt['e_scored']
+        require(prior['branch'] == OWN and datetime.fromisoformat(prior['pushed']) <= min(committed_at, CUTOFF)
+                and prior['score_sha256'] == digest(path('E', 'score.json'))
+                and receipt['peer'] == gate.read(path('E', 'release.json'))['peer'], 'S1.1 prerequisite')
+    else:
+        require(receipt['e_scored'] is None, 'unexpected prior panel')
+
+
+def check(group):
+    release = path(group, 'release.json')
+    output(PTQ, 'check-frozen', release)
+    for file in inputs(group):
+        committed(file)
+    receipt = gate.read(release)
+    publication = gate.read(ROOT.parent / 'publication.json')
+    require(publication['revision'] == output('git', 'rev-parse', 'HEAD')
+            and publication['committed'] == output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD')
+            and receipt['decision'] == 'released' and receipt['panel'] == group
+            and receipt['staged'] == staged(group), 'unpublished or changed snapshot')
+    ordering(group, receipt, publication)
+    forecast = verify_joint(receipt['peer'])[group]
+    config = gate.read(path(group, 'jobs.json'))
+    jobs = config['jobs']
+    require(digest(path(group, 'jobs.json')) == gate.PANELS[group][0]
+            and digest(path(group, 'gate.json')) == GATES[group]
+            and config['plan_sha256'] == receipt['plan_sha256']
+            and config['build']['packets_sha256'] == digest(path(group, 'packets.tsv')) == receipt['packets_sha256']
+            and config['replicate'] == receipt['replicate'] and receipt['methods'] == forecast['methods']
+            and jobs.keys() == receipt['rows'].keys() == forecast['rows'].keys()
+            and all(receipt['rows'][case] == forecast['rows'][case]['delta_pct']['gsu_strict']['edit'] for case in jobs),
+            'wrong forecast or cases')
+    return config, publication, receipt['peer']['joint'][group]
+
+
+def stage(group, folder):
+    from eval10.release import publication, validate
+    from perfwave9.stage import snapshot
+
+    pin = output('git', 'rev-parse', 'HEAD')
+    released = publication(OWN, pin)
+    receipt = validate(group, pin)
+    ordering(group, receipt, released)
+    files = [*inputs(group), path(group, 'release.json'), ROOT.parent / REGISTRY]
+    peer = dict(receipt['peer'], path=FORECASTS[group])
+    snapshot(folder, pin, files, peer, PEER, [*FORECASTS.values(), REGISTRY])
+    worker.write(folder / 'publication.json', released)
+    subprocess.run([sys.executable, '-B', '-m', 'eval10.timed', 'check', group, folder], check=True,
+                   cwd=folder / ROOT.name, env=dict(os.environ, PYTHONPATH='tools'))
+    print('verified snapshot', group, pin, released['pushed'])
+
+
+def run(args):
+    group = args.mode
+    args.timed, args.lane, args.gpus = True, group.lower(), gate.GPUS
+    config, publication, forecast = check(group)
+    env, binary = worker.runtime(config['build'], gate.PANELS[group][2])
+    freeze = path(group, 'release.json')
+    if args.step == 'locked':
+        worker.work(args, config, env, binary, freeze=freeze, repeat=True)
+        return
+    require(not LEDGER.exists() and not args.folder.exists(), 'already dispatched')
+    identity = dict(publication=publication, prices=forecast, jobs_sha256=gate.PANELS[group][0])
+    command = ['-m', 'eval10.timed', 'locked', group, args.folder]
+    try:
+        worker.pool(args, config, freeze, command, identity, 'eval10-' + group)
+    finally:
+        if LEDGER.exists():
+            shutil.copyfile(LEDGER, args.folder / 'ledger.jsonl')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('step', choices=['stage', 'check', 'run', 'locked'])
+    parser.add_argument('mode', choices=gate.PANELS)
+    parser.add_argument('folder', type=Path)
+    args = parser.parse_args()
+    args.folder = args.folder.resolve()
+    os.environ['PATH'] = '/opt/rocm/bin:' + os.environ['PATH']
+    if args.step == 'stage':
+        stage(args.mode, args.folder)
+    elif args.step == 'check':
+        check(args.mode)
+    else:
+        run(args)

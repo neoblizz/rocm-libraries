@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from eval10 import gate, panel, score, strata
+from eval10 import audit, gate, panel, release, score, strata, timed
 from perfwave9 import worker
 from perfwave9.trace import decode
 
@@ -167,3 +167,74 @@ def test_exposed_replay_uses_plan_order_not_replicas():
     assert report['inference']['n'] == 512 and not report['inference']['upper_below_zero']
     assert report['inference']['interval95'] == pytest.approx([-.07078024019, .00616581745])
     assert not any(item['s94']['passed'] for cell in report['cells'].values() for item in cell['methods'].values())
+
+
+@pytest.mark.parametrize('group,method,seed', [('E', 'F2+GA3', 10030), ('F', 'F2+M', 10031)])
+def test_refill_secondary_only_pairs_against_f2(group, method, seed):
+    rows = [dict(predicted_pct={method: -4, 'F2': 0}, observed=-4) for _ in range(5)]
+    result = score.refill_test(rows, group)
+    assert result['contrast'] == method + ' minus F2' and result['seed'] == seed
+    assert result['draws'] == 10000 and result['upper_below_zero']
+    assert result['interval95'] == pytest.approx([score.log_ratio(-4)] * 2)
+    assert score.refill_test([], group)['upper_below_zero'] is None
+    rows[0]['observed'] = 0
+    assert not score.refill_test(rows[:1], group)['upper_below_zero']
+
+
+def test_earliest_clock_bound_must_follow_publication():
+    stamp = '2026-12-17T16:00:00-08:00'
+    pushed = audit.stamp(stamp)
+    release = {'pushed': stamp, 'verified_at': stamp}
+    sample = {'clock_bracket_s': [pushed + 1, pushed - 52, pushed + 2]}
+    batches = {'first': {'started': '2026-12-17T15:59:08-08:00'}}
+    assert audit.chronology(release, sample, batches)
+    batches['first']['started'] = '2026-12-17T15:59:07-08:00'
+    with pytest.raises(ValueError, match='publication'):
+        audit.chronology(release, sample, batches)
+
+
+def test_cycle_projection_checks_estimator_and_refill():
+    row = dict(tiles=305, natural=1, parts=2)
+    cycles = dict(S=[100] * 7, T=[125] * 6 + [2225])
+    prices = [25] * 6 + [2125, 0]
+    release.check_cycles(row, cycles, prices, 2, 1)
+    with pytest.raises(ValueError, match='after / before'):
+        release.check_cycles(row, cycles, [-20, *prices[1:]], 2, 1)
+    with pytest.raises(ValueError, match='refill'):
+        release.check_cycles(row, cycles, prices, 3, 1)
+    with pytest.raises(ValueError, match='price vector'):
+        release.check_cycles(row, cycles, prices[:-1], 2, 1)
+
+
+def test_publication_needs_a_push_not_just_a_local_reference(monkeypatch):
+    pin = 'a' * 40
+
+    def git(action, *args):
+        if action == 'ls-remote':
+            return pin + ' refs/heads/pt/codex-ga3-10'
+        if action == 'reflog':
+            return pin + ' refs/remotes/' + timed.PEER + '@{2026-12-17T16:00:00-08:00} fetch: fast-forward'
+        return pin
+
+    monkeypatch.setattr(release, 'git', git)
+    with pytest.raises(ValueError, match='push event'):
+        release.publication(timed.PEER, pin)
+
+
+def test_replica_must_wait_even_for_non_replicating_gpu(tmp_path):
+    def instant(number):
+        return f'2026-12-17T16:00:{number:02}-08:00'
+
+    batches, entries = {}, []
+    worker.write(tmp_path / 'release.json', dict(started=instant(2)))
+    for gpu in gate.GPUS:
+        entries.extend(dict(gpu=str(gpu), time=instant(tick), started=instant(0)) for tick in (0, 20))
+        worker.write(tmp_path / f'ready{gpu}.json', dict(ready=instant(1)))
+        worker.write(tmp_path / f'primary{gpu}.json', dict(gpu=gpu, finished=instant(6 + gpu)))
+        worker.write(tmp_path / f'exit{gpu}.json', dict(started=instant(3), finished=instant(19), batches=1 + (gpu == 0)))
+        batches[f'gpu{gpu}-0000'] = dict(started=instant(4), finished=instant(5), replicate=False)
+    batches['gpu0-0001'] = dict(started=instant(14), finished=instant(15), replicate=True)
+    assert audit.barriers(tmp_path, batches, entries) == 1
+    batches['gpu0-0001']['started'] = instant(12)
+    with pytest.raises(ValueError, match='before all primary'):
+        audit.barriers(tmp_path, batches, entries)

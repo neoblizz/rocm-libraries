@@ -255,3 +255,37 @@ on F as secondary. This is the same proposed grid-refill term as E's
 F2+GA3. F primary remains F2 minus F0, seed 10031, all 132, **including**
 the 50 outside R17 service support (native fallback, no drops). E primary
 unchanged. `tools/eval10/score.py:METHODS,PRIMARY,paired`.
+
+**S7, decided before forecasting** (`915cca16569:notes/claude-steer-10.md:S7`).
+Key secondary, reported next to each primary: isolate the new weight by
+comparing F2+GA3 against F2 on E, F2+M against F2 on F. Same difference
+of medians, same 10,000 paired draws and panel seed. Also repeat the test
+within each exact cell in plan order, resetting to the panel seed. Negative
+upper bound required. No test on an empty cell. These are secondary,
+unadjusted, and do not change either primary or bypass S9.4.
+
+## E9. Release controls [implemented pre-freeze, no timings]
+
+`tools/eval10/release.py:publication,joint` requires a live fetch, matching
+origin tip, ancestor proof, and the shared reflog's actual **update by push**.
+Rejected the negative control `1d85937ff19` (calibration only, no joint
+forecast). Require the exact signed-off arm order, endpoints, IDs, primary,
+plan, packets, both ptq digests and pinned refill weight. Independently check
+the arithmetic at both endpoints, including incremental cohort count using
+the registered `recipe.size.CUOccupancy` (`tools/eval10/release.py:check_cycles`).
+No fitting, suffix parsing, or choosing from predicted alternatives.
+`tools/eval10/timed.py:stage,check,run` uses the P12 snapshot and worker:
+recheck committed inputs, peer blobs and freezes after staging, before
+the controller, and within `ptq timed` under each `ptpool.sh` device lock.
+Only the E release is actionable first; require the same peer publication
+and a published E score by 20:30 PST to release F. `tools/eval10/audit.py`
+checks both barriers, process brackets, telemetry and ordering even at
+the earliest possible launch in the pool-clock bracket. Each new session
+must have its own empty stage ledger and directory.
+
+Focused pytest: 74 passed; Ruff clean. `unshare -rm` hides the HIP device
+but directs Git's SSH child to the wrong identity. For CPU work involving
+Git transport, use `unshare -mc --keep-caps sh -c 'mount --bind /dev/null
+/dev/dxg && exec "$@"' sh ...` instead: same private device mask, maps
+current user to self. Verified the mask by device ID before the origin
+control. Plain S2 invocation for smoke.

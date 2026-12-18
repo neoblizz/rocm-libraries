@@ -145,6 +145,8 @@ def transcripts(folder, jobs, selected=(), *, timed=False, gpus=GPUS):
             target = replicas if repeat else rows
             require(case not in target and not value['failed'] and set(value['gates']) == {'S', 'T'}
                     and set(value['pairs']) == ({'ST'} if timed else set()), 'gate or contrast mismatch')
+            if timed:
+                value['batch'] = path.stem
             target[case] = dict(gpu=gpu, **value)
         require(next(lines, None) is None, 'unplanned output')
     require(len(devices) == 1 and rows.keys() == jobs.keys() and replicas.keys() == set(selected)
