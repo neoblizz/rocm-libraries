@@ -21,7 +21,7 @@ from .. import (
     solution_fingerprints,
 )
 from ..__main__ import main
-from ..enumerate import _candidates, _source
+from ..enumerate import _candidates, _logical_id, _source
 
 
 def test_exact_edits_contract(logic_file, incumbents):
@@ -192,6 +192,50 @@ def test_code_object_grouping(logic_file, tmp_path):
     assert {row["code_object_sha256"] for row in plan["edits"]} == {expected}
     members = sorted({row["solution_id"] for row in plan["edits"]})
     assert {"level": "code_object", "members": members} in plan["equivalence"]
+
+
+def test_logical_ids_survive_object_binding(logic_file, tmp_path):
+    binary = tmp_path / "fixture.co"
+    binary.write_bytes(b"shared object fixture")
+    plan = enumerate_edits(logic_file, edit_id_scheme="logic-row-v1")
+    bound = enumerate_edits(
+        logic_file, edit_id_scheme="logic-row-v1", code_objects={0: binary, 1: binary}
+    )
+    assert plan["source"]["edit_id_scheme"] == "logic-row-v1"
+    assert dumps(plan) != dumps(bound)
+    assert len({row["id"] for row in plan["edits"]}) == 4
+    for before, after in zip(plan["edits"], bound["edits"], strict=True):
+        assert before["code_object_sha256"] is None and after["code_object_sha256"]
+        assert before["id"] == after["id"]
+        expected = {
+            "logic_sha256": plan["source"]["logic_sha256"],
+            "exact_index": before["exact_index"],
+            "solution_index": before["solution_index"],
+            "param": before["param"],
+            "from": before["from"],
+            "to": before["to"],
+        }
+        assert before["id"] == hashlib.sha256(dumps(expected).encode()).hexdigest()
+    with pytest.raises(ValueError, match="edit ID scheme"):
+        enumerate_edits(logic_file, edit_id_scheme="not-recognized")
+
+
+def test_logical_id_only_depends_on_identity():
+    logic_hash = "a" * 64
+    row = {"exact_index": 1, "solution_index": 2, "param": "GlobalSplitU", "from": 4, "to": 1}
+    identity = _logical_id(logic_hash, row)
+    annotated = dict(
+        row,
+        active_signature="b" * 64,
+        code_object_reason="not bound",
+        reject_reasons=["example"],
+        derived_changes={"example": [1, 2]},
+    )
+    assert _logical_id(logic_hash, annotated) == identity
+    assert _logical_id("c" * 64, row) != identity
+    for field in row:
+        changed = "WorkGroupMapping" if field == "param" else row[field] + 1
+        assert _logical_id(logic_hash, {**row, field: changed}) != identity
 
 
 def test_equivalence_order_and_optional_dominance():

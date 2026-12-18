@@ -22,7 +22,13 @@ Git checkout: `source` records the relative path, YAML SHA-256 and checkout HEAD
 changes in that checkout. Only the flag is recorded, not the changed paths.
 Keep generated plans outside the tree for reproducible clean-checkout reports.
 Missing Git provenance is an input error (CLI exit 2).
-An edit ID hashes that row without `id`, encoded by `dumps` as UTF-8.
+For migration, `enumerate_edits(..., edit_id_scheme="logic-row-v1")` sets
+`source.edit_id_scheme` and computes each `id` as SHA-256 over a JSON object
+with exactly `logic_sha256` (from `source`), `exact_index`, `solution_index`,
+`param`, `from` and `to`, encoded by `dumps` as UTF-8. It identifies a logical
+edit, **not** the evidence for it. Bind the full plan separately before reusing
+scores or verification. The legacy default, with no scheme marker, still hashes
+the complete row excluding `id` until downstream readers accept logical IDs.
 `exact_index` is the zero-based file row; `solution_index` is the **YAML-local**
 slot referenced by that row. As in `MatchingLibrary.FromOriginalState`, this is
 positional: a duplicated `SolutionIndex` label cannot overwrite another slot.

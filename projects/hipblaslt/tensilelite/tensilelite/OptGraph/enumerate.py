@@ -52,6 +52,12 @@ def _source(path: Path) -> dict:
     }
 
 
+def _logical_id(logic_sha256: str, row: dict) -> str:
+    """Identify an edit of one exact-table incumbent, independently of its evidence."""
+    fields = ("exact_index", "solution_index", "param", "from", "to")
+    return digest({"logic_sha256": logic_sha256, **{field: row[field] for field in fields}})
+
+
 def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
     """Bounded policy: at most one GSU and one WGM edit. Never infer an auto value."""
     support = InternalArgsSupport.FromOriginalState(solution)
@@ -142,12 +148,17 @@ def enumerate_edits(
     wgm: int | None = None,
     code_objects: Mapping[int, str | Path] | None = None,
     dominance: Dominance | None = None,
+    edit_id_scheme: str | None = None,
 ) -> dict:
     """Enumerate in file order. Indices and optional object bindings are YAML-local."""
     if wgm is not None and (type(wgm) is not int or not 1 <= wgm <= 255):
         raise ValueError("A bench WGM override must be in 1..255")
     path = Path(logic_file).resolve()
     source = _source(path)
+    if edit_id_scheme is not None:
+        if edit_id_scheme != "logic-row-v1":
+            raise ValueError("Unknown edit ID scheme")
+        source["edit_id_scheme"] = edit_id_scheme
     logic, source["library_type"] = _load_with_type(path)
     plans = {}
     fingerprints = []
@@ -190,7 +201,8 @@ def enumerate_edits(
             gaps.append(dict(entry, reasons=unresolved))
         for request in requests:
             row = {**entry, **request}
-            edits.append({"id": digest(row), **row})
+            edit_id = _logical_id(source["logic_sha256"], row) if edit_id_scheme else digest(row)
+            edits.append({"id": edit_id, **row})
 
     return {
         "schema": "optgraph.edits/1",
