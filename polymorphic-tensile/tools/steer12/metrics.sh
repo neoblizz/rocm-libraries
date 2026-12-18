@@ -3,10 +3,11 @@
 # Steering's STATUS numbers in one place (run from polymorphic-tensile/): sampled pool inactivity from the first sample
 # of this phase to the latest sample (explicit cutoffs printed, 1-min samples, not bounds), KFD-owned zero-use share,
 # workstation disk headroom, and phase-12 held-out MI300X coverage for the timed PANELs given (base = phase-10 L/L2
-# coverage + the 12 timed phase-11 MI300X plans). Reads only the untracked sampler file and git objects.
+# coverage + the 12 timed phase-11 MI300X plans). PT_SINCE=HH:MM (local, today) adds the same figure from that time.
+# Reads only the untracked sampler file and git objects.
 set -uo pipefail
 data=$HOME/pt-data/claude-steer-12/pool-use.jsonl
-python3 - "$data" <<'PY'
+python3 - "$data" "${PT_SINCE:-}" <<'PY'
 import json, sys, time
 recs=[json.loads(l) for l in open(sys.argv[1]) if l.strip()]
 recs=[r for r in recs if r.get('ok')]
@@ -30,6 +31,13 @@ if first is not None and len(recs)-first>=2:
     idle2,_=span(recs[first:])
     print(f"  from the first sample with any work {f(recs[first]['t'])}-{f(recs[-1]['t'])}: {idle2:.2f}% "
           f"({len(recs)-first} samples)")
+if sys.argv[2]:
+    h,m=map(int,sys.argv[2].split(':')); lt=time.localtime(recs[-1]['t'])
+    t0=time.mktime((lt.tm_year,lt.tm_mon,lt.tm_mday,h,m,0,0,0,-1))
+    sub=[r for r in recs if r['t']>=t0]
+    if len(sub)>=2:
+        idle3,_=span(sub)
+        print(f"  since {sys.argv[2]} {f(sub[0]['t'])}-{f(sub[-1]['t'])}: {idle3:.2f}% ({len(sub)} samples)")
 PY
 echo "disk free: $(df -B1G --output=avail / | tail -1 | tr -d ' ') GB"
 if [ $# -gt 0 ]; then

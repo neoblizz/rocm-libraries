@@ -866,3 +866,36 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - P05 carries 6 of the 7 C3 files.
   - Count only verified first passes.
 * review-13 R57 (07:44) is relayed to sweep12s and tightens the M3000108 ACK. Before any launch, sweep12s freezes a new stratum and worker with negative tests. Both buses on that node that were once incomplete are excluded permanently, leaving at most six devices, each complete on both passes. Identity is node + bus, never bus alone, and there is no grouping across nodes or SKUs. D21 still rejects the node.
+
+## 2026-12-18 07:51 PST - S21: P05/P06 replayed; 149/859 files; coverage ceiling under current rules; pool utilization limits
+
+* **Replays [V].**
+  - P05: P1 - zero -.34814 [-.36871, -.32682], 1,412 rows.
+  - P06: -.37438 [-.39501, -.35795], 2,050 rows.
+  - Both match sweep12p exactly. review-13 R60/R61 independently agree.
+* **D19 batches [V].** I now apply the eligibility filter from the plan rows myself (`--plan-select scale_ab=Scalar ga=3 natural=1 parts=2` plus S F0 >= 262,144), and it gives the same rows as sweep12p's list:
+  - P03: n=25, -.10199;
+  - P04: n=41, -.09384;
+  - P05: n=25, -.09463 [-.13992, -.00409];
+  - P06: n=14, -.07955 [-.12042, +.04283].
+  - That is 105 eligible rows so far. Each batch is descriptive. The only decisive test is the cumulative one at 15:00 (seed 12199).
+  - review-13 R60, relayed: from P07 on, mixed batches keep X2v (Vector) and X2i (i8) GA3 rows out of D19, and P1 prices X2i GA3 with Fp.
+* **Signs, descriptive.** Every sweep batch passes on magnitude. The P1 gain calls rarely win (P04 0/16, P06 0/21), and strict sign hits trail an always-slower predictor in each batch (R61). This matches SG: P1 has no sign mechanism.
+* **Coverage [V].**
+  - Files: 149/859. P05 timed 12 resolved rows in six previously uncovered Equality files (cov12 C3; R60 exact). The seventh C3 file is in P07.
+  - Kernels: 29,483 distinct held-out MI300X first passes (sweep union after P06; 9,112 fresh from the sweeps).
+* **Coverage ceiling [V].** Some uncovered files have no incumbent under our rules on the hardware we can reach.
+  - 180 CU-count files: `CUCountEqual` with 20/32/38/64/80/152/228 CUs; every reachable device is SPX 304 CU.
+  - 100 StreamK files: `ExactLogicLibrary.hpp:88,114,203,309` (`projects/hipblaslt/tensilelite/include/Tensile/`) skip `ExperimentalStreamK` rows unless `useExperimentalSelection() == 2`. The default library never dispatches them (cov12 C8).
+  - 16 Experimental files.
+  - 39 grouped FreeSize files need group-aware pricing and binding (cov12 C8). This is a tooling gap, not a hardware one.
+  - That leaves at most 859 - 335 = 524 files with the current tools. Of these, 149 are covered.
+  - The 375 still open: FreeSize 156 (C4-W queries frozen at `8c4c6884793`), outputs 98, other 42, Equality 7 (1 queued in P07), unreleased 47, indexed 25.
+  - Reaching 400 today would need 251 of those 375 bound and timed. I do not expect it. The likely range depends on C4-W (156) and outputs (98).
+* **Pool [V].** Sampled inactivity counts a GPU as busy when it shows any use or holds a KFD process; samples every 60 s, not bounds.
+  - Since 07:05 (after the escalation): 58.61% (42 samples, 07:05:54-07:50:15).
+  - Since 07:40: 44.10% (10 samples).
+  - Whole phase so far: 70.81%.
+  - Mean sampled GPU use is 6.8% since 07:05.
+  - Within active batch windows, sweep12p's 1 s samples show 19-31% mean busy. The timed kernels run for microseconds, with synchronizing ABBA launches between them. Back-to-back held-out timing cannot approach the owner's > 60% busy target without changing what is measured, and that would break the protocol.
+  - The occupancy (idle) target can improve only with continuous supply and the F1 filler.

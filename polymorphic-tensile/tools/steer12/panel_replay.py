@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Usage: python3 -B tools/steer12/panel_replay.py REF DIR PANEL ARM BASE --seed N [--select KEY=VALUE ...] [--need]
-       [--release-min KEY=VALUE]
+       [--release-min KEY=VALUE] [--plan-select KEY=VALUE ...]
 
 Steering's independent replay of a revealed panel's magnitude primary (eval12-style files): reads, at git REF,
 DIR/PANEL-plan.json (row order = plan order), DIR/PANEL-release.json (rows[case] = {method: percent}) and
@@ -8,7 +8,8 @@ DIR/PANEL-labels.jsonl (first-pass 'observed' percent, 'floor_pp'), writes the p
 temporary JSONL and runs tools/steer10/score_replay.py ARM BASE with the given seed (10,000 paired body draws,
 percentile interval). DIR is relative to polymorphic-tensile/ (e.g. graph/codex-sweep12p). --need keeps only rows
 whose release carries both ARM and BASE (for partial arms such as D19's F2+GA3 and Fp8). --release-min KEY=VALUE keeps
-only rows with release[KEY][case] >= VALUE (e.g. D19_s_f0_cycles=262144). Read-only.
+only rows with release[KEY][case] >= VALUE (e.g. D19_s_f0_cycles=262144). --plan-select KEY=VALUE keeps only rows whose
+plan row has str(row[KEY]) == VALUE (e.g. scale_ab=Scalar, an independent D19 eligibility check). Read-only.
 """
 import argparse
 import json
@@ -36,7 +37,9 @@ def main():
     ap.add_argument('--select', nargs='*', default=[])
     ap.add_argument('--need', action='store_true')
     ap.add_argument('--release-min', default=None)
+    ap.add_argument('--plan-select', nargs='*', default=[])
     a = ap.parse_args()
+    psel = [kv.split('=', 1) for kv in a.plan_select]
     stem = f'{a.dir}/{a.panel}'
     plan = json.loads(show(a.ref, f'{stem}-plan.json'))['rows']
     release = json.loads(show(a.ref, f'{stem}-release.json'))
@@ -59,6 +62,8 @@ def main():
         if a.need and not (a.arm in rel[case] and a.base in rel[case]):
             continue
         if gate and not (case in gate[0] and gate[0][case] >= gate[1]):
+            continue
+        if any(str(row.get(k)) != v for k, v in psel):
             continue
         lab = labels[case]
         rows.append({'case': case, 'natural': lab.get('natural'), 'parts': lab.get('parts'), 'ga': lab.get('ga'),
