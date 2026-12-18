@@ -77,7 +77,7 @@ Phase: RESEARCH
 
 - S41 (09:31): SG2 revealed and replayed exactly. P1+S fails the sign primary: -.002 [-.007, +.003], 2 wins / 4 losses / 3 unresolved of 9 calls, recall .0286. Paired vs P1 +.002 [-.011, +.015], and its magnitude is worse (+.0686). D29 passes (70/70 gains in P1's top half) and D29c passes (20% budget: P1 67/70 vs area 30/70). Post hoc, a no-fit queue (natural GSU, then M*N) matches P1 (68/70), so the graph is not shown to be needed for screening. Kernels 41,629.
 
-- S42-S44 (09:35-09:46): coverage envelope recomputed (`tools/steer12/envelope.py`: 704 uncovered by first reason). E1 judged feasible: pinned release roots, a hooked-loader witness and 272/272 archives. Its timing conventions are pinned (R156). S05 and S06 replayed exactly: S05 adds 3 Equality files (158/859). D28 replicated on fresh S06 rows, F2+GA3 - P1 -.049 [-.061, -.038], decisive at 15:00. D29b stands at n 898 with 0 gains. sign12 DONE verified (finalize replica clean).
+- S42-S44 (09:34-09:45): coverage envelope recomputed (`tools/steer12/envelope.py`: 704 uncovered by first reason). E1 judged feasible: pinned release roots, a hooked-loader witness and 272/272 archives. Its timing conventions are pinned (R156). S05 and S06 replayed exactly: S05 adds 3 Equality files (158/859). D28 replicated on fresh S06 rows, F2+GA3 - P1 -.049 [-.061, -.038], decisive at 15:00. D29b stands at n 898 with 0 gains. sign12 DONE verified (finalize replica clean).
 ## Next
 - SG2: revealed 09:28 and replayed (S41). sign12 writes the product implication; review-13 challenges P1 with the GSU-then-area queue.
 - E1: sweep12p checks feasibility (identity witness by 11:30), then times 272 exposed pairs; report by 13:30.
