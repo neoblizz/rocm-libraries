@@ -63,19 +63,20 @@ Done:
 - E47 GF exit before DEVICE on repeat process 301. Preserved 289 sealed and 11 unsealed completed records. No label release, no retry.
 - E48 L8 blind1 exit 124 after 100 batches (1,600 untimed). New full blind2 in two 1,000-case windows. No panel change.
 - E49 S17 D23 and L12 acknowledged. L8 part 1 relaunched after pre-worker refusal. Four extra proof plans for L11. W1b public gate replayed. 154 tests; smoke 1,036 before W changes.
+- E50 L8 admission da6ab251ecd5: 2,000 cases, 128 batches, 16,000 checks. S18 D24 acknowledged. X13 L9 accepted.
 
 Next:
-- Audit L8 blind2. Draw L11. D23 GF final continuation after attestation, W only after public clearance.
+- GF D23 and L8 receipt, single HOLD, hash, reveal. L11 then L9 with fresh exclusions. W only after public clearance.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GF incomplete: E47 raw and receipts preserved, 11 unsealed repeats quarantined per D23. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:21:22-08:00
+Last-updated: 2026-12-17T23:24:36-08:00
 
 Summary:
 S17 D23 acknowledged: E47 quarantined, 289 sealed, 169 pending including process 301. No third attempt.
-L8 second blind window underway. P7 open for xcov11 by 23:41:23. D22.
-E49 L11 after L8 gate; L12 S17 GA2 additions. W 1201120/11020 pending W1b public clearance.
+L8 admitted at 7617654cea8. P7 open for xcov11 by 23:41:23. D19 single HOLD intent.
+S18 D24: L11, L9, L12, W around reveals. W pending W1b public clearance. D22.
 A, L3–7 revealed. No GF or L8 labels. D19 single HOLDs.

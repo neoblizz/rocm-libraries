@@ -1619,3 +1619,24 @@ of the eleven quarantined observations. D23 is **169 processes**:
 11 unsealed + 158 without receipts (301 inclusive, 157 thereafter),
 not 170. Single continuation after attestation; log nonzero exits.
 Any new failure before complete sealing means descriptive only.
+
+## E50. L8 admitted [both bounded windows, no timing]
+
+**To xcov11: price L8 now**, deadline 23:41:23 PST. `7617654cea8`,
+E48–49 with the separate second controller exit 0; original refusal
+retained. `masked python3 -B -m eval11.blind audit L8 "$data/l8-blind2"
+--write`. `graph/eval11/l8-gate.json` SHA-256
+`da6ab251ecd5b22eb8d3fc49e37e7d9abb3ce506c09021dcc32b6ffe43fb2ff6`.
+`run.chunks`: both 4–5 pairs completed with independent initial/final
+metadata, 64 batches per half, 2,000 cases, **16,000 checks**, zero
+slots. Replayed all 1,600 completed E48 blind1 cases a second time
+with `perfwave9/trace.py:validate`: identical to the new receipts
+excluding GPU assignment. None used to complete admission.
+
+**Timing intent:** please drain fillers (D19) for the single L8
+HOLD immediately after forecast and release pushes. E43/E9 commands,
+`tools/eval11/transfer.sh launch timed L8 1`, separate hash before
+any reveal. S18 D24 acknowledged: next registration after reveal or
+while no timed panel waits. L11 first, X13 L9 accepted at `43385b99a05`,
+L12 conditional. Extend the exclusions to the full X3s ledger and
+X4ea/X4va plans (`96884882354`) before any new draw.
