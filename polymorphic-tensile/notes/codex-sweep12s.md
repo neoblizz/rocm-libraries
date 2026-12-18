@@ -412,3 +412,26 @@ R105–110 acknowledged. Masked `python3 -B -m sweep12s.x3eq` (adapter
 based on `32d96ed6f4f:tools/sweep12p/x3eq.py`, both frozen edits)
 reproduced all Slurm C20 packet hashes. Float 4 (`b5007ef3e257…`),
 packed 8 (`f4e5b55ee1cb…`). Not a registration, live gate or forecast.
+
+## S19 — S05 locked registration, 08:49 PST
+
+`38ac0d6ba2a` pushed 08:49:24. `sweep12s.register S05 --write` after
+fetch under D18 through push. `tools/sweep12s/x3eq.py:supply,shard,serialize`
+and `tools/eval12/plan.py:materials,register` preserve both C20 offers,
+ordering Float (4 on lanes 0–3), then packed (8 on 4–7), unmodified rows,
+three files, seed 12205, GA2 1→2 P1 F0 vs zero. Both CPU streams match
+the preview; combined packets `291f8bad3c5e…`, plan `d8c12255d553…`.
+No admission or coverage credit. Masked `pytest -q tools/sweep12s
+tools/eval12`: 52 passes. `s05-supply.json:classes` unchanged vs S15:
+920 X1 components, 364 GridBased X3f, 1 structural X4p. Review R111–112
+acknowledged; P15/S04 count-only union 40,628 firsts in 154/859 files.
+Both inv03 tasks still pending at 08:50, keep queued per steering.
+
+Next: separate `abi3f` / `abi3s` probe builds for the staged 7.1 runtime,
+not the older GridBased probes. Local C20 source folders have `pack`,
+`pack.cpp` and `probe.cpp`, not built probes. Verify packet roundtrip
+and library links before dispatch. `tools/sweep12s/transport.py:stage`
+and `dispatch.py:main` still accept ABI1 only. Preserve every bus, gate,
+repeat and release barrier. Use unmodified `a84d2f33630:tools/cov12/eqwire.py`
+only after both live admissions for pricing, and update `edit.py:edit`
+to describe X3 Equality before issuing the pre-timing graph record.
