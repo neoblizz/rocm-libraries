@@ -184,8 +184,33 @@ synthetic file bindings under each scheme. First stable removal ID
 matches `polymorphic-tensile/notes/codex-p13-tensile.md:A-2` at `9f5a0c346e7`.
 The binding changed all four legacy IDs and no stable IDs; both complete
 input hashes changed. Four plans, 32 scores, identical model results.
-Release 261/261 including 18 CLI tests. This tests A → B, not C's proof
-validation. No GPU or claim about actual code objects.
+Release 261/261 and static 235/235, byte-identical on all four inputs;
+18 CLI tests passed under UBSan. Independent review R227 accepted the
+reader. This tests A → B, not C's proof validation. No GPU or claim
+about actual code objects.
+
+**Full stable-ID replay.** Regenerated all 72 plans from a clean
+`aa287fee75c` checkout with `edit_id_scheme="logic-row-v1"`. All 8,711 IDs
+were distinct, each joined to the expected two scores. The input digest
+matched every complete request. The status and direction counts above
+were unchanged. SHA-256 of the concatenated score documents in sorted
+filename order: `a742cb4741a691e96bdb7ead34f1a021124af8f45df0af0ae2492d6dadea797c`.
+
+## Integrated CPU dry run (M3)
+
+`30d00df08cd` on `pt/phase13-product` includes B-4 (`polymorphic-tensile/phase13/CONTRACT.md:Merge log`).
+A fresh Release build of that exact Origami tree passed 261/261 masked
+CTests. Two real BBS CLI processes in the clean source archive (same
+command and seeds above, planner revision `30d00df08cd`) returned identical
+report bytes, SHA-256 `53faa06c747ee390fd908bcdbe5d5d7a208ca1a037558576499d7e534162d754`.
+Both exited 0 with four unvalidated simulation estimates, four analytical
+refusals, three previews and zero verified or emitted rows.
+
+Merged that integration at `aa287fee75c` on the B branch with the dual
+reader. All 105 masked A/C tests passed. The two legacy-mode dry runs
+matched per revision (`9465b303da2e2f949ab7a40a05ede14b029035169ae01157b9e1c1119fc19707`),
+with identical candidate contents and queue order to `30d00df08cd`.
+These are preview checks only, independent of the E1c device experiment.
 
 **Scope.** No optional third model. The mechanisms require launch assumptions
 beyond the contract, including resident workers and reduction
