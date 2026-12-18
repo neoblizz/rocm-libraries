@@ -50,6 +50,7 @@ machine nor private traces. The first two commands use tracked data only:
 ```sh
 tools/attr11/cpu.sh python3 -B -m attr11.accounting --t19
 tools/attr11/cpu.sh python3 -B -m attr11.score19
+tools/attr11/cpu.sh python3 -B -m attr11.record19
 tools/attr11/cpu.sh python3 -B -m attr11.score19 --group L8A --requests
 ```
 

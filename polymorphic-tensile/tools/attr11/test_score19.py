@@ -2,7 +2,7 @@
 
 import pytest
 
-from attr11 import diagnostics, released, score19, suite19
+from attr11 import diagnostics, record19, released, score19, suite19
 
 
 def test_supplement_cannot_add_panels_or_change_direction():
@@ -44,6 +44,20 @@ def test_missing_or_constant_arms_are_undefined_not_zero(monkeypatch):
         assert result['total_minus_main'] == dict(estimate=None, interval95=None, positive=None, draws=0, undefined=250)
     assert result['F0_minus_F2+GA3']['interval95'] == pytest.approx([2., 2.])
     assert result['F0_minus_F2+GA3']['positive']
+
+
+def test_receipt_rejects_changed_denominator_or_rank(monkeypatch):
+    monkeypatch.setattr(diagnostics, 'DRAWS', 250)
+    rows = [dict(case=str(index), ea_total=index, ea_main_read=0,
+                 residual={'F0': index, 'F2+GA3': -index}) for index in range(9)]
+    rank = score19.paired([*rows, dict(case='invalid')])
+    cell = dict(counts=dict(bodies=10, requests=9), ea=dict(rho={'F0': 1., 'F2+GA3': -1.}))
+    contract = dict(seed=11114, draws=250)
+    record19.check_ranks(rank, cell, contract)
+    with pytest.raises(ValueError, match='denominator'):
+        record19.check_ranks(dict(rank, n=10), cell, contract)
+    with pytest.raises(ValueError, match='rank mismatch'):
+        record19.check_ranks(rank, dict(cell, ea=dict(rho={'F0': 0.})), contract)
 
 
 @pytest.mark.parametrize('panel,operand,active', [('L8', 'f32', False), ('L7', 'bf16', True),

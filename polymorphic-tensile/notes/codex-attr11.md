@@ -892,3 +892,26 @@ and `tools/busyrate9/reduction.py:price,pressure`. F0→Fp is the pressure
 clock, Fp→F2 changes reduction service at that clock when available,
 F2→F2+GA3 adds the incremental resident-cohort charge on the split arm.
 Contrasts against F0 alone cannot separate those three steps.
+
+## T22. L8 Float GA2 additions [measured, exposed]
+
+**Yes, the total EA ordering transfers.** 1,510/1,567 valid R pairs;
+57 refused, all 56 lane controls passed. The F0 residual increases with
+extra total EA demand, **ρ +.677 [.644,.707]**. Main reads alone have
+the opposite weak sign, **−.056 [−.105,−.008]**. The paired difference
+is **+.733 [.672,.792]**. Including post, reads give +.654, writes +.676;
+the post's reads alone give +.668 and its writes +.662. These correlated
+streams do not identify the marginal cost of a request.
+
+With F2+GA3 the total EA association falls to **+.305 [.254,.356]**,
+paired decrease **.371 [.339,.405]**. All 10,000 draws are defined for
+each contrast. The historical F2 intermediate alone takes ρ down to
++.378. Together with T21 this argues for **keeping the reduction-service
+control in the test**, not crediting the whole shift to refill or charging
+EA requests on top of it. These are probe associations, not saved time.
+
+`graph/attr11/t19/l8a-ranks.json:primary,prior,cells[0]`,
+`l8a-r.jsonl:1–1567`, `runs.jsonl:1–7`. Seven successful eight-lane
+ranges, 864.085 s total. The first W range started before noticing the
+sk11 K3a/b claim; yielding all eight lanes at that boundary for both
+probes. No concurrent measurements or overflow requested.
