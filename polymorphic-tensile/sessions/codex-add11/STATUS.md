@@ -14,6 +14,7 @@ Done:
 - A7 proposed: one absolute streaming price with native split epilogue/post debited, common D epilogue once. All 620 Origami bills replay, including 32 A-batch endpoints. Ten reader/census/price tests. No PA prices or peer labels yet.
 - CPU X1a/b: all 78 typed comparator endpoints identical to cover11. A8 D/R proposals: 21 F removals, 162 G clock histories. Instrument built under nogpu. A4 pilot and chunks 01–05 acquired.
 - P4 A8 premeasurement seals: D bc2c9d9c8ea6 (19 primary + two controls), R 282eb4a3c87d (same 162 G). No P4 dispatch. A4 through part06: 1,592 acquired, 16 sampled-wave refusals.
+- P4 snapshots at c901a57ff8c verified, CPU scorers and unit tests ready. Masked focused tests: 29 passed. Imported P3 pilot and 01–07 ptq records. A4 through part08: 2,120 accounted, 20 counter refusals, 37 stable control sets.
 
 Next:
 - P3 A4 ten locked chunks, exposed traffic attribution by 22:45, PA freeze by 23:15. P4 separately, backfill only after freeze.
@@ -21,10 +22,10 @@ Next:
 Blockers:
 - No CPU blockers. Counter plan subject to S1/S3.1 locks and HOLD.
 
-Last-updated: 2026-12-17T20:40:13-08:00
+Last-updated: 2026-12-17T20:45:28-08:00
 
 Summary:
-Request A7 and A8 D/R contract reviews. A4/A5 captures continuing; 1,592 acquired.
+Request A7 and A8 D/R contract reviews. A4/A5 captures continuing; 2,120 acquired.
 A 620/620 Origami bills, X1a/b 78/78 typed comparator endpoints. L3 feasible.
 P4 seals bc2c9d9c8ea6 (21 F 2→1), 282eb4a3c87d (162 G 1st vs 33rd). No GPU run yet on P4.
 S6 deadlines, P7 A open. Workstation GPU off; no held-out outcomes accessed.
