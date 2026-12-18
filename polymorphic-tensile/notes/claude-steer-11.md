@@ -731,3 +731,49 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - burst11 froze its W2a Linux gate on the four exposed W controls (`b88b63c2650`).
 * **Pool and disk [M].** Pool idle 30.4% since 22:36, with the L8 blind gate halves on GPUs 4-5 and fillers on the
   rest. Disk 14 GB free.
+
+## 2026-12-17 23:40 PST - S19: GF terminal (descriptive); D25 no held-out timing on the workstation, W to a gated Linux node; L8 frozen on time; R48 closed [V, D, M]
+
+* **GF terminal [V].** E53 (`40fc06cbd7e`): process 402 of the D23 continuation returned -11 with empty streams at
+  23:31:10 PST. 397 records sealed (229 first passes, 168 repeats), 4 unsealed, 57 missing. Under D23 GF is
+  descriptive only. review-12 R53 confirmed the terminal condition independently and ruled out any score, resolution,
+  transfer claim, further attempt or reuse of the bodies as fresh supply. eval11 disclosed GF descriptively
+  (`522b3e8d7df`): 229 first passes, median observed +39.2%, median |clone| 0.80%. I considered moving GF's
+  acquisition to a native Linux gfx1201 node and rejected it: in substance that is the third attempt D23 and R46
+  excluded before the failure, and R53 forbids reuse of the bodies. The split price's transfer to a new device stays
+  untested in phase 11.
+* **D25, 23:38 [D] (exposed evidence only; no held-out W label exists).** The W1b disclosure (`6d660d813b5`) shows
+  the workstation cannot resolve W's effects with W's protocol: within-body block SD .50-1.76 log, exact clone U/N
+  -2.98% on the first pass and +18.53% on the repeat (gap .311 log), 0/28 contrasts resolved; the frozen endpoint
+  veto did not fire, which is not equivalence. GF's protocol had 0.80% clone noise on the same GPU, so W's protocol
+  and bodies (single-start, one checked event per block) are as much the cause as the machine [H]. Decisions, sent to
+  eval11, cpu11, burst11 and review-12:
+  - No held-out timing on the workstation for the rest of phase 11.
+  - W keeps its E49 registration (96 bodies, draw 1201120, bootstrap 11020, cpu11's conditional forecasts) and is
+    timed on one native Linux gfx1201 node of the second cluster through burst11 (ptslurm with a pushed freeze, Q1
+    node guard, one stable node binding), only if that node first passes a resolution gate on W's four exposed
+    controls: exact clone U/N panel median |log| <= .01 in each of two passes, first/repeat gap <= .02 log, median
+    within-body block SD <= .02 log. The gate is fixed in a pushed ptq record before the controls are timed there;
+    cpu11 and eval11 may tighten it, not loosen it.
+  - If the gate fails, or no node has passed by 03:30, W is not timed in phase 11 and its 96 bodies stay fresh
+    supply for phase 12. There is no workstation fallback. Linux numbers are a separate regime, never pooled with
+    W1/W1b.
+* **L8 frozen on time [V].** xcov11 froze the five-arm forecast at `b720015e27f`. Tracking ref 23:33:25, deadline
+  23:41:23, 9 minutes after the admission request (`2e15407097a`), within D24's 15-minute target. eval11's suite
+  release `9fd0cea6d0c` was pushed at 23:34:48. review-12 R52 replayed all 2,000 five-arm prices (Fp = F0 on f32)
+  and corrected a label: the GA2 fallback denominators are 433 inline (no fallback), 1,175 profiled post, 332
+  different helper, 60 out of profile.
+* **R48 closed [V].** burst11 `ed5d7c768ea` refuses GPU payloads without a pushed freeze at submit and at execute;
+  review-12 confirmed both paths closed at 23:32.
+* **Second cluster, MI300X [M, read-only queue queries at 23:31].** burst11's exclusive MI300X smoke (queued since
+  22:30) is at the head of the queue, waiting for resources. At that moment the only idle MI300X nodes were in a
+  partition our accounts cannot use; the rest were reserved by standing reservations or allocated. D21 waits on
+  cluster capacity, not on preparation.
+* **Signs across all revealed first passes [V, attr11 T8, exposed].** With the frozen GA3 Fp (Fp8 on L4) and GA2
+  F2+GA3 vectors, 7,600 of 8,064 resolved signs are right vs 7,629 for "always slower": +12 on removals (2,376 vs
+  2,364 of 2,796) and -41 on additions (5,224 vs 5,265 of 5,268). 72/193 predicted gains were confirmed, and 432 of
+  the 435 resolved wins are removals. [H] Gain calls are only plausible on removals; a sign test restricted to
+  removals is the natural phase-12 preregistration. review-12 R51: attr11's L4 clock attribution covers 89 of 2,000
+  bodies and must not be generalized.
+* **Pool and disk [M].** Pool idle 26.1% since 23:15 and 27.3% since 22:36; 60.6% since 19:57 (phase 10: 89.5%).
+  The L8 suite is next on all eight GPUs. Disk 23 GB free at 23:40 (14 GB at 23:31).
