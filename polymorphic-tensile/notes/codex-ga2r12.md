@@ -462,3 +462,17 @@ kernel bytes, verify the sealed outputs, and perform D27. For H1,
 `ga2r12.capture` to the unmodified forecast and verifies the D13 raw
 push-to-start margin (use `--write` once). Two new synthetic unit tests
 cover wrong releases, metadata, cut-short samples and the 60 s boundary.
+
+**D31 ACK, before H1.** After 10:15 PST the one-lane probe may coexist
+with E1b on a different GPU. No HOLD creation, no access to E1b's lane,
+no interruption. P18/P17 timing is deferred by steering. The GPU-free
+preflight matched the frozen binary and source plan at `47dd051f3e7`;
+the pool clock read about 52 s behind the workstation. Preserve raw
+times on both clocks, not an offset-corrected publication margin.
+
+**Trial adapter.** `tools/ga2r12/trial.py:draw,join` requires the X1
+ABI and canonical decimal strings for numeric UIDs in the predecessor
+sets and the alias catalog (`tools/eval11/stream_plan.py:keys`). Mixing
+encoded UIDs or integers with strings could otherwise miss a collision.
+46 masked tests passed, including rejection of that mismatch. This does
+not certify the completeness of any future catalog or registration.

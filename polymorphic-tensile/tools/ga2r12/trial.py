@@ -36,20 +36,25 @@ def draw(candidates, predecessors, catalog):
             'duplicate option or non-X1 removal')
     blocked = {field: set(predecessors[field]) for field in IDENTITY}
     entries = set(map(tuple, catalog))
+    numbers = blocked['uid'] | {entry[0] for entry in entries}
+    require(all(isinstance(number, str) and number.isascii() and number.isdecimal()
+                and not number.startswith('0') and int(number) < 2**64 for number in numbers),
+            'expected canonical numeric UID strings for prior and catalog')
     require(all(blocked.values()) and all(stream_plan.keys(row)[:4] in entries for row in candidates),
             'missing predecessors or catalog entries')
     fresh.close(blocked, entries)
     options = [row for row in candidates if fresh.fresh(row, blocked)]
     rows = screen.choose('removals', options, screen.components(entries), set(), set())
     require(MINIMUM <= len(rows) <= MAXIMUM, 'insufficient independent supply; no top-up')
-    return dict(cohort=COHORT, rows=rows, replicate=registry.replicas(rows, COHORT),
+    return dict(cohort=COHORT, abi='abi1', extension='x1', rows=rows, replicate=registry.replicas(rows, COHORT),
                 joint=history.check(rows, blocked, entries), closed=history.digest(blocked))
 
 
 def join(plan, quotes, labels):
     """Verify the evaluator's audited first passes; data and publication seals remain evaluator-owned."""
     rows = plan['rows']
-    require(plan['cohort'] == COHORT and MINIMUM <= len(rows) <= MAXIMUM and all(map(parent, rows))
+    require((plan['cohort'], plan['abi'], plan['extension']) == (COHORT, 'abi1', 'x1')
+            and MINIMUM <= len(rows) <= MAXIMUM and all(map(parent, rows))
             and quotes.keys() == {row['id'] for row in rows} and len(quotes) == len(rows) == len(labels)
             and all(len(set(column)) == len(rows) for column in zip(*map(stream_plan.keys, rows), strict=True)),
             'invalid, duplicate or incomplete panel')

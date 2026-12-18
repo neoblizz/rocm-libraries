@@ -40,6 +40,20 @@ def test_alias_closure_then_file_first_without_top_up():
         register([*options, dict(option(5004), natural=1, parts=2)])
 
 
+def test_reject_unjoined_predecessor_or_alias_uid():
+    options = [option(index) for index in range(trial.MINIMUM)]
+    prior = dict(option(10000), uid=options[0]['uid'])
+    blocked = {field: {value} for field, value in zip(trial.IDENTITY, keys(prior), strict=True)}
+    catalog = [keys(item)[:4] for item in options]
+    with pytest.raises(ValueError, match='supply'):
+        trial.draw(options, blocked, catalog)
+    for wrong in (prior['uid'], '01', 1):
+        with pytest.raises(ValueError, match='numeric UID'):
+            trial.draw(options, dict(blocked, uid={wrong}), catalog)
+        with pytest.raises(ValueError, match='numeric UID'):
+            trial.draw(options, blocked, [*catalog, (wrong, *keys(prior)[1:4])])
+
+
 def fixture():
     plan = register([option(index) for index in range(trial.MINIMUM)])
     labels, quotes = [], {}
@@ -95,6 +109,8 @@ def test_magnitude_alone_does_not_pass():
 
 def test_reject_partial_wrong_identity_or_resolution():
     plan, quotes, labels = fixture()
+    with pytest.raises(ValueError, match='invalid'):
+        trial.join(dict(plan, abi='abi4p'), quotes, labels)
     for altered in (labels[:-1], labels[::-1], [dict(labels[0], resolved=False), *labels[1:]],
                     [dict(labels[0], launches=[1, 1]), *labels[1:]]):
         with pytest.raises(ValueError):
