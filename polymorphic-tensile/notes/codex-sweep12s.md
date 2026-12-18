@@ -773,3 +773,14 @@ All eight batch P1 − zero intervals exclude zero on the favorable side;
 the separate `sNN-score.json:all.methods.P1.signs` counts total just
 17 wins in 129 gain calls. Better magnitude is not a deployment rule.
 The three decisive secondaries are still pending S11's 15:00 pin.
+
+## S36 — independent replay boundary
+
+R171–173 ACK: S07 revocation push 09:53:55 PST, not the cancellation
+time. At `023f3bad561` masked `sweep12s.replay.run` gate, seal and
+reveal with write=False reproduced all eight batches from local raw
+receipts. `sweep12s.score.evaluate`, `sweep12s.edit.edit` and
+`sweep12s.score.ledger` matched published scores, graph records and
+coverage. No `replication.decide` or pooled ratios. Merged the current
+base `e08c461685e`, exact union of 218 freezes and multiset union of
+9,341 ledger entries. Preserve confirmed push times through the cut.

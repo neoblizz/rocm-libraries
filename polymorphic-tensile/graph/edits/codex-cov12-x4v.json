@@ -1,0 +1,68 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "cells": {},
+      "d27": 0,
+      "files_by_owner": {},
+      "keys": 8,
+      "screened_files": 1,
+      "structural": 0,
+      "unique": 0,
+      "unlocked": 0
+    },
+    "inputs": {
+      "builder": {
+        "census.py": "d7814068c6b52a7bd077f777e618b4f53e40e06d6383c246133383a845484ba4",
+        "history.py": "c52449cd0d6995a0ec1120d58a61f6b4b10fbe7ed57963b18e12784b2335c01f",
+        "route.py": "61103fc026b32b8b3feacb2822733df90ea1d78abf0553723f7a7dc89d283b4e",
+        "supply.py": "e84d2641c495224e423ce2bfd16381b9c6f2cc7bd527593d759e5b4ccf833024"
+      },
+      "census": "fd5583dc42f5acf70952d2a1a460d54186ae580b2371b478ef537c0de67b85d4",
+      "eval": "8c5ca5404f31e2c766c49bde847d78810c2663e9",
+      "history": "f7f8f26486e9141e566eaa63353789ae4c01f4fdf97aeee30b54899618574c3d",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "p1": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "proofs": {
+        "checks": 8,
+        "exclusions": "f597a0ecae0f0322a19eb22e6acb1add4b3eaf1152b8f8513a34110ae6398b06",
+        "exposed": 1,
+        "inputs": {
+          "gate.json": "98859ae3b0104c8675ce53b274b236a828e576cbfdf76a7395d98e4fdeefca20",
+          "jobs.json": "53b6b4f4cba2a34d618173f2879b30492bbaac12b79ff53c9808445ab4e28022",
+          "packets.tsv": "75f67fb80517d1859983178f54cd5ab70bb30a0edb60c4aae9fbbeae53a364c3",
+          "plan.json": "6db2e13c72015dcf47c6945884fd872d38663abf05bbe2389b74c6581509db53"
+        }
+      },
+      "residual": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500"
+    },
+    "sha256": "8270a1644953caf9e282ccd96188fbcfdb68d84f005db997535d9a1d95542d95",
+    "supply": "graph/codex-cov12/supply-x4v.json",
+    "sweep_inputs": "identity plans only"
+  },
+  "graph_path": "Selected Equality launch -> GlobalSplitU -> grid fill and native reduction -> F0 -> TIME",
+  "id": "codex-cov12-x4v",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "bind typed Equality packet without relabeling",
+    "admit allocation-only F envelopes",
+    "same incumbent GA2 GSU 1->2 or natural 2->1"
+  ],
+  "predicted_delta": null,
+  "regime": "gfx942 304 CU 750 W, USO=1, batch=1, x4v",
+  "schema": "cov12/binding/1",
+  "structural_changes": []
+}

@@ -1,0 +1,291 @@
+{
+  "formula": "e(T/S) = log(T/Tmed) - log(S/Smed) + log(Tmed/Smed) - log(median paired ratio)",
+  "groups": {
+    "all": {
+      "P1": {
+        "S_over": 563,
+        "T_over": 544,
+        "both_over": 542,
+        "differential_over": 446,
+        "max_abs_pairing": 0.025520165974371567,
+        "median": {
+          "S_log": 0.371274832110899,
+          "S_us": 11.199162350282354,
+          "T_log": 0.38495640661992225,
+          "T_us": 18.563448823677547,
+          "differential_us": 5.107422225037713,
+          "pairing": -4.2469496031580234e-05,
+          "ratio_log": 0.008574911716911271
+        }
+      },
+      "P1+S": {
+        "S_over": 506,
+        "T_over": 544,
+        "both_over": 490,
+        "differential_over": 495,
+        "max_abs_pairing": 0.025520165974371567,
+        "median": {
+          "S_log": 0.24261697020251172,
+          "S_us": 5.456962797911398,
+          "T_log": 0.38495640661992225,
+          "T_us": 18.563448823677547,
+          "differential_us": 8.387103608963386,
+          "pairing": -4.2469496031580234e-05,
+          "ratio_log": 0.16487930204877607
+        }
+      },
+      "n": 567
+    },
+    "elect/loss": {
+      "P1": {
+        "S_over": 8,
+        "T_over": 7,
+        "both_over": 7,
+        "differential_over": 0,
+        "max_abs_pairing": 0.0026465978803079035,
+        "median": {
+          "S_log": 0.5994510796993957,
+          "S_us": 6.006348702314056,
+          "T_log": 0.4589131047469194,
+          "T_us": 4.660037675013629,
+          "differential_us": -3.238382653315876,
+          "pairing": -9.264336842070009e-06,
+          "ratio_log": -0.2055998269281638
+        }
+      },
+      "P1+S": {
+        "S_over": 6,
+        "T_over": 7,
+        "both_over": 6,
+        "differential_over": 6,
+        "max_abs_pairing": 0.0026465978803079035,
+        "median": {
+          "S_log": 0.04570750745961365,
+          "S_us": 0.34118533672116724,
+          "T_log": 0.4589131047469194,
+          "T_us": 4.660037675013629,
+          "differential_us": 3.691632142776982,
+          "pairing": -9.264336842070009e-06,
+          "ratio_log": 0.27638231770214217
+        }
+      },
+      "n": 8
+    },
+    "elect/other": {
+      "P1": {
+        "S_over": 256,
+        "T_over": 247,
+        "both_over": 247,
+        "differential_over": 213,
+        "max_abs_pairing": 0.025520165974371567,
+        "median": {
+          "S_log": 0.40805893625435263,
+          "S_us": 11.466477923544078,
+          "T_log": 0.4114365527856647,
+          "T_us": 24.970873174279774,
+          "differential_us": 12.057432691962116,
+          "pairing": 2.209517734305666e-05,
+          "ratio_log": -0.0012744209438395604
+        }
+      },
+      "P1+S": {
+        "S_over": 213,
+        "T_over": 247,
+        "both_over": 207,
+        "differential_over": 242,
+        "max_abs_pairing": 0.025520165974371567,
+        "median": {
+          "S_log": 0.19606578869009889,
+          "S_us": 3.954389876073643,
+          "T_log": 0.4114365527856647,
+          "T_us": 24.970873174279774,
+          "differential_us": 18.36039713029023,
+          "pairing": 2.209517734305666e-05,
+          "ratio_log": 0.29237979981397666
+        }
+      },
+      "n": 256
+    },
+    "elect/win": {
+      "P1": {
+        "S_over": 1,
+        "T_over": 1,
+        "both_over": 1,
+        "differential_over": 0,
+        "max_abs_pairing": 6.3363560542234465e-06,
+        "median": {
+          "S_log": 0.7505985684156322,
+          "S_us": 8.232516776573808,
+          "T_log": 0.7149187325406918,
+          "T_us": 7.053707329199504,
+          "differential_us": -1.178809447374304,
+          "pairing": 6.3363560542234465e-06,
+          "ratio_log": -0.035673499518886195
+        }
+      },
+      "P1+S": {
+        "S_over": 1,
+        "T_over": 1,
+        "both_over": 1,
+        "differential_over": 1,
+        "max_abs_pairing": 6.3363560542234465e-06,
+        "median": {
+          "S_log": 0.3210268579196016,
+          "S_us": 2.786773438289316,
+          "T_log": 0.7149187325406918,
+          "T_us": 7.053707329199504,
+          "differential_us": 4.266933890910188,
+          "pairing": 6.3363560542234465e-06,
+          "ratio_log": 0.3938982109771445
+        }
+      },
+      "n": 1
+    },
+    "fixed2/loss": {
+      "P1": {
+        "S_over": 4,
+        "T_over": 4,
+        "both_over": 4,
+        "differential_over": 0,
+        "max_abs_pairing": 0.0005106679324598795,
+        "median": {
+          "S_log": 0.23027765307272482,
+          "S_us": 2.4510781823116323,
+          "T_log": 0.13381901345786576,
+          "T_us": 1.4555846756856656,
+          "differential_us": -0.9954935066259667,
+          "pairing": -0.00020085564017816027,
+          "ratio_log": -0.09668605967584565
+        }
+      },
+      "P1+S": {
+        "S_over": 4,
+        "T_over": 4,
+        "both_over": 4,
+        "differential_over": 2,
+        "max_abs_pairing": 0.0005106679324598795,
+        "median": {
+          "S_log": 0.14749750398673173,
+          "S_us": 1.5273015456864751,
+          "T_log": 0.13381901345786576,
+          "T_us": 1.4555846756856656,
+          "differential_us": -0.07171687000080951,
+          "pairing": -0.00020085564017816027,
+          "ratio_log": -0.013905910589852619
+        }
+      },
+      "n": 4
+    },
+    "fixed2/miss": {
+      "P1": {
+        "S_over": 26,
+        "T_over": 26,
+        "both_over": 26,
+        "differential_over": 26,
+        "max_abs_pairing": 0.002967519858864759,
+        "median": {
+          "S_log": 0.21910677492360559,
+          "S_us": 2.167786326954042,
+          "T_log": 0.3810914923235954,
+          "T_us": 3.7818416288133583,
+          "differential_us": 1.6782437786407103,
+          "pairing": -0.00018127227658721462,
+          "ratio_log": 0.15952620827813235
+        }
+      },
+      "P1+S": {
+        "S_over": 23,
+        "T_over": 26,
+        "both_over": 23,
+        "differential_over": 26,
+        "max_abs_pairing": 0.002967519858864759,
+        "median": {
+          "S_log": 0.07346622195086375,
+          "S_us": 0.6566485394642809,
+          "T_log": 0.3810914923235954,
+          "T_us": 3.7818416288133583,
+          "differential_us": 3.4094824057623363,
+          "pairing": -0.00018127227658721462,
+          "ratio_log": 0.3152213982835056
+        }
+      },
+      "n": 26
+    },
+    "fixed2/other": {
+      "P1": {
+        "S_over": 263,
+        "T_over": 253,
+        "both_over": 252,
+        "differential_over": 203,
+        "max_abs_pairing": 0.0228016932940934,
+        "median": {
+          "S_log": 0.33017711833700464,
+          "S_us": 15.724562900162887,
+          "T_log": 0.34641914590231415,
+          "T_us": 16.4738631178213,
+          "differential_us": 3.9455793428486308,
+          "pairing": -0.00014497757569738312,
+          "ratio_log": 0.011609916492590515
+        }
+      },
+      "P1+S": {
+        "S_over": 257,
+        "T_over": 253,
+        "both_over": 247,
+        "differential_over": 212,
+        "max_abs_pairing": 0.0228016932940934,
+        "median": {
+          "S_log": 0.30699453631054296,
+          "S_us": 15.616242958989588,
+          "T_log": 0.34641914590231415,
+          "T_us": 16.4738631178213,
+          "differential_us": 5.783733540507001,
+          "pairing": -0.00014497757569738312,
+          "ratio_log": 0.04311474831748979
+        }
+      },
+      "n": 266
+    },
+    "fixed2/win": {
+      "P1": {
+        "S_over": 5,
+        "T_over": 6,
+        "both_over": 5,
+        "differential_over": 4,
+        "max_abs_pairing": 0.0028188760661563006,
+        "median": {
+          "S_log": 0.1112816704588917,
+          "S_us": 0.8581919956662594,
+          "T_log": 0.15928392064715113,
+          "T_us": 1.3271628257890913,
+          "differential_us": 0.6899241219776253,
+          "pairing": 0.0006761446497718059,
+          "ratio_log": 0.08434400294929911
+        }
+      },
+      "P1+S": {
+        "S_over": 2,
+        "T_over": 6,
+        "both_over": 2,
+        "differential_over": 6,
+        "max_abs_pairing": 0.0028188760661563006,
+        "median": {
+          "S_log": -0.02963168963549347,
+          "S_us": -0.2128876264450077,
+          "T_log": 0.15928392064715113,
+          "T_us": 1.3271628257890913,
+          "differential_us": 2.0709448057511213,
+          "pairing": 0.0006761446497718059,
+          "ratio_log": 0.22481849908043097
+        }
+      },
+      "n": 6
+    }
+  },
+  "policy": "2c0b304ce3869126a0338562a3002f5e8d7c668dd3c2a79c2d3c8b9bd4c8b378",
+  "reference_cycles_per_us": 2100,
+  "replay": "5acb2d5594cee8ca42479c9e51be50f7b0eb3c060f21ec493f0723beb3ddb6c4",
+  "schema": "sign12/sg-endpoints/1",
+  "scope": "Exposed SG GA3 first passes, descriptive P1 strata",
+  "signs": "model minus observation; positive overpredicts time"
+}

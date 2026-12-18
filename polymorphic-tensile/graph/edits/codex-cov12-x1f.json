@@ -1,0 +1,86 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "batches": {
+      "codex-sweep12p": {
+        "cells": {
+          "GA2/g1": 801,
+          "GA2/g>1": 183,
+          "GA3/g1": 563,
+          "GA3/g>1": 90
+        },
+        "file": "x1f-p.json",
+        "files": 34,
+        "pairs": 1637,
+        "sha256": "5b692f82ffb9ef464ef1da47ad2183d1984aa168879a50604c0233085031f941"
+      },
+      "codex-sweep12s": {
+        "cells": {
+          "GA2/g1": 1350,
+          "GA2/g>1": 384,
+          "GA3/g1": 558,
+          "GA3/g>1": 82
+        },
+        "file": "x1f-s.json",
+        "files": 45,
+        "pairs": 2374,
+        "sha256": "d05600b50a454c2bb1a535a7b8c4c7d3e7807d5fb29971f7df648f00e453036c"
+      }
+    },
+    "inputs": {
+      "builder": {
+        "census.py": "d7814068c6b52a7bd077f777e618b4f53e40e06d6383c246133383a845484ba4",
+        "history.py": "c52449cd0d6995a0ec1120d58a61f6b4b10fbe7ed57963b18e12784b2335c01f",
+        "physical.py": "8c38f3612a6b7adb96f89bfd4924f9165934844e8ee0bccce8e69de8fb13c20d"
+      },
+      "catalog": "80970d0fbb08fa3f3be3ce3364c3ccd80b5c33ca39d1533591e8c1b74930b165",
+      "eval": "8c5ca5404f31e2c766c49bde847d78810c2663e9",
+      "exposed_gates": {
+        "x1a-gate.json": "92d2ce196d9a321cac502de4654dbd158d979ea048ef4bf3778e17924cd0d5fa",
+        "x1b-gate.json": "740e1592b2274d8e2502b5a41fe2e2088846124920f9406a7cb65520d996442c",
+        "x1c-gate.json": "deb7fb6d6b576829e9e84a5fc76dace22061c4c38619e417444df6cdb4c4b320",
+        "x1d-gate.json": "a60a380a85402a4cc3152866470cb65966af92b180e25883f717da560c581648",
+        "x1e-gate.json": "46165eb68bc50af363faac629ab73e76f18d788b9393e5e919c2c6b948dbc922"
+      },
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "original": "da8cab756d9cab27f9ded427c4baaf202e4d0d47920b6ee31dda1cc84abbff32",
+      "policy": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+      "rule": "a98508541cbaf5272f179a403d26415ceb80890c22b4f93c83cab8c9ebbbfdd9",
+      "x1_abi": "3d9a3d8d7ed90c15ab33b05424f136477d65e262b250d2e9109ff5f3ef5ca20c",
+      "x1_census": "7aea1147b762ce346f9a57c3e8d40731672a6fec8267be5817c6fff78d32273b"
+    },
+    "sha256": "ff8e551de11663b341e1a865fde155aadcc9b67af953bcb67d29c17c4f281517",
+    "supply": "graph/codex-cov12/supply-x1f.json",
+    "sweep_inputs": "identities only"
+  },
+  "graph_path": "USO=1 -> GSU -> grid fill and warm reuse -> pressure clock / native reduction -> TIME",
+  "id": "codex-cov12-x1f",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "TIME"
+  ],
+  "ops": [
+    "lift L allocation guard only to F physical checks",
+    "same incumbent GSU addition or removal"
+  ],
+  "predicted_delta": {
+    "GA2": "F0",
+    "GA3": "Fp8",
+    "comparators": [
+      "F0",
+      "zero"
+    ],
+    "delta": "Origami(T) - Origami(S)",
+    "numeric": "sweep freeze after registration and live gates",
+    "percent": "100 * (T/S-1)"
+  },
+  "regime": "gfx942 304 CU, 750 W, X1 F envelope, batch=1",
+  "schema": "cov12/binding/1",
+  "structural_changes": []
+}
