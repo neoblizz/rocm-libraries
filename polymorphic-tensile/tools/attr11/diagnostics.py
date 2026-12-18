@@ -28,8 +28,9 @@ def bind(panel, forecast, labels):
             category = 'unresolved'
         else:
             require(observed != 0, 'resolved timing tie')
-        active = panel in ('L3', 'L4') or (panel == 'A' and price['dtype'].split('/')[0] in ('f16', 'bf16'))
-        if panel != 'A' or not active:
+        pressure = panel in ('A', 'L7', 'L8', 'L9') and price['dtype'].split('/')[0] in ('f16', 'bf16')
+        active = panel in ('L3', 'L4', 'L11') or pressure
+        if not pressure:
             require(methods['Fp'] == methods['F0'], 'unexpected pressure treatment')
         row = dict(case=case, panel=panel, cell=released.cell(price), dtype=price['dtype'], padded=price['padded'],
                    natural=price['natural'], partial=price['partial_each_way'] * 512 / price['padded'],

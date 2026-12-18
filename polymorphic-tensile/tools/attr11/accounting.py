@@ -38,15 +38,14 @@ def utilization(runs):
                 mean_use_pct=busy / samples, zero_use_fraction=idle / samples)
 
 
-def ledger(runs, attempts, raw):
+def ledger(runs, attempts, raw, tag='attr11', folder=Path.home() / 'pt-data/codex-attr11/runs'):
     rows = [entry for line in (ROOT / 'orchestration/ledger/ledger.jsonl').read_bytes().splitlines()
-            if (entry := parse(line)).get('tranche', '').startswith('attr11-')]
+            if (entry := parse(line)).get('tranche', '').startswith(tag + '-')]
     events = sorted(map(compact, rows))
     require(len(set(events)) == len(events), 'duplicate PTQ events')
-    tranches = {'attr11-' + run['run'].rsplit('-', 1)[0] for run in runs + attempts}
+    tranches = {tag + '-' + run['run'].rsplit('-', 1)[0] for run in runs + attempts}
     require({row['tranche'] for row in rows} <= tranches, 'unexpected tranche')
     if raw:
-        folder = Path.home() / 'pt-data/codex-attr11/runs'
         local = []
         for receipt in runs + attempts:
             path = folder / receipt['run'] / 'result/ledger.jsonl'
@@ -86,24 +85,46 @@ def coverage(runs, plan, complete):
 
 
 def audit(args):
+    if args.t19:
+        from attr11.suite19 import DATA, FROZEN, OUT, TAG
+
+        out, forecast, pin = OUT, FROZEN, released.T19_PIN
+        source = dict(tag=TAG, folder=DATA / 'runs')
+    else:
+        out, forecast, pin = released.OUT, released.FORECAST, released.PIN
+        source = {}
+
     def read(name):
-        return list(map(parse, (released.OUT / (name + '.jsonl')).read_bytes().splitlines()))
+        return list(map(parse, (out / (name + '.jsonl')).read_bytes().splitlines()))
 
     runs, attempts = read('runs'), read('attempts')
-    require(all(not row['released'] for row in attempts) and
-            len({row['run'] for row in runs + attempts}) == len(runs) + len(attempts), 'attempts')
-    plan = parse(verified(released.FORECAST, released.PIN))['predicted_delta']
+    cutoffs = [row for row in attempts if row['released']]
+    require(len({row['run'] for row in runs + attempts}) == len(runs) + len(attempts), 'attempts')
+    frozen = verified(forecast, pin)
+    plan = parse(frozen)['predicted_delta']
+    if args.t19:
+        require(all(run['metadata']['start']['experiment'] == TAG and run['metadata']['start']['commit'] == pin
+                    and run['metadata']['start']['freeze'] == sha(frozen) for run in runs), 'T19 pin')
+        require(len(cutoffs) == 1 and cutoffs[0]['run'] == 'L8A-R-0000-0448-1' and cutoffs[0]['accepted'] == 0
+                and cutoffs[0]['end']['codes'] == [1] * 8, 'T19 cutoff history')
+    else:
+        require(not cutoffs, 'unexpected released failure')
     passes = coverage(runs, plan, not args.partial)
+    refused = len(attempts) - len(cutoffs)
     result = dict(scope='New successful ranges only for utilization; PTQ includes pre-release failures.',
-                  rocm='7.2.0', sku='M3000100', power_cap_w=750, pre_release_attempts=len(attempts),
-                  total=utilization(runs), by_pass=passes, ptq=ledger(runs, attempts, args.raw))
-    print('ranges', len(runs), 'jobs', result['total']['jobs'], 'pre-release', len(attempts), 'ptq', result['ptq'])
+                  rocm='7.2.0', sku='M3000100', power_cap_w=750, pre_release_attempts=refused,
+                  total=utilization(runs), by_pass=passes, ptq=ledger(runs, attempts, args.raw, **source))
+    if cutoffs:
+        result.update(scope='Successful ranges only for utilization; PTQ also includes refusals and the failed release.',
+                      cutoff_attempts=len(cutoffs), cutoff_lane_seconds=sum(row['lane_seconds'] for row in cutoffs))
+    print('ranges', len(runs), 'jobs', result['total']['jobs'], 'pre-release', refused, 'ptq', result['ptq'])
     if not args.partial:
-        save('accounting.json', result, args.write)
+        save('accounting.json', result, args.write, out)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--t19', action='store_true', help='audit only the separate T19 tranches')
     parser.add_argument('--raw', action='store_true', help='also compare the complete private event multiset')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--write', action='store_true')

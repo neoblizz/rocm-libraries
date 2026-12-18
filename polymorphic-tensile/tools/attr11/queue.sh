@@ -8,6 +8,7 @@ freeze=graph/edits/codex-attr11-forecast.json
 predictions=graph/attr11
 program=attr11.run
 panels=(L4 A L5 L6 L3)
+batch=56
 case ${ATTR11_SERIES:-t1} in
     t1) ;;
     t19)
@@ -16,6 +17,7 @@ case ${ATTR11_SERIES:-t1} in
         predictions+=/t19
         program=attr11.run19
         panels=(L8A L7A L9A L8G L9G L11G)
+        batch=32
         cutoff=$(date -d '2026-12-18T04:09:00-08:00' +%s) ;;
     *) exit 2 ;;
 esac
@@ -27,7 +29,7 @@ if [[ ${ATTR11_WATCHED:-} != yes ]]; then
     exec bash tools/attr11/headroom.sh bash "$0" "$@"
 fi
 if [[ ${1:-} == stage ]]; then
-    tools/attr11/cpu.sh python3 -B -m "$program" stage "$data/stage2"
+    PYTHONPATH="$data/v1/peer:tools" python3 -B -m "$program" stage "$data/stage2"
     if [[ $program == attr11.run19 ]]; then
         rsync -az -e 'ssh -o BatchMode=yes' "$data/v1/peer/" "$PT_POOL_HOST:$remote/v1/peer/"
     fi
@@ -148,7 +150,7 @@ for panel in "${panels[@]}"; do
         while (( begin < total )); do
             admit
             IFS=, read -ra gpu_ids <<< "$lanes"
-            end=$((begin + 56 * ${#gpu_ids[@]}))
+            end=$((begin + batch * ${#gpu_ids[@]}))
             if (( end > total )); then end=$total; fi
             if [[ $panel == L4 && $begin == 0 ]]; then end=8; fi
             chunk "$(printf '%s-%s-%04d-%04d' "$panel" "$kind" "$begin" "$end")"

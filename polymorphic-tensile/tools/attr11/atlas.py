@@ -17,8 +17,8 @@ def rounded(value):
     return round(value, 12) if isinstance(value, float) else value
 
 
-def save(name, data, write):
-    path = released.OUT / name
+def save(name, data, write, out=released.OUT):
+    path = out / name
     raw = b''.join(map(compact, rounded(data))) if name.endswith('.jsonl') else encode(rounded(data))
     require(len(raw) < 5_000_000, 'oversized export ' + name)
     publish(path, raw, write and not path.exists())

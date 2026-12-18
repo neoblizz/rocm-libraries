@@ -833,3 +833,31 @@ ATTR11_SERIES=t19 bash tools/attr11/queue.sh all
 tools/attr11/cpu.sh python3 -B -m attr11.read19 --write --ledger
 tools/attr11/cpu.sh python3 -B -m attr11.score19 --write
 ```
+
+## T20. Acquisition log [technical failure, no results read]
+
+T19 pin `fa274607159`, PTQ digest `c77c1ba486d7`, confirmed before
+first launch both locally and on the pool. L8A-R-0000-0448-1 hit the
+worker cutoff: **all eight exits nonzero**, after release (236.26 s).
+Exclude that whole failed chunk *before* reading any measurements. Per
+T1's technical-failure rule, restart the same cases with distinct receipts,
+32 cases per lane instead of 56 for the remaining queue; same freeze,
+controls, cuts and order, no retry for bad counters. Keep the failed PTQ
+events and charge lane time separately. See `tools/attr11/run.py:locked`,
+`tools/attr11/queue.sh:chunk`, `graph/attr11/t19/attempts.jsonl:run`.
+
+**First accepted range.** 256 L8 Float additions, lanes 0–7, 140.4 s,
+8/8 width controls, seven invalid R pairs retained, not retried. 209 PTQ
+events including the cutoff. One local Git publication check under the
+masked CPU namespace failed before staging (no pool run); the non-HIP
+Git snapshot reverted to T1's normal user context. HIP-linked CPU work
+remains masked. See `graph/attr11/t19/runs.jsonl:1`,
+`tools/attr11/read19.py:cutoff`, `tools/attr11/accounting.py:audit,ledger`.
+
+**Clarification, prior timing evidence.** The L9 GA2 tie in T19 is a
+statistical tie, **not** an identical price or score. F2+GA3 − F0 is
+−.00625 [−.02651,+.00097] (`639ea7559c5:notes/codex-eval11.md:E72`).
+80/105 GA2 forecasts differ (`graph/attr11/t19/l9a-predicted.jsonl:delta_pct`).
+So both preregistered rank contrasts are informative. Population and
+historical score checks for all six strata pass before any analysis
+(`tools/attr11/released.py:followup,projected_prices`).
