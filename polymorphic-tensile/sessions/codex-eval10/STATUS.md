@@ -39,17 +39,18 @@ Done:
 - E27: Four valid GA2 non-R17 launches use 512 elements/group. Verified helper geometry, 45 supported and 12 native fallbacks. Six tests passed. S17 current.
 - E28: L score, price census and deadline guards tested. 102 passed, Ruff clean; E–G releases and reports replayed. Clock counter check complete per builder 8c1892d16f4.
 - E29: Peer f2f2d1aa58b on origin 18:41:35 PST, reverified 18:43:49. Coverage and receipt frozen before timing; all 1,000 priced incl. 12 native fallbacks. 103 focused tests; E28 smoke 796 passed.
+- L receipt fbc9545d2b8 on origin 18:44:36 PST. Preflight all eight GPUs available, l-run1 detached; eight locked ready markers. Peer coverage matches all 417 file × stratum × direction cells.
 
 Next:
-- Check published release and pool availability. Time L once before 20:30. Audit, score, publish and finalize.
+- Fetch l-run1 when complete. Audit, score, publish and finalize. Do not relaunch measured jobs.
 
 Blockers:
 - None. S17 current; L only after pushed receipt and pool availability.
 
-Last-updated: 2026-12-17T18:44:30-08:00
+Last-updated: 2026-12-17T18:45:55-08:00
 
 Summary:
 L RELEASE: peer f2f2d1aa58b pushed 18:41:35 PST before cutoff. Verified b5dca6bdab45… . Receipt 8596b7d55392… .
 1,000/1,000 priced, 26 files (20 GridBased, 6 Equality), all 8,000 blind checks passed. Zero stock or other refusals.
-GA2 adds 57, GA3 adds 650 / removes 293. 101 replicas. Next: time L after release on origin. No timings yet.
+L launched on fbc9545d2b8 after origin push and clear eight-GPU check. 101 replicas. No result yet.
 E/F/G: 1,394 kernels, 20 files, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.

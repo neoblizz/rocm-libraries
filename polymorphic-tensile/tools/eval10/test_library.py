@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from eval10 import census, gate, library, panel, release, score, strata, timed
+from eval10 import census, gate, library, panel, release, report, score, strata, timed
 from graph_origami.evidence import parse, sha
 from perfwave9 import worker
 from perfwave9.inventory import dense_equality
@@ -212,3 +212,29 @@ def test_l_frozen_compositions_include_the_fixed_prices_alongside_mover_sensitiv
     assert unchanged['key_secondary']['upper_below_zero'] is None
     assert unchanged['composition_secondary']['status'] == 'M not exercised (0 by construction)'
     assert score.library_refills([])['key_secondary']['status'] == 'no observations'
+
+
+def test_public_l_coverage_binds_all_quotes_and_native_service_reasons():
+    frame = panel.plan('L')
+    receipt = gate.read(timed.path('L', 'release.json'))
+    summary = report.coverage(frame, receipt, 'fbc9545d2b8')
+    assert summary['priced'] == summary['sampled'] == 1000 and not summary['unpriced']
+    assert summary['priced_files'] == summary['sampled_files'] == 26
+    assert summary['native_fallback'] == {'different_helper': 8, 'outside_profile': 4}
+    assert set(receipt['native_fallback']) == receipt['fallback_reasons'].keys()
+    pressure, refill = Counter(), Counter()
+    for row in frame['rows']:
+        case = row['id']
+        values = dict(zip(receipt['methods'], receipt['rows'][case], strict=True))
+        assert values['zero'] == values['stock'] == 0
+        if case in receipt['native_fallback']:
+            assert values['F0'] == values['F1'] and values['Fp'] == values['F2']
+        if values['Fp'] != values['F0']:
+            pressure[panel.category(row)] += 1
+        if values['Fp+M'] != values['Fp']:
+            refill[panel.category(row)] += 1
+    assert pressure == {'GA2/g1': 11, 'GA3/g1': 213, 'GA3/g>1': 179}
+    assert refill == receipt['changed'] == {'GA2/g1': 37, 'GA3/g1': 437}
+    receipt['fallback_reasons'].popitem()
+    with pytest.raises(ValueError, match='coverage drift'):
+        report.coverage(frame, receipt, 'fbc9545d2b8')

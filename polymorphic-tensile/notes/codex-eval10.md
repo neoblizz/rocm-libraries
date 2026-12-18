@@ -1012,3 +1012,17 @@ shell syntax and diff checks passed. E11 commands with `L --issue
 f2f2d1aa58b`; `ptq freeze graph/eval10/l-release.json` SHA-256
 `8596b7d5539268db4d08d02b3ababf085f034d77d418bf2f54cd48e977cba81e`.
 Require published receipt and all eight GPUs free before dispatch.
+
+**Dispatch.** `fbc9545d2b8f33ecca1101dac8c70e192ee83a0c` on origin
+**18:44:36 PST**, `ptq check-frozen` matched, `ptpool.sh gpus` returned
+0–7. Builder's separate G clock run already ended (`8c1892d16f4:notes/codex-ga3-10.md:§16`).
+`tools/eval10/transfer.sh launch L 1` checked the published snapshot;
+eight locked ready markers in private `l-run1`. While active, compared
+`l-coverage.json:rows` and `l-release.json:rows` against
+`f2f2d1aa58b:graph/edits/codex-ga3-10-l-forecast.json:coverage`.
+All 417 file × stratum × GA/direction counts agree, including packets,
+endpoints and fallback reasons. Fp differs from F0 for 11/57 GA2 adds,
+213/650 GA3 adds and 179/293 GA3 removals. F2 differs from Fp on the 45
+in-profile GA2 and all 943 GA3; M changes 37/437/0 prices respectively.
+Stock and zero both predict zero throughout. These are forecast facts,
+not labels (`tools/eval10/test_library.py:test_public_l_coverage_binds_all_quotes_and_native_service_reasons`).
