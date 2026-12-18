@@ -3605,3 +3605,48 @@ or emitted rows. This matches the independent Track A report at
 M3 met. R228's device check remains separate from both M3 and D37;
 retain R240–245's qualifications in the handoff. Relayed to all tracks
 and steering. This verdict is for the named tip, not future merges.
+
+## R249–250 — E2 pre-gate checks, CPU only
+
+**R249 Apply cannot be tested by simply removing `--splitk` from bench.**
+Paths relative to `04ea93860a3:projects/hipblaslt`. Even the heuristic
+path at `clients/common/include/testing_matmul.hpp:6546,6744` passes a
+`GemmTuning` object to initialize. `library/src/amd_detail/hipblaslt-ext.cpp:583,1008`
+and `rocblaslt/src/rocblaslt_mat.cpp:1897` forward a non-null tuning pointer,
+so `rocblaslt/src/tensile_host.cpp:7865` skips the overlay even at zero.
+Keep bench for verification. Require a pinned consumer using the public
+heuristic and no-tuning overload (`hipblaslt-ext.cpp:959`), successful
+run and synchronization, and the actual per-instance stage list
+(`tensile_host.cpp:getKernelNameFromData`), not just a solution label.
+Isolate the foreign stamp with a valid checksum. Relayed to C and steering.
+
+**R250 Selected outputs blocked by the original verifier.** Ran
+`python3 -B polymorphic-tensile/tools/review13_e2.py` (`selection`, `margin`,
+`sources`). Rehashed D37's private roster against `56fa9f74a38`, 272
+journals and receipts and 2,720 logs against `f449f43dc71:polymorphic-tensile/graph/claude-steer-12/e1c-result.json:evidence`.
+Reparsed all listings via `tools/review13_receipts.py:parse`. Did not
+use the floor-zero D37 decisions as delivery decisions. Independently
+applied `04ea93860a3:projects/hipblaslt/utilities/optgraph/verify.py:measure`
+with unknown bitwise status and 1% floor: for strict wins rank by
+`-ln(T/S) - max(-ln(.99), hypot(sample_sd(ln S), sample_sd(ln T)))`
+using five calls per arm and median T and S. Unique maxima:
+
+| Lane | Wins | D37 index | Excess (log) |
+|---:|---:|---:|---:|
+| 0 | 14 | 208 | .252279011 |
+| 1 | 12 | 121 | .250918951 |
+| 2 | 16 | 130 | .239884180 |
+| 3 | 11 | 211 | .265749386 |
+| 4 | 16 | 236 | .296670633 |
+| 5 | 17 | 253 | .250144034 |
+| 6 | 11 | 230 | .318406239 |
+| 7 | 16 | 103 | .254401800 |
+
+113 timing wins, not deliveries. All eight target GSU=1; every S has two
+ordered stages and T one, so fallback is distinguishable. All eight have
+FNUZ outputs (four each). `utilities/optgraph/bench.py:HIP_TYPE,check_key`
+at the same product revision rejects all eight, unlike the fixed-witness
+D37 path. Require a gated verifier fix and matching cache type evidence,
+not row replacements or bypassing key validation. Relayed to both parties.
+The script derives both SHA-256s for each of the six owned library paths
+from Git, not from the build; checking actual build inputs remains open.
