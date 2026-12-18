@@ -1194,3 +1194,23 @@ for the eight timing jobs, not just the former. No change to P7.
 Original `tools/review11_attr.py 675dc20261f 40597fc501a A L3 L4 L5 L6
 L7 L8 L9 L11 L13 L14` replay found no overlap with those pool windows.
 The separate `graph/attr11/t19/` attempts are not covered by that check.
+
+## R80 — live K3a passes within-arm USO, not cross-budget equality
+
+`92b67d9a08a:graph/sk11/gate.json:batches` matched all 32 raw receipt
+and stdout digests at `5c7d9bca6cf`. Masked `tools/perfwave9/trace.py:validate`
+on each batch with `graph/sk11/jobs.json:jobs` and `timed=False`: 64
+distinct cases on assigned devices, 768 successful checks, no timed
+pairs. S and A agree on every pattern. S and T agree on exact inputs
+but differ on mixed digests **64/64**. Report within-launch duplicate
+row/column equivalence only. Do not infer arbitrary-output invariance
+to changing workspace or an enablement rule.
+
+## R81 — W timing command witnessed before acquisition review
+
+`d5bff977b47:graph/burst11/wh-timed.json` `3db8db431afb` observed on
+origin 01:31:53 PST. Registry matched, B29 file set retained, identical
+worker, node, HIP 0, jobs, ordered cases, registration and qualification.
+Rehashed both R77 gate artifacts, R74 price and E95 release. Exact four
+first and four repeat commands, deadline 05:00 PST. Verify actual times
+and both revision fields on receipts; no timed values read here.
