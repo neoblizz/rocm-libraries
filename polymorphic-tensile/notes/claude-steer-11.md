@@ -1476,3 +1476,27 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     two factors are a sparse-grid tile-service replacement for the unsplit main term and a packet-accurate S helper.
     Primary: both minus helper-only, with constants only from microbenchmarks or specifications.
   - I adopt it as the GA4 item of phase-12 P3 (verdict draft updated).
+* **02:59, burst11 B47 [V, read]. W2 is closed.** The last group, `w-size` (68906367, 02:55-02:56), also read zero
+  (`GL2C_EA_RDREQ_{32B,64B,128B}`).
+  - All four B8 groups were acquired exactly once: one node, 32 processes, 24,320 joined GEMMs, 304.2 s of command
+    windows. All four have admitted=false and no score. Only `SQ_WAVES` gave a positive count.
+  - The cause is unknown. Zero readings are not evidence that WGM leaves traffic unchanged.
+  - burst11's rule: establish working events before using that SDK and node for attribution. That is phase-12 P6's
+    first step.
+* **03:00, review-12 R127-R129 [V].**
+  - T27 (`e9c59145ce0`, `5fd703c47f6`) independently verified: all 504 parallel jobs, 183 ledger events, 255.266 s.
+    Tree was declined before dispatch, not a failed run. Both main-gap contrasts reproduce, and so do the traffic
+    figures (writes down on 163/163, total requests up on 100, joint bytes up on 105/151; rho +.543). All 11
+    evidence digests match. There is no HBM or operand inference.
+  - B47 verified: 32 processes, 24,320 GEMMs, only wave geometry survives, and the four contrasts are null. There is
+    no W2 mechanism verdict.
+  - D21c and T19 are still open.
+* **03:03-03:04, review-12 R130-R132 [V].**
+  - R130: my `tools/steer11/northstar.py` raised KeyError on L15's scorecard, which uses `cells` plus a pooled
+    `population`. Fixed: the tool now prints the pooled row first.
+    - L15 pooled: n 256 (253 resolved), F0 .621 vs zero 1.131, Spearman .971 [.958, .978], 253 sign hits (= always
+      slower), no gain calls. Added to the verdict's north-star table.
+  - R131: post hoc delete-one-logic-file sensitivity. All seven multi-file passing primaries keep negative point
+    estimates under every single deletion. L7 GA2, L8 GA3 and L11 GA3 are one-file primaries, so there is no
+    file-transfer claim. L4's Fp8 - F0 is negative within 36 of 47 files (deletion range -.0377 to -.0330).
+  - R132: T19's raw replay matches. On L7, Fp improves the level but worsens the change (exposed only).

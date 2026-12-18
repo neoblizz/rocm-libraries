@@ -29,7 +29,12 @@ def main():
     for item in a.panels:
         name, _, spec = item.partition('=')
         d = load(spec)
-        for cell, s in sorted(d['summaries'].items()):
+        # Most scorecards keep per-cell results under 'summaries'; L15's (schema with GA4 strata) uses 'cells' plus a
+        # pooled 'population', which is its registered primary (review-12 R130).
+        cells = sorted((d.get('summaries') or d.get('cells') or {}).items())
+        if 'population' in d:
+            cells = [('pooled', d['population'])] + cells
+        for cell, s in cells:
             if 'methods' not in s:  # empty cell (e.g. no GA2 rows): the scorecard records only n and a reason
                 continue
             methods = a.methods.split(',') if a.methods else sorted(s['methods'])
