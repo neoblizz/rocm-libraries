@@ -4488,3 +4488,36 @@ wording corrections; no disagreement on Q1–Q3. Steering confirmed at
 15:12:41 that B had finished before the run; F3 is the independent
 raw replay reconciled with C, not a third calculation by B. R294
 gated only the replication preregistration.
+
+## R297 — E3R timing gate OK, only on the submitted pins
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+At 15:16:25 PST relayed the gate to C and steering. This is **not** a
+launch authorization. Steering must still check pool admission and relay.
+R296 corrections in `e8c72d0a2d2:notes/claude-steer-12.md:S76` verified;
+sent one residual sign wording correction for STATUS.
+
+**Read-only inputs.** C `1dd84d48199:STATUS.md` names controller
+`e738a2ba4b8f18879f68664143a810d137cddc54`, replication SHA-256
+`1dd80e0d16522118dd1c1eaa67624037be648c9ff92cc4bbadff503abc7966b8`,
+preflight `7d27b49410811dad89862792045cbaff029f7f0a04b2aeb396140c91938c6bf2`.
+Compared C's separate `e3r/pool-preflight` to R290. No run tree. All
+351 staged files, original protocol, installation bindings, dry commands
+and both helpers unchanged. All 59 raw loader checks and their targets
+and mappings agree with R288 after normalizing load addresses and the
+distinct helper root. Reconstructed the participant hashes from the
+original index, edit ID and UID; all and only the 200 unattempted
+positions (189 numeric) on GPUs 3, 4, 6, 7. No replacement.
+
+**Inspection and tests.** Under `sessions/codex-p13-cli`, `e3r.py:launch`
+creates a new tree and nonce; `worker` preserves the original `run_rows`
+and first-probe cutoff. `e3r_barrier.py:Barrier` checks all terminal
+arrivals, campaign/participant hashes, guard timelines and safety stops
+before release, with a 600 s bound. `audit` checks release before work;
+`e3_replay.py:audit_lane` charges waits from first probe through terminal
+status. Masked archive: 58 tests passed (`pytest test_e3*.py`); offline
+`e3r.py verify` passed. Additional CPU checks on `test_e3r.py:simulate`
+records: rerunning `coordinate` then `wait` with absent, stale, changed
+guard or foreign-row evidence, expired deadline or low disk refused
+release in all six cases. No device work. F3 raw replay still required.
