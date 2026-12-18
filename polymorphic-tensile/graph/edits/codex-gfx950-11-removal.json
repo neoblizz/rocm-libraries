@@ -29,9 +29,10 @@
   "measured_delta": null,
   "exposed_precedent": {
     "prices_commit": "71b1e752ed3", "prices_sha256": "99098cee97ea6c1bb4d6130f5c5ade58489b46b2bfa12ae3ccb8d333afad3352",
-    "scope": "independent integer GridBased tree controls, CPU packets only; not Equality outcomes",
-    "ga4-49": {"parts": [4, 1], "predicted_delta_pct": 76.31020052255624},
-    "ga4-37": {"parts": [1, 1], "predicted_delta_pct": 0.0}
+    "scope": "independent integer GridBased tree controls, exposed only; not Equality outcomes or model calibration constants",
+    "plan_commit": "cae1e1dc121", "observations": "graph/edits/codex-gfx950-11-noise.json:cases",
+    "ga4-49": {"parts": [4, 1], "predicted_delta_pct": 76.31020052255624, "measured_delta_pct": [134.00776237380305, 134.18276180480143]},
+    "ga4-37": {"parts": [1, 1], "predicted_delta_pct": 0.0, "measured_delta_pct": [0.08295733078966805, -0.3677206773711639]}
   },
   "design": {
     "native_sha256": "5ae45c2724935520a3274320dd82a04e396f15b73d85c1acf4463958792e4821",
@@ -40,8 +41,9 @@
       "artifact": "supply/source-frame.jsonl", "sha256": "70e7b8ec5492474153c2b468d222b5733cb77d2b4ffa78a9b48c05535e5cf49e",
       "unique_uids": 428, "unique_problems": 428, "files": 9, "drawn": false
     },
-    "excluded": ["graph/gfx950-11/exposed.json", "graph/gfx950-11/ga4-exposed.json"],
-    "additional_exclusions": "all history and controls, fixed-point UID/body/symbol aliases and every blocked problem",
+    "excluded": ["graph/gfx950-11/exposed.json", "graph/gfx950-11/ga4-exposed.json", "graph/gfx950-11/aliases.json"],
+    "tracked_helpers": "graph/gfx950-11/noise-plan.json:helpers",
+    "additional_exclusions": "all history and controls, fixed-point UID/body/symbol/zero-trimmed code aliases and every blocked problem",
     "seeds": null, "file_cap_per_stratum": 12, "target_per_stratum": 48,
     "minimum_complete_per_stratum": 32, "minimum_files_per_stratum": 5,
     "repeat_fraction": 0.25, "primary_per_stratum": "median absolute log error F0 minus zero",

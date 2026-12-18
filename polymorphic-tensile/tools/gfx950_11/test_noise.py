@@ -39,6 +39,35 @@ def synthetic(command):
 
 
 class Calibration(unittest.TestCase):
+    def test_public_trace_replay(self):
+        plan = parse(noise.PLAN.read_bytes())
+        capture = parse(noise.STREAMS.read_bytes())
+        report, edit = noise_audit.compare(plan, capture)
+        self.assertEqual(report, parse(noise.REPORT.read_bytes()))
+        self.assertEqual(edit, parse(noise.EDIT.read_bytes()))
+        self.assertEqual(len(report['proof']['windows']), 25)
+        self.assertEqual(set(report['rows']), set(noise.ORDER))
+        self.assertEqual(report['refused'], {})
+        self.assertEqual(report['proof']['commit'][:11], 'cae1e1dc121')
+        self.assertEqual(report['prediction_commit'][:11], '71b1e752ed3')
+        for case, row in report['rows'].items():
+            expected = [row[step]['st']['observed'] for step in ('first', 'repeat')]
+            self.assertEqual(edit['cases'][case]['measured_delta_pct'], expected)
+            self.assertEqual(row['above_both_floors'], case != 'ga4-37')
+
+    def test_public_trace_rejects_relabelled_packet_or_missing_repeat(self):
+        plan = parse(noise.PLAN.read_bytes())
+        capture = parse(noise.STREAMS.read_bytes())
+        bundle = capture['records']['ga4-49']
+        repeat = bundle.pop('repeat-st')
+        with self.assertRaisesRegex(ValueError, 'incomplete body'):
+            noise_audit.replay(plan, capture)
+        repeat['stdout'] = repeat['stdout'].replace('PACK W 0 ', 'PACK Q 0 ')
+        repeat['sha256'] = sha(repeat['stdout'].encode())
+        bundle['repeat-st'] = repeat
+        with self.assertRaisesRegex(ValueError, 'expected PACK W'):
+            noise_audit.replay(plan, capture)
+
     def test_pci_vram_and_heap(self):
         fields = dict(compute.WITNESS, revision='0x00', vram_bytes=compute.HEAP_KIB * 1024)
         self.assertTrue(compute.witnessed(fields))

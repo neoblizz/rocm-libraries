@@ -252,7 +252,7 @@ identical serialization passes, **not** GPU execution:
 USO1, S=1 and T=2 throughout. T workspace includes `8*N` for the B
 gradient (CS:6125–6148); it is not just the element count of D. The
 probe executable was **built, not run in P3**. See P4 for the separately
-approved live gate. No timings.
+approved live gate and P5.2 for subsequent timings. No timings in P3.
 
 ## P1b. Priority change acknowledged 00:16 PST; masked GA4 probe request
 
@@ -291,7 +291,8 @@ bash tools/gfx950_11/job.sh fetch ga4-01
 Request ack for this **masked** second filter and probe, with the same
 inspection-before-continuation rule for `ga4-02` etc. No live GPU call,
 no profile, correctness dispatch or timing in this contract. No timing
-in this session per 00:16 PST. P1 checkpoint: 5 unit tests and
+at this stage per 00:16 PST (superseded for P5 only at 01:23 PST).
+P1 checkpoint: 5 unit tests and
 `orchestration/bin/ptgate smoke` passed (37 suites, 1,055 tests).
 
 ### P1b.1 Verified policy and split semantics
@@ -533,7 +534,8 @@ repeated-column checks, and **within-arm** bitwise replay over two
 poison initializations, including GENERAL. Equal logged checksums are
 **not** proof of bitwise identity *between* S and T for arbitrary inputs.
 No claim for GA4 numerics follows from this GA2 control. A/A floor,
-latency, clock under load and empirical performance delta: **unmeasured**.
+latency, clock under load and empirical performance delta: **unmeasured
+in P4**. See P5.2 for the subsequent exposed timing, not loaded clocks.
 
 ## P2. Frozen analytical prices on disclosed controls only
 
@@ -722,8 +724,9 @@ are outside this ABI. Their raw small-grid counts are 59/204 and
 ### P6.3 Proposed phase-12 registration and decision rules (no draw)
 
 **Order and estimand.** First establish the workspace-removal path on
-gfx942. `ce1e3a7e1bd:notes/codex-sk11.md:K0` proposes a Double path,
-not a measurement. Transfer the *edit and test*, not its absolute time,
+gfx942. `eb49a94af80:notes/codex-sk11.md:K2a` reports 911 tree and 2,182
+parallel Double pairs inside the validation budget on gfx942, from
+**CPU** solves, not a timing. Transfer the *edit and test*, not its absolute time,
 dtype, bytes per partial, clock, fitted weights or win threshold. A
 gfx950 FP16/BF16 result would test a new population, not isolate a pure
 device effect. `graph/edits/codex-gfx950-11-removal.json` is a design
@@ -743,10 +746,17 @@ or held-out prices here.
    problems; P4 duplicates one). Add all other calibration, prior
    registrations, pilot controls and attempted cases, using identity
    manifests, **not labels**. Normalize numeric UIDs. Expand UID ↔ symbol
-   ↔ body aliases to a fixed point over all release records, including
-   defaults/overrides (`tools/detaxis/registry.py:expand`); exclude
+   ↔ body ↔ zero-trimmed code aliases to a fixed point over all release
+   records, including defaults/overrides (extend `tools/detaxis/registry.py:expand`
+   with `eb49a94af80:tools/sk11/capture.py:54`). The supplement
+   `graph/gfx950-11/aliases.json:by_body` (`f60cb809542b…`) joins every
+   main to both forms: 53/56 hashes change after stripping trailing
+   zero bytes, with 56 distinct code hashes remaining. Regenerate from
+   both pinned images with `python3 -B -m gfx950_11.release aliases`
+   (`tools/gfx950_11/release.py:aliases`). Conservative exclusion only,
+   not a proof of equivalence. Exclude
    every linked main and every blocked problem. Require global uniqueness
-   of main body, UID, symbol and problem in the two-stratum draw. Publish
+   of main body, code, UID, symbol and problem in the two-stratum draw. Publish
    closure counts and hashes; track helper image and symbol separately,
    not as independent main observations. Missing identity → refuse.
 3. **CPU admission before the draw.** On each pinned UID use batch one,
@@ -1002,3 +1012,11 @@ would cost about 900 s before build and setup. Budget at least three
 short sequential timing allocations on the **same** opaque device,
 separate from masked builds. Reassess on the intended dtype and
 workspace path before freezing shards. No phase-12 jobs submitted.
+
+**Public replay, no device or private logs.** From the P0 environment:
+`python3 -B -m unittest gfx950_11.test_noise.Calibration.test_public_trace_replay`
+regenerates the summary and graph edit from the 25 published streams;
+`test_public_trace_rejects_relabelled_packet_or_missing_repeat` checks
+the negative cases. Full `python3 -B -m gfx950_11.noise audit` additionally
+checks the private staged artifacts and PTQ ledger against the pushed
+commit; byte-for-byte replay passed. This is not a second timing run.
