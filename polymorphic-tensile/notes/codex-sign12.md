@@ -301,3 +301,74 @@ digests (`tools/sign12/identity.py:reserve,identity`,
 `tools/cover11/wire.py:identity`). No prices, launches, labels or
 admission credit. The evaluator must still check exclusion, serialization
 and the live gates after a model freeze.
+
+## G1b. One-round completion premium — synthetic contract to steering
+
+**New question, not H1.** ACK R101–104 (include B1AB, S04 and later
+aliases in the final proof). Neither G1a group contributes a value.
+`notes/codex-attr11.md:T10,T17` and `graph/attr11/hypotheses.json:ga3-remove-work`
+give an independent lead: all 44 L4 GA3 removal wins that stayed wins
+under profiling reduced accumulated busy work despite worse service.
+G0's split-dependent signs motivate measuring the **whole incremental
+cost to complete a tile**, not a scalar instruction cost, poll frequency,
+workgroup timestamp or inferred GHz. Measure **no incumbent** here.
+
+**Hypothesis.** In one launch round, partial producers run concurrently.
+Completion requires a single winner per wave index; the exchanged
+bytes grow with fan-in, but `g−1` times a serial handoff is not the
+critical path. This is a falsifiable hypothesis about wall time with
+replicated work, not an attribution to which instruction dominates it.
+Native comparison: `596d61bbfae:shared/origami/src/origami/gemm.cpp:2565,2621,3152`
+charges the split workspace store, then a reduction including `(g−1)`
+synchronizers and occupancy exposure. Replace **only** its entire
+incremental tree bill, not the already charged workspace stores.
+
+**Actions and controls.** Use two exclusive primary-pool lanes (0,1),
+one synthetic experiment repeated independently on each. Each cell
+has the same program, grid, width and register payload in both modes.
+W writes one f32 partial per lane-word in **every** group. J completes
+the same input: fixed2 keeps one local operand, receives one; election
+writes and reads all g. Use coherent VMEM and the gfx942 scalar decrement,
+fixed-consumer bounded poll and reset, or election on old=1, exactly
+one 32-bit slot per `(wave,tile)` in wave-major order. No HIP-wide
+threadfence and **no in-kernel timestamp**. Sources: G0 ISA and
+`projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:1173–1219,1753–1787`.
+This includes both work and overlap. It does not identify H1; the
+generic HIP fence bill and rejected per-wave P2b values are excluded.
+
+* **Axes**: g=2,4,8; n output tiles in {1,8,38,76,152} limited to
+  `g*n≤304` (one tile, XCD count, and complete single-round grids);
+  256 threads, wave64; lane words u=1,2,4,8,16; 2 or 4 byte final store.
+  120 primitive cells, not a search. The support cap is a 64 KiB
+  full four-way fp32 partial set (`4*256*16*4`), not a claim that a
+  larger tiled implementation is illegal. Only LSU4, static method-0
+  X1 scalar FNUZ, 2/4 byte D, integral u, whole K splits and one round
+  qualify. **No trip-count switch.** All other bound cases retain P1.
+* **Measurement**: HIP event blocks of 8 hot launches, warm both modes,
+  15 mirrored WJJW/JWWJ visits per device/cell; each visit's statistic
+  is (two J times − two W times)/16 in µs per dispatch. Two devices,
+  median of the 30 contrasts per cell. No trimming or clock correction.
+  Reject on any missing, nonpositive or nonfinite **time**, broken
+  output/workspace/reset guard, timeout, metadata mismatch, spill or
+  instruction mismatch. No retry. Require positive median premium in
+  **every cell on each lane**. On each lane also require median paired
+  `H4−3H2 < 0` and `H8−7H2 < 0` over common (n,u,D) cells. Otherwise
+  decline. These synthetic gates cannot be rescued by exposed accuracy.
+* **Sole graph edge if admitted:** `R=tree−no_tree` from
+  `tools/model12/work.py:native_charge` with the frozen Fp8 clocks
+  (exact endpoint and non-reduction terms checked in
+  `tools/busyrate9/reduction.cpp:service`). For each g and D separately,
+  linearly interpolate H in u then n, no extrapolation.
+  `S' = P1_S − R + 2100*H`, `T' = P1_T`, `Δ = 100*(T'/S'−1)`.
+  2,100 ref cycles/µs (`tools/ga3_10/frontier.py:CYCLES_PER_US`);
+  measured event time is already wall time. This predicts the removal
+  becomes more favorable iff `2100*H > R`. It can flip in either
+  direction; no clamp, role sum, or sign-only override. No fit,
+  selection or change to the clock, prologue, K loop, LSU or launch.
+* **Commands planned**: `tools/sign12/join.sh build` (nogpu), `... freeze`,
+  commit + push source/ISA/graph proof, D13, `... run`, `... fetch`,
+  masked `python3 -B -m sign12.rates --write`. Consolidated `ptq timed`
+  with one ≤240 s chunk, first check HOLD, space, GPU idle and sweep
+  priority. Request ACK; untimed disassembly and checker work continues.
+  No SG2 forecast by the builder. Signed contrasts on exposed SG only
+  after model freeze, never a condition to revise it.
