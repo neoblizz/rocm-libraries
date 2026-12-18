@@ -217,3 +217,8 @@ held-out work; no counter run authorized here. P04 next timed.
 
 P1 freeze af71479a7a0f, prices cb2d595e3f9f; 16 gain calls, 910 GA3 addition bills. Not yet timed.
 Next: P04 timed then P05 gate; Equality first.
+
+## P05 register · 07:36:24 PST
+
+D18 plan cca5900880ce, seed 12105, 1412 in 63 files. Screen 79e8c171a1c1: 1412 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 6268, x2g 0, x2i 3, x2v 137, x3f 841, x3s 0, x4m 0, x4p 1, x4t 0.
+Next: P05 mixed gate queued after P04 timing; P06 next.
