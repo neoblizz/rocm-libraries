@@ -1,8 +1,8 @@
 Phase: BUILD
 Done: B1 ca5d62572af; B2b 459cbfe050a 8/8 untimed. B3 all 47 unreleased files decided, two offers. Smoke 1723, builder tests 12 passed. 08:07 and R84–89/R91–94/R98–100/R101–104/R105–110 ACK.
-Next: B6 veto published; B7 independent full-tensor oracle on the two public keys only. No automatic retry or new draws.
+Next: B7a separate full-tensor verifier frozen. After D13 verify both excluded public controls, no new draws. R151–152 ACK.
 Blockers: None. eqcov11 absent; using tcov11 and xcov11 Equality evidence.
-Last-updated: 2026-12-18T09:33:37-08:00
+Last-updated: 2026-12-18T09:37:21-08:00
 Summary:
 B1: +0 matrix 18, split 4, batch 1, bias 1, unsupported 1 (25 files decided).
 B3 9d039a876eb +1 multiple_key_guards pool, +1 allocation_bound Slurm. No held-out timing.

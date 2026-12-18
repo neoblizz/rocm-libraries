@@ -665,3 +665,37 @@ freeze. Verify sealed B6 control inputs, exclusions, local and remote
 packets and unchanged public predictions before dispatch. D18 recheck
 and D13 apply again. Further commands and tolerances before the new
 proof. No hidden-row predictions or GPU timing by this builder.
+
+## B7a · Independent verifier freeze before dispatch
+
+**R151–152 ACK.** Both B6 controls remain permanently excluded, no
+admission from B6b. `tools/cov12b/oracle.sh prepare` compiled the new
+verifier in `b7/abi4aux` under pool `nogpu`. Reproduced B6 packets,
+both D27 decisions per control, commands and public predictions.
+`tools/cov12b/oracle.py:jobs` requires the B6 jobs with **only**
+`build.probe_source` and `build.probe` changed. B7 jobs `93e952d09c98…`.
+`graph/edits/codex-cov12b-oracle.json:predicted_delta,evidence` carries
+the same forecasts as B6a and the separate verifier inputs. No new
+workload or measurement, no replacement key, no selection by speed.
+
+**Predeclared acceptance.** `tools/cov12b/oracle.patch:reference,contained,compare`
+uses a serial FP64 dot from actual stored inputs, layout-specific
+indexing and scalar AB factor `s`. On every non-exact element compare
+E and D to the converted bounds around `s·dot − 3/64`, applying ReLU
+only for D. Radius = `s·tiny + (2K+8)·2⁻²³·(s·Σ|a·b| + 3/64)`;
+`tiny` sums absolute products involving subnormal Half operands. This
+conservative tolerance allows dropping those inputs, two FP32 rounding
+steps per term plus epilogue slack, then rounds both interval endpoints
+to the actual output format. Not a fitted constant or a claim of tight
+MFMA error bounds. Bitwise exact pattern and scalar checks remain.
+Require nonzero over each whole tensor (known zero scalar D unchanged),
+bitwise USO and bitwise replay on a second poison. Every original sampled
+checksum must also reproduce under `tools/cov12b/oracle.py:verify_checks`.
+No weakening of `tools/cover11/coverage.py:check_gate` or trace parsing.
+
+`cpu python3 -B -m cov12b.oracle jobs` replayed. Next `ptq freeze
+graph/edits/codex-cov12b-oracle.json`, push, `check-frozen`, then
+`tools/cov12b/oracle.sh stage 7`, `run 7`, `fetch 7` after D13, new
+clock bracket, D18 (only B6 plan hash excluded), HOLD, disk and sweep
+priority checks. One untimed, 260 s capped `eval10.gate` chunk. Reject
+both releases unless 16/16 and unchanged checksums, no further draws.
