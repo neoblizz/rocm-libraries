@@ -28,10 +28,29 @@ fetch() {
     [[ $state =~ ^[0-9]+$ ]] || exit 75
     mkdir -p "$data/runs/$name"
     pool "cd '$remote/$name' && tar -cf - status worker.log result" | tar -xf - -C "$data/runs/$name"
-    if [[ $state != 0 ]]; then echo "check $name/worker.log"; exit 1; fi
+    if [[ $state != 0 ]]; then
+        if [[ -d $data/runs/$name/result && -z $(ls -A "$data/runs/$name/result") ]] &&
+           grep -Fxq -e 'ValueError: requested GPUs unavailable' -e 'unknown KFD ownership' \
+              -e 'ValueError: nonzero preflight load' "$data/runs/$name/worker.log"; then
+            echo "$(date -Is) no locks acquired $name; recheck admission"
+            retry=yes
+            return
+        fi
+        local directory=$data/runs/$name/result
+        if [[ -s $directory/end.json && -e $directory/failed && ! -e $directory/release.json ]] &&
+           [[ -z $(find "$directory" -mindepth 1 -type d -print -quit) ]] &&
+           grep -Fxq -e 'ValueError: GPU not idle' -e 'ValueError: occupied GPU' -e 'ValueError: KFD owner' \
+                     -e 'unknown KFD ownership' "$data/runs/$name/worker.log"; then
+            echo "$(date -Is) pre-release occupancy refusal $name; recheck admission"
+            retry=yes
+            return
+        fi
+        echo "check $name/worker.log"
+        exit 1
+    fi
     echo "$(date -Is) complete $name"
 }
-if [[ ${1:-} == fetch ]]; then fetch "$2"; exit; fi
+if [[ ${1:-} == fetch ]]; then retry=no; fetch "$2"; [[ $retry == no ]]; exit; fi
 [[ ${1:-all} == all || ${1:-} == pilot ]]
 orchestration/bin/ptq check-frozen "$freeze"
 pin=$(git -C "$data/stage2" rev-parse HEAD)
@@ -42,8 +61,17 @@ admit() {
     local idle
     while :; do
         [[ $(sha256sum "$steer" 2>/dev/null || :) == "$before" && ! -e $data/pause ]] || exit 75
-        idle=$(pool 'set -e; if test -e ~/pt-locks/pool/HOLD; then echo HOLD; else bash ~/pt-pool/ptpool.sh gpus | paste -sd, -; fi')
-        if [[ $idle =~ ^[0-7](,[0-7])*$ ]]; then lanes=$idle; return; fi
+        idle=$(pool 'set -euo pipefail
+            cd pt-data/codex-attr11/stage2/polymorphic-tensile
+            if test -e ~/pt-locks/pool/HOLD; then echo HOLD; exit; fi
+            if lanes=$(bash orchestration/ptpool.sh gpus | paste -sd, -); then echo "$lanes"; fi')
+        if [[ $idle =~ ^[0-7](,[0-7])*$ ]]; then
+            if [[ -n ${PT_REFUSED_GPU:-} ]]; then
+                [[ $PT_REFUSED_GPU =~ ^[0-7](,[0-7])*$ ]] || exit 75
+                idle=$(tr ',' '\n' <<<"$idle" | awk -v skip="$PT_REFUSED_GPU" '!index(skip,$1)' | paste -sd, -)
+            fi
+            if [[ -n $idle ]]; then lanes=$idle; return; fi
+        fi
         if [[ $idle != "" && $idle != HOLD ]]; then exit 75; fi
         sleep 8
     done
@@ -76,7 +104,9 @@ setsid -f bash -c '
     exit "$result"
 ' controller "$1" "$3" </dev/null >worker.log 2>&1
 REMOTE
+    retry=no
     fetch "$name"
+    if [[ $retry == yes ]]; then sleep 8; return; fi
     printf '%s\t%s\n' "$mode" "$name" >> "$data/complete.tsv"
 }
 for panel in L4 A L5 L6 L3; do
@@ -92,7 +122,7 @@ for panel in L4 A L5 L6 L3; do
             if (( end > total )); then end=$total; fi
             if [[ $panel == L4 && $begin == 0 ]]; then end=8; fi
             chunk "$(printf '%s-%s-%04d-%04d' "$panel" "$kind" "$begin" "$end")"
-            begin=$end
+            if [[ $retry == no ]]; then begin=$end; unset PT_REFUSED_GPU; fi
         done
     done
     if [[ ${1:-} == pilot ]]; then break; fi

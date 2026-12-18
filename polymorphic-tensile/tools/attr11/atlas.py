@@ -4,7 +4,7 @@
 import argparse
 
 from attr11 import diagnostics as stats
-from attr11 import released, traffic
+from attr11 import mechanisms, released, traffic
 from graph_origami.evidence import encode, publish, require
 from perfwave9.panel import compact
 
@@ -24,11 +24,14 @@ def save(name, data, write):
     publish(path, raw, write and not path.exists())
 
 
-def by_panel(panel, write):
+def by_panel(panel, write, traffic_only):
     forecast, labels = released.prices(panel)
     data = stats.bind(panel, forecast, labels)
     peer = traffic.bind(panel, data, forecast)
+    if not traffic_only:
+        mechanisms.bind(panel, data, forecast)
     records, main, draws = [], {}, {}
+    clocks, profiles = [], []
     for group, rows in stats.groups(data):
         measured = traffic.summary(rows)
         price = stats.prices(rows)
@@ -41,18 +44,24 @@ def by_panel(panel, write):
             if panel == 'L4':
                 draws[cell] = traffic.intervals(rows)
         records.append(dict(**group, traffic=measured, price=price))
+        if not traffic_only:
+            clocks.append(dict(**group, clock=mechanisms.clocks(rows)))
+            profiles.append(dict(**group, **mechanisms.summary(rows)))
     if draws:
         save('l4-bootstrap.json', dict(seed=stats.SEED, draws=stats.DRAWS, cells=draws), write)
     if peer:
         released.check_add11(main, peer)
     save(panel.lower() + '-traffic.jsonl', records, write)
+    if not traffic_only:
+        save(panel.lower() + '-clocks.jsonl', clocks, write)
+        save(panel.lower() + '-mechanisms.jsonl', profiles, write)
     return labels
 
 
 def run(args):
     cases = []
     for panel in [args.panel] if args.panel else released.PASSES:
-        labels = by_panel(panel, args.write)
+        labels = by_panel(panel, args.write, args.traffic)
         cases.extend(labels.values())
     if not args.panel:
         require(len(cases) == len({row['body'] for row in cases}) == len({row['case'] for row in cases}) == 8203
@@ -62,6 +71,6 @@ def run(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true')
-    parser.add_argument('--traffic', action='store_true', required=True)
+    parser.add_argument('--traffic', action='store_true', help='only traffic and prices; do not require C')
     parser.add_argument('--panel', choices=list(released.PASSES))
     run(parser.parse_args())

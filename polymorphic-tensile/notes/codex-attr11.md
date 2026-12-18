@@ -253,3 +253,46 @@ multiplicity correction. See `tools/attr11/traffic.py:read,write,summary,interva
 From this directory run `tools/attr11/cpu.sh python3 -B -m attr11.atlas --traffic --panel L4`
 or `--panel L3` to reproduce from tracked summaries and the pinned
 published commits. `--write` creates missing outputs only.
+
+## T6. Clock support and component accounting [implementation]
+
+**No substitutions for short launches.** `tools/attr11/mechanisms.py:attach,clocks,clock_pair`
+keeps valid single endpoints separate from the intersection of valid
+blocks. Count each refused visit once; flags can overlap. Single and
+paired comparisons use the median supported GHz in each arm. `change`
+is log(T/S GHz), positive = faster clock, opposite to the **cost** sign
+of `split.clock` in `tools/attr11/physics.py:decompose`. The two also
+have different aggregations: a ratio of matched medians vs a mean log
+cost on blocks with valid helper counts as well. `post_fraction` is one
+minus the geometric mean main share on the split arm (GA3: zero).
+`tools/attr11/mechanisms.py:components,signs` retains additive **means**
+beside the preregistered medians; neither product nor sum decompositions
+apply to marginal medians. `matching` on unresolved rows describes only
+the raw sign, never score credit. Missing movements are not zeros.
+
+**T1(c) arithmetic check, exposed CPU only.** We can separate the two
+terms of the frozen native bill without changing it. For L4 GA2 take
+the archived endpoint cost `B` and read the native parallel helper `H`
+from the identical analytical backend. Verify each original total and
+clock first. The charge includes modeled launch overhead
+(`596d61bbfae:shared/origami/src/origami/gemm.cpp:compute_parallel_reduction_latency`);
+the measured profile does not identify launch cost. On all C-valid
+pairs check the identity below, separately by method. No new predictor,
+threshold or measurement. Do not call a mismatch solely helper time.
+
+```text
+residual = (observed − profiled full)
+         + (profiled main − Δlog(B−H))
+         + (profiled post − Δlog(B/(B−H)))
+```
+
+**Scheduling.** A pool membership change at 22:58 PST led to a series
+of empty or pre-barrier refusals. No counter was rerun. Admission now
+queries the same frozen `orchestration/ptpool.sh:gpus` as the worker,
+including its ownership test (`tools/attr11/queue.sh:admit,fetch`).
+Refuse ambiguous ownership. Recheck all guards and allocate a new ID
+only if there was no dispatch. Temporarily omit lanes that failed the
+under-lock idle check for one chunk (`PT_REFUSED_GPU`), then offer them
+again. `graph/attr11/runs.jsonl:15–16` show 280 cases on five lanes,
+then 336 on six; `attempts.jsonl` retains the failures. No change to
+the frozen worker, shots, controls, or 5-minute cap. No overflow used.

@@ -2,7 +2,7 @@
 
 import pytest
 
-from attr11 import diagnostics, released, traffic
+from attr11 import diagnostics, mechanisms, released, traffic
 
 
 def test_scorecard_denominators():
@@ -54,3 +54,39 @@ def test_out_of_scope_or_duplicate():
         released.prices('unknown')
     with pytest.raises(ValueError, match='duplicate'):
         released.keyed(b'{"case":"a"}\n' * 2, 2)
+
+
+def test_profile_and_clock_support_are_separate():
+    arms = {arm: dict(ghz={'F0': ghz}) for arm, ghz in zip('ST', [1.5, 2.], strict=True)}
+    row = dict(panel='L4', cell='GA2/remove', case='one', category='win', observed=-.1, first_us=[30, 27],
+               active=True, natural=2, arms=arms, residual={'F0': .1})
+    counter = dict(valid=6, paired=2, both=2, S=dict(n=4, ghz=1.5, duty=.5), T=dict(n=4, ghz=1.6, duty=.5),
+                   Sp=dict(n=0), refused=dict(S={'duration': 2}, T={'duration': 2}, Sp={'duration': 6}),
+                   bill=dict(work=-.3, service=.4, main=.1, post=-.2, full=-.1))
+    mechanisms.attach(row, counter)
+    result = mechanisms.clocks([row])
+    assert result['primary']['S']['n'] == 1 and result['primary']['pair']['n'] == 0
+    assert result['all_six']['S']['n'] == 0 and result['refused_visits']['Sp'] == 6
+    assert result['primary']['pair']['methods']['F0']['change']['abs_gap'] is None
+    signs = mechanisms.signs([row])
+    assert signs['matching'] == signs['main_not_faster_on_profile_gain'] == 1
+    assert signs['split']['n'] == 0 and signs['bill']['n'] == 1
+    with pytest.raises(ValueError, match='shared visits'):
+        mechanisms.attach(row, dict(counter, pair=dict(S=1.5, T=1.6)))
+
+
+def test_clock_changes_have_frequency_not_cost_sign():
+    arms = {arm: dict(ghz={'F0': ghz}) for arm, ghz in zip('ST', [1.5, 2.], strict=True)}
+    row = dict(panel='L4', cell='GA3/add', case='one', active=True, natural=1, arms=arms,
+               first_us=[200., 150.], observed=-.2)
+    counter = dict(valid=4, paired=4, both=4, S=dict(n=4, ghz=1.5, duty=.5), T=dict(n=4, ghz=2., duty=.5),
+                   refused=dict(S={'duration': 2}, T={'duration': 2}), pair=dict(S=1.5, T=2.),
+                   bill=dict(work=.1, service=-.3, main=-.2, post=0, full=-.2),
+                   split=dict(work=.1, clock=-.28, duty=-.02, main=-.2, post=0, full=-.2))
+    mechanisms.attach(row, counter)
+    methods = mechanisms.clocks([row])['primary']['pair']['methods']
+    assert methods['F0']['change']['hits'] == 1 and methods['F0']['change']['abs_gap'] == 0
+    assert methods['nominal']['change']['ties'] == 1 and methods['nominal']['change']['hits'] == 0
+    assert row['ghz_change'] > 0 > row['split_clock']
+    with pytest.raises(ValueError, match='accounting'):
+        mechanisms.attach(row, dict(counter, split=dict(counter['split'], main=.2)))
