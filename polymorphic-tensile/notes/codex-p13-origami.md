@@ -188,10 +188,10 @@ same score bytes. First-pass limitations include runtime-auto split,
 unrepresented MI, missing stored kernel names and launch refusals. No
 device times, empirical accuracy estimates or activation decisions here.
 
-## Integration and descriptor coverage (5d63aa6b6e4)
+## Integration and descriptor coverage (0d9379520b3)
 
-**Verified.** Merged `c63dcede76c` as `bbd953f03d1` after the first
-integration announcement. `polymorphic-tensile/phase13/CONTRACT.md:Merge log`
+**Verified.** Merged `c63dcede76c` after the first integration
+announcement. `polymorphic-tensile/phase13/CONTRACT.md:Merge log`
 records the review of B through `cb4209010c7` and A through `c0443443c4b`.
 The bench-path result is **no verdict** for E1b; E1c replaces it
 (`CONTRACT.md:What phase 12 established`). This track uses no bench data.
@@ -220,3 +220,13 @@ simulator refusals. Masked Release 259/259 passed. Of the remaining
 unsupported rows, 861 per model request XF32 16×16×8. The gfx942 table
 key is 16×16×32 despite its 16×16×8 comment (`O/include/origami/hardware.hpp:501`).
 No table changes, guessed latency or substitute instruction here.
+
+**History and defaults.** The pre-push pull with rebase replayed A and
+contract commits from the unpublished merge. The resulting fast-forward
+did not replace any published history. Per 11:43 steering, retained the
+duplicates, merged `85552ad114e` at `7848f6d366c` and checked that the
+contract blob matches integration. The three-dot diff contains only B
+and B's notes/status. Use direct fast-forward pushes after every merge.
+Fresh standalone Release with both switches at their defaults passed
+253/253 masked CTests. Neither the installed header, the CLI nor public
+edit-delta symbols were present (`O/CMakeLists.txt:ORIGAMI_ENABLE_EDIT_DELTA`).
