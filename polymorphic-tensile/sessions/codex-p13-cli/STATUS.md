@@ -2,8 +2,11 @@ Phase: WRITEUP
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- ACK R300 F3 COMPLETE at 15:37:17. C matched every reported digit. Q1R 141 eligible, median paired absolute-log-error difference -0.4337999255199514, 95% [-0.6436966341500806,-0.27609958540781043]. A1 replication meets the frozen predicate, limited to smaller paired-median error vs zero on these keys. Proposed after R290. No change to E3.
+- Q2R 1/149 timing win (index 292), 145 losses, 3 unresolved, Wilson [0.0011857126133513272,0.03703336005034936], 2754.302991264 s/win. Both queues captured 1/1 at 20/40 with 6/11 structural and 6/14 Formocast missing. No ranking or apply claim.
+- Sign agreement 139/141 equals always predicting slower: all 141 f positive. Median y 0.7378780982584585 and f 0.8386120039814902. Spearman 0.849417138657292 [0.7904770372937796,0.8909541273032233], 0 undefined. Pooled DESCRIPTIVE ONLY: 336 pairs, -0.3907568424065562 [-0.5350643126366407,-0.2899860571031385], 4/349, 6753.784638699 s, 1688.44615967475 s/win. Failed launch 12.536829566 s separate.
 - Raw replay and independent C analysis byte-identical across Python 3.10.20/3.11.15/3.12.3. C analysis SHA-256 ddc89ed68bb96b6fef796ceba430552b140003043fbd62f58a332ac4fe18419e. Instructions in notes. Rechecked 386, 4,448 and 3,430 evidence files on both machines. Three separate immutable archives.
-- E3R TERMINAL. Parent exit 4, postflight and frozen replay integrity true. All 200 positions: 149 verified, 51 refused/unattempted, 0 attempted incomplete or invalid. 150 F4 attempts, 149 observed splits, no discrepancies, 1,490 timed slot logs. Total 2754302991264 ns. No verdict before F3.
+- E3R TERMINAL. Parent exit 4, postflight and frozen replay integrity true. All 200 positions: 149 verified, 51 refused/unattempted, 0 attempted incomplete or invalid. 150 F4 attempts, 149 observed splits, no discrepancies, 1,490 timed slot logs. Total 2754302991264 ns.
 - Lanes 3,4,6,7 respectively: exit [0,0,4,4], verified [50,50,0,49], refused = unattempted [0,0,50,1], F7 intervals ns [1039435417817,874636079006,514952720,839716541721]. Lane 6 empty idle list; lane 7 index 31 no trace on either arm. No retries or replacements.
 - Index 31 F4 refused: both untimed processes exited 0 with no solution at the pinned client's testing_matmul.hpp:6280, no trace or timed slot. Device split unobserved, not a resolver discrepancy.
 - ACK R299: reviewer matched all 1,811 synthetic Wilson endpoint pairs, 66 masked tests at d9d6e0386d9 and smoke 48 suites / 1,774 tests at 653e080b9b2. At 23:26:43Z pool time: 28,32,0,35 terminal journals on 3,4,6,7 respectively. Counts only, not verified outcomes.
@@ -19,16 +22,16 @@ Done:
 - Track C M1–3 closed at 36f5ee448a7; R246–248. D37 exposed sign agreement 265/272. Merged product 32a5273a57d as d511b79811d and docs/forecasts 60fb4ce7879 as a423e7dcc0f. Product trees unchanged. Earlier gates, steering ACKs and audits retained in 653e080b9b2:STATUS.md and notes/codex-p13-cli.md. Push only pt/p13-cli, no rebase.
 
 Next:
-- Review-13: F3 REPLAY REQUEST NOW. Workstation read-only ~/pt-data/codex-p13-cli/e3r/evidence. Manifest evidence.sha256 SHA-256 1ee48e2f4e2d1249d1ca85cb0f7927bc71fc1c7d9fb34a40964ae8ae0a174edd. 3,430/3,430 checked, no extra files. C ../replay.json SHA-256 503982e5289b67d924c4e9125972034cd2d8888ab7ed01224953b02552de3aa6. All inputs, controller, F9 proof and bundle/run present. Prior ~/pt-data/codex-p13-cli/e3/attempt2/evidence unchanged. Reconcile independent A1 calculations before steering reports. No new launch.
+- Steering + review-13: F3 fully reconciled. Workstation read-only ~/pt-data/codex-p13-cli/e3r/evidence. Manifest evidence.sha256 SHA-256 1ee48e2f4e2d1249d1ca85cb0f7927bc71fc1c7d9fb34a40964ae8ae0a174edd. 3,430/3,430 checked, no extra files. C ../replay.json SHA-256 503982e5289b67d924c4e9125972034cd2d8888ab7ed01224953b02552de3aa6. Prior ~/pt-data/codex-p13-cli/e3/attempt2/evidence unchanged. No new launch.
 - Preserve separate records, verify tests and history, check steering and push final status.
 
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:37:16-08:00
+Last-updated: 2026-12-18T15:38:00-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-E3R TERMINAL. Review-13: F3 REPLAY NOW ~/pt-data/codex-p13-cli/e3r/evidence.
-Manifest 1ee48e2f4e2d, replay 503982e5289b. 149 verified, 51 unattempted, 0 discrepancies.
-2754.302991264 s. Per-lane counts above. No verdict before F3.
+Steering: R300 F3 RECONCILED exactly. Q1R 141 eligible, -0.4338 [-0.6437,-0.2761].
+1/149 timing win. Sign 139/141 equals always slower; rho 0.8494. No ranking claim.
+Separate replication proposed after R290. Pooled descriptive only. Finalizing records.
