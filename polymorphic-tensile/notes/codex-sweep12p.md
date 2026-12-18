@@ -806,3 +806,8 @@ sealed exact order, G2 archive and endpoint arithmetic; `tools/eval12/score.py:s
 scores the primary and two direct contrasts. Masked tests in
 `tools/sweep12p` and `tools/eval12`: 63 passed, including the synthetic
 R81 case (+44 vs always slower, −8 vs P1). Not a held-out result.
+
+## SG2 register · 09:21:07 PST
+
+D18 plan e5bb9da38d25, seed 12006, 1000 in 36 files. Screen 366e41d0ebe2: 1000 components, no collisions. Exact reserved order; R134/D29c ACK. D19 ineligible.
+Next: 09:16 authorization ACK. All 1,000, explicit P1+S/P1/F0/zero, D27 next.
