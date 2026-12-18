@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.registry [--write]  # offline exposure closure through L2"""
+
+import argparse
+from pathlib import Path
+
+from detaxis.registry import expand
+from eval10 import library, panel
+from graph_origami.evidence import ROOT, encode, parse, require, sha, verified
+from perfwave9.panel import IDENTITY, compact, save
+from perfwave9.panel_d import token
+
+
+OUT = ROOT / 'graph/eval11'
+DATA = Path.home() / 'pt-data/codex-eval11'
+REGISTRY = OUT / 'history.json'
+HISTORY_SHA256 = 'c5ca8bf2ddae8acd1c26e46321e298862b2a8b90177fd2e36c2c689f625ef940'
+BASE = '268675db651c93441d66d8cce1babe4f32e12e74'
+FIELDS = (*IDENTITY, 'macro')
+
+
+def include(blocked, rows):
+    for row in rows:
+        for field in FIELDS:
+            blocked[field].add(token(row, field))
+
+
+def crosscheck(blocked, rows):
+    hits = {}
+    for field in IDENTITY:
+        values = {token(row, field) for row in rows}
+        hits[field] = len(values & blocked[field])
+        require(len(values) == len(rows) and not hits[field], 'overlap or duplicate ' + field)
+    require(len({row['id'] for row in rows}) == len(rows), 'duplicate case')
+    return hits
+
+
+def ordered(blocked):
+    return {key: sorted(values) for key, values in blocked.items()}
+
+
+def rebuild():
+    kernels, blocked, proof, releases = library.history()
+    library.after_l(kernels, blocked, proof, releases)
+    prior = panel.plan('L2')
+    require(prior['history'] == proof and prior['releases'] == releases, 'changed history before L2')
+    crosscheck(blocked, prior['rows'])
+    include(blocked, prior['rows'])
+    expand(list(kernels.values()), blocked)
+    proof['sha256']['graph/eval10/l2-plan.json'] = panel.L2_PLAN
+    proof['sha256']['graph/eval10/l2-kernels.json'] = prior['kernels_sha256']
+    proof['including_l2'] = {key: len(values) for key, values in blocked.items()}
+    proof['including_l2_sha256'] = sha(encode(ordered(blocked)))
+    for phase in (5, 6, 7):
+        source = f'graph/steer{phase}/exposure-ledger.json'
+        raw = verified(source, BASE)
+        proof['sha256'][source] = sha(raw)
+        for partition in parse(raw)['keys'].values():
+            for field in IDENTITY:
+                blocked[field].update(partition[field])
+    expand(list(kernels.values()), blocked)
+    panels = {group: panel.plan(group)['rows'] for group in panel.REGISTRATIONS}
+    require(sum(map(len, panels.values())) == 4394, 'phase-10 denominator')
+    for field in IDENTITY:
+        values = {token(row, field) for rows in panels.values() for row in rows}
+        require(len(values) == 4394 and values <= blocked[field], 'phase-10 gap: ' + field)
+    keys = ordered({key: blocked[key] for key in FIELDS})
+    return dict(schema='eval11/exposures/1', base=BASE, history=proof, panel_sizes={group: len(rows)
+                for group, rows in panels.items()}, keys=keys, counts={key: len(values) for key, values in keys.items()},
+                keys_sha256=sha(compact(keys)))
+
+
+def history():
+    raw = REGISTRY.read_bytes()
+    require(sha(raw) == HISTORY_SHA256, 'wrong exposure registry')
+    book = parse(raw)
+    keys = book['keys']
+    require(sha(compact(keys)) == book['keys_sha256'] and set(keys) == set(FIELDS), 'exposure drift')
+    return {key: set(values) for key, values in keys.items()}, sha(raw)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--write', action='store_true')
+    result = rebuild()
+    raw = compact(result)
+    require(len(raw) < 5_000_000 and sha(raw) == HISTORY_SHA256, 'registry drift')
+    save(REGISTRY, raw, parser.parse_args().write)
+    print(sha(raw), len(raw), result['counts'], result['panel_sizes'])

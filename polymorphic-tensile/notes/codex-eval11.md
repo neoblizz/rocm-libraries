@@ -69,3 +69,76 @@ eligible batch-one additions, 11 GA2 bodies have nonzero cache hints,
 four fall outside L's matrix/workgroup contract. 309 GA3 bodies remain
 before problem conflicts. This is a capacity check, not a registration.
 Investigate scope with steering before declaring GA2 or batch support.
+
+## E3. Decisions and Panel A contract [before registration]
+
+**S1 and S2 acknowledged.** `c33e6a87947:notes/claude-steer-11.md:S2`
+accepts E1 with changes. D6 cancels standalone GA2c. It is **empty
+under L's screen**, not tested. Do not add the cache-hint cases. Carry
+S28 row 4 as a restricted secondary on A and L3. D7 changes L3's GA3
+primary to Fp minus zero and requires bit-identical Fp and F0 forecasts
+on fp8, plus the independent PA forecast for additions before timing.
+This replaces E1's proposed comparisons. D3 covers *every registered
+panel* before label release, D4 reserves devices 4–5 for untimed gates
+and all eight for timed suites with a pool HOLD. No GA2c forecast due.
+
+**Inventory and disjointness.** `graph/eval11/history.json` SHA-256
+`c5ca8bf2ddae8acd1c26e46321e298862b2a8b90177fd2e36c2c689f625ef940`.
+`tools/eval11/registry.py:rebuild` replays through L2, unions the phase
+5/6/7 hard and soft ledgers and closes UID ↔ body ↔ symbol aliases again.
+`tools/eval11/test_registry.py:test_all_incumbent_and_calibration_sets_are_blocked`
+checks 4,394 phase-10 IDs and the calibration, inline, stage and clock
+rosters. Macro geometry is recorded for novelty, not used as identity.
+
+**A scope proposal, no prices.** Keep L's scheduling rules; for GA2
+use F's physical limits instead of L's 640 MiB allocation cap. This
+is *not* L's population. A CPU count using `tools/eval10/strata.py:candidate`
+and `tools/perfwave9/inline.py:refusal` finds 15 GA2 keys on 15 bodies
+but **seven** distinct problems, all batch 1, none above 65,536 in any
+dimension. No batch > 1 or large-dimension GA2 supplies the requested
+cells. Do not override the hard 128 MiB logical workspace predicate
+(`projects/hipblaslt/tensilelite/include/Tensile/ContractionTaskPredicates.hpp:138`).
+Keep GA3 at the 309-body L scope. There are separately 127 candidate
+GA3 multi-batch bodies within 640 MiB before conflicts; this would
+require new adapter support (`tools/ga3_10/roster.py:fallback`), not a
+silent inclusion. Supply will be published in `a-screen.json`.
+
+**CLAIM.** A, seed 11001. Two separate primaries, PA − Fp on GA3 and
+PA − (F2+GA3) on GA2, E1 rule. Report even a small cell's denominator.
+Secondary: F2+GA3 minus Fp and F0 on GA2, including the subset with
+in-profile post service (`tools/eval10/release.py:fallback_reasons`),
+and PA minus respective comparator by GA × batch, each proxy bin,
+workspace bin, crossed bins, and extra cohort (ceil(2×tiles/capacity) >
+ceil(tiles/capacity); capacity = 304 × serialized CUOccupancy). Every
+arm versus zero. Per arm report Spearman with resampled midranks, noise
+resolution, signs and gain precision. E1 and `tools/eval10/score.py:paired,describe`
+govern. Reserve at least two other-body drift samples overall, repeat
+ceil(10%) within GA × batch, minimum two where possible. No outcome
+filter for magnitude or rank. Restart `default_rng(11001)` for each
+population. No multiple-comparison claim.
+
+**Sampling strata, not prices.** Pre-timing scale in µs = max(2MNK ×
+batch / dense peak FLOP per µs, one read of A/B + one write of D at
+nominal HBM bytes per µs). Use `tools/graph_core.py:ARCH['gfx942']` for
+storage-type peaks and bandwidth, including f32 as a proxy for XF32.
+Bins ≤2, ≤8, ≤32, >32 µs; T padded workspace bins ≤1, ≤8, ≤32,
+>32 MiB. This proxy is not measured time and does not order kernels
+within problems. Sample only shipped ExactLogic incumbents; maximize
+distinct problems and bodies, covering rare crossed cells first.
+
+**COMMAND and DONE.** From `polymorphic-tensile/`, inputs at `268675db651`
+and the E3 registry commit. Commands for the drawing commit follow;
+`--write` for one new artifact only, omit it to replay. Checkpoint the
+registration and packets, then the jobs and untimed gates. A due by
+21:45 PST. `codex-add11`: please use `a-` prefix, E1 L2 wire with
+`cohort=A`, both files, strict strided ST, ordered methods including
+F0/Fp/F2/F2+GA3/PA/zero. PA freeze by 23:15 per S1. No timing until
+the origin-checked forecast, evaluator receipt and checks are complete.
+
+```sh
+export PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+masked() { unshare -rm sh -ec 'mount --bind /dev/null /dev/dxg; exec "$@"' sh "$@"; }
+masked python3 -B -m eval11.registry
+masked python3 -B -m pytest -q -p no:cacheprovider tools/eval11
+masked python3 -B -m eval11.additions --write
+```
