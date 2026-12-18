@@ -55,3 +55,15 @@ def test_gradient_does_not_rewrite_earlier_exposure_sets_or_transfer_an_fp8_prof
     assert admit.primary('L7', None) == dict(seed=11017, draws=10000, GA2=['F2+GA3', 'Fp'])
     with pytest.raises(ValueError, match='no new pressure'):
         admit.primary('L7', dict(primary='Fp8'))
+
+
+def test_gradient_needs_both_outputs_and_the_original_price_definition():
+    contract = dict(secondary_definition=admit.SECONDARY, gradient_definition=admit.GRADIENT,
+                    gradient_sha256='fbd2e368182bb2f7cb4d555f6fb6d1490b5f259326772fa17c69e6c120913c9f')
+    frame = dict(extension='x2g', cover_revision=admit.GRAD_RELEASE, outputs=['D', 'dBias(B)'],
+                 forecasts={'codex-cover11': 'all'}, prerequisite=contract, rows=[dict(ga=2, natural=1, parts=2)])
+    admit.check_gradient(frame)
+    for changed in [dict(outputs=['D']), dict(rows=[dict(ga=2, natural=2, parts=1)]),
+                    dict(prerequisite=dict(contract, gradient_sha256='0' * 64))]:
+        with pytest.raises(ValueError, match='D18 gradient contract'):
+            admit.check_gradient(frame | changed)

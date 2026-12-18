@@ -87,6 +87,12 @@ def comparisons(mode, rows, held, public, *, direction=False):
 def compare(groups, held, summary):
     result = {}
     seed = held['primary']['seed']
+    absent = set()
+    if held['cohort'] == 'L7':
+        absent = {'GA2/g>1', 'GA3/g1', 'GA3/g>1'}
+        require(set(groups) == {'GA2'} and set(summary['cells']) == absent | {'GA2/g1'}
+                and all(summary['cells'][name] == dict(n=0, reason='untested: no supply') for name in absent),
+                'unexpected or mislabeled empty gradient cell')
     for mode, rows in groups.items():
         result[mode] = comparisons(mode, rows, held, summary['summaries'][mode])
         if mode in held['primary']:
@@ -96,7 +102,7 @@ def compare(groups, held, summary):
             cells = defaultdict(list)
             for row in rows:
                 cells[mode + ('/g1' if row['natural'] == 1 else '/g>1')].append(row)
-            require(set(cells) == {key for key in summary['cells'] if key.startswith(mode + '/')},
+            require(set(cells) == {key for key in summary['cells'] if key.startswith(mode + '/') and key not in absent},
                     'missing or unexpected direction')
             result[mode]['cells'] = {name: comparisons(mode, subset, held, summary['cells'][name], direction=True)
                                      for name, subset in cells.items()}

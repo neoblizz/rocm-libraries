@@ -48,6 +48,9 @@ def graph_paths(previous, methods, group='L3'):
 
 def record(group, document, raw, previous, pin, instant):
     graph = parse(verified(replicate.EDIT, PRIOR))
+    if group == 'L7':
+        graph['nodes'].extend(['BIAS_GRADIENT_B', 'WORKSPACE'])
+        graph['edges'].append('req:BIAS_GRADIENT_B->WORKSPACE')
     rows = document['rows']
     paths = document['graph_paths']
     methods = document['methods']

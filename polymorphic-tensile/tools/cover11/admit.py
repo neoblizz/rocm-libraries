@@ -112,7 +112,7 @@ def history(revision, reports, frame, registration):
                 original = sha(blob(prefix + slot, DISCLOSURE))
                 require(original == prior['peer_sha256'][slot] == sha(blob(prefix + slot, revision)),
                         'changed prior registration or gate')
-                if slot == 'gate.json' and 'gate' in expected:
+                if slot == 'gate.json':
                     digests['gate'] = original
         require(earlier['cohort'] == group and expected == digests and raw == blob(prefix + 'plan.json', revision),
                 'changed predecessor exposure')
@@ -219,6 +219,16 @@ def crosswalk(frame, reports, blocked, revision):
     return dict(disjoint(frame['rows'], blocked), joint_sha256=digest)
 
 
+def check_gradient(frame):
+    prerequisite = frame['prerequisite']
+    require(frame['extension'] == 'x2g' and frame['forecasts'] == {'codex-cover11': 'all'}
+            and frame['outputs'] == ['D', 'dBias(B)'] and frame['cover_revision'] == GRAD_RELEASE
+            and prerequisite['secondary_definition'] == SECONDARY and prerequisite['gradient_definition'] == GRADIENT
+            and prerequisite['gradient_sha256'] == sha(verified('tools/cover11/gradient.py', GRADIENT))
+            and all((row['ga'], row['natural'], row['parts']) == (2, 1, 2) for row in frame['rows']),
+            'not the D18 gradient contract')
+
+
 def registration(group, peer):
     require(re.fullmatch('[0-9a-f]{11,40}', peer), 'expected evaluator gate commit')
     revision = git('rev-parse', '--verify', peer + '^{commit}')
@@ -230,10 +240,7 @@ def registration(group, peer):
             and frame['abi'] == wire.abi(frame) and wire.extension(frame) == EXTENSIONS[group]
             and frame['seed'] == 9421100 + int(group[1:]), 'wrong typed split contract')
     if group == 'L7':
-        require(frame['extension'] == 'x2g' and frame['forecasts'] == {'codex-cover11': 'all'}
-                and frame['cover_revision'] == GRAD_RELEASE
-                and all((row['ga'], row['natural'], row['parts']) == (2, 1, 2) for row in frame['rows']),
-                'not the D18 gradient contract')
+        check_gradient(frame)
         git('merge-base', '--is-ancestor', DISCLOSURE, revision)
     elif group != 'L3':
         require(frame['extension'] == EXTENSIONS[group] and frame['forecasts'] == {'codex-cover11': 'all'}
