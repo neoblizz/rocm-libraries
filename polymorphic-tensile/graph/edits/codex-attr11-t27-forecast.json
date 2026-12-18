@@ -1,0 +1,233 @@
+{
+  "binaries": {
+    "/opt/rocm/bin/rocprofv3": "0bf19a992630190a73a749b886b1eb5d9c8f43a4d83b0b924745f37d0f25778e",
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "/opt/rocm/lib/librocprofiler-sdk.so": "e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d",
+    "/opt/rocm/share/rocprofiler-sdk/counter_defs.yaml": "a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5",
+    "control": "c05ce819cd720584b61bebf1f21e7b2dea6baf4b6dce7bbe8fa6c4677cbdd116",
+    "double/probe": "b7389f7a3af03123b824482cce92110fa770505bace67a0a4c51e111d14b74f2",
+    "double/probe.cpp": "d3bf18adc612becf9498525f6fe2ede215c5a71ed40de2e41d510a29de21d926",
+    "instrument": "f9d25fb1c46d41d06551ec6866a8ddab786e91a76bcb0f557d15ac071800c373"
+  },
+  "caveat": "Double: actual 8 B; unmodified F0 split store charges 4 B (shared/origami/src/origami/gemm.cpp:2560-2567).",
+  "contract": {
+    "bodies": 256,
+    "cumulative_seconds": 600,
+    "cuts": "T1: six paired last-of-five, no replacement; clock floor 262144 and >=4/6",
+    "draws": 10000,
+    "jobs": 768,
+    "max_seconds": 300,
+    "post": "S parallel only; native proxy VW1, 4 B partial reads; sign open",
+    "primary": "parallel: mean main gap and main minus post gap negative",
+    "priority": [
+      "L15P",
+      "L15T"
+    ],
+    "revision": "8ea83c10cbbe6b4943015a75c3c8351e5ffcaa95",
+    "secondary": "negative tree main gap, lower work but worse service, negative EA change, positive EA vs residual rank; positive parallel T mean tile/work gap",
+    "section": "notes/codex-attr11.md:T27",
+    "seed": 11114,
+    "support": "report T only separately from pairs, no GHz from M/U; C before R and W"
+  },
+  "definitions": "db353d9fe7f1485a20de664a9a22a3e8582d06b6d3506dbfd6f9fcc456591a17",
+  "deployment": false,
+  "edges": [
+    [
+      "WorkspaceBudget",
+      "StaticGrid",
+      "constraint"
+    ],
+    [
+      "USO",
+      "StaticGrid",
+      "constraint"
+    ],
+    [
+      "StaticGrid",
+      "PartialReduction",
+      "derivation"
+    ],
+    [
+      "PartialReduction",
+      "OutputConversion",
+      "codegen"
+    ],
+    [
+      "StaticGrid",
+      "TIME",
+      "performance"
+    ],
+    [
+      "PartialReduction",
+      "TIME",
+      "performance"
+    ],
+    [
+      "OutputConversion",
+      "TIME",
+      "performance"
+    ]
+  ],
+  "evidence": {
+    "commitment": "fab5c8a26a082b1a56c1e10936c74a83a5e321f0",
+    "forecast": "64281460328d6e569fa99af57f236e425ae0a200",
+    "forecast_sha256": "e05cc3d7c6a86ae14427808f25db52990d6602139b2acb4068517d9463adef78",
+    "hashes": {
+      "commitment.json": "35ebc0e47cac5caf533789a8be8293668c8442946efeb46820b40094f1842c3a",
+      "gate.json": "1edac86e218bbac7528d7feb3f9d7ba23e4cddd8f66c8a43123a1bcebe92ad72",
+      "jobs.json": "be4c757b958e04f158fc0033ee8e045788eaca94e200db77e14f17f5ba75d837",
+      "labels.jsonl": "13750eb4901884c47093e533fa96825ef5fe52587aabe679add527b6d44b79c4",
+      "packets.json": "5a4d59adf143e6fd2dc9a5697bbc020d0e8fdfc33b4fbd1fa89ce96adeaff74b",
+      "plan.json": "3221aadd940d145083ef1422a7f6e2a604c335abbca8ad04ce0100e3e54051b3",
+      "release.json": "e563a03c37508bf43ff51315dc6c9be9aff3c97342b53aa9f54026937b3c8115",
+      "reveal.json": "d6fe633dd7e49430d3b09743e0a15ded27b319988cbe5428b900b37b1d7497d0",
+      "score.json": "72c8be81dcbb5b7d46af3a5acf08962577c1b3c1d359d4467a68b74e1a70c2dd",
+      "screen.json": "832e32661946438024ad2c91dda74bcc233f93db3915c59840a42e3303345c48"
+    },
+    "price_source": {
+      "all_sha256": "5f0f73f7a7a660ab94b3653a5011aa4328d968632e166920868a4b372a11fbe1",
+      "bound_sha256": "83c63683ef001398ed4d63efba8a7d5cdfa7387faab8c02f88c9476fb6b5d73a",
+      "caveat": "Double: actual 8 B; unmodified F0 split store charges 4 B (shared/origami/src/origami/gemm.cpp:2560-2567).",
+      "freeze": "359f4dadf66a6b002584ec1c7d41616be1d89a93",
+      "freeze_sha256": "a806dcc13296944498fac481510f436dc0406913f0670cfc07243ddbc2f6d07a",
+      "offer": "4281dd15b2b43df9fbaeb36b0ee764035e790b90",
+      "path": "USO1 + WorkspaceBudget -> StaticGrid/StreamK uniform split -> serialized grid, reduction, partial traffic and conversion -> Origami static_region_model (fixup only) -> TIME",
+      "prices_sha256": "0319fcff23d70c55debdd724ac0e4154d11b9dd2d3542ca3762d1b981b2d11f0",
+      "product": "aae621c0749115cd162dd157a619ea5cc441b9c3",
+      "regime": "gfx942, 304 CU, stock dense Double SK3 GA4, batch one, USO1, no override, S=256 MiB, T=0",
+      "supply_sha256": "45e4f9bd2652f76ff54f8c4a0423ff00d11b7edf4953492b1e915bf34824a971"
+    },
+    "reveal": "e60b0636fd55f01f596d373dba540f6cc88badce"
+  },
+  "invariant": "same UID, image, main, tile, DU, GSU 0, USO1, WGM; no search or new assembly",
+  "measured_delta": null,
+  "metrics": {
+    "C": [
+      "PT_G_0",
+      "PT_G_1",
+      "PT_G_2",
+      "PT_G_3",
+      "PT_G_4",
+      "PT_G_5",
+      "PT_G_6",
+      "PT_G_7",
+      "PT_B_0",
+      "PT_B_1",
+      "PT_B_2",
+      "PT_B_3",
+      "PT_B_4",
+      "PT_B_5",
+      "PT_B_6",
+      "PT_B_7",
+      "PT_W_0",
+      "PT_W_1",
+      "PT_W_2",
+      "PT_W_3",
+      "PT_W_4",
+      "PT_W_5",
+      "PT_W_6",
+      "PT_W_7",
+      "PT_DUTY"
+    ],
+    "R": [
+      "SQ_WAVES_sum",
+      "TCP_TOTAL_READ_sum",
+      "TCP_TOTAL_WRITE_sum",
+      "TCP_TCC_READ_REQ_sum",
+      "TCP_TCC_WRITE_REQ_sum",
+      "TCC_EA0_RDREQ_sum",
+      "TCC_BUBBLE_sum",
+      "TCC_EA0_RDREQ_32B_sum",
+      "TCC_EA0_WRREQ_sum"
+    ],
+    "W": [
+      "SQ_WAVES_sum",
+      "TCP_TOTAL_READ_sum",
+      "TCP_TOTAL_WRITE_sum",
+      "TCP_TCC_READ_REQ_sum",
+      "TCP_TCC_WRITE_REQ_sum",
+      "TCC_HIT_sum",
+      "TCC_MISS_sum",
+      "TCC_EA0_WRREQ_sum",
+      "TCC_EA0_WRREQ_64B_sum"
+    ]
+  },
+  "nodes": [
+    "WorkspaceBudget",
+    "StaticGrid",
+    "StreamK",
+    "USO",
+    "PartialReduction",
+    "OutputConversion",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "after": 0,
+      "before": 268435456,
+      "node": "WorkspaceBudget",
+      "op": "rewire"
+    },
+    {
+      "condition": "uniform split p>1",
+      "node": "PartialReduction",
+      "op": "remove"
+    },
+    {
+      "condition": "parallel only",
+      "node": "OutputConversion",
+      "op": "remove"
+    }
+  ],
+  "path": "USO1 + WorkspaceBudget -> StaticGrid/StreamK uniform split -> serialized grid, reduction, partial traffic and conversion -> Origami static_region_model (fixup only) -> TIME",
+  "peers": {
+    "add11/attribution.py": "51a1252f4bdf7e9640c6b9369be53953490992a501c948a49b14f3916da78a23",
+    "add11/capture.py": "1c9f2681593f5a24fe0648877c0367aa06d6b8dc5368d55ec1ff16034fcc8249",
+    "add11/p4_run.py": "2cbf6f9fe035755c371f900c869c10e36ea3cfce425da2c1873e82b97e9421f8",
+    "add11/p4_score.py": "3bd1053ba807cddfea63db3f1e17df5a8a7d2833f025d33a24d7e1d89f4ce4b8",
+    "add11/probe.patch": "be9bc261a128c7408e8595d6221202ac44f2a502faf6538baa7b7791fddcd503",
+    "add11/reader.py": "d1d6b4e1294267c44b8b3647fd3162ac575f38770d3fffc3d93b30f3ba1623d5",
+    "sk11/capture.py": "6129128252d5b7c3bd39ef9d307ff752d9085661c3e0598aca6f38de7411343d",
+    "sk11/census.py": "61b21539b987ff8d6d47b64c032e25f70da44b192b8967097f75492889009431",
+    "sk11/controller.py": "5bd0b983c59c97efafc0fa37ba0047daa7006f3860371fe99874d861553b1d8a",
+    "sk11/double.patch": "5ec8f9143e67b569fe532591e677ed2a8a3de1915a1ed9c8bb579ada642f3a66",
+    "sk11/jobs.py": "865aed56a2701768442556b1e7e223b31b6389d34b080e277a80514e27460c92",
+    "sk11/packets.py": "25472bc1a02cc1ee4f28b3ebaf7b4040077a12d51c93092f18e3e09b7af1bd41",
+    "sk11/price.py": "cf81b6fb78b73875b36bc2643d696cfc52c2e790639eb281a159cc47ceaff8a9",
+    "sk11/project.py": "959cd93474e350eb4ef58bc453b0443f54914a560653a6ed1ff0c9bea4a4a086"
+  },
+  "predicted_delta": {
+    "L15P": {
+      "bodies": 168,
+      "jobs_sha256": "79a6b22cfb9c4afafa66bb8399781d260e4602b75e3e05dab03ddcbb96dd324a",
+      "kind": "parallel",
+      "passes": "CRW",
+      "path": "graph/attr11/t27/l15p-predicted.jsonl",
+      "sha256": "1149d5fdc957412d873b9806a256ffad2bee8ce7b4da39f73fdcc439c9649a1f"
+    },
+    "L15T": {
+      "bodies": 88,
+      "jobs_sha256": "cbd0ee6de9121c2b3f5824fcdd78c0ac425649b8561b28d8158db65769d0c958",
+      "kind": "tree",
+      "passes": "CRW",
+      "path": "graph/attr11/t27/l15t-predicted.jsonl",
+      "sha256": "08ebf0eef9b4ccdb167c0eb20a8169cbd22bc64790bab665aa5d11e4b5f83d9f"
+    }
+  },
+  "regime": "gfx942, 304 CU, stock dense Double SK3 GA4, batch one, USO1, no override, S=256 MiB, T=0, zero A/B hints, L15 disjoint sample",
+  "schema": "attr11/t27/forecast/1",
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/attr11/common.py": "1ccee480bd2f9b995a765e812b409365cac14e3ddfe787259625f1da6e46713e",
+    "tools/attr11/run.py": "506f9a90ce9895812080ac82f54d61f028e52ed0fd2bbb80351b5a977a4bb1e0",
+    "tools/attr11/run27.py": "c1a418571c4268f9d5701090adcf9c760b18ad6052af6c026117c0511da56793",
+    "tools/attr11/suite27.py": "a838ba9cb39e20c90d68d79dc0ff91af2e999afb8c9e16477939c13e5de2fd90",
+    "tools/ga3_10/clock_run.py": "2b82d8d818901f99ce0c0d21170cc1ab8eefb9915bba626e5896008206d65e23",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+  },
+  "status": "exposed analysis only",
+  "structural_changes": [],
+  "units": "F0 percent 100*(T/S-1), tile/post/total native cycles, partial_bytes both ways, padded FLOPs"
+}
