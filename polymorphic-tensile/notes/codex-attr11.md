@@ -943,3 +943,43 @@ with the controller declining new chunks after 04:39. No change to the
 frozen evidence, questions or five-minute ceiling. Continue back-to-back
 in T19 order and yield at the boundary for the evaluator's L15 window;
 L15 data are not part of this study. `tools/attr11/queue.sh:window,admit`.
+
+## T23. L8 Float GA2 clocks and winning signs [measured, exposed]
+
+**There is clock support on five new matching wins; none runs at a
+higher clock.** This is different evidence from T17, which still has
+zero supported clocks among its original 435 wins. On L8, 7/1,476
+resolved additions win; six retain that sign under profiling. On those
+six, all save main busy cycles (median log change −.112), four despite
+worse service, two with better service. **All six increase EA requests**
+and pay a positive post charge. The joint clock/duty decomposition is
+available for five: the clock cost increases in all five, duty cost
+decreases in four. These are counts on a small intersection, not an
+enablement rule. F2+GA3 calls 235 gains: 2 wins, 224 losses and 9
+unresolved. Its 1,247 sign hits fall short of always-slower's 1,469.
+
+**Coverage and selection.** 1,565/1,567 profiled totals, 1,510 all-six;
+613 S clocks, 632 T, 611 pairs, 555 all-six pairs. The first-pass
+S/T time medians on pairs are 514/558 µs, versus 27/45 µs on nonpairs.
+Measured paired levels 1.686→1.712 GHz, F0 1.873→1.857. Median absolute
+log error pooled over both endpoints falls from .211 for nominal to .097
+for F0. Median log GHz change is **+.0087** measured vs **−.0086**
+predicted, ρ +.106 (all-six +.081). No pressure extension on Float.
+Across all profiled totals the median helper fraction is 15.73%,
+median profile-minus-label gap −.0123.
+
+`graph/attr11/t19/l8a-{traffic,clocks,mechanisms}.jsonl:1`, `l8a-c.jsonl:1–1567`,
+`runs.jsonl:15–21`, `tools/attr11/report.py:confirmed_wins`,
+`tools/attr11/mechanisms.py:attach,clocks,summary`.
+
+## T24. L7 BF16 B-gradient additions [measured, exposed]
+
+**The ordering transfers to the gradient panel.** 370/384 valid pairs.
+Total EA vs F0 **+.577 [.494,.649]**, main reads **−.090 [−.186,+.009]**,
+paired difference **+.666 [.543,.787]**. Post reads +.632, post writes
++.615, TCP→TCC writes +.625. Total vs F2+GA3 falls to **+.452
+[.358,.536]**, paired decrease **.125 [.079,.171]**. No undefined
+draws. Unlike Float, Fp and F2 coincide here (ρ +.554). The remaining
+EA association is still positive after adding refill, even though that
+step improves the error. `graph/attr11/t19/l7a-ranks.json:primary,prior,cells[0]`,
+`l7a-r.jsonl:1–384`, `runs.jsonl:22–23`; T19 intervals, T21 price steps.

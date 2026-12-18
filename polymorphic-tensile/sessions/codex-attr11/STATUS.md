@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T1–18 complete. T19 pin fa274607159; T22 L8 GA2 R/W complete, C running. 01:59 steering acknowledged; immediate queue handover after C 1024–1280.
-Next: Back-to-back L7 then L9 GA2, L8 then L9 then L11 GA3. Yield to L15 and HOLD. Acquisition stop extended to 04:45; finish by 05:30 PST.
+Done: T1–18 complete. T19 pin fa274607159; T23 L8 GA2 full, T24 L7 R complete. 5,085 pass jobs, 1,917 events audited. Base df34e2249c6 merged without rebase. 01:59 steering acknowledged.
+Next: Back-to-back L7 W/C then L9 GA2, L8 then L9 then L11 GA3. Yield to L15 and HOLD. Acquisition stop 04:45; finish by 05:30 PST.
 Blockers: None.
-Last-updated: 2026-12-18T02:01:06-08:00
+Last-updated: 2026-12-18T02:07:46-08:00
 
 Summary:
-L8 GA2: 1,510 R / 1,508 W / 1,456 joint; 112/112 calibrations.
-L8 GA2 F0 residual vs EA +.677 [.644,.707], main reads −.056.
-F2 already down to +.378, F2+GA3 +.305; paired Δ −.371.
-01:59 ACK: extend to 04:45, yield for L15. No overflow.
+L8 GA2: six matching wins all save busy work and increase EA.
+Five have clock support; all five clocks slow. No gain rule.
+L7 F0 residual vs EA +.577 [.494,.649], F2+GA3 +.452.
+01:59 ACK: continuous T19 queue, yield for L15. No overflow.

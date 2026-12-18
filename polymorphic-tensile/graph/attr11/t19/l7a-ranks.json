@@ -1,0 +1,438 @@
+{
+  "cells": [
+    {
+      "bodies": 384,
+      "cell": "GA2/add",
+      "dtype": "all",
+      "panel": "L7",
+      "price": {
+        "always_slower": 379,
+        "methods": {
+          "F0": {
+            "abs_gap": 0.204401771293,
+            "delta_error": 0.0,
+            "gains": {
+              "calls": 8,
+              "losses": 3,
+              "precision": 0.125,
+              "unresolved": 4,
+              "wins": 1
+            },
+            "gap": 0.204401771293,
+            "hits": 377,
+            "measured": 0.635954821824,
+            "n": 384,
+            "predicted": 0.395546407931,
+            "rho": 0.835471838866,
+            "shift": {
+              "median": 0.0,
+              "n": 384,
+              "negative": 0,
+              "positive": 0
+            }
+          },
+          "F2+GA3": {
+            "abs_gap": 0.160775608444,
+            "delta_error": -0.043626162849,
+            "gains": {
+              "calls": 13,
+              "losses": 8,
+              "precision": 0.076923076923,
+              "unresolved": 4,
+              "wins": 1
+            },
+            "gap": 0.160775608444,
+            "hits": 372,
+            "measured": 0.635954821824,
+            "n": 384,
+            "predicted": 0.422151639052,
+            "rho": 0.82854239429,
+            "shift": {
+              "median": 0.032249432144,
+              "n": 384,
+              "negative": 72,
+              "positive": 237
+            }
+          },
+          "Fp": {
+            "abs_gap": 0.22889265313,
+            "delta_error": 0.024490881837,
+            "gains": {
+              "calls": 13,
+              "losses": 8,
+              "precision": 0.076923076923,
+              "unresolved": 4,
+              "wins": 1
+            },
+            "gap": 0.22889265313,
+            "hits": 372,
+            "measured": 0.635954821824,
+            "n": 384,
+            "predicted": 0.357819189558,
+            "rho": 0.853062163033,
+            "shift": {
+              "median": 0.0,
+              "n": 384,
+              "negative": 113,
+              "positive": 77
+            }
+          }
+        },
+        "n": 384,
+        "resolved": 380,
+        "wins": 1
+      },
+      "requests": {
+        "ea_main_read": {
+          "median": 4.941368637299,
+          "n": 370,
+          "negative": 45,
+          "positive": 324,
+          "rho": {
+            "F0": -0.089714235964,
+            "F2+GA3": -0.133427977975,
+            "Fp": -0.147851868699
+          }
+        },
+        "ea_read": {
+          "median": 51.164132917029,
+          "n": 370,
+          "negative": 3,
+          "positive": 367,
+          "rho": {
+            "F0": 0.585644338705,
+            "F2+GA3": 0.438117152061,
+            "Fp": 0.543386157836
+          }
+        },
+        "ea_total": {
+          "median": 112.567963067491,
+          "n": 370,
+          "negative": 1,
+          "positive": 369,
+          "rho": {
+            "F0": 0.576757218727,
+            "F2+GA3": 0.451934558976,
+            "Fp": 0.553681220501
+          }
+        },
+        "ea_write": {
+          "median": 69.552974330815,
+          "n": 370,
+          "negative": 0,
+          "positive": 370,
+          "rho": {
+            "F0": 0.548280197889,
+            "F2+GA3": 0.458416591597,
+            "Fp": 0.550421370026
+          }
+        },
+        "post_reads": {
+          "median": 32.239235364474,
+          "n": 370,
+          "negative": 0,
+          "positive": 370,
+          "rho": {
+            "F0": 0.63220121048,
+            "F2+GA3": 0.509372840068,
+            "Fp": 0.604334700883
+          }
+        },
+        "post_writes": {
+          "median": 15.796176970951,
+          "n": 370,
+          "negative": 0,
+          "positive": 370,
+          "rho": {
+            "F0": 0.615314306786,
+            "F2+GA3": 0.502748233618,
+            "Fp": 0.595382366283
+          }
+        },
+        "tcp_read": {
+          "median": 31.651830485579,
+          "n": 370,
+          "negative": 6,
+          "positive": 364,
+          "rho": {
+            "F0": 0.522956182137,
+            "F2+GA3": 0.348825441048,
+            "Fp": 0.498303326007
+          }
+        },
+        "tcp_write": {
+          "median": 62.944712462249,
+          "n": 370,
+          "negative": 0,
+          "positive": 370,
+          "rho": {
+            "F0": 0.625307671765,
+            "F2+GA3": 0.47877377406,
+            "Fp": 0.589887530667
+          }
+        }
+      }
+    },
+    {
+      "bodies": 384,
+      "cell": "GA2/add",
+      "dtype": "bf16/bf16/bf16",
+      "panel": "L7",
+      "price": {
+        "always_slower": 379,
+        "methods": {
+          "F0": {
+            "abs_gap": 0.204401771293,
+            "delta_error": 0.0,
+            "gains": {
+              "calls": 8,
+              "losses": 3,
+              "precision": 0.125,
+              "unresolved": 4,
+              "wins": 1
+            },
+            "gap": 0.204401771293,
+            "hits": 377,
+            "measured": 0.635954821824,
+            "n": 384,
+            "predicted": 0.395546407931,
+            "rho": 0.835471838866,
+            "shift": {
+              "median": 0.0,
+              "n": 384,
+              "negative": 0,
+              "positive": 0
+            }
+          },
+          "F2+GA3": {
+            "abs_gap": 0.160775608444,
+            "delta_error": -0.043626162849,
+            "gains": {
+              "calls": 13,
+              "losses": 8,
+              "precision": 0.076923076923,
+              "unresolved": 4,
+              "wins": 1
+            },
+            "gap": 0.160775608444,
+            "hits": 372,
+            "measured": 0.635954821824,
+            "n": 384,
+            "predicted": 0.422151639052,
+            "rho": 0.82854239429,
+            "shift": {
+              "median": 0.032249432144,
+              "n": 384,
+              "negative": 72,
+              "positive": 237
+            }
+          },
+          "Fp": {
+            "abs_gap": 0.22889265313,
+            "delta_error": 0.024490881837,
+            "gains": {
+              "calls": 13,
+              "losses": 8,
+              "precision": 0.076923076923,
+              "unresolved": 4,
+              "wins": 1
+            },
+            "gap": 0.22889265313,
+            "hits": 372,
+            "measured": 0.635954821824,
+            "n": 384,
+            "predicted": 0.357819189558,
+            "rho": 0.853062163033,
+            "shift": {
+              "median": 0.0,
+              "n": 384,
+              "negative": 113,
+              "positive": 77
+            }
+          }
+        },
+        "n": 384,
+        "resolved": 380,
+        "wins": 1
+      },
+      "requests": {
+        "ea_main_read": {
+          "median": 4.941368637299,
+          "n": 370,
+          "negative": 45,
+          "positive": 324,
+          "rho": {
+            "F0": -0.089714235964,
+            "F2+GA3": -0.133427977975,
+            "Fp": -0.147851868699
+          }
+        },
+        "ea_read": {
+          "median": 51.164132917029,
+          "n": 370,
+          "negative": 3,
+          "positive": 367,
+          "rho": {
+            "F0": 0.585644338705,
+            "F2+GA3": 0.438117152061,
+            "Fp": 0.543386157836
+          }
+        },
+        "ea_total": {
+          "median": 112.567963067491,
+          "n": 370,
+          "negative": 1,
+          "positive": 369,
+          "rho": {
+            "F0": 0.576757218727,
+            "F2+GA3": 0.451934558976,
+            "Fp": 0.553681220501
+          }
+        },
+        "ea_write": {
+          "median": 69.552974330815,
+          "n": 370,
+          "negative": 0,
+          "positive": 370,
+          "rho": {
+            "F0": 0.548280197889,
+            "F2+GA3": 0.458416591597,
+            "Fp": 0.550421370026
+          }
+        },
+        "post_reads": {
+          "median": 32.239235364474,
+          "n": 370,
+          "negative": 0,
+          "positive": 370,
+          "rho": {
+            "F0": 0.63220121048,
+            "F2+GA3": 0.509372840068,
+            "Fp": 0.604334700883
+          }
+        },
+        "post_writes": {
+          "median": 15.796176970951,
+          "n": 370,
+          "negative": 0,
+          "positive": 370,
+          "rho": {
+            "F0": 0.615314306786,
+            "F2+GA3": 0.502748233618,
+            "Fp": 0.595382366283
+          }
+        },
+        "tcp_read": {
+          "median": 31.651830485579,
+          "n": 370,
+          "negative": 6,
+          "positive": 364,
+          "rho": {
+            "F0": 0.522956182137,
+            "F2+GA3": 0.348825441048,
+            "Fp": 0.498303326007
+          }
+        },
+        "tcp_write": {
+          "median": 62.944712462249,
+          "n": 370,
+          "negative": 0,
+          "positive": 370,
+          "rho": {
+            "F0": 0.625307671765,
+            "F2+GA3": 0.47877377406,
+            "Fp": 0.589887530667
+          }
+        }
+      }
+    }
+  ],
+  "panel": "L7",
+  "primary": {
+    "bodies": 384,
+    "cases_sha256": "6466505d67baa46772ca21c04c2061680eba5fde08d3b421f2ba9420a7c74ad6",
+    "draws": 10000,
+    "measures": {
+      "F0_minus_F2+GA3": {
+        "draws": 10000,
+        "estimate": 0.124822659751,
+        "interval95": [
+          0.078963450221,
+          0.171400607327
+        ],
+        "positive": true,
+        "undefined": 0
+      },
+      "main_read_F0": {
+        "draws": 10000,
+        "estimate": -0.089714235964,
+        "interval95": [
+          -0.185705871207,
+          0.009359139091
+        ],
+        "positive": false,
+        "undefined": 0
+      },
+      "total_F0": {
+        "draws": 10000,
+        "estimate": 0.576757218727,
+        "interval95": [
+          0.494106944712,
+          0.648760465839
+        ],
+        "positive": true,
+        "undefined": 0
+      },
+      "total_F2+GA3": {
+        "draws": 10000,
+        "estimate": 0.451934558976,
+        "interval95": [
+          0.357604391915,
+          0.536339131097
+        ],
+        "positive": true,
+        "undefined": 0
+      },
+      "total_minus_main": {
+        "draws": 10000,
+        "estimate": 0.666471454691,
+        "interval95": [
+          0.542950346306,
+          0.786825883566
+        ],
+        "positive": true,
+        "undefined": 0
+      }
+    },
+    "n": 370,
+    "seed": 11114
+  },
+  "prior": {
+    "changed": {
+      "F0->F2+GA3": 309,
+      "F0->Fp": 190,
+      "F2->F2+GA3": 283,
+      "Fp->F2": 0
+    },
+    "methods": {
+      "F0": {
+        "median_error": 0.204401771293,
+        "rho_total_ea": 0.576757218727
+      },
+      "F2": {
+        "median_error": 0.22889265313,
+        "rho_total_ea": 0.553681220501
+      },
+      "F2+GA3": {
+        "median_error": 0.160775608444,
+        "rho_total_ea": 0.451934558976
+      },
+      "Fp": {
+        "median_error": 0.22889265313,
+        "rho_total_ea": 0.553681220501
+      }
+    },
+    "scope": "Historical context only; F2 intermediate not a T19 primary."
+  },
+  "schema": "attr11/t19/ranks/1"
+}
