@@ -897,3 +897,15 @@ secondaries − F0 and − zero. Draw 9421107 and bootstrap 11007 (separate
 from GF), E1 rule, no timing before full alias closure and both main
 and bias side-output checks at both S and T. E20 commands with
 `--extension x2g` and its own binary after E21 disclosure. Not open.
+
+## E26. L6 blind gate and L5 forecast receipt [before timing]
+
+E20 attempt 1 at `e88b6f80db6`, pool 4–5 as in E7. L6: 1,893 bodies,
+120 batches, 15,144 bitwise checks and zero timing slots. See
+`graph/eval11/l6-gate.json:run,batches,rows` SHA-256 `f80e0255b753…`.
+This completes all 47,144 untimed second-wave checks. L5 E9 `--issue
+codex-cover11=ad7bc3c4f4a` at `48a0925a815`: peer push 21:41:14 PST,
+`graph/eval11/l5-release.json:registration,peers,rows` SHA-256
+`5e5b7bd1100f2f721ca9c0bfaa21042608d4b0f1853eba18b150591ca3dc3c77`.
+Verified E23's ST digest and F0, Fp, F2, F2+GA3, zero on every row.
+P7 remains open on L6. No timing yet.
