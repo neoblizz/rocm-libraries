@@ -4,7 +4,7 @@
 import argparse
 
 from attr11 import diagnostics as stats
-from attr11 import mechanisms, released, traffic
+from attr11 import asymmetry, mechanisms, released, traffic
 from graph_origami.evidence import encode, publish, require
 from perfwave9.panel import compact
 
@@ -30,8 +30,10 @@ def by_panel(panel, write, traffic_only):
     peer = traffic.bind(panel, data, forecast)
     if not traffic_only:
         mechanisms.bind(panel, data, forecast)
+        if panel == 'L4':
+            asymmetry.bind(data, forecast)
     records, main, draws = [], {}, {}
-    clocks, profiles = [], []
+    clocks, profiles, charges = [], [], []
     for group, rows in stats.groups(data):
         measured = traffic.summary(rows)
         price = stats.prices(rows)
@@ -47,6 +49,8 @@ def by_panel(panel, write, traffic_only):
         if not traffic_only:
             clocks.append(dict(**group, clock=mechanisms.clocks(rows)))
             profiles.append(dict(**group, **mechanisms.summary(rows)))
+            if panel == 'L4' and group['cell'].startswith('GA2/'):
+                charges.append(dict(**group, **asymmetry.summary(rows)))
     if draws:
         save('l4-bootstrap.json', dict(seed=stats.SEED, draws=stats.DRAWS, cells=draws), write)
     if peer:
@@ -55,6 +59,8 @@ def by_panel(panel, write, traffic_only):
     if not traffic_only:
         save(panel.lower() + '-clocks.jsonl', clocks, write)
         save(panel.lower() + '-mechanisms.jsonl', profiles, write)
+        if charges:
+            save('l4-ga2.jsonl', charges, write)
     return labels
 
 

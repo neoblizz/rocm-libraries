@@ -296,3 +296,80 @@ under-lock idle check for one chunk (`PT_REFUSED_GPU`), then offer them
 again. `graph/attr11/runs.jsonl:15–16` show 280 cases on five lanes,
 then 336 on six; `attempts.jsonl` retains the failures. No change to
 the frozen worker, shots, controls, or 5-minute cap. No overflow used.
+
+## T7. L4 clocks and GA2: where the correction goes [measured, exposed]
+
+**The GA2 removal gain is mainly a correction to the predicted main,
+not a better helper price.** On additions the mean main price barely
+moves. The helper's *relative* charge shrinks even though it is already
+too small vs the profile. This is arithmetic, not evidence that the clock
+mechanism itself is right. No price changes.
+
+T6 decomposition in log-cost units, **means** over the same C-valid
+bodies in each direction. The last three contributions sum to the signed
+residual before rounding. See `graph/attr11/l4-ga2.jsonl:1–2` (exact
+type breakdown rows 3–42). These are not the all-500 median absolute
+errors in T5, and the unprofiled minus profiled difference is substantial.
+
+| GA2 / C n | Price | Billed main | Billed post | Main error | Post error | Observed − profile | Residual |
+|---|---|---:|---:|---:|---:|---:|---:|
+| add / 486 | F0 | +.1233 | +.2605 | +.0510 | +.1394 | +.0866 | +.2770 |
+| add / 486 | Fp8 | +.1257 | +.2403 | +.0487 | +.1595 | +.0866 | +.2948 |
+| remove / 491 | F0 | +.4893 | −.0915 | −.1619 | −.1043 | +.0505 | −.2158 |
+| remove / 491 | Fp8 | +.3787 | −.0822 | −.0513 | −.1136 | +.0505 | −.1144 |
+
+* Add: mean profiled work +.2200, service −.0457, main +.1743,
+  post +.3999. Median grid 256→512. Median observed post share of
+  profiled split durations 33.6%. On R∩C (479) EA Δ ranks Fp8
+  **main error** +.446, post error only +.115, observed−profile +.290.
+  The largest offset need not cause most of the variation.
+* Remove: work −.1678, service +.4952, main +.3274, post −.1958.
+  Median grid 256→128. Median split post share 14.9%. Fp8's mean main
+  correction −.1106 helps, despite a +.0092 change in relative post
+  charge in the wrong direction. The helper's absolute model cost does
+  not change: its log share depends on the main cost.
+
+**Verified replay.** `tools/attr11/native.py:helper,endpoint,extract`
+hash-checks the phase-11 binding (Origami `596d61bbfae`) and links only
+`tools/splitcost/native.cpp` to read `tools/splitcost/service.hpp:native_post_cycles`.
+It reproduces **all 6,000** main-grid endpoint total charges and GHz
+exactly: two endpoints × 1,000 GA2 × F0/reuse/Fp8. It checks the graph
+closure against serialized launches and `5cc0145d92f:graph/cover11/held-l4.json:rows`.
+`tools/attr11/asymmetry.py:costs,attach` checks the residual identity per
+body. See `graph/attr11/l4-native.json` and `l4-native.jsonl:1–1000`.
+`tools/attr11/cpu.sh python3 -B -m attr11.native` replays with the
+existing phase-11 analytical build; `tools/attr11/cpu.sh python3 -B -m attr11.atlas --panel L4`
+needs only committed files and the upstream evidence pins.
+
+**Dispatch GHz on L4.** S/T support separately; P = ≥4 matched blocks,
+P6 all six. Medians on P only. Δ is log(T/S GHz), not a cost. Level
+absolute log error pools S and T on P with two entries per body.
+
+| Cell | S / T / P / P6 | Measured S→T | Fp8 S→T | Median measured / Fp8 Δ | Δ ρ | Level error nominal / F0 / reuse / Fp8 |
+|---|---|---|---|---|---:|---|
+| GA2 add | 9 / 11 / 9 / 9 | 1.414→1.452 | 1.121→1.013 | +.010 / −.101 | .921 | .382 / .268 / .073 / .286 |
+| GA2 remove | 51 / 130 / 51 / 49 | 1.475→1.846 | 1.111→1.581 | +.225 / +.337 | .220 | .219 / .198 / .045 / .189 |
+| GA3 add | 18 / 42 / 18 / 16 | 1.363→1.390 | 1.133→1.033 | +.011 / −.106 | .143 | .424 / .301 / .032 / .252 |
+| GA3 remove | 11 / 74 / 11 / 9 | 1.355→1.714 | 1.064→1.526 | +.235 / +.373 | .218 | .311 / .252 / .015 / .177 |
+
+`graph/attr11/l4-clocks.jsonl:1–4`, `l4-c.jsonl:1–2000`,
+`runs.jsonl:controls` and `l4-mechanisms.jsonl:1–4`. **89/2,000** pairs,
+83 with all six. Long dispatches only: GA2 add paired vs unpaired
+median original S timing 253 vs 16 µs. 48/49 calibration sets passed;
+one invalid offset/busy control excludes all its 56 cases even from
+service; no replacements. 1,944 main/service decompositions remain.
+The paired subset favors reuse over Fp8 for level error in every cell,
+**not** the same ordering as all-body latency error. GA2 add's high Δρ
+is just nine points and its median Δ goes the wrong way. Removals have
+faster clocks **and worse service**: median clock/duty costs −.216/+.683
+on GA2 and −.227/+.633 on GA3, not evidence for extrapolating to short
+launches. Thus a pure frequency explanation fails on this support.
+
+**L4 signs.** No resolved addition wins. GA2 removal: 83/84 wins have
+valid profiles, 78 also win there, and **74 of those 78** do not have a
+faster main. Median post cost −.406 on wins vs −.122 on losses. GA3
+removal: 65/66 profiled wins, but only 44 have a matching sign. Work
+−.652 vs −.397 on wins vs losses; service penalty +.610 vs +.618.
+There is no separate helper in those GA3 launch packets. The profiler
+is useful for attribution but not reliable enough to relabel gains.
+`graph/attr11/l4-mechanisms.jsonl:2,4` has counts and sign concordance.

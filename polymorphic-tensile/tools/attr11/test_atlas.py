@@ -1,8 +1,10 @@
 """Usage: PYTHONPATH=tools python3 -m pytest -q tools/attr11/test_atlas.py."""
 
+from math import log
+
 import pytest
 
-from attr11 import diagnostics, mechanisms, released, traffic
+from attr11 import asymmetry, diagnostics, mechanisms, released, traffic
 
 
 def test_scorecard_denominators():
@@ -90,3 +92,18 @@ def test_clock_changes_have_frequency_not_cost_sign():
     assert row['ghz_change'] > 0 > row['split_clock']
     with pytest.raises(ValueError, match='accounting'):
         mechanisms.attach(row, dict(counter, split=dict(counter['split'], main=.2)))
+
+
+def test_native_main_and_charge_have_opposite_shifts():
+    record = dict(S=dict(total=dict.fromkeys(asymmetry.METHODS, 100.), post=0),
+                  T=dict(total={'F0': 150., 'Fp-reuse': 135., 'Fp8': 120.}, post=30.))
+    prices = {method: log(value / 100) for method, value in record['T']['total'].items()}
+    row = dict(cell='GA2/add', natural=1, predicted=prices, residual={key: .4 - value for key, value in prices.items()},
+               bill_full=.3, bill_main=.1, bill_post=.2, profile_gap=-.1)
+    asymmetry.attach(row, record)
+    costs = row['Fp8_costs']
+    assert costs['shift_post'] > 0 > costs['shift_main']
+    assert costs['shift_main'] + costs['shift_post'] == pytest.approx(prices['Fp8'] - prices['F0'])
+    assert costs['residual'] == pytest.approx(costs['main_error'] + costs['post_error'] + .1)
+    with pytest.raises(ValueError, match='residual identity'):
+        asymmetry.attach(dict(row, profile_gap=.1), record)
