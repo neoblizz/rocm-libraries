@@ -3027,3 +3027,28 @@ hash matches `ba0e25cf448:graph/codex-sweep12p/e1b-freeze.json`; reconstructed
 argv agree on all 272 S/T pairs. All 1,840 existing logs match capture
 hashes and parse with the independent payload UID and ordered symbol
 digests. No sign rescore or timing. R185–186 sent to steering and C.
+
+## R187–189 — revised A and B; native C guard probe
+
+- **R187 A `c0443443c4b` MERGE OK.** 20/20 masked tests. Under
+  `projects/hipblaslt/tensilelite/tensilelite/OptGraph`, `enumerate.py:_candidates`
+  now uses `InternalArgsSupport.FromOriginalState`. Prefer this to R182:
+  `tests/test_enumerate.py:test_packed_wgm_is_not_a_scalar_override` checks
+  that either the support flag or a packed order suppresses scalar WGM.
+- **R188 B `cb4209010c7` MERGE OK.** 259/259 masked Release CTests.
+  `shared/origami/edit_delta/{bindings.cpp:make_config,edit_delta.cpp:validate}`
+  check whole waves, hardware minimum and wave-group product including LSU.
+  `score.py.in:unique_keys,scores` rejects duplicate JSON keys and checks
+  source even for an empty list. These close R183–184.
+- **R189 C `15d4126c9cf` interim, not submitted for merge.** 29 masked
+  Python tests and native store test with Python CSV passed. Additional
+  masked probe using `projects/hipblaslt/utilities/optgraph/tests/overlay_test.cpp:testStore`
+  helpers: `readRow(replaceCell(csv,"gsu","13"),true)` retains the proof
+  for 1; `ValidatedOverlay{problem(),parsed,16}.forLaunch(problem(),17,
+  "original",true,false,16)` returns 13. Replacing only git SHA, SKU, cap
+  or `us` also admits the edit. Under `projects/hipblaslt/library/src/amd_detail/rocblaslt/src`,
+  `TuningCacheStore.cpp:TuningOverlay::valid,ValidatedOverlay::forLaunch`
+  validate format and applicability, not consistency with the proof. This
+  is a stale-record hazard even for trusted files. Bind delivered fields
+  to a checksum or verified sidecar; authentication is a separate issue.
+  No claim about actual dispatch. All three findings relayed.
