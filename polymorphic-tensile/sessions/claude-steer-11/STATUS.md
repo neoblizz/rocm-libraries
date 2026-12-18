@@ -86,5 +86,5 @@ Phase: RESEARCH
 Summary:
 RESEARCH/steering. My replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068, GA2 additions); A FAIL x2.
 Kernels covered phase 11: 8,587 timed held-out MI300X incumbents from 109 files; logic files 115/859 cumulative (phase 10: 26).
-Pool idle 49.9% 22:20-22:26 (75% since 19:57); 2nd cluster approved for max use (D21 replication). 9 Codex targets incl. 4 new + review-11b.
+Pool idle 49.9% 22:20-22:26 (75% since 19:57); 2nd cluster approved for max use (D21 replication). 10 Codex targets (5 new incl. review-11b).
 Limits: signs no better than "always slower" (L7 372 vs 379 of 380). Next: GF, L8/L9/L11, D21, W; verdict by 05:30.
