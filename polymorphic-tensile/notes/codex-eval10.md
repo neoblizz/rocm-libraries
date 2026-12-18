@@ -8,8 +8,12 @@ different weight, pressure clock with native reduction (Fp), on 500
 fresh GA3 incumbents: median absolute log error fell from .19578 to
 .13440 (E18). On 1,000 further incumbents L confirmed the magnitude
 gain, .18555 → .14911, but only 8/37 predicted wins resolved as wins.
-No method qualified in any cell. See E19–E22 for the earlier decisions,
-E23–E29 for library coverage and E30–E31 for L's results and limits.
+L2 replicated this distinction on another 2,000: .23463 → .21210, just
+5/28 wins. **No method qualified in any cell.** Across E/F/G/L/L2 we
+tested 4,394 distinct incumbents from 26 logic files. See E19–E22 for
+the earlier decisions, E23–E31 for L and E33–E37 for L2. The association
+between added time and added workspace on L2 is descriptive, not an
+independent prediction of speedup.
 
 ## E1. Contract before launch, December 17, 2026 [decision]
 
@@ -1327,3 +1331,61 @@ required space, not unpadded output size, allocation traffic or the
 probe's shared buffer maximum. See `tools/perfwave9/protocol.py:125-127`,
 `tools/perfwave9/trace.py:decode` and `tools/eval10/test_replication.py:test_l2_workspace_uses_each_serialized_arm_not_unpadded_output_size`.
 Eight replication tests passed with the E22 mask; Ruff clean.
+
+## E37. Panel L2 [measured, December 17; primary passed, no enablement]
+
+**Receipt → run → labels.** E30 commands with `L2` and `l2-run1`.
+`graph/eval10/l2-trace.json:start.before,end.after,ledger,windows`:
+eight locked MI300X gfx942, M3000100, 304 CUs, 750 W, HIP runtime/driver
+70226015; clocks recorded at both ends and per worker. E36 release
+preceded first batch **19:16:32.293–32.498 PST**. End **19:19:31.387–31.592**,
+well before 20:30 (offset +53.340 ± .103 s to workstation). 129 batches,
+2,000 first passes and 202 separate same-device repeats, first repeat
+101 ms after the last primary marker. **17,616** pattern checks passed,
+no within-arm fingerprint changes, drops or failed workers. All eight
+GPUs available again. Both transcript audit and public report replayed
+byte-for-byte without `--write`.
+
+**Primary**, `graph/eval10/l2-score.json:inference,summaries.all,cells`.
+All 2,000 priced rows, seed 10036, 10,000 paired draws. Median absolute
+log error .212102 for Fp vs .234626 for F0, **−.022524 [−.027265,
+−.016489]**. GA3 additions −.031887 [−.044820, −.024577]; GA3 removals
+−.006822 [−.011731, −.002613]; GA2 additions 0 [0, 0] despite two price
+changes. No GA2 removal support. Fp signs **1,953/1,986** vs always
+slower **1,969/1,986**. Predicted gains **5/28** (21 losses and two
+unresolved); **5/24** above twice the between-run floor. One success
+on GA3 additions, four on removals. **No S9.4 pass for any method.**
+`graph/edits/codex-eval10-l2.json:recovery.qualified_by_cell` is empty
+in every cell. Better aggregate error does not justify changing GSU.
+
+**Refill secondaries**, `l2-score.json:key_secondary,composition_secondary,restricted`.
+Adding M to F2 helps: **−.032084 [−.039318, −.026075]**. Adding M to Fp
+hurts: **+.017287 [+.012269, +.022748]**. On 1,311 changed prices only,
+−.082091 [−.093006, −.067746] and +.028109 [+.021607, +.037700], respectively.
+Automatic removals do not exercise M.
+
+**S24 descriptive regularity confirmed**, `l2-score.json:regularity`.
+On all 1,574 first-pass additions, ρ(Δµs, Δworkspace bytes) = **.901886
+[.891266, .911225]**, lower bound > .5; ρ(Δµs, S µs) = **.600357
+[.567943, .632542]**. Every one of 10,000 reranked paired draws defined
+for both. Same protocol as E33, not the percentage-ratio statistic.
+The rank association does not identify a cost per byte or separate
+workspace effects from output size, tiling, reduction and other work.
+
+**S9.3 and process**, `l2-score.json:noise,timing`, `l2-trace.json:windows`.
+Median / p90 repeat drift .820% / 2.908%; median within-run SD 3.113 pp.
+1,996 above mirror → 1,995 above combined floor → 1,986 resolved. None
+of 12 below 3% qualified. Pre/post busy readings zero. Direct dispatch
+to end **179.198 s**, **1,860/14,000 zero (13.29% idle)**, 182.897 s /
+14.70% including acquisition. Coarser ptq bracket 181.22 s / 6.36% idle
+with 38 missed probes matching E21's ownership diagnostic. Across five
+timed sessions **443.505 s**, 5,027/34,648 zero (**14.51% idle**);
+460.739 s / 17.07% with acquisition. Process totals only, not pooled
+prediction or performance results.
+
+| Artifact | SHA-256 |
+|---|---|
+| `graph/eval10/l2-trace.json` | `a48b7c7fe57027ab31f2b7ab3f3055487fe9ed5b29da504fdcc0eee0cf6b1d2b` |
+| `graph/eval10/l2-labels.jsonl` | `7df487faafbd82bd43ee0ad6863c4585bb64a78eaf759a4a6226f2fc2d7de2dd` |
+| `graph/eval10/l2-score.json` | `7852ee766f904c6a6a427291042f66a65c1f1eedeca77ce08a2dad64a012134a` |
+| `graph/edits/codex-eval10-l2.json` | `e6d27e5145e68d0a4884f883637644607e2b2114e2bb15848b0df29215c35e8a` |

@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -47,17 +47,18 @@ Done:
 - E35: L2 blind gates on 71679bda6fb complete. 2,000/2,000 bindings, 16,000 checks, 0 refusals. All locks released. Replay SHA 66afdf31680f… .
 - E36: Verified 8d626dcf891 on origin at 19:13:10 and 19:13:38, pushed 19:11:59 PST. 2,000 priced, all 4,000 bills and 276 strata checked. Receipt 6276a08c3dbf… frozen. 112 tests passed. S24 current.
 - L2 receipt d2cd32de53a on origin at 19:14:34 PST, reverified at stage 19:16:18. Eight locked ready markers. All workspace requirements match serialized packets, 964 additions padded. Eight replication tests passed.
+- E37: L2 complete by 19:19:31.592 PST. 2,000 first passes, 202 repeats, 17,616 pattern checks, no fingerprint drift or drops. All locks released. Audit and scores replayed. Primary passed, no S9.4. S24 descriptive regularity confirmed.
 
 Next:
-- Fetch l2-run1 after completion. Audit, publish labels, score and E33 regularity, then seal and replay. No relaunch.
+- Seal the L2 receipt, verify secondary tables, replay the five archives, run smoke and finalize history. No relaunch.
 
 Blockers:
 - None. S24 current.
 
-Last-updated: 2026-12-17T19:18:58-08:00
+Last-updated: 2026-12-17T19:21:15-08:00
 
 Summary:
-L2 dispatched. Peer 8d626dcf891 pushed 19:11:59, receipt d2cd32de53a pushed 19:14:34 PST, eight locked ready markers.
-2,000/2,000 priced; GA2 adds 13, GA3 adds 1561 / removes 426. Two native fallbacks. 202 replicas.
-24 files, 240/245 eligible cells. 1,574 additions for descriptive workspace check. Awaiting audit, no labels released.
-E/F/G/L: 2,394 distinct kernels, 26 files, 264.307 s / 15.34% idle. No S9.4. Smoke 799 passed.
+L2 PASS Fp−F0 −.022524 [−.027265,−.016489] on 2,000, 24 files; GA3 adds/removals pass, GA2 adds tie. No S9.4.
+Fp signs 1953/1986 vs always slower 1969. Gains 5/28. M helps F2, hurts Fp. Keep original split.
+1,574 adds: ρ(Δµs,Δbytes) .90189 [.89127,.91123] confirmed; vs base .60036 [.56794,.63254]. Descriptive only.
+L2 179.198 s / 13.29% idle. E/F/G/L/L2: 4,394 distinct kernels, 26 files, 443.505 s / 14.51% idle. Pool free.
