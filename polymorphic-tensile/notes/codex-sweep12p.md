@@ -816,3 +816,8 @@ Next: 09:16 authorization ACK. All 1,000, explicit P1+S/P1/F0/zero, D27 next.
 
 Gate 85ff65bbe346: 1000 pairs admitted in 106 batches; 8 PCI witnesses. No timed slots.
 Next: G2 and frozen model12 pricing; all abstentions retained.
+
+## SG2 freeze · 09:23:51 PST
+
+G2 freeze 7c675cbb81bd, prices 3c0b358e3fdd; 1000 P1, P1+S, F0 and zero vectors, no filtering. Not yet timed.
+Next: R140 ACK. Original G2 triple plus separate F0. D13 on both clocks, then SG2.
