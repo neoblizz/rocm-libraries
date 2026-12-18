@@ -194,3 +194,34 @@ claim. Embargo scan at that evaluator tip, steering `cf210655973`, builder
 `3dbf6bfcbbd`, gfx1201 `9c353c5bb32` and reviewer `b0a187df5c7`: unchanged.
 `cf210655973:notes/claude-steer-10.md:S4` now explicitly requires E and F
 forecasts in one push, identical F2 code and F timing only after E scoring.
+
+## R9 — exposed P20 real-kernel stage replay, not a price
+
+`python3 -B tools/review10_stages.py` independently decoded all 59 event
+batches for `2bb7b2968c4:graph/ga3-10/{stages,repeats}.jsonl`. Matched
+37,248 clock buffers (65,044,800 active waves), 528 primaries and all 54
+same-device repeats after the primary barrier. Rechecked bindings, four
+patterns per arm, repeated original and copy witnesses, slot order, per-wave
+roles, stage ordering and per-dispatch clock wrap. Grouping by sorted key
+gives one winner per tile-wave and g producers/participants. Every stage
+median, original event ratio, sample SD, mirror and other-UID drift floor,
+resolution, gain and error diagnostic matched `graph/edits/codex-ga3-10-calibration.json`.
+Resolved g/1: 517, 499 and 503 for g=2,4,8. No enablement from exposed cases.
+
+The g=8 minus 4 paired main-frontier median is +6.225 µs (+6.47 µs on
+repeats), despite −4.63 µs per wave. Latest entry +11.40 µs, sync and
+handoff both 0. **Do not price election growth from these data.** These
+are instrumented windows, not a causal isolation of scheduler delay:
+`tools/ga3_10/observer.py:stamp` itself waits for `lgkmcnt(0)` and
+`observe.hpp:Observer::observe` captures stamps on a separate copy launch
+from event timing. `tools/review10_stages.py:profiles` checks the published
+`pc.jsonl` counts, coverage and single quarantine, not raw PC decoding.
+
+Order: `3dbf6bfcbbd` independently observed on the fork at 16:27:22 PST.
+First pilot events batch 00:26:34.755 UTC (pool clock, December 18), about
+16:27:27 PST after R2 correction. `2bb7b2968c4` committed at 16:44:54,
+origin reflog and independent observation at 16:45:03. Embargo rescan at
+that tip, evaluator `344fdf93682`, gfx1201 `310cdeab17d`, steering
+`6328c08d8d0`, reviewer `3d49aa89849`: no new E identity matches.
+`6328c08d8d0:notes/claude-steer-10.md:S5` permits an optional secondary
+main-frontier term on F; F2−F0 remains its primary.
