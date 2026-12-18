@@ -231,3 +231,14 @@ outcome after the fact.
   run-2 contract (two-run resolution for < 3% effects); (2) one higher-signal held-out test of the same composition
   edit with code and constants unchanged: fresh disjoint panel, edit WGM := 1 on incumbents with WGM > 1 (or the
   largest-traffic supported traversal edit), stock/serial-L2/zero frozen by 18:15, results by 19:45; (3) DONE by 21:30.
+
+## 2026-12-17 17:15 PST - S9: one F row refused by stock's ranking filter [V, D]
+
+* ga3-10's first forecast write (17:11:43, `c69c937604a`) failed closed inside F's stock arm before any price was
+  emitted: F `pw10-8098acbaa57f1c63` (float TN, batch 304, NonTemporalB=4) is refused by
+  `shared/origami/src/origami/gemm.cpp:is_config_feasible` (a ranking filter; `compute_total_latency` returns DBL_MAX
+  before costing). No E price was attempted (`bcdc65495f4:notes/codex-ga3-10.md:§8`).
+* **D8 (17:15).** §8 approved: keep all 132; record stock's refusal; price that already-dispatched incumbent with the
+  same analytical expression after the filter, marked conditional; stock-only denominator 131 reported separately.
+  No change to E, primaries, secondaries, seeds or gates.
+* gfx1201-10 predeclared its run-2 contract (`05c5da2f929`, 17:13:45) before the second pass.
