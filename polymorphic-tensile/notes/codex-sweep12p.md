@@ -826,3 +826,8 @@ Next: R140 ACK. Original G2 triple plus separate F0. D13 on both clocks, then SG
 
 Timing 4faf6b92dd53, canonical label SHA-256 87dca06ad475b8307bf4271b449de9960de42f3536cce96a1da1249aea53dd78. No disclosure.
 Next: Canonical SG2 hash before D17 disclosure. No label access for open builders.
+
+## SG2 reveal · 09:28:39 PST
+
+Score ebb4bbe46522, 1000 firsts, 100 repeats. P1+S net -2, mean -0.002 [-0.007, 0.003]; precision 2/9, recall 2/70, pass=False. Paired vs P1: 2 hits, mean 0.002 [-0.011, 0.015]. Magnitude vs P1 0.068635 [0.05005213494338025, 0.08243408762049148]. 17 revealed batches, 16,458 fresh kernels; union 36,829 in 155/859 files. SG2 09:26:18.045–09:27:29.161 PST: idle 15.88%, mean busy 19.84% (5560 active lane samples). 15:22:39–17:26:37 pool UTC: timing 25.14%, F1 0.32% wall.
+Next: SG2 active/fallback diagnostics, E1 feasibility, then conditional P17 and 15:00 D19.
