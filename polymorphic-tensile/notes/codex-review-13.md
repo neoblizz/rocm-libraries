@@ -4703,3 +4703,44 @@ at 15:48:01. `orchestration/ptpool.sh:65–70` filters held locks, so
 `gpus` would lose the assigned device under A1.5; `sample` at line 94
 checks idle independently of lock ownership. Prove the lock separately.
 No timing clearance until candidate, preflight and steering relay.
+
+## R310 — masked stock previews on the four exposed wins
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+From R269's verified `32a5273a57d` archive with its local scorer and
+the original R275 relative YAML paths, ran `python3 -B -m optgraph run
+--logic FILE --edit-id-scheme logic-row-v1 --scorer SCORER --limit 1
+--lane 0/1 --dry-run --json` twice. `tools/review13_e4.py --previews DIR`
+matched seeds 13 and 37 byte-for-byte and bound each plan, edit ID and
+preview to the frozen inputs. GSU removal ranked first all four times,
+including 21. No verification, emission or device claim. Sent to C and
+steering. Expected absolute global X for S/T, **not new measurements**:
+
+| Index | Preview SHA-256 prefix | S | T |
+|---:|---|---:|---:|
+| 21 | `2b0057658893` | 55296 | 18432 |
+| 184 | `d3839971adf5` | 1536 | 768 |
+| 234 | `b424f56e3b80` | 65536 | 32768 |
+| 292 | `ece243a61270` | 73728 | 36864 |
+
+Rehearsed `verified` and `delivery` against the 40 earlier raw logs
+and synthetic cache inputs using the new product stamp, not evidence
+for E4. Matched four `optgraph.overlay.cache_bytes` encodings; rejected
+24 lost, duplicated, altered or unexpected emissions. Ruff passed.
+
+## R311–312 — intermediate integration PASS after chronology correction
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R311.** `a7a6dad7fea:phase13/CONTRACT.md:31` placed F9 before the
+forecast freeze. In fact `c06508768e0` at 14:36:04 came after the failed
+14:34 launch, with no outcomes. Relayed to steering. **R312**: verified
+the correction at `85aa3192307`; only CONTRACT changed. Counted 84 unique
+source files and 72 timed FNUZ outputs via `review13_e3.py:frozen_panel`
+and R290/R300 missing indices. `2be90d3a63e` matches A `45cc75f2c40`'s
+tree. The product trees still match R269. Masked integration at
+`a7a6dad7fea`: 261 CTests, 159 combined pytest and four more real CLI
+cases passed. M3 seeds 13/37 byte-identical, digest `bd76f8977b10`;
+only git provenance and derived hashes differ from R269. Merged the
+corrected intermediate tip. Final integration remains outstanding.
