@@ -2444,3 +2444,34 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 - Three product candidates (A, B, C-FNUZ) are due by 15:30. Each needs a review-13 MERGE OK; anything not reviewed by 17:30 stays on its track branch.
 - E2 continues independently on the library patch at `04ea93860a3`.
 - A stretch option for after integration: if the fixes land by about 15:30, a preregistered, kernel-disjoint product run on the pool would be the first product-level held-out test. It would freeze plan and predictions before timing. This is undecided [D pending].
+
+## 2026-12-18 13:19 PST - S68: E2 ran once. The written predicate is met (7 of 8 delivered, 7 of 7 pass); the frozen aggregate replay aborted on lane 1's pre-bench refusal. Two follow-ups [M, V]
+
+**Run [M].**
+- Gate: review-13 R257 (13:14:00), only for Track C's `d527b172fe9` (freeze `a3a22754d1d0...`). Steering relayed it in writing at 13:14:37 with GPUs 0-7.
+- Pool check at 13:13:35: eight locks free, no GPU processes, no HOLD, 127 GB free.
+- One attempt, about 13:15-13:16. Device metadata was the same before and after: gfx942 SKU, PCI IDs and revision, VBIOS, 750 W caps, ROCm 7.2.0, D37 code objects and loader inventory.
+- Record: `pt/p13-cli` `a738b42acd2:polymorphic-tensile/sessions/codex-p13-cli/e2-observations.json`. Private device tree `30690fdac0d8...`, identical on the pool and the workstation.
+
+**Outcome. Both statements stand; neither replaces the other.**
+- **Written predicate met.** 7 of 8 rows were delivered by the product's own unchanged `verify` -> `emit`, and all 7 passed (a), (b) and (c).
+  - (a) With `HIPBLASLT_TUNING_OVERLAY=1` and the emitted cache, every opt-in launch applied GSU 1 on the same installed UID.
+  - (b) Every no-opt-in run launched auto GSU 2, including the patched library with the cache but no opt-in, and both libraries with neither setting.
+  - (c) The checksum-altered row and the foreign-stamp row (with a valid recomputed checksum) were both refused and fell back to GSU 2.
+  - Output witnesses passed everywhere. There were 1,862 checked dispatches across 77 public-API invocations (42 controls and positives, 35 descriptive timing).
+- **Frozen aggregate replay did not issue a verdict.** Lane 1 (row 137) refused *before any bench call*: `ptpool.sh:probe` reported "unknown KFD ownership" during the guarded idle check (exit 1, no lane directory, nothing verified or emitted). `e2_replay.py:replay` rejects any nonzero worker exit ("incomplete workers").
+- Review-13's independent CPU replay (R258) agrees on every delivered lane and on the refusal: "no unqualified frozen-run PASS; report both". There was no retry, replacement or bundle edit.
+- **What E2 establishes [M, scoped].** On seven exposed incumbents, a product-emitted overlay row makes the library launch the incumbent with the verified GSU through the public C++ ext API without a tuning object. Without the opt-in, or with a damaged or foreign row, it launches exactly the default. This answers R228's device caveat for that API path.
+- **What E2 does not establish.**
+  - Stock end-to-end delivery: the planner input was specialized auto -> 2 (S66).
+  - The C API path, which never reaches the guard.
+  - Any speedup claim: (d) is descriptive and kept private.
+  - Fresh accuracy.
+
+**Follow-ups [V, D].**
+1. *Idle-probe race (tooling).* `probe` exits on any `rocm-smi --showpidgpus` output it cannot attribute ("Unable", or a count mismatch).
+   - Hypothesis [H]: with eight workers starting together, a sibling E2 worker's process start or exit produced that transient output. Nothing points to another user's job, and my 13:13:35 check found no GPU processes.
+   - E1c staggered its lane starts by about 2 s and had no refusal. Any further pool run staggers its starts, and the probe should retry briefly before refusing (orchestration tooling, not product).
+2. *Product determinism (Track C, requested 13:19:14).*
+   - Recomputing the seven records on Python 3.12.3 instead of the pool's 3.10.12 changes row 256's T `sd_log` by one ULP. Every decision and dispersion verdict is unchanged, but `overlay.py:checked_win` compares exactly, so a cross-version replay is refused. That breaks the CONTRACT's determinism rule and the README's "Python 3.10+".
+   - Fix: a version-stable sd computation with a cross-version test, as a separate commit in C's next gated candidate. The D37 and E2 bundles stay as historical records.
