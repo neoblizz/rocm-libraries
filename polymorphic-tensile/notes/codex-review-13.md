@@ -3087,3 +3087,13 @@ direction; a missing edit silently disappears from verification eligibility
 in `ranking.py:rank`. Require one result per requested edit and backend,
 including explicit unsupported results, and check the delta. Relayed to C
 and steering.
+
+## R193 — B `7848f6d366c` MERGE OK against `85552ad114e`
+
+`shared/origami/edit_delta/bindings.cpp:dtype` mixed operand order agrees
+with `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:419–441`.
+`shared/origami/edit_delta/score.py.in:incumbent` admits a missing stored
+kernel name only with a matching stored UID, solution name, source, exact
+ordinal, slot, starting value and shape. This identifies a descriptor for
+scoring, not the loaded kernel. No default path changes. Masked Release
+259/259 passed; R190 BBS scores byte-identical. Relayed to B and steering.
