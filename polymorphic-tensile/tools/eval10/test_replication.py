@@ -10,6 +10,7 @@ from eval10 import gate, library, panel, release, score, timed
 from graph_origami.evidence import parse, sha
 from perfwave9.panel import IDENTITY
 from perfwave9.panel_d import token
+from perfwave9.trace import decode
 
 
 def test_l2_registration_is_bound_to_the_kernel_directory_and_disjoint_through_l():
@@ -47,6 +48,29 @@ def test_l2_manifest_matches_all_strided_jobs_and_replica_cells():
     assert registered['replicate'] == panel.replicas(frame['rows'][::-1], 'L2')
     assert Counter(panel.category(row) for row in frame['rows'] if row['id'] in registered['replicate']) == {
         'GA2/g1': 2, 'GA3/g1': 157, 'GA3/g>1': 43}
+
+
+def test_l2_workspace_uses_each_serialized_arm_not_unpadded_output_size():
+    jobs = gate.read(timed.path('L2', 'jobs.json'))['jobs']
+    packets = timed.path('L2', 'packets.tsv').read_text().splitlines()
+    main = {(case, arm): int(space) for case, arm, _, _, post, space, *_ in map(str.split, packets) if post == '0'}
+    assert len(main) == 4000
+    padded = Counter()
+    sizes = []
+    for row in panel.plan('L2')['rows']:
+        case, arms, pairs = decode(jobs[row['id']]['command'])
+        assert case == row['id'] and pairs == ['ST']
+        before, after = [int(arms[arm][1]) for arm in 'ST']
+        assert (before, after) == (main[case, 'S'], main[case, 'T'])
+        if row['natural'] == 1:
+            assert before == 0 < after
+            sizes.append(after)
+            if after > 8 * row['cell']['M'] * row['cell']['N']:
+                padded[row['ga']] += 1
+        else:
+            assert before > 0 == after
+    assert (len(sizes), len(set(sizes))) == (1574, 833)
+    assert padded == {2: 6, 3: 958}
 
 
 def test_l2_screen_delta_partitions_the_same_keys_with_only_exposure_changes():

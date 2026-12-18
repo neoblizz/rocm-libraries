@@ -1311,3 +1311,19 @@ the S24 peer deadline. `graph/eval10/l2-coverage.json` SHA-256
 `graph/eval10/l2-release.json` ptq freeze SHA-256
 `6276a08c3dbf8a5a05876dfeb2ddcf0f8182d40d24f7489edf787e3daf047521`.
 No L2 timing until this receipt is independently verified on origin.
+
+**Dispatch.** `d2cd32de53a9eb75551e4a09670fc9c3a98c1b15` committed
+19:14:30, on origin **19:14:34 PST**, verified at stage 19:16:18.
+`ptq check-frozen` matched E36; `ptpool.sh gpus` returned 0–7.
+`tools/eval10/transfer.sh launch L2 1` checked the published snapshot;
+all eight locked ready markers in private `l2-run1` by 19:16:36.
+
+**Input audit, independent of timing.** All 4,000 per-arm workspace
+requirements in `l2-jobs.json:jobs.*.command` match the corresponding
+main packet's field 6 in `l2-packets.tsv`. The 1,574 additions have
+833 distinct positive sizes (376,832–173,408,256 bytes); 964 (six GA2,
+958 GA3) exceed 8 × M × N because of tile padding. E33 uses the arm's
+required space, not unpadded output size, allocation traffic or the
+probe's shared buffer maximum. See `tools/perfwave9/protocol.py:125-127`,
+`tools/perfwave9/trace.py:decode` and `tools/eval10/test_replication.py:test_l2_workspace_uses_each_serialized_arm_not_unpadded_output_size`.
+Eight replication tests passed with the E22 mask; Ruff clean.

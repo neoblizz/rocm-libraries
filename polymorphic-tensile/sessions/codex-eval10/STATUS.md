@@ -46,17 +46,18 @@ Done:
 - Registration df5e1a39ac8 and L2 input reproduced exactly; 2,000 jobs 2bf1165a7d14… using identical L releases. 109 focused tests passed. S24 current.
 - E35: L2 blind gates on 71679bda6fb complete. 2,000/2,000 bindings, 16,000 checks, 0 refusals. All locks released. Replay SHA 66afdf31680f… .
 - E36: Verified 8d626dcf891 on origin at 19:13:10 and 19:13:38, pushed 19:11:59 PST. 2,000 priced, all 4,000 bills and 276 strata checked. Receipt 6276a08c3dbf… frozen. 112 tests passed. S24 current.
+- L2 receipt d2cd32de53a on origin at 19:14:34 PST, reverified at stage 19:16:18. Eight locked ready markers. All workspace requirements match serialized packets, 964 additions padded. Eight replication tests passed.
 
 Next:
-- Verify receipt on origin and pool availability. One L2 timing session before 20:30, then audit, labels and E33 regularity.
+- Fetch l2-run1 after completion. Audit, publish labels, score and E33 regularity, then seal and replay. No relaunch.
 
 Blockers:
-- None. S24 current. Require published evaluator receipt and free pool.
+- None. S24 current.
 
-Last-updated: 2026-12-17T19:14:18-08:00
+Last-updated: 2026-12-17T19:18:58-08:00
 
 Summary:
-L2 RELEASE. Peer 8d626dcf891 pushed 19:11:59 before cutoff, SHA f968832a12b8… verified. Receipt 6276a08c3dbf… .
-2,000/2,000 priced; GA2 adds 13, GA3 adds 1561 / removes 426. Two native fallbacks. 202 replicas. No timing yet.
-24 files, 240/245 eligible cells. 1,574 additions for descriptive workspace check. Next locked L2 session.
+L2 dispatched. Peer 8d626dcf891 pushed 19:11:59, receipt d2cd32de53a pushed 19:14:34 PST, eight locked ready markers.
+2,000/2,000 priced; GA2 adds 13, GA3 adds 1561 / removes 426. Two native fallbacks. 202 replicas.
+24 files, 240/245 eligible cells. 1,574 additions for descriptive workspace check. Awaiting audit, no labels released.
 E/F/G/L: 2,394 distinct kernels, 26 files, 264.307 s / 15.34% idle. No S9.4. Smoke 799 passed.
