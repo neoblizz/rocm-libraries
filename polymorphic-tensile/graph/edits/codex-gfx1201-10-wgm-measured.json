@@ -1,0 +1,779 @@
+{
+  "edges": [
+    "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+    "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+    "gd:5:WorkGroupMapping->K_START_SPREAD",
+    "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+    "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+    "perf:CHANNEL_CAMPING->TIME",
+    "perf:SHARED_OPERAND_REUSE->TIME",
+    "perf:L2_SERVICE+LOWER_SERVICE->TIME"
+  ],
+  "edit_ops": [
+    "set(WorkGroupMapping=1)"
+  ],
+  "evidence": {
+    "chunks": {
+      "path": "graph/gfx1201-10/wgm/timed/chunks.jsonl",
+      "sha256": "0ba15f914c83d5b663701a386b94dfbd269f27cdf19d0934c436b0ec445c5987"
+    },
+    "forecast_commit": "5549aed7a8433d995f5b6f32fe86c7ede7dd8bf8",
+    "freeze": {
+      "path": "graph/edits/codex-gfx1201-10-wgm-freeze.json",
+      "sha256": "b0abd81fe798a5c0d9b570ecb37027ae99a8aae7a1df93308780a176f537859d"
+    },
+    "gates": [
+      {
+        "path": "graph/gfx1201-10/wgm/gates/receipts.jsonl",
+        "sha256": "dfbfc00ff6a7aa07dd4334fd37be47dca30dc99355123396beb5a1a3b25e5ab5"
+      },
+      {
+        "path": "graph/gfx1201-10/wgm/gates/chunks.jsonl",
+        "sha256": "867c647655bcdc67cc8930ceb6ed9ec01c808042358491a38f0704617bf2f718"
+      }
+    ],
+    "graph/gfx1201-10/wgm/inventory.json": "c4917a28df0afad9e0d936461cd927310830445d6dae9a368f5bc9b55b2f03ea",
+    "graph/gfx1201-10/wgm/panel.jsonl": "3a7317d93a901cd4a7a0374791d483a74d430f0276e640160a84acfc8093be59",
+    "graph/gfx1201-10/wgm/predictions.jsonl": "bcab7f2f0efc153ad94bad4b4af1d0487ebd77411019b4873b72430daee0a8e2",
+    "graph/graph-v2.json": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+    "graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "graph/origami/constants.json": "d533eebad89dd52d97d168b8b25d2323dd4ac425944c621a2bb7cc75b4fae219",
+    "jobs": {
+      "path": "graph/gfx1201-10/wgm/jobs.jsonl",
+      "sha256": "0f6f709dbe83cf1f60059d3cd1bfb0663491cf7ad1ee9d949c7e7277dc12b76b"
+    },
+    "probe": {
+      "path": "graph/gfx1201-10/wgm/probe.json",
+      "sha256": "a4643002ca8685922102b164525888dcfd5918cde714f1d9b59a2d03c9919f4a"
+    },
+    "receipts": {
+      "path": "graph/gfx1201-10/wgm/timed/receipts.jsonl",
+      "sha256": "3d91b25577eeb9c2a1be48c9fd21025c7e27db57f9a40f34369834adc719434b"
+    },
+    "release": {
+      "path": "graph/gfx1201-10/wgm/release.json",
+      "sha256": "87840b3d5e15ea03d4bf8b7f190abbcd0b9c061d027ca6ec7a9993a3afed5503"
+    },
+    "release_commit": "f4bd05ae473bea4f05e617dd271876049458f397",
+    "score_code": "tools/gfx1201_10/traversal_score.py:measure,results",
+    "scores": {
+      "path": "graph/gfx1201-10/wgm/scores.json",
+      "sha256": "60bb6fea5a42c031d857564f179a3bd24b27d26e6d18c632fd99decf9bf01314"
+    }
+  },
+  "measured_delta": {
+    "all": {
+      "between": 0.011039726613447987,
+      "faster": 12,
+      "magnitude": 8,
+      "median_abs_pct": 2.4721526789558035,
+      "median_floor": 0.11694946847345039,
+      "median_log": -0.01637469787241075,
+      "methods": {
+        "serial_l2": {
+          "gain": {
+            "above_precision": 0.0,
+            "above_twice_between": 9,
+            "above_wins": 0,
+            "calls": 76,
+            "precision": 0.039473684210526314,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 3
+          },
+          "median_abs_log_error": 0.026585210563564554,
+          "median_prediction": 0.0,
+          "nonzero": 149,
+          "nonzero_resolved": 12,
+          "sign": 0.4117647058823529,
+          "sign_hits": 7,
+          "sign_if_moved": 0.5833333333333334,
+          "spearman": 0.14790774829739034
+        },
+        "stock": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.02467132800967531,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        },
+        "traffic": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.02467132800967531,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        },
+        "zero": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.02467132800967531,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        }
+      },
+      "n": 264,
+      "p90_abs_pct": 7.753083735401078,
+      "resolved": 17,
+      "serial_gap": {
+        "stock": 0.0019138825538892457,
+        "traffic": 0.0019138825538892457,
+        "zero": 0.0019138825538892457
+      },
+      "signed_median_pct": -1.6241359248358411,
+      "slower": 5,
+      "small_resolved": 0,
+      "small_unconfirmed": 5,
+      "traffic": {
+        "changed": {
+          "concentration": 142,
+          "dram_read_bytes": 9,
+          "l2_miss_bytes": 137
+        },
+        "max_forecast": 0.07647909219698805,
+        "median_abs_forecast": 5.674438491344683e-05,
+        "min_forecast": -0.02675566922180369,
+        "stock_flags": {
+          "on": {
+            "wgm_differs": 264,
+            "xcc_differs": 264
+          },
+          "wgm1": {
+            "xcc_differs": 264
+          }
+        }
+      }
+    },
+    "attribution": "total traversal change, not physical cache or channel attribution",
+    "between": {
+      "floor": 0.011039726613447987,
+      "median_signed_gap": 0.0009285632866586901,
+      "n": 80,
+      "p90_abs_gap": 0.10530752805105097
+    },
+    "cost": "fixed launch, one packed argument; no extra kernel, workspace or packing",
+    "device": {
+      "arch": "gfx1201",
+      "clock_khz": 2520000,
+      "driver": 70226015,
+      "gpu": "AMD Radeon RX 9070 XT",
+      "runtime": 70226015,
+      "wgp": 32
+    },
+    "enable": false,
+    "equal_fill_pairs": 1412,
+    "field": "join id+uid, deltas[wgm1/on].log_ratio, replica separate",
+    "multi": {
+      "between": 0.011039726613447987,
+      "faster": 7,
+      "magnitude": 6,
+      "median_abs_pct": 2.3661897375423497,
+      "median_floor": 0.10419125050605726,
+      "median_log": -0.013480931363398452,
+      "methods": {
+        "serial_l2": {
+          "gain": {
+            "above_precision": 0.0,
+            "above_twice_between": 9,
+            "above_wins": 0,
+            "calls": 69,
+            "precision": 0.014492753623188406,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 1
+          },
+          "median_abs_log_error": 0.024048379552216222,
+          "median_prediction": 0.0,
+          "nonzero": 131,
+          "nonzero_resolved": 7,
+          "sign": 0.4166666666666667,
+          "sign_hits": 5,
+          "sign_if_moved": 0.7142857142857143,
+          "spearman": 0.19607994543467502
+        },
+        "stock": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.023604603904013977,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        },
+        "traffic": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.023604603904013977,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        },
+        "zero": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.023604603904013977,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        }
+      },
+      "n": 240,
+      "p90_abs_pct": 6.342707092638359,
+      "resolved": 12,
+      "serial_gap": {
+        "stock": 0.00044377564820224577,
+        "traffic": 0.00044377564820224577,
+        "zero": 0.00044377564820224577
+      },
+      "signed_median_pct": -1.3390470308988023,
+      "slower": 5,
+      "small_resolved": 0,
+      "small_unconfirmed": 4,
+      "traffic": {
+        "changed": {
+          "concentration": 131,
+          "dram_read_bytes": 9,
+          "l2_miss_bytes": 123
+        },
+        "max_forecast": 0.07647909219698805,
+        "median_abs_forecast": 3.43387348735889e-05,
+        "min_forecast": -0.02675566922180369,
+        "stock_flags": {
+          "on": {
+            "wgm_differs": 240,
+            "xcc_differs": 240
+          },
+          "wgm1": {
+            "xcc_differs": 240
+          }
+        }
+      }
+    },
+    "primary": {
+      "contrast": "wgm1/on",
+      "difference_of_medians": 0.00044377564820224577,
+      "method": "serial_l2",
+      "n": 240,
+      "paired_gap_ci95": [
+        -0.0013222965869726783,
+        0.003756704436106851
+      ],
+      "passed": false,
+      "reference": "zero"
+    },
+    "rows": {
+      "path": "graph/gfx1201-10/wgm/measurements.jsonl",
+      "sha256": "29cd6147f72cbe9e46690d21cfe94a2331ff6f81032fb8927897c2dbdb95fd9d"
+    },
+    "rule": "S9.4 candidate IDs reported per arm only; no promotion",
+    "runs": {
+      "wgm_primary": 264,
+      "wgm_replica": 89
+    },
+    "single": {
+      "between": 0.011039726613447987,
+      "faster": 5,
+      "magnitude": 2,
+      "median_abs_pct": 6.316500819949724,
+      "median_floor": 0.21000541440210485,
+      "median_log": -0.061330070194911435,
+      "methods": {
+        "serial_l2": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 7,
+            "precision": 0.2857142857142857,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 2
+          },
+          "median_abs_log_error": 0.0639896153386357,
+          "median_prediction": 0.0,
+          "nonzero": 18,
+          "nonzero_resolved": 5,
+          "sign": 0.4,
+          "sign_hits": 2,
+          "sign_if_moved": 0.4,
+          "spearman": -0.07185315244221675
+        },
+        "stock": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.06524812134181623,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        },
+        "traffic": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.06524812134181623,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        },
+        "zero": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.06524812134181623,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        }
+      },
+      "n": 24,
+      "p90_abs_pct": 21.150185699580877,
+      "resolved": 5,
+      "serial_gap": {
+        "stock": -0.0012585060031805317,
+        "traffic": -0.0012585060031805317,
+        "zero": -0.0012585060031805317
+      },
+      "signed_median_pct": -5.9480439321754,
+      "slower": 0,
+      "small_resolved": 0,
+      "small_unconfirmed": 1,
+      "traffic": {
+        "changed": {
+          "concentration": 11,
+          "dram_read_bytes": 0,
+          "l2_miss_bytes": 14
+        },
+        "max_forecast": 0.004075954537313474,
+        "median_abs_forecast": 0.001565857278139824,
+        "min_forecast": -0.00952780696058671,
+        "stock_flags": {
+          "on": {
+            "wgm_differs": 24,
+            "xcc_differs": 24
+          },
+          "wgm1": {
+            "xcc_differs": 24
+          }
+        }
+      }
+    },
+    "statuses": {
+      "ok": 353
+    },
+    "units": "paired ln(wgm1/on) latency; positive slower, _pct uses expm1"
+  },
+  "nodes": [
+    "WorkGroupMapping",
+    "CONCURRENCY_WINDOW",
+    "SHARED_OPERAND_REUSE",
+    "K_START_SPREAD",
+    "CHANNEL_DIVERSITY",
+    "CHANNEL_CAMPING",
+    "L2_SERVICE",
+    "LOWER_SERVICE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "definition": "cycles after minus before; score ln(after/before)",
+    "native": "43941be1dd518a18b62be68ca57557768a793f8b",
+    "nonzero": {
+      "serial_l2": 131,
+      "stock": 0,
+      "traffic": 0
+    },
+    "path": "WGM -> tile order -> reuse and phase -> L2 + max(MALL, DRAM) -> total cycles",
+    "predictions": "graph/gfx1201-10/wgm/predictions.jsonl"
+  },
+  "primary": {
+    "contrast": "wgm1/on",
+    "estimator": "serial_l2",
+    "interval": "paired percentile 95%, default_rng(1217), 10000 draws of 240 bodies with replacement",
+    "n": 240,
+    "pass_iff": "all planned jobs accepted and upper bound < 0; no pooling, no retries",
+    "population": "240 multi-start primaries, fixed before timing. 24 single-start secondary, not WGM nulls.",
+    "reference": "zero",
+    "statistic": "median |prediction - observed| minus median |observed|, log latency wgm1/on"
+  },
+  "protocol": {
+    "abba": "on, wgm1, on clone; three cycles of six mirrored blocks; median over 18 log ratios",
+    "between": "median absolute replica minus primary log ratio among paired multi-start bodies",
+    "correctness": "exact, duplicate rows/columns, mixed; two poisons; wgm1 == on on every fill",
+    "enable": "predicted log gain > 2*between AND >=20 negative predictions for this contrast AND precision >=0.8. Never auto-promote from experiment.",
+    "floor": "max(within, between); resolve above floor; <3% absolute change requires same-sign resolution also on replica. Magnitude above twice floor.",
+    "gain": "resolved wins over ALL negative predictions, unresolved not wins",
+    "order": "264 primary jobs then all hash-sorted replicas, no substitutions",
+    "replay": "4 checked warmups then 1 checked timed call per slot; verify all D bytes outside events",
+    "score": "midrank Spearman and median absolute log error on all, signs on resolved, zero not a hit. Primary paired median gap vs zero bootstrap 10000 seed 1217.",
+    "within": "max(clone sample SD, median absolute clone, each arm median mirror gap)"
+  },
+  "regime": {
+    "GSU": 1,
+    "LSU": 1,
+    "arch": "gfx1201",
+    "batch": 1,
+    "population": "fresh exact incumbent, no OFF mismatch; 240 multi-start, 24 single-start",
+    "schedule": "v3 WGM 8 -> 1; XCC=1 group=32; natural stagger and other bytes unchanged",
+    "work_assignment": "StaticGrid"
+  },
+  "secondary": {
+    "comparators": [
+      "stock",
+      "traffic"
+    ],
+    "population": [
+      "single",
+      "all"
+    ],
+    "stock_exact_zero": [
+      "w001",
+      "w007",
+      "w008",
+      "w009",
+      "w010",
+      "w011",
+      "w012",
+      "w013",
+      "w014",
+      "w015",
+      "w016",
+      "w017",
+      "w018",
+      "w019",
+      "w020",
+      "w021",
+      "w022",
+      "w023",
+      "w024",
+      "w025",
+      "w026",
+      "w027",
+      "w028",
+      "w029",
+      "w031",
+      "w032",
+      "w033",
+      "w035",
+      "w036",
+      "w037",
+      "w039",
+      "w040",
+      "w041",
+      "w042",
+      "w043",
+      "w044",
+      "w045",
+      "w046",
+      "w047",
+      "w048",
+      "w049",
+      "w050",
+      "w051",
+      "w053",
+      "w054",
+      "w055",
+      "w056",
+      "w057",
+      "w060",
+      "w061",
+      "w063",
+      "w066",
+      "w067",
+      "w069",
+      "w071",
+      "w072",
+      "w073",
+      "w074",
+      "w075",
+      "w077",
+      "w078",
+      "w079",
+      "w080",
+      "w081",
+      "w083",
+      "w084",
+      "w085",
+      "w086",
+      "w087",
+      "w088",
+      "w089",
+      "w090",
+      "w091",
+      "w092",
+      "w093",
+      "w094",
+      "w095",
+      "w096",
+      "w097",
+      "w098",
+      "w099",
+      "w100",
+      "w101",
+      "w102",
+      "w104",
+      "w105",
+      "w106",
+      "w107",
+      "w108",
+      "w109",
+      "w110",
+      "w111",
+      "w112",
+      "w113",
+      "w114",
+      "w115",
+      "w116",
+      "w117",
+      "w118",
+      "w119",
+      "w120",
+      "w121",
+      "w122",
+      "w123",
+      "w124",
+      "w125",
+      "w126",
+      "w127",
+      "w128",
+      "w129",
+      "w130",
+      "w131",
+      "w132",
+      "w133",
+      "w134",
+      "w135",
+      "w136",
+      "w137",
+      "w138",
+      "w139",
+      "w140",
+      "w141",
+      "w142",
+      "w143",
+      "w144",
+      "w145",
+      "w146",
+      "w148",
+      "w149",
+      "w150",
+      "w151",
+      "w152",
+      "w153",
+      "w154",
+      "w155",
+      "w156",
+      "w158",
+      "w159",
+      "w160",
+      "w161",
+      "w162",
+      "w163",
+      "w164",
+      "w165",
+      "w168",
+      "w169",
+      "w170",
+      "w171",
+      "w172",
+      "w173",
+      "w174",
+      "w175",
+      "w176",
+      "w177",
+      "w178",
+      "w179",
+      "w180",
+      "w181",
+      "w182",
+      "w183",
+      "w184",
+      "w185",
+      "w186",
+      "w187",
+      "w188",
+      "w189",
+      "w190",
+      "w191",
+      "w192",
+      "w193",
+      "w194",
+      "w195",
+      "w196",
+      "w197",
+      "w198",
+      "w199",
+      "w200",
+      "w201",
+      "w202",
+      "w203",
+      "w204",
+      "w205",
+      "w206",
+      "w207",
+      "w208",
+      "w209",
+      "w210",
+      "w211",
+      "w212",
+      "w213",
+      "w214",
+      "w215",
+      "w216",
+      "w217",
+      "w218",
+      "w219",
+      "w220",
+      "w221",
+      "w222",
+      "w223",
+      "w224",
+      "w225",
+      "w226",
+      "w227",
+      "w228",
+      "w229",
+      "w230",
+      "w231",
+      "w232",
+      "w233",
+      "w234",
+      "w235",
+      "w236",
+      "w237",
+      "w238",
+      "w239",
+      "w240",
+      "w241",
+      "w242",
+      "w243",
+      "w244",
+      "w245",
+      "w246",
+      "w247",
+      "w248",
+      "w249",
+      "w250",
+      "w251",
+      "w252",
+      "w253",
+      "w254",
+      "w255",
+      "w256",
+      "w257",
+      "w258",
+      "w259",
+      "w260",
+      "w261",
+      "w262",
+      "w263"
+    ]
+  },
+  "session": "codex-gfx1201-10"
+}

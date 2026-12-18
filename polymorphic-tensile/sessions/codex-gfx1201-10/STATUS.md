@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done
 - Reviewed S9, prior harnesses, branch guidance and handoffs. Base smoke: 751 tests, 0 failed.
@@ -21,17 +21,19 @@ Done
 - WGM release f4bd05ae473 pushed by 17:40:14 PST before timing. Preflight 0/353. Starting ordered batches under gpu-lock.
 - WGM first timed launch 17:40:31 PST; 96/264 primaries sealed and replayed under S8. Confirmation cross-check matches all 1,428 comparisons. Local-only pt/handoff-origami-serial-l2 contains three verified product patches at 7bf266b35c7.
 - WGM all-primary barrier 18:01:57 PST. Replayed 264/264, 22 logged postchecks, matched 264 raw transcript and 66 snapshot hashes. 28,512 checked event slots before replicas. No partial scoring.
+- S8 WGM finished 18:10:10 PST: 264 primaries and 89 replicas, 30 clean batches, 38,124 slots. All 353 transcripts and 90 snapshots match. Independent raw reconstruction and 10k draws reproduced all classifications and the interval within 1.1e-15. Scores, ledger and measured graph edit replayed.
+- WGM negative: median error .024048 serial vs .023605 zero/stock, gap +.000444 [−.001322,+.003757]. 5/12 signs, rho .196. 1/69 predicted gains won and none of 9 above two floors resolved. No S9.4 candidates. No extra GPU work requested.
 
 Next
-- Finish 89 hash replicas. Verify and score the full WGM release by 19:45. Complete notes, handoff, smoke and history checks by 21:30.
+- Finish WGM results tables, handoff, smoke and history validation. Recheck steering and push before DONE by 21:30.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T18:01:59-08:00
+Last-updated: 2026-12-17T18:11:26-08:00
 
 Summary:
-Released 9c353c5bb32; 264 primaries + 92 replicas passed (S1/S2/R4/R10).
-No primary win: .014692 vs .015069 zero, 95% gap includes 0. No S9.4 edit.
-15/21 proposed recoveries inside between-run floor; not two-axis qualification.
-S8 repeat 22→23, 14 clear twice. WGM 264 primaries done, replicas next.
+Strict .014692 vs .015069 zero; 22→23 resolutions, 14 clear twice.
+WGM f4bd05ae473: all 353 pass. Error gap +.000444 [−.001322,+.003757].
+WGM 5/12 signs, rho .196; 1/69 predicted gains. No S9.4 edit on either panel.
+S8 delivered. gfx1260 CPU only, no price. Completing notes and checks.
