@@ -568,3 +568,53 @@ orchestration/bin/ptq freeze graph/add11/ramp-staging.json
 orchestration/bin/ptq check-frozen graph/add11/ramp-staging.json
 bash tools/add11/p4-transfer.sh ramp p4-ramp-1 0,1,2,3
 ```
+
+## A13. Clock history [exposed intervention, not a price]
+
+At `14e3e8d2e37`, A12 command, same SKU, cap and software as A10,
+113.26 s elapsed, 19.28% zero-use samples, 10.20% mean busy. All four
+per-XCD controls supported the instrument without exceptions. Minimum
+observed host idle 50.044 ms. Across visits the median 33-dispatch burst
+was 11.37 ms at S and 18.20 ms at T. All gates, launch counts and event
+order checked. Source `graph/edits/codex-add11-ramp.json:evidence.runs`
+and `graph/add11/ramp-observed.jsonl:1` through 162; private receipts
+under `p4-ramp-1/result/`. Both D copy widths at both sizes had 8/8 valid
+visits on each GPU. D control median read bytes / live ranged 1.00058 to
+1.01025, writes 1.0, median non-MC zero. All three P4 ledger windows
+imported through ptq. Replay the **complete** P4 artifacts with A1 mask:
+
+```sh
+masked python3 -B -m add11.p4_plan
+masked python3 -B -m add11.p4_score p4-read-1 p4-write-1 p4-ramp-1
+```
+
+**A8 R tests.** `tools/add11/p4_score.py:ramp_body,effect` and
+`graph/edits/codex-add11-ramp.json:measured_delta`. Entries below are
+100 × expm1 of the prespecified log statistics. S and T are separate
+medians, not the inputs to an arithmetic mean of the two table entries.
+
+| Support | n / 162 | 33rd vs 1st GHz, paired [95%] | S | T |
+|---|---:|---:|---:|---:|
+| ≥4 complete blocks | 117 | +0.866% [0.300, 1.971] | +3.272% | −0.085% |
+| all six | 108 | +0.827% [0.264, 2.135] | +3.290% | −0.089% |
+
+522/3,888 endpoint readings refused: 513 duration, 7 range and 6 wave
+flags, not mutually exclusive; 495/522 on S. Keep the 43 bodies with no
+complete block and two with only two in the denominator. The interval
+excludes zero on supported bodies, **not** evidence of a uniform increase
+on each arm. Spearman of log(T/S GHz) with exposed log(T/S time) was
+.751 early / .806 late; with Fp log(T/S GHz) .741 / .769. The association
+is still present late in the burst. This supports a small, asymmetric
+history effect and contradicts a strictly history-independent clock on
+the identified subset. Duration alone is not isolated: the intervention
+also changes residency and dispatch history; profiling and duration
+filters matter. Keep `TIME → CLOCK` as an attribution, **not** a fitted
+correction, and do not add it to Fp or PA. No new timing requested.
+
+**Blind L3 preflight.** `45794b4c5bc` registered at 20:59:44 PST;
+deadline **21:44:44 PST**. The 2,000 L3 bodies have zero historical or A
+identity collisions on all four keys (`tools/add11/l3.py:clean`). The
+1,000 additions are 500 per GA; `tools/add11/fp8.py:parity` and
+`tools/add11/adapter.py:evaluate` match the four historical comparators
+at 2,000/2,000 endpoints. The pack input matches `379ddae1a2d` jobs.
+This is not a substitute for L3 gate checks or a timing release.

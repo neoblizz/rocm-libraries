@@ -20,17 +20,18 @@ Done:
 - A11: mandatory A freeze at the commit introducing graph/add11/a-prices.json; identical masked re-run, 310/310 packet-bound endpoint vectors exact. ATTR ed26ddb0dcc. No timing or labels.
 - S8 acknowledged: A7/A8 accepted. EA stop checked, A published, P4 D staging at the A freeze from assigned lanes 0–3. No changes to original P4 predictions.
 - A12: both D passes finished with 21 receipts each, 17 instrument-valid pairs. Ledger via ptq. Ramp-only staging correction sealed separately, five masked P4 tests passed.
+- A13: 162/162 R captured. Both original forecasts and both measurement records replay exactly. 32 masked tests passed. A receipt confirms 9130e06b68b. L3 plan 45794b4c5bc: 2,000 endpoints match the 1,000 additions' comparators. S8 current.
 
 Next:
-- P4 R capture after HOLD check. A9 L3 secondary within +45 min of later registration/freeze.
+- L3 gate and A9 transfer by 21:44:44 PST. Bind measurements only after P7 disclosure. Product handoff decision and final gate.
 
 Blockers:
-- No internal blocker. Respect evaluator HOLD, L3 registration and P7 embargo.
+- No internal blocker. L3 untimed gate not yet on origin at preflight.
 
-Last-updated: 2026-12-17T20:59:13-08:00
+Last-updated: 2026-12-17T21:03:44-08:00
 
 Summary:
 A_FREEZE=9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05 origin; ptq OK.
-A freeze covers 303 GA3 (16 batch), 7 GA2. L3 mandatory, P7 embargo.
-S8 accepted A7 and A8. P3 complete; P4 D: 42 receipts.
-P4 R next; staging-only correction 82ac55602be9. All original seals stand.
+All assigned pool work complete. A13: D and R receipts replay. No new price.
+L3 45794b4c5bc: 500 GA2 + 500 GA3 additions, all comparator checks done.
+A9 L3 due 21:44:44 PST after mandatory gates. P7 embargo maintained.
