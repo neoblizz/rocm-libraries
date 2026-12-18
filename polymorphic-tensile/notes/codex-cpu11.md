@@ -1382,3 +1382,30 @@ preceding job and receipt in the very commit that first excludes it,
 not merely the final ledger. No duplicate job or receipt. This checks
 the old chain, not a requirement to keep name-only exclusions after
 D25d. `tools/gfx1201_10/cpu.sh -m cpu11.qualification 3afe61b3c92`.
+
+### W5. D27 predicate preflight [CPU only, not a new draw]
+
+**Claim.** Is there a serialized problem constraint that contradicts
+any of W1's exact keys before a possible W registration? S24 at
+`536f2a0273c:notes/claude-steer-11.md` and `4715e0c83b2:tools/eval11/
+multiples.py:checks,scan` distinguish an exact-key lookup from a legal
+incumbent. An initial static inventory of `C/support.py:CASES` and
+`C/w2.py:inputs` found 106 last-bound multiple terms and no nonzero
+remainders across 837 keys and four controls. This is a necessary
+condition only. W5 checks all serialized problem terms, not only K.
+No selection, launch, device query, filtering or price. If inconsistent,
+report the full contradiction to eval11; no new sampling, substitutions
+or modification to frozen W1 eligibility.
+
+**Command/done.** At the first commit supplying `C/predicates.sh`,
+run `tools/cpu11/predicates.sh --write`, then `--check`. Bind the 12
+release tables of `9c3ef857160:graph/gfx1201-10/single/inventory.json`,
+`642b61c0efa` roster, `3a1b9fb43ac` controls, index/UID/symbol and all
+predicate bytes. Reuse the masked single-translation-unit CPU packer
+pattern (`tools/detaxis/pack.cpp:main`) on the existing host library.
+Check every key on a mock problem, recording unknowns as such. For the
+device-dependent XCC term use the exact stored `[1,-1]` implication for
+a positive unit count, not a device query (`projects/hipblaslt/tensilelite/
+include/Tensile/ContractionProblemPredicates.hpp:WorkgroupMappingXCCCheck`).
+Report reproducible counts, evidence and limits by 01:30 PST. Does not
+replace the live HIP top1 PICK, BIND or bitwise gates; D25d first.
