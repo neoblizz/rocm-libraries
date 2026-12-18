@@ -1092,3 +1092,12 @@ all exact incumbents. The preflight and admission agree. Verified all
 4,013 packets, 2,000 commands, 16,000 untimed pattern checks; zero slot
 pairs. MBSK prefetch zero on all 1,987 GA3. 11 in-profile GA2 helpers
 plus two out-of-range native fallbacks, no drops. `replicate.py:material,history,admit`.
+
+**Freeze.** `8ed5a2d22f0`, `bash tools/ga3_10/replicate.sh --write` once,
+19:10:08–19:11:28 PST. `orchestration/bin/ptq freeze graph/ga3-10/held-l2.json`
+SHA-256 `f968832a12b828641625e00bbd7d1591240aed975756acd795e07701d0868c70`.
+No L2 timing or labels. All 2,000 priced, no refusals, both native
+fallbacks retained. Rechecked all 4,000 endpoints, including increments
+on both bills. Fp changes 2 GA2 adds / 664 GA3 adds / 150 GA3 removals,
+M changes 3 / 1,308 / 0. `graph/edits/codex-ga3-10-l2-forecast.json:coverage`
+reports all 276 populated file × macro/size × GA/direction strata.
