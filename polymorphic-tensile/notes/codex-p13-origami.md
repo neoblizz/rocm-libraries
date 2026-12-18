@@ -38,6 +38,24 @@ Release CTests passed, including missing clocks and occupancy, duplicate
 and empty inputs, nonfinite JSON, path containment, environment overrides,
 file output and unmodeled derived paths (`shared/origami/tests/test_edit_delta_cli.py:ScoreContract`).
 
+**Provenance (4440d551631, B-4).** The `optgraph.scores/1` top-level
+`provenance` binds all rows to the exact input bytes and checked source
+YAML by SHA-256. The supplied TensileLite revision is syntax-checked,
+not attested. `shared/origami/edit_delta/score.py.in:scores,main` also
+records the requested models, the stock latency source stamp
+(`shared/origami/CMakeLists.txt:ORIGAMI_SOURCE_HASH`), and a separate
+edit API and adapter stamp (`shared/origami/edit_delta/cli.cmake:_edit_delta_hash`).
+`shared/origami/edit_delta/bindings.cpp:hardware_profile` reads back the
+offline hardware and the simulator's own constants. They differ: e.g. the
+gfx942 reference clock is 2.1 GHz, not the simulator's boost value of 2200.
+Neither value is a measured clock. No path or wall-clock stamp is included.
+
+**CPU check.** The BBS plan produced byte-identical outputs between
+masked Release shared (261/261 CTests) and Debug static, OLC disabled
+(235/235). The input digest matched the file; the stock `sha256:16be37745d7b…`
+matched the pre-feature model stamp, distinct from the scorer's
+`sha256:e40310944f5a…`. There is no new default-on library feature.
+
 ## Verified in source
 
 Paths prefixed `O/` are under `shared/origami/`. The opt-in API is

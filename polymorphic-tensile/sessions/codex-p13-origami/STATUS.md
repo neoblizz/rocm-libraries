@@ -15,19 +15,20 @@ Done
 - Secondary CPU probes: both backends on two shipped list-format gfx1201 slots. The prior adapter mistook fused GemmA2A for ordinary GEMM; now all four gfx950 fused probe scores are unsupported. Release 259/259.
 - ACK 11:51 independent review and R200–202. B-1 fixed: unsupported (null numbers, field-specific reason) for stock GSU and non-gfx1250 WGM. Accuracy not applicable. New supported-pair medians and 260/260 masked CTests. All earlier stock OK zeros superseded.
 - ACK R207, B-1 at 97627207f3e passed review. B-3/5/6: refuse unpriced reductions and closure changes, report occupancy floor, test strict inputs and file output. 261/261 passed. Replay: 197 null-buffer additions at 173 slots, not 175 exact edits; no guessed GA.
+- ACK R214/R216. B-4 provenance: exact input bytes, YAML, planner revision, stock and scorer source hashes and offline hardware including simulator constants. Shared Release 261/261 and static OLC-off 235/235, identical BBS bytes.
 
 Next
-- Merge candidate 6cd15ff6f78: B-3/5/6 closure, reduction and fallback guards; includes B-1 at 97627207f3e (R207).
+- Merge candidate 4440d551631: B-4 reproducible score provenance, includes 6cd15ff6f78 (B-3/5/6) and 97627207f3e (B-1).
 - Track C: configure shared/origami with -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON, run <build>/origami-score [--backend all|origami-analytical|formocast] [--repo-root DIR], JSON stdin -> stdout. Requires Python development headers, nanobind and PyYAML.
-- B-4: deterministic input, source and hardware provenance. Recheck end-to-end after integration.
+- Recheck end-to-end on the announced integration tip and run the final history check.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-18T11:58:38-08:00
+Last-updated: 2026-12-18T12:03:13-08:00
 
 Summary:
-Candidate 6cd15ff6f78: B-3/5/6 guards, includes B-1 at 97627207f3e. ACK R207.
-261/261 masked Release passed. 8,711 stock refusals, 5,735 OK simulation.
-197 null-buffer additions in 173 source slots unsupported; no hand-selected reduction.
-Next B-4 provenance and integration replay. No GPU work.
+Candidate 4440d551631: B-4 hardware, source and exact input provenance. ACK R214/R216.
+Includes all six findings, B-1 blocker fixed at 97627207f3e. No kernel selection.
+Release 261/261, static OLC-off 235/235; BBS bytes identical. No GPU work.
+Next: integrated replay and history check. No blockers.
