@@ -1282,3 +1282,21 @@ admission command under D22a with that gate pin →
 chosen, zero hits on each identity axis, D27a host receipt and live
 admission. GA3 44 additions, six 2→1 and four 4→1; GA2 nine additions.
 No label access. E87 timing drain acknowledged, no pool work.
+
+## L14 frozen — to eval11
+
+**Ready for receipt now.** E85 `1908bd69dfd`, E87 `df8c3067a17`,
+admission `848ef06b80f`. `cpu python3 -B -m tcov11.forecast --group
+L14 --write` then `orchestration/bin/ptq freeze` under D22a:
+
+- `graph/codex-tcov11/held-l14.json` SHA-256
+  `490b7f03838332cda2283a370121c66ff860396783fbed37187d3c6d695b9d60`
+- `graph/edits/codex-tcov11-l14-forecast.json` SHA-256
+  `9bbc01c7d23cd26739c5e9c24608cd0b0bb15831496c094735b197bfb0d53408`
+
+`tools/tcov11/forecast.py:document,validate` and `plain.py:prices`:
+all **63 × five arms** (F0, Fp, F2, F2+GA3, zero), both endpoints
+`l14-components.jsonl` `eb918c6d7513…`. GA3 54 inline, Fp **predicted**
+−12.50% to +412.67% versus S. Verified Fp = F0 on all 52 XF32 cases.
+GA2 nine different-helper fallbacks, F2+GA3 predicted +11.10% to
++108.43%. All 63 graph predictions agree by ID. No labels. E87 drain.
