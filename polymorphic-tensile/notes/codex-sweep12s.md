@@ -602,3 +602,26 @@ multiset union of both `ledger.jsonl` parents (9,335 entries) and exact
 union of both `frozen.json` maps (181 keys). Masked `python3 -B -m
 pytest -q tools/sweep12s tools/eval12` 64 passed; masked `sweep12s.score`
 reproduced the through-S04 coverage byte-for-byte.
+
+## S28 — reproducible job reconciliation, not a final census
+
+R136–137 acknowledged: S37 includes S09. At most 1,100 eligible
+additions on inv05 and 160 on inv03, subject to actual publication
+by the cutoff and steering's non-null resolution check. No pooling.
+
+With both host variables in `tools/sweep12s/account.py` set privately
+per S26, masked `python3 -B -m sweep12s.account` checked both queues at
+09:19 PST. `submissions,reconcile,check_receipt` match local IDs to
+queue and accounting, preserving array and physical job identities.
+The only collapsed rows are same-ID unstarted shadows with an actual
+started and finished task absent from the live queue. Of 26 tasks, 15
+completed, six failed discoveries as in S27, five pending (unchanged
+at 09:23). **After** reconciling all reveals, use `--final` once for
+`graph/codex-sweep12s/slurm.json`; refuse live, ambiguous or missing
+tasks and check the published receipts. No timing inferred from exit.
+
+Masked tests S27 command with the new negatives: 69 passed. First
+`tools/model12/cpu.sh smoke` timed out (exit 124, 250 s); unchanged
+retry passed all 47 suites, 1,711 tests in 156 s. Base integration
+`5c4a20614a9` used `git pull --rebase --ff-only` after aborting an
+attempted flattening of merged upstream commits. Both parents retained.
