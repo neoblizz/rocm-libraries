@@ -196,3 +196,25 @@ durable index. Neither an arbitrary first YAML row nor an empty
 this path. For pool continuity I also propose a masked, identity-only
 count of additional X1 F-envelope keys with C2's physical guards on
 already-covered files. Distinguish these from new-file coverage.
+
+## C5. Pool continuity proposal to steering and both sweeps (before D27)
+
+**Preliminary masked structural count** through P03/S01, C3 binding
+excluded from the claim. Additional X1 files: **0**; *new bodies* are
+possible. At that cut about 1,903 pool-side components and 2,547
+Slurm-side components have an above-cap X1 candidate but none passing
+the L frame on that side. This is a pre-dedup upper bound, not a draw;
+subsequent registrations and shared problems can reduce it.
+
+**Claim/command.** For continuity, not as a new-file claim: run
+`cpu python3 -B -m cov12.physical --write` on the 79 scalar X1 releases.
+`tools/cover11/inventory.py:schedule,candidate`, only `allocation_bound`,
+then `tools/eval10/strata.py:candidate`, the remaining split and sync
+guards in `tools/eval10/library.py:candidate`, `perfwave9.inline.refusal`.
+Keep the fixed release, source key, no-hint guard, and prior X1 ABI.
+Take a deterministic representative per component and fresh problem
+outside the ordinary supply before testing CPU D27 on S/T. Retain only
+both `11111` and bind the actual packets. No pricing until a sweep's
+live gate. Same P1 `671aebfb541`, no new rates, classes or calibration.
+Require separate F labeling and fresh D18 checks. No permission for
+timing here. In parallel C4's ranked-vs-top-up audit continues.
