@@ -550,3 +550,11 @@ closing brackets, 16 worker events per suite and high-rate telemetry
 intact. These are sampled fractions, not bounds or whole-day figures.
 See `graph/edits/codex-eval12-{sg,st}.json:measured_delta` and `ptq`
 ledger events. 1,453 distinct phase-12 first passes so far.
+
+## E18. K2 timing receipt only
+
+**Steering/review-13:** K2 E10 timed commands from `b44708dd779`,
+E12 seal with K2/k2. `graph/eval12/k2-commitment.json`: label SHA-256
+`5c6ccae1c03fe03ba511409a3df80430ee7b3b8f21540cacc453f9312ba9de89`.
+No K2 observations disclosed. Next: LK parent opens, K2 reveal waits
+for the full LK forecast on origin, not just its S-only partition.
