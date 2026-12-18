@@ -56,7 +56,7 @@ Phase: RESEARCH
 
 - S26 (08:34): P11-P14 and Slurm S02 replayed exactly (all pass vs zero; gain calls 0/18, 0/24, 0/39); D19 eligible rows 779 pool + 210 Slurm node (descriptive); the pool has drained all frozen held-out batches and waits for new bindings (cov12 X3 Equality, cov12b unreleased, sign12 SG2), with no filler; review-13 R90 relayed to sign12, R90-R94 acknowledged.
 
-- S27 (08:48): S03 (Slurm, -.321, 1 win of 15 gain calls) and P15 (cov12's X3 Equality release, 16 rows, 4 files, -.085) replayed exactly; files 154/859; kernels 35,828 pool + 3,600 Slurm = 39,428; P1 sign failures decomposed over 19,041 revealed sweep rows (additions 330 calls/3 wins; removals .415 precision; GA2 removal gains 139 with 2 calls), descriptive only and relayed to sign12 as diagnosis; outputs ceiling 320 is an upper bound (0 bindable output files today); review-13 R101-R104 acknowledged.
+- S27 (08:46): S03 (Slurm, -.321, 1 win of 15 gain calls) and P15 (cov12's X3 Equality release, 16 rows, 4 files, -.085) replayed exactly; files 154/859; kernels 35,828 pool + 3,600 Slurm = 39,428; P1 sign failures decomposed over 19,041 revealed sweep rows (additions 330 calls/3 wins; removals .415 precision; GA2 removal gains 139 with 2 calls), descriptive only and relayed to sign12 as diagnosis; outputs ceiling 320 is an upper bound (0 bindable output files today); review-13 R101-R104 acknowledged.
 
 ## Next
 - Sweeps: replay each reveal (pool seed 12100+n; Slurm 12200+n per node); S04 (1,200 X1) then S05 (12 Equality pairs) on the Slurm node; P16 only on new bindings; D19 decisive once at the last published ref <= 15:00 (pool 12199, Slurm node 12299).
@@ -65,7 +65,7 @@ Phase: RESEARCH
 - burst12: D21 A gate and P5 gate pending on the first cluster; stop 14:45, measurements by 15:00.
 - harness12: restorations patch ready for the owner's merge; verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
 ## Blockers
-- Owner decision: 180 CU-count files need non-SPX partitions (CPX 38 CU, DPX 152 CU) or other SKUs. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
+- Owner decision: of the 180 CU-count files, only 28 match an MI300X partition mode: 21 need CPX (38 CU) and 7 need DPX (152 CU). The other 152 need CU counts no MI300X mode gives: 80 (70 files), 20 (32), 228 (30) and 64 (20); those need other SKUs. Source: cov12 residual-census.json:by_required_cus. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
 - Owner awareness: under current rules and tools the default library never dispatches, or P1 cannot price, most uncovered files (StreamK 100, Experimental 16, FreeSize 195, outputs 98, other 42). The ceiling is 222/859 (320 if side outputs get priced; review-13 R80), so 400+ today is not reachable.
 - Risks: supply limits the pool (idle since 08:33 except P15); disk 68 GB (floor 50); Slurm queue latency on the first cluster.
 

@@ -1055,3 +1055,40 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Sampled inactivity: 57.84% since 07:05 (92 samples, through 08:44:31); 66.10% for the whole phase (146 samples). These are 60 s samples, not bounds.
   - No filler runs. Remaining pool work: cov12b releases, sign12's next exposed discriminator, and SG2 after the G2 freeze.
 * review-13 R101-R104 acknowledged: S03 locked check exact; B1AB excluded; S04 1,200 redraw exact; G1a's wave refusals independently checked; SG2 CPU D27 exact on 2,000 endpoints.
+
+## 2026-12-18 08:51 PST - S28: D28 preregistered (X1 GA2 additions, F2+GA3 vs P1, fresh Slurm rows only); exposed arm cells [D, V, H]
+
+* **Premise [V, descriptive; exposed rows only].**
+  - Source: `tools/steer12/arm_cells.py` over the revealed Slurm batches S01-S04 (4,800 rows on the M3000108 node, every frozen arm present in `sNN-prices.json`).
+  - X1 GA2 additions (1 -> 2): F2+GA3 has a lower median |ln(T/S) error| than P1, which prices these rows with F0. Point differences per batch:
+    - S01: -.0453 (n 631);
+    - S03: -.0511 (n 766);
+    - S04: -.0491 (n 808);
+    - X1-F batch S02: +.0025 (n 837).
+  - Pooled over all four batches: F2+GA3 .0982 vs P1 .1299.
+  - P1 adopted F2+GA3 for GA2 additions only in L7/L8 (phase-11 R165: ties on L9/L13, a loss on A, and phase-12 ST-F +.00046).
+  - This is a post hoc pattern on exposed rows. It is a hypothesis, not evidence.
+* **Other exposed cells [V, descriptive; H].**
+  - X1 GA2 removals (S01-S02, n 239): Fp8 .0811 vs P1/F0 .2615 vs zero .2432.
+  - Pool GA2 removals (P01-P15, 815, all natural GSU 2): P1 never calls a gain. It overstates the slowdown by a median of 27.6 pp on the 94 resolved gains and 34.4 pp on the 692 resolved slower rows. The gains are small problems (median K 2,048, M*N 62,976, against 16,384 and 3.78 M).
+  - X1 GA3 additions (n 1,452): F2+GA3 .1436 vs P1 (Fp8) .1581. D19 tests the long subset.
+  - No fresh removal supply remains on either partition: after S04, the Slurm residual is X1 GA2/g1 839 leads, GA3/g1 262, X3f GA2/g1 1,267, all additions. So the GA2-removal Fp8 lead goes to phase 13 untested.
+* **D28 [D]: X1 GA2-addition replication on fresh Slurm rows.** This adds a secondary; nothing in the sweep primary changes.
+  - **Eligibility.**
+    - Slurm X1 rows (not X1-F, X2, X3 or X4) with ga = 2, natural = 1, parts = 2.
+    - Only batches whose D18 registration is pushed after this commit, so S06 onward; S05 is Equality.
+    - Rows in S01-S05 are exposed or out of class and never enter.
+  - **Arms.** F2+GA3 (`sNN-prices.json:rows[id].delta_pct['F2+GA3']`) and P1 (`predicted_delta`), both from the frozen release. No new prices, constants or code paths.
+  - **Primary.**
+    - Contrast: F2+GA3 - P1, the paired difference of median |ln(T/S)| errors.
+    - Draws: 10,000 paired body draws in plan order, seed 12298, 95% percentile interval. Pass iff the upper bound is below zero.
+    - Decisive once, at the same last confirmed Slurm publication at or before 15:00 that D19 uses (R71/R79 rule), if n >= 32. Otherwise descriptive.
+    - Per batch: descriptive at n >= 10.
+  - **Signs.** Report gain calls for both arms. There is no sign claim: additions almost never gain (10 of 17,552 resolved in the sweeps).
+  - **Scope.**
+    - P1, the S primary, D18, D19 and the draw are unchanged.
+    - Never pooled with the pool or across nodes.
+    - If no eligible batch is published by 15:00, D28 is reported as untested.
+  - **Reading.**
+    - A pass supports widening the F2+GA3 GA2-addition price to the X1 scalar fp8/bf8 regime in phase 13.
+    - A fail keeps P1 as it is.
