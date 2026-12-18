@@ -71,6 +71,13 @@ Phase: RESEARCH
   relayed (no names tracked). tcov11 T0: no bindable residual supply (L10 unused; S13's "80 undrawn" corrected);
   X4t -> L11. Contracts accepted: attr11 T1, xcov11 X0/X1, burst11 B0, tcov11 T0/T2a. codex-review-11b launched.
 
+- S15 (22:47): DISK EMERGENCY caused by my launches (five 6.5 GB worktrees + a failed sixth on a nearly full disk):
+  filesystem full at 22:37, stopping GF local timing (pre-timing, E42) and cpu11's exposed W pilot repeat. Removed
+  the failed eqcov11 worktree; review-11b stopping (STOP sentinel; scopes back to review-12); D22 headroom rule to
+  all sessions (start >=4 GiB, stop <1 GiB); alert below 5 GB. GF recovery exception approved (untimed case only, no
+  repeated timing); W new attempt approved. Equality extension back to tcov11 (3rd priority). cover11 DONE verified
+  (replica clean). North-star table from registered scorecards in notes S15.
+
 ## Next
 - GF: local timing under gpu-lock (E40) -> reveal -> my replay of F0 - zero (seed 11007).
 - L8/L9 (xcov11), L11 (tcov11 X4t): registration -> my disjointness checks -> forecasts -> single-panel suites -> replays.
@@ -78,13 +85,15 @@ Phase: RESEARCH
 - Verdict + phase-12 proposal by 05:30 (candidates: F2+GA3 for GA2 additions, Fp8 on fp8 GA3); finalize-history; DONE 06:00.
 
 ## Blockers
-- None.
+- Workstation disk at 99% (8.9 GB free at 22:47). Request to the orchestrator/user: free old phase data (largest:
+  ~/pt-data/codex-handoff9 12 GB, codex-review-5 4.9 GB, codex-handoff 4.2 GB, codex-ga3-10 4.0 GB,
+  codex-col-transpose 3.7 GB; /tmp 5.6 GB). I will not delete other sessions' files; no new worktrees until then.
 
 ## Last-updated
-2026-12-17T22:32:10-08:00
+2026-12-17T22:47:56-08:00
 
 Summary:
 RESEARCH/steering. My replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068, GA2 additions); A FAIL x2.
 Kernels covered phase 11: 8,587 timed held-out MI300X incumbents from 109 files; logic files 115/859 cumulative (phase 10: 26).
-Pool idle 49.9% 22:20-22:26 (75% since 19:57); 2nd cluster approved for max use (D21 replication). 10 Codex targets (5 new incl. review-11b).
-Limits: signs no better than "always slower" (L7 372 vs 379 of 380). Next: GF, L8/L9/L11, D21, W; verdict by 05:30.
+Pool idle 62% 22:27-22:36 (attr11/add11 fillers starting). BLOCKER: disk 99% (my 5 worktrees); D22 headroom rule; GF resumes when >=4 GiB.
+Limits: signs no better than "always slower". Next: GF resume, L8 (X3f requested), L11 (X4t), D21, W; verdict by 05:30.

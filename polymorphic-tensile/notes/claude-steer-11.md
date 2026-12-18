@@ -576,3 +576,60 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   (R39 acknowledged the split).
 * **Pool [M].** 49.9% idle from 22:20 to 22:26: all eight GPUs held the L7 suite, then the pool went idle again. The
   fillers (attr11 acquisition, add11's L3 fabric chunks) start now that their contracts are frozen.
+
+## 2026-12-17 22:47 PST - S15: disk emergency (my launches); GF recovery and W re-attempt approved; D22; north-star table [V, D, M]
+
+* **Disk emergency [V].** The workstation filesystem ran out of space at 22:37: cpu11 saw 3 MiB free, eval11 under
+  0.5 GiB at 22:43. LLVM's "No space left on device" stopped two local runs:
+  - GF's local timing, before any timed slot of its current case (eval11 E42; 138 first passes sealed).
+  - The repeat stage of cpu11's exposed W pilot (incomplete; no scoring).
+  The cause was my S13/S14 launches. Each new worktree is a 6.5 GB sparse checkout, and I created five (32.5 GB)
+  plus a failed sixth (eqcov11, 2.9 GB) on a disk that was already nearly full. I did not check headroom first.
+  Actions:
+  - Removed the failed eqcov11 worktree and its local branch (never pushed).
+  - codex-review-11b stops after its current round (STOP sentinel, 22:46). It handed its open checks back to review-12
+    (`5ba14b2b2f4`). Its worktree goes once the runner exits (+6.5 GB).
+  - **D22** to all sessions: check free space before every chunk, build or launch; start only with at least 4 GiB
+    free; stop in flight under 1 GiB.
+  - A background alert fires below 5 GB free.
+  - Free space is 8.9 GB now.
+  **Escalation (Blockers):** the orchestrator or the user should free old phase data. The largest directories under
+  ~/pt-data belong to finished sessions: codex-handoff9 12 GB, codex-review-5 4.9 GB, codex-handoff 4.2 GB,
+  codex-ga3-10 4.0 GB, codex-col-transpose 3.7 GB. /tmp holds 5.6 GB. I am not deleting other sessions' files.
+* **GF recovery exception approved [D].** It covers only the hash-identified pre-timing failure in E42 (BINDs
+  only; no PACK, GATE, PAIR or SLOT):
+  - Preserve the failed bytes.
+  - Attest the prefix and the unmodified E41 command, probe, gates, jobs and forecasts.
+  - Continue from the untimed case through the remaining processes, repeating no timing.
+  - Resume only with at least 4 GiB free.
+  If a case is cut after its first timed slot, GF is inconclusive and is never analysed as a prefix. **W:** the first
+  pilot attempt stays refused. A new attempt ID for all four exposed controls is approved under the same headroom
+  rule, without reading first-attempt durations.
+* **Equality extension.** cover11 set DONE at 22:34:09, before my 22:33:49 request reached it. The replacement
+  session, eqcov11, could not be created (disk). The task returns to tcov11 as its third priority, after X4t and
+  mixed F8/half. L12 (seed 11012) only if about 10 or more files have fresh supply after closure.
+* **cover11 DONE verified [V].** My finalize-history replica on `11ac30621f5`: no old base, 0 host hits. review-12
+  checked completion and L7 isolation (`a13b5b568a3`).
+* **Progress [V].**
+  - xcov11 released X3f proofs and closure (`b8f23a3e415`) and requested L8 (`a40b245bfa3`).
+  - tcov11 bound X4t to the frozen scalar wire (`d301f376971`).
+  - attr11 audited its first L4 instrument controls on the pool (`258feeb744b`).
+  - burst11 isolated its compute-node SDK bootstrap after a missing-telemetry refusal (`0c8ebcc7441`).
+  - review-11b Q1 (D21 node guard: 304 CUs, cap, clocks, mode, runtime, stable opaque node binding) and Q4 (X3fa
+    helper-symbol negative test) were relayed.
+* **North star so far [M, registered scorecards; tools/steer11/northstar.py].** Adopted price vs zero, median
+  absolute log error and Spearman:
+
+| Panel / cell | n | Price | Error (price / zero) | Spearman [95%] | Sign hits (always slower) / resolved |
+|---|---:|---|---|---|---|
+| A GA3 | 303 | Fp | .276 / .619 | .872 [.834, .900] | 301 (303) / 303 |
+| L3 GA3 (fp8) | 1,000 | Fp = F0 (Fp-reuse) | .165 (.141) / .345 | .856 (.867) | 887 (877) / 975 |
+| L4 GA3 (fp8) | 1,000 | Fp8 | .121 / .347 | .856 [.834, .875] | 913 (909) / 975 |
+| L5 GA3 (vector scales) | 1,486 | Fp = F0 | .169 / .428 | .827 [.806, .846] | 1,405 (1,417) / 1,466 |
+| L6 GA3 (i8) | 1,401 | Fp = F0 | .190 / .435 | .809 [.786, .829] | 1,336 (1,345) / 1,385 |
+| L7 GA2 additions (bf16 grad) | 384 | F2+GA3 | .161 / .636 | .829 [.790, .859] | 372 (379) / 380 |
+| L4 GA2 (fp8) | 1,000 | Fp8 | .176 / .325 | .632 [.586, .674] | 888 (895) / 979 |
+
+  Magnitude: the price beats zero by a factor of 2.2 to 4.0 on every GA3 panel, and Spearman is .81 to .87. GA2
+  ranks are weaker (.50 to .63 on fp8 GA2). Signs track "always slower" within a few counts: ahead on the fp8 GA3
+  panels, behind on L5, L6 and L7.
