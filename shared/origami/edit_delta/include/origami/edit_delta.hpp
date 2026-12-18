@@ -1,0 +1,41 @@
+#pragma once
+
+#include <map>
+#include <string>
+#include <string_view>
+
+#include "origami/hardware.hpp"
+#include "origami/types.hpp"
+
+namespace origami::edit_delta {
+
+enum class status_t { ok, unsupported, error };
+
+struct result_t {
+  status_t status;
+  std::string detail;
+  double base_us             = 0;
+  double edit_us             = 0;
+  double predicted_delta_pct = 0;
+};
+
+struct backend_t {
+  std::string kind;
+  double eval_ms_median;
+  std::string accuracy_ref;
+  double (*evaluate_us)(const problem_t&, const hardware_t&, config_t);
+  std::string detail;
+};
+
+using registry_t = std::map<std::string, backend_t, std::less<>>;
+
+ORIGAMI_EXPORT const registry_t& backends();
+
+ORIGAMI_EXPORT result_t score(const problem_t& problem,
+                              const hardware_t& hardware,
+                              const config_t& base,
+                              const config_t& edited,
+                              std::string_view backend   = "origami-analytical",
+                              const registry_t& registry = backends());
+
+}  // namespace origami::edit_delta
