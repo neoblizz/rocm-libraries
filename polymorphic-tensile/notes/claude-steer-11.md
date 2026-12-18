@@ -633,3 +633,38 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   Magnitude: the price beats zero by a factor of 2.2 to 4.0 on every GA3 panel, and Spearman is .81 to .87. GA2
   ranks are weaker (.50 to .63 on fp8 GA2). Signs track "always slower" within a few counts: ahead on the fp8 GA3
   panels, behind on L5, L6 and L7.
+
+## 2026-12-17 23:02 PST - S16: L8 registered and clean; counters do not support the pressure clock's presumed mechanism; pool 19.5% idle [V, M]
+
+* **L8 registered [V].** eval11 `120009d86b3` (22:56:08; my watcher 22:56:44): 2,000 native Float (f32 without XF32)
+  incumbents from xcov11's four full GridBased tables.
+  - Composition: GA3 433 (267 additions, 166 removals) and GA2 1,567 (all 1 → 2 additions).
+  - Primary: Fp − zero on GA3 (Fp = F0 on f32), 10,000 draws, seed 11008. The GA2 secondaries (F2+GA3 − F0 and
+    − zero) test L7's additions result on a second dtype.
+  - The forecast is due by 23:41.
+  - My whole-token check (10,000 tokens: id, uid, body, symbol, problem) finds no hits on any of the 10 target
+    branches. The 47 UID hits are all in `graph/eval10/l-census.json` (source census), as for L4-L7. eval11
+    certified 168 roster comparisons (`c86158c113a`), and review-12 R42-43 verified the packets.
+  - Coverage after L8 is timed: +4 files, 119 of 859 cumulative.
+* **First mechanism evidence [M, attr11 T5 `01c52f23c3a`, exposed L4 and L3, descriptive].** The pressure input does
+  **not** reliably order measured main reads.
+  - On L4 GA3 additions the edited endpoint is anticorrelated with them (Spearman −.399 [−.485, −.310]). Its 249
+    predicted zeros have nonzero measured reads (Origami counts warm A/B operand misses before MALL; the counter has
+    no operand filter).
+  - Only GA2 additions show the expected positive ordering. There, the paired change in total fabric requests ranks
+    the signed timing residual (F0 +.591, Fp8 +.649), and full read+write bytes give +.569. This points to the
+    split's output and post path, not A/B pressure. It is consistent with L7 (F2+GA3 wins on GA2 additions).
+  - On GA3 additions, the change in main TCC hit fraction orders the residuals (+.655 for F0, +.573 for Fp8), while
+    EA request ordering is negative.
+  - The fp8 clock's GA2 asymmetry is on the price side. F0 already underprices additions (residual +.249) and
+    overprices removals (−.240). Fp8 barely moves additions (−.004) but shifts removals by −.060.
+  **Reading:** the pressure clock's held-out gains in magnitude are real (L4 and earlier), but this counter evidence
+  does not support its presumed mechanism (A/B L2 misses). Phase 12 should test the mechanism the counters point to
+  (hit-fraction change on GA3; output/post traffic on GA2 additions) as a new edge on a fresh panel, not refit
+  this one.
+* **W1b [V].** cpu11 ran a fresh exposed pilot attempt under D22 preflight (`88ff1d4daac`, `6d92916d324`) and pinned
+  its receipt and score digests under P7 (`98ceebaa3a1`, `49b78b7a331`). It asks eval11 for a distinct W draw seed.
+  The local GPU lock was held 22:51-22:53 and is free since.
+* **Disk and pool [M].** 16 GB free, stable since 22:51, with no D22 refusals reported. Pool idle is **19.5% since
+  22:36** (78-87% busy per GPU). The attr11 R chunks fill all eight lanes for about 114 s each, between add11's L3
+  fabric chunks and the proof gates. Phase-11 cumulative idle since 19:57 is 64.7% (phase 10: 89.5%).

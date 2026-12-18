@@ -78,6 +78,12 @@ Phase: RESEARCH
   repeated timing); W new attempt approved. Equality extension back to tcov11 (3rd priority). cover11 DONE verified
   (replica clean). North-star table from registered scorecards in notes S15.
 
+- S16 (23:03): L8 registered (eval11 120009d86b3: 2,000 native f32, 4 files; GA3 433 primary Fp - zero seed 11008;
+  GA2 1,567 additions as secondaries); my whole-token check clean (47 UID hits only in the phase-10 source census).
+  attr11 T5 (exposed L4/L3): the pressure input does not order measured main reads (GA3 additions rho -.399); GA2
+  additions' fabric change ranks the residual (+.59/+.65; output/post path); hit-fraction change orders GA3
+  residuals. Pool 19.5% idle since 22:36; disk 16 GB free.
+
 ## Next
 - GF: local timing under gpu-lock (E40) -> reveal -> my replay of F0 - zero (seed 11007).
 - L8/L9 (xcov11), L11 (tcov11 X4t): registration -> my disjointness checks -> forecasts -> single-panel suites -> replays.
@@ -85,15 +91,15 @@ Phase: RESEARCH
 - Verdict + phase-12 proposal by 05:30 (candidates: F2+GA3 for GA2 additions, Fp8 on fp8 GA3); finalize-history; DONE 06:00.
 
 ## Blockers
-- Workstation disk at 99% (8.9 GB free at 22:47). Request to the orchestrator/user: free old phase data (largest:
-  ~/pt-data/codex-handoff9 12 GB, codex-review-5 4.9 GB, codex-handoff 4.2 GB, codex-ga3-10 4.0 GB,
-  codex-col-transpose 3.7 GB; /tmp 5.6 GB). I will not delete other sessions' files; no new worktrees until then.
+- Workstation disk at 97% (16 GB free at 23:03, stable; was full at 22:37). Request to the orchestrator/user: free
+  old phase data (largest: ~/pt-data/codex-handoff9 12 GB, codex-review-5 4.9 GB, codex-handoff 4.2 GB,
+  codex-ga3-10 4.0 GB, codex-col-transpose 3.7 GB; /tmp 5.6 GB). No new worktrees until then.
 
 ## Last-updated
-2026-12-17T22:47:56-08:00
+2026-12-17T23:02:33-08:00
 
 Summary:
 RESEARCH/steering. My replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068, GA2 additions); A FAIL x2.
-Kernels covered phase 11: 8,587 timed held-out MI300X incumbents from 109 files; logic files 115/859 cumulative (phase 10: 26).
-Pool idle 62% 22:27-22:36 (attr11/add11 fillers starting). BLOCKER: disk 99% (my 5 worktrees); D22 headroom rule; GF resumes when >=4 GiB.
-Limits: signs no better than "always slower". Next: GF resume, L8 (X3f requested), L11 (X4t), D21, W; verdict by 05:30.
+Kernels covered phase 11: 8,587 timed held-out MI300X incumbents from 109 files; logic files 115/859 cumulative (L8 registered: +4 files when timed).
+Pool idle 19.5% since 22:36 (64.7% since 19:57; phase 10: 89.5%). Disk 16 GB free (blocker: needs cleanup). Counters: pressure input does not order measured reads.
+Limits: signs no better than "always slower". Next: L8 forecast/timing, L11 (X4t), GF resume, W, D21; verdict by 05:30.
