@@ -779,3 +779,52 @@ forecast receipts before both. Barrier-to-exit 32.14 / 141.84 s, zero-busy
 samples 14.65% / 13.50%. Boundary sclk 131–132 MHz, mclk 900 MHz, not
 dispatch clocks. Each release binds prices by `case` to labels in plan
 order (310 / 2,000); the latter contributes only its 1,000 additions here.
+
+## A19. G1 CPU census [S10, before local dispatch]
+
+**D17 reply:** no PA on L4–6. GF only. A15 and P4 already reported in
+A18 and A12–16. G1 takes priority over the optional exposed L3 diagnostic.
+
+**Verified.** `tools/add11/g1.py:census,exclusion,geometry,eligibility`,
+A17 command and three masked tests in `tools/add11/test_g1.py`.
+`graph/add11/g1-census.json:tables,counts,exposure,host` reconciles 96,096
+ExactLogic keys, 3,030 outside the initial frame. Close the five panel
+registrations, the archived hits, CPU11 `9c3ef857160`, and the tracked
+scan at `268675db651` over all release aliases; reject 6,237 indices
+and independently withhold 2,647 M,N,K triples including earlier soft
+and hard exposures. Counts are first refusal per key. Require an even,
+reference-representable K, ≤128 MiB each for A+B+D and workspace,
+≤2²⁴ outputs and ≤2³⁶ FLOPs. No shape sampling by price or latency.
+
+| GA2 setting and direction | total | shape / grid / budget refused | kernel / problem overlap | candidates | unique unpadded bodies |
+|---|---:|---:|---:|---:|---:|
+| auto, 1→2 | 24,222 | 272 / 818 / 14,916 | 4,831 / 790 | 2,595 | 319 |
+| auto, split→1 | 340 | 0 / 0 / 0 | 139 / 21 | 180 | 59 |
+| stored 8, split→1 | 2 | 0 / 0 / 0 | 2 / 0 | 0 | 0 |
+| stored 1, **out of GF** | 68,502 | 2,728 / 10,427 / 720 | 51,904 / 687 | 2,036 | 636 |
+
+**GF supply before pack and price: GA2 341 distinct bodies** (37 in
+both directions), GA3 **zero**. The draft 355 was not a GF population.
+It used 64 for host auto-split and omitted additional prior problems.
+The 2,594 historical `BIND` lines in
+`orchestration/libsample/gfx1201/receipts.jsonl` all pack traversal
+134283272: the high ten bits give **32**, the local host units for
+both WGM XCC group −1 and auto GSU. See
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1815–1890,2086–2111`.
+Keep the analytical input **64** physical CUs unchanged
+(`graph/origami/constants.json:profiles.gfx1201`); verify the host count
+from new serialized main and helper calls, not a SKU assumption.
+
+**F0 proposal for S9.** Use P1 product `aae621c0749`, native analytical
+clock and stock tile + parallel reduction, with **only** the resolved
+`fixup` schedule. No pressure or fill profile, reuse, camping, refill,
+queue, service, launch or bandwidth overrides. Plain `compute_total_latency`
+is a control, not an honest resolved split if its context ignores DP
+GSU (`tools/graph_origami/backend.py:launch`). `schedule` in
+`aae621c0749:shared/origami/src/origami/gemm_extensions.cpp` supplies
+the actual grid, parts and parallel reduction to the stock tile model
+and `gemm.cpp:compute_parallel_reduction_latency`; no additional
+`missing_fixup` cycles on GA2. Refuse rather than use a different device
+or price if this native path cannot reproduce the requested geometry.
+Pilot and GF commands to follow after CPU packet checks; no local timing
+by this builder. GF must be registered by eval11, not drawn here.
