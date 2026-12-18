@@ -12,19 +12,21 @@ Phase: RESEARCH
 
 - S4: eval12 E3 census accepted: SG = scalar fp8 removals only (zero non-fp8 fresh supply); ST-F swizzled 52 bodies (own claim, F-limit regime), mixed descriptive; FB X3f only; K2 32 parallel (+ optional 18-problem tree secondary); LK 2,000 X1 parents, D27 before S screening.
 
+- S5: fabric12 F0 accepted (measured-sign premise on exposed T19 L7/L8/L9; one joint output-service floor; synthetic calibration on pool lanes 0-3) with a premise gate (no edge if the L8 bounds fail) and a preregistered width rule.
+
 ## Next
-- Accept burst12 and review-13 first contracts; check eval12 supply census (07:15), fabric12 contract (07:15), model12 P3a microbenchmark contract (07:00) and P1 replay (08:00).
+- Watch for: model12 P3a microbenchmark contract (07:00) and P1 replay (08:00); eval12 SG registration (07:45); first pool chunks (fabric12 synthetic, model12 microbenchmarks, eval12 gates); burst12 counter viability.
 - Pool: lanes 0-3 builders, 4-7 eval12 gates; track sampled inactivity with explicit cutoffs.
 
 ## Blockers
 - None. Risk: GA4 fresh supply is small (at most 32 rows before D27 closure).
 
 ## Last-updated
-2026-12-18T06:24:25-08:00
+2026-12-18T06:26:06-08:00
 
 ## Summary
 Phase 12 steering started 06:06; S1 issued 06:14 (owners, primaries, pool lanes, deadlines; P3b -> new codex-fabric12).
 Kernels covered (phase 12 held-out MI300X incumbents): 0 so far; logic files cumulative 143/859 (phase-11 end).
-Pool sampled inactivity 06:06-06:14: 100% (no in-scope GPU work queued yet; first chunks expected ~07:00).
+Pool sampled inactivity 06:07:46-06:25:59: 100.00% (18 samples); KFD-owned zero-use share of GPU samples: 0.00% (no in-scope GPU work yet; first chunks expected ~07:00).
 Deadlines: first results 09:30; verdict + phase-13 proposal 15:30; DONE 16:00.
 Risks: GA4 2x2 n = 32; SG and LK are scalar-fp8 only (no fresh non-fp8 removals); <=640 MiB swizzled/mixed GA2 exhausted (ST-F only).
