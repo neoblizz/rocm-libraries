@@ -347,9 +347,17 @@
     "sha256": "b443c3df6deac9698412b591798be1db21c06e372efc2d91f98bd1af0317f7b8",
     "time": "2026-12-18T09:26:39.274098-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-cov12b-auxiliary_E.json": {
+    "sha256": "f44f069c22cd7cfa5f94e5e7d49caf66134a499f5d9df03982d92759f5baf195",
+    "time": "2026-12-18T09:52:57.227688-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-cov12b-ewriter.json": {
     "sha256": "833e043cf283b88fa7d20ae4351c71aaae17f497c4b45b3057033802527ae23a",
     "time": "2026-12-18T09:12:35.246013-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12b-fp8_E.json": {
+    "sha256": "033d1c271e3f3da74b22971367dbd18fc2137c0780a3cf4d00b06aaae8426460",
+    "time": "2026-12-18T09:52:57.327834-08:00"
   },
   "polymorphic-tensile/graph/edits/codex-cov12b-fp8_amax.json": {
     "sha256": "219029090c108a2a6f0a195de11f772a6b5836da55b8a8a2128f10a45b46347f",

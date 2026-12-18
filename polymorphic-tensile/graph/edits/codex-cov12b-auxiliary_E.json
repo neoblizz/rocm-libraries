@@ -1,0 +1,127 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "closure": "06d23a78e095591d26fc5b1343c1354dcf205ee20f5f3416d1550fe951b3d2b2",
+    "counts": {
+      "files": 20,
+      "files_by_owner": {
+        "codex-sweep12p": 1,
+        "codex-sweep12s": 1
+      },
+      "keys": 84,
+      "pairs": 2,
+      "reasons": {
+        "exposed": 67,
+        "fresh": 2,
+        "no_disjoint_E_control": 4,
+        "non_dense_stride": 1,
+        "public_control": 1,
+        "same_problem_as_control": 3,
+        "same_problem_as_offer": 6
+      },
+      "unlocked": 2
+    },
+    "inputs": {
+      "builder": "1f48dbbed252b74350c96cbebde82700c7ccea64",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "modules": {
+        "aux-live.patch": "bb5acc35b8eac7b854b79bb539787ef8889a2c19b8c64abc926301b6d840e5e7",
+        "aux-live.sh": "ab8baeb3dbc5ab77f803f7df2394d626541839d2efced3cf887f1daea7d26685",
+        "aux_control.py": "9720fc614aba0cdd7dca91c5e6392c68be2f844008509d6f94fd806dc51503b4",
+        "aux_gate.py": "d0505005fd74c92a5f02e138d71e00a26eb708b1bb2edad7fd5b9d375195fc8b",
+        "aux_probe.py": "babff3fb1578ed02144ac64b0ce8f1193a7df344997d0dddc2d9af1eb3b4c91c",
+        "aux_wire.py": "e8bc7efae5d2fd464ca4239d122c041d79f51acf9096360719e2aad515a5b295",
+        "charge.py": "cacdd40ed6e4cc0f2b2012650bf12d432b7a65ee8aac0faed9e98224206511d0",
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "outputs.py": "858cdfc6d6b64d5e37935a390ceb726f98ebb4335ef74d8fae9ca64b18490a0d",
+        "route.py": "e44a6c8e3a2f33080e2a49ab88dd23c0bf28739cc7e56f268fb37518dc55f76b",
+        "side.patch": "7de4cc8561eae39b762942206393f742499426feb87d809a902394016da8515f",
+        "side.py": "b7a94c3099ddb13f0324a086d5e32619a4dd97b7b3aaf373939a95ae6507e0bb"
+      },
+      "pin": "71957c733316910d054c3b554c0feeab27cc2da0",
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "price": "4825e2eefc1ebfe3d51f141e2c8770bdcab160a56c5db473b644f56452577058",
+      "proofs": {
+        "admitted": 16,
+        "archive": {
+          "inputs": [
+            "89cd70f540d5b30d66faeada8bd4879ca1109591d0a1ea06e4bbf926eff4582d",
+            "3be85f05de2ef9f88f9bc335543d8a85618c5fd491c8b86189a1abe8ff14d149",
+            "59dfe473fa92bb958d1ca52b098b172bba4e126a2c42dd85de59aa1c1458a91f"
+          ],
+          "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+          "output_sha256": "fc891e96757fe0197ee215fc22630b4a5974b7700d1f7f377437f958c9292954",
+          "overlay": [
+            "tools/cov12b/side.py",
+            "tools/cov12b/charge.py",
+            "tools/cov12b/aux_price.py",
+            "graph/codex-cov12b/ewriter-rates.json"
+          ],
+          "pin": "a8956aa50d411a523eadfdf176d53e39ffbc7de6"
+        },
+        "captures": "4b2951a8171a4e206d599ee130ba85ddf3df5962cdf8529ea6aacc683f2b7927",
+        "controls": [
+          "cov12b-8194fb329c491947",
+          "cov12b-345001247837e47d"
+        ],
+        "gate": "a4c762e40a59665a7729836ed68213ee0b16dab17473201c66e0eb73d253a8b7",
+        "jobs": "93e952d09c98a9aa60a4d7cdfa6eedeb1337001a0965d3e6f6e53aadd133fe9e",
+        "registration": "8fb709cd5577ac8f238d925d3d9709ba98fdd13be3034e6936ed0986e6d505ee",
+        "seal": "81f56a118c94203d826111308f8a07654e04d8b6",
+        "verifier": {
+          "aux_archive.py": "4300cad62c9d94de8364c8eedca7d34ef178eddaa943b065c3465d3a433a8565",
+          "aux_veto.py": "60450babf17d3ba2580a3356a36593e1c1c23a5198b33c1d4c958a73e6c94d33",
+          "oracle.patch": "40edb7fdcf83d712d4e167ca277a1586bf79434f5599a58df7694ee750f2f6ef",
+          "oracle.py": "3a61900d4034d59c64507747c127a17cdf7e5f42564d1b74abd844e62e8c7449",
+          "oracle.sh": "18ad0bab4f6279bb7bb36339cd10d02a4a435938f7b705d959de9672dba41227",
+          "oracle_gate.py": "6015fe782327eacbd7bd9ab002dd4c76bfc29e04301ae1dc4e26232ce1bb94df"
+        },
+        "veto": "b79b3546111a79ba14a94dca7c668003d51884701a179f5bdb2a15f676841e36"
+      },
+      "rates": "f47e1a95e1d53e294773416b06146704d77a9e62df4622994531e56f7f799884",
+      "screen": "ac90830bf06c20d64162952852b835e52e018bce4ae0a6742a4befd91f921983",
+      "service": "2c3954bfe769a2af9202c599d0551596d21ffd17",
+      "source": "bf56af816d9ed3c39b9b1b99e26e5a0627cd86507bee193c8ebc87e2fc60fb96",
+      "sweep_inputs": "identity plans only"
+    },
+    "sha256": "a949c8ba8a9a56cc8d536f0d8da8cd39f1a801d6a8fc9f3fbfe6125f2cf24a58",
+    "supply": "graph/codex-cov12b/supply-auxiliary_E.json"
+  },
+  "graph_path": "incumbent -> D18 + packet + D27 + service gates -> GSU -> grid and reduction -> TIME",
+  "id": "codex-cov12b-auxiliary_E",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "bind B7 forward Half E and ReLU",
+    "USO1 on both arms",
+    "GA2 GSU 1->2",
+    "add perf:EPILOGUE->TIME at the final writer using B5a rates"
+  ],
+  "predicted_delta": {
+    "comparator": [
+      "F0",
+      "zero"
+    ],
+    "delta": "(Origami F0(T) + E(T)) - (Origami F0(S) + E(S))",
+    "graph_path": "GSU -> main/PostGSU writer -> FP32 to Half E + store and ReLU -> TIME",
+    "method": "F0+E",
+    "numeric": "sweep only after successful live admission, freeze before timing",
+    "percent": "100 * ((F0(T) + E(T)) / (F0(S) + E(S)) - 1)",
+    "rates": "f47e1a95e1d53e294773416b06146704d77a9e62df4622994531e56f7f799884"
+  },
+  "regime": "MI300X gfx942, 304 CU, 750 W, batch=1, USO=1, auxiliary_E",
+  "schema": "cov12b/binding/1",
+  "structural_changes": []
+}

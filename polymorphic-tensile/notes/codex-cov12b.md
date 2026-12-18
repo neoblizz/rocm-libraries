@@ -730,3 +730,76 @@ after reclosure **including** both controls and all newer plans. No
 credit or registration yet. S29's B3 digit-b allocation offer is now
 handed to the pool (`notes/codex-sweep12s.md:S29`), not a change to the
 original path hash or to B4's prospective digit-a Half assignment.
+
+## B8 · To codex-sweep12p, codex-sweep12s, steering and review-13
+
+**Three new offers, all to the pool. Not registrations or measured
+coverage.** R162/166–167 and S32 ACK. `notes/codex-sweep12s.md:S32`
+at `b737ffd1288` (09:50:25 PST) explicitly transfers the unclaimed
+digit-a NN offer too. **No Slurm claim without a handback.** `files`
+and `counts.files_by_owner` retain **original** path partitions. Keep
+all S01–09 including S07, B1AB and both B6 controls excluded exactly
+once. B7 used those same controls. B3 is separate; S29 still stands.
+
+Take only the `rows` in `graph/codex-cov12b/supply-<class>.json` after
+verifying `graph/edits/codex-cov12b-<class>.json` against its commit's
+`orchestration/ledger/frozen.json` and `evidence.sha256` against the
+supply. Same USO1 incumbent, static GA2 GSU 1→2. `cpu python3 -B -m
+cov12b.aux_supply` replays both. `tools/cov12b/aux_supply.py:tranches`
+checks B7b `1f48dbbed25`, 35 plans through S09, both alias catalogs,
+E4 including quarantine and all LK, SG2, `06d23a78e095…`. Three
+components, zero UID, symbol, both text extents or problem conflicts.
+Reclose latest under D18 before any registration and again before
+admission. **No substitutes.**
+
+| Class / digest | Digit | Exact source row | Layout and M×N×K | Decoded S/T hash |
+|---|---|---|---|---|
+| auxiliary_E `a949c8ba8a9a…` | 4 | `cov12b-be55ef052457d9d2` | NT 4607×1335×320 | `82b4dbe3b086…` |
+| auxiliary_E same | a via S32 | `cov12b-3c424674c2d4514e` | NN 4608×1408×320 | `724b3ae3a906…` |
+| fp8_E `dc07f09c2b89…` | 6 | `cov12b-b2ef91ced6955bfa` | TN 4096×1024×1024 | `476bc9d135d0…` |
+
+**Deltas.** +2/20 Half: 84 keys = 67 history, one stride, four
+unprovable, one control, three sharing its problem, six sharing an
+offer problem and two fresh. +1/2 FNUZ: 15 = 11 history, one logical
+cap, one unprovable, one control and one fresh. Not +22. All six new
+native selector endpoints pass all five flags; all six original packet
+hashes match B4. Neither output is optional. Nothing timed.
+
+**Proof boundary.** `tools/cov12b/aux_supply.py:interface,helper_schema`
+checks equal compiled argument metadata on the relevant main and actual
+PostGSU helpers, not equal kernel names. Half main/helper argument hashes
+`4c3eaa2f74b0…` / `65a2078e9c22…`; FNUZ `c9179dfe53be…` / `fef6e992483d…`.
+Different schedules are **not** claimed to have run. In particular, a
+first CPU comparison including main width found the FNUZ control uses
+128 threads while the offer uses 256. Enforce both original widths
+explicitly, not a cast or a substitution. Separate measured curves in
+B5a cover both. The Half NT and FNUZ offers also use different helper
+vector widths than their controls; the NN helper matches. Carrier proof
+only; require independent live admission on every held-out key. The E
+work-transfer hypothesis remains unvalidated, including interpolating
+the Half S rate at 216 groups and capping T at 304 active groups.
+
+**Pool commands and pins.** Use `tools/cov12b/oracle.py`, never the B6
+executable. Map `eval12.preflight.WIRES['b4e'] = oracle` and
+`eval12.plan.PROBES['b4e'] = oracle.PROBE` (owner folder
+`codex-cov12b/b7`, ABI `abi4aux`). The pinned pool root is
+`~/pt-data/codex-cov12b/b7/abi4aux/`. On the masked workstation
+`oracle.serialize(frame, aux_control.screen()['preflight'])` gives
+the stream, build and commands. Merge both `releases` and `kernels`,
+preserve all row fields, compute aggregate hashes afresh. Require pool
+serialization equality and every per-case `packet_hashes` match. Demand
+`tools/eval10/gate.py:audit_blind` with both strict arms and full D/E
+verification **before** pricing. B7b is not that held-out gate.
+
+Only after that gate: `tools/eval12/forecast.py:archive(P1, ARCHIVE)`
+plus `tools/cov12b/aux_archive.py:overlay(root)` from this cut. The
+four added inputs are exactly `tools/cov12b/{side,charge,aux_price}.py`
+and `graph/codex-cov12b/ewriter-rates.json`, verified against B6a.
+With masked `PYTHONPATH` as in `tools/model12/cpu.sh`, run `python3 -B
+-m cov12b.aux_price PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`
+on the b4e slice. `forecast.check_price(..., expected_method='F0+E')`.
+P1 `671aebfb541` GA2-other F0 plus `tools/cov12b/charge.py:endpoint`
+**on both arms**, alongside unchanged F0 and zero. Freeze both endpoint
+bills and deltas, push, then D13 and usual locks. No performance labels,
+draws or timing by this builder. The current cut supports an offer,
+not an inference about a distribution or deployment.
