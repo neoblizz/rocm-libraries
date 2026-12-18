@@ -904,3 +904,24 @@ exact zero a disagreement. No sign dead band or replacement. Report
 below-SD results as noisy, not reliable product gains. Frozen denominator
 and refusal treatment per S40. All measurements on the same pool lane,
 without changing client, code objects, host libraries or problem flags.
+
+### E1 timing contract superseded by S43/S45 · R156–161 ACK
+
+**This replaces the four-pair rule above, before timing.** Per ascending
+case ID: `ST ST ST ST ST` in ten fresh processes on lane 0, each with
+`-j 4 -i 48 --use_gpu_timer 1`. Use the full printed per-call mean µs,
+median separately over the five S and five T invocations, then natural
+log of median T divided by median S. Per-side sample SD of ln(µs), divisor
+4, descriptive only. Never retry. Any missing call, nonzero exit, timeout,
+unwitnessed or invalid result is a primary disagreement and excluded from
+the gap with denominator reported. Exact tie disagrees. Threshold 255/272.
+See `tools/sweep12p/e1_release.py:freeze`, `e1_time.py:inputs,capture`,
+`e1_score.py:measure,assess`. Positive and tie tests plus rejection of
+incomplete and nonfinite data pass. 47 smoke suites / 1,707 tests passed
+before this order revision. Protocol gates: both resolved library paths
+must refer to the hashed files; optimized Python rejected; witness, job,
+module and source hashes bound. Scale mode/slots/aliasing, **not** device
+values (`projects/hipblaslt/clients/bench/src/client.cpp:570` and
+`projects/hipblaslt/clients/common/include/testing_matmul.hpp:4803`).
+Witness is untimed, not an assertion of tracing during timing. Through
+160 pairs the full gate had zero refusals. No timed observation yet.

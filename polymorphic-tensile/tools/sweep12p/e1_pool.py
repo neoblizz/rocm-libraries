@@ -39,6 +39,15 @@ def environment(job):
                 LD_LIBRARY_PATH=f'{LIB.parent}:{CORE.parent}:/opt/rocm/lib', OMP_NUM_THREADS='1')
 
 
+def links(job):
+    linked = subprocess.check_output(['ldd', CLIENT], text=True, env=environment(job))
+    assert 'not found' not in linked
+    for file in (LIB, CORE):
+        targets = [Path(line.split('=>')[1].split()[0]) for line in linked.splitlines()
+                   if '=>' in line and line.strip().startswith(file.name + '.')]
+        assert len(targets) == 1 and targets[0].samefile(file) and digest(targets[0]) == EXPECTED[file]
+
+
 def probe(job, arm, tag):
     assert os.environ['PT_GPU'] == os.environ['HIP_VISIBLE_DEVICES']
     base = Path(tag)
@@ -104,7 +113,8 @@ def chunk(jobs, first, stop, tag):
         for arm in 'ST':
             record = dict(case=job['case'], arm=arm, index=index, gpu=int(os.environ['PT_GPU']))
             try:
-                assert probe(job, arm, tag), 'launch'
+                if not probe(job, arm, tag):
+                    raise ValueError('launch')
                 record.update(witness(job, arm, tag))
             except (AssertionError, KeyError, ValueError, struct.error, subprocess.TimeoutExpired) as failure:
                 record.update(refusal=type(failure).__name__, line=failure.__traceback__.tb_next.tb_lineno
@@ -114,16 +124,16 @@ def chunk(jobs, first, stop, tag):
 
 
 if __name__ == '__main__':
+    if not __debug__:
+        raise RuntimeError('assertions required')
     os.umask(0o077)
     assert all(digest(file) == expected for file, expected in EXPECTED.items())
     jobs = json.loads(Path('e1.json').read_bytes())
     if sys.argv[1] == 'verify':
         roots = {library(job) for job in jobs}
         print('pinned images', len(jobs), 'roots', len(roots), 'input', digest(Path('e1.json')))
-        links = subprocess.check_output(['ldd', CLIENT], text=True, env=environment(jobs[0]))
-        for file in (LIB, CORE):
-            print(file.name, str(file) in links)
-        assert 'not found' not in links
+        links(jobs[0])
+        print('verified both resolved libraries')
     elif sys.argv[1] == 'probe':
         sys.exit(not probe(jobs[int(sys.argv[2])], sys.argv[3], sys.argv[4]))
     elif sys.argv[1] == 'chunk':
