@@ -394,3 +394,32 @@ timing 16:37:08.397 after `9c353c5bb32` 16:36:45. Strict/on serial L2
 minus zero median absolute log error −.000378 [−.002091,+.001807] on 240
 active bodies: **failed**. Nine wall-clock anomalies as in R10; all final
 holder checks clear. No new timing or automatic edit.
+
+## R17 — G disjointness, code inheritance and timed launch replay
+
+`git show 6f3734fd332:polymorphic-tensile/graph/eval10/g-plan.json >
+/tmp/g-plan.json; python3 -B tools/review9_panel.py /tmp/g-plan.json`
+(or call `inspect_plan` with the blob and lane `g`). Added F before the
+R1 transitive alias walk. 13,482 UIDs and 7,166 problems excluded; 78
+image digests, 756 unique incumbents, 19 bands, 242 multi-start, **zero
+overlap**. `tools/review10_panel.py 27330ac1f6a G` also checks P20, all
+1,512 main packets, and 77 hash replicas. G has 500 primary, 128 forced
+1→4, 128 forced 1→8; no forced cases in the primary.
+
+`python3 -B tools/review10_live.py`: G's 57 blind batches (6,048 checks)
+matched `7e93a8b066e:graph/eval10/g-gate.json`. `trace_slots` matched
+every archived timed PICK/BIND/PACK and gate to serialized jobs and
+checked arm order, helper and main counts, event and host samples against
+`27330ac1f6a:graph/eval10/{e,f,g}-trace.json` (17,856 / 4,704 / 26,656
+slots). R15 also closed in `bdaeec995e8:tools/eval10/report.py:14`.
+
+`tools/review10_live.py:forecast` binds origin freezes in R16 to release
+vectors, component and packet hashes and ptq records; recomputed all
+1,394 contrast vectors from S/T cycles, both M charges from R11 plus
+registered CUOccupancy. R12's 50 unsupported F entries use native post
+at both endpoints. Eight adapter file digests, source/profile manifests,
+graph, constants and refill unchanged from E through G. `git diff
+c7a432d1b9e 31ce5fd7317 -- tools/ga3_10` adds wrappers/tests, not an
+alteration to the frozen adapter. `confirm.py:compose` adds the same M
+to Fp, checked independently here. No evidence of E-fitted coefficients.
+This does not rederive every Origami base cycle from hardware.

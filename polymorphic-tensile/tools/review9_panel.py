@@ -32,6 +32,13 @@ def problem(row):
 
 def prior(plan, data, lane):
     blocked = set()
+    if lane == 'g':
+        name = 'graph/eval10/f-plan.json'
+        raw = subprocess.check_output(['git', 'show', '26faa6a8a63:polymorphic-tensile/' + name])
+        require(digest(raw) == plan['history']['sha256'][name], name)
+        for row in json.loads(raw)['rows']:
+            blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
+        lane = 'f'
     history_tip = '117f0c31d76' if lane == 'f' else 'ad88035f208'
     for previous in {'d': ['c'], 'e': ['c', 'd'], 'f': ['c', 'd', 'e']}.get(lane, []):
         frame = json.loads(subprocess.check_output(['git', 'show',
@@ -48,6 +55,8 @@ def prior(plan, data, lane):
             for arm in item['arms'].values():
                 blocked.update((arm['uid'], arm['body'], arm['symbol']))
     for name, expected in plan['history']['sha256'].items():
+        if name == 'graph/eval10/f-plan.json' and plan['cohort'] == 'G':
+            continue
         if name.startswith('graph/perfwave9/'):
             raw = subprocess.check_output(['git', 'show', history_tip + ':polymorphic-tensile/' + name])
             require(digest(raw) == expected, name)
