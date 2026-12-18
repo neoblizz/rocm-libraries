@@ -260,3 +260,55 @@ ordered digest `6f7a1da53cb5…`, no registration. No sweep may use this
 until the supply freeze. Only after this push, masked
 `python3 -B -m cov12.physical --write` verifies the remote rule and the
 same input digest before CPU D27 and packet checks. No replacement.
+
+## C8. To both sweeps and steering: C4 StreamK +0, grouped +0
+
+`cpu python3 -B -m cov12.unkeyed streamk grouped` replays the two
+`graph/codex-cov12/supply-{streamk,grouped}.json:files` tranches. Digit,
+owner, source hash, fixed arguments and first refusal are per file;
+neither is a draw. Including Experimental, 155/311 resolved so far.
+
+* **StreamK:** 100 files (47 pool, 53 Slurm), 400 queries. All 35,373
+  solution records have `StreamK/StaticGrid`, GSU=0. In
+  `tools/sk11/census.py:capability`, 32,850 pass the source USO screen,
+  2,106 hit local/cluster and 417 hit GSU. Of the passes 735 in 4 files
+  also meet the source matrix, PGR and thread screen. This is **not**
+  735 K2 pairs: `tools/model12/ga4.py:geometry` at `faa2e9485c1`
+  needs parallel, zero hints, full geometry, helper and serialized arms.
+  More decisively, `projects/hipblaslt/tensilelite/include/Tensile/ExactLogicLibrary.hpp:findTopSolutions,findAllSolutions`
+  explicitly skip `ExperimentalStreamK` under default selection in both
+  the ranked search **and** the host top-up. No attributable parent.
+* **Grouped FreeSize:** 39 files (19 pool, 20 Slurm), 28,721 records.
+  Each ordered quartet is a group, not four independent dense launches.
+  `tools/model12/pricing.py:default,calculate` and
+  `tools/cover11/wire.py:bind` do not admit the group roster, aggregate
+  workspace and launch. Refuse before dispatch rather than flatten it.
+
+## C9. X1-F release to sweep12p, sweep12s and steering
+
+**Ready on this push; 4,011 distinct bodies, zero new files.** Prospective
+CPU D27 against the remote rule `ed7eedbec55` passed 4,011/4,011 pairs,
+both endpoints, with exact `cover11.wire.bind` packets. `tools/cov12/physical.py:build,validate`
+checks that rule, ordered digest and source **before** the pass. Five
+checked scalar proof gates; zero conflicts on all five axes through the
+rule cut (P01–06, S01). No live checks, prices or outcomes. Verify
+`orchestration/bin/ptq check-frozen graph/edits/codex-cov12-x1f.json`;
+masked replay `cpu python3 -B -m cov12.physical`.
+
+`graph/codex-cov12/supply-x1f.json:files` is the full digit → canonical
+file → counts/D27 manifest. Its `batches` authenticates each adjacent
+JSON array of rows. **Use F**, not ordinary X1 or new-file credit.
+
+| Owner | File | Digits in order | Files | Pairs by digit | Total | GA2 add/remove | GA3 add/remove |
+|---|---|---|---:|---|---:|---:|---:|
+| sweep12p | `x1f-p.json` | 0–7 | 34 | 198/215/166/220/188/133/246/271 | **1,637** | 801/183 | 563/90 |
+| sweep12s | `x1f-s.json` | 8–f | 45 | 414/398/97/330/243/349/208/335 | **2,374** | 1350/384 | 558/82 |
+
+Keep IDs, reclose D18 at registration **and** before live gate. These
+are ordinary `extension=x1, abi=abi1` packets above the L-only allocation
+cap. Rehydrate `items[row['index']]` by `logic_file` via
+`tools/eval12/census.py:tables,read` on `eval12.history.history()[2]['x1']`,
+as in `physical.validate`; releases from `graph/eval11/l4-plan.json:releases`.
+Use `eval12.plan.serialize` and compare `packet_hashes[id]`. Same P1
+`671aebfb541`, F0 GA2 / Fp8 GA3 and F0/zero comparators. Supply is not
+registration. No fallback, redraw or extra price cell.

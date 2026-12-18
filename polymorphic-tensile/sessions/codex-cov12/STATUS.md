@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: C4 first tranche Experimental 0/16 (default guard). C5 pre-D27 input freeze: 4,011 ordered, identity only P01–06/S01. 07:40 steering accepted.
-Next: C4 fixed list and native dispatch checks for 311 unkeyed files, then 98 side outputs. Watch for partition lead.
+Done: C4 155/311 resolved. C5 rule ed7eedbec55, prospective 4,011 X1-F bodies; C9 handoff. 07:48 relay ACK: provisional separate, no coverage credit.
+Next: C4 156 dense FreeSize dispatch and schedule witnesses, then 98 outputs. No non-SPX pursuit.
 Blockers: None.
-Last-updated: 2026-12-18T07:44:42-08:00
+Last-updated: 2026-12-18T07:47:47-08:00
 
 Summary:
 Files unlocked: X4e +6 (12 pairs), X4p +1 (1 pair), X4v +0, CU tags +0.
-To sweep12p: 5 files / 11 pairs; sweep12s: 2 files / 2 pairs. C3 for commands.
-T0 716/716. D18 applies. 25 focused tests + smoke 1,606 pass. No timings.
-Next: C4 StreamK and FreeSize. C5 prospective rule only, no F release yet.
+C4 Experimental +0/16, StreamK +0/100, grouped +0/39. Dense FreeSize next.
+C9 X1-F +0 files: 1,637 pool and 2,374 Slurm new bodies. D18 required.
+T0 716/716. No timing or prices of held-out supply. Smoke 1,606 passed.
