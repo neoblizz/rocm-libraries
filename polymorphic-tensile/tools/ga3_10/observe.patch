@@ -1,0 +1,58 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -465,0 +466,2 @@
++#include "observe.hpp"
++
+@@ -504,2 +506,6 @@
+-    const bool measure = std::string(argv[1]) == "measure";
+-    require((measure && std::getenv("PT_PERFWAVE_FROZEN")) || std::string(argv[1]) == "gate", "mode");
++    const bool measure = std::string(argv[1]) == "events";
++    const bool profile = std::string(argv[1]) == "profile";
++    require((measure || profile || std::string(argv[1]) == "validate") && std::getenv("PT_PERFWAVE_FROZEN")
++                && std::getenv("PT_GA3_COPIES"), "frozen P20 capture only");
++    FILE* ticks = measure ? std::fopen("ticks.bin", "wbx") : nullptr;
++    require(!measure || ticks, "output");
+@@ -520,0 +527,4 @@
++    int wall;
++    check(hipDeviceGetAttribute(&wall, hipDeviceAttributeWallClockRate, 0));
++    require(wall > 0, "wall clock");
++    std::printf("WALL %d\n", wall);
+@@ -528 +538 @@
+-        require(input && count >= 2 && count < 12, "case header");
++        require(input && count == 4, "case header");
+@@ -558,0 +569,3 @@
++        std::unique_ptr<Observer> observer;
++        if(!profile)
++            observer = std::make_unique<Observer>(id);
+@@ -562,0 +576 @@
++            {
+@@ -563,0 +578,4 @@
++                require(entry.second->passed, "incumbent gate");
++                if(observer)
++                    observer->gate(*entry.second, pattern);
++            }
+@@ -565,11 +583,10 @@
+-        while(input >> extra)
+-        {
+-            require(extra.size() == 2 && extra[0] != extra[1], "pair");
+-            auto& base = *arms.at(extra[0]);
+-            auto& change = *arms.at(extra[1]);
+-            if(measure && base.passed && change.passed)
+-            {
+-                std::printf("PAIR %s\n", extra.c_str());
+-                timed(problem, base, change);
+-            }
+-        }
++        require(!(input >> extra), "unexpected pairs");
++        if(measure)
++            observer->observe(configs, arms, ticks);
++        if(profile)
++        {
++            for(unsigned repeat = 0; repeat < 24; ++repeat)
++                for(unsigned visit = 0; visit < 4; ++visit)
++                    arms.at(configs[(repeat + visit) % 4].arm)->run();
++            check(hipStreamSynchronize(problem.stream));
++        }
+@@ -581,0 +599,2 @@
++    if(ticks)
++        require(std::fclose(ticks) == 0, "close ticks");

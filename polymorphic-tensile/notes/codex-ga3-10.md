@@ -62,3 +62,76 @@ non-power-of-two natural counts) × four protected USO1 packets. No E data.
 Pool preflight: eight free devices at the initial `ptpool.sh gpus`
 snapshot. No trace decoder in the ROCm library tree; no installation or
 machine changes. No private harness database configured.
+
+## 3. Attribution contract [prospective, before any profiling]
+
+S1 accepted. Use only the 528 exposed bodies above. `graph/edits/codex-ga3-10-attribution.json`
+pins the staged files, pilots and 54 hash-selected repeats. `graph/ga3-10/attribution-prices.jsonl`
+contains F0/F1/F2 predicted g/1 deltas before the new captures, in latency
+percent, plus F2 component prices at 2,100 model cycles/µs. `tools/ga3_10/contract.py:references`
+checks all 2,112 endpoints against `917600935d9:graph/busyrate9/p20-bills.jsonl`.
+**Hypothesis:** the 4→8 elected path incurs more unhidden handoff than
+F2's g-independent sync per output round. Test this alongside competing
+stages, including increased waves of split main work. Do not fit any
+coefficients to end-to-end ratios. No E prices until after publishing
+the real event split, the term it supports, tests and exposed replay.
+
+**CPU check.** `tools/ga3_10/extract.py:extract,disassembly` checks 20
+release objects, descriptor entry and full ELF body per packet identity.
+No source rebuild: `tools/ga3_10/observer.py:marks,assemble,verify_code`
+puts observation blocks *outside* each frozen instruction stream. A
+one-word branch at each site displaces a verified non-PC-relative
+instruction into its block, then returns after the original instruction
+unless it was an exit. All 528 modified streams reproduce their originals
+byte-for-byte when those displacements are reversed, with both directions
+of each branch checked. 404 bodies have nine sites, 124 have two additional
+sites for optimized direct output. See `graph/ga3-10/observers.json:sites,regions`.
+One early CPU attempt found a live s91 and was refused. The final design
+uses s92–101, increasing the descriptor's SGPR allocation, not VGPRs or
+LDS. The descriptor, relocated entry and symbol metadata are for the
+measurement copy alone. Two stores write 32 B per wave *after* the final
+stamp. Branches, draining waits, reserved registers and those stores
+perturb execution. Report copy/original event inflation; do not equate
+instrumented latency to the shipped cost.
+
+**Wall stages.** Read the low 32 bits of `s_memrealtime`, subtract
+modulo 2³² within a capture, use the reported device wall-clock rate.
+`observer.py:marks` places cuts at common entry, post-summation GSU
+check (or optimized direct epilogue), wave-key calculation just before
+the role test, partial-store drain before the atomic, winner entry,
+reducer end (or unsplit direct output), drained exit. Elected and fixed
+paths differ: g=2's fixed last part polls without writing its own partial;
+g>2 writes on every wave and elects per synchronizer. See
+`projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:GSUOn.gsuThreshold,lastGsuWgBusyWaiting,GSUSynccodegenOptPreamble`.
+For each wave key require g producers including the winner and exactly
+one reducer. Measure per-wave main and writer intervals; compare the
+winner's own wait with the time from **last** producer ready to winner
+entry for that key. Keep read/add combined. Report per-body medians and
+paired growth, not sums of overlapping waves. For a dispatch view compare
+the maxima of successive completion frontiers and check ordering. Missing
+or inconsistent markers reject the capture; no outlier replacement.
+
+**Acquisition.** `tools/ga3_10/observe.hpp:Observer`, `observe.patch`,
+`build.sh` extend P20's actual launch interposer. Capture the live grid,
+function and normalized packet; both poison replays of the copy must
+match the incumbent elementwise on exact, identical-row, identical-column
+and general inputs before events. A failed arm stops its batch.
+`Observer::observe` rotates the four g arms through eight mirrored
+blocks in one process on one device. Alternate original/copy order,
+four warm and 16 hot per slot per version, then a separate per-wave
+capture per visit, 16 per g. For original g/1 use the median of ratios
+of mirrored means, block SD and larger median mirror gap. Repeat 12/116
+and 42/412 after all primary passes; apply the §1 other-UID log-drift
+and two-run rule separately by g. Pilot passes validate the instrument
+only. Only primary events contribute to the scientific comparison.
+
+**PC check.** `tools/ga3_10/capture.py:batch` profiles the unaltered
+incumbent separately with stochastic 8,192-cycle sampling and dispatch
+trace. The four g arms share a process per body and the same GPU as the
+stage experiment, with eight gate and 24 extra launches each. Require
+dispatch grid, loaded entry, ELF range and decoded PC. Count samples
+within the pinned half-open regions; wave residency is not duration.
+No ATT per S1. `capture.py:stage,run,locked` uses published Git objects,
+`ptq timed` and `ptpool.sh` with per-device locks, idle checks and a
+barrier. GPUs 0–5 only after the evaluator's blind pass. ROCm 7.2,
+MI300X, 750 W only. No changes to the installed stack.
