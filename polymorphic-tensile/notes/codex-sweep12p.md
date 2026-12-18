@@ -972,3 +972,8 @@ not D19 or Slurm evidence. P17 reserved for the new E offers, not padded.
 
 D18 plan 3f8eeda0bb94, seed 12118, 160 in 2 files. Screen 1f3975e7744b: 160 components, no collisions. Remaining component upper bounds: .
 Next: D30 exact transfer, lanes 1–5. Reclose D18 then D27.
+
+## P18 gate · 10:05:13 PST
+
+Gate 6584305bd00a: 160 pairs admitted in 11 batches; 8 PCI witnesses. No timed slots.
+Next: P18 D27 after two aborted pre-dispatch attempts. P17 E next.
