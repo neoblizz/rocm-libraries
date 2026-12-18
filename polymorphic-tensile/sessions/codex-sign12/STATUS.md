@@ -1,11 +1,11 @@
 Phase: RESEARCH
-Done: ACK R136–137, D29/b/c and evaluator cba350118b1. G2 sealed 9a5a755d7c1. Replay checks added. 30 tests and 47 smoke suites passed.
-Next: Cross-check G3 D17 timing, labels, endpoint bills and scores only after reveal. End with product implication.
+Done: ACK R140, S38, SG2 registration 008d52b54b9. Masked original hash and 100 repeats match. 33 tests. G2 sealed 9a5a755d7c1.
+Next: After D17, replay timing, four-key release, scores and paired net. Keep outcomes separate from immutable graph. End with product implication.
 Blockers: G1a exact waves failed in 1 C and 4 R dispatches; no score or H1 inference. No SG2 timing by this session.
-Last-updated: 2026-12-18T09:18:34-08:00
+Last-updated: 2026-12-18T09:23:41-08:00
 
 Summary:
-Old SG only: 0/2 wins, net −2 vs slower, +3 vs P1. Error +.07221.
-No convex mixture at fixed g,D could recover any of 26 misses; at most 2/33 recall.
-SG2: D27 2,000/2,000 exact. No overlap through P16/S07. No prices here.
-Only sweep12p times SG2. Post-D17 audit ready. G−1 includes fallback; describe active separately.
+Exposed only: both P1 bills high on 26/26 fixed2 misses. S correction worsens log error.
+G2c: no convex reinterpolation could recover a missed SG gain; no claim about SG2.
+SG2: D27 2,000/2,000 exact. Full closure through P16/S09 clean. No prices here.
+G2 triple and separate F0 reference guarded. Only sweep12p times SG2.

@@ -643,3 +643,55 @@ same G2c envelope arithmetic as diagnostics only. No extra gate, score
 optimization, or change to conclusions based on a subpopulation.
 30 masked tests passed, including synthetic early-read, omission, ID,
 rounding and missing-control refusals. CLI seal still `2c0b304ce386…`.
+
+### G3a. Registration and four-column release check, before reveal
+
+**ACK R140, S38 and sweep12p `48a3e846856`.** Registration
+`008d52b54b9:graph/codex-sweep12p/sg2-plan.json` (`e5bb9da38d25…`)
+reverses exactly to the sealed reserve: remove `wire=x1`, restore the
+original null `stratum` on every row. Full 1,000, 100 hash repeats,
+kernel directory `648f0667e060…`, packet digest `5bf78b1e8014…`, G2
+and seed match (`tools/sign12/outcome.py:strip_annotations,replay`).
+At 09:19, before registration, masked `tools/sign12/cpu.sh proof --live`
+also checked 33 plans through P16/S09 (`cba350118b1`, `5c4a20614a9`):
+zero numeric UID, symbol, body, cross-form or problem hits. No new
+design input, no SG2 prices or outcomes read by this session.
+
+`tools/sign12/outcome.py:endpoints,bind_reference,attach` checks the
+original G2 output digest and **exact** P1+S/P1/zero triple. The
+evaluator adds F0 separately, so replay `tools/model12/pricing.py:main`
+too, require `reference_call` input and output digests, exact P1 Fp8
+endpoints and equal F0 bills, and compare **all four** released keys.
+F0 does not enter either sign contrast or the secondary. No G2 scorer
+or price change. Ruff and 33 masked tests passed, including positive
+four-key, altered-F0, equal-ratio/different-bill and reference digest
+cases. Pre-adapter smoke: 47 suites, 1,727 tests, 0 failed in 186 s.
+
+### G2d. Why the endpoint that did **not** change matters (old SG only)
+
+**Measured vs modeled, not a rate fit.** On **all 26** P1 misses the
+model already predicts **too much** time on S *and* T. T overshoots
+more. Reducing S alone makes its own median signed error smaller but
+the ratio error **larger**. For the eight higher-split false calls the
+error reverses direction: the correction removes false calls but
+overshoots on the median. A common additive launch correction or a
+common positive scale on both endpoints cannot change `sign(T−S)`.
+
+| SG P1 stratum | n | S error µs, P1 → +S | T error µs | T−S error µs, P1 → +S | log ratio error, P1 → +S |
+|---|---:|---:|---:|---:|---:|
+| fixed2 misses | 26 | +2.168 → +.657 | +3.782 | +1.678 → +3.409 | +.160 → +.315 |
+| fixed2 losses | 4 | +2.451 → +1.527 | +1.456 | −.995 → −.072 | −.097 → −.014 |
+| elect losses | 8 | +6.006 → +.341 | +4.660 | −3.238 → +3.692 | −.206 → +.276 |
+
+Medians of **rowwise** prediction minus measurement, 2,100 reference
+cycles per µs. `tools/cover11/cpu.sh python3 -B -m sign12.residuals`,
+`graph/codex-sign12/residuals.json:groups` (`58d82cec0919…`). Do not
+take the ratio of median event times as the label. With mS,mT the two
+arm medians and r the canonical median of paired block ratios,
+`log((T/S)/r) = log(T/mT) − log(S/mS) + log((mT/mS)/r)`.
+`tools/sign12/residuals.py:residuals` checks this on every row;
+`tools/splitx/score.py:paired`, `tools/perfwave9/score.py:measure`.
+The absolute final term is <.003 on these 38 errors. **Hypothesis**:
+study the *relative* K-loop/overlap cost next, not another multiplier
+on the join. Absolute errors do not identify the cause or exclude
+missing waits masked by overcharges elsewhere. G1a remains refused.

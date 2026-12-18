@@ -1,7 +1,7 @@
 """Usage: tools/cover11/cpu.sh python3 -B -m sign12.outcome REVEAL_SHA [--write]. After D17 only."""
 
 import argparse
-from math import isclose
+from math import isclose, isfinite
 from pathlib import Path
 import re
 import subprocess
@@ -96,17 +96,38 @@ def endpoints(raw):
         paths = [Path(directory) / name for name in FROZEN[:3]]
         for path in paths:
             path.write_bytes(raw[path.name])
-        return subprocess.check_output([sys.executable, '-B', '-m', 'sign12.pricing', *paths,
-                                        '--power-cap-w', '750', '--cus', '304'], cwd=ROOT)
+        return [subprocess.check_output([sys.executable, '-B', '-m', module, *paths,
+                                         '--power-cap-w', '750', '--cus', '304'], cwd=ROOT)
+                for module in ('sign12.pricing', 'model12.pricing')]
 
 
-def attach(rows, prices):
-    require(set(prices) == {row['case'] for row in rows}, 'missing endpoint')
+def bind_reference(raw, control, archive, prices):
+    call = dict(inputs={name: sha(raw[name]) for name in FROZEN[:3]}, output_sha256=sha(control))
+    original = parse(control)['rows']
+    require(archive['reference_call'] == call and original.keys() == prices.keys() == archive['reference'].keys(),
+            'different P1 reference call')
+    for case, baseline in original.items():
+        item = prices[case]
+        require(baseline['predicted_delta'] == item['delta_pct']['P1']
+                and all(baseline[key] == item[key] for key in ('packets_sha256', 'uid', 'body', 'problem'))
+                and all(baseline['cycles'][arm]['Fp8'] == item['cycles'][arm]['P1'] for arm in 'ST'),
+                'different P1 control')
+        expected = dict(delta=baseline['delta_pct']['F0'], cycles={arm: baseline['cycles'][arm]['F0'] for arm in 'ST'})
+        require(archive['reference'][case] == expected, 'different F0 reference')
+
+
+def attach(rows, prices, references):
+    require(set(prices) == references.keys() == {row['case'] for row in rows}, 'missing endpoint')
     joined = []
     for row in rows:
         price = prices[row['case']]
+        control = references[row['case']]
+        before, after = (control['cycles'][arm] for arm in 'ST')
+        require(all(isfinite(value) and value > 0 for value in (before, after))
+                and control['delta'] == 100 * (after / before - 1), 'different F0 bill')
         require(all(row[key] == price[key] for key in ('body', 'uid', 'problem', 'ga', 'natural', 'parts'))
-                and price['delta_pct'] == row['predicted_pct'] and set(price['delta_pct']) == {*score.METHODS, 'zero'}
+                and dict(price['delta_pct'], F0=control['delta']) == row['predicted_pct']
+                and set(price['delta_pct']) == {*score.METHODS, 'zero'}
                 and price['delta_pct']['zero'] == 0, 'prices differ from independent release')
         joined.append(dict(row, price=price))
     return joined
@@ -115,7 +136,7 @@ def attach(rows, prices):
 def delta(row):
     price = row['price']
     return compact(dict(case=row['case'], uid=row['uid'], body=row['body'], g=row['natural'],
-                        predicted_pct=row['predicted_pct'], measured_pct=row['observed'], resolved=row['resolved'],
+                        predicted_pct=price['delta_pct'], measured_pct=row['observed'], resolved=row['resolved'],
                         abstain=price['abstain'], cycles=price['cycles'], R=price['removed_cycles'], H_us=price['premium_us']))
 
 
@@ -158,19 +179,21 @@ def replay(revision):
     acquisition = timing(raw, plan, release)
     labels = list(map(parse, raw['labels.jsonl'].splitlines()))
     rows = score.join(plan, release, labels)
-    bids = endpoints(raw)
+    bids, control = endpoints(raw)
     prices = parse(bids)
     archive = parse(raw['prices.json'])
     require(prices['policy_sha256'] == sha(policy) and prices['plan_sha256'] == release['plan_sha256']
             and prices['packets_sha256'] == release['packets_sha256'] and sha(bids) == archive['builder_output_sha256']
             and all(archive[key] == value for key, value in prices.items()), 'unsealed pricing')
-    joined = attach(rows, prices['rows'])
+    bind_reference(raw, control, archive, prices['rows'])
+    joined = attach(rows, prices['rows'], archive['reference'])
     reference = score.summarize(rows)
     agree(reference, parse(raw['score.json']))
     reference['inputs'] = dict(plan=sha(raw['plan.json']), release=sha(raw['release.json']), labels=sha(raw['labels.jsonl']))
     deltas = b''.join(map(delta, joined))
     evidence = dict(pin=pin, prefix=PREFIX, inputs={name: sha(data) for name, data in raw.items()},
-                    replay_prices=sha(bids), score=str(SCORE.relative_to(ROOT)), score_sha256=sha(encode(reference)))
+                    replay_prices=sha(bids), reference_call=sha(control), score=str(SCORE.relative_to(ROOT)),
+                    score_sha256=sha(encode(reference)))
     outcome = dict(schema='sign12/sg2-outcome/1', edit=str(pricing.POLICY.relative_to(ROOT)),
                    model=model, policy_sha256=sha(policy), evidence=evidence, timing=acquisition,
                    deployment=False, selection=False, **{key: edit[key] for key in ('edit_ops', 'regime', 'nodes', 'edges',

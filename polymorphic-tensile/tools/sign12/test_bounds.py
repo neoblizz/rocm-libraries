@@ -2,7 +2,7 @@
 
 import pytest
 
-from sign12 import bounds, pricing
+from sign12 import bounds, pricing, residuals
 
 
 def bill(after):
@@ -27,3 +27,13 @@ def test_fallback_is_fixed_even_in_the_outer_bound():
         result = bounds.bound(pricing.apply(bill(after), 'outside'), {})
         assert result['possible'] == result['necessary'] == result['call'] == (after < 20000.)
         assert bounds.describe([result])['active_only'] == {}
+
+
+def test_ratio_of_medians_is_not_the_canonical_paired_measurement():
+    price = pricing.apply(bill(19000.), None, old=4200., premium_us=1.)
+    row = dict(price=price, first=dict(median_us=[9., 8.]), observed=-8., predicted_pct=price['delta_pct'])
+    summary = residuals.describe([row])
+    control, edge = summary[pricing.CONTROL], summary[pricing.EDGE]
+    assert control['max_abs_pairing'] > .01 and control['both_over'] == 1 and not edge['S_over']
+    assert edge['median']['T_us'] == control['median']['T_us']
+    assert edge['median']['ratio_log'] > control['median']['ratio_log']
