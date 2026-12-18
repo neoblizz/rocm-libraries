@@ -5,19 +5,20 @@ Done:
 - ACK 11:07 steering: no new native build needed. Reused the CPU rocisa binding with masked devices; disk 50 GB (45 GB start / 40 GB stop).
 - Executed the gfx942 loader on a real Equality row. Traced assignment, rejection and the runtime GSU/WGM paths in notes/codex-p13-tensile.md.
 - M1 pushed: 75acbc23b77 scoped trace + oracle, 59203d8bd36 enumerator + grouping. 12 CPU tests passed; pre-commit, Black and Pyflakes passed. No change to normal derivation.
-- Smoke: two-row BBS Equality fixture yields a 2→1 removal, a 1→2 addition, and two WGM changes. Three auto-GSU rows in the MX fixture report unresolved rather than an invented split.
+- M2 18e8191bfcb: duplicate labels resolved by the same table slot as TensileLite. 13 OptGraph and 76 adjacent CPU tests passed. Independent hash seeds, absolute/relative paths, byte-identical output.
+- Checked all 72 YAMLs in gfx942/Equality: all 5,297 exact rows accounted for. 442 removals, 2,974 additions, 5,295 WGM changes. 1,877 runtime-auto splits not guessed. See notes for the two NoReject rows.
 
 Next:
-- Merge candidate 59203d8bd36: live gfx942 trace, oracle, optgraph.edits/1 planner, equivalence and 12 CPU tests.
-- M2: check wider CPU corpus, nonstandard inputs and adjacent existing suites. Integrate steering and review fixes.
+- Merge candidate 18e8191bfcb (supersedes 59203d8bd36): live oracle, positional gfx942 optgraph.edits/1 planner, equivalence and 13 CPU tests.
+- Check cross-file equivalence and wider GridBased inputs. Pick up review and any announced integration merge before the M3 dry run.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T11:17:29-08:00
+Last-updated: 2026-12-18T11:22:21-08:00
 
 Summary:
-M1 candidate 59203d8bd36: review requested, 12 CPU tests green.
-Track C: tensilelite.OptGraph.enumerate_edits(logic_file) -> dict; python -m tensilelite.OptGraph LOGIC.yaml.
-Use Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml for removal + addition + WGM.
-Indices are YAML-local, not verified bench indices. No blockers; ACK 11:07 disk steering.
+M2 candidate 18e8191bfcb: replaces M1; 13 new + 76 adjacent CPU tests passed.
+All 5,297 rows in gfx942/Equality checked. Track B: selection is by slot; one file duplicates labels 53/54.
+Track C: enumerate_edits(logic_file); Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml.
+Next: wider checks, review and integration. No blockers; ACK 11:07 disk steering.
