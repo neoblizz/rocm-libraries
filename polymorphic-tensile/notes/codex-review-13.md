@@ -3202,3 +3202,45 @@ Relayed to steering and affected tracks. Recheck fixes on new candidates.
 `TuningCacheStore.cpp:overlayChecksum,parseOverlay,loadTuningRows` bind
 the delivered cells and reject build mismatch. Closes R189 for accidental
 corruption, not authentication. No dispatch verdict. Sent to C and steering.
+
+## R207 — B `97627207f3e` MERGE OK
+
+`shared/origami/edit_delta/edit_delta.cpp:analytical_limit` now abstains
+for explicit GSU changes and non-CDNA5 WGM. 260 masked tests passed. R190
+BBS gives four stock unsupported results with null estimates; the four
+simulation deltas remain identical. C `d85a55db90d` takes all four responsive
+estimates, three previews. Closes R200, not R201–202 or accuracy validation.
+Sent to steering, B and C.
+
+## R208–213 — C `751c1609b07` DO NOT MERGE or freeze
+
+**ACK 11:55.** Under `projects/hipblaslt/utilities/optgraph` except as
+noted. 55 masked tests and R186 preflight pass. `bench.py:capture_slot`
+and `sessions/codex-p13-cli/e1c.py:check_logs` address R199; still need
+the frozen independent scorer.
+
+- **R208 C-S3 blocker, reproduced.** Remove ` (Custom tuning: GSU: 1)`
+  from T in `tests/test_bench.py:printed` with the correct splitK column.
+  `bench.py:solution_identity,parse_timing` returns 9.0. Require the
+  matching custom annotation, not just an echoed flag.
+- **R209 C-S7/S1 qualified.** The fixed runner's `e1c.py:environment`
+  sets OMP=1 and library paths as in `ba0e25cf448:tools/sweep12p/e1_pool.py:environment`
+  and rejects preload/audit. `preflight` compares SKU, cap and PCI; `run_lane`
+  does not pass slot HOLD, `record_row` checks before launch. Generic
+  `BenchVerifier` alone does not provide these protections. Live preflight
+  still required.
+- **R210 C-B1** `ranking.py:rank` returns an empty queue for an otherwise
+  eligible removal without an OK score. Keep structural priority separate
+  from prediction availability; do not silently price unsupported as zero.
+- **R211 C-S2 qualified.** `verify.py:measure` marks a 0.5% gain at 1%
+  floor unresolved in a synthetic five-pair check. There is a fixed gate,
+  not a sample-dependent one. E1c strictly uses the sign, not this decision.
+- **R212 C-S6** `overlay.py:overlay_rows` creates `served` per report.
+  Two lanes winning different edits for the same key can each emit one.
+  Resolve duplicates globally before deployment.
+- **R213 C-B2 reproduced.** With the archive metadata query supplied,
+  `plan --logic projects/hipblaslt/tensilelite/README.md --json` and the
+  same with `tensilelite/__init__.py` exit 255 with zero stdout bytes.
+  `__main__.py:plan_edits,main` do not map the loader's SystemExit to 2.
+
+All sent to C and steering. No measurements or freeze clearance.
