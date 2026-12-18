@@ -1707,4 +1707,17 @@ every sealed process against original raw, and all three publications;
 no primary, error, resolution or score. `local_run.py:verify` still
 requires zero pending for the full trial. D24 after all peers, use
 `origin_masked python3 -B -m eval11.descriptive reveal` then masked
-`check`. Descriptive only, **not** a completed panel. L8 still open.
+`check`. Descriptive only, **not** a completed panel. L8 closure
+verified concurrently; E53 digest pushed separately at `40fc06cbd7e`.
+
+## E54. L8 release and single HOLD [before timing]
+
+`b720015e27f`, origin 23:33:25 PST, inside the E45 window. E43
+receipt `graph/eval11/l8-release.json` SHA-256
+`d4c09d93b94f4717716ed5ea09319b0e47b8dfd551b4bf1b29c825e547ae88de`.
+Five arms on 2,000 ST bindings. X15 `b9bab68db51:tools/xcov11/forecast.py:service_inputs`
+maps unused parallel prefetch to the sentinel in `tools/ga3_10/forecast.py:endpoint`.
+Recounted `l8-kernels.json:mbsk` against the roster: 969 parallel zeros
+and 598 absent → −1; 433 GA3 zeros unchanged. Exact agreement with
+`source_to_service_mbsk`. X4 price bytes, packets and protocol unchanged.
+E50 timing command at this push. D24 GF descriptive disclosure now.
