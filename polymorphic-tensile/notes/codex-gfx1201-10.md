@@ -133,6 +133,45 @@ original hash-subset decision and, separately, require both runs to clear the fl
 at **all** sizes. Re-estimating the between term from all 240 pairs is diagnostic only.
 `T/confirm.py:prepare`, `T/confirm_score.py:comparison,counts,results`.
 
+**M. One additional strict loss, no change to the verdict.** See the
+[repeat graph edit](../graph/edits/codex-gfx1201-10-confirm.json) and
+`G/confirm/scores.json:active,controls,fixed_between,diagnostic_between`. “Clear” means above the
+maximum of the run's within floor and the **original** between term. “First only” excludes all
+changes under 3%; “Released” permits original hash confirmations; “Full” uses the new pass for
+small-effect confirmation. “Both” is the stricter all-size check. The counts are **not** additive.
+
+| Contrast | n | First clear | Repeat clear | First only | Released | Full | Both |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| strict/on | 240 | 26 | 35 | 22 | 22 | 23 | 14 |
+| remove/on | 240 | 21 | 31 | 21 | 21 | 21 | 13 |
+| col/on | 204 | 12 | 26 | 11 | 11 | 11 | 8 |
+| row/on | 36 | 1 | 1 | 1 | 1 | 1 | 1 |
+| cap8/on | 16 | 0 | 3 | 0 | 0 | 0 | 0 |
+| panel/on | 12 | 0 | 0 | 0 | 0 | 0 | 0 |
+| strip/on | 12 | 1 | 1 | 1 | 1 | 1 | 1 |
+| col/strict | 204 | 20 | 29 | 19 | 19 | 20 | 10 |
+| panel/strict | 12 | 4 | 6 | 4 | 4 | 4 | 4 |
+| strip/strict | 12 | 5 | 8 | 5 | 5 | 5 | 5 |
+| strict/on (controls) | 24 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**M.** Of 151 sub-3% first strict effects, four cleared the floor and only `r246` confirmed
+(+2.984% → +4.063%). All 14 above-floor same-sign pairs are losses; none clears twice with
+opposite signs. Nine of the full 23 count under S9.3 **without** clearing twice. Median absolute
+change on the repeat 1.324%; the 240-pair between term would be .013721 vs .017627, also giving
+23 under S9.3. Serial hits 13/23 signs and **0/55 gains**. Same magnitude errors by construction.
+Neither a fresh predictive test nor evidence of a low-noise panel.
+
+**M.** The only other resolution change is a direct column win at `r228` (−2.242% → −2.369%).
+Under full confirmation the 22 strict losses give 15 within the between term, 18 within combined,
+one faster (`r246` strip), three slower, five stricter passes (all column). No S9.4 candidates.
+`G/confirm/comparisons.jsonl:deltas`, `G/confirm/scores.json:recovery`.
+
+**M/V.** Same SKU, driver, runtime, packet and device property. 17:13:57–17:33:25 PST,
+1,167.568 s receipt span. Across 22 workers: 1,100.328 s summed wall vs 1,083.896 s monotonic,
+empty start and end checks. 264 successful exits with the same allowlisted warning; 1,696
+protected-axis checks, 28,256 event slots. Median clone SD .102248 log. All private transcript
+hashes and 66 snapshot hashes match `G/confirm/receipts.jsonl` and `G/confirm/chunks.jsonl`.
+
 **D. New held-out test.** For every fresh body, rewire *only* `WorkGroupMapping` from 8 to 1 on
 the natural launch. This tests the **same** composition and constants on traversal, **not** a recovery
 with SU disabled. No search over WGM values. The graph changes the sequence of logical tiles in a
@@ -343,3 +382,48 @@ See `G/closure.json:host` and `TL/src/ContractionSolution.cpp` (symbols below).
 bus width, MALL, L2, channels, granule and CU fill bytes/clock. `tools/graph_core.py:arch_of` refuses pricing.
 Populate only from attributable public specifications; do not infer target constants from the mock, a sibling
 SKU or these timings. This is S9.6 step 1 only; no rank, magnitude or hardware conclusion.
+
+## Replay and provenance
+
+From `polymorphic-tensile/`, with the session commits available. The following are **CPU** commands.
+They compare regenerated records to the registered bytes, without `--write` or `--ledger`. The packet
+audits reconstruct transcripts, including output digests and event rows, from committed receipts.
+Private binaries, full raw logs and process snapshots are not needed for these checks.
+
+```sh
+cpu=tools/gfx1201_10/cpu.sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+for module in release audit score record; do "$cpu" -m "gfx1201_10.$module" || exit; done
+"$cpu" -m gfx1201_10.confirm audit
+"$cpu" -m gfx1201_10.confirm_score
+"$cpu" -m gfx1201_10.traversal_gate audit
+"$cpu" -m gfx1201_10.traversal_run audit
+"$cpu" -m gfx1201_10.traversal_score
+"$cpu" -m unittest gfx1201_10.test_{audit,score,slices,traversal,followup}
+```
+
+**V. Additional local dependencies.** `T/cpu.sh` hides the WSL device. `T/host.sh --build` builds
+the mock host fixture; `"$cpu" -m gfx1201_10.closure` checks source and host artifacts. Census and
+prices need the archived logic, full history, release and generator under `~/pt-build/gfx1201/release`
+(`tools/gfx1201_9/panel.py:LIB`, `T/isa.py`). Reproduce with a fresh native directory, or omit
+the build line to reuse a verified one. Run HIP-linked CPU tools with `/dev/dxg` hidden on WSL.
+
+```sh
+"$cpu" -m gfx1201_10.panel
+"$cpu" -m gfx1201_10.traversal
+export native=$HOME/pt-data/codex-gfx1201-10/native HIP_VISIBLE_DEVICES=-1
+unshare -rm bash -ec 'mount --bind /dev/null /dev/dxg
+    tools/graph_origami/build.sh "$native" "$(git rev-parse 43941be1dd5)"
+    export PYTHONPATH=tools:tools/demand:$native/py
+    python3 -B -m gfx1201_10.predict
+    python3 -B -m gfx1201_10.traversal_predict'
+```
+
+**D. Collection provenance, not instructions to repeat a measured launch.** Assembly A/B:
+`tools/gfx1201_9/remap.sh NEW_DIR --cases graph/gfx1201-10/panel.jsonl`. Probe builds:
+`tools/gfx1201_9/build.sh DATA_DIR tools/gfx1201_10/checked.patch` and `T/wgm_build.sh`.
+With `PYTHONPATH=tools:tools/demand`, `python3 -B -m gfx1201_10.<module>` invoked the original
+`worker pilot`, `gates`, `release --write`, `worker run` (12-job target batches), and after the first
+result `confirm run --batch 12`, `traversal_gate run --batch 16`. Use the recorded chunk boundaries,
+not a presumed fixed size. The workers themselves take `orchestration/gpu-lock.sh`. The two releases
+require distinct prior pushes of the forecasts. Never regenerate over a sealed data directory.
