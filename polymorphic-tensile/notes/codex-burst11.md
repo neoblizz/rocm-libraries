@@ -548,3 +548,10 @@ First passing allocation fixes all subsequent jobs (`--index` stays
 fixed). No gate or timing is eligible for a retry. The B12 reader
 also needs `pilot.py,pilot_score.py,incident.py,w2_graph.py` from the
 same cpu11 revision as `resolution.py` to resolve imports.
+
+**Second refusal.** 68905359 at `5b490c72403` also reports the generic
+name on two 64-CU 304 W cards. Same pre-payload stop; receipt and node
+digests in `graph/burst11/d25-admit3.json:binding.refused`. Index 3,
+same B13 guard-only procedure. B9 direct transfer finished 23:51:52,
+archive SHA-256 `816f399c9594fb0ab4a014b54408bebed49b6a09af25bbe4dbf2bb1abf49790c`.
+`pt-probes-prepare` 68905361 is masked, pinned to B8, not a D25 node.

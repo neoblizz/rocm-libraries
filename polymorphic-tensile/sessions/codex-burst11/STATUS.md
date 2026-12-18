@@ -14,6 +14,7 @@ Done:
 - B11: S19/D25a/b acknowledged. Inspected exposed B8 summaries before D25, not shared as qualification; no further reads until new receipt sealed. W2 cache RC=0 but silent, refused. 915 smoke passes.
 - D25c final acknowledged (B12), E56 unchanged. Pushed no-op admission excludes B8 by hash, default typed gfx1201. Eleven guard tests pass.
 - B13: 68905333 refused generic AMD Radeon Graphics, not 9070 XT. No payload, no D25 timing. Next guard exclusion frozen by receipt.
+- 68905359 second identical pre-payload refusal. D21 direct transfer finished; masked preparation on B8.
 
 Next:
 - D25c admission, gate then one trial by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 priority, E41 builds and packet parity.
@@ -21,10 +22,10 @@ Next:
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-17T23:50:30-08:00
+Last-updated: 2026-12-17T23:52:55-08:00
 
 Summary:
-D25c: guard 1 refused generic SKU; no timing. Exclude B8 + refusal.
+D25c: 2 generic-product refusals before any trial. Exclude B8 + 2.
 Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
 All 6,080 W2 cache GEMMs silent, refused. Other PMCs deferred.
 Both MI jobs pending. GF terminal. Masked smoke: 915 passed.
