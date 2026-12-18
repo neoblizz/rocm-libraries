@@ -84,3 +84,64 @@ All 100 StreamK files report `ExperimentalStreamK`, all 35,373 solutions
 have GSU=0, 34,881 **explicitly** say `SupportUserGSU: false` (not a claim
 the rest are supported). `graph/cover11/census.json:files.*.{metric,gsu_zero,user_gsu_false}`.
 No stale experimental kernel enters the proposed static panel.
+
+## C3. X1 contract [S1, S2/D7 accepted; before exposed GPU work]
+
+**Claim.** The unchanged graph can bind all four ordered 8-bit FNUZ
+operand pairs and five outputs on static incumbents with scalar AB and,
+for byte outputs, scalar CD. Only the serialized layout/argument binding
+and data types change. `tools/cover11/releases.py:classify,groups`
+find 47 non-CD files (50,892 solutions, 13,689,790 keys) and 32 CD files
+(34,952 solutions, 9,316,625 keys), in 20 triples. This is a **target**:
+109 source files, 107,445 solution entries, 29,136,463 keys including L.
+Do not quote it as launch coverage. A converted-MFMA TN file is not in
+the three-layout `TypeFBR` group. No model constants from this panel.
+
+**Command.** From `polymorphic-tensile/` at the commit introducing C3
+(`git log --format=%H -1 --diff-filter=A -- tools/cover11/releases.py`),
+baseline `f504201acb3`, source tree `0fcb214f3758e4fe1e584658e7d6e1fac0dae742`:
+
+```sh
+tools/cover11/cpu.sh python3 -m cover11.releases --build --jobs 7
+tools/cover11/cpu.sh python3 -m cover11.inventory --jobs 2
+tools/cover11/cpu.sh python3 -m pytest -q tools/cover11
+```
+
+The first proof build used the identical recipe at five jobs (`TypeH`).
+Both CLIs take `--only TypeH` to replay that release. Pool proof and
+L3 commands will bind their exact code and input commits before use.
+Untimed proof dispatches use `orchestration/ptpool.sh run` on GPUs 6–7
+only, after checking HOLD, always under ten minutes per chunk.
+
+**Done.** By 23:00 PST: built triples and failures by class, verified
+source/ELF/packet/UID and four bitwise patterns per arm, pushed proof
+identities available for exclusions before L3. By 45 minutes after
+eval11's L3 registration: `ptq freeze` and push Fp/F0/F2/F2+GA3/zero,
+including packet hashes. GA3 **Fp minus zero**, not Fp minus F0, is
+primary per S2. Assert Fp == F0, including per endpoint. GA2 F2+GA3
+minus F0 and zero, Spearman, resolution, direction, A/B/D, byte vs
+wider output, layout, tile area and size are secondary. Require the
+upper paired 95% endpoint below zero. No secondary changes that decision.
+No live label access until all peer freezes. Any optional FP8 clock
+microbenchmark needs a separate pre-measurement contract.
+
+### Evaluator API and CPU evidence
+
+Import `cover11.inventory` and `cover11.releases` with `PYTHONPATH=tools`
+under the device mask. `inventory.tables(names)` takes a list of release
+IDs. `releases.folder(name)` gives the generated device root. Use
+`header, kernels, choices = inventory.load(job)` on the **shared, read-only**
+session index; `inventory.schedule(kernel, blocked)` and
+`inventory.candidate(shape, kernel, blocked)` return the L first reason
+and `(reason, row)` respectively. Add `logic_file`, `macro_class`,
+`stratum` and evaluator ID as in `tools/eval10/library.py:screen`.
+The latter sets `cell.dtypeB`, `row.scale_ab` and `row.scale_cd` from the
+kernel. Keep `cell.dtype` and `cell.dtypeB` separate (`fp8`, `bf8`), not
+the source's combined enum. `cover11.wire` will expose `pack_input(frame)`,
+`bind(frame, text)` and `command(row, ends, pairs)` with L2's packet TSV,
+arm dictionary and token count. One transport token carries both inputs.
+
+`TypeH` is available. `tools/cover11/inventory.py:index_table` and
+`tools/split8/screen.py:exact_keys` checked four tables, 4,369 serialized
+solutions, 2,089 ELF symbols across their images and 1,164,578 exact
+key → index bindings. No shape eligibility or bitwise claim yet.
