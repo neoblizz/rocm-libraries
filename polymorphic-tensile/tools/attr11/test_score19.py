@@ -18,19 +18,30 @@ def test_inline_steps_keep_one_request_mask_and_order():
 
 
 def test_record_rejects_substituted_pairs_and_misaligned_steps():
+    dtype = 'f32/f32/f32'
+    prices = {str(index): dict(ga=3, natural=1, dtype=dtype) for index in range(8)}
+    reads = {case: dict(invalid=case == '7') for case in prices}
     group = dict(panel='L8', cell='GA3/add', dtype='all', bodies=8)
-    pairs = dict(n=7, cases_sha256='first')
+    pairs = dict(n=7, cases_sha256=diagnostics.support([dict(case=str(index)) for index in range(7)]))
     ranks = {'F0': -.5, 'Fp': -.5, 'F2+GA3': .3}
     row = dict(**group, traffic=dict(**pairs, requests=dict(ea_total=dict(rho=ranks))))
-    steps = dict(**group, **pairs, methods={name: dict(rho_total_ea=value) for name, value in ranks.items()})
-    record19.check_steps([steps], [row])
+    step = dict(**group, **pairs, methods={name: dict(rho_total_ea=value) for name, value in ranks.items()})
+    steps, rows = [step, dict(step, dtype=dtype)], [row, dict(row, dtype=dtype)]
+    record19.check_steps(steps, rows, 'L8', prices, reads)
     with pytest.raises(ValueError, match='R support'):
-        record19.check_pairs(dict(steps, cases_sha256='other'), row)
+        record19.check_pairs(dict(step, cases_sha256='other'), row)
+    for indices in ([], [0], [0, 1, 1]):
+        with pytest.raises(ValueError):
+            record19.check_steps([steps[index] for index in indices], [rows[index] for index in indices],
+                                 'L8', prices, reads)
     with pytest.raises(ValueError, match='misaligned'):
-        record19.check_steps([dict(steps, dtype='f32/f32/f32')], [row])
+        record19.check_steps([step, step], [row, row], 'L8', prices, reads)
+    swapped = {case: dict(invalid=case == '0') for case in prices}
+    with pytest.raises(ValueError, match='wrong step cases'):
+        record19.check_steps(steps, rows, 'L8', prices, swapped)
     ranks['Fp'] = .5
     with pytest.raises(ValueError, match='rank mismatch'):
-        record19.check_steps([steps], [row])
+        record19.check_steps(steps, rows, 'L8', prices, reads)
 
 
 def test_supplement_cannot_add_panels_or_change_direction():

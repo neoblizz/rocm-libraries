@@ -1406,3 +1406,11 @@ the change correlations are −.292 and +.883, **implied inputs only**.
 `runs.jsonl:37–52`, `tools/attr11/traffic.py:bind,summary,pressure`,
 `tools/attr11/diagnostics.py:bind,groups,movement`. Same R case hashes
 and signed request ranks as T30 on all six rows.
+
+**03:19 PST, R140 [verified].** The original standalone step check
+accepted a symmetric omission or duplication across the two tables.
+`tools/attr11/record19.py:check_steps` now independently rebuilds the
+ordered partition from the frozen predictions and the valid case sets
+from R refusals. Four L8G rows and six L9G rows passed; empty, truncated,
+extended and repeated-row variants failed on both. No data, cut or price
+changed. Regression: `tools/attr11/test_score19.py:test_record_rejects_substituted_pairs_and_misaligned_steps`.

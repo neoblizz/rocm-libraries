@@ -5,7 +5,7 @@ import argparse
 from collections import Counter
 from math import isclose
 
-from attr11 import released
+from attr11 import diagnostics, released
 from attr11.suite19 import FROZEN, OBSERVED, OUT, PANELS, REVEALS
 from graph_origami.evidence import ROOT, encode, parse, publish, require, sha, verified
 
@@ -28,9 +28,13 @@ def check_pairs(result, row):
             and result['cases_sha256'] == traffic['cases_sha256'], 'different T19 R support')
 
 
-def check_steps(steps, rows):
-    for step, row in zip(steps, rows, strict=True):
-        require(all(step[field] == row[field] for field in ('panel', 'cell', 'dtype')), 'misaligned price steps')
+def check_steps(steps, rows, panel, forecast, reads):
+    roster = [dict(case=case, panel=panel, cell=released.cell(price), dtype=price['dtype'])
+              for case, price in sorted(forecast.items())]
+    for step, row, (group, members) in zip(steps, rows, diagnostics.groups(roster), strict=True):
+        require(all(step[field] == row[field] == value for field, value in group.items()), 'misaligned price steps')
+        valid = [member for member in members if not reads[member['case']]['invalid']]
+        require(step['n'] == len(valid) and step['cases_sha256'] == diagnostics.support(valid), 'wrong step cases')
         check_pairs(step, row)
         ranks = row['traffic']['requests']['ea_total'].get('rho', {})
         require(all(step['methods'][method]['rho_total_ea'] == ranks.get(method)
@@ -87,7 +91,8 @@ def build(write):
             primary[panel] = rank
         else:
             steps = map(parse, (OUT / (key.lower() + '-steps.jsonl')).read_bytes().splitlines())
-            check_steps(steps, rows)
+            prices = released.keyed((ROOT / plan['path']).read_bytes(), count)
+            check_steps(steps, rows, panel, prices, released.counters(key, 'R', prices))
     require(all(score[key] == support[key] for key in ('bodies', 'resolved', 'wins'))
             and sum(rank['bodies'] for rank in primary.values()) == 2056, 'wrong T19 support')
     predicted = dict(commit=released.T19_PIN, path=str(FROZEN.relative_to(ROOT)), sha256=sha(raw), tables=tables,
