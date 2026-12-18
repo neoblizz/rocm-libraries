@@ -2078,12 +2078,14 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - At 15:00 I recheck that the sweep tips have not moved (ba0e25cf448, cde917b2e15), and I amend these sections only if something changes.
   - The M3 result (17:30) and the EOD integration summary follow in later rounds.
 
-## 2026-12-18 12:32 PST - S-V: Phase-12 verdict (owner 09:03 framing) [V, M, H as tagged]
+## 2026-12-18 12:32 PST - S-V: Phase-12 verdict (owner 09:03 framing; tightened in place 12:45 per review-13 R240-R242, S65) [V, M, H as tagged]
 
 ### 1. Scientific conclusion
 
 **Works analytically, zero-shot, on held-out MI300X incumbents [M]: the size and rank of forced GSU edits.**
-- P1 (`671aebfb541`, frozen 06:18) beats the zero predictor on magnitude in every sweep batch: P01-P18 and S01-S06, S08, S09 (S07 revoked unstarted and timed as P18), over 42,889 distinct held-out incumbents (pool 36,989, alternate Slurm node 5,900) in 158 files, on two MI300X machines with different board SKUs (M3000100, M3000108), never pooled.
+- P1 (`671aebfb541`, frozen 06:18) beats the zero predictor on magnitude in every inferential sweep batch: P01-P15 and P18 on the pool, S01-S06, S08 and S09 on the alternate Slurm node. P16 is descriptive only (n=1, no interval), P17 was withdrawn unrun, and S07 was revoked unstarted and timed as P18.
+  - These batches hold 21,517 eligible held-out incumbents (15,618 pool and 5,900 Slurm-node first passes, less P16's row), on two MI300X machines with different board SKUs (M3000100, M3000108), never pooled.
+  - The 42,889 in section 3 is cumulative coverage, not this inference set: it adds the 20,371 incumbents covered before the sweeps and SG2's 1,000.
   - Paired median |ln T/S| error differences (P1 - zero) run -.019 (P11, long X1-F problems with small deltas) to -.542 (P18, X3f GA2 additions).
   - P1 Spearman (score files):
     - pool X1 batches (P01-P08, P12-P14): .72-.86;
@@ -2101,21 +2103,21 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 
 **Does not work zero-shot [M]: deciding whether an edit is a speedup.**
 - SG failed: precision .4643, recall .1057.
-- The sweeps' gain calls win 38 of 458: pool 21 of 329 (P01-P16, P18), Slurm node 17 of 129 (S01-S06, S08, S09). Addition calls win 4 of 376.
+- The sweeps' gain calls win 38 of 458 on the 21,517 eligible rows: pool 21 of 329 (P01-P15, P18), Slurm node 17 of 129 (S01-S06, S08, S09). Addition calls win 4 of 376.
 - SG2 (sign12's P1+S, 1,000 fresh X1 GA3 removals) failed: -.002 [-.007, +.003]; 2 wins, 4 losses, 3 unresolved of 9 calls; recall .0286 of 70 gains. Paired vs P1 +.002 [-.011, +.015]; magnitude worse (+.0686 [+.0501, +.0824]). P1 alone would also fail there (precision .397). Its post-seal exposed replay had already failed (0/2 calls, recall 0/33).
 - K2's Stream-K main-loop correction made errors worse (+.282). ST-F gave no support for F2+GA3 outside L7/L8.
 
 **Measured signs are stable; predicted signs are not [V descriptive, H].**
 - Rows re-measured by the research harness reproduce their sign. Pool gains 16/16 and non-gains 1,553/1,569; Slurm node 3/3 and 595/598 (S53).
 - So the sign problem is one of prediction, and verification at research precision is a reliable decision rule.
-- The shipped library path keeps that property [M, phase 13]. E1 failed on its argv, and E1b stopped at 184/272 with every completed pair refused by its parser; both gave no verdict.
+- The library's own bench path keeps that property on the exposed roster [M, phase 13]. E1 failed on its argv, and E1b stopped at 184/272 with every completed pair refused by its parser; both gave no verdict.
 - E1c ran the phase-13 product's own verifier on the same 272 exposed rows (S62-S63; preregistered D37, review-13 gate R223). That is `hipblaslt-bench --algo_method index --solution_index N --splitk G`, with E1b's flags and environment. It passed: 265/272 signs agree (pass at >= 255), with no refusals, gains 130/136 and losses 135/136.
-- So zero-compile verification through the library's own custom-GSU path is a valid decision rule for these edits. Two of its seven misses came from bimodal per-call times, so the product's delivery gate requires the effect to clear the observed dispersion.
+- So on the exposed roster, zero-compile measurement through the library's custom-GSU bench path reproduces the research signs. D37 validates exposed GSU bench signs only, not delivery or the C++ apply path. Two of its seven misses came from bimodal per-call times, so the product's delivery gate requires the effect to clear the observed dispersion.
 - The product's delivery rule, applied retrospectively to E1c's pairs (descriptive, exposed roster; review-13 R236): a 1% floor plus the effect clearing the observed per-arm dispersion.
-  - 113 wins, all research gains, so no false win.
+  - 113 meet the rule as wins (80 remove2, 31 remove3, 1 add2, 1 add3), all research gains, so no false win.
   - 130 losses, one of them a research gain (row 25, bimodal T).
   - 29 unresolved: 22 research gains, 7 research losses.
-  - So five S/T pairs per edit would ship 113 of 136 true gains and none of the 136 non-gains. This is decision arithmetic, not delivery or C++ launch evidence.
+  - The default queue excludes additions (`ranking.py:rank`), so at default settings at most 111 of the 136 research gains, and none of the 136 non-gains, would pass the timing rule, before the manifest, identity and per-key delivery checks. This is retrospective decision arithmetic, not delivery or C++ launch evidence.
 
 **Why the two differ [H].**
 - The graph's errors are smaller than the edits' effects on most rows, because edits mostly slow kernels by 15-70%. So magnitudes and ranks come out right.
@@ -2128,17 +2130,17 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - 2 in 1,100 fresh Slurm additions (D29b).
 - Disabling the incumbent's split-K (a removal, natural GSU > 1 -> 1) helps on a real minority: 129/1,183 pool, 62/306 Slurm node, 70/1,000 SG2.
 - So on MI300X the actionable "feature" edit is turning split-K off where the tuned choice is wrong at that size [H: tuning-condition or size-bucketing mismatch].
-- Tradeoff: every refinement that passed in phase 12 concerns additions, which the product drops: LK/D19 (F2+GA3, long fp8 GA3 additions), FB (fabric, f32 GA2 additions) and D28 (F2+GA3, X1 GA2 additions). They improve the graph's magnitude where edits almost never help, so they are scientific gains, not product levers.
+- Tradeoff: every refinement that passed in phase 12 concerns additions, which the product's default queue excludes (`--include-additions` opts in): LK/D19 (F2+GA3, long fp8 GA3 additions), FB (fabric, f32 GA2 additions) and D28 (F2+GA3, X1 GA2 additions). They improve the graph's magnitude where edits almost never help, so they are scientific gains, not product levers.
 
 **What that implies for use [M on SG2, V descriptive per machine (Q1), H beyond].**
-- The graph is a good screen and a poor gate, and as a screen a no-fit rule matches it.
+- The graph is a good screen and a poor gate. As a screen, Q1 detected no difference from a no-fit rule; that is not equivalence.
 - On fresh rows: D29 passes on SG2 (all 70 gains in P1's top half), and D29c passes (20% budget: P1 67/70 vs area 30/70, +.529 [+.411, +.646]). So P1 ranks far above area and above random.
-- Q1 (S50-S51) is pre-specified, per machine and on exposed removals. A no-fit structural queue (natural GSU ascending, then M*N ascending) is never beaten by P1. P1 - queue share at a 10% budget:
-  - pool P01-P16: +.008 [-.090, +.079] (129 gains);
+- Q1 (S50-S51) is pre-specified, per machine and on exposed removals, and its criterion is a detected difference. It compares P1 with a no-fit structural queue (natural GSU ascending, then M*N ascending). P1 - queue share of gains captured at a 10% budget, where all three intervals cross zero:
+  - pool P01-P16: +.008 [-.090, +.079] (P1 53 vs queue 52 of 129 gains);
   - SG2: -.057 [-.189, +.097] (70);
   - alternate Slurm node: -.048 [-.194, +.037] (62).
-  At 20% the queue captures more in all three: 90 vs 78, 68 vs 67 and 42 vs 32. P1 leads only on pool GA2 removals at the 5-10% budgets.
-- So the graph is not needed to choose which removals to verify. Its measured, unique value is magnitude: P1 beats zero in every batch, and beats F0 on SG2 (median |ln| .106 vs .135) and P18 (F0 - P1 +.150 [+.106, +.189]). Magnitude sets the expected value of a verified edit and the verification budget.
+  Descriptively, at 20% the queue captured more in all three (90 vs 78, 68 vs 67 and 42 vs 32), and P1 captured more on pool GA2 removals at the 5-10% budgets.
+- So Q1 gives no evidence that the graph ranks removals better than the structural queue, and no evidence that it adds no ranking value. The product keeps the queue as its default by policy (no fitted inputs); the head-to-head in S-P F tests it. The graph's measured value is magnitude: P1 beats zero in every batch, and beats F0 on SG2 (median |ln| .106 vs .135) and P18 (F0 - P1 +.150 [+.106, +.189]). Magnitude sets the expected value of a verified edit and the verification budget.
 - Additions should be screened out structurally. D29b passes: 2 resolved gains in 1,100 fresh Slurm additions, upper bound .00655. Pool: 7 gains in 13,929 exposed additions.
 
 ### 2. Evidence table (P1-P7)
@@ -2159,11 +2161,11 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 | P6 | gfx1201 W replication, V transfer | PASS: W replicated on 96 kernels (second node); V 2->1 and 4->1 joint PASS on 48 fresh | burst12 |
 | D21 | Second MI300X node replication | not run: cancelled unstarted at the 10:47 wind-down. The alternate Slurm node could not stand in (M3000108, while D21b binds M3000100) | burst12, S50 |
 | P7 | Process (D27 preflight, D18 locks, D24, D13, PCI witnesses, disk >= 50 GB) | held; every reveal replayed exactly | all |
-| Sweeps | P01-P18, S01-S06, S08, S09 | magnitude PASS every batch (P1 - zero -.019 to -.542); gain calls win 38/458 (pool 21/329, Slurm node 17/129) | S19-S52 |
+| Sweeps | inferential: P01-P15, P18, S01-S06, S08, S09 (21,517 eligible rows); P16 descriptive (n=1); P17 unrun | magnitude PASS every inferential batch (P1 - zero -.019 to -.542); gain calls win 38/458 (pool 21/329, Slurm node 17/129) | S19-S52 |
 | D19 | LK-regime F2+GA3 adopted; sweep replication | PASS at the closing publications: pool n 779 -.05257 [-.06126, -.04278], Slurm node n 263 -.04039 [-.06058, -.02775] | S18, S46, S57 |
 | D28/D28b | F2+GA3 vs P1 for X1 GA2 additions; fabric on X3f | D28 PASS, S06 n 674 -.04935 [-.06063, -.03764]; D28b inconclusive, n 202 -.00483 [-.02118, +.00138] | S28-S31, S44, S57 |
 | D29/D29c | Screen concentration on SG2; P1 vs area | PASS: 70/70 in top half; 20% budget 67/70 vs 30/70 | S41 |
-| Q1 | P1 vs no-fit structural queue, per machine (exposed, pre-specified) | P1 never better: 10% budget +.008 [-.090, +.079] pool, -.057 [-.189, +.097] SG2, -.048 [-.194, +.037] Slurm node | S50-S51 |
+| Q1 | P1 vs no-fit structural queue, per machine (exposed, pre-specified) | no detected difference (all intervals cross zero): 10% budget +.008 [-.090, +.079] pool (53 vs 52 of 129), -.057 [-.189, +.097] SG2, -.048 [-.194, +.037] Slurm node | S50-S51 |
 | D29b | Additions screened out (fresh Slurm) | PASS: 2 resolved gains in 1,100, upper bound .00655 | S35, S38, S57 |
 | E1/E1b | Library split-K path vs research labels | no verdict. E1: execution error (argv), nothing measured. E1b: runner stopped (exit 141) at 184/272; its frozen identity parser refused all 184 completed pairs (spaced custom-tuning names, '; '-joined kernel names); 88 unrun. Post hoc with E1c's scorer (descriptive): 177/184 | S39-S57, S63 |
 | E1c (phase 13) | The product verifier's bench path vs research labels, same 272 exposed rows, eight lanes | PASS 265/272 (>= 255); 0 refusals, 0 ties; gains 130/136, losses 135/136; median gap .0119 | D37, S62-S63 |
@@ -2172,7 +2174,7 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 
 ### 3. Coverage envelope [V]
 
-**Measured.** 42,889 distinct held-out MI300X incumbents (first passes; pool 36,989 + Slurm node 5,900) in 158/859 gfx942 logic files (`tools/steer12/envelope.py`, pool and Slurm coverage unioned; S51-S53, unchanged since the sweeps closed).
+**Measured (cumulative coverage, not one inference set).** 42,889 distinct held-out MI300X incumbents: 20,371 covered before the phase-12 sweeps, SG2's 1,000, and the sweeps' 15,618 pool and 5,900 Slurm-node first passes (pool 36,989 in all). They lie in 158/859 gfx942 logic files (`tools/steer12/envelope.py`, pool and Slurm coverage unioned; S51-S53, unchanged since the sweeps closed).
 
 **Envelope.** The 859 files split into three parts.
 - **491 files hold no default MI300X SPX incumbent.** These are outside the product's MI300X scope by construction, not modelling gaps.
@@ -2190,7 +2192,7 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Others (8).
 
 **What the product can address [V].**
-- Every edit measured in phase 12 is a GSU change on a kernel with `SupportUserGSU`.
+- Every MI300X edit measured in phase 12 is a GSU change; the gfx1201 W/V edits are WGM. S38 checked `SupportUserGSU` on the 20,258 rows revealed through P16/S04; the later closing rows were not rechecked.
 - Library-wide, 182,923 of 240,305 gfx942 solution entries carry that flag, and WGM is customizable on all but 80.
 - The 180 CU-count and 100 Stream-K files need other hardware modes or selection settings, not more modelling.
 
@@ -2200,7 +2202,7 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 - Every reveal was replayed. D27, D18, D24 and D13 held.
 - Disk fell to 48 GB at 11:29, below the 50 GB floor, after the three phase-13 worktrees. It was back at 75 GB at 11:31 after four closed phase-12 worktrees were removed (S58), and it was 74 GB at 12:29.
 
-## 2026-12-18 12:32 PST - S-P: Phase-13 product: options compared, the architecture as launched, handoff patches and the gfx1260 path [D, H, V as tagged]
+## 2026-12-18 12:32 PST - S-P: Phase-13 product: options compared, the architecture as launched, handoff patches and the gfx1260 path (tightened in place 12:45 per review-13 R240-R245, S65) [D, H, V as tagged]
 
 ### A. Options compared (owner 09:03 framing)
 
@@ -2208,7 +2210,7 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 |---|---|---|---|---|
 | A1 Pure analytical gate | the graph enables an edit when predicted faster | magnitude/rank skill | SG fail; SG2 fail (2/4/3 of 9 calls); gain calls win 38/458; addition calls 4/376; stock Origami's analytical estimate does not read GSU or WGM at all (B-1, source level), so it is the zero predictor for these edits | no |
 | A2 Analytical estimator only | opt-in Origami what-if estimates (handoff patches) for developers | magnitude skill; handoff's own recommendation keeps stock defaults | no decisions | yes, as a component |
-| A3 Hybrid screen + fast verification | drop additions; rank removals by the structural queue (natural GSU, then M*N), with graph magnitudes for expected value; verify on device through the library's custom-GSU path; ship only measured wins with receipts | D29/D29c pass on SG2 (20% budget captures 67/70 gains); exposed curves agree; every revealed edit is runtime-expressible; verification costs about 0.9 GPU-s per S/T pair at research precision (pool P01-P16: 15,458 pairs in 1,731.5 s of suite time on 8 lanes; SG2 1,000 pairs in 71 s), against tune mode's default 5 min per shape | the graph is not better than the structural queue as a ranker on any machine (Q1, exposed); delivery needs a tuning-row column or logic patches; verification needs a reserved GPU and bimodal call times need a dispersion gate | **recommend** (E1c PASS 265/272 validates the verification step on the exposed roster): queue as the default ranker; the phase-13 head-to-head decides whether P1 replaces it |
+| A3 Hybrid screen + fast verification | drop additions; rank removals by the structural queue (natural GSU, then M*N), with graph magnitudes for expected value; verify on device through the library's custom-GSU path; ship only measured wins with receipts | D29/D29c pass on SG2 (20% budget captures 67/70 gains); exposed curves agree; every revealed edit is runtime-expressible; verification costs about 0.9 GPU-s per S/T pair at research precision (pool P01-P16: 15,458 pairs in 1,731.5 s of suite time on 8 lanes; SG2 1,000 pairs in 71 s), against tune mode's default 5 min per shape | Q1 detected no ranking difference between the graph and the structural queue on any machine (exposed; all intervals cross zero); delivery needs a tuning-row column or logic patches; verification needs a reserved GPU and bimodal call times need a dispersion gate | **recommend** (E1c PASS 265/272 validates the bench sign measurement on the exposed roster): queue as the default ranker; the phase-13 head-to-head decides whether P1 replaces it |
 
 ### B. Product as launched (owner 10:47; `phase13/CONTRACT.md` on `pt/phase13-product`) [V for merges and tests, D for design]
 
@@ -2219,18 +2221,18 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 
 | Stage | Track and location | Status at 12:32 (pt/phase13-product `04ea93860a3`) |
 |---|---|---|
-| 1. Enumerate legal edits | A: `tensilelite/OptGraph/` (live legality oracle: a cloned Solution re-derived with `assignDerivedParameters`; `optgraph.edits/1`; equivalence groups for reporting only) | merged through `c9b9e87fe21` (R187, R195, R218, R220, R222, R234). The A-1 signature guard means no group mixes kernels; edit IDs are stable logical IDs (logic-row-v1); provenance records the checkout state |
+| 1. Enumerate legal edits | A: `tensilelite/OptGraph/` (live legality oracle: a cloned Solution re-derived with `assignDerivedParameters`; `optgraph.edits/1`; equivalence groups for reporting only) | merged through `c9b9e87fe21` (R187, R195, R218, R220, R222, R234). The A-1 guard splits tested active-signature collisions; groups can also form by a supplied code-object digest or by dominance (`equivalence.py:equivalence_groups`), so a group is no machine-code identity claim, and groups never share results. Edit IDs are stable logical IDs (logic-row-v1); provenance records the checkout state |
 | 2. Score deltas | B: `shared/origami/edit_delta/` (`origami-analytical` and `formocast` backends; `optgraph.scores/1` with per-backend provenance) | merged through `be1bb88d8b0` (R188, R193, R207, R216, R219, R227). Stock analytical abstains on edits it does not model (B-1); unpriced reductions are refused; scores are bound to exact input bytes. Track B closed at 12:24 |
 | 3. Rank | C: `utilities/optgraph/ranking.py` (removals by natural GSU, then M*N, then ID; additions only on request; estimates labelled by backend and unvalidated) | merged (R215, R221); unsupported-only removals stay queued (C-B1) |
-| 4. Verify | C: zero-compile `hipblaslt-bench` index path; fixed-pair receipts with retained stdout; CPU mock for dry runs | merged through `32740984a21` (R215, R231, R233). **GPU check E1c: PASS 265/272** (frozen verifier `a205a691ac7`; the timing path is unchanged since) |
+| 4. Verify | C: zero-compile `hipblaslt-bench` index path; fixed-pair checksummed receipts (raw stdout is kept only by the E1c driver's log option; `BenchVerifier.verify` keeps none); CPU mock for dry runs | merged through `32740984a21` (R215, R231, R233). Admits f32/f16/bf16 outputs only: FNUZ outputs, 81 of the 113 E1c rule-wins, cannot be verified or delivered yet (R250, S65). **GPU check E1c: PASS 265/272** (frozen verifier `a205a691ac7`; the argv is unchanged since, and the parser and receipts are stricter) |
 | 5. Emit | C: win-only `gsu`/`wgm` overlay rows in `TuningCacheStore`, checksummed to the complete cache row and running build; one atomic overlay from complete verification lanes; delivery needs a positive floor and the observed dispersion cleared | merged (R189/R206, R221) |
-| 6. Apply | C: default-off guarded apply in the C++ heuristic path (validated overlay per `TensileDataGemm` instance, UID/key/profile/workspace/support guards) | merged `6b9a3a1a130` (R228). CPU evidence only; a device test of overlay launches (E2) is open |
-| CLI | C: `python -m optgraph {plan,score,rank,verify,emit,run}` with `--dry-run`, `--explain`, deterministic `optgraph.report/1`, exit codes 0/2/3/4/5 | merged. Early M3 evidence: real gfx942 BBS reports byte-identical across processes and seeds, in both ID modes (R194, R196, R226, R232, R234); the formal M3 is at 17:30 |
+| 6. Apply | C: default-off guarded apply in the C++ heuristic path (validated overlay per `TensileDataGemm` instance, UID/key/profile/workspace/support guards) | merged `6b9a3a1a130` (R228). CPU evidence only; the device test of overlay launches (E2) was launched at 12:43 (S65). `hipblaslt-bench` never consults the overlay (it always passes a `GemmTuning`, R249); which public API paths reach the guard is an E2 output |
+| CLI | C: `python -m optgraph {plan,score,rank,verify,emit,run}` with `--dry-run`, `--explain`, deterministic `optgraph.report/1`, exit codes 0/2/3/4/5 | merged. M3 PASSED at `04ea93860a3` (R248, 12:38): two independent gfx942 BBS dry runs byte-identical, 4 candidates, 3 previews, no verification or emission (also R194, R196, R226, R232, R234) |
 
-### C. Integration points (file:line; read-only survey plus S38 checks; every file cited is identical to develop)
+### C. Integration points (file:line; read-only survey plus S38 checks; every file cited is identical to develop). Surveyed options; what shipped is table B
 
 **Edits are runtime-expressible [V].**
-- All 20,258 revealed phase-12 rows sit on kernels with `internal.gsu` true. That flag is SupportUserGSU, read at `tensilelite/src/msgpack/SolutionState.cpp:1767` and checked at `ContractionSolution.cpp:5894`.
+- The 20,258 rows revealed through P16/S04 (S38) all sit on kernels with `internal.gsu` true; the closing rows (21,518 P/S first passes in all) were not rechecked. That flag is SupportUserGSU, read at `tensilelite/src/msgpack/SolutionState.cpp:1767` and checked at `ContractionSolution.cpp:5894`.
 - Library-wide, 182,923 of 240,305 gfx942 solution entries carry `SupportUserGSU: true`. `SupportCustomWGM` is false on only 80 entries.
 - The research launch is the same code object with edited kernel arguments (plus the PostGSU helper for GA2). That is the library's custom-GSU path.
 
@@ -2246,12 +2248,13 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 - (b) Logic patches.
   - `tensilelite/Tensile/ExperimentalLibrary.py patch-logic --where <SolutionIndex...> --set GlobalSplitU=<g>` (1526; arguments 1877-1924), with `--matched-pair` for baseline and patched libraries.
   - Pros: ships in the library itself. Cons: a rebuild, and a logic edit changes every problem that row covers, not one shape.
+- Shipped: (a), as checksummed overlay columns in the tuning cache (table B, rows 5-6).
 
-**Pricing backend [V].** Origami through the opt-in mechanisms handoff (`handoff/origami-mechanisms`, 6 patches; stock defaults unchanged).
+**Pricing backend [survey; not shipped].** The opt-in mechanisms handoff (`handoff/origami-mechanisms`, 6 patches; stock defaults unchanged) is not integrated. The product ships Track B's `origami-analytical` and `formocast` backends.
 - Origami's current runtime use stays as it is: Prediction rows call `origami::rank_configs` (`PredictionLibrary.hpp:381`), and launch-time WGM and Stream-K selection run unchanged.
-- `model12/pricing.py` emits deployment=False by policy. The product keeps that: prices rank, measurements decide.
+- `model12/pricing.py` emits deployment=False by policy. The product goes further: prices never rank (`ranking.py:rank` orders by direction, natural GSU, M*N and ID), estimates are reported and labelled unvalidated, and only measurements decide.
 
-**Where the tool lives [D proposal].**
+**Where the tool lives [D proposal; shipped as the hipBLASLt utility `python -m optgraph`, table B].**
 - A `screen` subcommand beside `patch-logic`/`find-index`/`bench` in TensileLite's `ExperimentalLibrary.py`, or a hipBLASLt utility next to `utilities/QuickTune/`.
 - Inputs: a logic set or a workload shape list.
 - Outputs: ranked candidates, verification commands, and verified rows with receipts (prediction, measurement, node, PCI device/revision, power cap).
@@ -2272,7 +2275,7 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 **Legality, not price [V].**
 - `handoff/origami-gfx1260` (3 patches; 27 added header lines under `shared/origami/`) adds `hardware_t::get_unpriced_architecture` with gfx1260's addressable LDS and VGPR limits and checked LDS rounding.
 - It adds no device model, timings or XCD guesses, and it keeps the enum refusals in `get_hardware_for_arch` and `is_hardware_supported`.
-- In the product, the screen can enumerate and legality-check edits for gfx1260 but must not rank them by price.
+- Today the product's planner rejects non-gfx942 logic (`OptGraph/logic.py:28-29`), so gfx1260 screening is future work. Once enabled, the screen may enumerate and legality-check gfx1260 edits but must not rank them by price.
 
 **Template [V on gfx1201].**
 - The RDNA template is the gfx1201 WGM setup edge: W replicated on a second node (96 kernels), and V transferred to WGM 2->1 and 4->1 on 48 fresh kernels.
@@ -2287,12 +2290,78 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 
 **Today.**
 - E1c: PASS 265/272 (done 12:28).
-- M3 (17:30): the end-to-end dry run on a real gfx942 logic file, byte-identical across processes. Early evidence already matches.
+- M3: PASSED at `04ea93860a3` (R248, 12:38), ahead of 17:30.
+- E2, the overlay apply path on the device, moved from after EOD to today (S65): Track C and review-13 relaunched at 12:43; preregistration gated by review-13 before any GPU use.
 - review-13 gates every merge. Every merge to date rests on a MERGE OK, and every track's CPU tests pass in the merged trees.
 - No backend has validated accuracy on these edits. P1's validated pricing is still research code (`tools/model12/pricing.py` and its phase-9 to 11 dependencies), so the product labels every estimate unvalidated and ships only measured wins.
 
 **After EOD, each preregistered.**
 1. A ranker head-to-head on fresh removals from the first fresh stock gfx942 release: P1 vs structural queue vs area vs random, measured as gain captured per GPU-second.
-2. E2: the overlay apply path on the device. A verified GSU/WGM row must dispatch through the tuning cache with identity checks.
+2. E2 follow-ups beyond today's eight rows (WGM rows; a fresh, kernel-disjoint sample).
 3. gfx1201 WGM edits through the same path.
 4. gfx1260 legality-only screening.
+
+## 2026-12-18 12:45 PST - S65: review-13 R240-R245 applied to S-V/S-P in place; M3 passed early (R248); all sessions closed; E2 launched, the device test of the product's overlay apply path [V, D]
+
+**R240-R245 (review-13 on S-V/S-P at `0dd1a05b6a2`): all accepted. S-V and S-P were edited in place, and their headings say so.**
+- R240: coverage and inference are now separate.
+  - 42,889 is cumulative coverage: 20,371 before the sweeps, SG2 1,000, and 15,618 pool plus 5,900 Slurm-node first passes.
+  - P1's inferential batches are P01-P15, P18, S01-S06, S08 and S09, on 21,517 eligible rows. P16 is descriptive (n=1) and P17 was unrun.
+  - The `SupportUserGSU` check is scoped to S38's 20,258 rows through P16/S04.
+  - The gfx1201 W/V edits were WGM, not GSU.
+- R241: Q1 is "no detected difference": pool 10% is P1 53 vs queue 52 of 129, and all three intervals cross zero. The structural default is policy, not evidence that the graph adds no ranking value.
+- R242: the 113 rule-wins are 80 remove2, 31 remove3, 1 add2 and 1 add3. At default settings, with additions excluded, at most 111 pass, and that is before the delivery checks. D37 validates exposed GSU bench signs only.
+- R243:
+  - The planner rejects non-gfx942 logic (`OptGraph/logic.py:28-29`), so gfx1260 screening is future work.
+  - Equivalence groups can also form by code-object digest or dominance, so A-1 covers tested signature collisions only.
+- R244: raw stdout retention is an option of the E1c driver, not general bench behavior.
+- R245:
+  - The mechanisms handoff is not integrated.
+  - Prices never rank in the product (`ranking.py:rank`).
+  - Surveyed options in S-P C are now separated from what shipped (table B).
+- Also tightened: the product's default queue *excludes* additions (`--include-additions` opts in); it does not drop them.
+
+**R246-R248 and closures [V].**
+- A `baa1a6eb514` and C `36f5ee448a7` are MERGE OK if needed; both are notes and STATUS only.
+- The integrated `04ea93860a3` is MERGE OK WITH FOLLOW-UPS. All 17 first-parent merges match CONTRACT and have verdicts; 3,276 source blobs, 129 A+C pytest plus four real-CLI tests and 261 CTests were rechecked.
+- **M3 PASSED at 12:38:** two independent gfx942 BBS dry runs are byte-identical (`0183be0c4b3f...`), with 4 candidates, 3 previews and no verification or emission.
+- Closures: Track A at 12:34, B at 12:24, C at 12:33 and review-13 at 12:38. Each is DONE with a clean finalize-history audit.
+- The two docs-only tails are held for one final integration with E2's outcome, so review-13 checks a single new integration commit.
+
+**E2 decision [D].**
+- Why now:
+  - The one open caveat on the product is R228: the C++ apply path has CPU evidence only. Review-13 closed with "C++ apply still needs a device test".
+  - The pool has been idle since E1c ended at 12:27. At 12:40 the eight GPUs were free with no processes, and there was no HOLD.
+  - The owner's 07:58 rule is to use idle GPUs only to unblock real North Star work. A delivered overlay row actually launching the incumbent with the verified GSU *is* "enable a feature on a tuned incumbent without retuning", end to end. This is not filler.
+  - E2 was listed as post-EOD in S-P F; it moves to today.
+- Specs: `orchestration/specs/codex-p13-cli-e2.md` and `codex-review-13-e2.md` (`39a42a23632`). I closed my own two finished tmux sessions (their runners had exited at 12:33 and 12:39) and relaunched both at 12:42:58. No new worktrees were created, and 75 GB is free.
+- Design, frozen by C's preregistration and gated by review-13:
+  - Build: on the pool, CPU-only (`ptpool.sh nogpu`, at most -j 64), from a *copy* of the E1c build's source. The E1c binaries are never written. Patched files must equal `e08c461685e` by sha256 before the patch.
+  - Rows: eight E1c product-rule wins, one per lane, each the largest margin in its lane among keys the product's verifier admits (amendment A1, below). They are recomputed independently by review-13 from E1c's private journals.
+  - Product path without hand edits: `plan` -> `verify --verifier bench` (eight lanes) -> `emit --overlay`.
+  - Checks per delivered row, through a public-API consumer (A1), not `hipblaslt-bench`:
+    - (a) the opt-in plus the cache launches E1c's T identity;
+    - (b) no opt-in launches E1c's S identity, and with neither, exactly the unpatched library's launch;
+    - (c) a checksum-altered row and a foreign-build-stamp row (with a valid recomputed checksum) are refused and fall back;
+    - (d) descriptive timing against E1c's medians.
+  - PASS needs at least 6 of 8 delivered, with (a)-(c) on every delivered row. There are no retries or replacements.
+- Controls:
+  - GPUs 0-7 are assigned in writing (C's ORCHESTRATOR, 12:43:08), *only after* steering relays review-13's GATE OK.
+  - Each lane runs under its own exclusive lock, with HOLD honored and device metadata recorded before and after.
+  - Evidence is copied to the workstation for a read-only replay.
+- Deadlines: "not feasible" by 14:30; preregistration by 15:00; result by 17:00; DONE by 18:00.
+
+**Review-13's first E2 design checks (R249, R250) and amendment A1 (12:47:11; sent to C and review-13) [V, D].**
+- R249: stock `hipblaslt-bench` passes a `GemmTuning` even for default zero values (`testing_matmul.hpp:6744` -> `hipblaslt-ext.cpp:1008` -> `rocblaslt_mat.cpp:1897`), so `tensile_host.cpp:7865` never consults the overlay there. The bench stays the verifier. The apply checks need a public-API consumer (`algoGetHeuristic`, then `initialize(algo, workspace)` with no tuning object), compared by E1c stage digests rather than the suffix.
+- R250: the per-lane maxima (rows 208, 121, 130, 211, 236, 253, 230, 103) all have FNUZ outputs, which `bench.py:check_key` rejects (`d_type` must be f32, f16 or bf16). I reproduced both the maxima and the type split:
+  - all 113 rule-wins have FNUZ inputs, which are admitted;
+  - 81 have FNUZ outputs (bf8 46, f8 35), which are not;
+  - 32 have bf16 (15), f32 (9) or f16 (8) outputs, with 3-6 in every lane.
+- A1:
+  - Row rule: per lane, the largest-margin win among keys the verifier admits. By D type, that provisionally gives rows 256, 137, 218, 155, 124, 181, 214 and 95; C confirms admission with `check_key`, and review-13 recomputes.
+  - No product or library change inside E2.
+  - The apply checks run through a public-API consumer linked to both libraries. C must also say which public API paths reach the apply guard (the C API `hipblasLtMatmul` path and the C++ ext path), and list those that do not as product limitations.
+  - The FNUZ-output extension is a separate, later gated candidate.
+- Product finding [V]: today's verifier cannot verify or deliver FNUZ-output GEMMs, 81 of the 113 E1c rule-wins. That is recorded in S-P B row 4.
+
+**Pool [V].** Sampled inactivity was 78.92% over 06:07:46-12:44:31 (370 samples) and 78.71% since 07:05 (316). These are 60 s samples, not bounds. The pool was idle 12:27-12:44.

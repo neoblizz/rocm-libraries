@@ -64,3 +64,23 @@ end to end. E2 makes no claim about win rates (D37 covers signs).
 - Pool disk: stop if free space drops below 50 GB. Remove your build copy at the end.
 - Product code changes only inside your CONTRACT ownership. Each needs review-13's gate before steering merges it.
 - No host names, aliases, usernames, IPs or internal URLs in anything tracked.
+
+## Amendment A1 (steering, 2026-12-18 12:47 PST, after codex-review-13 R249 and R250)
+
+Where this differs from the steps above, A1 wins. It was sent to both sessions' ORCHESTRATOR.md.
+
+1. **Rows.** Per lane, the largest-margin E1c rule-win among rows whose full key the product's verifier
+   admits at `04ea93860a3` (`bench.py:check_key`, which today excludes FNUZ outputs). There is no product or
+   library change inside E2.
+2. **Apply checks (a)-(c).** `hipblaslt-bench` always passes a `GemmTuning`, so the overlay is never consulted
+   there. Use a small public-API consumer linked to both the patched and the unpatched library:
+   - call `algoGetHeuristic`, then `initialize(algo, workspace)` with no tuning object;
+   - run once, synchronized, then read `getKernelName()`;
+   - compare against E1c's stage digests, not the suffix.
+
+   Say which public API paths reach the apply guard. Test those that do; list those that do not as product
+   limitations.
+3. **Controls.** The foreign-stamp row carries a valid recomputed checksum. The changed-cell row is valid apart
+   from its checksum.
+4. **FNUZ outputs** (81 of the 113 rule-wins) are a product coverage gap. Propose an extension only after E2,
+   as a separate gated candidate.
