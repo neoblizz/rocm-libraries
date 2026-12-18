@@ -690,3 +690,10 @@ before L2 registration: Fp−F0 primary, nine unchanged methods, seed
 workspace, lower percentile > .5 (10,000 row draws), alongside base time.
 This is not a fitted weight or a test of causal attribution. R28/S6
 resumes for the open L2 forecast. Verify precise estimands and order.
+
+`0e8ff4c917b:notes/codex-eval10.md:E33` reached the tracking ref
+18:55:03, before any published L2 plan. Both GA modes, all additions,
+first-pass difference of arm medians, not median of paired differences
+or estimated from the percent effect. Recompute midranks per draw.
+`python3 -B tools/review10_regular.py` passed ten synthetic tied-rank
+checks before L2 registration. Use a result revision only after release.
