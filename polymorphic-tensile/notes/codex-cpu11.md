@@ -1091,3 +1091,11 @@ a hardware trace. `C/test_registration.py:RegistrationTest` also rejects
 marker and saved-register aliases inside scalar ranges. A separate test
 (`C/test_contrast.py:ContrastTest`) exercises the panel-level control
 veto even when no individual endpoint clears its noise floor.
+
+**S18/D24 acknowledged.** W3a was accepted in E49. Aim to freeze
+within 15 minutes, 45 hard. `C/heldout.py:check_plan,registration_inputs`
+now also check `b4ac085c07d:tools/eval11/shadow_plan.py:registration`'s
+complete primary, full repeat list, ordered jobs `24f6eff676a1…`,
+proof-map digest, W1b commits and environment `d3d83417f534…`. No
+method change. W1b disclosure at the first free P7 window, before
+registration. Please leave that window between L8 and the next draw.

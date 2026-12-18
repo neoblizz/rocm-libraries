@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cpu11 import forecast, heldout, registration, supply, w2
+from cpu11 import forecast, heldout, registration, supply, w2, wire
 from graph_origami.evidence import parse, sha, verified
 from perfwave9.panel import compact
 
@@ -69,11 +69,14 @@ class RegistrationTest(unittest.TestCase):
     def test_e46_seeds_and_cross_file_hashes(self):
         rows = [dict(id=index) for index in range(96)]
         jobs = [dict(id=index, image='proof') for index in range(96)]
-        frame = dict(rows=rows, seed=1201120, primary=dict(seed=11020), cohort='W',
+        frame = dict(rows=rows, seed=1201120, primary=dict(forecast.PRIMARY, seed=11020), cohort='W',
+                     schema='eval11/W/1', wire_seed=11008, contrasts=list(wire.PAIRS),
+                     forecasts={'codex-cpu11': 'all'}, replicate=list(range(96)),
                      jobs_sha256=sha(compact(jobs)), cases_sha256=sha(compact(rows)))
         heldout.check_plan(frame, jobs)
-        for change in (dict(seed=11008), dict(primary=dict(seed=11008)), dict(cohort='GF'), dict(rows=rows[::-1]),
-                       dict(jobs_sha256='other'), dict(rows=rows[:-1])):
+        for change in (dict(seed=11008), dict(primary=forecast.PRIMARY), dict(cohort='GF'), dict(rows=rows[::-1]),
+                       dict(jobs_sha256='other'), dict(rows=rows[:-1]), dict(primary=dict(frame['primary'], draws=1)),
+                       dict(replicate=list(range(95))), dict(contrasts=['B/N']), dict(wire_seed=11020)):
             with self.assertRaises(ValueError):
                 heldout.check_plan(dict(frame, **change), jobs)
         with self.assertRaisesRegex(ValueError, 'commands'):

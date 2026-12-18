@@ -10,6 +10,7 @@ from perfwave9.panel import compact
 
 
 E46 = '7038daa5251b3afb6e4c8343a9503d70e068100a'
+JOBS = '24f6eff676a117a4e94468bcfb1802c52ed452ad5b40af0b2dc771d562bb995a'
 COMMITMENT = 'd18595041a4b2cbc73cab7d4bab86582cd1270e85e31b301dadeb78df8f92934'
 HELD = supply.OUT / 'held-w.json'
 EDIT = forecast.EDIT_PATH.with_name('codex-cpu11-w-forecast.json')
@@ -32,8 +33,11 @@ def clearance():
 
 def check_plan(plan, jobs):
     rows = plan['rows']
-    require(plan['cohort'] == 'W' and plan['seed'] == registration.DRAW and plan['primary']['seed'] == PRIMARY['seed']
-            and len(rows) == PRIMARY['n'], 'wrong W cohort, seeds or population')
+    require(plan['schema'] == 'eval11/W/1' and plan['cohort'] == 'W' and plan['seed'] == registration.DRAW
+            and plan['wire_seed'] == wire.SEED and plan['primary'] == PRIMARY and len(rows) == PRIMARY['n'],
+            'wrong W cohort, seeds, primary or population')
+    require(plan['forecasts'] == {'codex-cpu11': 'all'} and plan['replicate'] == [case['id'] for case in rows]
+            and plan['contrasts'] == list(wire.PAIRS), 'wrong W scope or repeat barrier')
     require(sha(compact(rows)) == plan['cases_sha256'] and sha(compact(jobs)) == plan['jobs_sha256']
             and [job['id'] for job in jobs] == [case['id'] for case in rows], 'W plan does not bind its commands')
 
@@ -50,7 +54,15 @@ def registration_inputs(revision):
     plan = parse(raw)
     jobs = parse(supply.blob(pin, 'graph/eval11/w-jobs.json'))
     check_plan(plan, jobs)
+    source = plan['controls']
+    git('merge-base', '--is-ancestor', controls, source['control_release'])
+    git('merge-base', '--is-ancestor', source['control_release'], 'origin/pt/codex-cpu11')
+    require(plan['jobs_sha256'] == JOBS and source['score_sha256'] == COMMITMENT and
+            source['environment_sha256'] == sha(encode(w2.inputs()[0]['local'])) and
+            source['controls_sha256'] == {phase: sha(verified(path, controls))
+                                          for phase, path in pilot_score.FILES.items()}, 'different W1b or E49 seal')
     proofs, evidence = registration.bind(plan['rows'], plan['jobs_sha256'])
+    require(sha(compact(proofs)) == plan['proofs_sha256'], 'different W proof map')
     require(all(plan[key] == evidence[key] for key in ('roster_sha256', 'paths_sha256', 'support_sha256',
                                                        'cases_sha256', 'jobs_sha256')), 'different W supply')
     return plan['rows'], jobs, proofs, dict(evidence, registration=pin, plan_sha256=sha(raw), control_release=controls)

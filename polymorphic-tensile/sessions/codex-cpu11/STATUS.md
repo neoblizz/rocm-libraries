@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- S18/D24 acknowledged, 15-minute forecast target (45 hard). E49 checks added. Full masked W1 support, sealed incident, W1b and W2b replays; 46 tests and Ruff checked. E50 L8 gate noted.
 - S17/D23 seen. GF has the workstation. Burst11 B7 has the W2a Linux gate pin. Verified identical linked patch and marker/save preservation across 443 sites; 46 focused checks and Ruff. Masked ptgate smoke at 03a670a9f5e: exit=0 elapsed=172s, 34 suites, 937 tests passed.
 - W3a E46 conditional forecast CLI ready. 44 masked tests, W1 and W2b freeze replays, Ruff and bash syntax checked. No W draw. E47/E48 seen.
 - W2b graph projection from the original 3a1b9fb43ac pilot prices to the raw counter names listed at B5. 41 focused CPU tests and Ruff checked. Masked ptgate smoke at bcfe9a89a39: exit=0 elapsed=214s; 34 suites, 0 failed; 932 tests passed.
@@ -38,10 +39,10 @@ Next:
 Blockers:
 - P7 publication barrier while L8 forecast open. Original W1 locked out. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:19:56-08:00
+Last-updated: 2026-12-17T23:25:44-08:00
 
 Summary:
-P7 hold during E45 L8. No W registration until W1b disclosure. First/repeat commitments 98ceebaa3a1.
+S18/D24: W1b disclosure ready at first free P7 window after L8. Commitments 98ceebaa3a1 and 49b78b7a331.
 Score SHA-256 d18595041a4b2cbc73cab7d4bab86582cd1270e85e31b301dadeb78df8f92934
-E46 1201120/11020: W3a forecast CLI and held-w.json schema in notes. No W registration or held-out labels here.
+E49 checks ready; W seeds 1201120/11020. Aim +15 minutes from registration, 45 hard. No W draw yet.
 S17/D23. GF has the workstation. W2b freeze 2c7b74e7d14, burst11 B7 Linux gate. D22 in force.
