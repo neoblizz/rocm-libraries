@@ -310,3 +310,8 @@ Next: P06 timed next after D13; P07 registration queued.
 
 D18 plan 2cedd965ae58, seed 12107, 1304 in 73 files. Screen 4052935da100: 1304 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 5811, x2g 0, x2i 0, x2v 54, x3f 948, x3s 0, x4m 0, x4p 1, x4t 0.
 Next: P06 timed after P05. P07 mixed gate next; F1 at gaps.
+
+## P05 seal · 07:46:01 PST
+
+Timing 593283b3969e, canonical label SHA-256 6e44b69b113d57ed8b566963398e05008cb04357f68985bb0f2048325047965d. No disclosure.
+Next: P06 timed, P07 blind queued next. F1 staged.
