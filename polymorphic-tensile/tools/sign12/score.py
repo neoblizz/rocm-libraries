@@ -38,6 +38,14 @@ def describe(rows):
     return dict(n=len(rows), **{method: score.signs(rows, method) for method in METHODS})
 
 
+def historical(counts):
+    wins, calls, gains = (counts[key] for key in ('wins', 'calls', 'resolved_gains'))
+    return dict(precision=dict(wins=wins, denominator=calls, reference=[73, 144],
+                               above=(wins * 144 > calls * 73) if calls else None),
+                recall=dict(wins=wins, denominator=gains, reference=[73, 448],
+                            above=(wins * 448 > gains * 73) if gains else None))
+
+
 def summarize(rows):
     primary = score.sign_test(rows, EDGE, SEED, prior_gates=True)
     direct = paired_net(rows)
@@ -50,9 +58,10 @@ def summarize(rows):
         for row in rows:
             groups[str(row[key])].append(row)
         strata[key] = {name: describe(group) for name, group in groups.items()}
+    counts = describe(rows)
     return dict(schema='sign12/sg2-score/1', seed=SEED, draws=10000, primary=primary, paired=direct,
                 magnitude=dict(**result, medians=errors, contrast='P1+S minus P1'),
-                all=describe(rows), descriptive=strata)
+                all=counts, historical={method: historical(counts[method]) for method in METHODS}, descriptive=strata)
 
 
 def join(plan, release, labels):
@@ -64,7 +73,7 @@ def join(plan, release, labels):
     result = []
     for row, label in zip(plan['rows'], labels, strict=True):
         forecast = release['rows'][row['id']]
-        require(all(row[key] == label[key] for key in ('uid', 'natural', 'parts', 'ga', 'problem', 'body', 'logic_file'))
+        require(all(row[key] == label[key] for key in ('uid', 'natural', 'parts', 'ga', 'problem', 'body', 'symbol', 'logic_file'))
                 and row['ga'] == 3 and row['parts'] == 1 and row['natural'] in (2, 4, 8)
                 and isinstance(label['resolved'], bool) and label['observed'] == label['first']['observed']
                 and not (label['resolved'] and label['observed'] == 0)

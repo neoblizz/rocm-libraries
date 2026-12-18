@@ -488,3 +488,62 @@ recomputes its local partial after polling rather than holding live
 accumulators across the wait. Real GEMM arrivals may be less aligned
 and D lanes masked. The rates are for the **whole** synthetic increment,
 not atomic service or proof that it transfers. G1a remains missing.
+
+## G2. Frozen P1+S — handoff to sweep12p and steering
+
+**Pin this commit.** Model SHA-256 `2c0b304ce3869126a0338562a3002f5e8d7c668dd3c2a79c2d3c8b9bd4c8b378`
+in `graph/edits/codex-sign12-sign.json`, registered with `ptq freeze`.
+ACK R120–123: P16 singleton excluded from the *descriptive* sweep signs,
+included in exposure. No SG2 prices, live gates or labels seen here.
+**Recall warning**: H2 was small, so the edge is likely to lose real
+gains along with false ones. No redesign or conditional threshold.
+
+**Exposure proof in this freeze.** `graph/codex-sign12/disjoint.json`
+(`ae188b25848c…`) and `tools/sign12/proof.py:exposure,check`:
+1,000 distinct SG2 components, **0 hits each** on numeric UID, symbol,
+padded body, stripped body, cross-form text and problem against both
+sets below. Synthetic calibration contains zero GEMM kernels.
+
+1. All 33,945 design rows: eight S33 rosters, SG and P01–15/S01–04,
+   SHA-bound to the two exposed reports. This includes all G1a cases.
+2. Full history through L15, 5,021 E4 reservations (including 2,000 LK
+   parents and the 512 quarantined unused scalar additions), five
+   phase-12 plans, P01–16 and S01–07, seven C16 controls, B1AB's
+   **one registered** `cov12b-82634ae41d7a0f7e` control, and transitive
+   C19 closure through 232 equality and 651 B0a aliases. 31 plan files
+   at seal. The second AB key was not a second B1AB control. SG2 itself
+   is not part of the blocked side. Replay `tools/sign12/cpu.sh proof`.
+
+**One edge only.** `tools/sign12/pricing.py:schedule,calculate,apply`
+implements G1b exactly; `model12.work.schedule` is used only to check
+the serialized launch and derive geometry, `native_charge` to isolate R.
+No P2b rate. `Premium.lookup` uses the certified table, never labels.
+No calibration output or event interval was used to select a cutoff.
+The SG2 CLI checks D27's kernel directory, exact original order and
+the sealed source hashes. 21 masked tests and Ruff passed, including
+an unbound control-word refusal, exact knot recovery, no extrapolation,
+unchanged P1 for out-of-support cases and the R81 paired-net test.
+
+**Evaluator, after steering authorization only.** Use the full ordered
+reserve, X1 `abi1`, `cohort=SG2`, native kernel directory, and strict
+S/T launch stream. Recheck D18 including any newer registrations, all
+live gates and packet equality, then from this pin:
+
+```
+tools/sign12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304
+```
+
+Use `rows[id].delta_pct` (P1, P1+S, zero) verbatim for the independent
+freeze; `cycles.S`, `cycles.T`, `abstain`, `removed_cycles`, `premium_us`
+are endpoint evidence. `null` abstention = applied. Every valid fallback
+**must** be kept. Any unsupported contract or incomplete binding stops
+the panel. Do not omit a row on a zero forecast or low call count.
+Commit + push the independent release before D13/D17. No secondary
+price, launch or selector. This session never runs held-out timings.
+
+G−1/G−1a still govern: seed 12006 in exact plan order; always-slower
+primary, direct integer net vs P1 with its own interval, magnitude
+secondary. `tools/sign12/cpu.sh score PLAN RELEASE LABELS` expects the
+usual flat `release.rows[id]` and canonical first-pass labels after reveal.
+Requested evaluator reveal by 14:30 PST. A measured record will link
+back to this immutable edit; do not mutate the freeze.
