@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cpu11 import forecast, heldout, registration, supply, w2, wire
+from cpu11 import forecast, heldout, pilot_score, registration, supply, w2, w2_replay, wire
 from graph_origami.evidence import parse, sha, verified
 from perfwave9.panel import compact
 
@@ -32,6 +32,18 @@ class RegistrationTest(unittest.TestCase):
             self.check(self.selected[::-1])
         with self.assertRaisesRegex(ValueError, '96'):
             registration.bind(self.selected, self.digest)
+
+    def test_linux_gate_only_device_and_diagnostic_change(self):
+        row = parse(verified(pilot_score.FILES['gate'], w2_replay.LOCAL_GATE))['records'][0]
+        device = dict(arch='gfx1201', gpu='AMD Radeon RX 9070 XT', wgp=32,
+                      runtime=70125424, driver=70125424, clock_khz=2400000)
+        case = self.roster[row['id']]
+        proof = self.proofs[case['index']]
+        stdout, transcript = w2_replay.transcript(case, proof, row, device)
+        self.assertEqual(stdout, '7e1017f4efb99e699485874b790a0c439f750c7dbc040516120caa89e292bd7a')
+        self.assertEqual(transcript, '9e0f52d97887a0626f82d53a8ca1826576ea018ef7d23477561d19c6f60f7334')
+        with self.assertRaises(ValueError):
+            w2_replay.transcript(case, proof, dict(row, identity='changed'), device)
 
     def test_different_image_or_noncommand_field(self):
         case = self.selected[0]

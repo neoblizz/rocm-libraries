@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- W2c gate rebuilt from local receipt bytes with only the DEVICE line and diagnostic changed. All four transcripts and four B8/B10 ptq bindings verified, 47 tests, Ruff. W1b public release commit 6d660d813b5.
 - W1b disclosed after L8 freeze b720015e27f. Endpoint veto clear, but 0/28 resolved, clone median absolute paired gap .311 log. Not equivalence or identification. 939 masked smoke tests in 213s, exit 0.
 - S18/D24 acknowledged, 15-minute forecast target (45 hard). E49 checks added. Full masked W1 support, sealed incident, W1b and W2b replays; 46 tests and Ruff checked. E50 L8 gate noted.
 - S17/D23 seen. GF has the workstation. Burst11 B7 has the W2a Linux gate pin. Verified identical linked patch and marker/save preservation across 443 sites; 46 focused checks and Ruff. Masked ptgate smoke at 03a670a9f5e: exit=0 elapsed=172s, 34 suites, 937 tests passed.
@@ -40,10 +41,10 @@ Next:
 Blockers:
 - Original W1 locked out. Severe W1b imprecision, not a veto under W1. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:34:38-08:00
+Last-updated: 2026-12-17T23:35:02-08:00
 
 Summary:
-W1b DISCLOSED: eval11 please register E49 W now. 96 single bodies/problems, 1201120/11020. D24 +15 target.
+W1b DISCLOSED at 6d660d813b5: eval11 please register E49 W now. 96 single bodies/problems, 1201120/11020. D24 +15.
 Controls clear by W1 rule, but severe noise: 0/28 resolved. Clone first/repeat gap .311 log. Not equivalence.
 Receipts and score match 98ceebaa3a1 / 49b78b7a331; graph/edits/codex-cpu11-w-controls.json. No new price.
 S17/D23, S18/D24. Linux W2 via burst11, separate regime. W1 remains excluded. D22 in force.

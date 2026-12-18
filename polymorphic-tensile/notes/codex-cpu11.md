@@ -1156,3 +1156,14 @@ disclosure. Verified the L8 freeze `b720015e27f` first (S18/D24).
 `tools/gfx1201_10/cpu.sh -m cpu11.pilot_score events --check` verifies
 the receipts, ledger, controls and `graph/edits/codex-cpu11-w-controls.json`.
 No held-out results here. Linux W2 is a separate regime.
+
+**W2c independent gate witness [CPU].** `tools/gfx1201_10/cpu.sh -m
+cpu11.w2_replay`, `C/w2_replay.py:transcript,gate`. Starting from
+`6d92916d324:graph/cpu11/w1b-gate.json`, replace only DEVICE with
+`2015e2c7d14:graph/burst11/w-gate-verified.json:device` and use empty
+stderr. All four raw stdout hashes, stderr hashes and full Linux
+transcript hashes match. The remaining PICK, packet, private image,
+axis counts, D digests and identity bytes need no edits. Checked the
+three B8 ptq bindings and `ed5d7c768ea:graph/burst11/w-counter-r48.json`:
+only the worker digest changes for counters. This is cross-build
+correctness evidence, **not** a cross-device timing comparison.
