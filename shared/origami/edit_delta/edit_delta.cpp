@@ -42,7 +42,11 @@ double simulation(const problem_t& problem, const hardware_t& hardware, config_t
     throw std::invalid_argument("unsupported Formocast architecture");
   const auto constants = Formocast{}.getHardwareConstants(hardware.arch);
   const auto& params   = config.tensile();
-  const int group      = params.workgroup_mapping_xcc_group;
+  if (params.global_split_u > 1 && params.global_accumulation != 2 &&
+      params.global_accumulation != 3)
+    throw std::invalid_argument("Formocast models GlobalSplitU > 1 only with _GlobalAccumulation "
+                                "MultipleBuffer or MultipleBufferSingleKernel");
+  const int group = params.workgroup_mapping_xcc_group;
   if ((group > 0 ? group : static_cast<int>(constants.NumCUs)) %
       std::max(params.workgroup_mapping_xcc, 1))
     throw std::invalid_argument("Formocast requires XCC to divide the XCC group");
@@ -83,6 +87,8 @@ void validate(const problem_t& problem, const hardware_t& hardware, const config
   for (auto layout : {problem.a_transpose, problem.b_transpose})
     if (layout != transpose_t::N && layout != transpose_t::T)
       throw std::invalid_argument("invalid operand layout");
+  if (config.has_tensile_params() && config.tensile().global_accumulation == 4)
+    throw std::invalid_argument("PartialsBuffer is a Stream-K reduction, not a grid edit");
   if (!config.is_valid() || config.target != target_t::tensilelite || config.stream_k ||
       config.cluster_dim != dim3_t{1, 1, 1} || config.mt.m > 1024 || config.mt.n > 1024 ||
       config.mt.k > 1024 || config.occupancy > 64)

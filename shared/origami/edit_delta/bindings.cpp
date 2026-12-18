@@ -1,7 +1,6 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/string.h>
 
-#include <algorithm>
 #include <limits>
 
 #include "origami/edit_delta.hpp"
@@ -77,7 +76,7 @@ config_t make_config(const nb::dict& solution, const nb::dict& type) {
   if (config.mi == dim3_t{0, 0, 0}) config.mi = {1, 1, 64};
   config.stream_k                       = field(solution, "StreamK");
   config.grid_selection                 = grid_selection_t::data_parallel;
-  config.occupancy                      = std::max(1, field(solution, "CUOccupancy"));
+  config.occupancy                      = field(solution, "CUOccupancy");
   config.workgroup_mapping              = nb::cast<int>(solution["WorkGroupMapping"]);
   config.workspace_size                 = std::numeric_limits<size_t>::max();
   config.workspace_size_per_elem_c      = field(solution, "_WorkspaceSizePerElemC");
@@ -136,8 +135,10 @@ nb::dict score_edit(const std::string& name,
   const auto hardware = profile(arch);
   if (!solution["CUCount"].is_none() && nb::cast<size_t>(solution["CUCount"]) != hardware.N_CU)
     throw nb::value_error("logic CU count does not match the hardware profile");
-  const auto problem      = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
-  auto base               = make_config(solution, type);
+  const auto problem         = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
+  auto base                  = make_config(solution, type);
+  const bool floor_occupancy = base.occupancy < 1;
+  if (floor_occupancy) base.occupancy = 1;
   const bool infer_clocks = name == "formocast" && !base.tensile().math_clocks_unrolled_loop;
   if (infer_clocks) {
     const auto clocks = gemm::compute_mt_compute_latency(problem, hardware, base);
@@ -156,6 +157,10 @@ nb::dict score_edit(const std::string& name,
   const bool ok = result.status == edit_delta::status_t::ok;
   if (ok && infer_clocks)
     result.detail = "Missing loop clocks: estimated with compute_mt_compute_latency.";
+  if (ok && floor_occupancy) {
+    if (!result.detail.empty()) result.detail += " ";
+    result.detail += "Missing or nonpositive CUOccupancy: using 1.";
+  }
   const char* status = ok                                                   ? "ok"
                        : result.status == edit_delta::status_t::unsupported ? "unsupported"
                                                                             : "error";

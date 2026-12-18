@@ -34,6 +34,10 @@ def unique_keys(pairs):
     return obj
 
 
+def reject_nonfinite(value):
+    raise ValueError(f"non-finite JSON number: {value}")
+
+
 def parse_logic(data):
     logic = yaml.load(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     if not isinstance(logic, list):
@@ -83,6 +87,26 @@ def load_logic(source, root, arch):
     return logic["ProblemType"], solutions, exact, source["logic_sha256"]
 
 
+def check_derived_changes(edit):
+    changes = edit["derived_changes"]
+    if not isinstance(changes, dict):
+        raise ValueError("expected a derived_changes object")
+    if not changes:
+        return
+    if "_GlobalAccumulation" in changes:
+        raise ValueError("changing _GlobalAccumulation requires a different reduction descriptor")
+    if edit["param"] != "GlobalSplitU" or set(changes) != {"WorkspaceCheck"}:
+        raise ValueError("unsupported derived launch changes")
+    before, after = changes["WorkspaceCheck"]
+    if (
+        not all(isinstance(row, list) and len(row) == 3 for row in (before, after))
+        or not all(type(value) is int for value in before + after)
+        or before[:2] != after[:2]
+        or (before[2], after[2]) != (edit["from"], edit["to"])
+    ):
+        raise ValueError("WorkspaceCheck must change only the requested split")
+
+
 def incumbent(edit, logic):
     problem_type, solutions, exact, digest = logic
     if edit["legal"] is not True or edit["reject_reasons"] != []:
@@ -90,6 +114,7 @@ def incumbent(edit, logic):
     param = edit["param"]
     if param not in ("GlobalSplitU", "WorkGroupMapping"):
         raise ValueError("unsupported parameter")
+    check_derived_changes(edit)
     index = edit["solution_index"]
     shape = tuple(edit["problem"][axis] for axis in ("m", "n", "batch", "k"))
     if not all(type(value) is int for value in (*shape, index, edit["from"], edit["to"])):
@@ -192,7 +217,9 @@ def main():
     args = parser.parse_args()
     try:
         data = args.input.read_bytes() if args.input else sys.stdin.buffer.read()
-        document = json.loads(data.decode("utf-8"), object_pairs_hook=unique_keys)
+        document = json.loads(
+            data.decode("utf-8"), object_pairs_hook=unique_keys, parse_constant=reject_nonfinite
+        )
         if not isinstance(document, dict) or document.get("schema") != "optgraph.edits/1":
             print("expected optgraph.edits/1", file=sys.stderr)
             return 5
