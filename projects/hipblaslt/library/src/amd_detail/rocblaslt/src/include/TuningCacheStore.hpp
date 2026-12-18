@@ -428,6 +428,7 @@ namespace TensileLite
     {
         static constexpr int schema = 1;
 
+        uint64_t            solutionUid = 0;
         uint16_t            gsu = 0;
         int16_t             wgm = 0;
         std::string         verifySha256;
@@ -447,18 +448,47 @@ namespace TensileLite
         bool valid() const;
     };
 
-    struct ValidatedOverlay
+    class ValidatedOverlay
     {
-        ProblemOverride key;
-        TunedEntry      entry;
-        size_t          requiredWorkspace;
+    public:
+        void reset()
+        {
+            m_binding.reset();
+        }
+        explicit operator bool() const
+        {
+            return bool(m_binding);
+        }
+
+        static bool
+            matchesProfile(const float* alpha, const float* beta, bool deviceAlpha, bool cEqualsD)
+        {
+            return !deviceAlpha && cEqualsD && alpha && *alpha == 1.0f && beta && *beta == 0.0f;
+        }
+
+        bool set(const ProblemOverride& key,
+                 const TunedEntry&      entry,
+                 uint64_t               resolvedUid,
+                 size_t                 requiredWorkspace,
+                 size_t                 workspaceLimit);
 
         const TuningOverlay* forLaunch(const ProblemOverride& current,
                                        int32_t                index,
                                        const std::string&     kernel,
+                                       uint64_t               algoUid,
+                                       uint64_t               resolvedUid,
                                        bool                   supportsGsu,
                                        bool                   supportsWgm,
                                        size_t                 workspace) const;
+
+    private:
+        struct Binding
+        {
+            ProblemOverride key;
+            TunedEntry      entry;
+            size_t          requiredWorkspace;
+        };
+        std::shared_ptr<const Binding> m_binding;
     };
 
     /** One row, zipped from its header and value lines, as a key and an entry. */

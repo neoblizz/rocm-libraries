@@ -16,7 +16,7 @@ from ..checkpoint import Paused
 from ..contracts import SchemaError, decode, encode, sha256
 from ..overlay import cache_bytes
 from ..verify import result
-from .test_cli import canonical, documents, edit, inputs
+from .test_cli import canonical, documents, edit, inputs, logical_documents
 
 
 def bench_case():
@@ -532,6 +532,7 @@ def test_cli_bench_and_cache(tmp_path, monkeypatch):
     report = decode(report_path.read_bytes())
     assert report["candidates"][0]["edit"]["solution_index"] == 17
     assert report["emitted"][0]["solution_index"] == 2219
+    assert report["emitted"][0]["solution_uid"] == 849798722102
     assert report["emitted"][0]["kernel_name"] == "kernel"
     assert report["emitted"][0]["solution_name"] == "incumbent with spaces"
     assert report["emitted"][0]["verify_sha256"] == sha256(encode(report["verification"][0]))
@@ -649,3 +650,53 @@ def test_atomic_cache_failure_leaves_no_destination(tmp_path, monkeypatch):
     with pytest.raises(OSError, match="write failure"):
         write_overlay(destination, [])
     assert not list(tmp_path.iterdir())
+
+
+def test_logical_id_cannot_reuse_proof_after_evidence_change(tmp_path, monkeypatch):
+    proposal, manifest = bench_case()
+    loaded = manifest["cases"].pop(proposal["id"])
+    plan, scores = logical_documents(proposal)
+    manifest["cases"][proposal["id"]] = loaded
+    manifest["plan_sha256"] = sha256(encode(plan))
+    paths = [tmp_path / name for name in ("plan", "scores", "bench", "report")]
+    for path, payload in zip(paths, [plan, scores, manifest]):
+        path.write_bytes(encode(payload))
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(stdout=printed(command, 9 if "--splitk" in command else 10))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    args = [
+        "verify",
+        "--edits",
+        str(paths[0]),
+        "--scores",
+        str(paths[1]),
+        "--bench-input",
+        str(paths[2]),
+        "--bench",
+        sys.executable,
+        "--checkpoint-dir",
+        str(tmp_path / "slots"),
+        "--verifier",
+        "bench",
+        "--output",
+        str(paths[3]),
+    ]
+    assert main(args) == 0
+    assert main(["emit", "--report", str(paths[3])]) == 0
+    report = decode(paths[3].read_bytes())
+    report["candidates"][0]["edit"]["active_signature"] = "f" * 64
+    paths[3].write_bytes(encode(report))
+    assert main(["emit", "--report", str(paths[3])]) == 5
+    proposal["active_signature"] = "f" * 64
+    scores["provenance"]["input_sha256"] = sha256(encode(plan))
+    paths[0].write_bytes(encode(plan))
+    paths[1].write_bytes(encode(scores))
+    assert main(args) == 5
+    manifest["plan_sha256"] = sha256(encode(plan))
+    paths[2].write_bytes(encode(manifest))
+    assert main(args) == 5
+    assert len(calls) == 10

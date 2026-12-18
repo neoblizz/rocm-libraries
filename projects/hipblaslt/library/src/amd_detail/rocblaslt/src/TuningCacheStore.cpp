@@ -7,6 +7,7 @@
 #include "tensile_type_map.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -79,7 +80,7 @@ namespace TensileLite
         const auto text = [](const std::string& value) {
             return !value.empty() && value.find_first_of(",\r\n") == std::string::npos;
         };
-        return (gsu != 0) != (wgm != 0) && gsu <= 255 && wgm >= 0 && wgm <= 255
+        return solutionUid && (gsu != 0) != (wgm != 0) && gsu <= 255 && wgm >= 0 && wgm <= 255
                && hex(verifySha256, 64) && hex(gitSha, 40) && text(gpuSku) && text(vbios)
                && text(rocmVersion) && pciDevice.rfind("0x", 0) == 0 && hex(pciDevice.substr(2), 4)
                && pciRevision.rfind("0x", 0) == 0 && hex(pciRevision.substr(2), 2)
@@ -91,18 +92,38 @@ namespace TensileLite
                && 100 * (baselineUs - editedUs) > noiseFloorPct * baselineUs;
     }
 
+    bool ValidatedOverlay::set(const ProblemOverride& key,
+                               const TunedEntry&      entry,
+                               uint64_t               resolvedUid,
+                               size_t                 requiredWorkspace,
+                               size_t                 workspaceLimit)
+    {
+        reset();
+        if(!entry.overlay || entry.schemaVersion == TuningSchemaVersion::Legacy || !entry.kernelName
+           || entry.kernelName->empty() || entry.solutionIndex < 0 || !entry.overlay->valid()
+           || entry.overlay->solutionUid != resolvedUid || requiredWorkspace > workspaceLimit)
+            return false;
+        m_binding = std::make_shared<Binding>(Binding{key, entry, requiredWorkspace});
+        return true;
+    }
+
     const TuningOverlay* ValidatedOverlay::forLaunch(const ProblemOverride& current,
                                                      int32_t                index,
                                                      const std::string&     kernel,
+                                                     uint64_t               algoUid,
+                                                     uint64_t               resolvedUid,
                                                      bool                   supportsGsu,
                                                      bool                   supportsWgm,
                                                      size_t                 workspace) const
     {
+        if(!m_binding)
+            return nullptr;
+        const auto& entry = m_binding->entry;
         const auto* edit = entry.overlay.get();
-        if(!edit || entry.schemaVersion == TuningSchemaVersion::Legacy || !entry.kernelName
-           || kernel.empty() || *entry.kernelName != kernel || entry.solutionIndex != index
-           || key.key_tuple() != current.key_tuple() || requiredWorkspace > workspace
-           || (edit->gsu && !supportsGsu) || (edit->wgm && !supportsWgm) || !edit->valid())
+        if(algoUid != edit->solutionUid || resolvedUid != algoUid || *entry.kernelName != kernel
+           || entry.solutionIndex != index || m_binding->key.key_tuple() != current.key_tuple()
+           || m_binding->requiredWorkspace > workspace || (edit->gsu && !supportsGsu)
+           || (edit->wgm && !supportsWgm))
             return nullptr;
         return edit;
     }
@@ -343,6 +364,11 @@ namespace TensileLite
                 return input >> value && input.eof() ? value : -1.0;
             };
             auto edit           = std::make_shared<TuningOverlay>();
+            const auto uid            = str(row, "solution_uid");
+            const auto parsed
+                = std::from_chars(uid.data(), uid.data() + uid.size(), edit->solutionUid);
+            if(parsed.ec != std::errc{} || parsed.ptr != uid.data() + uid.size())
+                return {};
             edit->gsu           = static_cast<uint16_t>(gsu);
             edit->wgm           = static_cast<int16_t>(wgm);
             edit->verifySha256  = str(row, "verify_sha256");
@@ -766,6 +792,7 @@ namespace TensileLite
         if(edit)
         {
             column("overlay_schema", TuningOverlay::schema);
+            column("solution_uid", edit->solutionUid);
             column("gsu", edit->gsu ? std::to_string(edit->gsu) : "");
             column("wgm", edit->wgm ? std::to_string(edit->wgm) : "");
             column("verify_sha256", edit->verifySha256);

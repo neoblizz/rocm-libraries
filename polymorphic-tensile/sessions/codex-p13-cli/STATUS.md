@@ -26,17 +26,25 @@ Done:
 
 - C-S6/R212 and C-S4: complete lane set, original proof replay, single full-key winner and atomic no-clobber cache. 66 masked tests and 3 integration cases passed. ACK R219; validate B provenance on integration.
 
+- ACK R221 and R222: C-S2/4/6 accepted. Preparing support for the opt-in logic-row-v1 and scored-plan binding; no reuse by ID alone.
+- Guarded C++ apply path complete: single-GEMM heuristic, real UID, same-solution support probe, key/profile/workspace rechecks, private problem at solve. Explicit tuning and getAlgosFromIndex remain unedited. 66 masked tests + 3 integration + native handoff, parser and both consumer objects, pre-commit passed. No GPU dispatch tested.
+
+- Integrated through 0862701f84d (R217 and contract merge log), rebuilt scorer and reran all three real CLI integration cases successfully.
+
+- ACK 12:18 and R223–225. D37 launched by steering at 12:18:03; no pool work, HOLD or pool data access by C. Only a205a691ac7 is measured. The ldd inventory is newly pinned by E1c, not a full archived E1b comparison.
+- R219/R222: opt-in logic-row-v1, full scored-plan binding, reject unknown marker and stale proofs. 68 masked tests and 3 integrated legacy real cases pass. C++ 8a105bc0594 still pending review.
+
 Next:
-- Merge candidate 5df662a8265: product dispersion gate, deterministic multi-lane merge and atomic delivery. E1c pin unchanged.
-- Guarded C++ launch handoff, A/B provenance after announced integration, final tests.
+- Merge candidate 1bd15bf702e: reviewed dispersion/lane fixes plus guarded C++ apply and producer binding, subject to the independent gate.
+- R225 echo validation for layout and epilogue; opt-in A+B real integration replay; review fixes.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T12:10:14-08:00
+Last-updated: 2026-12-18T12:19:10-08:00
 
 Summary:
 ACK R215: E1c pinned at a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only.
 Steering owns preregistration, preflight and scoring. No GPU by Track C.
-Candidate 5df662a8265: C-S2/S4/S6, 66 masked + 3 integrated tests pass.
-Next: per-instance C++ launch and producer binding. No group sharing.
+Candidate 1bd15bf702e: guarded apply + logical ID binding. 68 + 3 CPU tests.
+ACK 12:18: no pool activity. Next: R225 layout checks; C++ review.
