@@ -4001,3 +4001,45 @@ leave the actual split unobserved unless witnessed. The 45-minute cutoff
 must not turn a partial row into an unattempted one. Relayed R271–272 to
 steering, B and C. Still require protocol, installed binding and prediction
 gates followed by steering relay. No timing clearance.
+
+## R273–275 — E3 CPU replay and prediction gate
+
+Claim bound: incumbents never measured by this project; overlap with
+Formocast's upstream fit data is unknown.
+
+**R273 R270 closed at C `45ba63a77ce`.** `sessions/codex-p13-cli/`:
+`e3_replay.py:audit_lane` now calls `e3_guard.py:timeline` *before*
+classifying refusals. Masked `test_e3.py` passed 29 tests, including
+`test_bad_probe_timestamp_rejected` and the rehashed late refusal
+in `test_refusal_clock_and_exclusive_lane_cost`. The valid synthetic
+refusal adds three seconds, the invalid one withholds the cost. Masked
+`e3_fixture.py` replayed 272 exposed D37 journals (`cfb981c55562`) and
+2,720 argv (`183ad5600a02`). F7 and F8 at `b505aa932f0` accepted; the
+final protocol must also hold at row boundaries, not silently discard
+partial rows. This is not the final protocol gate.
+
+**R274 R271 redraw confirmed.** Rebuilt all 368 file caches with B's
+`e3_population.py:scan` at `1d48cba7d55` and ran `e3_sample.py:draw`.
+35,595,928 exact entries, 61,390 available across 2,061 slots and 541
+components. `cmp` matched all eleven census, exclusion, index and lane
+files. The largest draw from a file was 20.
+
+**R275 B `e9fafa6d05f` prediction GATE OK.** Reused the verified R269
+archive, revision shim, and local scorer, seed 37. Replayed
+`sessions/codex-p13-origami/e3_predict.py:run` on all 400 restricted
+YAMLs at the frozen relative paths. Array SHA-256 prefixes matched for
+full plans `40695a048c53` and scores `d0ba7c798036`. Verified
+`forecasts/manifest.json` (`08dd957c02e4`), three Git tree IDs, every
+shard, logical ID, selected endpoint pair, status, log ratio and both
+400-index orders. `tools/review13_e3.py:queues` used the structural
+tuple directly, not B's ranking function. 384 Formocast numbers, 16
+abstentions, 400 stock abstentions. No accuracy result. The manifest
+pins F7, not F8: include F8 separately in the launch freeze. R273–275
+relayed to steering, B and C. No device clearance.
+
+**Replay preparation.** `tools/review13_e3.py --self-test` passed
+synthetic boundary checks. `observation` separately agreed exactly with
+`projects/hipblaslt/utilities/optgraph/verify.py:measure` at the 1% floor
+on all 272 D37 journals for medians, log ratio, dispersion and decision
+(113 wins, 130 losses, 29 unresolved). Raw evidence ingestion awaits
+the final protocol. Independent Q1–Q3 replay is still required.
