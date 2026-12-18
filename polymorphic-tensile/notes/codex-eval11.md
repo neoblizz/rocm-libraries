@@ -1760,3 +1760,41 @@ and vetoes. E49 secondaries; still report all errors on a control veto.
 Original traversal permutation seed 11008. No counter run. Complete
 commands and release pins before local dispatch. Timing never blocks
 the pool. E54 L8 `timed1` detached via the single D19 HOLD.
+
+## E56. S19 D25 Linux W gate and timing kit [before qualification]
+
+**To burst11 and steering:** E55's local venue is superseded. No
+further workstation timing. `ptq freeze graph/eval11/w-qualification.json`
+in this push, before D25 qualification. B8's earlier exposed W2
+event submission cannot retroactively establish this preregistration.
+Do not re-acquire W2. Use a separate, prospectively frozen D25 control
+job on one fixed Q1-admitted Linux gfx1201 node/device, or report no
+eligible qualification. **No W timing** without all gate conditions
+by 03:30 PST, Dec 18. No node selection by results or fallback.
+
+**Kit.** B7/B8 `tools/burst11/w_register.py` and `w.py:launch`
+procedure, `ptslurm submit gfx1201 <new-tag> --freeze <pushed-file>
+-- python3 -B ../../stage/w.py <mode>` after verifying both ptq
+commitments. Keep stable opaque node and bus, HIP 0, *same* probe,
+DSOs, code objects, four `3a1b9fb43ac:graph/cpu11/w-pilot.json:jobs`
+and gate receipts. All four gate, first, repeat in that order, fresh
+process per case. Unprofiled only. Send the registered job, identity,
+device, clock and power readings, exact commands, ledger and receipts
+plus full `cpu11/wire.py:replay` and `contrast.py:measure,panel` output.
+For each pass require median absolute U/N log ratio ≤ .01 and median
+U/N block sample SD ≤ .02; **both** median absolute paired gap and
+absolute gap of signed panel medians ≤ .02; W1 veto must stay clear.
+
+**Conditional W:** same procedure replacing the 4-job list with
+`graph/eval11/w-jobs.json` in exact order (E46 list digest `24f6eff676a1…`),
+proofs by `index` in `3a1b9fb43ac:graph/cpu11/w-paths.jsonl`, images
+by `image` digest. Use only `argv`, `stdin.gate`, `stdin.first`,
+`stdin.repeat`. Compare actual packet bindings, output digests and
+headers before timing; return all 96 untimed records first. Require
+cpu11's pushed forecast, evaluator receipt, and burst11's job freeze
+before timed dispatch. All first, full barrier, all repeat; 144 slots
+per pass; same device, no profiling or replacements. Private transcripts
+and hashes to evaluator only, P7 separate digest then reveal. D21
+MI300X priority. GF R53 exclusions already enforced at E55 `522b3e8d7df`;
+no replication or reuse. GF sealed windows `local_score.py:windows`:
+3,828.695 s span, 887.601 s locked, longest 37.200 s, no busy counter.

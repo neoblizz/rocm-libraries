@@ -69,19 +69,20 @@ Done:
 - E53 D23 terminal: process 402 signal 11, 397 sealed. GF descriptive-only commitment dd6c0f8f8a9d. No restart.
 - E53 pushed 40fc06cbd7e. E54 L8 receipt d4c09d93b94f, xcov11 b720015e27f at 23:33:25 PST. X15 metadata recount exact.
 - E54 9fd0cea6d0c L8 timed1. E55 GF descriptive-only disclosure and check, all eight plans witnessed. W1b 6d660d813b5 replayed.
+- S19 D25 acknowledged. E55 522b3e8d7df enforces R53. E56 Linux W qualification frozen, timing kit to burst11. No further workstation timing.
 
 Next:
-- L8 audit, hash and reveal, L11 then L9. W after public clearance and its D24 window. Check L12 proofs.
+- L8 audit, hash and reveal; L11 then L9. D25 Linux W only. Check L12 proofs.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:37:21-08:00
+Last-updated: 2026-12-17T23:40:38-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E54 L8 timed1 at 9fd0cea6d0c; single HOLD. A, L3–7 revealed.
-W1b public replay verified. W contract E55. L11 405 draft, then L9. S18 D24.
+S19 D25 E56 W qualification and handoff to burst11. No workstation fallback. L11 405 draft, then L9.
 L12 pending. D22. No peer forecast open at GF disclosure.
