@@ -108,3 +108,15 @@ outcome after the fact.
   separate stochastic PC sampling of the unaltered incumbent, GPUs 0-5. Hypothesis stated before measurement: the 4→8
   elected path incurs more unhidden handoff than F2's g-independent sync per output round. "No E prices until after
   publishing the real event split, the term it supports, tests and exposed replay."
+
+## 2026-12-17 16:38 PST - S3: gfx1201-10 freeze on record [V]
+
+* Predictions `d19955a9e48` (on origin 16:20:53 PST by the shared reflog) preceded even the untimed gates; the release
+  seal `9c353c5bb32` (16:36:35, on origin 16:36:45) binds 356 jobs (264 primaries + 92 replicas), packet/text digests,
+  four forecasts per contrast and the primary order. No timed launch before it (none had started at 16:37).
+* Primary as steered in S1: among the 240 multi-start bodies, strict/on, `median |serial_l2 − observed| −
+  median |observed|` in natural-log latency ratios, 10,000 paired body draws (seed 1217), pass iff the 97.5th
+  percentile < 0. Stock and existing traffic predictors are exactly flat on strict/on; serial-L2 moves 143 estimates
+  (55 predicted gains). Recovery patterns, controls and stock-zero subsets are secondary.
+* review-11 R4's pilot exceptions are dispositioned as packet/bitwise identities only; timed restarts fail closed
+  (`tools/gfx1201_10/audit.py:prefix,cover,chunk`).
