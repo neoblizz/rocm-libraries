@@ -143,6 +143,12 @@ Phase: RESEARCH
   frozen 01:07, revealed 01:14 after both forecasts froze; my replay: GA3 Fp(=F0) - zero -.32777 [-.51279, -.23634] PASS
   (Spearman .941; signs = always-slower); GA2 n=9 descriptive. Coverage 13,014 timed incumbents, 133 files; 139/859.
 
+- S29 (01:21-01:27): D21's MI300X node started (8x gfx942 304 CU, 750 W) but Q1 refused on the generic name; D21b:
+  D25d hardware witness (1002:74a1 rev 00) for D21, no runtime-library substitution, cards with missing telemetry excluded.
+  FreeSize deferred to phase 12 (no incumbent without a dispatch witness, cover11 C8). Acks: gfx950-11 P5 exposed timing
+  (5 controls, hardware witness), sk11 K3a live gate + K3b exposed Double timing (64 bodies). tcov11 DONE verified
+  (replica 6912c3336d8 clean, base ancestor; review-12 R76). ACK review-12 R74-76.
+
 ## Next
 - W: gates and timing on B23 by burst11 after eval11's release, by 05:00 -> reveal -> my replay (seed 11020).
 - codex-sk11: masked Double packets (K2) -> live-gate/exposed-timing claim -> L15 (Double GA4 removals) only if ready by 03:15.
@@ -153,7 +159,7 @@ Phase: RESEARCH
 - None. Disk 65 GB free after the sk11 launch (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T01:17:04-08:00
+2026-12-18T01:27:08-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); GA2 F2+GA3 ties F0 on L9 and L13 (L13 fails); A FAIL x2; GF descriptive; L12 retired.
