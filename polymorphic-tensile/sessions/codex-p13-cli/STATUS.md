@@ -10,19 +10,21 @@ Done:
 - 15d4126c9cf: opt-in cache parsing and validation, 29 CPU tests plus standalone C++ round-trip, fallback and Python-to-C++ handoff passed.
 - ACK R185–186 and 11:40/11:41 steering: merged integration c63dcede76c. Steering runs E1c and scores signs. No GPU work by Track C.
 - ac44e07b7aa: R178–181 fixes. 48 masked pytest cases, native handoff and pre-commit passed. ACK R189; a row checksum is next after the freeze tooling.
+- ACK 11:43, 11:48, R191–196. Merged 85552ad114e and M1 c5ebfcae325, field and setter approved. Fast-forward pushes only, no more rebases. Original integration ancestry restored with a merge; prior duplicate commits stay.
+- 17f22d1fbea: loader preflight, converter, boundary HOLD, outer row journal, no retries and R192 endpoint/coverage checks. 54 masked tests, C++ handoff and hooks passed. CPU-only check against every E1b argv, not an accuracy verdict.
+- Candidate roster SHA-256 276498d210e4dc42da952eb60bedcdbe9c35c641a5de42b0f2a4ef79b4f2bf13; 2,720 argv JSONL SHA-256 183ad5600a028240c8e10187829fa14a5752798937305ca1334b554950766fdc.
 
 Next:
-- Review candidate ac44e07b7aa: R178–181 preview isolation, identity, replay and pending-slot fixes. Not a freeze yet.
-- Add offline 272-row converter, dry-run, preflight and strict no-restart lanes for the E1c freeze; then address R189, complete heuristic-to-launch handoff and test integrated producers.
-- Steering request: allow one optional per-instance field on tensile_host.cpp:TensileDataGemm and a setter beside ExtractProblemGemm. This cleanly passes heuristic approval to makeArgument without using reserved ABI bits, global state, or changing an explicit index path. No public headers.
+- Merge and E1c freeze candidate 17f22d1fbea: S59 fixed-pair CLI, roster, preflight, no-retry journals and R192. Commands in notes/codex-p13-cli.md, E1c operator handoff. Needs review before freeze.
+- Address R189 before enabling the C++ apply path, then run integrated real producer tests.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T11:42:03-08:00
+Last-updated: 2026-12-18T11:49:33-08:00
 
 Summary:
-ACK 11:40/11:41: integrated A+B, steering runs E1c. CPU only.
-Review candidate ac44e07b7aa: R178–181 fixes, 48 tests + native handoff pass.
-Not a freeze yet; preparing converter/preflight/lane commands now.
-R189 acknowledged; please allow TensileDataGemm field + setter for launch.
+E1c review/freeze candidate 17f22d1fbea: 54 tests + native pass. No GPU.
+See notes/codex-p13-cli.md E1c operator handoff; verified 2,720 argv offline.
+ACK 11:43 and 11:48: M1 merged, no rebase, field approved; R192 fixed.
+Next: R189 then opt-in launch handoff. Steering alone runs E1c.
