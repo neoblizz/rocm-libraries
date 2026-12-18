@@ -28,7 +28,7 @@ def trace_slots(folder, panel, trace, rows, jobs):
             record = group[case]
             require(info['release'] == row['release'] and not record['failed'] and
                     opening(stream, case, jobs['jobs'][case]) == record['gates'] and next(stream) == 'PAIR ST', case)
-            helper = [panel == 'F' and row[key] > 1 for key in ('natural', 'parts')]
+            helper = [row['ga'] == 2 and row[key] > 1 for key in ('natural', 'parts')]
             durations = [[], []]
             calls = [9, 9]
             for block in range(8):

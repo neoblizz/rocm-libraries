@@ -95,7 +95,7 @@ def audit(root, lane, pin, gpus, attempts):
             for case in info['cases']:
                 require(case not in results and info['release'] == rows[case]['release'], case)
                 gates = opening(lines, case, work['jobs'][case])
-                calls = [f'CALLS {arm} 8 {8 if lane == "F" and rows[case][field] > 1 else 0}'
+                calls = [f'CALLS {arm} 8 {8 if rows[case]["ga"] == 2 and rows[case][field] > 1 else 0}'
                          for arm, field in [('S', 'natural'), ('T', 'parts')]]
                 require([next(lines) for _ in range(3)] == calls + ['END ' + case], case)
                 results[case] = dict(gates=gates, gpu=info['gpu'], failed=[], pairs={})

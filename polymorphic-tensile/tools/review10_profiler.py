@@ -77,7 +77,7 @@ def calibration(folder):
     return correction, failures
 
 
-def visits(directory, key, job, prediction, correction):
+def visits(directory, key, job, prediction, correction, refusals):
     output, counters = samples(directory)
     stream = iter(output)
     require(next(stream).startswith('DEVICE gfx942 304 ') and opening(stream, key, job) == job['gates'] and
@@ -98,10 +98,14 @@ def visits(directory, key, job, prediction, correction):
                         for item in batch), key)
             item = batch[-1]
             clock, duty, minimum, cycles = rates(item, correction)
-            if (sum(item['waves']) == item['grid']/64 and minimum > 0 and cycles >= 262144 and
-                    1.05 <= clock <= 2.31 and 0 <= duty <= 1.05 and
-                    all(0 <= active <= total for active, total in zip(item['busy'], item['clocks'], strict=True))):
+            checks = dict(waves=sum(item['waves']) == item['grid']/64, window=minimum > 0,
+                          duration=cycles >= 262144, range=1.05 <= clock <= 2.31, duty=0 <= duty <= 1.05,
+                          busy=all(0 <= active <= total for active, total in zip(item['busy'], item['clocks'], strict=True)))
+            if all(checks.values()):
                 observed[arm] = clock
+            else:
+                refusals.update(name for name, passed in checks.items() if not passed)
+                refusals['visits'] += 1
         if len(observed) == 2:
             pairs.append(observed)
     require(list(stream) == ['CALLS S 206 0', 'CALLS T 206 0', 'END ' + key], key)
@@ -139,7 +143,8 @@ def audit(campaign='ghzpilot2'):
     metadata(start['meta'])
     digest = sha(blob(FREEZE, PATH))
     require(digest == start['freeze'] and start['jobs'] == 162, 'start seal')
-    observations, diagnostic = {}, {}
+    observations, excluded = {}, {}
+    refusals = Counter()
     for gpu in start['gpus']:
         before, after = [item for item in ledger if item.get('gpu') == str(gpu)]
         for item in (before, after):
@@ -160,12 +165,13 @@ def audit(campaign='ghzpilot2'):
             else:
                 job = commands['jobs'][key]
                 require(key not in observations and sha((job['command']+'\n').encode()) == record['input_sha256'], key)
-                pairs = visits(path.parent, key, job, predictions[key], correction)
-                observations[key] = [] if failures else pairs
-                diagnostic[key] = pairs
+                pairs = visits(path.parent, key, job, predictions[key], correction, refusals)
+                observations[key] = [] if any(issue[0] != 'waves' for issue in failures) else pairs
+                excluded[key] = [] if gpu == 1 else observations[key]
     if start['mode'] != 'pilot':
         require(observations.keys() == predictions.keys(), 'incomplete campaign')
-        for label, readings in [('quarantine', observations), ('diagnostic, all devices', diagnostic)]:
+        print('refusals (overlap)', refusals, 'invalid blocks', 6*len(observations)-sum(map(len, observations.values())))
+        for label, readings in [('D13 primary', observations), ('sensitivity, GPU 1 out', excluded)]:
             print(label, Counter(map(len, readings.values())))
             for minimum in (4, 6):
                 inference(commands, predictions, readings, minimum)

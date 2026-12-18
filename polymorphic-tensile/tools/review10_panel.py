@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_panel.py [eval_revision [E|F|G]] (unpriced audit)."""
+"""Usage: python3 -B tools/review10_panel.py [eval_revision [E|F|G|L]] (unpriced audit)."""
 
 from collections import Counter, defaultdict
 import json
@@ -15,7 +15,8 @@ from review9_panel import encoded
 def load(commit, lane='E'):
     registration, path, population, replicas = {
         'E': (REGISTRATION, FRAME, 506, 52), 'F': ('26faa6a8a63', 'graph/eval10/f-plan.json', 132, 15),
-        'G': ('6f3734fd332', 'graph/eval10/g-plan.json', 756, 77)
+        'G': ('6f3734fd332', 'graph/eval10/g-plan.json', 756, 77),
+        'L': ('bc6bb46321d', 'graph/eval10/l-plan.json', 1000, 101)
     }[lane]
     frame = blob(registration, path)
     plan = json.loads(frame)
@@ -31,6 +32,8 @@ def load(commit, lane='E'):
     cells = defaultdict(list)
     for row in rows.values():
         group = row.get('stratum'), row['natural']
+        if lane == 'L':
+            group = row['ga'], row['natural'] == 1
         cells[group].append((sha((f'pw10-{lane}-replicate:' + row['uid']).encode()), row['id']))
     repeats = sorted(key for cell in cells.values() for _, key in sorted(cell)[:ceil(len(cell)/10)])
     require(len(repeats) == replicas and repeats == work['replicate'], 'replicas')
@@ -42,18 +45,19 @@ def load(commit, lane='E'):
         size, cell = kernel['recipe']['size'], row['cell']
         parts = {'S': row['natural'], 'T': row['parts']}[arm]
         require((key, arm, helper) not in images and helper in ('0', '1') and
-                row['ga'] == size['globalAccumulation'] == (2 if lane == 'F' else 3), key)
+                row['ga'] == size['globalAccumulation'] and row['ga'] in
+                ({2, 3} if lane == 'L' else {2} if lane == 'F' else {3}), key)
         binary = bytes.fromhex(image)
         height, cols, depth, batch = (cell[field] for field in ('M', 'N', 'K', 'batch'))
         padded = 4 * row['tiles'] * cell['MT0'] * cell['MT1'] * parts if parts > 1 else 0
         require((int(natural), int(split), int(space)) == (row['natural'], parts, padded), key)
         if helper == '1':
-            require(lane == 'F' and parts == 2 and len(binary) == 128 and width == '256', key)
+            require(row['ga'] == 2 and parts == 2 and len(binary) == 128 and width == '256', key)
             words = unpack_from('<32I', binary)
             require(words[:8] == (3, 0, 4, 0, 3, 0, 5, 0) and words[8:15] == (0, 0, 0x3f800000, 0, 0, 0, 0)
                     and words[15:21] == (height, height * cols) * 3
                     and words[21:] == (0, height, cols, batch, parts) + (0,) * 6, key)
-            require(symbol.endswith(('_VW1', '_VW4')) and
+            require(symbol.endswith(('_VW1', '_VW2', '_VW4')) and
                     int(grid) == ceil(height * cols * batch / (int(width) * int(symbol[-1]))), key)
             symbol = sha(symbol.encode())
         else:
@@ -61,25 +65,25 @@ def load(commit, lane='E'):
             group = size['workGroupMappingXCCGroup']
             traversal = ((304 if group == -1 else group) << 22) | (size['workGroupMappingXCC'] << 16) | size['workGroupMapping']
             control = (size['globalSplitUCoalesced'] << 15) | (size['globalSplitUWorkGroupMappingRoundRobin'] << 14) | parts
-            require(len(binary) == kernel['abi']['packed'] == (172 if lane == 'F' else 192), key)
+            require(len(binary) == kernel['abi']['packed'] == (172 if row['ga'] == 2 else 192), key)
             words = unpack_from('<26I', binary)
             require(words[:12] == (1, control, traversal, int(grid), height, cols, batch, depth, 1, 0, 2, 0)
                     and words[12:18] == (depth if row['layout'][0] == 'T' else height, height*depth,
                                           cols if row['layout'][1] == 'T' else depth, cols*depth, 0x3f800000, 0)
-                    and words[18:22] == (4 if parts > 1 else 3, 0, 4 if parts > 1 and lane == 'F' else 3, 0)
+                    and words[18:22] == (4 if parts > 1 else 3, 0, 4 if parts > 1 and row['ga'] == 2 else 3, 0)
                     and words[22:] == (height, height*cols) * 2, key)
         images[key, arm, helper] = [space, grid, width, symbol, sha(binary)]
-    require(len(images) == population * (3 if lane == 'F' else 2), 'incomplete packets')
+    require(len(images) == population * 2 + sum(row['ga'] == 2 for row in rows.values()), 'incomplete packets')
     for key, row in rows.items():
         job = work['jobs'][key]
         command = [key, *(str(row['cell'][field]) for field in 'MNK'), row['layout'], row['cell']['dtype'], row['out'], '2']
-        if lane == 'F':
+        if lane in ('F', 'L'):
             command.insert(4, str(row['cell']['batch']))
         for arm, forced in [('S', 0), ('T', row['parts'])]:
             uid = job['command'].split()[len(command) + 6]
             require(encoded(int(uid)) == row['uid'], key)
             command.extend([arm, '1', str(forced), '0', '3', str(row['index']), uid, *images[key, arm, '0']])
-            if lane == 'F' and (forced or row['natural']) > 1:
+            if row['ga'] == 2 and (forced or row['natural']) > 1:
                 command.extend(images[key, arm, '1'][1:])
             else:
                 command.append('0')

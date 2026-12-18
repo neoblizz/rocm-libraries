@@ -46,9 +46,10 @@ def close(aliases, blocked):
                 blocked.update(group)
 
 
-def inspect(commit, directory, phase=9, wgm=False):
+def inspect(commit, directory, phase=9, wgm=False, windows=None):
     directory = Path(directory)
-    registered = blob(commit, 'graph/gfx1201-10/wgm/panel.jsonl' if wgm else f'graph/gfx1201-{phase}/panel.jsonl')
+    prefix = 'single/' if windows is not None else 'wgm/' if wgm else ''
+    registered = blob(commit, f'graph/gfx1201-{phase}/{prefix}panel.jsonl')
     rows = list(map(json.loads, registered.splitlines()))
     for field in ('id', 'uid', 'solution_index', 'body', 'code', 'symbol'):
         require(len({row[field] for row in rows}) == len(rows), field)
@@ -62,6 +63,10 @@ def inspect(commit, directory, phase=9, wgm=False):
         original = blob('d19955a9e48', 'graph/gfx1201-10/panel.jsonl')
         previous.update({row['solution_index']: row['uid'] for row in map(json.loads, original.splitlines())})
         require(len(previous) == 1828, 'axis and both previous draws')
+    if windows is not None:
+        earlier = blob('5549aed7a84', 'graph/gfx1201-10/wgm/panel.jsonl')
+        previous.update({row['solution_index']: row['uid'] for row in map(json.loads, earlier.splitlines())})
+        require(len(previous) == 2092, 'axis and prior three draws')
     blocked = set(previous) | set(previous.values())
     for phase in (5, 6, 7):
         for keys in json.loads((ROOT / f'graph/steer{phase}/exposure-ledger.json').read_bytes())['keys'].values():
@@ -102,6 +107,12 @@ def inspect(commit, directory, phase=9, wgm=False):
             if index not in pending:
                 continue
             row = pending.pop(index)
+            if windows is not None:
+                record = windows[row['id']]
+                start, begin, end = (record[key] for key in ('decode', 'positive', 'join'))
+                require(0 <= start < begin < end <= len(code) and record['uid'] == uid and
+                        digest(code[start:end]) == record['window'] and
+                        digest(code[begin:end]) == record['positive_bytes'], index)
             require(signature == tuple(row[key] for key in ('uid', 'symbol', 'body', 'code')), index)
             size = item['sizeMapping']
             require(row['size_sha256'] == digest((json.dumps(size, indent=2, sort_keys=True) + '\n').encode()), uid)

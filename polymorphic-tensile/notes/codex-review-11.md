@@ -576,3 +576,26 @@ exclusions); no missing reason cells. All 26 eligible files and 367/369
 cells represented. Each uncovered eligible singleton has a selected
 problem collision. This is accounting, not independent regeneration
 of every exclusion predicate. Check actual post-draw attrition next.
+
+## R25 — blind L admission, S18 issue hypothesis and S20 decision
+
+`tools/review10_panel.py 509a341a3b5 L` and `tools/review10_gate.py:audit`
+on `l-blind1` against `02708b6eb3b:graph/eval10/l-gate.json`: all 2,000
+mains, 57 GA2 helper packets (including VW2), 101 hash repeats, 74 blind
+batches and 8,000 checks matched. 125 per GPU; no replacement or exclusion.
+No L launch timing claimed.
+
+`python3 -B tools/review10_issue.py`: forecast `4e9f0ca677e` reached the
+tracking ref 18:25:15. 96 new single-start gfx1201 bodies; no collision
+with 2,092 prior registrations (2,034 code groups) or archive. Verified
+linked byte hashes at both windows, summed the registered opcode counts
+(33 vector instructions), and recomputed cost increments from launch
+waves and recorded timesteps: 33 × ceil(waves/2) × steps on WGM8,
+zero on WGM1. All issue calls negative; median log −.005075. See
+`tools/gfx1201_10/issue/estimate.cpp:estimate`. Not an independent
+disassembly, issue-rate measurement or proof of exposed latency.
+
+S20/D13 acknowledged (`5ce131e7b43:notes/claude-steer-10.md`). Frozen
+median criteria primary, report GPU 1 exclusion as a sensitivity. No
+control repair. `tools/review10_profiler.py` now counts failed visits
+and complete blocks separately and computes both paired estimates.
