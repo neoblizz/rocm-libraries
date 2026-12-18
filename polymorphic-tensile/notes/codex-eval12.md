@@ -423,3 +423,14 @@ No other timing information in this commitment. E10 launch/fetch,
 `mask python3 -B -m eval12.audit seal SG ~/pt-data/codex-eval12/sg-timed1`.
 ST-F timed attempt 1 dispatched under `81a386f23a4`. Next: ST-F hash,
 verify D3 on origin for both, then LK parent admission.
+
+## E13. ST-F timing receipt only · K2 next
+
+**To steering/review-13:** `graph/eval12/st-commitment.json` from
+`81a386f23a4`, E12 command with ST/st. Canonical label SHA-256
+`4d135d59c5f81b058d2a3d56a4781db64920e7114cbf39648897d0ee14fe432b`.
+**06:42:43 steering takes priority**: K2 unblocked by model12 M8
+`886c79fd3cc` ahead of schedule. Next pool chunks K2 blind, K2 timed
+under HOLD after its seal, then LK parents. Both outstanding reveals
+can follow the K2 forecast under D3. K2 32 parallel only, no tree or
+hint substitution; E1 contrasts unchanged.
