@@ -1366,3 +1366,38 @@ Double-directory component; SHA-256 of the ordered compact ID list
 including newline `63f30de0d664e986ee925502e176ccd12918cd7cff1295827e793bc373aba539`.
 Compare against the actual registration and pre-existing R85 bills.
 No live gate or timing authorization implied. D24 also applies to W.
+
+## R92 — L8A byte ordering and K3b separation verified
+
+`python3 -B tools/review11_attr.py d5a0aead7e3 f94efca888f --t19 A
+L3 L4 L5 L6 L7 L8 L9 L11 L13 L14`. All 3,134 R/W receipt hashes
+matched. Recomputed four copy ratios for each of 112 lane calibrations
+from `graph/attr11/t19/runs.jsonl:controls`, all within 5%. On the pool
+clock W 512–768 ended 09:37:42.702 UTC, K3b ran 09:37:48.372–09:38:08.743
+(`88b39b93d53:graph/sk11/timed.json:start,end`), W 768–1024 began
+09:38:50.188. No overlap with K3a, K3b or any R83 panel.
+
+`graph/attr11/t19/l8a-{r,w}.jsonl:sizes`: subtract S from T, add the
+T post, normalize by padded FLOPs. R valid 1,510, W valid 1,508,
+intersection 1,456. Joint byte Spearman ρ against observed minus F0
++.66070; versus F2+GA3 +.28052. F0 by stream on own supports: main
+read −.06195, post read +.66658, main write +.67522, post write +.65811.
+These are sums and differences of stage medians, not R83's paired
+request changes or direct HBM bytes (`tools/attr11/physics.py:fabric,
+traffic_terms`). No change to pricing.
+
+## R93 — B38 failure evidence and B39 scope verified
+
+`a73d26ba7aa:notes/codex-burst11.md:B38` matches the saved scheduler
+SHA `cdc0a89e40ac` and fetched output set (batch script, ID, worker
+only). `e063b2ae781:orchestration/bin/ptslurm:startup_failure` admits
+the paired failed records for failure reporting only. No MI325X device
+evidence and no D21 replication. `graph/burst11/w-counter-d21c.json`
+`a06bfc6a8a03` matches the registry and new worker. Only worker hash
+changed vs `w-counter-remaining.json`; no cache retry. B34 timing file
+byte-identical. `ptslurm:registration` calls check-frozen before remote
+submission. B39's local refusal is runner testimony, not a timed event.
+
+`tools/review9_history.sh` on S32, T22 follow-up, B39, CPU `259b784ba08`,
+E97, K6 and reviewer `cd80f56134e`: no old base; same broad version
+hits as R88. Repeat on final pins.

@@ -15,6 +15,51 @@ def span(meta):
     return datetime.fromisoformat(meta['start']['started']), datetime.fromisoformat(meta['end']['ended'])
 
 
+def widths(controls, kind):
+    require(len(controls) == 8, 'lane calibration coverage')
+    for control in controls.values():
+        ratios = []
+        for sample in control['copy_controls']:
+            counts = sample['counts']
+            if kind == 'R':
+                total, wide, narrow = counts[4:7]
+                require(wide + narrow <= total, 'read widths')
+                volume = 64 * (total + wide) - 32 * narrow
+            else:
+                total, wide = counts[6:8]
+                require(kind == 'W' and wide <= total, 'write widths')
+                volume = 32 * (total + wide)
+            ratios.append(volume / sample['size'])
+        require(len(ratios) == 4 and ratios == control['bytes_over_copy'] and
+                control['bytes_ok'] == all(.95 <= ratio <= 1.05 for ratio in ratios), 'copy calibration')
+
+
+def byte_ranks(revision, panel, plan):
+    from scipy.stats import spearmanr
+
+    prefix = 'graph/attr11/t19/' + panel.lower()
+    observed = {row['case']: log1p(row['observed'] / 100) for row in map(json.loads, blob(
+        plan['evidence']['reveal'], 'graph/eval11/l8-labels.jsonl').splitlines()) if row['ga'] == 2}
+    prices = {row['case']: row for row in map(json.loads, blob(revision, plan['path']).splitlines())}
+    values = defaultdict(dict)
+    for kind in ('r', 'w'):
+        for row in map(json.loads, blob(revision, prefix + '-' + kind + '.jsonl').splitlines()):
+            if row['invalid'] or row['sizes'] is None:
+                continue
+            case, sizes = row['case'], row['sizes']
+            require(set(sizes) == {'S', 'T', 'Tp'}, 'L8A post')
+            scale = 512 / prices[case]['padded']
+            values[kind][case] = (sizes['T'] - sizes['S']) * scale
+            values[kind + 'post'][case] = sizes['Tp'] * scale
+    for case in values['r'].keys() & values['w'].keys():
+        values['joint'][case] = sum(values[key][case] for key in ('r', 'rpost', 'w', 'wpost'))
+    for key, cases in values.items():
+        residuals = [[observed[case] - log1p(prices[case]['delta_pct'][method] / 100) for case in cases]
+                     for method in ('F0', 'F2+GA3')]
+        print(panel, key, len(cases), 'byte ranks F0, F2+GA3',
+              [spearmanr(list(cases.values()), residual).statistic for residual in residuals])
+
+
 def ranks(revision, panel, plan, rows):
     import numpy as np
     from scipy.stats import rankdata
@@ -78,6 +123,7 @@ def audit(revision, evaluator, *panels):
     runs = list(map(json.loads, blob(revision, prefix + 'runs.jsonl').splitlines()))
     if followup:
         holds.append(span(json.loads(blob('92b67d9a08a', 'graph/sk11/gate.json'))))
+        holds.append(span(json.loads(blob('88b39b93d53', 'graph/sk11/timed.json'))))
         attempts = list(map(json.loads, blob(revision, prefix + 'attempts.jsonl').splitlines()))
         require([row['run'] for row in attempts] == ['L8A-R-0000-0448-1'], 'unknown failed attempt')
         runs = attempts + runs
@@ -115,6 +161,8 @@ def audit(revision, evaluator, *panels):
                 continue
             order = json.loads((data / (panel + '-jobs.json')).read_bytes())['order']
             assignments[name] = set(order[int(low):int(high)])
+            if kind in ('R', 'W'):
+                widths(row['controls'], kind)
         require(status == '0' and sha((raw / 'use.jsonl').read_bytes()) == row['use_sha256'], name)
         require(start['initial'] == end['codes'] == end['final'] == [0] * len(start['gpus']) and
                 set(map(str, start['gpus'])) == row['controls'].keys(), name)
@@ -141,6 +189,8 @@ def audit(revision, evaluator, *panels):
                             sha(receipt.read_bytes()) == record['receipt'], case)
                 if kind == 'R' and plans[panel]['ga'] == 2:
                     ranks(revision, panel, plans[panel], rows)
+                if key == ('L8A', 'W') and len(claimed[panel, 'R']) == len(indices):
+                    byte_ranks(revision, panel, plans[panel])
             if kind == 'C':
                 print(panel, 'paired at least four, all six, fewer than six valid, paired with flags',
                       sum(record['paired'] >= 4 for record in rows), sum(record['paired'] == 6 for record in rows),
