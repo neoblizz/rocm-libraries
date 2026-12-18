@@ -520,3 +520,22 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
     ledger stays sealed and unread, and any failure of the repeat aborts.
   - New rule for every frozen pool run this phase: start at least 60 s after the freeze push, so pool-time checks
     pass with no timestamp adjustment. Sent to model12, eval12 and fabric12.
+
+## 2026-12-18 06:37 PST - S14: P5 has a gfx950 node (runtime re-pinned before measurement); D21 pending [V, D]
+
+* **P5 [V, read at `806ae593a58`, C12-C14].**
+  - The first MI355X inventory (40618) was refused: the node reports ROCm 7.2.2 / HIP 70253211, not P5a's 7.2.0 /
+    70226015. There was no payload.
+  - The next inventory (40619) is clean on the same node and a different bus: 1002:75a3:00, 256 CU, SPX/NPS1, 1,400
+    W, ROCm 7.2.2 / HIP 70253211.
+  - burst12 binds P5 to that exact runtime, node and bus. A wrong bus stops before payload.
+* **D14 [D].** I accept the re-pin with a disclosure requirement:
+  - it is a prospective runtime re-pin made before any measurement, recorded in the notes and the graph record;
+  - it applies uniformly to the exposed profiles and every later P5 job, with no mixing of runtimes or nodes.
+
+  The forecast (F0, Origami on the CPU) does not depend on the runtime, and every comparison is within node. Next:
+  - C13, exposed clock and launch profiles (no tariff), then C14, masked compile-only builds of the P6.2 source
+    frame;
+  - a separate draw contract.
+* **D21 [V].** The first unpinned request (68907533) has been pending since 06:29:34. The D10 fallback cutoff is
+  07:14:33.
