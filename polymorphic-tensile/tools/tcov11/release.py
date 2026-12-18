@@ -123,8 +123,14 @@ def fresh_supply(names, cut):
     for tag in cut['pending']:
         pending[tag] = (census.OUT / (tag + '-plan.json')).read_bytes()
     blocked, result = joint(ledgers, predecessors, pending)
+    classes = {name: summaries(name, blocked) for name in names}
+    if 'x4p' in names:
+        from tcov11 import preflight
+
+        require(set(dense.TARGETS) <= ledgers.keys() and not pending, 'D27a requires complete proof ledgers')
+        result['d27a'] = preflight.prospective(cut['eval11'], predecessors, blocked, classes['x4p'])
     return dict(schema='tcov11/released-supply/1', cut=cut, **result,
-                classes={name: summaries(name, blocked) for name in names},
+                classes=classes,
                 units='Excludes all earlier registered panels and proof plans. Before mutual independence; no draw.')
 
 

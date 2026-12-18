@@ -12,7 +12,7 @@ from eval10.panel import attach_kernels
 from ga3_10.roster import blob
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
-from tcov11 import census, dense, fresh, mixed, release, releases
+from tcov11 import census, dense, fresh, mixed, release, releases, retirement
 
 
 CUT = {'eval11': '03e8b5e4e17', 'xcov11': 'bd725852136', 'tcov11': 'f46f5153dcb'}
@@ -91,6 +91,33 @@ def run(frame, negatives=()):
     return dict(**check(frame, output, negatives), build=receipt, abi=abi, input_sha256=sha(inputs),
                 files=Counter(row['logic_file'] for row in frame['rows']), rows=len(frame['rows']),
                 problems=len({row['problem'] for row in frame['rows']}), bodies=len({row['code'] for row in frame['rows']}))
+
+
+def prospective(peer, predecessors, blocked, supply):
+    from tcov11 import predicates
+
+    retirement.withdrawal(peer, predecessors['L12'])
+    require('L14' not in predecessors and sha(predecessors['L13']) == parse(verified(
+        census.OUT / 'held-l13.json', '1c3a8ab478b'))['plan_sha256'], 'wrong pre-L14 history')
+    for panel in ('L12', 'L13'):
+        for row in parse(predecessors[panel])['rows']:
+            require(row['code'] in blocked['code'] and row['problem'] in blocked['problem'], 'lost exposure')
+    old = parse(verified(OUT, '8836fa884a0'))
+    clean = predicates.check_clean('x4p')
+    before = parse(verified(predicates.EDIT, '1bc3d120c74'))
+    require(clean == sha(compact(before['extensions']['x4p'])), 'changed serialized X4p predicates')
+    frame = candidates('x4p', blocked)
+    accepted = run(frame)
+    controls = run(parse((census.OUT / 'x4pa-plan.json').read_bytes()))
+    require(accepted['build'] == controls['build'] == old['groups']['x4p']['build'] and
+            accepted['rows'] == supply['totals']['eligible'] and accepted['bodies'] == supply['distinct']['code']
+            and accepted['files'] == {key: item['eligible'] for key, item in supply['files'].items() if item['eligible']},
+            'selector or supply changed')
+    remaining = release.summaries('x4e', blocked)
+    require(remaining['totals']['eligible'] <= 1, 'inconsistent singleton disposition')
+    return dict(x4p=accepted, x4pa=controls, predicates_sha256=clean, terminal_sha256=retirement.TERMINAL,
+                x4e=remaining, mac_modes=Counter(f"{row['out']}/GA{row['ga']}" for row in frame['rows']),
+                scope='D27a. No X4e redraw. All X4p endpoints checked on host, not a live admission or draw.')
 
 
 def report():

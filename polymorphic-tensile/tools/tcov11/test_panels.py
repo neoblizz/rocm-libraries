@@ -10,8 +10,7 @@ from tcov11 import admit, census, forecast, mixed, wire
 @pytest.mark.parametrize('group,tag,contrast', [('L11', 'x4ta', {'GA3': ['Fp8', 'zero']}),
                                                 ('L12', 'x4ea', {'GA2': ['F2+GA3', 'F0']}),
                                                 ('L13', 'x4ma', {'GA2': ['F2+GA3', 'F0']}),
-                                                ('L14', 'x4ea', {'GA2': ['F2+GA3', 'F0']}),
-                                                (None, 'x4pa', None)])
+                                                ('L14', 'x4pa', {'GA3': ['Fp', 'zero']})])
 def test_price_vector_and_binding_on_exposed_rows(group, tag, contrast):
     frame = parse((census.OUT / (tag + '-plan.json')).read_bytes())
     raw = (census.OUT / (tag + '-packets.tsv')).read_text()
@@ -20,11 +19,8 @@ def test_price_vector_and_binding_on_exposed_rows(group, tag, contrast):
     binding = sha(compact({case: sha(compact(packets)) for case, packets in arms.items()}))
     graph = parse((ROOT / 'graph/edits' / ('codex-tcov11-' + tag + '.json')).read_bytes())
     methods, rows = graph['methods'], graph['predicted_delta']
-    if group is None:
-        assert (api.extension(frame), api.abi(frame)) == ('x4p', 'abi4p')
-    else:
-        assert admit.primary(group) == dict(draws=10000, seed=11000 + int(group[1:]), **contrast)
-        assert admit.PANELS[group][:2] == (api.extension(frame), api.abi(frame))
+    assert admit.primary(group) == dict(draws=10000, seed=11000 + int(group[1:]), **contrast)
+    assert admit.PANELS[group][:2] == (api.extension(frame), api.abi(frame))
     forecast.validate(frame, rows, binding, methods)
     with pytest.raises(ValueError, match='ST pair'):
         forecast.validate(frame, rows, 'unexpected', methods)
@@ -69,6 +65,13 @@ def test_source_cell_includes_the_serialized_b_type_even_with_short_band(tag):
 def test_no_admission_for_withdrawn_panel():
     with pytest.raises(ValueError, match='L12 withdrawn'):
         admit.registration('unused', 'L12', 'unused')
+
+
+def test_plain_primary_counts_independent_ga3_bodies_only():
+    rows = [dict(ga=3, code=number) for number in range(19)]
+    assert admit.descriptive('L14', [*rows, rows[0], dict(ga=2, code=19)])
+    assert not admit.descriptive('L14', [*rows, dict(ga=3, code=19)])
+    assert not admit.descriptive('L13', [dict(ga=2, code=0)])
 
 
 def test_selector_checks_identity_and_both_endpoints():

@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: L13 all 32 × five arms frozen before timing. Admission 421d657220b. D27a accepted.
-Next: E80 evaluator receipt, timing and reveal. X4pa proof outside drain then L14 closure.
-Blockers: None hard. P7 honored. X4pa staged only; no pool work during drain. D22a.
-Last-updated: 2026-12-18T00:49:04-08:00
+Done: D27a X4p released. X4pa 104/104 pool checks and 180/180 host endpoints (controls + supply).
+Next: L14 requested from this push. Check L13 only upon reveal with no open P7. Final census.
+Blockers: None. E82 drain released. D22a 50 GiB. No local GPU.
+Last-updated: 2026-12-18T00:53:44-08:00
 Summary:
-Eval11: L13 FROZEN 72786e3a9667, graph 9a5fac7e6786. E80 drain. Ready for receipt now.
-D27a: no X4e draw (one body). Preserve all 84 L12 exclusions. No L15.
-L14 X4p (68 GA3 keys before matching), XF32 Fp=F0; proof then closure before draw.
+Eval11: L14 X4p READY. All 11 ledgers, 578d0f4d5e9a. Use plain.py 45f937ce30b0, abi4p.
+77 keys across 6 files (65 XF32 + 3 Half GA3, 9 BF16 GA2). XF32 Fp=F0. All L12 excluded.
+L13 E81 receipt 311 s. D27a no X4e draw (one body). No L15.
 L11 PASS Fp8 minus zero −.42679 [−.46632,−.36669], 405 GA3. No gain calls.

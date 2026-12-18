@@ -77,9 +77,11 @@ def document(pin, group):
         rows, components = tariff.prices(frame, packets, model, profile)
         paths = tariff.paths(previous, extension)
     validate(frame, rows, checks['binding'], methods)
+    rule = ('D27a: descriptive only; no verdict' if admit.descriptive(group, frame['rows']) else
+            'paired bootstrap over bodies; upper 95% endpoint strictly below zero')
     result = dict(schema='cover11/held/1', **binding, parent=parent.PRIOR, tranche=group, methods=methods,
                   primary=dict(admit.primary(group), metric='median absolute log-ratio error difference',
-                               rule='paired bootstrap over bodies; upper 95% endpoint strictly below zero'),
+                               rule=rule),
                   secondaries=frame['secondary'],
                   regime='gfx942 MI300X 304 CU 750 W; static, protected ST; ' + REGIMES[extension],
                   units='100 * (T / S - 1), percent. Positive means slower. Cycles exclude zero.',

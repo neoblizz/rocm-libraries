@@ -18,13 +18,13 @@ from tcov11 import census, closure, coverage, dense, fresh, inventory, mixed, pr
 
 RELEASE = 'cb2a40d867c'
 PANELS = {'L11': ('x4t', 'abi1', 'price'), 'L12': ('x4e', 'abi4m', 'tariff'),
-          'L13': ('x4m', 'abi4m', 'tariff'), 'L14': ('x4e', 'abi4m', 'tariff')}
+          'L13': ('x4m', 'abi4m', 'tariff'), 'L14': ('x4p', 'abi4p', 'plain')}
 
 
 def primary(group):
     require(group in PANELS, 'unknown panel')
-    if group == 'L11':
-        contrast = {'GA3': ['Fp8', 'zero']}
+    if group in ('L11', 'L14'):
+        contrast = {'GA3': ['Fp8' if group == 'L11' else 'Fp', 'zero']}
     else:
         contrast = {'GA2': ['F2+GA3', 'F0']}
     return dict(seed=11000 + int(group[1:]), draws=10000, **contrast)
@@ -32,6 +32,10 @@ def primary(group):
 
 def target(group):
     return census.OUT / (group.lower() + '-admission.json')
+
+
+def descriptive(group, rows):
+    return group == 'L14' and len({row['code'] for row in rows if row['ga'] == 3}) < 20
 
 
 def registration(peer, group, builder):
@@ -62,13 +66,18 @@ def registration(peer, group, builder):
     require(frame['census_sha256'] == sha(verified(census.OUTPUT, source))
             and frame['screen_sha256'] == sha(data['screen.json']), 'different source population')
     rows = frame['rows']
-    if group in ('L13', 'L14'):
+    if group == 'L13':
         require(all((row['ga'], row['natural'], row['parts']) == (2, 1, 2) for row in rows), 'not all GA2 additions')
-        comparisons = ['F2+GA3 minus zero', 'F2+GA3 minus Fp'] if group == 'L13' else ['F2+GA3 minus Fp8']
-        require(all('GA2 1->2: ' + item in frame['secondary'] for item in comparisons + ['F0 minus zero']),
+        comparisons = ['F2+GA3 minus zero', 'F2+GA3 minus Fp', 'F0 minus zero']
+        require(all('GA2 1->2: ' + item in frame['secondary'] for item in comparisons),
                 'missing registered secondary')
     else:
         require(any(row['ga'] == 3 for row in rows), 'missing primary GA3 cell')
+    if group == 'L14':
+        require(all(any('GA2' in item and 'F2+GA3 minus ' + baseline in item for item in frame['secondary'])
+                    for baseline in ('F0', 'zero')), 'missing plain GA2 secondary')
+        require(not descriptive(group, rows) or frame.get('descriptive_only') is True,
+                'D27a: fewer than twenty independent primary bodies')
     require(0 < len(rows) <= frame['limit'] == 2000 and frame['replicate'] == prior.replicas(rows, group)
             and all(row['noise_cell'] == category(row) and row['id'] == 'pw11-' + sha(compact([
                 frame['seed'], row['uid'], row['problem']]))[:16] for row in rows), 'wrong ID, stratum or repeat')
@@ -250,6 +259,13 @@ def audit(peer, group, builder):
         matches, report = dense_witness(frame, blocked, screen)
         checks['selector'] = preflight.run(frame)
         checks['terminal_sha256'] = retirement.TERMINAL
+        if group == 'L14':
+            published = parse(verified(census.OUT / 'x4p-fresh.json', binding['builder']))
+            require(published['joint']['sha256'] == history['closure_sha256']
+                    and published['classes'][extension] == report and published['d27a']['x4p']['rows'] ==
+                    report['totals']['eligible'] and published['d27a']['x4p']['build'] == checks['selector']['build'],
+                    'wrong D27a preflight or closure')
+            checks['d27a'] = sha(compact(published['d27a']))
     require(matches == len(rows), 'incomplete source witness')
     checks['hits']['code'] = 0
     checks.update(bodies=matches, files=len({row['logic_file'] for row in rows}),

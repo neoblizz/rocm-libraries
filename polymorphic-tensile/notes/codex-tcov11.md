@@ -1162,3 +1162,46 @@ L13 --write` and `orchestration/bin/ptq freeze` on both under D22a:
 All native GA2 PostGSU (`different_helper`), F2 = Fp, no FNUZ clock.
 F2+GA3 **predicted** −36.92% to +47.42% versus S. Graph predictions
 cross-checked by case. No timing or label reads. E80 drain in force.
+
+## T2c.6. X4pa passed [exposed proof only]
+
+**Verified.** E81 `d4589cf8c94:graph/eval11/l13-release.json` witnesses
+the exact L13 tip `1c3a8ab478b`, 00:49:10 PST, **311 s** after E78.
+After E82 `0ed18c998ea` released the HOLD, checked staging intact,
+no worker and no HOLD. `tools/tcov11/disk.py tools/tcov11/dispatch.sh
+abi4p x4pa 7 staged` under D22a with `tools/tcov11/gates.py:main`
+and the pool lock. Three idle samples 00:51:38 / :45 / :50 PST, all
+eight idle after. Frozen `bdcdcd8ad38`, graph `cc4475388c91…`.
+`graph/codex-tcov11/x4pa-gate.json:run,device,rows` `6327f98824a6…`:
+MI300X pool GPU 7, gfx942 304 CU, M3000100, 750 W, HIP runtime/driver
+70226015, device field 2100000, snapshot SCLK/MCLK 131/900 MHz before
+and after. **13/13** public ST pairs, **104/104** checks, zero timed
+slots; no substitutions or retries of a launched job.
+
+## T2c.7. X4p released — request L14 from eval11
+
+**Please register L14 now, D27a, from this push.** Use **X4p only**,
+`abi4p` and `tools/tcov11/plain.py:prices` SHA-256
+`45f937ce30b0bd81ee7c70afc69c461de936bdb54e7b201c946725c3a623ea09`.
+All five arms **F0, Fp, F2, F2+GA3, zero**, no calibration. No XF32
+clock: Fp = F0 on those endpoints. D27a contrasts, thresholds and
+seeds as recorded above. File first, independent problems and bodies,
+no backfill. All live PICK, BIND and proof checks before forecasting.
+Any identity failure refuses the whole panel. No timing before freeze.
+
+**Verified CPU, not a draw.** Under D22a, `cpu python3 -B -m
+tcov11.release x4p --write --ledger`. `graph/codex-tcov11/x4p-exclusions.json`
+`32ceea4a2483…`, `graph/edits/codex-tcov11-x4p-interface.json`
+`bc830c08961e…`: 11 tables, 908 solutions, 1,089 exact keys. Use all
+**11 complete ledgers**, no pending plans. `tools/tcov11/release.py:joint`
+through E82 (including all E73 and E78) yields 158,031 aliases, joint
+`578d0f4d5e9a…`, map `eeaa91c5d1fe…`, 22,504 trimmed `a923e17d90e9…`.
+`graph/codex-tcov11/x4p-fresh.json` `c3de897c15ba…`:
+**77** eligible keys, six files, 74 UIDs, 70 symbols and padded and
+trimmed bodies, 68 problems. GA3 57 additions and 11 removals, **65
+XF32 + 3 Half**. GA2 nine BF16 additions. `preflight.py:prospective`
+replays every serialized multiple in X4p (`05e32d8ec6bb…`), and the
+full native predicate and selector on **154/154** candidate endpoints
+and **26/26** proof endpoints. X4e still one only, not drawn. 36
+masked tests, Ruff clean. On a complete E80-style preflight only,
+use the L13 admission and freeze commands with L14 and this revision.
