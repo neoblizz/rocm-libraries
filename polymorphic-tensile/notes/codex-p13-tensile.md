@@ -754,3 +754,21 @@ or emission. 159 A+C tests and four separate real CLI tests passed. Repeating
 the fixture replay reproduced all 272 splits and all eight E2 comparisons.
 The adjacent CPU suite on the same A code passed 840 tests and 298 snapshots
 with one existing expected failure.
+
+### Observed device splits on gfx942 with 304 CUs (E3 and E3R)
+
+Review-13's independent F3 replays found that the CPU resolver at
+`32a5273a57d` matched **349 of 349 observed automatic splits**. These were
+incumbents the project had not previously measured. Overlap with Formocast's
+upstream fit data is unknown. Track A did not run the device experiments.
+
+- **E3: 200/200** matched (R290, `e290262b927:polymorphic-tensile/notes/codex-review-13.md:4357-4378`).
+- **E3R: 149/149** matched (R300, same file, lines 4565-4589). At index 31
+  the bench client reported no solution during the untimed witness. Neither
+  call produced a trace, so there was no split to compare. This is not a
+  resolver discrepancy; no cause is inferred. Another 50 keys were unattempted.
+
+The comparison uses the main dispatch geometry of the incumbent and its
+split-1 control (`e290262b927:polymorphic-tensile/tools/review13_e3.py:geometry,device_check`).
+It establishes split equality only for these observed keys on this CU
+profile, not a timing result or a claim about prediction accuracy.

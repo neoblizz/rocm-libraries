@@ -56,17 +56,20 @@ Done:
 - Evidence pushed at 7a3da789ce7; removed session build trees. Read-only finalize-history.sh codex-p13-tensile (origin/polymorphic-tensile e08c461685e is an ancestor):
   pt/codex-p13-tensile tip=7a3da789ce7 contains_old_base=no host_hits_in_history=0
 - ACK 14:17 steering: R278 cleared the documentation at b965fb56ee2. Fast-forwarded to 60fb4ce7879, which includes it via e3bf2ef1421. No changes in projects/ or shared/ relative to the tested 32a5273a57d.
+- ACK 15:40 closeout by 16:30 and R302 (a12130a6ee1 MERGE OK). Product code frozen at 32a5273a57d. This closeout changes only Track A notes and STATUS.
+- Review-13 F3 replays (e290262b927:polymorphic-tensile/notes/codex-review-13.md:4357-4378,4565-4589): on gfx942/304 CUs the CPU split matched all observed automatic splits, E3 200/200 (R290) and E3R 149/149 (R300). E3R index 31: the untimed bench witness found no solution, so no split was observed. Not a discrepancy; no cause inferred. Another 50 were unattempted.
+- These 349 incumbents had not previously been measured by this project. Overlap with Formocast's upstream fit data is unknown. Split equality only; no timing or prediction accuracy claim. Track A ran CPU checks only.
 
 Next:
-- Stand by for E3 questions on the resolver pinned at 32a5273a57d. No new feature work. Finalize notes, audit and STATUS at 17:30 PST per steering.
+- Audit the pushed evidence, close Track A and send the final tip to steering for review-13's gate.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T14:50:53-08:00
+Last-updated: 2026-12-18T15:42:16-08:00
 
 Summary:
-R262 merged; R269 PASS on 32a5273a57d. R278 docs integrated in 60fb4ce7879; product code unchanged.
-E1b 269/269 auto + 3 controls; E2 8/8 unspecialized rank 2 -> 1 first. CPU only.
-1,877 new splits match native; 8,711 prior edits unchanged. 159 A+C + 4 CLI passed. M3 identical.
-Available for E3 questions until 17:30 PST. Check live gfx942/304 CUs separately. No blockers.
+ACK 15:40 closeout. R302 cleared a12130a6ee1. No product code changes since 32a5273a57d.
+gfx942/304 CUs: 349/349 observed automatic splits matched, E3 200/200 (R290) + E3R 149/149 (R300).
+E3R index 31 had no observed split. No timing or accuracy claim. Upstream fit overlap unknown.
+History audit and final tip next. No blockers.
