@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G|L LABEL_COMMIT [--write]. No pricing or GPU access."""
+"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G|L|L2 LABEL_COMMIT [--write]. No pricing or GPU access."""
 
 import argparse
 from statistics import median
 
 import numpy as np
 
-from ga3_10 import confirm, forecast, library, released, support
+from ga3_10 import additions, confirm, forecast, released, support
 from ga3_10.frame import OUT
 from graph_origami.evidence import ROOT, encode, parse, publish, require, sha, verified
 from perfwave9.panel import compact
@@ -141,13 +141,14 @@ def confirm_score(rows, peer):
                 overall=overall, cells=cells, restricted=restricted)
 
 
-def library_score(rows, peer):
-    methods, seed = confirm.METHODS, library.SEED
+def library_score(group, rows, peer):
+    module, _, cell_sizes, support_counts = released.LIBRARIES[group]
+    methods, seed = confirm.METHODS, module.SEED
     test = 'Fp minus F0'
     secondary = [('F2+GA3', 'F2'), ('Fp+M', 'Fp')]
     contrasts = [(name, 'F0') for name in methods if name != 'F0'] + [('F2', 'Fp'), ('F2', 'F1'), *secondary]
     names = [' minus '.join(pair) for pair in secondary]
-    require(peer['inference']['n'] == len(rows) == 1000 and peer['inference']['contrast'] == test
+    require(peer['inference']['n'] == len(rows) == sum(cell_sizes.values()) and peer['inference']['contrast'] == test
             and peer['inference']['seed'] == seed and peer['inference']['draws'] == 10000, 'different L primary')
     overall = summary(rows, methods, seed, contrasts)
     agree(overall, peer['summaries']['all'])
@@ -175,7 +176,7 @@ def library_score(rows, peer):
 
     movers = {'all': refills(rows, overall, peer)}
     cells = {}
-    for cell, count in released.L_CELLS.items():
+    for cell, count in cell_sizes.items():
         selected = [row for row in rows if row['cell'] == cell]
         audit = peer['cells'][cell]
         require(len(selected) == audit['n'] == count, 'wrong L cell')
@@ -184,7 +185,7 @@ def library_score(rows, peer):
             agree(stats, audit)
             same_interval(stats['paired'][test], audit['primary_contrast'])
         movers[cell] = refills(selected, stats, audit)
-        require(movers[cell]['n'] == released.L_SUPPORT.get(cell, 0), 'wrong L support')
+        require(movers[cell]['n'] == support_counts.get(cell, 0), 'wrong L support')
         cells[cell] = stats
     strata = {}
     for field in ('dtype', 'input_output', 'layout', 'size_class', 'macro_class'):
@@ -204,14 +205,30 @@ def library_score(rows, peer):
                 same_interval(stats['paired'][test], audit['primary_contrast'])
             strata[field][level] = stats
         require(sum(item['n'] for item in strata[field].values()) == len(rows), 'incomplete L stratum')
-    return dict(primary=test, population='All priced L incumbents; S9.4 only in GA x direction cells',
+    return dict(primary=test, population=f'All priced {group} incumbents; S9.4 only in GA x direction cells',
                 key_secondary=names, seed=seed, draws=10000, overall=overall, cells=cells, restricted=movers,
                 strata=strata)
 
 
+def regularity(rows, audit):
+    stats = additions.replicate(rows)
+    require(stats['n'] == audit['n'] == 1574 and audit['draws'] == additions.DRAWS and audit['seed'] == additions.SEED
+            and stats['lower_above_half'] == audit['confirmed'], 'wrong regularity population or decision')
+    for short, label in [('workspace', 'added_workspace_bytes'), ('base', 'base_us')]:
+        reference = audit[label]
+        ours = [stats['rho_added_' + short], *stats['interval95'][short]]
+        theirs = [reference['rho'], *reference['interval95']]
+        require(reference['defined_draws'] == additions.DRAWS and np.allclose(ours, theirs, rtol=0, atol=2e-15),
+                'different rank statistic or bootstrap: ' + short)
+    return stats
+
+
 def analyze(group, rows, peer):
-    if group == 'L':
-        return library_score(rows, peer)
+    if group in released.LIBRARIES:
+        result = library_score(group, rows, peer)
+        if group == 'L2':
+            result['descriptive'] = regularity(rows, peer['regularity'])
+        return result
     if group == 'G':
         return confirm_score(rows, peer)
     methods, seed = forecast.methods(group), forecast.SEEDS[group]
@@ -261,15 +278,18 @@ def record(group, rows, source, results, observed, digest):
     full = results['overall']['paired']
     measured = dict(file=observed.relative_to(ROOT).as_posix(), sha256=digest, key='observed',
                     metric='100*(T/S-1), median block ratio, positive slower; first passes in plan order')
-    if group == 'L':
-        contract = parse(verified(library.EDIT, released.L_FREEZE))
+    if group in released.LIBRARIES:
+        module, freeze, _, _ = released.LIBRARIES[group]
+        contract = parse(verified(module.EDIT, freeze))
         source['contract'] = contract['evidence']
+        sparse = [name for name, stats in results['strata']['size_class'].items() if stats['n'] < 2]
+        limits = ' or '.join(['GA2 removals', *sparse])
         return dict(contract, schema='ga3-10/library-measured/1', panel=group, status='held-out; scored',
                     measured_delta=measured, evidence=source, tests=results, noise=noise, qualified=decisions,
                     verdict=dict(primary=full[results['primary']]['upper_below_zero'],
                                  key_secondary={name: full[name]['upper_below_zero'] for name in results['key_secondary']},
                                  enable=any(decisions.values())),
-                    interpretation='Class sample, not traffic weighted. No inference on GA2 removals or small/longK. '
+                    interpretation=f'Class sample, not traffic weighted. No inference on {limits}. '
                                    'No selection or substitution. Marginal intervals are not deployment tests.')
     if group == 'G':
         contract = parse(verified(confirm.EDIT, released.G_FREEZE))
@@ -305,9 +325,11 @@ def score(group, revision, write):
     publish(observed, raw, write)
     publish(ROOT / f'graph/edits/codex-ga3-10-{group.lower()}.json', encode(result), write)
     print(group, result['verdict'], result['noise'])
-    if group == 'L':
+    if group in released.LIBRARIES:
         for name in (results['primary'], *results['key_secondary']):
             print(name, results['overall']['paired'][name])
+        if group == 'L2':
+            print('descriptive', results['descriptive'])
         return
     if group == 'G':
         print(results['primary'], results['overall']['paired'][results['primary']])
@@ -321,7 +343,7 @@ def score(group, revision, write):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=[*support.CELLS, 'G', 'L'])
+    parser.add_argument('group', choices=[*support.CELLS, 'G', *released.LIBRARIES])
     parser.add_argument('revision')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()

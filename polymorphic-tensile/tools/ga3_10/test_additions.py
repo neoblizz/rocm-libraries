@@ -24,3 +24,12 @@ def test_workspace_check_uses_arms_not_percent_and_keeps_unresolved():
     assert summary['rho_added_base'] is None
     with pytest.raises(ValueError, match='disjoint'):
         additions.describe([*rows, rows[1]])
+
+
+def test_workspace_and_base_correlations_are_distinct_paired_diagnostics():
+    rows = [dict(natural=1, parts=2, body=index, median_us=[128 - index, 128], workspace_bytes=[0, 256 * index],
+                 observed=100 * index / (128 - index)) for index in range(1, 100)]
+    result = additions.replicate(rows)
+    assert result['lower_above_half']
+    assert result['interval95']['workspace'] == pytest.approx([1, 1])
+    assert result['interval95']['base'] == pytest.approx([-1, -1])

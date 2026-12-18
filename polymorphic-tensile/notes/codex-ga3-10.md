@@ -1101,3 +1101,15 @@ fallbacks retained. Rechecked all 4,000 endpoints, including increments
 on both bills. Fp changes 2 GA2 adds / 664 GA3 adds / 150 GA3 removals,
 M changes 3 / 1,308 / 0. `graph/edits/codex-ga3-10-l2-forecast.json:coverage`
 reports all 276 populated file × macro/size × GA/direction strata.
+
+**Receipt and replay path.** Forecast `8d626dcf891` on origin at
+19:11:59 PST; `d2cd32de53a:graph/eval10/l2-release.json:peer` verifies it
+at 19:13:38 before the timing release. `tools/ga3_10/released.py:transfer,ordered,evidence_for`
+checks both registration objects, inherited prices, publication sequence
+and the timing window. `score.py:library_score,regularity` reuses L's
+estimand and keeps §19 separate. All 4,000 per-arm workspace sizes
+match the serialized main packets (`test_replicate.py:test_l2_all_charges_and_refusals_bound_to_the_registered_packets`).
+No small/midK or small/longK supply and only one small/shortK example
+in `df5e1a39ac8:graph/eval10/l2-plan.json:rows`. No extrapolation from
+the singleton. 55 focused tests, Ruff and seven freeze checks passed;
+E/F/G/L, raw clock and G/L handoff replays match the published records.

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G|L EVALUATOR_COMMIT. Public Git objects only."""
+"""Usage: PYTHONPATH=tools python3 -B -m ga3_10.score E|F|G|L|L2 EVALUATOR_COMMIT. Public Git objects only."""
 
 from collections import defaultdict
 import math
 import re
 from statistics import median
 
-from ga3_10 import confirm, forecast, library, roster, support
+from ga3_10 import additions, confirm, forecast, library, replicate, roster, support
 from ga3_10.factorial import resolve
 from graph_origami.evidence import git, parse, require, sha, unique, verified
 from perfwave9 import trace
@@ -20,6 +20,10 @@ G_SUPPORT = {'primary': 113, 'forced4': 128, 'forced8': 128}
 L_FREEZE = 'f2f2d1aa58be24794de81e72d964e412ce9e2f55'
 L_SUPPORT = {'GA2/g1': 37, 'GA3/g1': 437}
 L_CELLS = {**library.CELLS, 'GA2/g>1': 0}
+L2_FREEZE = '8d626dcf891d90c11c74d9729397c5d671bde838'
+L2_SUPPORT = {'GA2/g1': 3, 'GA3/g1': 1308}
+L2_CELLS = {**replicate.CELLS, 'GA2/g>1': 0}
+LIBRARIES = {'L': (library, L_FREEZE, L_CELLS, L_SUPPORT), 'L2': (replicate, L2_FREEZE, L2_CELLS, L2_SUPPORT)}
 
 
 def confirmation():
@@ -53,35 +57,48 @@ def confirmation():
     return frame, held, bills
 
 
-def transfer():
-    raw = verified(library.HELD, L_FREEZE)
+def transfer(group='L'):
+    module, freeze, cells, _ = LIBRARIES[group]
+    count = sum(cells.values())
+    raw = verified(module.HELD, freeze)
     held = parse(raw)
-    plan = roster.blob(library.PLAN, library.REGISTRATION)
-    record = parse(verified(library.EDIT, L_FREEZE))
+    plan = roster.blob(module.PLAN, module.REGISTRATION)
+    record = parse(verified(module.EDIT, freeze))
     proof = record['evidence']
-    admission = verified(library.PROOF, L_FREEZE)
-    components = verified(library.BILLS, L_FREEZE)
+    admission = verified(module.PROOF, freeze)
+    components = verified(module.BILLS, freeze)
     prior = parse(verified(confirm.HELD, G_FREEZE))
-    require(sha(raw) == proof['forecast'] and sha(plan) == held['plan_sha256'] == proof['plan'] == library.PLAN_SHA
+    require(sha(raw) == proof['forecast'] and sha(plan) == held['plan_sha256'] == proof['plan'] == module.PLAN_SHA
             and sha(components) == held['components_sha256'] == proof['components']
-            and held['packets_sha256'] == proof['packets'] == library.PACKETS_SHA
+            and held['packets_sha256'] == proof['packets'] == module.PACKETS_SHA
             and sha(admission) == held['disjoint_sha256'] == proof['proof']
-            and held['plan'] == library.REGISTRATION and held['peer'] == library.BLIND
+            and held['plan'] == module.REGISTRATION and held['peer'] == parse(admission)['peer']
             and held['library_wrapper'] == proof['library_wrapper'] and proof['composition'] == G_FREEZE
             and all(held[key] == prior[key] for key in ('inherited', 'wrapper', 'adapter', 'refill', 'ops', 'graph_paths',
                     'native', 'sources', 'profiles', 'constants_sha256', 'graph_sha256', 'rate', 'stock', 'ext')),
             'different L calibration or admission')
-    require(held['methods'] == record['methods'] == confirm.METHODS and held['primary'] == library.primary()
-            and held['primary_n'] == held['strict_stock_bodies'] == 1000 and not held['stock_refusals']
+    require(held['methods'] == record['methods'] == confirm.METHODS and held['primary'] == module.primary()
+            and held['primary_n'] == held['strict_stock_bodies'] == count and not held['stock_refusals']
             and held['primary_stratum'] == 'all' and held['secondary_groups'] == library.GROUPS
-            and [held['key_secondary'], held['composition_secondary']] == record['secondaries'] == library.secondaries(),
+            and [held['key_secondary'], held['composition_secondary']] == record['secondaries'] == module.secondaries(),
             'changed L estimand')
-    frame = parse(plan)
+    if group == 'L2':
+        frame = replicate.registration()
+        predecessor = parse(verified(library.HELD, L_FREEZE))
+        require(held['predecessor'] == proof['predecessor'] == L_FREEZE and held['peer'] ==
+                '20c169693706e0856078a60202d8170b990198c2' and held['library_wrapper'] == predecessor['library_wrapper']
+                and held['replication_wrapper'] == proof['replication_wrapper']
+                and held['kernels_sha256'] == proof['kernels'] == replicate.KERNELS_SHA
+                and proof['regularity'] == replicate.CONTRACT and record['regularity'] == additions.TEST
+                and held['regularity'] == frame['regularity'], 'L2 predecessor or regularity drift')
+    else:
+        frame = parse(plan)
+        require(held['peer'] == library.BLIND, 'changed L admission revision')
     rows = frame['rows']
     bills = unique((item['case'], item['arms']) for item in map(parse, components.splitlines()))
-    require(len({row['body'] for row in rows}) == len({row['uid'] for row in rows}) == len(rows) == 1000
+    require(len({row['body'] for row in rows}) == len({row['uid'] for row in rows}) == len(rows) == count
             and set(bills) == held['rows'].keys() == {row['id'] for row in rows}
-            and library.replicas(rows) == parse(admission)['replicate']
+            and module.replicas(rows) == parse(admission)['replicate']
             and library.coverage(rows, held['rows'], parse(admission)) == record['coverage'], 'different L population')
     return frame, held, bills
 
@@ -134,6 +151,11 @@ def ordered(group, receipt, evidence, freeze):
     repeat = min(trace.stamp(batch['started']) for batch in batches if batch['replicate'])
     require(stamps[-1] <= before <= after and pool <= first and stamps[4] < first + before - pool
             and first < last <= repeat and evidence['windows']['after_barrier_s'] >= 0, 'invalid measurement boundary')
+    if group in LIBRARIES:
+        deadline = '19:55' if group == 'L2' else '19:50'
+        require(stamps[1] <= trace.stamp(f'2026-12-17T{deadline}:00-08:00') and
+                trace.stamp(evidence['windows']['end_bracket'][1]) < trace.stamp('2026-12-17T20:30:00-08:00'),
+                'library holdout outside measurement window')
     trace.metadata([start['before'], end['after']])
     require(start['gpus'] == list(range(8)) and start['initial'] == end['codes'] == [0] * 8
             and start['mode'] == group and receipt['decision'] == 'released', 'incomplete pool run')
@@ -164,8 +186,9 @@ def evidence_for(group, revision, held):
             and sha(files['jobs.json']) == start['jobs_sha256'], 'changed blind inputs')
     jobs, blind = parse(files['jobs.json']), parse(files['gate.json'])
     freeze, paths = (G_FREEZE, {'G': confirm.HELD}) if group == 'G' else (support.FREEZE, forecast.PATHS)
-    if group == 'L':
-        freeze, paths = L_FREEZE, {'L': library.HELD}
+    if group in LIBRARIES:
+        module, freeze, cells, support_counts = LIBRARIES[group]
+        paths = {group: module.HELD}
     joint = {key: sha(verified(path, freeze)) for key, path in paths.items()}
     require(receipt['peer']['joint'] == joint and receipt['panel'] == group and joint[group] == start['prices']
             and all(receipt[key] == held[key] for key in ('plan_sha256', 'packets_sha256', 'methods', 'primary',
@@ -179,13 +202,17 @@ def evidence_for(group, revision, held):
                 and all(receipt[key] == held[key] for key in
                         ('primary_n', 'primary_stratum', 'composition_secondary', 'inherited', 'cells')),
                 'different G release populations')
-    if group == 'L':
-        admission = parse(verified(library.PROOF, freeze))
+    if group in LIBRARIES:
+        admission = parse(verified(module.PROOF, freeze))
         require(receipt['admission_sha256'] == held['disjoint_sha256'] and receipt['composition'] == G_FREEZE
-                and receipt['cells'] == L_CELLS and receipt['changed'] == L_SUPPORT
+                and receipt['cells'] == cells and receipt['changed'] == support_counts
                 and receipt['fallback_reasons'] == admission['native_fallback'] and all(receipt[key] == held[key]
                         for key in ('primary_n', 'primary_stratum', 'composition_secondary', 'inherited', 'secondary_groups')),
                 'different L release populations')
+        if group == 'L2':
+            require(all(receipt[key] == held[key] for key in ('kernels_sha256', 'predecessor', 'regularity'))
+                    and sha(roster.blob(module.KERNELS, release)) == held['kernels_sha256']
+                    and sha(roster.blob(module.PLAN, release)) == held['plan_sha256'], 'L2 registration drift')
     ordered(group, receipt, evidence, freeze)
     require(evidence['schema'] == 'eval10/evidence/1' and not evidence['gate_fingerprint_changes']
             and evidence['device'] == blind['device'] and evidence['device'].startswith('DEVICE gfx942 304 ')
@@ -231,9 +258,9 @@ def noise(first, repeat):
 
 
 def observations(group, revision):
-    if group == 'L':
-        frame, held, bills = transfer()
-        category, selected = library.category, library.replicas(frame['rows'])
+    if group in LIBRARIES:
+        frame, held, bills = transfer(group)
+        category, selected = library.category, LIBRARIES[group][0].replicas(frame['rows'])
     elif group == 'G':
         frame, held, bills = confirmation()
         category, selected = confirm.category, confirm.replicas(frame['rows'])
@@ -251,14 +278,14 @@ def observations(group, revision):
         price, arms = held['rows'][case], bills[case]
         term = support.activation(row, frame['kernels'][row['uid']]['recipe'], price, arms)
         delta = dict(zip(held['methods'], price['delta_pct']['gsu_strict']['edit'], strict=True))
-        if group in ('G', 'L'):
+        if group == 'G' or group in LIBRARIES:
             composition(price, arms, delta, term['extra'] > 0)
         cell = category(row)
         first, second = primary[case], repeats.get(case)
         record = dict(case=case, uid=row['uid'], body=row['body'], natural=row['natural'], parts=row['parts'], pair='ST',
                       cell=cell, gpu=evidence['rows'][case]['gpu'], observed=first['observed'],
                       **floors[case], **costs(row, jobs['jobs'][case]['command'], arms))
-        if group == 'L':
+        if group in LIBRARIES:
             record.update(dtype=row['cell']['dtype'], input_output=row['cell']['dtype'] + '/' + row['out'],
                           family=row['logic_file'].split('/')[1], native_fallback=bool(price['native_fallback']),
                           conditional_after_stock_refusal=False,
