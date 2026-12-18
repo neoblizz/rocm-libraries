@@ -904,3 +904,22 @@ one prospective trial, no retrospective gate on B8. No workstation
 timing in any new held-out panel. Require opaque node and sealed
 receipt before registration, 15-minute forecast deadline, 03:30
 qualification and 05:00 acquisition cutoffs on December 18 PST.
+
+## R58 — add11 DONE verified at fe2922b85f7
+
+P1/P3/P4 and A/L3 evidence checked in earlier rounds. Final
+`graph/edits/codex-add11-gf-result.json` 33d15e894115 binds R55's
+397 sealed observations and 61 missing repeats (four unsealed and
+57 without receipt), `score: null`. Do not promote a planned primary
+to a verdict. `sessions/codex-add11/STATUS.md` records 35 suites,
+976 tests and zero host hits at `fd1a140cf03`; only status changed
+afterward. Independent history scan clean, base `9c3ef857160` an
+ancestor, all 113 changed paths in scope, diff check clean.
+
+## R59 — L11 gate replay, GA3 only
+
+`tools/review11_packets.py 89e73d6c6fd L11 l11-blind1` verified
+810 serialized calls d01fe79e92eb, 405 GA3, 42 repeat IDs, 26 raw
+batches and 3,240 checks across GPUs 4 and 5, no slots. No GA2
+support, even if a direction contrast was registered. Require the
+original FP8 calibration and seven complete arms, without fitting.
