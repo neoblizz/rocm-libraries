@@ -1,0 +1,48 @@
+{
+  "schema": "gfx950-11/removal-transfer/1",
+  "session": "codex-gfx950-11",
+  "status": "phase-12 design only; no registration or held-out forecast",
+  "edit_ops": ["pin(incumbent,USO1,queue=OFF,SMTarget=0,GSU=0)", "set(available_workspace_bytes=0)"],
+  "structural_changes": [],
+  "nodes": ["WorkspaceBudget", "StreamK", "GlobalSplitU", "WorkAssignment", "USO", "ResolvedGrid", "Parts", "Reduction", "PARTIAL_BYTES", "POSTGSU", "TIME"],
+  "edges": [
+    "PartialsBuffer + StreamK -> no GSU override",
+    "problem + tile + CU + available workspace -> static grid",
+    "static grid + USO + capability -> equal parts per tile",
+    "parts + reduction -> partial workspace + helper topology",
+    "grid + reduction + partial traffic + post work -> TIME"
+  ],
+  "regime": {
+    "arch": "gfx950", "pci": "0x75a3", "memory_row": "id75a0", "cu": 256,
+    "directory": "gfx950_id75a3/Equality", "frame": "native", "batch": 1,
+    "input": ["f16", "bf16"], "assignment": "static", "accumulation": 4,
+    "available_bytes": [268435456, 0], "parts": ["p>1", 1], "tiles": "L",
+    "grid": ["L*p", "L"], "required_bytes": ["4*MT0*MT1*L*p", 0],
+    "invariant": ["problem", "uid", "body", "symbol", "tile", "DepthU", "assignment", "hints", "USO1"]
+  },
+  "strata": {
+    "tree": {"reduction": ["tree", "tree"], "calls": [1, 1], "partial_writes": ["L*(p-1)", 0], "singleton_source": 306, "files": 7, "capped_source": 61},
+    "parallel": {"reduction": ["parallel", "tree"], "calls": [2, 1], "partial_writes": ["L*p", 0], "singleton_source": 122, "files": 8, "capped_source": 61}
+  },
+  "prediction_path": "resolved static packets -> static_region_model(fixup,grid,reduction,parts=1,sk_tiles=L) -> F0(T)-F0(S) on the same main",
+  "predicted_delta": null,
+  "measured_delta": null,
+  "exposed_precedent": {
+    "prices_commit": "71b1e752ed3", "prices_sha256": "99098cee97ea6c1bb4d6130f5c5ade58489b46b2bfa12ae3ccb8d333afad3352",
+    "scope": "independent integer GridBased tree controls, CPU packets only; not Equality outcomes",
+    "ga4-49": {"parts": [4, 1], "predicted_delta_pct": 76.31020052255624},
+    "ga4-37": {"parts": [1, 1], "predicted_delta_pct": 0.0}
+  },
+  "design": {
+    "native_sha256": "5ae45c2724935520a3274320dd82a04e396f15b73d85c1acf4463958792e4821",
+    "excluded": ["graph/gfx950-11/exposed.json", "graph/gfx950-11/ga4-exposed.json"],
+    "additional_exclusions": "all history and controls, fixed-point UID/body/symbol aliases and every blocked problem",
+    "seeds": null, "file_cap_per_stratum": 12, "target_per_stratum": 48,
+    "minimum_complete_per_stratum": 32, "minimum_files_per_stratum": 5,
+    "repeat_fraction": 0.25, "primary_per_stratum": "median absolute log error F0 minus zero",
+    "sign_comparator": "always slower", "unavailable": ["Fp", "F2", "F2+GA3"],
+    "admission_required": ["release predicates", "packet pair", "USO1 bitwise gates", "known board SKU or attested hardware witness", "Q1 single GPU", "P7 freeze"]
+  },
+  "deployment": false,
+  "evidence": ["graph/gfx950-11/native.json:by_directory", "graph/gfx950-11/ga4-packets.json:packets", "graph/gfx950-11/prices.json:rows", "notes/codex-gfx950-11.md:P1b,P6"]
+}
