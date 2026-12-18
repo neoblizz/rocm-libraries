@@ -57,3 +57,147 @@ python3 -B -m gfx950_11.price --write
 python3 -B -m unittest discover -s tools/gfx950_11
 orchestration/bin/ptgate smoke
 ```
+
+## P1. Verified CPU census — no automatic-split panel on this tree
+
+**Decision for steering.** The premise fails *before* scheduling. No
+explicit GA3 solution and no stored `GlobalSplitU=-1` in the gfx950 tree.
+Even allowing L's stored-one incumbents, only **three** provisional GA2
+additions remain, all in one GridBased B-gradient file. Reserve that file
+for calibration, not inference. An exposed rehearsal is possible; the
+specified two-primary phase-12 test is not. This is not a score of zero.
+
+P0 accepted at 00:04 PST with separate directory counts and PCI
+sensitivity. `graph/gfx950-11/census.json:files,by_directory,all` (SHA-256
+`8335927c76b7…`), `tools/gfx950_11/census.py:census,inspect,index_solutions`.
+Source tree `ca83e2e2074a4bd0e7dbe574fccc51f156fb10a4`, under
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx950/`.
+All units are unweighted, **not** deduplicated. One solution can have
+many keys; a variant is not another independent kernel. K/MN and area
+bins use `tools/steer8/wave2_sample.py:size_class` and
+`tools/eval10/census.py:macro_class`. Range stores 499 intervals in
+ExactLogic, not 499 point problems. Origami includes 192 top-level files
+and 192 each in `Origami_nta4` and `Origami_ntb4`; the 576 Prediction
+files have no point witness. No using Origami to supply one.
+
+| Directory / family | Files | Solutions | ExactLogic | GA2 solutions | GA4 solutions | GA2 point +/− | ABI +/− | Editable +/− | Compatible +/− |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| gfx950/GridBased | 97 | 593 | 3,028 | 117 | 397 | 143/46 | 8/9 | 8/0 | 3/0 |
+| gfx950/Equality | 35 | 8,908 | 9,526 | 69 | 8,814 | 254/2 | 84/0 | 82/0 | 0/0 |
+| gfx950/Origami | 576 | 66,597 | 0 | 21 | 66,576 | 0/0 | 0/0 | 0/0 | 0/0 |
+| gfx950/Range | 11 | 100 | 499 | 94 | 6 | 0/0 | 0/0 | 0/0 | 0/0 |
+| gfx950_128cu/Equality | 3 | 3 | 3 | 2 | 0 | 2/0 | 2/0 | 2/0 | 0/0 |
+| gfx950_id75a3/Equality | 38 | 8,679 | 9,280 | 55 | 8,601 | 95/2 | 89/0 | 87/0 | 0/0 |
+| gfx950_id75a8/Equality | 3 | 609 | 609 | 0 | 609 | 0/0 | 0/0 | 0/0 | 0/0 |
+| Total | 763 | 85,489 | 22,945 | 358 | 85,003 | 494/50 | 183/9 | 179/0 | **3/0** |
+
+**GA3 +/− = 0/0 at every step in every directory.** The balance is 86
+null accumulations and 42 unbound custom entries, not inferred from names.
+`projects/hipblaslt/tensilelite/tensilelite/` (TL) `Contractions.py:1074`
+maps MultipleBuffer to 2, MultipleBufferSingleKernel to 3 and
+PartialsBuffer to **4**, not 3. Of 22,446 point rows across directories,
+21,758 reference GA4. No converting them into GA2/3 or looking up
+experimental kernels. Eight legacy lists use `tools/cover11/census.py:sections`;
+file defaults matter (`TL/LibraryIO.py:551`, `TL/ExecutionPolicy.py:145`).
+The custom rows have no bound macro, so occupy an explicit `custom-unbound`
+bin. `+` denotes stored 1 → 2; `−` stored >1 → 1 **before** filtering.
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1815` returns
+the stored value unless it is −1. A host override of zero is not proof
+of adaptive splitting. Stored histogram: 85,005 zeros, 416 ones, 21 twos,
+one four, four sixes, 42 unbound. Under G1's strict auto-only rule
+(`notes/codex-add11.md:A19`), no GA or direction has supply.
+
+**Frozen ABI only.** `census.json:files.*.abi` is the complete path list;
+`tools/gfx950_11/census.py:interface` calls `tools/eval10/census.py:reason`
+and `tools/cover11/releases.py:classify,secondary`. X3f requires ordinary
+native Float GridBased, not gradient/E or Equality (`722786eb0ce:tools/xcov11/inventory.py:types`);
+OCP `f8` is not FNUZ `f8n` or X4t (`08f1a4d15bf:tools/tcov11/releases.py:explicit`).
+None of those extensions add files. Do not change the MI or clear cache
+hints to pass the schedule gate. ABI positives, files/entries/keys:
+
+| Directory | ABI | Files | Entries | Keys |
+|---|---|---:|---:|---:|
+| GridBased | X2i int8→int32 | 4 | 23 | 24 |
+| GridBased | X2g BF16 B-gradient | 1 | 6 | 6 |
+| Equality | L | 15 | 5,411 | 5,746 |
+| id75a3 Equality | L | 16 | 5,477 | 5,888 |
+| 128cu Equality | L | 3 | 3 | 3 |
+| id75a8 Equality | L | 2 | 532 | 532 |
+
+`census.json:by_first_reason,screened`: 41 files, 11,452 solutions,
+12,199 keys, 244 strata. Besides Prediction and Range, first refusals
+(files/keys): not strided dense 16/23, sparse or swizzled 8/42, operand
+or output 60/7,125, converted MFMA 6/872, non-XF32 math 20/2,077,
+scale/aux/amax/gradient 21/77 and different epilogue 4/31. These are
+ordered reasons, not independent interventions.
+
+**Schedule screen.** `tools/gfx950_11/census.py:split_screen,shape_refusal`
+uses L's stored values, WGM, matrix and zero-hint gates and X2's
+specific signatures (`tools/perfwave9/panel.py:supported`,
+`tools/eval10/library.py:schedule,candidate`, `tools/cover11/inventory.py:schedule`).
+Apply G1's nondegenerate batch-one restriction, canonical D,C,A,B
+leading dimensions (`TL/SolutionStructs/Problem.py:ExactList.convertLeadingDims`)
+and no local split. Of 192 ABI-bound GA2 point rows, four disable user
+GSU and nine are fixed splits outside L. Of 179 left, first cut:
+23 batch/degenerate, 15 exact pattern or K, 26 address/workspace,
+32 local split, 27 schedule, three workgroup and 50 matrix. The 50 are
+not evidence that gfx950 cannot execute 16×16×32; this is the frozen
+screen, not hardware support (`shared/origami/include/origami/hardware.hpp:503`).
+Occupancy, predicate, packet width, alias closure and body checks are
+**not** certified from YAML. Three are an upper bound, not launches.
+
+`graph/gfx950-11/reserved.json:identities` withholds all six keys and
+UIDs of `gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml`
+(SHA-256 `7bb03c3ab330…`); only indices 3, 1, 0 are calibration candidates
+(128², 127², 129², K=128). Their common file has one discarded singleton
+axis and two fixed splits. No other file selected. No held-out launch.
+
+## I. Measured inventory; no timing admission
+
+One `fb25a9d6483` inventory job exited 0. P0 transfer, then
+`python3 -B -m gfx950_11.receipt --write --ledger`. Receipt
+`graph/gfx950-11/inventory.json:binding` (SHA-256 `e8562649b51d…`),
+`tools/gfx950_11/inventory.py:observe`, `tools/gfx950_11/receipt.py:identity`:
+one idle AMD Instinct MI355X, gfx950, 256 CU, SPX/NPS1, **1,400 W**,
+94 MHz idle sclk, 2,000 MHz mclk, 2,400 MHz reported max. ROCm 7.2.0,
+HIP runtime/driver 70226015, SMI driver 6.16.13. `rocprofv3 --version`
+reported 1.1.0; this is not counter collection. HIP and SMI agreed on
+one bus; PCI sysfs **0x75a3** = agent chip 30115. SHA-256 node/bus and
+HIP library digests in the receipt. SMI reported **board SKU N/A**.
+Product identification is not a board SKU: Q1 refuses timing, even
+with a matching opaque binding. No A/A or noise measurement.
+
+Do not confuse the logic override with the memory row. `0x75a3` falls
+back to `0x75a0` in `projects/hipblaslt/tensilelite/include/Tensile/AMDGPUPredicates.hpp:ChipIdRegistry::chipIdFallbacks`;
+Origami independently selects **id75a0** for 0x75a3; only low 16 bits
+0x75a8 switch rows (`shared/origami/include/origami/hardware.hpp:264,1226`).
+One allocation, not a claim about the entire partition.
+
+## P3. Request to steering before build (no GPU dispatch)
+
+**Claim.** Can the checked-out stack serialize the only positive file,
+including a real GA2 helper and exact S/T packets, on a **masked** Slurm
+compute allocation? Needed to bind P2 with the current UID, occupancy,
+ELF and packet bytes rather than a hypothetical YAML launch. Use the
+six-entry file in `reserved.json` only, keep each control's source choice,
+no library edits. Request an ack for this dependency before final P2
+prices. Stage sources, build requirements and Q1-compatible tooling only;
+ROCm 7.2 on compute, private dependencies there. No workstation build.
+
+```sh
+# PT_SLURM_HOST as I. From polymorphic-tensile, pushed scripts only.
+bash tools/gfx950_11/stage.sh
+bash tools/gfx950_11/job.sh submit build-01
+bash tools/gfx950_11/job.sh status build-01
+bash tools/gfx950_11/job.sh fetch build-01
+```
+
+`build-01` runs `bash ../../bundle/build.sh` under `HIP_VISIBLE_DEVICES=-1`,
+empty `ROCR_VISIBLE_DEVICES`, single node/task, ≤16 CPUs, ≤10 minutes.
+Scope `--architecture=gfx950 --logic-filter=gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml`.
+Reuse `tools/cover11/prepare.sh:abi2g` with the device identity ported,
+not a timing harness. Request incremental masked continuations of the
+same command as `build-02`, etc., **only** after the prior job exits and
+its outcome is inspected. At most one pending. Done: hashed SDK, source,
+host library, table, code objects, CPU pack/probe and exposed packets,
+or documented blocker. No correctness job without a subsequent ack.
