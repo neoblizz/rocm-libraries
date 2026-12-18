@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - Read the phase-11 scope and S27–29, verified the workstation device mask. No GPU work or timing.
@@ -51,17 +51,23 @@ Done:
 - A37: E51 27c4d3fcb5e metadata and pending order verified against E47. D23 sealed-only hash 5c2c1b21ac02… and 25 ledger entries required. 67 tests / 39 subtests, Ruff clean; masked smoke 35 suites / 973 passed, 155 s.
 - A38: S17/D23, S18/D24 and S19/D25 acknowledged. E53 terminal 40fc06cbd7e; E55 descriptive disclosure 522b3e8d7df. All eight releases checked. Exact replay of 397 sealed records and 229 label rows, 61 null repeats, no scoring or retry. No further held-out workstation timing. Handoff updated.
 - Final masked tests: 70 focused tests / 43 subtests, Ruff clean, smoke 35 suites / 976 passed, 178 s. A38 report SHA-256 33d15e894115… reproduced.
+- All deliverables through fd1a140cf03 pushed. Base 9c3ef857160 is an ancestor. Scope and diff checks clean. Decision map: notes/codex-add11.md A3, A10, A12–18, A23, A31, A38. Only the offline edge changes; no shipped kernel, dispatch or product default change.
+- Final check on the pushed deliverable: orchestration/finalize-history.sh codex-add11
+
+~~~
+pt/codex-add11 tip=fd1a140cf03 contains_old_base=no host_hits_in_history=0
+~~~
 
 Next:
-- Push A38, verify current base and final history, close the session.
+- None for this session. Preserve GF as descriptive only; no further acquisition, reuse as fresh supply, or inference.
 
 Blockers:
 - None. GF is terminal by D23 and S19, not a pending evaluation.
 
-Last-updated: 2026-12-17T23:47:28-08:00
+Last-updated: 2026-12-17T23:48:52-08:00
 
 Summary:
-A38 GF terminal by D23 and S19. No scoring, retry or reuse.
-E55 descriptive disclosure reproduced: 229 firsts, 168 repeats, 61 nulls.
-P1, P3, P4, L3 complete. No product change. Pool lanes released.
-Smoke 35/976, 70 focused tests, 43 subtests, Ruff clean. Final history next.
+P1: native Fp offline on protected MI300X GA3, 750 W, batch 1; 8,384 endpoints exact.
+P3: 2,648 captures, A/L3 archived. P4 and L3 EA complete; no product change or pool lease.
+GF terminal under D23/S19: 229 firsts, 168 repeats, 61 nulls. Descriptive only. No retry.
+All work pushed. Smoke 35/976, 70 focused tests, 43 subtests, Ruff and history clean.
