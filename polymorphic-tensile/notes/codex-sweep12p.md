@@ -659,3 +659,22 @@ Next: P15 timing committed; C20 score and coverage next.
 
 Score 3a434ab54d9e, 16 first passes, 2 repeats. P1 − zero -0.08543 [-0.23775, -0.02479] (improved); F0 − zero -0.08543. Strict hits 13, precision 0/3, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 15 revealed batches, 15,457 fresh kernels; union 35,828 in 154/859 files. P15 08:44:16–08:44:18 PST: idle 19.05%, mean busy 10.11% (active window, 48 samples). 15:22:39–16:43:26 pool UTC: timing 36.91%, F1 0.49% wall.
 Next: P16 conditional on new supply; no filler. D19 at 15:00 PST.
+
+## 08:42 steering and R95–110 ACK · 2026-12-18T08:48:13-08:00
+
+P15 registered all four pool files before timing; 12 Slurm rows belong
+to the other sweep. C19, B1AB and S04 in p15-plan.json:history, closure
+dbaa916b9191. All 16 admitted. Masked replay of eval12.forecast,
+eval12.score and eval12.coverage --sweep12p exact (fe43bca488f6… union);
+57 focused tests passed. No resolved gain: recall is undefined (0/0),
+not zero. P15's active utilization is not a sustained measurement.
+
+**P16 prospective contract for steering.** If the held-out digit-3
+Equality offer is a singleton as anticipated in cov12b B2, take all
+eligible rows after locked reclosure; never pad with exposed rows or
+duplicate a first pass. Use one exclusive pool lane per row up to eight,
+same complete eight-device metadata and PCI witness. Same repeat rule,
+P0 exact paired draws in plan order, seed 12116. For one body the interval
+is necessarily a point and rank is undefined: show the mechanical sign of
+the contrast, descriptive only, no population claim. Do not infer a price
+from an unproved ABI. No timing before builder freeze, gate and own D13.
