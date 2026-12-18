@@ -9,7 +9,8 @@ from tcov11 import admit, census, forecast, mixed, wire
 
 @pytest.mark.parametrize('group,tag,contrast', [('L11', 'x4ta', {'GA3': ['Fp8', 'zero']}),
                                                 ('L12', 'x4ea', {'GA2': ['F2+GA3', 'F0']}),
-                                                ('L13', 'x4ma', {'GA2': ['F2+GA3', 'F0']})])
+                                                ('L13', 'x4ma', {'GA2': ['F2+GA3', 'F0']}),
+                                                ('L14', 'x4pa', {'GA3': ['Fp', 'zero']})])
 def test_price_vector_and_binding_on_exposed_rows(group, tag, contrast):
     frame = parse((census.OUT / (tag + '-plan.json')).read_bytes())
     raw = (census.OUT / (tag + '-packets.tsv')).read_text()
@@ -40,3 +41,22 @@ def test_public_exclusions_are_not_a_dispatch_override():
     assert boundaries.diagnostic(small, shape, dict(problem=set(), macro=set())) == 'workgroup_only'
     assert boundaries.diagnostic(small, shape, dict(problem={row['problem']})) == 'exposed_problem'
     assert serial.guard(small, {}) == 'matrix_or_workgroup'
+
+
+@pytest.mark.parametrize('tag', ['x4ma', 'x4ea', 'x4pa'])
+def test_source_cell_includes_the_serialized_b_type_even_with_short_band(tag):
+    from tcov11 import dense
+
+    frame = parse((census.OUT / (tag + '-plan.json')).read_bytes())
+    row = frame['rows'][0]
+    kernel = frame['kernels'][row['uid']]
+    shape = tuple(row['cell'][key] for key in ('M', 'N', 'batch', 'K'))
+    row['macro_class'] = dense.source_macro(shape, kernel)
+    row['stratum'] = row['macro_class'] + '/' + row['size_class']
+    admit.check_stratum(row, shape, kernel)
+    row['band'] = '/'.join((kernel['dtype'], kernel['dtypeB'], row['out'], row['layout']))
+    admit.check_stratum(row, shape, kernel)
+    with pytest.raises(ValueError, match='source stratum'):
+        admit.check_stratum(dict(row, band='unrelated'), shape, kernel)
+    with pytest.raises(ValueError, match='source stratum'):
+        admit.check_stratum(dict(row, stratum='wrong'), shape, kernel)

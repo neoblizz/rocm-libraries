@@ -9,13 +9,14 @@ import math
 from cover11 import forecast as parent
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
-from tcov11 import admit, census, price, tariff
+from tcov11 import admit, census, plain, price, tariff
 
 
 SOURCES = ('admit', 'forecast', 'price', 'wire', 'coverage', 'inventory', 'closure', 'fresh', 'proof', 'releases',
            'release', 'mixed', 'dense', 'serial', 'tariff')
 REGIMES = {'x4t': 'explicit TN F8/B8 to BF16', 'x4e': 'Equality FNUZ, GA2 1 to 2',
-           'x4m': 'mixed F8/Half or Half/F8, two Half MAC inputs, GA2 1 to 2'}
+           'x4m': 'mixed F8/Half or Half/F8, two Half MAC inputs, GA2 1 to 2',
+           'x4p': 'Equality plain epilogue, Half/BF16/XFloat32 MAC, no side outputs'}
 
 
 def validate(frame, rows, binding, methods):
@@ -39,7 +40,8 @@ def validate(frame, rows, binding, methods):
 
 def document(pin, group):
     extension, _, definition = admit.PANELS[group]
-    wrappers = {name + '.py': sha(verified('tools/tcov11/' + name + '.py', pin)) for name in SOURCES}
+    sources = SOURCES + (('plain', 'controls') if extension == 'x4p' else ())
+    wrappers = {name + '.py': sha(verified('tools/tcov11/' + name + '.py', pin)) for name in sources}
     admission = verified(admit.target(group), pin)
     audit = parse(admission)
     frame, packets, binding, _ = admit.registration(audit['peer'], group, audit['builder'])
@@ -65,6 +67,9 @@ def document(pin, group):
     if extension == 'x4t':
         rows, components = price.prices(frame, packets, model, profile, rates)
         paths = parent.graph_paths(previous, methods, 'L4')
+    elif extension == 'x4p':
+        rows, components = plain.prices(frame, packets, model, profile)
+        paths = plain.paths(previous)
     else:
         rows, components = tariff.prices(frame, packets, model, profile)
         paths = tariff.paths(previous, extension)

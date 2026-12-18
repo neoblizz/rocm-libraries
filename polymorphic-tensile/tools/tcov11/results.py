@@ -16,7 +16,7 @@ from tcov11 import census, fresh
 
 OWNER = 'codex-tcov11'
 PEER = 'origin/pt/codex-eval11'
-PANELS = ('L11', 'L12', 'L13')
+PANELS = ('L11', 'L12', 'L13', 'L14')
 
 
 def require_closed():

@@ -16,11 +16,16 @@ from tcov11 import census, closure, coverage, dense, fresh, inventory, mixed, pr
 
 
 RELEASE = 'cb2a40d867c'
-PANELS = {'L11': ('x4t', 'abi1', 'price'), 'L12': ('x4e', 'abi4m', 'tariff'), 'L13': ('x4m', 'abi4m', 'tariff')}
+PANELS = {'L11': ('x4t', 'abi1', 'price'), 'L12': ('x4e', 'abi4m', 'tariff'),
+          'L13': ('x4m', 'abi4m', 'tariff'), 'L14': ('x4p', 'abi4p', 'plain')}
 
 
 def primary(group):
-    contrast = {'GA3': ['Fp8', 'zero']} if group == 'L11' else {'GA2': ['F2+GA3', 'F0']}
+    require(group in PANELS, 'unknown panel')
+    if group in ('L11', 'L14'):
+        contrast = {'GA3': ['Fp8' if group == 'L11' else 'Fp', 'zero']}
+    else:
+        contrast = {'GA2': ['F2+GA3', 'F0']}
     return dict(seed=11000 + int(group[1:]), draws=10000, **contrast)
 
 
@@ -57,6 +62,8 @@ def registration(peer, group, builder):
     rows = frame['rows']
     if group in ('L12', 'L13'):
         require(all((row['ga'], row['natural'], row['parts']) == (2, 1, 2) for row in rows), 'not all GA2 additions')
+    else:
+        require(any(row['ga'] == 3 for row in rows), 'missing primary GA3 cell')
     require(0 < len(rows) <= frame['limit'] == 2000 and frame['replicate'] == prior.replicas(rows, group)
             and all(row['noise_cell'] == category(row) and row['id'] == 'pw11-' + sha(compact([
                 frame['seed'], row['uid'], row['problem']]))[:16] for row in rows), 'wrong ID, stratum or repeat')
@@ -95,7 +102,7 @@ def check_history(history, pin, group, builder):
     plans = {name.split('-')[0].upper() for name in fresh.sources(pin, 'eval11') if re.fullmatch(r'l\d+-plan.json', name)}
     require(plans == set(previous) | {group} and set(prior.EXTENSIONS) | {'L8'} <= previous.keys(),
             'missing earlier registration')
-    require(group == 'L11' or 'L11' in previous, 'missing TN test')
+    require(group == 'L11' or {'L9', 'L11'} <= previous.keys(), 'missing packed or TN test')
     peers = {}
     for name, hashes in previous.items():
         raw = blob('graph/eval11/' + name.lower() + '-plan.json', pin)
@@ -151,6 +158,16 @@ def joint(history, binding):
     return blocked
 
 
+def check_stratum(row, shape, kernel):
+    macro = dense.source_macro(shape, kernel)
+    size = closure.size_class(shape[0], shape[1], shape[3])
+    layout = kernel['recipe']['transA'] + kernel['recipe']['transB']
+    bands = {'/'.join((kernel['dtype'], kernel['out'], layout)),
+             '/'.join((kernel['dtype'], kernel['dtypeB'], kernel['out'], layout))}
+    require(macro != 'ambiguous-index' and row['band'] in bands and row['macro_class'] == macro
+            and row['stratum'] == macro + '/' + size and row['size_class'] == size, 'wrong source stratum')
+
+
 def dense_witness(frame, blocked, screen):
     extension = frame['extension']
     report = release.summaries(extension, blocked)
@@ -174,9 +191,10 @@ def dense_witness(frame, blocked, screen):
             source = items[index]
             require(source == frame['kernels'][row['uid']] and dense.schedule(source, blocked) is None,
                     'wrong serialized incumbent')
+            check_stratum(row, shape, source)
             reason, original = dense.candidate(shape, source, blocked)
             require(reason == 'eligible' and all(value == row[key] for key, value in original.items()
-                    if key not in ('id', 'stratum')), 'wrong key, body, epilogue or alias')
+                    if key not in ('id', 'stratum', 'band')), 'wrong key, body, epilogue or alias')
             matches += 1
     require(reasons == screen['reasons'], 'different eligibility')
     return matches, report

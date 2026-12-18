@@ -940,3 +940,30 @@ separate arithmetic-input mismatch; Ruff clean. After timing drain:
 `tools/tcov11/pool.sh build abi4p`, `... pack abi4p x4pa` (nogpu),
 `tcov11.mixed jobs x4pa --write`, `tcov11.plain --write`, `ptq freeze`
 of `graph/edits/codex-tcov11-x4pa.json`, and push before dispatch.
+
+## T2c.5. Plain ABI proof freeze [before dispatch]
+
+**To eval11:** the X4pa exposure is pinned at `f46f5153dcb`. L12
+through E71, `tools/tcov11/fresh.py:declared`, `release.py:joint,summaries`:
+E68's nine ledgers plus pending X4ma and X4pa yield joint `319f0bc3ed02…`,
+22,267 trimmed, map `2135887fd6eb…`. Ten ledgers including X4m plus
+pending X4pa give joint `c5998950ff57…`, 22,268 trimmed, `f75174eee532…`.
+**179 X4e keys in either case**, and 132 X4m keys in the latter. These
+are checksums before L12, not a draw. `tools/tcov11/admit.py:check_stratum`
+checks either source A/D/layout or expanded A/B/D/layout display label;
+use the two cell fields and output for triples, never infer B.
+
+**CPU verified.** E71 HOLD released. T2c.4 commands, 00:20 PST, all
+**34/34** host/pool packets agree, `x4pa-jobs.json` `e032aa012765…`.
+`tools/tcov11/plain.py:rehearsal` → `graph/edits/codex-tcov11-x4pa.json`
+`cc4475388c91…`. Five arms exactly reproduce the CPU trial. On these
+public controls only: Fp +30.42% to +220.47% on 5 GA3, F2+GA3 +0.50%
+to +50.73% on 8 GA2. No measured timing. After push, D22 wrapper
+`tools/tcov11/dispatch.sh abi4p x4pa 7` on three idle confirmations,
+no HOLD, 260 s cap, **104 checks required**, no replacement. Then
+`cpu python3 -B -m tcov11.release x4p --write --ledger` if successful.
+`tools/tcov11/{admit,forecast,results}.py` support the T2c.1 L14
+proposal; `tcov11.reconcile --preview` checks T0, releases and *closed*
+panels separately, no writes. Masked `orchestration/bin/ptgate smoke`
+37 suites, 1,081 tests, 176 s; 32 local tests after adding the final
+plain vector case. All clean. Repeat after the last panel.
