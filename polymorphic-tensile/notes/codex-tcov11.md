@@ -804,3 +804,40 @@ selector change. `tools/tcov11/plain.patch` checks F32 XDL mode,
 reinstates TF32 on Float and uses four input bytes for it; Half/BF16
 retain two. No GPU work on X4p, no plan yet. Before drawing controls,
 avoid additional problem-only reuse with the registered panels (E60).
+
+## E1.5. Equality released — request L12 from eval11
+
+**Please register L12, X4e only, from this push.** S17/E49, 9421112,
+bootstrap 11012, 10,000 paired draws. File-first independent bodies
+and problems. GA2 1→2 **F2+GA3 − F0** primary, upper < 0; F2+GA3 −
+Fp8 and F0 − zero secondaries. All seven L4 arms on every row. No GA3
+or vector held-out supply. `abi4m`, `codex-tcov11: all`. Follow
+T2c.2/D24: `tools/tcov11/tariff.py:prices` SHA-256 `6652e0d9e0f3…`,
+L4 calibration unchanged. Use both new ledgers and X4ma exposure,
+or the full X4m ledger if available, and re-close over every plan
+at registration. The eight remaining files are **after** consuming
+proofs; E0's ten-file criterion was before them. No substitutions.
+
+**Measured correctness.** `tools/tcov11/dispatch.sh abi2v x4va 7`
+at `0c04f7e4ad8`, 00:03:15–20 PST December 18. No HOLD. 8/8 idle
+before and after. Locked MI300X 7, M3000100, 304 CU, 750 W, HIP
+runtime/driver 70226015, device 2,100,000 kHz, 131/900 MHz boundaries.
+`graph/codex-tcov11/x4va-gate.json:run,device,rows` `98859ae3b010…`,
+**8/8 passed**. With E1.4, 88/88, zero timed pairs. All 32 calls
+bound to reciprocal controls and the pre-dispatch freezes.
+
+**Closure.** Under the disk wrapper `cpu python3 -B -m tcov11.release
+x4e x4v --write --ledger`. `tools/tcov11/release.py:gate,coverage,joint,summaries`
+→ `graph/codex-tcov11/{x4e,x4v}-exclusions.json` `7a297854b6b9…` and
+`f597a0ecae0f…`. Vector additionally excludes one on each axis.
+`graph/edits/codex-tcov11-{x4e,x4v}-interface.json:counts` +12 tables,
++1,314 entries, +1,438 source keys; 753 through schedule before shape
+guards. C48+X4t+E/V (not X3) = 132 tables / 124,178 entries /
+32,182,153 keys. **Not** a count of held-out incumbents.
+
+`graph/codex-tcov11/x4e-fresh.json` `68258ef39d66…` through L11 and
+L9 plus X4ma, joint `4f7a12d2b39b…`, 156,313 alias entries, 22,254
+trimmed exclusions. **179 GA2 additions in 8/28 files**, 172 UIDs,
+144 symbols, 124 padded and 124 unpadded bodies, 97 problems before
+matching. File-level `classes.x4e.files` and `classes.x4v.files`;
+other 16 covered by E0's zero scan. X4m dispatch follows this request.
