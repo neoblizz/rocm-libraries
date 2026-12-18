@@ -54,7 +54,7 @@ def endpoint(row, kernel, arm):
     info = regime(kernel)
     cell = row['cell']
     rows, cols, depth = (cell[key] for key in 'MNK')
-    natural = structural(info, rows, cols, depth)
+    natural = structural(info, rows, cols, depth, cell['batch'])
     require(natural['gsu'] == row['natural'] == cell['GSU'] and natural['starts'] == row['starts'], 'auto GSU')
     parts = row['parts'] if force else row['natural']
     wgm = recovery(row, kernel, parts) if source != arm else 0
@@ -73,7 +73,7 @@ def endpoint(row, kernel, arm):
     if wgm:
         ops.append(f'set(WorkGroupMapping={wgm})')
     info['gsu'] = parts
-    resolved = structural(info, rows, cols, depth)
+    resolved = structural(info, rows, cols, depth, cell['batch'])
     protected = sum(1 << index for index, axis in enumerate(('rows', 'cols')) if axis in resolved['preserved'])
     require(protected == 3 if mode == 1 else protected & 2 if mode == 2 else protected, 'unsafe axis')
     size = kernel['recipe']['size']
@@ -93,14 +93,17 @@ def endpoints(row, kernel):
     return result
 
 
-def inputs(frame, *, resolve=endpoints):
+def inputs(frame, *, resolve=endpoints, strided=False):
     for row in frame['rows']:
         kernel = frame['kernels'][row['uid']]
         cell = row['cell']
+        require(strided or cell['batch'] == 1, 'batch count required by packer')
         for arm, item in resolve(row, kernel).items():
             fields = [row['id'], row['release'], kernel['table'], cell['M'], cell['N'], cell['K'], row['layout'],
                       cell['dtype'], row['out'], row['index'], uid_number(row['uid']), row['symbol'], row['tiles'],
                       kernel['threads'], arm, item['mode'], item['force'], item['wgm']]
+            if strided:
+                fields.insert(6, cell['batch'])
             yield ' '.join(map(str, fields))
 
 
@@ -129,7 +132,7 @@ def validate(row, kernel, arm, item, main, post):
     strides = [rows, rows * cols]
     bias_type = {'f16': 4, 'bf16': 7, 'f32': 0}[row['out']]
     tail = [3, 0, 6, 0, 0] if row['ga'] == 3 else []
-    require(words[:12] == [1, item['control'], item['traversal'], main['groups'], rows, cols, 1, depth, 1, 0, 2, 0]
+    require(words[:12] == [1, item['control'], item['traversal'], main['groups'], rows, cols, cell['batch'], depth, 1, 0, 2, 0]
             and words[12:18] == [depth if row['layout'][0] == 'T' else rows, rows * depth,
                                  cols if row['layout'][1] == 'T' else depth, cols * depth, 0x3f800000, 0]
             and len(words) * 4 == kernel['abi']['packed']
@@ -138,7 +141,7 @@ def validate(row, kernel, arm, item, main, post):
     if post:
         require(post['space'] == padded and post['natural'] == row['natural'] and post['gsu'] == parts
                 and post['raw'] == [3, 0, 4, 0, 3, 0, 5, 0, 0, 0, 0x3f800000, 0, 0, 0, 0] + strides * 3
-                + [0, rows, cols, 1, parts] + [0] * 6,
+                + [0, rows, cols, cell['batch'], parts] + [0] * 6,
                 'wrong helper')
 
 

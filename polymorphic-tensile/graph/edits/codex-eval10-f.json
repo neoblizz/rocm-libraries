@@ -1,0 +1,100 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "req:SummationSplit->WORKSPACE",
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:EXTRA_LAUNCH->TIME"
+  ],
+  "evidence": [
+    "graph/eval10/f-trace.json",
+    "graph/eval10/f-score.json",
+    "tools/eval10/score.py:evaluate",
+    "notes/codex-eval10.md"
+  ],
+  "measured_delta": {
+    "files": [
+      "graph/eval10/f-labels.jsonl"
+    ],
+    "key": "case, observed; first-pass median of paired block ratios",
+    "key_secondary": {
+      "contrast": "F2+M minus F2",
+      "difference": -0.004705629035477804,
+      "draws": 10000,
+      "interval95": [
+        -0.017243919393941598,
+        0.010027784215449781
+      ],
+      "n": 132,
+      "seed": 10031,
+      "upper_below_zero": false
+    },
+    "primary": {
+      "contrast": "F2 minus F0",
+      "difference": 0.025116133437319846,
+      "draws": 10000,
+      "interval95": [
+        0.008922050658250575,
+        0.046953108751940406
+      ],
+      "metric": "difference of median absolute log errors; first pass in plan order",
+      "n": 132,
+      "seed": 10031,
+      "upper_below_zero": false
+    },
+    "report_sha256": "8b66509c226c42f15eda22e80c367d6ffafc353a8c3e3bc30c19ffb8c7f59227",
+    "sha256": "e324ac2bcafd928497dce4bca723d6aea47c28aa3be38e1277128893eadd8ada",
+    "units": "100 * (T / S - 1)"
+  },
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "SummationSplit",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "TIME",
+    "EXTRA_LAUNCH"
+  ],
+  "ops": {
+    "gsu_strict": "Keep incumbent; set GlobalSplitU=2 if natural==1 else 1; USO1 both arms",
+    "weight": "GRID_FILL->TIME: F2 plus incremental resident refills on the main frontier"
+  },
+  "panel": "graph/eval10/f-plan.json",
+  "predicted_delta": {
+    "file": "graph/eval10/f-release.json",
+    "key": "rows[case]; methods",
+    "methods": [
+      "stock",
+      "ext",
+      "F0",
+      "Fp",
+      "F1",
+      "F2",
+      "F2+M",
+      "zero"
+    ],
+    "original_commit": "c7a432d1b9e7c1120aebcb9a1be180858bd02698",
+    "original_sha256": "bdd9ae3ff1827d43412f96bfb82a16b69b23302b5021fd15c6c15add08e1dc1e",
+    "path": "graph_paths",
+    "sha256": "2ec4a453e5d05f61cbc4c62ca8e65fbe46308e11d11ccb5a6c7b041b34dcff48",
+    "units": "100 * (T / S - 1)"
+  },
+  "recovery": {
+    "cost": "workspace_bytes and launches in S,T order per case; no new kernel; no retuning",
+    "decision": "No dispatch change; keep incumbent outside guard.",
+    "guard": "S9.4: >2 between-run floors and >=.8 held-out precision on >=20 calls in cell",
+    "qualified_by_cell": {
+      "batch/g1": {},
+      "batch/g>1": {},
+      "large/g1": {},
+      "large/g>1": {}
+    }
+  },
+  "regime": "Panel F; 750 W; strict USO1; GA2 PostGSU, batch>1 or max dimension>65536",
+  "schema": "eval10/edit/1",
+  "structural_changes": []
+}

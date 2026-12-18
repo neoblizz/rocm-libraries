@@ -1,0 +1,184 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "req:SummationSplit->WORKSPACE",
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:EXTRA_LAUNCH->TIME"
+  ],
+  "evidence": [
+    "graph/eval10/l2-trace.json",
+    "graph/eval10/l2-score.json",
+    "tools/eval10/score.py:evaluate",
+    "notes/codex-eval10.md"
+  ],
+  "measured_delta": {
+    "composition_secondary": {
+      "contrast": "Fp+M minus Fp",
+      "difference": 0.017287399958579253,
+      "draws": 10000,
+      "interval95": [
+        0.012269216611554867,
+        0.022748364721869134
+      ],
+      "n": 2000,
+      "seed": 10036,
+      "upper_below_zero": false
+    },
+    "coverage": {
+      "files": {
+        "graph/eval10/l-census.json": "eae17b5b0b29272c542c3b98432d4c41208170c4fe94975b41b595d2287bbd55",
+        "graph/eval10/l2-coverage.json": "015ec8039f7069801d74e50ea99c4d1c7cbc705e3ced0ecc58d1d376cd60e95f",
+        "graph/eval10/l2-kernels.json": "1220f8c61a7171c0112c38507bf6c72f5023ee0e88c78d578b4d7712a8d98231",
+        "graph/eval10/l2-screen.json": "f21fa1ffd986e87fed6eecbf88d7cff49169f795afd2b76c4c0d6b9771c64f36"
+      },
+      "native_fallback": {
+        "outside_profile": 2
+      },
+      "priced": 2000,
+      "priced_files": 24,
+      "sampled": 2000,
+      "sampled_files": 24,
+      "unpriced": 0,
+      "unpriced_reasons": {}
+    },
+    "descriptive_only": {
+      "added_workspace_bytes": {
+        "defined_draws": 10000,
+        "interval95": [
+          0.8912662374445967,
+          0.9112252697377317
+        ],
+        "rho": 0.9018856394076923
+      },
+      "base_us": {
+        "defined_draws": 10000,
+        "interval95": [
+          0.5679430710625144,
+          0.6325423703029518
+        ],
+        "rho": 0.60035683541748
+      },
+      "confirmed": true,
+      "draws": 10000,
+      "metric": "Spearman rho with reranked ties; first-pass median_us[T] - median_us[S]",
+      "n": 1574,
+      "population": "all L2 1->2 rows in plan order",
+      "rule": "descriptive only; workspace lower 2.5th percentile > 0.5",
+      "seed": 10036
+    },
+    "files": [
+      "graph/eval10/l2-labels.jsonl"
+    ],
+    "key": "case, observed; first-pass median of paired block ratios",
+    "key_secondary": {
+      "contrast": "F2+GA3 minus F2",
+      "difference": -0.032084459393032894,
+      "draws": 10000,
+      "interval95": [
+        -0.03931843700143377,
+        -0.026074550833205954
+      ],
+      "n": 2000,
+      "seed": 10036,
+      "upper_below_zero": true
+    },
+    "primary": {
+      "contrast": "Fp minus F0",
+      "difference": -0.0225235934939651,
+      "draws": 10000,
+      "interval95": [
+        -0.02726458654672961,
+        -0.016488706882016473
+      ],
+      "metric": "difference of median absolute log errors; first pass in plan order",
+      "n": 2000,
+      "seed": 10036,
+      "upper_below_zero": true
+    },
+    "report_sha256": "7852ee766f904c6a6a427291042f66a65c1f1eedeca77ce08a2dad64a012134a",
+    "restricted": {
+      "changed": 1311,
+      "composition": {
+        "contrast": "Fp+M minus Fp",
+        "difference": 0.028109014836678492,
+        "draws": 10000,
+        "interval95": [
+          0.0216069431978389,
+          0.0376998468534121
+        ],
+        "n": 1311,
+        "seed": 10036,
+        "upper_below_zero": false
+      },
+      "population": 2000,
+      "refill": {
+        "contrast": "F2+GA3 minus F2",
+        "difference": -0.08209106503128671,
+        "draws": 10000,
+        "interval95": [
+          -0.09300566700735385,
+          -0.06774554448346021
+        ],
+        "n": 1311,
+        "seed": 10036,
+        "upper_below_zero": true
+      },
+      "status": "restricted, defined from predictions before labels"
+    },
+    "sha256": "7df487faafbd82bd43ee0ad6863c4585bb64a78eaf759a4a6226f2fc2d7de2dd",
+    "units": "100 * (T / S - 1)"
+  },
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "SummationSplit",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "TIME",
+    "EXTRA_LAUNCH"
+  ],
+  "ops": {
+    "gsu_strict": "Keep incumbent; set GlobalSplitU=2 if natural==1 else 1; USO1 both arms",
+    "weight": "Pressure clock on native post (Fp vs F0); secondary identical refill charge on F2 and Fp"
+  },
+  "panel": "graph/eval10/l2-plan.json",
+  "predicted_delta": {
+    "file": "graph/eval10/l2-release.json",
+    "key": "rows[case]; methods",
+    "methods": [
+      "stock",
+      "ext",
+      "F0",
+      "Fp",
+      "F1",
+      "F2",
+      "F2+GA3",
+      "Fp+M",
+      "zero"
+    ],
+    "original_commit": "8d626dcf891d90c11c74d9729397c5d671bde838",
+    "original_sha256": "f968832a12b828641625e00bbd7d1591240aed975756acd795e07701d0868c70",
+    "path": "graph_paths",
+    "sha256": "6276a08c3dbf8a5a05876dfeb2ddcf0f8182d40d24f7489edf787e3daf047521",
+    "units": "100 * (T / S - 1)"
+  },
+  "recovery": {
+    "cost": "workspace_bytes and launches in S,T order per case; no new kernel; no retuning",
+    "decision": "No dispatch change; keep incumbent outside guard.",
+    "guard": "S9.4: >2 between-run floors and >=.8 held-out precision on >=20 calls in cell",
+    "qualified_by_cell": {
+      "GA2/g1": {},
+      "GA2/g>1": {},
+      "GA3/g1": {},
+      "GA3/g>1": {}
+    }
+  },
+  "regime": "Panel L2; 750 W; strict USO1; 304-CU GridBased and Equality, GA2 1->2 and GA3 1->2 or 2/4/8->1; batch 1",
+  "schema": "eval10/edit/1",
+  "structural_changes": []
+}

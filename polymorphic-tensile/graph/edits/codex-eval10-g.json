@@ -1,0 +1,177 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "req:SummationSplit->WORKSPACE",
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": [
+    "graph/eval10/g-trace.json",
+    "graph/eval10/g-score.json",
+    "tools/eval10/score.py:evaluate",
+    "notes/codex-eval10.md"
+  ],
+  "measured_delta": {
+    "files": [
+      "graph/eval10/g-labels.jsonl"
+    ],
+    "forced_cells": {
+      "GA3/forced4": {
+        "changed": 128,
+        "composition": {
+          "contrast": "Fp+M minus Fp",
+          "difference": 0.05279123566185634,
+          "draws": 10000,
+          "interval95": [
+            0.017117093090406467,
+            0.08460982621212933
+          ],
+          "n": 128,
+          "seed": 10032,
+          "upper_below_zero": false
+        },
+        "population": 128,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": -0.22596547885599666,
+          "draws": 10000,
+          "interval95": [
+            -0.2557722911247259,
+            -0.1557352569737869
+          ],
+          "n": 128,
+          "seed": 10032,
+          "upper_below_zero": true
+        },
+        "status": "restricted, defined from predictions before labels"
+      },
+      "GA3/forced8": {
+        "changed": 128,
+        "composition": {
+          "contrast": "Fp+M minus Fp",
+          "difference": 0.06130642091184435,
+          "draws": 10000,
+          "interval95": [
+            0.04135382775769558,
+            0.08427212702702733
+          ],
+          "n": 128,
+          "seed": 10032,
+          "upper_below_zero": false
+        },
+        "population": 128,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": -0.25148928196116427,
+          "draws": 10000,
+          "interval95": [
+            -0.3323430773044772,
+            -0.17277814330653707
+          ],
+          "n": 128,
+          "seed": 10032,
+          "upper_below_zero": true
+        },
+        "status": "restricted, defined from predictions before labels"
+      }
+    },
+    "key": "case, observed; first-pass median of paired block ratios",
+    "key_secondary": {
+      "changed": 113,
+      "composition": {
+        "contrast": "Fp+M minus Fp",
+        "difference": 0.009140695875112584,
+        "draws": 10000,
+        "interval95": [
+          0.0030188329557004484,
+          0.019623387920583765
+        ],
+        "n": 113,
+        "seed": 10032,
+        "upper_below_zero": false
+      },
+      "population": 500,
+      "refill": {
+        "contrast": "F2+GA3 minus F2",
+        "difference": -0.0045305492729793215,
+        "draws": 10000,
+        "interval95": [
+          -0.007496363518594437,
+          0.0010594905214689684
+        ],
+        "n": 113,
+        "seed": 10032,
+        "upper_below_zero": false
+      },
+      "status": "restricted, defined from predictions before labels"
+    },
+    "primary": {
+      "contrast": "Fp minus F0",
+      "difference": -0.061384932357329336,
+      "draws": 10000,
+      "interval95": [
+        -0.07274296994244284,
+        -0.046487591152894026
+      ],
+      "metric": "difference of median absolute log errors; first pass in plan order",
+      "n": 500,
+      "seed": 10032,
+      "upper_below_zero": true
+    },
+    "report_sha256": "a2a7eaf7c14d8f61569081dc79e0cc5dbe93775e8691818c3263dffa41862fe7",
+    "sha256": "11bc2cb7e45145f1c4aac908f30479f863735254f137e61f88987c9c9d168cdc",
+    "units": "100 * (T / S - 1)"
+  },
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "SummationSplit",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": {
+    "gsu_strict": "Keep incumbent; set GlobalSplitU to registered parts; USO1 both arms",
+    "weight": "Pressure clock on native post (Fp vs F0); secondary identical refill charge on F2 and Fp"
+  },
+  "panel": "graph/eval10/g-plan.json",
+  "predicted_delta": {
+    "file": "graph/eval10/g-release.json",
+    "key": "rows[case]; methods",
+    "methods": [
+      "stock",
+      "ext",
+      "F0",
+      "Fp",
+      "F1",
+      "F2",
+      "F2+GA3",
+      "Fp+M",
+      "zero"
+    ],
+    "original_commit": "31ce5fd73170eb2ec21ff6cf49c31b7e9010411b",
+    "original_sha256": "edb5d0781151b9bc6965523bcb6106be5f191e1f76151d54e713e4288efbf02a",
+    "path": "graph_paths",
+    "sha256": "6dd5ca220b78d6ff6d64ed5463a9ae6b984debbb9a2f8a608c59f98049c439d5",
+    "units": "100 * (T / S - 1)"
+  },
+  "recovery": {
+    "cost": "workspace_bytes and launches in S,T order per case; no new kernel; no retuning",
+    "decision": "No dispatch change; keep incumbent outside guard.",
+    "guard": "S9.4: >2 between-run floors and >=.8 held-out precision on >=20 calls in cell",
+    "qualified_by_cell": {
+      "GA3/forced4": {},
+      "GA3/forced8": {},
+      "GA3/g1": {},
+      "GA3/g2": {},
+      "GA3/g4": {},
+      "GA3/g8": {}
+    }
+  },
+  "regime": "Panel G; 750 W; strict USO1; GA3 pressure-clock confirmation; primary 1->2, 2/4/8->1; separate forced 1->4 and 1->8",
+  "schema": "eval10/edit/1",
+  "structural_changes": []
+}

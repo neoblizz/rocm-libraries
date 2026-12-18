@@ -59,9 +59,12 @@ def comparisons(ends, edits):
     return effects, list(pairs.values())
 
 
-def command(row, ends, pairs):
+def command(row, ends, pairs, *, strided=False):
     cell = row['cell']
+    require(strided or cell['batch'] == 1, 'batch count required by probe')
     values = [row['id'], cell['M'], cell['N'], cell['K'], row['layout'], cell['dtype'], row['out'], len(ends)]
+    if strided:
+        values.insert(4, cell['batch'])
     for arm, item in ends.items():
         main = item['launches'][0]
         values.extend([arm, item['mode'], item['force'], item['wgm'], item['mask'], item.get('index', row['index']),
@@ -98,14 +101,14 @@ def receipt(lane, packed, releases):
                 probe=checks[4], probe_source=checks[3], packets_sha256=sha(packed.encode()), releases=releases)
 
 
-def helpers(frame, text):
+def helpers(frame, text, *, releases=RELEASES):
     lookup = {row['id']: row['release'] for row in frame['rows']}
-    expected = {release: set() for release in RELEASES}
+    expected = {release: set() for release in releases}
     for line in text.splitlines():
         fields = line.split()
         if fields[4] == '1':
             expected[lookup[fields[0]]].add(fields[8])
-    for release, folder in RELEASES.items():
+    for release, folder in releases.items():
         image = folder / 'Kernels.so-000-gfx942.hsaco'
         notes = subprocess.check_output([LLVM / 'llvm-readelf', '--notes', image], text=True)
         symbols = Counter(line.split()[-1] for line in notes.splitlines() if line.strip().startswith('.name:'))

@@ -185,8 +185,12 @@ def admission(args):
 
 def check(args):
     data = admission(args)
-    build = data['build']
     binary = WORK / f'{args.lane}-probe' if args.lane in ('sk', 'inline') else WORK
+    return data, *runtime(data['build'], binary)
+
+
+def runtime(build, binary):
+    """Verify the probe, linked host/runtime and every scoped device image."""
     env = dict(PATH='/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/bin:/bin', HOME=str(Path.home()), LC_ALL='C',
                LD_LIBRARY_PATH=f'{HOST}/library:{HOST}/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib',
                OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
@@ -198,10 +202,12 @@ def check(args):
     for name, expected in {**build['libraries'], '/opt/rocm/lib/libamdhip64.so': build['hip']}.items():
         path = HOST / name
         require(paths.count(path.resolve()) == 1 and digest(path) == expected, 'host or runtime drift')
+    inputs = (binary if build.get('probe_inputs') else WORK) / 'inputs'
     for kind, images in build['releases'].items():
-        folder = WORK / 'inputs' / kind
+        folder = inputs / kind
         require({path.name: digest(path) for path in folder.iterdir()} == images, 'device drift: ' + kind)
-    return data, env, binary / 'probe'
+    env['PT_PERFWAVE_INPUTS'] = str(inputs)
+    return env, binary / 'probe'
 
 
 def partition(jobs, gpus, trial=False):
@@ -247,24 +253,29 @@ def empty(gpu):
     require(use == ['0'], 'GPU not idle')
 
 
-def batch(args, env, binary, jobs, gpu, release, cases, index, replicate=False):
+def batch(args, env, binary, jobs, gpu, release, cases, index, replicate=False, *, blind=False):
+    require(not (blind and args.timed), 'blind batch cannot time')
+    blind = blind or (args.lane in BLIND_LANES and not args.timed)
     name = f'gpu{gpu}-{index:04}'
     text = ''.join(jobs[case]['command'] + '\n' for case in cases)
-    env['HIPBLASLT_TENSILE_LIBPATH'] = str(WORK / 'inputs' / release)
-    before = utc()
+    env['HIPBLASLT_TENSILE_LIBPATH'] = str(Path(env.get('PT_PERFWAVE_INPUTS', WORK / 'inputs')) / release)
+    before = None if blind else utc()
     timeout = 450
+    if args.timed and hasattr(args, 'batch_deadline'):
+        timeout = min(timeout, args.batch_deadline - time.time())
+        require(timeout > 0, 'timed batch cutoff')
     if args.lane == 'inline':
         timeout = min(timeout, INLINE_DEADLINE.timestamp() - time.time() - 120)
         require(timeout > 0, 'inline cutoff')
     process = subprocess.run([binary, 'measure' if args.timed else 'gate'], input=text.encode(),
                              capture_output=True, env=env, timeout=timeout)
-    after = utc()
+    after = None if blind else utc()
     (args.folder / (name + '.out')).write_bytes(process.stdout)
     (args.folder / (name + '.err')).write_bytes(process.stderr)
     found = re.findall(r'^CASE (\S+)$', process.stdout.decode(), re.M)
     complete = re.findall(r'^END (\S+)$', process.stdout.decode(), re.M)
     require(found == cases[:len(found)] and complete == found[:len(complete)], 'unexpected case stream')
-    stamps = {} if args.lane in BLIND_LANES and not args.timed else dict(started=before, finished=after)
+    stamps = {} if blind else dict(started=before, finished=after)
     write(args.folder / (name + '.json'), dict(gpu=gpu, release=release, cases=cases, replicate=replicate, **stamps,
           returncode=process.returncode, stdout_sha256=hashlib.sha256(process.stdout).hexdigest(),
           stderr_sha256=hashlib.sha256(process.stderr).hexdigest(), attempted=found, completed=complete))
@@ -281,27 +292,34 @@ def repeat_shard(shard, selected):
 
 
 def locked(args):
+    work(args, *check(args), freeze=filenames(args.lane)[2], repeat=args.mode in COHORTS)
+
+
+def work(args, data, env, binary, *, freeze, repeat):
     gpu = int(os.environ['PT_GPU'])
     require(gpu in args.gpus and os.environ['HIP_VISIBLE_DEVICES'] == str(gpu), 'pin')
-    data, env, binary = check(args)
-    shard = partition(data['jobs'], args.gpus, args.mode == 'trial')[gpu]
-    require(shard, 'empty GPU shard')
     if args.timed:
         starts = [record for record in map(json.loads, LEDGER.read_bytes().splitlines())
                   if record['kind'] == 'timed-start' and record['gpu'] == str(gpu)]
-        require(len(starts) == 1 and starts[0]['sha256'] == digest(filenames(args.lane)[2])
+        require(len(starts) == 1 and starts[0]['sha256'] == digest(freeze)
                 and starts[0]['commit'] == output('git', 'rev-parse', 'HEAD'), 'need unique ptq start')
         env['PT_PERFWAVE_FROZEN'] = starts[0]['sha256']
     env.update(PT_GPU=str(gpu), HIP_VISIBLE_DEVICES=str(gpu), PT_PERFWAVE_BUS=buses()[gpu])
     empty(gpu)
     write(args.folder / f'ready{gpu}.json', dict(gpu=gpu, ready=utc(), kfd_idle=True))
+    dispatch(args, data, env, binary, gpu, repeat)
+
+
+def dispatch(args, data, env, binary, gpu, repeat):
+    shard = partition(data['jobs'], args.gpus, args.mode == 'trial')[gpu]
+    require(shard, 'empty GPU shard')
     limit = time.monotonic() + 90
     while not (args.folder / 'release.json').exists():
         require(time.monotonic() < limit, 'incomplete lock barrier')
         time.sleep(0.05)
     index = 0
     started = utc()
-    for replicate in ([False, True] if args.mode in COHORTS else [False]):
+    for replicate in ([False, True] if repeat else [False]):
         if replicate:
             write(args.folder / f'primary{gpu}.json', dict(gpu=gpu, finished=utc()))
             deadline = time.monotonic() + 450
@@ -322,6 +340,14 @@ def locked(args):
 
 def controller(args):
     data, _, _ = check(args)
+    identity = dict(prices=data['price_sha256'],
+                    commitment_sha256=digest(RECORDS / f'{args.lane}-commitment.json') if args.lane in BLIND_LANES else None,
+                    release_sha256=digest(RECORDS / f'release-{args.lane}.json') if args.mode in COHORTS else None)
+    pool(args, data, filenames(args.lane)[2], [__file__, *sys.argv[1:], 'locked'], identity,
+         'perfwave9-' + args.lane + '-' + args.mode)
+
+
+def pool(args, data, freeze, command, identity, label):
     require(set(map(str, args.gpus)) <= set(output(POOL, 'gpus').split()), 'requested GPUs unavailable')
     args.folder.mkdir(parents=True)
     mapping = buses()
@@ -332,16 +358,14 @@ def controller(args):
     write(args.folder / 'start.json', dict(started=utc(), mode=args.mode, lane=args.lane, gpus=args.gpus,
           initial=initial, before=before, commit=output('git', 'rev-parse', 'HEAD'),
           committed=output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD'), jobs=len(data['jobs']),
-          prices=data['price_sha256'], freeze=digest(filenames(args.lane)[2]) if args.timed else None,
-          commitment_sha256=digest(RECORDS / f'{args.lane}-commitment.json') if args.lane in BLIND_LANES else None,
-          release_sha256=digest(RECORDS / f'release-{args.lane}.json') if args.mode in COHORTS else None))
+          freeze=digest(freeze) if args.timed else None, **identity))
     tasks = []
     if args.timed:
-        label = os.environ['PT_TRANCHE'] = 'perfwave9-' + args.lane + '-' + args.mode
+        os.environ['PT_TRANCHE'] = label
         output(PTQ, 'pool-sample', label)
     for gpu in args.gpus:
-        guard = [PTQ, 'timed', filenames(args.lane)[2], 'pool', str(gpu), '--'] if args.timed else [POOL, 'run', str(gpu)]
-        tasks.append(subprocess.Popen([*guard, sys.executable, '-B', __file__, *sys.argv[1:], 'locked']))
+        guard = [PTQ, 'timed', freeze, 'pool', str(gpu), '--'] if args.timed else [POOL, 'run', str(gpu)]
+        tasks.append(subprocess.Popen([*guard, sys.executable, '-B', *command]))
     released = False
     sampler = None
     next_sample = time.monotonic() + 1

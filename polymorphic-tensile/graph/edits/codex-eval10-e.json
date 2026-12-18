@@ -1,0 +1,97 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "req:SummationSplit->WORKSPACE",
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": [
+    "graph/eval10/e-trace.json",
+    "graph/eval10/e-score.json",
+    "tools/eval10/score.py:evaluate",
+    "notes/codex-eval10.md"
+  ],
+  "measured_delta": {
+    "files": [
+      "graph/eval10/e-labels.jsonl"
+    ],
+    "key": "case, observed; first-pass median of paired block ratios",
+    "key_secondary": {
+      "contrast": "F2+GA3 minus F2",
+      "difference": -0.01192832777024444,
+      "draws": 10000,
+      "interval95": [
+        -0.02546557991485065,
+        -0.006604189013438617
+      ],
+      "n": 506,
+      "seed": 10030,
+      "upper_below_zero": true
+    },
+    "primary": {
+      "contrast": "F2+GA3 minus F0",
+      "difference": 0.05185194658334233,
+      "draws": 10000,
+      "interval95": [
+        0.032726273641334604,
+        0.06724493428836387
+      ],
+      "metric": "difference of median absolute log errors; first pass in plan order",
+      "n": 506,
+      "seed": 10030,
+      "upper_below_zero": false
+    },
+    "report_sha256": "4eea63c90ea22112509c0cd3b0cf3fc36f1b22ed33c20abe124273e185a8cfa4",
+    "sha256": "520809d125f882e3eb829e278cee265de8119cef6b3bb62fe8317824d884f756",
+    "units": "100 * (T / S - 1)"
+  },
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "SummationSplit",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": {
+    "gsu_strict": "Keep incumbent; set GlobalSplitU=2 if natural==1 else 1; USO1 both arms",
+    "weight": "GRID_FILL->TIME: F2 plus incremental resident refills on the main frontier"
+  },
+  "panel": "graph/perfwave9/e-plan.json",
+  "predicted_delta": {
+    "file": "graph/eval10/e-release.json",
+    "key": "rows[case]; methods",
+    "methods": [
+      "stock",
+      "ext",
+      "F0",
+      "Fp",
+      "F1",
+      "F2",
+      "F2+GA3",
+      "zero"
+    ],
+    "original_commit": "c7a432d1b9e7c1120aebcb9a1be180858bd02698",
+    "original_sha256": "fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49",
+    "path": "graph_paths",
+    "sha256": "e61538851a345ef47d18a2e9946b982b7f1c5e37c59a5441159a747744298b4e",
+    "units": "100 * (T / S - 1)"
+  },
+  "recovery": {
+    "cost": "workspace_bytes and launches in S,T order per case; no new kernel; no retuning",
+    "decision": "No dispatch change; keep incumbent outside guard.",
+    "guard": "S9.4: >2 between-run floors and >=.8 held-out precision on >=20 calls in cell",
+    "qualified_by_cell": {
+      "GA3/g1": {},
+      "GA3/g2": {},
+      "GA3/g4": {},
+      "GA3/g8": {}
+    }
+  },
+  "regime": "Panel E; 750 W; strict USO1; GA3 inline, natural g=1,2,4,8",
+  "schema": "eval10/edit/1",
+  "structural_changes": []
+}

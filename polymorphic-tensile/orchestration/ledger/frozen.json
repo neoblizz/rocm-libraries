@@ -75,6 +75,26 @@
     "sha256": "5af4a8c8b01d6e0c55e8b7427142eb6997f54bbf813951500223a9d97b3c3977",
     "time": "2026-12-17T12:28:56-08:00"
   },
+  "polymorphic-tensile/graph/eval10/e-release.json": {
+    "sha256": "e61538851a345ef47d18a2e9946b982b7f1c5e37c59a5441159a747744298b4e",
+    "time": "2026-12-17T17:25:57.371180-08:00"
+  },
+  "polymorphic-tensile/graph/eval10/f-release.json": {
+    "sha256": "2ec4a453e5d05f61cbc4c62ca8e65fbe46308e11d11ccb5a6c7b041b34dcff48",
+    "time": "2026-12-17T17:29:45.819383-08:00"
+  },
+  "polymorphic-tensile/graph/eval10/g-release.json": {
+    "sha256": "6dd5ca220b78d6ff6d64ed5463a9ae6b984debbb9a2f8a608c59f98049c439d5",
+    "time": "2026-12-17T17:49:11.405719-08:00"
+  },
+  "polymorphic-tensile/graph/eval10/l-release.json": {
+    "sha256": "8596b7d5539268db4d08d02b3ababf085f034d77d418bf2f54cd48e977cba81e",
+    "time": "2026-12-17T18:43:51.075749-08:00"
+  },
+  "polymorphic-tensile/graph/eval10/l2-release.json": {
+    "sha256": "6276a08c3dbf8a5a05876dfeb2ddcf0f8182d40d24f7489edf787e3daf047521",
+    "time": "2026-12-17T19:13:40.003347-08:00"
+  },
   "polymorphic-tensile/graph/ga3-10/held-e.json": {
     "sha256": "fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49",
     "time": "2026-12-17T17:23:25.857602-08:00"
