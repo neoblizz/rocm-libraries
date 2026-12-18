@@ -193,9 +193,19 @@ def edits(details, frozen):
     recovery = details['recovery']
     rules = [rule(arm, recovery[arm if arm != 'panel' else 'panel_ablation'], details['prepared'])
              for arm in AXES]
+    conditional = details['conditional_host_su']
+    passed = [case['id'] for case in recovery['col']['full']['cases'] if case['strict_check']]
+    column = dict(requires='single, nonpersistent, one summation index, K divisible by DepthU, no A2A, GSU=1, '
+                           'shipped WG1, no overrides',
+                  operation='if ceil_pow2(starts_shipped) < starts_column and starts_shipped >= 2: '
+                            'set SU to ceil_pow2(starts_shipped) before forcing WG0',
+                  evidence='conditional_host_su by id; not observed host packing',
+                  changed_full_passes={key: conditional[key] for key in passed if key in conditional},
+                  changed_clean_both=[key for key in recovery['col']['clean_in_both'] if key in conditional],
+                  require_same_serialized_word=True, unmatched_host_delta=None)
     common = dict(session='codex-cpu11', nodes=frozen['nodes'], edges=frozen['edges'],
                   edit_ops=[OPS[tag] for tag in ('strict', 'remove', *AXES)], enable=False, new_weight=None)
-    measured = dict(**common, regime=frozen['regime'], recovery_patterns=rules,
+    measured = dict(**common, regime=frozen['regime'], recovery_patterns=rules, column_word_guard=column,
                     packed_guard=dict(layout_A='T', M_and_N_full_tiles=True, K_multiple_of=[2048, 'DepthU'],
                                       PGR=2, GRVW=8, direct_A=False, gap_bytes=256,
                                       stride='(2 * DepthU << shift) == 256; (2 * DepthU * MT0) % 4096 == 0',

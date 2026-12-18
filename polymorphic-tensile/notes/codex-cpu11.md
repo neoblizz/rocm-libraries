@@ -7,6 +7,12 @@ The rest cannot be assigned to L2. Gains persist with unchanged modeled
 miss traffic and even when concurrent sharing worsens. Keep the stock
 zero traversal delta; **no new price or enablement**. See A1 for evidence.
 
+**gfx1260:** the [native descriptor](../handoff/origami-gfx1260.md) can
+reject impossible resource requests, not price a device. **Recovery:**
+only one forced column word passed the stricter check in both runs. It
+is *not* the word the guarded single-problem host rule would emit. No
+two-axis recovery qualified. See B1 and C1.
+
 Paths without `projects/` or `shared/` are relative to `polymorphic-tensile/`.
 S1 (`dfcad6a9bee:notes/claude-steer-11.md`), S28 row 9 and S29
 (`notes/claude-steer-10.md`) specify **CPU only**. No new timing,
@@ -345,3 +351,93 @@ using the original between terms. Do not redefine the released gates.
 Check where `tools/graph_core.py:e1_start_count` would rewrite a column
 word **conditional** on the host single-problem predicates; no inference
 of an unrecorded launch. Refuse all performance transfer to gfx1260.
+
+## C1. Remove stagger → replace its spread duty, not the incumbent
+
+**Verified scope.** Replay pin `25b845db429`, original forecast `d19955a9e48`,
+timing release `9c353c5bb32`, full-repeat contract `05c5da2f929`.
+`tools/cpu11/patterns.py:bind,replay` reproduced both sets of labels and
+scores byte for byte. `T/audit.py:prefix`, `T/confirm.py:prepare` and
+`tools/gfx1201_9/{score.py:replay,receipt.py:packet,decode}` checked
+the 356 primary/replica and 264 confirmation receipts, including the
+pointer-free v3 bytes, remap images and output digests. `W/uso.json`
+records both score hashes and `graph/edits/codex-cpu11-uso.json` records
+the rules. No changes to the frozen phase-10 panels or canonical graph.
+
+**Structural distinction.** `tools/graph_core.py:apply_edit,V2_EDGES`:
+`remove_node(StaggerU)` clears SU alone; adding strict USO also clears
+mapping and shift. On **239/240** active bodies the words differ, yet
+`remove` and `strict` matched D bitwise for every gated input. Median
+remove/strict change +0.046%, zero resolved differences (`W/uso.json:contrasts,active_remove_word_not_strict`,
+`G/scores.json:active.remove/strict`). Neither bitwise equality nor this
+null result justifies inventing an unregistered recovery/remove timing.
+
+**Alternatives, not a menu.** `tools/gfx1201_9/predict.py:OPS,design`,
+`tools/gfx1201_9/panel.py:recovery`. Static exact gfx1201 v3, batch,
+GSU and LSU 1, WGM8, XCC1 group32. Each of 240 distinct multi-start
+bodies had one prespecified recovery. The 24 single-start controls had
+none. A required **literal** removal or both-axis USO rules out all of
+the first three rows below. Those edits start instead from the natural
+incumbent; appending a re-aim to a zero SU does not restore spread.
+
+| Prescribed edit after a strict loss | Assigned | Losses, released → full | Direct wins, released → full | Stricter passes, released → full | Direct median %, serial forecast / observed |
+|---|---:|---:|---:|---:|---:|
+| Need columns only: WG1 → WG0, keep SU and shift | 178 | 12 → 12 | 10 → 11 | 4 → 5 | 0 / +0.102 |
+| Need rows only: WG0 → WG1, keep SU and shift | 34 | 5 → 5 | 0 → 0 | 0 → 0 | 0 / −0.301 |
+| Columns only: WG0 with SU=8 for eight N tiles and >8 available M starts | 16 | 0 → 0 | 0 → 0 | 0 → 0 | 0 / −0.398 |
+| Keep strict: add StripA with 256 B panel gap | 12 | 4 → 5 | 4 → 5 | 0 → 0 | −0.00957 / −9.621 |
+| Keep strict: PanelPitchA gap alone, same 12, ablation only | 12 | 4 → 5 | 3 → 4 | 0 → 0 | −0.00893 / −6.570 |
+
+**Archived measurements.** `W/uso.json:recovery.*.{assigned,losses,released,full}`.
+Medians are `100 × expm1(median log ratio)` on **all assigned** bodies,
+direct = edit/strict. The losses column is the denominator for wins and
+passes, not for those medians. `T/score.py:recover` requires a resolved
+direct win, parity inside the floor or faster vs on, three log floors
+≤.03 and absolute clone median ≤.01. S8 replaces only small-effect
+confirmation, not the primary values. No gains qualify for S9.4. Stock
+and default traffic predict zero throughout. The serial-L2 numbers are
+frozen diagnostics; the primary error difference vs zero is −.000378 log
+[−.002091, +.001807]. Do not fit the observed benefits back into the graph.
+
+- The on arm broke its unprotected axis on 227/240, column-only on
+  198/204, row-only on 32/36 and cap8 on 16/16. **No protected-axis
+  failures** (`W/uso.json:gates`, all primary arms including controls).
+  This tests row/column equality, not a run-to-run stochastic mechanism.
+- For the four original packed losses, median StripA/strict was −11.39%
+  vs a −0.0082% serial forecast; median StripA/on was −0.48%. Its
+  .070271 direct between floor alone precludes the stricter check
+  (`G/scores.json:between.strip/strict`). This is not proof of parity.
+  `W/uso.json:prepared`, `G/remap.json`, `tools/gfx1201_9/record.py:gates`:
+  panel / strip add 5 / 7 instructions and 16 / 32 linked bytes before
+  terminal padding. A storage increases 512–5888 B (median 1792 B).
+  Only prepared full tiles with K-contiguous A and the recorded load,
+  stride and alignment guards qualify. Packing was **outside** the event;
+  end-to-end time stays unset. Cap8 vs *uncapped column* is a separate
+  trigger: three losses, one direct win, zero stricter passes. No cap2 claim.
+
+**Diagnostic: check the word before transferring even one recovery.**
+Only `r228` cleared the loss and direct-win floors twice and met the
+stricter check in both runs (`tools/cpu11/patterns.py:report,regrade`,
+`W/uso.json:recovery.col.clean_in_both`). It is an S8-only confirmation,
+not one of the original four. `G/{panel,predictions,measurements}.jsonl:229`
+and `G/confirm/comparisons.jsonl:229`: strict/on logs +.03546 / +.03549,
+forced column/strict −.02268 / −.02397, column/on +.01099 / +.01212
+inside .02040. No replacement of the primary with a faster second label.
+
+The pinned words were `0x22200001` on, `0x00000001` strict and
+`0x02200001` column. **Conditional deduction**, not a host observation:
+for the single, nonpersistent, one-index, exact-K, no-A2A, no-override
+path, `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1718–1774`
+and `tools/graph_core.py:e1_start_count` give 32 effective starts, four
+N tiles and 32 M tiles. Keep four starts, so column would be `0x02040001`.
+Across the 204 active natural WG1 cases the conditional rule would cap
+36 words (6 to 4, 27 to 8, 3 to 16), including all 16 cap8 assignments
+and **three of the five** full stricter column passes. `W/uso.json:conditional_host_su,cap8_matches`;
+`graph/edits/codex-cpu11-uso.json:column_word_guard`. Refuse transfer
+unless actual serialized words match. No measured cap4 delta for `r228`.
+
+**gfx1260 decision.** Carry only the questions, not effects or weights.
+`graph/edits/codex-cpu11-uso1260.json` ties each refusal to B1 and
+`graph/edits/codex-gfx1201-10-gfx1260.json:refuse`: no verified target
+launch, reducer or pricing inputs. Keep split, tail, grouped, work-stealing
+and scheduler obstacles; no extrapolation from a borrowed source probe.
