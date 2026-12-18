@@ -51,7 +51,7 @@ def intervals(rows, methods, seed):
     return result
 
 
-def describe(rows, seed, *, rank=False, exact=False):
+def describe(rows, seed, *, rank=False, exact=False, compare_fp8=False):
     if not rows:
         return dict(n=0, reason='untested: no supply')
     methods = [name for name in release.METHODS if all(name in row['predicted_pct'] for row in rows)]
@@ -61,6 +61,8 @@ def describe(rows, seed, *, rank=False, exact=False):
         references.extend(['Fp', 'F0'] if modes == {3} else ['F2+GA3', 'F0', 'Fp'])
     if 'Fp-reuse' in methods and 'Fp8' in methods:
         references.append('Fp-reuse')
+        if compare_fp8:
+            references.append('Fp8')
     contrasts = [(name, ref) for name in methods for ref in references if ref in methods and name != ref]
     result = score.describe(rows, methods, eligible=exact)
     result.update(resolved_fraction=result['resolved'] / len(rows),
@@ -118,9 +120,16 @@ def evaluate(frame, labels):
         require(set(cells) == {'GA2/g1'} and set(primary) == {'GA2'}, 'D18: unexpected direction or mode')
         for key in ('GA2/g>1', 'GA3/g1', 'GA3/g>1'):
             cells[key] = []
+    if group in release.FOLLOWUP:
+        for mode in ('GA2', 'GA3'):
+            if mode not in summaries:
+                summaries[mode] = describe([], seed)
+            for band in ('g1', 'g>1'):
+                cells.setdefault(f'{mode}/{band}', [])
     return dict(schema='eval11/scores/1', panel=group, seed=seed, draws=10000, primary=primary,
                 population=describe(labels, seed, rank=True), summaries=summaries,
-                cells={key: describe(rows, seed, exact=True, rank=True) for key, rows in cells.items()},
+                cells={key: describe(rows, seed, exact=True, rank=True, compare_fp8=(group == 'L11' and key == 'GA2/g1'))
+                       for key, rows in cells.items()},
                 restricted={key: describe(rows, seed) for key, rows in restricted.items()},
                 bodies=len(labels), files=files, repeats=len(frame['replicate']),
                 rank_policy='Tie midranks per draw. Omit undefined draws only for rho; report defined_draws.',

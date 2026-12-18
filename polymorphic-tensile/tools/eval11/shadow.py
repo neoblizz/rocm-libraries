@@ -18,7 +18,9 @@ CONTROL = '3a1b9fb43ac'
 PEER = Path.home() / 'pt-data/codex-cpu11/w1'
 PROBE = PEER / 'shadow/pt9events'
 PREFIX = 'polymorphic-tensile/graph/cpu11/w-'
-SEED = 11008
+WIRE_SEED = 11008
+SEED = 1201120
+BOOTSTRAP = 11020
 SIZE = 96
 
 
@@ -40,7 +42,7 @@ def wire():
         spec = spec_from_file_location('cpu11_wire', target)
         module = module_from_spec(spec)
         spec.loader.exec_module(module)
-    require(module.SEED == SEED and module.LABELS == tuple('NBGHJU') and len(module.SLOTS) == 144
+    require(module.SEED == WIRE_SEED and module.LABELS == tuple('NBGHJU') and len(module.SLOTS) == 144
             and module.PAIRS == ('B/N', 'J/G', 'H/G', 'J/H', 'G/N', 'J/B', 'U/N'), 'W1 rule drift')
     return module
 

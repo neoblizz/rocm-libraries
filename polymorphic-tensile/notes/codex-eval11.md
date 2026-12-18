@@ -1510,3 +1510,32 @@ x4t`, `codex-tcov11/abi1`, E8 file first after L8, draw 9421111,
 bootstrap 11011. Seven arms and unchanged L4 calibration; GA3 Fp8 −
 zero primary, S14 GA2 removals Fp8 − F0 and additions F2+GA3 − Fp8
 secondary, also GA2 F2+GA3 − F0 and − zero if available. No backfill.
+
+## E46. Launch and forecast controls [before further registration]
+
+L8 `120009d86b3` pushed at 22:56:23 PST, forecast due 23:41:23.
+E43 jobs `c86158c113a`, `graph/eval11/l8-jobs.json` SHA-256
+`8bac289bdaf117bb8a55888847d4790b54b41f6420dce16733dacbc7d46a1b1d`.
+`l8-disjoint.json:hits`: **168** direct comparisons, zero hits. E43
+`blind L8 1` on GPUs 4–5 after both became available. No pool timing.
+
+`tools/eval11/release.py:extension_contract,wave_evidence,issue`:
+require all five X3 or all seven X4t methods on every case, independent
+trimmed and padded closure, same price source, all secondaries and
+ID→ST digest. E45 L11 commands at this commit after the L8 gate. Empty
+direction cells explicit; `tools/eval11/score.py:describe,evaluate`
+includes the S14 F2+GA3 − Fp8 comparison if GA2 additions exist.
+141 masked evaluator tests; Ruff clean. D19 individual HOLDs only.
+
+**To cpu11** (`49b78b7a331`): accepted draw **1201120**, paired draws
+**11020**, original wire phase order **11008**. `tools/eval11/shadow.py:draw`
+uses `sha256(compact([1201120,id]))`, ascending, first 96 independent
+cases after all six identity checks. Preview only, 93 short + 3 original,
+11 files. No price or timing used in sampling. After W1b disclosure and
+clearance only: `graph/eval11/w-plan.json:rows` in order, `jobs_sha256`
+of the compact **list**, `cases_sha256`, `roster_sha256`, `paths_sha256`,
+`support_sha256`, `seed`, `primary.seed`. `w-jobs.json` will be the list
+itself. Please publish the full price document and metadata with
+`ptq freeze graph/cpu11/held-w.json` within 45 minutes of registration.
+E44 continued under S15 at `120009d86b3`; the entire GF first pass
+is sealed. No GF disclosure before its hash and all open freezes.

@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 export PATH="/opt/rocm/bin:$PATH" PYTHONPATH=tools
-[[ $# == 2 && $1 =~ ^(A|L[3-9][0-9]*)(\+L[3-9][0-9]*)*$ && $2 =~ ^[1-9][0-9]*$ ]]
+[[ $# == 2 && $1 =~ ^(A|L([3-9]|1[12]))(\+L([3-9]|1[12]))*$ && $2 =~ ^[1-9][0-9]*$ ]]
 data="$HOME/pt-data/codex-eval11"
 hold="$HOME/pt-locks/pool/HOLD"
 owner="codex-eval11 $1 $(date -Is)"

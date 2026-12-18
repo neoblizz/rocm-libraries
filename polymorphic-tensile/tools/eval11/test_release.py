@@ -115,6 +115,44 @@ def test_x2_no_transferred_pressure(group, dtype):
         release.project(frame, 'plan', 'stream', documents, BINDING)
 
 
+@pytest.mark.parametrize('group,ctype', [('L8', 'f32'), ('L9', 'fp8'), ('L9', 'f16'), ('L11', 'fp8')])
+def test_followup_declared_methods_precision_and_abi(group, ctype):
+    frame, examples = sample()
+    owner, extension, abi = release.FOLLOWUP[group]
+    number = int(group[1:])
+    methods = list(release.BASELINE)
+    explicit = group == 'L11'
+    if explicit:
+        methods[-1:-1] = ['Fp8', 'Fp-reuse']
+    primary = dict(seed=11000 + number, draws=10000, GA3=['Fp8' if explicit else 'Fp', 'zero'])
+    frame.update(cohort=group, forecasts={owner: 'all'}, history={'trimmed': {'hits': 0}}, extension=extension,
+                 primary=primary, abi=abi, seed=9421100 + number)
+    document = examples[release.COVER]
+    document.update(cohort=group, methods=methods)
+    for row in frame['rows']:
+        row.update(cell=dict(dtype=ctype, dtypeB='bf8' if explicit else ctype, arch='gfx942', batch=1),
+                   out='f32' if group == 'L8' else 'bf16', swizzle='B' if group == 'L9' else '',
+                   layout='TN', code=row['id'])
+        item = document['rows'][row['id']]
+        item['cycles']['S'] = [100] * (len(methods) - 1)
+        item['cycles']['T'] = [102, 101 if ctype == 'f16' else 102] + [103] * (len(methods) - 3)
+        item['delta_pct']['gsu_strict']['edit'] = [100 * (val / 100 - 1) for val in item['cycles']['T']] + [0.]
+    args = (frame, 'plan', 'stream', {owner: document}, BINDING)
+    assert release.project(*args)['a'].keys() == set(methods)
+    if ctype == 'f32':
+        item['cycles']['S'][1] += 1
+        with pytest.raises(ValueError, match='pressure drift'):
+            release.project(*args)
+        item['cycles']['S'][1] -= 1
+    frame['primary']['seed'] -= 1
+    with pytest.raises(ValueError, match='design'):
+        release.project(*args)
+    frame['primary']['seed'] += 1
+    methods.remove('F2')
+    with pytest.raises(ValueError, match='extension method'):
+        release.project(*args)
+
+
 @pytest.mark.parametrize('missing', [*release.BASELINE, 'Fp-reuse', 'Fp8'])
 def test_l4_requires_all_seven_methods(missing):
     frame, documents = sample()
@@ -138,6 +176,24 @@ def test_l4_requires_all_seven_methods(missing):
                 values.pop(index)
     with pytest.raises(ValueError, match='method'):
         release.project(frame, 'plan', 'stream', documents, BINDING)
+
+
+@pytest.mark.parametrize('field', ['binding', 'trimmed', 'proofs_sha256', 'secondaries', 'price_sha256'])
+def test_extension_admission_requires_independent_closure_and_endpoint_binding(field, monkeypatch):
+    monkeypatch.setattr(release, 'digest', lambda filename: filename.name[3:])
+    names = ['plan.json', 'kernels.json', 'screen.json', 'packets.tsv', 'jobs.json', 'gate.json']
+    registration = dict(revision='registered', bound_arms_sha256='wire', price_sha256='price')
+    shared = dict(proof_ledgers={'x3f': 'ledger'}, predecessors={'L7': 'plan'}, trimmed={'hits': 0})
+    frame = dict(cohort='L8', history=dict(closure_sha256='joint', proof_ledger_sha256='ledger', **shared),
+                 rows=[{}], primary={'seed': 11008}, secondary=['GA2'], prerequisite=dict(price_sha256='price'))
+    checks = dict(joint_sha256='joint', hits={'uid': 0}, bodies=1, proofs_sha256='ledger', binding='wire', **shared)
+    document = dict(registration='registered', peer_sha256={name: name for name in names}, coverage=checks,
+                    primary=frame['primary'], secondaries=['GA2'], wrapper={'price.py': 'price'})
+    release.wave_evidence(frame, document, registration)
+    target = registration if field in registration else document if field in document else checks
+    target[field] = 'drift'
+    with pytest.raises(ValueError, match='changed proof'):
+        release.wave_evidence(frame, document, registration)
 
 
 @pytest.mark.parametrize('group', ['L4', 'L5', 'L6'])

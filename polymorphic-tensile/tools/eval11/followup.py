@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f [--preview | --write]  # hidden device."""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t [--preview | --write]  # hidden device."""
 
 import argparse
 from functools import lru_cache
@@ -201,7 +201,7 @@ def trimmed_scan(rows, codes):
 
 
 def draw(revision, extension):
-    require(extension == 'x3f' and revision == FLOAT, 'need a published proof and price pin')
+    require({'x3f': FLOAT, 'x4t': EXPLICIT}.get(extension) == revision, 'need a published proof and price pin')
     interface, sets, blocked, history, codes = material(revision, extension)
     target = sets[extension]
     group = PANELS[extension]
@@ -211,16 +211,24 @@ def draw(revision, extension):
     rows = frame['rows']
     history['trimmed'].update(trimmed_scan(rows, codes))
     require(interface.wire.abi(frame) == ABI[group] and any(row['ga'] == 3 for row in rows), 'missing ABI or primary')
-    require(target.ready == {'Single'} and len(target.rows) == 4 and len(screen['files']) == 4 and all(
-        row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'f32' and not row['swizzle'] and
-        kernels[row['uid']]['recipe']['size']['matrixInstruction'] == [16, 16, 4, 1] for row in rows),
-        'X3f requires native Float, not XFloat32')
     definition = f'polymorphic-tensile/tools/{interface.package}/price.py'
     frame.update(extension=extension, abi=ABI[group], forecasts={PUBLISHERS[extension]: 'all'},
                  prerequisite=dict(price_definition=revision, price_sha256=sha(blob(revision, definition))),
                  primary=dict(seed=11000 + number, draws=10000, GA3=['Fp', 'zero']),
                  secondary=['all methods vs zero', 'GA2: F2+GA3 minus F0 and zero overall and by direction',
                             'GA x direction', 'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class'])
+    if group == 'L8':
+        require(target.ready == {'Single'} and len(target.rows) == 4 and len(screen['files']) == 4 and all(
+            row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'f32' and not row['swizzle'] and
+            kernels[row['uid']]['recipe']['size']['matrixInstruction'] == [16, 16, 4, 1] for row in rows),
+            'X3f requires native Float, not XFloat32')
+    if group == 'L11':
+        require('L8' in history['predecessors'] and target.ready == {'TypeTNExplicit'} and len(target.rows) == 1
+                and len(screen['files']) == 1 and all((row['cell']['dtype'], row['cell']['dtypeB'], row['out'],
+                    row['layout']) == ('fp8', 'bf8', 'bf16', 'TN') for row in rows), 'not T2a.2 explicit TN')
+        frame['calibration'] = parse(verified(registry.path('L4', 'plan.json'), '21be7868633'))['calibration']
+        frame['primary']['GA3'] = ['Fp8', 'zero']
+        frame['secondary'].extend(['GA2 split->1: Fp8 minus F0', 'GA2 1->2: F2+GA3 minus Fp8'])
     return frame, kernels, screen
 
 

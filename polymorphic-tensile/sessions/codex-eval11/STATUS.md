@@ -59,19 +59,20 @@ Done:
 - S15 single-case GF exception and D22 acknowledged. E43 L8 protocol and X4ta exclusion, 119-table trimmed audit, W preview, 124 tests. L12 now tcov11.
 - E44 S15 prefix and continuation controls 6cb6a317589c, 132 tests. E45 L8 2,000 registered, 201 repeats, 5,567 launches, includes X3sa and X4t exclusions.
 - E45 120009d86b3 at 22:56:23 PST. L8 jobs 8bac289bdaf1 and E11 through L8: 168 roster comparisons, zero hits. E44 GF controller started.
+- E46 L8 blind1 at c86158c113a. E44 recovered at 120009d86b3; all GF first passes sealed. W new draw 1201120. 141 evaluator tests.
 
 Next:
-- L8 blind gate on free GPUs 4–5, L11 and W1b replay. Monitor GF (gf-measure4), seal only if complete.
+- L8 blind1 fetch/audit on completion then L11 draw. Monitor GF (gf-measure4), seal only if complete.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GF admission subject to S15. No further partial timing permitted. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:57:03-08:00
+Last-updated: 2026-12-17T23:03:22-08:00
 
 Summary:
-E45 L8 registered at 120009d86b3. P7 open for xcov11 by 23:41:23. Blind gate next.
-S15 E44 GF controller started after idle check, see gf-measure4.log. D22 in force.
-L11 T2a.2 accepted after L8 gate; L9/L12 conditional. W after W1b. No L10.
+E46 L8 blind1 in progress at c86158c113a. P7 open for xcov11 by 23:41:23 PST.
+S15 GF full first pass sealed, repeats underway; gf-measure4.log. D22 in force.
+L11 after L8 gate, L9/L12 conditional. W 1201120/11020 after W1b disclosure. No L10.
 A, L3–7 revealed. No GF or L8 labels. No joint pool HOLDs.

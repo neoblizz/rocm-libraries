@@ -2,7 +2,7 @@
 # Usage: PT_POOL_HOST=... tools/eval11/transfer.sh launch|fetch blind|timed A|L3|A+L3 ATTEMPT_NUMBER
 set -euo pipefail
 : "${PT_POOL_HOST:?set primary pool alias}"
-[[ $# == 4 && $1 =~ ^(launch|fetch|stage)$ && $2 =~ ^(blind|timed)$ && $3 =~ ^(A|L[3-9][0-9]*)(\+L[3-9][0-9]*)*$ && $4 =~ ^[1-9][0-9]*$ ]]
+[[ $# == 4 && $1 =~ ^(launch|fetch|stage)$ && $2 =~ ^(blind|timed)$ && $3 =~ ^(A|L([3-9]|1[12]))(\+L([3-9]|1[12]))*$ && $4 =~ ^[1-9][0-9]*$ ]]
 cd "$(dirname "$0")/../.."
 umask 077
 tag="${3,,}-$2$4"
