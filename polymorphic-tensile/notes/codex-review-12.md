@@ -2185,3 +2185,31 @@ clock .02143). L8 GA3 all-six shows why direction matters even with no
 pressure treatment: F0 versus unchanged change error .02389 vs .01257
 on 86 additions, .11718 vs .21464 on 89 removals. These are exposed
 clock diagnostics, not extra held-out accuracy tests.
+
+## R133 — S42 closes R130
+
+Replayed R130 with `8c86dbd55ba:tools/steer11/northstar.py`, adding
+`L11=4217e6083f9:graph/eval11/l11-score.json` before L15 and appending
+`--methods F0,Fp8`. L15 pooled now matches R130; parallel and tree print
+separately, 168/168 and 85/88 resolved. L11 omits empty GA2 as intended.
+The L11 pooled and GA3 rows both count the same 405 bodies; never sum
+across levels. Reviewer `ptgate smoke` in the private device mask passed
+39 suites, 1,152 tests in 140 s. Ruff clean on both changed scripts.
+
+## R134 — T30 reversal reproduced on fixed R support
+
+`32965e049e6:graph/attr11/t19/{l8g,l9g}-steps.jsonl` vs the same
+prefixes' `-r.jsonl:change[0]`, `-predicted.jsonl:padded,dtype,natural`
+and `4217e6083f9:graph/eval11/{l8,l9}-{labels.jsonl,release.json}`.
+Recomputed all ten aggregate/dtype support hashes from sorted case IDs
+after the R refusals (no W or clock cut). Used SciPy Spearman on
+requests per million padded FLOPs vs observed minus each price in log
+units and vs each successive log price shift. All ranks, undefined
+constant shifts, changed counts, median shifts and errors matched.
+
+On additions Fp→F2 flips the rank −.297→+.683 on L8 (256 pairs) and
+−.190→+.678 on L9 (1,525 pairs), **while increasing median absolute
+error** .1676→.2393 and .3292→.3487. After refill the errors are .1788
+and .2998: opposite net directions versus Fp. R-supported removals have
+no refill change. A correlation reversal is not an accuracy improvement
+or an independently identified physical cause. Exposed only.
