@@ -258,6 +258,10 @@ def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeat
         check_group(cases, resolved, prices, methods, stats, True)
     for group, stats in report['summaries'].items():
         cases = [row['id'] for row in frame['rows'] if 'GA' + str(row['ga']) == group]
+        if not cases:
+            require(stats == dict(n=0, reason='untested: no supply') and group not in report['primary'],
+                    'unsupported group')
+            continue
         actual = [log1p(first[case]['observed'] / 100) for case in cases]
         count = sum(resolved[case]['resolved'] for case in cases)
         require(stats['n'] == len(cases) and count == stats['resolved'] and

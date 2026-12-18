@@ -923,3 +923,17 @@ ancestor, all 113 changed paths in scope, diff check clean.
 batches and 3,240 checks across GPUs 4 and 5, no slots. No GA2
 support, even if a direction contrast was registered. Require the
 original FP8 calibration and seven complete arms, without fitting.
+
+## R60 — L11 full held-out verification
+
+`tools/review11_panel.py` through `3c1d06724e8:graph/eval11/l11-plan.json`
+after R55: all 405 picks verified, zero identity hits after the 163
+proof exposures. `tools/review11_prices.py` on `08f1a4d15bf` reproduced
+all seven predictions from endpoint cycles and both frozen clock
+interpolations, 810 endpoints. Observed at 23:53:50 PST, evaluator
+release `5277f4fe286` at 23:55:34, corrected first batch no earlier
+than 23:55:51.006. `tools/review11_score.py afd09006678 L11:<raw>`:
+seal `c1ed7431438`, nine P7 witnesses, 32 batches, 405 primary and
+42 repeat (14,304 slots). GA3 Fp8 − zero −0.426789 [−0.466320,
+−0.366686], 403 resolved, rank .9008. One file only; do not infer
+increment over F0 from that primary. Empty GA2 explicitly untested.

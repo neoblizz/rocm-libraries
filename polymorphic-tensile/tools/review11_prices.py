@@ -59,12 +59,12 @@ def check_pa(rows, price, components, packets):
                 require(cost['arms'][arm]['fp'] == cycles[methods.index('Fp')], case)
 
 
-def check_l4(frame, rows, price, revision):
+def check_fp8(frame, rows, price, revision, components):
     import numpy as np
 
-    raw = blob(revision, 'graph/cover11/l4-components.jsonl')
+    raw = blob(revision, components)
     require(price['methods'] == ['F0', 'Fp', 'Fp-reuse', 'Fp8', 'F2', 'F2+GA3', 'zero'] and
-            price['calibration'] == frame['calibration'] and sha(raw) == price['components_sha256'], 'L4 inputs')
+            price['calibration'] == frame['calibration'] and sha(raw) == price['components_sha256'], 'FP8 inputs')
     measured = blob('4fc318fa855', 'graph/cover11/fp8-array-rates.json')
     previous = blob('268675db651', 'graph/busyrate9/array-rates.json')
     require(sha(measured) == frame['calibration']['sha256'] and
@@ -113,8 +113,8 @@ def audit(registration='cd3f096fb2b', panel='A', revision='9130e06b68b', path='g
         require(vector == item['delta_pct']['gsu_strict']['edit'], case)
     if additions:
         check_pa(rows, price, blob(revision, path.replace('-prices.json', '-components.jsonl')), packets)
-    if panel == 'L4':
-        check_l4(frame, rows, price, revision)
+    if panel in ('L4', 'L11', 'L12'):
+        check_fp8(frame, rows, price, revision, path.rsplit('/', 1)[0] + '/' + panel.lower() + '-components.jsonl')
     if panel in ('L5', 'L6', 'L8', 'L9'):
         require(methods == ['F0', 'Fp', 'F2', 'F2+GA3', 'zero'], 'unexpected five-arm forecast')
     print(panel, sha(raw), len(expected), methods)
