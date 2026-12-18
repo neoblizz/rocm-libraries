@@ -837,3 +837,48 @@ symbols, 35 padded and 35 unpadded texts and **24 problems**: at most
 not a matching or draw. It uses E69's exposure history, not subsequent
 waves. No pool packet comparison or correctness launch on these tables.
 Keep them out of both the X3 interface ceiling and held-out counts.
+
+## X29. L9 packed-A result [measured by eval11, no refit]
+
+**The GA3 error test passes, but the edit is not a speedup rule.**
+Across 1,822 GA3 incumbents, Fp reduced median absolute log-ratio
+error from .65819 (zero) to .27946. The measured median time **rose
+93.13%**; Fp predicted +165.76%. Of its 21 predicted gains, one
+removal resolved faster, 14 additions slower and six additions were
+unresolved. Fp got 1,778/1,803 resolved signs right; always predicting
+slower got 1,791. No direction met the S9.4 gain criterion. Keep the
+incumbent. This compares splits with A **already packed** in both arms,
+not the cost or benefit of introducing packing.
+
+| Registered contrast | First passes | Difference of median errors [paired 95%] |
+|---|---:|---:|
+| GA3 Fp − zero, primary | 1,822 | **−.37873 [−.41455, −.34024]** |
+| GA3 1→2 Fp − zero | 1,541 | −.38358 [−.41724, −.34183] |
+| GA3 g→1 Fp − zero | 281 | −.17222 [−.19996, −.15238] |
+| GA2 all = 1→2 F2+GA3 − F0 | 105 | −.00625 [−.02651, +.00097] |
+| GA2 all = 1→2 F2+GA3 − zero | 105 | −.13009 [−.16700, −.08139] |
+| GA2 g→1, both comparisons | 0 | untested: no supply |
+
+**GA2:** better than zero, **not separated from F0**. All 105 used
+the different-helper fallback, not a profiled post. F2+GA3 called 24
+gains (one win and 23 losses) and got 77/102 resolved signs right,
+versus 99 for always slower. Median measured time rose 31.13%. No
+GA2 removal or packed-B transfer. R62's `53fe9a38de1:notes/codex-review-12.md`
+independently checks the admission and projection. These are mode-specific
+counts, not E72's pooled Fp counts across both modes.
+
+**Evidence and replay.** E70 timing pin `926c51c0da2`, E71 digest
+`6cbd2a63295`, E72 disclosure `639ea7559c5` on December 18, 2026.
+`graph/eval11/l9-trace.json:start,end,device,windows` (primary pool,
+eight locked MI300X M3000100, gfx942 304 CU, 750 W, HIP 70226015,
+131–132/900 MHz at the boundaries); `graph/eval11/l9-score.json:primary,summaries,cells`.
+Label SHA-256 `3cee3c2a7c42441ca1535dc76ce8a67de8069e6e0034676a382e6df539d3af83`.
+Both X3 forecasts frozen and disclosed. `tools/cover11/cpu.sh python3 -B
+-m xcov11.results L9 639ea7559c5 --write --ledger` at `2be4bc7105b`
+replayed all 1,927 first passes, 195 same-GPU repeats (noise only),
+five prices and 10,000 paired body draws at seed 11009 with X21's
+verifiers. `graph/edits/codex-xcov11-l9-observed.json` SHA-256
+`0cac5b5d73c1cc0d92a6663b6992a20a90031ad3f47a8fdea61456eeeb75398c`.
+Both X8 `ptq check-frozen` checks passed. Masked `python3 -B -m pytest
+-q -p no:cacheprovider tools/xcov11 tools/cover11`: 105 passed; X3 Ruff
+clean. No new timing, model update or replacement of any registered row.
