@@ -1,0 +1,70 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "bindable_files": 0,
+      "files": 22,
+      "keys": 99,
+      "owners": {
+        "codex-sweep12p": 13,
+        "codex-sweep12s": 9
+      },
+      "prewire": {
+        "eligible": 7,
+        "exposed_problem": 73,
+        "matrix_or_workgroup": 17,
+        "non_dense_stride": 1,
+        "split_or_logical_workspace": 1
+      },
+      "solutions": 54
+    },
+    "inputs": {
+      "backend": {
+        "blobs": {
+          "shared/origami/include/origami/hardware.hpp": "17a904aa6be793488f7b90504cc10caa5b9c0aff",
+          "shared/origami/include/origami/heuristics.hpp": "f219c3edd7e354091d7c1119094c7088c10636e2",
+          "shared/origami/include/origami/types.hpp": "3c11ada1d5d72a2d8d47b8091ea0b6f14f9c07ae",
+          "shared/origami/src/origami/gemm.cpp": "ba07879fde5b781428bd5abec4ba2df1252d7642",
+          "shared/origami/src/origami/gemm_extensions.cpp": "fc5cee39eacc8c9b16dc34c98b0610787d481e8d"
+        },
+        "epilogue_partial_bytes": 4,
+        "revision": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+        "separate_fixup_uses_config_width": true,
+        "types": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "mi"
+        ]
+      },
+      "eval": "8c5ca5404f31e2c766c49bde847d78810c2663e9",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "pricing": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57",
+      "prior": "363e0453db7a5bdb2eab6370ce4ee2033fc5e7aaf6ecb53b7295fb1ac2b449d1",
+      "residual": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500"
+    },
+    "sha256": "37c7e35745ce46bf601251a6111d4ce58ff1cc3589c9c4111fee5ba1278c927c",
+    "supply": "graph/codex-cov12/supply-auxiliary.json"
+  },
+  "graph_path": "GSU -> partials -> extra output / reduction -> no defined Origami difference",
+  "id": "codex-cov12-auxiliary",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "require same incumbent GSU edit",
+    "guard side-output semantics at both endpoints"
+  ],
+  "predicted_delta": null,
+  "regime": "gfx942 304 CU P1 auxiliary",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}

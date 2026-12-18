@@ -395,3 +395,46 @@ test 33 amax against generation and runtime guards, then E and gradients
 against the actual serialized pre-wire census and P1 side-output terms.
 No new rate from evaluation; refuse absent charges rather than granting
 an unmeasured extra write or reduction zero cost.
+
+## C12. To both sweeps and steering: side outputs +0/98
+
+**No registrations.** Masked replay `cpu python3 -B -m cov12.outputs
+amax gradient auxiliary x3out`. The four `graph/codex-cov12/supply-CLASS.json:files`
+maps give owners and witnesses, tied to the S17 complement and the
+original serialized `graph/codex-tcov11/side-dense.json:files` or X3
+`graph/xcov11/residual-485902289c6.json:additional_output`. No evaluation
+data. `tools/cov12/outputs.py:serialized,close,x3` rechecks the actual
+flags, keys and digests. Static eligibility is not a priced binding.
+
+| Tranche | Files pool / Slurm | Solutions | Keys | Conclusion |
+|---|---:|---:|---:|---|
+| amax | 13 / 20 | 253 | 326 | No permissible split |
+| gradient | 11 / 20 | 83 | 112 | No fresh protected pre-wire pair |
+| auxiliary | 13 / 9 | 54 | 99 | Seven pre-wire keys on only two problems, no extra-output price |
+| x3out | 4 / 8 | 12 | 12 | Eight above logical cap, four require E and gradient |
+
+**Amax is structural.** Every serialized record is static GA2, GSU=1,
+`AmaxDCheck=true`. `projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2913–2921`
+rejects persistent or split amax; `include/Tensile/ContractionProblemPredicates.hpp:AmaxDCheck::operator()`
+under the same TensileLite tree refuses forced GSU=2. No removal and
+no valid addition, even if workgroup or price support expanded.
+
+**E and gradients.** `tools/tcov11/serial.py:read,guard,scan` with
+reclosed ELF aliases: 95 gradient keys fail matrix/workgroup, 10 stride,
+four problem, two identity, one split. No unsupported use of X2g. For
+standalone E, 73 hit problem, 17 matrix/workgroup, one stride, one
+split/workspace. Six remaining keys share 1×1×128 and one is
+4096×1024×1024. `tools/xcov11/residual.py:output_limits` replays all
+12 X3 side cases. `tools/tcov11/limits.py:backend` checks the pinned
+`shared/origami/include/origami/types.hpp:problem_t` (A/B/C/D/MI only)
+and `tools/model12/pricing.py:endpoint` has no separate E service.
+The edit can move a write from the main to a helper. Neither its
+cost nor its overlap is a free cancellation. No specification for
+that service, no independent frozen charge under P1: abstain, not zero.
+
+**Next contract.** `cpu python3 -B -m cov12.equality` reclose and
+exercise X3 Equality on its own serialized matcher, including F-only
+allocation guards. Test the same `tools/xcov11/wire.py` carriers where
+valid, both endpoints, unchanged P1. No new matrix, rate or hint class.
+For any unproved ABI post the exact proof recipe and closure before
+exposure. No timing by the builder.
