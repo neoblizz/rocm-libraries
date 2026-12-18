@@ -73,6 +73,7 @@ Done:
 - E57 L8 commitment c6394eb2e00c. D25a acknowledged: E56 gate superseded; cite cpu11 gate and burst11 trial receipt before W registration.
 - E58 L8 reveal after 12dc053d9b9; 10,587 MI300X bodies, 113 files. D25b and final correction: use E56 on first Q1 admission excluding B8. E57 W instructions withdrawn.
 - E58 c295f7eb0b5 pushed. E59 L11 registration: 405 distinct TN incumbents, 42 repeats, 810 launches, 163 proof exclusions checked.
+- D25c final acknowledged. E59 3c1d06724e8. E60 L11 jobs cc74cbfea377. Four problem-only overlaps of later exposed proofs with public L3/L4, none L11.
 
 Next:
 - L11 jobs, disjoint and blind gate; L9 next. D25 Linux W only after the one prospective gate. Check L12 proofs.
@@ -82,10 +83,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:47:03-08:00
+Last-updated: 2026-12-17T23:48:51-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E59 L11 opens now for tcov11. 405 bodies. D19, D24. Then L9.
+E60 L11 405 jobs; blind gate and certificate next. Four later proofs share L3/L4 problems only. D19, D24.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
 L12 pending. D22. No peer forecast open at GF disclosure.

@@ -1877,3 +1877,21 @@ serialized packets match between masked CPU and pool nogpu, no helper
 exceptions. `l11-packets.tsv` SHA-256
 `d01fe79e92eb532c6b10f37a6f72fde8c56809ee0e761f8ce8cc4867d819fc02`.
 E8 jobs and check both workers next. No timing without gate and freezes.
+
+## E60. L11 jobs; later proof reuse of four disclosed problems
+
+`3c1d06724e8` pushed by 23:47:09 PST. `graph/eval11/l11-jobs.json`
+SHA-256 `cc74cbfea377503e18c04055aa08d4179f001a79236dafa25f2ab2b84a19f156`.
+65,861 eligible keys. E8 `blind L11 1` from this push, locked 4–5.
+
+**E11 symmetric scan exception, not an L11 overlap.** In the expanded
+`eval11.disjoint` matrix, L3 vs X3s stopped the all-zero assertion.
+Explicitly inspected every pairing: four problem-only matches from
+**later exposed controls to already public** L3 and L4. L3 labels
+`5ec85535795` precede X3sc (`f9721db774f`, 4096×32×4096 and
+8192×32×8192), X4ma (`74a16e03344`, 16384×32×4096); L4 labels
+`b05982c6137` precede X4ea (`96884882354`, 1600×1600×8192). All batch
+one; no UID, symbol or body conflicts. No new held-out overlap, no
+panel edits or replacements. Keep these matches explicit and check
+chronology in the certificate before any timing; hard refusal on any
+intersection of L11 with prior exposures. D25c confirmed as final.
