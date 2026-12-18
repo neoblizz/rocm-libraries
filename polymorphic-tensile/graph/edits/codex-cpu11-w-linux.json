@@ -1,0 +1,298 @@
+{
+  "edges": [
+    "codegen:WorkGroupMapping->WGM_POSITIVE_VALU",
+    "der:WorkGroupMapping->TILE_ORDER",
+    "perf:TILE_ORDER->L2_SERVICE+LOWER_SERVICE",
+    "perf:WGM_POSITIVE_VALU->SETUP_ISSUE",
+    "perf:WGM_POSITIVE_VALU,RESIDENT_WORKERS->SETUP_DEPENDENCY",
+    "perf:max(SETUP_ISSUE,SETUP_DEPENDENCY)+TRAFFIC_TIME->TIME"
+  ],
+  "edit_ops": [
+    "set(WorkGroupMapping=1)",
+    "add_probe(WGM_SHADOW)",
+    "add_hypothesis(SETUP_DEPENDENCY)"
+  ],
+  "evidence": {
+    "graph/cpu11/w-pilot-forecast.jsonl": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
+    "graph/cpu11/w-pilot.json": "0574c716fa2429a241b05f63e874e6aa2a6efdcdc807cd616b66519779354de9",
+    "graph/cpu11/w-support.json": "9f9bf11b4af13b804b554e07989bddefd8c32375b948dc4e3cf9788b8dcb3acf",
+    "graph/edits/codex-cpu11-w-pilot.json": "01ffcf0ea655ce98ddb8c999892960255ada3bf699cd561448391574948d5428",
+    "graph/graph-v2.json": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+    "graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "tools/cpu11/contrast.py": "82b69165627ac32c9573b92ae80fa933d4cee42d782c95301fc1bf8fd781c4d6",
+    "tools/cpu11/forecast.py": "cc827b0bbf10a9d9406b5394af9baaceb35c7838f5916d80fb5add85a4b63767",
+    "tools/cpu11/w2.py": "2c412203be1996586275f38a71123a453ff89536c785176decd35814516f5d92",
+    "tools/cpu11/wire.py": "79f1182b56a0241757808872cf02978bfc93c83fabcb125c8790f1daf585e583"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "WorkGroupMapping",
+    "WGM_POSITIVE_VALU",
+    "SETUP_ISSUE",
+    "RESIDENT_WORKERS",
+    "SETUP_DEPENDENCY",
+    "TILE_ORDER",
+    "L2_SERVICE",
+    "LOWER_SERVICE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "chain_cycles": 462,
+    "contrasts": [
+      "B/N",
+      "J/G",
+      "H/G",
+      "J/H",
+      "G/N",
+      "J/B",
+      "U/N"
+    ],
+    "counter_signs": {
+      "s000": {
+        "code": "d0dfa48d797084e8bbfb52a67628975a942f6f40312a0580cff3d88e47143b4f",
+        "image": "558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b",
+        "signs": {
+          "B/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "G/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "H/G": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "J/B": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "J/G": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "J/H": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "U/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          }
+        },
+        "wave32_per_launch": 1156
+      },
+      "s001": {
+        "code": "59db32bb68deddb8b4b6d802269f038d75e4985a8d6aea8b52d09609e54ba125",
+        "image": "3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23",
+        "signs": {
+          "B/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "G/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "H/G": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "J/B": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "J/G": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "J/H": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "U/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          }
+        },
+        "wave32_per_launch": 1404
+      },
+      "s002": {
+        "code": "e6b2e5c967ce432744825dee8b049b70e9945588595d6f75a950d44f84186ae2",
+        "image": "2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816",
+        "signs": {
+          "B/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "G/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "H/G": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "J/B": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "J/G": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 1,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "J/H": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "U/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          }
+        },
+        "wave32_per_launch": 572
+      },
+      "s003": {
+        "code": "770b21cfb81bb65d6c39f6ec67a178f80f74a8b19904db71d3a2a54bf52cfcbd",
+        "image": "b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f",
+        "signs": {
+          "B/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "G/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "H/G": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "J/B": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          },
+          "J/G": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "J/H": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": -1,
+            "SQ_WAVES": 0
+          },
+          "U/N": {
+            "GL2C_EA_RDREQ": 0,
+            "GL2C_MISS": 0,
+            "SQ_INSTS_VALU": 0,
+            "SQ_WAVES": 0
+          }
+        },
+        "wave32_per_launch": 704
+      }
+    },
+    "meaning": "Directions only. Zero means no modeled shift, not a zero raw count. No operand filter, event-to-byte conversion or clock calibration.",
+    "methods": [
+      "zero",
+      "stock",
+      "issue",
+      "traffic",
+      "total"
+    ],
+    "native": "43941be1dd518a18b62be68ca57557768a793f8b",
+    "path": "Warm Origami traffic at selected coordinates + positive-path max(issue, 462 * ceil(grid/resident)); subtract before on the same kernel",
+    "prices": "graph/cpu11/w-pilot-forecast.jsonl",
+    "primary": "refuse if G/N or J/B clears both floors twice with same sign on a body or panel medians both exceed .035 in absolute value with same sign; no equivalence inference",
+    "projected_from": {
+      "GL2C_EA_RDREQ": "dram_read_bytes",
+      "GL2C_MISS": "l2_miss_bytes",
+      "SQ_INSTS_VALU": "valu_instructions"
+    },
+    "units": "cycles and ln(after/before), positive slower"
+  },
+  "protocol": {
+    "arms": "N native 8, B native 1, G guarded 8, H guarded 8 work 1 order, J guarded 1, U N clone",
+    "between": "per contrast max(.035, median absolute first-repeat gap excluding this body)",
+    "blocks": "12 rotated mirrors; 4 checked warmups + 1 checked event in each of 144 slots",
+    "controls": "refuse if G/N or J/B clears both floors twice with same sign on a body or panel medians both exceed .035 in absolute value with same sign; no equivalence inference",
+    "counters": "Separate from events. 760 dispatches, ordinals 45:760:5; raw sums once. Two passes. Require same sign and larger absolute shift than each of U/N, G/N and J/B on both. Otherwise inconclusive.",
+    "dispatch": false,
+    "gate": "exact, rows, columns, mixed, two poisons, bitwise D; same bytes except traversal at offset 8",
+    "log": "median of paired differences of mirror-mean logarithms; after minus before",
+    "repeat": "all gate, all first, all repeat, fresh processes; no substitutions",
+    "resolution": "S9.3; for changes under 3% also require the same resolved direction on the repeat",
+    "scope": "Four exposed controls only; no pricing, pooling or transfer.",
+    "secondaries": "all contrasts, clone, controls, repeats, sign, rank, S9.3/S9.4, K and work margins",
+    "within": "max of U/N SD and median absolute block difference, median absolute mirror gap on each arm"
+  },
+  "regime": {
+    "arch": "gfx1201",
+    "assignment": "StaticGrid",
+    "batch": 1,
+    "count": 4,
+    "discovery": "5334d0c7f77b83724c9dabe9f7418dba73dd4454",
+    "freeze": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+    "gsu": 1,
+    "listed_sha256": "50cfa26a40e1bc39be829722456b51f6742c0531a2144379443ccd9aa566c2b9",
+    "lsu": 1,
+    "platform": "native Linux ROCm 7.1, 9070 XT; not the workstation",
+    "population": "exposed controls only, no fitting or validation",
+    "starts": 1,
+    "wire": "642b61c0efad62dd36332b87ec6eaf4a5894719f"
+  },
+  "session": "codex-cpu11"
+}

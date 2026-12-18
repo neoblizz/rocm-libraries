@@ -1,0 +1,28 @@
+{
+  "abort_under_gib": 1,
+  "attempt": "W1b",
+  "command": "python3 -B -m cpu11.pilot run PHASE REVIEWED_STEERING_SHA",
+  "failed_attempt_sha256": "19275886503a62b226ae457a4e81e5705a9e7b42aa741755df96c2f0a0af5c9c",
+  "forecast": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+  "inputs": {
+    "graph/cpu11/w-pilot-forecast.jsonl": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
+    "graph/cpu11/w-pilot.json": "0574c716fa2429a241b05f63e874e6aa2a6efdcdc807cd616b66519779354de9",
+    "graph/edits/codex-cpu11-w-pilot.json": "01ffcf0ea655ce98ddb8c999892960255ada3bf699cd561448391574948d5428"
+  },
+  "phases": [
+    "gate",
+    "first",
+    "repeat"
+  ],
+  "scope": "S15, all four exposed gates and two full passes; no first-attempt data, no substitution",
+  "source": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/cpu11/contrast.py": "82b69165627ac32c9573b92ae80fa933d4cee42d782c95301fc1bf8fd781c4d6",
+    "tools/cpu11/pilot.py": "c3c8d6a5b94f6982cc7e9e054a17634fad2959bf1a7a1faa564ad93e10d86183",
+    "tools/cpu11/pilot_score.py": "be6270691f6268f3a861d7d2f934f0ede5009bdf9b275ed4c808147d641311de",
+    "tools/cpu11/w2.py": "2c412203be1996586275f38a71123a453ff89536c785176decd35814516f5d92",
+    "tools/cpu11/wire.py": "79f1182b56a0241757808872cf02978bfc93c83fabcb125c8790f1daf585e583"
+  },
+  "storage_min_gib": 4
+}

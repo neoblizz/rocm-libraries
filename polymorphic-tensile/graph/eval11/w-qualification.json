@@ -1,0 +1,23 @@
+{
+  "schema": "eval11/w-qualification/1",
+  "authority": "S19 D25",
+  "owner": "codex-burst11",
+  "venue": "one Q1-admitted native Linux gfx1201 node and device; fixed opaque identity across controls and W",
+  "deadline": "2026-12-18T03:30:00-08:00",
+  "prerequisite": "This ptq seal and the exact burst11 ptslurm command freeze must be on origin before the qualification events",
+  "pilot": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+  "jobs": "polymorphic-tensile/graph/cpu11/w-pilot.json",
+  "method": "03a670a9f5e05483bbc43ce60efb1dc59225b983",
+  "observer": "polymorphic-tensile/tools/cpu11/contrast.py:measure,panel",
+  "population": ["s000", "s001", "s002", "s003"],
+  "design": "complete wire gates, all first then all repeat, fresh processes, unprofiled, 12 mirrored blocks per body per pass, fixed original wire order 11008",
+  "contrast": "U/N",
+  "units": "natural log of after/before event latency",
+  "median_absolute_log_per_pass_at_most": 0.01,
+  "median_absolute_paired_log_gap_at_most": 0.02,
+  "absolute_gap_of_signed_panel_medians_at_most": 0.02,
+  "median_within_body_block_sample_sd_per_pass_at_most": 0.02,
+  "endpoint_controls": "require W1 G/N and J/B veto clear, including both-pass body and panel rules",
+  "rule": "all conditions jointly on all four controls; independent fresh qualification only; no filtering, node shopping, retry or threshold change",
+  "refusal": "if not passed by deadline, no W timing this phase; keep all 96 as fresh supply; no workstation fallback"
+}

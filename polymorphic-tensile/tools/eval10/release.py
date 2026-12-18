@@ -34,6 +34,11 @@ BLIND = {'E': '749d0a976ef', 'F': '02b0700c7d6', 'G': '7e93a8b066e', 'L': '02708
 
 def publication(branch, revision):
     require(branch in (timed.OWN, timed.PEER) and re.fullmatch('[a-f0-9]{10,40}', revision), 'unrecognized origin')
+    return origin_push(branch, revision)
+
+
+def origin_push(branch, revision):
+    require(re.fullmatch('origin/pt/[a-z0-9-]+', branch) and re.fullmatch('[a-f0-9]{10,40}', revision), 'origin ref')
     name = branch.split('/', 1)[1]
     git('fetch', '-q', 'origin', name)
     pin = git('rev-parse', '--verify', revision + '^{commit}')

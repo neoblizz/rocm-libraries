@@ -1,0 +1,1544 @@
+{
+  "admission": {
+    "gate_jobs": {
+      "wh-gate-01": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 19.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 17.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96.0,
+            "minimum": 96,
+            "n": 206
+          },
+          "samples": 206,
+          "sclk_mhz": {
+            "maximum": 2246,
+            "median": 64.0,
+            "minimum": 0,
+            "n": 206
+          }
+        },
+        "end": "2026-12-18T04:10:33.529659-05:00",
+        "job": "68905788",
+        "ledger_pair_sha256": "50929abe4662128ffe10534eb1209898c7ab140509e7f656ae3124d8d5b3827a",
+        "prior": {
+          "commit": "2da70e82ab04e7e8a38d0da70d342dda26980b2d",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-gate.json",
+          "sha256": "c14fdecf5b1ff7776379f4c7fb26928e6c8a9c561a7ca45bf61d2957cb2ee8a7"
+        },
+        "receipt_sha256": "657cacdc3818f20f2682707232ac7a35c5b582f23f13e724ce06a954231370bb",
+        "start": "2026-12-18T04:09:44.363816-05:00"
+      },
+      "wh-gate-02": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 11.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 11.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1258,
+            "median": 96.0,
+            "minimum": 96,
+            "n": 246
+          },
+          "samples": 246,
+          "sclk_mhz": {
+            "maximum": 2144,
+            "median": 52.0,
+            "minimum": 0,
+            "n": 246
+          }
+        },
+        "end": "2026-12-18T04:17:39.305926-05:00",
+        "job": "68905814",
+        "ledger_pair_sha256": "5f437f30205990da32bb326a47baa9a75871f59a88eafdef003edf4893c3f5f8",
+        "prior": {
+          "commit": "2da70e82ab04e7e8a38d0da70d342dda26980b2d",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-gate.json",
+          "sha256": "c14fdecf5b1ff7776379f4c7fb26928e6c8a9c561a7ca45bf61d2957cb2ee8a7"
+        },
+        "receipt_sha256": "23da77800e9a69be61de4a41db7ff81994fbdb41e37f1543b6e58bb86bc15714",
+        "start": "2026-12-18T04:16:33.330075-05:00"
+      },
+      "wh-gate-03": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 11.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 10.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96,
+            "minimum": 96,
+            "n": 175
+          },
+          "samples": 175,
+          "sclk_mhz": {
+            "maximum": 2181,
+            "median": 94,
+            "minimum": 0,
+            "n": 175
+          }
+        },
+        "end": "2026-12-18T04:18:53.993270-05:00",
+        "job": "68905839",
+        "ledger_pair_sha256": "be269d9e1c2aa32baa0c3940e8593b12cefc147ca901790bb62809e031baa335",
+        "prior": {
+          "commit": "2da70e82ab04e7e8a38d0da70d342dda26980b2d",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-gate.json",
+          "sha256": "c14fdecf5b1ff7776379f4c7fb26928e6c8a9c561a7ca45bf61d2957cb2ee8a7"
+        },
+        "receipt_sha256": "08b6057776c38d0c8eb7a2e2d5217c435e3686659a6f9a90ee0514bf4349c9e9",
+        "start": "2026-12-18T04:18:08.833904-05:00"
+      },
+      "wh-gate-04": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 11.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 11.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96.0,
+            "minimum": 96,
+            "n": 148
+          },
+          "samples": 148,
+          "sclk_mhz": {
+            "maximum": 2295,
+            "median": 924.0,
+            "minimum": 0,
+            "n": 148
+          }
+        },
+        "end": "2026-12-18T04:20:55.104148-05:00",
+        "job": "68905874",
+        "ledger_pair_sha256": "ba6979ea538d3f63b2c701593c5111734ffd0d4b55873f48b8cff4e539fe8e77",
+        "prior": {
+          "commit": "ce07ae851924bbc8139e614822b1ea5253e23271",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-gate.json",
+          "sha256": "c14fdecf5b1ff7776379f4c7fb26928e6c8a9c561a7ca45bf61d2957cb2ee8a7"
+        },
+        "receipt_sha256": "4dd24d98826a6460a0fbc1eaeb0645a2c38bcc1c1d9920813f0f7a03e6062153",
+        "start": "2026-12-18T04:20:19.744717-05:00"
+      }
+    },
+    "gate_sha256": "6144c134a6c68bc1ae471c9b804f2188c31e8239bc1978321857b5e65f31c1fe",
+    "headers_sha256": "f8b792bf19eddfcfbc438f8a66b18f788fdae9b48b83420a66874ad5fd901a74",
+    "release": {
+      "commit": "40597fc501a688216d7776d98bb0cbb5cd96e835",
+      "prediction": "polymorphic-tensile/graph/eval11/w-release.json",
+      "sha256": "c1f25f118dc5e6213fccc87178f0dc7ad7cc5bc316048868e12e0dbeaf89e94d"
+    },
+    "runner_gates_sha256": "6b930a9c6dcc0d758434ce9c47468b4d72bf84fbe21650859be7d13984505b4c"
+  },
+  "disclosure": {
+    "commitment_commit": "c77fdd7c51cd5fa5917408b5fba4049df4f44daf",
+    "commitment_pushed": "2026-12-18T01:55:55-08:00",
+    "forecasts": {
+      "codex-cpu11": "5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef"
+    },
+    "gate_fingerprint_changes": [],
+    "labels_sha256": "ae0e4e353fcef63e0e554812f6a7bb23f5991662c5e7927ca23b563bb1370704",
+    "panels": [
+      "A",
+      "GF",
+      "L11",
+      "L12",
+      "L13",
+      "L14",
+      "L3",
+      "L4",
+      "L5",
+      "L6",
+      "L7",
+      "L8",
+      "L9",
+      "W"
+    ],
+    "receipt_commit": "40597fc501a688216d7776d98bb0cbb5cd96e835",
+    "release": "ca1942c3d268535e9f7c7b233b87346b2f53abe3",
+    "release_sha256": "c1f25f118dc5e6213fccc87178f0dc7ad7cc5bc316048868e12e0dbeaf89e94d",
+    "score_sha256": "61b42eea4d9ad7fb1db446bddd994c469bd9bae74adfda3a917856975e9416d1",
+    "timing_revision": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+    "trace_sha256": "d0c24d1792c7ea29ddf5bbae240d48662c539b88dc18f391dbd1920f44a0f292"
+  },
+  "evidence": {
+    "forecast": {
+      "commit": "b841f74aa3415b66a2237e05935ac57ce46d4234",
+      "prediction": "polymorphic-tensile/graph/cpu11/held-w.json",
+      "sha256": "5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef"
+    },
+    "gate": {
+      "commit": "2da70e82ab04e7e8a38d0da70d342dda26980b2d",
+      "prediction": "polymorphic-tensile/graph/burst11/wh-gate.json",
+      "sha256": "c14fdecf5b1ff7776379f4c7fb26928e6c8a9c561a7ca45bf61d2957cb2ee8a7"
+    },
+    "graph": {
+      "commit": "b841f74aa3415b66a2237e05935ac57ce46d4234",
+      "prediction": "polymorphic-tensile/graph/edits/codex-cpu11-w-forecast.json",
+      "sha256": "580618afc6984305bdbc1f4af330c171b0fc457f29530d4d36c0201716ce983d"
+    },
+    "images_sha256": "87757541de2a124084e0efd493709b36d52cae310b621ab5e5e46c173ba043c0",
+    "pushed": "2026-12-18T01:10:12-08:00",
+    "registered": "2026-12-18T01:07:41-08:00",
+    "witness": {
+      "commit": "fce8dfd0999792f49b0d8c973a5fc13eec6fcd21",
+      "prediction": "polymorphic-tensile/graph/eval11/w-forecast.json",
+      "sha256": "a8e81c73baad44951dd657cb6d027e8210795768d81f930fe68593823662a4ec"
+    },
+    "worker_sha256": "5a2cdf1138406ef6bf945ef2a3efad9fe58f2b9a0d59bddf603c3f12b021dfdf"
+  },
+  "panel": "W",
+  "schema": "cpu11/w-score/1",
+  "score": {
+    "comparison": {
+      "issue": {
+        "gap": -0.012860905656871844,
+        "interval": [
+          -0.01800453568422656,
+          -0.0084758624020939
+        ],
+        "passed": true
+      },
+      "zero": {
+        "gap": -0.018512788203701988,
+        "interval": [
+          -0.02250962956922772,
+          -0.013832368507111918
+        ],
+        "passed": true
+      }
+    },
+    "contrasts": {
+      "B/N": {
+        "both": 31,
+        "median_abs_gap": 0.002367701743830608,
+        "median_log": [
+          -0.02871198954364229,
+          -0.028509802748377444
+        ],
+        "median_log_ci95": [
+          -0.03339630184537379,
+          -0.023845587590112016
+        ],
+        "methods": {
+          "issue": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 96,
+            "median_abs_error": 0.025904105390979083,
+            "median_observed": -0.02871198954364229,
+            "median_prediction": -0.006572552528442941,
+            "n": 96,
+            "precision": 0.34375,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.9166666666666666,
+            "sign_hits": 33,
+            "spearman": 0.5778251367441758,
+            "wins": 33
+          },
+          "stock": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.03155598793780923,
+            "median_observed": -0.02871198954364229,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "total": {
+            "above_twice_between": 12,
+            "above_wins": 11,
+            "calls": 96,
+            "median_abs_error": 0.013043199734107239,
+            "median_observed": -0.02871198954364229,
+            "median_prediction": -0.03457763422950352,
+            "n": 96,
+            "precision": 0.34375,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.9166666666666666,
+            "sign_hits": 33,
+            "spearman": 0.4020241312608031,
+            "wins": 33
+          },
+          "traffic": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.03155598793780923,
+            "median_observed": -0.02871198954364229,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "zero": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.03155598793780923,
+            "median_observed": -0.02871198954364229,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          }
+        },
+        "resolved": 36
+      },
+      "G/N": {
+        "both": 0,
+        "median_abs_gap": 0.0016329278815473414,
+        "median_log": [
+          0.0007395644214095443,
+          1.9442062827557116e-05
+        ],
+        "median_log_ci95": [
+          7.210757353437458e-06,
+          0.0012594581072558064
+        ],
+        "methods": {
+          "issue": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.001731556109857979,
+            "median_observed": 0.0007395644214095443,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "stock": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.001731556109857979,
+            "median_observed": 0.0007395644214095443,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "total": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.001731556109857979,
+            "median_observed": 0.0007395644214095443,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "traffic": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.001731556109857979,
+            "median_observed": 0.0007395644214095443,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "zero": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.001731556109857979,
+            "median_observed": 0.0007395644214095443,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          }
+        },
+        "resolved": 0
+      },
+      "H/G": {
+        "both": 6,
+        "median_abs_gap": 0.0026273406031843693,
+        "median_log": [
+          0.0011182681814565498,
+          0.0016521792505496125
+        ],
+        "median_log_ci95": [
+          5.027925977063702e-07,
+          0.00278941796677179
+        ],
+        "methods": {
+          "issue": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0031422148245684456,
+            "median_observed": 0.0011182681814565498,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 6,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "stock": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0031422148245684456,
+            "median_observed": 0.0011182681814565498,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 6,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "total": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0031422148245684456,
+            "median_observed": 0.0011182681814565498,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 6,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "traffic": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0031422148245684456,
+            "median_observed": 0.0011182681814565498,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 6,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "zero": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0031422148245684456,
+            "median_observed": 0.0011182681814565498,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 6,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          }
+        },
+        "resolved": 6
+      },
+      "J/B": {
+        "both": 0,
+        "median_abs_gap": 0.0017436486436173126,
+        "median_log": [
+          0.0007635993145359565,
+          -0.0005072570738585691
+        ],
+        "median_log_ci95": [
+          7.809497602151438e-06,
+          0.0013386931602492602
+        ],
+        "methods": {
+          "issue": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0017108525637614669,
+            "median_observed": 0.0007635993145359565,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "stock": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0017108525637614669,
+            "median_observed": 0.0007635993145359565,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "total": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0017108525637614669,
+            "median_observed": 0.0007635993145359565,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "traffic": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0017108525637614669,
+            "median_observed": 0.0007635993145359565,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "zero": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0017108525637614669,
+            "median_observed": 0.0007635993145359565,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          }
+        },
+        "resolved": 0
+      },
+      "J/G": {
+        "both": 29,
+        "median_abs_gap": 0.0019647141260037415,
+        "median_log": [
+          -0.029939206855373324,
+          -0.029602875821200247
+        ],
+        "median_log_ci95": [
+          -0.033859401932536226,
+          -0.026585451249244718
+        ],
+        "methods": {
+          "issue": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 96,
+            "median_abs_error": 0.027049095043075636,
+            "median_observed": -0.029939206855373324,
+            "median_prediction": -0.006572552528442941,
+            "n": 96,
+            "precision": 0.34375,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.9166666666666666,
+            "sign_hits": 33,
+            "spearman": 0.5899349600322088,
+            "wins": 33
+          },
+          "stock": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.03231863315803518,
+            "median_observed": -0.029939206855373324,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "total": {
+            "above_twice_between": 12,
+            "above_wins": 11,
+            "calls": 96,
+            "median_abs_error": 0.01164757491284895,
+            "median_observed": -0.029939206855373324,
+            "median_prediction": -0.03457763422950352,
+            "n": 96,
+            "precision": 0.34375,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.9166666666666666,
+            "sign_hits": 33,
+            "spearman": 0.41906370839018603,
+            "wins": 33
+          },
+          "traffic": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.03231863315803518,
+            "median_observed": -0.029939206855373324,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "zero": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.03231863315803518,
+            "median_observed": -0.029939206855373324,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 36,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          }
+        },
+        "resolved": 36
+      },
+      "J/H": {
+        "both": 26,
+        "median_abs_gap": 0.002137432509555781,
+        "median_log": [
+          -0.03022956613144767,
+          -0.03024238098924026
+        ],
+        "median_log_ci95": [
+          -0.03395679856824714,
+          -0.025835582244600364
+        ],
+        "methods": {
+          "issue": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 96,
+            "median_abs_error": 0.02540515642568489,
+            "median_observed": -0.03022956613144767,
+            "median_prediction": -0.006572552528442941,
+            "n": 96,
+            "precision": 0.34375,
+            "precision_gate": false,
+            "resolved": 33,
+            "s94_count": 0,
+            "sign_accuracy": 1.0,
+            "sign_hits": 33,
+            "spearman": 0.5860543892082564,
+            "wins": 33
+          },
+          "stock": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.031210553664405505,
+            "median_observed": -0.03022956613144767,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 33,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "total": {
+            "above_twice_between": 12,
+            "above_wins": 11,
+            "calls": 96,
+            "median_abs_error": 0.011440765229064119,
+            "median_observed": -0.03022956613144767,
+            "median_prediction": -0.03457763422950352,
+            "n": 96,
+            "precision": 0.34375,
+            "precision_gate": false,
+            "resolved": 33,
+            "s94_count": 0,
+            "sign_accuracy": 1.0,
+            "sign_hits": 33,
+            "spearman": 0.4017053175167422,
+            "wins": 33
+          },
+          "traffic": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.031210553664405505,
+            "median_observed": -0.03022956613144767,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 33,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "zero": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.031210553664405505,
+            "median_observed": -0.03022956613144767,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 33,
+            "s94_count": 0,
+            "sign_accuracy": 0.0,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          }
+        },
+        "resolved": 33
+      },
+      "U/N": {
+        "both": 0,
+        "median_abs_gap": 0.002283538044681066,
+        "median_log": [
+          0.00024816416314543677,
+          -1.1172274428150608e-05
+        ],
+        "median_log_ci95": [
+          0.0,
+          0.0008007148984487955
+        ],
+        "methods": {
+          "issue": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0015767181391024288,
+            "median_observed": 0.00024816416314543677,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "stock": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0015767181391024288,
+            "median_observed": 0.00024816416314543677,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "total": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0015767181391024288,
+            "median_observed": 0.00024816416314543677,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "traffic": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0015767181391024288,
+            "median_observed": 0.00024816416314543677,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          },
+          "zero": {
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "median_abs_error": 0.0015767181391024288,
+            "median_observed": 0.00024816416314543677,
+            "median_prediction": 0.0,
+            "n": 96,
+            "precision": null,
+            "precision_gate": false,
+            "resolved": 0,
+            "s94_count": 0,
+            "sign_accuracy": null,
+            "sign_hits": 0,
+            "spearman": null,
+            "wins": 0
+          }
+        },
+        "resolved": 0
+      }
+    },
+    "control_failures": [],
+    "controls_clear": true,
+    "diagnostics": {
+      "B/N": {
+        "confirmed_faster": 28,
+        "median_floors": {
+          "between": 0.035,
+          "floor": 0.035,
+          "within": 0.01002435011888803
+        },
+        "resolved_faster": 33
+      },
+      "G/N": {
+        "confirmed_faster": 0,
+        "median_floors": {
+          "between": 0.035,
+          "floor": 0.035,
+          "within": 0.010265804568002416
+        },
+        "resolved_faster": 0
+      },
+      "H/G": {
+        "confirmed_faster": 1,
+        "median_floors": {
+          "between": 0.035,
+          "floor": 0.035,
+          "within": 0.010884232637872663
+        },
+        "resolved_faster": 1
+      },
+      "J/B": {
+        "confirmed_faster": 0,
+        "median_floors": {
+          "between": 0.035,
+          "floor": 0.035,
+          "within": 0.010404804421052051
+        },
+        "resolved_faster": 0
+      },
+      "J/G": {
+        "confirmed_faster": 26,
+        "median_floors": {
+          "between": 0.035,
+          "floor": 0.035,
+          "within": 0.010559599929623499
+        },
+        "resolved_faster": 33
+      },
+      "J/H": {
+        "confirmed_faster": 26,
+        "median_floors": {
+          "between": 0.035,
+          "floor": 0.035,
+          "within": 0.010959502552456844
+        },
+        "resolved_faster": 33
+      },
+      "U/N": {
+        "confirmed_faster": 0,
+        "median_floors": {
+          "between": 0.035,
+          "floor": 0.035,
+          "within": 0.009917597118334731
+        },
+        "resolved_faster": 0
+      }
+    },
+    "dispatch": false,
+    "margins": {
+      "K=16": {
+        "above_twice_between": 0,
+        "above_wins": 0,
+        "calls": 2,
+        "median_abs_error": 0.0021596793358774485,
+        "median_observed": -0.024377192797035097,
+        "median_prediction": -0.026536872132912545,
+        "n": 2,
+        "precision": 0.0,
+        "precision_gate": false,
+        "resolved": 0,
+        "s94_count": 0,
+        "sign_accuracy": null,
+        "sign_hits": 0,
+        "spearman": 0.9999999999999999,
+        "wins": 0
+      },
+      "K=32": {
+        "above_twice_between": 7,
+        "above_wins": 7,
+        "calls": 12,
+        "median_abs_error": 0.016591479599884787,
+        "median_observed": -0.05126787574502201,
+        "median_prediction": -0.0739273385578385,
+        "n": 12,
+        "precision": 0.6666666666666666,
+        "precision_gate": false,
+        "resolved": 8,
+        "s94_count": 0,
+        "sign_accuracy": 1.0,
+        "sign_hits": 8,
+        "spearman": 0.920670718462285,
+        "wins": 8
+      },
+      "K=64": {
+        "above_twice_between": 5,
+        "above_wins": 4,
+        "calls": 82,
+        "median_abs_error": 0.012791422135189225,
+        "median_observed": -0.027451398400161975,
+        "median_prediction": -0.03257672632759517,
+        "n": 82,
+        "precision": 0.3048780487804878,
+        "precision_gate": false,
+        "resolved": 28,
+        "s94_count": 0,
+        "sign_accuracy": 0.8928571428571429,
+        "sign_hits": 25,
+        "spearman": 0.24350950132579008,
+        "wins": 25
+      },
+      "all": {
+        "above_twice_between": 12,
+        "above_wins": 11,
+        "calls": 96,
+        "median_abs_error": 0.013043199734107239,
+        "median_observed": -0.02871198954364229,
+        "median_prediction": -0.03457763422950352,
+        "n": 96,
+        "precision": 0.34375,
+        "precision_gate": false,
+        "resolved": 36,
+        "s94_count": 0,
+        "sign_accuracy": 0.9166666666666666,
+        "sign_hits": 33,
+        "spearman": 0.4020241312608031,
+        "wins": 33
+      },
+      "work=original": {
+        "above_twice_between": 0,
+        "above_wins": 0,
+        "calls": 3,
+        "median_abs_error": 0.011584465385802725,
+        "median_observed": -0.017353674417025955,
+        "median_prediction": -0.027093211278317996,
+        "n": 3,
+        "precision": 0.0,
+        "precision_gate": false,
+        "resolved": 1,
+        "s94_count": 0,
+        "sign_accuracy": 0.0,
+        "sign_hits": 0,
+        "spearman": 0.5,
+        "wins": 0
+      },
+      "work=short": {
+        "above_twice_between": 12,
+        "above_wins": 11,
+        "calls": 93,
+        "median_abs_error": 0.013139540796702612,
+        "median_observed": -0.02899561927480221,
+        "median_prediction": -0.03459289205427981,
+        "n": 93,
+        "precision": 0.3548387096774194,
+        "precision_gate": false,
+        "resolved": 35,
+        "s94_count": 0,
+        "sign_accuracy": 0.9428571428571428,
+        "sign_hits": 33,
+        "spearman": 0.3995209904839907,
+        "wins": 33
+      }
+    },
+    "passed": true,
+    "primary": {
+      "contrast": "B/N",
+      "draws": 10000,
+      "estimator": "total",
+      "interval": "paired percentile 95%, numpy default_rng integers over bodies with replacement",
+      "n": 96,
+      "pass_iff": "complete gates, two passes and valid controls; both upper bounds strictly below zero",
+      "references": [
+        "zero",
+        "issue"
+      ],
+      "seed": 11020,
+      "statistic": "median absolute error difference on paired first-pass log latency ratios"
+    }
+  },
+  "timing": {
+    "authority_pushed": "2026-12-18T01:27:06-08:00",
+    "timed": {
+      "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+      "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+      "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397"
+    },
+    "timing_jobs": {
+      "wh-first-01": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 10.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 9.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1258,
+            "median": 96.0,
+            "minimum": 96,
+            "n": 214
+          },
+          "samples": 214,
+          "sclk_mhz": {
+            "maximum": 3253,
+            "median": 847.0,
+            "minimum": 0,
+            "n": 214
+          }
+        },
+        "end": "2026-12-18T04:33:11.608569-05:00",
+        "job": "68905932",
+        "ledger_pair_sha256": "9f459683d69be936817dee1ae296643bc91b249f164c7af3fa5bfe9525408dd9",
+        "prior": {
+          "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+          "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+          "submitted_from": "d5bff977b4763ba897a4c351a1952ab75cd7ead5"
+        },
+        "receipt_sha256": "8485a09df68e357e3a02b84e97ec0dda363a881cfa81b9c69dd09c6c53373606",
+        "start": "2026-12-18T04:32:18.099717-05:00"
+      },
+      "wh-first-02": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 4.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 4.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96,
+            "minimum": 96,
+            "n": 233
+          },
+          "samples": 233,
+          "sclk_mhz": {
+            "maximum": 3266,
+            "median": 989,
+            "minimum": 0,
+            "n": 233
+          }
+        },
+        "end": "2026-12-18T04:35:12.043453-05:00",
+        "job": "68905937",
+        "ledger_pair_sha256": "dd15eb9c71ac1ab37b71b18ecaa0780966ecaa0fd968dee677db5a7b048f7c1b",
+        "prior": {
+          "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+          "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+          "submitted_from": "d5bff977b4763ba897a4c351a1952ab75cd7ead5"
+        },
+        "receipt_sha256": "79ede0ec312e3fe752f1f1fb953ae9b7a31bd673afb7ce2b2bf9ee5cac730c62",
+        "start": "2026-12-18T04:34:14.952603-05:00"
+      },
+      "wh-first-03": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 9.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 7.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96,
+            "minimum": 96,
+            "n": 245
+          },
+          "samples": 245,
+          "sclk_mhz": {
+            "maximum": 3296,
+            "median": 804,
+            "minimum": 0,
+            "n": 245
+          }
+        },
+        "end": "2026-12-18T04:37:53.076469-05:00",
+        "job": "68905960",
+        "ledger_pair_sha256": "cc183ce65bc4e5b688f22659228d3afef3cf90288cfaf616a293c4fbe3bd8ac6",
+        "prior": {
+          "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+          "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+          "submitted_from": "60733a4fb12c7945026a1e58079be518a1c145d1"
+        },
+        "receipt_sha256": "ae2645f30c77f779947ddd0087a04cc50b33a1e6257a5c6354cbe101e7b68ee4",
+        "start": "2026-12-18T04:36:46.862002-05:00"
+      },
+      "wh-first-04": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 10.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 10.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96,
+            "minimum": 96,
+            "n": 219
+          },
+          "samples": 219,
+          "sclk_mhz": {
+            "maximum": 3205,
+            "median": 798,
+            "minimum": 0,
+            "n": 219
+          }
+        },
+        "end": "2026-12-18T04:39:42.019586-05:00",
+        "job": "68905965",
+        "ledger_pair_sha256": "755c2738dae7ed7b75f99fd982ccbefe40503d9772a2b493d802fae5e2e7b27a",
+        "prior": {
+          "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+          "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+          "submitted_from": "60733a4fb12c7945026a1e58079be518a1c145d1"
+        },
+        "receipt_sha256": "45363868bd2ab8d1aaee9b3d8fc3e552b290d007f1321403cc2bc6c8ca00d92d",
+        "start": "2026-12-18T04:38:47.575832-05:00"
+      },
+      "wh-repeat-01": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 11.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 10.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96,
+            "minimum": 96,
+            "n": 239
+          },
+          "samples": 239,
+          "sclk_mhz": {
+            "maximum": 3253,
+            "median": 562,
+            "minimum": 0,
+            "n": 239
+          }
+        },
+        "end": "2026-12-18T04:44:24.700155-05:00",
+        "job": "68905993",
+        "ledger_pair_sha256": "0df985cdf59d77349136e45816ce09644ff0b63a82f3ba74051499dec3f8f385",
+        "prior": {
+          "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+          "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+          "submitted_from": "a106ec7cd10300a0385b2541b09a25ec85c723e1"
+        },
+        "receipt_sha256": "aaf26063b16c2dcfaf33c14033ab9bbe823bc85d73ff8e2434beee0d37080c94",
+        "start": "2026-12-18T04:43:24.124652-05:00"
+      },
+      "wh-repeat-02": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 11.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 9.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96,
+            "minimum": 96,
+            "n": 231
+          },
+          "samples": 231,
+          "sclk_mhz": {
+            "maximum": 3246,
+            "median": 989,
+            "minimum": 2,
+            "n": 231
+          }
+        },
+        "end": "2026-12-18T04:47:07.932186-05:00",
+        "job": "68906001",
+        "ledger_pair_sha256": "34c5726652a0ddc7202cd83c27a0a8d11367562c20a654488e5e992696ec8b97",
+        "prior": {
+          "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+          "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+          "submitted_from": "a106ec7cd10300a0385b2541b09a25ec85c723e1"
+        },
+        "receipt_sha256": "5b592f179f048c610d462c670879dd9031132779e2cdc8e3d29f99d7f37266af",
+        "start": "2026-12-18T04:46:10.176756-05:00"
+      },
+      "wh-repeat-03": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 5.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 5.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96.0,
+            "minimum": 96,
+            "n": 256
+          },
+          "samples": 256,
+          "sclk_mhz": {
+            "maximum": 3297,
+            "median": 829.5,
+            "minimum": 0,
+            "n": 256
+          }
+        },
+        "end": "2026-12-18T04:49:03.611565-05:00",
+        "job": "68906004",
+        "ledger_pair_sha256": "438909ff28bb65323770cc54b9dbfe7614e8d2038071b6efa3d0ed4f752a2005",
+        "prior": {
+          "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+          "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+          "submitted_from": "a106ec7cd10300a0385b2541b09a25ec85c723e1"
+        },
+        "receipt_sha256": "8defd94fecf6624bf5b603bac85abf0e468b87e2cd840b30cf8104c59af72029",
+        "start": "2026-12-18T04:47:55.134872-05:00"
+      },
+      "wh-repeat-04": {
+        "cards": {
+          "0": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 24.0,
+            "sku": "G2950200"
+          },
+          "1": {
+            "compute_mode": null,
+            "mclk_mhz": 96.0,
+            "memory_mode": null,
+            "power_cap_w": 304.0,
+            "sclk_mhz": 22.0,
+            "sku": "G2950200"
+          }
+        },
+        "clocks": {
+          "mclk_mhz": {
+            "maximum": 1124,
+            "median": 96.0,
+            "minimum": 96,
+            "n": 186
+          },
+          "samples": 186,
+          "sclk_mhz": {
+            "maximum": 3206,
+            "median": 993.5,
+            "minimum": 0,
+            "n": 186
+          }
+        },
+        "end": "2026-12-18T04:52:36.209426-05:00",
+        "job": "68906032",
+        "ledger_pair_sha256": "3aa2a5420de9aebc67355103cd85c1ddffe3691c740e1ab12ba121a4e5c662f6",
+        "prior": {
+          "commit": "d5bff977b4763ba897a4c351a1952ab75cd7ead5",
+          "prediction": "polymorphic-tensile/graph/burst11/wh-timed.json",
+          "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
+          "submitted_from": "a73d26ba7aabefdd090270ccec2d28f9231ba150"
+        },
+        "receipt_sha256": "9e1422d5f06e47b444f1186ca0ef8936a9cd79955dcb5acf7322e82d1d573aa9",
+        "start": "2026-12-18T04:51:53.210605-05:00"
+      }
+    },
+    "timing_pushed": "2026-12-18T01:31:53-08:00",
+    "transport": "dbdee98bad8341af7b95304fd18943204cc77d49",
+    "transport_sha256": "dd4625feca034b07466a0c3972130dee64dde009cb036350eb7eb960ea2f747b"
+  },
+  "units": "ln(after/before), positive slower; first pass for errors; no cross-node pooling"
+}
