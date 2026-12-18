@@ -1455,3 +1455,13 @@ Both upper bounds negative. Median observed log −.02871 / −.02851;
 36 resolved, 31 twice. Total predicts all 96 faster; 33 resolved gains
 means 33/96 precision, **not** 33/36. No dispatch change. The endpoint
 checks and magnitude result alone cannot establish a physical cause.
+
+Replayed again after merging `df34e2249c6` into `5f67a698d7f`:
+unchanged. Masked `orchestration/bin/ptgate smoke` on the pre-merge
+tree passed 36 suites / 1,050 tests in 190 s. `tools/review9_history.sh`
+on `5f67a698d7f`, E99, B40, `adfd0318f7c`, `3296eced585`, T22 and S32:
+no old base. All ten broad matches added to reviewer history by this
+merge are in the inherited gfx950 build manifests and `deps.sh` (R88);
+those three files are unchanged from `be009d7c270`. The session pull
+attempted to replay merged commits; aborted it before push, checked
+both parents and fast-forwarded the remote without rewriting history.
