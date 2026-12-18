@@ -17,7 +17,17 @@ from perfwave9 import worker
 from perfwave9.worker import LEDGER, PTQ, ROOT, committed, digest, output, require
 
 
+def bindings(group):
+    if group == 'DR':
+        source = ROOT / 'graph/eval11'
+        return source / 'l3-jobs.json', source / 'l3-release.json'
+    return path(group, 'jobs.json'), path(group, 'prices.json')
+
+
 def config_for(group, config):
+    if group == 'DR':
+        require(len(config['jobs']) == 2000 and len(config['replicate']) == 200, 'incomplete L3 instrument')
+        return dict(config, replicate=[], builds={'x1': config['build']})
     if group == 'LK':
         choice = gate.read(path(group, 'draw.json'))
         jobs = {case: config['jobs'][case] for case in choice['cases']}
@@ -36,15 +46,16 @@ def check(group):
     freeze = path(group, 'release.json')
     output(PTQ, 'check-frozen', freeze)
     receipt = gate.read(freeze)
-    config = config_for(group, pool.checked(group))
+    jobs, prices = bindings(group)
+    config = config_for(group, gate.read(jobs) if group == 'DR' else pool.checked(group))
     for name, expected in receipt['inputs'].items():
         file = ROOT / name
         committed(file)
         require(digest(file) == expected, 'forecast input drift')
     require(receipt['panel'] == group and receipt['decision'] == 'released'
             and receipt['rows'].keys() == config['jobs'].keys() and receipt['replicate'] == config['replicate']
-            and receipt['jobs_sha256'] == digest(path(group, 'jobs.json'))
-            and receipt['prices_sha256'] == digest(path(group, 'prices.json')), 'unregistered jobs')
+            and receipt['jobs_sha256'] == digest(jobs) and receipt['prices_sha256'] == digest(prices),
+            'unregistered jobs')
     proof = gate.read(ROOT.parent / 'publication.json')
     published = proof['snapshot']
     require(published['revision'] == output('git', 'rev-parse', 'HEAD') and published['branch'] == OWN
@@ -65,11 +76,18 @@ def stage(group, folder):
     published = origin_push(OWN, pin)
     freeze = path(group, 'release.json')
     seal = forecast.publication(freeze)
-    receipt = release.check(group, pin)
+    if group == 'DR':
+        from eval12 import drift
+
+        receipt = drift.check(pin)
+        sources = [ROOT / name for name in receipt['inputs']]
+    else:
+        receipt = release.check(group, pin)
+        sources = [*pool.files(group), *release.inputs(group)]
     output('git', 'merge-base', '--is-ancestor', seal['revision'], pin)
     require(chronology(seal)[1] <= chronology(published)[1] and all(chronology(witness)[2] <= chronology(seal)[0]
             for witness in receipt['witnesses'].values()), 'seal order')
-    files = [*pool.files(group), *release.inputs(group), PTQ, LEDGER.with_name('frozen.json'),
+    files = [*sources, PTQ, LEDGER.with_name('frozen.json'),
              Path(__file__).resolve(), release.edit_file(group), freeze]
     snapshot(folder, pin, list(dict.fromkeys(files)))
     worker.write(folder / 'publication.json', dict(snapshot=published, seal=seal, sha256=digest(freeze)))
@@ -88,14 +106,17 @@ def run(args):
     freeze = path(group, 'release.json')
     require(time.time() >= datetime.fromisoformat(proof['seal']['pushed']).timestamp(), 'pool clock guard')
     if args.step == 'locked':
-        runtime = pool.runtime(config, int(os.environ['PT_GPU']), args.gpus)
-        worker.work(args, config, *runtime, freeze=freeze, repeat=True)
+        if group == 'DR':
+            runtime = worker.runtime(config['build'], gate.WORK.parent / pool.BINARIES['x1'])
+        else:
+            runtime = pool.runtime(config, int(os.environ['PT_GPU']), args.gpus)
+        worker.work(args, config, *runtime, freeze=freeze, repeat=group != 'DR')
         return
     require(not LEDGER.exists() and not args.folder.exists(), 'already dispatched')
     for wire, build in config['builds'].items():
         worker.runtime(build, gate.WORK.parent / pool.BINARIES[wire])
-    identity = dict(publication=proof['snapshot'], seal=proof['seal'], prices=digest(path(group, 'prices.json')),
-                    jobs_sha256=digest(path(group, 'jobs.json')))
+    jobs, prices = bindings(group)
+    identity = dict(publication=proof['snapshot'], seal=proof['seal'], prices=digest(prices), jobs_sha256=digest(jobs))
     command = ['-m', 'eval12.timed', 'locked', group, args.folder]
     marker = args.folder.parent / (group.lower() + '-dispatched.json')
     worker.write(marker, proof)

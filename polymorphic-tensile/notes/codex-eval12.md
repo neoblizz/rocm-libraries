@@ -799,3 +799,51 @@ all eight 750 W, all gates unchanged, all workers clean. 132.816 s
 active, 1,326 sensor samples in full window, 37.09% active zero-use,
 39.15% average busy. `ptq` 134.59 s / 6.92% sampled idle, 13 missed
 polls. Both metrics are sampled and measure different things (E17).
+
+## E32. Exposure boundary and dedicated DR seal · before replay
+
+**Steering/review-13:** R39–40 acknowledged, no interaction or sign
+claim. After E31 `add4d011e7f`, E20 replay gives
+`graph/eval12/mi300x-coverage.json` **3e76d49e09d8…**: 2,707 phase-12
+distinct held-out first passes in 89 files (88 GridBased, one Equality),
+**20,371 cumulative in 143/859** (127 GridBased, 16 Equality). Zero
+net new files. No open held-out registrations. SG2 reserved only, no
+price or timing. Only now use the E21/E27 exposed filler authorization.
+
+**DR forecast and command.** `graph/eval12/dr-release.json`
+**8409b17123c9…**, `graph/edits/codex-eval12-dr.json`, dedicated
+`eval12-DR` tranche. Frozen **zero change in ln(T/S)**: the identical
+incumbent and S/T edit have identical predicted bills in both windows.
+No new model, labels or score. `tools/eval12/drift.py:reference,assignment,contract`
+reproduces L3's original labels and committed receipt `db61d7d57b97…`
+from timing `e45d7ea9a16`; `graph/eval11/l3-jobs.json` **c4f449cebced…**,
+160 primary batches with unchanged order, GPU, command, packet hashes,
+image, typed probe and ABBA protocol. All **2,000** original first
+passes, 500 per GA × direction. The 200 historical repeats are **not**
+replayed or scored. Preserve L3's labels and prior scores byte-for-byte.
+`tools/eval12/timed.py:bindings,config_for,stage,run` and unchanged
+`tools/perfwave9/worker.py:pool,work,dispatch`; independent HOLD,
+all eight idle at 750 W, D13 after this push. No other queued timing.
+
+```sh
+cpu python3 -B -m eval12.drift issue
+orchestration/bin/ptq freeze graph/eval12/dr-release.json
+# Push and observe the >=60 s clock rule before the following commands.
+tools/eval12/transfer.sh launch timed DR 1
+tools/eval12/transfer.sh fetch timed DR 1
+mask python3 -B -m eval12.drift seal ~/pt-data/codex-eval12/dr-timed1
+# Push only the commitment before reveal.
+mask python3 -B -m eval12.drift reveal ~/pt-data/codex-eval12/dr-timed1
+cpu python3 -B -m eval12.drift replay
+```
+
+`tools/eval12/drift.py:collect,barriers,changes,summarize` checks the
+new fingerprints against the old live gate, every original assignment,
+and the first-pass-only barrier. T36 statistic as E21 (not percentage
+points or within-window repeats), new minus old, `default_rng(12007)`
+reset for all, additions and removals; same 10,000 paired draws in
+each for median absolute and signed changes. Descriptive only for this
+window pair, not a bound, calibration, model evidence or coverage.
+Focused refusal test initially expected `RuntimeError` instead of the
+actual `ValueError` at `tools/perfwave9/worker.py:require`; corrected
+the test, not the guard.

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Usage: PT_POOL_HOST=... tools/eval12/transfer.sh launch|fetch blind|timed SG|ST|LK|K2|FB ATTEMPT
+# Usage: PT_POOL_HOST=... tools/eval12/transfer.sh launch|fetch blind|timed SG|ST|LK|K2|FB|DR ATTEMPT
 set -euo pipefail
 umask 077
 : "${PT_POOL_HOST:?set primary pool alias}"
-[[ $# == 4 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(blind|timed)$ && $3 =~ ^(SG|ST|LK|K2|FB)$ && $4 =~ ^[1-9][0-9]*$ ]]
+[[ $# == 4 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(blind|timed)$ && $3 =~ ^(SG|ST|LK|K2|FB|DR)$ && $4 =~ ^[1-9][0-9]*$ ]]
+[[ $3 != DR || $2 == timed ]]
 cd "$(dirname "$0")/../.."
 tag="${3,,}-$2$4"
 data=pt-data/codex-eval12
