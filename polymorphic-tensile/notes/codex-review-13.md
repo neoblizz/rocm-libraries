@@ -1159,3 +1159,61 @@ including `stratum.py:alternate,live_tests`. Eight devices, PCI 74a1:00,
 Requested handback and authorization record; `33031a21243:notes/codex-sweep12s.md:S9`
 now documents the 07:55 alternate instruction and S02 scope. This is
 a distinct new node, not conditional inv02 or a disposition of inv03.
+
+## R77 — pool forecast and handback
+
+`tools/review12_release.py 8cdb3fbc237 P09` verifies `38dfb4c189c9`, 1,024
+prices, 103 repeats and 176/249 long D19 bills. Pushed 08:06:41 PST.
+R73's masked audit with `18942a1ca41`, `P10` and `p10-blind2` matches
+`90bad30eb213` (1,024 in 160 batches). No timed credit here.
+
+Append `P11@67cfd1186f5 P12@1e113c002d9` to R76. The pool returned
+unclaimed 8–f at `2bf65682cc2:notes/codex-sweep12p.md`, after S02.
+`tools/review12_exposure.py:digits,partition,physical_draw` checks
+ownership, both ancestries and C9 availability after that change. P11
+uses all 755 remaining pool C9 in 34 files, packets and draw exact. P12
+adds 298 in eight files (138 X1, 160 X3f); jointly **17,600** clean
+registrations, post `15a0f2bb47d8`. Eight residual C9 outside pool.
+
+## R78 — both alternate Slurm payload gates reproduced
+
+`tools/review12_snapshot.sh d04fff7228d env PYTHONPATH=tools:tools/demand python3 -BP "$PWD/tools/review12_slurm.py" gate S01 S02`
+from the project directory. Masked, detached, real shared push event
+instead of the snapshot's synthetic refs. `tools/sweep12s/replay.py:audit`
+reparsed the transcripts; independently checked preflight vs receipt,
+staged hashes, ptq, worker variant, unique SMI ↔ HIP buses, PCI 74a1:00,
+304 CU, SPX/NPS1, 750 W and positive clocks on all eight devices.
+
+| Gate | Job | Digest | Pairs / batches | Clock samples | Seconds after push |
+|---|---|---|---:|---:|---:|
+| S01 | 624098 | d4564f1346d2 | 1,200 / 152 | 154 | 37.330 |
+| S02 | 624099 | 5e91a4cbed56 | 1,200 / 157 | 135 | 137.502 |
+
+These are untimed; the 60 s guard applies to timing. S22 in
+`6365998e4e0:notes/claude-steer-12.md` confirms the S02 authorization.
+
+## R79 — Slurm D19 membership and cutoff
+
+`tools/review12_release.py 50689a9790e S01` matches `d7900e10bb65`,
+1,200 exact P1 endpoint projections, 123 repeats planned, 16/352
+qualify. All X1 scalar fp8/bf8. At `d04fff7228d:tools/sweep12s/score.py:joined`
+that dtype test is implicit; require it before changing the support.
+`cutoff` groups correctly by binding but selects on job end and the
+current checkout. A 14:59 end with 15:01 label push would slip in at
+15:02 but not 15:00. R71 still open here: pin last published SHA before
+the single test. Not a finding about any observed timed batch.
+
+## R80 — S22 counts seven files twice
+
+Intersect `daf322e56f7:graph/codex-cov12/residual-census.json:files`
+with `1e113c002d9:graph/codex-sweep12p/coverage.json:files`. Of 716
+originally absent, seven already in the timed 150: six `exhausted`,
+one `no_P1_binding`. The remaining indexed/exhausted count is **18**:
+10 exhausted, three matrix/workgroup, two exact-pattern/depth and one
+each batch, schedule and allocation. C4-W's 156 are inside C4's 195
+FreeSize. The disjoint check is 150+311+180+42+98+47+13+18 = 859.
+
+Under S22 assumptions: 150+7+18+47 = **222**, or 320 if all outputs
+unlock. Even allowing all 13 X3 Equality gives 228 or 326. These are
+conditional ceilings, not achievable coverage or impossibility proofs
+under a different policy. R77–80 relayed to steering, sweeps and cov12.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_release.py FREEZE_REV SG|ST|LK|FB|P01 (public projections, no labels)."""
+"""Usage: python3 -B tools/review12_release.py FREEZE_REV SG|ST|LK|FB|P01|S01 (public projections, no labels)."""
 
 from collections import Counter
 import json
@@ -54,9 +54,11 @@ def fabric(row, price, before, after):
 
 def audit(pin, panel):
     sweep = panel.startswith('P') and panel[1:].isdigit()
-    require(sweep or panel in ('SG', 'ST', 'LK', 'FB'), 'unsupported contract')
-    prefix = ('graph/codex-sweep12p/' if sweep else 'graph/eval12/') + panel.lower() + '-'
-    name = prefix + 'release.json'
+    slurm = panel.startswith('S') and panel[1:].isdigit()
+    require(sweep or slurm or panel in ('SG', 'ST', 'LK', 'FB'), 'unsupported contract')
+    directory = 'graph/codex-sweep12' + panel[0].lower() if sweep or slurm else 'graph/eval12'
+    prefix = directory + '/' + panel.lower() + '-'
+    name = prefix + ('prices.json' if slurm else 'release.json')
     raw = blob(pin, name)
     release = json.loads(raw)
     if sweep:
@@ -64,22 +66,32 @@ def audit(pin, panel):
                 and release['primary']['seed'] == 12100 + int(panel[1:]), 'unregistered sweep model')
     registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
     require(registry['polymorphic-tensile/' + name]['sha256'] == sha(raw), 'ptq registry')
-    for path, digest in release['inputs'].items():
-        require(path.startswith(prefix) and sha(blob(pin, path)) == digest, 'input: ' + path)
     parts = {key: blob(pin, prefix + key + '.json') for key in ('gate', 'jobs', 'plan', 'prices')}
     frame, jobs, prices, gate = (json.loads(parts[key]) for key in ('plan', 'jobs', 'prices', 'gate'))
-    for key, data in parts.items():
-        require(release['inputs'][prefix + key + '.json'] == sha(data), 'missing pin')
+    if slurm:
+        builder = prices['builder']
+        require(prices['revision'].startswith('671aebfb541') and prices['panel'] == frame['cohort'] == panel and
+                builder['edit'] == 'polymorphic-tensile/graph/edits/codex-model12-p1.json' and
+                sha(blob(prices['revision'], 'graph/edits/codex-model12-p1.json')) == builder['sha256'], 'builder')
+        require(frame['primary']['seed'] == 12200 + int(panel[1:]) and frame['replicate'] == jobs['replicate'] and
+                prices['plan_sha256'] == jobs['plan_sha256'] == sha(parts['plan']), 'Slurm plan')
+    else:
+        for path, digest in release['inputs'].items():
+            require(path.startswith(prefix) and sha(blob(pin, path)) == digest, 'input: ' + path)
+        for key, data in parts.items():
+            require(release['inputs'][prefix + key + '.json'] == sha(data), 'missing pin')
     parents = {row['id'] for row in frame['rows']}
     if panel == 'LK':
         frame, bills = select(pin, frame)
-    for key in ('contract', 'primary', 'replicate'):
-        require(frame[key] == release[key], key)
-    require(prices['gate_sha256'] == sha(parts['gate']) and not prices['s_only'], 'gate')
+    if not slurm:
+        for key in ('contract', 'primary', 'replicate'):
+            require(frame[key] == release[key], key)
+    require(prices['gate_sha256'] == sha(parts['gate']) and not prices.get('s_only', not slurm), 'gate')
     require(frame['kernels_sha256'] == sha(blob(pin, prefix + 'kernels.json')) and
             frame['screen_sha256'] == sha(blob(pin, prefix + 'screen.json')), 'kernel or screen')
     packets = sha(blob(pin, prefix + 'packets.tsv'))
-    require(all(item['packets_sha256'] == packets for item in (frame, prices, release, jobs)), 'packets')
+    manifests = (frame, jobs) if slurm else (frame, prices, release, jobs)
+    require(all(item['packets_sha256'] == packets for item in manifests), 'packets')
     expected = {row['id'] for row in frame['rows']}
     require(len(expected) == len(frame['rows']) and expected == prices['rows'].keys() == release['rows'].keys()
             and parents == jobs['jobs'].keys() == gate['rows'].keys(), 'roster')
@@ -98,11 +110,19 @@ def audit(pin, panel):
         require(price['delta_pct'] == deltas, 'endpoint arithmetic')
         if row['ga'] == 3:
             method = 'Fp8' if {row['cell']['dtype'], row['cell']['dtypeB']} <= {'fp8', 'bf8'} else 'Fp'
-        elif panel == 'FB' or (sweep and (row['wire'], row['natural'], row['parts']) == ('x3f', 1, 2)):
+        elif panel == 'FB' or ((sweep or slurm) and (row['wire'], row['natural'], row['parts']) == ('x3f', 1, 2)):
             method = 'F2+GA3'
         else:
             method = 'F0'
         require(price['default'] == method and price['predicted_delta'] == deltas[method], 'adoption')
+        if slurm:
+            require(row['wire'] == 'x1' and row['ga'] in (2, 3) and row['scale_ab'] == 'Scalar' and
+                    {row['cell']['dtype'], row['cell']['dtypeB']} <= {'fp8', 'bf8'}, 'unreviewed Slurm class')
+            if (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
+                require(price['long_ga3'] is (before['F0'] >= 262144) and {'F2+GA3', 'Fp8'} <= deltas.keys(),
+                        'D19 arms')
+                d19_cycles[case] = before['F0']
+            continue
         projection = {key: deltas[key] for key in ('F0', 'F2+GA3', 'zero')}
         if sweep:
             allowed = {'x1'}
@@ -128,9 +148,10 @@ def audit(pin, panel):
                 projection['clip'] = max(0, projection['P1'])
         require(projection == release['rows'][case], 'released price')
         totals[row['stratum'], method, deltas[method] < 0] += 1
-    if sweep:
-        require(d19_cycles == release.get('D19_s_f0_cycles', {}), 'D19 release membership or cycles')
-        report = 'not computed' if int(panel[1:]) < 3 else (
+    if sweep or slurm:
+        if sweep:
+            require(d19_cycles == release.get('D19_s_f0_cycles', {}), 'D19 release membership or cycles')
+        report = 'not computed' if sweep and int(panel[1:]) < 3 else (
             f'{sum(cycles >= 262144 for cycles in d19_cycles.values())} of {len(d19_cycles)}')
         print(panel, sha(raw), len(expected), 'repeats', len(frame['replicate']), 'D19', report)
     else:

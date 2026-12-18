@@ -62,7 +62,7 @@ def physical(pin, covered):
 def physical_draw(frame, jobs, covered, ledger):
     prior = frame['history']
     pin = prior['C9']
-    slurm = frame['cohort'] == 'S02'
+    slurm = frame['cohort'].startswith('S')
     limit, cap = (1200, 80) if slurm else (1024, 160)
     require(pin.startswith('0e3ac22c6c2') and prior['cap'] == cap and
             prior['limit' if slurm else 'physical_limit'] == limit, 'C9 pin')
@@ -76,7 +76,7 @@ def physical_draw(frame, jobs, covered, ledger):
 
     buckets = defaultdict(lambda: defaultdict(list))
     for row in physical(pin, covered):
-        if slurm and sha(row['logic_file'].encode())[0] not in '89abcdef':
+        if sha(row['logic_file'].encode())[0] not in digits(frame['cohort']):
             continue
         if any(value in ledger[field] for field, value in identities(row).items()):
             continue
@@ -109,20 +109,32 @@ def physical_draw(frame, jobs, covered, ledger):
     print(frame['cohort'], 'X1-F draw and packets', prior['physical_eligible'], '->', len(selected))
 
 
+def digits(group):
+    if group.startswith('S'):
+        return '89abcdef'
+    number = int(group[1:])
+    if 5 <= number <= 6:
+        return '0123456789ab'
+    if 7 <= number <= 10:
+        return '0123456789abcdef'
+    return '01234567'
+
+
 def partition(frame, jobs):
     group, prior = frame['cohort'], frame['history']
-    digits = '01234567' if group.startswith('P') else '89abcdef'
     if group.startswith('P') and int(group[1:]) >= 5:
         peer = prior['tips']['origin/pt/codex-sweep12s']
         require(prior['release'].startswith('ce9e73739f5'), 'unknown transfer')
         subprocess.run(['git', 'merge-base', '--is-ancestor', prior['release'], peer], check=True)
-        digits += '89ab'
         if int(group[1:]) >= 7:
             require(prior['S6'].startswith('c5ddf39cd5f'), 'missing final handoff')
             subprocess.run(['git', 'merge-base', '--is-ancestor', prior['S6'], peer], check=True)
-            digits += 'cdef'
+        if int(group[1:]) >= 11:
+            subprocess.run(['git', 'merge-base', '--is-ancestor', '2bf65682cc2', prior['tips']['origin/pt/codex-sweep12p']],
+                           check=True)
+            subprocess.run(['git', 'merge-base', '--is-ancestor', '8e6b04b3422', peer], check=True)
     for row in frame['rows']:
-        require(sha(row['logic_file'].encode())[0] in digits, 'outside documented partition: ' + row['id'])
+        require(sha(row['logic_file'].encode())[0] in digits(group), 'outside documented partition: ' + row['id'])
     if group not in ('P05', 'P07'):
         return
     pin = prior['binding']
