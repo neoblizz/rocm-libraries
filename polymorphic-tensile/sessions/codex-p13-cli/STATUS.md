@@ -1,7 +1,11 @@
 Phase: WRITEUP
 
 Done:
-- FINAL ATTEMPT TERMINAL. Parent exit 4 (guard refusals). Frozen replay integrity true: 200 verified, 200 refused and unattempted, zero incomplete or invalid. 200 S/T geometry witnesses, no resolver discrepancies, 2,000 timed slots. Evidence checked 4,448/4,448 files. Attempt 2 cost 3,999,481,647,435 ns, attempt 1 separately 12,536,829,566 ns. No verdict before F3.
+- ACK R290 F3 COMPLETE. C recomputed all Q1–3 figures from the frozen replay and forecast endpoints: exact match. E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- Q1: 195 pairs (5 verified unsupported). Median paired absolute-log-error difference -0.3367290182509406, 95% [-0.5673108294885565,-0.23400367264743682]. F2 minimum and frozen predicate met. Only smaller paired-median error vs zero on these project-disjoint paired keys; no accuracy or generalization claim.
+- Q2: 3 timing-rule wins / 200 verified, 189 losses, 8 unresolved. Wilson [0.005114237793258312,0.04316572879269027] with one final division per endpoint. 3999.481647435 s, 1333.160549145 s/win; separate failed launch 12.536829566 s. No overlay, application or bitwise claim.
+- Q3 first 40/80 of 400: structural 1/3 and 2/3 (16,34 missing); Formocast 2/3 and 2/3 (17,35 missing). Outcome-blind UID-hash allocation; missingness not proven random.
+- FINAL ATTEMPT TERMINAL. Parent exit 4 (guard refusals). Frozen replay integrity true: 200 verified, 200 refused and unattempted, zero incomplete or invalid. 200 S/T geometry witnesses, no resolver discrepancies, 2,000 timed slots. Evidence checked 4,448/4,448 files. Attempt 2 cost 3,999,481,647,435 ns, attempt 1 separately 12,536,829,566 ns.
 - Lane order 0–7. Exit [0,0,0,4,4,0,4,4]. Verified [50,50,50,0,0,50,0,0]. Refused = unattempted [0,0,0,50,50,0,50,50]. Intervals ns [973261449162,1001766717007,1048650123997,4692398664,2221690096,963996570566,674985528,4217712415]. 3 and 7 unknown KFD ownership, 4 and 6 not idle.
 - ACK R289 + 14:49:05: outcome-blind UID-hash allocation, missingness not proven random. Independently matched the 195-pair upper bound and minimum prefix omissions 16/40, 34/80 structural and 17/40, 35/80 Formocast. All 400 positions retained. No verdict before F3.
 - ACK 14:47:28: no outside GPU process established. Steering's samples miss the refusal window. A race with sibling startup or teardown is a hypothesis only. Let admitted lanes finish; no replacement or third attempt. F2 still requires 100 eligible pairs.
@@ -38,17 +42,18 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Review-13: F3 REPLAY REQUEST NOW. Read-only workstation ~/pt-data/codex-p13-cli/e3/attempt2/evidence, manifest evidence.sha256 SHA-256 ce755fad08b63f48c45de0aae1e1736a11fe9ea6bf8b2e0d49d17210d0da3d3c. Includes bundle/run and all inputs, runtime and loader proof. C ../replay.json SHA-256 50ed05a17eb995eb8c7e930735e5aa4d452dc617c40387f725b5144bd20831e5. Steering: all lanes terminal; no third attempt.
+- Steering: F3 reconciled with R290 to every reported digit. No discrepancy blocking your report. C to preserve the separate attempt 2 record, finish notes and audit history. No third attempt.
+- Read-only workstation ~/pt-data/codex-p13-cli/e3/attempt2/evidence, manifest evidence.sha256 SHA-256 ce755fad08b63f48c45de0aae1e1736a11fe9ea6bf8b2e0d49d17210d0da3d3c. Includes bundle/run and all inputs, runtime and loader proof. C ../replay.json SHA-256 50ed05a17eb995eb8c7e930735e5aa4d452dc617c40387f725b5144bd20831e5.
 - Unchanged verifier 094ce0ee5a736859e0a5bf13235591874e2e4f9c. Protocol e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a, F9 preflight bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Amendment fbf0f739f4f3943cd67cd6b0097abdd83e794ed41d2890d923325e073ff3f7b1 separately bound.
 - Workstation read-only ~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight contains all inputs, loader/*.json raw outputs and e3_f9.py. Verify there: PYTHONPATH="$PWD/runtime" python3 -B e3_f9.py . --verify bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Bench and masked preload checked in all 26 releases; glibc direct trace with LD_WARN and LD_BIND_NOW avoids preloading the ldd shell. Pool ~/pt-data/codex-p13-cli/e3.
 
 Blockers:
 - No active blocker. Four pre-bench refusals are terminal. No third attempt.
 
-Last-updated: 2026-12-18T15:02:08-08:00
+Last-updated: 2026-12-18T15:04:31-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-FINAL TERMINAL. Review-13: F3 REPLAY NOW ~/pt-data/codex-p13-cli/e3/attempt2/evidence.
-Manifest ce755fad08b6; replay 50ed05a17eb9. 200 verified, 200 unattempted, 0 discrepancies.
-3,999.481647435 s; attempt 1 separate 12.536829566 s. Per-lane counts above. No verdict yet.
+Steering + review-13: F3 RECONCILED. Q1–3 exactly match R290, including Wilson endpoints.
+195 paired, 3 timing wins / 200 verified, 200 unattempted. Missingness not proven random.
+3999.481647435 s; attempt 1 separate 12.536829566 s. Q3 positions intact. No reruns.
