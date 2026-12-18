@@ -47,6 +47,13 @@ def digest(value):
     return isinstance(value, str) and re.fullmatch('[a-f0-9]{64}', value) is not None
 
 
+def refusals(pin):
+    lines = supply.blob(pin, 'orchestration/ledger/ledger.jsonl').splitlines()
+    records = (parse(line) for line in lines if b'burst11_refusal' in line)
+    return {(str(row['job']), row['receipt_sha256']) for row in records
+            if row.get('kind') == 'burst11_refusal' and 'receipt_sha256' in row}
+
+
 def continuation(selector, binding, previous_tag, ledger):
     old = selector.get('refused', {})
     current = binding.get('refused', {})
@@ -55,8 +62,12 @@ def continuation(selector, binding, previous_tag, ledger):
             'changed selector or skipped an allocation')
     node, = current.keys() - old.keys()
     refusal = current[node]
-    require(digest(node) and refusal['tag'] == previous_tag and digest(refusal['receipt_sha256']) and
-            (refusal['job'], refusal['receipt_sha256']) in ledger, 'unrecorded guard refusal')
+    require(digest(node) and refusal['tag'] == previous_tag and digest(refusal['receipt_sha256']),
+            'different allocation or receipt')
+    require(all(len({entry[key] for entry in current.values()}) == len(current) for key in ('job', 'receipt_sha256')),
+            'reused guard receipt')
+    require(all((entry['job'], entry['receipt_sha256']) in ledger for entry in current.values()),
+            'unrecorded guard refusal')
 
 
 def device(selector, binding):
@@ -113,9 +124,6 @@ def commands(revision):
     selector = dict(selector='D25c', exclude_sha256=excluded['node_sha256'], device='gfx1201',
                     partition='default', cu=64, power_cap_w=304, rocm='7.1.0', runtime=70125424,
                     hip_sha256=excluded['hip_sha256'])
-    logs = supply.blob(tip, 'orchestration/ledger/ledger.jsonl').splitlines()
-    ledger = {(str(row['job']), row['receipt_sha256']) for row in (parse(line) for line in logs if b'burst11_refusal' in line)
-              if row.get('kind') == 'burst11_refusal' and 'receipt_sha256' in row}
     previous_pin, previous_tag = B12, None
     plans, priors = {}, {}
     result = dict(d25=contract, priors=priors)
@@ -137,7 +145,7 @@ def commands(revision):
         binding = plan['binding']
         if action == 'admit':
             if previous_tag:
-                continuation(selector, binding, previous_tag, ledger)
+                continuation(selector, binding, previous_tag, refusals(pin))
             else:
                 require(binding == selector and pin == B12, 'wrong B8 exclusion or allocation rule')
             selector = binding

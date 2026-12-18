@@ -10,17 +10,18 @@ Done:
 - Base 18690473d08 merged at 5c005010ee8 with 11 ledger entries and 6 seals retained. Aborted a pull that tried to replay the merge; pushed the original merge unchanged with --rebase --ff-only. Masked smoke at untouched e3c3c8c5368: exit 0, 212s, 36 suites, 1095 tests. A1, C1, W0, W1b and W2b/d replayed.
 - W4c frozen scale vs .035 minimum checked on 7 × 5 cells. Eight consecutive admission seals through 9bcca11b57a, rechecked at B19 4e7c73224bd. Index 5 is scheduler evidence only. L9 frozen 430f4fb55be. S22 seen.
 - W4d: scratch first-touch audit dd8db1c897d6 reproduced, 439 roster sites and four controls. Traversal s11 still open on indirect paths. Full masked support replay after merge, 63 focused tests, Ruff clean. E75 noted, no label access.
+- D25d at 00:40 acknowledged. W4e warns burst11/eval11: DEVICE name check in frozen offline decoder too. E56 unchanged. D25c through 3afe61b3c92 checked in each seal commit. Masked smoke at b2d1e067d24: 147s, 36 suites, 1100 tests. 64 focused tests, Ruff.
 
 Next:
-- Verify first Q1 allocation and one sealed D25c trial from burst11. E56 before registration, D24 forecast within 15 minutes of W registration. Publish both exposed Linux descriptions together only after sealing and P7 clearance. Final graph disposition and history audit.
+- Bind D25d PCI evidence and raw DEVICE line for the offline reader. Verify first Q1 allocation and one sealed trial. E56 before registration, D24 forecast within 15 minutes of W registration. Publish both Linux descriptions together only after sealing and P7 clearance. Final graph disposition and history audit.
 
 Blockers:
 - External gate only. No qualification by December 18 03:30 PST: no W timing, leave 96 fresh for phase 12. If qualified, same device only by 05:00. No workstation fallback or GPU work here. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T00:35:42-08:00
+Last-updated: 2026-12-18T00:42:32-08:00
 
 Summary:
-D25c E56 only. B19 admission 8 pending. B8 timings unread until trial sealed.
-Eval11 cite E56, sealed trial and node before registering. D24 +15. No roster changes.
+D25d: burst11/eval11 see W4e. Frozen gfx1201_9/receipt.py:47 also checks 9070 XT.
+Keep raw DEVICE lines and digests. Recheck gate before timing. E56, D24 +15 unchanged.
 No workstation timing. Qualification by 03:30; same-device acquisition by 05:00 or descriptive only.
-W4d indirect-path caveat on s11; 63 focused tests. D22a 50 GiB floor. No pool use.
+B8 unread until trial sealed. Masked smoke 1100 tests. D22a 50 GiB floor. No pool use.

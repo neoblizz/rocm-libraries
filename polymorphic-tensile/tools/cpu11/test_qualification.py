@@ -29,6 +29,21 @@ class QualificationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'unrecorded'):
             qualification.continuation(self.selector, self.next, 'd25-admit', set())
 
+    def test_cumulative_ledger_and_distinct_receipts(self):
+        latest = dict(job='125', tag='d25-admit2', receipt_sha256='e' * 64)
+        ledger = {('123', 'c' * 64), ('125', 'e' * 64)}
+
+        def advance(entry, records):
+            binding = dict(self.next, refused={**self.next['refused'], 'f' * 64: entry})
+            qualification.continuation(self.next, binding, 'd25-admit2', records)
+
+        advance(latest, ledger)
+        with self.assertRaisesRegex(ValueError, 'unrecorded'):
+            advance(latest, {('125', 'e' * 64)})
+        for changed in (dict(latest, job='123'), dict(latest, receipt_sha256='c' * 64)):
+            with self.assertRaisesRegex(ValueError, 'reused'):
+                advance(changed, ledger | {(changed['job'], changed['receipt_sha256'])})
+
     def test_opaque_node_and_ordinal_not_bus_alone(self):
         card = dict(bus_sha256='f' * 64, product='AMD Radeon RX 9070 XT', runtime=70125424,
                     driver=70125424, power_cap_w=304)

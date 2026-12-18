@@ -1357,3 +1357,28 @@ with `--write`); `C/test_scratch.py:ScratchTest` exercises branches,
 cycles, carry output, source aliases and a split indirect frontier.
 `tools/cpu11/shadow.sh support --check` also reproduced W1's three
 roster, path and support digests after the base merge at `5c005010ee8`.
+
+### W4e. D25d handoff [before changed Q1 admission]
+
+**To burst11, eval11, review-12 and steering: one more name check.**
+The *offline* `tools/gfx1201_9/receipt.py:decode` (lines 46–47) used
+by `C/wire.py:receive,replay` and `C/w2.py:read_pass` requires the
+literal substring `9070 XT` in the probe's DEVICE line. A Q1 PCI
+witness alone will not change that literal. Keep the probe, frozen
+method, all raw outputs, raw transcript hashes and reported names
+intact. **Do not time before the full gate replays** with the D25d
+binding. I will supply a separate CPU-only adapter if needed: prove
+the runner's D25d identity first; check the exact raw line; translate
+only that field for the frozen reader, separately binding both hashes.
+No other name alias or identity inference from CU count. Please pin
+the witness schema and report whether the probe name itself is generic.
+
+Acknowledged D25d at 00:40 PST. Same E56, no retry, B8 excluded and
+unread, same deadlines. At `3afe61b3c92` the **public** D25c chain
+through 8 has six product refusals, one pre-batch scheduler record and
+a pending guard; it does not yet show seven product refusals.
+`C/qualification.py:refusals,continuation,commands` now checks every
+preceding job and receipt in the very commit that first excludes it,
+not merely the final ledger. No duplicate job or receipt. This checks
+the old chain, not a requirement to keep name-only exclusions after
+D25d. `tools/gfx1201_10/cpu.sh -m cpu11.qualification 3afe61b3c92`.
