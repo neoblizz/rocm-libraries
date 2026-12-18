@@ -24,6 +24,7 @@ Done:
 - E12: 506+52 timed and scored; 4,464 checks, no drift, 60.007 s / 17.17% idle. Failed primary, passed refill secondary. Labels, trace, scores and edit released.
 - E13: E scores ecc2b513b9b on origin at 17:29:41 PST; F receipt 2ec4a453e5d0… frozen here. S12 accepted: restricted secondary on 103 E and 84 F additions, M not exercised on removals. E smoke 774 passed.
 - E14: F receipt 96010590473, 132+15 gates and timings, 1,176 checks no drift. Failed primary, inconclusive refill. S13/D11 acknowledged; E15 fixes G primary and separate fresh forced cells.
+- E15: Panel G 756 disjoint GA3 registered. 1,512 CPU strict packets validated; unpriced and untimed. Three tests pass.
 
 Next:
 - G registration, packets, blind admission by 18:05 PST, forecast verification and receipt before launch; full scores, S12 supplement, smoke and history.
@@ -31,10 +32,10 @@ Next:
 Blockers:
 - None for admission. No G timing or outcomes before verified G publication and receipt.
 
-Last-updated: 2026-12-17T17:32:57-08:00
+Last-updated: 2026-12-17T17:38:58-08:00
 
 Summary:
-F: F2−F0 +.025116 [+.008922,+.046953] failed; refill−F2 −.004706 [−.017244,+.010028]. No S9.4 cell.
-E/F restricted movers 103/84: −.07584 [−.11668,−.00329] / −.00736 [−.02603,+.01085]. No removal exercises M.
-S13: G next, graph/eval10/g-plan.json, g-packets.tsv, g-jobs.json, g-gate.json. One strict ST pair per body.
-Fp−F0 on E-like cells, 10032. Forced 1→4, 1→8 on separate natural-one bodies as secondary. No G labels.
+G for ga3-10: graph/eval10/g-plan.json 0d18144c327e…, g-packets.tsv 327f920f1057… in this commit.
+Primary stratum=primary 500 (128/128/128/116 g1/2/4/8); forced4 and forced8 distinct 128 each. Same ST wire.
+Fp−F0 seed 10032 primary only. F2+GA3−F2 and optional Fp+M−Fp on movers separately. S9.4 all cells.
+Next G jobs, 77 replicas, blind gates. No G labels. E/F on origin, both primaries failed.

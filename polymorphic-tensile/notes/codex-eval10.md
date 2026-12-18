@@ -455,3 +455,34 @@ bodies, not in the primary. Refill contrasts on price movers only, same
 seed, by intervention. No G price or label used for selection. Plan to
 keep the E packet and job schema, one ST pair per body, under
 `graph/eval10/g-{plan.json,packets.tsv,jobs.json,gate.json}`.
+
+**Registration G, CPU only.** `tools/eval10/confirmation.py:history,pools,draw`:
+13,482 UIDs, 8,020 symbols, 7,238 bodies, 7,166 problems excluded after
+closing F aliases. 20,505 scoped records, 9,111 GA3 schedules before shape
+filters. Revisit exact shipped keys individually under C's shape, memory
+and synchronization caps (`tools/perfwave9/panel.py:candidates`), not C's
+bucket-thinned stream, which exhausted g8 on E. No nonzero A/B hints,
+only 128/256 threads and supported matrix instructions (15 keys outside
+the model across the requested splits). No new choice of kernel per key.
+
+* **500 primary**, plan order GA3/g1, g2, g4, g8: 128, 128, 128, **116**.
+  All 519 remaining g8 keys, 128 bodies, 397 problems. Maximum body ×
+  problem matching gives 116 (`strata.py:match`), before any other cell.
+  Then take minimum seeded ID per UID, size class, multi-start bit and
+  exact intervention. Use `panel_d.py:continue_draw`, scarce cells first
+  with earlier panel counts. Seed 9421018, not the inference seed.
+* **256 secondary**, two distinct cells `GA3/forced4`, `GA3/forced8`, 128
+  each after primary exclusion. `confirmation.py:intervention` requires
+  **extra resident cohorts**, logical workspace ≤128 MiB, padded ≤256 MiB,
+  K ≥ 32 × parts and ceil(K/DU) ≥ parts. Checked serialized split predicate
+  for all 756 via `tools/perfwave9/inline.py:validate_limits`. One ST pair
+  per body across the entire panel, never reuse one body for two cells.
+
+`graph/eval10/g-plan.json` SHA-256
+`0d18144c327e14ece19a30585dc3e2d54aa8bfe58b648c4cb1e60e84cb6bbcb2`.
+`graph/eval10/g-packets.tsv` SHA-256
+`327f920f1057bec8bdeefbeebb2ca169bc72c5a3fec7d81533839745a224a73d`.
+E2 CPU environment, `python3 -B -m eval10.confirmation`; same E2 packer
+under `ptpool.sh nogpu`. `panel.py:pack_input,strict,bind` verified 1,512
+main packets. `stratum=primary` marks the only primary population;
+`forced4,forced8` are never pooled into it. Three CPU tests passed.
