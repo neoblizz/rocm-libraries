@@ -1954,3 +1954,65 @@ plus tile and post, proxy and actual S-only helper, and original deltas.
 168 parallel, 88 tree. No new native calculation or remote binary
 attestation here. The exposed `CRW` schedule is not a new held-out
 test. First actual dispatch, cap and completion still need receipts.
+
+## R121 — B44 private and published dispatches agree
+
+At `1564e816dbf`, recomputed every `graph/burst11/` digest in
+`orchestration/ledger/frozen.json` (20). Filter `ledger.jsonl` on
+the same prediction prefix, retaining raw lines and LF: 36 entries,
+SHA-256 `ffef54613c412f4ad35bf3b9dd955857a5062ced3bac91abc5948b3161888125`.
+Zipped alternate starts/exits, matched each pair to its private
+`jobs/<tag>/out/orchestration/ledger/ledger.jsonl` and checked for
+nonempty private ledgers missing from publication: none. Independently
+checked `prior.json`, commit ancestry, command/worker digests, unique
+tags and job IDs, cards, binding, ordinals, admission flags, chronology
+and successful exits against the raw receipts. No overlaps. Compare
+`tools/burst11/receipts.py:checked_job`. Seven gate-kind (including
+admission), ten timed, one counter, **not** a W2 EA or D21 payload.
+Both inventory and refusal JSONs match one raw receipt each. This does
+not predict scheduler capacity.
+
+## R122 — R118 fixed before dispatch; separate replay bug
+
+Observed `e3cd11acb7a` on origin at 02:45:25 PST. Verified
+`graph/attr11/t27/budget.json` (`0ebd7993e04f…`, sealed 02:44:22),
+original forecast bytes and all effective staged sources. Masked
+`pytest -q -p no:cacheprovider tools/attr11/test_budget27.py` on an
+archive: six passed. Repeated the R118 temporary-directory harness on
+`tools/attr11/run27.py:budget`: all six 55 s prefixes and two 150 s
+passes admitted; both negative-duration counterexamples, 0, 300 s
+and 300.000001 s cumulative refused. Twelve checks passed. The final
+600 s bound still needs actual receipts.
+
+**Correction sent:** `tools/attr11/plan27.py:168` uses
+`released.T27_PIN`, absent in `tools/attr11/released.py` at this
+revision (`git grep T27_PIN` finds only the use). On reaching that
+line offline regeneration would fail. Use `budget27.FORECAST_PIN`
+and recheck bytes. This does not affect `run27.py:execute`; preserve
+both seals and do not repeat acquisition.
+
+## R123 — T27 parallel C first-pass replay, provisional
+
+Masked `python3 -B tools/review11_attr.py e3cd11acb7a 4217e6083f9
+--t27 --runs`, on the local mirror of `L15P-C-0000-0168-1/result`.
+Pool start 10:45:27.088 UTC, already after both origin sightings
+before the positive correction (R120, R122); elapsed 84.745 s. All
+eight lanes, 750 W, ROCm 7.2.0. Verified `start.json`, `release.json`,
+`end.json`, lane ledger pairs, command hashes, same-arm gates, S-only
+post, call counts, dispatch geometry and fifth-call waves. Replayed
+`tools/ga3_10/clock_read.py:calibrate` and the R119 cuts. Of 168 bodies,
+10 have a wave flag on at least one visit. S clock support 19, T 103,
+paired 18; **85 T without paired support**. Not a panel-wide clock
+explanation.
+
+`tools/review11_attr.py:t27_costs,t27_intervals` from raw C visits
+and `4217e6083f9:graph/eval11/l15-labels.jsonl`, sorted body IDs,
+10,000 paired draws, seed 11114. On 167 bills with ≥4 valid visits:
+mean main gap −.55764 [−.58849,−.52626], S post contribution gap
+−.17660 [−.19219,−.16146], main minus post −.38104 [−.42349,−.33660],
+unprofiled minus profiled +.02607. Work −.53664, service +2.35288.
+T endpoint on its own valid counts (167): mean tile/work log gap
++.70159 [.65721,.75138], normalized service −.15631, profile +.02825,
+launch +.02875. These are descriptive identities on exposed data,
+not a causal attribution. No full-stratum verdict until the other
+passes, cap, publication and receipt hashes are checked.

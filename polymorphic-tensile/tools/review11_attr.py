@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_attr.py ATTR_REV EVAL_REV [--t27 | [--t19 [--clocks]] [REVEALED_PANEL ...]]."""
+"""Usage: python3 -B tools/review11_attr.py ATTR_REV EVAL_REV [--t27 [--runs] | [--t19 [--clocks]] [PANEL ...]]."""
 
 from collections import Counter, defaultdict
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta
 import gzip
 import json
 from math import isclose, log, log1p
@@ -136,7 +136,10 @@ def raw_visits(data, record, job, wave_errors=None):
             require(item.setdefault('duration', duration) == duration > 0 and
                     item.setdefault('geometry', geometry) == geometry and row['Counter_Name'] not in item, 'dispatch')
             item[row['Counter_Name']] = float(row['Counter_Value'])
-    require(set(grids) in ({'S', 'T'}, {'S', 'T', 'Tp'}), 'unexpected helper')
+    if record['run'].startswith('L15'):
+        require(set(grids) == ({'S', 'T', 'Sp'} if job['kind'] == 'parallel' else {'S', 'T'}), 'SK helper')
+    else:
+        require(set(grids) in ({'S', 'T'}, {'S', 'T', 'Tp'}), 'unexpected helper')
     tail = iter(dispatch[index] for index in sorted(dispatch)[-30 * len(grids):])
     for block in range(6):
         visit = {}
@@ -156,7 +159,8 @@ def raw_visits(data, record, job, wave_errors=None):
                             wave_errors.append([block, arm, int(stage != arm), waves, groups * width // 64])
                         visit[stage] = item
         yield visit
-    require(list(lines) == ['CALLS S 38 0', f'CALLS T 38 {38 if "Tp" in grids else 0}', 'END ' + case], 'counter tail')
+    calls = [f'CALLS {arm} 38 {38 if arm + "p" in grids else 0}' for arm in 'ST']
+    require(list(lines) == [*calls, 'END ' + case], 'counter tail')
 
 
 def clock_sample(item, control):
@@ -365,7 +369,138 @@ def float_wins(data, revision, plan, runs, clocks):
     print('L8 GA2 gains', len(wins), 'matching', len(savings), 'median work', median(savings), dict(counts))
 
 
-def check_t27(revision, evaluator):
+def t27_costs(visits, control, price, label):
+    """Use valid raw counts (not clock support) for the additive log bill."""
+    before, after = [price['arms'][arm] for arm in 'ST']
+    model = log(after['total'] / before['total'])
+    main_model = log(after['total'] / (before['total'] - before['post']))
+    observed = log1p(label['observed'] / 100)
+    original_ns = 1000 * label['first']['median_us'][1]
+    paired, target = [], []
+    for visit in visits:
+        valid = {key for key, item in visit.items() if clock_sample(item, control)[0]}
+        source, edit = visit['S'], visit['T']
+        if 'T' in valid:
+            work_per_group = edit['PT_DUTY'] / after['grid']
+            tile = log(after['tile'] / work_per_group)
+            service = log(work_per_group / (2.1 * edit['duration']))
+            profile = log(edit['duration'] / original_ns)
+            launch = log(after['total'] / after['tile'])
+            require(isclose(launch + tile + service + profile, log(after['total'] / (2.1 * original_ns)),
+                            abs_tol=1e-12), 'T endpoint decomposition')
+            target.append((tile, service, profile, launch))
+        if valid != visit.keys():
+            continue
+        main = log(edit['duration'] / source['duration'])
+        work = log(edit['PT_DUTY'] / source['PT_DUTY'])
+        post = -log1p(visit['Sp']['duration'] / source['duration']) if 'Sp' in visit else 0.
+        primary = main - main_model
+        helper = post - (model - main_model)
+        profile = observed - main - post
+        require(isclose(primary + helper + profile, observed - model, abs_tol=1e-12), 'paired decomposition')
+        paired.append((primary, helper, primary - helper, profile, work, main - work))
+    return {'paired': paired, 'T': target}
+
+
+def t27_intervals(costs):
+    import numpy as np
+
+    for group, fields in [('paired', 'main post contrast profile work service'), ('T', 'tile service profile launch')]:
+        values = [costs[case][group] for case in sorted(costs) if len(costs[case][group]) >= 4]
+        bodies = np.array([np.mean(visits, axis=0) for visits in values])
+        rng = np.random.default_rng(11114)
+        draws = np.concatenate([bodies[rng.integers(len(bodies), size=(100, len(bodies)))].mean(axis=1)
+                                for _ in range(100)])
+        print(group, len(bodies), fields, 'means, 95%', bodies.mean(axis=0), np.quantile(draws, [.025, .975], axis=0))
+
+
+def t27_runs(data, revision, plan, digest, evaluator):
+    from ga3_10.clock_read import calibrate
+
+    pin = 'e3cd11acb7a'
+    path = 'graph/attr11/t27/budget.json'
+    seal = blob(pin, path)
+    amendment = json.loads(seal)
+    registry = json.loads(blob(revision, 'orchestration/ledger/frozen.json'))
+    require(seal == blob(revision, path) and sha(seal) == registry['polymorphic-tensile/' + path]['sha256']
+            and amendment['forecast'] == digest and amendment['prior'] == plan['staged']['tools/attr11/run27.py'],
+            'T27 runner seal')
+    for name, expected in (plan['staged'] | amendment['replacement']).items():
+        require(sha(blob(pin, name)) == expected, name)
+    schedule = [f'{group}-{kind}-0000-{size:04d}' for group, size in [('L15P', 168), ('L15T', 88)] for kind in 'CRW']
+    previous = datetime.fromisoformat('2026-12-18T02:45:25-08:00')
+    labels = {row['case']: row for row in map(json.loads, blob(evaluator, 'graph/eval11/l15-labels.jsonl').splitlines())}
+    spent = timedelta()
+    runs = []
+    for folder in (data / 'runs').glob('L15*'):
+        require((folder / 'status').read_text().strip() == '0', 'inspect failed attempt: ' + folder.name)
+        start = json.loads((folder / 'result/start.json').read_bytes())
+        runs.append((datetime.fromisoformat(start['started']), folder, start))
+    require(0 < len(runs) <= len(schedule), 'T27 run count')
+    for mode, (begin, folder, start) in zip(schedule, sorted(runs)):
+        result = folder / 'result'
+        panel, kind, *_ = mode.split('-')
+        spec = plan['predicted_delta'][panel]
+        jobs = json.loads((data / (panel + '-jobs.json')).read_bytes())['jobs']
+        end = json.loads((result / 'end.json').read_bytes())
+        finish = datetime.fromisoformat(end['ended'])
+        release = datetime.fromisoformat(json.loads((result / 'release.json').read_bytes())['started'])
+        require(folder.name == mode + '-1' and start['mode'] == mode and start['commit'].startswith(pin)
+                and start['experiment'] == 'attr11t27' and start['freeze'] == digest and not start['hold']
+                and start['jobs_sha256'] == spec['jobs_sha256'] and start['jobs'] == len(jobs), mode)
+        require(previous < begin < release < finish and finish - begin < timedelta(seconds=300)
+                and spent <= timedelta(seconds=300), 'chronology or reserve: ' + mode)
+        spent += finish - begin
+        previous = finish
+        require(spent <= timedelta(seconds=600) and start['rocm'] == '7.2.0' and start['gpus'] == list(range(8))
+                and start['initial'] == end['codes'] == end['final'] == [0] * 8, 'budget or lanes')
+        for point in (start['before'], end['after']):
+            require(point['power_cap_w'] == [750] * 8 and point['clocks'] and point['skus'] == [point['sku']] * 8, mode)
+        events = list(map(json.loads, (result / 'ledger.jsonl').read_bytes().splitlines()))
+        for edge in ('timed-start', 'timed-exit'):
+            records = [item for item in events if item['kind'] == edge]
+            require(sorted(int(item['gpu']) for item in records) == start['gpus'], edge)
+            for event in records:
+                stamp = datetime.fromisoformat(event['time'])
+                require(event['sha256'] == digest and event['commit'] == start['commit'] and
+                        event['tranche'] == 'attr11t27-' + mode and (begin <= stamp <= release if edge == 'timed-start'
+                        else release <= stamp <= finish and event['returncode'] == 0), edge)
+        controls = {gpu: calibrate(result, gpu) for gpu in start['gpus']} if kind == 'C' else {}
+        prices = {row['case']: row for row in map(json.loads, blob(revision, spec['path']).splitlines())}
+        costs = {}
+        counts, seen = Counter(), set()
+        for path in result.glob('*/receipt.json'):
+            receipt = json.loads(path.read_bytes())
+            case, gpu = receipt['case'], receipt['gpu']
+            require(path.parent.name == f'{gpu}-{case}' and gpu in start['gpus'] and receipt['status'] == 0
+                    and release <= datetime.fromisoformat(receipt['started']) < datetime.fromisoformat(receipt['ended'])
+                    <= finish, 'out of window: ' + case)
+            if case in ('control', 'launch', 'copy'):
+                continue
+            require(case not in seen and case in jobs, 'wrong job: ' + case)
+            seen.add(case)
+            record = dict(run=folder.name, gpu=gpu, case=case, receipt=sha(path.read_bytes()))
+            errors = []
+            visits = list(raw_visits(data, record, jobs[case], errors))
+            counts['wave_flagged'] += bool(errors)
+            if kind == 'C':
+                costs[case] = t27_costs(visits, controls[gpu], prices[case], labels[case])
+                support = Counter()
+                for visit in visits:
+                    valid = {key for key, item in visit.items() if not clock_sample(item, controls[gpu])[1]}
+                    support.update(valid)
+                    support['pair'] += {'S', 'T'} <= valid
+                counts.update(key for key, count in support.items() if count >= 4)
+                counts['T_only'] += support['T'] >= 4 > support['pair']
+        require(seen == jobs.keys(), 'partial stratum')
+        print(mode, begin.isoformat(), (finish - begin).total_seconds(), 'cumulative', spent.total_seconds(),
+              len(seen), dict(counts), flush=True)
+        if costs:
+            t27_intervals(costs)
+    print('T27 completed passes', len(runs), 'of', len(schedule))
+
+
+def check_t27(revision, evaluator, runs=False):
     data = Path.home() / 'pt-data/codex-attr11/t27'
     path = 'graph/edits/codex-attr11-t27-forecast.json'
     raw = blob(revision, path)
@@ -434,11 +569,13 @@ def check_t27(revision, evaluator):
         print(panel, kind, count, sha(vector)[:12], sha(manifest)[:12])
     require(seen == frame.keys() == bills.keys() == costs.keys(), 'T27 coverage')
     print('T27 frozen', seal['time'], sha(raw)[:12], len(seen), 'bodies')
+    if runs:
+        t27_runs(data, revision, plan, sha(raw), evaluator)
 
 
 def audit(revision, evaluator, *panels):
-    if panels == ('--t27',):
-        return check_t27(revision, evaluator)
+    if panels in (('--t27',), ('--t27', '--runs')):
+        return check_t27(revision, evaluator, '--runs' in panels)
     data = Path.home() / 'pt-data/codex-attr11'
     followup = '--t19' in panels
     clocks = '--clocks' in panels
