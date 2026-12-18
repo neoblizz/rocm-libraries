@@ -7,11 +7,12 @@ from types import SimpleNamespace
 
 import pytest
 
+from ..__main__ import main
 from ..bench import BenchVerifier, bench_argv, parse_timing
 from ..checkpoint import Paused
-from ..contracts import SchemaError, encode, sha256
-from ..overlay import KEY_COLUMNS
-from .test_cli import edit
+from ..contracts import SchemaError, decode, encode, sha256
+from ..overlay import KEY_COLUMNS, cache_bytes
+from .test_cli import edit, inputs
 
 
 def bench_case():
@@ -261,3 +262,41 @@ def test_failed_slot_is_terminal_on_resume(tmp_path, monkeypatch):
     first = verifier.verify(proposal)
     assert first["decision"] == "error" and verifier.verify(proposal) == first
     assert len(calls) == 1
+
+
+def test_cli_bench_and_cache(tmp_path, monkeypatch):
+    proposal, manifest = bench_case()
+    config = tmp_path / "bench.json"
+    config.write_bytes(encode(manifest))
+    report_path = tmp_path / "report.json"
+    overlay = tmp_path / "synthetic.csv"
+
+    def run(command, **kwargs):
+        return SimpleNamespace(stdout=printed(command, 9 if "--splitk" in command else 10))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert (
+        main(
+            [
+                "run",
+                *inputs(tmp_path, proposal),
+                "--verifier",
+                "bench",
+                "--bench-input",
+                str(config),
+                "--checkpoint-dir",
+                str(tmp_path / "slots"),
+                "--output",
+                str(report_path),
+                "--overlay",
+                str(overlay),
+            ]
+        )
+        == 0
+    )
+    report = decode(report_path.read_bytes())
+    assert report["emitted"][0]["verify_sha256"] == sha256(encode(report["verification"][0]))
+    assert cache_bytes(report["emitted"]) == overlay.read_bytes()
+    replay = tmp_path / "again.csv"
+    assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 0
+    assert replay.read_bytes() == overlay.read_bytes()

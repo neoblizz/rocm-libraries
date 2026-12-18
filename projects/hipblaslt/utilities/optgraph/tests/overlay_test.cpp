@@ -1,0 +1,197 @@
+// Copyright Advanced Micro Devices, Inc., or its affiliates.
+// SPDX-License-Identifier: MIT
+
+#include "TuningCacheStore.hpp"
+#include "client_process.hpp"
+
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+
+using namespace TensileLite;
+
+namespace
+{
+    const TuningRowTypes types{"f16_r", "f16_r", "f16_r", "f16_r", "f32_r"};
+
+    void check(bool passed, const std::string& label)
+    {
+        if(!passed)
+            throw std::runtime_error(label);
+    }
+
+    ProblemOverride problem()
+    {
+        ProblemOverride key;
+        key.m = key.colStrideA = key.colStrideC = key.colStrideD = 64;
+        key.n = key.k = key.colStrideB = 128;
+        key.batchSize                  = 1;
+        key.archName                   = "gfx942";
+        key.cuCount                    = 304;
+        key.inputTypeA = key.inputTypeB = key.outputTypeC = key.outputTypeD
+            = rocisa::DataType::Half;
+        key.computeType = rocisa::DataType::Float;
+        return key;
+    }
+
+    TunedEntry incumbent()
+    {
+        TunedEntry entry;
+        entry.solutionIndex = 17;
+        entry.kernelName    = "original";
+        entry.solutionName  = "solution";
+        entry.budgetMs      = 0;
+        entry.search        = TuningSearch{};
+        return entry;
+    }
+
+    TuningOverlay winner()
+    {
+        TuningOverlay edit;
+        edit.gsu           = 1;
+        edit.verifySha256  = std::string(64, 'a');
+        edit.gitSha        = std::string(40, 'b');
+        edit.baselineUs    = 10;
+        edit.editedUs      = 9.123456789012345;
+        edit.noiseFloorPct = 1;
+        edit.gpuSku        = "TEST";
+        edit.pciDevice     = "0x74a9";
+        edit.pciRevision   = "0x00";
+        edit.powerCapW     = 750;
+        edit.vbios         = "TEST-1";
+        edit.rocmVersion   = "7.2.0";
+        return edit;
+    }
+
+    TunedEntry readRow(const std::string& csv, bool enabled)
+    {
+        OverrideMap        map;
+        std::istringstream input(csv);
+        check(loadTuningRows(input, map, "build", enabled).accepted == 1, "lost cache row");
+        auto found = map.find(problem());
+        check(found.size() == 1 && found.front().sameIdentity(incumbent()), "changed incumbent");
+        return found.front();
+    }
+
+    std::string replaceCell(std::string csv, const std::string& column, const std::string& value)
+    {
+        const auto end   = csv.find('\n');
+        const auto index = csv.substr(0, end).find("," + column + ",");
+        check(index != std::string::npos, column);
+        size_t start = end + 1;
+        for(size_t pos = 0; pos <= index; ++pos)
+            if(csv[pos] == ',')
+                start = csv.find(',', start) + 1;
+        return csv.replace(start, csv.find(',', start) - start, value);
+    }
+
+    void testStore()
+    {
+        auto       entry = incumbent();
+        const auto bare  = formatTuningRow(problem(), types, entry, "build");
+        check(bare.find("overlay_schema") == std::string::npos, "default writer changed");
+        check(!readRow(bare, true).overlay, "bare cache row became an edit");
+        entry.overlay  = std::make_shared<TuningOverlay>(winner());
+        const auto csv = formatTuningRow(problem(), types, entry, "build");
+        const auto off = readRow(csv, false);
+        check(!off.overlay && formatTuningRow(problem(), types, off, "build") == bare,
+              "disabled reader did not retain the unmodified incumbent");
+        const auto parsed = readRow(csv, true);
+        check(parsed.overlay && parsed.overlay->gsu == 1 && !parsed.overlay->wgm
+                  && !parsed.overlay->bitwiseOk && parsed.overlay->editedUs == winner().editedUs,
+              "GSU round trip");
+        check(formatTuningRow(problem(), types, parsed, "build") == csv, "unstable row format");
+        for(const auto& [column, value] :
+            std::map<std::string, std::string>{{"overlay_schema", "2"},
+                                               {"gsu", "65537"},
+                                               {"wgm", "4"},
+                                               {"verify_sha256", ""},
+                                               {"git_sha", "x"},
+                                               {"gpu_sku", ""},
+                                               {"pci_device", ""},
+                                               {"pci_revision", ""},
+                                               {"power_cap_w", "-1"},
+                                               {"vbios", ""},
+                                               {"s_median_us", "nan"},
+                                               {"t_median_us", "9.9"},
+                                               {"noise_floor_pct", "1junk"},
+                                               {"bitwise_ok", "0"},
+                                               {"verifier", "mock"}})
+            check(!readRow(replaceCell(csv, column, value), true).overlay, "accepted " + column);
+
+        const ValidatedOverlay binding{problem(), parsed, 16};
+        check(binding.forLaunch(problem(), 17, "original", true, false, 16), "supported GSU");
+        check(!binding.forLaunch(problem(), 18, "original", true, true, 16), "wrong index");
+        check(!binding.forLaunch(problem(), 17, "other", true, true, 16), "wrong kernel");
+        check(!binding.forLaunch(problem(), 17, "original", false, true, 16), "unsupported GSU");
+        check(!binding.forLaunch(problem(), 17, "original", true, true, 15), "short workspace");
+        auto changed                  = problem();
+        changed.uniformSummationOrder = 1;
+        check(!binding.forLaunch(changed, 17, "original", true, true, 16), "stale problem");
+
+        auto mapping      = winner();
+        mapping.gsu       = 0;
+        mapping.wgm       = 4;
+        mapping.bitwiseOk = true;
+        entry.overlay     = std::make_shared<TuningOverlay>(mapping);
+        entry.search.reset();
+        const auto v1 = readRow(formatTuningRow(problem(), types, entry, "build"), true);
+        const ValidatedOverlay wgm{problem(), v1, 0};
+        check(v1.schemaVersion == TuningSchemaVersion::V1 && v1.overlay && v1.overlay->wgm == 4
+                  && v1.overlay->bitwiseOk && *v1.overlay->bitwiseOk,
+              "WGM round trip");
+        check(wgm.forLaunch(problem(), 17, "original", false, true, 0), "supported WGM");
+        check(!wgm.forLaunch(problem(), 17, "original", true, false, 0), "unsupported WGM");
+    }
+
+    void testOptIn()
+    {
+        using hipblaslt_clients::ScopedEnv;
+        ScopedEnv mode("HIPBLASLT_TUNING_MODE", "cache");
+        ScopedEnv path("HIPBLASLT_TUNING_CACHE_PATH", "unused");
+        ScopedEnv off("HIPBLASLT_TUNING_OVERLAY", nullptr);
+        check(!TuningModeConfig::fromEnvironment(false).overlayEnabled, "overlay default");
+        ScopedEnv enabled("HIPBLASLT_TUNING_OVERLAY", "1");
+        check(TuningModeConfig::fromEnvironment(false).overlayEnabled, "explicit opt-in");
+        check(!TuningModeConfig::fromEnvironment(true).overlayEnabled, "privileged process");
+        ScopedEnv tune("HIPBLASLT_TUNING_MODE", "tune");
+        check(!TuningModeConfig::fromEnvironment(false).overlayEnabled,
+              "must not overlay a search");
+    }
+
+    void testCliRow(const char* path)
+    {
+        auto key = problem();
+        key.m = key.colStrideA = key.colStrideC = key.colStrideD = 2;
+        key.n                                                    = 5888;
+        key.k = key.colStrideB = 32768;
+        key.inputTypeA = key.inputTypeB = rocisa::DataType::BFloat8_fnuz;
+        key.epilogue                    = 4;
+        key.hasBias = key.hasScaleA = key.hasScaleB = true;
+        key.uniformSummationOrder                   = 1;
+        std::ifstream input(path);
+        OverrideMap   map;
+        check(loadTuningRows(input, map, "build", true).accepted == 1, "CLI row not loaded");
+        const auto found = map.find(key);
+        check(found.size() == 1 && found.front().solutionIndex == 2219 && found.front().overlay
+                  && found.front().overlay->gsu == 1 && found.front().overlay->editedUs == 9,
+              "CLI key or runtime edit mismatch");
+    }
+}
+
+int main(int argc, char** argv)
+try
+{
+    testStore();
+    testOptIn();
+    if(argc == 2)
+        testCliRow(argv[1]);
+    std::cout << "overlay store, opt-in and fallback passed\n";
+}
+catch(const std::exception& error)
+{
+    std::cerr << error.what() << '\n';
+    return 1;
+}

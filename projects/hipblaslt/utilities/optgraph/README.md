@@ -94,6 +94,23 @@ indexed timing alone leaves `bitwise_ok` null, not true. `--overlay NEW.csv` on
 `run` or `emit` writes only verified bench wins, one per full key, never combining
 edits from different checks. Existing files are not overwritten.
 
+## Cache format and opt-in
+
+`TuningCacheStore` reads the existing full problem key and solution identity.
+`overlay_schema=1` adds one positive GSU or WGM override (1–255), the SHA-256
+of the canonical `optgraph.verify/1` record, verifier, both medians, noise floor,
+bitwise result (`1` or `null`) and all seven provenance fields. `schema_version=1`
+describes the full cache key without inventing a tuning search. The two schema
+numbers are independent. Keep the report with the cache: a digest identifies
+the record, not its authenticity. Load only trusted, device-matched files.
+
+The edit reader is off unless `HIPBLASLT_TUNING_MODE=cache`,
+`HIPBLASLT_TUNING_CACHE_PATH` names a file and `HIPBLASLT_TUNING_OVERLAY=1`.
+Set these before first use. Privileged execution, legacy rows, an unknown
+overlay schema, absent or malformed provenance, a non-win or a known bitwise
+failure cannot enable an edit. The normal cache identity and applicability
+checks still run. A stale kernel name cannot redirect a call to a new kernel.
+
 ## CPU tests
 
 ```sh
@@ -103,3 +120,25 @@ python -m pytest -q optgraph/tests
 The subprocess tests use canned bench output; no GPU, device library or timing
 permissions are required. See `polymorphic-tensile/phase13/CONTRACT.md` for the
 versioned input and report contracts.
+
+For the C++ store tests, use a fresh build directory (`$BUILD`) and the ROCm
+host toolchain. From `projects/hipblaslt`, build only the existing tuning store:
+
+```sh
+export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1
+cmake -S . -B "$BUILD" -G Ninja -DCMAKE_PREFIX_PATH=/opt/rocm -DGPU_TARGETS=gfx942 \
+  -DCMAKE_CXX_COMPILER=/opt/rocm/bin/amdclang++ -DCMAKE_C_COMPILER=/opt/rocm/bin/amdclang \
+  -DHIPBLASLT_ENABLE_DEVICE=OFF -DHIPBLASLT_ENABLE_CLIENT=OFF -DHIPBLASLT_BUILD_TESTING=OFF \
+  -DHIPBLASLT_ENABLE_ROCROLLER=OFF -DTENSILELITE_ENABLE_CLIENT=OFF -DTENSILELITE_BUILD_TESTING=OFF
+cmake --build "$BUILD" --target hipblaslt-tuning-store -j2
+store=library/src/amd_detail/rocblaslt/src
+/opt/rocm/bin/amdclang++ -std=c++17 -I"$store/include" -Iclients/common/include \
+  -Itensilelite/include -Itensilelite/rocisa -I"$BUILD/tensilelite/include" \
+  utilities/optgraph/tests/overlay_test.cpp "$BUILD/$store/libhipblaslt-tuning-store.a" \
+  -pthread -o "$BUILD/optgraph-overlay-test"
+python -m pytest -q utilities/optgraph/tests --basetemp "$BUILD/pytest-optgraph"
+"$BUILD/optgraph-overlay-test" "$BUILD/pytest-optgraph/test_cli_bench_and_cache0/synthetic.csv"
+```
+
+The last command also checks the synthetic Python-to-C++ handoff. Run the
+executable without the CSV argument for the standalone round-trip and guard tests.

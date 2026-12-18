@@ -173,13 +173,40 @@ def overlay_rows(report):
 
 def cache_bytes(rows):
     """One header per value line, as in TuningCacheStore.cpp:formatTuningRow."""
+    columns = [
+        "schema_version",
+        "git_version",
+        *KEY_COLUMNS,
+        "solution_index",
+        "kernel_name",
+        "solution_name",
+        "required_workspace",
+        "us",
+        "overlay_schema",
+        "gsu",
+        "wgm",
+        "verify_sha256",
+        "verifier",
+        "s_median_us",
+        "t_median_us",
+        "noise_floor_pct",
+        "bitwise_ok",
+        "git_sha",
+        "gpu_sku",
+        "pci_device",
+        "pci_revision",
+        "power_cap_w",
+        "vbios",
+        "rocm_version",
+    ]
     lines = []
     for row in rows:
+        require(set(row) == set(columns), "incomplete cache row")
         require(row["verifier"] == "bench", "mock results cannot be deployed")
-        cells = ["" if value is None else str(value) for value in row.values()]
-        cells[list(row).index("bitwise_ok")] = {None: "null", True: "1", False: "0"}[
+        cells = ["" if row[name] is None else str(row[name]) for name in columns]
+        cells[columns.index("bitwise_ok")] = {None: "null", True: "1", False: "0"}[
             row["bitwise_ok"]
         ]
         require(not any(re.search(r"[,\r\n]", cell) for cell in cells), "invalid cache cell")
-        lines.extend(("    " + ",".join(row), ",".join(cells)))
+        lines.extend(("    " + ",".join(columns), ",".join(cells)))
     return "".join(line + "\n" for line in lines).encode("utf-8")

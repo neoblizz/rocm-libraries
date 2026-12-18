@@ -55,3 +55,22 @@ Synthetic full listings, pause after three invocations, restart, changed inputs,
 no retry on refusal and eight disjoint lanes are covered by `tests/test_bench.py`
 and `tests/test_cli.py:test_eight_lanes_partition_without_substitution` (28 CPU
 tests passed, including the M1 suite). No GPU work or access to private logs.
+
+## Cache store checkpoint
+
+**Source.** `L/TuningCacheStore.cpp:TuningModeConfig::fromEnvironment,parseOverlay,formatTuningRow`
+and `L/UserDrivenTuningParser.cpp:getContractionProblemsFromFile` make overlay
+reading an explicit opt-in in managed cache mode. The verifier digest is a record
+identifier, not a signature. `L/TuningCacheStore.cpp:ValidatedOverlay::forLaunch`
+requires the same key, index and kernel, support for the one edited argument and
+enough workspace. `L/tensile_host.cpp:TensileDataGemm2ProblemOverride` returns a
+copy; `L/include/rocblaslt_algo_fields.hpp` reserves the remaining flag bits. A
+small, private per-instance handoff would avoid mutable process-wide launch state.
+
+**CPU result.** Targeted CMake build of `hipblaslt-tuning-store` plus the parser
+object, no GPU or full library. `projects/hipblaslt/utilities/optgraph/README.md`
+section “CPU tests” gives the commands. `tests/test_bench.py:test_cli_bench_and_cache`
+first exposed a column-order bug when reloading sorted JSON. `overlay.py:cache_bytes`
+now writes named columns in fixed order. All 29 Python cases passed and the
+standalone `tests/overlay_test.cpp:testStore,testOptIn,testCliRow` accepted the
+synthetic verifier row, rejected unsupported combinations and exercised fallback.
