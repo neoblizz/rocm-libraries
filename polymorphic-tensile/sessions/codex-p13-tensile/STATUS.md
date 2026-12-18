@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - Track A on pt/p13-tensile (integration base bc8f6349532). Read component guidance; no newer develop changes in scope.
@@ -37,17 +37,19 @@ Done:
 - ACK 12:32 R237–239: A c9b9e87fe21 integrated at 2adc28632ff (R238 MERGE OK). Fast-forwarded to product 04ea93860a3. Code unchanged since 3787888eb58. No outstanding Track A review findings.
 - M3 on 04ea93860a3: 129 A+C and 4 real-logic tests passed. Identical reports on seeds 13/37 (0183be0c4b3f…), 4 candidates, 3 previews, no verification or emission. Bound and legacy scores passed; stale scores refused (exit 5).
 - All 72 plan digests matched between relative/absolute paths and two seeds at c9b9e87fe21. Independently recomputed 8,711 IDs. Evidence in notes/codex-p13-tensile.md. Removed session builds and detached scratch checkout.
+- Final evidence pushed at 6e3f1e81866. Pre-commit and diff checks passed. Verified origin/polymorphic-tensile e08c461685e is an ancestor. finalize-history.sh codex-p13-tensile checks this worktree's HEAD and prints the session label, not the branch name:
+  pt/codex-p13-tensile tip=6e3f1e81866 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Push final evidence, audit history, record the result and close. No code awaiting merge.
+- None. M1–M3 complete; all Track A code reviewed and integrated.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:33:37-08:00
+Last-updated: 2026-12-18T12:34:15-08:00
 
 Summary:
-Track A integrated at 2adc28632ff (R238 MERGE OK). No code awaiting merge.
+Track A complete: opt-in tracing, live oracle, enumeration and grouping integrated at 2adc28632ff (R238).
 Product 04ea93860a3: 129 A+C and 4 real-logic tests passed; M3 identical twice.
 72 reproducible plans, 8,711 logical IDs, 17,422 scores validated. Stale scores refused.
-Next: final history audit. CPU-only, no verification or delivery by Track A.
+History clean, no blockers. CPU-only; no device verification or delivery by Track A.
