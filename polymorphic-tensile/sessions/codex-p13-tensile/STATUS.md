@@ -1,4 +1,4 @@
-Phase: DONE
+Phase: AUTO-GSU
 
 Done:
 - Track A on pt/p13-tensile (integration base bc8f6349532). Read component guidance; no newer develop changes in scope.
@@ -40,16 +40,21 @@ Done:
 - Final evidence pushed at 6e3f1e81866. Pre-commit and diff checks passed. Verified origin/polymorphic-tensile e08c461685e is an ancestor. finalize-history.sh codex-p13-tensile checks this worktree's HEAD and prints the session label, not the branch name:
   pt/codex-p13-tensile tip=6e3f1e81866 contains_old_base=no host_hits_in_history=0
 
+- ACK R243, R246–248 and 13:02 steering: reopen at baa1a6eb514 for R255. Exact-key auto-GSU only; CPU masked, merge-only, review-13 then steering. No CONTRACT edits.
+- ACK 13:05 R256: include both GA2 and GA3 main-stage geometry. Fetched develop: no overlap. No harness database set. Planner changes do not emit assembly.
+- Feasible on the fixed gfx942 profile (shared/origami/edit_delta/bindings.cpp:18, 304 CUs), ordinary GEMM. Contractions.py:SizeMapping.FromOriginalState binds sync use; include/Tensile/ContractionSolution.hpp:106,113 bind capacity. Resolve per exact row, not per solution.
+- Integration caveat for steering: at 04ea93860a3, shared/origami/edit_delta/score.py.in:102-119,145-146,209-232 returns unsupported for new derivations AND positive from != raw -1, regardless of marker. C ranking.py:rank still queues removals. Different YAML hashes require different logic-row-v1 IDs; incumbent signatures must also stay source-bound.
+
 Next:
-- None. M1–M3 complete; all Track A code reviewed and integrated.
+- Implement and validate against E1b, unspecialized E2 and M3. Proposed derived_changes.AutoGSU = [-1, resolved] and WorkspaceCheck at the resolved split. Steering: if numeric Formocast scores are required, please assign B a reader change. No A-side workaround or evidence substitution.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T12:34:15-08:00
+Last-updated: 2026-12-18T13:06:32-08:00
 
 Summary:
-Track A complete: opt-in tracing, live oracle, enumeration and grouping integrated at 2adc28632ff (R238).
-Product 04ea93860a3: 129 A+C and 4 real-logic tests passed; M3 identical twice.
-72 reproducible plans, 8,711 logical IDs, 17,422 scores validated. Stale scores refused.
-History clean, no blockers. CPU-only; no device verification or delivery by Track A.
+AUTO-GSU feasible for fixed gfx942 304 CU; ACK R256 GA2 + GA3.
+Steering: B at 04ea93860a3 must abstain (raw -1 != from); C can still rank.
+Propose derived_changes.AutoGSU = [-1, resolved]. Assign B if numeric scores needed.
+Continuing masked CPU implementation. No A blocker; candidate by 15:30.
