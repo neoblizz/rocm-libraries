@@ -2928,3 +2928,82 @@ synced records. `tools/sweep12p/e1_time.py:capture` also stops between
 pairs after 184 s even **without** HOLD. Preserve any partial window
 without retries. Neither the cause nor the remote count follows from
 the local copy.
+
+# Phase 13 independent review · December 18, 2026
+
+## R178–181 — C verifier and delivery boundary
+
+**DO NOT MERGE** `840ef24a3a0` (pre-listing fix) or `0a4fdf62d49`
+(details below). Reviewed against `3e131180a8a:polymorphic-tensile/phase13/CONTRACT.md`.
+Paths below relative to `projects/hipblaslt/utilities/optgraph`. No
+library edits yet. All 28 masked CPU tests passed at the latter candidate.
+
+- **R178, reproduced.** `overlay.py:84,122` and `__main__.py:247` count
+  fixture wins toward verified success. `run --edits A --scores B --dry-run
+  --json` on the two-row BBS case below exited 0 with three mock rows in
+  `emitted`. `cache_bytes` does block mock CSV. Keep previews separate from
+  verification, including persisted reports. Dry-run success is not evidence.
+- **R179, reproduced.** `tests/test_bench.py:bench_case` with
+  `compute_input_type_a=999,aux_type=42` passes `overlay.py:19` and gives
+  identical `bench.py:21` argv. `bench.py:99` accepts the synthetic T listing
+  with the solution name replaced by WRONG despite passing the expected name
+  alongside a matching first kernel and UID. `BenchVerifier.verify` uses
+  the manifest UID without checking the planner UID. Bind every key field
+  to the call, and distinguish YAML-local slots from installed indices.
+- **R180, by inspection.** `contracts.py:66` checks only the ID format and
+  uniqueness. `__main__.py:179` reconstructs ranking from the same report;
+  `overlay.py:checked_win` compares argv which do not include names. Changing
+  a valid kernel name under the old ID can relabel a persisted win. Rehash
+  canonical edits, bind source and loaded identities, test mutation at emit.
+- **R181, by inspection.** `bench.py:run_pair` saves after subprocess return;
+  `checkpoint.py:28` resumes at sample count. Death after launch but before
+  save permits a repeat. Write pending first; refuse unknown completion.
+  Bind executable and run manifest, not just the reconstructed commands.
+
+**Positive control, not a rescore.** `parse_timing` accepted 1,840/1,840
+archived slots with `ba0e25cf448:graph/codex-sweep12p/e1b-freeze.json`
+row flags, timing suffix and ordered witness symbol hashes, passing the
+observed UID to isolate formatting. This neither independently checks UID
+nor changes the frozen E1b refusal verdict. No logs copied into Git.
+
+## R182 — A planner and proxy
+
+`59203d8bd36` **DO NOT MERGE** (duplicate labels), `18e8191bfcb` **MERGE
+OK WITH FOLLOW-UPS** (wider equivalence tests), `77ff5041a0b` **MERGE OK**.
+Under `projects/hipblaslt/tensilelite/tensilelite`, `SolutionStructs/Solution.py:1182`
+adds a class, not a conditional on normal state access. `OptGraph/enumerate.py:_inspect`
+and `enumerate_edits` use slot, not repeated label; `OptGraph/tests/test_enumerate.py`
+covers that failure. `OptGraph/tracking.py:Trace.write` clears pending reads
+at each write: computing two outputs from one local read can miss the second
+edge. As documented, this is observed access, not proof of causality or code
+identity. Do not substitute by signature. 18 masked tests passed on latest.
+
+## R183–184 — B backend and adapter
+
+`403ca8b6678` and `65d9fcf787b` **DO NOT MERGE** alone (pathological
+geometry before `03e20fb8396`, duplicate-label ambiguity before `8608a3ec478`).
+`8608a3ec478` **MERGE OK WITH FOLLOW-UPS**. `shared/origami/CMakeLists.txt:12`
+defaults both options off. Release with CLI and tests on: 259/259 masked
+CTests passed. Relative to `shared/origami/edit_delta`:
+
+- **R183, reproduced.** `bindings.cpp:make_config`, `edit_delta.cpp:validate`
+  bound but don't reconcile wave counts. Set `MathClocksUnrolledLoop=0` in
+  `../tests/fixtures/edit_delta.yaml`, replace `MIWaveGroup` by `[1,1]` alone
+  and rehash logic. 256 threads / wave64 = 4, not one. Both fixture edits
+  score `ok` on both backends. Wave32 on gfx942 also passed. Check target,
+  thread divisibility and consistent geometry; zeros for DepthU, MT0, threads
+  or both wave-group axes already returned unsupported.
+- **R184, by inspection.** `score.py.in:main,scores` accepts duplicate JSON
+  keys by last value and skips source validation for an empty edits array.
+  Reject ambiguous documents instead of silently scoring the last field.
+
+**Cross-track smoke, not an integration merge.** Extracted the three latest
+candidates above with `git archive`. For the archive only, supplied the
+root and pinned SHA for A's `git rev-parse --show-toplevel HEAD` query in
+`OptGraph/enumerate.py:_source`. Real `gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml`:
+two rows, four legal edits (GSU 2→1, WGM 8→1, GSU 1→2, WGM 8→1).
+`origami-score` accepted all four; predicted latency changes in order:
+stock estimation all zero, simulation +68.63%, +9.98%, +26.94%, +10.85%.
+No measured delta or selection. Scope and whitespace checks clean; no
+confidential identifiers noticed in candidate additions. R178–184 relayed
+to steering and affected tracks. No changes to their code.
