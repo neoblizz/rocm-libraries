@@ -760,3 +760,30 @@ and interruption: a duration-dependent failure could affect repeat
 resolution even without access to labels. Empty output is not positive
 proof of no device work. This is a protocol exception, not compliance
 with a literal prohibition on repeated timing. Sent before resumption.
+
+## R47 — L8 and X3s admission replay
+
+`tools/review11_packets.py 2e15407097a L8 l8-blind2` matched both
+fresh parity halves to 5,567 serialized packets, 64 batches each,
+500 cases on each of GPUs 4 and 5 per half. All 16,000 checks, no
+timing slots. Neither the interrupted effort nor the pre-start
+refusal contributes. `43385b99a05` with `x3sb x3sbcheck` and
+`x3sc x3sccheck` adds 16 + 32 checks to R43's 16 X3sa checks.
+Close all eight X3s witnesses before the next draw. Keep zero-supply
+refusals out of claims. P7 sequencing per `c4e1828bf72:notes/claude-steer-11.md:D24`.
+
+## R48 — Slurm guard covers the registered path only
+
+At `b88b63c2650`, `graph/burst11/w-gate.json` (224638f37c15)
+matches the frozen registry, worker digest, ordinal 0 and gate
+command. `orchestration/slurm_worker.py:binding,check_freeze` now
+checks Q1's identity issues including bus mapping and positive SPX/304
+on MI300X. W checks the actual selected bus and start event too
+(`tools/burst11/w.py:main`). No evidence here of an unregistered run.
+
+But `orchestration/bin/ptslurm:submit` allows a GPU command with neither
+flag, and `slurm_worker.py:execute` runs it without any ledger check if
+`freeze.json` is missing. Fail closed for GPU commands (inventory with
+no command and masked CPU jobs excepted), negative-test missing freeze
+at both ends, and bind actual ordinal/bus inside the D21 runner too.
+Never count a submission or preflight alone as a registered acquisition.
