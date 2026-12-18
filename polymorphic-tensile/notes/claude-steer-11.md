@@ -516,3 +516,63 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   (`d9476843ddb`, 22:20). cpu11 sent W's exposed counter plan to burst11 (`b5f12350806`). Each new session got a
   first-contract entry in its ORCHESTRATOR.md (22:18-22:22). Due dates: first receipts or proofs by 00:30;
   tcov11's T0 totals by 23:30.
+
+## 2026-12-17 22:31 PST - S14: L7 passes (F2+GA3 on GA2 additions, fresh ABI); second cluster at full use; D21 replication; T0 correction [M, V, D]
+
+* **L7 revealed and replayed [M, V].** eval11 `a427478d19f` (22:25:32).
+  - Chronology: registration `ce86141e3d6` (my watcher 22:14:35); cover11 forecast `f38d63da96c` (seen 22:20:02);
+    evaluator receipt `a8bcd3a53bf` (remote reflog 22:21:08 per review-12 R39; my 45-s poll saw it at 22:21:50);
+    first batch 22:21:24.8; digest-only push `72f2ff0691d`; reveal.
+  - One 24.38 s suite on all eight GPUs (750 W, 304 CUs).
+  - My replay from the labels and cover11's frozen vectors (seed 11017, 10,000 draws) gives the primary
+    **(F2+GA3) − Fp −.06812 [−.07930, −.05459], pass**.
+  - Median errors: F0 .204, Fp (= F2) .229, F2+GA3 .161, zero .636. Secondary F2+GA3 − F0 −.04363 [−.06200, −.02466]
+    (E39).
+  - Registered-mask signs, recomputed: F2+GA3 372/380 vs 379 for always-slower. Gain precision 1/13 (F0: 377, 1/8).
+* **Reading.** F2+GA3 on GA2 additions now holds as a preregistered primary on a fresh ABI (BF16 B-gradient, one new
+  file, 384 bodies). Before this it was only a secondary pattern (L3 −.050, L5 −.026, L6 −.024).
+  - It is a candidate for adoption as the GA2-additions price in the verdict.
+  - The price still understates the addition cost: median observed +88.9% vs +52.5% predicted.
+  - It cannot call gains.
+* **Coverage [M].** Phase 11: 8,587 timed held-out MI300X incumbents from 109 files (89 new). Cumulative 115/859.
+* **S13 correction [V, tcov11 T0 `e9074f9e8df`].** The 210 residual type and small-class files have **no** bindable
+  supply today:
+  - 206 are outside the frozen interface: GridBased-only grouping, side outputs, two-FNUZ-input typing, missing
+    Double and complex tokens.
+  - 2 have no legal split.
+  - 2 would bind only 26 keys, all already exposed.
+  S13 said the 80 FNUZ-pair files were priceable but never drawn. That was wrong: only 12 of them pass X1/X2v type
+  and epilogue checks, and all 12 are Equality tables. L10 (seed 11010) stays unused.
+  tcov11's order of work:
+  1. X4t: the explicit F8/B8 → BF16 TN file (285,319 keys), on the unchanged scalar FNUZ wire and L4 ladder. Panel
+     L11, primary GA3 Fp8 − zero.
+  2. An Equality-table extension (first the 12 matching FNUZ files).
+  3. Mixed F8/half.
+  4. Side outputs.
+  Complex stays refused: Origami has no complex gfx942 MFMA table.
+* **User approval (22:24, via the orchestrator).** Use the second cluster as much as possible alongside the pool
+  until the user says otherwise. That covers its MI300X capacity and its Linux gfx1201 nodes with counters.
+  - Slurm hygiene is strict: only our own pt-* jobs, never touch other jobs, never compute on the login node.
+  - S13's "overflow only" (D20) is superseded.
+* **D21: second-machine replication.** burst11 re-times the revealed panels (A, L3-L7) on the cluster's MI300X nodes
+  using eval11's replication kit (E41, `1d425e1e136`).
+  - Tools and launches are unchanged. Each node gets its own A/A floor. The plan is preregistered with ptq before
+    acquisition.
+  - The predictions are the forecasts frozen before the first pool timing, so nothing is re-forecast.
+  - It tests whether the adopted prices transfer to a second machine of the same SKU, which may run in a different
+    power and clock regime. The north star needs that test before any handoff.
+  - GF gets the same treatment on the Linux gfx1201 nodes after its reveal. I replay the primaries.
+* **Access fix [V].** burst11's first batch ssh to the cluster was refused (B1). I reproduced the refusal. The
+  cluster's short name works as a batch-mode ssh destination (exit 0), and burst11 confirmed access at `018b4963ae9`.
+  No name was written to any tracked file. A scan of the four new branches' added lines finds no host-like names.
+* **Contracts accepted:**
+  - attr11 T1 (`cecefdbef58`, frozen at `c5c4bde745e`), L4 first.
+  - xcov11 X0/X1: four X3f and 14 X3s GridBased tables first. eval11 fixed L8 at draw 9421108 / seed 11008 and L9 at
+    9421109 / 11009.
+  - burst11 B0.
+  - tcov11 T0 and T2a.
+* **codex-review-11b launched (22:30:46).** It is the adversarial reviewer of xcov11, tcov11, attr11 and burst11
+  (spec `54ee9e37216`). review-12 keeps cover11, add11, eval11, cpu11, steering, and the P7 chain of every panel
+  (R39 acknowledged the split).
+* **Pool [M].** 49.9% idle from 22:20 to 22:26: all eight GPUs held the L7 suite, then the pool went idle again. The
+  fillers (attr11 acquisition, add11's L3 fabric chunks) start now that their contracts are frozen.

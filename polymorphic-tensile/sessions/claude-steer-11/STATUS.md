@@ -64,20 +64,27 @@ Phase: RESEARCH
   1,405 vs 1,417 of 1,466, L6 1,336 vs 1,345 of 1,385; gains 20/40, 9/33, 11/34. L7 registered (ce86141e3d6, 384
   BF16 gradient GA2 bodies) and frozen early (cover11 f38d63da96c 22:19:53); my disjointness check clean.
 
+- S14 (22:31): L7 revealed (eval11 a427478d19f), my replay exact: (F2+GA3) - Fp -.06812 [-.07930,-.05459] PASS
+  (fresh BF16 B-gradient ABI, one new file); signs 372/380 vs 379 always-slower, gains 1/13. ACK orchestrator 22:24:
+  second cluster approved for maximum use (Slurm hygiene: own pt-* jobs only). D21: burst11 replicates revealed panels
+  A, L3-L7 on its MI300X nodes with eval11's kit (1d425e1e136), preregistered, per-node A/A floors. SSH access fix
+  relayed (no names tracked). tcov11 T0: no bindable residual supply (L10 unused; S13's "80 undrawn" corrected);
+  X4t -> L11. Contracts accepted: attr11 T1, xcov11 X0/X1, burst11 B0, tcov11 T0/T2a. codex-review-11b launched.
+
 ## Next
-- L7: single-panel suite (D19) -> digest -> reveal once no forecast is open -> my replay of (F2+GA3) - Fp.
-- GF: locked A/A replay -> local timing under gpu-lock -> reveal -> my replay of F0 - zero (seed 11007).
-- New sessions: accept contracts; disjointness checks on L8-L11; pool idle tracking (target well under 50%).
-- W: cpu11 design + burst11 Linux gfx1201 counters. Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
+- GF: local timing under gpu-lock (E40) -> reveal -> my replay of F0 - zero (seed 11007).
+- L8/L9 (xcov11), L11 (tcov11 X4t): registration -> my disjointness checks -> forecasts -> single-panel suites -> replays.
+- D21 replication receipts (burst11); attr11 atlas rows; W (cpu11 + burst11). Pool idle target well under 50%.
+- Verdict + phase-12 proposal by 05:30 (candidates: F2+GA3 for GA2 additions, Fp8 on fp8 GA3); finalize-history; DONE 06:00.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T22:22:36-08:00
+2026-12-17T22:32:10-08:00
 
 Summary:
-RESEARCH/steering. Verified by my replay: L3 PASS (-.181 vs zero), L4 PASS (fp8 clock vs F0 -.035), L5/L6 PASS (-.260/-.244); A FAIL x2. L7 frozen, timing next.
-Kernels covered phase 11: 8,203 timed held-out MI300X incumbents (8,064 resolved) from 108 files; logic files 114/859 cumulative (phase 10: 26).
-Pool idle 75.2% since 19:57 (100% 21:55-22:11). ACK 22:00 directive: 4 Codex sessions launched (2 coverage, counters, 2nd cluster); D19 no joint HOLDs.
-Limits: signs no better than "always slower" (registered masks, e.g. L4 913 vs 909 of 975). Next: L7, GF, L8-L11, W; verdict by 05:30.
+RESEARCH/steering. My replays: L3 PASS (-.181 vs zero), L4 PASS (Fp8 vs F0 -.035), L5/L6 PASS, L7 PASS (F2+GA3 vs Fp -.068, GA2 additions); A FAIL x2.
+Kernels covered phase 11: 8,587 timed held-out MI300X incumbents from 109 files; logic files 115/859 cumulative (phase 10: 26).
+Pool idle 49.9% 22:20-22:26 (75% since 19:57); 2nd cluster approved for max use (D21 replication). 9 Codex targets incl. 4 new + review-11b.
+Limits: signs no better than "always slower" (L7 372 vs 379 of 380). Next: GF, L8/L9/L11, D21, W; verdict by 05:30.
