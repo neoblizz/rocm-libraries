@@ -59,23 +59,37 @@ def joint(revision, group='E'):
     return peer
 
 
-def native_fallback(frame, packets):
+def fallback_reasons(frame, packets):
     profile = verified('graph/busyrate9/post-rates.json', '117f0c31d76')
     require(sha(profile) == '16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d', 'R17 drift')
     rates = parse(profile)['slots']
     decoded = decode_packets(packets)
-    fallback = []
+    fallback = {}
     for row in frame['rows']:
+        if row['ga'] == 3:
+            continue
         case, cell = row['id'], row['cell']
         helper = decoded[case, 'T' if row['natural'] == 1 else 'S', 1]
         slot = rates[row['out']][str(helper['gsu'])]
         lengths = [level['elements'] for level in slot['levels']]
         elements = cell['M'] * cell['N'] * cell['batch']
-        if not (cell['batch'] == 1 and min(lengths) <= elements <= max(lengths) and helper['symbol'] == slot['symbol']
-                and helper['width'] == 256 and helper['groups'] == math.ceil(elements / 1024)):
-            fallback.append(case)
-    require(len(fallback) == 50, 'R17 support drift')
-    return sorted(fallback)
+        vector = math.gcd(cell['M'], 4) if elements > 2048 else 1
+        require(row['ga'] == 2 and helper['width'] == 256 and helper['gsu'] == 2
+                and helper['raw'][24:26] == [cell['batch'], 2]
+                and helper['groups'] == math.ceil(elements / (256 * vector)), 'invalid PostGSU geometry')
+        if cell['batch'] > 1:
+            fallback[case] = 'batch'
+        elif helper['symbol'] != slot['symbol']:
+            fallback[case] = 'different_helper'
+        elif not min(lengths) <= elements <= max(lengths):
+            fallback[case] = 'outside_profile'
+    return fallback
+
+
+def native_fallback(frame, packets):
+    reasons = fallback_reasons(frame, packets)
+    require(len(reasons) == {'F': 50, 'L': 12}[frame['cohort']], 'R17 support drift')
+    return sorted(reasons)
 
 
 def stock_refusals(frame):

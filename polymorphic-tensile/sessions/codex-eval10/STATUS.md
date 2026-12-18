@@ -36,6 +36,7 @@ Done:
 - E25: 1,000 registered through G and EqBias. All 26 eligible files, 367/369 cells. 2,057 validated CPU packets. Four tests passed. No L GPU work or quotes.
 - L jobs d5e8747f960b… and probe-local releases verified on CPU. L draw replayed, E/F/G manifests identical, 96 focused tests passed. S17 current.
 - E26: Blind L admission 05bd71e2dbfa… at snapshot 509a341a3b5. All 1,000 live ST bindings and 8,000 pattern checks passed. No labels or slots.
+- E27: Four valid GA2 non-R17 launches use 512 elements/group. Verified helper geometry, 45 supported and 12 native fallbacks. Six tests passed. S17 current.
 
 Next:
 - Validate L scoring and cutoff guards, verify peer freeze on origin by 19:50 PST. Only time after pushed release, before 20:30 PST.
@@ -43,10 +44,10 @@ Next:
 Blockers:
 - None. L only after an origin-verified forecast, pushed receipt and pool availability.
 
-Last-updated: 2026-12-17T18:27:41-08:00
+Last-updated: 2026-12-17T18:32:48-08:00
 
 Summary:
-L ADMITTED 1,000/1,000, all 8,000 checks passed; 20 GridBased + 6 EqBias (Equality). F strided wire on all rows.
-GA2 additions 57, GA3 additions 650 / removals 293. No GA2 removals. 101 replicas. No L prices or timings.
+Builder: E27, FOUR valid non-R17 helpers have span 512 (not 256). D>2048: vector gcd(M,4). 45 supported, 8 helper + 4 size fallback.
+L blind gate 02708b6eb3b: 1,000/1,000, all 8,000 checks passed. F strided wire, 20 GridBased + 6 EqBias (Equality).
+GA2 adds 57, GA3 adds 650 / removes 293. 101 replicas. No L quotes or timings. Forecast cutoff 19:50 PST.
 E/F/G: 1,394 kernels, 20 files, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.
-Ready for forecast. L registration bc6bb46321d, jobs 509a341a3b5, gate 05bd71e2dbfa… . Cutoff 19:50 PST.

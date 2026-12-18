@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from eval10 import census, gate, library, panel, strata
+from eval10 import census, gate, library, panel, release, strata
 from graph_origami.evidence import parse, sha
 from perfwave9.inventory import dense_equality
 
@@ -90,3 +90,20 @@ def test_l_is_disjoint_through_g_and_bound_to_packed_arms():
         assert row['parts'] == (2 if row['natural'] == 1 else 1)
         assert row['logic_file'].startswith('gfx942/Equality/' if row['release'] == 'EqBias' else 'gfx942/GridBased/')
         assert sum(len(item['launches']) for item in bound[row['id']].values()) == 2 + (row['ga'] == 2)
+
+
+def test_native_post_support_uses_serialized_groups_including_two_element_vectors():
+    frame = panel.plan('L')
+    packets = (panel.OUT / 'l-packets.tsv').read_text()
+    reasons = release.fallback_reasons(frame, packets)
+    assert release.stock_refusals(frame) == []
+    assert Counter(reasons.values()) == {'outside_profile': 4, 'different_helper': 8}
+    assert release.native_fallback(frame, packets) == sorted(reasons)
+    cases = {row['id'] for row in frame['rows'] if row['ga'] == 2 and row['cell']['M'] % 4 == 2
+             and row['cell']['M'] * row['cell']['N'] > 2048}
+    assert len(cases) == 4 and all(reasons[case] == 'different_helper' for case in cases)
+    record = next(line for line in packets.splitlines() if line.split()[0] in cases and line.split()[4] == '1')
+    fields = record.split()
+    fields[6] = str(int(fields[6]) * 2)
+    with pytest.raises(ValueError, match='PostGSU geometry'):
+        release.fallback_reasons(frame, packets.replace(record, ' '.join(fields)))

@@ -931,3 +931,24 @@ successful pattern checks, all workers exited 0. No replacements, refusals,
 timed slots or labels. E3 numerical limitations apply. Admission SHA-256
 `05bd71e2dbfa25a1b43c63ba86f8a9a3b0f70e07f540a258254046652b56cc0b`.
 This is not a release. Require the builder's separate origin freeze.
+
+## E27. L PostGSU cross-check [verified before prices]
+
+**Four of 57 GA2 helpers cover 512 elements per group**, not 256 or
+1,024. `5ecc792883c:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:generateOutputConversionCall`
+uses 256 threads. For these strided types, with D = M × N × batch, the
+vector width is 1 at D ≤ 2,048, else gcd(M,4). Require ceil(D/(256 × width))
+groups in the serialized helper and check the actual batch and parts
+words. The four width-2 cases in `graph/eval10/l-packets.tsv` are
+`pw10-4957816912212ed2`, `pw10-0da5ab64b0ff51de`, `pw10-54e5233e8047951d`,
+`pw10-95e474a1663eb37f`. Do not infer width from the symbol. The non-R17
+256-element assumption in `948a98dee79:tools/ga3_10/roster.py:fallback`
+held on F but would reject these four; the L wrapper needs the actual
+geometry check. This changes no service model or price.
+
+`tools/eval10/release.py:fallback_reasons` compares helper identity and
+size to `graph/busyrate9/post-rates.json:slots`: 45 in range, eight
+different helpers (four each at vector widths 1 and 2), four outside
+the size range. Expect **12 native fallbacks**, not 12 drops (E9).
+No nonzero A/B hints. E22 masked pytest on `test_library.py` plus the
+F strided packet test: six passed, including a negative geometry test.
