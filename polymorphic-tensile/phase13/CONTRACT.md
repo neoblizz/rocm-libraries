@@ -163,3 +163,4 @@ Steering appends one line per merge into `pt/phase13-product`: time, track, merg
 | 11:47 | B origami | `7848f6d366c` | review-13 R193 MERGE OK (259/259 masked; BBS scores byte-identical to R190); content-identical replays from 11:42 enter the history |
 | 11:56 | A tensile | `2b48acd7ec2` | R195 MERGE OK (code at 54f11f019e3); open A-1 groups mix kernels (not consumed, R204), A-2 IDs, A-4 provenance |
 | 11:56 | C cli | `43c5f77c6ea` | R198 and R206 MERGE OK (fixed-roster E1c driver; R189 row binding); open C-B1, C-B2, C-S1-S7 |
+| 11:57 | B origami | `e4c01872005` | R207 MERGE OK (B-1: analytical abstains when stock estimation ignores the edit); open B-3, B-4 |
