@@ -897,3 +897,16 @@ are 980 X1, 3 X2i, 160 X2v, 160 X3f and the c-digit X4e from C3
 of coverage. `671aebfb541:tools/model12/pricing.py:default` routes by
 type and binding; keep X2i GA3 on Fp and exclude both X2 wires from
 the X1-only D19 contrast. No retrospectively priced rows.
+
+## R61 — P06 confirmation; P08 registration only
+
+`tools/review12_raw.sh 231654fe465 P06` matches `25d3483b9cbb`,
+2,050 firsts and 207 repeats. First batch 07:46:23.198 PST, ≥128.198 s
+after freeze push. P1 minus zero −.374381 [−.395008, −.357946], F0
+minus zero −.359925 [−.381092, −.343437]. **0/21** correct gain calls,
+2,021 strict hits vs 2,041 always-slower. All six pool batches so far
+pass the magnitude comparison against zero but trail always-slower
+on strict hits (R55, R58, R60). P06 D19 n=14 −.079547 [−.120419,
+.042834] is descriptive and inconclusive. No interim cumulative test.
+Append `P08@bef0e96e334` to R60: 1,683 more registrations across 67
+files, joint 13,299 including S01, post `5bd292f4885a`. Not firsts.
