@@ -13,7 +13,13 @@ import yaml
 import _origami_edit_delta as native
 
 
-ACCUMULATION = {None: 0, "SingleBuffer": 1, "MultipleBuffer": 2, "MultipleBufferSingleKernel": 3}
+ACCUMULATION = {
+    None: 0,
+    "SingleBuffer": 1,
+    "MultipleBuffer": 2,
+    "MultipleBufferSingleKernel": 3,
+    "PartialsBuffer": 4,
+}
 
 
 def encode(document):
@@ -51,19 +57,16 @@ def load_logic(source, root, arch):
     solutions = []
     for slot, entry in enumerate(logic["Solutions"]):
         solution = {**defaults, **entry, "SolutionIndex": slot}
-        solution["SolutionUID"] = str(
-            solution.get("SolutionUID") or f"{source['logic_sha256']}:{slot}"
-        )
         solution["CUCount"] = solution.get("CUCount") or logic.get("CUCount")
         solutions.append(solution)
     exact = {}
     for ordinal, (size, winner) in enumerate(rows):
         exact.setdefault((*size[:4], winner[0]), set()).add(ordinal)
-    return logic["ProblemType"], solutions, exact
+    return logic["ProblemType"], solutions, exact, source["logic_sha256"]
 
 
 def incumbent(edit, logic):
-    problem_type, solutions, exact = logic
+    problem_type, solutions, exact, digest = logic
     if edit["legal"] is not True or edit["reject_reasons"] != []:
         raise ValueError("edit rejected by the legality oracle")
     param = edit["param"]
@@ -81,15 +84,25 @@ def incumbent(edit, logic):
     ):
         raise ValueError("exact row mismatch")
     solution = solutions[index]
-    if "solution_id" in edit and edit["solution_id"] != solution["SolutionUID"]:
+    expected_id = str(solution.get("SolutionUID") or f"{digest}:{index}")
+    if "solution_id" in edit and edit["solution_id"] != expected_id:
         raise ValueError("solution id mismatch")
     if edit["from"] != solution[param] or edit["to"] == edit["from"]:
         raise ValueError("edit does not start at the incumbent value")
     if param == "WorkGroupMapping" and not 1 <= edit["to"] <= 255:
         raise ValueError("expected a WGM override in 1..255")
-    for key, field in (("solution_name", "SolutionNameMin"), ("kernel_name", "KernelNameMin")):
-        if edit.get(key) and edit[key] != solution[field]:
-            raise ValueError("incumbent name mismatch")
+    if edit.get("solution_name") and edit["solution_name"] != solution.get("SolutionNameMin"):
+        raise ValueError("incumbent solution name mismatch")
+    if solution.get("KernelNameMin"):
+        if edit.get("kernel_name") and edit["kernel_name"] != solution["KernelNameMin"]:
+            raise ValueError("incumbent kernel name mismatch")
+    elif not (
+        solution.get("SolutionUID")
+        and edit.get("solution_id")
+        and edit.get("solution_name")
+        and "exact_index" in edit
+    ):
+        raise ValueError("missing kernel name and insufficient incumbent identity")
     if (
         problem_type.get("Sparse")
         or problem_type.get("GroupedGemm")
@@ -121,6 +134,9 @@ def scores(document, root, backend):
             try:
                 solution = incumbent(edit, logic)
                 result = native.score(name, arch, logic[0], solution, edit)
+                if result["status"] == "ok" and not solution.get("KernelNameMin"):
+                    detail = "No stored kernel name: matched exact row, solution UID and name."
+                    result["detail"] = (result["detail"] + " " + detail).strip()
             except (
                 KeyError,
                 TypeError,
