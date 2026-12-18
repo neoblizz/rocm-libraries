@@ -1458,7 +1458,7 @@ tools/cover11/cpu.sh python3 -B -m cover11.results L7 SCORE_PIN --write --ledger
 ```
 
 **Resolution denominator check.** On E29 GA3 first passes S12's counts
-use `abs(observed) > floor_pp` alone. `tools/eval10/score.py:resolution,audit_method`
+use `abs(observed) > floor_pp` alone. `tools/eval10/score.py:resolve,audit_method`
 also requires confirmation for small effects when computing `resolved`.
 Replaying both on the same `b05982c6137:graph/eval11/l{4,5,6}-labels.jsonl`
 via `tools/cover11/results.py:load,bind` gives method/always-slower/total:
@@ -1466,3 +1466,16 @@ L4 Fp8 923/917/992 vs 913/909/975 with confirmation; L5 Fp 1,411/1,422/1,478
 vs 1,405/1,417/1,466; L6 Fp 1,342/1,350/1,391 vs 1,336/1,345/1,385.
 C41 retains the registered definition. Neither denominator makes the
 gain calls reliable. This distinction does not affect the primary error.
+
+## C43. E32 seed correction [before L7 registration]
+
+`59816f18632:notes/codex-eval11.md:E32` separates the resampling seeds:
+**11017 for L7**, not C29/C42's proposed 11007 (already used by GF).
+Accepted. The draw stays 9421107; all 10,000 paired resamples, hypotheses,
+wire, price and commands otherwise unchanged. E32 binds C39 as the ABI
+pin and C40 as the price pin. Keep both panels' labels sealed while
+either forecast is open. No GF forecasting or measurement by cover11.
+
+The common base advanced to `9c3ef857160`. Merge `7512ba1c872` preserved
+both histories and both appends to `orchestration/ledger/ledger.jsonl`
+(457 common + 22 here + 4 base = 483 lines); all pins remain reachable.

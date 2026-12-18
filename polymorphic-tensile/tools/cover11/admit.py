@@ -128,7 +128,7 @@ def history(revision, reports, frame, registration):
 def primary(group, calibration):
     if group == 'L7':
         require(calibration is None, 'no new pressure calibration on L7')
-        return dict(seed=11007, draws=10000, GA2=['F2+GA3', 'Fp'])
+        return dict(seed=11017, draws=10000, GA2=['F2+GA3', 'Fp'])
     if group in ('L3', 'L5', 'L6'):
         require(calibration is None, 'no pressure calibration on ' + group)
         return dict(seed=11000 + int(group[1:]), draws=10000, GA3=['Fp', 'zero'])
@@ -231,7 +231,7 @@ def registration(group, peer):
             and frame['seed'] == 9421100 + int(group[1:]), 'wrong typed split contract')
     if group == 'L7':
         require(frame['extension'] == 'x2g' and frame['forecasts'] == {'codex-cover11': 'all'}
-                and frame['cover_revision'] in (GRAD_RELEASE, GRADIENT)
+                and frame['cover_revision'] == GRAD_RELEASE
                 and all((row['ga'], row['natural'], row['parts']) == (2, 1, 2) for row in frame['rows']),
                 'not the D18 gradient contract')
         git('merge-base', '--is-ancestor', DISCLOSURE, revision)

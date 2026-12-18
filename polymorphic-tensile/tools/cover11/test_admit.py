@@ -52,6 +52,6 @@ def test_gradient_does_not_rewrite_earlier_exposure_sets_or_transfer_an_fp8_prof
     for group in ('L4', 'L5', 'L6'):
         assert set(admit.proof_set(group)) == {'x1', 'x2i', 'x2v'}
     assert set(admit.proof_set('L7')) == {'x1', 'x2v', 'x2i', 'x2g'}
-    assert admit.primary('L7', None) == dict(seed=11007, draws=10000, GA2=['F2+GA3', 'Fp'])
+    assert admit.primary('L7', None) == dict(seed=11017, draws=10000, GA2=['F2+GA3', 'Fp'])
     with pytest.raises(ValueError, match='no new pressure'):
         admit.primary('L7', dict(primary='Fp8'))
