@@ -1445,3 +1445,31 @@ credit the pressure extension for that improvement.
 `tools/attr11/mechanisms.py:clocks,signs`, `tools/attr11/report.py:confirmed_wins`,
 `tools/attr11/scorecard.py:counts`. Through L9, 12,933 successful jobs,
 4,546 PTQ events including T20. L11 started at the next boundary.
+
+## T33. L11 explicit fp8/bf8→BF16 GA3 [measured, exposed]
+
+**Third addition group with the T30 reversal.** Fp equals F0. On the
+same 360 R pairs, ρ of total EA change vs signed residual goes from
+−.343 through Fp to +.667 at F2, then +.623 with refill. F2−Fp has
+median −.574 log T/S, ρ −.723 with total EA. The two alternative clocks
+do **not** produce this reversal: Fp-reuse −.382, Fp8 −.355. These are
+parallel contrasts with F0, not inputs to F2. On 31 R-valid removals,
+F2 changes all prices but its rank association rounds to the same −.096
+as F0. No refill change. This is the same post hoc check as T30.
+
+| L11 GA3 | Bodies | R / W / joint | ρ pressure vs main reads S / T / Δ | EA requests ↑ | Bytes ↑ | ρ bytes vs F0 / Fp8 |
+|---|---:|---|---|---:|---:|---|
+| Add | 373 | 360 / 360 / 347 | +.257 / −.044 / −.268 | 359 | 343 | −.370 / −.393 |
+| Remove | 32 | 31 / 31 / 30 | +.113 / +.395 / +.609 | 31 | 30 | −.053 / −.240 |
+
+All 143 modeled-zero S and 143 modeled-zero T addition endpoints read
+positive amounts, medians 1.223 and 3.072 B per 512 padded FLOPs. Median
+modeled change zero vs +.513 measured. On **every** R-valid removal,
+main reads rise, writes fall and total requests rise. Main hit fraction
+falls on all 31 W removals and 354/360 W additions. The R and W sets
+are not identical even where their counts match.
+
+`graph/attr11/t19/l11g-{steps,traffic}.jsonl:1–4`, `l11g-{r,w}.jsonl:1–405`,
+`runs.jsonl:61–64`, `tools/attr11/score19.py:history,inline_steps`,
+`tools/tcov11/price.py:prices`, `tools/cover11/price.py:endpoint,costs`,
+`tools/cover11/forecast.py:project_f2`. No new clock curve or fitted term.
