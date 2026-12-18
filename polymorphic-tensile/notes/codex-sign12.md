@@ -246,3 +246,11 @@ on already public SG labels; no new speed labels, no price inputs.
   `python3 -B -m sign12.counters --write`. No retry or outcome-based
   choice. No assembly edit: these are the original admitted SG kernels,
   four gate patterns twice per arm. No timing A/B or new coverage.
+
+**Setup correction, before staging.** G0 and G1a published at
+`dae2aa9e306`. The first local `tools/sign12/pool.sh stage` stopped in
+`tools/eval10/release.py:origin_push`: the root-mapped user namespace
+lost the invoking UID for Git. No stage, remote lock, run or values.
+Use the UID-preserving masked namespace from `notes/codex-eval12.md:E5` for
+that command. Same plan, sources of F1, gates and decision; D13 starts
+again at this correction's push. CPU census SHA-256 `2a1e96f9a105…`.

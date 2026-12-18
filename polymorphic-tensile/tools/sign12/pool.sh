@@ -7,7 +7,9 @@ data=pt-data/codex-sign12
 remote=(ssh -o BatchMode=yes -- "${PT_POOL_HOST:?set the primary pool alias}")
 copy=(rsync -az -e 'ssh -o BatchMode=yes')
 if [[ $1 == stage ]]; then
-    tools/cover11/cpu.sh python3 -B -m sign12.f1 stage
+    PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+        unshare -mc --keep-caps sh -ec 'mount --bind /dev/null /dev/dxg; test /dev/null -ef /dev/dxg; exec "$@"' \
+        mask python3 -B -m sign12.f1 stage
     "${remote[@]}" "mkdir -p -m700 '$data' && mkdir -m700 '$data/f1-stage'"
     "${copy[@]}" "$HOME/$data/f1-stage/" "$PT_POOL_HOST:$data/f1-stage/"
     exit
