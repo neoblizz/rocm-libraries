@@ -1,0 +1,64 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "bindable_files": 0,
+      "files": 12,
+      "keys": 12,
+      "owners": {
+        "codex-sweep12p": 4,
+        "codex-sweep12s": 8
+      },
+      "prewire": {},
+      "solutions": 12
+    },
+    "inputs": {
+      "backend": {
+        "blobs": {
+          "shared/origami/include/origami/hardware.hpp": "17a904aa6be793488f7b90504cc10caa5b9c0aff",
+          "shared/origami/include/origami/heuristics.hpp": "f219c3edd7e354091d7c1119094c7088c10636e2",
+          "shared/origami/include/origami/types.hpp": "3c11ada1d5d72a2d8d47b8091ea0b6f14f9c07ae",
+          "shared/origami/src/origami/gemm.cpp": "ba07879fde5b781428bd5abec4ba2df1252d7642",
+          "shared/origami/src/origami/gemm_extensions.cpp": "fc5cee39eacc8c9b16dc34c98b0610787d481e8d"
+        },
+        "epilogue_partial_bytes": 4,
+        "revision": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+        "separate_fixup_uses_config_width": true,
+        "types": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "mi"
+        ]
+      },
+      "eval": "8c5ca5404f31e2c766c49bde847d78810c2663e9",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "pricing": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57",
+      "prior": "2c3485c6a6051d2de39cc65dfa207cdfb018b3173ca9d4d97641b3f936cc4fdf",
+      "residual": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500"
+    },
+    "sha256": "7b08445c48d939b0bc65e8a6de5cf630e6c16c22c4a5474aee7b8c8af402a5a7",
+    "supply": "graph/codex-cov12/supply-x3out.json"
+  },
+  "graph_path": "GSU -> partials -> extra output / reduction -> no defined Origami difference",
+  "id": "codex-cov12-x3out",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "require same incumbent GSU edit",
+    "guard side-output semantics at both endpoints"
+  ],
+  "predicted_delta": null,
+  "regime": "gfx942 304 CU P1 x3out",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}

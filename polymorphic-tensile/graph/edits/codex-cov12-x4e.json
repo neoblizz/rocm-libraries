@@ -1,0 +1,90 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "cells": {
+        "GA2/g1": 12
+      },
+      "d27": 16,
+      "files_by_owner": {
+        "codex-sweep12p": 4,
+        "codex-sweep12s": 2
+      },
+      "keys": 1430,
+      "screened_files": 11,
+      "structural": 16,
+      "unique": 12,
+      "unlocked": 6
+    },
+    "inputs": {
+      "builder": {
+        "census.py": "d7814068c6b52a7bd077f777e618b4f53e40e06d6383c246133383a845484ba4",
+        "history.py": "c52449cd0d6995a0ec1120d58a61f6b4b10fbe7ed57963b18e12784b2335c01f",
+        "route.py": "61103fc026b32b8b3feacb2822733df90ea1d78abf0553723f7a7dc89d283b4e",
+        "supply.py": "e84d2641c495224e423ce2bfd16381b9c6f2cc7bd527593d759e5b4ccf833024"
+      },
+      "census": "6fcb79204d65fbd8e60f2a33f73e3e517e2b5e3617446b0a7a08290540153926",
+      "eval": "8c5ca5404f31e2c766c49bde847d78810c2663e9",
+      "history": "f7f8f26486e9141e566eaa63353789ae4c01f4fdf97aeee30b54899618574c3d",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "p1": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "proofs": {
+        "checks": 80,
+        "exclusions": "7a297854b6b98500243662c7394715b1882bee5f7cb6cef06597f76afa9290b0",
+        "exposed": 10,
+        "exposed_F0": {
+          "proof11-2be35ed5cd5e10dc": 52.77428396922195,
+          "proof11-401eb6f2a7e582a2": -1.6000887466791514,
+          "proof11-4e845a411946d3cf": -25.475002860944716,
+          "proof11-6d20e5053bb1cfcd": 16.02766561793054,
+          "proof11-8711082d5a58cc38": -1.6000887466791514,
+          "proof11-934fddea8122dac9": 17.808938385617836,
+          "proof11-984205165322a6b0": 103.56728336024136,
+          "proof11-c834feeeded39869": 16.55378781289667,
+          "proof11-f452cb001d94b8a2": 34.279848471573324
+        },
+        "inputs": {
+          "gate.json": "9649015e07025d096a16f7fd601c5c0da9b21a94a7b217969ce6257f154ddaed",
+          "jobs.json": "2e4b929c2d7b351edce02352ceeb4764239d0cebcdfb281eede016a1b6ca95c8",
+          "packets.tsv": "d59eddc0469d022d78589bee9234263efa2fc8edace5c102a7b3c1f871843ea4",
+          "plan.json": "a28cce0402c9e9c760a727ebda014b5ed450903007e2d15affbf3ab356fe0a02"
+        }
+      },
+      "residual": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500"
+    },
+    "sha256": "050cf1623b4b92b1f20e26f3ce1184ae5d5b5c0941b6abb3c7605cf1ce5d6f14",
+    "supply": "graph/codex-cov12/supply-x4e.json",
+    "sweep_inputs": "identity plans only"
+  },
+  "graph_path": "Selected Equality launch -> GlobalSplitU -> grid fill and native reduction -> F0 -> TIME",
+  "id": "codex-cov12-x4e",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "bind typed Equality packet without relabeling",
+    "admit allocation-only F envelopes",
+    "same incumbent GA2 GSU 1->2 or natural 2->1"
+  ],
+  "predicted_delta": {
+    "comparator_pct": 0,
+    "delta": "Origami(T) - Origami(S)",
+    "delta_pct": "100 * (F0(T) / F0(S) - 1)",
+    "method": "F0",
+    "rule": "P1 GA2-other. Numeric forecasts only by sweeps after live D27."
+  },
+  "regime": "gfx942 304 CU 750 W, USO=1, batch=1, x4e",
+  "schema": "cov12/binding/1",
+  "structural_changes": []
+}

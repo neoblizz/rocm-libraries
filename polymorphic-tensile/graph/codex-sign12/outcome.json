@@ -1,0 +1,1181 @@
+{
+  "convex_envelope": {
+    "P1_losses": {
+      "active": 24,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 6.962881622520241,
+          "median": 2.258638506338899,
+          "min": -2.0148827147971327
+        },
+        "critical_us": {
+          "max": 10.70644416533274,
+          "median": 4.501263615401399,
+          "min": -0.16807018135963256
+        },
+        "native_us": {
+          "max": 14.29852292346249,
+          "median": 6.150744066458847,
+          "min": 2.080952226837946
+        },
+        "shortfall_us": {
+          "max": 9.524108777103574,
+          "median": 3.6154329794790767,
+          "min": -1.0929418917708171
+        }
+      },
+      "actual": 4,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 3
+      },
+      "lower": 4,
+      "n": 27,
+      "upper": 4
+    },
+    "P1_misses": {
+      "active": 40,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.540235408414854,
+          "median": 0.8984866325881729,
+          "min": 0.32798789578532794
+        },
+        "critical_us": {
+          "max": 5.387047941852354,
+          "median": 2.7018735370051097,
+          "min": 2.118351534006562
+        },
+        "native_us": {
+          "max": 3.440065523809524,
+          "median": 2.3228937142857147,
+          "min": 2.0475481904761903
+        },
+        "shortfall_us": {
+          "max": 4.4395726448786705,
+          "median": 1.7390372013718856,
+          "min": 1.1889965293974738
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 7
+      },
+      "lower": 0,
+      "n": 47,
+      "upper": 0
+    },
+    "P1_unresolved": {
+      "active": 5,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.814761992334402,
+          "median": 2.381392441522342,
+          "min": 0.15651850780234144
+        },
+        "critical_us": {
+          "max": 5.947011989209402,
+          "median": 4.513642438397342,
+          "min": 1.9353310624898412
+        },
+        "native_us": {
+          "max": 6.491497142857143,
+          "median": 6.157179009075179,
+          "min": 2.315475047520194
+        },
+        "shortfall_us": {
+          "max": 5.11604816478506,
+          "median": 3.751642448084842,
+          "min": 0.9692307578516833
+        }
+      },
+      "actual": 3,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 3
+      },
+      "lower": 3,
+      "n": 8,
+      "upper": 3
+    },
+    "P1_wins": {
+      "active": 23,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 2.2141022542210673,
+          "median": 0.12399639817712327,
+          "min": -1.6060540781418358
+        },
+        "critical_us": {
+          "max": 4.4567273632835676,
+          "median": 1.9247078825257544,
+          "min": 0.19752130426183048
+        },
+        "native_us": {
+          "max": 6.193144983918563,
+          "median": 2.0940317460317464,
+          "min": 2.0378380952380954
+        },
+        "shortfall_us": {
+          "max": 3.6881451739908044,
+          "median": 0.963461501955697,
+          "min": -0.7799145362973801
+        }
+      },
+      "actual": 2,
+      "inactive": {},
+      "lower": 2,
+      "n": 23,
+      "upper": 7
+    },
+    "all": {
+      "active": 573,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 280.4650736949484,
+          "median": 16.823623687486666,
+          "min": -2.0148827147971327
+        },
+        "critical_us": {
+          "max": 284.0493861590109,
+          "median": 19.016750353821482,
+          "min": -0.16807018135963256
+        },
+        "native_us": {
+          "max": 19.101884444444448,
+          "median": 6.842034285714285,
+          "min": 2.0378380952380954
+        },
+        "shortfall_us": {
+          "max": 280.8953137901463,
+          "median": 17.958439507982668,
+          "min": -1.0929418917708171
+        }
+      },
+      "actual": 9,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 253,
+        "unmeasured full-tile payload": 174
+      },
+      "lower": 9,
+      "n": 1000,
+      "upper": 14
+    },
+    "g2/P1_losses": {
+      "active": 7,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 2.131556493864725,
+          "median": 0.755770423313916,
+          "min": -2.0148827147971327
+        },
+        "critical_us": {
+          "max": 3.9103690485522247,
+          "median": 2.5345829780014157,
+          "min": -0.16807018135963256
+        },
+        "native_us": {
+          "max": 4.176199619047618,
+          "median": 2.8350034285714285,
+          "min": 2.080952226837946
+        },
+        "shortfall_us": {
+          "max": 2.149885888732234,
+          "median": 1.4755005410496973,
+          "min": -1.0929418917708171
+        }
+      },
+      "actual": 3,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 2
+      },
+      "lower": 3,
+      "n": 9,
+      "upper": 3
+    },
+    "g2/P1_misses": {
+      "active": 40,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.540235408414854,
+          "median": 0.8984866325881729,
+          "min": 0.32798789578532794
+        },
+        "critical_us": {
+          "max": 5.387047941852354,
+          "median": 2.7018735370051097,
+          "min": 2.118351534006562
+        },
+        "native_us": {
+          "max": 3.440065523809524,
+          "median": 2.3228937142857147,
+          "min": 2.0475481904761903
+        },
+        "shortfall_us": {
+          "max": 4.4395726448786705,
+          "median": 1.7390372013718856,
+          "min": 1.1889965293974738
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 7
+      },
+      "lower": 0,
+      "n": 47,
+      "upper": 0
+    },
+    "g2/P1_unresolved": {
+      "active": 2,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 1.5600396993946841,
+          "median": 0.8582791035985128,
+          "min": 0.15651850780234144
+        },
+        "critical_us": {
+          "max": 3.4068522328321844,
+          "median": 2.671091647661013,
+          "min": 1.9353310624898412
+        },
+        "native_us": {
+          "max": 4.045127619047619,
+          "median": 3.1803013332839067,
+          "min": 2.315475047520194
+        },
+        "shortfall_us": {
+          "max": 1.8926194799292237,
+          "median": 1.4309251188904535,
+          "min": 0.9692307578516833
+        }
+      },
+      "actual": 3,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 3
+      },
+      "lower": 3,
+      "n": 5,
+      "upper": 3
+    },
+    "g2/P1_wins": {
+      "active": 21,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 0.41073054888388283,
+          "median": 0.12128844499279157,
+          "min": -1.6060540781418358
+        },
+        "critical_us": {
+          "max": 2.257543082321383,
+          "median": 1.9120978133046638,
+          "min": 0.19752130426183048
+        },
+        "native_us": {
+          "max": 2.412323047619048,
+          "median": 2.0882701721907435,
+          "min": 2.0378380952380954
+        },
+        "shortfall_us": {
+          "max": 1.3677190523542773,
+          "median": 0.9561055657794264,
+          "min": -0.7799145362973801
+        }
+      },
+      "actual": 2,
+      "inactive": {},
+      "lower": 2,
+      "n": 21,
+      "upper": 7
+    },
+    "g2/other": {
+      "active": 111,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 40.719618896129056,
+          "median": 6.13825051112774,
+          "min": 0.7550643012066534
+        },
+        "critical_us": {
+          "max": 42.566431429566556,
+          "median": 7.985063044565241,
+          "min": 2.5890300562482107
+        },
+        "native_us": {
+          "max": 5.414776380952381,
+          "median": 2.9485455238095244,
+          "min": 2.0536068571428574
+        },
+        "shortfall_us": {
+          "max": 40.736909193415244,
+          "median": 6.749888420361823,
+          "min": 1.680993875985053
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 155,
+        "unmeasured full-tile payload": 57
+      },
+      "lower": 0,
+      "n": 323,
+      "upper": 0
+    },
+    "g4/P1_losses": {
+      "active": 16,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 4.312723383917229,
+          "median": 2.2975478698661416,
+          "min": 1.4721192065155244
+        },
+        "critical_us": {
+          "max": 6.444973380792229,
+          "median": 4.540172978928641,
+          "min": 3.6043692033905246
+        },
+        "native_us": {
+          "max": 6.852274285714285,
+          "median": 6.201287619047619,
+          "min": 6.124639238095238
+        },
+        "shortfall_us": {
+          "max": 5.613608240381045,
+          "median": 3.663658155005945,
+          "min": 2.7726027469924985
+        }
+      },
+      "actual": 1,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 1
+      },
+      "lower": 1,
+      "n": 17,
+      "upper": 1
+    },
+    "g4/P1_unresolved": {
+      "active": 3,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.814761992334402,
+          "median": 3.007751567114561,
+          "min": 2.381392441522342
+        },
+        "critical_us": {
+          "max": 5.947011989209402,
+          "median": 5.250376676177061,
+          "min": 4.513642438397342
+        },
+        "native_us": {
+          "max": 6.491497142857143,
+          "median": 6.287101460317461,
+          "min": 6.157179009075179
+        },
+        "shortfall_us": {
+          "max": 5.11604816478506,
+          "median": 4.481794486884298,
+          "min": 3.751642448084842
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 3,
+      "upper": 0
+    },
+    "g4/P1_wins": {
+      "active": 2,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 2.2141022542210673,
+          "median": 1.9091690654786748,
+          "min": 1.6042358767362823
+        },
+        "critical_us": {
+          "max": 4.4567273632835676,
+          "median": 4.151794174541175,
+          "min": 3.8468609857987826
+        },
+        "native_us": {
+          "max": 6.193144983918563,
+          "median": 6.167670009615254,
+          "min": 6.142195035311945
+        },
+        "shortfall_us": {
+          "max": 3.6881451739908044,
+          "median": 3.376084514047754,
+          "min": 3.064023854104703
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 2,
+      "upper": 0
+    },
+    "g4/other": {
+      "active": 188,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 127.16252109388549,
+          "median": 21.21510865306829,
+          "min": 3.932506473286183
+        },
+        "critical_us": {
+          "max": 129.3612837866042,
+          "median": 23.3598399876448,
+          "min": 6.175131582348683
+        },
+        "native_us": {
+          "max": 9.559657142857143,
+          "median": 6.862514285714287,
+          "min": 6.121965460317459
+        },
+        "shortfall_us": {
+          "max": 127.17791581426378,
+          "median": 21.761969622026818,
+          "min": 5.3133124580230255
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 72,
+        "unmeasured full-tile payload": 83
+      },
+      "lower": 0,
+      "n": 343,
+      "upper": 0
+    },
+    "g8/P1_losses": {
+      "active": 1,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 6.962881622520241,
+          "median": 6.962881622520241,
+          "min": 6.962881622520241
+        },
+        "critical_us": {
+          "max": 10.70644416533274,
+          "median": 10.70644416533274,
+          "min": 10.70644416533274
+        },
+        "native_us": {
+          "max": 14.29852292346249,
+          "median": 14.29852292346249,
+          "min": 14.29852292346249
+        },
+        "shortfall_us": {
+          "max": 9.524108777103574,
+          "median": 9.524108777103574,
+          "min": 9.524108777103574
+        }
+      },
+      "actual": 0,
+      "inactive": {},
+      "lower": 0,
+      "n": 1,
+      "upper": 0
+    },
+    "g8/other": {
+      "active": 182,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 280.4650736949484,
+          "median": 51.50759890002509,
+          "min": 10.799087122860772
+        },
+        "critical_us": {
+          "max": 284.0493861590109,
+          "median": 55.18735090620925,
+          "min": 14.542649665673272
+        },
+        "native_us": {
+          "max": 19.101884444444448,
+          "median": 14.85282488888889,
+          "min": 14.251469333333333
+        },
+        "shortfall_us": {
+          "max": 280.8953137901463,
+          "median": 53.43959388659027,
+          "min": 13.183085081756605
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 13,
+        "unmeasured full-tile payload": 34
+      },
+      "lower": 0,
+      "n": 229,
+      "upper": 0
+    },
+    "gains": {
+      "active": 63,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 3.540235408414854,
+          "median": 0.5030477738215886,
+          "min": -1.6060540781418358
+        },
+        "critical_us": {
+          "max": 5.387047941852354,
+          "median": 2.32731166147704,
+          "min": 0.19752130426183048
+        },
+        "native_us": {
+          "max": 6.193144983918563,
+          "median": 2.1900601904761907,
+          "min": 2.0378380952380954
+        },
+        "shortfall_us": {
+          "max": 4.4395726448786705,
+          "median": 1.3677190523542773,
+          "min": -0.7799145362973801
+        }
+      },
+      "actual": 2,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 7
+      },
+      "lower": 2,
+      "n": 70,
+      "upper": 7
+    },
+    "other": {
+      "active": 481,
+      "active_only": {
+        "beyond_max_us": {
+          "max": 280.4650736949484,
+          "median": 25.697340963079753,
+          "min": 0.7550643012066534
+        },
+        "critical_us": {
+          "max": 284.0493861590109,
+          "median": 28.583583399272417,
+          "min": 2.5890300562482107
+        },
+        "native_us": {
+          "max": 19.101884444444448,
+          "median": 7.348219428571429,
+          "min": 2.0536068571428574
+        },
+        "shortfall_us": {
+          "max": 280.8953137901463,
+          "median": 27.070035667798575,
+          "min": 1.680993875985053
+        }
+      },
+      "actual": 0,
+      "inactive": {
+        "not the four-wave LSU4 suffix": 240,
+        "unmeasured full-tile payload": 174
+      },
+      "lower": 0,
+      "n": 895,
+      "upper": 0
+    }
+  },
+  "deployment": false,
+  "descriptive": {
+    "2": {
+      "S_change_cycles": {
+        "max": -2191.675460453398,
+        "median": -3305.535766697575,
+        "min": -7547.91470871875,
+        "negative": 181
+      },
+      "active": 181,
+      "calls": {
+        "drop/gain": 19,
+        "drop/loss": 6,
+        "drop/unresolved": 2,
+        "keep/gain": 2,
+        "keep/loss": 3,
+        "keep/unresolved": 3,
+        "neither/gain": 47,
+        "neither/loss": 306,
+        "neither/unresolved": 17
+      },
+      "inactive_reasons": {
+        "not the four-wave LSU4 suffix": 167,
+        "unmeasured full-tile payload": 57
+      },
+      "magnitude_difference": 0.030596915901025146,
+      "median_absolute_log_error": {
+        "P1": 0.08499418726441238,
+        "P1+S": 0.11559110316543753
+      },
+      "signs": {
+        "P1": {
+          "always_slower_hits": 315,
+          "binary_hits": 327,
+          "calls": 35,
+          "difference": 0.02962962962962963,
+          "losses": 9,
+          "net": 12,
+          "precision": 0.6,
+          "precision_resolved": 0.7,
+          "recall": 0.3088235294117647,
+          "resolved_gains": 68,
+          "strict_hits": 327,
+          "unresolved": 5,
+          "wins": 21
+        },
+        "P1+S": {
+          "always_slower_hits": 315,
+          "binary_hits": 314,
+          "calls": 8,
+          "difference": -0.0024691358024691358,
+          "losses": 3,
+          "net": -1,
+          "precision": 0.25,
+          "precision_resolved": 0.4,
+          "recall": 0.029411764705882353,
+          "resolved_gains": 68,
+          "strict_hits": 314,
+          "unresolved": 3,
+          "wins": 2
+        },
+        "n": 405
+      }
+    },
+    "4": {
+      "S_change_cycles": {
+        "max": -10297.231918691277,
+        "median": -12378.083928713264,
+        "min": -15463.46754681661,
+        "negative": 209
+      },
+      "active": 209,
+      "calls": {
+        "drop/gain": 2,
+        "drop/loss": 16,
+        "drop/unresolved": 3,
+        "keep/loss": 1,
+        "neither/loss": 343
+      },
+      "inactive_reasons": {
+        "not the four-wave LSU4 suffix": 73,
+        "unmeasured full-tile payload": 83
+      },
+      "magnitude_difference": 0.10266349040042805,
+      "median_absolute_log_error": {
+        "P1": 0.0884302672718279,
+        "P1+S": 0.19109375767225595
+      },
+      "signs": {
+        "P1": {
+          "always_slower_hits": 360,
+          "binary_hits": 345,
+          "calls": 22,
+          "difference": -0.0410958904109589,
+          "losses": 17,
+          "net": -15,
+          "precision": 0.09090909090909091,
+          "precision_resolved": 0.10526315789473684,
+          "recall": 1.0,
+          "resolved_gains": 2,
+          "strict_hits": 345,
+          "unresolved": 3,
+          "wins": 2
+        },
+        "P1+S": {
+          "always_slower_hits": 360,
+          "binary_hits": 359,
+          "calls": 1,
+          "difference": -0.0027397260273972603,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 2,
+          "strict_hits": 359,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 365
+      }
+    },
+    "8": {
+      "S_change_cycles": {
+        "max": -26013.654822049986,
+        "median": -28390.40477764531,
+        "min": -32409.54944615209,
+        "negative": 183
+      },
+      "active": 183,
+      "calls": {
+        "drop/loss": 1,
+        "neither/loss": 229
+      },
+      "inactive_reasons": {
+        "not the four-wave LSU4 suffix": 13,
+        "unmeasured full-tile payload": 34
+      },
+      "magnitude_difference": 0.11696288330569987,
+      "median_absolute_log_error": {
+        "P1": 0.21921954750409978,
+        "P1+S": 0.33618243080979965
+      },
+      "signs": {
+        "P1": {
+          "always_slower_hits": 230,
+          "binary_hits": 229,
+          "calls": 1,
+          "difference": -0.004347826086956522,
+          "losses": 1,
+          "net": -1,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 229,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 230,
+          "binary_hits": 230,
+          "calls": 0,
+          "difference": 0.0,
+          "losses": 0,
+          "net": 0,
+          "precision": null,
+          "precision_resolved": null,
+          "recall": null,
+          "resolved_gains": 0,
+          "strict_hits": 230,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "n": 230
+      }
+    },
+    "active": {
+      "S_change_cycles": {
+        "max": -2191.675460453398,
+        "median": -12378.083928713271,
+        "min": -32409.54944615209,
+        "negative": 573
+      },
+      "active": 573,
+      "calls": {
+        "drop/gain": 21,
+        "drop/loss": 23,
+        "drop/unresolved": 5,
+        "keep/gain": 2,
+        "keep/loss": 1,
+        "neither/gain": 40,
+        "neither/loss": 470,
+        "neither/unresolved": 11
+      },
+      "inactive_reasons": {},
+      "magnitude_difference": 0.1634498468682772,
+      "median_absolute_log_error": {
+        "P1": 0.1389418348879892,
+        "P1+S": 0.3023916817562664
+      },
+      "signs": {
+        "P1": {
+          "always_slower_hits": 494,
+          "binary_hits": 493,
+          "calls": 52,
+          "difference": -0.0017452006980802793,
+          "losses": 24,
+          "net": -1,
+          "precision": 0.4423076923076923,
+          "precision_resolved": 0.48936170212765956,
+          "recall": 0.36507936507936506,
+          "resolved_gains": 63,
+          "strict_hits": 493,
+          "unresolved": 5,
+          "wins": 23
+        },
+        "P1+S": {
+          "always_slower_hits": 494,
+          "binary_hits": 495,
+          "calls": 3,
+          "difference": 0.0017452006980802793,
+          "losses": 1,
+          "net": 1,
+          "precision": 0.6666666666666666,
+          "precision_resolved": 0.6666666666666666,
+          "recall": 0.031746031746031744,
+          "resolved_gains": 63,
+          "strict_hits": 495,
+          "unresolved": 0,
+          "wins": 2
+        },
+        "n": 573
+      }
+    },
+    "all": {
+      "S_change_cycles": {
+        "max": -2191.675460453398,
+        "median": -12378.083928713271,
+        "min": -32409.54944615209,
+        "negative": 573
+      },
+      "active": 573,
+      "calls": {
+        "drop/gain": 21,
+        "drop/loss": 23,
+        "drop/unresolved": 5,
+        "keep/gain": 2,
+        "keep/loss": 4,
+        "keep/unresolved": 3,
+        "neither/gain": 47,
+        "neither/loss": 878,
+        "neither/unresolved": 17
+      },
+      "inactive_reasons": {
+        "not the four-wave LSU4 suffix": 253,
+        "unmeasured full-tile payload": 174
+      },
+      "magnitude_difference": 0.0686349490013501,
+      "median_absolute_log_error": {
+        "P1": 0.1058935671299167,
+        "P1+S": 0.1745285161312668
+      },
+      "signs": {
+        "P1": {
+          "always_slower_hits": 905,
+          "binary_hits": 901,
+          "calls": 58,
+          "difference": -0.004,
+          "losses": 27,
+          "net": -4,
+          "precision": 0.39655172413793105,
+          "precision_resolved": 0.46,
+          "recall": 0.32857142857142857,
+          "resolved_gains": 70,
+          "strict_hits": 901,
+          "unresolved": 8,
+          "wins": 23
+        },
+        "P1+S": {
+          "always_slower_hits": 905,
+          "binary_hits": 903,
+          "calls": 9,
+          "difference": -0.002,
+          "losses": 4,
+          "net": -2,
+          "precision": 0.2222222222222222,
+          "precision_resolved": 0.3333333333333333,
+          "recall": 0.02857142857142857,
+          "resolved_gains": 70,
+          "strict_hits": 903,
+          "unresolved": 3,
+          "wins": 2
+        },
+        "n": 1000
+      }
+    },
+    "fallback": {
+      "S_change_cycles": null,
+      "active": 0,
+      "calls": {
+        "keep/loss": 3,
+        "keep/unresolved": 3,
+        "neither/gain": 7,
+        "neither/loss": 408,
+        "neither/unresolved": 6
+      },
+      "inactive_reasons": {
+        "not the four-wave LSU4 suffix": 253,
+        "unmeasured full-tile payload": 174
+      },
+      "magnitude_difference": 0.0,
+      "median_absolute_log_error": {
+        "P1": 0.06689357342540103,
+        "P1+S": 0.06689357342540103
+      },
+      "signs": {
+        "P1": {
+          "always_slower_hits": 411,
+          "binary_hits": 408,
+          "calls": 6,
+          "difference": -0.00702576112412178,
+          "losses": 3,
+          "net": -3,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 7,
+          "strict_hits": 408,
+          "unresolved": 3,
+          "wins": 0
+        },
+        "P1+S": {
+          "always_slower_hits": 411,
+          "binary_hits": 408,
+          "calls": 6,
+          "difference": -0.00702576112412178,
+          "losses": 3,
+          "net": -3,
+          "precision": 0.0,
+          "precision_resolved": 0.0,
+          "recall": 0.0,
+          "resolved_gains": 7,
+          "strict_hits": 408,
+          "unresolved": 3,
+          "wins": 0
+        },
+        "n": 427
+      }
+    }
+  },
+  "edges": [
+    "fixed: packet -> split, grid, width, incumbent, K",
+    "fixed: split -> workspace, reduction role",
+    "perf: split, grid, width, output bytes, padded tile -> JOIN_PREMIUM",
+    "perf: JOIN_PREMIUM replaces only incremental INLINE_REDUCTION -> Origami Fp8 endpoint time"
+  ],
+  "edit": "graph/edits/codex-sign12-sign.json",
+  "edit_ops": [
+    "same kernel: packed GlobalSplitU g -> 1 with strict USO",
+    "rewire performance edge only: native inline tree increment -> whole join premium"
+  ],
+  "evidence": {
+    "inputs": {
+      "commitment.json": "cfef5bd65f2943addf0356d7f223125f1d1cdd4bc5d6d76346b0e0183a74b794",
+      "gate.json": "85ff65bbe346543f9ea5231154082d5dbd55b5a011766f8d7f9fe061019a9767",
+      "jobs.json": "92c42f6075103a04125346ec00caa20815e2f94360e07f0a5f3bf82d4f2a0ed6",
+      "kernels.json": "648f0667e06040f71b8a2389793eb04e1e9507e5a06cecd2d481ef379401eacc",
+      "labels.jsonl": "87dca06ad475b8307bf4271b449de9960de42f3536cce96a1da1249aea53dd78",
+      "packets.tsv": "5bf78b1e8014718f9c2069631f19070857e49a081174b70fc77b69034feb4d60",
+      "plan.json": "e5bb9da38d25cb873ceec97554cf62171ab7696d46bb6bf23b5f683cf2b6c1ed",
+      "prices.json": "3c0b358e3fddcfe84ce040f69d3e4642435eb852f9168e5385ab9abcffffb0c3",
+      "release.json": "7c675cbb81bd7c6cba7f234308acb5061ba0573f6b53df321d1f4b2d0a53c03c",
+      "reveal.json": "b5f9a90ae65e4d0e1b6bd2f8c844b086c0f9f3120907751e33c830cc493d44a9",
+      "score.json": "ebb4bbe4652247823408059c97db8b6951c26cbc4c6801be19621b8c6e7dde49",
+      "screen.json": "366e41d0ebe2006e93738a48aa713df83925aa16ac803d272816e268b7186147",
+      "trace.json": "8df15218f1010d0af302160f92034db9dcef2ded905cc30e7bb53a4f4b6c2d48"
+    },
+    "pin": "7184d9e88af9b2f62fd29793a91ff8d6417c0f70",
+    "prefix": "polymorphic-tensile/graph/codex-sweep12p/sg2-",
+    "reference_call": "b9e8288f1c3bb038993818e02e2def1479da5b0099a0a8fbbc6b6fbda3f52dad",
+    "replay_prices": "1eb8190c6caa188776b48bfd88300b1e7d818c4e839014555da7b2c1946b08b5",
+    "score": "graph/codex-sign12/sg2-score.json",
+    "score_sha256": "adc767b3d078abd7f68b6615809de7b88a3cb1a088014b976205d70ae98bd61a"
+  },
+  "historical": {
+    "P1": {
+      "precision": {
+        "above": false,
+        "denominator": 58,
+        "reference": [
+          73,
+          144
+        ],
+        "wins": 23
+      },
+      "recall": {
+        "above": true,
+        "denominator": 70,
+        "reference": [
+          73,
+          448
+        ],
+        "wins": 23
+      }
+    },
+    "P1+S": {
+      "precision": {
+        "above": false,
+        "denominator": 9,
+        "reference": [
+          73,
+          144
+        ],
+        "wins": 2
+      },
+      "recall": {
+        "above": false,
+        "denominator": 70,
+        "reference": [
+          73,
+          448
+        ],
+        "wins": 2
+      }
+    }
+  },
+  "magnitude": {
+    "contrast": "P1+S minus P1",
+    "difference": 0.0686349490013501,
+    "interval95": [
+      0.05005213494338025,
+      0.08243408762049148
+    ],
+    "medians": {
+      "P1": 0.1058935671299167,
+      "P1+S": 0.1745285161312668
+    }
+  },
+  "measured_delta": {
+    "n": 1000,
+    "order": "0dda644f70fe74cfc52eeeb5eda0f0b6e648e6b17d99e73bd834560e2acbb1ae",
+    "rows": "graph/codex-sign12/sg2-deltas.jsonl",
+    "sha256": "0c0a01d811867eb10bed8a9c7164d8134ecdfb6512c4cf97cc5d0b032ae6afc5",
+    "units": "first-pass 100*(T/S-1), negative faster"
+  },
+  "model": "9a5a755d7c176a359ddf953611f507eb00a2eb90",
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "LocalSplitU",
+    "DepthU",
+    "SERIALIZED_GRID",
+    "MT0",
+    "MT1",
+    "WORKSPACE",
+    "INLINE_REDUCTION",
+    "JOIN_PREMIUM",
+    "Fp8",
+    "TIME"
+  ],
+  "paired": {
+    "contrast": "P1+S minus P1",
+    "difference": 0.002,
+    "interval95": [
+      -0.011,
+      0.015
+    ],
+    "interval95_hits": [
+      -11.0,
+      15.0
+    ],
+    "net": 2
+  },
+  "policy_sha256": "2c0b304ce3869126a0338562a3002f5e8d7c668dd3c2a79c2d3c8b9bd4c8b378",
+  "predicted_delta": {
+    "S": "P1_S - R + 2100*H",
+    "T": "P1_T",
+    "direction": "T/S increases iff 2100*H<R on a firing edge. Missed gains may persist.",
+    "path": [
+      "serialized packet -> bound incumbent pair -> P1 Fp8 with original clocks",
+      "S tree minus no-tree R, including occupancy and store exposure, removed once",
+      "one measured whole-join premium H per dispatch; no further scaling",
+      "same-kernel endpoints -> T minus S reference cycles and ratio"
+    ],
+    "units": "100*(T/S-1), negative faster",
+    "vector": "Independent evaluator computes the vector on every bound row before any timing."
+  },
+  "primary": {
+    "calls": {
+      "always_slower_hits": 905,
+      "binary_hits": 903,
+      "calls": 9,
+      "difference": -0.002,
+      "exact_history": {
+        "beats_precision": false,
+        "beats_recall": false,
+        "precision": 0.5069444444444444,
+        "recall": 0.16294642857142858
+      },
+      "losses": 4,
+      "net": -2,
+      "precision": 0.2222222222222222,
+      "precision_resolved": 0.3333333333333333,
+      "recall": 0.02857142857142857,
+      "resolved_gains": 70,
+      "strict_hits": 903,
+      "unresolved": 3,
+      "wins": 2
+    },
+    "contrast": "P1+S minus always-slower",
+    "difference": -0.002,
+    "gates": {
+      "lower_positive": false,
+      "precision": false,
+      "recall": false
+    },
+    "interval95": [
+      -0.007,
+      0.003
+    ],
+    "n": 1000,
+    "passed": false
+  },
+  "regime": {
+    "abi": "abi1",
+    "abstain": "Valid out-of-support pairs keep both P1 bills and unrounded delta. Binding error stops.",
+    "arch": "gfx942",
+    "cus": 304,
+    "firing": "LSU4; wave64 x4; one round g*n<=304; integer u=MT0*MT1/256 in [1,16]; D=2 or 4 B; K%(g*DepthU)==0; include partial M/N tiles at full scheduled size",
+    "g": [
+      2,
+      4,
+      8
+    ],
+    "global_accumulation": 3,
+    "mbsk": 0,
+    "power_cap_w": 750,
+    "scalar_FNUZ": true,
+    "sku": "M3000100",
+    "static": true,
+    "target": 1,
+    "wire": "x1"
+  },
+  "schema": "sign12/sg2-outcome/1",
+  "selection": false,
+  "timing": {
+    "after": {
+      "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+      "power_cap_w": [
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0
+      ],
+      "sku": "M3000100",
+      "skus": [
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100"
+      ],
+      "time": "2026-12-18T17:26:39.484358+00:00"
+    },
+    "before": {
+      "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+      "power_cap_w": [
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0
+      ],
+      "sku": "M3000100",
+      "skus": [
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100"
+      ],
+      "time": "2026-12-18T17:25:22.238362+00:00"
+    },
+    "device": "DEVICE gfx942 304 70226015 70226015 2100000",
+    "first_batch": [
+      "2026-12-18T09:26:18.059-08:00",
+      "2026-12-18T09:26:18.245-08:00"
+    ],
+    "freeze_pushed": "2026-12-18T09:24:00-08:00",
+    "margin_s": 129.36438131332397,
+    "replicate": 100
+  }
+}
