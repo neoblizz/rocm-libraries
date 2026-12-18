@@ -86,6 +86,7 @@ class ScoreContract(unittest.TestCase):
         self.assertEqual(first, encoded(result))
         self.assertEqual(result["schema"], "optgraph.scores/1")
         self.assertEqual(set(result["backends"]), {"origami-analytical", "formocast"})
+        self.assertEqual(result["backends"]["origami-analytical"]["accuracy_ref"], "not applicable")
         for info in result["backends"].values():
             self.assertGreater(info["eval_ms_median"], 0)
             self.assertTrue(info["accuracy_ref"])
@@ -98,6 +99,13 @@ class ScoreContract(unittest.TestCase):
             ],
         )
         for row in result["scores"]:
+            if row["backend"] == "origami-analytical":
+                edit = next(item for item in self.document["edits"] if item["id"] == row["edit_id"])
+                self.assertEqual(row["status"], "unsupported", row)
+                self.assertIn(edit["param"], row["detail"])
+                for field in ("base_us", "edit_us", "predicted_delta_pct"):
+                    self.assertIsNone(row[field])
+                continue
             self.assertEqual(row["status"], "ok", row)
             self.assertGreater(row["base_us"], 0)
             self.assertGreater(row["edit_us"], 0)
@@ -127,7 +135,7 @@ class ScoreContract(unittest.TestCase):
                 **{"from": 1, "to": 2},
             )
         ]
-        for row in json.loads(self.invoke())["scores"]:
+        for row in json.loads(self.invoke("--backend", "formocast"))["scores"]:
             self.assertEqual(row["status"], "ok", row)
 
     def test_refusals_are_per_edit(self):
@@ -221,6 +229,9 @@ class ScoreContract(unittest.TestCase):
         original = (FIXTURES / "edit_delta.yaml").read_bytes()
         data = original.replace(b"    KernelNameMin: fixture-kernel\n", b"")
         for row in self.score_logic(data):
+            if row["backend"] == "origami-analytical":
+                self.assertEqual(row["status"], "unsupported", row)
+                continue
             self.assertEqual(row["status"], "ok", row)
             self.assertIn("No stored kernel name", row["detail"])
         self.document["edits"] = [
@@ -243,9 +254,11 @@ class ScoreContract(unittest.TestCase):
                 scores, self.score_logic(data.replace(b"DataType: 7", split.encode(), 1))
             )
             for row in scores:
-                self.assertEqual(row["status"], "ok", row)
                 if row["backend"] == "formocast":
+                    self.assertEqual(row["status"], "ok", row)
                     self.assertIn("Missing loop clocks", row["detail"])
+                else:
+                    self.assertEqual(row["status"], "unsupported", row)
 
     def test_bad_provenance_and_schema(self):
         self.document["source"]["logic_sha256"] = "a" * 64

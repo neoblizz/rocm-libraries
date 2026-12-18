@@ -14,6 +14,21 @@ namespace {
 
 bool usable(double value) { return value > 0 && value < std::numeric_limits<double>::max(); }
 
+const char* analytical_limit(const hardware_t& hardware,
+                             const config_t& base,
+                             const config_t& edited) {
+  auto split = [](const config_t& config) {
+    return config.has_tensile_params() ? config.tensile().global_split_u : 1;
+  };
+  if (split(base) != split(edited))
+    return "Stock grid estimation does not read GlobalSplitU; it uses one workgroup per tile.";
+  if (base.workgroup_mapping != edited.workgroup_mapping &&
+      (!hardware.is_cdna5() || !base.has_tensile_params() || !edited.has_tensile_params()))
+    return "Stock estimation does not read WorkGroupMapping here; fixed mapping requires gfx1250 "
+           "and TensileLite parameters.";
+  return nullptr;
+}
+
 double analytical(const problem_t& problem, const hardware_t& hardware, config_t config) {
   config.prediction_mode = prediction_modes_t::estimation;
   const double cycles    = gemm::compute_total_latency(problem, hardware, config);
@@ -116,13 +131,8 @@ void validate(const problem_t& problem, const hardware_t& hardware, const config
 const registry_t& backends() {
   static const registry_t registry{
       {"origami-analytical",
-       {"analytical",
-        0.001193,
-        "polymorphic-tensile/phase13/CONTRACT.md: What phase 12 established (P1 graph magnitude, "
-        "not stock sign accuracy)",
-        analytical,
-        "Stock estimation derives grid and mapping; explicit DP GSU/WGM may project to zero."}},
-      {"formocast", {"simulation", 0.017728, "unmeasured in phase 12", simulation, ""}}};
+       {"analytical", 0.000811, "not applicable", analytical, analytical_limit}},
+      {"formocast", {"simulation", 0.012919, "unmeasured in phase 12", simulation}}};
   return registry;
 }
 
@@ -139,6 +149,10 @@ result_t score(const problem_t& problem,
   if (!same_incumbent(base, edited))
     return {status_t::unsupported, "expected only a GSU or WGM edit on one incumbent"};
   try {
+    if (model.unsupported_reason) {
+      if (const auto* reason = model.unsupported_reason(hardware, base, edited))
+        return {status_t::unsupported, reason};
+    }
     auto evaluate = [&](config_t config) {
       validate(problem, hardware, config);
       const double us = model.evaluate_us(problem, hardware, config);
@@ -149,7 +163,7 @@ result_t score(const problem_t& problem,
     const double edit_us = evaluate(edited);
     const double delta   = 100.0 * ((edit_us - base_us) / base_us);
     if (!std::isfinite(delta)) return {status_t::error, "non-finite delta"};
-    return {status_t::ok, model.detail, base_us, edit_us, delta};
+    return {status_t::ok, "", base_us, edit_us, delta};
   } catch (const std::invalid_argument& error) {
     return {status_t::unsupported, error.what()};
   } catch (const std::exception& error) { return {status_t::error, error.what()}; } catch (...) {
