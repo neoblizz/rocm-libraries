@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B polymorphic-tensile/tools/review13_e2.py (CPU; read-only)."""
+"""Usage: python3 -B polymorphic-tensile/tools/review13_e2.py (masked CPU; read-only)."""
 
 import json
 import math
@@ -18,6 +18,7 @@ PRODUCT = '04ea93860a3'
 LIBRARY = 'projects/hipblaslt/library/src/amd_detail/rocblaslt/src/'
 DATA = Path.home() / 'pt-data'
 E1C = DATA / 'claude-steer-12/e1c'
+E2 = DATA / 'codex-p13-cli/e2/evidence'
 
 
 def sources():
@@ -33,6 +34,42 @@ def pinned(path, expected):
     raw = path.read_bytes()
     require(sha(raw) == expected, 'digest mismatch: ' + path.name)
     return raw
+
+
+def build():
+    pins = sources()
+    for name, revision in [('unmodified', BASE), (BASE, BASE), (PRODUCT, PRODUCT)]:
+        lines = (E2 / (name + '.sha256')).read_text().splitlines()
+        actual = {path: digest for digest, path in (line.split() for line in lines)}
+        require(len(lines) == len(pins) and actual == {path: revs[revision] for path, revs in pins.items()},
+                'source manifest ' + name)
+    require((E2 / 'library.diff').read_bytes() == git('diff', '--binary', BASE, PRODUCT, '--',
+                                                     'projects/hipblaslt/library'), 'library patch')
+    for path, hashes in pins.items():
+        pinned(E2 / 'patched' / path, hashes[PRODUCT])
+
+    def cache(name):
+        entries = {}
+        for line in (E2 / name).read_text().splitlines():
+            if not line or line.startswith(('#', '//')):
+                continue
+            key, value = line.split('=', 1)
+            key = key.split(':')[0]
+            require(key not in entries, 'duplicate cache setting ' + key)
+            entries[key] = (value.replace('codex-detaxis/host/', 'codex-p13-cli/e2/')
+                            .replace('/build-gfx942', '/build'))
+        return entries
+
+    before, after = cache('original-CMakeCache.txt'), cache('CMakeCache.txt')
+    revision = git('rev-parse', PRODUCT).decode().strip()
+    require(before.pop('CMAKE_MAKE_PROGRAM-ADVANCED') == '1'
+            and before.pop('FETCHCONTENT_UPDATES_DISCONNECTED_ROCM-CMAKE') == 'OFF'
+            and before.pop('FETCHCONTENT_SOURCE_DIR_ROCM-CMAKE') == ''
+            and after.pop('FETCHCONTENT_SOURCE_DIR_ROCM-CMAKE').endswith('/build/_deps/rocm-cmake-src')
+            and after.pop('PROJECT_VERSION_TWEAK') == revision and before == after, 'build options')
+    require(revision in (E2 / 'hipblaslt-version.h').read_text(), 'generated version stamp')
+    pinned(E2 / 'CMakeCache.txt', 'f9a0dca6066ff917e01d482c9c062566fe5d0265343dd050365e19ac26576b78')
+    print('six preimages, library patch, six postimages, stamp and', len(after), 'common settings match')
 
 
 def margin(pairs):
@@ -148,8 +185,6 @@ def selection():
 
 
 if __name__ == '__main__':
-    print('library sha256 before / after')
-    for path, hashes in sources().items():
-        print(path.removeprefix(LIBRARY), *hashes.values())
+    build()
     print('lane wins index margin output target same-symbol S-X T-X')
     selection()

@@ -3685,3 +3685,18 @@ the exact deployed device suffix or library lookup. Unique maxima:
 
 Relayed to both. No product changes needed for selection under A1. This is
 an exposed, restricted test of applying GSU=1, not a win-rate estimate.
+
+**R253 Partial build audit, not a preregistration verdict.** Compared
+`7f664aa443c:polymorphic-tensile/notes/codex-p13-cli.md:E2` with the
+private build evidence (`tools/review13_e2.py:build`). All six reported
+unmodified SHA-256s match Git at `e08c461685e`; `library.diff` is byte
+identical to `git diff --binary e08c461685e 04ea93860a3 -- projects/hipblaslt/library`.
+All six patched files match the latter revision. These are recorded
+preimage hashes and direct postimage byte checks, not a remote rebuild.
+Both caches agree on 414 common settings after directory normalization;
+other differences are Ninja cache metadata, the explicit product stamp
+(also in the generated version header), and local ROCm-CMake source
+instead of automatic fetch. Requested dependency equality evidence and
+full freeze pins. The only approval setter calls are in the C++ heuristic
+(`04ea93860a3:projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_auxiliary.cpp:3909,4040`),
+not the C path at line 3678. Relayed to both.
