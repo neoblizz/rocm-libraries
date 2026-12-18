@@ -40,7 +40,7 @@ def closure(group, recheck=()):
     require(sha(raw) == parse(verified(sg2.OUT, 'HEAD'))['sha256'] and len(reserved) == 5021, 'reservation drift')
     fresh.include(blocked, reserved + parse(raw))
     proof.update(E4=len(reserved), SG2=sha(raw), plans={})
-    refs = [pool.branch(group), PEER, 'origin/pt/codex-cov12', pool.OWN]
+    refs = [pool.branch(group), PEER, 'origin/pt/codex-cov12', 'origin/pt/codex-cov12b', pool.OWN]
     proof['tips'] = {ref: git('rev-parse', ref) for ref in refs}
     git('merge-base', '--is-ancestor', RELEASE, proof['tips'][PEER])
     proof['release'] = git('rev-parse', RELEASE)

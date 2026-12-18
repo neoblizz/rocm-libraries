@@ -423,3 +423,14 @@ Next: P09/P10 C9 gate and freeze, F1 during D13.
 
 Gate 33f71583edec: 1024 pairs admitted in 160 batches; 8 PCI witnesses. No timed slots.
 Next: P09 and P10 C9 forecasts, P11 X1-F next.
+
+## Owner clarification · 08:00 ACK
+
+No filler. `tools/sweep12p/gap.sh` stopped; the P08 handoff to the live
+gate launched no further F1 captures. Retain `be58f6bd2a0` and `73c5df7cbda`
+as provenance only. No F1 interpretation, forecast, label, or coverage use.
+Future targeted work requires separate preregistration. D18 now also reads
+the new cov12b branch (`tools/sweep12p/register.py:closure`). R67–68 ACK.
+Masked `tools/cover11/cpu.sh python3 -B -m pytest -q tools/sweep12p tools/eval12`:
+48 passed. `tools/sweep12p/replication.py:check` independently matched all
+P03–08 arm sets. `--cut` remains guarded until 15:00 PST on December 18.
