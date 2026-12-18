@@ -53,3 +53,11 @@ def test_blind_batch_never_times(monkeypatch, tmp_path):
     args.timed = True
     with pytest.raises(ValueError, match='cannot time'):
         worker.batch(*params, blind=True)
+
+
+def test_all_locks_before_any_dispatch(tmp_path, monkeypatch):
+    for gpu in range(1, 7):
+        (tmp_path / f'ready{gpu}').touch()
+    monkeypatch.setattr(gate.time, 'sleep', lambda delay: (tmp_path / 'abort').touch())
+    with pytest.raises(ValueError, match='not all eight'):
+        gate.barrier(tmp_path, 0)

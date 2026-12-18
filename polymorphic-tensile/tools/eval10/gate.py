@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import time
 from types import SimpleNamespace
 
 from perfwave9 import worker
@@ -50,12 +51,28 @@ def metadata():
     return {key: info[key] for key in ('sku', 'skus', 'power_cap_w', 'clocks')}
 
 
+def barrier(folder, gpu):
+    (folder / f'ready{gpu}').touch(exist_ok=False)
+    for attempt in range(900):
+        if all((folder / f'ready{device}').is_file() for device in GPUS):
+            return
+        if (folder / 'abort').exists():
+            break
+        time.sleep(0.1)
+    raise ValueError('not all eight GPUs ready')
+
+
 def locked(folder):
     gpu = int(os.environ['PT_GPU'])
     require(gpu in GPUS and os.environ['HIP_VISIBLE_DEVICES'] == str(gpu), 'GPU pin')
     jobs, env, binary = admitted()
     env.update(PT_GPU=str(gpu), HIP_VISIBLE_DEVICES=str(gpu), PT_PERFWAVE_BUS=worker.buses()[gpu])
-    worker.empty(gpu)
+    try:
+        worker.empty(gpu)
+    except Exception:
+        (folder / 'abort').touch()
+        raise
+    barrier(folder, gpu)
     shard = partition(jobs, GPUS)[gpu]
     args = SimpleNamespace(timed=False, lane='e', folder=folder)
     index = 0
@@ -132,6 +149,8 @@ def audit(folder):
     from perfwave9.trace import metadata as validate_metadata
 
     run = read(folder / 'run.json')
+    require(not (folder / 'abort').exists() and all((folder / f'ready{gpu}').is_file() for gpu in GPUS),
+            'missing all-device admission')
     validate_metadata([run['before'], run['after']])
     require(run['codes'] == [0] * 8 and run['jobs_sha256'] == digest(JOBS) == HASH, 'not E gate')
     verified(JOBS, run['commit'])

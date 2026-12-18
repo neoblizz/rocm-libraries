@@ -101,3 +101,11 @@ not dispatch inputs. Limit the build image manifest to the actual releases
 in the 506 rows (`tools/eval10/panel.py:jobs`). New jobs SHA-256
 a54e0dedbfa9f60ebf6b8c978f6d027315e6c13bea77180b70909c42a6ece885. After dropping those two unused image
 entries from the old manifest, the objects compare equal. No packet change.
+
+**Incomplete attempt, discarded.** At `d41367a66ca` two locked idle checks
+failed before launch. Six shards had already started: 381 complete cases,
+3,048 gate checks, no timed slots. No conclusion about the cause. Private
+`blind/run.json` SHA-256 `9410731de5e807fc5ff21cf5caaf95c018e916de2ea2d3ea1b87fecb6cfe10bb`.
+Stopped, no partial admission. Require an all-device barrier before the first
+case (`tools/eval10/gate.py:barrier`); recheck availability and start fresh
+without weakening any idle check. The job and packet digests are unchanged.
