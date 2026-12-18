@@ -145,3 +145,55 @@ arm dictionary and token count. One transport token carries both inputs.
 `tools/split8/screen.py:exact_keys` checked four tables, 4,369 serialized
 solutions, 2,089 ELF symbols across their images and 1,164,578 exact
 key → index bindings. No shape eligibility or bitwise claim yet.
+
+## C4. X1a claim and command [before GPUs; expands C3]
+
+**Claim.** A/B storage and unit-stride byte addressing, scale pointers
+and bias can be verified for the same S and T kernels. This is a correctness
+proof, not a price or a prediction test. S2.1: the native pressure API
+does **not** support FP8. Use the explicit F0 fallback, not a new guard.
+S3.2: close all exposed UIDs, symbols and body aliases over all X1
+releases before L3; block exposed problem signatures independently as in
+`tools/detaxis/registry.py:expand`, `tools/eval10/strata.py:candidate`.
+
+**Command.** CPU evidence from `1540589fcf9` plus this commit (pin:
+`git log -1 --diff-filter=A --format=%H -- graph/cover11/x1a-jobs.json`).
+Pushed before the two pool gate commands below. The masks are mandatory;
+`data` below denotes the session's private data directory. Build the
+original packer/probe with `tools/cover11/prepare.sh` and the
+`tools/detaxis/pack.sh` flags against the `codex-splitcost/build-gfx942`
+host build. Use the probe only on the primary MI300X pool. Pool copy via
+`tools/cover11/pool.sh build abi1` (compile only; privately set
+`PT_POOL_HOST`). `tools/cover11/proof.py:specimen` takes the first bounded,
+eligible exact problem in each GA mode per table. Before any dispatch:
+
+```sh
+tools/cover11/cpu.sh python3 -m cover11.proof plan x1a --only TypeH TypeBBS TypeBFB --write
+tools/cover11/pool.sh pack abi1 x1a
+tools/cover11/cpu.sh python3 -m cover11.proof jobs x1a --write
+tools/cover11/pool.sh run abi1 x1a proof1
+tools/cover11/pool.sh fetch abi1 x1a proof1
+```
+
+**Done.** `graph/cover11/x1a-{plan.json,packets.tsv,jobs.json}` bind
+18 exposed bodies, 5 problem signatures and 46 packets (same bytes from
+both host builds). Jobs SHA-256 `8bf303bdc57a175b38d660cb42f2ddfc4844693c8ef005872424375db8fb2b58`.
+Expect 144 untimed pattern checks; no replacement after a failure. Capture
+the checked receipt or refusal before 23:00 PST, no time labels.
+`tools/cover11/gates.py` reuses `tools/eval10/gate.py:locked,audit` and
+`tools/perfwave9/worker.py:runtime,batch`; set a 560 s cap and check HOLD.
+
+**ABI.** `tools/cover11/scalar.patch:format,Problem,Packet,Arm` extends
+the L packer and gate. `tools/cover11/wire.py:validate` checks all words,
+not just the split field. Main packets are 188/208 bytes (GA2/GA3)
+without CD. The first byte-output tables have **only GA2**, 204 bytes,
+not a 224-byte GA3 example. Helpers 144/160 bytes. Tags 7/8 are device
+scalars 4 and ½, 9/10 when present are 1 and ¼, bias is FP32 zero.
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1281,4341,4550`
+orders AB, CD and alpha-vector fields and resolves conversion geometry.
+On the exact pattern the product at each inner step is ±row-factor ×
+column-factor / 8,192. Signed count is the largest power of two ≤ K
+capped at 8,192. AB multiplies by two, CD by another ¼ when active.
+The reference uses one final conversion. The other three patterns check
+equal rows, equal columns, nontrivial finite output and repeatability
+after different poisons **within each arm**, not bitwise S == T.
