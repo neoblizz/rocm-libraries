@@ -22,7 +22,7 @@ def validate(group, evidence):
     trace.metadata([start['before'], end['after']])
     publication, seal, pin = start['publication'], start['seal'], start['commit']
     require(start['mode'] == group and start['lane'] == group.lower() and start['gpus'] == gate.GPUS and
-            start['initial'] == end['codes'] == [0] * 8 and publication['branch'] == seal['branch'] == pool.OWN and
+            start['initial'] == end['codes'] == [0] * 8 and publication['branch'] == seal['branch'] == pool.branch(group) and
             pin == publication['revision'] and start['committed'] == publication['committed'] ==
             git('log', '-1', '--no-walk', '--format=%cI', pin), 'incomplete pool run')
     git('merge-base', '--is-ancestor', seal['revision'], pin)
@@ -65,6 +65,14 @@ def observe_publication(witness):
 
 def permission(group):
     seal = forecast.publication(path(group, 'commitment.json'))
+    if pool.sweep(group):
+        witness = forecast.publication(path(group, 'release.json'))
+        receipt = release.check(group, witness['revision'])
+        require(receipt['witnesses']['builder']['revision'] == forecast.P1 and
+                chronology(witness)[1] < chronology(seal)[1], 'D17 requires a pinned mechanical forecast')
+        observed = {group: dict(release=witness, sha256=sha(compact(receipt)),
+                                builder=observe_publication(receipt['witnesses']['builder']))}
+        return dict(schema='sweep12p/reveal/1', commitment=seal, all_registered=observed, rule='D17')
     names = git('ls-tree', '-r', '--name-only', 'HEAD', '--', 'polymorphic-tensile/graph/eval12').splitlines()
     plans = sorted(ROOT.parent / name for name in names if name.endswith('-plan.json'))
     require(plans and set(plans) == set(pool.OUT.glob('*-plan.json')), 'unexpected plan set')

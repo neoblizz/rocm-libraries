@@ -50,3 +50,15 @@ Blind: all lanes, checks tools/eval12/pool.py:pci,run,audit plus E6.
     tools/eval12/transfer.sh launch blind P01 1
     tools/eval12/transfer.sh fetch blind P01 1
     tools/cover11/cpu.sh python3 -B -m eval12.pool audit P01 ~/pt-data/codex-sweep12p/p01-blind1 --write
+
+## P01 admission and P02 registration, 07:19
+
+P01 gate 694961839dbc (registration 1d366501400): 1,200/1,200,
+151 batches, eight clean exits, no timed slots, 1002:74a9:00 on all
+eight devices (p01-gate.json:pci,run,rows). P02 repeats P01 commands
+with seed 12102, 15,640 leads net of P01, 1,200 disjoint in 34 files,
+plan 4be75235c394. Next P02 admission and P03 registration.
+
+    tools/sweep12p/mask.sh python3 -B -m eval12.forecast P01 --write
+    tools/sweep12p/mask.sh python3 -B -m eval12.release P01 --issue
+    orchestration/bin/ptq freeze graph/codex-sweep12p/p01-release.json

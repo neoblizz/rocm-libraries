@@ -10,7 +10,7 @@ import numpy as np
 
 from eval10 import score
 from eval11.score import intervals
-from eval12 import audit, release
+from eval12 import audit, pool, release
 from eval12.history import path
 from eval12.long import selected_frame
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
@@ -106,7 +106,7 @@ def load(group):
             reveal['all_registered'][group]['sha256'] == sha(compact(receipt)), 'missing seal witness')
     for name, proof in reveal['all_registered'].items():
         revision = proof['release']['revision']
-        git('merge-base', '--is-ancestor', revision, 'origin/pt/codex-eval12')
+        git('merge-base', '--is-ancestor', revision, pool.branch(name))
         require(sha(verified(path(name, 'release.json'), revision)) == proof['sha256'], 'changed prior price')
     source = {name.split('.')[0] + '_sha256': sha(data) for name, data in artifacts.items()}
     labels = list(map(parse, raw.splitlines()))
@@ -127,6 +127,19 @@ def evaluate(frame, labels):
         if group == 'SG':
             stratum = 'removals' if row['natural'] > 1 else 'additions'
         panels[stratum].append(label)
+    if pool.sweep(group):
+        require(seed == 12100 + int(group[1:]) and len({row['body'] for row in labels}) == len(labels),
+                'seed or body mismatch')
+        files = defaultdict(list)
+        for label in labels:
+            files[label['logic_file']].append(label)
+        overall = describe(labels, seed)
+        return dict(schema='sweep12p/score/1', panel=group, seed=seed, draws=10000, order='plan',
+                    methods=frame['contract'], overall=overall, primary=magnitude(overall, 'P1', 'zero'),
+                    secondary=magnitude(overall, 'F0', 'zero'), bodies=len(labels),
+                    by_class={key: describe(rows) for key, rows in panels.items()},
+                    by_file={key: describe(rows) for key, rows in files.items()},
+                    repeats=sum(row['repeat'] is not None for row in labels))
     summary = {}
     for name, rows in panels.items():
         breakdown = defaultdict(list)
@@ -183,7 +196,8 @@ def publish(group, write):
     if write:
         require(graph.read_bytes() == compact(release.graph(receipt)), 'graph record changed after freeze')
         graph.write_bytes(updated)
-        ledger = dict(kind='eval12_score', panel=group, arch='gfx942', session='codex-eval12',
+        ledger = dict(kind='sweep12p_score' if pool.sweep(group) else 'eval12_score', panel=group,
+                      arch='gfx942', session=pool.owner(group),
                       elapsed_s=meta['windows']['suite_s'], idle_pct=meta['windows']['idle_pct'], bodies=len(labels),
                       evidence=str(destination.relative_to(ROOT)), sha256=sha(raw), **source,
                       summary=f'{group}: {len(labels)} distinct first passes, {report["repeats"]} same-GPU repeats')
