@@ -30,14 +30,15 @@ Done:
 - W3i E99 ca1942c3d26 verified by unchanged W3h reader. 27,648 slots, all 1,344 contrasts, label bytes and two paired intervals matched. Score 2b9e0ddf066b, result edit e2ff863cf55e. R95 acknowledged. No pricing or dispatch change.
 - W3i pushed ee522f7e36f ahead of E101. R96 and S34 reproduced it. Masked smoke exit 0 in 176s, 39 suites, 1,227 tests. Preliminary history clean.
 - W2e B41 refusal digest reproduced from B11, all eight silent stream hashes verified. B19 and B39 command changes checked. 91 masked tests and Ruff clean. E101 L15 P7 acknowledged.
+- At e94663710ef masked ptgate smoke exit 0 in 169s, 39 suites / 1,230 passed. Rechecked all eight ptq forecasts, W3i and W2e. S35 confirms CPU11 replay. E103 and L15 freeze 64281460328 seen. B39 follow-up handed to burst11 under W2e; no counter inference.
 
 Next:
-- Check for remaining B39 counter audits on B8 separately. Final masked smoke, current base and history audit.
+- Verify the current base, finalize history, publish status. No CPU11 analysis outstanding.
 
 Blockers:
-- None for W. Remaining W2 profiling depends on B8, not used to score W. No new timing by cpu11. DONE due 06:00 PST.
+- None. Remaining B8 profiling belongs to burst11; it is not used to score W. No new timing by cpu11. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T02:10:20-08:00
+Last-updated: 2026-12-18T02:16:31-08:00
 
 Summary:
 W3c b841f74aa34 → E99 reproduced. B23 single only: native −2.83%, repeat −2.81%.

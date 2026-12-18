@@ -1940,8 +1940,8 @@ W3c remains untouched. No new weight, substitution, retuning, USO
 claim, multi-start inference or transfer to another device.
 
 `1e7f5b454f7:notes/codex-review-12.md:R96` independently verified
-the raw-slot reduction and `notes/claude-steer-11.md:S34` on the
-steering branch reproduced the primary. For implementers: W1 uses
+the raw-slot reduction and `ed8893486ea:notes/claude-steer-11.md:S34`
+reproduced the primary. For implementers: W1 uses
 **max**, not the sum, of the two setup estimates before adding the
 traffic endpoint (`C/forecast.py:combine`). Do not count issue twice.
 
@@ -1966,3 +1966,20 @@ Remove the cache command and group, add the 06:00 PST deadline and
 update the worker; from B19 to B39 **only** the worker hash changes.
 Same exposed controls, B8 binding and W2b directions. B41 reports EA
 68906044 pending at 02:05. A seal or submission is not a measurement.
+
+**Handoff to burst11.** B39's EA, SQ and size groups belong to the
+runner's separate B8 record, not the B23 held-out score. No further
+acquisition requested. As of B41 no admissible contrast from these
+groups is available here. For any later receipts, use B39's
+`tools/burst11/w_counters.py:check` and W2a `C/w2.py:shifts` against
+the unchanged `graph/edits/codex-cpu11-w-linux.json:predicted_delta.counter_signs`:
+
+- Expected wave32 counts per launch on s000–s003 respectively: 1,156,
+  1,404, 572, 704. No modeled shift in `SQ_WAVES` or `GL2C_EA_RDREQ`
+  on any contrast; `SQ_INSTS_VALU` down on B/N, J/G and J/H only.
+  No prediction for EA writes or size bins.
+- A silent event in any process or inconsistent wave count invalidates
+  the group. Otherwise report only directions that beat all three
+  absolute control shifts in each pass with the same sign. Inconclusive
+  is not zero. No profiled time labels, conversion to bytes or transfer
+  to B23. These controls cannot change either W3i decision.
