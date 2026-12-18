@@ -1,0 +1,20 @@
+{
+  "edit_ops": ["set(WorkGroupMapping=1)", "add_probe(WGM_SHADOW)"],
+  "nodes": ["WorkGroupMapping", "WGM_POSITIVE_VALU", "TILE_ORDER", "SETUP_ISSUE", "SETUP_DEPENDENCY", "L2_SERVICE", "LOWER_SERVICE", "TIME"],
+  "edges": ["codegen:WorkGroupMapping->WGM_POSITIVE_VALU", "der:WorkGroupMapping->TILE_ORDER", "perf:TILE_ORDER->L2_SERVICE+LOWER_SERVICE", "perf:WGM_POSITIVE_VALU->SETUP_ISSUE", "perf:WGM_POSITIVE_VALU,RESIDENT_WORKERS->SETUP_DEPENDENCY", "perf:max(SETUP_ISSUE,SETUP_DEPENDENCY)+TRAFFIC_TIME->TIME"],
+  "regime": "W2, four exposed same-body controls s000..s003, Linux gfx1201 RX 9070 XT only, no workstation pooling, no selection",
+  "predicted_delta": {
+    "owner": "codex-cpu11",
+    "pin": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+    "source": "graph/cpu11/w-pilot-forecast.jsonl:1-4",
+    "sha256": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
+    "path": "B/N positive WGM arithmetic and order change; H/G changes only order, J/H removes the block at same order; J/G combines. G/N, J/B and U/N controls.",
+    "total_B_over_N_percent_rounded": [-7.42, -2.55, -2.55, -2.95],
+    "model_H_minus_G_miss_bytes": [262144, 90112, 172032, 0],
+    "model_warm_dram_read_change_bytes": 0,
+    "decoded_VALU_per_wave_B_minus_N_and_J_minus_H": -33,
+    "scope": "Original forecast, no refit. Compare miss direction only. Neither a byte nor instruction conversion for PMU events."
+  },
+  "measured_delta": null,
+  "evidence": ["graph/burst11/w-gate.json", "notes/codex-burst11.md:B7"]
+}

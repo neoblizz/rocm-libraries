@@ -1,6 +1,8 @@
 """Usage: python3 -m pytest -q orchestration/tests/test_slurm.py (offline)."""
 
 import argparse
+import hashlib
+import json
 from pathlib import Path
 import runpy
 import subprocess
@@ -112,3 +114,26 @@ def test_admission():
         bind(record, buses, driver, identities[:1] * 2)
     with pytest.raises(ValueError, match='HIP'):
         bind(record, buses, driver, [dict(row, runtime=71600000) for row in identities])
+
+
+def test_frozen_measurement(tmp_path):
+    artifact = tmp_path / 'probe'
+    artifact.write_bytes(b'original')
+    record = dict(binding=dict(node_sha256='a' * 64, devices={'0': dict(bus_sha256='b' * 64)}), worker='c' * 64)
+    plan = dict(binding=record['binding'], ordinals=['0'], commands={'example': ['probe']},
+                worker_sha256=record['worker'], files={'probe': WORKER['digest'](artifact)})
+    raw = json.dumps(plan).encode()
+    prior = dict(sha256=hashlib.sha256(raw).hexdigest(), commit='d' * 40)
+    check = WORKER['check_freeze']
+    args = (prior, raw, 'example', ['probe'], tmp_path)
+    assert check(record, *args) == ['0']
+    for change in [dict(worker='e' * 64), dict(binding=dict(record['binding'], node_sha256='f' * 64)),
+                   dict(binding=dict(record['binding'], devices={'0': dict(bus_sha256='a' * 64)}))]:
+        with pytest.raises(ValueError, match='registered'):
+            check(dict(record, **change), *args)
+    for tag, command in [('other', ['probe']), ('example', ['different'])]:
+        with pytest.raises(ValueError, match='registered'):
+            check(record, prior, raw, tag, command, tmp_path)
+    artifact.write_bytes(b'changed')
+    with pytest.raises(ValueError, match='artifact changed'):
+        check(record, *args)

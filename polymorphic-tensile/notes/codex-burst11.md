@@ -268,3 +268,51 @@ alone stays available. Offline: six passes including reversed order
 and the Q1 negatives (`orchestration/tests/test_slurm.py:test_admission`).
 `410a0f6dbe3:tools/cpu11/w2.py:inputs` also checked all four commands
 under the mask. P7: hold results privately during forecast windows.
+
+## B7. First verified host, admission and W gate contract
+
+**Measured.** B6 at `90dcf28e1f2`: 68905181 returned success, HIP
+runtime and HIP driver API both **70125424**. HIP 0 is **SMI 1**;
+HIP 1 is **SMI 0**. Exact PCI hashes, full hardware and runtime in
+`graph/burst11/w-gate.json:binding`; private `jobs/binding-zero/out/receipt.json`
+SHA-256 `37dcc1a36eb8374a13370d639ae02e23abb4db85be3760aa71f57061891ff9b7`.
+No timing. Never assume these indices coincide.
+
+**Build.** Marker dependency succeeded; configure 68905177 failed
+at `9adc6cf7502:projects/hipblaslt/tensilelite/CMakeLists.txt:62–68`
+which searches for an installed msgpack even after the parent fetch.
+Installed 6.1.0 into the private SDK. Ninja reported install RPATH
+relink errors at generation (68905201). Same B5 commands with
+`tools/burst11/host.sh` at this commit (install RPATH, explicitly
+checked library paths). **68905204 exit 0**, 92/92, W2a kit SHA-256
+and both `ldd -r` checks successful. Hashes of 7.1 Linux host,
+TensileLite, released probe sources and built probe in
+`graph/burst11/w-gate.json:files`. `pt-host-cdna` 68905225 follows.
+
+**Claim and command before W.** Only the **exposed** four, HIP 0 on
+the B6 node, no new prediction. Will 7.1 reproduce each pinned PICK,
+launch (including all non-WGM bytes), linked image and exact output
+across all five arms? Stop before any events/counters unless W2a
+`cpu11.w2 gate` under the workstation device mask accepts all four.
+No retry of a dispatched case. `tools/burst11/w.py:main,launch` and
+`410a0f6dbe3:tools/cpu11/wire.py:receive,replay` specify the protocol.
+The private B3 prefix and `stage/w.py` are required. From
+`polymorphic-tensile`:
+
+```sh
+python3 -B tools/burst11/w_register.py host-rdna-rpath gate > graph/burst11/w-gate.json
+orchestration/bin/ptq freeze graph/burst11/w-gate.json
+# Commit and push, then:
+PT_SLURM_NODE=$(cat "$DATA/jobs/inventory-zero/out/node") "$runner" submit gfx1201 w-gate \
+  --freeze graph/burst11/w-gate.json -- python3 -B ../../stage/w.py gate
+"$runner" fetch w-gate
+(cd "$DATA/snap3/cpu11/polymorphic-tensile" && tools/gfx1201_10/cpu.sh -m cpu11.w2 gate "$DATA/jobs/w-gate/out")
+```
+
+`orchestration/bin/ptslurm:registration,import_ledger` checks the
+committed ptq freeze and pushed revision and stages ptq with the
+job. `orchestration/slurm_worker.py:check_freeze,execute` compares
+binding, files, ordinals, command, worker and registration hash before
+logging the start and running. `fetch` imports the isolated ptq ledger
+entries once per event. Negative checks (including a changed bus,
+node, artifact, worker or command) in `orchestration/tests/test_slurm.py`.

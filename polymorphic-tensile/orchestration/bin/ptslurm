@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Usage: PT_SLURM_HOST=... ptslurm submit {gfx1201,mi300x,mi325x} TAG [--nogpu] [-- CMD ...]
+"""Usage: PT_SLURM_HOST=... ptslurm submit {gfx1201,mi300x,mi325x} TAG [--nogpu|--freeze JSON] [-- CMD ...]
        PT_SLURM_HOST=... ptslurm {status,fetch} TAG
 
 Optional PT_SLURM_PARTITION, PT_SLURM_NODE, PT_SLURM_CPUS and PT_SLURM_GPUS.
 PT_SLURM_ROCM optionally selects a private ROCm directory relative to $HOME.
 One private directory per tag. No command = inventory. Use --nogpu for
-CPU-only bootstrapping and builds. No login-node execution of CMD.
+CPU-only bootstrapping and builds. --freeze requires a pushed ptq registration
+with binding, ordinals, files, worker_sha256 and commands[TAG]. No login-node execution of CMD.
 """
 
 import argparse
+import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -22,6 +25,7 @@ ROOT = Path('pt-data/codex-burst11/jobs')
 TYPES = {'gfx1201': 'gfx1201', 'mi300x': 'gfx942-mi300x', 'mi325x': 'gfx942-mi325x'}
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15']
 WORKER = Path(__file__).resolve().parents[1] / 'slurm_worker.py'
+PTQ = WORKER.parent / 'bin/ptq'
 
 
 def check(condition, message):
@@ -48,19 +52,42 @@ def options(device, tag):
     return flags
 
 
+def registration(path, tag, device, command):
+    def git(*args):
+        return subprocess.check_output(['git', '-C', WORKER.parent, *args], text=True).strip()
+
+    subprocess.run([PTQ, 'check-frozen', path], check=True)
+    commit = git('rev-parse', 'HEAD')
+    check(commit == git('rev-parse', 'origin/pt/codex-burst11'), 'push this commit first')
+    relative = path.resolve().relative_to(git('rev-parse', '--show-toplevel')).as_posix()
+    text = path.read_text()
+    plan = json.loads(text)
+    check(plan['binding']['device'] == device and plan['commands'].get(tag) == command and command,
+          'unregistered job or command')
+    check(plan['worker_sha256'] == hashlib.sha256(WORKER.read_bytes()).hexdigest(), 'worker changed')
+    prior = dict(prediction=relative, sha256=hashlib.sha256(text.encode()).hexdigest(), commit=commit)
+    return f'''mkdir -p orchestration/bin
+printf %s {shlex.quote(PTQ.read_text())} > orchestration/bin/ptq
+printf %s {shlex.quote(text)} > freeze.json
+printf %s {shlex.quote(json.dumps(prior))} > prior.json
+'''
+
+
 def submit(args, command):
     flags = options(args.device, args.tag)
     profile = os.environ.get('PT_SLURM_ROCM', '')
     check(not profile or re.fullmatch(r'(?:[a-zA-Z0-9][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9][a-zA-Z0-9_.-]*', profile),
           'invalid ROCm directory')
     check(not args.nogpu or command, 'CPU-only jobs require a command')
+    frozen = getattr(args, 'freeze', None)
+    prelude = registration(frozen, args.tag, args.device, command) if frozen else ''
     argv = shlex.join([*flags, 'batch.sh', args.device, args.tag, *command])
     return f'''set -eu
 umask 077
 mkdir -p {ROOT}
 mkdir {ROOT / args.tag}
 cd {ROOT / args.tag}
-cat >worker.py <<'PT_WORKER_END'
+{prelude}cat >worker.py <<'PT_WORKER_END'
 {WORKER.read_text().rstrip()}
 PT_WORKER_END
 cat >batch.sh <<'PT_BATCH_END'
@@ -97,6 +124,19 @@ fi
 '''
 
 
+def import_ledger(directory, target, job):
+    ledger = target / 'orchestration/ledger/ledger.jsonl'
+    if ledger.exists():
+        for line in ledger.read_text().splitlines():
+            row = json.loads(line)
+            check(row['job'] == job and re.fullmatch('(timed|gate|counter)-(start|exit)', row['kind']),
+                  'wrong measurement receipt')
+            marker = directory / ('imported-' + hashlib.sha256(line.encode()).hexdigest())
+            if not marker.exists():
+                subprocess.run([PTQ, 'ledger-add', line], check=True)
+                marker.touch(exist_ok=False)
+
+
 def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest='action', required=True)
@@ -104,7 +144,9 @@ def main(argv):
         part = actions.add_parser(action)
         if action == 'submit':
             part.add_argument('device', choices=TYPES)
-            part.add_argument('--nogpu', action='store_true')
+            mode = part.add_mutually_exclusive_group()
+            mode.add_argument('--nogpu', action='store_true')
+            mode.add_argument('--freeze', type=Path)
         part.add_argument('tag')
     split = argv.index('--') if '--' in argv else len(argv)
     args = parser.parse_args(argv[:split])
@@ -152,6 +194,7 @@ def main(argv):
             check(process.returncode == 0, 'failed receipt transfer')
         check(all((target / name).read_text().strip() == job for name in ('id', 'started')) and
               result == 'exit ' + (target / 'result').read_text().strip(), 'wrong job receipt')
+        import_ledger(directory, target, job)
         return int(result.split()[1])
 
 

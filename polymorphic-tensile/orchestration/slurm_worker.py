@@ -14,6 +14,14 @@ def utc():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
+def digest(path):
+    result = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            result.update(chunk)
+    return result.hexdigest()
+
+
 def probe(name, *command, env=None):
     try:
         result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=45, env=env)
@@ -135,8 +143,50 @@ def admit(record):
             raise ValueError('unverified HIP device')
         identities.append(json.loads(raw))
     record['binding'] = binding(record, Path('bus').read_text(), Path('driver').read_text(), identities)
-    with (Path(os.environ['ROCM_PATH']) / 'lib/libamdhip64.so').open('rb') as stream:
-        record['binding']['hip_sha256'] = hashlib.file_digest(stream, 'sha256').hexdigest()
+    record['binding']['hip_sha256'] = digest(Path(os.environ['ROCM_PATH']) / 'lib/libamdhip64.so')
+
+
+def check_freeze(record, prior, raw, tag, command, base):
+    plan = json.loads(raw)
+    selected = plan['ordinals']
+    if (hashlib.sha256(raw).hexdigest() != prior['sha256'] or not re.fullmatch('[a-f0-9]{40}', prior['commit'])
+            or plan['worker_sha256'] != record['worker'] or plan['commands'].get(tag) != list(command)
+            or plan['binding'] != record['binding'] or not selected or len(selected) != len(set(selected))
+            or not set(selected) <= set(record['binding']['devices']) or not plan['files']):
+        raise ValueError('not the registered measurement')
+    for name, expected in plan['files'].items():
+        path = (base / name).resolve(strict=True)
+        if not path.is_relative_to(base):
+            raise ValueError('unexpected artifact path')
+        if digest(path) != expected:
+            raise ValueError('artifact changed: ' + name)
+    return selected
+
+
+def execute(record, tag, command):
+    if not Path('freeze.json').exists():
+        return subprocess.run(command).returncode
+    prior = json.loads(Path('prior.json').read_bytes())
+    selected = check_freeze(record, prior, Path('freeze.json').read_bytes(), tag, command, Path.cwd().parents[1])
+    event = dict(**prior, job=record['id'], gpu=','.join(selected), meta=record['cards'],
+                 binding=record['binding'], tag=tag, started=utc(), transport='slurm')
+
+    def log(kind, **fields):
+        subprocess.run([sys.executable, '-B', 'orchestration/bin/ptq', 'ledger-add',
+                        json.dumps(dict(event, kind=kind, **fields))], check=True)
+
+    kind = json.loads(Path('freeze.json').read_bytes()).get('kind', 'timed')
+    if kind not in ('timed', 'gate', 'counter'):
+        raise ValueError('unknown run type')
+    log(kind + '-start')
+    if kind == 'timed':
+        os.environ['PT_PERFWAVE_FROZEN'] = prior['sha256']
+    status = None
+    try:
+        status = subprocess.run(command).returncode
+        return status
+    finally:
+        log(kind + '-exit', returncode=status)
 
 
 def inventory(device):
@@ -188,7 +238,10 @@ def main(device, tag, *command):
         if not record['cpu_only']:
             admit(record)
         Path('preflight.json').write_text(json.dumps(record, sort_keys=True, indent=2) + '\n')
-        record['returncode'] = subprocess.run(command).returncode
+        record['returncode'] = execute(record, tag, command)
+        if not record['cpu_only']:
+            probe('use-after', 'rocm-smi', '--showuse')
+            probe('clocks-after', 'rocm-smi', '-c')
         return record['returncode']
     finally:
         record['end'] = utc()
