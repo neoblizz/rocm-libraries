@@ -486,3 +486,42 @@ The selected cases need real launch geometry in addition to identity:
 both arms can have the same single symbol. Evidence anchor:
 `ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p/e1b-freeze.json`,
 `rows[i].witness[arm].stages[].launch`. No device verdict yet.
+
+### A1 eligibility and auto-split specialization [CPU]
+
+`sessions/codex-p13-cli/e2_prepare.py:select,replay,full_key` rechecked
+272 E1c receipts and 2,720 raw listings against the pinned commands,
+device manifest, identities, ordinals, ordered symbol digests and sample
+values. `optgraph/verify.py:measure` at the positive 1% floor finds 113
+wins. Of those, `optgraph/bench.py:check_key` rejects 81 FNUZ outputs.
+The eight lanes admit 4, 5, 3, 3, 3, 6, 4, 4 wins. Maximizing
+`-ln(T/S) - max(-ln(.99), dispersion_log)` within each lane gives unique
+zero-based rows **256, 137, 218, 155, 124, 181, 214, 95**. Selection file
+SHA-256: `7bbfbb83d72d5ef9fd12130462701055fb48d899807687e9fbeab5df990b9c22`.
+
+**Limitation.** All eight exact rows use automatic GlobalSplitU (GSU),
+the number of independent partitions of the reduction dimension. The
+stock planner deliberately does not propose a GSU edit from `-1`
+(`tensilelite/OptGraph/enumerate.py:_candidates`). On the first restricted
+file the unmodified value yielded only a mapping edit. That is not E2's
+request. Do not deliver it or use a different incumbent.
+
+`e2_prepare.py:restrict,specialize` retains the source header, solution
+and exact size, rebasing only the exact reference to slot zero and
+specializing **one input field**: auto → 2. On these single-GEMM keys,
+`tiles = ceil(M/MT0) ceil(N/MT1)` and
+`max(1, min(304 // tiles, K // (3 DepthU)))` is 2. Require both frozen
+dispatches to confirm no later clamp changed it: S and T have global X
+`256 × tiles × {2,1}`, local X 256. See `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateAutoGSU`
+and the E1b witnesses above. The shipped UID, installed index and both
+argv must round-trip. In particular the second lane's original YAML slot
+is 99, **not** its installed index 1140. The installed kernels, cache,
+product source and product outputs receive no such specialization.
+
+`e2_prepare.py:plan` invokes the actual CLI on each input. All eight
+rank a legal, runtime-expressible GSU 2 → 1 first. The planner rederives
+`WorkspaceCheck` from `[4,0,2]` to `[4,0,1]`. Stock analytical scoring
+abstains; the Origami Formocast adapter provides unvalidated costs.
+Never use them to choose or replace a row. Separate logic files and
+installed libraries require eight complete single-key plans, one per
+physical lane, not a splice of partial reports from different plans.

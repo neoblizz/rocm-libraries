@@ -1,6 +1,8 @@
 Phase: E2
 
 Done:
+- ACK R253: deterministic SHA-256 tree inventories agree on 165 ROCm CMake files. E1c 272 journals/2,720 logs checked. A1 113 wins, 81 FNUZ excluded, 32 eligible. Unique indices 256,137,218,155,124,181,214,95.
+- All eight use GSU=-1 (stock planner abstains). Restricted exact-input specialization -1 to 2 verified by both E1b geometries: eight legal GSU 2→1 plans and responsive Formocast scores. No product changes.
 - E2 ACK steering 12:43, amendment A1 12:47 and R249–252. No product changes in E2. Restrict selection by full key admission; use a C++ no-tuning consumer plus real launch geometry. No FNUZ output extension in this experiment.
 - Verified 6/6 originals against e08c461685e and 6/6 patched against 04ea93860a3. Fresh masked pool host and bench build passed (-j32, 127 GiB free after); full product SHA stamped. Evidence copied privately.
 - E2 relaunch only. ACK R244–248: Track C closed at 36f5ee448a7; R228 device evidence still needed. Product stays pinned at 04ea93860a3; merge-only history on pt/p13-cli.
@@ -28,10 +30,10 @@ Next:
 Blockers:
 - No build blocker. Device steps gated by steering after review-13. Symbols alone cannot distinguish the A1 arms; check real geometry.
 
-Last-updated: 2026-12-18T12:49:18-08:00
+Last-updated: 2026-12-18T12:55:32-08:00
 
 Summary:
-E2 ACK 12:43 and A1, R249–252. 6/6 hashes both sides, masked build OK.
-No product change. Next: full keys, public C++ launch geometry, preregistration.
+E2 ACK A1, R249–253. Masked build OK, 8/8 plans use same UID.
+Full-key maxima confirmed. Auto-GSU specialized at input only by E1b geometry.
 No GPU use until review-13 verdict relayed by steering.
 Merge-only pt/p13-cli; no retuning, substitutions or retries.
