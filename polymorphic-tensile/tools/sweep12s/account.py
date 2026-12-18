@@ -85,7 +85,12 @@ def check_receipt(task, row):
         file = path(group.upper(), 'gate.json' if kind == 'gate' else 'trace.json')
         if row['state'] == 'CANCELLED':
             require(task == '68908490_0' and name == 's12-s07-gate' and not row['start'] and
-                    not file.exists() and not path('S07', 'timed-freeze.json').exists(), 'started or credited cancellation')
+                    all(not path(group.upper(), suffix).exists() for suffix in
+                        ('gate.json', 'prices.json', 'timed-freeze.json', 'labels.jsonl', 'trace.json')),
+                    'started or credited cancellation')
+            revocation = parse(verified(path('S07', 'revocation.json'), OWN))
+            require(revocation['task'] == task and revocation['status'] == 'revoked' and
+                    revocation['after']['end'] == row['end'], 'revocation mismatch')
             return
         require(row['state'] == 'COMPLETED' and row['exit'] == '0:0', 'payload failure needs review')
         record = parse(verified(file, OWN))

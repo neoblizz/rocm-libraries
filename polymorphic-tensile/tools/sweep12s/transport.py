@@ -149,6 +149,7 @@ def inventory(spec):
 
 
 def prepare(group, kind, spec, tag):
+    require(not path(group, 'revocation.json').exists(), 'revoked registration')
     node, binding, receipt = inventory(spec)
     sku = binding['d21b']['sku']
     files = stage(group, sku)

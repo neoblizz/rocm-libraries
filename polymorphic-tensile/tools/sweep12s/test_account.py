@@ -6,6 +6,7 @@ import pytest
 
 from sweep12s import account
 from sweep12s.account import check_receipt, reconcile
+from sweep12s.transport import prepare
 
 
 NAME = 'pt-s12-s07-gate'
@@ -34,6 +35,28 @@ def test_shadow_requires_same_physical_id_and_no_live_task():
 def test_missing_wrong_or_stale(raw):
     with pytest.raises(ValueError):
         reconcile(EXPECTED, '', raw, timezone.utc)
+
+
+def test_cancelled_before_start_only(tmp_path, monkeypatch):
+    monkeypatch.setattr(account, 'path', lambda group, suffix: tmp_path / suffix)
+    task = '68908490_0'
+    raw = '68908490_[0]|68908490|pt-s12-s07-gate|CANCELLED by 1|0:0|None|2026-12-18T17:53:09'
+    row = reconcile({'68908490': NAME}, '', raw, timezone.utc)[task]
+    assert row['start'] is None and row['state'] == 'CANCELLED'
+    monkeypatch.setattr(account, 'verified', lambda *args: b'{"task":"68908490_0","status":"revoked",'
+                        b'"after":{"end":"2026-12-18T09:53:09-08:00"}}')
+    check_receipt(task, row)
+    with pytest.raises(ValueError, match='started or credited'):
+        check_receipt(task, dict(row, start=row['end']))
+    (tmp_path / 'labels.jsonl').touch()
+    with pytest.raises(ValueError, match='started or credited'):
+        check_receipt(task, row)
+
+
+def test_revoked_submission_refused():
+    for kind in ('gate', 'timed'):
+        with pytest.raises(ValueError, match='revoked registration'):
+            prepare('S07', kind, None, None)
 
 
 @pytest.mark.parametrize('number', [8, 9])
