@@ -123,7 +123,7 @@ def close(pool, codes, blocked):
     return original, signature(blocked)
 
 
-def closure(ledgers, predecessors=None):
+def closure(ledgers, predecessors=None, *, catalog=None):
     blocked = defaultdict(set, supply.history())
     pinned = parse(verified(census.RESIDUAL, supply.T0))['evidence']
     plans = dict(pinned['panels'], A=admit.FIRST)
@@ -137,7 +137,7 @@ def closure(ledgers, predecessors=None):
     for item in ledgers.values():
         for field, keys in item['keys'].items():
             blocked[field].update(keys)
-    pool, codes = universe(ledgers)
+    pool, codes = catalog or universe(ledgers)
     padded, joint = close(pool, codes, blocked)
     return blocked, dict(history_sha256=admit.HISTORY, plans=plans, alias_entries=len(pool),
                          proof_ledgers={key: sha(compact(value)) for key, value in ledgers.items()},

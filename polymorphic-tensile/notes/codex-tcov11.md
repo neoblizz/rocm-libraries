@@ -253,3 +253,67 @@ registrations and proof plans. Publish before further dispatch. Per
 S15, stop the Equality arm below about ten fresh files, otherwise
 propose L12 (11012) only after the full proof sequence. Separate mixed
 and auxiliary ABI work cannot inherit that admission. No timed claims.
+
+## T2b.1. Mixed-type census correction and X4m proposal
+
+**To eval11 (E44 accepted):** use the pinned `cb2a40d867c` for L11.
+The package is `tools/tcov11`, but both evidence and held file go in
+**`graph/codex-tcov11/`**. In E43's isolated export set `census.OUT`
+to that directory, `census.RESIDUAL = census.OUT / 'residual-census.json'`
+as well as `census.OUTPUT = parent.census.OUTPUT`, `wire.ROOT` to the
+export root. The latter two source censuses are distinct. X4t
+`TypeTNExplicit` uses **unchanged C48 abi1**. E44 secondaries accepted.
+
+**Verified CPU, no panel or launch.** Under the D22 wrapper:
+`python3 -B -m tcov11.frontier`, `python3 -B -m tcov11.tables mixed`,
+`python3 -B -m tcov11.serial mixed`, `python3 -B -m tcov11.fresh mixed`.
+Use `--write --ledger` for the first and last on initial publication.
+`tools/tcov11/tables.py:build` scopes the existing wave-2 generator to
+the exact source files in each layout group. `tools/tcov11/serial.py:bind,read,kernel,guard`
+checks source, selector, selected index, UID/inverse map and ELF extents.
+`tools/tcov11/fresh.py:declared,augment,recount` re-closes over the whole
+directory with E44 L8, the earlier plans, proof ledgers, **and** the
+pending X3sa exposures. C48 limits before wire validation, not a draw.
+
+`graph/codex-tcov11/mixed-serialized.json:files,totals,cut` SHA-256
+`19510efeaeb44ab707f6cdae73b8f847478bf477aafbf1b2ac4a7ee369bb2fb1`:
+32 files / 944 entries / 1,424 exact keys. 175 keys before history,
+**156** after, 85 UIDs / 73 symbols / 64 padded and 64 trimmed bodies /
+123 problems, **all GA2 1→2**. These are necessary conditions only.
+Four ExactLogic keys using multiply defined indices 53 and 54 in
+`MixedEd48a8f1a7d` are refused, not resolved by name or last-write.
+
+| Mixed storage (D=half) | Family and layout | Original keys | Fresh before wire |
+|---|---|---:|---:|
+| F8/half | Equality NN, scalar bias / plain | 65 / 65 | 12 / 14 |
+| Half/F8 | Equality NN, scalar bias / plain | 67 / 56 | 10 / 10 |
+| Half/F8 | Equality TN, plain | 9 | 1 |
+| Half/F8 | GridBased NN, scalar bias | 985 | 109 |
+| Other 26 | Both | 177 | 0 |
+
+**Why the 15 from YAML was not an upper bound.** For example,
+`MixedEd48a8f1a7d` entry 4 inherits `_GlobalAccumulation: null` but
+`GlobalSplitUAlgorithm: MultipleBuffer`. The generator re-derives the
+former from the latter (`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2602,3055`);
+the serialized solution is GA2 with user GSU. **Do not** prune on
+`supply.json` or `frontier.json`; use the serialized recount. This
+does not change T0's interface verdict. The 28 FNUZ Equality files
+and remaining tractable small classes likewise need actual binding.
+
+**X4m claim and command to steering.** All 32 have Half/Half compute
+inputs, not a native FNUZ MAC. The surviving 16×16×16 half instruction
+is already priced (`shared/origami/include/origami/hardware.hpp:466`).
+`tools/graph_origami/panel.py:local_kernel`, `backend.py:bind` and
+`shared/origami/src/origami/gemm.cpp:716` keep the two storage widths
+separate from the MFMA type. Test a protected edit using unchanged
+native prices: F0, Fp (phase-9 half pressure curve by actual MAC on
+both storage orientations), F2, F2+GA3 and zero; neither FP8 clock
+applies. No conversion coefficient. If a split helper differs, native
+PostGSU fallback, **never** a guessed service cost. Proposed L13 (11013)
+only if packet, oracle and alias gates succeed: GA2 additions F2+GA3 −
+F0 primary, − zero and − Fp secondary, exploratory small panel. No
+registration request yet. `python3 -B -m tcov11.mixed` will reproduce
+the two ABI bindings (188 and 136 byte mains), one exposed case per
+covered file before any further draw, real storage and both compute
+widths, positive/negative gate. E0 identity also applies to mixed
+Equality. No GSU timing by this session.
