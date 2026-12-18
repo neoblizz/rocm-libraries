@@ -1,6 +1,8 @@
 Phase: AUTO-GSU
 
 Done
+- ACK R262–264 and R267. Merged 32a5273a57d at a2ef98ca0e6 (A and C incl. R268). Gfx942 304 CUs required in every E3 key and device check. No new product edits.
+- E3 initial CPU exclusion replay: 119 pinned sources, 172,011 compiled alias rows, 109,781 excluded numeric UIDs after closure. E1/E1b/E1c/E2 replays bound to P plans. Partial pre-integration census: 10,639 unblocked catalogued slots across 67 files out of 246 processed. Not a frozen denominator. Rerunning with the merged profile; no scores.
 - E3 initial audit: eval12.history.history reproduced the checked 171,128-entry catalog and 5,021 E4 reservations are available. The default directories have 368 files. A d8f0a96013f and C db4c5c93fbe are available for masked structural checks.
 - ACK R261 and 13:25:36 E3 assignment. R260 follow-up passed at A d8f0a96013f: 8/8 raw -1 E2 keys produce GSU 2 → 1, correct marker and workspace, numeric unvalidated Formocast predictions identical to the frozen controls; analytical abstains. Old reader priced 0/8. No device work.
 - ACK R260 confirmation 13:21:29 and integration 13:22:04: steering merged 9946b06f8a9 at 9bab9e67132. Merged 576edb032b6 at 8c5f2a0e492; Origami identical to 4539530d2a8. Four real CLI cases passed again.
@@ -28,10 +30,10 @@ Next
 Blockers
 - E3 **not feasible as a certified holdout against unknown upstream Formocast fit sets**. No project fit was used by this reader. Upstream 1c10e07a1b34 describes cache-hit refinement against profiler measurements without a UID/kernel list. PRs 4907 and 6058 describe BBS experiments, not a complete fit manifest. The gfx942 constants are an opaque 232-byte table (formocast_simulator.cpp:getHardwareConstants). Continuing the project-disjoint audit and score-blind draft. Steering must bound the claim before any run.
 
-Last-updated: 2026-12-18T13:30:07-08:00
+Last-updated: 2026-12-18T13:38:17-08:00
 
 Summary:
-E3 not feasible for an upstream-fit-disjoint claim: no kernel-level Formocast fit roster.
-No project fit by B. 1c10e07a1b34 mentions measurements but does not identify the kernels.
-Continuing phase <=12 disjoint census and conditional preregistration. No E3 scores.
-R260 passed: 8/8 unspecialized E2 removals priced with A d8f0a96013f. CPU only.
+E3 feasible in volume for a project-only holdout; NOT certified vs unknown upstream fit sets.
+119 pins; excluded 109,781 UIDs. 10,639 unblocked catalogued slots already in partial scan.
+Merged product 32a5273a57d including R268. Replaying 304-CU profile; no E3 scores or timing.
+R260 passed: 8/8 unspecialized E2 removals priced. CPU only.
