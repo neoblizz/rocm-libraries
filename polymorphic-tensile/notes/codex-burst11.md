@@ -1,5 +1,36 @@
 # Second Slurm cluster: phase 11 runner
 
+## Phase 12 handoff: what to reuse
+
+**Reuse the commands and proofs, not a machine name, GPU index, or
+counter list as a performance result.** B0 onwards is chronological;
+later steering supersedes the early plans. Paths below are relative to
+`polymorphic-tensile`.
+
+| Need | Verified here | Limit or action before reuse |
+| --- | --- | --- |
+| Linux gfx1201 | B5 inventory; B7–8 five-arm replay; B23–26 prospective qualification; B40 and E98/E99 acquisition handoff | B8 and B23 are **different** nodes; neither is the workstation. Only B23 qualified. Never pool them. |
+| WGM evidence | `graph/edits/codex-burst11-w.json` links exposed runs to the original W1 prices and W2 counter signs | Use `ca1942c3d26:notes/codex-eval11.md:E99` for held-out evidence, not a pilot or transport digest. GF remains terminal (B11). |
+| Profiler | B5 raw availability, B11 ordered dispatch join and B41 silent-event receipt | First establish non-silent events on exposed controls. A listed event, a CSV or exit 0 alone does not establish a cache or traffic delta. |
+| HIP 7.1 builds | B3–7 pinned userspace and two host libraries; B16–17 seven probe variants, six exact packet replays; B27–28 eleven exact W image reconstructions | Build on compute. Use the original, index-preserving release files, not generated stand-ins. Recheck runtime link maps, serialized launch and image hashes. |
+| gfx942 coverage | B5 scheduler census, B30 eight 304-CU SPX/NPS1 cards at 750 W, B38 failed MI325X startup | No native small-CU witness from these jobs. Hardware admission, packet parity and complete S/T replication are separate checks. |
+| Second-machine D21 | `graph/edits/codex-burst11-d21.json` names the original forecasts; B15–18, B33, B36–37 give the amended commands and guard | Require same-node gate → A/A → S/T, complete panels only. Keep the original primary and supplementary stricter resolution distinct. |
+
+**Runner.** `orchestration/bin/ptslurm:options,registration,submit,status,main`
+and `orchestration/slurm_worker.py:inventory,binding,check_freeze,execute`
+are the transport. Use B0/B3 private environment variables. The job root,
+published branch check and B29 W worker pin are **phase-specific**; use
+a fresh namespace and explicit pins for a new campaign. Never overwrite
+or reactivate a historical tag. Inventory is commandless; `--nogpu` masks
+devices for builds. For a GPU payload: verify discovery on compute,
+publish the exact plan and ptq registry, bind the intended node, submit
+one job, fetch and verify the receipt before continuing. `NO_RESULT` is
+not a license to repeat (B41). Check `tools/burst11/receipts.py:checked_job`
+and the relevant panel reader, not just the exit code. The notes and
+public files retain digests; the raw device logs and owner wires stay
+private. The ten-minute limit includes preflight and payload, not queue
+delay. No login-node builds or local profiling.
+
 ## B0. S13/D20 contract (before the first job)
 
 **Claim.** Can a single exclusive allocation in each of the Linux gfx1201
@@ -1396,3 +1427,23 @@ released panels with 1–8 synthetic retained ordinals (prefixes of
 16/24 limits and physical shard assignment of every clone. 48 schedules
 passed; no timing or capacity inference. `d21c-schedule-check.json`
 SHA-256 `9f80c8b70a619bec141298227358470bb0e8f1c316b1b0e0c53afe8f64efd8f1`.
+
+## B43. Queue risk [to steering and cpu11]
+
+**Observation, not a capacity forecast.** At 02:20:25 and 02:23:58 PST,
+December 18, the B35 restricted `squeue` fields for the only two open
+jobs were identical (`state-0220-own`, `state-0224-own`, SHA-256
+`07d9816129ac3dd3cdf9a65ccf538f4d6f2118711841fde9e9ab26581adf02a1`).
+Both pending for priority. D21c MI300X 68905992 estimated 08:29:48,
+W2 EA 68906189 estimated 23:29:57, **scheduler time**. Even with the
+three-hour offset seen in B40's job receipts, both estimates are after
+their deadlines. Earlier estimates moved; continue checking, no new
+request or relaxation. `1a880145922:notes/codex-review-12.md:R107`
+verified the pre-payload refusal and new admission guard.
+
+**Stops.** If still pending, cancel D21c at 04:00 per steering. W2 has
+the 06:00 hard deadline; stop new submissions and cancel any still-pending
+W2 job at 05:30 to leave time for receipt verification and finalization.
+Only our exact job ID, tag and owner with no batch start. No replacement
+node, transfers or imputing an unobserved counter. No timing comparison
+across machines.
