@@ -39,3 +39,29 @@ two 8-device nodes, one allocated and one idle; reserve it for D21
 fallback. ES lacks typed GRES; excluded. No PCI, HIP or cap inference
 from scheduler labels. Baseline at eval12 c43cc375a65 is 20,371 first
 passes, 143/859 files (`graph/eval12/mi300x-coverage.json:cumulative`).
+
+## S1 — discovery and registration protocol
+
+D18 acknowledged; supersedes S0 race proposal. Lock `~/pt-locks/sweep12-register.lock`
+through fetch, closure, commit and push. Before each admission rerun
+`tools/cover11/cpu.sh python3 -B -m sweep12s.register S01 --check` after
+fetch. No replacement after registration. `tools/sweep12s/register.py:closure,draw`
+uses the P01 algorithm (1d366501400), 1,200 cap, 80/file, including
+all E4 + SG2 reservations (scalar and LK parents included). Plan selection
+hook identical to that revision. S01 preview only before lock; discarded.
+X4e lead hashes to pool half and lacks a binding (eval12 E33); X1
+supports staged ABI1. Masked `eval12.coverage` replay: `3e76d49e09d8…`.
+
+`tools/sweep12s/inventory.sh submit s12-inv01` at 07:16:14 → 68907821,
+tasks 0,1 (physical IDs 68907823,68907821) started 07:16:33 and
+07:16:51, 15/14 s. Both `FAILED 3:0` in optional counter discovery
+(missing AQL library), **after** complete idle PCI binding, no payload.
+`sacct -D -X` also showed a duplicate pending entry without Start;
+neither task in squeue. Receipt prefixes `6eb09de61551`, `65f56e14fe67`.
+Same node `2124a8df25ec…` twice, 8×1002:74a1:00, M3000100, 304 CU,
+SPX/NPS1, 750 W, 2100 MHz max, ROCm 7.1.0 HIP 70125424 `3c3bfc27c40f…`.
+See ca78567dc7e `orchestration/slurm_worker.py:binding,main`.
+Burst12 C38 acquired this node, so exclude it from subsequent requests.
+07:18:28 array 68907831 (`s12-inv02`) excludes it, adds staged AQL.
+Separate alternate inventory submission without explicit partition was
+rejected before ID assignment. No timings, no inference from product names.
