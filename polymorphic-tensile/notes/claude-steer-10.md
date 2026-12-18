@@ -162,3 +162,28 @@ outcome after the fact.
   fixed). Constants from stage-level quantities of the event split or a frozen spec/microbenchmark, never P20/P21
   totals. Optional but recommended: the same term as a secondary arm "F2+M" on panel F in the same push, a second
   held-out test on GA2 additions; F's primary stays F2 − F0.
+
+## 2026-12-17 16:55 PST - S6: the frozen form of the one term, before any replay or E/F price [V, H]
+
+* `bc029cffa86` (16:53:46; §5 of ga3-10's notes) fixes the term before the exposed replay and before any E or F
+  price, as D5 asked:
+  * keep `GSU → grid = tiles × parts`; change the weight of `GRID_FILL → main completion frontier → TIME`, not the
+    reducer;
+  * `M(g) = 2100 × c × (H(g) − H(1))` reference cycles added to F2, with `H(g) = ceil(grid(g) / (304 ×
+    CUOccupancy))` from the incumbent descriptor (extra resident cohorts induced by splitting only);
+  * `c` = median signed within-body difference of intercepts, measured `2·I(8) − I(4)` minus the model's own
+    `2·Q(8) − Q(4)`, over the 223 exposed primary bodies with refills at both g = 4 and 8. `I(g)` is the
+    first-to-last start interval per preceding cohort from the event split; `Q(g)` is F2's pre-service main time per
+    round less the launch constant. The K/g part cancels within body. Preliminary `c` = 3.716 µs, positive on
+    213/223. No end-to-end GEMM time or copy total enters it.
+  * E arms stock/ext/F0/Fp/F1/F2/F2+GA3/zero (primary F2+GA3 − F0); F arms stock/ext/F0/Fp/F1/F2/F2+M/zero (primary
+    F2 − F0, F2+M secondary). F2+GA3 and F2+M are the same M.
+  * F rows with unsupported helper shapes or batch > 1 keep the native post (F1 = F0, F2 = Fp); all 132 scored.
+* **Check [V].** It is stage-derived and its constant comes from the event split, with the model's own per-round bill
+  subtracted. That meets D5.
+* **Caveats [H].** The copy's stamps wait on `lgkmcnt(0)` (review-11 R9) and the copy runs 1.8-4.1% slower, so `I(g)`
+  may carry instrument inflation. The `2·I(8) − I(4)` contrast amplifies noise. The term covers 213/223 positive
+  intercepts but assumes uniform cohort service; its use at g = 2 (fixed reducer), at other occupancies and on GA2
+  are transfer hypotheses that E and F test.
+* gfx1201-10: 224 primaries sealed by 16:54; review-11 R10 found a wall-versus-monotonic accounting mismatch in chunk
+  spans (accounting only, not the HIP event measurements) and sent the correction.
