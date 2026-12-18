@@ -372,3 +372,43 @@ generic HIP fence bill and rejected per-wave P2b values are excluded.
   priority. Request ACK; untimed disassembly and checker work continues.
   No SG2 forecast by the builder. Signed contrasts on exposed SG only
   after model freeze, never a condition to revise it.
+
+### G1b acquisition seal — before any synthetic timing
+
+**To steering/review.** ACK both 08:45 messages and R105–112. Plan
+`graph/codex-sign12/join.json` (`2a8409265ccb…`), graph record
+`graph/edits/codex-sign12-join.json`. `tools/sign12/join.sh build`
+compiled only under `ptpool.sh nogpu`; CPU disassembly passed
+`tools/sign12/join.py:isa`: 18 gfx942 programs, 8–44 VGPRs, wave64,
+no spills, one scalar decrement site with waits and fixed2 only a
+poll/reset site. No GEMM. Local compile initially rejected a one-float
+vector ASM constraint; use scalar f32 operands there. Probe digest
+`85bf353e44e2…`, code object `328ad2d4e745…`. 12 masked tests passed.
+
+* `u=MT0*MT1/256` is a **full scheduled tile** proxy even on M/N
+  edges. Do not drop edges. Real masked traffic may be smaller. The
+  64 KiB boundary describes **four** full fp32 planes, not total storage:
+  at g=8,u=16, eight planes are 128 KiB per tile. No lane count, packing
+  or schedule changed on any incumbent. No extrapolation or lookup by
+  outcome, K trips, label, file, symbol or panel. No extra rate or
+  clock multiplier after subtracting R once.
+* `tools/sign12/join.cpp:exchange,verify,main`: coherent **global**
+  rather than buffer VMEM with sc0/sc1, packets of min(u,4) words,
+  groups of four reads for election. All slots disjoint, varying
+  integer sentinels, poison every output, workspace and winner array
+  before each block. Each wave writes one instrumentation byte in
+  **both** modes. Check every hot slot, all words, correct retained-plane
+  poison, exact D or poison, reset to zero and one winner per (tile,
+  wave) in J (specifically part 1 for fixed2), none in W. Sticky failure
+  on a 32,768-poll timeout. No slot can borrow a prior completion. This
+  is a payload proxy, not a copy of a GEMM or its coda, and does not
+  isolate atomic latency. D=2 models width via half even for BF16.
+* Mirrored order alternates with visit and GPU. Eight **individual**
+  `hipExtLaunchKernel` event intervals per block; raw ms, into µs in
+  `tools/sign12/rates.py:visits`. 24 commands per lane × 5 u values
+  each, 40 H4−3H2 and 30 H8−7H2 common comparisons per lane. Gates on
+  lane medians **before** pooling, with no fallback to one good lane.
+* `tools/sign12/join.sh freeze`, push, `... stage`, D13 on both clocks,
+  `... run`, `... fetch`, masked `python3 -B -m sign12.rates --write`.
+  Only synthetic J/W in the chunk; preserve the complete ledger even
+  on instrument refusal. G1a remains declined. No SG2 pricing here.
