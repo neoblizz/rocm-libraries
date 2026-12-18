@@ -1,0 +1,187 @@
+#!/usr/bin/env python3
+"""Usage: imported by e3_run.py and e3_replay.py for the E3 per-lane checks."""
+
+import fcntl
+import os
+import re
+import shutil
+import subprocess
+import time
+
+import e1c
+from optgraph.checkpoint import save_record
+from optgraph.contracts import SchemaError, decode, require
+
+STAGGER = 2
+BACKOFF = (0, 1, 2)
+UNKNOWN = ("unknown KFD ownership", "incomplete KFD ownership")
+HOLD = e1c.POOL / "HOLD"
+
+
+def ready():
+    require(not HOLD.exists(), "pool on hold")
+    require(shutil.disk_usage(e1c.POOL.parent.parent).free >= 50 << 30, "low disk")
+
+
+def locked(lane):
+    require(
+        0 <= lane < e1c.LANES
+        and os.getenv("HIP_VISIBLE_DEVICES") == os.getenv("PT_GPU") == str(lane),
+        "wrong visible GPU",
+    )
+    path = e1c.POOL / f"gpu{lane}.lock"
+    require(os.path.samefile(9, path), "wrong pool lock")
+    with path.open("rb") as independent:
+        try:
+            fcntl.flock(independent, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+    raise SchemaError("pool lock not held")
+
+
+def capture(command):
+    """Keep stdout and stderr of the exact check, even when the probe exits nonzero."""
+    start = time.monotonic_ns()
+    try:
+        result = subprocess.run(command, capture_output=True, timeout=90)
+        code, out, err = result.returncode, result.stdout, result.stderr
+    except subprocess.TimeoutExpired as error:
+        code, out, err = 124, error.stdout or b"", error.stderr or b""
+    except OSError:
+        code, out, err = 127, b"", b"probe unavailable"
+    return dict(
+        start_ns=start,
+        end_ns=time.monotonic_ns(),
+        code=code,
+        stdout=out.decode("utf-8", "replace"),
+        stderr=err.decode("utf-8", "replace"),
+    )
+
+
+def idle_status(lane, attempt):
+    stderr = attempt["stderr"].splitlines()
+    if (
+        attempt["code"] == 1
+        and stderr
+        and stderr[-1] in UNKNOWN
+        and not attempt["stdout"]
+    ):
+        return stderr[-1]
+    if attempt["code"] != 0:
+        return "idle probe failed"
+    available = attempt["stdout"].splitlines()
+    if len(set(available)) != len(available) or not all(
+        value in {str(gpu) for gpu in range(e1c.LANES)} for value in available
+    ):
+        return "invalid idle readings"
+    return None if str(lane) in available else "GPU not idle"
+
+
+def check_attempts(lane, attempts):
+    """One to three pre-bench samples; only ambiguous ownership may be retried."""
+    require(1 <= len(attempts) <= len(BACKOFF), "wrong idle attempt count")
+    previous = None
+    for ordinal, attempt in enumerate(attempts):
+        require(attempt["start_ns"] <= attempt["end_ns"], "invalid probe interval")
+        if ordinal:
+            require(previous in UNKNOWN, "retry of a definitive probe")
+            gap = attempt["start_ns"] - attempts[ordinal - 1]["end_ns"]
+            require(gap >= BACKOFF[ordinal] * 10**9, "missing probe backoff")
+        previous = idle_status(lane, attempt)
+    return previous
+
+
+def observe(pool, bus):
+    """Bind pool telemetry to the physical PCI function named in the freeze."""
+    require(
+        re.fullmatch(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]", bus), "bad PCI bus"
+    )
+    root = e1c.PCI / bus
+    return dict(
+        bus=bus,
+        ids=[
+            (root / field).read_text().strip()
+            for field in ("vendor", "device", "revision")
+        ],
+        vbios=(root / "vbios_version").read_text().strip(),
+        rocm=(e1c.ROCM / ".info/version").read_text().strip(),
+        meta=capture(["bash", pool, "meta"]),
+    )
+
+
+def check_metadata(lane, expected, observation):
+    pci, device = expected["pci"], expected["provenance"]
+    require(
+        pci["gpu"] == lane
+        and observation["bus"] == pci["bus"]
+        and observation["ids"] == pci["ids"]
+        and pci["ids"] == ["0x1002", device["pci_device"], device["pci_revision"]],
+        "PCI identity mismatch",
+    )
+    require(observation["vbios"] == device["vbios"], "VBIOS mismatch")
+    require(observation["rocm"] == device["rocm_version"], "ROCm mismatch")
+    meta = observation["meta"]
+    require(meta["code"] == 0, "metadata probe failed")
+    values = decode(meta["stdout"].encode())
+    require(
+        len(values["skus"]) == len(values["power_cap_w"]) == e1c.LANES
+        and values["skus"][lane] == device["gpu_sku"]
+        and values["clocks"],
+        "SKU or clock mismatch",
+    )
+    require(
+        values["power_cap_w"][lane] == device["power_cap_w"] == 750,
+        "power cap mismatch",
+    )
+
+
+def check_device(expected, result):
+    require(result["code"] == 0, "HIP query failed")
+    match = re.fullmatch(r"([^\s]+)\t([0-9]+)\t([0-9a-fA-F:.]+)\n", result["stdout"])
+    require(match, "invalid HIP profile")
+    arch, units, bus = match.groups()
+    require(
+        arch.split(":")[0] == "gfx942" and arch == expected["arch"],
+        "wrong HIP architecture",
+    )
+    require(int(units) == 304, "wrong HIP CU count")
+    require(bus.lower() == expected["pci"]["bus"], "wrong visible PCI bus")
+
+
+def check_guard(lane, expected, guard):
+    require(guard["lane"] == lane, "misplaced lane guard")
+    refusal = check_attempts(lane, guard["attempts"])
+    if refusal:
+        require("device" not in guard and "before" not in guard, "probe after refusal")
+        raise SchemaError(refusal)
+    check_metadata(lane, expected, guard["before"])
+    check_device(expected, guard["device"])
+    require(
+        guard["attempts"][-1]["end_ns"] <= guard["before"]["meta"]["start_ns"]
+        and guard["before"]["meta"]["end_ns"] <= guard["device"]["start_ns"],
+        "preflight out of order",
+    )
+
+
+def guard_lane(lane, expected, pool, helper, output):
+    guard = dict(lane=lane, attempts=[])
+    for delay in BACKOFF:
+        if delay:
+            time.sleep(delay)
+        ready()
+        attempt = capture(["bash", pool, "sample"])
+        guard["attempts"].append(attempt)
+        save_record(output, guard)
+        if idle_status(lane, attempt) not in UNKNOWN:
+            break
+    refusal = check_attempts(lane, guard["attempts"])
+    if refusal:
+        raise SchemaError(refusal)
+    ready()
+    guard["before"] = observe(pool, expected["pci"]["bus"])
+    save_record(output, guard)
+    check_metadata(lane, expected, guard["before"])
+    ready()
+    guard["device"] = capture([helper, "--locked-lane"])
+    save_record(output, guard)
+    check_guard(lane, expected, guard)

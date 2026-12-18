@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- E3 guard CPU tests: 15 passed. First attempt plus two retries (1 s, 2 s) on ambiguous ownership only. Busy, malformed and timed-out probes refuse. Checks HIP architecture, CUs, bus, PCI IDs, VBIOS, SKU, clocks and cap. No live probes or timing.
 - E3 incident: lane-1.log line 5 preserves only the generic KFD refusal; ptpool.sh discards raw --showpidgpus output. No PID or specific parse branch recoverable. Built e3_device.cpp masked; link-only passed and masked live request rejected before HIP.
 - ACK 13:38:16: E2 closed at 2e4a2e3c81a; reopening for E3 CPU-only protocol. Product integration 32a5273a57d already merged at d511b79811d. No pool run or live device access authorized.
 - Final integration 32a5273a57d (steering 13:35; A e1980cbd111, C 36c0211ab3a) merged back in d511b79811d and pushed to pt/p13-cli. Product trees identical. Masked 190 tests, 4 real CLI cases, native overlay, 43/43 store, and 88/88 C tests each on 3.10 and 3.11 passed. FNUZ and SD replay digests unchanged. Pre-commit passed on all 21 scoped files. Local build and planner scratch copies removed.
@@ -22,10 +23,10 @@ Next:
 Blockers:
 - None. No device work without a preregistration gate and steering relay. E2 lane 1 is final.
 
-Last-updated: 2026-12-18T13:41:54-08:00
+Last-updated: 2026-12-18T13:45:09-08:00
 
 Summary:
 E3 CPU only. Need installed identities and S/T stage pins for fresh rows.
 E2 unknown KFD: raw PID lines were NOT kept. Cannot identify the PID.
 HIP probe builds, masked guard passed; no live device work.
-Next: stagger and refusal replay, E1c fixtures, gate by 15:00.
+15 masked guards pass. Next: refusal replay and E1c fixtures by 15:00.
