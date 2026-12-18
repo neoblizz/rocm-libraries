@@ -3,6 +3,10 @@
     "sha256": "c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21",
     "time": "2026-12-17T20:55:06.881774-08:00"
   },
+  "polymorphic-tensile/graph/add11/ramp-staging.json": {
+    "sha256": "82ac55602be98d3e95da9d7c5753d39a05776bfa536059c25f350c36183692aa",
+    "time": "2026-12-17T20:58:16.992485-08:00"
+  },
   "polymorphic-tensile/graph/add11/traffic-ea.json": {
     "sha256": "963f76eabc25ba57242b7c539ed522dcac35a7178324e700c82f90c70a0bc3a4",
     "time": "2026-12-17T20:22:22.363546-08:00"

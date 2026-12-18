@@ -19,7 +19,7 @@ from perfwave9 import trace
 from perfwave9.panel import compact
 
 
-PIN = 'c901a57ff8cd6062e0d82c6ea96a702842a8e6c8'
+PIN = p4_run.PLAN
 
 
 def sources(label):
@@ -34,6 +34,14 @@ def receipt(run, mode, jobs):
     folder = p4_run.DATA / run / 'result'
     frozen, _ = p4_run.paths(p4_run.MODES[mode])
     info, devices = reader.audit(folder, frozen, jobs, mode, list(jobs), 'add11-' + mode, PIN)
+    pin = info['start']['commit']
+    if mode == 'ramp':
+        record = parse(verified(frozen, PIN))
+        extra = verified(p4_run.AMENDMENT, pin)
+        require(parse(extra) == p4_run.amendment(record), 'ramp staging not approved')
+        info['staging_sha256'] = sha(extra)
+    else:
+        require(pin == '9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05', 'different fabric pass runner')
     require(devices.keys() == jobs.keys(), 'incomplete P4 workers')
     return folder, dict(run=run, **info), devices
 

@@ -514,3 +514,57 @@ same-incumbent increase in time, the medians are +35.680% PA vs +133.597%
 Fp on 303 GA3, +29.336% PA vs +28.852% F2+GA3 on seven GA2. These are
 not prediction errors, speedups, estimates of confidence or decisions to
 enable a feature. The A7/A9 hypotheses and both comparators are fixed.
+
+**A_FREEZE=9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05**, pushed on
+pt/codex-add11. Post-push ptq check-frozen verified the exact price file.
+This is the first introduction commit, not the tip of later commentary.
+
+## A12. P4 D [exposed measurement] and R staging [before capture]
+
+**D.** S8 accepted A7 and A8. Both D passes at `9130e06b68b`, A8
+commands, 0–3 on the same MI300X pool. Cumulative 16.64 + 17.47 s;
+zero-utilization samples 38.6% / 43.1% respectively. Instrument controls
+and exact cases: `graph/edits/codex-add11-dram.json:evidence.runs` and
+`graph/add11/dram-observed.jsonl:1` through 21, including all six samples
+per stage, control and case receipts, predicted and observed grid-wave
+discrepancies. Private receipts under the A10 root, `p4-{read,write}-1`.
+The same four GPUs were assigned the same cases in both passes. Four
+primary cases have bad waves (two in each pass); no replacements. The
+remaining 15 primary and two controls had only MC-destined traffic at
+the sampled stages. Neither cache bypass nor HBM pin activity follows
+from that fact.
+
+`graph/edits/codex-add11-dram.json:measured_delta.skinny` and
+`tools/add11/p4_score.py:dram_body,dram_stats` give the primary results:
+
+| Median of 15 | S (2 + post) | T (1) |
+|---|---:|---:|
+| MC bytes / one logical stream including split | 1.0046 | 1.0071 |
+| MC bytes / exposed time / nominal bandwidth | 68.84% | 66.81% |
+
+T/S bytes 0.9939 (p10–p90 0.9607–0.9990), exposed time ratio 1.0347
+(0.9967–1.2051). The byte ratio and count conditions pass but **neither
+median reaches 70%**. This does not establish A8's common bandwidth roof.
+No `GRID_FILL → TIME` cap. Similar bytes after halving grid size are
+consistent with operand traffic dominating; that is not proof that the
+remaining time difference is caused by bandwidth. The two controls are
+reported separately and cannot rescue the test.
+
+**R, administrative amendment.** A preflight inspection found that the
+original `tools/add11/p4_run.py:pool` would create the output directory
+that `tools/perfwave9/worker.py:pool` then requires to be absent. No R
+dispatch had run. Keep the original A8/R plan and its immutable forecast,
+binary, controls, definitions, metrics, order, methods and jobs. In
+`tools/add11/p4_run.py:locked` have the first locked worker exclusively
+create `pmc.yaml` before readiness; all workers still check the definitions
+after release. `graph/add11/ramp-staging.json` seals just this runner change
+and binds the original hash. Check it at staging, under lock and on replay;
+use the original `9130e06b68b` runner for D. Test:
+`tools/add11/test_p4.py:test_amendment_changes_runner_only`.
+
+```sh
+orchestration/bin/ptq freeze graph/add11/ramp-staging.json
+# Push registry, runner and seal; check HOLD, availability and origin
+orchestration/bin/ptq check-frozen graph/add11/ramp-staging.json
+bash tools/add11/p4-transfer.sh ramp p4-ramp-1 0,1,2,3
+```

@@ -3,10 +3,19 @@
 import math
 import unittest
 
-from add11 import p4_score
+from add11 import p4_run, p4_score
 
 
 class P4Test(unittest.TestCase):
+    def test_amendment_changes_runner_only(self):
+        record, _ = p4_score.sources('ramp')
+        amended = p4_run.amendment(record)
+        self.assertEqual([name for name, value in amended['staged'].items() if record['staged'][name] != value],
+                         [p4_run.RUNNER])
+        record['staged']['tools/add11/ramp.patch'] = 'changed'
+        with self.assertRaises(ValueError):
+            p4_run.amendment(record)
+
     def test_byte_classes_and_bounds(self):
         self.assertEqual(p4_score.size('read', [6, 2, 3, 6]), [416, 416, 416, 0])
         self.assertEqual(p4_score.size('read', [6, 2, 3, 5]), [416, 288, 384, 1])

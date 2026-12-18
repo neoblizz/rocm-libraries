@@ -19,6 +19,9 @@ from perfwave9.worker import LEDGER, POOL, PTQ, digest, output, utc, write
 
 
 RAMP = DATA / 'ramp-v1'
+PLAN = 'c901a57ff8cd6062e0d82c6ea96a702842a8e6c8'
+RUNNER = 'tools/add11/p4_run.py'
+AMENDMENT = OUT / 'ramp-staging.json'
 MODES = {'read': 'dram', 'write': 'dram', 'ramp': 'ramp'}
 METRICS = {'read': ['SQ_WAVES_sum', 'TCC_EA0_RDREQ_sum', 'TCC_BUBBLE_sum', 'TCC_EA0_RDREQ_32B_sum',
                     'TCC_EA0_RDREQ_DRAM_sum'],
@@ -30,11 +33,28 @@ def paths(label):
     return ROOT / f'graph/edits/codex-add11-{label}-forecast.json', OUT / f'{label}-jobs.json'
 
 
-def sources():
+def sources(historical=True):
     runtime = [POOL, PTQ, ROOT / 'tools/graph_origami/evidence.py', ROOT / 'tools/perfwave9/worker.py',
                ROOT / 'tools/ga3_10/clock_run.py']
     programs = ['capture.py', 'p4_run.py', 'p4_plan.py', 'p4-transfer.sh', 'ramp.sh', 'ramp.patch']
-    return {str(path.relative_to(ROOT)): digest(path) for path in [*runtime, *(TOOLS / name for name in programs)]}
+    result = {str(path.relative_to(ROOT)): digest(path) for path in [*runtime, *(TOOLS / name for name in programs)]}
+    if historical:
+        result[RUNNER] = sha(subprocess.check_output(['git', 'show', f'{PLAN}:polymorphic-tensile/{RUNNER}'], cwd=ROOT))
+    return result
+
+
+def amendment(record):
+    staged = sources(historical=False)
+    require(staged == {**record['staged'], RUNNER: staged[RUNNER]}, 'only the ramp runner may change')
+    return dict(original=PLAN, forecast_sha256=digest(paths('ramp')[0]), previous=record['staged'][RUNNER],
+                staged=staged, reason='notes/codex-add11.md:A12; create definitions after worker.pool creates result')
+
+
+def check_runner(mode, record):
+    require(mode == 'ramp', 'use original runner for fabric passes')
+    output(PTQ, 'check-frozen', AMENDMENT)
+    worker.committed(AMENDMENT)
+    require(parse(AMENDMENT.read_bytes()) == amendment(record), 'ramp runner drift')
 
 
 def stage(mode, target):
@@ -46,8 +66,10 @@ def stage(mode, target):
             'not the published tip')
     output(PTQ, 'check-frozen', frozen)
     record = parse(verified(frozen, pin))
+    check_runner(mode, record)
     require(record['staged'] == sources() and record['jobs_sha256'] == digest(jobs), 'changed P4 plan')
-    snapshot(target, pin, [frozen, LEDGER.with_name('frozen.json'), jobs, *(ROOT / name for name in record['staged'])])
+    snapshot(target, pin, [frozen, AMENDMENT, LEDGER.with_name('frozen.json'), jobs,
+                           *(ROOT / name for name in record['staged'])])
     print('snapshot', pin, digest(frozen))
 
 
@@ -55,7 +77,8 @@ def inputs(mode):
     frozen, jobs = paths(MODES[mode])
     output(PTQ, 'check-frozen', frozen)
     record = parse(frozen.read_bytes())
-    require(record['staged'] == sources() and record['metrics'][mode] == METRICS[mode], 'instrument drift')
+    check_runner(mode, record)
+    require(record['metrics'][mode] == METRICS[mode], 'instrument drift')
     for name in record['staged']:
         worker.committed(ROOT / name)
     program = RAMP if mode == 'ramp' else PROGRAM
@@ -117,6 +140,9 @@ def locked(mode, gpus):
                PT_PERFWAVE_FROZEN=digest(frozen))
     worker.empty(gpu)
     require(not HOLD.exists() and time.time() + 180 < cutoff, 'HOLD or cutoff')
+    if mode == 'ramp' and gpu == gpus[0]:
+        with (RESULT / 'pmc.yaml').open('x') as stream:
+            stream.write(clock_run.SCHEMA)
     write(RESULT / f'ready{gpu}.json', dict(time=utc()))
     until = time.time() + 60
     while not (RESULT / 'release.json').exists():
@@ -138,9 +164,6 @@ def pool(mode, gpus):
             and set(gpus) <= set(range(8)), 'hold, stale stage or invalid GPU')
     frozen, data, _, cutoff = inputs(mode)
     require(time.time() + 180 < cutoff, 'cutoff')
-    if mode == 'ramp':
-        RESULT.mkdir()
-        (RESULT / 'pmc.yaml').write_text(clock_run.SCHEMA)
     args = SimpleNamespace(gpus=gpus, folder=RESULT, timed=True, lane='add11', mode=mode)
     identity = dict(rocm=Path('/opt/rocm/.info/version').read_text().strip(), hold=False)
     command = ['-m', 'add11.p4_run', mode, 'pool', ','.join(map(str, gpus)), 'locked']

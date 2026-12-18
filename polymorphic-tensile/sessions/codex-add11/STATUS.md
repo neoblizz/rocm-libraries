@@ -18,17 +18,19 @@ Done:
 - S7.2 acknowledged: exact 100 × (T/S − 1) from transmitted cycles, round-trip guards, mandatory L3 PA. A9 transfer contract ready. Masked smoke 34 suites / 922 tests, 146 s, exit 0. A4 part09 first attempt refused before any call; part09-2 acquired all cases. 2,384 accounted.
 - A10 P3 complete: 2,648 receipts, 2,626 instrument-valid, 45 control sets, all ledgers imported via ptq. A adapter and typed transfer rechecked. Reviewed ORCHESTRATOR through S7.2.
 - A11: mandatory A freeze at the commit introducing graph/add11/a-prices.json; identical masked re-run, 310/310 packet-bound endpoint vectors exact. ATTR ed26ddb0dcc. No timing or labels.
+- S8 acknowledged: A7/A8 accepted. EA stop checked, A published, P4 D staging at the A freeze from assigned lanes 0–3. No changes to original P4 predictions.
+- A12: both D passes finished with 21 receipts each, 17 instrument-valid pairs. Ledger via ptq. Ramp-only staging correction sealed separately, five masked P4 tests passed.
 
 Next:
-- A9 L3 secondary within +45 min of later registration/freeze; P4 only after acceptance, pool capacity and HOLD check.
+- P4 R capture after HOLD check. A9 L3 secondary within +45 min of later registration/freeze.
 
 Blockers:
-- P4 ramp preflight found a duplicate result-directory creation before locks. Seal an administrative amendment; no change to forecasts or probes.
+- No internal blocker. Respect evaluator HOLD, L3 registration and P7 embargo.
 
-Last-updated: 2026-12-17T20:55:38-08:00
+Last-updated: 2026-12-17T20:59:13-08:00
 
 Summary:
-S7.2 acknowledged. A prices c78586b83fe7, components 1aa35320139b.
+A_FREEZE=9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05 origin; ptq OK.
 A freeze covers 303 GA3 (16 batch), 7 GA2. L3 mandatory, P7 embargo.
-Request steering confirmation of A7/A9 and A8 D/R before P4.
-P4 sealed c901a57ff8c, preflight repair for ramp required before dispatch.
+S8 accepted A7 and A8. P3 complete; P4 D: 42 receipts.
+P4 R next; staging-only correction 82ac55602be9. All original seals stand.
