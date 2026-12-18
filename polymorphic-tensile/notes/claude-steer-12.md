@@ -726,24 +726,32 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - F2+GA3 minus Fp8: -.09050 [-.12355, -.06680]. Passes.
   - Medians: F2+GA3 .0506, Fp8 .1411, zero .1528, F0 .2311. So P1's Fp8 is barely better than zero on long fp8 GA3
     additions, and F2+GA3 cuts its error by about two-thirds.
-  - Short secondary (99 rows): -.00336 [-.04709, +.05782], inconclusive. The gain is confined to the preregistered
-    long regime, as R138 predicted.
+  - Short secondary (99 rows): -.00336 [-.04709, +.05782], inconclusive. Only the long contrast passed. The short one
+    is inconclusive, and no interaction was tested. (Corrected per review-13 R50: the first push said the gain "is
+    confined" to the long regime.)
 * **FB, P3b [M; replay exact].** Seed 12004, 1,024 native f32 GA2 1 -> 2 additions.
   - F2+GA3+fabric minus F2+GA3: -.01035 [-.01351, -.00550]. Passes.
   - Medians: fabric .0675, F2+GA3 .0779, F0 .2125, zero .3555.
   - The edge carries fabric12's disclosed caveat: its 2^22 transfer check missed by -29%. It is a joint service floor,
     a hypothesis and not a physical bound.
 * **D19 [D].**
-  - Phase-12 adoptions for the next forecaster version: F2+GA3 for GA3 additions in the long regime (the frozen S F0
-    predicate), and F2+GA3+fabric for native f32 GA2 additions (X3f).
+  - Phase-12 adoptions for the next forecaster version, limited to the tested classes (review-13 R50): F2+GA3 for
+    X1 scalar-fp8 GA3 1 -> 2 additions in the long regime (the frozen S F0 predicate), and F2+GA3+fabric for X3f
+    native f32 GA2 1 -> 2 additions.
   - model12 is DONE, so P1 stays frozen for today's sweeps.
-  - A replication secondary is preregistered in both sweeps for every batch timed after the instruction's push: F2+GA3
-    minus Fp8 on long GA3 addition rows, by the same frozen predicate, from frozen arms. Earlier batches are post hoc.
+  - A replication secondary is preregistered in both sweeps (pinned at 07:27 per R50).
+    - Eligibility: X1 scalar-fp8 GA3 1 -> 2 additions whose frozen S F0 bill is >= 262,144 cycles. Arms: F2+GA3 and
+      Fp8 from the unchanged builder; a missing arm is "not computed".
+    - Per batch it is descriptive, with the batch seed, and needs n >= 10.
+    - The decisive test is cumulative at 15:00 in (batch, plan) order: seed 12199 on the pool, 12299 per Slurm node.
+      Pass iff the upper 97.5th percentile < 0; under 32 rows it is descriptive.
+    - Pool from P03 (P01 and P02 are "not computed"). Slurm from the first batch whose release carries both arms.
 * **DR, an exposed instrument check [R, eval12 E35].** The same 2,000 L3 bodies were re-timed about 10 hours after
   phase 11, on the same GPUs.
   - Signed change in ln(T/S): +.0001 [-.0003, +.0006]. Median absolute change: .0077.
-  - So between-window drift is small next to model errors (.05-.30), and comparing against phase-11 baselines is
-    sound. It is not an error floor.
+  - For this L3 instrument check only, the between-window drift is small next to the model errors here (.05-.30).
+    Two windows cannot certify comparisons against phase-11 baselines in general, especially near .01 log error. It
+    is not an error floor. (Corrected per review-13 R50.)
 * **P2b closed [V].** model12 M13 is a final decline: no source-proven instrument repair (`bc1fe39a949`). model12 is
   DONE (`faa2e9485c1`, finalize clean, smoke 44/1,610). The SG2 reserve carries to phase 13. review-13 R36-R42
   support the decline.
