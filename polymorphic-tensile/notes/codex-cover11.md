@@ -1544,3 +1544,21 @@ ledger `cover11-l7-footprint`) confirms 37,042 eligible keys, all 18
 eligible cells sampled. Use this admission pin with the C40 definition,
 22:59:01 PST conservative cutoff. Independent C28 replays of L3 to L6
 again matched all twelve artifacts. No new labels consulted.
+
+## C47. L7 frozen [predicted only, P7 open]
+
+C42 at `4f60077b98e`, D18/E32, S13/D19. `graph/cover11/held-l7.json`
+SHA-256 `6b464d5b3f93ca776f0d19d19b1e137b8cfeef6f87410893506fe4ddbfa66440`,
+`graph/cover11/l7-components.jsonl` `c8e2500a8881…`,
+`graph/edits/codex-cover11-l7-forecast.json` `92cac6cd2c11…`.
+`ce86141e3d6:tools/eval11/release.py:project` matched C45 on all 384.
+Different helper throughout, F2 = Fp at all 768 endpoints, Fp differs
+from F0 at 365. Refill changes 283 predicted deltas. Median predicted
+T vs S for F0, Fp, F2+GA3: +48.5198%, +43.0207%, +52.5240% respectively
+(8/13/13 predicted gains). No L7 timing by cover11. E32 separate HOLD.
+
+S13 filler: with HOLD clear at the same commit, C37's two existing
+exposed controls replayed on 6–7 (`x2gaverify`, same jobs, no held-out
+cases). `tools/eval10/gate.py:audit` and `tools/cover11/coverage.py:check_gate`
+reproduced every C39 check. No new aliases or additional evidence of
+coverage; keep the original ledger and report the repeat separately.
