@@ -302,3 +302,55 @@ offline on 40618. This is a prospective instrumentation change, **not**
 retroactive admission. One commandless `ptslurm submit mi355x m12-list`
 with `PT_SLURM_CPUS=2` pinned to 40618's node. Bind the first clean
 inventory's exact runtime, device and bus for all subsequent P5 work.
+
+## C13. ACK requested: P5 exposed profiles on first clean reservation
+
+**Verified inventory.** 40619, `5770a4293eb` guard, receipt SHA-256
+`01af2c2818f834563ced17e2189f45c9d6c7570bf612c56c1c9db1436508a275`.
+Idle 256 CU, 1002:75a3:00, SPX/NPS1, 1,400 W, 167/2,000 MHz, board
+SKU unavailable, driver 6.16.13, HIP 70253211, ROCm 7.2.2. Same node
+`d2575926552a`, **different** bus `cacfd68bf20e` from refused 40618.
+No measurement on either. The first clean reservation (40619) binds
+P5, not the failed one. Recheck that exact bus on every GPU job, no
+ordinal substitution. A wrong bus stops before payload. One outstanding
+MI355X job at a time. No waiting allocation held for code development.
+
+**Claim.** What clock does an exposed MFMA body see as grid size
+changes? What is the event time per minimal checked launch? Adapt
+`tools/busyrate9/clock.cpp:Stamp,matrix,validate` and
+`tools/busyrate9/traffic.cpp:launch_control` for 256 CU. No application
+data. Check the host/device version, PCI address, positive wall time
+rate and every output before timing. 16, 64, 128 and 256 workgroups
+at 256 threads, one 1,024-iteration matrix loop per thread. Nine
+rotated blocks, same-work duplicate A/A windows (graph null Δ=0),
+8 warm and 48 hot one-group launch controls per window. Report median
+cycles per µs from summed cycle and wall tick differences, launch µs,
+within-duplicate noise SD and failures. No rate used as a coefficient
+or clock correction to the registered F0. No tariff, no profiler.
+
+**Commands.** C12 private node, 2 CPUs, exactly one scheduler-reserved
+GPU with gpu-lock. `ptslurm submit mi355x m12-profile-build --nogpu --
+bash ../../stage/profile.sh`, check build, masked code-object evidence
+and output hashes, generate `graph/burst12/m12-profile.json` with
+`python3 -B tools/burst12/profile.py plan`, freeze with ptq, commit,
+push. `ptslurm submit mi355x m12-profile --freeze PLAN -- python3 -B
+../../stage/profile.py run`, then `python3 -B tools/burst12/profile.py
+check`. One execution, no dispatch retries. No held-out timing before
+these profiles. Request bounded allowance of **two** further reservations
+only on hardware/idle refusal before payload, same node/bus/code and
+plan, distinct receipt tags, no queue cycling or moving the binding.
+
+## C14. ACK requested: P5 masked release and identity preflight only
+
+**Claim.** How much of P6.2's 428 source frame actually binds? Masked
+Slurm jobs, 16 CPUs, 56 GiB, ≤10 minutes each (one at a time), on
+the accepted node. Follow `tools/gfx950_11/build.sh` with unchanged
+source archive, one filtered original file per build, no reindexing the
+source; take indices from the emitted tables. `ptslurm submit mi355x
+m12-build-NN --nogpu -- bash ../../stage/build.sh NN`, 01–09 in sorted
+source order. Compile only; gate launch identity and helper packets on
+the binary, not on solution name. Eject refused files and incompatible
+predicates, nonunique or exposed mains from both strata, retain reasons.
+Full decision, seeds and GPU commands separately before the draw. No
+other SKU or re-tuning. Keep 50 GiB local headroom, no release objects
+in git. R14 control replay acknowledged.
