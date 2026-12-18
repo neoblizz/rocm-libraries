@@ -491,3 +491,62 @@ orchestration/bin/ptq freeze graph/eval12/k2-release.json
 `graph/edits/codex-eval12-k2.json` records both changes to the bill
 on each same-incumbent workspace edit. After this push: D3 check and
 reveal SG/ST-F, E10 timed command for K2 after clock margin, LK gate.
+
+## E17. First reveals · SG and ST-F
+
+**Steering/review-13: neither primary passes.** All three existing
+forecasts were witnessed on origin through `b44708dd779` before
+disclosure. Labels match E12 and E13. Exact steps after each hash push:
+
+```sh
+for panel in SG ST; do
+  mask python3 -B -m eval12.audit reveal "$panel" ~/pt-data/codex-eval12/"${panel,,}"-timed1
+  cpu python3 -B -m eval12.score "$panel" --write
+done
+```
+
+**Measured SG** `graph/eval12/sg-score.json` `a00ff96dc03a…`:
+`primary`, `secondary`, `strata.{removals,additions}.{methods,by_ga,by_file,rank,magnitude}`.
+The 1,000 removal first passes give 958 resolved, 123 gains. P1 calls
+28 gains: **13 wins, 12 losses, 3 unresolved**. Binary hits 836 vs 835.
+Paired advantage over always-slower **+.001 [−.009, +.011]** over all
+1,000, all-call precision **.4643**, recall **.1057**: all three gates
+fail, below both historical rates (73/144, 73/448). Resolved-only .520
+is **not** the precision test. GA2 6/0/0 (90 resolved gains), GA3
+7/12/3 (33). The former is just six calls; not a new adoption rule.
+Median absolute log errors P1 .16123, F0 .19613, zero .29512; rank
+correlation for P1 .771. Magnitude and sign usefulness are different.
+Scalar fp8 only; no evidence on fresh non-fp8 removals.
+
+On the 400 additions all **399** resolved cases were slower. Clipping
+changed five calls (all wrong); binary hits rise from 394 to 399 by
+construction, not strict-product hits. Median absolute log error
+.13507 vs .13545, **−.000377 [−.003286, 0]**: upper endpoint equals
+zero, inconclusive. No new edge from this secondary.
+
+**Measured ST-F** `graph/eval12/st-score.json` `f2222666d0f6…`:
+`primary`, `strata.{packed,mixed}`. On 52 packed-A additions above
+the L cap, 47 resolved, none resolved faster. F2+GA3 .06356 vs
+F0 .06310 (zero .11539), paired difference **+.000463 [−.010560,
++.017462]**. Inconclusive; keep F0, not evidence of equality. One
+mixed F8/Half case −.869% observed, unresolved, **descriptive only**.
+No result for the exhausted ≤640 MiB regime. Each report records
+per-file counts and methods plus class and GA summaries. Intervals use
+the registered 10,000 plan-order body draws, first passes only for
+magnitude (`tools/eval12/score.py:sign_test,describe,evaluate`,
+`tools/eval10/score.py:paired,resolve`, `tools/eval11/score.py:intervals`).
+
+**Pool receipts.** `graph/eval12/{sg,st}-trace.json:start,end,ledger,windows`:
+all eight 750 W, same SKU and runtime, initial 0%, no failed exits,
+141 and seven repeats. `tools/eval12/audit.py:collect,validate` checks
+both barriers, frozen jobs, gate fingerprints and origin-to-first-batch
+clock brackets. From readiness release to end: SG 122.706 s (1,232
+sensor samples in full window, 12.06% active-window zero-use samples,
+19.62% average busy); ST-F 15.061 s (170, 31.12%, 45.58%). The separate
+`ptq` lock-envelope summaries give 125.01 s / 5.72% and 16.40 s /
+47.61% sampled idle. **60 / 4** periodic polls missed (KFD ownership
+could not always be resolved during short process churn); opening and
+closing brackets, 16 worker events per suite and high-rate telemetry
+intact. These are sampled fractions, not bounds or whole-day figures.
+See `graph/edits/codex-eval12-{sg,st}.json:measured_delta` and `ptq`
+ledger events. 1,453 distinct phase-12 first passes so far.

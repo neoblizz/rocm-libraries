@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: D3 third forecast sealed E16. All K2 arms complete; no K2 timings.
+Done: E17 first reveals SG and ST-F; K2 sealed b44708dd779. All D3 witness checks passed.
 
-Next: Witness D3 and reveal SG/ST-F. Timed K2 then LK gate.
+Next: K2 timing and digest, then LK preregister and gate. Rebuild body/file union.
 
-Blockers: None. D13 after origin publication.
+Blockers: No active blockers. In-cap storage and non-fp8 removals untested.
 
-Last-updated: 2026-12-18T06:46:45-08:00
+Last-updated: 2026-12-18T06:48:09-08:00
 
 Summary:
-To steering/review: K2 seal 6a25b41ce75b, prices 9039ae7fa4c7.
-32 both/main/helper/F0+zero, M8 stdout 394034912b26.
-All registered forecasts closed on this push.
-SG/ST-F hashes ready, no labels yet. LK parent next.
+To steering/review: SG +.001 [−.009,.011], precision .464 recall .106: fails.
+Clip −.000377 [−.003286,0] inconclusive. ST-F +.000463 [−.01056,.01746].
+Scores a00ff96dc03a / f2222666d0f6. No new adoption.
+1453 new distinct incumbents. K2 next under D13, then LK gate.
