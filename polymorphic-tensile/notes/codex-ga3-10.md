@@ -233,3 +233,63 @@ python3 -B -m ga3_10.events "$data/events1"
 python3 -B -m ga3_10.pc "$data/pc2"
 python3 -B -m ga3_10.attribution --private # omit --private for public summaries only
 ```
+
+## 5. One new weight: the cost of refilling a resident grid [S5]
+
+**Decision before the exposed replay and before any E or F price.**
+Keep the `GSU → grid = tiles × parts` constraint. Change the weight of
+`GRID_FILL → main completion frontier → TIME`, **not** the reducer. The
+shift in last entry in §4 is large enough to explain the growth even
+as K work per wave falls. No additional election price is justified.
+There is a smaller read/add effect, which this term does not address.
+
+**Hypothesis and identification.** On a single-resident kernel, let
+`R(g) = ceil(grid(g)/304)`. For both g=4 and 8 on the same elected path,
+require `R(g)>1`. The first start to last start interval divided by
+`R(g)−1` is an effective service interval per preceding cohort, `I(g)`.
+This includes earlier work that can delay admission; it is not an
+isolated scheduler latency. Approximate that interval by a per-WG
+constant plus work proportional to K/g. The intercept `2 I(8) − I(4)`
+cancels the latter within body. Do the **same cancellation** on what
+the main model already pays per round:
+`Q(g) = (pre_service_us(g) − 9900/2100) / R(g)`. This removes the
+one-time launch, includes the non-tree epilogue and excludes the F2
+winner service. `596d61bbfae:shared/origami/include/origami/heuristics.hpp:KERNEL_LAUNCH_OVERHEAD`,
+`shared/origami/src/origami/gemm.cpp:compute_total_latency`,
+`gemm_extensions.cpp:schedule,estimate_with_mechanisms` at that revision;
+`tools/busyrate9/reduction.cpp:service` and `tools/ga3_10/contract.py:references`.
+Use one constant, the **median signed within-body intercept difference**
+over the 223 qualifying primary bodies (no trimming negative values).
+The preliminary stage calculation gives 3.716 µs, positive on 213/223.
+Neither the uninstrumented GEMM times nor the copy totals enter it.
+
+With `H(g) = ceil(grid(g)/(304 × CUOccupancy))`, add exactly
+`M(g) = 2100 × constant_us × (H(g) − H(1))` **reference cycles** to F2.
+This counts only extra resident cohorts induced by splitting, not a
+second bill for prior K iterations. The first cohort, unsplit endpoint
+and any split without a refill get no extra cost. Do **not** divide
+Origami's existing round count by occupancy. Applying the new term at
+other occupancies, on the fixed g=2 path and on GA2 are transfer
+hypotheses. Occupancy here is the incumbent descriptor, not a counter.
+Assumptions include uniform cohort service, affine scaling over 4→8,
+and no separation of early reductions from admission skew. This is a
+stage-derived approximation, not a calibrated law of scheduling.
+
+**Forecast interface [before pricing].** In the same push, strict S→T
+only, stock/ext/F0/Fp/F1/F2/**F2+GA3**/zero on E (seed 10030) and
+stock/ext/F0/Fp/F1/F2/**F2+M**/zero on F (10031). Both names denote
+F2 + the *same* M. E primary F2+GA3−F0; F primary F2−F0. The extra F
+arm is secondary per S5, not a change to the GA2 primary.
+
+**F support [packet-only screen].** `71433c1df17:graph/eval10/f-{plan.json,packets.tsv}`,
+`tools/perfwave9/protocol.py:bind,validate` at that pin. All 132 helpers
+are 256-thread launches. Eight have different helper digests and
+geometry; another 28 fall below the lowest calibrated element count,
+even counting all batch instances. The R17 profile was measured at batch
+one. `tools/busyrate9/post.py:registration,estimate`,
+`tools/busyrate9/reduction.py:inputs`, `reduction.cpp:service`. Preserve
+the calibrated service unchanged where supported. For the **union** of
+unsupported helper shape/identity and batch > 1, retain the original
+native post at each clock (F1=F0 and F2=Fp); record support and score
+all 132, with support subsets secondary. No extrapolation, replacing
+an incumbent, treating a batch as one GEMM, or dropping a difficult row.
