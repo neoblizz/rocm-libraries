@@ -33,18 +33,20 @@ Done:
 - E24 GF pre-pilot maximum 229 body/problems from 2,775 exact keys. G1 pins agree. 80 masked tests incl. calibration and peer admission guards.
 - E25 L5 blind1 7377b9a1d27e, L4 receipt 600834d30c9a at 5cc0145d92f. E22 agreed by add11. L7 proposal C29 acknowledged.
 - E26 L6 blind1 f80e0255b753, L5 receipt 5e5b7bd1100f at ad7bc3c4f4a. All 47,144 second-wave blind checks complete.
+- E27 replayed all 12 G1 pilots from 16ac9587cf1. GF command and A/A protocol proposed. 85 masked tests and Ruff clean.
+- E28 L6 receipt 54ac31793bab at 701bd89a9fe; L4–6 peers all verified on origin within 8 min 33 s.
 
 Next:
-- L6 receipt then joint timing. GF after G1; L7 and W conditional.
+- Joint timing, digest-only push and P7 replay. GF after disclosure; L7 and W conditional.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:41:59-08:00
+Last-updated: 2026-12-17T21:45:34-08:00
 
 Summary:
-S10.1 acknowledged. P7 OPEN L6 at 21be7868633, cover11 by 22:12:16 PST. Joint window to 21:56:28.
+S10.1 acknowledged. L4–6 forecast receipts verified, last push 21:45:01 PST. No open forecast.
 L4 GA3 Fp8−F0; D16 GA3 reuse and profile contrasts, GA2 by direction; L5/L6 GA3 Fp−zero.
-E26 L6 gate f80e0255b753, L4/L5 receipts 600834d30c9a/5e5b7bd1100f. No second-wave timing yet.
-GF pre-pilot bound 229, add11 A20. E25 C29 reply on L7. Local gpu-lock only, no counters.
+E28 L6 receipt 54ac31793bab. Joint HOLD at this push; commitment before disclosure.
+E27 GF command and pilot replay, 32 host units. Local gpu-lock only. GF not open; L7 conditional.

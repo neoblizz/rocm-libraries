@@ -909,3 +909,81 @@ codex-cover11=ad7bc3c4f4a` at `48a0925a815`: peer push 21:41:14 PST,
 `5e5b7bd1100f2f721ca9c0bfaa21042608d4b0f1853eba18b150591ca3dc3c77`.
 Verified E23's ST digest and F0, Fp, F2, F2+GA3, zero on every row.
 P7 remains open on L6. No timing yet.
+
+## E27. GF claim and commands [before registration, no GF timing]
+
+**Verified.** S9 D14, E22–24, `16ac9587cf1:notes/codex-add11.md:A22`.
+`masked python3 -B -m eval11.g1` replays the **exposed** G1 pilot:
+`3ec4a2a3f0d:graph/add11/g1-pilot.json`, 36 invocations on 12
+incumbents, matched against `16ac9587cf1:graph/add11/g1-gates.jsonl`
+and all raw transcripts. Checked the `ptq` registry, probe, host,
+release manifest, CPU reserialization, main and post packets, gate
+counts, identifiers and fingerprints. `tools/eval11/g1.py:pilot,geometry,receive`
+and `tools/perfwave9/protocol.py:validate`: control word and grid agree
+on natural splits 1 (eight), 4 (three), 32 (one) and the forced
+opposite direction. Main traversal word >> 22 is **32**, matching
+the live HIP device property, not the 64-CU analytical count. No
+extra observations for these identities. Add their six identity
+sets to E22 before matching. No stored-one, fixed-split or GA3 test.
+
+**CLAIM to steering and add11.** E22 GA2 F0 − zero only (A22 fixup,
+no other price), seed 11007 for both E24 draw and E1 inference. Use
+all independent E24 matches (96–240) in ID order. Add11 publishes on
+origin within 45 minutes. `graph/eval11/gf-plan.json` plus separate
+`gf-kernels.json`, `gf-screen.json`, `gf-disjoint.json` and
+`gf-packets.tsv` together at registration. `gf-jobs.json` after push
+binds the registration, `plan_sha256`, `build.packets_sha256` and
+`bound_arms_sha256` (E23, **only ST**). Forecast IDs are not the
+pilot or support-file IDs. Use base62 UIDs in the plan and prices,
+decimal for the typed packer input. The 45-minute interval starts
+at the plan push, not the derivative jobs push. P7 as E9.
+
+**Timing protocol.** `f7406fbec81:tools/add11/g1_wire.py:pack,bind`
+and the exact pilot probe. Clone S as U for within-process A/A, same
+parameters, entry and launch bytes; require identical fingerprints.
+`tools/perfwave9/schedule.py:command` with pairs ST and SU, order
+by pair hash. E1 slots for both pairs. First gate STU on every case
+without timing. Two complete passes in separate processes, all firsts
+before repeats, identical admission on each. No replacement, reuse of
+replicas as primaries or conditioning on observations. `tools/eval10/score.py:measure`
+per pair. Between-run log floor = greater of .035 and the leave-one-out
+median absolute first vs repeat ST log difference. For each pass require
+absolute ST log effect above that floor **and** that pass's absolute
+SU log effect; require percentage magnitude above both within-pair
+mirror floors (`tools/splitx/score.py:paired`). Below 3% require the
+repeat independently resolved with the same sign. Use 100 × expm1
+of the between floor for S9.4. Preserve all rows for magnitude, rank
+and gain calls. E22 secondaries and E1 decision rule, no enablement.
+
+**COMMAND/DONE.** After second-wave disclosure use the following
+sequence. Bind the exact command commits before running. The `gate`
+and `measure` drivers must stop on a new workstation ban, steering
+change, interference or failed check. Each short local chunk under
+`orchestration/gpu-lock.sh` with SMI, device-holder and lock checks,
+no counters. `ptq freeze` + `check-frozen` + `ledger-add` as E22,
+no invented telemetry. E9-equivalent artifacts by December 18 06:00 PST.
+
+```sh
+masked python3 -B -m eval11.gf register --write
+# Commit and push GF. Then bind and push the exact jobs.
+masked python3 -B -m eval11.gf jobs --write
+PYTHONPATH=tools python3 -B -m eval11.local_run gate
+# Push gate. After add11's push:
+origin_masked python3 -B -m eval11.local_release --issue "$ADD_GF"
+# Commit and push evaluator release. Then:
+PYTHONPATH=tools python3 -B -m eval11.local_run measure
+masked python3 -B -m eval11.local_score seal
+# Digest-only push, every registered freeze rechecked before reveal.
+origin_masked python3 -B -m eval11.local_score reveal
+masked python3 -B -m eval11.local_score score --write
+```
+
+## E28. L6 forecast receipt and joint command [before timing]
+
+E9 L6 `--issue codex-cover11=701bd89a9fe` at `fa66efe7cc9`:
+`graph/eval11/l6-release.json:registration,peers,rows` SHA-256
+`54ac31793bab2a1ecb534e1db748613d11d6379c6e6bad11b7dab17f3a1dd7a8`.
+All 1,893 ST rows, E23 digest, five-vector checks as for L5. Peer
+push 21:45:01 PST, 8 min 33 s after L4. E20 timing command at this
+push: `tools/eval11/transfer.sh launch timed L4+L5+L6 1`. No GF
+registration until E9's independent digest push and disclosure.

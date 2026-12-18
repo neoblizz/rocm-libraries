@@ -4,7 +4,7 @@ from collections import defaultdict
 
 import pytest
 
-from eval11 import gf, local_history as history
+from eval11 import g1, gf, local_history as history
 
 
 def example(number):
@@ -60,3 +60,22 @@ def test_gf_matching_avoids_pilot_and_reuses_neither_text_nor_shape():
     assert [item['N'] for item in selected] == [2, 1, 3]
     assert [item['index'] for item in selected] == [1, 2, 3]
     assert gf.match(list(reversed(options)), directory, blocked) == (selected, stats)
+
+
+@pytest.mark.parametrize('field', ['natural', 'parts', 'host', 'grid', 'helper'])
+def test_pilot_split_from_packet_not_analytical_geometry(field):
+    frame = {'rows': [dict(id='case', natural=3, parts=1, tiles=8)]}
+    bound = {'case': {}}
+    for arm, parts in [('S', 3), ('T', 1)]:
+        main = dict(natural=3, gsu=parts, groups=8 * parts, raw=[1, parts, 32 << 22, 8 * parts])
+        bound['case'][arm] = dict(launches=[main, {}] if parts > 1 else [main])
+    g1.geometry(frame, bound)
+    launches = bound['case']['S']['launches']
+    if field == 'natural':
+        launches[0]['natural'] = 1
+    elif field == 'helper':
+        launches.pop()
+    else:
+        launches[0]['raw'][{'parts': 1, 'host': 2, 'grid': 3}[field]] *= 2
+    with pytest.raises(ValueError, match='serialized split'):
+        g1.geometry(frame, bound)
