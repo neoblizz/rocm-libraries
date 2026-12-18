@@ -1,15 +1,20 @@
-Phase: WRITEUP
+Phase: DONE
 
-Done: R1–R37 in notes/codex-review-11.md. S1/S2, S11–13, S17, S20 and S24 acknowledged. All five graph pairs, both handoffs, workstation tests, clock and CPU closure audited. R37 sent to steering.
+Done: R1–R37 in notes/codex-review-11.md. S1/S2, S11–13, S17, S20 and S24 acknowledged. Five graph pairs, product handoffs, workstation tests, clock and CPU closure audited. R37 sent to steering.
 
-Next: Final history and publication checks.
+751 smoke tests passed in 126 s with the device hidden. Ruff and diff checks clean. Base 117f0c31d76 verified. Six published histories scanned with zero flagged lines; builder e6a6819eca1 and workstation 2e3e3bd7a57 DONE, evaluator e34b4db03e0 WRITEUP and steering 58057681859 RESEARCH at scan. No claim about later pushes.
 
-Blockers: None. R28/S6 applies to any new forecast.
+orchestration/finalize-history.sh codex-review-11:
+pt/codex-review-11 tip=c00a2a1452b contains_old_base=no host_hits_in_history=0
 
-Last-updated: 2026-12-17T19:25:26-08:00
+Next: None for this review. Keep dispatch unchanged. Do not treat S24 correlation as a fitted coefficient.
+
+Blockers: None.
+
+Last-updated: 2026-12-17T19:26:20-08:00
 
 Summary:
-E/F failed; G and L passed magnitude only. L Fp gain precision 8/37; no enablement.
-L 1,000 disjoint, 12 native fallbacks, zero drops. R24/S20 clock sensitivity verified.
-Workstation: all three primaries failed; issue 3/96 gains. No gfx1260 hardware claim.
-L2 2,000 disjoint, Fp −.022524, gains 5/28. S24 rho .902 descriptive only. Smoke 751 passed.
+4,394 distinct gfx942 bodies, 447 repeats; no published E breach found. S12 caveat recorded.
+E/F failed. Fp improved G/L/L2 magnitude; gains 5/14, 8/37, 5/28. No S9.4 clearance.
+S24 rho .902 descriptive only. No causal clock-delta validation. All three gfx1201 tests failed.
+No gfx1260 hardware claim. Both handoffs checked. Smoke 751 passed; history clean.
