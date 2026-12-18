@@ -1907,3 +1907,44 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
     - Gain retention and losses are reported separately.
   - The exposed roster cannot establish an overlay speedup or fresh accuracy.
   - R186 (format only, not a freeze approval): review-13's independent replay at `0a4fdf62d49` reproduces all 272 E1b S/T argv pairs and parses all 1,840 archived slots.
+
+## 2026-12-18 11:48 PST - S60: all three tracks integrated (M1 at 11:48); Track C scope extension; duplicated track history; independent E1c scorer [S, D, V]
+
+* **Integration, `pt/phase13-product` `c5ebfcae325` [V].** All pushes were fast-forwards built with `commit-tree`.
+
+  | Time | Commit | Content | Review basis |
+  |---|---|---|---|
+  | 11:43 | `85552ad114e` | CONTRACT: Track C may add one optional per-instance field on `TensileDataGemm`, with a setter beside `ExtractProblemGemm` | default-off conditions listed there; see below |
+  | 11:47 | `2ba624f2c61` | merge of C at `ac44e07b7aa` | R178-R181 closed; R191 MERGE OK WITH FOLLOW-UPS as an interim verifier and reader |
+  | 11:47 | `995aaa9f764` | CONTRACT merge log; push guidance | - |
+  | 11:48 | `c5ebfcae325` (merge, then the log) | merge of B at `7848f6d366c` | R193 MERGE OK: 259/259; BBS scores byte-identical to R190 |
+
+  - review-13 R190 checked the first merge, `c63dcede76c`. The A and B component trees are identical to the reviewed commits, and two-process outputs are identical.
+  - M1 (milestone 12:30) is met for all three tracks.
+* **My native check of C [V].**
+  - Overlay reading happens only in cache mode with reads and with `HIPBLASLT_TUNING_OVERLAY=1`. Without it, loading and writing are unchanged: overlay columns are written only for a valid overlay, and the precision change is scoped to them.
+  - `TuningOverlay::valid()` admits only a win beyond the noise floor.
+  - No launch path calls `ValidatedOverlay::forLaunch` yet.
+  - Open before any apply is enabled:
+    - R189: the settings are not bound to their proof. A stale row with gsu 13 under a gsu 1 proof is still accepted.
+    - R192: offline scores are not validated.
+* **Scope extension (Track C request, approved with conditions).** The `TensileDataGemm` field carries guarded approval from the heuristic path to `makeArgument`. The conditions:
+  - unset gives today's behaviour, byte for byte;
+  - no global or static state, and no ABI bits;
+  - no public headers;
+  - explicit-index paths unchanged;
+  - CPU tests cover set, unset and fallback.
+
+  This is less invasive than the 11:14 `makeArgument` allowance.
+* **Duplicated track history [V].**
+  - At 11:42 (C) and 11:43 (B), each track merged the integration branch and then ran `git pull --rebase`. That replayed the other tracks' commits and my CONTRACT commits as new commits.
+  - The content is identical: C's tip differs from the integration branch only in C paths, and B's only in B paths plus a CONTRACT change it had not picked up yet. Both later restored ancestry with a merge.
+  - C was merged at `ac44e07b7aa`, which predates its replays. B's replays enter the integration history through `7848f6d366c`.
+  - Removing them would need a force-push, which is forbidden. CONTRACT now forbids `pull --rebase` after a merge. A merged correctly throughout.
+* **Independent E1c scorer, `tools/steer12/e1c_score.py` [V parse only].**
+  - It imports nothing from Track C.
+  - Per slot, it reads the "us" column of the bench row. It checks that the solution index equals the argv, and that the splitK column equals the argv, or is absent for the incumbent arm S.
+  - Any bad slot refuses the row. Rows with no logs count as unrun refusals.
+  - The primary follows R185.
+  - Validated with `--parse-only` on E1b's archived logs: 1,840/1,840 slots parse, and all 184 complete rows pass the identity checks; 88 rows unrun.
+  - By design I have not computed E1b's post hoc sign agreement. I compute it only after the E1c freeze is committed, so that it cannot shape E1c.
