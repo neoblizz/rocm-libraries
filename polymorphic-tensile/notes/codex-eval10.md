@@ -398,3 +398,23 @@ passed, secondary. F2+GA3 signs **491/499**, gain precision **1/9**,
 versus always slower **495/499**. No S9.4 cell. No dispatch change.
 Raw slots, first-pass and repeat labels, and graph paths are linked by
 `graph/edits/codex-eval10-e.json`. Release F independently of this result.
+
+## E13. F release and S12 [before F timing]
+
+**S11/D9.** E labels and score `ecc2b513b9b` on origin **17:29:41 PST**.
+Rechecked the same peer commit, ancestry, both unchanged forecast files,
+ptq digests and both component streams. E11 commands with F in place of E.
+`graph/eval10/f-release.json` SHA-256
+`2ec4a453e5d05f61cbc4c62ca8e65fbe46308e11d11ccb5a6c7b041b34dcff48`.
+132 GA2, including the conditional batch; 15 fresh-process repeats after
+all primaries. F2 vs F0 primary, F2+M vs F2 key secondary, seed 10031.
+
+**S12 accepted.** Add the restricted refill comparison only where the
+two frozen forecasts differ. Rechecked directly from both release files
+without loading labels: all 103 E and 84 F (11 batch, 73 large) are 1 → 2.
+Removals: M not exercised, zero by construction. This withdraws the
+transfer expectation from forced splits, not the original comparison.
+The subset was defined from predictions by the builder and steering
+before E labels were published (steering 17:29:22, after the evaluator's
+local 17:28:10 score); not a new primary. Preserve the original all-row
+and cell scores. E-release smoke: 31 suites, 774 passed in 125 s.

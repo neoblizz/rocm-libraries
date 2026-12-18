@@ -22,17 +22,18 @@ Done:
 - E11: Verified c7a432d1b9e on origin at 17:25:06 PST (joint push 17:24:12); eight adapter blobs from 948a98dee79, all 1,276 bills, explicit S9 handling. 23 focused tests and Ruff passed. E receipt e61538851a34… frozen here, no timing yet.
 - S11/D9 acknowledged. E receipt ccb1fd67415 on origin at 17:26:02 PST; all 8 GPUs available before dispatch. Detached e-run1 under ptq, eight ready markers. No R3 outcome gate.
 - E12: 506+52 timed and scored; 4,464 checks, no drift, 60.007 s / 17.17% idle. Failed primary, passed refill secondary. Labels, trace, scores and edit released.
+- E13: E scores ecc2b513b9b on origin at 17:29:41 PST; F receipt 2ec4a453e5d0… frozen here. S12 accepted: restricted secondary on 103 E and 84 F additions, M not exercised on removals. E smoke 774 passed.
 
 Next:
-- Immediately issue F receipt, push, time and score F under S11, with independent replicas and barrier. Then full tables, replay and history check.
+- Time F under S11, with independent replicas and barrier. Then full tables, S12, replay and history check.
 
 Blockers:
 - None. S1/S2/S4/S7/S9 and R15 current. Both builder forecasts closed together.
 
-Last-updated: 2026-12-17T17:29:23-08:00
+Last-updated: 2026-12-17T17:30:46-08:00
 
 Summary:
 E 506: F2+GA3−F0 +.051852 [+.032726,+.067245] failed. Refill−F2 −.011928 [−.025466,−.006604] passed.
 491/499 signs, 1/9 gains; always slower 495/499. Fp error .14107 vs F0 .19911 (secondary). No S9.4 cell.
 E receipt ccb1fd67415 pushed 17:26:02; first batch after 17:26:58.178 PST. No exclusions.
-S11/D9: F next on same c7a432d1b9e joint forecast regardless of E. 132 GA2 (131 strict stock).
+S11/D9: F receipt here for 132 GA2 (131 strict stock); S12 secondary defined before labels reached steering.
