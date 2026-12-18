@@ -251,3 +251,56 @@ arm identities against `graph/eval11/a-jobs.json`. This establishes the
 within-arm checks, including identical rows and columns; it does not
 require bitwise equality between two different reduction orders. No
 measurement has been authorized by this admission.
+
+## E8. L3 contract [before registration]
+
+**CLAIM.** D7: on the new scalar-scale fp8 GA3 rows, paired median
+absolute log error difference **Fp − zero**, seed 11003, E1 inference.
+Require Fp = F0 in every fp8 forecast row before timing. No pressure
+inference from two identical arms. Secondaries: every method versus
+zero; GA2 (F2+GA3) − Fp and − F0, including 1 → 2 alone; optional
+independently microbenchmarked Fp8 − Fp only if frozen on time; PA
+unchanged from A on additions versus the respective E3 comparator.
+Report GA × direction, A/B/D triple, byte output versus wider output
+(ScaleCD), layout, area and size. Rank intervals use paired resampling
+with within-draw midranks, undefined on a constant. Use the E3 repeat
+fraction per GA × direction. No case contributes two independent rows.
+
+**COMMAND.** Pin the published `codex-cover11` revision containing
+`graph/cover11/x1-exclusions.json` as `COVER`. E3 mask, E5 staging.
+`tools/eval11/extensions.py:api` reads the peer's published wire and
+proof files from a temporary Git export, never from another worktree.
+The local index and remote `abi1` are read-only. No assessor code
+chooses or prices a kernel.
+
+```sh
+masked python3 -B -m eval11.extensions "$COVER" --write
+masked python3 -B -m eval11.jobs inputs L3 --draft |
+  ssh -o BatchMode=yes -- "$PT_POOL_HOST" \
+    'cd ~/pt-data/codex-cover11/abi1 && ../ptpool.sh nogpu bash build.sh pack' > graph/eval11/l3-packets.tsv
+masked python3 -B -m eval11.jobs bind L3 --draft
+masked python3 -B -m eval11.jobs jobs L3 --write
+tools/eval11/transfer.sh launch blind L3 1
+tools/eval11/transfer.sh fetch blind L3 1
+masked python3 -B -m eval11.blind audit L3 ~/pt-data/codex-eval11/l3-blind1 --write
+```
+
+**DONE.** Register within 45 min of X1's census delta. Up to 2,000
+cases. `tools/eval11/extensions.py:closure,scan_file,choose` rechecks
+the proof-only ledger, unions it with A and E3, then closes aliases
+over old and new releases together. Block used problems across all
+types. Per file × area × size keep minimum seeded hash per UID and
+direction. Secure file coverage first, then fill least represented
+GA × direction and file × area × size (`tools/eval10/library.py:choose,next_incumbents`).
+The file fixes the dtype triple, layout and ScaleCD. Publish nonempty
+strata and first exclusion counts, all four zero-hit scans, exact
+packet stream, arm gates and E1 scorecard. Preliminary `--preview` on
+the first 12 gated files at `56148676e8a` covers all 256 eligible
+file × area × size cells at 2,000 cases; **not a registration**.
+
+**S6 acknowledged.** A remains open. Cover forecast due within 45
+minutes of L3 registration. PA on L3 is due 45 minutes after the
+later of A's PA freeze and L3 registration. Unless explicitly withdrawn
+before measurement, require both L3 peer pushes. Time as ready; share
+one pool HOLD if both are ready within 20 minutes. Neither disclosure
+can precede the last open forecast on any registered panel.

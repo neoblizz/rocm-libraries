@@ -10,18 +10,19 @@ Done:
 - Masked: 34 smoke suites, 902 tests; exact L2 jobs replay. S4: fix singles first. E6 registration cd3f096fb2b binds 627 launches; 12 evaluator tests.
 
 - E7 A blind1 at 486c5c6202a, 155 bodies on each of locked GPUs 4–5; ledger receipt. No timing slots.
+- E8 L3 pre-registration contract. S6 acknowledged: PA on L3 due 45 min after later freeze/registration, HOLD batching within 20 min. 15 focused tests.
 
 Next:
-- Complete L3 proof closure across all new releases. Implement origin witnesses and the P7 hash/reveal check.
+- Require X1 census and independent closure before L3 registration. Implement origin witnesses and the P7 hash/reveal check.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T20:25:41-08:00
+Last-updated: 2026-12-17T20:30:23-08:00
 
 Summary:
 Evaluator only. E7 A: 310 bodies, 2,480 untimed arm-pattern checks (4–5), no timing. Local GPU excluded.
 P7: publish label hashes first; withhold labels and outcome text until every open peer freeze is witnessed.
-S4 acknowledged: fix single-batch membership THEN match A-batch. P7 open: add11 PA by 23:15.
-E6 A cd3f096fb2b: 310 = 287 GA3 single + 16 A-batch + 7 GA2. 0 hits. a-plan f702986ac7c1, packets 940806d81c4b.
+E6 A cd3f096fb2b: 287 GA3 single + 16 A-batch + 7 GA2. 0 hits. P7 open: add11 PA by 23:15.
+S6 acknowledged. E8 L3: 27-file preview 2,000 bodies (500 per GA/direction), 0 hits. Not registered. Seed 11003.

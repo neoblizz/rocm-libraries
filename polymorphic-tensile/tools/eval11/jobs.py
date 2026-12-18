@@ -13,11 +13,15 @@ from perfwave9 import protocol, schedule, trace
 from perfwave9.panel import compact, save
 
 
+def typed(frame):
+    from eval11.extensions import api
+    return api(frame['cover_revision']).wire
+
+
 def pack_input(frame):
     if frame['cohort'] == 'A':
         return ('\n'.join(protocol.inputs(frame, resolve=panel.strict, strided=True)) + '\n').encode()
-    from cover11 import wire
-    return wire.pack_input(frame)
+    return typed(frame).pack_input(frame)
 
 
 def bind(frame, text):
@@ -26,7 +30,7 @@ def bind(frame, text):
         make_command = partial(schedule.command, strided=True)
         reasons = release.fallback_reasons(frame, text)
     else:
-        from cover11 import wire
+        wire = typed(frame)
         packets = wire.bind(frame, text)
         make_command = wire.command
         reasons = {}
@@ -45,12 +49,13 @@ def bind(frame, text):
 def jobs(group, frame, digest, text, revision):
     tasks, reasons = bind(frame, text)
     images = {row['release']: frame['releases'][row['release']]['images'] for row in frame['rows']}
-    build = schedule.receipt('', text, images)
     if group == 'A':
+        build = schedule.receipt('', text, images)
         panel.strided_build(frame, text, build, releases=library.RELEASES)
     else:
-        from eval11.extensions import typed_build
-        typed_build(frame, text, build)
+        require(frame['abi'] == 'abi1' and group == 'L3', 'unknown typed probe')
+        build = typed(frame).receipt(frame, text, registry.DATA.parent / 'codex-cover11/pool-abi1.log')
+        require(images == build['releases'], 'typed image drift')
     build['input_sha256'] = sha(pack_input(frame))
     return dict(schema='eval11/strict-jobs/1', registration=revision, plan_sha256=digest, build=build,
                 blocks=protocol.BLOCKS, warm=protocol.WARM, hot=protocol.HOT, jobs=tasks,

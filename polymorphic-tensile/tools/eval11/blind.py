@@ -23,6 +23,8 @@ def path(group, artifact):
 def binary(group):
     if group == 'A':
         return gate.WORK / 'l-src'
+    if group == 'L3':
+        return gate.WORK.parent / 'codex-cover11/abi1'
     raise ValueError('no typed probe registered')
 
 
@@ -66,14 +68,16 @@ def run(group, folder, locked):
 
 
 def audit(group, folder, write):
+    from eval10.timed import blob
     from graph_origami.evidence import sha, verified
     from perfwave9.panel import compact, save
 
     jobs = path(group, 'jobs.json')
     result = gate.audit_blind(folder, digest(jobs), GPUS, jobs)
     result['schema'] = 'eval11/blind/1'
-    result['snapshot'] = {str(file.relative_to(ROOT)): sha(verified(file, result['run']['commit']))
-                          for file in files(group)}
+    pin = result['run']['commit']
+    result['snapshot'] = {str(file.relative_to(ROOT)): sha(verified(file, pin) if file.parent == OUT else
+                          blob(pin, file.relative_to(ROOT.parent))) for file in files(group)}
     raw = compact(result)
     require(len(raw) < 5_000_000, 'oversized blind evidence')
     save(path(group, 'gate.json'), raw, write)
