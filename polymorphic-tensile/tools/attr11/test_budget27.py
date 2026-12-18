@@ -1,0 +1,36 @@
+"""Usage: tools/attr11/cpu.sh python3 -B -m pytest -q tools/attr11/test_budget27.py."""
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from attr11.budget27 import spent
+
+
+def clock(seconds):
+    return datetime(2026, 12, 18, tzinfo=timezone.utc) + timedelta(seconds=seconds)
+
+
+def span(start, end):
+    return clock(start).isoformat(), clock(end).isoformat()
+
+
+@pytest.mark.parametrize('invalid', [[(0, 210), (212, 211)], [(0, 301), (307, 305)], [(2, 2)],
+                                     [(0, 300)], [(15, 100), (2, 16)]])
+def test_bad_prior_cannot_be_offset(invalid):
+    for before in (None, clock(400)):
+        with pytest.raises(ValueError):
+            spent([span(*pair) for pair in invalid], before)
+
+
+def test_reserve_and_final_read():
+    prior = [span(170, 300), span(0, 170)]
+    assert spent(prior, clock(300)) == 300
+    with pytest.raises(ValueError, match='overlap'):
+        spent(prior, clock(299))
+    with pytest.raises(ValueError, match='reserve'):
+        spent([*prior, span(300, 300.000001)], clock(400))
+    final = [*prior, span(310, 510), span(550, 650)]
+    assert spent(final) == 600
+    with pytest.raises(ValueError, match='cumulative'):
+        spent([*final, span(650, 650.000001)])

@@ -1,0 +1,11 @@
+{
+  "forecast": "6b3436531849696dcbea312d2ab7ae89fcb7648182845360227e2b177c2784fb",
+  "pin": "6f68f2f94d0d11cddc2cf2c28568f91727136c6e",
+  "prior": "c1a418571c4268f9d5701090adcf9c760b18ad6052af6c026117c0511da56793",
+  "replacement": {
+    "tools/attr11/budget27.py": "7726ecd5b63fdd41e84b1966250c5f098b60ba39bd269cf50968567583551ec6",
+    "tools/attr11/run27.py": "dc980202783a199482068405df408c35596318b7a643a84fbe4d865c7db73cf4"
+  },
+  "rule": "0 < elapsed < 300, no overlap, prior sum <= 300 before dispatch, final sum <= 600 s",
+  "schema": "attr11/t27/budget/1"
+}

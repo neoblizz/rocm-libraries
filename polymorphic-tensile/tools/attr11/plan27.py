@@ -6,7 +6,7 @@ from collections import Counter
 from math import isclose
 import os
 
-from attr11 import common, released, run27
+from attr11 import budget27, common, released, run27
 from attr11.suite27 import ADMISSION, DATA, FROZEN, OUT, PANELS, PASSES, PROGRAM, PROJECTION, REVEAL, subset
 from graph_origami import backend, extensions, gsu
 from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, unique, verified
@@ -163,9 +163,12 @@ def freeze(args):
         print(group, count, 'resolved', sum(labels[case]['resolved'] for case in prices),
               'helper', Counter(bool(item['arms']['S']['post']) for item in prices.values()), sha(vector)[:12])
     record = {key: edit[key] for key in ('ops', 'nodes', 'edges', 'regime', 'invariant', 'caveat')}
+    staged = run27.staged()
+    staged.pop(budget27.CHECK)
+    staged[budget27.RUNNER] = sha(released.read_at(released.T27_PIN, budget27.RUNNER))
     record.update(schema='attr11/t27/forecast/1', status='exposed analysis only', path=forecast['graph_paths']['gsu_strict'],
                   structural_changes=[], deployment=False, measured_delta=None, predicted_delta=tables, evidence=proof,
-                  binaries=built, peers=peers, staged=run27.staged(), metrics=first['metrics'], definitions=first['definitions'],
+                  binaries=built, peers=peers, staged=staged, metrics=first['metrics'], definitions=first['definitions'],
                   units='F0 percent 100*(T/S-1), tile/post/total native cycles, partial_bytes both ways, padded FLOPs',
                   contract=dict(revision=CONTRACT, section='notes/codex-attr11.md:T27', seed=11114, draws=10000,
                                 priority=list(PANELS), max_seconds=300, cumulative_seconds=600, cuts=first['contract']['cuts'],

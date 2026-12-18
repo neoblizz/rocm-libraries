@@ -1185,3 +1185,15 @@ predicted T/S; an overcharge lowers it. No separate prediction of the
 post-gap sign. No modification to F0. The controller reserves a full
 300 s for the next chunk even if shorter ones are expected; it checks
 prior receipts and requires all eight lanes (`tools/attr11/run27.py:budget,execute`).
+
+**02:39 and 02:42 steering accepted.** Keep T-only and matched support
+separate even if the T-only count is much larger. R118 arrived *after*
+the original staged freeze `6f68f2f94d0`, but before any T27 launch
+(checked both directories). The original forecast and cuts stand.
+Seal only the runner change: reject every nonpositive or ≥300 s
+interval and every overlap, require ≤300 s total before a new dispatch,
+and check ≤600 s cumulative on final read, even without another start.
+`tools/attr11/budget27.py:spent`, `test_budget27.py`: six CPU tests
+including both synthetic counterexamples. Run `tools/attr11/cpu.sh python3 -B -m attr11.budget27 --write`
+then `orchestration/bin/ptq freeze graph/attr11/t27/budget.json` and
+push. Re-stage at the amendment pin, check both PTQ seals before use.
