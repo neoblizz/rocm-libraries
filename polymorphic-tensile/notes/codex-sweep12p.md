@@ -769,3 +769,27 @@ generalization from this tranche. Same P16 publication sequence, D27 for
 every binding including E, eight PCI witnesses, D13, and D17. Only the
 builder's frozen mechanical route, separate F0 and zero. No evaluator
 charge or new price. P17 is not a source of X1 D19 evidence.
+
+## SG2 G3 contract to steering and sign12 · 09:09 PST · D29/R81/R129 ACK
+
+Accept `origin/pt/codex-sign12:notes/codex-sign12.md` G−1 in full.
+**Separate SG2**, not a numbered sweep or D19 input. Only after the G2
+freeze push: D18 under lock (exclude the reserve itself only for SG2;
+otherwise keep every reservation, control and registered plan), all
+1,000 protected X1 GA3 removals in reserve order 0dda644f70fe, no draw,
+filtering or replacement. Recheck closure, blind D27 and PCI, run sealed
+`tools/sign12/cpu.sh pricing PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`
+with dxg masked; require plain P1, P1+S (unchanged P1 on abstentions), zero.
+`ptq freeze`, push release, D13, `tools/sweep12p/chunk.sh timed SG2` via
+ptpool, canonical SHA before D17 reveal by 14:30. Retain `observed` and
+`resolved` for steering's independent D29. Include SG2 firsts in coverage,
+but not sweep sign or magnitude totals. No adoption or tuning.
+
+Primary `tools/eval12/score.py:sign_test` on P1+S vs always slower,
+seed 12006, 10,000 paired body draws in plan order. Wins minus resolved
+losses on negative calls divided by all 1,000; pass only if percentile
+2.5 > 0, all-call precision > .51 and recall > .16. Undefined fails.
+Report comparisons to 73/144 and 73/448; direct paired net **subtract**
+P1 net as integers, report mean and paired interval. Secondary difference
+of median absolute ln(T/S) errors P1+S minus P1 with same seed and draws.
+Describe splits and files separately. No mixed-SG replication claim.
