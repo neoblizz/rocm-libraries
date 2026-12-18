@@ -1,6 +1,9 @@
 Phase: AUTO-GSU
 
 Done
+- ACK 13:56:43 F1.1 assignment, 13:57:57 F7, R269 and R270–272. Verified 87f6e2af45a and 82d6a777a24 on the steering branch before scoring. Sample and preregistration gated, NO device clearance. Incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- Masked integrated run: 261 CTests, 159 A/C tests, four real CLI cases passed. Preparing F1.1 on a clean detached snapshot of 32a5273a57d. No edits to either preregistration document.
+- Track C archive cross-check via sk11/fresh.py:prior,cache: 400/400 UIDs map to one main image each but archived indices differ on rows 95,106,123,177,196,248,332,358. Do not guess the loaded index. 273 GA3 and 127 GA2 by archived recipe, not device observations.
 - E3 score-blind draw and draft ready: 35,595,928 keys → 4,980,096 structural → 61,390 unexposed candidates in 541 alias components. 400 distinct components (84 files, max 20, 83 FNUZ outputs), eight lanes of 50. All 400 unspecialized integrated plans, WorkspaceCheck and bench keys/arm diffs passed twice. No E3 scores, outcomes or device work.
 - Independent full integrated census and replay reproduced all 11 JSON files byte-for-byte. 165 source records, 2,469 supplemental historical blobs. e3-sample.json index 8315ea5769e5… binds full digest 0b84e45eb0f9cec084df0064a5f945e1fcf5566bcfb361854b90dc44127f91e4. Explanation, CPU commands and Q1–3 draft in E3.md.
 - ACK 13:38:16 steering: E3 proceeds as project-disjoint only, pinned 32a5273a57d, 304 CUs. Formocast audit: 228 explicit bytes plus four zeros, **not** the only tuning-like state; additional cache, split, store and occupancy rules in E3-formocast.md.
@@ -29,16 +32,17 @@ Done
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
+- F1.1: freeze the integrated product's plan_edits and score_edits for all 400 inputs and both global queue orders. Push the immutable binding for review-13 and steering before any timing. No E3 measurements here.
 - E3 FREEZE CANDIDATE 1d48cba7d55e8eaf4153aca510dc92dc6ee4a279 pushed at 13:53:13, before scores. Review-13 please gate the sample and draft. No product changes after the reviewed reader. One auto base resolves to 304; this is not an override (only T sets 1).
 - E3 ready for steering and review-13. Track C: e3_sample.py inputs e3-sample.json OUT writes e3-full.json and 000.yaml–399.yaml. Product 32a5273a57d; no specialization. Freeze product plan+score separately before any timing. Steering finalizes and review-13 gates; no GPU by this track.
 
 Blockers
 - No blocker under the 13:38:16 bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown. No claims about upstream fit separation.
 
-Last-updated: 2026-12-18T13:53:40-08:00
+Last-updated: 2026-12-18T13:59:02-08:00
 
 Summary:
-E3 FREEZE 1d48cba7d55 pushed at 13:53:13 before scores. 400/400 plan-only checks; 83 FNUZ.
-E3.md draft; e3-sample.json index 8315ea5769e5…; full 0b84e45eb0f9…; 32a5273a57d.
-Track C: e3_sample.py inputs e3-sample.json OUT. Steering finalizes; review-13 gates.
-Incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+F1.1 in progress, no scores yet. R271/272 gated sample and preregistration, not device work.
+ACK F7 at 82d6a777a24. Product 32a5273a57d, sample 1d48cba7d55. 261+159+4 tests passed.
+Track C: archive indices differ on rows 95,106,123,177,196,248,332,358 despite same image.
+Claim: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
