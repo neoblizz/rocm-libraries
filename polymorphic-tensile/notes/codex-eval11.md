@@ -1925,3 +1925,12 @@ certificate unchanged on replay. 157 masked evaluator tests; Ruff clean.
 
 L9 E52 preview private, no forecast window: 1,927 cases, 195 repeats,
 3,959 packet streams checked; repeat the exclusion check at registration.
+
+## E63. L11 evaluation receipt [before timing]
+
+E62 `06fdc2b0321`. E45 `eval11.release L11 --issue codex-tcov11=08f1a4d15bf`,
+origin 23:53:50 PST, 6m41s after registration. All 405 ST bindings,
+seven vectors, L4 clock and both unused S14 contrasts verified.
+`graph/eval11/l11-release.json` SHA-256
+`6228019c3e4a667a77f1594ebeee1b0a5eed57b58ec3d1d98716a97d08a165db`.
+E61 single HOLD command at this push; E9 digest first, then D24.
