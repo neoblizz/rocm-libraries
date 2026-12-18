@@ -50,3 +50,25 @@ calls out of 433 removals (90 resolved gains), GA3 7/12/3 out of 567
   Use `sign_test(rows,'P1+S',12006,prior_gates=True)` and
   `sign_test(rows,'P1+S',12006,against='P1')`. Request reveal by 14:30.
   No product switch, kernel change or enablement claim.
+
+### G−1a. R81 clarification before freeze
+
+**ACK 08:11 and R81.** An exact zero (including −0) is **not** a
+gain call. Binary hits = resolved slower + wins − losses; a zero thus
+hits on a resolved slowdown. Strict hits require a resolved outcome
+and a strictly positive forecast × observed product. They do not count
+zeros. No resolution or decision rule changes. The `calls` object in
+`tools/eval12/score.py:sign_test` is always the candidate vs always
+slower, never the raw paired contrast. Use `tools/sign12/score.py:paired_net`
+to subtract the two **integer vectors before resampling**, then report
+the raw net and interval alongside the mean net and interval. File and
+g=2/4/8 strata are descriptive only. After reveal, replay with
+`tools/cover11/cpu.sh python3 -B -m sign12.score PLAN RELEASE LABELS`.
+
+**Synthetic test, not SG2 data.** In `tools/sign12/test_score.py` 52 wins,
+8 losses and 40 unresolved calls pass the primary but lose **8 hits**
+[−14, −3] to P1 calling just the 52 wins. The zero convention test and
+this regression passed under the CPU mask. Before the builder seal,
+also check disjointness against S33, SG and sweep registrations P01–12.
+G1 can use up to eight lanes only when no sweep gate, frozen batch or
+HOLD is pending; the 08:11 exception does not authorize other work.

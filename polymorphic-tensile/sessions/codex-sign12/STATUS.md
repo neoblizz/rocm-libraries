@@ -1,8 +1,8 @@
 Phase: RESEARCH
-Done: ACK 08:07 steering R72–74. Posted G−1 SG2 protocol and proposed evaluator interface. No measurements.
-Next: Reproduce exposed errors and post G0 diagnosis and G1 decision contract.
+Done: G−1 pushed 384bfdc58ec. ACK 08:07, 08:11, R81 and 08:14; clarified zero and raw integer pairing. Both synthetic tests passed.
+Next: Finish P1 replay on exposed panels, post G0 and G1 contract; check disjointness through P12 before seal.
 Blockers: None.
-Last-updated: 2026-12-18T08:08:52-08:00
+Last-updated: 2026-12-18T08:17:21-08:00
 
 Summary:
 G0 by 09:15. SG GA3 alone: 7/12/3, net −5, 33 gains.
