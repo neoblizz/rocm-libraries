@@ -10,6 +10,19 @@ EDITS = ROOT / 'graph/edits'
 PANELS = ('L3', 'L4', 'L5', 'L6')
 
 
+def test_every_exposed_batch_has_an_untimed_gate_and_receipt():
+    ledger = [parse(raw) for raw in (ROOT / 'orchestration/ledger/ledger.jsonl').read_bytes().splitlines()]
+    plans = list(census.OUT.glob('x*-plan.json'))
+    assert len(plans) == 8
+    for plan in plans:
+        tag = plan.stem.removesuffix('-plan')
+        gate = census.OUT / (tag + '-gate.json')
+        entry, = [item for item in ledger if item.get('kind') == 'cover11-' + tag + '-gate']
+        assert entry['sha256'] == sha(gate.read_bytes())
+        assert entry['checks'] == 8 * len(parse(plan.read_bytes())['rows'])
+        assert entry['timings'] == entry['failed'] == 0
+
+
 def test_each_source_increment_once_not_once_per_draw():
     source = parse(census.OUTPUT.read_bytes())
     files = {path: item for path, item in source['files'].items() if item['reason'] == census.PASS}

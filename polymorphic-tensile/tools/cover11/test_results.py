@@ -38,3 +38,13 @@ def test_direction_replay_uses_first_pass_and_exact_cell_qualification():
     summary['comparisons']['F2+GA3 minus Fp']['difference'] = 5.
     with pytest.raises(ValueError, match='bootstrap drift'):
         results.comparisons('GA2', rows, held, summary, direction=True)
+
+
+def test_d18_empty_cells_must_be_declared_untested():
+    held = dict(cohort='L7', primary=dict(seed=11017))
+    empty = dict(n=0, reason='untested: no supply')
+    cells = {name: empty for name in ('GA2/g>1', 'GA3/g1', 'GA3/g>1')}
+    for unexpected in [cells, cells | {'GA2/g1': {}, 'GA2/g>1': dict(n=1)},
+                       cells | {'GA2/g1': {}, 'GA3/g1': dict(n=0, reason='dropped')}]:
+        with pytest.raises(ValueError, match='empty gradient cell'):
+            results.compare({'GA2': []}, held, dict(cells=unexpected))

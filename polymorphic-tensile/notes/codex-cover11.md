@@ -1510,3 +1510,24 @@ residual mentioned in `ccac3d815cb:orchestration/specs/codex-xcov11.md`.
 Check the serialized MAC pair rather than assuming conversion from the
 joint YAML enum. Neither this release nor L7 includes that file. C39 is
 the final four-manifest X1/X2 cut for prospective joint closure.
+
+## C45. E34 registration [blind, before admission]
+
+**Verified.** E34 `ce86141e3d6` registered at 22:14:01 PST (conservative
+forecast deadline 22:59:01 PST). 384 fresh bodies, 39 repeat IDs, 18/18
+eligible cells, all GA2 1→2. E34 and C44 agree exactly on joint closure,
+body count and 37,042 keys. Independent masked CPU repack of 1,152
+invocations via `tools/cover11/proof.py:cpu_pack,tools/cover11/wire.py:bind`
+matches `graph/eval11/l7-packets.tsv` at that pin (`df654054f52a…`).
+Arm map digest `37ddb956319bf80e0dced3173c9379ded88d7a44dc4cb4b86dcc0b69bde6027e`.
+C43 bootstrap seed 11017 confirmed. Require E33's explicit `[D, dBias(B)]`
+outputs and C40 SHA-256 before admitting, not just a BF16 launch.
+Mirror `d5665843e91:tools/eval11/release.py`'s `BIAS_GRADIENT_B` scratch
+requirement in the graph record. This is a guard, not a new price. Three
+absent directions must be labeled untested (`tools/cover11/results.py:compare`).
+
+C2's census and all four manifests replayed byte for byte on CPU.
+The individual `cover11-x2ga-gate` receipt is now also in the ledger;
+C39 already recorded the aggregate and the gate hash. No new dispatch.
+`tools/cover11/test_manifest.py` checks all eight such receipts. 74
+masked tests passed and Ruff clean.
