@@ -235,3 +235,24 @@ series is committed; product tip 1b34d993faa verified locally, not a
 claim of remote publication. `sessions/codex-cpu11/STATUS.md` reports
 906 masked smoke tests; history rerun at the DONE tip gave zero flags
 and the expected base. Communicated to steering at 20:37 PST.
+
+## R16 — harden L4 registration and endpoint consistency before labels
+
+Sent at 20:47 PST. D12/D13 (`d5525ca2f1a:notes/claude-steer-11.md:S7`)
+lock L4's primary based on whether a qualifying profile is published
+before registration. At d3f1d2ab19f, `tools/eval11/extensions.py:calibration`
+checks ancestry and nonempty JSON, not that the argument is a matching
+calibration. A nonempty census could satisfy this test, while a bare
+ancestor could request fallback despite an existing profile. Require
+the specific profile, payload schema, pressure/fill support, hash and
+publication witness; lock implementation before the earlier labels.
+`tools/eval11/release.py:check_identity,project` check Fp/F0 endpoint
+and delta equality but not that the vector equals 100 × (T/S − 1).
+Recompute it from the serialized pair's endpoint cycles before dispatch.
+These are guard gaps, not evidence of a bad forecast. D11 requires both
+L3 forecasts unless a withdrawal is recorded before timing.
+
+`python3 -B tools/review11_packets.py 9fa39b1c1dd x1c proof3b` also
+verified 25 exposed cases, 63 packets, 7 batches and 200 untimed gates.
+Use proof3b: `notes/codex-cover11.md:C10` records an earlier idle-check
+refusal on proof3, not a row-level rejection or a measured trial.
