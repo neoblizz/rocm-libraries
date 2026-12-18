@@ -1,15 +1,15 @@
-Phase: BUILD
+Phase: BENCH
 
-Done: S1–S3.2, S6, S7/D12, S7.1 and S7.2 acknowledged. X1 closed dcde717abdf. C21 verified eval11 L3 gate c2e16dd9e70; independent admission a36ac494000e. Accepted E16 before labels, C20.
+Done: S1–S3.2, S6, S7/D12, S7.1 and S7.2 acknowledged. X1 closed dcde717abdf. C22 L3 freeze on model pin b1bd888385e, 2,000/2,000. E16 accepted in C20. No held-out timing or labels by builder.
 
-Next: Push L3 freeze. C14 array probe after freeze, outside HOLD; then L4 and X2.
+Next: E13 receipt. C14 calibration after freeze and outside HOLD, compare pool clock first. L4, X2.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T21:08:27-08:00
+Last-updated: 2026-12-17T21:10:08-08:00
 
 Summary:
-L3 admitted: 16,000/16,000 checks, 2,000 rows, 5,000 packets, 0 hits. No labels.
-Forecast target 21:15:44 PST, deadline 21:44:54. Local GPU off.
-C14 calibration contract pinned d711bbb93e6. L4 definitions unchanged.
-E16 accepted C20: X2v L5, X2i L6, no pressure transfer. Live gates after L4.
+L3 FORECAST READY graph/cover11/held-l3.json bf4ab557d27bd7b70723886a23aec859e22d896645fa9c4b4f50d31f3057f88e
+2,000 cases, arm map b46818ae0df3… matches; 4,000 Fp=F0 endpoints. No labels.
+C14 calibration contract d711bbb93e6; only after freeze, outside HOLD. Local GPU off.
+E16 accepted: X2v L5, X2i L6. Live gates after L4.

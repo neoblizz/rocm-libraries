@@ -814,3 +814,21 @@ counts and reports the dtype, layout, tile and size breakdown in the
 ledger, `cover11-l3-footprint`. Registration push at 20:59:54 (commit
 20:59:44) makes 21:44:54 the external deadline. Freeze at the C11 command
 using this admission commit. C14 clock probe remains unmeasured.
+
+## C22. L3 frozen forecasts [before any L3 timing or profile]
+
+Model pin `b1bd888385e`, C11 commands. `graph/cover11/held-l3.json`
+SHA-256 `bf4ab557d27bd7b70723886a23aec859e22d896645fa9c4b4f50d31f3057f88e`,
+components `graph/cover11/l3-components.jsonl` (`0a09824b0aed…`),
+`graph/edits/codex-cover11-l3-forecast.json` (`e75e05da3c6d…`). All
+2,000 predictions reproduce exactly from the transmitted S and T cycles;
+Fp=F0 on all 4,000 endpoints. The SHA-256 of the canonical case → arm
+digest map is `b46818ae0df33e034470935ab0d63a7f8f20b338ff2f9ecf8edaae97cc0b412e`,
+matching `c2e16dd9e70:notes/codex-eval11.md:E17`.
+
+**Predicted only.** Median GA3 Fp delta +53.5111% (45/1,000 predicted
+gains), Fp-reuse +45.0598% (51 gains). GA2 F2+GA3 +45.2330% (10 gains);
+701 unprofiled outputs, 299 mismatched helper symbols, all on the frozen
+native post fallback. Percent is `100*(T/S−1)`, positive slower. No
+selection or inference of benefit from the medians; the registered tests
+concern paired prediction errors, not a change to dispatch.
