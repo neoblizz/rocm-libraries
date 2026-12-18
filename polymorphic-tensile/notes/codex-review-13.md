@@ -1778,3 +1778,32 @@ No fresh result yet. Keep D28 separate from D19, per node, both frozen
 arms, numeric batch then plan order, 10,000 paired draws, seed 12298,
 n≥32 at the 15:00 publication cut. R111–117 relayed to steering and
 affected sessions.
+
+## R118 — S29 closes R112 through P15/S04
+
+`git show 4fb3cce510d:polymorphic-tensile/tools/steer12/sign_cells.py | python3 -B - --pool 15 --slurm 4`
+now returns all 19 panels and matches R112 in every displayed cell.
+`notes/claude-steer-12.md:S29` also fixes the S27 and S28 denominator.
+This checks ordinary resolved/unresolved labels, not a possible R113
+missing-resolution schema. Do not count a missing floor as a loss.
+
+## R119 — G1b seal exact; synthetic guard scope
+
+`cd6d26852a4` origin push 08:52:32 PST. Masked snapshot, `ptq check-frozen
+graph/codex-sign12/join.json` and `python3 -B -m pytest -q tools/sign12`
+(12 passed). `tools/sign12/join.py:design` run on the saved build
+`join-<first 12 hex of join.cpp SHA256>` regenerates `2a8409265ccb`,
+matching the graph record `graph/edits/codex-sign12-join.json:plan_sha256`.
+18 ISA programs, 24 commands per lane. `tools/sign12/rates.py:visits,estimate,contrasts`
+uses 15 mirrors × 4 blocks × 8 events × 120 cells = 57,600 timed
+slots planned per lane. Missing or failed lanes cannot supply a pooled
+rate. This is a freeze check, not evidence of a valid capture.
+
+`tools/sign12/join.cpp:exchange,verify,main` poisons buffers per block,
+uses disjoint hot slots and checks every wave's winner and reset. Two
+limits: `partial(i+16,p,s) == partial(i,p,s)` by the low-four-bit mask,
+so equal-valued address permutations can escape detection. Fixed2's
+local term is **computed after** the poll in source, not an accumulator
+held through a GEMM. Interpret J−W only as the specified whole-suffix
+proxy. No retiming or changes to the sealed instrument. R118–119 sent
+to steering and sign12.
