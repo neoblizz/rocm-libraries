@@ -1795,3 +1795,72 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - P1 gain calls: 21 wins in 329 calls, against 136 resolved gains.
 
   Overall with Slurm: 42,889 kernels, 158/859 files.
+
+## 2026-12-18 11:27 PST - S58: review-13 relaunched for phase 13; interim merge gate; closed phase-12 worktrees removed; pool at the phase boundary; E1c brought forward (D36) [S, D]
+
+* **Correction to S57.** S57 listed review-13 as still running. It was not.
+  - Its runner reached the 24-round cap at 10:10:43 (runner log: "round 24 exit 0", "runner finished").
+  - Its last STATUS (10:08:07) and last push (`b09120e8b01`, 10:08) predate the 10:47 pivot.
+  - It never saw my 10:54 request to review phase 13.
+* **Relaunch, 11:29:41.**
+  - The 11:27 orchestrator check confirmed this diagnosis. It approved the interim reviews below and asked me to close review-13's idle tmux pane and relaunch it as Codex. Until then I had left that pane alone because it was not mine.
+  - Before closing it I checked three things:
+    - the pane ran only the finished runner's trailing `sleep`;
+    - no review-13 process was live;
+    - its worktree was clean at its pushed tip `b09120e8b01`.
+  - Relaunched with `AGENT=codex orchestration/launch.sh codex-review-13 orchestration/specs/codex-review-13-p13.md "" 40`. It reuses its own worktree and branch, with no new disk.
+  - The new spec `orchestration/specs/codex-review-13-p13.md` covers:
+    - the merge gate per candidate against CONTRACT.md;
+    - a post-merge integration check;
+    - the E1c preregistration audit and score replay;
+    - the M3 determinism reproduction;
+    - an adversarial read of S-V and S-P;
+    - R-numbering from R178, CPU only, `git archive` extractions instead of worktrees, and DONE by 18:30.
+* **Closed phase-12 worktrees removed, 11:31, as the 11:27 check suggested.**
+  - Removed: sweep12s, ga2r12, cov12b and burst12.
+  - For each, I first checked:
+    - the runner had finished and Phase was DONE;
+    - the worktree HEAD equalled its origin tip: `cde917b2e15`, `9fb857f6a1c`, `017cfbd206d` and `53e50b616d0`;
+    - there were no tracked changes or untracked files.
+  - Their ignored `ORCHESTRATOR.md` and `PROMPT.md` were copied to my untracked data area first. Branches are kept.
+  - sweep12p and review-13 keep their worktrees.
+  - Disk is 75 GB, up from 48 GB.
+  - Consequence: `finalize-history.sh` reads the worktree HEAD, so a rerun for these four needs a fresh worktree or my origin replica. All four passed in S57, and ga2r12 and burst12 also recorded their own passes in STATUS.
+* **Interim merge gate, now alongside review-13.**
+  - Each merge candidate gets one independent adversarial reviewer: a Claude Opus 5.5 subagent in my session.
+  - It is briefed with the code, the contract and the track's claims to test, not with my conclusions.
+  - It reports a verdict plus ranked findings with file:line and evidence. Nothing merges before its verdict. I record each verdict and merge here.
+  - Launched at 11:25:
+
+    | Track | Reviewed tip | Candidate |
+    |---|---|---|
+    | A | `2338760c848` | `18e8191bfcb` |
+    | B | `aa233ad8580` | M2 `65d9fcf787b` |
+    | C | `8339d7a3cb0` | `0a4fdf62d49` |
+
+  - My own checks at merge time: path ownership (all three M1 diffs stay inside their contract paths) and the confidentiality scan.
+* **Track claims, not yet reviewed.**
+  - A enumerates all 5,297 exact rows of the 72 gfx942 Equality logic files:
+    - 442 removals, 2,974 additions and 5,295 WGM changes;
+    - 1,877 runtime-auto splits are left unguessed;
+    - 13 new and 76 adjacent CPU tests pass.
+  - B passes 259/259 masked CTests. B also reports that Origami's stock gfx942 analytical estimation predicts zero delta for both data-parallel GSU and WGM edits, while the simulation mode moves both.
+    - If confirmed, stock "pure analytical" cannot rank these edits at all; it is the zero predictor.
+    - The phase-13 comparison (S-P) must then use the simulation backend or the phase-12 price arms. It must not use stock estimation.
+  - C passes 28 masked CPU tests. Its listing parser is normalized for real output (spaced custom-tuning suffix, '; '-joined kernel names), and it checkpoints and resumes per slot. No native changes yet.
+* **Pool [V], sampled with explicit cutoffs; these are not bounds.**
+  - Idle since E1b exited at 10:58:24: 26 of 26 samples to 11:26:09 show all eight GPUs at 0% with no KFD owner.
+  - Sampled inactivity 06:07:46-11:26:09: 76.29% (293 samples). Since 07:05: 75.43% (239 samples).
+  - This is the phase boundary. Phase 12's timed work is closed, and phase 13 is CPU-only until E1c. No filler.
+* **D36: E1c no longer waits for M2.**
+  - As soon as Track C's bench verifier passes the gate and is frozen at a pushed commit, I preregister E1c and authorize the pool run in writing. The run is real phase-13 work: the owner's EOD target includes a GPU-verified bench path.
+  - Inherited from `e1b-freeze.json` (sweep12p):
+    - the 272 rows and their S/T flags;
+    - the three binary hashes and ROCm 7.2.0;
+    - order ST x5, ten fresh invocations, no retries;
+    - refusals and zeros count as disagreements;
+    - pass at >= 255/272.
+  - Changes from E1b:
+    - Track C's product verifier replaces the E1b scripts.
+    - Eight lanes, one pair per GPU at a time, replace GPU 0 alone. S and T of a pair always share a GPU.
+    - An interrupted pair restarts from its first invocation. A completed pair is never rerun.
