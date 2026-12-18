@@ -1,7 +1,8 @@
 # Opt-in gfx1201 serial-L2 estimate — research only
 
 **Keep stock behavior.** This is a test of a latency model, not a product kernel change.
-It did not demonstrate lower held-out error than a zero edit cost for strict USO. Do not
+It did not demonstrate lower held-out error than a zero edit cost for strict USO or a
+WGM traversal change. Do not
 select kernels, deploy recoveries or extrapolate to gfx1260 with this estimate.
 
 ## Patch series
@@ -53,6 +54,11 @@ OLC on, NN, fetching and tests off). On `liborigami.so.1.0`, `size -A -d`: `.tex
 - `graph/gfx1201-10/scores.json:primary,active.strict/on,primary_gates`:
   median absolute log error .014692 vs .015069 zero, paired 95% difference
   [−.002091, +.001807], 12/22 signs, 0/55 resolved predicted gains. Zero protected-axis
-  failures in 1,696 primary checks. The bitwise tests concern the **measured edits**;
-  the estimator itself neither emits nor executes GEMM. See
+  failures in 1,696 primary checks. The full repeat changed resolution from 22 to 23;
+  14 cleared the floor twice (`graph/gfx1201-10/confirm/scores.json:active.strict/on`).
+- `graph/gfx1201-10/wgm/scores.json:primary,multi,equal_fill_pairs`, fresh WGM 8 → 1:
+  .024048 vs .023605 zero, paired 95% difference [−.001322, +.003757], 5/12 signs,
+  1/69 resolved predicted gains, 0/9 above the size threshold. The checked launches
+  produced identical output in all 1,412 timed fill pairs. The bitwise tests concern
+  the **measured edits**; the estimator itself neither emits nor executes GEMM. See
   [experiment, limitations and replay](../notes/codex-gfx1201-10.md).

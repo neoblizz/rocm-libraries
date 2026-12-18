@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: RESEARCH
 
 Done
 - Reviewed S9, prior harnesses, branch guidance and handoffs. Base smoke: 751 tests, 0 failed.
@@ -23,17 +23,18 @@ Done
 - WGM all-primary barrier 18:01:57 PST. Replayed 264/264, 22 logged postchecks, matched 264 raw transcript and 66 snapshot hashes. 28,512 checked event slots before replicas. No partial scoring.
 - S8 WGM finished 18:10:10 PST: 264 primaries and 89 replicas, 30 clean batches, 38,124 slots. All 353 transcripts and 90 snapshots match. Independent raw reconstruction and 10k draws reproduced all classifications and the interval within 1.1e-15. Scores, ledger and measured graph edit replayed.
 - WGM negative: median error .024048 serial vs .023605 zero/stock, gap +.000444 [−.001322,+.003757]. 5/12 signs, rho .196. 1/69 predicted gains won and none of 9 above two floors resolved. No S9.4 candidates. No extra GPU work requested.
+- S18 acknowledged: result 5e50efffefb and chronology independently reproduced. Keep serial opt-in. Documented traversal-aware L2 traffic for phase 11. CPU closure means borrowed caps and a gfx1250 host mock only, no Origami gfx1260 row or target price. All replays match; 24 focused, 14 TDM and 775 smoke tests passed (31 suites).
 
 Next
-- Finish WGM results tables, handoff, smoke and history validation. Recheck steering and push before DONE by 21:30.
+- S18: check the remaining disjoint single-start population and an unfitted, separable traversal-edge hypothesis. Freeze by 19:15 only if testable; score by 20:45. No repeat for GPU occupancy alone. History and DONE by 21:30.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T18:11:26-08:00
+Last-updated: 2026-12-17T18:16:51-08:00
 
 Summary:
 Strict .014692 vs .015069 zero; 22→23 resolutions, 14 clear twice.
 WGM f4bd05ae473: all 353 pass. Error gap +.000444 [−.001322,+.003757].
 WGM 5/12 signs, rho .196; 1/69 predicted gains. No S9.4 edit on either panel.
-S8 delivered. gfx1260 CPU only, no price. Completing notes and checks.
+S18: investigating an independent third test. Mock only on gfx1260; no price.

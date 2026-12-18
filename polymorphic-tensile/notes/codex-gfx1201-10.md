@@ -1,12 +1,17 @@
 # Phase 10(c): does exposing lower-level traffic improve held-out deltas?
 
-**No demonstrated improvement over zero.** On 240 fresh active gfx1201 bodies the serial-L2 edit moved
-143 strict-USO predictions. Median absolute log error fell from .015069 to .014692, but the paired 95%
-interval for the difference was [−.002091, +.001807]. None of the 55 predicted gains was a resolved win.
-No edit passes S9.4. Leave the composition opt-in and the recovery patterns unpromoted. The separate
-gfx1260 CPU checks identified structural exceptions, not a price or a hardware result.
-See the [measured graph edit](../graph/edits/codex-gfx1201-10-measured.json),
-[scores](../graph/gfx1201-10/scores.json) and [structural record](../graph/edits/codex-gfx1201-10-gfx1260.json).
+**Neither held-out test demonstrated improvement over zero.** Keep the serial-L2 composition
+opt-in. On two disjoint gfx1201 panels of 240 multi-start bodies each, its median absolute log
+error changed by −.000378 for strict USO and +.000444 for WGM 8 → 1. Both paired 95% intervals
+include zero. Only 0/55 and 1/69 predicted gains, respectively, were resolved wins. No edit
+passes S9.4. The separate gfx1260 CPU checks identified structural exceptions, not a price or
+a hardware result. No retuning, substitution or automatic enablement.
+
+Graph records: [USO and recovery](../graph/edits/codex-gfx1201-10-measured.json),
+[confirmation](../graph/edits/codex-gfx1201-10-confirm.json),
+[traversal](../graph/edits/codex-gfx1201-10-wgm-measured.json),
+[structural refusals](../graph/edits/codex-gfx1201-10-gfx1260.json).
+Product series and host costs: [Origami handoff](../handoff/origami-serial-l2.md).
 
 Paths are relative to `polymorphic-tensile/` unless they start with `projects/`, `bindings/` or `shared/`.
 `D` is a decision or prespecified test, `V` verified code or file evidence, `M` a measurement, `H` a hypothesis.
@@ -123,7 +128,7 @@ of mirrored event products and taking logs gave all 1,931 contrast estimates and
 1.1×10⁻¹⁵ absolute error. All 1,428 primary classifications and the 10,000-draw primary interval
 reproduced (`G/receipts.jsonl:event_us`, `G/measurements.jsonl:deltas,replica`, `G/scores.json:primary`).
 
-## Two follow-ups (S8)
+## Full confirmation of result 1 (S8)
 
 **D. Resolution only.** `G/confirm-plan.json` at `05c5da2f929` prescribes a full second pass of
 the 264 originals, all arms, after seeing the negative result. Keep the first estimates and original
@@ -175,7 +180,49 @@ Independently inverting arm positions in the mirrors reproduced all 1,428 first/
 comparisons and all 15 diagnostic between terms; maximum absolute numerical discrepancy in the paired
 labels and floors was below 1.3×10⁻¹⁵ (`G/confirm/comparisons.jsonl`, `G/confirm/scores.json`).
 
-**D. New held-out test.** For every fresh body, rewire *only* `WorkGroupMapping` from 8 to 1 on
+## Held-out result 2 — WGM 8 → 1 on gfx1201 (S8)
+
+**M.** `G/wgm/scores.json:primary,multi,single,all`, result `5e50efffefb`. On the 240 multi-start
+primaries the serial-L2 error **increased** by .000444 log vs zero. The paired 95% interval is
+**[−.001322, +.003757]**. Neither a demonstrated improvement nor evidence of a significant
+regression. Stock and the existing traffic model tie zero on every body (no sign hits, no rank
+correlation or gain calls). Same definitions as result 1. Only the first row is the primary.
+
+| Population | n | Median % | Median abs % | p90 abs % | Slower/faster | Signs | ρ | Gains | Serial error | Zero = stock = traffic |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Multi-start** | **240** | −1.339 | 2.366 | 6.343 | 5/7 | 5/12 | .196 | 1/69 | **.024048** | **.023605** |
+| Single-start | 24 | −5.948 | 6.317 | 21.150 | 0/5 | 2/5 | −.072 | 2/7 | .063990 | .065248 |
+| All primaries | 264 | −1.624 | 2.472 | 7.753 | 5/12 | 7/17 | .148 | 3/76 | .026585 | .024671 |
+
+**M.** On multi-start, serial was closer than zero on 67, farther on 64 and tied on 109. It
+moved on seven resolved bodies and got five signs right, four slowdowns and one gain. The 69
+predicted gains comprise `w029` (−5.0585% observed, −.019300 log predicted) and **68 unresolved**,
+not 68 losses. None of the nine predictions above twice the between term (.022079 log gain)
+resolved. Precision is 1.45%, not the required 80%; `w029` also fails the individual size gate.
+No S9.4 candidate in any population. See `G/wgm/predictions.jsonl:contrasts` joined by `id,uid`
+to `G/wgm/measurements.jsonl:deltas`, `T/score.py:gains,metrics`.
+
+**M. Resolution.** `G/wgm/scores.json:between,multi` and `G/wgm/measurements.jsonl:replica`.
+Median absolute change rose from 1.518% (strict) to 2.366% (traversal), while the between term
+fell to .011040 log (80 pairs, p90 .105308). But the median combined floor was .104191; only
+27/240 floors were ≤.03. Four changes below 3% cleared the first floor; none confirmed. Six of the
+12 resolved labels exceeded two combined floors. Of the 12, just two had replicas (`w067`, `w129`);
+both repeated the sign but neither cleared the second floor. **No** multi-start pair cleared twice.
+These are different panels and schedules. A larger median observed change did not produce more
+resolved evidence or establish a physical cache mechanism.
+
+**H. Phase 11 candidate (S18): a traversal-aware L2 traffic edge on gfx1201.** The observed
+multi-start median log change was −.013481; all four predictors have zero median. In
+`shared/origami/src/origami/gemm.cpp:memory_latency_impl` the L2 service uses requested bytes
+per active unit, not the number of distinct panels requested in a concurrent window. The explicit
+traversal in `shared/origami/src/origami/gemm_extensions.cpp:trace_panels` affects modeled misses
+and phase, not that L2 delivery term. Test the missing dependency separately. WGM 1 also bypasses
+positive-band index arithmetic (`projects/hipblaslt/tensilelite/tensilelite/Components/WorkGroupMappingAlgos.py:DefaultWGM`);
+do not attribute the observed gain to cache traffic alone or install a fitted traversal discount.
+
+### Design, freeze and integrity
+
+**D.** For every fresh body, rewire *only* `WorkGroupMapping` from 8 to 1 on
 the natural launch. This tests the **same** composition and constants on traversal, **not** a recovery
 with SU disabled. No search over WGM values. The graph changes the sequence of logical tiles in a
 concurrent window, hence potential operand reuse and relative K phases. It does not change the
@@ -218,6 +265,22 @@ against `G/wgm/gates/{receipts,chunks}.jsonl` and `G/wgm/jobs.jsonl`. No holder 
 `f4bd05ae473bea4f05e617dd271876049458f397` by 17:40:14 PST, `G/wgm/release.json` SHA-256
 `87840b3d5e15ea03d4bf8b7f190abbcd0b9c061d027ca6ec7a9993a3afed5503`. Audited zero timed receipts
 after push. First timed process started at 17:40:31 (`G/wgm/timed/receipts.jsonl:1`).
+
+**M/V.** `G/wgm/timed/receipts.jsonl:1,264,265,353`, `G/wgm/timed/chunks.jsonl:1–30` and
+`G/wgm/scores.json:device,process_clocks,slots`. Same local RX 9070 XT, runtime/driver and clock
+property as result 1. 264 primaries finished 18:01:57 PST, then 89 replicas 18:02:04–18:10:10.
+Wall span 1,779.414 s; sums of the 30 worker windows 1,684.966 s on both clocks to logged precision.
+Empty device checks; all processes returned success with the same allowlisted warning. Median clone
+SD across jobs .116663 log, median enqueue/event ratio .123. No telemetry-based utilization claim.
+
+**M/V.** Zero output changes across 1,412 timed fill pairs and 190,620 checked replays including
+warmups (38,124 measured slots). In the primaries, counting each identical pair once, no failures
+among 288 protected axes; duplicate outputs differed on the unprotected axis in **224/240** at-risk
+cases (`G/wgm/panel.jsonl:prediction`, timed `header` GATE rows). WGM did not repair USO. Verified
+all 353 raw hashes, packet words and 90 device snapshots. Independently grouped raw slots by arm
+and mirrored positions, formed geometric means and log ratios, and recomputed all 353 within floors,
+the 80-pair between term, 264 classifications, sign/gain counts, midranks and the paired bootstrap.
+Maximum absolute discrepancy in log labels, floors, gap and limits <1.1×10⁻¹⁵.
 
 ## Before timing — gfx1201
 
