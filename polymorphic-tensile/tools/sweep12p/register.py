@@ -9,7 +9,7 @@ from eval12 import history, plan, pool, preflight, screen, sg2
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save, uid_number
 from sk11 import fresh
-from sweep12p import equality, physical, preflight as x2
+from sweep12p import equality, joint, physical, preflight as x2
 
 
 CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic_file)[0] in 0..7',
@@ -65,7 +65,7 @@ def closure(group, recheck=()):
             fresh.include(blocked, frame['rows'])
             proof['plans'][name] = sha(data)
     require(recheck or not pool.path(group, 'plan.json').exists(), 'already registered')
-    fresh.close(blocked, entries)
+    joint.extend(blocked, entries, proof)
     proof['after'] = history.digest({key: blocked[key] for key in fresh.packets.KEYS})
     return blocked, entries, manifests, proof
 

@@ -559,6 +559,29 @@ Next: Canonical hash first; P11–14 in order.
 Score a7e5cd5f7173, 755 first passes, 78 repeats. P1 − zero -0.01859 [-0.02765, -0.00952] (improved); F0 − zero -0.01478. Strict hits 625, precision 0/18, recall 0/1. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.03572011494751925, 'interval95': [-0.052097256736548664, -0.027972605685950207]}, 'n': 214, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 11 revealed batches, 14,902 fresh kernels; union 35,273 in 150/859 files. P11 08:25:18–08:28:11 PST: idle 10.08%, mean busy 64.11% (active window, 1724 samples). 15:22:39–16:27:17 pool UTC: timing 43.05%, F1 0.61% wall.
 Next: Drain P11–14 and check cov12/cov12b for new frozen bindings.
 
+## P01–P14 checkpoint · 08:34 PST · R77–94 ACK
+
+**Measured:** `graph/codex-sweep12p/pNN-score.json:primary,overall.methods.P1.signs`
+over the fourteen numbered panels: all 14 magnitude intervals below zero;
+14,692 strict hits, only 21/321 gain calls resolved faster, 21/136 recall.
+This is not a selection policy. `coverage.json:sweep,cumulative`: 15,441
+first passes, not the additional 1,567 repeats. 35,812 union kernels,
+150/859 files. P09 and P11 exceeded 60% mean busy only within their
+own active windows, **not** a sustained utilization claim. Measured wall
+shares through 16:31:43 pool UTC: timing 43.05%, discontinued F1 0.57%.
+No counter interpretation. P11's first staging attempt saw the unpublished
+P10 seal and stopped locally. The P11–P14 gates used attempt 2, timing
+attempt 1. Masked smoke: 46 suites, 1,605 passed at 08:07:50 PST.
+
+**Verified:** `tools/sweep12p/joint.py:extend` now checks C19, including
+C16's seven permanently excluded controls, 232 Equality and 651 B0a
+aliases. `graph/codex-sweep12p/p14-closure.json:after` = `f20800aeb11f…`
+through P14/S03/C16/B0a, 172,011 directory entries. Masked
+`python3 -B -m sweep12p.register P{01..14} --check` against the five tips:
+15,441 distinct components, zero hits on all five axes. No more eligible
+0–7 inputs in `p14-plan.json:history.remaining`. C19 is identity material,
+not supply. Next P15 only after new frozen bindings and full reclosure.
+
 ## P12 seal · 08:30:27 PST
 
 Timing 99b274fce7f3, canonical label SHA-256 8929a163364a137016fab5ad29e0ad7ecc7bedf5a5b5449f8e7eed1d24ed14d3. No disclosure.
