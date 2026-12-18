@@ -36,6 +36,8 @@ def main(group, action):
     data = json.loads((source / 'jobs.json').read_bytes())
     equality = group == 'S05'
     abis = {'x3f': 'abi3f', 'x3s': 'abi3s'} if equality else {'x1': 'abi1'}
+    if int(group[1:]) >= 7:
+        abis = {'x3f': 'abi3f'}
     require(data['builds'].keys() == abis.keys(), 'wrong probe set')
     if equality:
         require(set(buses) == set(range(8)) and {job['forced_gpu'] for job in data['jobs'].values()} == set(buses)

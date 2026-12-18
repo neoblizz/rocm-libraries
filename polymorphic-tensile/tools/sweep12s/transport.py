@@ -51,19 +51,18 @@ def stage(group, sku='M3000100'):
         files[name] = sha((STASH / name).read_bytes())
     if group == 'S05':
         from sweep12s import x3eq
-        home = DATA / 'c20'
         inputs['eqprobe.sh'] = verified(ROOT / 'tools/sweep12s/eqprobe.sh', 'HEAD')
-        for module, part, stream, request in x3eq.parts(frame, parse(kernels), packets, builds):
+        for _, part, stream, request in x3eq.parts(frame, parse(kernels), packets, builds):
             wire, abi = part['extension'], part['abi']
             inputs[wire + '.input'] = request
-            check_probe(files, home, abi, builds[wire])
-            releases = home / 'd21/inputs'
-            for release, images in builds[wire]['releases'].items():
-                require(module.images(releases / release) == images, 'C20 image drift')
-            libs = [home / name for name in ('build-gfx942/library', 'build-gfx942/tensilelite', 'sdk/lib', 'sdk/llvm/lib')]
-            env = dict(os.environ, LD_LIBRARY_PATH=':'.join(map(str, libs)))
-            actual = subprocess.check_output([home / 'd21' / abi / 'pack', releases], input=request, env=env)
-            require(actual == stream, 'staged C20 serialization drift')
+            check_x3(files, abi, builds[wire], request, stream)
+    elif frame['extensions'] == ['x3f']:
+        build = builds['x3f']
+        request = preflight.WIRES['x3f'].pack_input(dict(frame, kernels=parse(kernels)))
+        require(frame['abi'] == 'abi3f' and list(build['releases']) == ['Single'] and
+                build['input_sha256'] == sha(request) and build['packets_sha256'] == sha(packets), 'wrong X3f inputs')
+        inputs['input'] = request
+        check_x3(files, 'abi3f', build, request, packets)
     else:
         request = preflight.WIRES['x1'].pack_input(dict(frame, kernels=parse(kernels)))
         build = builds['x1']
@@ -87,6 +86,19 @@ def check_probe(files, home, abi, build):
         for item in (prefix, prefix + '.cpp'):
             files[item] = sha((home / item).read_bytes())
         require(files[prefix + '.cpp'] == build[name + '_source'], 'source change')
+
+
+def check_x3(files, abi, build, request, packets):
+    home = DATA / 'c20'
+    check_probe(files, home, abi, build)
+    releases = home / 'd21/inputs'
+    for name, expected in build['releases'].items():
+        actual = {file.name: sha(file.read_bytes()) for file in (releases / name).iterdir()}
+        require(actual == expected, 'X3 image drift')
+    libs = [home / name for name in ('build-gfx942/library', 'build-gfx942/tensilelite', 'sdk/lib', 'sdk/llvm/lib')]
+    env = dict(os.environ, LD_LIBRARY_PATH=':'.join(map(str, libs)))
+    stream = subprocess.check_output([home / 'd21' / abi / 'pack', releases], input=request, env=env)
+    require(stream == packets, 'staged X3 serialization drift')
 
 
 def inventory(spec):

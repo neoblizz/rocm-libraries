@@ -28,6 +28,8 @@ def edit(group):
                   measured_delta=None, evidence=[str(file.relative_to(ROOT)) for file in files.values() if file.exists()])
     if group == 'S05':
         record['regime'] = 'C20 X3 Equality Float and packed A, GA2 1->2, protected USO, batch one'
+    elif int(group[1:]) >= 7:
+        record['regime'] = 'X3f GridBased Single native f32, GA2 1->2, protected USO, batch one'
     if files['score.json'].exists():
         score = parse(files['score.json'].read_bytes())
         seal = parse(files['commitment.json'].read_bytes())
