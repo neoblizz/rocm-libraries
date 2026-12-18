@@ -4333,3 +4333,23 @@ use the same library paths and glibc trace mode with immediate binding and
 warnings (`sessions/codex-p13-cli/e3_f9.py:check_call`), not execution of
 the HIP client. Six tool checks complete the count. No timing or split
 result is inferred from loader evidence.
+
+## R289 — attempt 2 refusal coverage before F3
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Steering relay 14:43:39 PST. C `18b0e22bbe5:STATUS.md` reports lanes
+3, 4, 6, 7 refused before timing. Using `tools/review13_e3.py:frozen_panel,queues`
+without live outcomes, the other 200 positions have 195 numerical
+forecasts, 5 unsupported, 48 FNUZ outputs and 68 source files; the refused
+half has 189, 11, 35 and 56 respectively. Q1 n ≤ 195. Minimum Q3 missing
+at 40 and 80 are 16 and 34 structural, 17 and 35 Formocast. Keep all
+positions. `sessions/codex-p13-origami/e3_sample.py` uses an outcome-blind
+UID ticket for allocation; that is not proof of random missingness. A
+race with sibling launches is a hypothesis, not established by sampler
+readings outside the refusal window. Relayed. No verdict before F3.
+
+`tools/review12_snapshot.sh 4e2e58ea8c2` with masked pytest on C's
+`test_e3.py` and `test_e3_f9.py` passed 44 tests. On that same snapshot,
+`orchestration/bin/ptgate smoke` passed 48 suites, 1,774 tests, 0 failures
+in 206 s. Only C status changed through `18b0e22bbe5`.
