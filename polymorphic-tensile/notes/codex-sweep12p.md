@@ -315,3 +315,8 @@ Next: P06 timed after P05. P07 mixed gate next; F1 at gaps.
 
 Timing 593283b3969e, canonical label SHA-256 6e44b69b113d57ed8b566963398e05008cb04357f68985bb0f2048325047965d. No disclosure.
 Next: P06 timed, P07 blind queued next. F1 staged.
+
+## P05 reveal · 07:46:22 PST
+
+Score de2f311dea46, 1412 first passes, 144 repeats. P1 − zero -0.34814 [-0.36871, -0.32682] (improved); F0 − zero -0.33443. Strict hits 1369, precision 2/20, recall 2/15. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.09463450995504327, 'interval95': [-0.1399206158384033, -0.00408711060836435]}, 'n': 25, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 5 revealed batches, 7,062 fresh kernels; union 27,433 in 149/859 files. P05 07:43:55–07:45:53 PST: idle 19.42%, mean busy 19.15% (active window, 1191 samples).
+Next: P06 timed, P07 blind queued; F1 pilot at next gap.
