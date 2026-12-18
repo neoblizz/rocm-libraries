@@ -757,10 +757,11 @@ with one existing expected failure.
 
 ### Observed device splits on gfx942 with 304 CUs (E3 and E3R)
 
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
 Review-13's independent F3 replays found that the CPU resolver at
-`32a5273a57d` matched **349 of 349 observed automatic splits**. These were
-incumbents the project had not previously measured. Overlap with Formocast's
-upstream fit data is unknown. Track A did not run the device experiments.
+`32a5273a57d` matched **349 of 349 observed automatic splits**. Track A
+did not run the device experiments.
 
 - **E3: 200/200** matched (R290, `e290262b927:polymorphic-tensile/notes/codex-review-13.md:4357-4378`).
 - **E3R: 149/149** matched (R300, same file, lines 4565-4589). At index 31

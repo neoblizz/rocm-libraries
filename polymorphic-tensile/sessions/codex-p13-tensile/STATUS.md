@@ -58,7 +58,8 @@ Done:
 - ACK 14:17 steering: R278 cleared the documentation at b965fb56ee2. Fast-forwarded to 60fb4ce7879, which includes it via e3bf2ef1421. No changes in projects/ or shared/ relative to the tested 32a5273a57d.
 - ACK 15:40 closeout by 16:30 and R302 (a12130a6ee1 MERGE OK). Product code frozen at 32a5273a57d. This closeout changes only Track A notes and STATUS.
 - Review-13 F3 replays (e290262b927:polymorphic-tensile/notes/codex-review-13.md:4357-4378,4565-4589): on gfx942/304 CUs the CPU split matched all observed automatic splits, E3 200/200 (R290) and E3R 149/149 (R300). E3R index 31: the untimed bench witness found no solution, so no split was observed. Not a discrepancy; no cause inferred. Another 50 were unattempted.
-- These 349 incumbents had not previously been measured by this project. Overlap with Formocast's upstream fit data is unknown. Split equality only; no timing or prediction accuracy claim. Track A ran CPU checks only.
+- ACK R305. Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- Split equality only; no timing or prediction accuracy claim. Track A ran CPU checks only.
 - Pushed the E3/E3R evidence at c4e72fb2c47. Diff and pre-commit checks passed. Verified origin/polymorphic-tensile e08c461685e is an ancestor. Finalize-history output for the pushed evidence:
   pt/codex-p13-tensile tip=c4e72fb2c47 contains_old_base=no host_hits_in_history=0
 
@@ -68,10 +69,10 @@ Next:
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T15:43:03-08:00
+Last-updated: 2026-12-18T15:43:54-08:00
 
 Summary:
 DONE. R262 integrated, R269 PASS. Product unchanged since 32a5273a57d. History clean at c4e72fb2c47.
 gfx942/304 CUs: 349/349 observed automatic splits matched, E3 200/200 (R290) + E3R 149/149 (R300).
-E3R index 31 had no observed split. No timing or accuracy claim. Upstream fit overlap unknown.
-159 A+C + 4 real CLI tests passed. 8,711 prior edits unchanged. Notes and STATUS only for final review.
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+E3R index 31 had no observed split. No timing or accuracy claim. 159 A+C + 4 real CLI tests passed.
