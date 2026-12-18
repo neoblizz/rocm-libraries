@@ -242,3 +242,14 @@ outcome after the fact.
   same analytical expression after the filter, marked conditional; stock-only denominator 131 reported separately.
   No change to E, primaries, secondaries, seeds or gates.
 * gfx1201-10 predeclared its run-2 contract (`05c5da2f929`, 17:13:45) before the second pass.
+
+## 2026-12-17 17:23 PST - S10: gfx1201 WGM 8 → 1 test frozen [V]
+
+* `5549aed7a84` (17:22:41, on origin 17:23:25 with `0eb45218261`): 264 fresh disjoint incumbents with WGM 8,
+  edit WGM := 1 (v3 packet, natural stagger and all other bytes unchanged), byte-exact traversal gate. Primary
+  `wgm1/on`, serial-L2 vs zero, 240 multi-start bodies, `median |pred − obs| − median |obs|`, 10,000 paired draws,
+  seed 1217, pass iff upper < 0, no pooling or retries; S9.3/S9.4 as before.
+* Stock and existing traffic predict **exactly zero** change for every body; serial-L2 moves 131/240 (69 predicted
+  gains). Graph path `WGM → tile order → reuse and phase → L2 + max(MALL, DRAM) → total cycles`.
+* The run-2 same-packet repeats of strict/on were under way (96 checkpointed at 17:23:20). WGM timing must start after
+  17:23:25; I check its first receipt when published.
