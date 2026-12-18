@@ -7,7 +7,7 @@
 # With PT_HEARTBEAT_S=N, prints a heartbeat line every N seconds.
 set -uo pipefail
 end=$1; period=${2:-60}; shift 2 || true
-branches=("$@"); [ ${#branches[@]} -gt 0 ] || branches=(codex-cover11 codex-add11 codex-eval11 codex-cpu11 codex-review-12)
+branches=("$@"); [ ${#branches[@]} -gt 0 ] || branches=(codex-cover11 codex-add11 codex-eval11 codex-cpu11 codex-review-12 codex-xcov11 codex-attr11 codex-burst11 codex-tcov11)
 here=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 orch="$here/polymorphic-tensile/sessions/claude-steer-11/ORCHESTRATOR.md"
 declare -A last
@@ -24,7 +24,11 @@ while (( $(date +%s) < end )); do
     git -C "$here" fetch -q --no-write-fetch-head origin "pt/$b" 2>/dev/null || continue
     tip=$(git -C "$here" rev-parse --short=11 "origin/pt/$b" 2>/dev/null) || continue
     if [ "${last[$b]:-}" != "$tip" ]; then
-      [ -n "${last[$b]:-}" ] && git -C "$here" log --reverse --format="$(date +%H:%M:%S) $b %h %ci %s" "${last[$b]}..origin/pt/$b" | cut -c1-200
+      if [ -n "${last[$b]:-}" ]; then
+        git -C "$here" log --reverse --format="$(date +%H:%M:%S) $b %h %ci %s" "${last[$b]}..origin/pt/$b" | cut -c1-200
+      else  # first tip of a branch never seen before (a newly launched session): announce it once
+        git -C "$here" log -1 --format="$(date +%H:%M:%S) $b first tip %h %ci %s" "origin/pt/$b" | cut -c1-200
+      fi
       [ -n "${PT_OBSERVED:-}" ] && printf '%s\t%s\t%s\n' "$(date +%s)" "$b" "$tip" >> "$PT_OBSERVED"
       last[$b]=$tip
     fi
