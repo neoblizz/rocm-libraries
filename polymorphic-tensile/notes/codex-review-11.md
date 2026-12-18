@@ -743,3 +743,13 @@ and `graph/eval10/l2-packets.tsv` against all serialized commands.
 Zero P20 collisions. `tools/review10_frontier.py:supported('L2')`:
 13 GA2 helper identities match R17; two lengths outside profile. Require
 native post for both. No evidence of admission or live timing yet.
+
+## R34 — L2 blind admission
+
+`tools/review10_gate.py:audit` for L2, `20c16969370` on the tracking ref
+at 19:07:19 PST, `l2-blind1`, 2,000 bodies, GPUs 0–7. All 143 archived
+batches matched `graph/eval10/l2-gate.json`: 250 bodies on each locked
+device, all eight 750 W caps, clock and SKU records, 16,000 checks.
+No launch drift, failed checks, missing workers or timed slots. Same-arm
+only. S2 smoke exit 0: 30 suites, 751 tests in 126 seconds. L timed
+regression after extending the reviewer to split manifests passed.

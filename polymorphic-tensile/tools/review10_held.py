@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_held.py [E F G L] (independent timed replay)."""
+"""Usage: python3 -B tools/review10_held.py [E F G L L2] (independent timed replay)."""
 
 import json
 from math import log1p
@@ -73,13 +73,14 @@ def marginals(rows, results, costs, report, seed):
 
 
 def run(panel):
-    revision = 'ed5c4b14b41' if panel == 'L' else RESULT
+    revision = {'L': 'ed5c4b14b41', 'L2': 'origin/pt/codex-eval10'}.get(panel, RESULT)
     rows, trace, costs = check(panel, revision)
     prefix = 'graph/eval10/' + panel.lower() + '-'
     report = json.loads(blob(revision, prefix + 'score.json'))
     labels = list(map(json.loads, blob(revision, prefix + 'labels.jsonl').splitlines()))
     results, repeats = observations(trace, report)
-    method, seed = {'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032), 'L': ('Fp', 10034)}[panel]
+    method, seed = {'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032),
+                    'L': ('Fp', 10034), 'L2': ('Fp', 10036)}[panel]
     refill = 'F2+M' if panel == 'F' else 'F2+GA3'
     require(not report['exposed'] and report['panel'] == panel and list(next(iter(costs.values()))) == report['methods'], panel)
     for case, label in zip(rows, labels, strict=True):
@@ -103,9 +104,10 @@ def run(panel):
         for key in rows:
             summaries['R17_supported' if key in valid else 'native_fallback'].append(key)
             summaries['GA2/g1' if rows[key]['natural'] == 1 else 'GA2/g>1'].append(key)
-    if panel == 'L':
+    library = panel in ('L', 'L2')
+    if library:
         from review10_frontier import supported
-        valid = supported('L')
+        valid = supported(panel)
         cells['GA2/g>1'] = []
         for family in ('GridBased', 'Equality'):
             summaries[family] = [key for key in rows if rows[key]['logic_file'].split('/')[1] == family]
@@ -126,16 +128,16 @@ def run(panel):
             continue
         record = report if name == full else group
         secondary = record['key_secondary']
-        if panel not in ('G', 'L'):
+        if panel not in ('G', 'L', 'L2'):
             interval(errors, refill, 'F2', seed, secondary)
         indices = [index for index, case in enumerate(keys) if costs[case][refill] != costs[case]['F2']]
-        if panel == 'L':
+        if library:
             interval(errors, refill, 'F2', seed, secondary, bool(indices))
             interval(errors, 'Fp+M', 'Fp', seed, record['composition_secondary'], bool(indices))
             secondary = record['restricted']
         selected = {model: values[indices] for model, values in errors.items()}
-        restriction = interval(selected, refill, 'F2', seed, secondary.get('refill') if panel in ('G', 'L') else None)
-        if panel in ('G', 'L'):
+        restriction = interval(selected, refill, 'F2', seed, secondary.get('refill') if library or panel == 'G' else None)
+        if library or panel == 'G':
             require(secondary['changed'] == len(indices) and secondary['population'] == len(keys), name)
             if indices:
                 interval(selected, 'Fp+M', 'Fp', seed, secondary['composition'])

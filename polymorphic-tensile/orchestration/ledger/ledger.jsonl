@@ -221,3 +221,4 @@
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R30", "paired_records": 2394, "matched": true, "evaluator": "ed5c4b14b41", "builder": "9226e39de21", "local_scores": 4, "enable": false, "time": "2026-12-17T18:53:18.094159-08:00"}
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R31/R32", "registration": "df5e1a39ac8", "n": 2000, "overlap": 0, "product": "aae621c0749", "parity": 3398, "enable": false, "time": "2026-12-17T19:04:21.610113-08:00"}
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R33", "jobs": "71679bda6fb", "packets": 4013, "replicas": 202, "expected_fallbacks": 2, "time": "2026-12-17T19:04:58.263063-08:00"}
+{"session": "codex-review-11", "kind": "offline-audit", "check": "R34", "admission": "20c16969370", "batches": 143, "pattern_checks": 16000, "gates_passed": true, "timed_slots": 0, "time": "2026-12-17T19:10:32.121510-08:00"}

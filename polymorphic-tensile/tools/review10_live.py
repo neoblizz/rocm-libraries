@@ -6,6 +6,7 @@ from math import isclose, isfinite
 from pathlib import Path
 import sys
 
+from review9_panel import unpack_plan
 from review10_frontier import REFILL_US, extra, supported
 from review10_gate import audit, batch, blob, load, opening, require, same_arm, sha
 from review10_pool import audit as pool
@@ -68,11 +69,12 @@ def forecast(panel, rows, trace, revision=RESULT):
         require(frozen[field] == parent[field], field)
     for name, digest in parent['adapter'].items():
         require(sha(blob(pin, 'tools/ga3_10/' + name)) == digest, name)
-    plan = json.loads(blob(revision, 'graph/perfwave9/e-plan.json' if panel == 'E' else path + 'plan.json'))
+    plan = unpack_plan(blob(revision, 'graph/perfwave9/e-plan.json' if panel == 'E' else path + 'plan.json'),
+                       blob(revision, path + 'kernels.json') if panel == 'L2' else None)
     methods = frozen['methods']
     require(methods == receipt['methods'] and rows.keys() == frozen['rows'].keys() == receipt['rows'].keys(), panel)
-    supported_cases = supported(panel) if panel in ('F', 'L') else set(rows)
-    if panel == 'L':
+    supported_cases = supported(panel) if panel in ('F', 'L', 'L2') else set(rows)
+    if panel in ('L', 'L2'):
         coverage = json.loads(blob(revision, path + 'coverage.json'))
         require(coverage['forecast_sha256'] == sha(raw) and not frozen['stock_refusals'] and
                 coverage['rows'].keys() == rows.keys(), 'L pricing support')
@@ -93,7 +95,7 @@ def forecast(panel, rows, trace, revision=RESULT):
             charge = 2100 * REFILL_US * extra(row['tiles'], occupancy, parts)
             require(all(isfinite(value) and value > 0 for value in cycles.values()) and
                     isclose(cycles[methods[6]], cycles['F2'] + charge, rel_tol=1e-13), case)
-            if panel in ('G', 'L'):
+            if panel in ('G', 'L', 'L2'):
                 require(isclose(cycles['Fp+M'], cycles['Fp'] + charge, rel_tol=1e-13), case)
             if case not in supported_cases:
                 require(cycles['F1'] == cycles['F0'] and cycles['F2'] == cycles['Fp'], case)
