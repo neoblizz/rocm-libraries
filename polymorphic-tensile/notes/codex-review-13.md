@@ -4436,3 +4436,23 @@ receipts from all four lanes on one monotonic clock before any witness;
 reject missing or stale records and time out safely. Preserve F7 charging
 through the barrier and F8 cutoff from first probe. Require separate output,
 immutable identity and no replacements, and review the actual protocol.
+
+## R294 — E3R-A1 preregistration gate OK
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+At `9b683f1937a` (SHA-256 `ab76de29722c` prefix for `e3r-prereg.md`),
+A1 resolves R292–293. Relayed at 15:07:39 PST. The launch protocol,
+inputs, barrier implementation and steering assignment are **not**
+cleared by this preregistration review.
+
+Prepared `tools/review13_e3.py:summarize` for four replication costs,
+restricted 20/40 prefixes without backfill, and descriptive pooling
+of 8 + 4 intervals, with neither a pooled verdict nor pooled Q3.
+`rank_summary` reports exact zero signs separately; reranks pairs and
+counts undefined resamples. Require 19,800 defined out of 20,000 for
+an interval, using one-based ceiling ranks at 2.5% and 97.5% on the
+defined set. `--self-test` includes ties, a degenerate bootstrap and
+an observed win exactly at restricted position 40. Masked `--run` on
+E3 attempt 2 matched the R290 JSON byte-for-byte; `--posthoc` matched
+R291 with zero tied signs and zero undefined resamples. Ruff passed.

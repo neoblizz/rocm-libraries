@@ -525,7 +525,7 @@ def check_protocol(directory, pin):
     return panel, bench, frozen
 
 
-def replay(directory, pin, *, descriptive=False):
+def read_run(directory, pin):
     panel, bench, frozen = check_protocol(directory, pin)
     run = directory / 'run'
     start, stop = [json.loads((run / name).read_bytes()) for name in ('start.json', 'stop.json')]
@@ -555,6 +555,11 @@ def replay(directory, pin, *, descriptive=False):
         missing.update(failures)
     require(observations.keys() | missing.keys() == set(range(400)) and not observations.keys() & missing.keys(),
             'incomplete accounting')
+    return panel, frozen, costs, observations, missing
+
+
+def replay(directory, pin, *, descriptive=False):
+    panel, frozen, costs, observations, missing = read_run(directory, pin)
     if descriptive:
         return posthoc(panel, observations)
     summary = summarize(panel, observations, costs)
@@ -577,27 +582,40 @@ def spearman(pairs):
     predicted, actual = map(ranks, zip(*pairs))
     covariance = sum(left * right for left, right in zip(predicted, actual, strict=True))
     norm = sqrt(sum(rank**2 for rank in predicted) * sum(rank**2 for rank in actual))
-    require(norm > 0, 'undefined rank correlation')
-    return covariance / norm
+    return covariance / norm if norm else None
 
 
 def posthoc(panel, observations):
     """Steering 15:03:51: descriptive only, never a gate or second primary."""
+    result = rank_summary(panel, observations)
+    require(result['n'] == 195, 'different E3 eligible set')
+    return dict(scope='post-hoc descriptive only', **result)
+
+
+def rank_summary(panel, observations):
     pairs = []
     for index in sorted(observations):
         score = panel[index]['formocast']
         if score['status'] == 'ok':
             pairs.append((log(score['edit_us'] / score['base_us']), observations[index]['ln_ratio']))
-    require(len(pairs) == 195, 'different E3 eligible set')
+    if not pairs:
+        return dict(n=0, rho=None, interval=None, sign_matches=0, actual_zero=0, predicted_zero=0,
+                    actual_median=None, predicted_median=None, undefined=None)
     draw = Random(130304).randrange
-    distribution = sorted(spearman([pairs[draw(len(pairs))] for _ in pairs]) for _ in range(20_000))
+    samples = (spearman([pairs[draw(len(pairs))] for _ in pairs]) for _ in range(20_000))
+    distribution = sorted(value for value in samples if value is not None)
+    defined = len(distribution)
+    limits = None
+    if defined >= 19_800:
+        limits = [distribution[(numerator * defined - 1) // 40] for numerator in (1, 39)]
     predicted, actual = zip(*pairs)
-    return dict(scope='post-hoc descriptive only', n=len(pairs),
+    return dict(n=len(pairs), undefined=20_000 - defined,
+                actual_zero=actual.count(0), predicted_zero=predicted.count(0),
                 sign_matches=sum(left * right > 0 for left, right in pairs),
                 actual_positive=sum(value > 0 for value in actual),
                 predicted_positive=sum(value > 0 for value in predicted),
                 actual_median=median(actual), predicted_median=median(predicted),
-                rho=spearman(pairs), interval=[distribution[499], distribution[19_499]])
+                rho=spearman(pairs), interval=limits)
 
 
 def observation(times):
@@ -661,12 +679,14 @@ def queues(rows):
             for name, order in [('structural', structural), ('formocast', predicted)]}
 
 
-def summarize(rows, observations, lane_ns):
+def summarize(rows, observations, lane_ns, *, campaign='E3'):
     """Observations maps verified indices to observation() outputs; never fill a missing row."""
     require([row['index'] for row in rows] == list(range(400)) and
             len({row['edit_id'] for row in rows}) == 400, 'invalid frozen order')
-    require(set(observations) <= set(range(400)), 'unexpected observation')
-    require(len(lane_ns) == 8 and all(integer(cost) and cost >= 0 for cost in lane_ns),
+    lanes = {'E3': 8, 'E3R': 4, 'pooled': 12}[campaign]
+    allowed = {index for index in range(400) if campaign != 'E3R' or index % 8 in (3, 4, 6, 7)}
+    require(set(observations) <= allowed, 'unexpected observation')
+    require(len(lane_ns) == lanes and all(integer(cost) and cost >= 0 for cost in lane_ns),
             'invalid lane costs')
     differences = []
     wins = set()
@@ -690,12 +710,19 @@ def summarize(rows, observations, lane_ns):
 
     verified = len(observations)
     seconds = sum(lane_ns) / 1e9
-    return dict(q1=primary(differences), verified_formocast=dict(statuses),
-                q2=dict(verified=verified, wins=len(wins), rate=len(wins) / verified if verified else None,
-                        interval=wilson(len(wins), verified), seconds=seconds,
-                        seconds_per_win=seconds / len(wins) if wins else None),
-                q3={name: {limit: capture(order[:limit]) for limit in (40, 80)}
-                    for name, order in queues(rows).items()})
+    result = dict(q1=primary(differences), verified_formocast=dict(statuses),
+                  q2=dict(verified=verified, wins=len(wins), rate=len(wins) / verified if verified else None,
+                          interval=wilson(len(wins), verified), seconds=seconds,
+                          seconds_per_win=seconds / len(wins) if wins else None))
+    if campaign == 'pooled':
+        del result['q1']['verdict']
+        return result
+    limits = (20, 40) if campaign == 'E3R' else (40, 80)
+    result['q3'] = {}
+    for name, order in queues(rows).items():
+        restricted = [index for index in order if index in allowed]
+        result['q3'][name] = {limit: capture(restricted[:limit]) for limit in limits}
+    return result
 
 
 def self_test():
@@ -716,6 +743,16 @@ def self_test():
     require(result['q3']['formocast'][40]['wins'] == 39 and queues(rows)['formocast'][-1] == 0,
             'missing position or abstention')
     require(summarize(rows, {}, [0] * 8)['q2']['rate'] is None, 'no verified rows')
+    subset = {4: observed[4], 79: observed[79]}
+    repl = summarize(rows, subset, [10**9] * 4, campaign='E3R')
+    require(repl['q3']['structural'][20] == dict(wins=1, missing=19, fraction=0.5) and
+            repl['q3']['structural'][40]['wins'] == 2, 'replication prefixes')
+    pooled = summarize(rows, subset, [10**9] * 12, campaign='pooled')
+    require('verdict' not in pooled['q1'] and 'q3' not in pooled and pooled['q2']['seconds'] == 12,
+            'pooled scope')
+    tied = rank_summary(rows, {4: observation([100., 100.] * 5)})
+    require(tied['actual_zero'] == 1 and tied['sign_matches'] == 0 and tied['rho'] is None and
+            tied['undefined'] == 20_000 and tied['interval'] is None, 'rank degeneracy')
     status = dict(start_ns=2, end_ns=10, spans=[])
     require(lane_cost(status, dict(attempts=[dict(start_ns=3, end_ns=7)])) == 7, 'refusal cost')
     stopped = dict(status, state='prebench_refusal', reason='pool on hold')
