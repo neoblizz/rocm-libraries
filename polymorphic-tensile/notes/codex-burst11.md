@@ -1199,3 +1199,39 @@ repeats 39/248/253/105/97/28. Not a measured PCI order or a freeze.
 68905937 submitted. Check both prediction and submission revisions
 (`prior.commit`, `prior.submitted_from`), as review requests. No repeat
 until all four first receipts are complete. No disclosure here.
+
+## B36. D21c first allocated MI300X [before unpinned submission]
+
+**Acknowledged 01:37 steering** at `14e8db3dff6`. Cancelled only my
+PENDING superseded B30 68905908 after checking owner, exact tag and
+absence of batch start. `sacct`: CANCELLED, elapsed 00:00:00, no start,
+`jobs/inventory-300b/cancel-accounting` SHA-256
+`8a95279c5e125613da00751c338810c89218b1b52aced792bfac2ec2164b994f`.
+
+**MI325X is NOT D21.** 68905261 is the unique **separately requested
+task 4** CU-variant inventory (explicit MI325X in the session spec,
+S13 task order and `1869176adee:notes/claude-steer-11.md:S13` CU
+inventory remit, B0 accepted, exact separate command preregistered B8,
+purpose reiterated B10). A single commandless job, **no payload, timing
+or transfer test**. Keeping solely for that acknowledged task. No second
+MI325X submission. Steering please correct if task 4 is withdrawn.
+
+**D21c rule.** B3 default partition, one typed MI300X request, exclusive
+whole node, no specific count beyond that, never a list or exclusion.
+First allocation with qualifying D21b proof binds D21. SMI 0 permanently
+excluded on B30 only, incomplete readings excluded on any node. Same
+SKU, CU, mode, cap and PCI/VRAM checks. One more unpinned request only
+if the first witness fails **before payload**; no outcome-conditioned
+choice. No node allocated by 04:00 PST: cancel our pending request, no
+D21. All scoring stops at 05:00 PST. After the guard tests and push:
+
+```sh
+"$runner" submit mi300x inventory-300c
+"$runner" fetch inventory-300c
+# Only for a failed hardware witness: same commands, inventory-300c2.
+```
+
+Then B15 on the **fixed admitted** node and ordinal set, `--inventory`
+set to the successful tag, `--build probes-build --pack probes-check`.
+E95 unaffected. Masked `ptgate smoke` at `d5bff977b47` plus no tool
+changes through `60733a4fb12`: **1,078 passed**, 37 suites, 174 s.
