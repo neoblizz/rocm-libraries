@@ -13,6 +13,10 @@ orch="$here/polymorphic-tensile/sessions/claude-steer-10/ORCHESTRATOR.md"
 declare -A last
 osum=""
 hb=${PT_HEARTBEAT_S:-0}; nexthb=$(( $(date +%s) + hb ))
+if [ -n "${PT_OBSERVED:-}" ] && [ -f "$PT_OBSERVED" ]; then
+  # Resume from the last tips seen by a previous run, so re-arming does not drop commits.
+  while IFS=$'\t' read -r _ b t; do last[$b]=$t; done < "$PT_OBSERVED"
+fi
 while (( $(date +%s) < end )); do
   for b in "${branches[@]}"; do
     git -C "$here" fetch -q origin "pt/$b" 2>/dev/null || continue
