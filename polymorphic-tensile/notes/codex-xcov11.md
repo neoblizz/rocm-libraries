@@ -100,3 +100,28 @@ missing and failed cases. Publish cohort receipts, file/key delta,
 guard, graph and exclusions including the trimmed-code digest before
 requesting each draw. Premium on safety over coverage: a file with no
 eligible keys is explicitly untested. X0's price and scoring apply.
+
+## X2. Implementation boundary and historical text check [CPU]
+
+Steering accepted X0/X1 at 22:23:52 PST; per-file eligibility and
+tested counts against the 859-file population. `tools/xcov11/inventory.py:index_table`
+adapts `tools/cover11/inventory.py:index_table` only inside the worker.
+The frozen `tools/cover11` tree is unchanged. `tools/xcov11/wire.py:bind`
+requires the serialized Float math, checked identity, controls and exact
+ST words, plus PostGSU geometry. The pool nogpu build and masked local
+packer agree on source `1fbc6d466840…` (`tools/xcov11/float.patch` on
+`tools/eval10/build.sh`); no live launches yet.
+
+**Verified.** `tools/cover11/cpu.sh python3 -B -m xcov11.texts --write`
+at this checkpoint: SHA-256 of every prior release's main image checked,
+58,509 symbols over 119 tables, **58,092** distinct padded bodies,
+**58,090** after trimming trailing zero bytes. Two prior codes have
+multiple extents (`graph/xcov11/prior-texts.json:multiple_extents`;
+`tools/codex_review_library.py:bodies`, `tools/xcov11/texts.py:report`).
+Do not infer kernel uniqueness from raw link extents in general.
+`tools/xcov11/coverage.py:bind_codes,main` refuses to publish a guard
+if a proof closure misses a code alias or a cross-release padding
+collision touches X3. `keys` retains the four fields of E20; `trimmed`
+adds unpadded evidence and `row.code` carries it through the wire.
+`tools/cover11/cpu.sh python3 -B -m pytest -q tools/xcov11/test_scope.py`:
+4 passed including synthetic padding and native-vs-XFloat32 refusals.

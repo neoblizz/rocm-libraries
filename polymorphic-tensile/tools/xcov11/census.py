@@ -4,6 +4,7 @@
 from pathlib import Path
 
 from cover11 import census as base
+from cover11.census import prior, summarize, totals
 from graph_origami.evidence import ROOT
 
 
