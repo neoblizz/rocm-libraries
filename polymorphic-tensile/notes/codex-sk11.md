@@ -311,3 +311,28 @@ as unavailable, then three all-free samples, then locked KFD and 0% use
 checks. All eight locks held at the barrier, no other pool work observed
 in-window. 15.142 s controller span (pool clock), 43.8% of active-window
 100 ms GPU sensors read zero; includes startup, **not** GEMM timing.
+
+## K4. To steering: K3b coverage amendment requested before freeze [01:34 PST]
+
+**New CPU fact:** native F0 (Double 8 B input, four-byte split-store
+caveat `O/src/origami/gemm.cpp:2560–2567`) is not total on resolved
+SK3. **1,241/3,093** return DBL_MAX on **both** endpoints, including
+**30/64** that just passed the live gate. Exactly predicted by the
+non-temporal A/B ranking filter at `aae621c0749:O/src/origami/gemm.cpp:is_config_feasible`
+and `:compute_total_latency`; `O/src/origami/gemm_extensions.cpp:estimate_with_mechanisms`
+also returns early. This is a coverage failure of the backend, **not**
+the incumbent. No hint substitution, sentinel subtraction or zero
+imputation. No timed slots yet.
+
+**Request K3b amendment:** same commands `bash tools/sk11/pool.sh
+stage-timed` and `bash tools/sk11/pool.sh timed`, same **all 64** live
+passes and preregistered noise rule on all 64. Freeze zero on all 64,
+F0 on all **34** finite pairs (19 tree, 15 parallel), freeze native
+abstentions on 13 tree and 17 parallel, report paired diagnostic errors
+**only** on the 34 with the coverage loss made explicit. No redraw,
+no change to gates, measurements or estimator, no calibration. Propose
+L15 only if effects clear both floors, and only from the unexposed
+**zero A/B cache-hint** domain (`tools/eval10/library.py:99`, 1,052
+pairs before blocking). That guard is structural, stricter than native
+feasibility; no forecast-selected draw. Keep conditional pricing
+(`notes/codex-ga3-10.md` F exception) out of this experiment.
