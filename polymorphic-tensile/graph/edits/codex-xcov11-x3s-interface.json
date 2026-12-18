@@ -1,0 +1,126 @@
+{
+  "correctness": {
+    "distinct_texts": 8,
+    "exposed_cases": 8,
+    "failed": 0,
+    "files": 8,
+    "passed": 64
+  },
+  "counts": {
+    "added_source_and_serialized": {
+      "exact_keys": 1723447,
+      "files": 8,
+      "solutions": 9061
+    },
+    "admitted_schedules": {
+      "exact_keys": 1273155,
+      "files": 8,
+      "solutions": 7442
+    },
+    "combined_source": {
+      "exact_keys": 35252196,
+      "files": 131,
+      "solutions": 153998
+    },
+    "eligible_before_exposure": 378750,
+    "grid_serialized": {
+      "exact_keys": 1723492,
+      "files": 14,
+      "solutions": 9094
+    },
+    "no_legal_split": [
+      "PackAHSFull",
+      "PackBFHScalarFull",
+      "PackBFRScalarFull",
+      "PackBHHFull",
+      "PackBHSFull",
+      "PackBRRFull"
+    ],
+    "previous": {
+      "exact_keys": 33528749,
+      "files": 123,
+      "solutions": 144937
+    },
+    "units": "YAML entries, not unique texts. Mapped keys before per-problem guards."
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "exclusions": {
+      "body": 8,
+      "problem": 4,
+      "symbol": 8,
+      "uid": 24
+    },
+    "path": "graph/xcov11/x3s-exclusions.json",
+    "receipts": {
+      "x3sa": {
+        "gate": "64ba448612370fa6e18f30a78ee3b2e8aeeebd116c7501b9642c5130ee6d0a33",
+        "jobs": "146af8bbd46a872b88ab5ea696909bf8a908f47e5daf69f32f2f7fe04c021c4a",
+        "packets": "3abb51c50da024900621c79b24c231e2de0e192b178ec7782a6b64f3fd20874c",
+        "plan": "e830cad4299e54ea10096b4572d8b614abfcddcc6e2c246caaa894d81f7c8211"
+      },
+      "x3sb": {
+        "gate": "2d63202e147fd2153295fafc8e7ab0f2ecba9e4d8e179de70b866207c03e2022",
+        "jobs": "8268dac875ae07cecb03a4e55a0aa7b48b3dcec219f6ea321b7f04764143a08c",
+        "packets": "ab804d0e2cd7b803acefd26368a381715728fc3e6727071d28e2dba167632313",
+        "plan": "569aae08d421cf988d37e86aa275ede88c22d3787223feeb73a9deec31295e0e"
+      },
+      "x3sc": {
+        "gate": "db3cc200f6264670e7a6bb3bef3c1973a58ce00ff2e12895d4bacc6773308ae9",
+        "jobs": "19f0211e84cc2e3239b0dc4c91e4f10e9c7621386c590dbd66b34d67fd8a560f",
+        "packets": "1a85bdf97bf1e7c7ab385712fc33ba04bd41c926c0de09a937ce2ef6422eddcd",
+        "plan": "b2fbc33d2c270c15896ffed541b546b565a5c26755f06ed7cbda024804fd57cc"
+      }
+    },
+    "sha256": "a1f6848e89019801ada70741586ef80813e92a18b544c9fac79339b9deb26a32",
+    "source_sha256": "47396e4cc5b985638a27fcc7967d0b9b2807c9c5721bd4f88de9938c31549505",
+    "supply": "graph/xcov11/x3s-capacity.json",
+    "supply_sha256": "6650878bebe528d0e759fea4320c8465690109ba76428bda1379ca4b1326f128",
+    "unpadded_exclusions": 8,
+    "unpadded_file": "graph/xcov11/x3s-texts.json",
+    "unpadded_sha256": "a9f1846142d47b7253ecb0736330941e4e3a064173ee589b771b07cdf6b54849"
+  },
+  "graph_path": "Exact key -> UID -> serialized USO1 split and helper -> GA -> GRID_FILL, POSTGSU -> TIME",
+  "id": "codex-xcov11-x3s-interface",
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "extension": "x3s",
+      "op": "bind serialized operand, output and epilogue fields"
+    },
+    {
+      "op": "reject unresolved launch or unsupported schedule"
+    },
+    {
+      "op": "cut eligibility on exposure closure; do not substitute"
+    }
+  ],
+  "predicted_delta": {
+    "edit": "gsu_strict prices require a separate, prospective evaluator-bound vector.",
+    "rule": "Same config and packet minus itself. Not a price for a previously refused key.",
+    "unchanged_packet_identity_pct": 0.0
+  },
+  "regime": "MI300X 304 CU; protected ST, same serialized static GA2/GA3 incumbent; pre-swizzled TN, excluding sparse",
+  "schema": "cover11/guard/1",
+  "status": "admission only; correctness measured, no performance labels",
+  "structural_changes": []
+}

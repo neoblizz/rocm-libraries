@@ -1,0 +1,77 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -235 +235 @@
+-        require(post ? bytes == 120 : (bytes == 156 || bytes == 176), "packet length");
++        require(!post && bytes == 176, "static I8 packet length");
+@@ -246,20 +246,11 @@
+-        if(post)
+-        {
+-            address(0, problem.output, 3);
+-            address(8, problem.workspace, 4);
+-            address(16, problem.output, 3);
+-        }
+-        else
+-        {
+-            address(32, problem.left, 1);
+-            address(40, problem.right, 2);
+-            address(72, config.space ? problem.workspace : problem.output, config.space ? 4 : 3);
+-            address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+-            if(bytes == 176)
+-            {
+-                address(124, problem.output, 3);
+-                require(raw[33] || raw[34], "missing synchronizer");
+-                packet[33] = 6;
+-                packet[34] = 0;
+-            }
+-        }
++        address(32, problem.left, 1);
++        address(40, problem.right, 2);
++        require(raw[16] || raw[17], "missing static synchronizer");
++        packet[16] = 6;
++        packet[17] = 0;
++        if(config.arm == 'W')
++            require(!raw[26] && !raw[27], "nonempty zero budget");
++        else
++            address(104, problem.workspace, 4);
++        address(112, problem.output, 3);
++        address(120, problem.output, 3);
+@@ -346,5 +337,4 @@
+-        hipblasLtMatmulPreference_t pref{};
+-        check(hipblasLtMatmulPreferenceCreate(&pref));
+-        uint64_t budget = 256ULL << 20;
+-        check(hipblasLtMatmulPreferenceSetAttribute(pref, HIPBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES,
+-                                                   &budget, sizeof(budget)));
++        require((config.arm == 'Q' || config.arm == 'L' || config.arm == 'W') && !config.parts
++                    && config.mode == 1 && !config.mapping && config.mask == 3 && !config.helper.groups,
++                "not protected static SK");
++        const size_t budget = config.arm == 'W' ? 0 : (256ULL << 20);
+@@ -365 +355,0 @@
+-        if(config.arm == 'Q' || config.arm == 'W')
+@@ -371,0 +361 @@
++            algo.max_workspace_bytes = budget;
+@@ -374,9 +363,0 @@
+-        else
+-        {
+-            int returned = 0;
+-            check(hipblasLtMatmulAlgoGetHeuristic(handle, desc, left, right, output, output, pref, 1, &result, &returned));
+-            require(returned == 1, "no top1");
+-            check(result.state);
+-            identity("PICK");
+-        }
+-        check(hipblasLtMatmulPreferenceDestroy(pref));
+@@ -392,3 +373,3 @@
+-        require(bytes == config.space && bytes <= problem.workspace.bytes, "workspace");
+-        instance->setMaxWorkspaceBytes(bytes);
+-        check(instance->initialize(algo, tuning, bytes ? problem.workspace.ptr : nullptr, true, problem.stream));
++        require(bytes == config.space && bytes <= budget && budget <= problem.workspace.bytes, "workspace");
++        instance->setMaxWorkspaceBytes(budget);
++        check(instance->initialize(algo, tuning, budget ? problem.workspace.ptr : nullptr, true, problem.stream));
+@@ -490 +471 @@
+-    const std::string arch = "gfx942";
++    const std::string arch = "gfx950";
+@@ -501 +482 @@
+-                && properties.multiProcessorCount == 304, "device");
++                && properties.multiProcessorCount == 256, "device");
+@@ -530 +511 @@
+-        Problem problem(rows, cols, depth, batch, layout, format(dtype), format(dest), space);
++        Problem problem(rows, cols, depth, batch, layout, format(dtype), format(dest), 256ULL << 20);
