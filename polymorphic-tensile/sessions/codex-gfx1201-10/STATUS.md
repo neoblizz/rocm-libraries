@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: BENCH
 
 Done
 - Reviewed S9, prior harnesses, branch guidance and handoffs. Base smoke: 751 tests, 0 failed.
@@ -13,17 +13,18 @@ Done
 - Completed 264 primaries at 16:56:31 PST, then 92 replicas by 17:03:05. Replayed 356/356 receipts, all 31 timed postchecks empty and logged. R10: wall spans exceeded monotonic lock spans in 9/31 chunks; no utilization inference.
 - Reproduced the frozen release, scores and measured record; 18 targeted tests passed. Primary difference −.000378, paired 95% [−.002091, +.001807], fails. 12/22 signs, rho .124, 0/55 resolved gains; no S9.4 candidates. Of 21 losses, 15 within between-run floor, 18 within combined floor after the proposed edit.
 - Track 2 at 348a018da33: CPU-only ISA 12.6.0 with borrowed capabilities plus mock host solve; refuse unsupported schedule, partial K, unequal masks, batch drivers, missing column clamp or reducer guarantees. No target pricing. Both tracks ledgered. Smoke 769 passed (31 suites).
+- S8 acknowledged: original primary and CPU refusals accepted. Independently inverted 1,931 mirrored ratios and floors (max error 1.1e-15); 620 raw logs, 93 snapshots match. CPU closure, census, prices, 14 TDM cases, C++ and Python replay pass. Added separate confirmation contract for the original 264; no change to the primary.
 
 Next
-- Complete the per-edit evidence, reproduction and model handoff notes, cross-check arithmetic and CPU closure, then verify smoke and finalize history. Do not rerun the timed panel.
+- S8: repeat 264 under same release with no changes to any arm. In parallel prepare one WGM 8 to 1 test on fresh bodies, release by 18:15, results by 19:45. Finish per-edit notes, handoff, smoke and history checks by 21:30.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T17:07:41-08:00
+Last-updated: 2026-12-17T17:13:45-08:00
 
 Summary:
 Released 9c353c5bb32; 264 primaries + 92 replicas passed (S1/S2/R4/R10).
 No primary win: .014692 vs .015069 zero, 95% gap includes 0. No S9.4 edit.
 15/21 proposed recoveries inside between-run floor; not two-axis qualification.
-gfx1260 structural only, no enablement. Finish documentation and history checks.
+S8: repeat for resolution only; disjoint WGM 8 to 1 second test due next.

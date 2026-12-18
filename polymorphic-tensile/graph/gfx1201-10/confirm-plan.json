@@ -1,0 +1,12 @@
+{
+  "session": "codex-gfx1201-10",
+  "purpose": "S8 full repeat for resolution only, after the failed primary. No new predictor, tuning or second primary test.",
+  "original": "c0fa050da289760d47b8bb3877a1bcdc2bd8656e",
+  "forecasts": "d19955a9e48751e3eaf77bbc88a3b7c3cc98acf4",
+  "release": "d0ac946c7dd3c35622324582206e5cc52ab0354bff68f57889a1ca53b7ae3e6e",
+  "jobs": "f40884dbbab382f785ed9fb4bdadeb9aac384e692fddbc97ba0f13eb2a9fa6a0",
+  "scores": "0de44d198c9fcc3c9defec7c1a0b3f4f2215ff39a1c2d341e1aeec71a0e9187e",
+  "protocol": "8b436413d4f5650602597817d8d369291c626168f0e7c732661cc1f215418d1f",
+  "order": "First 264 jobs in release order, all arms, once each, r000..r263. No substitutions or retries. All packet, per-launch and lock checks unchanged.",
+  "analysis": "Keep first labels and original active hash-replica between terms fixed. Compare single-run threshold crossings (not sufficient below 3%), original S9.3 classifications, full second-pass confirmations using classify, and same-sign above-floor pairs at all sizes. The second pass is the sole confirmation pass for all 264 including the original replica subset; never choose the better repeat. Separate 240 active / 24 controls. No pooling or promotion. Report full-pair between-run term as a sensitivity only."
+}
