@@ -3,11 +3,12 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cpu11 import registration, supply, w2
-from graph_origami.evidence import sha
+from cpu11 import forecast, heldout, registration, supply, w2
+from graph_origami.evidence import parse, sha, verified
 from perfwave9.panel import compact
 
 
@@ -19,6 +20,7 @@ class RegistrationTest(unittest.TestCase):
                          for case in cases.values()]
         self.roster = {case['id']: case for case in self.selected}
         self.proofs = {case['index']: proofs[case['id']] for case in self.selected}
+        self.jobs = plan['jobs']
         self.digest = sha(compact(plan['jobs']))
 
     def check(self, rows):
@@ -46,3 +48,39 @@ class RegistrationTest(unittest.TestCase):
         for key in ('id', *supply.AXES, 'problem'):
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'duplicate W ' + key):
                 self.check([first, dict(second, **{key: first[key]}), *others])
+
+    def test_precommitted_order_skips_conflicting_problems(self):
+        order = [self.roster[key] for key in ('s000', 's003', 's001', 's002')]
+        registration.replay_draw(order, self.roster)
+        with self.assertRaisesRegex(ValueError, 'E46'):
+            registration.replay_draw(self.selected, self.roster)
+        order[1]['problem'] = order[0]['problem']
+        registration.replay_draw([order[0], *order[2:]], self.roster)
+        with self.assertRaisesRegex(ValueError, 'E46'):
+            registration.replay_draw(order, self.roster)
+
+    def test_e46_seeds_and_cross_file_hashes(self):
+        rows = [dict(id=index) for index in range(96)]
+        jobs = [dict(id=index, image='proof') for index in range(96)]
+        frame = dict(rows=rows, seed=1201120, primary=dict(seed=11020), cohort='W',
+                     jobs_sha256=sha(compact(jobs)), cases_sha256=sha(compact(rows)))
+        heldout.check_plan(frame, jobs)
+        for change in (dict(seed=11008), dict(primary=dict(seed=11008)), dict(cohort='GF'), dict(rows=rows[::-1]),
+                       dict(jobs_sha256='other'), dict(rows=rows[:-1])):
+            with self.assertRaises(ValueError):
+                heldout.check_plan(dict(frame, **change), jobs)
+        with self.assertRaisesRegex(ValueError, 'commands'):
+            heldout.check_plan(dict(frame, jobs_sha256=sha(compact(jobs[::-1]))), jobs[::-1])
+        with patch.object(heldout, 'git', return_value=''), self.assertRaisesRegex(ValueError, 'not disclosed'):
+            heldout.clearance()
+
+    def test_forecast_id_map_and_all_comparators(self):
+        rows = list(map(parse, verified(forecast.PRICES, w2.FREEZE).splitlines()))
+        with patch.object(forecast, 'forecasts', return_value=rows):
+            result = heldout.prices(self.selected, self.jobs, self.proofs)
+            self.assertEqual(list(result), list(self.roster))
+            with self.assertRaisesRegex(ValueError, 'binding'):
+                heldout.prices(self.selected, self.jobs[::-1], self.proofs)
+            del rows[0]['contrasts']['B/N']['log_ratio']['issue']
+            with self.assertRaisesRegex(ValueError, 'comparator'):
+                heldout.prices(self.selected, self.jobs, self.proofs)

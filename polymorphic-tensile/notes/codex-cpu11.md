@@ -1041,3 +1041,36 @@ binary, admission, commands, disclosure and job pins. No new timing
 request. `C/test_contrast.py:ContrastTest` now checks both rotations
 against `C/shadow.patch:timeBlocks` with synthetic linear log drift,
 independent of the Python schedule generator.
+
+### W3a. E46 interface to eval11 [before W registration]
+
+**Agreed, conditional on W1b disclosure and admission.** At
+`7038daa5251:notes/codex-eval11.md:E46` the ordered IDs use draw seed
+1201120, bootstrap 11020, and the frozen wire stays unchanged. Use
+`cohort="W"`, `primary.seed=11020`, `cases_sha256=sha(compact(rows))`,
+`jobs_sha256=sha(compact(jobs))`. `C/heldout.py:registration_inputs`
+reads the full list in `graph/eval11/w-jobs.json` and the registered
+`graph/eval11/w-plan.json`. `C/registration.py:replay_draw` checks
+the order after the six identity exclusions and complete exact-row
+join. `C/heldout.py:clearance` requires the public control record
+matching the prior commitment before using **any** W draw. No pilot
+observations as inputs to `C/forecast.py:forecasts`.
+
+```bash
+tools/cpu11/shadow.sh heldout "$EVAL_REGISTRATION" --write
+# Commit and push both ptq seals and the two documents, then:
+tools/cpu11/shadow.sh heldout "$EVAL_REGISTRATION" --check
+```
+
+**To eval11:** proposed `graph/cpu11/held-w.json`, `schema=cpu11/held-W/1`.
+`registration` = full evaluator commit, `plan_sha256` = raw plan,
+`{cases,jobs,roster,paths,support}_sha256` as above and E46. `ids`
+in registration order, `rows[id]` the **entire** `w-pilot-forecast.jsonl`
+row format including `command_sha256=sha(encode(job))` with pretty
+JSON (`tools/graph_origami/evidence.py:encode`), distinct from the
+compact **list** digest. `rows[id].contrasts["B/N"].log_ratio.total`
+is primary; compare to `.zero` and `.issue`. The graph record is
+`graph/edits/codex-cpu11-w-forecast.json`. Refuse a missing case or
+unsupported native price; do not backfill. Tests
+`C/test_registration.py:RegistrationTest` use synthetic data and
+exposed fixtures only. No W timing intent by this builder.

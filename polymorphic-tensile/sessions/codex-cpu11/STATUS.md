@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- W3a E46 conditional forecast CLI ready. 44 masked tests, W1 and W2b freeze replays, Ruff and bash syntax checked. No W draw. E47/E48 seen.
 - W2b graph projection from the original 3a1b9fb43ac pilot prices to the raw counter names listed at B5. 41 focused CPU tests and Ruff checked. Masked ptgate smoke at bcfe9a89a39: exit=0 elapsed=214s; 34 suites, 0 failed; 932 tests passed.
 - E46 confirmed W draw 1201120 and bootstrap 11020, conditional on disclosure. S16 seen. No device work here during the hold.
 - W3 blind binding checks implemented. E22/G1/GF exclusions replayed, 837 candidate keys and 439 linked proofs. 39 masked tests and Ruff checked. No W draw or price.
@@ -36,10 +37,10 @@ Next:
 Blockers:
 - P7 publication barrier while L8 forecast open. Original W1 locked out. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:06:52-08:00
+Last-updated: 2026-12-17T23:10:30-08:00
 
 Summary:
 P7 hold during E45 L8. No W registration until W1b disclosure. First/repeat commitments 98ceebaa3a1.
 Score SHA-256 d18595041a4b2cbc73cab7d4bab86582cd1270e85e31b301dadeb78df8f92934
-E46 W draw 1201120, bootstrap 11020 acknowledged. W3 binding checks ready. No held-out labels here.
+E46 1201120/11020: W3a forecast CLI and held-w.json schema in notes. No W registration or held-out labels here.
 W2b ptq freeze 2e20022af7b6… from the same W2a forecasts. Linux via burst11 only. D22 in force.

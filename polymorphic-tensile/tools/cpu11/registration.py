@@ -7,6 +7,10 @@ from graph_origami.evidence import parse, require, sha, unique, verified
 from perfwave9.panel import compact
 
 
+DRAW = 1201120
+BOOTSTRAP = 11020
+
+
 def catalog():
     raw = verified(support.SUPPORT, forecast.WIRE)
     manifest = parse(raw)
@@ -48,10 +52,27 @@ def commands(selected, cases, proofs, jobs_sha256):
     return jobs
 
 
+def replay_draw(selected, cases):
+    """Validate a published E46 draw against the entire eligible catalog before pricing."""
+    seen = {field: set() for field in (*supply.AXES, 'problem')}
+    count = 0
+    for case in sorted(cases.values(), key=lambda row: sha(compact([DRAW, row['id']]))):
+        if any(case[field] in used for field, used in seen.items()):
+            continue
+        require(count < len(selected) and selected[count]['id'] == case['id'], 'not the E46 draw')
+        for field, used in seen.items():
+            used.add(case[field])
+        count += 1
+        if count == len(selected):
+            return
+    raise ValueError('insufficient independent W cases')
+
+
 def bind(selected, jobs_sha256):
     require(len(selected) == forecast.PRIMARY['n'], 'W requires 96 independent registrations')
     cases, proofs, receipt = catalog()
     jobs = commands(selected, cases, proofs, jobs_sha256)
+    replay_draw(selected, cases)
     for digest in {job['image'] for job in jobs}:
         require(sha((support.MODULES / (digest + '.hsaco')).read_bytes()) == digest, 'wrong private image')
     chosen = {case['index']: proofs[case['index']] for case in selected}
