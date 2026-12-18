@@ -127,21 +127,27 @@ Phase: RESEARCH
   is workspace ample -> zero (removal only, F0 static_region_model); ga4-01 masked packet probe acked with conditions.
   xcov11 DONE verified (replica 2f9043ee8d4 clean, base is an ancestor). Pool idle since 00:26 -> attr11 L6 C/L3 C fillers.
 
+- S25 (00:52): L13 registered (927b0ae0449, 32 X4m incumbents, 5 files) after the frozen L12 withdrawal; my check clean
+  (tcov11 hits only in 3 CPU supply screens); forecast frozen 00:49:05. D27a: X4e redraw cancelled (one key left; FNUZ
+  Equality GA2 untested this phase); L14 = X4p (plain BF16/Half/XF32, GA3 Fp - zero primary). D25d verified by review-12
+  R69-70 (6 generic-name + 1 batch-startup refusal, corrected). codex-sk11 launched 00:48: gfx942 Stream-K GA4 (about
+  61,300 entries outside the frozen interface; S28 P2 third extension), held-out L15 only if ready by 03:15.
+
 ## Next
-- L13 (X4m): predicate binding -> registration -> my disjointness check -> full identity preflight -> forecast -> suite -> replay (seed 11013).
-- L14 (X4e redraw): registered once L13's forecast is frozen; forecast frozen during L13 timing; replay (seed 11014).
-- codex-gfx950-11: ga4-01 packets, build-02, P2 prices, P6 plan; DONE by 05:30. W: D25c gate by 03:30, timing by 05:00 or descriptive.
-- D21 replication receipts (burst11, when the second cluster's MI300X node starts); attr11 fillers and atlas. Pool idle well under 50%.
-- Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
+- L13 (X4m): timing -> digest -> reveal -> my replay (seed 11013) and north-star row.
+- L14 (X4p): registration once L13's forecast is frozen -> my disjointness check -> forecast -> timing -> replay (11014).
+- codex-sk11: CPU census/packets/prices, pool claim ack, exposed timing, L15 proposal by 03:15. codex-gfx950-11: ga4-01, P2, P6; DONE 05:30.
+- W: D25d guard pushed and verified; gate by 03:30, timing by 05:00 or descriptive. D21 receipts when the MI300X node starts.
+- Verdict + phase-12 proposal by 05:30 (draft in progress); finalize-history; DONE 06:00.
 
 ## Blockers
-- None. Disk 72 GB free at 00:33 (D22a floor 50 GB).
+- None. Disk 65 GB free after the sk11 launch (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T00:37:53-08:00
+2026-12-18T00:52:33-08:00
 
 Summary:
-RESEARCH/steering. Replays: L3/L5/L6 PASS vs zero, L4 PASS (Fp8 vs F0), L7 PASS (F2+GA3 vs Fp), L8 PASS (-.232), L11 PASS (Fp8 -.427), L9 PASS (-.379; GA2 F2+GA3 vs F0 tie); A FAIL x2; GF descriptive; L12 refused before timing (illegal K multiples).
-Kernels covered phase 11: 12,919 timed held-out MI300X incumbents from 122 files; logic files 128/859 cumulative (phase 10: 26). L13 next, then L14 (X4e redraw).
-Pool idle 17% since 00:00, 21% since 23:40, 22% since 22:36 (51% since 19:57; phase 10: 89.5%); idle since 00:26 on L12's refusal, attr11 filling. Disk 72 GB.
-Limits: signs no better than "always slower" (wins are removals); counters do not support the pressure clock's mechanism; gfx950's only edit is a GA4 workspace removal (no 1->2). Verdict 05:30.
+RESEARCH/steering. Replays: L3/L5/L6 PASS vs zero, L4 PASS (Fp8 vs F0), L7 PASS (F2+GA3 vs Fp), L8 PASS (-.232), L11 PASS (Fp8 -.427), L9 PASS (-.379; GA2 tie); A FAIL x2; GF descriptive; L12 retired before timing (illegal K multiples).
+Kernels covered phase 11: 12,919 timed held-out MI300X incumbents from 122 files; logic files 128/859 cumulative (phase 10: 26). L13 (X4m) timing next, then L14 (X4p); sk11 opens gfx942 Stream-K.
+Pool idle 17% since 00:00, 21% since 23:40, 22% since 22:36 (51% since 19:57; phase 10: 89.5%). Disk 65 GB. W gate via PCI witness (D25d) by 03:30.
+Limits: signs no better than "always slower" (wins are removals); counters do not support the pressure clock's mechanism; FNUZ Equality GA2 untested; gfx950's only edit is a GA4 workspace removal. Verdict 05:30.

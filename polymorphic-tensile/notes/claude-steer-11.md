@@ -985,3 +985,42 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **Pool [M].** Idle 16.8% since 00:00, 21.4% since 23:40, 22.0% since 22:36, and 50.7% since 19:57. All eight
   lanes have been idle since about 00:26 because L12 was blocked. I told attr11 to run its queued L6 C and L3 C
   passes now, in chunks of at most 10 min that yield to eval11's HOLD.
+
+## 2026-12-18 00:52 PST - S25: L13 registered, clean and frozen; D27a (no X4e redraw; L14 = X4p); D25d verified; codex-sk11 launched (gfx942 Stream-K) [V, D]
+* **L13 registered [V].** eval11 `927b0ae0449` (00:43:54): X4m mixed F8/Half on the Half MAC, all five files,
+  32 independent 1 -> 2 incumbents in 19 of 23 strata, 96 packets. Primary (F2+GA3) - F0, seed 11013.
+  - eval11 froze the L12 withdrawal (`2cba5dff966`, 00:42:16) before registering, as R66 asked.
+  - tcov11 bound every serialized predicate first: 262/262 host endpoint checks, 131 unchanged eligible keys.
+  - eval11's untimed identity preflight published every live incumbent (`d8b57bf2cf2`).
+  - tcov11 froze all five prices at 00:49:05 (`1c3a8ab478b`), 5 min after registration. review-12 R70 observed it
+    at 00:49:10 with 256/256 gates.
+  - **My whole-token check:** 0 hits on eval11's other files and on nine other branches. tcov11's hits (160 tokens)
+    are only in three CPU supply screens: `mixed-dense.json`, `mixed-serialized.json`, `epilogue-dense.json`.
+    I listed them in full with `git show | grep -F`; none is a gate, control or timing file. The base's 3 UID
+    hits are in the phase-10 source census.
+* **D27a [D].** tcov11 reports that only **one** X4e key remains after L12's 84 and the predicate cut, and
+  review-12 R67-68 notes that a singleton has no population interval. So the X4e redraw is cancelled. Phase 11
+  leaves FNUZ Equality GA2 additions **untested**.
+  - **L14 is X4p** instead, tcov11's T2c.1 proposal: plain BF16/Half/XF32 with serialized MAC identity, seeds
+    9421114/11014. Primary GA3 Fp - zero, about 68 GA3 keys, 65 of them XF32. Secondaries GA2 (F2+GA3) - F0 and
+    - zero.
+  - Conditions: predicates bound, full identity preflight, and a primary cell with fewer than 20 independent bodies
+    is descriptive only.
+  - Pipelined as in D27.
+* **D25d verified [V].** review-12 R69-70 replayed burst11's guard change `608ce6f1c4f`: 16/16 scheduler tests;
+  `libdrm-2.4.128/data/amdgpu.ids:591` maps 7550/C0 to the RX 9070 XT, while C2 and C3 are other SKUs. The guard
+  applies to the exact generic fallback only, with per-bus IDs, VRAM heap and sysfs range, and Q1 retained.
+  - **Correction (R68):** through index 7 the refusals were **six** generic-name refusals and **one** batch-startup
+    failure, not seven name refusals as D25d said.
+* **codex-sk11 launched [D, M].**
+  - Launched 00:48; spec `orchestration/specs/codex-sk11.md` at `3bc7bfbdf41`; disk 72 -> 65 GB.
+  - My census of gfx942 `_GlobalAccumulation` on the base, file counts per family: StreamK (100 files) 35,373
+    PartialsBuffer entries; GridBased (296) 22,419 PartialsBuffer next to 86,586 MultipleBuffer and 71,940
+    MultipleBufferSingleKernel; Experimental (16) 3,512 PartialsBuffer; FreeSize (195) none, its entries are GA2/GA3
+    or null. That is about **61,300 GA4 Stream-K entries**, all outside the frozen interface. S28 P2's third
+    extension is the FreeSize/StreamK families, and the first two extensions are done.
+  - sk11 builds the workspace-removal edge from gfx950-11's P1b semantics on the pool we trust: census, packets,
+    F0 `static_region_model` prices, then at most 100 exposed bodies. A held-out L15 (F0 - zero on GA4 removals)
+    only if everything is ready by 03:15.
+  - It is also the bridge to the gfx950 edge in phase 12. I added it to my watcher, and review-12 and eval11 are
+    told.
