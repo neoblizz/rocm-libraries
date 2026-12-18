@@ -33,7 +33,7 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def headroom(minimum=4):
+def headroom(minimum=50):
     check(shutil.disk_usage('/').free >= minimum * 2**30, 'insufficient local headroom')
 
 

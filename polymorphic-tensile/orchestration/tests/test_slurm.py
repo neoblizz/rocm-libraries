@@ -111,6 +111,24 @@ def test_missing_worker_freeze(tmp_path, monkeypatch):
     assert WORKER['execute'](dict(cpu_only=True), 'masked', command) == 0 and Path('launched').exists()
 
 
+def test_inventory_binding(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for key, value in dict(SLURM_JOB_ID='843', SLURM_JOB_NAME='pt-inventory', SLURM_JOB_NUM_NODES='1',
+                           SLURM_JOB_GPUS='0', SLURMD_NODENAME='node', PT_CPU_ONLY='0').items():
+        monkeypatch.setenv(key, value)
+    main = WORKER['main']
+    monkeypatch.setitem(main.__globals__, 'inventory', lambda device: dict(matches=True, idle=True, rocm='7.1.0'))
+    monkeypatch.setitem(main.__globals__, 'admit', lambda record: record.update(binding='checked'))
+    monkeypatch.setitem(main.__globals__, 'execute', lambda *args: pytest.fail('unexpected payload'))
+    monkeypatch.setitem(main.__globals__, 'probe', lambda name, *args: 'Counter_Name: RAW\n')
+    Path('available').write_text('Counter_Name: RAW\n')
+    for device in ('mi300x', 'mi325x', 'gfx1201'):
+        assert main(device, 'inventory') == 0
+        receipt = json.loads(Path('receipt.json').read_bytes())
+        assert ('binding' in receipt) == (device == 'mi300x')
+        assert 'command_sha256' not in receipt and 'returncode' not in receipt
+
+
 def test_refusals(monkeypatch):
     for args in (['submit', 'mi300x', '../other'], ['status', 'x', '--', 'true']):
         with pytest.raises(ValueError):

@@ -253,6 +253,8 @@ def main(device, tag, *command):
             names = sorted(set(re.findall(r'^Counter_Name\s*:\s*(\S+)', counters, re.M)))
             record.update(counters=len(names), inventory_sha256=hashlib.sha256(Path('available').read_bytes()).hexdigest())
             Path('counters').write_text(''.join(name + '\n' for name in names))
+            if device == 'mi300x' and record['rocm'] == '7.1.0':
+                admit(record)
             return 0 if names else 3
         os.environ['PT_JOB_DIR'] = os.getcwd()
         record['command_sha256'] = hashlib.sha256(json.dumps(command).encode()).hexdigest()

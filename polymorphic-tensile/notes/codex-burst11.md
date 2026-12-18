@@ -580,3 +580,76 @@ receipt SHA, not a synthetic hardware receipt. Exclude that allocation
 also at index 6, by the scheduler-reported identity. No manual choice,
 no retry of a timed observation. All B12 thresholds and stops unchanged.
 Twelve targeted scheduler tests passed, including wrong-job negatives.
+
+## B15. D21 command contract and dry replay [no MI300X dispatch]
+
+**Steering.** S14, Q1, R48, E41, D22a and D25c. D22a: keep at least
+50 GB free; `ptslurm:headroom` conservatively requires 50 GiB before
+submit/fetch. 73 GiB reported, 300 MiB private data. Base `18690473d08`
+merged into this branch with a checked union of 88 freezes and 1,663
+ledger entries (`86eaad84384`). No rewriting prior registrations.
+68905411, index 6, also stopped before any payload at the generic
+product guard. Index 7 continues the same rule. Only change to the
+staged worker: commandless MI300X 7.1 inventory should additionally
+obtain Q1 `admit` metadata (no payload), so D21 can bind to actual
+hardware before freezing its first job. No change to W admission.
+
+**Claim.** Do the *already revealed* same-incumbent edit effects
+in E41 reproduce the registered primary contrasts on another Linux
+MI300X node? No new forecast. No use of any pool label, duration or
+noise floor in scoring. The pool cap was 750 W; report the actual
+cap here even if equal. One complete SPX allocation per job, all
+HIP ordinals, same opaque node and bus mapping throughout a panel,
+private B3 userspace and B9 builds. No hardware changes. The 10 min
+limit stands. No retries on dispatched cases. Preserve interruptions
+and do not score an incomplete panel.
+
+**Commands.** After the pending B0 MI300X smoke finishes, B3 private
+`inventory-cdna` with no command, require complete Q1. For each panel
+in order A, L3–7 (lowercase `key`), `action=gate,aa,st` sequentially.
+Stage `tools/burst11/{d21,w}.py`. Run the generator and audit in the
+B4 eval11 export under its masked `tools/gfx1201_10/cpu.sh`, with
+`register` the absolute path to `tools/burst11/d21_register.py`.
+
+```sh
+tag=d21-$key-$action
+plan=graph/burst11/$tag.json
+(cd "$DATA/snap3/eval11/polymorphic-tensile" && tools/gfx1201_10/cpu.sh "$register" "$panel" "$action") > "$plan"
+orchestration/bin/ptq freeze "$plan"  # commit and push before each submission
+PT_SLURM_NODE=$(cat "$DATA/jobs/inventory-cdna/out/node") PT_SLURM_CPUS=12 "$runner" submit mi300x "$tag" \
+  --freeze "$plan" -- python3 -B ../../stage/d21.py "$panel" "$action"
+"$runner" fetch "$tag"
+(cd "$DATA/snap3/eval11/polymorphic-tensile" && tools/gfx1201_10/cpu.sh "$register" "$panel" "$action" --check)
+```
+
+**Done.** `tools/burst11/d21.py:controls,clone` selects eight cases
+per device, smallest SHA-256 of `D21:` + case ID within each original
+`a427478d19f:tools/perfwave9/worker.py:partition` shard. For A/A only,
+copy S exactly into T (arm label excepted), force original ordinal.
+All A/A and unmodified S/T gates first. Four patterns, two fills,
+identical serialized binding, gates and fingerprints on timing; A/A
+also requires identical S,T gate outputs. A/A timed on that device
+**before** S/T, every clone repeated. Fix the node floor as nearest-rank
+90th percentile of absolute clone log ratios across all first and repeat
+observations, and each device floor as max(node, device-specific same
+statistic). Seal the receipts and floors before S/T. Report an additional
+conservative resolution count: require the original resolution flag and
+absolute log ratio strictly above that device floor, including repeat for
+small effects. This can never remove a case from a registered primary.
+
+`d21.py:run_set,bus_map` use original `worker.batch` (blind gate ≤16),
+`worker.dispatch` (timed ≤24, first all then barrier, only registered
+replicates for S/T), with verified actual ordinal and PCI address,
+never SMI index. Read all transcripts with E41's `eval10.gate.transcripts`
+and `perfwave9.trace.validate`, then `eval11.audit.labels` and
+`eval11.score.evaluate` on new observations only; use unchanged
+`release.rows`, seeds, 10,000 draws, first-pass denominator. No cross-node
+timing comparisons. Steering independently replays the primaries.
+
+**Offline verified.** Under the masked E41 reader, `trace.decode` of
+all 8,587 prospective clones preserves the original S identity, launch
+list and workspace in both arms. With eight logical devices, A,L3–7
+S/T gate batches are 33/181/181/131/120/25, timed including repeats
+42/278/275/106/92/25 (`d21.py:schedule`). Not packer, eligibility or
+measurement evidence. Sixteen targeted tests passed, including reversed
+physical order, bad PCI address, missing ordinal and no-payload inventory.
