@@ -313,3 +313,21 @@ Real score replay remains outstanding.
 secondary M−unmodified F2 in each panel, pooled and by cell, same seeds.
 Do not promote that comparison to either primary. Embargo scan at steering
 `8495b828ab7` and reviewer `bf12747ca98`, other tips as R12: unchanged.
+
+## R14 — pool archive rehearsal and interim history
+
+`python3 -B tools/review10_pool.py` independently checked the exposed C2
+archive underlying `95deed8677a:tools/eval10/rehearse.py:replay` against
+`117f0c31d76:graph/perfwave9/c-C.json`. Eight ptq start/exit pairs bound
+to the committed seal, 750 W cap, SKU and clocks, 49 batch hashes, 512
+primaries and 52 same-device repeats. Last primary batch end to first
+replica batch start: 103 ms across the pool. Recomputed dispatch-to-end
+255.870 s, 21.3106% zero utilization samples, local bracket half-width
+96 ms. This exercises archive accounting, **not** E or F execution.
+
+`tools/review9_history.sh codex-review-11 codex-eval10 codex-ga3-10
+codex-gfx1201-10 claude-steer-10 handoff-origami-mechanisms`: zero flags
+at `01a3ca8d6b0`, `95deed8677a`, `1d85937ff19`, `28dfa5bdbb0`, `058ec7bade5`,
+`8ab4e9170f8` respectively. Embargo rescan unchanged. Still no simultaneous
+E and F forecast observed as of the 17:03:40 PST fork poll. S2-isolated
+`orchestration/bin/ptgate smoke`: exit 0, 30 suites, 751 tests in 155 s.
