@@ -1,0 +1,80 @@
+--- events.cpp
++++ events.cpp
+@@ -178 +178,2 @@
+-static void timeBlocks(std::vector<Packet>& packets, unsigned calls, Prepare prepare, Verify verify)
++static void timeBlocks(std::vector<Packet>& packets, unsigned calls, Prepare prepare, Verify verify,
++                       const std::array<unsigned, 6>& order)
+@@ -188 +189 @@
+-            unsigned arm = (block + (block < width ? position : width - position)) % width;
++            unsigned arm = order[(block + (block < width ? position : width - position)) % width];
+@@ -190 +191 @@
+-            require(calls == 1, "one readback per replay");
++            require(calls <= 1, "one readback per replay");
+@@ -197,0 +199,7 @@
++            if(!calls)
++            {
++                packet.replay();
++                verify(arm);
++                std::printf("SAMPLE %u %u %u\n", block, slot, arm);
++                continue;
++            }
+@@ -228 +236 @@
+-    require(std::cin && arms == 2 && traversal == 0x08010008 && height && height < rows
++    require(std::cin && arms == 5 && traversal == 0x08010008 && height && height < rows
+@@ -230 +238,3 @@
+-    const uint32_t editedTraversal = (traversal & 0xffff0000U) | 1;
++    const bool counters = std::getenv("PT_W_COUNTERS");
++    require(!counters || (!calls && !std::getenv("PT9_EVENTS")), "profile outside event runs");
++    const std::array<uint32_t, 5> words{traversal, 0x08010001, traversal, traversal | 16U, 0x08010001};
+@@ -315,4 +325,15 @@
+-    require(trials[0].tag == "on" && trials[1].tag == "wgm1" && trials[0].axes == trials[1].axes
+-                && trials[0].word == std::stoul(argv[12]) && trials[1].word == trials[0].word
+-                && !trials[0].module && !trials[1].module,
+-            "endpoint words");
++    const std::array<std::string, 5> labels{"N", "B", "G", "H", "J"};
++    for(unsigned arm = 0; arm < arms; ++arm)
++    {
++        auto& trial = trials[arm];
++        require(trial.tag == labels[arm] && trial.word == std::stoul(argv[12]) && trial.axes == 3
++                    && bool(trial.module) == (arm == 2), "endpoint design");
++        if(arm >= 2)
++            trial.image = trials[2].image;
++    }
++    std::array<unsigned, 6> order{};
++    for(auto& arm : order)
++        std::cin >> arm;
++    auto sorted = order;
++    std::sort(sorted.begin(), sorted.end());
++    require(std::cin && sorted == std::array<unsigned, 6>{0, 1, 2, 3, 4, 5}, "arm permutation");
+@@ -348 +369,6 @@
+-                std::memcpy(current.bytes.data() + 8, &editedTraversal, sizeof(editedTraversal));
++                if(arm >= 2)
++                {
++                    require(trials[2].function && trials[2].function != current.function, "module isolation");
++                    current.function = trials[2].function;
++                }
++                std::memcpy(current.bytes.data() + 8, &words[arm], sizeof(words[arm]));
+@@ -362 +388 @@
+-                            && current.word(8) == (arm ? editedTraversal : traversal)
++                            && current.word(8) == words[arm]
+@@ -376 +402,7 @@
+-                require(current.sameLaunch(packets[0]) && current.word(8) == editedTraversal
++                Packet native = current;
++                if(arm >= 2)
++                {
++                    require(current.function == trials[2].function, "different shadow function");
++                    native.function = packets[0].function;
++                }
++                require(native.sameLaunch(packets[0]) && current.word(8) == words[arm]
+@@ -425 +457 @@
+-    if(calls)
++    if(calls || counters)
+@@ -436,2 +468 @@
+-        for(unsigned cycle = 0; cycle < 3; ++cycle)
+-            timeBlocks(packets, calls, prepare, verify);
++        timeBlocks(packets, calls, prepare, verify, order);
+--- staging.hpp
++++ staging.hpp
+@@ -16 +16 @@
+-        if(tag == "panel" || tag == "strip")
++        if(tag == "G")

@@ -131,6 +131,26 @@
     "sha256": "6b464d5b3f93ca776f0d19d19b1e137b8cfeef6f87410893506fe4ddbfa66440",
     "time": "2026-12-17T22:19:01.867236-08:00"
   },
+  "polymorphic-tensile/graph/cpu11/held-w.json": {
+    "sha256": "5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef",
+    "time": "2026-12-18T01:09:11.437108-08:00"
+  },
+  "polymorphic-tensile/graph/cpu11/w-linux-resolution.json": {
+    "sha256": "49ce401c3ee9194b542cb48e89d297fc0b78ec6db8b6933a90fcdf1d3802eef1",
+    "time": "2026-12-17T23:44:24.613997-08:00"
+  },
+  "polymorphic-tensile/graph/cpu11/w-pilot-forecast.jsonl": {
+    "sha256": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
+    "time": "2026-12-17T22:26:24.958771-08:00"
+  },
+  "polymorphic-tensile/graph/cpu11/w-pilot.json": {
+    "sha256": "0574c716fa2429a241b05f63e874e6aa2a6efdcdc807cd616b66519779354de9",
+    "time": "2026-12-17T22:26:24.844310-08:00"
+  },
+  "polymorphic-tensile/graph/cpu11/w1b-release.json": {
+    "sha256": "fd228a6084769a70e4a95f1f6126ad9d38d9f66e8c30469e91cd2483eaf12431",
+    "time": "2026-12-17T22:48:37.530972-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-add11-dram-forecast.json": {
     "sha256": "bc2c9d9c8ea6801b7d33b5c5fececc4c10cf68902e73b249963ccf32378cc1c4",
     "time": "2026-12-17T20:40:41.703993-08:00"
@@ -150,6 +170,18 @@
   "polymorphic-tensile/graph/edits/codex-add11-traffic-forecast.json": {
     "sha256": "640b2bd5a3a9b700507b7312ab551b87254f03a054c254b45b5d8951bcda6649",
     "time": "2026-12-17T20:17:12.239132-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cpu11-w-forecast.json": {
+    "sha256": "580618afc6984305bdbc1f4af330c171b0fc457f29530d4d36c0201716ce983d",
+    "time": "2026-12-18T01:09:11.488721-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cpu11-w-linux.json": {
+    "sha256": "2e20022af7b64a866db01c80ca0e13cc32a8b5262f6793ae61cb2ffbd91158ec",
+    "time": "2026-12-17T23:06:22.460256-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cpu11-w-pilot.json": {
+    "sha256": "01ffcf0ea655ce98ddb8c999892960255ada3bf699cd561448391574948d5428",
+    "time": "2026-12-17T22:26:25.072786-08:00"
   },
   "polymorphic-tensile/graph/edits/codex-ga3-10-attribution.json": {
     "sha256": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
