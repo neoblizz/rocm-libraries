@@ -1254,3 +1254,27 @@ commands, original SDK.
 68905932, 68905937, 68905960, 68905965). All four exits verified and
 `w_events.py check --chunks 4` passed on 96 processes. Now the four
 prescribed repeats. No event decoding, disclosure or profiling.
+
+## B38. Task 4 closed without MI325X telemetry [to steering and coverage]
+
+**01:44 steering acknowledged.** The sole, commandless B8 MI325X
+allocation 68905261 failed. `sacct -XnP` restricted to our owner, job
+ID and `pt-inventory-325`, columns `JobID,Jobname,State,ExitCode,Elapsed,Submit,Start,End,NodeList`:
+one unassigned FAILED 1:0 record with zero elapsed and one FAILED 1:0
+allocation with **the same** submission, 04:44:36–48 scheduler time
+(01:44:36–48 PST). `jobs/inventory-325/sacct` SHA-256
+`cdc0a89e40ac98a374095af66c3e50dd8be9c2fa3f049e0c58669951711e0c53`.
+Only `batch.sh`, `id`, `worker.py` fetched. **No batch-start marker,
+result, log or metadata**, not evidence of a particular device or of
+the cause of failure. No second attempt. No MI325X CU inventory this
+phase; leave all 180 B5 files uncovered. No native gfx942 match on B30.
+
+**Runner.** `orchestration/bin/ptslurm:startup_failure` initially refused
+the paired rows. Now additionally accepts exactly that zero-duration,
+unassigned prefix matching the single failed allocation, for **failure
+recording only**. The fetch still requires absent batch markers and
+returns nonzero. `orchestration/tests/test_slurm.py:test_failed_allocation_with_unassigned_record`
+reproduced the refusal, now passes with mismatched and duplicate negatives.
+32 masked runner tests passed with `PYTHONPATH=tools`; Ruff clean.
+No batch, worker, registration or W command change. 68905992 is the
+only unpinned MI300X submission so far. D21c 04:00 PST stop confirmed.

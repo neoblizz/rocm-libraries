@@ -166,10 +166,15 @@ fi
 def startup_failure(result, job, tag):
     if '|' not in result:
         return False
-    fields = result.split('|')
-    check(len(fields) == 9 and fields[:3] == [job, 'pt-' + tag, 'FAILED'] and '\n' not in result
+    rows = result.split('\n')
+    fields = rows[-1].split('|')
+    check(len(fields) == 9 and fields[:3] == [job, 'pt-' + tag, 'FAILED']
           and re.fullmatch('[1-9][0-9]*:[0-9]+', fields[3])
           and re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_.-]*', fields[-1]), 'unexpected scheduler receipt')
+    if len(rows) > 1:
+        unassigned = fields[:4] + ['00:00:00', fields[5], 'None', fields[5], 'None assigned']
+        check(len(rows) == 2 and rows[0].split('|') == unassigned and fields[6] != 'None',
+              'unexpected scheduler receipt')
     return True
 
 

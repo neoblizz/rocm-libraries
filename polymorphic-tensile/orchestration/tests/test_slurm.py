@@ -67,6 +67,20 @@ def test_startup_failure():
             detect(unexpected, '812', 'guard')
 
 
+def test_failed_allocation_with_unassigned_record():
+    detect = CLI['startup_failure']
+    head = '812|pt-guard|FAILED|1:0|'
+    submitted = '2026-12-18T02:27:08'
+    empty = head + f'00:00:00|{submitted}|None|{submitted}|None assigned'
+    failed = head + f'00:00:12|{submitted}|2026-12-18T04:44:36|2026-12-18T04:44:48|node'
+    assert detect(empty + '\n' + failed, '812', 'guard')
+    for other in (empty.replace('812', '813'), empty.replace('guard', 'other'), empty.replace('1:0', '0:0'),
+                  empty.replace('02:27:08', '02:27:09'), empty.replace('None assigned', 'node'),
+                  empty.replace('00:00:00', '00:00:03'), empty + '\n' + empty):
+        with pytest.raises(ValueError, match='scheduler receipt'):
+            detect(other + '\n' + failed, '812', 'guard')
+
+
 def test_exclusion(monkeypatch):
     monkeypatch.setenv('PT_SLURM_EXCLUDE', 'excluded')
     assert '--exclude=excluded' in CLI['options']('gfx1201', 'qualification')
