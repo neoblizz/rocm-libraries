@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV B0@REV AB@REV] | PANEL ...]."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... EQ@REV B0@REV AB@REV S04@REV BOUND@REV X3@REV] | PANEL ...]."""
 
 from collections import Counter, defaultdict, deque
 import json
@@ -15,6 +15,53 @@ from review11_sk import FIELDS, compact, uid_number
 
 def identities(row):
     return dict(uid=str(uid_number(row['uid'])), **{field: row[field] for field in FIELDS[1:] if field in row})
+
+
+def matching_bound(edges):
+    neighbors = defaultdict(set)
+    for component, problem in edges:
+        neighbors[component].add(problem)
+    assigned = {}
+
+    def augment(component, visited):
+        for problem in neighbors[component]:
+            if problem in visited:
+                continue
+            visited.add(problem)
+            if problem not in assigned or augment(assigned[problem], visited):
+                assigned[problem] = component
+                return True
+        return False
+
+    for component in neighbors:
+        augment(component, set())
+    return len(assigned)
+
+
+def slurm_bound(pin, group, prior, links, ledger):
+    report = json.loads(blob(pin, f'graph/codex-sweep12s/{group.lower()}-supply.json'))
+    require(report['after'] == group and report['history']['after'] == prior, 'wrong supply cutoff')
+    blocked = set().union(*ledger.values())
+    joint = set()
+    for wire in ('x1', 'x3f'):
+        source = blob(pin, f'graph/eval12/{wire}-d27.json')
+        receipt = report['classes'][wire]
+        raw = (Path.home() / f'pt-data/codex-eval12/{wire}-eligible.json').read_bytes()
+        require(sha(compact(json.loads(source))) == receipt['source'] and
+                sha(raw) == json.loads(source)['eligible_sha256'], 'D27 source drift')
+        edges = []
+        for row in json.loads(raw):
+            if sha(row['logic_file'].encode())[0] not in digits(group):
+                continue
+            component = set(identities(row).values()) - {row['problem']}
+            close(component, links)
+            if component.isdisjoint(blocked) and row['problem'] not in blocked:
+                edges.append((min(component), row['problem']))
+        counts = len(edges), len({key for key, _ in edges}), len({key for _, key in edges})
+        require(counts == (receipt['leads'], receipt['components'], receipt['problems']), 'supply counts')
+        print(wire, counts, 'component-problem bound', matching_bound(edges))
+        joint.update(edges)
+    print('joint component-problem bound', matching_bound(joint))
 
 
 def ab_candidates(pin, prior):
@@ -63,6 +110,37 @@ def controls(pin):
             plans[0]['additions'] == dict(entries=232, sha256=sha(aliases)) and len(json.loads(aliases)) == 232,
             'control closure')
     return rows, json.loads(aliases), plans[0]
+
+
+def equality_supply(pin):
+    registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    rows = []
+    for tag in ('eqf', 'eqs'):
+        name = f'graph/edits/codex-cov12-{tag}.json'
+        edit = blob(pin, name)
+        require(sha(edit) == registry['polymorphic-tensile/' + name]['sha256'], 'Equality freeze')
+        evidence = json.loads(edit)['evidence']
+        raw = blob(pin, evidence['supply'])
+        frame = json.loads(raw)
+        require(sha(raw) == evidence['sha256'] and frame['inputs'] == evidence['inputs'] and
+                frame['counts'] == evidence['counts'] and not frame['registration'], 'not frozen supply')
+        for path, digest in frame['inputs']['p1'].items():
+            require(sha(blob('671aebfb541', path)) == digest, 'X3 price source')
+        proof = frame['inputs']['proofs']
+        for field in ('plan', 'jobs', 'gate', 'joint', 'packets'):
+            suffix = 'tsv' if field == 'packets' else 'json'
+            require(sha(blob(pin, f'graph/codex-cov12/{tag}-{field}.{suffix}')) == proof[field], 'control ' + field)
+        cohort = frame['rows']
+        require(len(cohort) == frame['counts']['unique'] and {row['id'] for row in cohort} ==
+                frame['packet_hashes'].keys() and set(proof['exposed_F0']).isdisjoint(frame['packet_hashes']),
+                'X3 packet coverage')
+        for row in cohort:
+            owner = 'codex-sweep12' + ('p' if sha(row['logic_file'].encode())[0] in '01234567' else 's')
+            require(frame['files'][row['logic_file']]['owner'] == owner and
+                    (row['wire'], row['ga'], row['natural'], row['parts']) == ('x3' + tag[-1], 2, 1, 2),
+                    'X3 partition or regime')
+        rows.extend(cohort)
+    return rows
 
 
 def physical(pin, covered):
@@ -402,12 +480,19 @@ def audit(revision, *panels):
                 continue
             require(expand() == receipt['closed'] and {key: len(values) for key, values in ledger.items()} ==
                     receipt['counts'], 'before controls')
+        elif panel.startswith('BOUND@'):
+            previous = panels[panels.index(panel) - 1].split('@')[0]
+            require(previous.startswith('S') and previous[1:].isdigit(), 'expected preceding Slurm panel')
+            slurm_bound(panel.split('@')[1], previous, expand(), links, ledger)
+            continue
         elif panel.startswith('AB@'):
             rows = ab_candidates(panel.split('@')[1], expand())
-        elif panel.startswith('X1F@'):
+        elif panel.startswith(('X1F@', 'X3@')):
             require(panels[:2] == ('--reserved', '--sg2') and panels[-1] == panel and panels.count(panel) == 1,
                     'test supply last, never register it')
-            rows = physical(panel.split('@')[1], artifact('eval12/mi300x-coverage')['files'])
+            pin = panel.split('@')[1]
+            rows = (equality_supply(pin) if panel.startswith('X3@') else
+                    physical(pin, artifact('eval12/mi300x-coverage')['files']))
         elif '@' in panel:
             require(panels[:2] == ('--reserved', '--sg2'), 'need both reservation lists')
             group, pin = panel.split('@')
@@ -423,7 +508,16 @@ def audit(revision, *panels):
             jobs = json.loads(blob(pin, stem + 'jobs.json'))['jobs']
             require(jobs.keys() == {row['id'] for row in rows}, 'jobs')
             partition(current, jobs)
-            if any(row.get('allocation') == 'X1-F' for row in rows) or 'C9' in current['history']:
+            if group == 'P15':
+                prior = current['history']
+                require(expand() == prior['after'] and prior['C20'].startswith('a84d2f33630'), 'C20 prior')
+                packed_offer = blob(prior['C20'], 'graph/codex-cov12/supply-eqs.json')
+                expected = [row for row in equality_supply(prior['C20']) if row['wire'] == 'x3s' and
+                            sha(row['logic_file'].encode())[0] in digits(group)]
+                hashes = json.loads(packed_offer)['packet_hashes']
+                require(sha(packed_offer) == prior['supply'] and expected == rows and len(rows) == 16 and
+                        all(job['packets_sha256'] == hashes[case] for case, job in jobs.items()), 'C20 draw or packets')
+            elif any(row.get('allocation') == 'X1-F' for row in rows) or 'C9' in current['history']:
                 physical_draw(current, jobs, artifact('eval12/mi300x-coverage')['files'], ledger)
             elif group.startswith('S') and int(group[1:]) >= 3 and current['extensions'] == ['x1']:
                 require(expand() == current['history']['after'], 'pre-draw closure')
@@ -441,8 +535,9 @@ def audit(revision, *panels):
             close(component, links)
             require(seen.isdisjoint(component), 'transitive overlap: ' + row['id'])
             seen.update(component)
-        if panel.startswith('X1F@'):
-            print(panel, len(rows), 'supply only, disjoint; no new files or registrations')
+        if panel.startswith(('X1F@', 'X3@')):
+            print(panel, len(rows), 'in', len({row['logic_file'] for row in rows}),
+                  'files, disjoint supply only; no new coverage or registrations')
             continue
         if panel.startswith('AB@'):
             print(panel, 'exclude', rows[0]['id'], 'unregistered', rows[1]['id'])

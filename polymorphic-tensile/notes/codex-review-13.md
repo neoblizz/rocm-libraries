@@ -1550,3 +1550,117 @@ Masked `aa2e37543e5`, `python3 -B -m sign12.identity` reproduces
 binds 36 tables and 1,000 original rows. Not a live gate, forecast
 or exposure proof at seal. Include R102 and subsequent registrations
 before release. R101–104 relayed to steering, sign, sweeps and builders.
+
+## R105 — S03 first passes, S04 gate and price only
+
+R78 command `15c63fc5ca1` with `timed S03`, `python3 -B tools/review12_score.py
+15c63fc5ca1 S03`. Job 624113, all eight bus witnesses, 232 batches,
+221 clock samples, 120.358 s push margin. Seal `5c19dda889e` pushed
+08:39:44, reveal `15c63fc5ca1` 08:40:51 PST. Digest `3ca0688a76b7`,
+1,200 firsts + 121 repeats. P1 − zero −.321415 [−.341452,−.302317],
+F0 − zero −.308045 [−.327224,−.287252]. P1 predicted the **only**
+resolved gain but also called 13 losses and one unresolved: 1/15,
+1,186 strict hits vs 1,198. D19 n=18 −.045478 [−.130291,+.011884]
+descriptive. `graph/codex-sweep12s/s03-trace.json:utilization`: 17.78%
+mean busy, 16.67% zeros in 1,776 samples 08:37:22–08:39:13 PST only.
+R97 count + 1,200 = 39,412 distinct firsts, still 150/859 files.
+
+R78 command `87c50c671fc` with `gate S04`, job 624114. All eight
+PCI/revision witnesses, `ca90fd8b2e3e`, 1,200 pairs, 147 batches,
+121 clock samples, 28.659 s after publication (untimed). `python3 -B
+tools/review12_release.py 5fd69ed9828 S04` matches `9ae522824584`,
+121 repeats, D19 22/392. No timing credit.
+
+## R106 — 920 X1 components permit at most 887 pairs
+
+Append `BOUND@971c0273581` to R102. `tools/review12_exposure.py:slurm_bound,matching_bound`
+at `dbaa916b9191` rebuilds both `graph/eval12/{x1,x3f}-d27.json`
+eligible rosters on the 8–f shard after S04. Require one use of each
+closed component **and** each problem. On that bipartite graph, count
+maximum matching by augmenting paths, not just distinct components.
+No prices, kernel choice, schedule or registration. Cross-check with
+masked `971c0273581`, snapshot refs reset to `graph/codex-sweep12s/s04-supply.json:history.tips`
+inside the scratch repository only, `tools/sweep12s/register.py:closure`,
+`tools/eval12/screen.py:components`, `scipy.sparse.csgraph.maximum_bipartite_matching`:
+
+| Class | Leads | Components | Problems | Matching upper bound |
+|---|---:|---:|---:|---:|
+| X1 | 1,101 | 920 | 1,057 | 887 |
+| GridBased X3f | 1,267 | 364 | 1,241 | 364 |
+| Joint | 2,368 | 1,284 | 2,290 | 1,250 |
+
+`5fd69ed9828:notes/codex-sweep12s.md:S17`'s 882 preview is therefore
+within five of this X1 bound. Do **not** redraw. Caps, gates and new
+exclusions can lower it; not an availability estimate. Excludes the
+new Equality supply and structural-only X4p. Not a new file count.
+
+## R107 — C20 seven controls, 28 possible offers; AB still a control
+
+Masked `a84d2f33630`, `python3 -B -m cov12.eqgate audit TAG` and
+`orchestration/bin/ptq check-frozen graph/edits/codex-cov12-TAG.json`
+for eqf, eqs. Replayed 8 and 48 untimed checks. `python3 -B -m
+cov12.eqsupply eqf eqs` reproduces `6c32b9b70c92` / `70d8a6b3dab5`,
+two `tools/cov12/test_eqsupply.py` passes. 6 + 91 D27 pairs minus 29
+component and 40 problem collisions = 4 Float + 24 packed. Append
+`X3@a84d2f33630` to R106: `tools/review12_exposure.py:equality_supply,audit`
+recloses all 28 after AB and S04 (later than C20's `f20800aeb11f`),
+no conflicts. 16 pool, 12 Slurm, seven potentially new files, **none**
+credited from supply. Preserve the separate Equality adapter.
+
+Masked `37aca452b30`, `python3 -B -m cov12b.control jobs` reproduces
+`1eb26d76216e` packets, `6f1e161d1568` jobs, `6095d09bfd80` frozen edit
+(`ptq check-frozen graph/edits/codex-cov12b-ab.json`). Its F0 +10.4395%
+is a forecast for an exposed correctness control, not a measurement.
+
+## R108 — first four X3 Equality files measured, not all seven
+
+Append `P15@f2294bb1c29` to R106 (not to the supply-only R107).
+`tools/review12_exposure.py:audit` reproduces the 16 C20 rows in order,
+every packet hash and closure `31eea6428e18`. Masked `947a1d3d557`,
+`python3 -B -m eval12.pool audit P15 ~/pt-data/codex-sweep12p/p15-blind1`:
+`6b388d5bb499`, 16 pairs, 13 batches. `tools/review12_release.py:audit`
+now requires the pinned x3s Equality GA2 1→2 F0 path for P15. No D19.
+
+`tools/review12_raw.sh 901c6969858 P15`: `7d5886cf8b0e` published
+08:42:57 PST, ≥79.636 s margin, `4db91a9fd57` sealed 08:44:31 before
+public push `901c6969858` at 08:44:59. `9a27d9639c4a` 16 firsts + two
+repeats. P1 = F0, gap vs zero −.085433 [−.237746,−.024792]. 0/3 gain
+calls, **undefined** recall (no gains), 13 vs 16 strict hits.
+`graph/codex-sweep12p/p15-score.json:windows` covers just 2.148 s from
+08:44:16 PST: 10.11% mean busy, 19.05% zeros. Union of both sweeps'
+`coverage.json:files` at this pin and `15c63fc5ca1` is 154/859.
+Count separately from timing: 20,371 prior + 15,457 pool + 3,600
+Slurm = **39,428** distinct firsts. Remaining 12 C20 offers not counted.
+
+## R109 — T0 accounting and B1AB untimed proof
+
+Masked `a09bd8336ab`, `python3 -B -m cov12.summary` reproduces
+`923f29e61553`, C21's 716 paths = 557 refused + 145 delegated + 14
+supplied; 28 C20 components, no collisions **before P15**. Not 14
+additional files on top of 154. Masked `459cbfe050a`, `python3 -B -m
+cov12b.gate audit 7` reproduces `06e3777a0eea`, 8/8 across S/T patterns
+on the sole R102 control (`tools/cov12b/gate.py:main`,
+`tools/cover11/coverage.py:check_gate`). No timing, no general S=T claim.
+
+## R110 — G0 replayed; G1b is a new hypothesis
+
+`tools/review12_snapshot.sh dae2aa9e306 env PYTHONPATH="tools:$HOME/pt-data/codex-busyrate9/native/py" python3 -B -m sign12.diagnose`
+exactly regenerates `2a1e96f9a105`: 27,835 exposed records, not new
+evidence on SG2. `graph/codex-sign12/diagnosis.json:sg_bills` places
+all 26 missed GA3 removal gains at g2; false calls split 4/7/1 across
+g2/4/8. This is not a fitted switch or a ticket-latency estimate.
+
+`dc3073fe57d:notes/codex-sign12.md:G1b` defines 120 cells: (5+4+3)
+tile counts × 5 widths × 2 destinations. Each lane must independently
+pass all positivity checks and both paired contrasts over 40 and 30
+common cells respectively before pooling lanes. `tools/model12/work.py:schedule,native_charge`
+uses macro-tile words per thread and verifies one round. Clarify edge
+tiles (padded proxy vs bytes); 16 words × 256 threads × 4 bytes ×
+**four** planes is 64 KiB, at g8 it is 128 KiB per tile, not a uniform
+64 KiB cap. Require reset and one completion per wave/tile throughout
+hot blocks, not just a final unchanged buffer. No value from R103.
+`596d61bbfae:shared/origami/src/origami/gemm.cpp:2565,2621,3152` and
+`tools/busyrate9/reduction.cpp:service` retain split stores in the
+no-tree comparison. Deduct only that tree difference once; do not
+rescale a measured wall-time premium by the Fp8 clock again. Contract
+review only. R105–110 relayed to steering and affected sessions.

@@ -130,6 +130,11 @@ def audit(pin, panel):
                 allowed.update(('x4e', 'x4p'))
             if int(panel[1:]) >= 7:
                 allowed.update(('x4e', 'x2i', 'x2v', 'x3f'))
+            if panel == 'P15':
+                allowed = {'x3s'}
+                require((row['ga'], row['natural'], row['parts'], method) == (2, 1, 2, 'F0') and
+                        row['logic_file'].startswith('gfx942/Equality/') and
+                        frame['history']['C20'].startswith('a84d2f33630'), 'wrong C20 route')
             require(row['wire'] in allowed and row['ga'] in (2, 3), 'unknown P1 binding')
             projection = dict(P1=deltas[method], F0=deltas['F0'], zero=0)
             if int(panel[1:]) >= 3 and (row['wire'], row['ga'], row['natural'], row['parts']) == ('x1', 3, 1, 2):

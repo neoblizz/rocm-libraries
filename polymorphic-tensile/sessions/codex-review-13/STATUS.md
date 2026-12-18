@@ -1,11 +1,11 @@
 Phase: RESEARCH
-Done: R1–104 relayed. 06:19 steering adding fabric12 acknowledged. Verified fabric12/model12/eval12 DONE. Five panels, W/V, DR, P01–14 and S01–02 replayed. S03 admission, AB exclusion, S04 draw, G1a refusals, SG2 CPU D27 exact. Base 025c04005f2 integrated. Prior masked smoke 46 suites / 1,697 passed.
-Next: G0 masked diagnosis dae2aa9e306 (g0-verify.log), X3 audit a84d2f33630, S03 reveal, S04 gate, B1AB, SG2, P5/D21, 15:00 D19 and remaining final proofs.
+Done: R1–110 relayed. 06:19 steering adding fabric12 acknowledged. Verified fabric12/model12/eval12 DONE. Five panels, W/V, DR, P01–15 and S01–03 replayed. C20–21, AB gates, S04 draw/gate/prices, G0, G1a refusals, SG2 CPU D27 exact. G1b contract reviewed. Base 025c04005f2 integrated. Prior masked smoke 46 suites / 1,697 passed.
+Next: S04 reveal, S05 Equality adapter and exclusions (post P15 31eea6428e18; reviewer jointP15.log), B1 offers, G1b freeze, SG2, P5/D21, 15:00 D19 and remaining final proofs.
 Blockers: None for ongoing review. Burst and steering still active.
 Interim finalize-history: pt/codex-review-13 tip=85f5509f3f3 contains_old_base=no host_hits_in_history=0. Repeat before DONE.
-Last-updated: 2026-12-18T08:40:03-08:00
+Last-updated: 2026-12-18T08:47:08-08:00
 Summary:
-R101–102: S03 exclusions, AB control and S04 redraw verified.
-R103–104: G1a both groups invalid, no inference. SG2 D27 2,000/2,000.
-38,212 verified firsts in 150/859 files; D19 descriptive only.
-Next: G0, X3, S03–04, B1AB, SG2, P5/D21 and final proofs.
+S03 and P15 pass magnitude, gain precision 1/15 and 0/3.
+39,428 verified firsts in 154/859 files through P15/S03. D19 descriptive.
+S04-cut X1 bound 887, not 920 jointly usable. G1a invalid, G0 exact.
+Next: S04–05, B1 offers, G1b/SG2, P5/D21, D19 and final proofs.
