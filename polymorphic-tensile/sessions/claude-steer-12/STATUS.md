@@ -105,17 +105,10 @@ Phase: RESEARCH
 - S72 (13:57): R269: integration PASS at 32a5273a57d (261 CTests, 159 pytest, M3 seeds identical). Track B froze the E3 sample score-blind at 1d48cba7d55: 400 project-disjoint automatic-split removals from 84 files, 83 with FNUZ outputs, 50 per lane. Steering finalized the preregistration at 87f6e2af45a (13:56:21, before any score): B's Q1-Q3 plus amendments F1-F6.
 - S73 (14:17): E3 gates passed for the sample (R271), the preregistration (R272), the census redraw (R274) and the forecast freeze (R275: 384 numeric forecasts, 16 abstentions). Amendments F7 and F8 were added before any forecast. Run-protocol gaps were found and closed (R270 to R273, R276 to R277). pt/phase13-product 60fb4ce7879 adds the A and B tails (R278), including the frozen E3 inputs.
 - S74 (14:37): E3 attempt 1 failed at launch at 14:34. After the R284 gate and the steering relay, all 8 lanes refused before the bench: the device helper, built on the workstation, needs GLIBCXX_3.4.32, which the pool lacks. No device observation or timed slot; 12.54 s; R285 no verdict. F9 allows one repeat after a gated helper-build fix with load checks (R287).
+- S75 (15:02): E3 attempt 2 (R288 gate, relay 14:43:39) is terminal. Lanes 0, 1, 2 and 5 timed 200 rows (2,000 slots), and all 200 device-split witnesses match the CPU-resolved split. Lanes 3, 4, 6 and 7 refused before the bench (idle probe; no external process established; sibling probe race hypothesized). Lane cost 3,999.48 s (attempt 1 separately 12.54 s). F3 replay pending; no verdict yet.
 ## Next
-- E3, following the order in e3-prereg-final.md F1:
-  - Track B's prediction freeze, using the product's plan and score at 32a5273a57d;
-  - C's protocol candidate, due 15:00;
-  - review-13's gate of the sample, preregistration, protocol and freeze;
-  - steering's pool check and relay;
-  - the run, about 15 min of device time;
-  - review-13's independent replay of Q1-Q3, then the steering report.
-  If the run cannot start by about 16:15, hand off the frozen materials instead.
-- Integration: R269 PASS at 32a5273a57d. A final docs-tail integration (track notes, E3 records) is due by about 17:30; anything not reviewed by then stays unmerged. M3 is recorded (R269).
-- 15:00: recheck the sweep tips (ba0e25cf448, cde917b2e15). Amend S-V/S-P (published S64, tightened S65) only if something changed.
+- E3: review-13's F3 replay of attempt 2 (evidence manifest ce755fad08b6). Track B and Track C compute Q1-Q3 with their own code. Then the steering report: Q1 verdict only if n >= 100 (F2) and the replay matches (F3), with the claim bound and R289 wording.
+- Integration: a final docs-tail merge of the track notes and E3 records into pt/phase13-product, with CONTRACT rows, by about 17:30. M3 is recorded (R269).
 - EOD: integration summary (hipblaslt-pr-quality guidance; no PR without owner approval); finalize-history; DONE.
 ## Blockers
 - Owner decision: of the 180 CU-count files, only 28 match an MI300X partition mode: 21 need CPX (38 CU) and 7 need DPX (152 CU). The other 152 need CU counts no MI300X mode gives: 80 (70 files), 20 (32), 228 (30) and 64 (20); those need other SKUs. Source: cov12 residual-census.json:by_required_cus. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
@@ -124,11 +117,11 @@ Phase: RESEARCH
 - Risks: E1c covers the bench verification path only. E2 (S68) gives device evidence for the C++ ext no-tuning apply path on 7 exposed incumbents (written predicate met; the frozen aggregate replay aborted on one pre-bench refusal). `hipblaslt-bench` never consults the overlay (R249). The auto-GSU fixes and FNUZ admission (R262, R265, R268) are verified on CPU only; E3 is their first device test. Automatic-split resolution is defined only for gfx942 with 304 CUs.
 
 ## Last-updated
-2026-12-18T14:37:29-08:00
+2026-12-18T15:02:54-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. The inferential sweeps (P01-P15, P18; Slurm S01-S06, S08, S09; 21,517 rows) pass on magnitude (P1 - zero -.019 to -.542), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, and Q1 detects no difference from a no-fit GSU-then-area queue (exposed; intervals cross zero). Final (S57): D19, D28 and D29b pass and D28b is inconclusive. E1/E1b gave no verdict; E1c (D37) PASSES 265/272, so the product's bench path reproduces the research sign.
 Kernels covered (cumulative): 42,889 distinct held-out MI300X incumbents (pool 36,989 + Slurm node 5,900), in 158/859 files, which is 158 of the 368 files that hold default MI300X SPX incumbents. The other 491 files hold none: FreeSize 195, CU count 180, Stream-K 100, Experimental 16.
-Pool sampled inactivity 06:07:46-14:16:14: 82.66% (458 samples); since 07:05: 83.01% (404). These are 60 s samples, not bounds. The pool has been idle since E2 (13:16). E3 is its next real use, after the remaining gates; no filler runs.
+Pool sampled inactivity 06:07:46-15:02:47: 81.91% (502 samples); since 07:05: 82.13% (448). These are 60 s samples, not bounds. E3 used 4 GPUs for about 17 min (14:44-15:01), short batch-one GEMMs at 1-11% use. There was no filler.
 Phase 13: pt/phase13-product 32a5273a57d integrates A, B and C (20 merges with verdicts; R269 integration PASS; M3 seeds identical). The gap fixes (automatic-split resolution and pricing, FNUZ admission, AutoGSU CU gate) close the coverage gap on CPU: all 113 E1c wins plan, price and pass the verifier's admission check (R267). E2: the apply path launched the verified GSU on 7/7 delivered incumbents (written predicate met; the frozen replay aborted on one pre-bench refusal).
-Next: E3 attempt 2. Attempt 1 failed at launch with no outcome: the device helper could not load on the pool. Next: C rebuilds the helper, the preflight load-checks it (ldd -r), review-13 gates, and steering relays; stop and hand off if not gated by about 15:45. Then review-13's replay, the docs-tail integration, EOD summary, finalize-history and DONE.
+Next: E3 attempt 2 is terminal: 200 timed rows, all 200 device splits match the CPU-resolved split, and 4 lanes refused before the bench. Next comes review-13's F3 replay, then the Q1 verdict (n >= 100) with the claim bound. Then the docs-tail integration, EOD summary, finalize-history and DONE.

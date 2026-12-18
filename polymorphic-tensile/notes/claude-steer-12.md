@@ -2679,3 +2679,31 @@ Process lesson: a preflight must load-check (`ldd -r`) every executable and prel
 - Attempt 1 stays in the record, and its 12.54 s is reported separately.
 - Why: the one-shot rule prevents outcome-dependent retries, and no outcome exists. E2 was not retried because seven of its lanes had produced outcomes.
 - If attempt 2 cannot be gated by about 15:45, or also fails before any device observation, E3 stops and is handed off.
+
+## 2026-12-18 15:02 PST - S75: E3 attempt 2 ran (R288 gate, relay 14:43:39): 4 lanes timed 200 rows, 4 lanes refused before the bench; all 200 geometry witnesses match the planned split; F3 replay pending [M, V, D]
+
+**Gate and launch [V, M].**
+- C rebuilt both helpers on the pool with its own toolchain (GCC 11.4, glibc 2.35) from identical sources. Only the two helper hashes changed, and restoring them reproduces the R284 protocol exactly. The new protocol is `e009a331dc50...`.
+- The F9 preflight `bf7be1402847...` ran `ldd -r` checks on the helper, six host tools and the client in each of the 26 library contexts, plus the 26 witness-preload contexts. Review-13 checked all 59 raw loader results.
+- R288: TIMING GATE OK.
+- My read-only pool check at 14:43:30 (pool clock about 54 s behind): 8/8 locks free, no HOLD, no KFD process, 0% use, a fresh run directory, the attempt-1 tree preserved.
+- Written relay at 14:43:39. C launched once at 14:44:02.
+
+**Outcome [M, as reported by C at `29446eb93c5`; F3 replay pending].**
+- Lanes 0, 1, 2 and 5 passed the live gfx942/304-CU check and completed: 50 verified rows each.
+- Lanes 3 and 7 refused before the bench (unknown KFD ownership after three probes); lanes 4 and 6 refused as not idle. Their 200 rows are unattempted, with zero slots.
+- Totals: 200 verified rows, 2,000 timed slots and 200 S/T geometry witnesses, with **no resolver discrepancy**. Each observed device split equals the split Track A resolved on CPU.
+- Evidence: 4,448/4,448 files checked.
+- Cost: attempt 2 lane intervals total 3,999.48 s; attempt 1 is reported separately (12.54 s). The completed lanes ran 964-1,049 s each, about 20 s per row including the untimed witness.
+- No verdict before review-13's F3 replay.
+
+**Refusal cause [V, read-only; hypothesis labeled].** C asked whether an external process was present.
+- The one-minute samples have no reading inside the refusal window (14:44:02-14:44:28). Later samples attribute KFD use only to the lane GPUs (0, 1, 2, 5). GPUs 3, 4, 6 and 7, with no lane, read 1-8% use while siblings ran.
+- A direct 10-s KFD attribution scan (20 snapshots) found only our own hipblaslt-bench processes or exited PIDs. Bench processes in startup or teardown appear with 0 DRM devices.
+- The node's only other user ran 42 idle CI runners (docker-init, Runner.Listener, sleep), with none in KFD.
+- No external process is established. Hypothesis: the per-lane idle probes raced the sibling lanes. E2's lane 1 refusal may share this cause. Design lesson for later parallel runs: one pre-launch idle check for all lanes, then per-lane checks that ignore the run's own process group.
+- R289 wording, adopted: rows were allocated to lanes by an outcome-blind UID hash, and missingness from the four refused lanes is not proven random. R289 bounds Q1 to n <= 195 (195 numeric forecasts on the completed lanes). The Q3 prefixes keep all positions and report missing entries.
+
+**Other.** The 15:00 recheck was done at 14:50: the sweep tips `ba0e25cf448` and `cde917b2e15` are unchanged, so S-V/S-P need no amendment.
+
+**Pool [M].** Sampled inactivity is 82.13% since 07:05 (448 samples, to 15:02:47) and 81.91% since the first sample (502). These are samples, not bounds. The watchdog's idle rule (mean use < 20%) also flags E3's lanes, whose short sequential batch-one GEMMs read 1-11% use.
