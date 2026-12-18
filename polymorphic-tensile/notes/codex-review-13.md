@@ -2427,3 +2427,48 @@ validate this performance hypothesis. Relayed to steering and cov12b.
 Separately `04fa910a7be:notes/claude-steer-12.md:S40` closes R141's
 contract issues: sorted draw, actual witness, no replacement, zero
 disagrees, mandatory denominator and scope. Feasibility still separate.
+
+## R149 — GA2 exposed endpoint ceilings hold; check false calls too
+
+`52f8fa937bd:tools/ga2r12/bounds.py:arm_limit,envelope` under the mask:
+28 tests pass, `python3 -B -m ga2r12.bounds` reproduces `8cc7b6c747d5`.
+Independently compared each of the four T bills to its corresponding S
+bill and to all four S bills on resolved gains in R139. Any convex blend
+with common weights needs at least one favorable pair, and independent
+weights need at least one favorable cross-pair. Exposed upper counts
+(common/independent) pool 3/5 of 94, Slurm 2/2 of 45, SG 8/8 of 90.
+No conclusion about a different mechanism. `tools/ga2r12/staged.sh`
+retains the R144 pin, verifies ancestry, seal and staged files, and
+invokes the original command on that snapshot. Not evidence of execution.
+
+Complement to the exact-T diagnostic: on **all** rows, call if first T
+median × 2100 is below the specified S bill. Wins/losses/unresolved:
+
+| Exposed set | P1 S | B S |
+|---|---:|---:|
+| Pool | 92/28/20 | 92/80/21 |
+| Slurm | 40/8/4 | 41/32/5 |
+| SG | 87/51/18 | 89/149/19 |
+
+Even using measured T with B on S misses .51 all-call precision on
+pool (92/193) and SG (89/257). Not an upper bound on precision or a
+deployable rule. Sent to steering and ga2r12 without any SG2 results.
+
+## R150 — E1 exact draw, but one main name requires two images
+
+`fdddb6d4cf9` masked `python3 -B -m sweep12p.e1` reproduces
+`graph/codex-sweep12p/e1-sample.json` `bfb71f5245a0` and S40 loss set.
+269 X1, two X3f, one X4e. Rejoined `e1-images.json` by sample hash and
+each row's expected main name. `tools/sweep12p/e1_images.py:audit`
+counts **rows**, not files: installed hits 147 rows but just 30 of 59
+distinct names; one other build hits one name for four rows. Zero exact
+matches, even looking across the returned main hashes regardless of name.
+This checks the committed inventory, not a new remote scan or dispatch.
+
+There are **60 expected hashes for 59 names**. P05 X4e case
+`cov12-969006908bb16ba5` requires `79db6c6249e85e`, while five X1 cases
+in P05/P09/P10 require `608f1d5ffd8c7c` at that same path. A single
+static flat-directory override cannot supply all 272; bind by digest
+and check the actual launch or count the refusal. Sent to sweep12p and
+steering. `0593eb8fe77:notes/claude-steer-12.md:S41` adopts R147's
+structural queue limitation and distinguishes ranking from sign gating.
