@@ -2139,8 +2139,8 @@ static double memory_latency_impl(const problem_t& problem,
     L_mem_dram *= model->dram_scale;
   }
 
-  // 9) Worst-case across all memory levels
-  double L_mem = std::max({L_mem_l2, L_mem_mall, L_mem_dram});
+  const double lower = std::max(L_mem_mall, L_mem_dram);
+  const double L_mem = model && model->serial_l2 ? L_mem_l2 + lower : std::max(L_mem_l2, lower);
 
   if (debug) {
     OLOG_DEBUG("Ld_CU_bytes: " << Ld_CU_bytes);

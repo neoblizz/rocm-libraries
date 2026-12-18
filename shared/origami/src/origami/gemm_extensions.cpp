@@ -540,10 +540,11 @@ double trace_demand_bytes(const problem_t& problem,
   return result.demand_bytes;
 }
 
-mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
-                                              const hardware_t& hardware,
-                                              const config_t& config,
-                                              const mechanisms_t& options) {
+static mechanism_estimate_t estimate_impl(const problem_t& problem,
+                                         const hardware_t& hardware,
+                                         const config_t& config,
+                                         const mechanisms_t& options,
+                                         bool serial_l2) {
   mechanism_estimate_t result;
   if (options.demand) validate_demand(options, hardware, config);
   result.stock_cycles = compute_total_latency(problem, hardware, config);
@@ -580,6 +581,7 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
   detail::memory_model_t memory;
   if (options.reuse || options.camping)
     memory = trace_panels(problem, hardware, config, context, options, parts, result);
+  memory.serial_l2 = serial_l2;
   const auto terms = detail::price_tile(problem, hardware, config, context, memory, compute_scale);
   result.fixup_cycles = missing_fixup(problem, hardware, config, context, result);
   const double post   = compute_parallel_reduction_latency(problem, hardware, config, context);
@@ -588,5 +590,23 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
   if (!std::isfinite(result.cycles) || result.cycles <= 0)
     throw std::invalid_argument("invalid extended GEMM latency");
   return result;
+}
+
+mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
+                                              const hardware_t& hardware,
+                                              const config_t& config,
+                                              const mechanisms_t& options) {
+  return estimate_impl(problem, hardware, config, options, false);
+}
+
+mechanism_estimate_t estimate_with_serial_l2(const problem_t& problem,
+                                             const hardware_t& hardware,
+                                             const config_t& config,
+                                             const mechanisms_t& options) {
+  if (hardware.arch != hardware_t::architecture_t::gfx1201 || !options.reuse || !options.camping ||
+      config.stream_k || options.parts != 1 || options.dynamic || options.sliding ||
+      (config.has_tensile_params() && config.tensile().global_split_u != 1))
+    throw std::invalid_argument("serial L2 requires static single-part gfx1201 reuse and camping");
+  return estimate_impl(problem, hardware, config, options, true);
 }
 }  // namespace origami::gemm

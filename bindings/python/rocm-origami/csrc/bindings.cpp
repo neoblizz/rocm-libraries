@@ -546,6 +546,12 @@ NB_MODULE(_pyorigami, m) {
         "hardware"_a,
         "config"_a,
         "options"_a);
+  m.def("estimate_with_serial_l2",
+        &origami::gemm::estimate_with_serial_l2,
+        "problem"_a,
+        "hardware"_a,
+        "config"_a,
+        "options"_a);
 
   m.def("compute_total_latency",
         &origami::gemm::compute_total_latency,
