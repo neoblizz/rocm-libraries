@@ -2650,3 +2650,32 @@ Still open before any relay:
 - No code changed. The product branch now carries the frozen E3 inputs before any timing. E3's code pin stays `32a5273a57d`.
 
 **Pool [M].** Sampled inactivity since 07:05 is 83.01% (404 samples, 07:05:54-14:16:14), and 82.66% since the first sample (458). These are samples, not bounds. The pool has been idle since E2 (13:16) while E3's gates proceed; no filler. Workstation disk: 69 GB free.
+
+## 2026-12-18 14:37 PST - S74: E3 attempt 1 failed at launch (8/8 lanes refused before the bench: the device helper needs GLIBCXX_3.4.32); no outcome exists; F9 allows one repeat after a gated build fix (R287) [V, D]
+
+**Gates before launch [V, review-13].**
+- R281: installed CPU bindings OK. 400 rows across 26 releases; 284 loaded indices differ from their source slots; 127 GA2 and 273 GA3.
+- R282: R279 and R280 closed (HOLD during the untimed witness; absolute-grid check).
+- R283: reference protocol `644ed96d75eb...` reconstructed independently (4,000 argv; both helper binaries rebuilt byte-identically).
+- C's CPU-only pool preflight (authorized 14:27:05): 351/351 staged files verified before and after; library manifest `8fc65ed29d5d...`.
+- R284: TIMING GATE OK for candidate `094ce0ee5a7`.
+
+**Launch [M, records].**
+- My read-only pool check at 14:33:27 (pool clock 22:32:33Z, about 54 s behind): 8/8 locks free, no HOLD, no KFD process, 8/8 GPUs at 0% use, no run directory, 127 GB free.
+- Written relay at 14:33:38. C launched once at 14:34:03.
+- All eight lanes ended with a pre-bench refusal (exit 4). The device helper `e3-device` failed to load: the pool's libstdc++ lacks `GLIBCXX_3.4.32`. Review-13 (R286) traced the symbol to `_ZSt21ios_base_library_initv`, the iostream initialization in newer GCC runtimes.
+- No HIP device query, geometry witness or timed slot ran. Lane intervals total 12.536829566 s.
+- R285 (the F3 replay) matches all 386 evidence files and C's statuses and costs exactly. E3 attempt 1 has **no verdict**: Q1 n = 0, Q2 0/0, Q3 undefined.
+- The one-minute pool samples at 14:34:17 and 14:35:21 read 0% on all GPUs. They are samples, not continuous evidence; the lane records are the evidence.
+
+**Cause [V].** The preflight hashed the helper binaries but never load-checked them on the pool. The helper was compiled on the workstation, whose newer C++ runtime the pool does not have. Review-13 says it missed helper-loader coverage at R284: the startup pins covered only the bench.
+
+Process lesson: a preflight must load-check (`ldd -r`) every executable and preloaded library the lanes use, on the target machine, not only hash them.
+
+**Decision F9 [D] (`c06508768e0`, accepted by review-13 at R287; correction and conditions in `1df0c5dd07c`).**
+- A run with zero device observations and zero timed slots is a failed launch, not a measurement. It may be repeated **once** as attempt 2 after a gated fix.
+- Only the helper build may change: built on the pool with its toolchain, or linked against static libstdc++. Protocol, bench and sources stay exact; only the helper binary digests change.
+- The preflight adds masked `ldd -r` checks of the helper, the bench and the bench with the witness preload, keeping full outputs.
+- Attempt 1 stays in the record, and its 12.54 s is reported separately.
+- Why: the one-shot rule prevents outcome-dependent retries, and no outcome exists. E2 was not retried because seven of its lanes had produced outcomes.
+- If attempt 2 cannot be gated by about 15:45, or also fails before any device observation, E3 stops and is handed off.
