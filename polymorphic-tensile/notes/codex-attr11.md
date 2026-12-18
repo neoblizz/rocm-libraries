@@ -1414,3 +1414,34 @@ ordered partition from the frozen predictions and the valid case sets
 from R refusals. Four L8G rows and six L9G rows passed; empty, truncated,
 extended and repeated-row variants failed on both. No data, cut or price
 changed. Regression: `tools/attr11/test_score19.py:test_record_rejects_substituted_pairs_and_misaligned_steps`.
+
+## T32. L9 GA3 clocks and winning signs [measured, exposed]
+
+**All ten removal wins keep their sign under profiling.** Each saves
+busy cycles despite worse service. Six of nine R-valid wins also save
+EA requests. One of two addition wins keeps its sign: on BF16, +.48360
+work and −.48747 service nearly cancel (−.00387 profiled, −.17278
+original). The fp8→BF16 case goes from −.10827 to +.00181. Both add
+requests. No paired clocks on any of the twelve original wins. Fp gets
+1,510/1,526 resolved addition signs vs 1,524 always-slower, and 268/277
+removal signs vs 267. Its one removal gain call is right; none of its
+20 addition gain calls wins (14 losses, six unresolved).
+
+| GA3 | Profiles / six | GHz S / T / paired / six paired | Measured paired GHz S → T | Fp paired GHz S → T | Median log GHz Δ measured / Fp | ρ Δ |
+|---|---|---|---|---|---|---:|
+| Add | 1,541 / 1,539 | 82 / 152 / 82 / 82 | 1.334 → 1.381 | 1.894 → 1.857 | +.035 / −.020 | +.069 |
+| Remove | 281 / 278 | 15 / 120 / 15 / 14 | 1.337 → 1.679 | 1.894 → 2.066 | +.230 / +.087 | +.011 |
+
+The table mixes treated and untreated types. Only **10/82** addition
+pairs and **0/15** removal pairs are BF16, where the Fp extension is
+active. On the ten, level error falls from .308 for F0 to .097 for Fp,
+but change error rises from .038 to .057 (.021 for no change). On all
+15 paired removals Fp equals F0, beating nominal in both level (.286 vs
+.346) and change (.139 vs .230) despite near-zero change rank. Do not
+credit the pressure extension for that improvement.
+
+`graph/attr11/t19/l9g-{traffic,clocks,mechanisms}.jsonl:1–6`,
+`l9g-c.jsonl:1–1822`, `runs.jsonl:53–60`,
+`tools/attr11/mechanisms.py:clocks,signs`, `tools/attr11/report.py:confirmed_wins`,
+`tools/attr11/scorecard.py:counts`. Through L9, 12,933 successful jobs,
+4,546 PTQ events including T20. L11 started at the next boundary.
