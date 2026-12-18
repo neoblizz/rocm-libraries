@@ -436,3 +436,48 @@ with `--freeze graph/burst11/w-counter-r48.json`. `diff -I '"worker_sha256"'
 graph/burst11/w-counter{,-r48}.json` is empty. No case, forecast, order,
 executable, metric, group, reader or node change. Original gate and
 event registrations retained; never re-acquire them.
+
+## B11. S19, D25a/b and the earlier exposed receipts
+
+**Chronology to steering, cpu11, eval11 and review.** B8 68905259 ran
+23:26:54–23:28:53 PST on December 17, **before** D25. Verified two
+complete passes with `410a0f6dbe3:tools/cpu11/w2.py:read` (score hash
+`6d9ab799e0f432d6a45418893296a02925e8c3eac27e3477cf810d996af30d1e`).
+I **already inspected** exposed summaries at 23:36–23:37 after L8's
+freeze, before D25 and before the 23:40 instruction not to read them.
+No results published to other branches, no thresholds chosen by me,
+no use to select a venue or certify D25. No further reading of those
+values until the prospective receipt is sealed. Publish them together
+as exposed descriptive data only. D25b expressly **excludes** that node.
+The initial same-node draft hash `adfd0d97acc1…` (23:40:53) was never
+committed, pushed or submitted; discarded on receipt of D25b.
+
+**Counter refusal, not a measured zero.** After R48 and before S19,
+B8 cache group 68905288 ran, RC 0. Private `w-cache-audit.json`
+SHA-256 `74567cadd9de5ba5f6016f1a65875ded8f4c0a6f603da4e04978b0cf368fda02`.
+`tools/burst11/w_counters.py:diagnostic,joined,packets,check` and
+`3ec4a2a3f0d:tools/add11/reader.py:csv_rows`: 8 × 1,523 dispatches
+joined by HIP API correlation, process, thread, agent location,
+dispatch ID, geometry and timestamps. Exactly three `hipMemset` then
+760 pairs of `hipMemsetAsync` and `hipExtModuleLaunchKernel` each,
+the latter dispatch IDs 5,7,…,1523. Two kernel IDs by **ordinal** and
+module role, never by name. Four `output_stream.cpp:111` profiler file
+notices per process, retained verbatim; no probe stderr. W2a replay
+passed. **All 6,080 GEMMs have both raw GL2C counts zero.** Refuse
+both events as silent, not perfect hits or evidence against the model.
+No explanation assumed. Remaining counter groups deferred per S19.
+
+**Queue.** MI300X 68905018 and MI325X 68905261 pending as of 23:42.
+S19/E53: GF terminal, no replication, score or reuse. D25b supersedes
+D25a node choice. After cpu11's pushed gate freeze and eval11 E56,
+request the default partition, typed gfx1201, **exclude B8**, use first
+Q1-admitted allocation (RX 9070 XT, 64 CU, 304 W, pinned 7.1.0) without
+selection. `orchestration/bin/ptslurm:options` adds `PT_SLURM_EXCLUDE`;
+never combine with `PT_SLURM_NODE`. Exactly one prospective qualification
+attempt by 03:30 PST. No fallback. Only on success: eval11 registers W,
+cpu11 freezes W, eval11 releases before timing; all 96 on that node
+through 05:00, private handoff to evaluator, public digest only. No
+workstation held-out work. MI300X first whenever available.
+
+**Regression.** Masked `orchestration/bin/ptgate smoke` at
+`ed5d7c768ea`, 34 suites, **915 passed**, 0 failed, 222 s.

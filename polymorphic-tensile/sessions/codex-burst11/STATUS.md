@@ -11,17 +11,18 @@ Done:
 - B7: Q1 binding confirmed HIP 0 = SMI 1 (70125424), private host and W2a probe built, ldd verified. W untimed gate preregistered. Seven targeted tests pass.
 - B8–9: All four W Linux gates and W2a reader passed (68905226). W2b pinned; timing and counter plans frozen. gfx942 host cross-built; D21 original image and panel hashes verified. S17/D23 noted.
 - 23:27 R48 acknowledged and closed before any further GPU payload. Submit/execute both fail closed; nine tests. Counter seal replaced for the new worker only (B10).
+- B11: S19/D25a/b acknowledged. Inspected exposed B8 summaries before D25, not shared as qualification; no further reads until new receipt sealed. W2 cache RC=0 but silent, refused. 915 smoke passes.
 
 Next:
-- Verify W event job 68905259 then counters under R48. MI325X 68905261 discovery. Finish E41 builds/packet parity. D21 requires actual ordinal and PCI guard, A/A first.
+- D25b: cpu11 seal then first Q1 node excluding B8. One prospective attempt by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 priority, E41 builds and packet parity.
 
 Blockers:
-- MI300X 68905018 pending (Priority); no duplicate. No GF unless disclosed. Hold W outcomes during P7.
+- MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-17T23:30:38-08:00
+Last-updated: 2026-12-17T23:44:20-08:00
 
 Summary:
-Linux W: four exposed five-arm gates verified (32 WGP, 304 W).
-R48 guard closed, nine tests; W counters re-sealed before dispatch.
-Both 7.1 hosts built. 350 E41 device images verified (B9).
-MI300X queued. P7/D22 active, no GF until reveal.
+D25b: first Q1 allocation excluding B8, one prospective trial only.
+Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
+All 6,080 W2 cache GEMMs silent, refused. Other PMCs deferred.
+Both MI jobs pending. GF terminal. Masked smoke: 915 passed.

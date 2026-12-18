@@ -55,6 +55,14 @@ def test_missing_submission_freeze():
     assert 'PT_CPU_ONLY=0' in CLI['submit'](args, [])
 
 
+def test_exclusion(monkeypatch):
+    monkeypatch.setenv('PT_SLURM_EXCLUDE', 'excluded')
+    assert '--exclude=excluded' in CLI['options']('gfx1201', 'qualification')
+    monkeypatch.setenv('PT_SLURM_NODE', 'another')
+    with pytest.raises(ValueError, match='pin or exclude'):
+        CLI['options']('gfx1201', 'qualification')
+
+
 def test_missing_worker_freeze(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv('PT_CPU_ONLY', '0')

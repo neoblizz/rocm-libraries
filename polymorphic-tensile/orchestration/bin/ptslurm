@@ -2,7 +2,7 @@
 """Usage: PT_SLURM_HOST=... ptslurm submit {gfx1201,mi300x,mi325x} TAG [--nogpu|--freeze JSON] [-- CMD ...]
        PT_SLURM_HOST=... ptslurm {status,fetch} TAG
 
-Optional PT_SLURM_PARTITION, PT_SLURM_NODE, PT_SLURM_CPUS and PT_SLURM_GPUS.
+Optional PT_SLURM_PARTITION, PT_SLURM_NODE or PT_SLURM_EXCLUDE, PT_SLURM_CPUS and PT_SLURM_GPUS.
 PT_SLURM_ROCM optionally selects a private ROCm directory relative to $HOME.
 One private directory per tag. No command = inventory. Use --nogpu for
 CPU-only bootstrapping and builds. Every GPU command requires --freeze with a pushed ptq registration
@@ -44,7 +44,8 @@ def options(device, tag):
     flags = ['sbatch', '--parsable', '--exclusive', '--nodes=1', '--ntasks=1', '--no-requeue',
              '--time=00:10:00', '--mem=0', '--output=job.log', f'--job-name=pt-{tag}',
              f'--cpus-per-task={cpus}', f'--gres=gpu:{TYPES[device]}:{gpus}']
-    for name, flag in [('PARTITION', 'partition'), ('NODE', 'nodelist')]:
+    check(not (os.getenv('PT_SLURM_NODE') and os.getenv('PT_SLURM_EXCLUDE')), 'pin or exclude, not both')
+    for name, flag in [('PARTITION', 'partition'), ('NODE', 'nodelist'), ('EXCLUDE', 'exclude')]:
         value = os.environ.get('PT_SLURM_' + name)
         if value:
             check(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', value), 'invalid ' + flag)
