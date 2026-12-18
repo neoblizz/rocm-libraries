@@ -2130,3 +2130,58 @@ digests, null contrasts and counts in `graph/edits/codex-burst11-w.json:measured
 the four `run.end − run.start` windows sum to 304.1752 s. B46–47
 refusals are correct. No test of the predicted VALU shift, traffic or
 miss direction; no change to the separately scored W timing.
+
+## R130 — L15 is missing from the generic steering table reader
+
+Masked `python3 -B tools/steer11/northstar.py L15=4217e6083f9:graph/eval11/l15-score.json`
+at `e9441fb8b9f` fails with `KeyError: 'summaries'` at line 32. Use
+`population` for GA4 as in `tools/review11_score.py:check_labels`, or
+print a separate L15 row. Do not average the parallel and tree cells.
+Verified `graph/eval11/l15-score.json:population` at the evaluator pin:
+256 bodies, 253 resolved; F0 median absolute log error .62129, rank
+.97068 [.95833,.97840], hits 253 versus 253, no gain calls. Table
+tool issue only; no change to E107. Sent to steering.
+
+## R131 — file sensitivity of the registered primaries
+
+Masked `python3 -B tools/review11_score.py 4217e6083f9 --files` checks
+the 12 `graph/eval11/*-commitment.json` label and release seals, takes
+the method pair from each release and matches all 13 MI300X primary
+counts and point estimates before deleting one logic file at a time.
+**Post hoc descriptive checks only**, not intervals or new decisions.
+
+| Primary | Files with negative within-file gap / represented | Range after omitting one file |
+|---|---:|---:|
+| A GA2 | 0/3 | +.00058 to +.00724 |
+| A GA3 | 9/20 | −.03908 to +.01139 |
+| L3 GA3 | 47/47 | −.18310 to −.17818 |
+| L4 GA3 | 36/47 | −.03765 to −.03303 |
+| L5 GA3 | 5/5 | −.27655 to −.25374 |
+| L6 GA3 | 4/4 | −.25465 to −.23067 |
+| L9 GA3 | 6/6 | −.39051 to −.36992 |
+| L13 GA2 | 1/5 | −.01455 to 0 |
+| L14 GA3 | 4/4 | −.45332 to −.29126 |
+| L15 GA4 | 4/4 | −.52163 to −.43900 |
+
+All seven **multi-file** passing primaries keep negative point estimates.
+This does not mean a pass in every file. L7 GA2 (384), L8 GA3 (433)
+and L11 GA3 (405) each come from just **one** file. L8 as a whole
+has four. Distinguish kernel holdout from file holdout in the verdict.
+
+## R132 — work, service and matched clock errors verified
+
+R119 masked command at `5fd703c47f6` with the same evaluator. Extended
+`tools/review11_attr.py:visit_costs,clock_support,paired_report` to
+rebuild all work/service terms from the fifth calls, then average only
+over valid visits and separately over the intersection with valid main
+clocks. All 2,487 bills and 879 splits match, including the helper
+charge. Checked hashes of the paired case lists and median absolute
+log errors by method, direction and dtype for ≥4 and six paired visits
+in `graph/attr11/t19/{l7a,l8a,l8g,l9a}-clocks.jsonl`.
+
+On 47 L7 all-six pairs, Fp improves pooled endpoint error .25216 to
+.18924 versus F0 but worsens change error .03996 to .09168 (unchanged
+clock .02143). L8 GA3 all-six shows why direction matters even with no
+pressure treatment: F0 versus unchanged change error .02389 vs .01257
+on 86 additions, .11718 vs .21464 on 89 removals. These are exposed
+clock diagnostics, not extra held-out accuracy tests.

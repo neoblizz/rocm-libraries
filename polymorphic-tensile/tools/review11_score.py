@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_score.py EVALUATOR_REVISION {--signs | PANEL ...} (after public reveal)."""
+"""Usage: python3 -B tools/review11_score.py EVALUATOR_REVISION {--signs | --files | PANEL ...} (after public reveal)."""
 
 from collections import Counter, defaultdict
 from datetime import datetime
@@ -439,6 +439,38 @@ def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeat
             print(panel, group, count, '/', len(cases), left, other, point, low, high, stats['rank'][left]['rho'])
 
 
+def file_sensitivity(revision):
+    """Delete one logic file at a time, not one body; no new pass criterion."""
+    for panel in 'a l3 l4 l5 l6 l7 l8 l9 l11 l13 l14 l15'.split():
+        prefix = 'graph/eval11/' + panel + '-'
+        labels = blob(revision, prefix + 'labels.jsonl')
+        release = blob(revision, prefix + 'release.json')
+        seal = json.loads(blob(revision, prefix + 'commitment.json'))
+        require(sha(labels) == seal['labels_sha256'] and sha(release) == seal['receipt_sha256'], panel)
+        frozen = json.loads(release)
+        rows = list(map(json.loads, labels.splitlines()))
+        primary = json.loads(blob(revision, prefix + 'score.json'))['primary']
+        require(primary.keys() == {key for key in frozen['primary'] if key.startswith('GA')}, 'primary set')
+        for cell, result in primary.items():
+            methods = frozen['primary'][cell]
+            selected = [row for row in rows if 'GA' + str(row['ga']) == cell]
+            files = np.array([row['logic_file'] for row in selected])
+            errors = np.array([[abs(log1p(frozen['rows'][row['case']][method] / 100) - log1p(row['observed'] / 100))
+                                for method in methods] for row in selected])
+
+            def gap(mask):
+                left, right = np.median(errors[mask], axis=0)
+                return left - right
+
+            require(len(selected) == result['n'] and close(gap(slice(None)), result['difference']), 'file mask')
+            names, counts = np.unique(files, return_counts=True)
+            individual = [gap(files == name) for name in names]
+            omitted = [gap(files != name) for name in names] if len(names) > 1 else []
+            print(panel, cell, len(files), 'largest', max(counts), 'negative within file',
+                  sum(value < 0 for value in individual), '/', len(names), 'pooled', result['difference'],
+                  'delete one range', (min(omitted), max(omitted)) if omitted else None)
+
+
 def signs(revision):
     """Reconstruct S30 (with A) and S33 (without A) and show panel sensitivity."""
     totals, panels, files = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter)
@@ -484,7 +516,9 @@ def signs(revision):
 
 
 if __name__ == '__main__':
-    if sys.argv[2:] == ['--signs']:
+    if sys.argv[2:] == ['--files']:
+        file_sensitivity(sys.argv[1])
+    elif sys.argv[2:] == ['--signs']:
         signs(sys.argv[1])
     else:
         for group in sys.argv[2:]:

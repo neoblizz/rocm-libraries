@@ -188,6 +188,63 @@ def clock_sample(item, control):
     return True, flags, None if flags else rate
 
 
+def visit_costs(visit, samples):
+    before, after = (visit[arm]['duration'] for arm in 'ST')
+    main = log(after / before)
+    work = log(visit['T']['PT_DUTY'] / visit['S']['PT_DUTY'])
+    total = log((after + visit.get('Tp', {}).get('duration', 0)) / before)
+    costs = dict(main=main, work=work, full=total, post=total - main)
+    yield 'bill', dict(costs, service=main - work)
+    if all(samples[arm][2] is not None for arm in 'ST'):
+        clock = log(samples['S'][2] / samples['T'][2])
+        yield 'split', dict(costs, clock=clock, duty=main - work - clock)
+
+
+def paired_report(revision, panel, plan, rows):
+    """Check pooled endpoint error separately from within-body change on identical support."""
+    raw = blob(revision, plan['path'])
+    require(sha(raw) == plan['sha256'], 'clock forecast')
+    forecasts = {row['case']: row for row in map(json.loads, raw.splitlines())}
+    groups = defaultdict(list)
+    for row in sorted(rows, key=lambda item: item['case']):
+        forecast = forecasts[row['case']]
+        cell = f"GA{plan['ga']}/" + ('add' if forecast['natural'] == 1 else 'remove')
+        for dtype in ('all', forecast['dtype']):
+            groups[cell, dtype].append(row)
+    path = 'graph/attr11/t19/' + panel.lower() + '-clocks.jsonl'
+    for report in map(json.loads, blob(revision, path).splitlines()):
+        cell, dtype = report['cell'], report['dtype']
+        members = groups.pop((cell, dtype))
+        require(len(members) == report['bodies'], 'clock cell')
+        for key, threshold in [('primary', 4), ('all_six', 6)]:
+            pairs = [row for row in members if row['paired'] >= threshold]
+            results = report['clock'][key]['pair']
+            cases = [row['case'] for row in pairs]
+            digest = sha((json.dumps(cases, separators=(',', ':')) + '\n').encode())
+            require(digest == results['cases_sha256'] and len(pairs) == results['n'], 'paired support')
+            methods = {'nominal', *forecasts[members[0]['case']]['arms']['S']['ghz']}
+            require(methods == results['methods'].keys(), 'clock methods')
+            errors = {}
+            for method, stats in results['methods'].items():
+                levels, changes = [], []
+                for row in pairs:
+                    arms = forecasts[row['case']]['arms']
+                    gaps = [log(row['pair'][arm] / (2.1 if method == 'nominal' else arms[arm]['ghz'][method]))
+                            for arm in 'ST']
+                    levels.extend(map(abs, gaps))
+                    changes.append(abs(gaps[1] - gaps[0]))
+                for metric, values in [('both', levels), ('change', changes)]:
+                    value = stats[metric]['abs_gap']
+                    require(stats[metric]['n'] == len(values) and
+                            (isclose(median(values), value, abs_tol=1e-12) if values else value is None),
+                            f'{panel} {cell} {dtype} {key} {method} {metric}')
+                if pairs:
+                    errors[method] = (round(median(levels), 5), round(median(changes), 5))
+            if dtype == 'all' or (len(members) != plan['groups'][cell] and key == 'primary'):
+                print(panel, cell, dtype, key, len(pairs), 'level/change absolute log errors', errors)
+    require(not groups, 'missing clock stratum')
+
+
 def clock_support(data, panel, rows, jobs, runs):
     """Replay visit intersections rather than inferring paired support from two arm counts."""
     controls = {row['run']: row['controls'] for row in runs if 'controls' in row}
@@ -196,12 +253,16 @@ def clock_support(data, panel, rows, jobs, runs):
         case = row['case']
         control = controls[row['run']][str(row['gpu'])]
         errors, pairs = [], []
+        costs = defaultdict(list)
         rates, refused = defaultdict(list), defaultdict(Counter)
         valid = both = 0
         for visit in raw_visits(data, row, jobs[case], errors):
             samples = {stage: clock_sample(item, control) for stage, item in visit.items()}
             complete = all(sample[0] for sample in samples.values())
             valid += complete
+            if complete:
+                for key, terms in visit_costs(visit, samples):
+                    costs[key].append(terms)
             for stage, (_, flags, rate) in samples.items():
                 refused[stage].update(flags)
                 if rate is not None:
@@ -219,6 +280,11 @@ def clock_support(data, panel, rows, jobs, runs):
                 counts[stage] += 1
         require(('pair' in row) == (len(pairs) >= 4) and ('split' in row) == (both >= 4)
                 and ('bill' in row) == (valid >= 4), 'clock field support: ' + case)
+        for key in ('bill', 'split'):
+            if key in row:
+                require(row[key].keys() == costs[key][0].keys() and all(
+                    isclose(value, mean(terms[field] for terms in costs[key]), abs_tol=1e-12)
+                    for field, value in row[key].items()), 'profile ' + key + ': ' + case)
         if len(pairs) >= 4:
             require(all(isclose(median(pair[arm] for pair in pairs), row['pair'][arm], rel_tol=1e-12)
                         for arm in 'ST'), 'paired clock: ' + case)
@@ -806,6 +872,7 @@ def audit(revision, evaluator, *panels):
                     ranks(revision, panel, plans[panel], rows)
                 if kind == 'C' and clocks:
                     clock_support(data, panel, rows, expected, runs)
+                    paired_report(revision, panel, plans[panel], rows)
                 if kind == 'R' and plans[panel]['ga'] == 3 and len(claimed.get((panel, 'W'), ())) == len(indices):
                     ga3_ranks(data, revision, panel, plans[panel], rows, runs)
                 if key == ('L8A', 'C'):
