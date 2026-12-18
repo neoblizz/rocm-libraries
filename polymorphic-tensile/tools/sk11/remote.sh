@@ -49,6 +49,7 @@ case $1 in
         [[ $2 =~ ^$1-[0-9a-f]{40}$ ]]
         cd "$2/polymorphic-tensile"
         test "$(git rev-parse HEAD)" = "${2#*-}"
+        unset ROCR_VISIBLE_DEVICES LD_LIBRARY_PATH
         export PYTHONPATH=tools
         guard python3 -B -m sk11.controller "$1" run ;;
     stage)

@@ -1,8 +1,8 @@
 Phase: BUILD
 Done: K2a masked gate all candidates. K3a/b ACK 01:24. Probe a3239788dfb8, work 30189f510479. Twelve focused tests pass.
-Next: Untimed K3a under all eight locks; T19 may interleave. K3b only after full gate and pushed freeze.
+Next: K3a first pre-lock check at f254b91fa7c returned unknown KFD ownership. No live call; need three consecutive free readings and locked KFD gate.
 Blockers: Pending live check. Double F0 four-byte split-store caveat. Complex refused.
-Last-updated: 2026-12-18T01:28:05-08:00
+Last-updated: 2026-12-18T01:29:00-08:00
 
 Summary:
 K3a/b acknowledged: 64 exposed Double; yield to HOLD and wait for T19 locks.

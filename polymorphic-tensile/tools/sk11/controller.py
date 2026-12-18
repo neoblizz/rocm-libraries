@@ -4,6 +4,7 @@
 import argparse
 import json
 from pathlib import Path
+import subprocess
 import sys
 import time
 from types import SimpleNamespace
@@ -70,7 +71,10 @@ def execute(mode, locked):
     limit = time.monotonic() + 135
     while True:
         require(not HOLD.exists() and time.monotonic() < limit, 'drain or no idle window')
-        free = sorted(map(int, output(POOL, 'gpus').split()))
+        try:
+            free = sorted(map(int, output(POOL, 'gpus').split()))
+        except subprocess.CalledProcessError:
+            free = None
         checks.append(dict(at=worker.utc(), free=free))
         if len(checks) >= 3 and all(sample['free'] == args.gpus for sample in checks[-3:]):
             break
