@@ -1,4 +1,4 @@
-"""Usage: python3 -B tools/burst11/d25.py admit|gate|timed | (under cpu11 cpu.sh) d25.py check."""
+"""Usage: python3 -B tools/burst11/d25.py admit|gate|timed --index 9 | (under cpu11 cpu.sh) d25.py check."""
 
 import argparse
 import json
@@ -72,27 +72,46 @@ def refused(index):
     return result
 
 
+def amended(old):
+    tag = admission(8)
+    folder = DATA / 'jobs' / tag
+    previous = read(ROOT / f'graph/burst11/{tag}.json')
+    raw = (folder / 'cancel-accounting').read_bytes()
+    fields = raw.decode().strip().split('|')
+    require(previous['binding']['refused'] == refused(8) and previous['binding']['exclude_sha256'] == old['node_sha256']
+            and fields[:2] == [(folder / 'id').read_text().strip(), 'pt-' + tag] and fields[2].startswith('CANCELLED')
+            and fields[4] == '00:00:00' and fields[6] == 'None'
+            and sha(raw) == 'c2c3fb65ad2b4c60c10f7881e3149feba0a8d7f774a5e3ac21062396c1043e41', 'selector 8 not retired')
+    witness = runpy.run_path(str(ROOT / 'orchestration/slurm_worker.py'))['D25D']
+    selector = dict(selector='D25d', exclude_sha256=old['node_sha256'], partition='default', device='gfx1201',
+                    cu=64, power_cap_w=304, rocm='7.1.0', runtime=70125424, hip_sha256=old['hip_sha256'], witness=witness)
+    amendment = dict(authority='D25d 00:40 PST, 608ce6f1c4f:notes/codex-burst11.md:B21', witness=witness,
+                     cancelled=dict(tag=tag, job=fields[0], receipt_sha256=sha(raw)),
+                     rule='Exclude only B8. Next allocation, no selection or timed retry. HIP and rocminfo must agree. '
+                          'Only exact generic fallback may use all PCI witnesses and the exact B5 heap. '
+                          'Require whole-MiB sysfs VRAM between B5 usable heap and nominal 16 GiB. No missing fields.')
+    return selector, amendment
+
+
 def freeze(action, index):
     from w_register import gate_files
     registration = read(ROOT / 'graph/burst11/w-gate.json')
     old = registration['binding']
     command = ['true'] if action == 'admit' else ['python3', '-B', '../../stage/w.py', action]
-    require(1 <= index <= 21, 'admission index')
+    require(index == 9, 'D25d supersedes the earlier discovery plans')
     discover = admission(index)
     tag = discover if action == 'admit' else 'd25-' + action
     registration.update(d25=dict(pin=E56, sha256=DIGEST, rule=rule(), attempts=1, criterion=CRITERION),
                         decision_sha256=sha(Path(__file__).read_bytes()),
                         worker_sha256=sha((ROOT / 'orchestration/slurm_worker.py').read_bytes()),
                         commands={tag: command})
+    selector, registration['d25d'] = amended(old)
     if action == 'admit':
-        registration['binding'] = dict(selector='D25c', exclude_sha256=old['node_sha256'], partition='default',
-                                       device='gfx1201', cu=64, power_cap_w=304, rocm='7.1.0', runtime=70125424,
-                                       hip_sha256=old['hip_sha256'], refused=refused(index))
+        registration['binding'] = selector
     else:
         directory, discovery, evidence = checked_job(discover)
         require(discovery == read(ROOT / f'graph/burst11/{discover}.json') and
-                discovery['binding'].get('refused', {}) == refused(index) and
-                discovery['binding']['exclude_sha256'] == old['node_sha256'], 'not the first allocation')
+                discovery['binding'] == selector and discovery['d25d'] == registration['d25d'], 'not the first allocation')
         registration['binding'] = read(directory / 'receipt.json')['binding']
         registration['files'][f'jobs/{discover}/receipt.json'] = evidence['hashes']['receipt.json']
     if action == 'timed':

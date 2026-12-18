@@ -832,3 +832,21 @@ different VRAM, missing heap, wrong cap, B8 or stale selector refuse.
 All twelve earlier generic agents have B5's exact HSA heap. No new
 submission yet. Earlier W2 remaining-group plan now needs a fresh
 worker SHA before use; no counter overlaps D25d.
+
+## B22. D25d admission command [no payload beyond true]
+
+`608ce6f1c4f` is on origin. `tools/burst11/d25.py:amended,freeze`
+verifies the index 8 retirement, original chain and B8 exclusion and
+binds the witness schema to the worker. E56 and B12 limits unchanged.
+One allocation, no preferred node, no other exclusion. Never retry
+timing. If admitted, use **only** this allocation's node and exact
+binding in B12, with `--index 9` on each generation. No timing on a
+generic probe header without a witness-verified offline adapter.
+
+```sh
+plan=graph/burst11/d25-admit9.json
+python3 -B tools/burst11/d25.py admit --index 9 > "$plan"
+orchestration/bin/ptq freeze "$plan"  # commit and push
+PT_SLURM_EXCLUDE=$(cat "$DATA/jobs/inventory-zero/out/node") "$runner" submit gfx1201 d25-admit9 --freeze "$plan" -- true
+"$runner" fetch d25-admit9
+```

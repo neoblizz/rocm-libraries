@@ -24,6 +24,7 @@ Done:
 - B19: no eligible idle default nodes seen at 00:28. Wall cutoff enforced for new freezes. Twenty tests pass. Remaining W2 plan frozen, not launched.
 - B20: synthetic D21 end-to-end worker, gate and floor pass including the E41 export. 21 targeted tests passed. No MI device or D25 admission yet.
 - B21: D25d 00:40 acknowledged. Cancelled superseded PENDING 68905463, no allocation. PCI witness and negative tests ready. Asked cpu11 for its name adapter.
+- B22: D25d next-allocation rule sealed. No steering threshold changes. No timing until full witness and gate replay.
 
 Next:
 - D25c admission, gate then one trial by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 inventory then B15 gate → A/A → S/T whenever MI300X starts.
@@ -31,7 +32,7 @@ Next:
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T00:49:15-08:00
+Last-updated: 2026-12-18T00:50:40-08:00
 
 Summary:
 D25d: B21 guard pushed. 68905463 cancelled pending. Index 9 excludes B8 only.
