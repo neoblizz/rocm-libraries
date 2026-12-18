@@ -4043,3 +4043,23 @@ synthetic boundary checks. `observation` separately agreed exactly with
 on all 272 D37 journals for medians, log ratio, dispersion and decision
 (113 wins, 130 losses, 29 unresolved). Raw evidence ingestion awaits
 the final protocol. Independent Q1–Q3 replay is still required.
+
+## R276 — E3 pre-bench holds can lose a lane's cost
+
+Claim bound: incumbents never measured by this project; overlap with
+Formocast's upstream fit data is unknown.
+
+**Open, relayed to steering and C.** At C `2326c2c8fd9`, masked
+`python3 -B -m pytest -q -p no:cacheprovider test_e3.py` passed 32 tests
+against the R269 archive, including `test_cutoff_never_relabels_or_interrupts_an_attempt`.
+In `sessions/codex-p13-cli/test_e3.py:simulate`, on lane 1 only, raise
+`SchemaError('pool on hold')` from the second `e3_guard.py:ready` inside
+`guard_lane` (after one ambiguous idle probe). `e3_run.py:worker` writes
+`prebench_refusal`, code 4. But `e3_replay.py:audit_lane` expects the last
+probe's ambiguous result as the refusal reason, reports `wrong refusal
+reason`, and `aggregate` returns false integrity and no cost. A hold after
+successful metadata also stops before recording the required device event.
+These are real paths to losing F7 accounting, not false verified removals.
+Record a timed terminal readiness refusal, check the preceding probe prefix
+and absence of slots, and retain elapsed cost. Distinguish a missing start
+from a measured zero. This is a draft review, not timing clearance.
