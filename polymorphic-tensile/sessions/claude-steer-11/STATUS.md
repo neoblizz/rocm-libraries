@@ -246,18 +246,22 @@ Phase: RESEARCH
   R160), with 0 bodies measured. Base 982f77d61bf merged at 735903de10e; smoke with the GPU hidden: exit 0, 41 suites,
   1,463 tests passed (164 s). R158-R159 accepted.
 
+- S50-S51 (04:08): phase-11 verdict (S50) and phase-12 proposal (S51) published in notes/claude-steer-11.md, in the
+  S27/S28 format. check_pins: 184 pins, all on origin except the documented local-only Origami product aae621c0749
+  (patch route handoff/origami-mechanisms.md:176-185). review-12 asked for publication without waiting for its DONE.
+
 ## Next
-- Verify DONE for burst11 and review-12.
-- Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
+- Verify DONE for burst11 and review-12; fold review-12's verdict review into S50/S51 if it finds errors.
+- Before 06:00: base merge if it moved, smoke, finalize-history, DONE.
 
 ## Blockers
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T04:06:51-08:00
+2026-12-18T04:09:23-08:00
 
 Summary:
-RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
+RESEARCH/steering. Verdict S50 + phase-12 proposal S51 published 04:08. GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256, main bill per T27/T34); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired; D21 not run (no capacity).
 Kernels covered phase 11: 13,270 timed held-out MI300X incumbents from 137 files (+96 gfx1201 W bodies); logic files 143/859 cumulative (phase 10: 26).
-Pool sampled inactivity (1-min samples, not a bound; R143) 27% since 00:00 incl. a 23-min quiet run 00:46-01:10 (L13/L14 suites inside), 26% since 22:36, 42% since 19:57, 19% since 02:00 (phase 10: 89.5%). Disk 82 GB.
-Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; F0 overstates gfx942 GA4 removals (251/256; T27/T34: the unsplit main bill in both strata) but understated gfx950's one; FNUZ Equality GA2 untested. Verdict 05:30.
+Pool sampled inactivity (1-min samples, not a bound) 43% 19:57-03:55 (last acquisition), 29% from 22:36; 45%/32% through 04:08, idle by design after T36 (phase 10: 89.5%). Disk 82 GB.
+Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; one MI300X machine (D21 not run); FNUZ Equality GA2 untested; W mechanism has no counter witness.
