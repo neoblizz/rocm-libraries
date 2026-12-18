@@ -34,17 +34,20 @@ Done:
 - ACK 12:18 and R223–225. D37 launched by steering at 12:18:03; no pool work, HOLD or pool data access by C. Only a205a691ac7 is measured. The ldd inventory is newly pinned by E1c, not a full archived E1b comparison.
 - R219/R222: opt-in logic-row-v1, full scored-plan binding, reject unknown marker and stale proofs. 68 masked tests and 3 integrated legacy real cases pass. C++ 8a105bc0594 still pending review.
 
+- ACK R226–229. Through 30d00df08cd, real producer provenance checks passed. R228 accepts C++ with CPU-only caveat, R229 accepts full-plan binding. C ready for coordinated A default migration after B integration.
+- R225 product parser now checks all 18 layout and epilogue fields on both arms, including dense batch-one strides. 87 masked tests + 3 real integration + native handoff + hooks passed. D37 pin unchanged.
+
 Next:
-- Merge candidate 1bd15bf702e: reviewed dispersion/lane fixes plus guarded C++ apply and producer binding, subject to the independent gate.
-- R225 echo validation for layout and epilogue; opt-in A+B real integration replay; review fixes.
+- Merge candidate a96e86b621d: R225 product-only echo checks plus scorer provenance integration tests. Request review-13 gate.
+- Rerun integrated A+B+C with logic-row-v1 when B lands. Capture steering verdict and finish review fixes.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T12:19:10-08:00
+Last-updated: 2026-12-18T12:21:36-08:00
 
 Summary:
 ACK R215: E1c pinned at a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only.
 Steering owns preregistration, preflight and scoring. No GPU by Track C.
-Candidate 1bd15bf702e: guarded apply + logical ID binding. 68 + 3 CPU tests.
-ACK 12:18: no pool activity. Next: R225 layout checks; C++ review.
+Candidate a96e86b621d: R225 echo checks. 87 + 3 CPU, native pass.
+ACK R228–229: C++ and logical ID readers ready. No pool work.
