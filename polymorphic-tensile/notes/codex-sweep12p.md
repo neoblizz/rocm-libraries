@@ -695,3 +695,8 @@ PCI inventory, D27, D13 and D17 as before. `tools/sweep12p/test_singleton.py`
 passed three masked tests, including label → seal → reveal → score →
 coverage using one exposed fixture and mocked publication/transport, and
 refusals for a missing repeat, receipt drift and a singleton ordinary panel.
+
+## P16 register · 08:55:09 PST
+
+D18 plan 8601d310fabd, seed 12116, 1 in 1 files. Screen af213461f1f6: 1 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 0 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
+Next: R113–116 ACK. One B3 first and repeat, no inferential score. D27 next.
