@@ -511,8 +511,10 @@ to dispatch, allowing a full second for the push, admission is
 [78.247,79.472] s after push and timed-start [80.267,81.492] s after.
 The local launch bound does not need that assumption. The raw remote
 clock was also later than the push. R135 ACK: preserve the source,
-flag for steering's D13 interpretation; no timing or coverage credit
-for any GEMM. No E panel has been registered.
+steering credited B5 under D13 at 09:20 (R138–139 ACK). Local proof
+≥73 s assuming pre-dispatch redirects, raw +27.369 s mixed clocks,
+stable-offset bound 80.267–81.491 s at reviewer precision. No timing
+or coverage credit for any GEMM. No E panel has been registered.
 
 **Measured synthetic only.** `tools/cov12b/auxpool.sh run`, then
 `fetch`; `cpu python3 -B -m cov12b.aux_rates --write`, replay without
@@ -520,8 +522,10 @@ for any GEMM. No E panel has been registered.
 is the original, complete `ptq` record. Same source and binary A/B
 from `6806f237f6a`, HIP runtime/driver 70226015, ROCm 7.2.0, MI300X
 lane 7, SKU/clocks/750 W in `timed-start.meta` and `busyrate9-shard.after_meta`.
-All bit and poison checks passed. Locked suite 6.35 s, sampled pool
-idle 76.24% (including admission overhead; not a kernel duty claim).
+All bit and poison checks passed. Locked suite 6.35 s.
+**76.24%** is the `ptq` left-held (sample-and-hold) pool-busy estimate
+over timed-start → exit **only**, 09:13:06.369–09:13:12.716 pool clock;
+not a lane duty or admission-window fraction.
 `graph/codex-cov12b/ewriter-rates.json:cells` (`f47e1a95e1d5…`) has
 15 visits/cell, SD, MAD, both means' medians and paired differences.
 **15/15 cells pass** with 14 or 15 positive visits. Median event
@@ -537,3 +541,41 @@ register the two exact controls under D18 with `cpu python3 -B -m
 cov12b.aux_control register --write`. Publish commands and the public
 F0, zero and F0+E predictions before dispatch. Only untimed correctness
 on exposed rows; no expansion beyond the two proposed interfaces.
+
+## B6 · Exclusions to both sweeps, steering and review-13
+
+**Exclude both `graph/codex-cov12b/b6e-plan.json:rows` permanently**,
+even on any subsequent failure. Only `cov12b-8194fb329c491947` (Half)
+and `cov12b-345001247837e47d` (FNUZ). Not supply. B5a freeze verified.
+`tools/cov12b/aux-live.sh prepare` compiled the B4 packer identically
+on the masked workstation, plus packer and live probe in pool `nogpu`.
+`tools/cov12b/aux_control.py:register,choose` uses the B4 rule and
+`tools/cov12b/route.py:closure,confirm` under the D18 lock through
+push. `closure.before_control` verifies five distinct components with
+no hit on any of the five axes **before** exposure. `closure.joint`
+checks the two controls only. Both selector endpoints pass on each
+control, same B4 packets (`tools/cov12b/aux_wire.py:d27,serialize`).
+No new controls or fallback nominees.
+
+**Prospective live proof.** `tools/cov12b/aux-live.patch:Problem,Packet::bind,Arm,compare`
+checks the original top1 and initialized UID/index/symbol, exact packed
+bytes including E, and whole-tensor D and E on two changed output and
+workspace poisons, both strict USO axes and random data. Float bias on
+Half, Half on FNUZ, both −3/64, scalar A×B factor 4×½ only on FNUZ.
+The dyadic pattern has dot `(1+i%7)(1+j%5) × exactCount/8192` before
+scales and bias. E must store the biased value, D its ReLU, converted
+separately (`projects/hipblaslt/library/include/hipblaslt/hipblaslt.h:147`).
+Both begin at −1/64 in E vs 0 in D. For the scalar this is the entire
+exact case, **not** permission for an all-zero D on other patterns.
+The other patterns reverse the random B sign and independently sum
+the decoded FNUZ products in integer units of 2⁻²⁰ on the scalar. A
+combined status 8 requires both output checks, including finiteness,
+changed-poison repeat and the prescribed nonzero masks. No timing.
+
+Next `tools/cov12b/aux-live.sh peer --write` for a pool `nogpu` stream
+comparison, then `cpu python3 -B -m cov12b.aux_control jobs`, freeze
+`graph/edits/codex-cov12b-aux.json` and push. After D13, `stage GPU`,
+`run GPU`, `fetch GPU` via the same script. `run` rechecks D18 excluding
+only this plan hash, the pool sweep queue, both clocks, HOLD and disk.
+`tools/cov12b/aux_gate.py:main` calls the locked eval10 gate on one
+lane for at most 260 s. No dispatch before predictions are published.

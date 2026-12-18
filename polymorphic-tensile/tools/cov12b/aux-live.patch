@@ -1,0 +1,290 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -114,2 +114,2 @@
+-__device__ static unsigned sample(unsigned value, Format type)
++__device__ static unsigned sample(unsigned value, Format type, bool first)
+ {
+@@ -120,3 +120,3 @@
+     value ^= value >> 16;
+-    return encode((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-8f, type);
++    return encode((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * (first ? 0x1p-8f : -0x1p-8f), type);
+ }
+@@ -146,3 +146,3 @@
+         value = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U)
+-                           ^ (instance * 0x9e3779b9U), type);
++                           ^ (instance * 0x9e3779b9U), type, first);
+     if(narrow(type))
+@@ -160,17 +160,36 @@
+-__global__ void compare(const void* data, const void* previous, unsigned* status, Format type,
+-                        unsigned rows, unsigned cols, unsigned batch, unsigned exactCount, Pattern pattern, bool scaled)
++__device__ static int fp8Units(unsigned value)
++{
++    const int exponent = (value >> 3) & 15, fraction = value & 7;
++    const int units = exponent ? (8 + fraction) << (exponent - 1) : fraction;
++    return value & 128 ? -units : units;
++}
++
++__global__ void compare(const void* data, const void* previous, unsigned* status, Format type, bool auxiliary,
++                        unsigned rows, unsigned cols, unsigned depth, unsigned exactCount, Pattern pattern,
++                        const void* left, const void* right, bool scaled)
+ {
+     const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
+-    if(pos >= rows * cols * batch)
++    if(pos >= rows * cols)
+         return;
+-    const unsigned instance = pos / (rows * cols);
+-    const unsigned base = instance * rows * cols;
+-    const unsigned row = pos % rows, col = (pos - base) / rows;
++    const unsigned row = pos % rows, col = pos / rows;
+     const auto value = bitsAt(data, type, pos);
+-    const unsigned exponent = type == FLOAT ? 0x7f800000u : type == BFLOAT ? 0x7f80u : 0x7c00u;
+-    const auto product = (1 + (row + instance) % 7) * (1 + (col + instance / 7) % 5);
+-    const float divisor = !scaled ? 8192.f : narrow(type) ? 16384.f : 4096.f;
+-    const auto expected = pattern == EXACT ? encode(product * exactCount / divisor, type)
+-                         : pattern == GENERAL ? value : bitsAt(data, type, base + (pattern == ROWS ? col * rows : row));
+-    if(narrow(type) ? value == 0x80u : (value & exponent) == exponent)
++    const bool scalar = scaled && rows * cols == 1;
++    unsigned expected = value;
++    if(pattern == EXACT || scalar)
++    {
++        const auto product = (1 + row % 7) * (1 + col % 5);
++        float dot = product * exactCount / 8192.f;
++        if(scalar && pattern != EXACT)
++        {
++            int64_t units = 0;
++            for(unsigned inner = 0; inner < depth; ++inner)
++                units += int64_t(fp8Units(bitsAt(left, FP8, inner))) * fp8Units(bitsAt(right, FP8, inner));
++            dot = float(units) * 0x1p-20f;
++        }
++        const float pre = dot * (scaled ? 2.f : 1.f) - 3.f / 64;
++        expected = encode(auxiliary || pre > 0.f ? pre : 0.f, type);
++    }
++    else if(pattern != GENERAL)
++        expected = bitsAt(data, type, pattern == ROWS ? col * rows : row);
++    if(narrow(type) ? value == 0x80u : (value & 0x7c00u) == 0x7c00u)
+         atomicOr(status, 1u);
+@@ -182,5 +201,5 @@
+     {
+-        if(value & (narrow(type) ? 0x7fu : type == FLOAT ? 0x7fffffffu : 0x7fffu))
+-            atomicOr(status, 8u);
+-        atomicXor(status + 1, (value ^ pos) * (pos + 1));
++        if(value & (narrow(type) ? 0x7fu : 0x7fffu))
++            atomicOr(status + 2, auxiliary ? 2u : 1u);
++        atomicXor(status + 1, ((auxiliary ? value << 16 : value) ^ pos) * (pos + 1));
+     }
+@@ -207,6 +226,4 @@
+     bool transA, transB;
+-    bool full;
+     Format inputType, rightType, outputType;
+-    Buffer left, right, output, workspace, bias, previous, status;
+-    Buffer scaleA, scaleB, scaleC, scaleD;
++    Buffer left, right, output, auxiliary, workspace, bias, previous, previousE, status, scaleA, scaleB;
+     hipStream_t stream{};
+@@ -214,25 +231,25 @@
+     Problem(unsigned height, unsigned width, unsigned inner, unsigned count, const std::string& layout, Format inType,
+-            Format secondType, Format outType, size_t bytes, const std::string& epilogue)
++            size_t bytes)
+         : rows(height), cols(width), depth(inner), batch(count), transA(layout.at(0) == 'T'), transB(layout.at(1) == 'T'),
+-          full(epilogue == "full"), inputType(inType), rightType(secondType), outputType(outType),
++          inputType(inType), rightType(inType), outputType(inType),
+           left(size_t(rows) * depth * batch * (narrow(inType) ? 1 : 2)),
+-          right(size_t(cols) * depth * batch * (narrow(secondType) ? 1 : 2)),
+-          output((narrow(outType) ? 1ULL : outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
+-          workspace(bytes), bias(full || epilogue == "bias" ? sizeof(float) * rows : 0),
+-          previous(output.bytes), status(16), scaleA(epilogue == "plain" ? 0 : 4), scaleB(scaleA.bytes),
+-          scaleC(narrow(outType) ? 4 : 0), scaleD(scaleC.bytes)
++          right(size_t(cols) * depth * batch * (narrow(inType) ? 1 : 2)),
++          output((narrow(inType) ? 1ULL : 2ULL) * rows * cols), auxiliary(2ULL * rows * cols),
++          workspace(bytes), bias((narrow(inType) ? 2ULL : 4ULL) * rows), previous(output.bytes),
++          previousE(auxiliary.bytes), status(6 * sizeof(unsigned)), scaleA(narrow(inType) ? 4 : 0), scaleB(scaleA.bytes)
+     {
+         require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
+-        require((narrow(inType) && narrow(secondType)) ||
+-                    (((inType == HALF && secondType == FP8) || (inType == FP8 && secondType == HALF))
+-                     && outType == HALF), "operand pair");
+-        require((full || epilogue == "bias" || epilogue == "plain" || epilogue == "ab")
+-                    && (!narrow(outType) || full), "epilogue");
+-        const float scales[]{4.f, 0.5f, 1.f, 0.25f};
+-        unsigned index = 0;
+-        for(auto target : {&scaleA, &scaleB, &scaleC, &scaleD})
+-            if(target->ptr)
+-                check(hipMemcpy(target->ptr, &scales[index++], sizeof(float), hipMemcpyHostToDevice));
+-        if(bias.ptr)
+-            check(hipMemset(bias.ptr, 0, bias.bytes));
++        if(inType == FP8)
++        {
++            const float scales[]{4.f, 0.5f};
++            check(hipMemcpy(scaleA.ptr, scales, sizeof(float), hipMemcpyHostToDevice));
++            check(hipMemcpy(scaleB.ptr, scales + 1, sizeof(float), hipMemcpyHostToDevice));
++            const std::vector<_Float16> values(rows, -3.f / 64);
++            check(hipMemcpy(bias.ptr, values.data(), bias.bytes, hipMemcpyHostToDevice));
++        }
++        else
++        {
++            const std::vector<float> values(rows, -3.f / 64);
++            check(hipMemcpy(bias.ptr, values.data(), bias.bytes, hipMemcpyHostToDevice));
++        }
+         check(hipStreamCreate(&stream));
+@@ -280,8 +297,4 @@
+         require(symbol == expected.symbol, "wrong function");
+-        const bool cd = narrow(problem.outputType);
+-        const size_t scaleBytes = cd ? 32 : problem.scaleA.ptr ? 16 : 0;
+-        const size_t mainBytes = 136 + scaleBytes + (problem.full ? 36 : problem.bias.ptr ? 16 : 0);
+-        const size_t postBytes = 96 + scaleBytes + (problem.full ? 32 : problem.bias.ptr ? 16 : 0);
+-        require(post ? bytes == postBytes : (bytes == mainBytes || bytes == mainBytes + 20),
+-                "packet length");
++        const bool scaled = problem.scaleA.ptr != nullptr;
++        require(bytes == (post ? 144 : 188) + (scaled ? 8 : 0), "packet length");
+         raw.resize(bytes / 4);
+@@ -296,20 +309,14 @@
+         };
+-        const size_t scaleStart = post ? (problem.bias.ptr ? 32 : 24) : 104;
+-        if(problem.scaleA.ptr)
++        if(scaled)
+         {
+-            address(scaleStart, problem.scaleA, 7);
+-            address(scaleStart + 8, problem.scaleB, 8);
++            address(post ? 40 : 104, problem.scaleA, 7);
++            address(post ? 48 : 112, problem.scaleB, 8);
+         }
+-        if(cd)
+-        {
+-            address(scaleStart + 16, problem.scaleC, 9);
+-            address(scaleStart + 24, problem.scaleD, 10);
+-        }
+-        if(problem.bias.ptr)
+-            address(post ? 24 : 104 + scaleBytes + (problem.full ? 8 : 0), problem.bias, 5);
++        address(post ? 32 : scaled ? 120 : 112, problem.bias, 5);
++        address(post ? 0 : scaled ? 136 : 128, problem.auxiliary, 11);
+         if(post)
+         {
+-            address(0, problem.output, 3);
+-            address(8, problem.workspace, 4);
+-            address(16, problem.output, 3);
++            address(8, problem.output, 3);
++            address(16, problem.workspace, 4);
++            address(24, problem.output, 3);
+         }
+@@ -321,10 +328,2 @@
+             address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+-            if(bytes == mainBytes + 20)
+-            {
+-                address(mainBytes - 32, problem.output, 3);
+-                const auto sync = (mainBytes - 24) / 4;
+-                require(raw[sync] || raw[sync + 1], "missing synchronizer");
+-                packet[sync] = 6;
+-                packet[sync + 1] = 0;
+-            }
+         }
+@@ -425,12 +424,17 @@
+         scale(HIPBLASLT_MATMUL_DESC_B_SCALE_POINTER, problem.scaleB);
+-        scale(HIPBLASLT_MATMUL_DESC_C_SCALE_POINTER, problem.scaleC);
+-        scale(HIPBLASLT_MATMUL_DESC_D_SCALE_POINTER, problem.scaleD);
+-        if(problem.bias.ptr)
+         {
+-            const auto epilogue = HIPBLASLT_EPILOGUE_BIAS;
++            const auto epilogue = HIPBLASLT_EPILOGUE_RELU_AUX_BIAS;
+             check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE, &epilogue, sizeof(epilogue)));
+-            const auto biasType = HIP_R_32F;
++            const auto biasType = problem.scaleA.ptr ? HIP_R_16F : HIP_R_32F;
+             check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &biasType, sizeof(biasType)));
+-            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_POINTER,
+-                                                 &problem.bias.ptr, sizeof(problem.bias.ptr)));
++            scale(HIPBLASLT_MATMUL_DESC_BIAS_POINTER, problem.bias);
++            scale(HIPBLASLT_MATMUL_DESC_EPILOGUE_AUX_POINTER, problem.auxiliary);
++            const auto auxType = HIP_R_16F;
++            const int64_t leading = problem.rows, strideE = leading * problem.cols;
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE_AUX_DATA_TYPE,
++                                                 &auxType, sizeof(auxType)));
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE_AUX_LD,
++                                                 &leading, sizeof(leading)));
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE_AUX_BATCH_STRIDE,
++                                                 &strideE, sizeof(strideE)));
+         }
+@@ -455,12 +459,2 @@
+                                              &mode, sizeof(mode)));
+-        if(config.arm == 'Q' || config.arm == 'W')
+-        {
+-            std::vector<int> indices{config.index};
+-            std::vector<hipblasLtMatmulHeuristicResult_t> replies;
+-            check(hipblaslt_ext::getAlgosFromIndex(handle, indices, replies));
+-            require(replies.size() == 1, "derived variant");
+-            result = replies.front();
+-            identity("EDIT");
+-        }
+-        else
+         {
+@@ -505,3 +499,3 @@
+         {
+-            for(const auto* buffer : {&problem.output, &problem.workspace})
++            for(const auto* buffer : {&problem.output, &problem.auxiliary, &problem.workspace})
+                 if(buffer->bytes)
+@@ -509,22 +503,28 @@
+             run();
+-            hipLaunchKernelGGL(compare, dim3((problem.rows * problem.cols * problem.batch + 255) / 256),
+-                               dim3(256), 0, problem.stream,
+-                               problem.output.ptr, trial ? problem.previous.ptr : nullptr, status + trial * 2,
+-                               problem.outputType, problem.rows, problem.cols, problem.batch, problem.exactCount(), pattern,
+-                               problem.scaleA.ptr != nullptr);
+-            check(hipGetLastError());
+-            if(!trial)
+-                check(hipMemcpyAsync(problem.previous.ptr, problem.output.ptr, problem.output.bytes,
+-                                     hipMemcpyDeviceToDevice, problem.stream));
++            for(bool auxiliary : {false, true})
++            {
++                const auto& buffer = auxiliary ? problem.auxiliary : problem.output;
++                const auto& previous = auxiliary ? problem.previousE : problem.previous;
++                hipLaunchKernelGGL(compare, dim3((problem.rows * problem.cols + 255) / 256), dim3(256), 0,
++                                   problem.stream, buffer.ptr, trial ? previous.ptr : nullptr, status + trial * 3,
++                                   auxiliary ? HALF : problem.outputType, auxiliary, problem.rows, problem.cols,
++                                   problem.depth, problem.exactCount(), pattern, problem.left.ptr, problem.right.ptr,
++                                   problem.scaleA.ptr != nullptr);
++                check(hipGetLastError());
++                if(!trial)
++                    check(hipMemcpyAsync(previous.ptr, buffer.ptr, buffer.bytes, hipMemcpyDeviceToDevice, problem.stream));
++            }
+         }
+-        unsigned result[4];
++        unsigned result[6];
+         check(hipMemcpyAsync(result, status, sizeof(result), hipMemcpyDeviceToHost, problem.stream));
+         check(hipStreamSynchronize(problem.stream));
+-        const bool protect = pattern == EXACT || pattern == GENERAL || (pattern == ROWS && (config.mask & 1))
+-                             || (pattern == COLS && (config.mask & 2));
+-        const bool good = (result[0] == 8 || (!protect && result[0] == 10))
+-                          && result[0] == result[2] && result[1] == result[3];
++        const bool exactZeroD = pattern == EXACT && problem.outputType == FP8 && problem.rows == 1
++                                && problem.cols == 1 && problem.depth == 128;
++        for(unsigned offset : {0u, 3u})
++            if(result[offset + 2] == (exactZeroD ? 2u : 3u))
++                result[offset] |= 8u;
++        const bool good = result[0] == 8 && result[3] == 8 && result[1] == result[4];
+         passed = passed && good;
+-        std::printf("GATE %c %d %u %u %u %u %d\n", config.arm, int(pattern), result[0], result[1], result[2],
+-                    result[3], good);
++        std::printf("GATE %c %d %u %u %u %u %d\n", config.arm, int(pattern), result[0], result[1], result[3],
++                    result[4], good);
+     }
+@@ -618,8 +618,14 @@
+             }
+-            require(input && config.main.groups && config.uid && config.index >= 0, "arm header");
++            require(input && config.main.groups && config.uid && config.index >= 0 && config.mode == 1
++                        && config.mask == 3 && config.mapping == 0
++                        && ((config.arm == 'S' && !config.parts && !config.space && !config.helper.groups)
++                            || (config.arm == 'T' && config.parts == 2 && config.space && config.helper.groups)),
++                    "arm header");
+             space = std::max(space, config.space);
+         }
+-        require(dtype.size() > 8 && dtype[3] == '+' && dtype[7] == ':', "ordered operand pair");
+-        Problem problem(rows, cols, depth, batch, layout, format(dtype.substr(0, 3)), format(dtype.substr(4, 3)),
+-                        format(dest), space, dtype.substr(8));
++        require(batch == 1 && ((dtype == "f16:f16:relu" && dest == "f16") ||
++                              (dtype == "fp8:f16:relu" && dest == "fp8" && layout == "TN"))
++                    && configs[0].uid == configs[1].uid && configs[0].index == configs[1].index
++                    && configs[0].main.symbol == configs[1].main.symbol, "wrong E incumbent");
++        Problem problem(rows, cols, depth, batch, layout, format(dest), space);
+         std::map<char, std::unique_ptr<Arm>> arms;
+@@ -638,3 +644,3 @@
+         {
+-            require(extra.size() == 2 && extra[0] != extra[1], "pair");
++            require(extra == "ST", "pair");
+             auto& base = *arms.at(extra[0]);
