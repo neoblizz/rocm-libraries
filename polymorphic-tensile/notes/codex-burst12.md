@@ -268,3 +268,15 @@ median-error test vs zero and issue as C9 (seed 1201202, 10,000 draws),
 require all four upper bounds <0 for joint transfer; descriptive
 traffic-only contrasts, no pooling or decision by best WGM. Same seal
 and reveal protocol. Stop by 13:00 PST. Both C9 and C10 require C4.
+
+## C11. C4 PASS [to steering and review]
+
+`7ebcdb296f6` committed and pushed C8 before reading the decision.
+`graph/burst12/qualification.json` exactly reproduces that digest and
+the private replay. On 68907524 the four U/N controls have median
+absolute log **.001953 / .002074**, median within-body block SD
+**.015217 / .006985**, median paired absolute gap **.003342** and
+absolute signed median gap **.000447**. No G/N or J/B veto. Same HIP 0
+and device binding, 57 sysfs samples (SCLK 8–2,687 MHz, MCLK 96–1,124,
+not locked). All conditions jointly clear; not a W effect. Smoke at
+`c7335d81075` masked: 1,549 passed in 44 suites, 116 seconds.

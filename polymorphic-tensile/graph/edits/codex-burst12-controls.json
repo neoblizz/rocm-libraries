@@ -9,7 +9,12 @@
     "U/N_log": 0,
     "prices": "3a1b9fb43ac:polymorphic-tensile/graph/cpu11/w-pilot-forecast.jsonl"
   },
-  "measured_delta": null,
-  "evidence": ["graph/burst12/r12-timed.json", "graph/burst12/viability.json", "notes/codex-burst12.md:C3-C7"],
+  "measured_delta": {
+    "U/N_median_abs_log_first_repeat": [0.0019529022909052784, 0.002073937212045851],
+    "U/N_median_abs_paired_gap": 0.0033423963050880356,
+    "qualified": true,
+    "not_a_performance_claim": true
+  },
+  "evidence": ["graph/burst12/r12-timed.json", "graph/burst12/viability.json", "graph/burst12/qualification.json", "notes/codex-burst12.md:C11"],
   "attribution": "Only geometry and busy cycles live among 10 probed events. Keep static decode; no measured traffic or VALU contrast."
 }
