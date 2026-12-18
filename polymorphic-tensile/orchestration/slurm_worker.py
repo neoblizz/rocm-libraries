@@ -152,6 +152,7 @@ def binding_matches(plan, actual, command):
         return expected == actual
     return (expected['selector'] == 'D25c' and plan['kind'] == 'gate' and list(command) == ['true']
             and expected['exclude_sha256'] != actual['node_sha256'] and expected['partition'] == 'default'
+            and actual['node_sha256'] not in expected.get('refused', {})
             and actual['device'] == expected['device'] == 'gfx1201' and actual['cu'] == expected['cu'] == 64
             and actual['rocm'] == expected['rocm'] == '7.1.0' and actual['hip_sha256'] == expected['hip_sha256']
             and '0' in actual['devices'] and all(

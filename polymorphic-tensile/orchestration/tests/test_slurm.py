@@ -58,6 +58,11 @@ def test_missing_submission_freeze():
 def test_exclusion(monkeypatch):
     monkeypatch.setenv('PT_SLURM_EXCLUDE', 'excluded')
     assert '--exclude=excluded' in CLI['options']('gfx1201', 'qualification')
+    monkeypatch.setenv('PT_SLURM_EXCLUDE', 'excluded,refused')
+    assert '--exclude=excluded,refused' in CLI['options']('gfx1201', 'qualification')
+    monkeypatch.setenv('PT_SLURM_EXCLUDE', 'excluded,')
+    with pytest.raises(ValueError, match='invalid exclude'):
+        CLI['options']('gfx1201', 'qualification')
     monkeypatch.setenv('PT_SLURM_NODE', 'another')
     with pytest.raises(ValueError, match='pin or exclude'):
         CLI['options']('gfx1201', 'qualification')
@@ -72,6 +77,7 @@ def test_first_eligible_only():
     actual = dict(selected, node_sha256='c' * 64, devices={'0': card})
     plan = dict(binding=rule, kind='gate')
     assert matches(plan, actual, ['true'])
+    assert not matches(dict(plan, binding=dict(rule, refused={'c' * 64: {}})), actual, ['true'])
     assert not matches(plan, actual, ['probe'])
     assert not matches(dict(plan, kind='timed'), actual, ['true'])
     for change in [dict(node_sha256='b' * 64), dict(hip_sha256='d' * 64), dict(cu=32), dict(devices={}),

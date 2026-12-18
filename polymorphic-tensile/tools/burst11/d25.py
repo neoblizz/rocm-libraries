@@ -4,7 +4,7 @@ import argparse
 import json
 from pathlib import Path
 
-from receipts import checked_job, git, parse, read, require, sha, stamp
+from receipts import DATA, checked_job, git, parse, read, require, sha, stamp
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -23,25 +23,54 @@ def rule():
     return parse(raw)
 
 
-def freeze(action):
+def admission(index):
+    return 'd25-admit' + (str(index) if index > 1 else '')
+
+
+def refused(index):
+    result = {}
+    for ordinal in range(1, index):
+        tag = admission(ordinal)
+        folder = DATA / 'jobs' / tag / 'out'
+        record = read(folder / 'receipt.json')
+        prior = read(folder / 'prior.json')
+        raw = (folder / 'freeze.json').read_bytes()
+        node = sha((folder / 'node').read_bytes().strip())
+        require(sha(raw) == prior['sha256'] and raw == git('show', prior['commit'] + ':' + prior['prediction'])
+                and parse(raw)['commands'] == {tag: ['true']} and record['node_sha256'] == node and node not in result
+                and 'returncode' not in record and (folder / 'result').read_text() != '0\n'
+                and not (folder / 'orchestration/ledger/ledger.jsonl').exists(), 'not a prior guard refusal')
+        products = sorted({item['product'].strip() for item in record['agents']})
+        require(products and (any('9070 XT' not in item for item in products) or
+                any(card['power_cap_w'] != 304 for card in record['cards'].values()) or
+                any(item['cu'] != 64 for item in record['agents'])), 'no physical refusal evidence')
+        result[node] = dict(tag=tag, job=record['id'], products=products, receipt_sha256=sha((folder / 'receipt.json').read_bytes()))
+    return result
+
+
+def freeze(action, index):
     from w_register import gate_files
     registration = read(ROOT / 'graph/burst11/w-gate.json')
     old = registration['binding']
     command = ['true'] if action == 'admit' else ['python3', '-B', '../../stage/w.py', action]
+    require(1 <= index <= 21, 'admission index')
+    discover = admission(index)
+    tag = discover if action == 'admit' else 'd25-' + action
     registration.update(d25=dict(pin=E56, sha256=DIGEST, rule=rule(), attempts=1, criterion=CRITERION),
                         decision_sha256=sha(Path(__file__).read_bytes()),
                         worker_sha256=sha((ROOT / 'orchestration/slurm_worker.py').read_bytes()),
-                        commands={'d25-' + action: command})
+                        commands={tag: command})
     if action == 'admit':
         registration['binding'] = dict(selector='D25c', exclude_sha256=old['node_sha256'], partition='default',
                                        device='gfx1201', cu=64, power_cap_w=304, rocm='7.1.0', runtime=70125424,
-                                       hip_sha256=old['hip_sha256'])
+                                       hip_sha256=old['hip_sha256'], refused=refused(index))
     else:
-        directory, discovery, evidence = checked_job('d25-admit')
-        require(discovery == read(ROOT / 'graph/burst11/d25-admit.json') and
+        directory, discovery, evidence = checked_job(discover)
+        require(discovery == read(ROOT / f'graph/burst11/{discover}.json') and
+                discovery['binding'].get('refused', {}) == refused(index) and
                 discovery['binding']['exclude_sha256'] == old['node_sha256'], 'not the first allocation')
         registration['binding'] = read(directory / 'receipt.json')['binding']
-        registration['files']['jobs/d25-admit/receipt.json'] = evidence['hashes']['receipt.json']
+        registration['files'][f'jobs/{discover}/receipt.json'] = evidence['hashes']['receipt.json']
     if action == 'timed':
         _, gated, _ = checked_job('d25-gate')
         require(gated == read(ROOT / 'graph/burst11/d25-gate.json'), 'wrong gate')
@@ -67,5 +96,6 @@ def check():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['admit', 'gate', 'timed', 'check'])
+    parser.add_argument('--index', type=int, default=1)
     args = parser.parse_args()
-    print(json.dumps(check() if args.action == 'check' else freeze(args.action), sort_keys=True, indent=2, allow_nan=False))
+    print(json.dumps(check() if args.action == 'check' else freeze(args.action, args.index), sort_keys=True, indent=2, allow_nan=False))

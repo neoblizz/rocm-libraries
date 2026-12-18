@@ -48,7 +48,9 @@ def options(device, tag):
     for name, flag in [('PARTITION', 'partition'), ('NODE', 'nodelist'), ('EXCLUDE', 'exclude')]:
         value = os.environ.get('PT_SLURM_' + name)
         if value:
-            check(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', value), 'invalid ' + flag)
+            names = value.split(',') if name == 'EXCLUDE' else [value]
+            check(len(names) == len(set(names)) and all(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', item)
+                                                       for item in names), 'invalid ' + flag)
             flags.append(f'--{flag}={value}')
     return flags
 
@@ -66,9 +68,10 @@ def registration(path, tag, device, command):
     check(plan['binding']['device'] == device and plan['commands'].get(tag) == command and command,
           'unregistered job or command')
     if plan['binding'].get('selector'):
-        excluded = os.getenv('PT_SLURM_EXCLUDE', '')
-        check(excluded and not os.getenv('PT_SLURM_NODE') and not os.getenv('PT_SLURM_PARTITION')
-              and hashlib.sha256(excluded.encode()).hexdigest() == plan['binding']['exclude_sha256']
+        excluded = os.getenv('PT_SLURM_EXCLUDE', '').split(',')
+        expected = [plan['binding']['exclude_sha256'], *plan['binding'].get('refused', {})]
+        check(all(excluded) and not os.getenv('PT_SLURM_NODE') and not os.getenv('PT_SLURM_PARTITION')
+              and [hashlib.sha256(node.encode()).hexdigest() for node in excluded] == expected
               and plan['kind'] == 'gate' and command == ['true'], 'expected the registered discovery exclusion')
     check(plan['worker_sha256'] == hashlib.sha256(WORKER.read_bytes()).hexdigest(), 'worker changed')
     prior = dict(prediction=relative, sha256=hashlib.sha256(text.encode()).hexdigest(), commit=commit)

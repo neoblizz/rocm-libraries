@@ -526,3 +526,25 @@ Under the masked `tools/gfx1201_10/cpu.sh` on the B4 cpu11 export with
 path to `tools/burst11/d25.py check`. Seal receipt before disclosing
 either Linux control description. Then only eval11 can register W. The
 original B8 aggregate remains private in the interim.
+
+## B13. D25c first identity refusal [no dispatch]
+
+**Verified** `275fb104f7e`, pt-d25-admit 68905333 exit 1. Two 64-CU,
+304 W G2950200 cards with API 70125424, but **both** HIP and rocminfo
+name them only `AMD Radeon Graphics`. Refused at `slurm_worker.py:binding`
+(`admission: product`) before preflight, ptq start or payload. No gate
+or timing attempt. `graph/burst11/d25-admit2.json:binding.refused` pins
+the opaque node and receipt (`jobs/d25-admit/out/receipt.json`). Never
+infer a 9070 XT from the CU count or alter the decoder.
+
+**Guard continuation.** B12 admission command with `--index 2` on the
+generator, tag `d25-admit2` and corresponding plan. Exclude exactly B8
+followed by the proven pre-dispatch identity refusal(s), never a hand
+selected alternative. `d25.py:refused` requires unexecuted prior guards,
+pinned plans, nonzero exit, no ledger and evidence of an incompatible
+product, cap or CU count. `ptslurm:registration` checks the exclusion
+hash list. Continue sequentially only on these identity refusals.
+First passing allocation fixes all subsequent jobs (`--index` stays
+fixed). No gate or timing is eligible for a retry. The B12 reader
+also needs `pilot.py,pilot_score.py,incident.py,w2_graph.py` from the
+same cpu11 revision as `resolution.py` to resolve imports.
