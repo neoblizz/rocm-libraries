@@ -236,3 +236,18 @@ serialized launches, SHA-256
 `tools/eval11/jobs.py:bind` found one out-of-profile GA2 PostGSU; six
 remain in the restricted in-profile comparison. The main GA2 analysis
 uses all seven. **P7 opens** for `codex-add11` on A at this push.
+
+## E7. A blind admission [untimed, December 17]
+
+E6 registration `cd3f096fb2b`, E5 jobs and blind commands at
+`486c5c6202a`, attempt 1. `graph/eval11/a-gate.json:run,device,rows,batches`
+SHA-256 `cac5a4757639db2bae2fc3ac339dd95c62e27fb9953c8b2bdf579edf1925a90e`:
+310 bodies, 155 each on locked GPUs 4 and 5, 23 process batches.
+Both strict arms on all bodies; **2,480** pattern checks (each replayed),
+**zero timing slots**. Device gfx942, 304 CUs, runtime/driver 70226015,
+M3000100, cap 750 W per GPU, sclk and mclk recorded at both boundaries.
+`tools/eval10/gate.py:transcripts` verifies the ordered packet hashes and
+arm identities against `graph/eval11/a-jobs.json`. This establishes the
+within-arm checks, including identical rows and columns; it does not
+require bitwise equality between two different reduction orders. No
+measurement has been authorized by this admission.
