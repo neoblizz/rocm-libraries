@@ -2016,3 +2016,59 @@ T endpoint on its own valid counts (167): mean tile/work log gap
 launch +.02875. These are descriptive identities on exposed data,
 not a causal attribution. No full-stratum verdict until the other
 passes, cap, publication and receipt hashes are checked.
+
+## R124 — R122 corrected; T28 publication matches raw C
+
+`eb3c13afbdf:tools/attr11/plan27.py:168,193` now uses the original
+forecast pin and requires byte equality on replay. Both seals and
+the prediction vectors remain identical to R120/R122. Owner reports
+a masked regeneration; I checked the code and digests, not a separate
+native rebuild. Masked R123 command with `eb3c13afbdf` instead of the
+runner pin: `tools/review11_attr.py:t27_published` matched all 64
+published ledger entries, `graph/attr11/t27/runs.jsonl:1` and all
+168 ordered receipts. Recomputed eight calibrations. For every fifth
+call compared duration, CU work, total and active sums, corrected
+cycles and flags against `graph/attr11/t27/l15p-c.jsonl:visits`:
+1,008 each of S, Sp and T matched. All six visits valid for the bill
+on 158 bodies and for paired clocks on ten. R123 counts reproduced.
+
+**Mirror only at this pin:** `L15P-R-0000-0168-1` and
+`L15P-W-0000-0168-1` started at pool 10:47:41.003 and 10:49:12.942
+UTC and took 85.570 and 84.951 s. Checked all 336 launch transcripts;
+5 and 12 bodies with wave flags respectively, before size checks.
+Parallel C/R/W total 255.266 s. Under `tools/attr11/budget27.py:spent`,
+tree C+R must together cost ≤44.734 s for admission of tree W, even
+though the final limit is 600 s. No partial tree claim if stopped.
+
+## R125 — L9G R refusal overlap
+
+At `eb3c13afbdf`, replayed `tools/review11_attr.py:widths,ga3_traffic`
+on eight L9G R chunks and `graph/attr11/t19/l9g-r.jsonl:1–1822`.
+Matched commands, gates, visits, refusal reasons, supported sizes and
+median T−S of simultaneous read+write requests. Additions: 1,541,
+16 wave flags, one size flag **on an already wave-flagged body**,
+1,525 valid. Removals: 281, five wave, one size, 275 valid. Spearman
+of total change per million padded FLOPs vs observed minus F0 in log
+units −.19080 and −.02835 respectively (released L9 labels and T19
+forecast, no conditioning on W). No final traffic verdict. All 48
+mirrored T19/T27 intervals through parallel R were nonoverlapping.
+
+## R126 — B45 is a silent instrument, not zero traffic
+
+`50f8d10079f:graph/burst11/w-ea2-audit.json` digest `451164da748f…`.
+Matched the `37d07a85664` freeze, idle admission, private and published
+counter ledger pair 02:49:03–02:50:16 PST. No counter ledger on the
+earlier `w-ea` refusal. Rehashed every process file, joined each
+`run_counter_collection.csv.gz` dispatch to `run_kernel_trace.csv.gz`
+by ID, correlation, agent, queue, kernel and timestamps, then joined
+the API trace by correlation. Each of eight processes has 1,523
+dispatches; GEMMs are IDs 5,7,…,1523, two kernel IDs. Each dispatch
+has exactly one read and one write event. **Both events read zero on
+all 6,080 GEMMs and all 6,104 other dispatches.** Re-encoding GEMM
+ordinals as in `tools/burst11/w_counters.py:check` gives `7abb864e9ad3…`
+eight times. Refusal and no score are correct. No byte estimate.
+
+Masked reviewer smoke: 39 suites, 1,152 passed in 138 s. Broad
+`tools/review9_history.sh` counts at `b647cf666f6`, `eb3c13afbdf`,
+`1564e816dbf`, `3aec39d5803`: 10, 10, 13, 10; no old base. This
+is not the final exact host scan.

@@ -11,7 +11,7 @@ from pathlib import Path
 from statistics import mean, median
 import sys
 
-from review9_clock import blob, require, sha
+from review9_clock import blob, git, require, sha
 
 
 def span(meta):
@@ -414,6 +414,45 @@ def t27_intervals(costs):
         print(group, len(bodies), fields, 'means, 95%', bodies.mean(axis=0), np.quantile(draws, [.025, .975], axis=0))
 
 
+def t27_published(revision, data, runs):
+    """Verify the committed prefix separately from any later private captures."""
+    prefix = 'graph/attr11/t27/'
+    if not git('ls-tree', revision, 'polymorphic-tensile/' + prefix + 'runs.jsonl', '--full-tree'):
+        return {}
+    records = list(map(json.loads, blob(revision, prefix + 'runs.jsonl').splitlines()))
+    require([item['run'] for item in records] == [folder.name for _, folder, _ in runs[:len(records)]]
+            and not blob(revision, prefix + 'attempts.jsonl'), 'inspect T27 attempts or order')
+    published, ledger = {}, []
+    for item in records:
+        name = item['run']
+        panel, kind, *_ = name.split('-')
+        folder = data / 'runs' / name
+        result = folder / 'result'
+        meta = item['metadata']
+        raw = (result / 'ledger.jsonl').read_bytes()
+        require(sha(raw) == meta['ledger_sha256'] and sha((folder / 'worker.log').read_bytes()) == item['worker_sha256']
+                and sha((result / 'use.jsonl').read_bytes()) == item['use_sha256'] and all(
+                    json.loads((result / (key + '.json')).read_bytes()) == meta[key] for key in ('start', 'end')), name)
+        ledger.extend(map(json.loads, raw.splitlines()))
+        rows = list(map(json.loads, blob(revision, prefix + panel.lower() + '-' + kind.lower() + '.jsonl').splitlines()))
+        jobs = json.loads((data / (panel + '-jobs.json')).read_bytes())
+        require([row['case'] for row in rows] == jobs['order'] and all(row['run'] == name for row in rows)
+                and sum(bool(row['invalid']) for row in rows) == item['invalid'], 'published jobs')
+        for row in rows:
+            receipt = result / f"{row['gpu']}-{row['case']}" / 'receipt.json'
+            require(sha(receipt.read_bytes()) == row['receipt'], 'published receipt')
+        if kind == 'C':
+            clock_support(data, panel, rows, jobs['jobs'], records)
+        else:
+            widths(item['controls'], kind)
+        published[name] = {row['case']: row for row in rows}
+    events = map(json.loads, blob(revision, 'orchestration/ledger/ledger.jsonl').splitlines())
+    require(ledger == [event for event in events if str(event.get('tranche', '')).startswith('attr11t27-')],
+            'T27 ledger mismatch')
+    print('T27 published passes', len(records), 'events', len(ledger))
+    return published
+
+
 def t27_runs(data, revision, plan, digest, evaluator):
     from ga3_10.clock_read import calibrate
 
@@ -437,7 +476,9 @@ def t27_runs(data, revision, plan, digest, evaluator):
         start = json.loads((folder / 'result/start.json').read_bytes())
         runs.append((datetime.fromisoformat(start['started']), folder, start))
     require(0 < len(runs) <= len(schedule), 'T27 run count')
-    for mode, (begin, folder, start) in zip(schedule, sorted(runs)):
+    runs.sort(key=lambda entry: entry[0])
+    published = t27_published(revision, data, runs)
+    for mode, (begin, folder, start) in zip(schedule, runs):
         result = folder / 'result'
         panel, kind, *_ = mode.split('-')
         spec = plan['predicted_delta'][panel]
@@ -483,6 +524,13 @@ def t27_runs(data, revision, plan, digest, evaluator):
             errors = []
             visits = list(raw_visits(data, record, jobs[case], errors))
             counts['wave_flagged'] += bool(errors)
+            if folder.name in published:
+                row = published[folder.name][case]
+                require(row['gpu'] == gpu and row['receipt'] == record['receipt'], 'T27 lane or digest')
+                if kind == 'R' and not row['invalid']:
+                    changes = [sum((1 if stage == 'T' else -1) * (item['TCC_EA0_RDREQ_sum'] + item['TCC_EA0_WRREQ_sum'])
+                                   for stage, item in visit.items()) for visit in visits]
+                    require(not errors and median(changes) == row['change'][0], 'T27 total EA')
             if kind == 'C':
                 costs[case] = t27_costs(visits, controls[gpu], prices[case], labels[case])
                 support = Counter()
