@@ -74,6 +74,13 @@ def measurements(frame, raw):
         case = row['case']
         require(case == planned['id'] and all(row[key] == planned[key] for key in
                 ('body', 'symbol', 'uid', 'problem', 'logic_file')), 'case order or identity')
+        if frame['cohort'] == 'P16':
+            require(len(rows) == len(repeats) == 1 and frame['contract']['singleton'] is True and
+                    row['observed'] == row['first']['observed'] and row['gpu'] in (0, '0') and
+                    all(row[key] is None for key in ('between_pp', 'floor_pp', 'repeat_floor_pp', 'resolved', 'confirmed'))
+                    and all(row[key]['floor'] >= 0 for key in ('first', 'repeat')), 'singleton floors or inference')
+            row['stratum'] = planned['stratum']
+            continue
         relative = expm1(median(value for key, value in repeats.items() if key != case))
 
         def clear(item):
@@ -175,6 +182,19 @@ def audit(revision, *panels):
         elif panel == 'FB':
             require(len(rows) == 1024, 'FB must include every registered row')
             verify(rows, seed, score['primary'], 'F2+GA3+fabric', 'F2+GA3')
+        elif panel == 'P16':
+            row, = rows
+            require(score['draws'] == 0 and score['overall']['resolved'] is None and
+                    score['D19'] == {'status': 'ineligible'}, 'singleton population claim')
+            actual = log1p(row['observed'] / 100)
+            for method, name in [('P1', 'primary'), ('F0', 'secondary')]:
+                result = score[name]
+                gap = abs(log1p(row['price'][method] / 100) - actual) - abs(actual)
+                detail = score['overall']['methods'][method]
+                require(result['n'] == 1 and isclose(gap, result['difference'], abs_tol=1e-12) and
+                        result['interval95'] is result['passed'] is detail['signs'] is detail['spearman'] is None,
+                        'invalid singleton result')
+                print(method, 'descriptive only', gap, 'observed', row['observed'], 'repeat', row['repeat']['observed'])
         elif alternate or (panel.startswith('P') and panel[1:].isdigit()):
             verify(rows, seed, score['primary'], 'P1', 'zero')
             verify(rows, seed, score['secondary'], 'F0', 'zero', descriptive=alternate)

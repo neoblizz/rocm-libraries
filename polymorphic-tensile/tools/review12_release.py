@@ -110,12 +110,18 @@ def audit(pin, panel):
         require(price['delta_pct'] == deltas, 'endpoint arithmetic')
         if row['ga'] == 3:
             method = 'Fp8' if {row['cell']['dtype'], row['cell']['dtypeB']} <= {'fp8', 'bf8'} else 'Fp'
-        elif panel == 'FB' or ((sweep or slurm) and (row['wire'], row['natural'], row['parts']) == ('x3f', 1, 2)):
+        elif panel == 'FB' or ((sweep or slurm) and (row['wire'], row['natural'], row['parts'], row['release']) ==
+                               ('x3f', 1, 2, 'Single')):
             method = 'F2+GA3'
         else:
             method = 'F0'
         require(price['default'] == method and price['predicted_delta'] == deltas[method], 'adoption')
         if slurm:
+            if panel == 'S05':
+                require(row['wire'] in ('x3f', 'x3s') and row['release'].startswith('X3Eq') and
+                        (row['ga'], row['natural'], row['parts'], method) == (2, 1, 2, 'F0') and
+                        frame['history']['C20'].startswith('a84d2f33630'), 'Slurm C20 route')
+                continue
             require(row['wire'] == 'x1' and row['ga'] in (2, 3) and row['scale_ab'] == 'Scalar' and
                     {row['cell']['dtype'], row['cell']['dtypeB']} <= {'fp8', 'bf8'}, 'unreviewed Slurm class')
             if (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
@@ -135,6 +141,11 @@ def audit(pin, panel):
                 require((row['ga'], row['natural'], row['parts'], method) == (2, 1, 2, 'F0') and
                         row['logic_file'].startswith('gfx942/Equality/') and
                         frame['history']['C20'].startswith('a84d2f33630'), 'wrong C20 route')
+            if panel == 'P16':
+                allowed = {'b1'}
+                require((row['ga'], row['natural'], row['parts'], method) == (2, 1, 2, 'F0') and
+                        frame['history']['B1'].startswith('9d039a876eb') and frame['contract']['singleton'] is True
+                        and frame['replicate'] == [case] and frame['primary']['draws'] == 0, 'wrong B3 route')
             require(row['wire'] in allowed and row['ga'] in (2, 3), 'unknown P1 binding')
             projection = dict(P1=deltas[method], F0=deltas['F0'], zero=0)
             if int(panel[1:]) >= 3 and (row['wire'], row['ga'], row['natural'], row['parts']) == ('x1', 3, 1, 2):

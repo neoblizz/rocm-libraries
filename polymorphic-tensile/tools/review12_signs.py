@@ -31,6 +31,11 @@ def count(revision, panel, totals):
         direction = 'addition' if natural == 1 else 'removal'
         prediction = forecasts[row['id']][field]
         require(isfinite(prediction), 'missing P1')
+        if label['resolved'] is None:
+            require(panel == 'P16' and len(forecasts) == 1 and score[overall]['methods']['P1']['signs'] is None,
+                    'unexpected sign abstention')
+            print(panel, 'excluded singleton; no sign inference')
+            return
         event = Counter(n=1, resolved=int(label['resolved']))
         if label['resolved'] and label['observed'] < 0:
             event['resolved_gains'] += 1

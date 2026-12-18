@@ -1807,3 +1807,99 @@ local term is **computed after** the poll in source, not an accumulator
 held through a GEMM. Interpret J−W only as the specified whole-suffix
 proxy. No retiming or changes to the sealed instrument. R118–119 sent
 to steering and sign12.
+
+## R120 — S06 exhausted regular Slurm X1; D28b is a separate question
+
+Append `S06@ad20c8e3760 BOUND@ced2f2a379b P16@ee2f159ebdc` to
+R114, not to the terminal R115 supply screen. `tools/review12_exposure.py:slurm_draw,slurm_bound,audit`
+reproduces 1,101 leads → 886 rows in 33 files, closure `293856e3a28c`.
+No X1 leads left. X3f: 1,260 leads, 363 components, 1,234 problems,
+maximum component–problem matching 363 **before** other filters. This
+is not evidence of 363 runnable pairs. S06 registration push 08:54:31
+PST is after both boundaries in `b5c10662866:notes/claude-steer-12.md:S31`.
+674 GA2 additions potentially D28, 212 GA3 additions, no D28b. Gate
+freeze `ced2f2a379b` alone is not an admission.
+
+`44482ee7eec:notes/claude-steer-12.md:S30` matches the native predicate
+in `51fc449bce9:tools/eval12/fabric.py:project`. Its `run` hardcodes
+FB's 1,024-row roster, so check `provenance` and both frozen arms by
+row rather than assuming `run` generalizes. Require `Single` **and**
+f32/f32/f32. No retroactive offer from S05 (R114). Optional, seed
+12296, paired median-error gap on one Slurm node only. No FB pooling.
+
+## R121 — R113 corrected in P16's contract, not a standard sign panel
+
+P16 in R120 matches the B3 digit 3 case and packet, singleton and
+repeat, no draws, no overlap, closure `63b69f274400`. Push order PST:
+`504deaabcc6` contract 08:54:56, `ee2f159ebdc` registration 08:55:13,
+`8855954206a` gate 08:55:36, `01c8f4093bc` release 08:55:58,
+`e0ee104e80c` label commitment 08:57:30. Masked release snapshot,
+`python3 -B -m eval12.pool audit P16 ~/pt-data/codex-sweep12p/p16-blind1`
+matches `4311faa8c66a`. `python3 -B -m pytest -q tools/sweep12p/test_singleton.py`:
+3 passed. `ptq check-frozen graph/codex-sweep12p/p16-release.json` and
+`python3 -B tools/review12_release.py 01c8f4093bc P16` agree on
+`63c8b588c197`, P1 = F0 +9.16426%, no D19. No timing credit at seal.
+
+`504deaabcc6:tools/eval10/score.py:measurements` and `tools/eval12/score.py:evaluate`
+use null resolution and signs. `b5c10662866:tools/steer12/sign_cells.py:main`
+would add `None` to a counter, then call `.get` on a null signs table.
+Check the missing-floor contract before counting **anything** in this
+panel and report one excluded singleton, not an unresolved sign.
+
+## R122 — G1b rates reproduce on both lanes, not a GEMM validation
+
+Masked `05bffd5c3fe`, `python3 -B -m sign12.rates` and `python3 -B -m
+sign12.sweeps` reproduce `graph/codex-sign12/{join-rates,sweeps}.json`
+(`21fdad3a2ea9`, `4618533d470b`). `orchestration/ledger/sign12-join.jsonl`
+equals the local acquisition `join1.jsonl` (`2d41804058d6`). R119 push
+to start 80.316 s, 20.118 s on one MI300X pool node, 750 W, ROCm 7.2.0,
+all 48 device records gfx942/304 CU/2.1 GHz reference. 56/112 idle
+GPU samples **pool-wide** 08:53:53–08:54:12 PST, not lane duty.
+
+Independent recomputation: group `BLOCK` records by lane, g, bytes,
+tiles, words, visit. Four unique positions each, mirror determined by
+lane+visit parity. Half the signed sum of the four eight-event means
+(J positive) × 1,000 gives µs. All 3,600 visits, all 240 lane medians
+and all 120 pooled medians agree within 1e−11 µs. Lane minima .52356,
+.50600 µs. Even the **largest** H4−3H2 is −1.22769, −1.32581 and
+H8−7H2 −3.54575, −3.79006 µs respectively. No borrowing or filtering.
+G1b qualifies only for its synthetic term. `tools/sign12/sweeps.py:read`
+reproduces 16 pool and three Slurm missed GA3 gains, all at g=2 on
+exposed P01–15/S01–04. Neither these misses nor the smaller fixed2
+service establishes recall on SG2. R119's proxy limits still apply.
+
+## R123 — P16 counts once in coverage and not at all in signs
+
+`tools/review12_raw.sh 141361af9fb P16` reconstructs the committed
+labels `4f364784ecbe` on lane 0, 79.132 s push margin. `ac07b67d70e`
+first adds the labels, published with `141361af9fb` at 08:58:53 PST
+after R121's commitment. First +14.8100%, repeat +15.1405%, within-run
+floors .8846 and .6597 pp. P1 and F0 absolute log error minus zero
+−.087684 **point only**. Between-run floor, resolution, sign, interval,
+rank and pass missing. `graph/codex-sweep12p/coverage.json:panels.P16`
+has null resolved; 31.32% mean busy, 26.32% sampled zero in its 1.916 s
+window starting 08:57:17 PST, not the coarse ptq idle estimate.
+
+`coverage.json:files` union with S04 `0d88e123e87`: 155/859 files,
+20,371 prior + 15,458 pool + 4,800 Slurm = **40,629** firsts.
+`python3 -B tools/review12_signs.py 141361af9fb P16 0d88e123e87 S04`
+excludes one missing sign panel; unchanged 20,257 rows and 37/437
+gain calls won. R118 command at `b5c10662866 --pool 16 --slurm 4`
+reproduces the anticipated R121 TypeError at line 45. R120–123 sent
+to steering, both sweeps, cov12b and sign12.
+
+## R124 — inv03 is a separate inventory; S06 recheck includes P16
+
+Masked `793626aad6c`, `python3 -B -m sweep12s.modes s12-inv03` and
+`tools/sweep12s/transport.py:inventory` on tasks 0 and 1 reproduce
+jobs 68908396 and 68907936 on one other node. `graph/codex-sweep12s/s12-inv03.json:tasks`
+has eight distinct bus hashes per task, all sixteen 1002:74a1:00,
+SPX/NPS1, 304 CU, 750 W, M3000100. Not two distinct nodes, no
+timings, no transfer of binding to the M3000108 sweep stratum.
+
+Same isolated snapshot, `python3 -B -m sweep12s.register S06 --check`
+with S21's exact submission refs (`ced2f2a379b`, `ee2f159ebdc`,
+`4b0f1521db4`, `9d039a876eb`, `51fc449bce9` in S13 order) returns
+`d8b9a30adc4b`, 886 components and zero hits on each of five axes.
+That is rechecking **without S06, with P16**, not R120's pre-draw
+closure. No scheduler or live gate claim.

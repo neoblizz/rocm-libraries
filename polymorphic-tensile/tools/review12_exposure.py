@@ -532,13 +532,24 @@ def audit(revision, *panels):
             rows = current['rows']
             seed = (12100 if group[0] == 'P' else 12200) + int(group[1:])
             require(current['cohort'] == group and current['primary']['seed'] == seed and
-                    current['primary']['draws'] == 10000 and current['primary']['order'] == 'plan', 'sweep decision')
+                    current['primary']['draws'] == (0 if group == 'P16' else 10000) and
+                    current['primary']['order'] == 'plan', 'sweep decision')
             for field, suffix in [('screen', 'json'), ('kernels', 'json'), ('packets', 'tsv')]:
                 require(current[field + '_sha256'] == sha(blob(pin, stem + field + '.' + suffix)), 'sweep ' + field)
             jobs = json.loads(blob(pin, stem + 'jobs.json'))['jobs']
             require(jobs.keys() == {row['id'] for row in rows}, 'jobs')
             partition(current, jobs)
-            if group in ('P15', 'S05'):
+            if group == 'P16':
+                prior = current['history']
+                builder = prior['B1']
+                require(expand() == prior['after'] and builder.startswith('9d039a876eb'), 'B3 prior')
+                pool, _ = b3_supply(builder)
+                edit = json.loads(blob(builder, 'graph/edits/codex-cov12b-unreleased_multiple_key_guards.json'))
+                raw = blob(builder, edit['evidence']['supply'])
+                require(sha(raw) == prior['supply'] and rows == [pool] and current['abi'] == 'abi4m' and
+                        current['contract']['singleton'] is True and current['replicate'] == [pool['id']] and
+                        json.loads(raw)['packet_hashes'] == {pool['id']: jobs[pool['id']]['packets_sha256']}, 'B3 draw')
+            elif group in ('P15', 'S05'):
                 prior = current['history']
                 require(expand() == prior['after'] and prior['C20'].startswith('a84d2f33630'), 'C20 prior')
                 expected = [row for row in equality_supply(prior['C20'])
