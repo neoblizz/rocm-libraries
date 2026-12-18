@@ -1,8 +1,9 @@
-Phase: WRITEUP
-Done: Added settings, hooks, launcher, skill, review guide, shorter template and scratch tests; verified full Stop and masked smoke. No steering present.
-Next: Verify published history and finalize status.
+Phase: DONE
+Done: Published settings, hooks, launcher, skill, review guide, shorter template, scratch tests and notes. No steering present. Verified ancestry at 972265e34ed.
+orchestration/finalize-history.sh codex-harness12: pt/codex-harness12 tip=8174e4b8750 contains_old_base=no host_hits_in_history=0
+Next: Owner integration and private pattern provisioning per notes/codex-harness12.md.
 Blockers: None.
-Last-updated: 2026-12-18T07:37:46-08:00
+Last-updated: 2026-12-18T07:38:17-08:00
 
 Summary:
 Scope: future Claude sessions only, no running session changes.
