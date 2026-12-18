@@ -545,3 +545,27 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
   `frontier.py`/`forecast.py` unchanged since G; E adapter fields identical; Fp+M composition 0 violations on 2,000
   endpoints; M moves 474 prices (37 GA2 + 437 GA3 additions), matching eval10's plan-only count. eval10 release
   `fbc9545d2b8` on origin 18:44:36 (all 1,000 priced, no refusals); pool busy on all eight GPUs at 18:45:20.
+
+## 2026-12-17 18:55 PST - S23: Round 5 result on panel L (library coverage): Fp confirmed at library scale [V, M]
+
+* **Chronology [V].** Freeze `f2f2d1aa58b` on origin 18:41:35 → release `fbc9545d2b8` on origin 18:44:36 → first
+  batch 18:45:10.900-.108 → end 18:46:32.6 → labels and score `ed5c4b14b41` on origin 18:48:29. 1,000 first passes
+  and 101 repeats after the barrier; 8,808 clean checks; no fingerprint change; 81.8 s on all eight GPUs.
+* **Result [M; my replay with prices from `held-l.json` (0 disagreements) reproduces `l-score.json` exactly].**
+  Median absolute log error on 1,000: F0 .18555, **Fp .14911**, F1 .28401, F2 .26273, F2+GA3 .23563, Fp+M .17039,
+  ext .20673, zero .44855. **Primary Fp − F0: −.03644 [−.04570, −.02673], passed.**
+
+  | GA, edit | n | observed median | F0 | Fp | F2+GA3 | Fp − F0 |
+  |---|---:|---:|---:|---:|---:|---|
+  | GA2 1 → 2 | 57 | +67.4% | .263 | .263 | **.126** | 0 [−.007, 0] (Fp = F0 on GA2 here) |
+  | GA3 1 → 2 | 650 | +69.1% | .164 | **.148** | .268 | −.01505 [−.02770, −.00418] |
+  | GA3 2/4/8 → 1 | 293 | +39.2% | .199 | **.141** | .182 | −.05813 [−.07769, −.04348] |
+
+  * Refill weight: F2+GA3 − F2 −.02709 [−.03730, −.01821] (474 movers: −.12096); Fp+M − Fp +.02128 [+.01040,
+    +.02934] (movers: +.03828). The same charge helps F2 and hurts Fp, as on G.
+  * Signs (eval10): Fp 950/983 vs always-slower 963/983. Predicted-gain precision 8/37, all eight hits on removals. No
+    S9.4 cell. Repeats: median drift 1.10%, p90 3.60%.
+* **Reading [H].** The pressure-clock edit holds on 1,000 fresh incumbents from 26 logic files (20 of them in no
+  earlier panel). It holds most strongly on GA3 removals, weakly on GA3 additions, and not at all on GA2 additions,
+  where F2+GA3 is best. L's GA3 1 → 2 rows were expensive (+69% median), unlike G's (+10%) and like E's (+42%). The
+  addition cost again varies with the problem far more than any arm prices it (see S16).
