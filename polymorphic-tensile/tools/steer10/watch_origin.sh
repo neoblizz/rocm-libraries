@@ -19,7 +19,7 @@ if [ -n "${PT_OBSERVED:-}" ] && [ -f "$PT_OBSERVED" ]; then
 fi
 while (( $(date +%s) < end )); do
   for b in "${branches[@]}"; do
-    git -C "$here" fetch -q origin "pt/$b" 2>/dev/null || continue
+    git -C "$here" fetch -q --no-write-fetch-head origin "pt/$b" 2>/dev/null || continue
     tip=$(git -C "$here" rev-parse --short=11 "origin/pt/$b" 2>/dev/null) || continue
     if [ "${last[$b]:-}" != "$tip" ]; then
       [ -n "${last[$b]:-}" ] && git -C "$here" log --reverse --format="$(date +%H:%M:%S) $b %h %ci %s" "${last[$b]}..origin/pt/$b" | cut -c1-200
