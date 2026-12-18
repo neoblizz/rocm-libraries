@@ -9,12 +9,14 @@ tokens of every row (default fields id, uid, body, symbol, problem). It then sea
       GNU grep, fixed strings, and
   (2) for each --against REF, only the lines that REF adds relative to this worktree's HEAD (git diff HEAD REF).
 Files under an --allow prefix (the panel's own registration and its declared forecasts) are reported separately and not
-counted as hits. Prints per-field hit counts and up to 20 example hits. A problem token is a shape key
+counted as hits. A match counts only as a whole token (no letter or digit on either side); prefix matches such as a
+problem key inside a longer batch number are reported as substring-only. Prints per-field hit counts and up to 20 example hits. A problem token is a shape key
 ("arch|M|N|K|batch"), so a problem hit means that shape was used before, not necessarily the same kernel.
 Exit status 1 if any counted hit.
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -29,7 +31,23 @@ def run(*args):
                           cwd=TOP).stdout
 
 
-def tally(pairs, owner, allow, label):
+def whole(token, text):
+    """True if TOKEN occurs in TEXT as a whole token: no ASCII letter or digit right before or after it. Fixed-string
+    grep also matches prefixes, e.g. a problem key with batch 1 inside the same M|N|K key with batch 152."""
+    start = 0
+    while True:
+        i = text.find(token, start)
+        if i < 0:
+            return False
+        before = text[i - 1] if i > 0 else ''
+        j = i + len(token)
+        after = text[j] if j < len(text) else ''
+        if not (before.isascii() and before.isalnum()) and not (after.isascii() and after.isalnum()):
+            return True
+        start = i + 1
+
+
+def tally(pairs, owner, allow, label, substring_only=0):
     hits, allowed, examples, seen = Counter(), Counter(), [], set()
     for path, token in pairs:
         if token not in owner or (path, token) in seen:
@@ -41,7 +59,7 @@ def tally(pairs, owner, allow, label):
             bucket[field] += 1
         if counted and len(examples) < 20:
             examples.append(f'{path}: {"/".join(sorted(owner[token]))} {token[:24]}')
-    print(f'{label}: hits={dict(hits) or 0} allowed={dict(allowed) or 0}')
+    print(f'{label}: hits={dict(hits) or 0} allowed={dict(allowed) or 0} substring-only={substring_only}')
     for example in examples:
         print('  ' + example)
     return sum(hits.values())
@@ -70,8 +88,22 @@ def main():
         handle.write('\n'.join(sorted(owner)) + '\n')
         handle.flush()
         out = run('grep', '-r', '-F', '-o', '-a', '-H', '--exclude-dir=.git', '-f', handle.name, 'polymorphic-tensile')
-        pairs = [line.rsplit(':', 1) for line in out.splitlines() if ':' in line]
-        total += tally(pairs, owner, args.allow, 'worktree polymorphic-tensile/ (base + steering)')
+        pairs = [tuple(line.rsplit(':', 1)) for line in out.splitlines() if ':' in line]
+        cache = {}
+
+        def file_text(path):
+            if path not in cache:
+                with open(os.path.join(TOP, path), encoding='utf-8', errors='replace') as f:
+                    cache[path] = f.read()
+            return cache[path]
+
+        kept, dropped = [], 0
+        for path, token in pairs:
+            if whole(token, file_text(path)):
+                kept.append((path, token))
+            else:
+                dropped += 1
+        total += tally(kept, owner, args.allow, 'worktree polymorphic-tensile/ (base + steering)', dropped)
         for ref in args.against:
             diff = run('git', 'diff', '--unified=0', '--no-color', 'HEAD', ref, '--', 'polymorphic-tensile')
             path, added = None, []
@@ -82,11 +114,15 @@ def main():
                     added.append((path, line[1:]))
             matcher = subprocess.run(('grep', '-F', '-o', '-n', '-a', '-f', handle.name), input='\n'.join(
                 text for _, text in added), stdout=subprocess.PIPE, text=True, check=False).stdout
-            pairs = []
+            pairs, dropped = [], 0
             for line in matcher.splitlines():
                 number, _, token = line.partition(':')
-                pairs.append((added[int(number) - 1][0], token))
-            total += tally(pairs, owner, args.allow, f'{ref} (lines added vs HEAD)')
+                path_i, text_i = added[int(number) - 1]
+                if whole(token, text_i):
+                    pairs.append((path_i, token))
+                else:
+                    dropped += 1
+            total += tally(pairs, owner, args.allow, f'{ref} (lines added vs HEAD)', dropped)
     sys.exit(1 if total else 0)
 
 
