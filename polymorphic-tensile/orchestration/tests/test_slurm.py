@@ -272,6 +272,51 @@ def test_admission():
         bind(record, buses, driver, [dict(row, runtime=71600000) for row in identities])
 
 
+def test_d21b_witness_and_exclusion(monkeypatch):
+    rule = WORKER['D21B']
+    addresses = [f'0000:{index + 1:02x}:00.0' for index in range(8)]
+    monkeypatch.setitem(rule, 'smi0_bus_sha256', hashlib.sha256(addresses[0].encode()).hexdigest())
+    bus = ''.join(f'GPU[{index}] : PCI Bus: {address}\n' for index, address in enumerate(addresses))
+    pci = dict(vendor='0x1002', device='0x74a1', revision='0x00', vram_bytes=201310208 * 1024)
+    identities = [dict(bus=address, product=WORKER['GENERIC'], runtime=70125424, driver=70125424, pci=pci)
+                  for address in reversed(addresses)]
+    agent = dict(product=WORKER['GENERIC'], arch='gfx942', cu=304, max_mhz=2100, global_pool_kib=201310208)
+    card = dict(sku='M3000100', compute_mode='SPX', memory_mode='NPS1', power_cap_w=750, sclk_mhz=136, mclk_mhz=900)
+    cards = {str(index): card.copy() for index in range(8)}
+    record = dict(agents=[agent] * 8, device='mi300x', cards=cards, gpus='0,1,2,3,4,5,6,7', idle=True, matches=True,
+                  rocm='7.1.0', node_sha256=rule['node_sha256'])
+
+    def bind(rows=identities):
+        return WORKER['binding'](record, bus, 'Driver version: 7.1.9', rows)
+
+    actual = bind()
+    assert list(actual['excluded']) == ['7'] and len(actual['devices']) == 7
+    assert actual['devices']['0']['smi'] == '7' and actual['devices']['0']['product'] == 'AMD Instinct MI300X'
+    cards['7']['mclk_mhz'] = None
+    sparse = bind()
+    assert sparse['excluded']['0']['reason'] == ['mclk_mhz'] and '0' not in sparse['devices']
+    for broken in (dict(vendor='0x1001'), dict(device='0x74a5'), dict(revision='0x01'), dict(vram_bytes=191 << 30)):
+        with pytest.raises(ValueError, match='witness'):
+            bind([identities[0], dict(identities[1], pci=dict(pci, **broken)), *identities[2:]])
+    for field, bad in (('power_cap_w', 700), ('compute_mode', 'CPX'), ('memory_mode', 'NPS4'), ('sku', 'M325')):
+        with monkeypatch.context() as patch:
+            patch.setitem(cards['1'], field, bad)
+            with pytest.raises(ValueError, match='D21b'):
+                bind()
+    for row in cards.values():
+        row['sclk_mhz'] = None
+    with pytest.raises(ValueError, match='no complete device'):
+        bind()
+
+
+def test_e88_worker_pin():
+    source = CLI['worker_source']
+    assert source('mi300x', 'inventory') == (ROOT / 'slurm_worker.py').read_bytes()
+    for device, tag in [('mi300x', 'wh-first-01'), ('gfx1201', 'wh-repeat-05')]:
+        with pytest.raises(ValueError, match='E88'):
+            source(device, tag)
+
+
 def test_frozen_measurement(tmp_path):
     artifact = tmp_path / 'probe'
     artifact.write_bytes(b'original')

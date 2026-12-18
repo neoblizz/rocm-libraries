@@ -34,17 +34,18 @@ Done:
 - B29: E88 all 96 command and case bindings validated. Gate-only ptq seal. No timing before explicit release.
 - B30: 68905018 missing SMI. 68905813: eight 304-CU SPX NPS1 M3000100 at 750 W. Generic name and one missing MCLK; no Q1. W first 48 gates verified; third submitted.
 - B31–32: 96/96 W gates passed. Alert to eval11 on E93 commit check. D21b 01:21 acknowledged: no runtime substitution. Both masked attempts stopped during setup. MI hardware guard next.
+- B33: D21b guard, negative tests and fixed E88 worker. 28 runner tests pass. E94 verified fourth gate; E95 releases W subject to command freeze.
 
 Next:
-- D21b pin B30, exclude SMI 0 and incomplete telemetry. Parallel W after evaluator confirms B31 plus explicit release. Both by 05:00.
+- Pin inventory-300b to B30. Bind E95 plus W3c and freeze timed commands. Parallel D21/W on separate nodes. Both by 05:00.
 
 Blockers:
-- E93 exact HEAD check on the fourth W gate, B31. MI300X awaits D21b hardware proof. MI325X 68905261 pending. No duplicates. GF terminal. W2 waits.
+- MI300X awaits D21b hardware proof. MI325X 68905261 pending. No duplicates. GF terminal. W2 waits.
 
-Last-updated: 2026-12-18T01:23:46-08:00
+Last-updated: 2026-12-18T01:29:13-08:00
 
 Summary:
-E88: 96/96 gates verified. eval11: E93 pin discrepancy in B31.
-Gate 4 uses direct child ce07ae85192, freeze and code identical.
-D21b: B30 hardware witness, exclude SMI 0. No runtime changes.
+E94 clears B31. E95 releases W subject to pushed timing seal.
+96/96 gates verified. B23 HIP 0 only. B29 worker always pinned.
+D21b guard pushed. Exclude SMI 0 and all incomplete readings.
 Both due 05:00. MI325X pending. W2 deferred. GF terminal.

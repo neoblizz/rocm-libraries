@@ -91,7 +91,7 @@ def replay(plan, folder, proof, jobs, frame=None, release=None):
     gpus = list(map(int, plan['ordinals']))
     timed = action != 'gate'
     binding = plan['binding']
-    card = binding['devices']['0']
+    card = binding['devices'][plan['ordinals'][0]]
     header = f"DEVICE gfx942 304 {card['runtime']} {card['driver']} {binding['max_mhz'] * 1000}"
     require(d21.bus_map(plan, folder).keys() == set(gpus), 'missing PCI receipt')
     result = dict(proof=proof, groups={})

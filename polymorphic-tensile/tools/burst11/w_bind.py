@@ -59,7 +59,7 @@ def gate():
     files.update({'jobs/d25-timed/receipt.json': venue['receipt_sha256'], 'jobs/w-images/images.json': sha(report),
                   'stage/w-jobs.json': JOBS, 'stage/w_panel.py': sha(Path(__file__).with_name('w_panel.py').read_bytes())})
     files.update({'w-images/' + image + '.hsaco': image for image in parse(report)['images']})
-    worker = sha((ROOT / 'orchestration/slurm_worker.py').read_bytes())
+    worker = sha(git('show', '2da70e82ab04e7e8a38d0da70d342dda26980b2d:polymorphic-tensile/orchestration/slurm_worker.py'))
     require(worker == control['worker_sha256'], 'worker changed after qualification')
     return dict(kind='gate', cases=list(cases), binding=control['binding'], ordinals=['0'], deadline=DEADLINE,
                 registration=E88, plan_sha256=PLAN, jobs_sha256=JOBS, qualification=venue, worker_sha256=worker,

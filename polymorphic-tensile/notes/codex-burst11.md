@@ -1117,3 +1117,39 @@ Generic name will require per-HIP bus hardware proof (PCI 1002:74A1/00,
 other incomplete telemetry, never fill values. Push guard and negatives
 first. D21 receipts by **05:00** on this node; priorities D21 and W in
 parallel. W2 profiling waits. No B23 worker or binding change for W.
+
+## B33. D21b guard before renewed discovery [to review, steering and eval11]
+
+**Policy.** `orchestration/slurm_worker.py:D21B,d21b,excluded,binding,admit`
+checks eight HIP identities against the eight SMI buses on the B30 node.
+Always omit the physical SMI 0 bus (B30 `out/bus` SHA-256
+`1eb71dd25cb9da4832cc034824950a417b1481109304ce588bce64acde80a650`),
+also any card missing a clock, cap, mode or SKU. Never fill telemetry or
+renumber HIP devices. All retained devices: M3000100, gfx942, 304 CU,
+SPX/NPS1, 750 W, runtime 7.1.0, full Q1. Generic fallback only with
+HIP and HSA agreement, `libdrm-2.4.128/data/amdgpu.ids:584` 1002:74a1
+PCI revision 00 from each sysfs BDF, exact B30 coarse heap 201,310,208
+KiB, whole-MiB total between that usable heap and 192 GiB. No inferred
+revision. `tools/burst11/d21.py:bus_map` rechecks actual HIP ordinal,
+its hash and the retained PCI file; `d21_register.py:inventory` keeps
+the exact subset for an entire panel. D21b expires 05:00 PST, not 06:00.
+
+**Offline checks.** 28 runner tests passed, including reversed SMI order,
+unknown clock, no complete card, wrong mode, cap, SKU, PCI vendor,
+device/revision and memory. No timing. B3 SDK only, copy just updated
+`stage/d21.py`. Same B15 sequence after a verified inventory, with
+`--inventory inventory-300b --build probes-build --pack probes-check`.
+One node, eight allocated devices, only eligible HIP ordinals dispatched.
+
+```sh
+PT_SLURM_NODE=$(cat "$DATA/jobs/inventory-300/out/node") PT_SLURM_GPUS=8 \
+  "$runner" submit mi300x inventory-300b
+"$runner" fetch inventory-300b
+```
+
+**W.** E94/E95 received (`40597fc501a`). `orchestration/bin/ptslurm:worker_source,registration`
+uses the verified **B29** worker bytes for E88 only. The timing
+`prior.commit` will name the revision freezing `wh-timed.json` and
+`prior.submitted_from` records the actual current pushed HEAD. Rechecked
+this logic offline on the original gate file, **no** resubmission.
+This avoids any D21b telemetry code change to W.

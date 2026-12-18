@@ -16,6 +16,12 @@ D25D = dict(source='libdrm-2.4.128/data/amdgpu.ids:591',
             ids_sha256='392124cc7a41fefc6493c598b8b18b2b0e48874f7311a3341e560e02d696ceb0',
             vendor='0x1002', device='0x7550', revision='0xc0', product=RADEON, fallback=GENERIC,
             vram_gib=16, global_pool_kib=16695296, power_cap_w=304, cu=64, arch='gfx1201')
+D21B = dict(source='libdrm-2.4.128/data/amdgpu.ids:584', ids_sha256=D25D['ids_sha256'],
+            vendor='0x1002', device='0x74a1', revision='0x00', product='AMD Instinct MI300X', fallback=GENERIC,
+            vram_gib=192, global_pool_kib=201310208, power_cap_w=750, cu=304, arch='gfx942',
+            sku='M3000100', compute_mode='SPX', memory_mode='NPS1',
+            node_sha256='fa72264aabfce012d4d1e348dd1645699fcd0b1844c81223ff82b478f585122a',
+            smi0_bus_sha256='ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8')
 
 
 def utc():
@@ -108,11 +114,26 @@ def pci_fields(address, root=Path('/sys/bus/pci/devices')):
     return fields
 
 
-def witnessed(fields):
+def witnessed(fields, rule=D25D):
     total = fields.get('vram_bytes')
-    return (all(fields.get(key) == D25D[key] for key in ('vendor', 'device', 'revision', 'global_pool_kib'))
+    return (all(fields.get(key) == rule[key] for key in ('vendor', 'device', 'revision', 'global_pool_kib'))
             and isinstance(total, int) and total % (2**20) == 0
-            and D25D['global_pool_kib'] * 1024 <= total <= D25D['vram_gib'] * 2**30)
+            and rule['global_pool_kib'] * 1024 <= total <= rule['vram_gib'] * 2**30)
+
+
+def d21b(record):
+    return record['device'] == 'mi300x' and record['node_sha256'] == D21B['node_sha256']
+
+
+def excluded(physical, card, bus_hash):
+    """D21b: B30's incomplete physical device stays out, including if its clock reappears."""
+    if physical == '0':
+        if bus_hash != D21B['smi0_bus_sha256']:
+            raise ValueError('admission: changed B30 SMI 0 bus')
+        return ['B30 missing mclk_mhz']
+    missing = [key for key in ('sclk_mhz', 'mclk_mhz', 'power_cap_w') if not (card.get(key) or 0) > 0]
+    missing.extend(key for key in ('sku', 'compute_mode', 'memory_mode') if not card.get(key))
+    return missing
 
 
 def binding(record, bus, driver, identities):
@@ -139,6 +160,10 @@ def binding(record, bus, driver, identities):
     result = dict(node_sha256=record['node_sha256'], device=record['device'], rocm=record['rocm'],
                   driver=version[1], cu=agents[0]['cu'], max_mhz=maximum, devices={})
     require(re.fullmatch('[0-9a-f]{64}', result['node_sha256']), 'node')
+    cdna = d21b(record)
+    if cdna:
+        require(len(assigned) == 8, 'partial B30 allocation')
+        result.update(d21b=D21B, excluded={})
     previous = None
     for logical, identity in enumerate(identities):
         address = identity['bus']
@@ -147,12 +172,22 @@ def binding(record, bus, driver, identities):
         require(identity['runtime'] // 100000 == 701 and identity['driver'] > 0, 'HIP version')
         product = identity['product']
         require(all(agent['product'] and agent['product'].strip() == product for agent in agents), 'product disagreement')
-        fallback = rdna and product == GENERIC
+        bus_hash = hashlib.sha256(address.encode()).hexdigest()
+        if cdna:
+            missing = excluded(physical, card, bus_hash)
+            if missing:
+                result['excluded'][str(logical)] = dict(smi=physical, bus_sha256=bus_hash, reason=missing)
+                continue
+            require(all(card[key] == D21B[key] for key in ('sku', 'compute_mode', 'memory_mode', 'power_cap_w')),
+                    'D21b SKU, mode or power cap')
+            require(product in (GENERIC, D21B['product']), 'D21b product')
+        fallback = (rdna or cdna) and product == GENERIC
         if fallback:
-            require(all(agent.get('global_pool_kib') == D25D['global_pool_kib'] for agent in agents)
-                    and card['power_cap_w'] == D25D['power_cap_w'], 'D25d VRAM pool or power cap')
+            rule = D25D if rdna else D21B
+            require(all(agent.get('global_pool_kib') == rule['global_pool_kib'] for agent in agents)
+                    and card['power_cap_w'] == rule['power_cap_w'], 'VRAM pool or power cap')
             witness = dict(identity.get('pci', {}), global_pool_kib=agents[0]['global_pool_kib'])
-            require(witnessed(witness), 'D25d PCI or VRAM witness')
+            require(witnessed(witness, rule), 'PCI or VRAM witness')
         else:
             require(product == RADEON if rdna else 'MI300X' in product, 'product')
         require(card['sku'] and re.fullmatch(r'[A-Za-z0-9-]+', card['sku']) and
@@ -163,11 +198,12 @@ def binding(record, bus, driver, identities):
         fixed = {key: card[key] for key in ('sku', 'power_cap_w', 'compute_mode', 'memory_mode')}
         fixed.update({key: identity[key] for key in ('product', 'runtime', 'driver')})
         if fallback:
-            fixed.update(product=RADEON, reported_product=product, product_witness=witness)
-        require(not logical or fixed == previous, 'mixed hardware')
+            fixed.update(product=rule['product'], reported_product=product, product_witness=witness)
+        require(previous is None or fixed == previous, 'mixed hardware')
         previous = fixed.copy()
-        fixed.update(smi=physical, bus_sha256=hashlib.sha256(address.encode()).hexdigest())
+        fixed.update(smi=physical, bus_sha256=bus_hash)
         result['devices'][str(logical)] = fixed
+    require(result['devices'], 'no complete device')
     return result
 
 
@@ -179,7 +215,7 @@ def admit(record):
         if not raw:
             raise ValueError('unverified HIP device')
         identity = json.loads(raw)
-        if record['device'] == 'gfx1201' and identity['product'] == GENERIC:
+        if (record['device'] == 'gfx1201' or d21b(record)) and identity['product'] == GENERIC:
             identity['pci'] = pci_fields(identity['bus'])
             Path(f'pci{index}.json').write_text(json.dumps(identity['pci'], sort_keys=True) + '\n')
         identities.append(identity)
@@ -286,8 +322,11 @@ def inventory(device):
         probe('bus', 'rocm-smi', '--showbus')
         probe('driver', 'rocm-smi', '--showdriverversion')
         expected = 'gfx1201' if device == 'gfx1201' else 'gfx942'
+        candidate = (device == 'mi300x' and
+                     hashlib.sha256(os.environ['SLURMD_NODENAME'].encode()).hexdigest() == D21B['node_sha256'])
         record['matches'] = bool(agents and all(agent['arch'] == expected and agent['cu'] and
-                                 (device == 'gfx1201' or device.upper() in (agent['product'] or '').upper())
+                                 (device == 'gfx1201' or device.upper() in (agent['product'] or '').upper()
+                                  or (candidate and (agent['product'] or '').strip() == GENERIC))
                                  for agent in agents))
     return record
 

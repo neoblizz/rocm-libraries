@@ -26,6 +26,7 @@ TYPES = {'gfx1201': 'gfx1201', 'mi300x': 'gfx942-mi300x', 'mi325x': 'gfx942-mi32
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15']
 WORKER = Path(__file__).resolve().parents[1] / 'slurm_worker.py'
 PTQ = WORKER.parent / 'bin/ptq'
+B29 = '2da70e82ab04e7e8a38d0da70d342dda26980b2d'
 
 
 def check(condition, message):
@@ -55,7 +56,18 @@ def options(device, tag):
     return flags
 
 
-def registration(path, tag, device, command):
+def worker_source(device, tag):
+    if not tag.startswith('wh-'):
+        return WORKER.read_bytes()
+    check(device == 'gfx1201' and re.fullmatch(r'wh-(?:gate|first|repeat)-0[1-4]', tag), 'invalid E88 job')
+    raw = subprocess.check_output(['git', '-C', WORKER.parent, 'show',
+                                   B29 + ':polymorphic-tensile/orchestration/slurm_worker.py'])
+    check(hashlib.sha256(raw).hexdigest() == '5a2cdf1138406ef6bf945ef2a3efad9fe58f2b9a0d59bddf603c3f12b021dfdf',
+          'wrong E88 worker')
+    return raw
+
+
+def registration(path, tag, device, command, worker):
     def git(*args):
         return subprocess.check_output(['git', '-C', WORKER.parent, *args], text=True).strip()
 
@@ -73,8 +85,14 @@ def registration(path, tag, device, command):
         check(all(excluded) and not os.getenv('PT_SLURM_NODE') and not os.getenv('PT_SLURM_PARTITION')
               and [hashlib.sha256(node.encode()).hexdigest() for node in excluded] == expected
               and plan['kind'] == 'gate' and command == ['true'], 'expected the registered discovery exclusion')
-    check(plan['worker_sha256'] == hashlib.sha256(WORKER.read_bytes()).hexdigest(), 'worker changed')
+    check(plan['worker_sha256'] == hashlib.sha256(worker).hexdigest(), 'worker changed')
     prior = dict(prediction=relative, sha256=hashlib.sha256(text.encode()).hexdigest(), commit=commit)
+    if tag.startswith('wh-'):
+        pin = git('log', '-1', '--format=%H', commit, '--', ':(top)' + relative)
+        raw = subprocess.check_output(['git', '-C', WORKER.parent, 'show', pin + ':' + relative])
+        registry = json.loads(git('show', pin + ':polymorphic-tensile/orchestration/ledger/frozen.json'))
+        check(raw == text.encode() and registry[relative]['sha256'] == prior['sha256'], 'E88 freeze revision drift')
+        prior.update(commit=pin, submitted_from=commit)
     return f'''mkdir -p orchestration/bin
 printf %s {shlex.quote(PTQ.read_text())} > orchestration/bin/ptq
 printf %s {shlex.quote(text)} > freeze.json
@@ -91,7 +109,8 @@ def submit(args, command):
     frozen = getattr(args, 'freeze', None)
     check(not command or args.nogpu or frozen, 'GPU command requires --freeze')
     check(not frozen or (command and not args.nogpu), 'freeze only for a GPU command')
-    prelude = registration(frozen, args.tag, args.device, command) if frozen else ''
+    worker = worker_source(args.device, args.tag)
+    prelude = registration(frozen, args.tag, args.device, command, worker) if frozen else ''
     argv = shlex.join([*flags, 'batch.sh', args.device, args.tag, *command])
     return f'''set -eu
 umask 077
@@ -99,7 +118,7 @@ mkdir -p {ROOT}
 mkdir {ROOT / args.tag}
 cd {ROOT / args.tag}
 {prelude}cat >worker.py <<'PT_WORKER_END'
-{WORKER.read_text().rstrip()}
+{worker.decode().rstrip()}
 PT_WORKER_END
 cat >batch.sh <<'PT_BATCH_END'
 #!/bin/bash

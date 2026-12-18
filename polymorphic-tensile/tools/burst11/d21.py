@@ -64,8 +64,17 @@ def schedule(data, gpus, timed):
 
 def bus_map(plan, directory):
     binding = plan['binding']
+    omitted = binding.get('excluded', {})
+    count = len(binding['devices']) + len(omitted)
     require(binding['device'] == 'mi300x' and binding['cu'] == 304 and binding['rocm'] == '7.1.0'
-            and plan['ordinals'] == list(map(str, range(len(binding['devices'])))), 'not a full MI300X binding')
+            and set(binding['devices']) | set(omitted) == set(map(str, range(count)))
+            and plan['ordinals'] == sorted(binding['devices'], key=int), 'not a full MI300X binding')
+    if 'd21b' in binding:
+        require(count == 8 and binding['node_sha256'] == binding['d21b']['node_sha256']
+                and '0' in {card['smi'] for card in omitted.values()}
+                and '0' not in {card['smi'] for card in binding['devices'].values()}, 'wrong D21b exclusion')
+    else:
+        require(not omitted, 'unregistered device exclusion')
     result = {}
     for index in plan['ordinals']:
         actual = json.loads((directory / ('hip' + index)).read_bytes())
@@ -73,8 +82,15 @@ def bus_map(plan, directory):
         address = actual['bus']
         require(re.fullmatch(r'[a-f0-9]{4}:[a-f0-9]{2}:[a-f0-9]{2}\.\d', address)
                 and hashlib.sha256(address.encode()).hexdigest() == card['bus_sha256'] and card['compute_mode'] == 'SPX'
-                and 'MI300X' in card['product'] and all(card[key] == actual[key] for key in ('product', 'runtime', 'driver'))
+                and 'MI300X' in card['product'] and card.get('reported_product', card['product']) == actual['product']
+                and all(card[key] == actual[key] for key in ('runtime', 'driver'))
                 and address not in result.values(), 'HIP ordinal or PCI device drift')
+        if 'reported_product' in card:
+            pci = json.loads((directory / ('pci' + index + '.json')).read_bytes())
+            rule = binding['d21b']
+            require(actual['product'] == rule['fallback'] and card['product'] == rule['product']
+                    and dict(pci, global_pool_kib=rule['global_pool_kib']) == card['product_witness']
+                    and all(pci[key] == rule[key] for key in ('vendor', 'device', 'revision')), 'PCI witness drift')
         result[int(index)] = address
     require(result, 'no assigned device')
     return result

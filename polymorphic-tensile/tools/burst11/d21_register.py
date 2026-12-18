@@ -69,7 +69,7 @@ def catalog(panel, data, source, gpus):
     sets = dict(aa=aa, st=data)
     schedules = {action: {key: d21.schedule(sets[key], gpus, action != 'gate')
                           for key in (sets if action == 'gate' else [action])} for action in STEPS}
-    return dict(schema='burst11/d21/1', panel=panel, source=source, schedule=schedules, deadline='2026-12-18T06:00:00-08:00',
+    return dict(schema='burst11/d21/1', panel=panel, source=source, schedule=schedules, deadline='2026-12-18T05:00:00-08:00',
                 controls={key: entry['forced_gpu'] for key, entry in aa['jobs'].items()}, aa_rule=FLOOR,
                 completion='Score only if all registered rows and repeats complete on one bound node. '
                            'Otherwise descriptive only, no continuation on another node or retiming.',
@@ -87,7 +87,10 @@ def inventory(tag):
             and record['node_sha256'] == record['binding']['node_sha256'] == sha((folder / 'node').read_bytes().strip())
             and record['worker'] == sha((folder / 'worker.py').read_bytes()), 'unverified inventory')
     binding = record['binding']
-    ordinals = record['gpus'].split(',')
+    require(binding.get('d21b') and binding['node_sha256'] == binding['d21b']['node_sha256']
+            and record['gpus'] == '0,1,2,3,4,5,6,7' and '0' in {row['smi'] for row in binding['excluded'].values()},
+            'not the B30 allocation or SMI 0 still eligible')
+    ordinals = sorted(binding['devices'], key=int)
     d21.bus_map(dict(binding=binding, ordinals=ordinals), folder)
     return dict(binding=binding, ordinals=ordinals, idle_clocks=record['cards'], inventory=tag,
                 inventory_sha256=sha((folder / 'receipt.json').read_bytes()))
