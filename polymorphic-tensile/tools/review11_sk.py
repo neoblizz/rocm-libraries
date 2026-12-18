@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_sk.py [SK_REV] [--prices]. Offline GA4 supply and exposure audit."""
+"""Usage: python3 -B tools/review11_sk.py [SK_REV] [--prices | --offer]. Offline GA4 supply and exposure audit."""
 
-from collections import Counter
+from collections import Counter, defaultdict
+import gzip
 import json
 from math import isfinite, log
 from pathlib import Path
@@ -107,6 +108,84 @@ def prices(pin, rows, chosen, bound):
     print('frozen', sha(raw), 'finite', sum(bill['F0'] is not None for bill in bills.values()))
 
 
+def compact(value):
+    return (json.dumps(value, sort_keys=True, separators=(',', ':')) + '\n').encode()
+
+
+def keys(row):
+    return {str(uid_number(row['uid'])), row['symbol'], row['body'], row['problem'], row.get('code', row['body'])}
+
+
+def offer(pin, rows, chosen, report):
+    raw = blob(pin, 'graph/sk11/l15-supply.json')
+    supply = json.loads(raw)
+    base = 'graph/eval11/'
+    history = blob('f94efca888f', base + 'history.json')
+    require(sha(history) == supply['evidence']['history'], 'registry')
+    blocked = {value for key, values in json.loads(history)['keys'].items() if key != 'macro' for value in values}
+    for name in 'a gf w l3 l4 l5 l6 l7 l8 l9 l11 l12 l13 l14'.split():
+        data = blob('f94efca888f', base + name + '-plan.json')
+        require(sha(data) == supply['evidence']['plans'][name.upper()]['plan'], name)
+        plan = json.loads(data)
+        for row in plan['rows']:
+            blocked.update(keys(row))
+    for name, source in plan['history']['proof_sources'].items():
+        proof = blob(source['revision'], source['path'].removeprefix('polymorphic-tensile/'))
+        require(sha(proof) == plan['history']['proof_ledgers'][name], 'proof')
+        book = json.loads(proof)
+        for values in book['keys'].values():
+            blocked.update(values)
+        blocked.update(book.get('trimmed', {}).get('keys', []))
+    zero = [row for row in rows if coverage(row) == 'zero-hint']
+    print('prior problem hits: exposed', sum(row['problem'] in blocked for row in chosen),
+          'zero-hint', sum(row['problem'] in blocked for row in zero))
+    for row in chosen:
+        blocked.update(keys(row))
+    snapshot = gzip.decompress((Path.home() / 'pt-data/codex-sk11/host.json.gz').read_bytes())
+    require(sha(snapshot) == report['host_sha256'], 'Double directory')
+    links = defaultdict(set)
+    for release in json.loads(snapshot)['releases'].values():
+        for item in release['directory'].values():
+            identity = {str(item['solutionUid']), item['symbol'], item['abi']['body'], item['abi']['code']}
+            for value in identity:
+                links[value].update(identity)
+    from review11_panel import close
+    close(blocked, links)
+    candidates = {row['id']: row for row in zero if blocked.isdisjoint(keys(row))}
+    require(candidates.keys() == {row['id'] for row in supply['rows']} and
+            len(candidates) == len(supply['rows']), 'eligibility mismatch')
+    for offered in supply['rows']:
+        row = candidates[offered['id']]
+        require(sha(compact(row)) == offered['row_sha256'] and all(row[key] == value for key, value in offered.items()
+                if key not in ('command_sha256', 'row_sha256')), 'projection')
+        height, width, _, depth = row['shape']
+        fields = [row['id'], height, width, depth, row['layout'], 'f64', 'f64', 2]
+        for arm in ('S', 'T'):
+            endpoint = row['arms'][arm]
+            fields.extend([arm, 1, 0, 0, 3, row['index'], uid_number(row['uid']), endpoint['workspace']])
+            for call in endpoint['launches']:
+                fields.extend([call[key] for key in ('groups', 'width', 'symbol', 'sha')])
+            if len(endpoint['launches']) == 1:
+                fields.append(0)
+        require(sha(' '.join(map(str, [*fields, 'ST'])).encode()) == offered['command_sha256'], 'ST dispatch')
+    used, draw = set(), []
+    for name in sorted(candidates, key=lambda name: (sha(compact([9421115, name])), name)):
+        values = keys(candidates[name])
+        if used.isdisjoint(values):
+            draw.append(name)
+            used.update(values)
+        if len(draw) == 256:
+            break
+    require(len(draw) == 256, 'short draw')
+    closed = set()
+    for name in draw:
+        group = keys(candidates[name])
+        close(group, links)
+        require(closed.isdisjoint(group), 'transitive draw alias ' + name)
+        closed.update(group)
+    print('offer', len(candidates), sha(raw), 'draw', sha(compact(draw)), Counter(candidates[key]['kind'] for key in draw))
+
+
 def audit(pin='f254b91fa7c', mode=None):
     raw = (Path.home() / 'pt-data/codex-sk11/bound.json').read_bytes()
     binding, exposed, jobs = (blob(pin, f'graph/sk11/{key}.json') for key in ('binding', 'exposed', 'jobs'))
@@ -145,7 +224,9 @@ def audit(pin='f254b91fa7c', mode=None):
     remaining = [row for row in rows if coverage(row) == 'zero-hint' and
                  used.isdisjoint(row[field] for field in FIELDS)]
     print('after exposed only', len(remaining), {field: len({row[field] for row in remaining}) for field in FIELDS})
-    if mode:
+    if mode == '--offer':
+        offer(pin, rows, chosen, report)
+    elif mode:
         require(mode == '--prices', 'unknown audit mode')
         prices(pin, rows, chosen, sha(raw))
 

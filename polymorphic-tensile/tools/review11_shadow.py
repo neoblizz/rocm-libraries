@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast | --gates | --custody [N]]."""
+"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast | --gates | --custody [N] | --result PUBLIC_W_REV]."""
 
 from datetime import datetime
 import json
@@ -348,6 +348,119 @@ def custody(count='8'):
         print(tag, head[:11], start.isoformat(), finish.isoformat(), len(group))
 
 
+def disclosure(pin):
+    root = 'graph/eval11/w-'
+    git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-eval11')
+    permission = json.loads(blob(pin, root + 'reveal.json'))
+    seal = permission['commitment']['revision']
+    git('merge-base', '--is-ancestor', seal, pin)
+    private = [':(top)polymorphic-tensile/' + root + suffix for suffix in
+               ('trace.json', 'labels.jsonl', 'score.json', 'reveal.json')]
+    require(not git('ls-tree', '--name-only', seal, '--', *private), 'premature disclosure')
+    registered = permission['all_registered']
+    previous = json.loads(blob('f94efca888f', 'graph/eval11/l14-reveal.json'))['all_registered']
+    paths = git('ls-tree', '--full-tree', '--name-only', pin + ':polymorphic-tensile/graph/eval11').decode().splitlines()
+    panels = {path.removesuffix('-plan.json').upper() for path in paths if path.endswith('-plan.json')}
+    require(previous.keys() <= registered.keys() == panels and previous['L12'] == registered['L12'], 'P7 history')
+    published = datetime.fromisoformat(git('show', '-s', '--format=%cI', pin).decode().strip())
+    for panel, owners in registered.items():
+        if panel == 'L12':
+            continue
+        require(owners.keys() == json.loads(blob(pin, 'graph/eval11/' + panel.lower() + '-plan.json'))['forecasts'].keys(),
+                'missing forecasts ' + panel)
+        for witness in owners.values():
+            require(datetime.fromisoformat(witness['pushed']) <= published and
+                    sha(git('show', witness['revision'] + ':' + witness['path'])) == witness['sha256'], panel)
+    digest = blob(seal, root + 'commitment.json')
+    record = json.loads(digest)
+    labels = blob(pin, root + 'labels.jsonl')
+    events = blob(pin, root + 'trace.json')
+    report = json.loads(blob(pin, root + 'score.json'))
+    trace = json.loads(events)
+    source = report['source']
+    require(blob(pin, root + 'commitment.json') == digest and source['commitment_commit'] == seal and
+            source['labels_sha256'] == record['labels_sha256'] == sha(labels) and source['trace_sha256'] == sha(events)
+            and record['forecast_sha256'] == {'codex-cpu11': sha(blob('b841f74aa34', 'graph/cpu11/held-w.json'))}
+            and record['receipt_sha256'] == sha(blob('40597fc501a', root + 'release.json')) and
+            record['command_sha256'] == sha(blob('d5bff977b47', 'graph/burst11/wh-timed.json')), 'seal')
+    stamp = datetime.fromisoformat
+    for chunk in trace['chunks']:
+        head = chunk['prior']['submitted_from']
+        publication = trace['submitted_from'][head]
+        folder = Path.home() / 'pt-data/codex-burst11/jobs' / chunk['tag'] / 'out'
+        require(publication['revision'] == head and stamp(publication['pushed']) <= stamp(chunk['start']) and
+                chunk['prior'] == json.loads((folder / 'prior.json').read_bytes()) and
+                all(sha((folder / file).read_bytes()) == digest for file, digest in chunk['hashes'].items()), 'job')
+    require(stamp(trace['chunks'][-1]['end']) <= stamp(trace['transport']['pushed']) <=
+            stamp(permission['commitment']['pushed']) <= published, 'P7 chronology')
+    return trace, list(map(json.loads, labels.splitlines())), report
+
+
+def timed(case, row, gate, label, phase, tag):
+    name = case['id']
+    folder = Path.home() / 'pt-data/codex-burst11/jobs' / tag / 'out' / phase
+    proof = (folder / (name + '.json')).read_bytes()
+    raw = json.loads(proof)
+    out, err = [(folder / (name + '.' + ext)).read_bytes() for ext in ('stdout', 'stderr')]
+    require(row['id'] == label['case'] == name and row['phase'] == phase and row['tag'] == tag and
+            row['receipt_sha256'] == sha(proof) and all(row[field] == raw[field] for field in ('start', 'end')) and
+            all(sha((folder / file).read_bytes()) == digest for file, digest in raw['files'].items()) and
+            row['raw_transcript'] == sha(out + b'\nSTDERR\n' + err) and
+            all(row[field] == gate[field] for field in ('uid', 'image', 'header', 'packets', 'gates', 'identity')) and
+            out.startswith(gate['header'].replace('AMD Radeon RX 9070 XT', 'AMD Radeon Graphics', 1).encode()), name)
+    lines = wire(case, gate['image'], out)
+    slots = [line.split() for line in lines[:-1]]
+    require(lines[-1] == 'END' and all(len(slot) == 7 and slot[0] == 'SLOT' for slot in slots) and
+            [float(slot[5]) for slot in slots] == row['event_us'] and
+            [float(slot[6]) for slot in slots] == row['enqueue_us'], name)
+    values, noise = contrasts(case, row, [list(map(int, slot[1:5])) for slot in slots])
+    require(label[phase]['deltas'] == values and label[phase]['noise_sd'] == noise, name)
+    return values
+
+
+def result(pin):
+    import numpy as np
+
+    trace, labels, report = disclosure(pin)
+    custody()
+    frame, prices = forecast()
+    gates = json.loads(blob('40597fc501a', 'graph/eval11/w-gate.json'))['records']['gate']
+    passes, transport = [], []
+    for phase in ('first', 'repeat'):
+        sample = {}
+        records = trace['records'][phase]
+        for index, (case, row, gate, label) in enumerate(zip(frame['rows'], records, gates, labels, strict=True)):
+            tag = f'wh-{phase}-{index // 24 + 1:02d}'
+            sample[case['id']] = timed(case, row, gate, label, phase, tag)
+            transport.append([phase, case['id'], row['raw_transcript']])
+        passes.append(sample)
+    digest = sha((json.dumps(transport, indent=2) + '\n').encode())
+    require(trace['transport']['sha256'] == digest and digest.encode() in
+            blob(trace['transport']['revision'], 'notes/codex-burst11.md'), 'transport')
+    failures = veto(passes)
+    require(report['control_failures'] == failures and report['controls_clear'] == (not failures), 'endpoint veto')
+    draws = np.random.default_rng(11020).integers(96, size=(10000, 96))
+    for pair in frame['contrasts']:
+        actual = np.array([[values[pair]['log_ratio'] for values in sample.values()] for sample in passes])
+        summary = report['contrasts'][pair]
+        require(np.median(actual, axis=1).tolist() == summary['median_log'] and
+                np.median(abs(actual[0] - actual[1])) == summary['median_abs_gap'], pair)
+        if pair != 'B/N':
+            continue
+        costs = {key: abs(actual[0] - [prices['rows'][name]['contrasts'][pair]['log_ratio'][key]
+                                      for name in passes[0]]) for key in ('total', 'zero', 'issue')}
+        passed = not failures
+        for key in ('zero', 'issue'):
+            gap = np.median(costs['total']) - np.median(costs[key])
+            samples = np.median(costs['total'][draws], axis=1) - np.median(costs[key][draws], axis=1)
+            interval = np.percentile(samples, [2.5, 97.5]).tolist()
+            require(report['comparison'][key] == dict(gap=gap, interval=interval, passed=interval[1] < 0), key)
+            passed = passed and interval[1] < 0
+            print('total minus', key, gap, interval)
+    require(report['passed'] == passed and not report['dispatch'], 'disposition')
+    print('W slots', len(transport) * 144, 'endpoint vetoes', len(failures), 'pass', passed)
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--qualification']:
         qualification()
@@ -357,5 +470,7 @@ if __name__ == '__main__':
         gates()
     elif sys.argv[1:2] == ['--custody']:
         custody(*sys.argv[2:])
+    elif sys.argv[1:2] == ['--result']:
+        result(*sys.argv[2:])
     else:
         controls(*sys.argv[1:])

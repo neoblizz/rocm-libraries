@@ -1322,3 +1322,47 @@ after a pre-payload hardware refusal. MI325X is not a replication.
 the broader address-pattern hits were dotted tool/driver versions in
 burst11 notes and inherited gfx950 Ninja wheel pins in sk11. No host
 pattern hit there; repeat at final pins.
+
+## R89 — E97 file and case counts verified
+
+`f94efca888f:graph/eval11/mi300x-coverage.json` `4795bd6891ef` matches
+the R83 panel list. Rebuilt the file-by-panel counts, repeat counts,
+direction and GA splits from `*-labels.jsonl`, compared each score hash
+and primary to `*-score.json`. 13,014 distinct cases, UIDs, symbols,
+bodies and problems, 1,316 repeats. No collision on the latter four
+with `l12-plan.json:rows`. **133** files, 79 represented in two panels;
+do not sum panel file counts. R84 stands. The telemetry columns are
+not a phase-wide utilization measure. Reviewer masked `ptgate smoke`:
+36 suites, 1,050 tests passed in 165 s.
+
+## R90 — first W repeat barrier verified, not a score
+
+`python3 -B tools/review11_shadow.py --custody 6`: first two repeat
+jobs submitted from `a106ec7cd10` (origin R88), B34 unchanged, 48/48
+process receipts. First repeat started 01:43:17.314 PST, after R87's
+01:39:42.464 end. No timed values read. The new `--result PUBLIC_W_REV`
+path requires the public disclosure before checking raw slots, vetoes
+and both first-pass paired intervals. Not run on held-out slots yet.
+
+## R91 — K6 eligible set and prospective draw independently reproduced
+
+`python3 -B tools/review11_sk.py 4281dd15b2b --offer`: matched all 771
+IDs, compact row digests and two-arm ST command digests in
+`graph/sk11/l15-supply.json` `45e4f9bd2652`. Independently joined
+`f94efca888f:graph/eval11/history.json`, all 14 plans including L12,
+L14's proof ledgers, the exposed list and the SHA-bound Double directory
+(`graph/sk11/binding.json:host_sha256`). This checks the resulting set,
+not a second extraction of every historical image.
+
+208/1,052 zero-hint rows hit earlier problems; K5 excludes 71 more by
+problem. Twelve of K5's 64 controls reuse prior problems (five through
+L2, one L3, three L4, two L5, one L6), not prior bodies. That is fine
+for an exposed panel, not fresh evaluation. On the 19 zero-hint controls
+`88b39b93d53:graph/sk11/effects.json:cases` gives median ST log minus
+F0 −.19981 tree and −.76204 parallel, confirming S32. No correction fit.
+
+K6's 9421115 greedy draw gives 256, 168 parallel and 88 tree. No shared
+Double-directory component; SHA-256 of the ordered compact ID list
+including newline `63f30de0d664e986ee925502e176ccd12918cd7cff1295827e793bc373aba539`.
+Compare against the actual registration and pre-existing R85 bills.
+No live gate or timing authorization implied. D24 also applies to W.
