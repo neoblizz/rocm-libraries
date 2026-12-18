@@ -234,3 +234,79 @@ content in the locked worker (`tools/add11/capture.py:stage,inputs,locked`).
 commit chain, hashes and that specific skew against all three brackets.
 No adjustment to observations or GPU events. Future held-out transfers
 should use causal receipts, not comparisons of unrelated wall clocks.
+
+## A7. PA preregistration [one hypothesis; no held-out outcomes]
+
+**CLAIM.** On the registered protected static `gfx942` S→T 1→2
+incumbents, replacing the *incremental split epilogue* with measured-path
+stream service and one GA2 dispatch predicts lower median absolute log
+ratio error than Fp on GA3 and F2+GA3 on GA2. These are separate primaries
+on all 303 and seven bodies, respectively. A pass requires the upper end
+of the paired body percentile 95% interval below zero, 10,000 resamples,
+seed 11001 per population (`cd3f096fb2b:graph/eval11/a-plan.json:primary`).
+Keep failures and every stratum visible. No ranking, choice between prices
+or policy deployment. No timing by the modeler.
+
+**Mechanism, frozen algebra.** `tools/add11/price.py:price`,
+`tools/add11/components.cpp:components`, `tools/add11/adapter.py:endpoint`.
+For endpoint `i`, take `Fp_i` in reference cycles, `E_i` = native weighted
+epilogue × rounds and `H_i` = the native parallel post (zero except GA2
+T). The launch-bound probe reconstructs the **whole** Origami endpoint
+before making any debit. Nominal 2,100 cycles/µs, `P=4MNB` live bytes,
+`q=1` for inline GA3, `q=2` for GA2. The **single** price is
+
+```text
+PA_S = Fp_S
+PA_T = Fp_T − (E_T + H_T − E_S) + 2100 × (qP/BW + qP/BW + [GA2] × launch_us)
+delta_us = (PA_T − PA_S)/2100; prediction = 100 × (PA_T − PA_S)/PA_S
+```
+
+The split epilogue already uses FP32 partials, and the parallel post
+already includes a launch, reads, adds and final stores
+(`shared/origami/src/origami/gemm.cpp:compute_parallel_reduction_latency`,
+`compute_tile_latency`, split store branch at line 2567). Thus charge the
+common D epilogue **once**, and bill each traffic direction exactly once.
+This deliberately treats extra synchronization, reduction arithmetic and
+store issue as hidden by service, not as measured zero. It may miss
+alignment amplification, tiny grids, overlap and K-loop tail effects.
+P1 is still the default; PA is a preregistered candidate only. Refill M
+is confined to the historical F2+GA3 comparator. Neither M, the phase-10
+service replacement nor S24's correlation enters PA.
+
+**Rate sources.** A4 part01 EA medians were positive for each GA and
+direction; require that to remain true in the final census or stop.
+This favors a streaming rather than L2-only premise, not proof of HBM
+residency. Fix `BW = 2.25 × 256 MiB / (165.147046248 − 2 × 1.688874948) =
+3,733,587.211 bytes/µs` from the largest independent coalesced partial
+write + four-plane reduce/read + quarter-size output with **both** launch
+controls debited (`graph/busyrate9/stream.json:stream_us[-1]`,
+`tools/busyrate9/traffic.cpp:bandwidth,fill,reduce`; target g=2 is a
+transfer, not a g=2 throughput measurement). `launch_us` is fixed to the
+median of the GPU-by-chunk nine-block control medians, not a GA2 gap or a
+label. `tools/add11/price.py:constants` binds these to completed A4/A5
+receipts before any A prices. No coefficient comes from a GEMM latency.
+
+**COMMAND.** At the commit introducing this contract, run
+`bash tools/add11/cpu.sh adapter`. CPU-only check: all 310 A rows, 620
+endpoints reconcile. Single-batch comparator ladder from
+`tools/ga3_10/forecast.py:endpoint`; GA3 batch > 1 uses the same native
+pressure clock, with physical grid and batch from the packet. For the
+legacy F2 comparator only, extend `tools/busyrate9/reduction.cpp:service`
+to `M×N×batch` live elements. Output tile count already includes batch
+(`shared/origami/src/origami/gemm.cpp:136`); no second multiplier. Five
+new algebra tests (`tools/add11/test_price.py:PriceTest`). At the A4
+result commit `ATTR` (to be specified before execution):
+
+```sh
+bash tools/add11/cpu.sh forecast --attribution "$ATTR" --write
+orchestration/bin/ptq freeze graph/add11/a-prices.json
+# Commit and push the forecast, components, graph edit and registry.
+orchestration/bin/ptq check-frozen graph/add11/a-prices.json
+```
+
+**DONE** by 23:15 PST. Deliver `graph/add11/a-{prices.json,components.jsonl}`
+and `graph/edits/codex-add11-pa.json` with A6 identities and E3 order
+F0/Fp/F2/F2+GA3/PA/zero. L3 secondary only on registered additions, with
+the exact same algebra, rates and batch factor and the cover11 F0 native
+fallback when pressure is unsupported. No PA transfer without endpoint
+and packet parity. S6 and commit-reveal apply.
