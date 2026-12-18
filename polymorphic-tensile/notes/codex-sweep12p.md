@@ -350,3 +350,8 @@ Next: P07 timed next after D13; P08 gate; P09 C9 intake.
 
 Gate 677a49f30760: 1683 pairs admitted in 159 batches; 8 PCI witnesses. No timed slots.
 Next: P07 queued D13. P08 forecast. C9 F intake next.
+
+## P08 freeze · 07:54:24 PST
+
+P1 freeze a4b7c22e0df2, prices 983ec59bc103; 23 gain calls, 564 GA3 addition bills. Not yet timed.
+Next: P07 then P08 timed. P09 X1-F next.
