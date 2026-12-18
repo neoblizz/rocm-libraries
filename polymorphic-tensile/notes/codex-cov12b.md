@@ -236,3 +236,20 @@ one free lane. `tools/cov12b/gate.py:main` delegates to
 exact pushed plan hash on self-recheck. Abort before dispatch on HOLD,
 pending sweep, runtime drift or disk floor. No timing mode, no new
 registration on failure. No supply yet.
+
+## B2a · Freeze, before untimed dispatch
+
+R98–100 ACK. Plan `02b6475f3c5`, SHA-256 `404665af41f0…`.
+`tools/cov12b/peer.sh --write` supersedes the combined jobs command
+for publication: the masked namespace couldn't resolve the private
+alias, so use the existing outer SSH transport for `nogpu` and keep
+both HIP-linked local processes masked. No dispatch on that error.
+Local and pool serialization match `1eb26d76216e…`, inputs, commands,
+build and both arms verified. `cpu python3 -B -m cov12b.control jobs`
+replays jobs `6f1e161d1568…` without SSH. Same B2 stage/run/fetch rule.
+
+**Prediction only** (`graph/edits/codex-cov12b-ab.json:predicted_delta`,
+`tools/cov12b/control.py:jobs` → `tools/cov12b/route.py:prices` →
+`tools/model12/pricing.py:calculate`): public GA2 1→2, S 2,658,249.97,
+T 2,935,759.08 cycles, T−S **+277,509.10 cycles / +10.4395%** F0 vs
+zero. Not a selection decision. No timed validation by the builder.
