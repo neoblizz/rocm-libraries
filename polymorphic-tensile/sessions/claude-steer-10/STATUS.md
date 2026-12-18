@@ -22,23 +22,25 @@ Phase: DONE
 - S26: all four targets DONE; my replica on each final tip clean (contains_old_base=no, host_hits_in_history=0).
   D15: no Round 7 (strata inside the frozen interface covered; coverage now needs interface work). R37 wording fixed.
 - S27: phase-10 verdict. S28: phase-11 proposal (graph edit + regime per result, P1-P7). Ledger: steer10_phase_verdict.
+- S29: user directive 19:37 relayed to all targets: no local workstation GPU; phase-11 P6 amended to CPU-only.
 - Final smoke at 47e8e8cef64 with /dev/dxg hidden: exit 0, 30 suites, 751 passed, 164 s.
 - orchestration/finalize-history.sh claude-steer-10:
-  pt/claude-steer-10 tip=47e8e8cef64 contains_old_base=no host_hits_in_history=0
+  pt/claude-steer-10 tip=2b3597dc265 contains_old_base=no host_hits_in_history=0
 
 ## Next
 - None for phase 10. Phase 11 starts from notes S28: P1 adopt Fp as the GA3 GSU-edge price; P2 widen the interface
   (operand/output types first); P3 measure partial traffic before pricing additions.
+- User directive (19:37, S29): no local workstation GPU until the user re-enables it; gfx1201/gfx1260 work CPU-only.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T19:35:07-08:00
+2026-12-17T19:38:23-08:00
 
 Summary:
 DONE. Fp (pressure clock on F0's native bill) passed 3 fresh MI300X panels: G -.061, L -.036, L2 -.023 (all CIs < 0).
 Nested ladder failed (E +.052, F +.025); refill M helps F2, hurts Fp. No S9.4 cell: a price for forced edits, not a selector.
 Kernels covered: 4,394 held-out MI300X incumbents (E 506, F 132, G 756, L 1,000, L2 2,000) from 26 of 859 logic files.
 gfx1201: 3 held-out negatives; gfx1260 CPU mock only. Pool idle 89.5% (16:18-19:28); limit is the interface, not the pool.
-All 4 targets DONE, histories clean; my finalize-history clean. Verdict notes S27, phase-11 proposal S28 (P1-P7).
+All 4 targets DONE, histories clean; my finalize-history clean. Verdict S27, phase-11 S28; local GPU off per user (S29).

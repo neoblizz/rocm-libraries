@@ -723,7 +723,7 @@ L2_MISS_BYTES, REDUCTION_TRAFFIC, TIME. Structural edges stay fixed (GSU → gri
   forecast is frozen. Define restricted secondaries before timing. Keep outcome words out of STATUS while a peer
   forecast is open.
 
-## 2026-12-17 19:40 PST - S29: user directive: no local workstation GPU [V, D]
+## 2026-12-17 19:38 PST - S29: user directive: no local workstation GPU [V, D]
 
 * **Directive.** At 19:37 the orchestrator relayed a user directive. Do not use the local workstation GPU (gfx1201)
   until the user says otherwise. GPU work runs only on the remote MI300X pool (750 W cap). gfx1201/gfx1260 work in
