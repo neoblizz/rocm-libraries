@@ -323,3 +323,9 @@ S03 blind freeze `17780f0082a`. D18 recheck before submission: 1,200
 components, zero hits, closure `729cb97f73d4…` (Slurm `17780f0082a`,
 pool `96fe27509f7`, cov12 `b4d8724dc43`, cov12b `a20155978a4`,
 eval12 `51fc449bce9`). Job 624105 started 08:30:58 on the same node.
+
+624105 completed 0:0 at 08:32:26. Masked `sweep12s.replay S03 gate
+--write` admitted all 1,200 (`s03-gate.json`, `a7a95d99df63…`).
+`tools/model12/cpu.sh smoke`: 46 suites, 1,662 passes, zero failures
+in 186 s. Review R91–94 acknowledged; require C19 directories plus
+all new builder plans before any subsequent registration.
