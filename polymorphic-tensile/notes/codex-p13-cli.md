@@ -365,3 +365,12 @@ inputs. Each valid case required byte-identical outputs across hash seeds and
 All 43 existing CPU tests in `projects/hipblaslt/clients/tests/src/tuning_store_test.cpp`
 passed against the same targeted tuning-store archive, using a private
 `de_DE.UTF-8` locale under the build directory for the comma-decimal test.
+
+**Additional CPU regression.** `projects/hipblaslt/utilities/optgraph/tests/test_bench.py:test_damaged_samples_cannot_turn_a_loss_into_a_win`
+initially failed on `b6f7ad3d42e`: changing the five stored T samples from
+11 to 9 with S=10 did not invalidate the product checkpoint. The input hash
+did not cover those samples. `checkpoint.py:save_checkpoint,checkpoint` now
+hash and verify the full saved state before resuming. Missing or mismatched
+checksums fail closed without executing any more slots. The synthetic test
+then passed. This is consistency checking, not adversarial authentication,
+and does not change D37's pinned code or results.

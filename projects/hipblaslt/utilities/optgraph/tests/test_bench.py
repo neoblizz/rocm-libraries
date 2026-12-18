@@ -548,6 +548,26 @@ def test_resume_binds_binary_and_manifest(tmp_path, monkeypatch):
     assert len(calls) == 10
 
 
+def test_damaged_samples_cannot_turn_a_loss_into_a_win(tmp_path, monkeypatch):
+    proposal, manifest = bench_case()
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(stdout=printed(command, 11 if "--splitk" in command else 10))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    verifier = BenchVerifier(manifest, executable=sys.executable, checkpoint_dir=tmp_path)
+    assert verifier.verify(proposal)["decision"] == "loss"
+    path = tmp_path / (proposal["id"] + ".json")
+    receipt = decode(path.read_bytes())
+    receipt["samples"][1::2] = [9] * 5
+    path.write_bytes(encode(receipt))
+    with pytest.raises(SchemaError, match="checkpoint checksum"):
+        verifier.verify(proposal)
+    assert len(calls) == 10
+
+
 @pytest.mark.parametrize(
     "elapsed,exit_code", [(9, 0), (10, 3), (11, 3), (None, 4), ([9.8, 30, 2, 9.8, 9.8], 3)]
 )

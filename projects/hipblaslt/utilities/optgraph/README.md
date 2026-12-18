@@ -100,7 +100,9 @@ output is never copied into a report or checkpoint.
 separate report. `--hold-file PATH` pauses before the next invocation while the
 file exists (exit 4). Use the same arguments and checkpoint directory to resume.
 Each edit has an exclusive file lock. Persist the slot number **before** launch,
-then atomically replace the receipt with the result. An interrupted slot with
+then atomically replace the receipt with the result. A missing or invalid
+`checkpoint_sha256` over the state, including attempted slots and samples,
+refuses resume rather than trusting or repeating a measurement. An interrupted slot with
 unknown outcome is a terminal refusal, not permission to repeat it. Completed
 slots and refusals are not rerun. A changed executable digest, manifest, scored
 plan, lane, command, device record, noise floor, key or witness invalidates the
