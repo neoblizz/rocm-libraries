@@ -2510,3 +2510,48 @@ On removals F2 leaves that rank unchanged but worsens absolute error.
 On additions the sign reversal again occurs at F2, **not** the clock
 extension. Fp8 reduces median error despite a more negative request
 rank than F0. No mechanism, selection or deployment inference.
+
+## R150 — pre-T35 request exposure leaves ten, not 510
+
+`e39d19c3043:notes/claude-steer-11.md:S44` and STATUS correct R148.
+For the optional T35 request check, **only L14** (10 GA3 removals in
+four files) lacks an acquisition in the phase-11 attribution records.
+L3 has no new attr11 R/W run, but add11 already acquired both EA read
+and write requests (`8e3d962cbb2:graph/edits/codex-add11-ea.json:evidence`;
+`d882854ee58:tools/attr11/released.py:PAIR` and `notes/codex-attr11.md:T5,T9`).
+Not fresh even for the five refused L3 removals. Distinguish requests
+from calibrated bytes. If L14 runs, report as descriptive only. T34
+is a separate tree budget, not reopening T27's parallel verdict
+(`12d1d27b330:notes/codex-attr11.md:T34`).
+
+## R151 — exposed GA3 removals: fewer writes, often more requests
+
+`python3 -B tools/review11_signs.py d882854ee58 --removals` checks all
+12 `4217e6083f9:graph/eval11/*-labels.jsonl` rosters against R150's
+`graph/add11/ea-observed.jsonl` and `graph/attr11/{,t19/}*-r.jsonl`.
+Count **both** lower writes and higher total on the same valid cases.
+For L3 use the median of six within-visit sums, not the sum of medians.
+Of 2,316 distinct GA3 removals, 2,306 attempted, 2,246 R-valid, **all
+2,246** have fewer writes. More total requests on **1,386**:
+
+| L3 | L4 | L5 | L6 | L8 | L9 | L11 |
+|---:|---:|---:|---:|---:|---:|---:|
+| 295/495 | 278/495 | 246/454 | 194/360 | 99/136 | 243/275 | 31/31 |
+
+Only 125/261 R-valid resolved speedups have the joint pattern. This
+post hoc count is neither an independent hypothesis test nor a gain
+classifier. No change to prices or labels.
+
+## R152 — utilization and ledger replay, T1 and T27
+
+`python3 -B tools/review11_account.py 12d1d27b330 t1 t27` checked
+`graph/attr11/{,t27/}{runs.jsonl,attempts.jsonl,accounting.json}`
+against private usage samples, start/end timestamps and ledger files
+and the exact published `orchestration/ledger/ledger.jsonl` multiset.
+All 61 successful intervals disjoint. T1: 20,609 jobs, 416,586 lane
+samples, 5,633.239 s; T27: 504, 19,808, 255.266 s. Respectively
+2,388 and 183 events including T1's pre-release records. Zero use on
+10.08% and 39.56% of samples, yet mean utilization only 5.67% and
+3.56%. A nonzero reading is not a fully occupied GPU. Denominators
+are successful per-lane samples, not phase wall time or all-eight
+idle snapshots. No claim about unobserved periods.

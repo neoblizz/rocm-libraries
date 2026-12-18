@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_signs.py ATTR_REV [--partial]. Audit exposed T19 signs without a GPU."""
+"""Usage: python3 -B tools/review11_signs.py ATTR_REV [--partial | --removals]. CPU-only sign audits."""
 
 from collections import Counter, defaultdict
 import json
+from statistics import median
 import sys
 
 from review9_clock import blob, git, require, sha
@@ -24,6 +25,49 @@ def outcome(label):
         return 'unresolved'
     require(label['observed'] != 0, 'resolved tie')
     return 'win' if label['observed'] < 0 else 'loss'
+
+
+def removals(revision):
+    """Pre-T35 exposure, by attempted case, not just the usable measurements."""
+    sources = {panel: panel.lower() for panel in ('L4', 'L5', 'L6')}
+    sources.update({panel: 't19/' + panel.lower() + 'g' for panel in ('L8', 'L9', 'L11')})
+    seen, totals = set(), Counter()
+    for panel in 'A L3 L4 L5 L6 L7 L8 L9 L11 L13 L14 L15'.split():
+        labels = keyed(blob('4217e6083f9', 'graph/eval11/' + panel.lower() + '-labels.jsonl'))
+        cases = {case: label for case, label in labels.items() if label['ga'] == 3 and label['natural'] > 1}
+        if not cases:
+            continue
+        for label in cases.values():
+            require(label['body'] not in seen, 'duplicate removal')
+            seen.add(label['body'])
+        if panel == 'L14':
+            print(panel, 'no prior requests', len(cases), 'files', len({row['logic_file'] for row in cases.values()}))
+            continue
+        if panel == 'L3':
+            reads = keyed(blob('8e3d962cbb2', 'graph/add11/ea-observed.jsonl'))
+        else:
+            reads = keyed(blob(revision, 'graph/attr11/' + sources[panel] + '-r.jsonl'))
+        expected = {case for case, label in labels.items() if panel not in ('L8', 'L9', 'L11') or label['ga'] == 3}
+        require(reads.keys() == expected, 'attempt roster: ' + panel)
+        counts = Counter(attempted=len(cases))
+        for case, label in cases.items():
+            row = reads[case]
+            if row['invalid']:
+                continue
+            if panel == 'L3':
+                visits = row['paired']
+                require(len(visits) == 6, 'L3 visit count')
+                total = median(visit[0] + visit[1] for visit in visits)
+                writes = median(visit[1] for visit in visits)
+            else:
+                total, _, writes = row['change'][:3]
+            joint = writes < 0 and total > 0
+            win = outcome(label) == 'win'
+            counts.update(valid=1, writes_down=int(writes < 0), total_up=int(total > 0), joint=int(joint),
+                          wins=int(win), joint_wins=int(win and joint))
+        print(panel, dict(counts))
+        totals.update(counts)
+    print('GA3 removals', len(seen), 'pre-T35', dict(totals))
 
 
 def score(rows):
@@ -160,5 +204,8 @@ def audit(revision, partial):
 
 
 if __name__ == '__main__':
-    require(sys.argv[2:] in ([], ['--partial']), __doc__)
-    audit(sys.argv[1], bool(sys.argv[2:]))
+    require(len(sys.argv) >= 2 and sys.argv[2:] in ([], ['--partial'], ['--removals']), __doc__)
+    if sys.argv[2:] == ['--removals']:
+        removals(sys.argv[1])
+    else:
+        audit(sys.argv[1], bool(sys.argv[2:]))
