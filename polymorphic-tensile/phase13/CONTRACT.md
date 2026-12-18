@@ -50,6 +50,12 @@ Paths are disjoint, so merges stay trivial.
     - `L/tensile_host.cpp:makeArgument`, only if the helper cannot reach the caller-owned `GemmTuning` otherwise.
     - In both, `L` is `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`.
     - Default-off, with byte-for-byte unchanged behaviour when there are no overlay columns. No shared-solution mutation and no different selection. CPU tests for the guard and the fallback.
+  - Extension added 11:43, on Track C's request: in `L/tensile_host.cpp`, one optional per-instance field on `TensileDataGemm` and a setter beside `ExtractProblemGemm`. Their only purpose is to carry the guarded overlay approval from the heuristic path to `makeArgument`. Conditions:
+    - an unset field gives today's behaviour, byte for byte;
+    - no global or static state, and no reserved ABI bits;
+    - no public-header change;
+    - explicit-index paths unchanged;
+    - CPU tests cover set, unset and fallback.
 - **Every track:** `polymorphic-tensile/sessions/<session>/**` and `polymorphic-tensile/notes/<session>.md`.
 
 ## Data contracts
