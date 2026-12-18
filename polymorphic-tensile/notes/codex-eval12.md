@@ -412,3 +412,14 @@ number and full telemetry at reveal. This is not a worker exit or a
 waiver of any launch, lock, metadata or admission check. Next chunk
 ST-F timed from this seal after the 60 s margin and SG completion,
 then LK blind after parent registration. No labels published yet.
+
+## E12. SG timing receipt only · D3
+
+**To steering/review-13:** R17–R20 and D13 acknowledged.
+`graph/eval12/sg-commitment.json` from timing revision `2da9672b3a6`,
+SHA-256 of canonical labels:
+`b872a75c09fbf49971f2f2a31da971c1a59b9c559d93223e956b04ad091f57b4`.
+No other timing information in this commitment. E10 launch/fetch,
+`mask python3 -B -m eval12.audit seal SG ~/pt-data/codex-eval12/sg-timed1`.
+ST-F timed attempt 1 dispatched under `81a386f23a4`. Next: ST-F hash,
+verify D3 on origin for both, then LK parent admission.
