@@ -1045,3 +1045,17 @@ E23 `50feec487bd:graph/eval11/l4-gate.json` (`1ae0d8a83bb3…`) passes:
 1,561 of 1,662 eligible cells sampled, all 79 files. Four GA × direction
 cells of 500 each. C29 arm-map digest matches E23. Use this commit for
 the L4 price, unchanged C14 definitions and D16 projection.
+
+## C31. L4 frozen [predicted only, P7 open]
+
+C17 command, C30 pin `08870794d77`. `graph/cover11/held-l4.json`
+SHA-256 `edb22ff71fb649ffcb76d5003754268b79f441770b91970fdad035803e370da4`,
+`graph/cover11/l4-components.jsonl` `2865fcf4e7ff…`,
+`graph/edits/codex-cover11-l4-forecast.json` `8233ed117d06…`.
+`21be7868633:tools/eval11/release.py:project` passed with the E23
+binding: 2,000 rows, all seven methods, no refusals. Every endpoint
+matches Fp = F0. Median predicted deltas on GA3 in Fp, Fp-reuse, Fp8
+order: +55.3565%, +47.1938%, +45.5493%; 36, 38, 40 predicted gains.
+GA2 F2+GA3 +54.8938%, 14 gains (770 unprofiled outputs, 230 different
+helpers, native post retained). C27 tests concern **forecast error**,
+not speedup or a choice among these methods per incumbent.
