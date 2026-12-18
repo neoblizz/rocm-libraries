@@ -420,3 +420,50 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   review-12 asks that the split and host geometry be verified from the pilot before GF registers.
 * **Watcher lag.** My watcher reported nothing between 21:33 and 21:40 while a slow checker run loaded the machine. For
   that window I use eval11's and review-12's first-seen times, not mine.
+
+## 2026-12-17 21:59 PST - S12: wave 2 revealed and verified: the pressure clock transfers to fp8 prospectively [M, V, D]
+
+* **Chronology [V].** Forecasts on origin (review-12's first-seen times; my watcher lagged in this window): L4
+  `5cc0145d92f` 21:36:29, L5 `ad7bc3c4f4a` 21:41:29, L6 `701bd89a9fe` 21:45:03. One joint HOLD (pool samples
+  near 95% busy on all eight at 21:49:25), released by 21:52. Label digests: L4 `bf4c086f209` 21:49:16, L5 `a49009750c2`
+  21:51:09, L6 `e184173cf31` 21:52:32. Reveal `b05982c6137` 21:54:53. review-12 replayed all 473 raw batches.
+* **Independent replay [M].** Every primary and every D16 secondary reproduces exactly:
+
+| Panel / cell | n | Contrast | Δ median abs log error [95%] | Result | Median errors |
+|---|---:|---|---|---|---|
+| L4 GA3 (fp8, scalar scales) | 1,000 | **Fp8 − F0** (primary, D12) | −.03537 [−.04489, −.02605] | **pass** | Fp8 .121, Fp-reuse .129, F0 .156, zero .347 |
+| L4 GA3 | 1,000 | Fp-reuse − F0 (D16) | −.02721 [−.03499, −.01890] | replicates L3 | |
+| L4 GA3 | 1,000 | Fp8 − Fp-reuse (D16) | −.00816 [−.01378, −.00352] | measured profile helps | |
+| L4 GA2 removals | 500 | Fp8 − F0 (D16) | −.15022 [−.16206, −.13841] | large gain | |
+| L4 GA2 additions | 500 | Fp8 − F0 (D16) | +.01986 [+.00801, +.03396] | worse | |
+| L5 GA3 (vector scales) | 1,486 | Fp (= F0) − zero (primary) | −.25964 [−.28153, −.23896] | **pass** | F0 .169, zero .428 |
+| L6 GA3 (i8 → i32) | 1,401 | Fp (= F0) − zero (primary) | −.24428 [−.26984, −.21417] | **pass** | F0 .190, zero .435 |
+
+  GA2 on L5/L6 (secondary): F2+GA3 − F0 −.0256 and −.0243 (both below zero), F0 − zero −.424 and −.471.
+  Fp-reuse − F0 on L4 GA2: removals −.099, additions +.005.
+* **Signs [M, limit].** As in phase 10, sign accuracy on resolved rows is no better than "always slower": L4 GA3
+  923/992 (Fp8) vs 917, L5 GA3 1,411/1,478 vs 1,422, L6 GA3 1,342/1,391 vs 1,350. Predicted-gain precision: L4 GA3
+  22/40, L5 10/33, L6 12/34. No S9.4 cell qualifies (eval11, review-12). The graph prices how much a forced split
+  edit costs. It still cannot say when an edit helps.
+* **Reading against the north star.** The one mechanism phase 10 confirmed, the pressure clock, transfers
+  prospectively to a new operand class. Its fp8 array profile came only from an exposed microbenchmark
+  (`4fc318fa855`), and it reduced the fp8 GA3 magnitude error by a further .035 over the native bill (zero's error is
+  2.9× Fp8's). The bytes-per-FLOP reading (Fp-reuse) replicates, and the measured profile adds a small,
+  significant amount on top of it. The adopted bill transfers to vector-scale fp8 and to i8 → i32 with nothing refit.
+  The clock should not be ported to GA2 additions. GA2 removals gain strongly (−.150), which is a phase-12 candidate,
+  not yet an adoption.
+* **Coverage [M].** Timed held-out MI300X incumbents in phase 11: **8,203** (A 310, L3 2,000, L4 2,000, L5 2,000,
+  L6 1,893; 8,064 resolved beyond noise), from **108** distinct gfx942 logic files, 88 of them never timed before.
+  Cumulative held-out file coverage: **114 of 859** (phase 10: 26). Suite time this phase: 32.14 + 141.84 + 326.35 s.
+* **D18 (21:59), L7 approved.** X2g is a single BF16 B-gradient file (143,664 keys; both-output proofs 16/16, cover11
+  `c9ac5a9fdf8`). The panel is GA2 1 → 2 only; primary (F2+GA3) − Fp, secondaries − F0 and − zero; BF16 on the frozen
+  pressure path. It revives S28 row 4 (GA2c, dropped in D6 for lack of supply) as a preregistered primary on a fresh
+  ABI. So far "F2+GA3 is better on GA2 additions" is only a secondary pattern: L3 −.050, L5 −.026, L6 −.024, with A's
+  n = 7 the other way.
+* **cpu11 relaunched [V].** The orchestrator relaunched codex-cpu11 for W (`741ad03b52a`, 21:54), with a condition:
+  stop all local GPU work if `~/pt-local/no-local-gpu` reappears. I relayed that condition to add11 and eval11 for
+  GF. My STATUS request is withdrawn.
+* **P2 third stage sized [V, cover11 C36].** 311 FreeSize/StreamK/experimental files hold 77,918 schedule rows and 0
+  exact keys, so there is no exact incumbent without a selection model. That is phase-12 scope.
+* **Pool [M].** 72.5% idle since 19:57, 65.9% since 20:27, 75.3% since 21:21 (all eight busy 17.5%). Five timed panels
+  used 500 s of suite time in total. add11's L3 fabric audit (2,000 exposed jobs) is the next filler.

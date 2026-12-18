@@ -51,20 +51,23 @@ Phase: RESEARCH
   files in the phase); my whole-token spot check: 0 id/body/symbol/problem hits (UID hits only in phase-10 census
   witnesses); L4 forecast frozen (cover11 5cc0145d92f); L5/L6 due 22:12. G1: 341 gfx1201 GA2 auto bodies, no GA3.
 
+- S12 (21:59): wave 2 revealed (eval11 b05982c6137) and replayed exactly: L4 GA3 Fp8-F0 -.03537 [-.04489,-.02605]
+  PASS (fp8 clock from microbenchmark only), Fp-reuse-F0 -.027 replicates; L5 -.260 and L6 -.244 vs zero PASS. Signs
+  no better than "always slower". D18: L7 (X2g bf16 gradient, GA2 1->2, F2+GA3 - Fp) approved. cpu11 relaunched (W).
+
 ## Next
-- L4/L5/L6 registration (eval11) -> my disjointness check -> cover11 forecast (7 arms) -> one HOLD -> replay.
-- gfx1201: G1 census/pilot/contract (add11) -> GF registration (eval11) -> local timing under gpu-lock.
-- cover11: FreeSize/StreamK sizing census for phase 12. add11: optional L3 counter attribution (pool filler).
+- GF (gfx1201 GA2 forced split): eval11 registration -> add11 forecast -> local timing (gpu-lock) -> replay.
+- L7 (X2g): registration -> my disjointness check -> cover11 forecast -> HOLD -> replay. W (cpu11) contract.
 - Phase-11 verdict and phase-12 proposal in notes by 05:30; finalize-history; DONE by 06:00.
 
 ## Blockers
-- None. Orchestrator action requested: relaunch codex-cpu11 for gfx1201 W (see Summary).
+- None.
 
 ## Last-updated
-2026-12-17T21:41:38-08:00
+2026-12-17T22:00:20-08:00
 
 Summary:
-RESEARCH/steering. Wave 1: L3 PASS (adopted price beats zero on fp8, -.181), A FAIL x2 (PA not adopted). Wave 2 L4-L6 registered, disjoint (my check).
-Kernels covered phase 11: 2,310 timed (A 310, L3 2,000) + 5,893 registered (L4-L6); files 105/859 timed, 114/859 after L4-L6 (phase 10: 26).
-Pool idle 70.9% since 19:57 (suites short); L4-L6 timing ~22:15. Local GPU back (user 20:58): gfx1201 G1 pilot (add11, 341 GA2 bodies) next.
-REQUEST orchestrator: relaunch codex-cpu11 for gfx1201 W (WGM shadow arm; steering in its ORCHESTRATOR S9).
+RESEARCH/steering. Verified by my replay: L3 PASS (-.181 vs zero), L4 PASS (fp8 pressure clock vs F0 -.035), L5/L6 PASS (-.260/-.244); A FAIL x2.
+Kernels covered phase 11: 8,203 timed held-out MI300X incumbents (8,064 resolved) from 108 files; logic files 114/859 cumulative (phase 10: 26).
+Pool idle 72.5% since 19:57 (5 panels = 500 s of suites; CPU-side bound). Local gfx1201: G1 pilot done (13 s), GF next; cpu11 relaunched for W.
+Limits: signs no better than "always slower"; no S9.4 cell. Next: GF, L7 (bf16 gradient GA2 additions), W; verdict by 05:30.
