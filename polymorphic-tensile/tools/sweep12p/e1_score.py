@@ -64,6 +64,25 @@ def assess(item, case, record, freeze):
     return dict(result, **measure(values, research))
 
 
+def check_windows(records):
+    windows = []
+    for side in ('before', 'after'):
+        require(set(TIMED.glob(side + '-*.json')) == {TIMED / f'{side}-{i}.json' for i in range(0, 272, 8)},
+                'wrong metadata windows')
+    for first in range(0, 272, 8):
+        before, after = (meta(TIMED / f'{side}-{first}.json') for side in ('before', 'after'))
+        low, high = (datetime.fromisoformat(item['time']).timestamp() for item in (before, after))
+        require(0 <= high - low <= 300, 'excessive lock window')
+        previous = low
+        for record in records[first:first+8]:
+            sequence = [record['start'], *(slot[key] for slot in record['slots'] for key in ('start', 'end')), record['end']]
+            times = [datetime.fromisoformat(value).timestamp() for value in sequence]
+            require(times == sorted(times) and previous <= times[0] <= times[-1] < high + 1, 'clock drift')
+            previous = times[-1]
+        windows.append(dict(before=before, after=after))
+    return windows
+
+
 def score():
     raw = verified(FILE, 'HEAD')
     freeze = parse(raw)
@@ -73,7 +92,8 @@ def score():
     sample = verified(OUT / 'e1-sample.json', 'HEAD')
     require(sha(sample) == freeze['sample'], 'sample changed')
     records = (TIMED / 'time.jsonl').read_bytes()
-    rows, windows = [], []
+    rows = []
+    windows = check_windows(list(map(parse, records.splitlines())))
     for index, (item, case, line) in enumerate(zip(parse(sample)['sample'], freeze['rows'], records.splitlines(), strict=True)):
         record = parse(line)
         require(record['case'] == case['case'] == item['case'] and record['index'] == index and
@@ -81,8 +101,6 @@ def score():
                 'order, gate or timing drift')
         rows.append(assess(item, case, record, freeze))
     require(len(rows) == 272, 'incomplete run')
-    for before in sorted(TIMED.glob('before-*.json'), key=lambda path: int(path.stem.split('-')[1])):
-        windows.append(dict(before=meta(before), after=meta(before.with_name(before.name.replace('before', 'after')))))
     groups = {name: dict(agree=sum(row['agree'] for row in rows if (row['research'] < 0) == gain), n=136)
               for name, gain in [('gain', True), ('loss', False)]}
     valid = [row for row in rows if 'gap' in row]

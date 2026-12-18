@@ -925,3 +925,14 @@ values (`projects/hipblaslt/clients/bench/src/client.cpp:570` and
 `projects/hipblaslt/clients/common/include/testing_matmul.hpp:4803`).
 Witness is untimed, not an assertion of tracing during timing. Through
 160 pairs the full gate had zero refusals. No timed observation yet.
+
+### E1 freeze · R162–165 ACK
+
+All 544 untimed arm traces including 194 helpers passed. No timing yet.
+`tools/cover11/cpu.sh python3 -B -m sweep12p.e1_release --write` and
+`orchestration/bin/ptq freeze graph/codex-sweep12p/e1-freeze.json`:
+`c3f696fbf30f`. S43/S45 unchanged. Scorer hashes are pinned separately
+in `graph/codex-sweep12p/e1-scorer.sha256`. Require 34 metadata pairs,
+every slot inside its window allowing only the integer-second truncation
+of ptpool meta (`tools/sweep12p/e1_score.py:check_windows`). Execute
+`tools/sweep12p/e1_run.sh 0 272` with pool alias injected privately.
