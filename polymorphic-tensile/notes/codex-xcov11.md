@@ -704,3 +704,28 @@ four X3f tables (`tools/cover11/cpu.sh python3 -B -m xcov11.capacity
 --extension x3f --jobs 2 --write`). Require exact X4 source, schedule
 and witness counts, and the unchanged X11 bytes on replay for X3s.
 No selection, proof launch, price change or experimental claim.
+
+## X23. Common GridBased denominator [verified CPU]
+
+X22 command and a masked replay without `--write` for each extension.
+`graph/xcov11/x3f-capacity.json:tables` SHA-256
+`bfdb752588fdc80a742158a54ee3898a40deff9cd940f0a6beff8963bb6dc1d6`;
+X11's X3s ledger reproduces byte for byte. `tools/xcov11/capacity.py:scan,check_float`
+recovered exactly X4's four proof identities and serialized schedule
+counts. Of **527,559** legal native Float keys, 375,694 are GA2 and
+151,865 GA3. X8's exclusions remove 43,715 legal keys. Difference of
+eligible counts, not a sum of first-refusal buckets.
+
+| Layout | Legal before exposure | Removed by X8 closure | L8 eligible | Timed bodies |
+|---|---:|---:|---:|---:|
+| NT | 109,178 | 8,305 | 100,873 | 532 |
+| NN | 127,063 | 9,927 | 117,136 | 525 |
+| TT | 151,865 | 13,655 | 138,210 | 433 |
+| TN | 139,453 | 11,828 | 127,625 | 510 |
+
+X3s has **378,750** legal keys before exposure (378,218 GA3, 532 GA2).
+The two classes together have **906,309** such GridBased keys in 12
+files, **not** 906,309 independent bodies. The 18 serialized GridBased
+tables have 3,356,845 keys; 287 more are X20's other source keys.
+Masked `python3 -B -m pytest -q tools/xcov11 tools/cover11/test_{admit,forecast,results}.py`:
+47 passed including swapped layout and missing proof tests; Ruff clean.

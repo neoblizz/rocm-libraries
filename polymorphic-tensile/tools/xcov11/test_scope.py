@@ -5,7 +5,7 @@ from copy import deepcopy
 import pytest
 
 from graph_origami.evidence import parse, sha
-from xcov11 import census, coverage, inventory, proof, releases, texts, wire
+from xcov11 import capacity, census, coverage, inventory, proof, releases, texts, wire
 
 
 def test_census_reproduces_all_exclusions():
@@ -15,6 +15,17 @@ def test_census_reproduces_all_exclusions():
     assert report['classes']['x3s']['by_disposition']['build']['exact_keys'] == 1723492
     assert releases.classify(dict(DataType=4, DestDataType=4, TransposeA=True, TransposeB=False,
                                   Sparse=1, SwizzleTensorA=True), 'GridBased', 'x3s') == (None, 'metadata_unbound')
+
+
+def test_float_supply_matches_the_exposed_witness_and_layout_not_just_the_counts():
+    report = parse((census.OUT / 'x3f-capacity.json').read_bytes())
+    assert capacity.check(report, {'NN', 'NT', 'TN', 'TT'}) == {}
+    tables = report['tables']
+    capacity.check_float(tables)
+    for change in (dict(NT=tables['TN'], TN=tables['NT']), dict(NN=dict(tables['NN'], specimens={})),
+                   dict(TT=dict(tables['TT'], eligible=0))):
+        with pytest.raises(ValueError, match='Float boundary'):
+            capacity.check_float(dict(tables, **change))
 
 
 def test_native_float_not_tf32_or_metadata():
