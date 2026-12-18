@@ -3,7 +3,8 @@
 Paths relative to `polymorphic-tensile/` except `shared/`, `bindings/` and
 `projects/`. No selection, substitution, retuning or change to the structural
 graph. Positive time delta means slower. S/T are the protected incumbent and
-its forced split edit, **not** two solutions. No local GPU work.
+its forced split edit, **not** two solutions. MI300X for all counters;
+the separate G1 transfer follows the local authorization in S9.
 
 ## A1. Scope and replay contract (December 17, 2026 PST)
 
@@ -736,3 +737,45 @@ percentile < 0. Report rank correlation, sign beyond noise, gain
 precision, 0.035 log between-run term and S9.4 only, not deployment.
 Freeze within 45 min of GF registration. A and L3 receipts first on
 disclosure; P7 remains binding.
+
+## A18. Held-out additions [measured by eval11, replayed after disclosure]
+
+**Neither A primary passes.** A15 replay with `A_EVAL=L3_EVAL=5ec8553579562f15231aded461b031db57b116c9`
+after commitments `294550af706` and `1135430426a` on origin. At disclosure
+both registered panels had releases; the two label hashes matched, no
+gate fingerprint changed. All A primaries and the registered addition
+cells in A and L3 reproduce exactly, including intervals. See
+`tools/add11/replay.py:permission,additions,replay` and
+`graph/edits/codex-add11-pa{,-l3}-result.json:measured_delta.populations`.
+The original price documents are unchanged. With the A1 mask and
+environment, repeat A15 omitting `--write`.
+
+One body per observation. Errors are medians of absolute log ratio
+errors. Δ = PA error minus comparator error (Fp on GA3, F2+GA3 on GA2),
+**not** a latency change. Intervals use the A7/A9 paired bootstrap.
+Rank and error include unresolved bodies; sign uses only resolved bodies.
+
+| Panel | n | Observed / PA median Δtime % | Error PA / comparator | Δ [95%] | PA ρ | PA sign | PA gains won |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A GA3 | 303 | +85.76 / +35.68 | .27071 / .27563 | −.00492 [−.06466, .03977] | .843 | 298/303 | 0/5 |
+| A GA2 | 7 | +14.36 / +29.34 | .11764 / .11662 | +.00103 [.00014, .00724] | .929 | 7/7 | no calls |
+| L3 GA3 | 500 | +55.48 / +20.25 | .26304 / .18094 | +.08210 [.04921, .11534] | .782 | 440/496 | 0/58 |
+| L3 GA2 | 500 | +80.26 / +66.71 | .11822 / .22076 | −.10254 [−.12576, −.08168] | .903 | 498/500 | 0/2 |
+
+**Limits.** Only seven independent GA2 problems on A. On A-batch
+(16 GA3) Δ is +.00057 [−.33059, .16636]; no confirmation of the batch
+transfer. Scalar FNUZ L3 is a **secondary**: the gain in magnitude on
+GA2 does not extend to GA3, and all 500 L3 GA2 edits resolved slower.
+The same absolute byte bill is not a generic time law. High sign accuracy
+on a panel dominated by slowdowns is poor evidence for changing a kernel.
+There is no S9.4 qualification. Do not change P1 or promote PA, the P4
+cap, or a history term to the product branch. The product note records
+the non-adoption and A15 equivalence check; no product-code delta.
+
+**Acquisition source.** `5ec85535795:notes/codex-eval11.md:E18` and
+`graph/eval11/{a,l3}-{trace.json,labels.jsonl,release.json}` there. Two
+exclusive suites on the primary eight MI300X, 750 W, M3000100; committed
+forecast receipts before both. Barrier-to-exit 32.14 / 141.84 s, zero-busy
+samples 14.65% / 13.50%. Boundary sclk 131–132 MHz, mclk 900 MHz, not
+dispatch clocks. Each release binds prices by `case` to labels in plan
+order (310 / 2,000); the latter contributes only its 1,000 additions here.

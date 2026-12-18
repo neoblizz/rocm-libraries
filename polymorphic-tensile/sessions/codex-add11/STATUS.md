@@ -25,17 +25,18 @@ Done:
 - S8 current. A15 independent score join prepared; 35 focused tests and lint passed. Private product tree and G/L 3,398 endpoint replay exact. Both price freezes verified with ptq after commit.
 - S9/S9.1 acknowledged. Both MI300X price receipts bound; L3 replay exact. Pool lanes released. Local gfx1201 available under gpu-lock only, no local counters; HIP CPU work masked.
 - A16: R20 order and digest on record; tracked-only bootstrap replay exact, six P4 tests passed. Exposed padding diagnostic only. A17 GF contract; CPU preflight confirms GA2-only in the 12-table frame.
+- A18: A/L3 commitments 294550af706 and 1135430426a verified at reveal 5ec85535795. All price, label and interval checks match on masked replay. Handoff note updated, existing product unchanged. 36 focused tests.
 
 Next:
-- G1 body census now. Prioritize A/L3 disclosure receipts as soon as published. Handoff decision and final gate.
+- G1: publish the masked CPU census and check native endpoint and packet support. Then exposed pilot, GF, final gate.
 
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T21:13:15-08:00
+Last-updated: 2026-12-17T21:20:54-08:00
 
 Summary:
-S9/S9.1 acknowledged. A/L3 receipts 9130e06b68b / 9bc3180e86c. P7.
-R20 fixed: 2d90144d5f2d order hash and tracked replay. Pool lanes free.
-G1 active: 24,562 auto + 2 fixed-8 keys, all GA2 before screening.
-Local gfx1201 restored under gpu-lock. CPU masked, no local profiling.
+S9/S9.1 current. A and L3 independent disclosure replay exact at 5ec85535795.
+A18 joins 310 A and 1,000 L3 additions; product decision in handoff note.
+G1: 355 unexposed auto/split GA2 bodies before packet and F0 checks, GA3 none.
+Local gfx1201 under gpu-lock. CPU masked, no local profiling. Pool lanes free.
