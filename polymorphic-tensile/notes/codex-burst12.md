@@ -354,3 +354,17 @@ predicates, nonunique or exposed mains from both strata, retain reasons.
 Full decision, seeds and GPU commands separately before the draw. No
 other SKU or re-tuning. Keep 50 GiB local headroom, no release objects
 in git. R14 control replay acknowledged.
+
+## C15. Prospective P5 re-pin and W gate [before dispatch]
+
+06:36:58 PST steering C12–C14 ACK acknowledged. **Before measurement**,
+replace P5a's ROCm 7.2.0 / HIP 70226015 with C13's 7.2.2 / 70253211
+uniformly on both exposed and held-out runs. No 7.2.0 outcomes read,
+no mixing; `graph/edits/codex-burst12-profile.json:runtime`. Same
+node and bus as 40619 or refuse before payload. At most two further
+reservations on pre-payload hardware or idle refusal, never on labels.
+
+`r12-images` 68907576, masked exit 0. Byte comparison of images.json
+against `graph/burst11/w-images.json` passed. Freeze C9's two gate
+commands before any application dispatch. D21 68907533 still pending
+at 06:38, cutoff 07:14:33 PST.

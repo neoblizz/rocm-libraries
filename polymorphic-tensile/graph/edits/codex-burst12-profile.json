@@ -1,0 +1,11 @@
+{
+  "session": "codex-burst12",
+  "edit_ops": ["clone exposed matrix or minimal launch without changing the graph"],
+  "nodes": ["Grid", "Residency", "BusyClock", "Launch", "Time"],
+  "edges": ["Grid->Residency", "Residency->BusyClock", "BusyClock->Time", "Launch->Time"],
+  "regime": "Exposed controls, 1002:75a3:00, 256 CU, SPX/NPS1, 1400 W. Not an Equality evaluation or coefficient.",
+  "runtime": {"P5a": ["7.2.0", 70226015], "prospective_before_measurement": ["7.2.2", 70253211], "inventory": 40619, "scope": "entire P5 including every later evaluation, no mixed runtimes"},
+  "predicted_delta": {"path": "duplicate grid and work -> identical clock and launch terms -> identical Origami cost", "AA_log": 0},
+  "measured_delta": null,
+  "evidence": ["notes/codex-burst12.md:C13,C15", "tools/burst12/profile.cpp:main"]
+}
