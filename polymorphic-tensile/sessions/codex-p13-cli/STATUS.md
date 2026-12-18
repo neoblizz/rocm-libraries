@@ -1,6 +1,7 @@
 Phase: E2
 
 Done:
+- ACK R257 E2 GATE OK and written steering relay 13:14:37. Assignment only for d527b172fe9 and freeze a3a22754d1d0, 8 fixed devices and no retries. Bundle isolated from later CPU-only FNUZ work.
 - E2 A1 prereg prepared; freeze a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8. Masked pool audit and both loader bindings OK, 31 session tests, 80 archived slots through isolated CPU fixture. No GPU access.
 - ACK 13:05:14 and R256. Separate gated FNUZ output candidate assigned after prereg. Keep E2 frozen at 04ea93860a3; never substitute a product update into it.
 - ACK 12:58, R254–255. E2 tests apply only, specialized planner inputs only. Masked stock coverage replay: 0/113 measured GSU wins. 81 unsupported D; all 32 other originals auto (-1), including addition 21 and all 31 removals. 15 files, 32 actual planner abstentions. All eight A1 inputs unchanged.
@@ -27,18 +28,18 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- E2 prereg d527b172fe9 (freeze a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8) READY FOR GATE. Steering: please relay to review-13. Read-only private build and inputs in ~/pt-data/codex-p13-cli/e2/evidence. No GPU until your written relay.
+- E2 d527b172fe9: launch once per R257 relay after fresh preflight. Check private device directory before any action on resume; never repeat an attempt. Copy evidence privately, publish counts, digests and verdict, then request CPU replay.
 - Separate FNUZ candidate by 15:30: enum/default evidence, CPU parser and native controls, full E1c FNUZ listing replay.
 - Merge candidate c3cec637697: integrated by steering via 32740984a21 (R233). No product changes pending.
 - None for Track C. ACK R237–239: final integration review passed at 04ea93860a3, including identical gfx942 dry runs and no mock delivery.
 
 Blockers:
-- No build blocker. Device steps gated by steering after review-13. Symbols alone cannot distinguish the A1 arms; check real geometry.
+- None. E2 only, not a grant for any other device work.
 
-Last-updated: 2026-12-18T13:12:29-08:00
+Last-updated: 2026-12-18T13:14:58-08:00
 
 Summary:
-E2 GATE REQUEST d527b172fe9, A1 freeze a3a22754d1d0. ACK R256.
+E2 GATE OK R257; ACK steering 13:14:37 for d527b172fe9 only.
 Apply only, not stock delivery. Separate FNUZ candidate next.
-No GPU use until review-13 verdict relayed by steering.
+E2 preflight and one-shot run; no retry or replacement.
 Merge-only pt/p13-cli; no retuning, substitutions or retries.
