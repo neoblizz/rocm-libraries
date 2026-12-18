@@ -174,7 +174,8 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
     device = frozen["devices"][lane]
     witness = e1c.pinned(folder / "guard.json", status["guard_sha256"])
     previous = guard.timeline(witness, status["start_ns"], status["end_ns"])
-    exclusive_ns = status["end_ns"] - witness["attempts"][0]["start_ns"]
+    first_attempt = witness["attempts"][0]["start_ns"]
+    exclusive_ns = status["end_ns"] - first_attempt
     spans = status["spans"]
     state = status["state"]
     if state == "prebench_refusal":
@@ -198,6 +199,16 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
         )
         for span in spans:
             previous = guard.interval(span, previous, status["end_ns"])
+            require(
+                span["start_ns"] < first_attempt + guard.LIMIT_NS,
+                "row started after cutoff",
+            )
+        if state == "stopped":
+            held = guard.timestamp(status["held_ns"])
+            require(previous <= held <= status["end_ns"], "hold out of order")
+            if status["reason"] == guard.CUTOFF:
+                require(held >= first_attempt + guard.LIMIT_NS, "premature cutoff")
+            previous = held
         guard.interval(status["after"]["meta"], previous, status["end_ns"])
     manifest = protocol.manifest(bench, frozen, lane)
     manifest_sha256 = sha256(encode(manifest))
@@ -237,6 +248,7 @@ def aggregate(run, digest, bench, frozen):
         and [entry["lane"] for entry in workers] == list(range(protocol.LANES)),
         "unbound launch or postflight",
     )
+    guard.check_admission(start["admission"], start_ns, workers[0]["start_ns"])
     previous = None
     lanes, rows = [], []
     for entry in workers:
@@ -295,6 +307,10 @@ def aggregate(run, digest, bench, frozen):
         exclusive_ns=sum(lane["exclusive_ns"] for lane in lanes) if integrity else None,
         verified=len(rows) - refused - invalid,
         invalid=invalid,
+        unattempted=sum(row["attempted"] == 0 for row in rows),
+        attempted_incomplete=sum(
+            bool(row["attempted"]) and not row["verified"] for row in rows
+        ),
         refused=refused,
         prebench_refusals=sum(lane["state"] == "prebench_refusal" for lane in lanes),
         lanes=lanes,

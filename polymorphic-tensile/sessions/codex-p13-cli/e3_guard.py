@@ -13,6 +13,8 @@ from optgraph.checkpoint import save_record
 from optgraph.contracts import SchemaError, decode, require
 
 STAGGER = 2
+LIMIT_NS = 45 * 60 * 10**9
+CUTOFF = "45-minute lane cutoff"
 BACKOFF = (0, 1, 2)
 UNKNOWN = ("unknown KFD ownership", "incomplete KFD ownership")
 HOLD = e1c.POOL / "HOLD"
@@ -100,6 +102,33 @@ def timeline(witness, earliest=0, latest=None):
     for event in events:
         earliest = interval(event, earliest, latest)
     return earliest
+
+
+def check_admission(probes, earliest, latest):
+    available, kfd = probes["gpus"], probes["kfd"]
+    interval(kfd, interval(available, earliest, latest), latest)
+    require(
+        available["code"] == 0
+        and sorted(available["stdout"].splitlines()) == list("01234567"),
+        "not all eight lanes idle and unlocked",
+    )
+    require(
+        kfd["code"] == 0
+        and kfd["stdout"].count("No KFD PIDs currently running") == 1
+        and not re.search(
+            r"\bPID\b|DRM device|Unable|failed|error",
+            kfd["stdout"] + kfd["stderr"],
+            re.I,
+        ),
+        "KFD not empty",
+    )
+
+
+def admission(pool):
+    ready()
+    available = capture(["bash", pool, "gpus"])
+    kfd = capture([e1c.ROCM / "bin/rocm-smi", "--showpidgpus"])
+    return dict(gpus=available, kfd=kfd)
 
 
 def check_attempts(lane, attempts):

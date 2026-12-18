@@ -251,6 +251,50 @@ def test_fixed_400_row_schedule_uses_installed_index():
         panel(399, "1" * 64)
 
 
+def test_bias_off_frozen_restriction_and_workspace(monkeypatch):
+    row = fixture_row(0)
+    edit = row["edit"]
+    edit["solution_index"] = 0
+    edit["derived_changes"]["WorkspaceCheck"] = [[4, 0, 4], [4, 0, 1]]
+    identifier = edit["id"] = edit_id(edit, row["source"])
+    row["key"].update(bias_type=2, epilogue=1, bias_vector=0)
+    case = protocol.checked_case(row, 0)
+    assert all(
+        "--bias_vector" not in command and "--bias_type" not in command
+        for command in case["argv"]
+    )
+    item = dict(
+        index=0,
+        lane=0,
+        key=deepcopy(case["key"]),
+        solution_uid=case["solution_uid"],
+        restricted_sha256=case["source"]["logic_sha256"],
+        split=4,
+        symbol_sha256=sha256(b"kernel"),
+    )
+    sample = dict(rows=[item])
+    monkeypatch.setattr(protocol, "SAMPLE", sha256(encode(sample)))
+    monkeypatch.setattr(protocol, "ORDER", sha256(encode([identifier])))
+    bench = dict(
+        cases={identifier: case},
+        order=[identifier],
+        label_source_sha256=protocol.SAMPLE,
+    )
+    protocol.match_sample(bench, sample)
+    for field, value in (
+        ("kernel_name", "other"),
+        ("index", 1),
+        ("solution_uid", "0uOther"),
+    ):
+        with pytest.raises(SchemaError, match="incumbent"):
+            protocol.match_sample(
+                dict(bench, cases={identifier: dict(case, **{field: value})}), sample
+            )
+    case["edit"]["derived_changes"]["WorkspaceCheck"][0][2] = 2
+    with pytest.raises(SchemaError, match="workspace"):
+        protocol.match_sample(bench, sample)
+
+
 @pytest.mark.parametrize(
     "field,value",
     [
@@ -273,16 +317,17 @@ def test_launch_requires_relay(tmp_path):
         runner.main(["launch", str(tmp_path), "1" * 64])
 
 
-def simulate(tmp_path, monkeypatch, fail_slot=False):
+def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False):
     binary = tmp_path / e1c.BINARIES["hipblaslt-bench"]
     binary.parent.mkdir(parents=True)
     binary.touch(mode=0o700)
     (tmp_path / "ptpool.sh").touch()
     (tmp_path / "e3-device").touch()
-    monkeypatch.setattr(protocol, "COUNT", 8)
+    count = 16 if cutoff else 8
+    monkeypatch.setattr(protocol, "COUNT", count)
     monkeypatch.setattr(protocol, "DATA", tmp_path)
     monkeypatch.setattr(protocol, "POOL", sha256(b""))
-    bench = panel(8, sha256(b""))
+    bench = panel(count, sha256(b""))
     frozen = dict(
         devices=[spec(lane) for lane in range(8)],
         library_manifest_sha256="9" * 64,
@@ -311,6 +356,10 @@ def simulate(tmp_path, monkeypatch, fail_slot=False):
         return SimpleNamespace(wait=lambda: code)
 
     def probe(command):
+        if command[-1] == "gpus":
+            return event("0\n1\n2\n3\n4\n5\n6\n7\n", start=clock)
+        if command[-1] == "--showpidgpus":
+            return event("No KFD PIDs currently running\n", start=clock)
         if command[-1] == "sample":
             if lane == 1:
                 return event(err=UNKNOWN, code=1, start=clock)
@@ -326,6 +375,8 @@ def simulate(tmp_path, monkeypatch, fail_slot=False):
     def invoke(command, *, stdout, **kwargs):
         assert Path(command[0]) == binary and lane != 1
         calls[lane] += 1
+        if cutoff and calls[lane] == 1:
+            sleep(45 * 60)
         stdout.write(printed(command, 10 if "--splitk" in command else 12).encode())
         failed = fail_slot and lane == 3 and calls[lane] == 2
         return SimpleNamespace(returncode=int(failed), stderr=b"")
@@ -385,6 +436,9 @@ def test_frozen_aggregate_counts_prebench_refusal(tmp_path, monkeypatch, fail_sl
     missing = replay.aggregate(*args)
     assert not missing["integrity_ok"] and missing["prebench_refusals"] == 0
     assert not missing["rows"][1]["verified"] and len(missing["rows"]) == 8
+    assert report["unattempted"] == 1 and report["attempted_incomplete"] == int(
+        fail_slot
+    )
 
 
 def test_refusal_clock_and_exclusive_lane_cost(tmp_path, monkeypatch):
@@ -409,3 +463,32 @@ def test_refusal_clock_and_exclusive_lane_cost(tmp_path, monkeypatch):
     assert report["exclusive_ns"] == sum(
         lane["exclusive_ns"] for lane in report["lanes"]
     )
+
+
+def test_cutoff_never_relabels_or_interrupts_an_attempt(tmp_path, monkeypatch):
+    report = replay.aggregate(
+        *simulate(tmp_path, monkeypatch, fail_slot=True, cutoff=True)
+    )
+    assert (
+        report["integrity_ok"] and report["exclusive_ns"] == (7 * 45 * 60 + 3) * 10**9
+    )
+    assert report["verified"] == 6 and report["unattempted"] == 9
+    assert report["attempted_incomplete"] == 1 and report["rows"][3]["attempted"] == 2
+    assert report["rows"][0]["verified"] and report["rows"][0]["attempted"] == 10
+    for row in report["rows"][8:]:
+        assert row["reason"] == (UNKNOWN if row["lane"] == 1 else guard.CUTOFF)
+        assert row["attempted"] == 0
+
+
+def test_all_locks_and_no_kfd_required():
+    free = event("0\n1\n2\n3\n4\n5\n6\n7\n")
+    empty = event("No KFD PIDs currently running\n")
+    guard.check_admission(dict(gpus=free, kfd=empty), 0, 1)
+    for available, kfd in (
+        (event("1\n2\n"), empty),
+        (free, event("unknown")),
+        (free, event(empty["stdout"] + "PID 5")),
+        (free, event(code=1)),
+    ):
+        with pytest.raises(SchemaError):
+            guard.check_admission(dict(gpus=available, kfd=kfd), 0, 1)

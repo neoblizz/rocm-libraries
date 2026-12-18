@@ -89,7 +89,7 @@ def exercise(data, archive, roster, manifest, lane):
         patch.object(subprocess, "run", consume),
     ):
         code = runner.run_rows(
-            roster, manifest, protocol.PREFLIGHT, data, data, lane, spans
+            roster, manifest, protocol.PREFLIGHT, data, data, lane, spans, 2**63 - 1
         )
     require(code == 0 and next(pending, None) is None, "incomplete dry run")
     return spans

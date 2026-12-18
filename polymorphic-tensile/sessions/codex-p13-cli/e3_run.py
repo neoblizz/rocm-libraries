@@ -22,14 +22,13 @@ def now():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
-def run_rows(bench, manifest, context, data, run, lane, spans):
+def run_rows(bench, manifest, context, data, run, lane, spans, deadline_ns):
     verifier = BenchVerifier(
         manifest,
         0,
         str(data / e1c.BINARIES["hipblaslt-bench"]),
         context_sha256=context,
         checkpoint_dir=run / "slots",
-        hold_file=guard.HOLD,
     )
     require(
         verifier.binary_sha256 == bench["binaries"]["hipblaslt-bench"], "bench drift"
@@ -41,6 +40,8 @@ def run_rows(bench, manifest, context, data, run, lane, spans):
         require(not path.exists(), "row already attempted")
         guard.ready()
         start = time.monotonic_ns()
+        if start >= deadline_ns:
+            raise Paused(guard.CUTOFF)
         record = e1c.record_row(verifier, bench, identifier, path, data, guard.HOLD)
         spans.append(
             dict(
@@ -64,6 +65,7 @@ def worker(directory, digest, lane):
         and not (run / "stop.json").exists(),
         "no active relay",
     )
+    guard.check_admission(start["admission"], start["start_ns"], time.monotonic_ns())
     folder = run / f"lane-{lane}"
     folder.mkdir()
     output = folder / "guard.json"
@@ -86,13 +88,23 @@ def worker(directory, digest, lane):
     else:
         manifest = protocol.manifest(bench, frozen, lane)
         context = protocol.context(digest, file_sha256(output))
+        deadline_ns = protocol.read(output)["attempts"][0]["start_ns"] + guard.LIMIT_NS
         try:
             code = run_rows(
-                bench, manifest, context, protocol.DATA, run, lane, status["spans"]
+                bench,
+                manifest,
+                context,
+                protocol.DATA,
+                run,
+                lane,
+                status["spans"],
+                deadline_ns,
             )
             status.update(state="finished")
         except (Paused, SchemaError) as error:
-            status.update(state="stopped", reason=str(error))
+            status.update(
+                state="stopped", reason=str(error), held_ns=time.monotonic_ns()
+            )
             code = 4
         status["after"] = guard.observe(pool, device["pci"]["bus"])
         try:
@@ -160,15 +172,20 @@ def launch(directory, digest):
     run.mkdir()
     (run / "records").mkdir()
     (run / "slots").mkdir()
+    start_ns = time.monotonic_ns()
+    admission = guard.admission(directory / "ptpool.sh")
     protocol.write(
         run / "start.json",
         dict(
             protocol_sha256=digest,
             relayed=True,
             time=now(),
-            start_ns=time.monotonic_ns(),
+            start_ns=start_ns,
+            admission=admission,
         ),
     )
+    guard.check_admission(admission, start_ns, time.monotonic_ns())
+    guard.ready()
     workers = dispatch(directory, digest)
     codes = [worker["code"] for worker in workers]
     print("worker exits", codes, flush=True)

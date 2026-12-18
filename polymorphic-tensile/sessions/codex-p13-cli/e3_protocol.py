@@ -21,6 +21,8 @@ from optgraph.verify import REPEATS
 ARCH = "gfx942:sramecc+:xnack-"
 LANES = e1c.LANES
 COUNT = 400
+SAMPLE = "0b84e45eb0f9cec084df0064a5f945e1fcf5566bcfb361854b90dc44127f91e4"
+ORDER = "3d8e3d0e813377eddba5318bcc15d5e7d77439b489c5a7ab904a7524edee51ab"
 PREFLIGHT = "45dd0e50317a9bac5617223566f65ae39fa4694e5c3438001888fdaef9c80d0e"
 POOL = "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5"
 DATA = Path.home() / "pt-data"
@@ -111,6 +113,37 @@ def checked_case(row, index):
     return dict(row, index=index, lane=index % LANES, argv=commands)
 
 
+def match_sample(bench, sample):
+    require(
+        bench["label_source_sha256"] == SAMPLE == sha256(encode(sample))
+        and sha256(encode(bench["order"])) == ORDER,
+        "different frozen sample or plan order",
+    )
+    for identifier, item in zip(bench["order"], sample["rows"], strict=True):
+        case = bench["cases"][identifier]
+        edit, source = case["edit"], case["source"]
+        require(
+            all(
+                case[name] == item[name]
+                for name in ("index", "lane", "key", "solution_uid")
+            )
+            and source["logic_sha256"] == item["restricted_sha256"]
+            and source["edit_id_scheme"] == "logic-row-v1"
+            and edit["solution_index"] == edit["exact_index"] == 0
+            and edit["from"] == item["split"]
+            and sha256(case["kernel_name"].encode()) == item["symbol_sha256"],
+            "different incumbent or restriction",
+        )
+        changes = edit["derived_changes"]
+        before, after = changes["WorkspaceCheck"]
+        require(
+            changes.keys() == {"AutoGSU", "WorkspaceCheck"}
+            and before == [*after[:2], item["split"]]
+            and after[2:] == [1],
+            "inconsistent workspace closure",
+        )
+
+
 def roster(inputs, original, pins):
     require(
         inputs["schema"] == "e3.inputs/1"
@@ -143,23 +176,33 @@ def roster(inputs, original, pins):
     )
 
 
-def prepare(directory):
-    """Hash the full offline input set, binaries, ELF mappings and referenced libraries."""
+def bind(directory, libraries=None):
+    """Rebuild the protocol; only offline replay supplies an already pinned inventory."""
     original = e1c.pinned(directory / "e1b-freeze.json", e1c.FREEZE)
     previous = e1c.pinned(directory / "e1c-preflight.json", PREFLIGHT)
     inputs = read(directory / "inputs.json")
     bench = roster(inputs, original, sources())
     require(file_sha256(directory / "ptpool.sh") == POOL, "different pool guard")
-    for stem in ("sample", "predictions"):
-        require(
-            file_sha256(directory / (stem + ".json")) == inputs[stem + "_sha256"],
-            "changed panel",
-        )
-    libraries = e1c.inventory(DATA, bench)
+    match_sample(bench, e1c.pinned(directory / "sample.json", SAMPLE))
     require(
-        libraries["mapped"] == previous["library_manifest"]["mapped"],
+        file_sha256(directory / "predictions.json") == inputs["predictions_sha256"],
+        "changed predictions",
+    )
+    if libraries is None:
+        libraries = e1c.inventory(DATA, bench)
+    require(
+        libraries["binaries"] == bench["binaries"]
+        and libraries["mapped"] == previous["library_manifest"]["mapped"],
         "different startup libraries",
     )
+    for case in bench["cases"].values():
+        identity = case["identity"]
+        images = libraries["objects"][identity["wire"] + "/" + identity["release"]]
+        require(
+            images[identity["main"]] == identity["image"]
+            and identity["helpers"].items() <= images.items(),
+            "unbound code object",
+        )
     devices = [
         dict(arch=ARCH, pci=pci, provenance=provenance)
         for pci, provenance in zip(original["pci"], previous["devices"], strict=True)
@@ -174,25 +217,22 @@ def prepare(directory):
         devices=devices,
         stagger_s=guard.STAGGER,
         prebench_backoff_s=list(guard.BACKOFF),
+        lane_limit_ns=guard.LIMIT_NS,
         library_manifest=libraries,
         library_manifest_sha256=sha256(encode(libraries)),
     )
     return bench, protocol
 
 
+def prepare(directory):
+    return bind(directory)
+
+
 def load(directory, digest):
     protocol = e1c.pinned(directory / "protocol.json", digest)
     bench = e1c.pinned(directory / "bench.json", protocol["bench_input_sha256"])
     require(
-        protocol["schema"] == "e3.protocol/1"
-        and bench["profile"] == "e3-fixed-witness/1"
-        and bench["sources"] == sources()
-        and len(bench["order"]) == len(bench["cases"]) == COUNT
-        and protocol["stagger_s"] == guard.STAGGER
-        and protocol["prebench_backoff_s"] == list(guard.BACKOFF)
-        and protocol["ptpool_sha256"] == POOL
-        and protocol["library_manifest_sha256"]
-        == sha256(encode(protocol["library_manifest"])),
+        bind(directory, protocol["library_manifest"]) == (bench, protocol),
         "protocol drift",
     )
     return bench, protocol

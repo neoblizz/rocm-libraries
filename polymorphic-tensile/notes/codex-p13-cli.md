@@ -991,3 +991,33 @@ also reproduced the rehashed failed-probe overrun. `e3_guard.py:timestamp,interv
 now validate all probe order and containment **before** classifying the
 refusal. The synthetic three-second rejected lane is charged, not dropped.
 All 29 masked cases passed. No live profile or timing claim.
+
+### Sample and F5/F8 [CPU]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Reconstructed the pre-score sample from Track B `1d48cba7d55` using
+`sessions/codex-p13-origami/e3_sample.py:load,materialize`. Ran
+`e3_check.py:check` on its 400 restrictions in ignored in-repo scratch
+(`tensilelite/OptGraph/enumerate.py:_source` rejects out-of-tree logic).
+SHA-256 of full sample `0b84e45eb0f9cec084df0064a5f945e1fcf5566bcfb361854b90dc44127f91e4`,
+ordered IDs `3d8e3d0e813377eddba5318bcc15d5e7d77439b489c5a7ab904a7524edee51ab`.
+400/400 passed, including 23 keys without bias. Each removal has exactly
+`AutoGSU` and `WorkspaceCheck`. None of the sample's 400 YAML symbol hashes
+equal the corresponding installed symbol hash. Do not launch a raw name.
+`sessions/codex-p13-cli/e3_protocol.py:match_sample` checks both pins,
+the restricted logic hash, UID, key, split, lane and compiled symbol.
+
+`e3_guard.py:admission,check_admission` require all eight indices from
+the tracked `ptpool.sh:gpus` lock and utilization gate plus explicit empty
+KFD evidence. HOLD and free space are checked before and after that gate
+and at row boundaries. `e3_run.py:run_rows` compares each new row start
+against first idle attempt + 2,700 seconds, never interrupting a started
+row for the cutoff. `e3_replay.py:audit_lane` checks these boundaries and
+`aggregate` separates unattempted, attempted incomplete, verified and
+invalid evidence. `test_e3.py:test_cutoff_never_relabels_or_interrupts_an_attempt`
+crossed 45 minutes during slot zero in the simulated workers. Six rows
+finished, one failed at slot two, nine were never attempted (including
+the pre-bench refusal). All eight lane intervals counted. Masked suite
+151 passed. This is the F8 amendment at `b505aa932f0`, not an approval
+to measure.
