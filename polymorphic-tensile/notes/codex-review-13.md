@@ -3953,3 +3953,51 @@ accepted, changing only CUs to 228 refused with the AutoGSU diagnostic.
 gap) matches R262, R265, R267 and R268. The coverage result concerns
 one-key inputs and declared hardware, not live device identity or
 delivery. No E3 timing authorization. Relayed to steering and A/B/C.
+
+## R270–272 — E3 input gates, not permission to run
+
+Claim bound: incumbents never measured by this project; overlap with
+Formocast's upstream fit data is unknown. All checks below are CPU only.
+
+**R270 Timestamp hole in C's draft `cce638cb8bb`.** Under
+`sessions/codex-p13-cli/`, used `test_e3.py:simulate` to change the last
+ambiguous idle attempt on lane 1 to end one second after the entire run,
+then updated the guard and status hashes. `e3_replay.py:audit_lane,aggregate`
+still gave `integrity_ok=True` and one prebench refusal. Separately,
+`e3_guard.py:check_guard` accepted a HIP query ending before it started.
+Check integer, nonnegative, ordered probe intervals within the lane,
+including before handling a refusal. For Q2, count the first attempt
+through the terminal record even on refused lanes, not just row spans.
+Relayed to C and steering before the protocol candidate.
+
+**R271 B sample `1d48cba7d55` GATE OK.** Under `sessions/codex-p13-origami/`,
+ran `e3_history.py:closure` against pinned receipts. Byte-identical
+`e3-exclusions.json`, identity digest `de43f6982c47`: 112,952 UIDs,
+55,669 symbols, 54,752 padded and 53,023 stripped body hashes excluded.
+Checked each of the 400 numeric UIDs against the catalog for a unique
+compiled triple, both names and both text extents against exclusions and
+both extents against *either* extent of every other draw. No collisions.
+An additional direct search of 5,093 distinct text/data blobs at 105
+other project tips found no sample UID (base62 or decimal), symbol digest
+or text digest. This corroborates the registry; it cannot detect unrecorded
+runs or certify the upstream fit. The search included overlapping sources,
+not 5,093 independent panels.
+
+`e3_sample.py:load,materialize` and `e3_check.py:check` with the R269
+archive reproduced full sample `0b84e45eb0f9`, 400 distinct logical IDs
+(`3d8e3d0e8133` in order), only AutoGSU and WorkspaceCheck, 84 source
+files, 83 FNUZ outputs, 23 bias-off rows. Row 230's natural 304 is not
+an override: `projects/hipblaslt/utilities/optgraph/bench.py:bench_argv`
+limits the target, here 1. No E3 model calls or measurements in this check.
+
+**R272 steering `87f6e2af45a` GATE OK for the preregistration.** Verified
+the bound draft, upstream limitations and index digests (`99b437f37cb3`,
+`95da1051c532`, `8315ea5769e5`) and the sample and ID pins above. The
+shared coefficients and literal rules in `E3-formocast.md` do not imply
+fit separation. `orchestration/specs/e3-prereg-final.md:F1–F6` fixes
+the single primary and 100-row minimum before scoring. Use every verified
+eligible pair, not only wins. Independently replay Q1–Q3 before reporting;
+leave the actual split unobserved unless witnessed. The 45-minute cutoff
+must not turn a partial row into an unattempted one. Relayed R271–272 to
+steering, B and C. Still require protocol, installed binding and prediction
+gates followed by steering relay. No timing clearance.
