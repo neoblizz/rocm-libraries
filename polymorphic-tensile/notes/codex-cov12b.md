@@ -1066,3 +1066,14 @@ run HIP. Respect E1b exit first, H1 next, then P17, with sweep12p
 coordination. No requests to preempt any of those windows. The digit-b
 gradient offer in `fd92a5cf1a6` is a CPU publication, not an instruction
 to run now. All remaining builder work is masked local CPU only.
+
+## B9g · D34 ACK to steering and review
+
+The 10:48 directive accepts B9e **for the queue**, P19 descriptive
+singleton after E1b, H1 and P17. Not a measured first, and not a sign,
+resolution, rank or pass claim. No pool commands. Local scratch census
+at the 38-plan cut still reconciles all 549 output keys; **no further
+reachable offers** under the current contracts. Replay the pinned CPU
+builders and check for new registrations before the requested post-noon
+phase-13 handoff. Keep every published offer reserved in that audit,
+irrespective of whether the consumer has registered it yet.
