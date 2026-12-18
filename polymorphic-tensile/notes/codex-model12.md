@@ -120,3 +120,111 @@ and `notes/codex-review-12.md:R151`. No fabric fit or measured clock here.
   the corresponding F0 S cycles in `graph/cover11/held-l4.json:rows`.
   No new panel, measurements or accuracy claim. K2 ceiling is 32 distinct
   problems before final closure per review-13, **not** a 32–47 range.
+
+## M3. K2 independent calibration contract offered to steering, before acquisition
+
+**Decision requested.** ACK S1/S2 (D3/D4) and review-13 R3/R4. I request
+two free pool lanes among 0–3 (prefer 0,1; shared with fabric12), one
+short simultaneous but independent calibration chunk; if unavailable,
+yield. No new counter pass. Next eligible chunk is the evaluator's queued
+gate or fabric12's independent calibration, **not** a scan of more probe
+parameters. Do not displace a suite or a HOLD. Only one 750 W MI300X node.
+
+**Verified scope, not a result.** K4 `359f4dadf66`'s
+`graph/sk11/prices.json:bound_sha256` binds the original CPU host trace
+(`tools/sk11/project.py:source`). Among its 2,182 native parallel pairs,
+the structural fields `threads,shape,tile,tiles,iters,parts` give 1/2/4
+waves per WG, 1–76 output tiles, no K tail, 4–76 S parts and 1–4,096
+conversion groups. The matrix instruction is `[16,16,4,1]`. In the
+zero-hint parallel domain PGR is 2. These are support checks on launch
+metadata only, **not** samples of clocks, times or errors. The correction
+does not touch the 1,241/3,093 stock refusals or extend onto tree.
+
+**Important packet clarification.** The threshold is **M × N × batch >
+2,048 elements with M even**, not M > 2,048. For real Double the VW4
+type test fails and VW2 can pass. Group count is ceil(elements/(256 VW)).
+See `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:4536–4562,4580–4584`
+and `tools/sk11/packets.py:check_pair`. Check every word, group count,
+width and helper identity against the original bound pair, never a name.
+
+**Hypothesis and bill fixed before any new probes.** Use only the
+unrounded Original K4 ST costs (`tools/sk11/price.py:pair`), plus
+`aae621c0749:shared/origami/src/origami/gemm.cpp:3122,3172,3345–3421`
+and `tools/attr11/plan27.py:endpoint`'s native-intermediate identities.
+There is one T timestep and no conversion in T. Write B = old S, A = old
+T, P = S native parallel post, Q = T `weight_tile_total * L_mainloop`.
+No A/B correction, queue, clock or dispatch change. Two **replacements**:
+
+1. **T sparse loop Q′.** A full K block of MT0 × MT1 × DU represents
+   `v=MT0*MT1*DU/(16*16*4*waves)` double matrix instructions per wave
+   and `b=8*(MT0+MT1)*DU` panel bytes per WG. In the no-tail single-round
+   PGR2 domain, use `weight_tile_total * iters * max(v*t_mfma,
+   b*t_stage, L_lds_read)` in place of Q. The first two per-step rates
+   include each synthetic loop's issue and synchronization. Do **not**
+   add another fixed K-iteration or single-buffer penalty. Keep native
+   prologue, epilogue, local split and the 9,900-cycle launch once. This
+   tests an overlap floor, not an assertion that all phases overlap.
+2. **S conversion P′.** Replace P **including its launch**, not S main,
+   by one 256-thread FP64 read/reduce/write dispatch at the serialized
+   group count, VW and part count. Each lane reads `8*VW*parts` bytes
+   and stores `8*VW` bytes if in range. The independent primitive uses
+   full groups, so an edge group is charged at full issue. Do not add the
+   native 3,520-cycle conversion launch again. This does not repair S's
+   split-store model in the **main**. Stock proxy and launches:
+   `aae621c0749:shared/origami/include/origami/heuristics.hpp:52–53,69`
+   and `shared/origami/src/origami/gemm.cpp:2556–2568,3365–3396` at that pin.
+
+Result: `100*(T/S-1)` for `(S,T)=(B,A), (B,A-Q+Q′), (B-P+P′,A),
+(B-P+P′,A-Q+Q′)` and zero. Replacing an overcharged additive T loop
+should **reduce** the positive slowdown forecast. Helper sign follows
+P′−P, not a logical traffic saving. Preregistered primary: both minus
+helper-only in paired median |log-ratio error|; upper 97.5th percentile
+< 0 on the evaluator's new zero-hint parallel pairs. F0 and zero alongside.
+No use of T29's numerical factors, K5/L15 timings or evaluation clocks.
+
+**Independent probes; only their raw medians set rates.** No GEMM
+library, device objects from the library, evaluation problems, body
+names, or parameter candidates. Compile three fixed HIP primitives
+for gfx942 on the pool under `ptpool nogpu`; archive ISA hashes, reject
+missing FP64 matrix instructions, wrong reduction widths or spills.
+
+* Per 64/128/256-thread block, measure independent chains of 16
+  `v_mfma_f64_16x16x4_f64` instructions per wave per loop; separately
+  stage eight 16-byte vectors per lane per loop through shared memory
+  with a cross-lane read and two barriers. Reuse a 64-step stream. Use
+  the same four fixed grids 1,8,32,76 (one, one per XCD, four per XCD,
+  one-quarter device). Pair 64 and 256 iterations over alternating
+  orders. Divide the paired elapsed difference by 192 and by respectively
+  16 or `128*block_width`; no extra division by grids in this sparse
+  regime. Linearly interpolate in grid count for the exact wave count.
+* For VW1/2 use a synthetic contiguous FP64 plane reduction, 256 lanes,
+  at 4/16/76 planes, grids 1/8/38/152/304/1216/4864. The latter nodes
+  include 1/8, 1/2, one, four and sixteen 304-CU rounds. Use one event
+  duration per invocation, bilinear interpolation in groups and parts
+  **without** extrapolation. No transfer across vector widths.
+* Warm 8, hot 8, 15 paired/independent visits. HIP-event μs × 2,100
+  reference cycles/μs (`tools/ga3_10/frontier.py:CYCLES_PER_US`). Median
+  over visits per lane, then equal median of the two lanes. Require
+  finite, positive raw intervals and positive median slopes, identical
+  expected integer-exact outputs including a repeat, full cells on both
+  lanes, 304 CU gfx942, 750 W and matching SKU. Preserve all visits,
+  print noise and lane differences, do not drop slow rows. Abort on
+  failure, record why, no substitution or alternative rate search.
+
+**Calibration predictions (not evaluation prices).** In steady state
+the 64→256 loop-work edit multiplies service by four (+300% neglecting
+fixed costs); for fixed vector width and grid the 4→16/76 plane edits
+give +240%/+1,440% in the logical streaming limit (`(parts+1)/5−1`).
+These are falsifiable timing references for independent circuits, **not**
+an assumption that a kernel's total traffic has the same sign. Publish
+matched event deltas, rates and both absolute ST prices only on separate
+records. No gate on agreement with the limiting references.
+
+**Commands (planned, ACK requested).** `tools/model12/pool.sh build`,
+`tools/model12/pool.sh freeze`, `orchestration/bin/ptq freeze graph/model12/probe.json`,
+commit + push, `tools/model12/pool.sh run TAG GPU0,GPU1` (≤560 s,
+each device through `ptq timed … pool` → `ptpool.sh`, HOLD and free
+disk ≥4 GiB checked before chunk), `tools/model12/pool.sh fetch TAG`,
+`tools/model12/cpu.sh ga4` (mask, K4 identity and isolation checks).
+The hardware contract and model freeze are separate. Only eval12
+registers, gates, forecasts and times fresh cases, after the model freeze.
