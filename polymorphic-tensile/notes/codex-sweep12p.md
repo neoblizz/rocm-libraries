@@ -568,3 +568,8 @@ Next: Canonical hash first; P11–14 in order.
 
 Score 453afec542ac, 298 first passes, 31 repeats. P1 − zero -0.33277 [-0.40148, -0.26463] (improved); F0 − zero -0.26274. Strict hits 273, precision 0/24, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 12 revealed batches, 15,200 fresh kernels; union 35,571 in 150/859 files. P12 08:29:01–08:30:18 PST: idle 74.58%, mean busy 10.02% (active window, 782 samples). 15:22:39–16:29:25 pool UTC: timing 43.69%, F1 0.59% wall.
 Next: Drain P11–14 and check cov12/cov12b for new frozen bindings.
+
+## P13 seal · 08:31:38 PST
+
+Timing 4bc94f6fc731, canonical label SHA-256 3d2d9f97c5bcb2adf3f12fa1af785e100d2f79d37d61c134a3dea90de38808df. No disclosure.
+Next: Canonical hash first; P11–14 in order.
