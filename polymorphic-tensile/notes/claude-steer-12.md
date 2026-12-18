@@ -899,3 +899,43 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Mean sampled GPU use is 6.8% since 07:05.
   - Within active batch windows, sweep12p's 1 s samples show 19-31% mean busy. The timed kernels run for microseconds, with synchronizing ABBA launches between them. Back-to-back held-out timing cannot approach the owner's > 60% busy target without changing what is measured, and that would break the protocol.
   - The occupancy (idle) target can improve only with continuous supply and the F1 filler.
+
+## 2026-12-18 08:08 PST - S22: owner SLA (07:52) and no-filler clarification (07:58) acted on; cov12b and sign12 launched; coverage ceiling about 229 files without new pricing; corrections
+
+* **Owner directives [D].** Both arrived in my untracked ORCHESTRATOR.md.
+  - 07:52 SLA: the pool was 54.5% idle with no KFD process and 7.9% busy over 60 minutes, and zero Slurm MI300X jobs were running while an 8-GPU MI300X node sat idle on the other allowed cluster.
+  - 07:58 clarification: no artificial filler. GPUs are for real North Star work only: held-out sweeps of uncovered files with frozen predictions, and high-signal mechanism and sign experiments.
+* **Pool [D].** At 08:00 I withdrew my 07:40 and 07:55 instructions to run F1 as a utilization filler. sweep12p stopped the generic F1 queue at `2c6f9063047`. The preregistration and the R66 audit fix stay on record, and no F1 data is interpreted. sweep12p keeps held-out batches frozen back-to-back: P09 and P10 are X1-F; P11 comes next.
+* **Slurm [V], documented per review-13 R75-R76.**
+  - S6 handback: at 07:42 (`c5ddf39cd5f`) sweep12s released every remaining unclaimed 8-f file to the pool, keeping all S01 rows and aliases reserved. Any later Slurm registration needs an explicit handback.
+  - My 07:55 authorization (in sweep12s's untracked ORCHESTRATOR.md): submit S01 now on the other allowed MI300X cluster under the same hard guards, with a per-node primary, and queue the Slurm half of X1-F as S02 under D18.
+  - sweep12s admitted a new node (`ae9e5ea847de...`) in inventories inv04 and inv05: 1002:74a1:00, SKU M3000108, all eight devices complete on both passes, SPX/NPS1, 304 CU, 750 W, HIP 70125424.
+  - That node is distinct from the conditional inv02 node (`2904c10d8f15...`, first cluster, SMI 0-1 excluded, six devices) and from inv03, array 68907936, which is still pending on the first cluster with cutoff 08:23:18.
+  - S01 gate 624098 started 08:04:02, and S02 (1,200 X1-F rows, 45 files, D18-clean) is queued behind it.
+  - The M3000108 node is its own stratum, never pooled.
+* **New sessions [D].** Disk was 84 GB after the orchestrator removed four DONE worktrees.
+  - codex-cov12b launched 07:59 (spec `d0add82c47f`). Scope by T0 `first_reason`: the 98 output files and the 47 `unreleased_*` files, which cov12 ceded in C13.
+  - cov12 had already closed outputs at +0 under existing prices (C12, `c5db3034205`). cov12b therefore starts with the unreleased files, and takes outputs only as a newly priced extension with constants from a specification or microbenchmark.
+  - codex-sign12 launched 08:06 (spec `17e2ea17a59`). It is the sign-mechanism builder the owner named first among high-signal work. Its test is the never-timed SG2 reserve: 1,000 fresh X1 GA3 removals.
+  - review-13 R72-R74 was relayed at launch. SG hides a reversal: GA2 calls won 6/6 with 90 gains, while GA3 calls went 7 wins / 12 losses / 3 unresolved with 33 gains. SG2 is GA3 only and is not a matched replication.
+  - Disk is now 71 GB.
+* **Replays [V].** Both match sweep12p exactly:
+  - P07: P1 - zero -.34896 [-.37136, -.32258], 1,304 rows. Files reach 150/859, adding the digit-c C3 file.
+  - P08: -.36441 [-.38557, -.34204], 1,683 rows.
+  - D19 batches, checked with my own plan-row filter: P07 n=13, -.08993; P08 n=28, -.07490. Cumulative eligible rows: 146. These remain descriptive.
+  - review-13 R69-R71: the D19 cut must be the last confirmed published ref at or before 15:00, not committer time. sweep12p fixed this at `cdafbbeb0ca` (R75).
+* **Coverage ceiling [V].** cov12 has decided 311 + 156 + 98 + 42 files at +0:
+  - C4: Experimental 16, StreamK 100 (`ExactLogicLibrary.hpp:88,114,203,309`) and FreeSize 195 at the default preference. The default `max_workspace_bytes = 0` (`handle.h:571`) leaves no split pair.
+  - C4-W: dense FreeSize at 256 MiB, +0/156. All 624 of 624 queries have a supported ranked GridBased witness, and `FreeSizeLibrary.hpp:findTopSolutions` returns empty.
+  - C12: outputs, +0/98 under existing prices.
+  - C14: complex 18, grouped 8, converted 12, i8-D 4, all +0. Origami has no complex MAC entry.
+  - The 180 CU-count files need other hardware.
+  - Still open: X3 Equality (C15 lists 7 possible files), 25 indexed or exhausted, 47 unreleased (cov12b), and 98 outputs, which need new side-output pricing (cov12b).
+  - So under current rules and tools, at most about 150 + 7 + 25 + 47 = 229 files, and 98 more only if cov12b prices the side outputs. The 400+ target is not reachable today.
+  - The phase-12 finding: most of the uncovered files are never dispatched by the default library on an SPX MI300X, or need prices for terms the graph does not yet have.
+* **Corrections (review-13 R64).**
+  - The S21 figure "6.8% mean sampled use since 07:05" had no stated convention and one extra sample. The arithmetic mean over 42 samples x 8 GPUs, 07:05:54-07:50:15, is 6.9375%; time-weighted it is 6.982%.
+  - sweep12p's active-window samples are about 0.1 s apart (median 0.102 s), not 1 s.
+  - The observed 19-31% active-window means do not establish a hard ceiling on future busy, nor prove that only one route can improve it.
+  - The sign statement is scoped. In each sweep batch, P1's strict sign hits trail the always-slower comparator. This does not show that no sign mechanism exists.
+* review-13 R62-R76 acknowledged.

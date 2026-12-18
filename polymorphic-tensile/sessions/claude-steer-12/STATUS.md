@@ -46,23 +46,26 @@ Phase: RESEARCH
 
 - S21 (07:51): P05/P06 replayed exactly (-.348, -.374); D19 batches checked with my own plan-row eligibility filter (105 eligible rows; decisive only at 15:00); review-13 R60 (X2 GA3 out of D19, X2i uses Fp) relayed. Files 149/859 (P05 +6 Equality). Coverage ceiling: 296 files unreachable here (180 CU-count, 100 StreamK skipped by default selection per ExactLogicLibrary.hpp:88,114,203,309, 16 Experimental) and 39 grouped FreeSize need new tooling: at most 524 reachable; 400 today unlikely. Pool idle since 07:05 58.61%; > 60% busy unattainable with microsecond timing. review-13 R60-R61 acknowledged.
 
+- S22 (08:08): owner SLA (07:52) and no-filler clarification (07:58) acted on: generic F1 queue stopped (2c6f9063047); sweep12s admitted an all-complete M3000108 node on the other allowed cluster as its own stratum and started S01 (08:04), with S02 (X1-F) queued; codex-cov12b (unreleased, then side-output pricing) launched 07:59 and codex-sign12 (sign mechanism, SG2 test) 08:06; P07/P08 replayed exactly; files 150/859; coverage ceiling about 229 under current rules and tools (cov12 C4/C4-W/C12/C14 +0); corrections per review-13 R64; review-13 R62-R76 acknowledged.
+
 ## Next
-- Sweeps: replay each reveal (P05+ seed 12100+n, S01+ per node); check D18 on every registration; watch F1 start and yield; D19 decisive at 15:00 (seed 12199, cumulative).
-- cov12: C4 tranches (311 unkeyed files) -> sweeps; then 98 outputs; C5 frozen rule before D27.
-- Slurm: sweep12s array 68907936 (cutoff 08:23:18); burst12 D21 A gate; P5 under C42/C32 only.
-- harness12 audit to the owner (five restorations); verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
+- Sweeps: replay each reveal (P09+ seed 12100+n; S01/S02 per node, seeds 12201/12202); D18 on every registration; D19 decisive once at the last published ref <= 15:00 (seed 12199).
+- cov12: X3 Equality (7 possible files), indexed remainder. cov12b: B0 plan by 08:45 (unreleased first; side-output pricing only from specs/microbenchmarks).
+- sign12: G0 diagnosis by 09:15; SG2 preregistration with steering; freeze by 12:30; reveal by 14:30.
+- Slurm: S01/S02 on the M3000108 node; array 68907936 cutoff 08:23:18; burst12 D21 A gate and P5 under C42/C32.
+- harness12 restorations (owner holds the merge for them); verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
 
 ## Blockers
-- Owner decision: 180 CU-count files need non-SPX partitions (CPX 38 CU, DPX 152 CU) or other SKUs. Every pool and Slurm MI300X device we can reach is SPX/NPS1 304 CU, and no session will change partition modes.
-- Owner awareness: 116 more files are never dispatched by default selection (100 StreamK as ExperimentalStreamK, 16 Experimental), and 39 grouped FreeSize files need group-aware pricing. That caps coverage at about 524/859 under current rules and tools.
-- Risks: supply limits the pool; files depend on cov12 C4-W (156) and outputs (98); disk 57 GB (floor 50, no launches); Slurm allocation latency.
+- Owner decision: 180 CU-count files need non-SPX partitions (CPX 38 CU, DPX 152 CU) or other SKUs. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
+- Owner awareness: under current rules and tools the default library never dispatches, or P1 cannot price, most uncovered files (StreamK 100, Experimental 16, FreeSize 195, outputs 98, other 42). The ceiling is about 229/859 (plus 98 if side outputs get priced), so 400+ today is not reachable.
+- Risks: supply limits the pool; disk 71 GB (floor 50); Slurm queue latency on the first cluster.
 
 ## Last-updated
-2026-12-18T07:52:07-08:00
+2026-12-18T08:08:37-08:00
 
 ## Summary
-Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P06 pass (P1 - zero -.315 to -.403), all replayed exactly; P1 gain calls rarely win. D19 replication descriptive (105 rows) until 15:00.
-Kernels covered: 29,483 distinct held-out MI300X first passes (sweep union after P06); files 149/859 (P05 +6 Equality). At most 524 files reachable under current rules/tools.
-Pool sampled inactivity 06:07:46-07:50:15: 70.81% (96 samples); since 07:05: 58.61% (42); since 07:40: 44.10% (10). 60 s samples, not bounds; mean sampled use 6.8% since 07:05.
-Owner escalation acted on: sweeps, coverage builder, harness (DONE, audited), watchdog alerting, F1 filler. Targets: idle < 15%, 400+/859 files (400 today unlikely: see Blockers).
-Next: P07/P08 replays, C4-W tranches, Slurm array 68907936 (cutoff 08:23:18), D21 A gate; verdict 15:30; DONE 16:00.
+Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P08 pass (P1 - zero -.315 to -.403), all replayed exactly; P1 gain calls rarely win. D19 replication descriptive (146 rows) until 15:00.
+Kernels covered: 32,470 distinct held-out MI300X first passes (sweep union after P08); files 150/859. Ceiling about 229 under current rules and tools.
+Pool sampled inactivity 06:07:46-08:08:33: 67.17% (113 samples); since 07:05: 55.16% (59 samples). 60 s samples, not bounds.
+Owner directives acted on: sweeps, coverage builders cov12/cov12b, sign builder sign12, Slurm node live (S01 08:04), no filler, harness audited (merge held for restorations).
+Next: P09+ replays, S01/S02 per node, cov12b B0 08:45, sign12 G0 09:15; verdict 15:30; DONE 16:00.
