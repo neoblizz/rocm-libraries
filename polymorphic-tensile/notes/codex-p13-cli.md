@@ -395,3 +395,14 @@ of benefit. The combined planner, product and fixed-roster CPU suite passed
 134 tests; four real-input cases ran separately. Pre-commit passed across
 all 25 owned files. Review R232 also replayed both modes at integration
 `faac5aef2ff`; R231 and R233 accepted the subsequent parser and receipt fixes.
+
+**Supplemental native CPU checks.** With `-O1 -fsanitize=address,undefined`
+and no disabled sanitizer checks, the new standalone overlay test and the
+Python CSV handoff passed with both GCC and AMD Clang. All 43 existing
+`projects/hipblaslt/clients/tests/src/tuning_store_test.cpp` tests passed
+under GCC's sanitizers. The extra AMD Clang ASan build of that existing
+suite aborted before tests on an alignment/ODR diagnostic for `.str.3`
+at `tuning_store_test.cpp:32`. Rebuilding the unmodified store and test from
+`e08c461685e` under the same flags reproduced the same pre-test diagnostic.
+Cause not established; no suppressions used. Normal AMD Clang tests and all
+three targeted consumer object builds succeeded.

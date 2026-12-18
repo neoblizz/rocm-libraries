@@ -8,6 +8,9 @@ Done:
 - M3: ACK R222, R226–227, R232. Merged through ed8b45d3883. Real gfx942 A+B+C both ID modes: seeded dry runs and staged reports match; four candidates, three previews, zero deliveries. No score gating, substitution or equivalence sharing.
 - ACK R231: R225 product echo guard accepted. ACK R233: changed saved samples refused on replay. E1c frozen version unchanged. Combined masked suite 134 passed, real integration 4 passed, native CLI handoff and 43/43 existing cache tests passed. All 25 scoped files passed pre-commit.
 
+- Sanitized native overlay test passed with GCC and AMD Clang. GCC ASan+UBSan: existing 43/43 pass. Additional AMD Clang ASan existing suite aborts before tests at tuning_store_test.cpp:32, identical on unmodified e08c461685e. No sanitizer checks disabled.
+- Preliminary finalize-history output: pt/codex-p13-cli tip=be5edfeaa7c contains_old_base=no host_hits_in_history=0. Current origin/polymorphic-tensile e08c461685e is an ancestor.
+
 Next:
 - Merge candidate c3cec637697: checksum receipt on every state change and test both ID modes (R233 MERGE OK; includes R231 echo guards).
 - Record steering's D37 outcome, pick up final integration, remove own build trees and audit history.
@@ -15,10 +18,10 @@ Next:
 Blockers:
 - None. GPU deployment validation remains a separate nightly item, outside today's scope.
 
-Last-updated: 2026-12-18T12:27:04-08:00
+Last-updated: 2026-12-18T12:30:03-08:00
 
 Summary:
 ACK R231–233. Merge candidate c3cec637697 ready. E1c pinned a205a691ac7 only.
-134 masked + 4 real integrated + 43 cache tests + native handoff pass.
+134 masked + 4 integrated + 43 cache tests pass. GCC sanitizers green.
 All six CLI commands agree in both ID modes, mock never delivers.
 No Track C GPU runs. Next: steering verdict and history audit.
