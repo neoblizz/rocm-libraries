@@ -203,3 +203,32 @@ zero hits. Both tasks 68907936 still PD at 07:56:14. If neither starts by
 08:23:18, `tools/sweep12s/cutoff.sh --cancel-pending` checks exact ID,
 owner, both task states, markers and name, then requests pending-only
 cancellation. Require terminal accounting before any fallback gate.
+
+## S9 — 07:55 SLA: alternate active, S02 reserved
+
+Steering supersedes S2 alternate hold. Keep 68907936 queued. Inventory
+624091_0/1 (times here PST; starts **07:58:20,
+07:58:27**), failed native 7.2.3 vs staged 7.1 guard, both 8 devices
+with complete clocks and PCI. Private 7.1 SDK, ABI1 and images staged.
+624096_0/1 08:02:25–08:02:43, 9/8 s both completed, independent PCI
+and clock checks (`graph/codex-sweep12s/s12-inv0{4,5}.json:tasks`).
+Node `ae9e5ea847de…` + 1002:74a1:00 + M3000108. All eight eligible on
+both passes. No missing clock on this node, and no carry-over of other
+nodes' bus identities. HIP 70125424, SPX/NPS1, 304 CU, 750 W.
+`tools/sweep12s/stratum.py:alternate,live_tests` also rejects wrong
+node, missing SCLK/MCLK, wrong SKU and cap. Separate worker frozen in
+`b29f79b52d5:graph/codex-sweep12s/s0{1,2}-gate-freeze.json`.
+
+**S02** C9 X1-F handback `0e3ac22c6c2`, `x1f-s.json` 2374 rows;
+D18 left 1208, 1200 selected, 45 files, cap 80/file. First publication
+attempt stopped at a dirty pull before push; reran full locked draw
+through push `8e6b04b3422`. `tools/sweep12s/register.py:register` verifies
+every C9 packet; 1,200 components with zero five-axis hits on recheck.
+Post-registration 8–f census (`s02-supply.json:classes`): 3712 X1,
+380 X3f and 1 structural X4p components, zero uncovered, not claims.
+S01/S02 use the S0 primary with seeds 12201/12202, D19 as S3.
+
+Initial S01 pre-submit SSH failed under a root-mapped mask, no job.
+Use `1d366501400:tools/sweep12p/mask.sh` preserving caller identity,
+dxg null mount, then S2 commands with `s12-inv05/0`. S01 gate
+624098 started 08:04:02, S02 gate 624099 queued back-to-back.
