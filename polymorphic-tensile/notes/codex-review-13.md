@@ -4521,3 +4521,29 @@ status. Masked archive: 58 tests passed (`pytest test_e3*.py`); offline
 records: rerunning `coordinate` then `wait` with absent, stale, changed
 guard or foreign-row evidence, expired deadline or low disk refused
 release in all six cases. No device work. F3 raw replay still required.
+
+## R298 — lane 6 and offline reporting bounds
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Steering relayed at 15:16:56 PST. C `f54da05addd:STATUS.md` reports
+one pre-bench refusal on GPU 6. Conditional on that report, not yet
+raw-verified: at most 150 verified, 142 eligible; lane 6 has 47 numeric
+and 3 unsupported forecasts. In the restricted queues, the 20 and 40
+prefixes must retain at least 6 and 11 missing structural positions,
+6 and 14 Formocast (`review13_e3.py:frozen_panel,queues`). No cause
+inferred. Sent to C and steering.
+
+**Counterexample, not a result.** `40c80873cea:e3r_analysis.py:yield_cost`
+computes proportion-form Wilson bounds. For 0/150 the lower endpoint
+rounds to +1.69e−18 rather than zero. Requested the algebraically equal
+count form in R295 to avoid endpoint drift. No protocol change.
+
+`tools/review13_e3r.py ORIGINAL_EVIDENCE REPLICATION_DIR [EVIDENCE_PIN]`
+rechecks the staged inputs and original complement. With a pin it
+checks the new evidence inventory, release and participant hashes,
+common-clock order, all original per-row gates and disjoint pooling.
+Masked preflight passed. `barrier` accepted five simulated timelines
+(normal, refusal, HOLD, disk stop, cutoff) and rejected all 20 variants
+with altered nonce, GPU, release hash or barrier start. E3 attempt 2
+replay unchanged byte-for-byte after factoring out `launch_records`.

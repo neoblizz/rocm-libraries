@@ -545,16 +545,14 @@ def check_protocol(directory, pin):
     return panel, bench, frozen
 
 
-def read_run(directory, pin):
-    panel, bench, frozen = check_protocol(directory, pin)
-    run = directory / 'run'
+def launch_records(run, pin, frozen, lanes):
     start, stop = [json.loads((run / name).read_bytes()) for name in ('start.json', 'stop.json')]
     launch = datetime.fromisoformat(start['time'])
     require(launch.tzinfo and frozen['pool_clock_lag_s'] == 52 and
             launch.timestamp() + 52 > frozen['prediction_epoch'] == 1797631342, 'freeze order')
     workers = stop['workers']
     require(start['protocol_sha256'] == stop['protocol_sha256'] == pin and start['relayed'] is True and
-            stop['postflight_ok'] is True and [worker['lane'] for worker in workers] == list(range(8)), 'launch')
+            stop['postflight_ok'] is True and [worker['lane'] for worker in workers] == list(lanes), 'launch')
     admission = start['admission']
     first, last = interval(admission['gpus'])
     begin, finish = interval(admission['kfd'])
@@ -567,8 +565,15 @@ def read_run(directory, pin):
     bounds = start['start_ns'], stop['workers_end_ns']
     first, last = interval(stop['idle_after'])
     require(bounds[1] <= first <= last <= stop['end_ns'], 'postflight order')
+    return start, stop, bounds
+
+
+def read_run(directory, pin):
+    panel, bench, frozen = check_protocol(directory, pin)
+    run = directory / 'run'
+    _, stop, bounds = launch_records(run, pin, frozen, range(8))
     costs, observations, missing = [], {}, {}
-    for worker in workers:
+    for worker in stop['workers']:
         cost, verified, failures = lane_rows(run, pin, bench, frozen, worker, bounds)
         costs.append(cost)
         observations.update(verified)
