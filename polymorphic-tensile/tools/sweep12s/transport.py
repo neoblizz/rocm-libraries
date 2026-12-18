@@ -67,9 +67,12 @@ def inventory(spec):
     record = parse((folder / 'receipt.json').read_bytes())
     node = (folder / 'node').read_text().strip()
     fallback = tag == 's12-inv02'
-    sku = stratum.ALT if fallback else stratum.PRIMARY
+    alternate = tag in {'s12-inv05', 's12-inv06', 's12-inv07'}
+    sku = stratum.ALT if fallback or alternate else stratum.PRIMARY
+    original = source('orchestration/slurm_worker.py')
+    expected = stratum.variant(original, sku, True, stratum.SECOND) if alternate else original
     require(re.fullmatch('[a-zA-Z0-9_.-]+', node) and sha(node.encode()) == record['node_sha256'] and
-            record['worker'] == sha(source('orchestration/slurm_worker.py')) and record['pci_only'] and
+            record['worker'] == sha(expected) and record['pci_only'] and
             record['idle'] and record['matches'] and record['id'] == (folder / 'started').read_text().strip() and
             (folder / 'result').read_text().strip() in (('1',) if fallback else ('0', '3')), 'failed inventory')
     if fallback:
@@ -85,6 +88,13 @@ def inventory(spec):
         binding['hip_sha256'] = '3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1'
     else:
         binding = record['binding']
+    if alternate:
+        require(stratum.live_tests(original, folder) == sha(expected), 'negative controls')
+        require(binding['node_sha256'] == stratum.SECOND and
+                sorted(card['bus_sha256'] for card in binding['devices'].values()) == stratum.alternate(original),
+                'changed node or visible PCI devices')
+        other = parse((folder.parent / str(1 - int(task)) / 'receipt.json').read_bytes())
+        require(other['binding'] == binding and other['idle'] and other['worker'] == sha(expected), 'second pass drift')
     require(binding['node_sha256'] == record['node_sha256'] and binding['cu'] == 304 and
             binding['hip_sha256'] == '3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1'
             and binding['devices'], 'invalid inventory binding')
@@ -104,7 +114,7 @@ def prepare(group, kind, spec, tag):
     command = ['python3', '-B', f'../../stage/{group}/dispatch.py', group, kind]
     plan = dict(schema='sweep12s/job/1', panel=group, kind=kind, commands={tag: command}, files=files,
                 binding=binding, inventory=receipt, ordinals=sorted(binding['devices'], key=int),
-                worker_sha256=sha(stratum.variant(source('orchestration/slurm_worker.py'), sku, True)), deadline=DEADLINE,
+                worker_sha256=sha(stratum.variant(source('orchestration/slurm_worker.py'), sku, True, binding['node_sha256'])), deadline=DEADLINE,
                 plan_sha256=sha(verified(path(group, 'plan.json'), OWN)))
     if kind == 'timed':
         gate = parse(verified(path(group, 'gate.json'), OWN))
@@ -128,7 +138,9 @@ def submit(group, tag, host, node, plan, file):
     prior = dict(prediction=str(file.relative_to(ROOT.parent)), sha256=sha(compact(plan)), commit=tip)
     (directory / 'prior.json').write_bytes(compact(prior))
     (directory / 'freeze.json').write_bytes(compact(plan))
-    worker = stratum.variant(source('orchestration/slurm_worker.py'), plan['binding']['d21b']['sku'], True)
+    alternate = plan['binding']['node_sha256'] == stratum.SECOND
+    profile = 'pt-data/codex-sweep12s/sdk' if alternate else 'pt-data/codex-burst11/sdk/opt/rocm-7.1.0'
+    worker = stratum.variant(source('orchestration/slurm_worker.py'), plan['binding']['d21b']['sku'], True, plan['binding']['node_sha256'])
     require(sha(worker) == plan['worker_sha256'], 'unregistered worker')
     (directory / 'worker.py').write_bytes(worker)
     (directory / 'orchestration/bin').mkdir(parents=True)
@@ -142,7 +154,7 @@ test "$SLURM_JOB_NAME" = pt-{tag}
 printf '%s\\n' "$SLURM_JOB_ID" >started
 trap 'printf "%s\\n" "$?" >result.tmp; mv result.tmp result' EXIT
 export PT_CPU_ONLY=0 PT_SLURM_CAMPAIGN=codex-burst12 LC_ALL=C
-export ROCM_PATH="$HOME/pt-data/codex-burst11/sdk/opt/rocm-7.1.0"
+export ROCM_PATH="$HOME/{profile}"
 export PATH="$ROCM_PATH/bin:$ROCM_PATH/llvm/bin:$PATH"
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
 timeout -k 10s 575s python3 -B worker.py mi300x {tag} {command}
@@ -155,6 +167,8 @@ timeout -k 10s 575s python3 -B worker.py mi300x {tag} {command}
     for folder, target in [(directory, remote), (DATA / 'stage' / group, f'{REMOTE}/stage/{group}')]:
         subprocess.run(['rsync', '-a', '-e', shlex.join(SSH), str(folder) + '/', f'{host}:{target}/'], check=True)
     call = f'cd {remote} && sbatch --parsable --exclusive --array=0 --nodes=1 --nodelist={node} --ntasks=1 --no-requeue --time=00:10:00 --mem=0 --output=job.log --job-name=pt-{tag} --cpus-per-task=12 --gres=gpu:gfx942-mi300x:8 batch.sh'
+    if alternate:
+        call = call.replace('--gres=gpu:gfx942-mi300x:8', '--partition=mi300x --gres=gpu:mi300:8')
     job = subprocess.check_output([*SSH, host, call], text=True).strip().split(';')[0]
     require(job.isdigit(), 'unexpected sbatch reply')
     (directory / 'id').write_text(job + '\n')

@@ -9,6 +9,7 @@ from sweep12s.register import DATA, OUT, OWN
 
 
 NODE = '2904c10d8f15e3cf6c967fd5b92170e82d7b7c1c5026c85b6f4a47e5e380c273'
+SECOND = 'ae9e5ea847de0d1f78a327f2f9b7e3193dcf2bbcb26c8f2b4611bd759e17848b'
 ALT = 'M3000108'
 PRIMARY = 'M3000100'
 
@@ -26,7 +27,7 @@ def exclusions():
     return missing
 
 
-def variant(raw, sku, worker=False):
+def variant(raw, sku, worker=False, node=NODE):
     require(sku in (PRIMARY, ALT) and raw.count(PRIMARY.encode()) == 1, 'unexpected D21 source')
     if sku == PRIMARY:
         return raw
@@ -35,14 +36,69 @@ def variant(raw, sku, worker=False):
         return raw
     token = b'            missing = excluded(physical, card, bus_hash, historical)'
     require(raw.count(token) == 1, 'missing exclusion point')
-    guard = f'''            require(record['node_sha256'] == {NODE!r} and len(assigned) == 8, 'wrong S5 node')
-            omitted = {exclusions()!r}
+    require(node in (NODE, SECOND), 'unknown M3000108 node')
+    omitted = exclusions() if node == NODE else {}
+    guard = f'''            require(record['node_sha256'] == {node!r} and len(assigned) == 8, 'wrong S5 node')
+            omitted = {omitted!r}
             if physical in omitted:
                 require(bus_hash == omitted[physical], 'changed excluded PCI bus')
                 missing = ['S5 previously incomplete clock']
             else:
                 require(bus_hash not in omitted.values() and not missing, 'S5 incomplete or excluded bus')'''
     return raw.replace(token, token + b'\n' + guard.encode())
+
+
+def alternate(worker):
+    summary = parse(verified(OUT / 's12-inv04.json', OWN))
+    require(summary['array'] == '624091' and set(summary['tasks']) == {'0', '1'}, 'alternate discovery')
+    module = ModuleType('alternate_worker')
+    raw = variant(worker, ALT, True, SECOND)
+    exec(compile(raw, 'alternate_worker.py', 'exec'), module.__dict__)
+    matches = []
+    for task, report in summary['tasks'].items():
+        directory = DATA / 's12-inv04/out' / task
+        original = (directory / 'receipt.json').read_bytes()
+        require(sha(original) == report['receipt_sha256'] and report['node_sha256'] == SECOND and report['idle'],
+                'wrong alternate receipt')
+        record = parse(original)
+        require(record['worker'] == sha(worker) and record['rocm'] == '7.2.3' and len(report['devices']) == 8,
+                'wrong alternate inventory')
+        identity = {card['bus_sha256']: card for card in report['devices'].values()}
+        require(len(identity) == 8 and all(card['sku'] == ALT and card['compute_mode'] == 'SPX' and
+                card['memory_mode'] == 'NPS1' and card['cu'] == 304 and card['power_cap_w'] == 750 and
+                card['mclk_mhz'] > 0 and card['sclk_mhz'] > 0 and card['runtime'] == 70253211 and
+                module.witnessed(dict(card['pci'], global_pool_kib=201310208), module.D21B)
+                for card in identity.values()), 'incomplete native clocks, modes or PCI')
+        matches.append(set(identity))
+    require(matches[0] == matches[1], 'changed alternate buses')
+    return sorted(matches[0])
+
+
+def live_tests(worker, folder):
+    module = ModuleType('alternate_worker')
+    raw = variant(worker, ALT, True, SECOND)
+    exec(compile(raw, 'alternate_worker.py', 'exec'), module.__dict__)
+    record = parse((folder / 'receipt.json').read_bytes())
+    identities = [dict(parse((folder / f'hip{index}').read_bytes()),
+                       pci=parse((folder / f'pci{index}.json').read_bytes())) for index in range(8)]
+    def bind(data):
+        return module.binding(data, (folder / 'bus').read_text(), (folder / 'driver').read_text(), identities)
+    result = bind(record)
+    require(record['binding'] == dict(result, hip_sha256=record['binding']['hip_sha256']) and
+            record['worker'] == sha(raw), 'alternate binding drift')
+    for field, value in [('mclk_mhz', None), ('sclk_mhz', None), ('sku', PRIMARY), ('power_cap_w', 700),
+                         ('node_sha256', NODE)]:
+        changed = deepcopy(record)
+        if field == 'node_sha256':
+            changed[field] = value
+        else:
+            changed['cards']['0'][field] = value
+        try:
+            bind(changed)
+        except ValueError:
+            continue
+        raise ValueError('alternate guard failed: ' + field)
+    return sha(raw)
 
 
 def inputs(worker, task):

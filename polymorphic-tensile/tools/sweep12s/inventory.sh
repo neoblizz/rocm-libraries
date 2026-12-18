@@ -9,6 +9,9 @@ case $1 in
   submit)
     mkdir "$HOME/$root"
     git show ca78567dc7e:polymorphic-tensile/orchestration/slurm_worker.py > "$HOME/$root/worker.py"
+    if [[ $2 == s12-inv0[5-9] ]]; then
+      tools/cover11/cpu.sh python3 -B -c 'from sweep12s import stratum as s, transport as t; import sys; raw=t.source("orchestration/slurm_worker.py"); s.alternate(raw); sys.stdout.buffer.write(s.variant(raw,s.ALT,True,s.SECOND))' > "$HOME/$root/worker.py"
+    fi
     "${remote[@]}" "set -eu; umask 077; mkdir -p pt-data/codex-sweep12s; mkdir $root; cd $root; cat >worker.py" < "$HOME/$root/worker.py"
     flags='--array=0-1'
     if [[ -n ${PT_SLURM_EXCLUDE:-} ]]; then
