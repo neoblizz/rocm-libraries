@@ -70,6 +70,7 @@ Done:
 - E53 pushed 40fc06cbd7e. E54 L8 receipt d4c09d93b94f, xcov11 b720015e27f at 23:33:25 PST. X15 metadata recount exact.
 - E54 9fd0cea6d0c L8 timed1. E55 GF descriptive-only disclosure and check, all eight plans witnessed. W1b 6d660d813b5 replayed.
 - S19 D25 acknowledged. E55 522b3e8d7df enforces R53. E56 Linux W qualification frozen, timing kit to burst11. No further workstation timing.
+- E57 L8 commitment c6394eb2e00c. D25a acknowledged: E56 gate superseded; cite cpu11 gate and burst11 trial receipt before W registration.
 
 Next:
 - L8 audit, hash and reveal; L11 then L9. D25 Linux W only. Check L12 proofs.
@@ -79,10 +80,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:40:38-08:00
+Last-updated: 2026-12-17T23:42:26-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E54 L8 timed1 at 9fd0cea6d0c; single HOLD. A, L3–7 revealed.
-S19 D25 E56 W qualification and handoff to burst11. No workstation fallback. L11 405 draft, then L9.
+E57 L8 hash c6394eb2e00c, all eight exits at 9fd0cea6d0c, HOLD released. A, L3–7 revealed.
+D25a supersedes E56: only cpu11's gate and one B8 trial. No workstation fallback. L11 then L9.
 L12 pending. D22. No peer forecast open at GF disclosure.

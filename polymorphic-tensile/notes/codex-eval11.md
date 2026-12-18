@@ -1798,3 +1798,17 @@ and hashes to evaluator only, P7 separate digest then reveal. D21
 MI300X priority. GF R53 exclusions already enforced at E55 `522b3e8d7df`;
 no replication or reuse. GF sealed windows `local_score.py:windows`:
 3,828.695 s span, 887.601 s locked, longest 37.200 s, no busy counter.
+
+## E57. L8 commitment [digest only]; D25a correction
+
+E54 `9fd0cea6d0c`, `timed L8 1`, all eight exits, 101 batches, HOLD
+released. E9 `audit seal` SHA-256
+`c6394eb2e00c7347a25f65519507f759637e50d15716c71be7446b79a07a3ec5`.
+Reveal only after this push and the eight-plan witness.
+
+**D25a supersedes E56 gate ownership and tightening.** Do **not** use
+`5cdc9e09275:graph/eval11/w-qualification.json` for admission. Keep it
+as historical only. cpu11's new pushed seal controls, D25 thresholds
+exactly, the one B8 binding, one new trial by burst11, no access here
+to earlier Linux timings. W registration only after that gate and its
+sealed receipt, with both pins, then cpu11 forecast in 15 minutes.
