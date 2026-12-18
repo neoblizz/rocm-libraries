@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review13_receipts.py ROSTER PREFLIGHT CHECKPOINT (published E1c only)."""
+"""Usage: python3 -B tools/review13_receipts.py ROSTER PREFLIGHT CHECKPOINT [--parse-only]."""
 
+import argparse
 from collections import Counter
 import json
-from math import isfinite, log, log1p
+from math import isclose, isfinite, log, log1p
 from pathlib import Path
 import re
 from statistics import median
-import sys
 
 from review13_e1c import require, roster, sha
+from review9_clock import blob
+
+
+ROOTS = {'x1': 'codex-cover11/abi1', 'x3f': 'codex-xcov11/abi3f', 'x4e': 'codex-tcov11/abi4m'}
 
 
 def digest(value):
@@ -51,15 +55,30 @@ def parse(raw, command, uid, stages):
         require(row[field] == option(('-' if len(field) == 1 else '--') + field), 'wrong problem')
     require(row['use_gpu_timer'] == '1' and float(row['alpha']) == 1 and float(row['beta']) == 0,
             'wrong timing profile')
+    m, n, k = (int(row[axis]) for axis in 'mnk')
+    layout = dict(lda=m if row['transA'] == 'N' else k, ldb=k if row['transB'] == 'N' else n,
+                  ldc=m, ldd=m, stride_a=m*k, stride_b=n*k, stride_c=m*n, stride_d=m*n,
+                  grouped_gemm=0, rotating_buffer=0, flush=0, amaxD=0, swizzle_a=0, swizzle_b=0,
+                  activation_type='none', bias_vector=1, bias_type=option('--bias_type'),
+                  aux_type=row['d_type'])
+    for key in ('scaleA', 'scaleB', 'scaleC', 'scaleD'):
+        flag = '--' + key
+        layout[key] = option(flag) if flag in command else '0'
+    require(all(row[key] == str(value) for key, value in layout.items()), 'layout or epilogue drift')
     require(not re.search(rb'\b(error\w*|fail\w*|unsupported|invalid|exception|abort\w*|nan)\b',
                           raw, re.I), 'diagnostic')
     elapsed = float(row['us'])
     require(isfinite(elapsed) and elapsed > 0, 'invalid time')
+    require(isclose(float(row['hipblaslt-Gflops']), 2*m*n*k*int(row['batch_count'])/(1000*elapsed),
+                    rel_tol=0.01), 'rate mismatch')
     return elapsed
 
 
-def replay(plan, flight, root):
+def replay(plan, flight, root, *, parse_only=False):
     jobs, freeze = roster()
+    prereg = json.loads(blob('56fa9f74a38', 'graph/claude-steer-12/e1c-freeze.json'))
+    require(digest(plan) == prereg['roster_sha256'] and digest(flight) == prereg['preflight_sha256'],
+            'D37 inputs changed')
     require(plan['binaries'] == flight['library_manifest']['binaries'] == freeze['binaries'], 'binaries')
     require(plan['label_source_sha256'] == freeze['sample'], 'label source')
     require(len(plan['order']) == len(set(plan['order'])) == len(plan['cases']) == 272, 'roster')
@@ -77,6 +96,7 @@ def replay(plan, flight, root):
         commands = [['hipblaslt-bench', *source['flags'][arm], *freeze['flags']] for arm in 'ST' * 5]
         identity = dict(index=index, case=job['case'], lane=lane, solution_uid=job['uid'],
                         stage_digests=stages, argv=commands)
+        require(identifier == digest([prereg['freeze_sha256'], job['case']]), 'wrong pair ID')
         require(all(case[key] == value for key, value in identity.items()), 'plan drift')
         record = root / 'records' / f'{index:03}.json'
         if not record.exists():
@@ -86,7 +106,14 @@ def replay(plan, flight, root):
         if row['pending'] or row['decision'] == 'error':
             counts['refused'] += 1
             continue
+        require(row['decision'] in ('win', 'loss', 'unresolved'), 'missing terminal decision')
+        library_root = '$DATA/codex-detaxis/host/build-gfx942'
+        environment = dict(PT_GPU=str(lane), HIP_VISIBLE_DEVICES=str(lane), OMP_NUM_THREADS='1',
+                           LD_PRELOAD=None, LD_AUDIT=None,
+                           LD_LIBRARY_PATH=f'{library_root}/library:{library_root}/tensilelite:$ROCM/lib',
+                           HIPBLASLT_TENSILE_LIBPATH=f"$DATA/{ROOTS[job['wire']]}/inputs/{job['release']}")
         expected = dict(identity, schema='optgraph.verify/1', verifier='bench', edit_id=identifier,
+                        environment=environment, noise_floor_pct=0, bitwise_ok=None,
                         verifier_git=plan['verifier_git'], provenance=flight['devices'][lane],
                         label_source_sha256=freeze['sample'], context_sha256=context,
                         manifest_sha256=manifests[lane], library_manifest_sha256=library,
@@ -95,6 +122,13 @@ def replay(plan, flight, root):
         receipt = (root / 'slots' / (identifier + '.json')).read_bytes()
         require(sha(receipt) == row['receipt_sha256'], 'receipt digest')
         state = json.loads(receipt)
+        initial = dict(expected, argv=[], decision='error', s_median_us=None, t_median_us=None,
+                       ln_ratio=None)
+        del initial['pending']
+        binding = dict(record=initial, commands=commands[:2], kernel_name='', solution_name='',
+                       stages=stages, retain_stdout=True)
+        require(state['schema'] == 'optgraph.checkpoint/1' and state['binding_sha256'] == digest(binding),
+                'checkpoint belongs to a different invocation')
         require(state['slots'] == row['slots'] and state['attempted'] == len(row['slots']) == 10
                 and state['failure'] is None and state['pending'] is None, 'bad terminal state')
         times = []
@@ -107,18 +141,31 @@ def replay(plan, flight, root):
         require(times == state['samples'] and row['pairs_us'] == [dict(S=base, T=edited)
                 for base, edited in zip(times[::2], times[1::2])], 'samples differ')
         base, edited = median(times[::2]), median(times[1::2])
-        ratio, research = log(edited / base), log1p(job['observed'] / 100)
+        ratio = log(edited / base)
         require((base, edited, ratio) == (row['s_median_us'], row['t_median_us'], row['ln_ratio']),
                 'summary differs')
+        counts['complete'] += 1
+        if parse_only:
+            continue
+        research = log1p(job['observed'] / 100)
         gaps.append(abs(ratio - research))
         counts['ties'] += int(ratio == 0)
         if ratio * research > 0:
             counts['gains' if research < 0 else 'losses'] += 1
+    if parse_only:
+        print(dict(counts), 'parse only')
+        return
     agree = counts['gains'] + counts['losses']
-    print(dict(counts), 'complete', len(gaps), 'agree', agree, '/272', 'pass', agree >= 255,
+    print(dict(counts), 'agree', agree, '/272', 'pass', agree >= prereg['pass_at'],
           'median absolute log gap', median(gaps) if gaps else None)
 
 
 if __name__ == '__main__':
-    roster_path, flight_path, checkpoint = map(Path, sys.argv[1:])
-    replay(json.loads(roster_path.read_bytes()), json.loads(flight_path.read_bytes()), checkpoint)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('roster', type=Path)
+    parser.add_argument('preflight', type=Path)
+    parser.add_argument('checkpoint', type=Path)
+    parser.add_argument('--parse-only', action='store_true')
+    args = parser.parse_args()
+    replay(json.loads(args.roster.read_bytes()), json.loads(args.preflight.read_bytes()),
+           args.checkpoint, parse_only=args.parse_only)

@@ -3382,3 +3382,61 @@ CTests, native CSV guard and byte-identical real BBS dry runs per tip,
 | C `9fc7d8c6c69` | `36927223176` | 105 | `2cbaf90f31e9` |
 
 Relayed to all. R204 remains open across readers; no default ID switch yet.
+
+## R227–231 — coordinated readers, guarded launch and echoed inputs
+
+**R227 B `21701486f69` MERGE OK.** 261 masked Release CTests.
+`shared/origami/edit_delta/score.py.in:edit_digest,scores` allow legacy
+and explicit `logic-row-v1`, reject an unknown marker (exit 2). Real BBS
+plans produced eight score rows in either mode. Changing the first code
+object digest preserved logical ID `27a7ad49a04b` but changed the full
+request SHA-256 from `088104ad64a0` to `0bd2176f4285`; both matched the
+independently hashed stdin. This is not approval to reuse scores by ID.
+
+**R228 C `8a105bc0594` MERGE OK WITH FOLLOW-UPS.** Masked 59 pytest,
+native CSV and guard tests, and compilation of all three consumer objects
+using `projects/hipblaslt/utilities/optgraph/README.md` CPU targets. Under
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src`, the heuristic in
+`rocblaslt_auxiliary.cpp:3908,4040` clears and conditionally sets approval.
+`tensile_host.cpp:setGemmTuningOverlay,makeArgument` probe a private copy,
+recheck UID, kernel, key, workspace and scalar profile, and defer to explicit
+tuning. `TuningCacheStore.cpp:ValidatedOverlay::forLaunch` rejects a missing
+algo UID. No change of default selection found. Not literally zero overhead:
+the approved instance field, reset and branch remain. Device matching beyond
+the key is an operator responsibility (`utilities/optgraph/README.md` under
+hipBLASLt). Object compilation and guard tests are not executed launch proof.
+
+**R229 C `1bd15bf702e` MERGE OK WITH FOLLOW-UPS.** Masked 61 tests and
+three `real_logic.py` cases. Combined archived A `9f5a0c346e7`, B R227, C
+R229: `--edit-id-scheme logic-row-v1` twice on real BBS gave identical
+`5b7ba97a9d8d`, three previews, zero emitted. Under
+`projects/hipblaslt/utilities/optgraph`, `__main__.py:load_report` replayed
+the original; `contracts.py:validate_score_context` rejected new plan
+bytes with the same logical ID and stale scores. R225 remained open here.
+
+**R230 B `be1bb88d8b0` MERGE OK.** Same B tree as R227; integrated
+`179f135b003`: masked 105 pytest, 261 CTests, native CSV and paired real
+BBS CLI `072b35e974d6`. No regression.
+
+**R231 C `a96e86b621d` MERGE OK.** `projects/hipblaslt/utilities/optgraph/bench.py:dense_layout,parse_timing`
+now rejects all five R225 mutations. Masked 80 pytest plus three real-logic
+tests; `tools/review13_e1c.py:preflight` matched all 272 command pairs and
+1,840 archived slots. Product fix only, **not** the D37 verifier. R227–231
+relayed to steering and owners.
+
+ACK 12:18:39: no pool activity or access to steering's run directory.
+`tools/review13_receipts.py:replay,parse` now independently checks D37 input
+pins, invocation binding, environment, reported dense layout and rate. On
+the R223 private fixture `--parse-only` accepted 184, 88 absent; it rejected
+all five layout mutations and an invalid checkpoint binding even when the
+outer receipt hash was recomputed. Additional audit checks do not change
+the frozen score; report discrepancies separately.
+
+## R232 — C `6b9a3a1a130` MERGE OK WITH FOLLOW-UPS
+
+No product change since R229. Merged `faac5aef2ff` passed 107 masked
+pytest, 261 CTests and native CSV. Real BBS CLI with two fresh processes
+per mode: byte-identical within legacy (`15476737e4d7`) and explicit
+`logic-row-v1` (`5712f18b2b2b`). Both R204 readers integrated. A default
+switch needs its own review. R231 remains separate from this merge.
+Sent to all.
