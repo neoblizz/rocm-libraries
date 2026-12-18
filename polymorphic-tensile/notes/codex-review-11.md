@@ -356,3 +356,41 @@ No actual mismatch inferred. `python3 -B tools/review10_gate.py
 ~/pt-data/codex-eval10 259b0a7c56f`: both synthetic cross-run mutations
 rejected by `same_arm`; original R2/R8 blind checks still pass. Apply
 this guard to the published traces and check disposition before verdict.
+
+## R16 — release chronology and first complete workstation replay
+
+`python3 -B tools/review10_embargo.py` now pins the five last pre-freeze
+snapshots (74 commits across the tips, counting shared history per tip).
+Only R2's evaluator exceptions and `c69c937604a:graph/ga3-10/admission.json`
+matched. The latter binds registration, packet and history digests, support
+and cell counts, **not** E prices or timing. No breach found in published
+history; limits in R2 apply. Attribution `2bb7b2968c4` at 16:45:03 and
+the R11 rule precede the first published E price.
+
+PST, December 17. `git reflog show --date=iso origin/pt/{codex-ga3-10,
+codex-eval10}` (separate invocations); `tools/review10_pool.py 27330ac1f6a
+graph/eval10/<p>-trace.json ~/pt-data/codex-eval10/<p>-run1` for p=e,f,g.
+Tracking times, not server timestamps. First batch corrected by archived
+clock brackets; even their early edges clear the receipt publications.
+
+| Panel | Forecast | Release on origin | First batch ± s | Result | Primary / repeat | Barrier gap |
+|---|---|---|---|---|---:|---:|
+| E | c7a432d1b9e 17:24:12 | ccb1fd67415 17:26:02 | 17:26:58.297 ± .117 | ecc2b513b9b 17:29:41 | 506 / 52 | 103 ms |
+| F | same joint freeze | 96010590473 17:30:50 | 17:31:02.711 ± .115 | 7c0711a7c9a 17:33:01 | 132 / 15 | 108 ms |
+| G | 31ce5fd7317 17:47:41 | 36450bb0f45 17:49:28 | 17:50:18.117 ± .104 | 27330ac1f6a 17:53:37 | 756 / 77 | 101 ms |
+
+All eight GPUs in each tranche; ptq seals, clocks, 750 W caps, SKU, same
+device repeats and all-worker barriers passed. Dispatch suites 60.007,
+28.998, 93.508 s; zero-utilization samples 17.17%, 18.46%, 14.28%.
+`tools/review10_gate.py:same_arm` matched every blind fingerprint on all
+1,538 timed cases. R15 closed on the data. S12 restricted contrast:
+`4f86f7dd764` reached the tracking ref 17:29:37, before E **publication**
+but after local scoring (17:28:10, `27330ac1f6a:notes/codex-eval10.md:418`).
+It is not a pre-timing E test. The unrestricted S7 contrast was pre-timing.
+
+`python3 -B tools/review10_local_score.py c0fa050da28` passed 31 chunks,
+264 primaries, 92 repeats, 38,200 slots, all seven recovery groups. First
+timing 16:37:08.397 after `9c353c5bb32` 16:36:45. Strict/on serial L2
+minus zero median absolute log error −.000378 [−.002091,+.001807] on 240
+active bodies: **failed**. Nine wall-clock anomalies as in R10; all final
+holder checks clear. No new timing or automatic edit.

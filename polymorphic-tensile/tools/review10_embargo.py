@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_embargo.py [session ...] (before E forecast only)."""
+"""Usage: python3 -B tools/review10_embargo.py [session ...] (default: final pre-freeze snapshots)."""
 
 from collections import Counter
 import json
@@ -14,11 +14,15 @@ from review9_embargo import FRAME, REGISTRATION
 
 
 BASE = '117f0c31d76'
+SNAPSHOTS = {'codex-eval10': '33f8cdb6aec', 'codex-ga3-10': 'c7a432d1b9e^',
+             'codex-gfx1201-10': '0eb45218261', 'codex-review-11': '43c0537de8e',
+             'claude-steer-10': 'f542d07e7e9'}
 INPUTS = {
     'graph/eval10/e-jobs.json': ('aebd1dfc6a5', 'd41367a66ca'),
     'graph/eval10/e-packets.tsv': ('aebd1dfc6a5',),
 }
 GATE = 'graph/eval10/e-gate.json'
+ADMISSION = 'graph/ga3-10/admission.json'
 
 
 def main(*sessions):
@@ -27,8 +31,9 @@ def main(*sessions):
     tokens = {item[key] for item in json.loads(frame)['rows'] for key in ('uid', 'id', 'symbol', 'body')}
     require(len(tokens) == 2024 and frame == blob(BASE, FRAME), 'initial E identities')
     pattern = re.compile(b'|'.join(map(re.escape, sorted(token.encode() for token in tokens))))
-    for session in sessions or ('codex-eval10', 'codex-ga3-10', 'codex-gfx1201-10', 'codex-review-11', 'claude-steer-10'):
-        tip = git('rev-parse', 'origin/pt/' + session).decode().strip()
+    for session in sessions or SNAPSHOTS:
+        ref = 'origin/pt/' + session if sessions else SNAPSHOTS[session]
+        tip = git('rev-parse', ref).decode().strip()
         git('merge-base', '--is-ancestor', BASE, tip)
         require(blob(tip, FRAME) == frame, 'changed registration')
         commits = git('rev-list', '--reverse', BASE + '..' + tip).decode().splitlines()
@@ -48,8 +53,12 @@ def main(*sessions):
                 require(name.startswith('polymorphic-tensile/'), (commit, name))
                 path = name.removeprefix('polymorphic-tensile/')
                 raw = blob(commit, path)
-                require(session == 'codex-eval10', (session, commit, path))
-                if path == GATE:
+                if session == 'codex-ga3-10' and path == ADMISSION:
+                    require(sha(raw) == 'ce93d2790489fec90e0401745b0d945c5c5ac66cb79263f387f006ce8a64b6ca',
+                            'new admission needs blind review')
+                elif session != 'codex-eval10':
+                    raise ValueError((session, commit, path))
+                elif path == GATE:
                     require(sha(raw) == 'f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8',
                             'new gate needs transcript review')
                 else:
