@@ -8,6 +8,10 @@ steer=sessions/codex-attr11/ORCHESTRATOR.md
 freeze=graph/edits/codex-attr11-forecast.json
 export PYTHONPATH="tools:$data/v1/peer" HIP_VISIBLE_DEVICES=-1
 pool() { ssh -o BatchMode=yes -- "$PT_POOL_HOST" "$@"; }
+if [[ ${ATTR11_WATCHED:-} != yes ]]; then
+    export ATTR11_WATCHED=yes
+    exec bash tools/attr11/headroom.sh bash "$0" "$@"
+fi
 if [[ ${1:-} == stage ]]; then
     python3 -B -m attr11.run stage "$data/stage2"
     rsync -az -e 'ssh -o BatchMode=yes' "$data/stage2" "$data"/*-jobs.json "$PT_POOL_HOST:$remote/"
@@ -52,6 +56,7 @@ chunk() {
         [[ -s $data/runs/$name/status && $(cat "$data/runs/$name/status") != 0 ]] || exit 75
         (( count+=1 ))
     done
+    bash tools/attr11/headroom.sh
     echo "$(date -Is) start $name GPUs $lanes"
     pool "cd $remote && test ! -e ~/pt-locks/pool/HOLD && bash -s -- $mode $name $lanes $pin" <<'REMOTE'
 set -euo pipefail

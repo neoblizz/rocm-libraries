@@ -25,6 +25,24 @@ def size_errors(kind, visits):
             if fabric(kind, vector) is None]
 
 
+def traffic_terms(kind, visits, calibrated):
+    """Medians of stage counts and sizes; medians of paired differences include GA2 post."""
+    require(len(visits) == 6, 'different traffic visits')
+    stages = {key: list(map(median, zip(*(visit[key][:-1] for visit in visits), strict=True))) for key in visits[0]}
+    sizes = {key: median(fabric(kind, visit[key]) for visit in visits) for key in stages} if calibrated else None
+    result = dict(counts=stages, sizes=sizes)
+    if kind == 'R':
+        def counts(visit, arm):
+            main, post = visit[arm], visit.get(arm + 'p', [0] * 8)
+            reads, writes = main[4] + post[4], main[7] + post[7]
+            return reads + writes, reads, writes, main[4], main[2] + post[2], main[3] + post[3]
+
+        deltas = [[after - before for before, after in zip(counts(visit, 'S'), counts(visit, 'T'), strict=True)]
+                  for visit in visits]
+        result['change'] = list(map(median, zip(*deltas, strict=True)))
+    return result
+
+
 def clock_sample(vector, grid, calibration):
     """One main or helper: duration, CU-busy, GRBM sum, GUI sum, corrected cycles, refusal flags."""
     require(len(vector) == 26, 'unexpected XCD panel')

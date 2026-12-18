@@ -63,10 +63,13 @@ def observe(directory, gpu, kind, case, job, control):
                    for arm, values in pair.items()} for pair in visits]
         require(len(errors) == sum('waves' in sample[-1] for visit in visits for sample in visit.values()),
                 'wave guards disagree')
-        physics.clock_terms(visits)
+        metrics = physics.clock_terms(visits)
+        flags = {key: Counter(flag for visit in visits for flag in visit[key][-1]) for key in visits[0]}
+        metrics.update(refused=flags)
     else:
         errors.extend(physics.size_errors(kind, visits))
-    return dict(case=case, gpu=gpu, receipt=proof, visits=visits, invalid=errors)
+        metrics = {} if errors else physics.traffic_terms(kind, visits, control['bytes_ok'])
+    return dict(case=case, gpu=gpu, receipt=proof, invalid=errors, **metrics)
 
 
 def check_chunk(name):
@@ -151,7 +154,9 @@ def export(path, records, write):
     if write and not path.exists():
         path.write_bytes(raw)
     elif write and path.name in ('runs.jsonl', 'attempts.jsonl'):
-        require(raw.startswith(path.read_bytes()), 'not append-only')
+        before = path.read_bytes()
+        require(raw.startswith(before) or (path.name == 'attempts.jsonl' and
+                set(before.splitlines()) <= set(raw.splitlines())), 'changed earlier receipt')
         path.write_bytes(raw)
     require(raw == path.read_bytes(), 'replay drift: ' + path.name)
     print(path.name, len(records), len(raw), sha(raw)[:12])

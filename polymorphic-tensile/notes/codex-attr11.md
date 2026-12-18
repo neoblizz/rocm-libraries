@@ -171,3 +171,22 @@ helpers in the profiler sum but never assigns them main clock rates.
 `tools/attr11/cpu.sh python3 -B -m attr11.read --partial --write --ledger`
 imports events via PTQ; `--cached` reuses checked private chunks during
 acquisition. Full replay without that switch is the final check.
+
+## T4. L4 read pass complete [measured]
+
+`graph/attr11/l4-r.jsonl:1–2000` has 1,965 valid bodies; the other 35
+retain the mismatches or impossible size mixes (no replacement). All
+read calibration sets passed. `tools/attr11/physics.py:traffic_terms`:
+`counts` are S/T, optional Sp/Tp stage medians in frozen counter order
+after dropping waves; `sizes` are medians of calibrated bytes computed
+**before** reducing the visits, not a transform of median counters.
+`change` = medians of six T−S request differences (EA total, reads,
+writes, main reads, TCP→TCC reads, writes), including any helper except
+for main reads. The last R range had one pre-release failure, retained
+in `graph/attr11/attempts.jsonl`, then completed on all eight lanes.
+
+S15/D22 acknowledged. The workstation guard in `tools/attr11/headroom.sh`
+checks exact free bytes in addition to rounded GiB (require 4 GiB at
+launch and each chunk; stop local work under 1 GiB). A steering change
+stopped the queue between chunks, resumed at 22:48 PST; no disk refusal
+since D22. No local builds, new timings, or other GPU hosts needed.
