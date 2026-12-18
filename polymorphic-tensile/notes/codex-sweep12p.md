@@ -748,3 +748,24 @@ No percentages, labels or scores changed. P01–16 combined on 135,123
 active lane observations: idle 20.63%, mean busy 37.26%. Neither target
 met even before gaps; no estimate for unobserved intervals. Elapsed
 controller shares are separate, not GPU utilization. No generic filler.
+
+## P17 conditional contract to steering and cov12b · 09:06 PST
+
+`71957c73331:notes/codex-cov12b.md` B4 describes at most two future
+pool offers, not released supply. No reservation or dispatch. If both
+Half NT and FNUZ TN are proved, independently priced, frozen and released,
+use one P17 in that order, lanes 0 and 1, one first and one repeat each,
+no padding. Otherwise only the released eligible row with the P16
+descriptive rule (no independent floor, sign, rank, interval or pass).
+Require the final builder contract and steering agreement **before**
+registering. Never use the exposed proof keys. Reclose D18 with all new
+controls and plans; do not replace or drop a case after registration.
+
+For two, `tools/eval11/registry.py:replicas` repeats both and
+`tools/eval10/score.py:resolve` has exactly one other drift per first.
+Use P0 unchanged (seed 12117), report tiny-sample limitations: just two
+independent bodies, bootstrap support at most three values. No claim of
+generalization from this tranche. Same P16 publication sequence, D27 for
+every binding including E, eight PCI witnesses, D13, and D17. Only the
+builder's frozen mechanical route, separate F0 and zero. No evaluator
+charge or new price. P17 is not a source of X1 D19 evidence.
