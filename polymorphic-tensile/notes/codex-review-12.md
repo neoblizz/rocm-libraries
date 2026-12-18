@@ -2555,3 +2555,82 @@ samples, 5,633.239 s; T27: 504, 19,808, 255.266 s. Respectively
 3.56%. A nonzero reading is not a fully occupied GPU. Denominators
 are successful per-lane samples, not phase wall time or all-eight
 idle snapshots. No claim about unobserved periods.
+
+## R153 — T19 closed records, not universal clock support
+
+`python3 -B tools/review11_signs.py baa7dc484f4` without `--partial`
+matched all six mechanism tables, atlas signs, observed graph record,
+its artifact digests and R145–148. `tools/review11_account.py baa7dc484f4
+t1 t19 t27` matched 4,763 additional events including the one released
+cutoff; 128 release intervals disjoint across these three series. T19
+successful: 66 ranges, 14,148 jobs, 7,215.493 s, 559,278 lane samples,
+37.55% zero and 3.46% mean use. Masked smoke 39 suites, 1,152 passed
+in 125 s.
+
+For `544297a0ab0:notes/claude-steer-11.md:S45` say *attempted*,
+not that all bodies have calibrated clocks. Recounting by case in
+`baa7dc484f4:graph/attr11/t19/*-{r,w,c}.jsonl` matches `atlas.json:counts`:
+4,565 R, 4,567 W, 4,436 joint byte pairs; 4,714 profile bills but
+**994/4,716** paired clocks (900 on all six visits).
+
+## R154 — L11 clock selection flips the comparison against Fp8
+
+Replayed `baa7dc484f4:graph/attr11/t19/runs.jsonl:65–66`,
+`l11g-{c,clocks}.jsonl` with `tools/review11_attr.py:clock_controls,raw_visits,clock_sample,paired_report`.
+256 + 149 cases; 4 + 5 wave flags, all support the bill, 12 + 6 paired
+clocks, 16 on all six visits. No calibrated pair on **any visit** of
+the five resolved timing wins (four R-valid). No removal paired.
+
+First-pass GA3 addition median absolute log errors on identical cases,
+`4217e6083f9:graph/eval11/l11-{release.json,labels.jsonl}`:
+
+| Clock pairs | n | S median µs | F0 | F2+GA3 | Fp8 |
+|---|---:|---:|---:|---:|---:|
+| ≥4 | 18 | 252.44 | .14538 | .03888 | .11454 |
+| <4 | 355 | 28.42 | .27397 | .20693 | .16568 |
+
+Third exception to R138 vs F0 after L6/L9, yet comparing F2+GA3
+with **Fp8** reverses here. On those 18 Fp8 improves clock level
+error (.31700 → .25500 vs F0) but worsens change (.06119 → .09531;
+nominal .03393). Post hoc only, not another timing or selection rule.
+
+## R155 — B49 and T34 admission
+
+`07dff627c54:notes/codex-burst11.md:B49` matches: 53 distinct
+private `jobs/*/id`, 48 matching `out/{id,started,receipt.json,result}`
+sets (31 zero, 17 nonzero), two `sacct` failures, two pre-allocation
+cancellations and only 68905992 left. Verified `state-0338-own` digest
+and PENDING, not a disposition at the 04:00 cutoff.
+
+`python3 -B tools/review11_attr.py 5da92c0d2e7 4217e6083f9 --t34`
+checks T27's original freeze, both strata, T34 `graph/attr11/t34/budget.json`
+(`a20d4ceb1961…`), effective staged code, tree-only jobs, program and
+prior seal. Observed the pin on origin by 03:39:07 PST (tracking reflog).
+First C start 11:38:20.741 UTC pool clock ≈03:39:14.64 PST using the
+earlier L15 bracket (`4217e6083f9:graph/eval11/l15-trace.json:windows.offset_s`,
++53.900 s; approximate, not a new sync). `5da92c0d2e7:tools/attr11/run34.py:stage`
+also requires the pushed head before staging. No rerun of parallel.
+
+## R156 — T34 raw tree secondary; not a held-out pass
+
+Masked `python3 -B tools/review11_attr.py 5da92c0d2e7 4217e6083f9
+--t34 --runs` on all three complete local receipt directories
+`t34/runs/L15T-{C,R,W}-0000-0088-1/result`, before publication of
+the panel tables. C/R/W 49.895 + 49.229 + 49.709 = 148.833 s;
+all 264 jobs on eight lanes per pass. Same command with `--t27`
+instead of `--t34` reproduces the separate parallel result.
+
+`tools/review11_attr.py:t27_costs,t27_intervals`: 88 bills, no
+separate post on either arm. Mean main gap **−.22823** [−.25777,
+−.19741], profile gap +.00196 [−.01531, +.02058]. Mean measured
+work −.52271 but service +.76294. T tile/work +.58639. Clock
+support 25 paired and four more T only; don't call 88 paired clocks.
+This checks T27's exposed secondary; it does **not** convert L15's
+tree forecast versus zero into a held-out success.
+
+`tools/review11_attr.py:traffic_terms,t27_ranks`: 84 R, 83 W, 79
+joint. Every valid R has fewer writes, but only 46/84 have fewer
+total EA requests. 37/79 have higher total calibrated byte counts.
+Total EA vs signed residual ρ +.15946 [−.09655, +.38361]; main
+reads +.18208 [−.07965, +.40321]. A positive point estimate is not
+clear evidence of positive association. No inference of HBM traffic.

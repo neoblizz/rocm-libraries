@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_attr.py ATTR_REV EVAL_REV [--t27 [--runs] | [--t19] [--clocks] [PANEL ...]]."""
+"""Usage: python3 -B tools/review11_attr.py ATTR_REV EVAL_REV [--t27|--t34 [--runs] | [--t19] [--clocks] [PANEL ...]]."""
 
 from collections import Counter, defaultdict
 import csv
@@ -702,7 +702,7 @@ def t27_ranks(reads, writes, prices, labels):
 
 def t27_published(revision, data, runs):
     """Verify the committed prefix separately from any later private captures."""
-    prefix = 'graph/attr11/t27/'
+    prefix = f'graph/attr11/{data.name}/'
     if not git('ls-tree', revision, 'polymorphic-tensile/' + prefix + 'runs.jsonl', '--full-tree'):
         return {}, {}
     records = list(map(json.loads, blob(revision, prefix + 'runs.jsonl').splitlines()))
@@ -733,13 +733,38 @@ def t27_published(revision, data, runs):
             calibration[name] = item['controls']
         published[name] = {row['case']: row for row in rows}
     events = map(json.loads, blob(revision, 'orchestration/ledger/ledger.jsonl').splitlines())
-    require(ledger == [event for event in events if str(event.get('tranche', '')).startswith('attr11t27-')],
+    require(ledger == [event for event in events if str(event.get('tranche', '')).startswith('attr11' + data.name + '-')],
             'T27 ledger mismatch')
-    print('T27 published passes', len(records), 'events', len(ledger))
+    print(data.name, 'published passes', len(records), 'events', len(ledger))
     return published, calibration
 
 
-def t27_runs(data, revision, plan, digest, evaluator):
+def tree_budget(data, revision, plan, digest):
+    pin = '5da92c0d2e7'
+    name = 'graph/attr11/t34/budget.json'
+    raw = blob(pin, name)
+    registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
+    record = json.loads(raw)
+    table = plan['predicted_delta']['L15T']
+    require(blob(revision, name) == raw and sha(raw) == registry['polymorphic-tensile/' + name]['sha256']
+            and record['contract'].startswith('12d1d27b330') and record['forecast_pin'].startswith('6f68f2f94d0')
+            and record['forecast'] == digest and record['table'] == table and record['jobs'] == 264
+            and record['secondary'] == plan['contract']['secondary'] and record['experiment'] == 'attr11t34'
+            and record['schedule'] == [f'L15T-{kind}-0000-0088' for kind in 'CRW']
+            and record['gpus'] == list(range(8)) and record['last_start_exclusive'] == '2026-12-18T04:33:00-08:00'
+            and record['stop'] == '2026-12-18T04:39:00-08:00', 'T34 tree contract')
+    prior = blob(pin, 'graph/attr11/t27/budget.json')
+    require(sha(prior) == record['prior_seal'] and prior == blob('e3cd11acb7a', 'graph/attr11/t27/budget.json')
+            and sha(blob(pin, table['path'])) == table['sha256'] == sha(blob(revision, table['path']))
+            and sha((data / 'L15T-jobs.json').read_bytes()) == table['jobs_sha256']
+            and (data / 'v1').samefile(data.parent / 't27/v1'), 'T34 input drift')
+    for path, value in (plan['staged'] | json.loads(prior)['replacement'] | record['extra']).items():
+        require(sha(blob(pin, path)) == value, path)
+    print('T34 tree schedule', pin, sha(raw)[:12], table['bodies'], 'bodies')
+    return pin, record
+
+
+def t27_runs(data, revision, plan, digest, evaluator, tree=None):
     from ga3_10.clock_read import calibrate
 
     pin = 'e3cd11acb7a'
@@ -752,8 +777,14 @@ def t27_runs(data, revision, plan, digest, evaluator):
             'T27 runner seal')
     for name, expected in (plan['staged'] | amendment['replacement']).items():
         require(sha(blob(pin, name)) == expected, name)
-    schedule = [f'{group}-{kind}-0000-{size:04d}' for group, size in [('L15P', 168), ('L15T', 88)] for kind in 'CRW']
+    schedule = [f'L15P-{kind}-0000-0168' for kind in 'CRW']
     previous = datetime.fromisoformat('2026-12-18T02:45:25-08:00')
+    if tree:
+        pin, budget = tree
+        schedule = budget['schedule']
+        prior = json.loads(blob(revision, 'graph/attr11/t19/accounting.json'))['total']
+        previous = datetime.fromisoformat(prior['ended'])
+    tag = 'attr11' + data.name
     labels = {row['case']: row for row in map(json.loads, blob(evaluator, 'graph/eval11/l15-labels.jsonl').splitlines())}
     spent = timedelta()
     runs = []
@@ -774,8 +805,11 @@ def t27_runs(data, revision, plan, digest, evaluator):
         finish = datetime.fromisoformat(end['ended'])
         release = datetime.fromisoformat(json.loads((result / 'release.json').read_bytes())['started'])
         require(folder.name == mode + '-1' and start['mode'] == mode and start['commit'].startswith(pin)
-                and start['experiment'] == 'attr11t27' and start['freeze'] == digest and not start['hold']
+                and start['experiment'] == tag and start['freeze'] == digest and not start['hold']
                 and start['jobs_sha256'] == spec['jobs_sha256'] and start['jobs'] == len(jobs), mode)
+        if tree:
+            require(begin < datetime.fromisoformat(budget['last_start_exclusive']) and
+                    finish <= datetime.fromisoformat(budget['stop']), 'T34 deadline')
         require(previous < begin < release < finish and finish - begin < timedelta(seconds=300)
                 and spent <= timedelta(seconds=300), 'chronology or reserve: ' + mode)
         spent += finish - begin
@@ -791,7 +825,7 @@ def t27_runs(data, revision, plan, digest, evaluator):
             for event in records:
                 stamp = datetime.fromisoformat(event['time'])
                 require(event['sha256'] == digest and event['commit'] == start['commit'] and
-                        event['tranche'] == 'attr11t27-' + mode and (begin <= stamp <= release if edge == 'timed-start'
+                        event['tranche'] == tag + '-' + mode and (begin <= stamp <= release if edge == 'timed-start'
                         else release <= stamp <= finish and event['returncode'] == 0), edge)
         metrics = plan['metrics'][kind]
         if kind == 'C':
@@ -845,10 +879,10 @@ def t27_runs(data, revision, plan, digest, evaluator):
             t27_intervals(costs)
         if kind == 'W':
             t27_ranks(traffic[panel, 'R'], traffic[panel, 'W'], prices, labels)
-    print('T27 completed passes', len(runs), 'of', len(schedule))
+    print(data.name, 'completed passes', len(runs), 'of', len(schedule))
 
 
-def check_t27(revision, evaluator, runs=False):
+def check_t27(revision, evaluator, runs=False, tree_only=False):
     data = Path.home() / 'pt-data/codex-attr11/t27'
     path = 'graph/edits/codex-attr11-t27-forecast.json'
     raw = blob(revision, path)
@@ -917,13 +951,18 @@ def check_t27(revision, evaluator, runs=False):
         print(panel, kind, count, sha(vector)[:12], sha(manifest)[:12])
     require(seen == frame.keys() == bills.keys() == costs.keys(), 'T27 coverage')
     print('T27 frozen', seal['time'], sha(raw)[:12], len(seen), 'bodies')
+    tree = None
+    if tree_only:
+        data = data.with_name('t34')
+        tree = tree_budget(data, revision, plan, sha(raw))
     if runs:
-        t27_runs(data, revision, plan, sha(raw), evaluator)
+        t27_runs(data, revision, plan, sha(raw), evaluator, tree)
 
 
 def audit(revision, evaluator, *panels):
-    if panels in (('--t27',), ('--t27', '--runs')):
-        return check_t27(revision, evaluator, '--runs' in panels)
+    if panels and panels[0] in ('--t27', '--t34'):
+        require(panels[1:] in ((), ('--runs',)), __doc__)
+        return check_t27(revision, evaluator, '--runs' in panels, panels[0] == '--t34')
     data = Path.home() / 'pt-data/codex-attr11'
     followup = '--t19' in panels
     clocks = '--clocks' in panels
