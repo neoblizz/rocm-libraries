@@ -632,3 +632,48 @@ keys need an epilogue not bound in X4. Adding an Equality matcher alone
 does not discharge those guards. No change to X4, X12, L8 or L9, no
 GPU work, and no request for another panel. Refresh the closure after
 the intervening draws before considering any further proof.
+
+## X21. L8 native Float result [measured by eval11, no refit]
+
+**The graph predicts the size of the change better than zero. It does
+not identify wins reliably.** On the registered GA3 primary, Fp = F0
+and the median absolute log-ratio error falls from .39161 to .15935.
+Only one of 19 predicted gains resolved faster. On GA2, F2+GA3 reduces
+error against both references, but only two of 235 predicted gains
+resolved faster. Keep the incumbent. Neither result licenses a split
+change, an XF32 transfer or a mechanism claim.
+
+| Registered contrast | First passes | Difference of median errors [paired 95%] |
+|---|---:|---:|
+| GA3 Fp − zero, primary | 433 | **−.23227 [−.25922, −.20819]** |
+| GA3 1→2 Fp − zero | 267 | −.08461 [−.14801, −.03564] |
+| GA3 g→1 Fp − zero | 166 | −.27575 [−.28977, −.25790] |
+| GA2 all = 1→2 F2+GA3 − F0 | 1,567 | −.12727 [−.14052, −.11304] |
+| GA2 all = 1→2 F2+GA3 − zero | 1,567 | −.13127 [−.15065, −.11307] |
+| GA2 g→1, both comparisons | 0 | untested: no supply |
+
+Negative differences favor the graph. The measured median time changes
+were **+47.94% GA3, +24.91% GA2** (positive slower). GA3 Fp got 401/418
+resolved signs right versus 417/418 for always slower. On GA2 F2+GA3
+got 1,247/1,476. The proper service counts are in `evidence.services`:
+433 inline, 1,175 profiled post, 332 different helper, 60 outside
+profile. X16 is unchanged. No observations enter the L9 price path.
+
+**Evidence and replay.** E54 timing `9fd0cea6d0c`, primary pool on
+December 17, 2026, 8 MI300X gfx942 304 CU, 750 W, HIP 70226015.
+`c295f7eb0b5:graph/eval11/l8-{trace,score}.json` (`start,end,device,windows`
+for clocks, device and suite; `summaries,cells,primary` for scores).
+E57 commitment `12dc053d9b9` before E58 disclosure `c295f7eb0b5`;
+label SHA-256 `c6394eb2e00c7347a25f65519507f759637e50d15716c71be7446b79a07a3ec5`.
+No X3 forecast open at replay. `tools/cover11/cpu.sh python3 -B -m
+xcov11.results L8 c295f7eb0b5 --write --ledger` →
+`graph/edits/codex-xcov11-l8-observed.json` SHA-256
+`d7e71cc5950ca9b6d24bbdcf37667d3c5654c23de34c9a19619919094f453421`.
+`tools/xcov11/results.py:released,acquisitions,compare` replays every
+ST acquisition and resolution floor, X16 projection, primary and
+declared contrasts (10,000 paired body draws, seed 11008). All 2,000
+distinct bodies, 201 same-device repeats for noise only. Three focused
+masked tests passed, including first/repeat and service mutations;
+Ruff clean. `00f767bef52:graph/eval11/l11-plan.json:history` matches
+X19, including X12 and all three pending X4 proof plans. L9 must also
+exclude L11 itself.
