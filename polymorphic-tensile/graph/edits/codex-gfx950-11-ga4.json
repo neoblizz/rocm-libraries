@@ -1,0 +1,18 @@
+{
+  "schema": "gfx950-11/ga4-closure/1",
+  "session": "codex-gfx950-11",
+  "edit_ops": ["pin(incumbent,USO1,SMTarget=0,assignment=static,GSU=0)", "set(available_workspace_bytes=0)"],
+  "nodes": ["WorkspaceBudget", "StreamK", "GlobalSplitU", "WorkAssignment", "USO", "ResolvedGrid", "Parts", "Reduction", "PARTIAL_BYTES", "POSTGSU", "TIME"],
+  "edges": ["GA4 -> forbid user GSU", "problem + tile + CU + workspace -> grid", "USO + capability + grid -> uniform parts", "parts + reduction -> workspace + helper", "grid + partials + helper -> TIME"],
+  "regime": "gfx950 PCI 75a3, 256 CU, batch 1, exposed int8 NT to int32, 64x64 MT, static Hybrid path, no auxiliary output or debug override",
+  "structural_changes": [],
+  "witnesses": [
+    {"uid": "0uR2gHHSO252", "problem": "gfx950|128|128|128|1", "grid": [4,4], "parts": [1,1], "bytes": [0,0], "launches": [1,1], "predicted_delta_ns": 0},
+    {"uid": "0uR2gHHSzk7E", "problem": "gfx950|128|128|8192|1", "grid": [16,4], "parts": [4,1], "bytes": [262144,0], "launches": [1,1], "predicted_delta_ns": null}
+  ],
+  "predicted_delta": null,
+  "prediction_path": "static k_split_aware -> workspace fit -> USO uniform_grid -> reconcile tree -> inline fixup; non-null cost requires serialized grid, occupancy and supported F0 ABI",
+  "measured_delta": null,
+  "deployment": false,
+  "evidence": ["graph/gfx950-11/ga4.json:by_directory", "graph/gfx950-11/ga4-reserved.json:identities", "notes/codex-gfx950-11.md:P1b.1,P1b.2"]
+}

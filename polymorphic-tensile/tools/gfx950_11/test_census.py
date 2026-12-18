@@ -3,11 +3,32 @@
 from copy import deepcopy
 import unittest
 
-from gfx950_11 import census, receipt
+from gfx950_11 import census, ga4, receipt
 from graph_origami.evidence import parse
 
 
 class Source(unittest.TestCase):
+    def test_ga4_is_not_gsu(self):
+        result = parse(ga4.OUTPUT.read_bytes())
+        directories = result['by_directory'].values()
+        for flag in ('GlobalSplitU=0', 'SupportUserGSU=False', 'StreamKAtomic=0'):
+            self.assertEqual(sum(item['source_features'][flag] for item in directories), 85003)
+        self.assertEqual(sum(item['solutions'].get('StreamK/Hybrid', 0) for item in directories), 72716)
+        point = result['point_files'][ga4.FILE]
+        self.assertIsNone(point['abi'])
+        self.assertEqual(point['point_keys'], {'StreamK/Hybrid': 343})
+        reserved = ga4.reserve()
+        self.assertEqual(reserved, parse(ga4.RESERVED.read_bytes()))
+        cases = [row for row in reserved['identities'] if row['control']]
+        self.assertEqual([row['logic_index'] for row in cases], [37, 49])
+
+    def test_regions_are_not_assignment_or_admission(self):
+        state = dict(MacroTile0=64, MacroTile1=64, DepthU=128)
+        self.assertEqual(ga4.geometry([512, 512, 1, 8192], state), 'parallel_region')
+        self.assertEqual(ga4.geometry([513, 512, 1, 8192], state), 'tree_region')
+        self.assertEqual(ga4.geometry([64, 64, 1, 1920], state), 'outside_small_grid')
+        self.assertEqual(ga4.geometry([64, 64, 2, 8192], state), 'batch_or_degenerate')
+
     def test_directory_margins(self):
         result = parse(census.OUTPUT.read_bytes())
         self.assertEqual(len(result['files']), 763)

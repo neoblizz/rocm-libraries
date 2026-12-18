@@ -243,3 +243,140 @@ inspection-before-continuation rule for `ga4-02` etc. No live GPU call,
 no profile, correctness dispatch or timing in this contract. No timing
 in this session per 00:16 PST. P1 checkpoint: 5 unit tests and
 `orchestration/bin/ptgate smoke` passed (37 suites, 1,055 tests).
+
+### P1b.1 Verified policy and split semantics
+
+`python3 -B -m gfx950_11.ga4 --write --ledger` with P0 environment.
+`graph/gfx950-11/ga4.json:by_directory,point_files` (SHA-256
+`de382f1c03ea…`), `tools/gfx950_11/ga4.py:classify,geometry` normalize
+each PartialsBuffer solution with its own file defaults. **All 85,003
+are Stream-K, GSU=0, SupportUserGSU=false, StreamKAtomic=0**; 72,716
+Hybrid and 12,287 StaticGrid. Hybrid is not evidence of a work queue,
+much less stealing: `WorkQueueStealing` is 0 on 85,002 and absent on one.
+Do not collapse the SKU overrides. The 128cu directory has no GA4.
+
+| Family | Hybrid / static entries | Hybrid / static point rows | Small-grid tree / parallel geometry | Of these, frozen problem ABI |
+|---|---:|---:|---:|---:|
+| GridBased | 397 / 0 | 2,744 / 0 | 309 / 14 | 0 / 0 |
+| Equality | 7,126 / 1,688 | 7,473 / 1,772 | 944 / 1,207 | 713 / 804 |
+| Origami incl. nested | 58,230 / 8,346 | — | — | — |
+| Range | 6 / 0 | — | — | — |
+| id75a3 Equality | 6,364 / 2,237 | 6,837 / 2,323 | 1,150 / 1,163 | 863 / 715 |
+| id75a8 Equality | 593 / 16 | 593 / 16 | 310 / 148 | 252 / 142 |
+
+These are **raw strata**, not admission or a forecast. Define
+`L=ceil(M/MT0) ceil(N/MT1)` for batch one and `I=ceil(K/DepthU)`.
+The last two columns count M,N,K>1, L≤128, I≥16; parallel *region*
+if L≤64 and I≥64. This is the ordinary 256-CU geometry before
+workspace, USO, predicate or duplicate cuts; not the special W4A16
+path. The eight GridBased files are plain integer ABIs, not X2i's
+activation/alpha-vector contract (`tools/cover11/releases.py:39–55`);
+`ga4-reserved.json` is a new exposed CPU diagnostic, not a loosening
+of L. Equality is the obvious *source* for a future GA4 panel.
+
+**Host path, verified in code.** Below, SK =
+`projects/hipblaslt/tensilelite/src/StreamK.cpp`, OS =
+`shared/origami/src/origami/streamk.cpp`, GE =
+`shared/origami/src/origami/gemm_extensions.cpp`. Non-grouped,
+generated, non-clustered, no debug overrides; fixed incumbent only.
+
+1. The main's GSU bits take the zero, not the number of parts
+   (CS:2006,2036–2046,2144–2147). `getSKReduction` and
+   `getPersistentGridImpl` are independent of auto-GSU. `persistentDynamicGrid=6`
+   is the **grid algorithm** `k_split_aware`, not dynamic assignment
+   (`projects/hipblaslt/tensilelite/include/Tensile/AMDGPU.hpp:275–282`,
+   `shared/origami/include/origami/types.hpp:168`). For Hybrid, with
+   SM target zero, OFF is static, ON requests a dynamic queue, AUTO
+   invokes the mode heuristic; OFF + positive target can also invoke
+   it (CS:6341–6438; `projects/hipblaslt/library/include/hipblaslt/hipblaslt.h:406–408,441`;
+   OS:573–609). StaticGrid has no such switch. The stock host's calls
+   to Origami resolve the **given** kernel's execution, not an external
+   selection, ranking or timing policy in this study.
+2. `getSKReduction` passes problem M,N,K,batch, SM target, macro tile,
+   DepthU and analytical hardware (CS:6261–6338). OS:153–171 nominates
+   parallel for I≥64 and L≤CU/4, otherwise tree. `selectStaticGrid`
+   also sees types, transpose, occupancy, CU cap, reduction, workspace
+   and bytes per element (CS:7520–7618). OS:444–532,535–569 underfills
+   by splitting short grids: parallel up to `min(CU/L,I/8)` floored,
+   tree first fitting factor in `(16,12,8,6,4,3,2,1)` at ≥8 iterations
+   per worker (`shared/origami/include/origami/streamk.hpp:112`). Long
+   grids use a different fractional-tiles rule. Workspace can already
+   collapse the grid at OS:525, **before** the CS:6848 fallback.
+3. Strict USO1 is not guaranteed by GA4 alone. CS:6960–7088 rejects
+   e.g. packed indices and unaudited MX layouts. CS:7783–7859 and
+   OS:758–807 snap static launches to whole tiles or an equal integer
+   factor respecting K work, per-tile extras, flags and workspace;
+   parallel below two parts demotes to tree. CS:5511–5518,7258–7412
+   checks the final launch including synchronizer and row uniformity.
+   Read the packed slots (CS:991–1061; SK:27–60,85–114), **not** a
+   symbol, raw grid request, or `skTiles` as a universal split. Static
+   parallel packs `grid/L` there; static tree packs the SK region size.
+   `skTiles=L` can still be one part (OS:616–644).
+4. Dynamic takes `streamKDynamicDecomposition` (CS:8047–8125) and
+   `Dynamic::computeSplit` (SK:304–405): capability bits, resident
+   limit, K granularity, uneven support, static candidate, workspace
+   and flag capacity determine all-split vs all-whole under USO.
+   Logical items = `L - splitTiles + splitTiles*split`; resident grid
+   may be smaller. Whole tiles can still have a non-one `SKSplit`
+   field (SK:348–349). Dynamic parallel is separately capability-gated.
+
+### P1b.2 Verified reduction and billable edit
+
+**PartialsBuffer is a family, not a launch count.** Let
+`P=MT0*MT1*workspaceSizePerElemC`; plain dense batch one without aux.
+`requiredWorkspaceSize` CS:5947–6062,6093–6163, `resolveStreamKSettings`
+CS:6806–6863, `partialTileSize` CS:8036–8044, OS:758–769, and
+`projects/hipblaslt/tensilelite/include/Tensile/StreamK.hpp:239–242`:
+
+| Resolved case | Partial workspace | GEMM and reduction launches |
+|---|---|---|
+| Whole tiles | 0 | main only |
+| Static straddling tree | `P*grid` | main with flag-mediated inline fixup |
+| Static parallel | `P*grid` for integer factor >1 | main plus output conversion (PostGSU) |
+| Dynamic arrival or parallel | `P*splitTiles*split`, not `P*residentGrid` | main including arrival fixup, or main plus conversion if parallel |
+
+`tree` is the **host enum**. `TL/Components/StreamK.py:1468–1475,1617–1708`
+emits a tree or linear fixup; `StreamKFixupTreeReduction=0` on 85,001
+entries, 1 on two, so do **not** assume logarithmic fixup for all.
+Dynamic arrival and parallel: `TL/Components/StreamK.py:1248–1275,2785–2921,4980`,
+`TL/ExecutionPolicy.py:117–140`. The helper gets the actual part count
+(CS:635–643,4478–4490,4564–4576), not the main's GSU=0. Static parallel
+packs null flags; the queue still needs a counter prefix in the separate
+flag region, not the partial buffer (CS:628–633,897,6833–6842,7290–7300;
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:6442–6500`).
+Table counts GEMM/fixup only, not setup operations or auxiliary outputs.
+
+**Proposed graph edit, not a product patch.** On a pinned UID with
+ordinary static assignment, change only the **available workspace**
+from ample to zero. The host writes different launch arguments, not a
+different main. `tensile_host.cpp:7796–7798` propagates the supplied
+budget before the requirement check. Require both packets and a
+confirmed `p>1 → 1`, unchanged main body, USO, tile and assignment;
+require inline tree if **all** code and launch identities must persist.
+Parallel removal also drops the helper and is a separate stratum.
+Reverse `0 → ample` is *restoring* the native split, **not** forcing
+two on a native nonsplit. An ample-workspace native nonsplit has no
+general public `1 → 2` control here. ON changes assignment; it is not
+a substitute. Do not force a debug grid, choose a different solution
+or use positive GSU. A true symmetric 1↔2 policy would need a new host
+decomposition control and matching query/packing/USO checks.
+
+**Analytical coverage.** GE:382–476,552–589 `estimate_with_mechanisms`
+can price a *resolved static*, granularity-one whole/tree or parallel
+pair with `stream_k`, `fixup`, explicit final grid and reduction, input
+`parts=1` (the model derives the static split), accurate region/DP
+state and USO/per-tile capability. `tools/graph_origami/extensions.py:30–52`
+labels it `static_region_model`. Do not feed the parallel wire's factor
+as the SK region. This is an F0 model, not a calibrated linear-vs-tree
+barrier or separate launch/refill clock. Dynamic parallel is explicitly
+rejected (GE:399–402); dynamic tree is an arrival proxy, not a measured
+gfx950 queue tariff. GE:479–501 refuses pressure clocks for this device
+and for Stream-K. Unresolved fields or unsupported ABI → abstain.
+
+**Pre-probe predictions, not measurements.** For the two exposed
+rows only, under stock static USO1 and no CU hint: I=1 should give
+`grid 4→4, p 1→1, bytes 0→0` (null edit, predicted delta 0);
+I=32 gives `grid 16→4, p 4→1, bytes 262144→0`, both tree, one main
+each (`P=16384`, OS:513–525). Fewer workers versus less fixup is not
+a signed price: bind serialized fields first. See
+`graph/edits/codex-gfx950-11-ga4.json`. No GPU outcome was read.
