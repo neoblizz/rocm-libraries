@@ -413,3 +413,8 @@ no cross-capture ID joins, no label credit. Clock event definitions:
 
 Timing 3e7a9052bc24, canonical label SHA-256 02682a01cce0243e2788764e9c0d982c85badcd65cbd33a9f5ddd188b586d782. No disclosure.
 Next: R66 ACK. F1 yields to P09/P10 gates; then C9 freezes.
+
+## P08 reveal · 08:00:50 PST
+
+Score 9e8f2d82b9a2, 1683 first passes, 171 repeats. P1 − zero -0.36441 [-0.38557, -0.34204] (improved); F0 − zero -0.33848. Strict hits 1654, precision 0/23, recall 0/3. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.07490172411327976, 'interval95': [-0.12594247834308084, -0.01051408980537405]}, 'n': 28, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 8 revealed batches, 12,099 fresh kernels; union 32,470 in 150/859 files. P08 07:57:32–08:00:17 PST: idle 35.69%, mean busy 19.22% (active window, 1648 samples). 15:22:39–15:59:24 pool UTC: timing 43.75%, F1 1.08% wall.
+Next: P09/P10 C9 gate and freeze, F1 during D13.
