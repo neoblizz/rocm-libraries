@@ -300,3 +300,26 @@ both builders, seven C16 control rows and 232 Equality alias entries
 `s03-plan.json:history`, plan `a2601c576e19…`. Residual `s03-supply.json:classes`:
 2,241 X1 components in 39 files, 365 X3f in two, one structural X4p,
 others zero, no uncovered files. X3f needs a separate wire, not ABI1.
+
+## S13 — S02 reveal; S03 gate
+
+S02 624104 completed 0:0 08:26:05–08:30:57. Worker started 85.369 s
+after the timed freeze push. Masked S10 commands with S02, seal
+`d26f98fd317` pushed 08:31:26 before reveal (`e15df4a01927…`).
+`graph/codex-sweep12s/s02-score.json:all,magnitude,D19,logic_file,stratum`
+and `s02-trace.json:binding,utilization` give the per-node records.
+
+**Measured S02**, seed 12202: P1 − zero −.04509 [−.05368, −.03725],
+pass. Median errors P1 .05809, F0 .05935, zero .10318. Strict hits
+1,029 vs 1,060 always-slower. **No correct gain calls** (0/39, 31
+losses, eight unresolved); recall 0/2. D19 batch n=194: F2+GA3 − Fp8
+−.04400 [−.06580, −.02790], descriptive only, no cumulative test.
+1,200 first passes in 45 previously covered files. Eval12 + Slurm
+through S02: 22,771, 143/859. Active window 08:26:22–08:30:56 PST:
+4,360 device samples, mean busy 63.79%, idle 9.61%. These samples
+exclude the long forecast gap and do not establish sustained usage.
+
+S03 blind freeze `17780f0082a`. D18 recheck before submission: 1,200
+components, zero hits, closure `729cb97f73d4…` (Slurm `17780f0082a`,
+pool `96fe27509f7`, cov12 `b4d8724dc43`, cov12b `a20155978a4`,
+eval12 `51fc449bce9`). Job 624105 started 08:30:58 on the same node.
