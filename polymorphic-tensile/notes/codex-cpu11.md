@@ -841,3 +841,32 @@ instances and joins. `C/w2.py:selected,shifts` uses ordinals 45,50,…,760
 only, then applies the W2 sign rule. `C/contrast.py:measure,panel`
 uses the W1 mirror floor and `T/score.py:classify` on both event passes.
 No mixing of machines. Publish only outside P7 forecast windows.
+
+### W1 local control command [pinned before the untimed gate]
+
+Use the first commit adding `C/pilot.py` for the acquisition code,
+`3a1b9fb43ac` for inputs. `C/pilot.py:run,locked,launch,validate`:
+remote HEAD witness before the lock, all three `ptq check-frozen`
+and binary/host/device/command/image checks inside, then
+`tools/gfx1201_9/worker.py:device_check`, `T/audit.py:snapshot`
+and a two-second gap. Reject live holders and workloads. One
+`orchestration/gpu-lock.sh` per command. Poll the stop marker at
+100 ms during a probe. Retain any interrupted attempt, never replace
+it. `ptq ledger-add` per complete chunk. `ptq:locked` requires SMI
+utilization and power telemetry unavailable on this workstation;
+use the existing WSL probe checks, never fake the missing fields.
+Four real processes/pass; `C/w2.py:read` and `C/pilot.py:history`
+independently check returned files and the prefix with the ledger.
+For `phase=gate`, then after scheduling `first`, then `repeat`:
+
+```bash
+test ! -e ~/pt-local/no-local-gpu
+rocm-smi --showuse
+reviewed=$(sha256sum sessions/codex-cpu11/ORCHESTRATOR.md | cut -d' ' -f1)
+PYTHONPATH=tools:tools/demand python3 -B -m cpu11.pilot run "$phase" "$reviewed"
+tools/gfx1201_10/cpu.sh -m cpu11.pilot audit "$phase"
+```
+
+Read the actual steering file before using that digest. Release the
+lock and inspect the complete gate before any timing. This uses only
+the exposed control IDs in the pushed forecast, not the roster.

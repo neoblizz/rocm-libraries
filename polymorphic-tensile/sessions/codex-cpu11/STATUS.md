@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- W2a kit/reader 410a0f6dbe3. Local exposed driver preflight verified frozen commands and images. Stop, lock and phase barriers mandatory. E40/E41 allow control gaps.
 - W2a Linux kit staged for burst11 B2; reader supplied. Replayed support and pilot ptq freeze 3a1b9fb43ac byte for byte. 29 masked tests and Ruff pass.
 - W pilot freeze (829d0b893db implementation): 0574c716fa24… plan, 34f74f26011f… prices, 01ffcf0ea655… graph. No launches. S13/D19/D20 and eval11 E40 seen.
 - Pushed W interface 642b61c0efa. Exposed forecast implementation uses archived issue and traffic endpoints plus W1 max, all 7 contrasts. 25 masked tests pass.
@@ -23,10 +24,10 @@ Next:
 Blockers:
 - Multi-start W supply refused (<96). Single-start needs live ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T22:31:13-08:00
+Last-updated: 2026-12-17T22:33:17-08:00
 
 Summary:
-Burst11: W2a in notes/codex-cpu11.md. 169 MiB kit ready at ~/pt-data/codex-cpu11/w1/linux; reader on this push.
-Pilot frozen 3a1b9fb43ac. 3 short workstation gaps for W1 controls proposed per E40; no local counters.
+Burst11: kit ~/pt-data/codex-cpu11/w1/linux, W2a reader 410a0f6dbe3. Pilot freeze 3a1b9fb43ac.
+Workstation W1 gate command pinned here per E40/E41. No local counters. Untimed first.
 S13 seen. To steering: please confirm workstation control gap. 837 keys, capacity 236; no registration yet.
 First results Dec 18 01:30 PST; DONE by 06:00. W1 planned 96 single only, full repeats, P7.
