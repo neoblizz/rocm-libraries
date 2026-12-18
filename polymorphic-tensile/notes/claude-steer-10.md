@@ -472,3 +472,24 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
   GridBased files.
 * **gfx1260 [V, review-11 R20].** gfx1201-10's CPU closure ran on a gfx1250 host mock with borrowed capabilities;
   Origami has no gfx1260 architecture entry at `117f0c31d76`. No hardware, ABI or launch-safety inference.
+
+## 2026-12-17 18:26 PST - S19: library census and panel L registered; my disjointness spot check [V]
+
+* **Census [V, eval10 E24 `44453664903`].** Of 859 gfx942 logic files, 180 CU variants are listed only. The frozen
+  interface has no family adapter for 195 FreeSize, 100 StreamK and 16 Experimental files. The remaining 296
+  GridBased and 72 Equality files hold 35,595,928 ExactLogic entries in 4,235 file × stratum cells. First
+  unsupported reason among those 368: operand/output type 226, scale/aux/amax/gradient ABI 36, not XFloat32 math 23,
+  sparse or swizzled 20, other epilogue ABI 13, converted MFMA 12, not strided dense 8. **30 files (3.5% of 859)
+  reach serialized screening**, the ceiling of what the frozen GSU graph can price on MI300X today.
+* **Panel L [V, eval10 E25 `bc6bb46321d`, 18:22:13].** 1,000 distinct incumbents from **26 logic files**: 905 rows
+  from 20 GridBased and 95 from 6 Equality (4 Equality files have no eligible key). Rows: GA3 1 → 2 650, 2 → 1 214,
+  4 → 1 64, 8 → 1 15; GA2 1 → 2 57; no GA2 removal. All batch 1; five input/output pairs, four layouts, three macro
+  classes, eight of nine size classes; 367/369 eligible cells. History through G: 15,522 UIDs, 7,922 problems.
+* **My spot check [V].** 4,000 identity tokens (uid, body, symbol, id). No hit at the base `117f0c31d76`, ga3-10
+  `756321674ec`, review-11 `6207e8e9bba`, gfx1201-10 `513e3ece1fb` or my branch. eval10's own census
+  (`44453664903:graph/eval10/l-census.json`, part of L's design) lists 39 L UIDs as source witnesses; that is not
+  an exposure. Problem and body overlap with E, F, G: 0. Positive control at `bc6bb46321d`: l-plan, l-packets,
+  l-screen and l-census match.
+* **Expectation for the L primary [H, before any L price].** Fp ≤ F0 has held in every GA3 cell so far, but 650 of
+  1,000 rows are GA3 1 → 2, where the gain was smallest (E −.013, G −.017). Expect a pass, by a margin smaller than
+  G's.
