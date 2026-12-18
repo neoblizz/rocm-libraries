@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV ... [X1F@REV]] | PANEL ...]."""
 
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 import json
 from pathlib import Path
 import subprocess
@@ -57,6 +57,50 @@ def physical(pin, covered):
     require(len(rows) == counts['preflight'] == supply['counts']['accepted'] and
             {row['id'] for row in rows} == supply['packet_hashes'].keys(), 'X1-F packet roster')
     return rows
+
+
+def physical_draw(frame, jobs, covered, ledger):
+    prior = frame['history']
+    pin = prior['C9']
+    require(pin.startswith('0e3ac22c6c2') and prior['physical_limit'] == 1024 and prior['cap'] == 160, 'C9 pin')
+    raw = blob(pin, 'graph/codex-cov12/supply-x1f.json')
+    require(sha(raw) == prior['physical_manifest'], 'C9 manifest')
+    packets = json.loads(raw)['packet_hashes']
+    seed = frame['primary']['seed']
+
+    def rank(key):
+        return sha(compact([seed, key]))
+
+    buckets = defaultdict(lambda: defaultdict(list))
+    for row in physical(pin, covered):
+        if any(value in ledger[field] for field, value in identities(row).items()):
+            continue
+        stratum = '/'.join((row['noise_cell'], row['cell']['dtype'], row['cell']['dtypeB'], row['out']))
+        buckets[row['logic_file']][stratum].append(dict(row, allocation='X1-F', stratum=stratum))
+    require(sum(len(rows) for cells in buckets.values() for rows in cells.values()) == prior['physical_eligible'],
+            'C9 eligibility')
+    queues = {}
+    for name, cells in buckets.items():
+        strata = deque(deque(sorted(cells[key], key=lambda item: rank(item['id']))) for key in sorted(cells, key=rank))
+        order = deque()
+        while strata and len(order) < 160:
+            queue = strata.popleft()
+            order.append(queue.popleft())
+            if queue:
+                strata.append(queue)
+        queues[name] = order
+    selected = []
+    while queues and len(selected) < 1024:
+        for name in sorted(queues, key=rank):
+            selected.append(queues[name].popleft())
+            if not queues[name]:
+                del queues[name]
+            if len(selected) == 1024:
+                break
+    require(selected == frame['rows'] and sha(compact([row['id'] for row in selected])) == prior['ordered_ids'],
+            'C9 draw')
+    require(all(job['packets_sha256'] == packets[case] for case, job in jobs.items()), 'C9 packet drift')
+    print(frame['cohort'], 'X1-F draw and packets', prior['physical_eligible'], '->', len(selected))
 
 
 def partition(frame, jobs):
@@ -234,6 +278,8 @@ def audit(revision, *panels):
             jobs = json.loads(blob(pin, stem + 'jobs.json'))['jobs']
             require(jobs.keys() == {row['id'] for row in rows}, 'jobs')
             partition(current, jobs)
+            if any(row.get('allocation') == 'X1-F' for row in rows) or 'C9' in current['history']:
+                physical_draw(current, jobs, artifact('eval12/mi300x-coverage')['files'], ledger)
         else:
             frame = artifact('eval12/' + panel.lower() + '-plan')
             rows = frame['rows']

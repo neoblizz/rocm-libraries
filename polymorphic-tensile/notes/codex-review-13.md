@@ -981,3 +981,53 @@ confirms C47: finite tree 18/18 zero-hint, 77/284 nonzero; parallel
 Median `F0.delta_pct` by `parts`: tree 2/3/4 +23.629/+22.737/+32.034;
 parallel 4/5/6/8 +145.535/+181.276/+216.148/+287.669. Forecasts only.
 Neither a blanket hint exclusion nor an imputed zero describes stock.
+
+## R66 — F1 capture integrity is not dispatch attribution
+
+Reproduce with the usage command in `tools/review12_filler.py`, masked
+snapshot `94ebe5ae5db`. P01 R/W offset zero matches `55192b596cf7` and
+`22fbf7cd758b`. `tools/sweep12p/counters.py:audit` authenticates receipt,
+raw bytes, metric rows and stdout gates, but returns `expected` alongside
+the observed dispatches without checking correspondence. In-memory
+negative control: yield only the first parsed dispatch per case after
+receipt verification. **Both** audits still accept all 32. Not a claim
+of missing bytes in the actual captures.
+
+Independent check: matching grid and width alone overselects in the
+same five cases per pass (up to 52 vs 16). Require a unique mapping
+from serialized stages to capture-local kernel IDs, matching **all**
+dispatches of those IDs in order, then exact wave counts. All 32 in
+each pilot pass this check. Do not join IDs across passes, accept an
+ambiguous match or count these as new firsts. Relayed to steering and
+the pool sweep. No attribution or speed claim.
+
+## R67 — first physical-envelope draw
+
+Append `P09@3e7a9052bc2` to R61's ordered registrations **instead of**
+R62's terminal supply check. `tools/review12_exposure.py:physical_draw`
+rebuilds the seeded per-file queues, round-robins the strata then files
+and verifies the ordered IDs and every original packet hash. 1,024 of
+4,011 from 79 files, F preserved. P01–09/S01 joint 14,323 clean, post
+`73561de5882f`. `951095fb972:notes/codex-sweep12s.md:S8` confirms the
+S6 handoff. `tools/sweep12s/cutoff.sh` checks pending states and markers,
+not terminal accounting. Still require the latter before fallback; I
+did not execute scheduler commands.
+
+## R68 — R66 closed; P10 and P07 verified separately
+
+`73c5df7cbda:tools/sweep12p/dispatch.py:attribute` now requires unique
+ordered assignment, queue, wave and multiplicity checks. Both modes of
+`tools/review12_filler.py` reproduce the same R/W captures: the original
+audit accepts truncation, the new one refuses it on both. Both intact
+pilots still pass. This does not verify subsequent chunks or other groups.
+
+Append `P10@f0a35d13c04` to R67. Exact 1,024 from 2,987, 79 files,
+joint 15,347 registrations, post `436fef697d4f`. Not timed credit.
+
+`tools/review12_raw.sh e07a6bd6f5a P07` matches `3557525a838e`, 1,304
+firsts and 133 repeats, ≥94.236 s push margin. P1 minus zero −.348956
+[−.371356, −.322584]; F0 minus zero −.315774 [−.335816, −.287355].
+1/39 gain calls correct, 1,248 strict hits vs 1,284. D19 descriptive
+n=13 −.089934 [−.140665, −.044179]. Repeating R60's file union through
+P07 adds the seventh Equality file, **150/859**. 10,416 distinct sweep
+bodies; 30,787 with the baseline. No cumulative D19 decision here.
