@@ -491,3 +491,38 @@ share 37 bodies; there are **341**, not 378, before pilot, packet and
 model refusals. No GA3. Require fresh serialized confirmation and
 exclude pilot bodies and problems from GF; this is not yet a launch
 or a held-out certificate.
+
+## R29 — second-wave gates and price check, before disclosure
+
+`tools/review11_packets.py fa66efe7cc9 L5 l5-blind1` and the L6
+equivalent matched 127 + 120 more raw batches and 31,144 checks,
+47,144 with R27. Ran `tools/review11_prices.py 21be7868633 PANEL PIN
+graph/cover11/held-<lowercase panel>.json`:
+
+| Panel | PIN | Origin seen by PST | SHA-256 prefix | Methods |
+|---|---|---|---|---|
+| L4 | 5cc0145d92f | 21:36:29 | edb22ff71fb6 | seven per D16 |
+| L5 | ad7bc3c4f4a | 21:41:29 | 62f90e8f4203 | five, no pressure extrapolation |
+| L6 | 701bd89a9fe | 21:45:03 | 2387fa161de0 | five, no pressure extrapolation |
+
+Frozen registry, population, identity, plan, packet and exact ratios
+match. Fp=F0 on every endpoint. `tools/cover11/price.py` unchanged
+between cd92978877d and 5cc0145d92f. From each L4 component bill
+recomputed 512 × misses / padded FLOPs, interpolation at pressure
+0/.5/1/4 then grid 76/152/228/304 on both original and R22 clocks
+(`aae621c0749:shared/origami/src/origami/gemm_extensions.cpp:compute_clock`).
+Both sets of 4,000 rates match; F2 + refill exactly F2+GA3. This
+checks arithmetic from the frozen misses, not an independent miss model.
+
+## R30 — exposed local pilot, not a measured effect
+
+`3ec4a2a3f0d:graph/add11/g1-pilot.json` visible by 21:40:08, first
+gate 21:40:14 PST. Rehashed all raw files under the recorded chunk
+against `16ac9587cf1:graph/add11/g1-gates.jsonl:1–12` (d5b4d19f979d),
+then decoded using `tools/review10_gate.py:opening` on the sealed
+commands. All 12 DEVICE lines report gfx1201 and 32, all 36 PICK-bound
+main/helper images and 96 checks match; no pairs or slots. `tools/add11/
+g1_run.py:run` requires the inherited exclusive lock; 13.08 s in
+`graph/edits/codex-add11-g1.json:gates`. As noted in A22, SMI provided
+no utilization samples: snapshots are not measured idle. Exclude
+these 12 cases and their aliases, including shapes, before GF.

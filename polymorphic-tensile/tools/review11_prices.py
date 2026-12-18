@@ -3,7 +3,7 @@
 
 from collections import Counter, defaultdict
 import json
-from math import isfinite
+from math import ceil, isclose, isfinite
 from statistics import median
 import sys
 
@@ -59,6 +59,33 @@ def check_pa(rows, price, components, packets):
                 require(cost['arms'][arm]['fp'] == cycles[methods.index('Fp')], case)
 
 
+def check_l4(frame, rows, price, revision):
+    import numpy as np
+
+    raw = blob(revision, 'graph/cover11/l4-components.jsonl')
+    require(price['methods'] == ['F0', 'Fp', 'Fp-reuse', 'Fp8', 'F2', 'F2+GA3', 'zero'] and
+            price['calibration'] == frame['calibration'] and sha(raw) == price['components_sha256'], 'L4 inputs')
+    measured = blob('4fc318fa855', 'graph/cover11/fp8-array-rates.json')
+    previous = blob('268675db651', 'graph/busyrate9/array-rates.json')
+    require(sha(measured) == frame['calibration']['sha256'] and
+            sha(previous) == price['profiles']['array-rates.json'], 'profile drift')
+    profiles = {name: json.loads(data)['profiles'] for name, data in [('fp8', measured), ('reuse', previous)]}
+    bills = {item['case']: item['arms'] for item in map(json.loads, raw.splitlines())}
+    require(rows.keys() == bills.keys() and len(rows) == len(raw.splitlines()), 'component coverage')
+    for case, row in rows.items():
+        cell = row['cell']
+        padded = 2 * row['tiles'] * cell['MT0'] * cell['MT1'] * ceil(cell['K'] / cell['DU']) * cell['DU']
+        for arm, parts in [('S', row['natural']), ('T', row['parts'])]:
+            bill = bills[case][arm]
+            cycles = price['rows'][case]['cycles'][arm]
+            require(cycles[4] + bill['refill']['cycles'] == cycles[5] and bill['pressure'] is None, case)
+            load = 512 * bill['misses'] / padded
+            for name, profile in profiles.items():
+                curve = [np.interp(load, [0, .5, 1, 4], col) for col in zip(*(knot['ghz'] for knot in profile))]
+                rate = np.interp(row['tiles'] * parts, [76, 152, 228, 304], curve)
+                require(load == bill[name]['pressure'] and isclose(rate, bill[name]['ghz'], rel_tol=1e-12), case)
+
+
 def audit(registration='cd3f096fb2b', panel='A', revision='9130e06b68b', path='graph/add11/a-prices.json'):
     prefix = 'graph/eval11/' + panel.lower() + '-'
     plan, packets = [blob(registration, prefix + suffix) for suffix in ('plan.json', 'packets.tsv')]
@@ -80,12 +107,16 @@ def audit(registration='cd3f096fb2b', panel='A', revision='9130e06b68b', path='g
         left, right = [item['cycles'][arm] for arm in 'ST']
         for values in (left, right):
             require(len(values) == len(methods) - 1 and all(isfinite(value) and value > 0 for value in values), case)
-            if row['cell']['dtype'] in ('fp8', 'bf8') and 'Fp' in methods:
+            if row['cell']['dtype'] in ('fp8', 'bf8', 'i8') and 'Fp' in methods:
                 require(values[methods.index('Fp')] == values[methods.index('F0')], case)
         vector = [100 * (after / before - 1) for before, after in zip(left, right, strict=True)] + [0.]
         require(vector == item['delta_pct']['gsu_strict']['edit'], case)
     if additions:
         check_pa(rows, price, blob(revision, path.replace('-prices.json', '-components.jsonl')), packets)
+    if panel == 'L4':
+        check_l4(frame, rows, price, revision)
+    if panel in ('L5', 'L6'):
+        require(methods == ['F0', 'Fp', 'F2', 'F2+GA3', 'zero'], 'unexpected X2 arm')
     print(panel, sha(raw), len(expected), methods)
     return price
 
