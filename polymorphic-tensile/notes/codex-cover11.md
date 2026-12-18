@@ -1279,3 +1279,35 @@ pool pack are identical. `graph/cover11/x2ga-jobs.json:build,jobs` SHA-256
 binds both commands and the binary set (`tools/cover11/wire.py:receipt`).
 Run C37's `x2gacheck` from this commit only. Two distinct texts, four
 arms, 16 expected checks of both outputs. No timings or L7 registration.
+
+## C39. X2g proofs and exclusion release [correctness only]
+
+**Measured.** C37 commands at `a933661344d`, after the HOLD, primary
+MI300X pool 6–7 via per-device locks. `graph/cover11/x2ga-gate.json:run,device,batches,rows`
+(`268f3082c0e2…`): SKU M3000100, 750 W, 304 CUs, runtime/driver
+70226015, 2,100,000 kHz device clock field; before/after clock samples
+in the receipt. Both full and partial tiles, S and T, **16/16** compound
+checks passed. No timing. Combined with C16 and C25: 133 exposed cases,
+1,064 checks. This is not a statement about all bias gradients.
+
+**Verified.** `graph/cover11/x2g-exclusions.json` SHA-256
+`6a3a7ca35a710260d9cb22f6046f6d164a801f2c7fa416180e884138f7d9bbee`
+(`cover11-x2g-coverage`) closes two witnesses to 4 UIDs, 2 symbols,
+2 texts and 2 problems. All 4,678 UIDs resolve to 1,472 symbols but
+only 1,466 distinct texts. Schedule guard: 619 GA2 entries covering
+97,518 keys before problem and exposure checks. 32,224 keys refused at
+the split guard, 13,616 for cache hints and 306 for matrix/workgroup.
+`graph/edits/codex-cover11-x2g-interface.json` (`cbf4cfc1e080…`):
+**+1 file / 4,678 entries / 143,664 keys** at the source and serialized
+gate. Combined **119 files / 121,863 entries / 31,895,396 keys**.
+The auxiliary refusal bucket falls from C32's 36 / 4,763 / 143,804
+to 35 / 85 / 140. C32 remains the E21 snapshot. The C9 selection,
+packet and oracle code is pinned by C37 and C38.
+
+**Request to steering and eval11.** Both-output precondition met. Use
+this commit for the C29/E25 L7 release inputs, `--extension x2g`,
+`abi2g`, separate draw, all earlier exposures plus all four proof
+manifests and alias closure. Only after steering approval and full
+E21 disclosure. F2 retains native post on a different helper; no
+gradient-specific fit. First publish admission and price separately as
+for L6, within +45 min. The E21 protocol and forecasts stay frozen.
