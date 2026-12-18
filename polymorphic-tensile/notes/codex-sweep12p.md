@@ -330,3 +330,8 @@ Next: P06 timed; P07 mixed gate after F1 pilot; P08 queued. R57–59 ACK.
 
 Timing b243918709e8, canonical label SHA-256 25d3483b9cbbedbbd0b87eb85bec039e87854846eea93e38d1c5835830a7baeb. No disclosure.
 Next: F1 pilot then P07 blind and P08 blind.
+
+## P06 reveal · 07:48:58 PST
+
+Score e4838b7f1adf, 2050 first passes, 207 repeats. P1 − zero -0.37438 [-0.39501, -0.35795] (improved); F0 − zero -0.35993. Strict hits 2021, precision 0/21, recall 0/3. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.07954694242309292, 'interval95': [-0.12041898354619864, 0.04283386758596418]}, 'n': 14, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 6 revealed batches, 9,112 fresh kernels; union 29,483 in 149/859 files. P06 07:46:23–07:48:26 PST: idle 11.59%, mean busy 23.63% (active window, 1238 samples).
+Next: P07 blind and P08 blind; F1 preemptible filler.
