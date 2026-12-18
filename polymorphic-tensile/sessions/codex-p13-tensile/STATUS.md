@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 Done:
 - Track A on pt/p13-tensile (integration base bc8f6349532). Read component guidance; no newer develop changes in scope.
@@ -14,18 +14,20 @@ Done:
 - ACK 11:37 R187, 11:40 steering and 11:43 R190: c0443443c4b integrated. Merged c63dcede76c and 85552ad114e, retaining ancestry. ACK 11:43 push rule: fetch and fast-forward push only, no pull --rebase after merging. E1b gave no verdict; E1c is separate.
 - Full census: 859/859 YAMLs, 378,676 distinct UIDs checked in file order. 273,764 active groups and 82 unsupported; reverse ordering identical. Counts include CU-specific, experimental and non-exact data. See notes.
 - Integrated A+B: 8/8 OK scores, two independent identical replays. Found two real zero-size table rows. 54f11f019e3 preserves them as unresolved, prevents boolean-slot aliasing. Both real files passed C's validator. 27 OptGraph tests green, 76 adjacent green on first integration.
+- ACK 11:48 steering and R194–196. Merged c5ebfcae325 normally in 8f02e6dd035. R195 cleared 54f11f019e3. M3 passed twice on the exact c5ebfcae325 integration commit: identical a65ed3fd5a60… matching R196. 4 candidates, 8 OK scores, 3 previews, zero verification or emission.
+- 75 combined A+C and 10 B adapter tests passed locally. Broader CPU regression: 840 passed, one existing expected failure, 298 snapshots passed. R189/R192 concern Track C, not a real bench verdict.
 
 Next:
-- Merge candidate 54f11f019e3: preserve zero-size rows as unresolved and reject ambiguous slot types before lookup. Single delta since R187.
-- Pick up further announced merges. M3 requires the integrated CLI with mock verification; C is not in 85552ad114e.
+- Merge candidate 54f11f019e3 (R195 MERGE OK): zero-size and slot safety. Only code delta since c0443443c4b.
+- Finish the CPU closure audit of 368 default exact libraries; pick up announced merges, repeat M3 on the integrated row guard, then clean up and finalize history.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T11:46:55-08:00
+Last-updated: 2026-12-18T11:50:00-08:00
 
 Summary:
-Delta candidate 54f11f019e3: zero extents and slot safety. 27 CPU tests passed.
-ACK R187/R190 and 11:40/11:43 integration and push rules. Integrated A+B green.
-859 files, 378,676 unique UIDs, 273,764 active signatures, 82 unsupported.
-Next: delta review, C integration and M3 dry run. No blockers.
+R195 cleared 54f11f019e3. ACK 11:48: merged c5ebfcae325, no rebase.
+M3 byte-identical to R196: 4 edits, 3 mock previews, no emission. No GPU work.
+75 A+C, 10 B adapter, 840 existing CPU tests passed; one existing xfail.
+Next: 368-file closure audit, integrated delta replay and history check. No blockers.

@@ -224,3 +224,37 @@ for the same four edit IDs (score SHA-256
 This is A+B, not M3. The contract now records **no verdict** for E1b; E1c
 is separate from the CPU planner (`polymorphic-tensile/phase13/CONTRACT.md`,
 “What phase 12 established”).
+
+## M3: integrated dry run, 11:49 PST
+
+**Verified.** `pt/phase13-product` commit `c5ebfcae325` contains A `c0443443c4b`,
+B `7848f6d366c` and C `ac44e07b7aa` (`polymorphic-tensile/phase13/CONTRACT.md`,
+merge log). Tested that exact Git commit in a detached sparse checkout with
+masked devices. From its root, with the in-tree TensileLite, rocisa and
+`projects/hipblaslt/utilities` on the Python path, ran the command twice with
+`PYTHONHASHSEED=13` and `37`. The scorer was the Release `origami-score` rebuilt
+from the integrated `shared/origami` with `ORIGAMI_BUILD_EDIT_DELTA_CLI=ON`.
+
+```sh
+logic=projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml
+python -m optgraph run --logic "$logic" --scorer "$scorer" --dry-run --json
+```
+
+Both exited 0. Reports matched by `cmp` and independently matched R196:
+`a65ed3fd5a609333e5f724cf14b2e2288eec738c5bea7c5a359a1233a27efda6`.
+Checked the Git and YAML identities, canonical plan digest and exact candidate
+contents against `enumerate_edits`. All eight scores bound to the four original
+edit IDs. Removal first, addition excluded. Three mock previews in queue order,
+**zero verification records and zero emitted rows**. Unlike the earlier C
+preflight, `projects/hipblaslt/utilities/optgraph/__main__.py:verify,execute`
+separates previews from decisions. There was no bench launch or performance claim.
+
+**Additional controls.** On the Track A merge `8f02e6dd035`, including the
+R195 row guard, 75 tests passed jointly in `tensilelite/OptGraph/tests` (27)
+and `../utilities/optgraph/tests` (48); B's `shared/origami/tests/test_edit_delta_cli.py`
+passed 10. On `6290fb4307d` the six existing unit files (the four at M2 plus
+`test_matching_table.py` and `test_wgmxcc_kernel_name.py`) and selected
+`tensilelite/Tests/unit/characterization/{Solution*,LibraryIO,Component,Contractions,Naming}`
+passed 840, including 298 snapshots. The one existing expected failure is
+`SolutionValidity/test_r4_tdmsplit_pap_mx_char.py:92` under that directory.
+No snapshot updates, new skips or flags on normal solution creation.
