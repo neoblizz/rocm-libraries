@@ -665,3 +665,43 @@ including identical-symbol, wrong-geometry negatives. A separate temporary
 CPU fixture supplied the 80 archived listings as text instead of running
 HIP; all eight CLI/capture/checkpoint/emit/control-byte replays reproduced
 the original samples. Its files were discarded. No GPU result yet.
+
+### E2 observations · December 18, 2026 · one attempt, no retries
+
+**Apply path on device; the overlay rows come from a planner input
+specialized auto → 2 (pinned by digest), because the stock planner never
+infers auto GSU (`enumerate.py:_candidates`).** The seven delivered rows
+all passed (a)–(c); one safety refusal occurred before any bench call on
+that lane. This meets the numerical rule, but the frozen aggregate replay
+**did not issue a verdict**. Keep these statements separate.
+
+After review-13 R257 and the 13:14:37 PST steering relay, ran the exact
+preregistered `d527b172fe9` command above on the primary MI300X pool.
+All eight locks were free at both snapshots. Same gfx942 SKU, PCI IDs,
+revisions, VBIOS, 750 W caps, ROCm 7.2.0, D37 code objects and loader
+inventory before and after; clocks recorded. `sessions/codex-p13-cli/e2-observations.json`
+pins the private counts and receipts. The private tree hash is identical
+on the pool and the workstation (`e2_replay.py:digest_tree`). No further
+device use.
+
+* Lane 1, index 137: `orchestration/ptpool.sh:probe` reported unknown
+  KFD ownership during `e2_run.py:run_lane`'s guarded idle check. Exit 1
+  **before directory creation**, no slot, verification or cache. This is
+  not evidence the GPU was busy, only that idleness could not be proven.
+  No reassignment. `e2_run.py:launch` recorded postflight and then failed;
+  `e2_replay.py:replay` rejects any nonzero worker exit (`incomplete workers`).
+  The check, code and evidence are unchanged. Independent review requested.
+* The other seven lanes: `e2_replay.py:replay_lane` against the frozen
+  bundle, under masked pinned Python 3.10.12, verified every one of the
+  70 slot texts, seven receipts, CLI reports and emitted caches, 14 altered
+  controls and all 77 consumer invocations. The 42 control/positive and
+  35 descriptive invocations witnessed 1,862 successful dispatches. Every
+  opt-in applied GSU 1 on the same installed UID; every negative or bare
+  control ran auto at GSU 2, including both original and patched no-cache
+  processes. All output witnesses passed. Medians, SDs and E1c comparisons
+  are retained privately in `delivered-only.json`; no speedup claim.
+* Replay portability finding: on the workstation Python 3.12.3, only
+  row 256's T `sd_log` differs by one unit in the last place on recomputing
+  the seven records (`optgraph/verify.py:measure`). All seven decisions and
+  dispersions match, but `overlay.py:checked_win` rejects any inequality.
+  Use the frozen interpreter for exact replay. No tolerance introduced.
