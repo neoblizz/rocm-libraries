@@ -335,4 +335,74 @@ the full plan on replay. `tests/test_cli.py:test_logical_ids_and_score_binding`
 and `tests/test_bench.py:test_logical_id_cannot_reuse_proof_after_evidence_change`
 hold the logical ID fixed but invalidate stale scores, manifests, reports and
 receipts. `0862701f84d` still uses the legacy scheme; its actual integrated
-dry run passed. The opt-in producer pair still needs integration replay.
+dry run passed. See the integrated replay below for the opt-in producer pair.
+
+## Echoed layout and epilogue (R225, product only)
+
+**Verified on CPU.** `projects/hipblaslt/utilities/optgraph/bench.py:parse_timing,dense_layout,default_bias`
+now check each echoed LD, stride, scale, bias presence and type, aux type,
+amax and swizzle against the indexed command. The echo columns are from
+`projects/hipblaslt/clients/common/include/testing_matmul.hpp:argument_param`;
+the bias and aux defaults follow `projects/hipblaslt/clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`
+and `projects/hipblaslt/clients/bench/src/client.cpp:1225`. The echoed
+physical strides for batch one are **not** the zero cache-key strides; see
+`polymorphic-tensile/tools/fixtures/fe3_cell11_gfx942.log:11` for a dense
+example. `tests/test_bench.py:test_wrong_echo_rejected_even_with_correct_identity_and_stages,test_transposed_dense_echo_without_bias`
+cover independent corruption in 18 fields on both arms and a positive
+transposed case. The real integration with `30d00df08cd` also checked B's
+scorer input hash, architecture and planner revision. This did not access
+the pool or change the frozen D37 verifier. Its preflight's loader inventory
+is newly pinned, not evidence of identity to an entire earlier loader set.
+
+## Integrated scorer and cache regressions
+
+**Verified on CPU after merging `2593c1b45b4`.** The actual planner and
+rebuilt scorer now both support the stable IDs. The four cases in
+`projects/hipblaslt/utilities/optgraph/tests/real_logic.py` passed: planner
+default and explicit `logic-row-v1` on the real gfx942 file, plus two bad
+inputs. Each valid case required byte-identical outputs across hash seeds and
+`emit --dry-run` replay, four candidates, three previews and zero deliveries.
+All 43 existing CPU tests in `projects/hipblaslt/clients/tests/src/tuning_store_test.cpp`
+passed against the same targeted tuning-store archive, using a private
+`de_DE.UTF-8` locale under the build directory for the comma-decimal test.
+
+**Additional CPU regression.** `projects/hipblaslt/utilities/optgraph/tests/test_bench.py:test_damaged_samples_cannot_turn_a_loss_into_a_win`
+initially failed on `b6f7ad3d42e`: changing the five stored T samples from
+11 to 9 with S=10 did not invalidate the product checkpoint. The input hash
+did not cover those samples. `checkpoint.py:save_checkpoint,checkpoint` now
+hash and verify the full saved state before resuming. Missing or mismatched
+checksums fail closed without executing any more slots. The synthetic test
+then passed. This is consistency checking, not adversarial authentication,
+and does not change D37's pinned code or results.
+
+## End-to-end handoff
+
+**CPU evidence, `470af8190b9`, including integration `ed8b45d3883`.** Ran
+`projects/hipblaslt/utilities/optgraph/README.md`'s staged plan, score,
+rank, verify and emit commands on the real gfx942 BBS file above and compared
+the saved dry-run verification, dry-run delivery and direct `run --logic`
+reports with `cmp`. All three matched within each mode. SHA-256:
+
+- Planner default (then legacy): `a7d45f256c2881ec585da2801859df549122daa8046291b6047b8303682f4848`.
+- Explicit `--edit-id-scheme logic-row-v1`: `3d9d64a64b9e3171f7838c404af8ee2af5f657cf523f60057fdb24d4effb6484`.
+
+These are per-revision hashes, not cross-revision golden files: the planner
+records its revision in `projects/hipblaslt/tensilelite/tensilelite/OptGraph/enumerate.py:_source`.
+With only `--backend origami-analytical`, the same file still queued the GSU
+2→1 removal and two WGM 8→1 changes, despite four unavailable forecasts. The
+1→2 addition stayed excluded. Mock previews are not verification or evidence
+of benefit. The combined planner, product and fixed-roster CPU suite passed
+134 tests; four real-input cases ran separately. Pre-commit passed across
+all 25 owned files. Review R232 also replayed both modes at integration
+`faac5aef2ff`; R231 and R233 accepted the subsequent parser and receipt fixes.
+
+**Supplemental native CPU checks.** With `-O1 -fsanitize=address,undefined`
+and no disabled sanitizer checks, the new standalone overlay test and the
+Python CSV handoff passed with both GCC and AMD Clang. All 43 existing
+`projects/hipblaslt/clients/tests/src/tuning_store_test.cpp` tests passed
+under GCC's sanitizers. The extra AMD Clang ASan build of that existing
+suite aborted before tests on an alignment/ODR diagnostic for `.str.3`
+at `tuning_store_test.cpp:32`. Rebuilding the unmodified store and test from
+`e08c461685e` under the same flags reproduced the same pre-test diagnostic.
+Cause not established; no suppressions used. Normal AMD Clang tests and all
+three targeted consumer object builds succeeded.

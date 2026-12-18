@@ -98,6 +98,16 @@ def printed(command, elapsed):
         rotating_buffer=0,
         grouped_gemm=0,
         activation_type="none",
+        scaleA=1,
+        scaleB=1,
+        scaleC=0,
+        scaleD=0,
+        amaxD=0,
+        swizzle_a=0,
+        swizzle_b=0,
+        bias_vector=1,
+        bias_type="f32_r",
+        aux_type="f16_r",
         us=elapsed,
     )
     row["hipblaslt-Gflops"] = 2 * 2 * 5888 * 32768 / (elapsed * 1000)
@@ -301,6 +311,91 @@ def test_complete_listing_normalizes_suffix_but_not_a_different_symbol():
     )
 
 
+def echo(output, **fields):
+    lines = output.splitlines()
+    names = lines[0][4:].split(",")
+    values = lines[1].strip().split(",")
+    for name, value in fields.items():
+        values[names.index(name)] = str(value)
+    lines[1] = "    " + ",".join(values)
+    return "\n".join(lines) + "\n"
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "lda",
+        "ldb",
+        "ldc",
+        "ldd",
+        "stride_a",
+        "stride_b",
+        "stride_c",
+        "stride_d",
+        "bias_vector",
+        "bias_type",
+        "aux_type",
+        "scaleA",
+        "scaleB",
+        "scaleC",
+        "scaleD",
+        "swizzle_a",
+        "swizzle_b",
+        "amaxD",
+    ],
+)
+def test_wrong_echo_rejected_even_with_correct_identity_and_stages(field):
+    proposal, manifest = bench_case()
+    key = manifest["cases"][proposal["id"]]["key"]
+    stages = [sha256(b"kernel"), sha256(b"reduction helper")]
+    for command in bench_argv(proposal, key):
+        valid = printed(command, 10)
+        wrong = (
+            "bf16_r"
+            if field.endswith("_type")
+            else int(field in ("scaleC", "scaleD", "swizzle_a", "swizzle_b", "amaxD"))
+        )
+        changed = echo(valid, **{field: wrong})
+        assert changed != valid
+        with pytest.raises(SchemaError, match="bench problem mismatch"):
+            parse_timing(changed, command, "kernel", "0uExample", stage_digests=stages)
+
+
+def test_transposed_dense_echo_without_bias():
+    proposal, manifest = bench_case()
+    key = manifest["cases"][proposal["id"]]["key"]
+    key.update(
+        transA="T",
+        transB="T",
+        lda=32768,
+        ldb=5888,
+        bias_vector=0,
+        epilogue=1,
+        bias_type=2,
+        scaleA=0,
+        scaleB=0,
+        scaleA_format=0,
+        scaleB_format=0,
+    )
+    check_case(manifest["cases"][proposal["id"]], "gfx942", proposal)
+    command = bench_argv(proposal, key)[0]
+    output = echo(
+        printed(command, 10),
+        transA="T",
+        transB="T",
+        lda=32768,
+        ldb=5888,
+        bias_vector=0,
+        bias_type="f16_r",
+        scaleA=0,
+        scaleB=0,
+    )
+    assert key["stride_c"] == 0
+    assert parse_timing(output, command, "kernel", "0uExample") == 10
+    with pytest.raises(SchemaError, match="bench problem mismatch"):
+        parse_timing(echo(output, stride_c=0), command, "kernel", "0uExample")
+
+
 def test_resume_preserves_slots_and_rejects_changed_inputs(tmp_path, monkeypatch):
     proposal, manifest = bench_case()
     calls = []
@@ -450,6 +545,26 @@ def test_resume_binds_binary_and_manifest(tmp_path, monkeypatch):
     executable.write_bytes(b"second")
     with pytest.raises(SchemaError, match="inputs changed"):
         resume(manifest)
+    assert len(calls) == 10
+
+
+def test_damaged_samples_cannot_turn_a_loss_into_a_win(tmp_path, monkeypatch):
+    proposal, manifest = bench_case()
+    calls = []
+
+    def run(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(stdout=printed(command, 11 if "--splitk" in command else 10))
+
+    monkeypatch.setattr(subprocess, "run", run)
+    verifier = BenchVerifier(manifest, executable=sys.executable, checkpoint_dir=tmp_path)
+    assert verifier.verify(proposal)["decision"] == "loss"
+    path = tmp_path / (proposal["id"] + ".json")
+    receipt = decode(path.read_bytes())
+    receipt["samples"][1::2] = [9] * 5
+    path.write_bytes(encode(receipt))
+    with pytest.raises(SchemaError, match="checkpoint checksum"):
+        verifier.verify(proposal)
     assert len(calls) == 10
 
 

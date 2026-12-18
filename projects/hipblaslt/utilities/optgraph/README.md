@@ -85,6 +85,11 @@ of symbol digests must match instead. `solution_identity` removes only a termina
 command. This annotation is required for the edited arm and forbidden on the
 natural arm; echoed request fields alone do not prove application. All supplied
 identities must match, including the remaining solution name.
+The echoed leading dimensions, physical strides, bias and aux types, bias
+presence, four scale settings, activation, amax and swizzles must match the
+dense command. For `batch_count=1` the cache key has zero batch strides but
+the bench prints dense physical strides. See `clients/common/include/testing_matmul.hpp:argument_param`
+and `clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`.
 See `tensile_host.cpp:getKernelNameFromData,getSolutionNameFromData` and
 `clients/common/include/argument_model.hpp:log_solution_identity`. Private bench
 output is never copied into a report or checkpoint.
@@ -95,7 +100,9 @@ output is never copied into a report or checkpoint.
 separate report. `--hold-file PATH` pauses before the next invocation while the
 file exists (exit 4). Use the same arguments and checkpoint directory to resume.
 Each edit has an exclusive file lock. Persist the slot number **before** launch,
-then atomically replace the receipt with the result. An interrupted slot with
+then atomically replace the receipt with the result. A missing or invalid
+`checkpoint_sha256` over the state, including attempted slots and samples,
+refuses resume rather than trusting or repeating a measurement. An interrupted slot with
 unknown outcome is a terminal refusal, not permission to repeat it. Completed
 slots and refusals are not rerun. A changed executable digest, manifest, scored
 plan, lane, command, device record, noise floor, key or witness invalidates the
@@ -224,7 +231,8 @@ in `shared/origami/README.md`. With those on the import and executable paths:
 OPTGRAPH_SCORER="$SCORER" python -m pytest -q optgraph/tests/real_logic.py
 ```
 
-It runs two fresh CLI processes with different hash seeds over a shipped gfx942
+For both the planner default and explicit `logic-row-v1`, the test replays a
+saved report and runs fresh CLI processes with different hash seeds over a shipped gfx942
 logic file, compares report bytes and checks the error reports for invalid YAML.
 
 For the C++ store tests, use a fresh build directory (`$BUILD`) and the ROCm

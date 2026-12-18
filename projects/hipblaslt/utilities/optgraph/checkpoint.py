@@ -29,6 +29,10 @@ def save_record(path, state):
         os.close(folder)
 
 
+def save_checkpoint(path, state):
+    save_record(path, dict(state, checkpoint_sha256=sha256(encode(state))))
+
+
 @contextmanager
 def checkpoint(directory, identifier, binding, *, whole_pair=False):
     """One writer per edit, even if two processes request the same lane."""
@@ -55,6 +59,8 @@ def checkpoint(directory, identifier, binding, *, whole_pair=False):
         if path.exists():
             saved = decode(path.read_bytes())
             document(saved, "checkpoint", "binding_sha256 samples attempted pending failure")
+            checksum = saved.pop("checkpoint_sha256", None)
+            require(checksum == sha256(encode(saved)), "missing or invalid checkpoint checksum")
             require(saved["binding_sha256"] == state["binding_sha256"], "checkpoint inputs changed")
             samples = saved["samples"]
             require(
@@ -88,11 +94,11 @@ def checkpoint(directory, identifier, binding, *, whole_pair=False):
                     "invalid pending slot",
                 )
                 saved.update(pending=None, failure="interrupted slot: unknown outcome; no retry")
-                save_record(path, saved)
+                save_checkpoint(path, saved)
             elif saved["failure"] is None:
                 require(attempted == len(samples), "missing slot outcome")
                 if whole_pair and len(samples) < 2 * REPEATS:
                     saved["failure"] = "interrupted pair: no retry"
-                    save_record(path, saved)
+                    save_checkpoint(path, saved)
             state = saved
-        yield state, lambda: save_record(path, state)
+        yield state, lambda: save_checkpoint(path, state)
