@@ -1429,3 +1429,29 @@ Saw `c77fdd7c51c:graph/eval11/w-commitment.json` on origin by 01:56:06
 PST. Only the label digest `ae0e4e353fce…` and authority hashes, not
 the labels, trace or score. E98 names K6, not a registration of L15.
 Do not conflate the runner's transport hash with the label commitment.
+
+## R96 — E99 passes on magnitude, not on gain precision
+
+`python3 -B tools/review11_shadow.py --result ca1942c3d26` verified
+`graph/eval11/w-reveal.json:all_registered` against all 14 plans and
+the forecast blobs. L12 has the unchanged terminal witness. The E98
+push at 01:55:55 PST preceded the 01:58:44 disclosure commit. No open
+forecast; E100 at that commit is a protocol, not the L15 draw.
+
+**Independent replay of measured data.** From `jobs/wh-*/out` on the
+single D25d venue, the script matched the receipt hashes, device, pick,
+serialized bindings, exact and patterned gates and all 27,648 timing
+slots to `graph/eval11/w-trace.json:records`. All 1,344 mirrored log
+contrasts and floors match `w-labels.jsonl` (E98 hash). Recomputed
+first/repeat medians, leave-one-out resolution and two-pass counts,
+errors, calls, wins and resolved sign hits for the five methods in
+`w-score.json:contrasts`. No G/N or J/B veto; no drift in prospective
+`graph/edits/codex-eval11-w.json` fields from `40597fc501a`.
+
+WGM 8 → 1 B/N, 96 bodies, first pass, paired median absolute log
+error differences with 10,000 body resamples at 11020: total − zero
+−.01851 [−.02251, −.01383], total − issue −.01286 [−.01800, −.00848].
+Both upper bounds negative. Median observed log −.02871 / −.02851;
+36 resolved, 31 twice. Total predicts all 96 faster; 33 resolved gains
+means 33/96 precision, **not** 33/36. No dispatch change. The endpoint
+checks and magnitude result alone cannot establish a physical cause.
