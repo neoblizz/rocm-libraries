@@ -14,6 +14,26 @@ import subprocess
 OUT = Path('graph/codex-sweep12p')
 SESSION = Path('sessions/codex-sweep12p')
 NOTES = Path('notes/codex-sweep12p.md')
+DATA = Path.home() / 'pt-data/codex-sweep12p'
+
+
+def handoff(lines):
+    if len(lines) < 3:
+        raise ValueError('missing D32 exit clocks')
+    code, local = lines[0].split(' local=')
+    pool = lines[2].removeprefix('pool=')
+    if not code.startswith('exit=') or not code[5:].isdigit() or not lines[2].startswith('pool='):
+        raise ValueError('invalid D32 receipt')
+    end = datetime.fromisoformat(local)
+    if end.utcoffset() is None or datetime.fromisoformat(pool).utcoffset() is None:
+        raise ValueError('missing D32 clock zone')
+    return f'E1b {code} local={local} pool={pool}. H1 first.', end
+
+
+def check_priority(lines, published, now):
+    message, end = handoff(lines)
+    if message not in published or (now - end).total_seconds() < 361:
+        raise ValueError('publish D32 exit clocks and reserve six minutes for H1 before HOLD')
 
 
 def read(file):
@@ -32,8 +52,7 @@ def active(report):
     trace = read(trace_file)
     window = report['windows']
     assert window == trace['windows']
-    data = Path.home() / 'pt-data/codex-sweep12p'
-    source, = [file for file in data.glob(f'{panel}-timed[0-9]*/use.jsonl')
+    source, = [file for file in DATA.glob(f'{panel}-timed[0-9]*/use.jsonl')
                if sha256(file.read_bytes()).hexdigest() == window['use_sha256']]
     start = stamp(read(source.parent / 'release.json')['started'])
     end = stamp(trace['end']['ended'])
@@ -80,7 +99,7 @@ def checkpoint(panel, step, queue):
     window = report['windows']
     samples = active(report)
     start, end = (samples[key][11:23] for key in ('dispatch', 'end'))
-    utilization = (f"{latest} {start}–{end} PST: idle {window['idle_pct']:.2f}%, "
+    utilization = (f"{latest} {start}–{end} PST, {samples['lanes']} assigned lanes: idle {window['idle_pct']:.2f}%, "
                    f"mean busy {window['mean_busy_pct']:.2f}% ({samples['observations']} active lane samples).")
     from sweep12p.exposed import shares
     share = shares()
@@ -143,10 +162,12 @@ def checkpoint(panel, step, queue):
                f"D19: {report['D19']}. {coverage} {utilization}")
     heading = f'## {panel} {step} · {now:%H:%M:%S} PST'
     status = SESSION / 'STATUS.md'
-    status_lines = ['Phase: BENCH', 'Done: D18/D19, G3/D29/c, D31 ACK. E1b stopped after 16 at 18:03:43.974 pool UTC. ' + panel + ' ' + step + '.',
+    receipt = DATA / 'e1b-d32/exit'
+    message = handoff(receipt.read_text().splitlines())[0] if receipt.exists() else 'D32 pending; no HOLD. H1 first.'
+    status_lines = ['Phase: BENCH', f'Done: D18/D19, G3/D29/c, D31/D32 ACK. {panel} {step}.',
                     'Next: ' + queue, 'Blockers: Fresh supply and binding limits; no retuning.',
                     'Last-updated: ' + now.isoformat(), 'Summary:', coverage, utilization,
-                    f'{now:%H:%M} PST: {panel} {step}; latest revealed {latest}.', queue]
+                    message, queue]
     patch = ['*** Begin Patch', '*** Update File: ' + str(status), '@@',
              *('-' + line for line in status.read_text().splitlines()), *('+' + line for line in status_lines),
              '*** Update File: ' + str(NOTES), '@@', *(' ' + line for line in NOTES.read_text().splitlines()[-2:]),
@@ -157,12 +178,21 @@ def checkpoint(panel, step, queue):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('panel', help='panel or summary')
+    parser.add_argument('panel', help='panel, summary, handoff or check-priority')
     parser.add_argument('step', nargs='?', choices=['register', 'gate', 'freeze', 'seal', 'reveal'])
     parser.add_argument('queue', nargs='?')
     args = parser.parse_args()
     if args.panel == 'summary':
         print(json.dumps(summarize(), indent=2, sort_keys=True))
+    elif args.panel in ('handoff', 'check-priority'):
+        receipt = DATA / 'e1b-d32/exit'
+        if not receipt.is_file():
+            parser.error('D32 exit not yet recorded; no HOLD')
+        lines = receipt.read_text().splitlines()
+        if args.panel == 'check-priority':
+            published = subprocess.check_output(['git', 'show', f'origin/pt/codex-sweep12p:polymorphic-tensile/{SESSION}/STATUS.md'], text=True)
+            check_priority(lines, published, datetime.now().astimezone())
+        print(handoff(lines)[0])
     elif args.step and args.queue:
         checkpoint(args.panel, args.step, args.queue)
     else:

@@ -6,10 +6,26 @@ import json
 import pytest
 
 from sweep12p.d32 import STARTS, windows
+from sweep12p.receipt import check_priority, handoff
 
 
 def stamp(second):
     return datetime.fromtimestamp(second, timezone.utc).isoformat()
+
+
+@pytest.mark.parametrize('code', [0, 124])
+def test_h1_priority(code):
+    lines = [f'exit={code} local={stamp(100)}', 'timing 268..272', f'pool={stamp(47)}', 'no-HOLD', '272']
+    message, _ = handoff(lines)
+    assert stamp(100) in message and stamp(47) in message
+    now = datetime.fromisoformat(stamp(461))
+    check_priority(lines, message, now)
+    with pytest.raises(ValueError, match='six minutes'):
+        check_priority(lines, message, datetime.fromisoformat(stamp(460)))
+    with pytest.raises(ValueError, match='publish'):
+        check_priority(lines, 'E1b running', now)
+    with pytest.raises(ValueError):
+        handoff([*lines[:2], 'pool-unreachable'])
 
 
 def test_physical_brackets(tmp_path):

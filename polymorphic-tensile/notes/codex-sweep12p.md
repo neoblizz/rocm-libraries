@@ -1037,7 +1037,7 @@ records one GPU not idle, four readiness barrier failures. Both exit
 replaced, only blind3 admitted. P18 P1 improved magnitude vs zero, **not**
 gain selection: no resolved gains, recall undefined. The printed 0/0 is
 the numerator/denominator, not a rate. The utilization sample includes
-all eight devices, although timing used lanes 1–5. P18 exit 0 and HOLD
+only the five assigned devices (lanes 1–5). P18 exit 0 and HOLD
 absent by pool 18:11:36 UTC; D32 started 10:12:28 PST.
 
 P17: `tools/sweep12p/auxiliary.py:intake,serialize,route` consumes the
@@ -1094,3 +1094,24 @@ minutes for H1 unless its **post-E1b** status records completion or
 refusal earlier; the 10:16 refusal does not release this window. Defer
 P17 blind3 until clear, then reclose, gate, forecast, freeze and D13.
 No HOLD during E1b or the H1 priority window.
+
+### D32 handoff interlock · 2026-12-18T10:28:53-08:00
+
+Synced 60/272; no timing values read. After controller exit, copy the
+exact output of masked `python3 -B tools/sweep12p/receipt.py handoff`
+into STATUS Summary and push immediately. `tools/sweep12p/chunk.sh`
+now refuses P17 timed until the origin STATUS has those exit clocks and
+the six-minute H1 window has elapsed (plus one second for truncation).
+This conservatively reserves the whole slot even on an early H1 exit.
+`tools/sweep12p/receipt.py:checkpoint` retains the clocks across P17
+checkpoints instead of reporting the old 16-pair stop. Live no-receipt
+check refused as required. Masked sweep12p/eval12: 68 passed. Offline
+`perfwave9.trace:decode` replayed three P17 jobs with one launch on S
+and two on T each, ST pair order, lanes 4–6; no live admission implied.
+
+Correction to P18 telemetry scope above: `tools/perfwave9/worker.py:354`
+selects sensors by assigned GPU, and `tools/perfwave9/trace.py:windows`
+checks the sample width. P18: 302 observations × 5 lanes, 665 zeroes.
+Across P01–16 and P18, excluding SG2 and gaps, 136,633 lane samples,
+idle 20.89%, mean busy 37.18% (`tools/sweep12p/receipt.py:summarize`).
+These miss both utilization targets even during assigned windows.

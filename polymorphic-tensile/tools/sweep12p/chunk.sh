@@ -7,6 +7,9 @@ data="$HOME/pt-data/codex-sweep12p"
 tag="${2,,}-$1${3:-1}"
 remote=(ssh -o BatchMode=yes -- "${PT_POOL_HOST:?set primary pool alias}")
 if [[ $1 == timed ]]; then
+    if [[ $2 == P17 ]]; then
+        tools/cover11/cpu.sh python3 -B tools/sweep12p/receipt.py check-priority
+    fi
     seal=$(git log --diff-filter=A --format=%H -- "graph/codex-sweep12p/${2,,}-release.json")
     [[ $seal =~ ^[0-9a-f]{40}$ ]]
     stamp=$(git reflog --date=unix --format='%H %gD %gs' origin/pt/codex-sweep12p | awk -v pin="$seal" '$1==pin && /update by push$/ {split($2,x,/[{}]/); print x[2]}')
