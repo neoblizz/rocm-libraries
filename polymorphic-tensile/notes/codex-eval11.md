@@ -2897,3 +2897,14 @@ Push the receipt, graph edit and ptq freeze before dispatch. One D19
 suite under HOLD, ≤560 s on all eight GPUs; 26 fresh-process repeats
 after the all-primary barrier. No timing retry. P7 digest push before
 any reveal and fresh verification of every peer including K10, D24.
+
+## E105. L15 evaluator release [before timing]
+
+E104 command at `82d4d300239`: `graph/eval11/l15-release.json`
+`e563a03c3750…` ptq freeze, K10 `e05cc3d7c6a8…` projected on
+all 256 rows. `graph/edits/codex-eval11-l15.json` fixes the workspace
+edge and K4 path before measurement. **D19 now:** all eight on the
+primary MI300X pool after this push; run only once and release HOLD
+immediately. The E102 blind stage and E104 projected price proof are
+rechecked by `tools/eval11/timed.py:stage,check` and
+`tools/eval11/stream_release.py:contract` on the staged files.
