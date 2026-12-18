@@ -108,10 +108,11 @@ def test_same_increment_required_even_for_a_self_consistent_percentage():
         release.check_cycles(row, cycles, deltas, 1, 1, compose=True)
 
 
-def test_g_is_a_separate_freeze_and_previous_panels_are_not_launchable(tmp_path):
+def test_g_is_a_separate_freeze_and_measured_panels_are_not_launchable(tmp_path):
     assert timed.forecasts('G').keys() == {'G'}
     assert timed.forecasts('E') == timed.forecasts('F')
     assert timed.forecasts('E').keys() == {'E', 'F'}
-    for group in ('E', 'F'):
+    assert timed.ARCHIVED.keys() == timed.GATES.keys()
+    for group in ('E', 'F', 'G'):
         with pytest.raises(ValueError, match='already measured'):
             timed.stage(group, tmp_path / group)

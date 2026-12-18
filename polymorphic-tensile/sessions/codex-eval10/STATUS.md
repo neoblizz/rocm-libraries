@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: RESEARCH
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -30,17 +30,19 @@ Done:
 - E17: Verified peer 31ce5fd7317 on origin, pushed 17:47:41 PST. 1,512 unchanged-weight G charges, 113/128/128 movers. G receipt 6dd5ca220b78… frozen here, before timing. 89 tests passed; §12 qualitative prior-panel disclosure noted.
 - G release 36450bb0f45 on origin 17:49:28 PST; own 8-device availability check clear. Started g-run1 after staged snapshot verification.
 - E18: G passed on 500; 756+77 complete first-pass/replica checks, no drift. 93.508 s / 14.28% idle. Forced additions: M helps F2 but hurts Fp. 783 smoke tests passed in 114 s.
+- E19–22: S12 supplement and full decisions, all three private and public replays byte-identical, 92 focused and 786 smoke tests passed. E/F/G 1,394 incumbents, 15.90% direct idle over 182.513 s.
+- S17/D12 acknowledged: Panel L, strict GSU, G's nine arms, Fp minus F0 over all priced rows, seed 10034. E23 commits before draw.
 
 Next:
-- Publish S12 supplement and full tables. Replay public and private evidence; final tests, ledger and history.
+- Map gfx942 logic and runtime support through G, register L and unpriceable census, serialize, blind-gate, check peer by 19:50 PST. All timing before 20:30 PST.
 
 Blockers:
-- None. S13/D11 complete; no additional timing planned.
+- None. L only after an origin-verified forecast, pushed receipt and pool availability.
 
-Last-updated: 2026-12-17T17:53:17-08:00
+Last-updated: 2026-12-17T18:01:57-08:00
 
 Summary:
-G primary PASS: Fp−F0 −.061385 [−.072743,−.046488] on 500. 477/485 signs; gains 5/14; no enablement.
-G forced 1→4/8: refill helps F2 −.226/−.251; hurts Fp +.053/+.061. 1→2 refill on F2 inconclusive.
-G release 36450bb0f45 on origin 17:49:28, first batch after 17:50:18.012 PST. All locks free.
-Next: publication replay, S12 supplement, full tables, smoke and history.
+S17/D12 accepted: Panel L in progress. Expect graph/eval10/l-* with G-style ST, all nine arms, seed 10034.
+L forecast on origin by 19:50 or no timing. Census ships regardless. No L prices or timings.
+E/F/G: 1,394 kernels, 20 files per steering, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.
+Next: 304-CU library census, disjoint registration, packets and blind gates. 786 smoke tests passed.

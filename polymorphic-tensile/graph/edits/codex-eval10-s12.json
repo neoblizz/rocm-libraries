@@ -1,0 +1,420 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": [
+    "graph/eval10/e-labels.jsonl",
+    "graph/eval10/f-labels.jsonl",
+    "notes/codex-eval10.md E13/E14"
+  ],
+  "measured_delta": {
+    "E": {
+      "by_cell": {
+        "GA3/g1": {
+          "changed": 103,
+          "population": 128,
+          "refill": {
+            "contrast": "F2+GA3 minus F2",
+            "difference": -0.07583775325979047,
+            "draws": 10000,
+            "interval95": [
+              -0.11668408464064406,
+              -0.0032888604312677067
+            ],
+            "n": 103,
+            "seed": 10030,
+            "upper_below_zero": true
+          },
+          "status": "restricted, defined from predictions before labels"
+        },
+        "GA3/g2": {
+          "changed": 0,
+          "population": 128,
+          "refill": {
+            "contrast": "F2+GA3 minus F2",
+            "difference": null,
+            "draws": 0,
+            "interval95": null,
+            "n": 0,
+            "seed": 10030,
+            "upper_below_zero": null
+          },
+          "status": "M not exercised (0 by construction)"
+        },
+        "GA3/g4": {
+          "changed": 0,
+          "population": 128,
+          "refill": {
+            "contrast": "F2+GA3 minus F2",
+            "difference": null,
+            "draws": 0,
+            "interval95": null,
+            "n": 0,
+            "seed": 10030,
+            "upper_below_zero": null
+          },
+          "status": "M not exercised (0 by construction)"
+        },
+        "GA3/g8": {
+          "changed": 0,
+          "population": 122,
+          "refill": {
+            "contrast": "F2+GA3 minus F2",
+            "difference": null,
+            "draws": 0,
+            "interval95": null,
+            "n": 0,
+            "seed": 10030,
+            "upper_below_zero": null
+          },
+          "status": "M not exercised (0 by construction)"
+        }
+      },
+      "changed_in_plan_order": [
+        "pw9-07622bb12e621dc9",
+        "pw9-0c36151f5f4ffc4c",
+        "pw9-07511ca8b3bcc668",
+        "pw9-0d30b11ed22c2821",
+        "pw9-3ca13ea508f8dbca",
+        "pw9-43c358967eed00da",
+        "pw9-43fa0e69cd902e46",
+        "pw9-016d491aec25db2f",
+        "pw9-00efa98c25d4487a",
+        "pw9-0323ab8a5a7355d1",
+        "pw9-0fcb8d80bdc8913b",
+        "pw9-003ebf0efeabdc58",
+        "pw9-01ed5ea5b2ba1932",
+        "pw9-03be37324a6b3d15",
+        "pw9-0de4e4b8ee54b56c",
+        "pw9-0081dbd953f5eefe",
+        "pw9-00f7f80cfdaa61db",
+        "pw9-07a24ff1d5394dca",
+        "pw9-44a101f446da5c97",
+        "pw9-1d6da5a42fbfd707",
+        "pw9-07cd56647f6c62c1",
+        "pw9-af620733b3a52da5",
+        "pw9-00f2240d69272a5f",
+        "pw9-1503f3425f232e75",
+        "pw9-0022a22ff263b96a",
+        "pw9-027a7a5b754c7d49",
+        "pw9-05187059a1715afb",
+        "pw9-0ece53827d5eb49d",
+        "pw9-61ce7cf35d8616ee",
+        "pw9-02bacc1fceaae268",
+        "pw9-02bc82739bd0c5fc",
+        "pw9-08dfa39e5bf55224",
+        "pw9-1902746627749935",
+        "pw9-1c05699275c406d3",
+        "pw9-5a517a5ee474e3e1",
+        "pw9-8d289eac87a039f6",
+        "pw9-02c53435f482c955",
+        "pw9-051579590bba12e8",
+        "pw9-8008e0ef41064073",
+        "pw9-bdf144fbd19c77a7",
+        "pw9-2d790a4b829f58a8",
+        "pw9-002be2116ce519aa",
+        "pw9-04b7b939f4a4c006",
+        "pw9-05334b168e3f634f",
+        "pw9-0a0af33ab6ea921c",
+        "pw9-2c467d4a905f32f9",
+        "pw9-03c4510019395ec4",
+        "pw9-04229fea92e1dcdc",
+        "pw9-0ebe55a36873e33b",
+        "pw9-3f2c6eeefff1b2f5",
+        "pw9-22bc5e7f990aef7f",
+        "pw9-5bec9e35e3c8c7cb",
+        "pw9-00498ad7016cfb55",
+        "pw9-0263648ac73b24b0",
+        "pw9-00b86c9e99c37ac8",
+        "pw9-0550533256dd38fd",
+        "pw9-17bdb2ed350374ee",
+        "pw9-0157d75188bc04b0",
+        "pw9-021cf11eeece0e78",
+        "pw9-05e354e80bcb66f7",
+        "pw9-7f32d261ea8bb2be",
+        "pw9-12653f179f1eb985",
+        "pw9-0ac942a49d598ef3",
+        "pw9-eaf21f1ee957f4cb",
+        "pw9-02411eb868d718cb",
+        "pw9-0078fda51ba8f7ac",
+        "pw9-03387ac19e6861e3",
+        "pw9-04991b58c7cd3c75",
+        "pw9-0419b6366c8d7c88",
+        "pw9-05fbb99fca1e4d22",
+        "pw9-46e7993a216fa1aa",
+        "pw9-02b169777be09703",
+        "pw9-0490825235cf360a",
+        "pw9-1041dee207dfb52e",
+        "pw9-381e9638ec94e3ac",
+        "pw9-045b6cfc809c6b87",
+        "pw9-144013b4dd4dfd7f",
+        "pw9-a8053f00e72f4381",
+        "pw9-00dd7e3302f41ab3",
+        "pw9-0102e98f0c27b55c",
+        "pw9-067dad169c110c08",
+        "pw9-07f906905feb98ee",
+        "pw9-07630b915af2244c",
+        "pw9-31769cb8037db5cd",
+        "pw9-04dc239e87a58d23",
+        "pw9-0555e718a6277c0f",
+        "pw9-06a2f8da98009c86",
+        "pw9-0e66421923d4e253",
+        "pw9-cdaa35d1f85076dd",
+        "pw9-00270ec51e75c907",
+        "pw9-1256d82b24fb48e5",
+        "pw9-170752764dc4ffe9",
+        "pw9-17a96b80a058a2be",
+        "pw9-10d5e2a3da00a443",
+        "pw9-393238658768dfa9",
+        "pw9-5d72b37f61f46782",
+        "pw9-01aff7b064a12a7e",
+        "pw9-075ea0202393b528",
+        "pw9-15571e8934a65152",
+        "pw9-2c29c2b5e1dbb2cd",
+        "pw9-0155c5758e0b2958",
+        "pw9-07ab82fdba56a142",
+        "pw9-0acde7a46ef3a959"
+      ],
+      "forecast_sha256": "fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49",
+      "labels_sha256": "520809d125f882e3eb829e278cee265de8119cef6b3bb62fe8317824d884f756",
+      "restricted": {
+        "changed": 103,
+        "population": 506,
+        "refill": {
+          "contrast": "F2+GA3 minus F2",
+          "difference": -0.07583775325979047,
+          "draws": 10000,
+          "interval95": [
+            -0.11668408464064406,
+            -0.0032888604312677067
+          ],
+          "n": 103,
+          "seed": 10030,
+          "upper_below_zero": true
+        },
+        "status": "restricted, defined from predictions before labels"
+      },
+      "unchanged_full_panel": {
+        "contrast": "F2+GA3 minus F2",
+        "difference": -0.01192832777024444,
+        "draws": 10000,
+        "interval95": [
+          -0.02546557991485065,
+          -0.006604189013438617
+        ],
+        "n": 506,
+        "seed": 10030,
+        "upper_below_zero": true
+      }
+    },
+    "F": {
+      "by_cell": {
+        "batch/g1": {
+          "changed": 11,
+          "population": 20,
+          "refill": {
+            "contrast": "F2+M minus F2",
+            "difference": -0.034241578639225834,
+            "draws": 10000,
+            "interval95": [
+              -0.07419762575234357,
+              -0.01421944990647786
+            ],
+            "n": 11,
+            "seed": 10031,
+            "upper_below_zero": true
+          },
+          "status": "restricted, defined from predictions before labels"
+        },
+        "batch/g>1": {
+          "changed": 0,
+          "population": 0,
+          "refill": {
+            "contrast": "F2+M minus F2",
+            "difference": null,
+            "draws": 0,
+            "interval95": null,
+            "n": 0,
+            "seed": 10031,
+            "upper_below_zero": null
+          },
+          "status": "no observations"
+        },
+        "large/g1": {
+          "changed": 73,
+          "population": 91,
+          "refill": {
+            "contrast": "F2+M minus F2",
+            "difference": -0.0017307615742926385,
+            "draws": 10000,
+            "interval95": [
+              -0.02774920785642998,
+              0.011544381707918827
+            ],
+            "n": 73,
+            "seed": 10031,
+            "upper_below_zero": false
+          },
+          "status": "restricted, defined from predictions before labels"
+        },
+        "large/g>1": {
+          "changed": 0,
+          "population": 21,
+          "refill": {
+            "contrast": "F2+M minus F2",
+            "difference": null,
+            "draws": 0,
+            "interval95": null,
+            "n": 0,
+            "seed": 10031,
+            "upper_below_zero": null
+          },
+          "status": "M not exercised (0 by construction)"
+        }
+      },
+      "changed_in_plan_order": [
+        "pw10-0169256e315cfff7",
+        "pw10-08d8b1b7dbfad176",
+        "pw10-1db8b199deb9ba0e",
+        "pw10-4c872249d4498cfb",
+        "pw10-4cf29f56e611572c",
+        "pw10-5eb8b154e1acc3bf",
+        "pw10-71851125e2ece721",
+        "pw10-75d059192de7f0c3",
+        "pw10-a66bb49b8c93878e",
+        "pw10-c9e4e2d6413cbd89",
+        "pw10-fd4e42388d8678a3",
+        "pw10-05f2563b95a38604",
+        "pw10-0e5f185b7c60f198",
+        "pw10-1130747fa4cefe4b",
+        "pw10-157c85ad733cc435",
+        "pw10-1d429d2f4dc7fd47",
+        "pw10-1ec91dce811bd676",
+        "pw10-22533c7e77f1fd7e",
+        "pw10-232a86d253f9bb74",
+        "pw10-257a4f7857cfdfe9",
+        "pw10-27cffd272ee5fe5a",
+        "pw10-27f170943216b0f1",
+        "pw10-2895816a91b9ea27",
+        "pw10-2966888341e043fa",
+        "pw10-29c569a39f31db06",
+        "pw10-34e6dcf98c5efc9c",
+        "pw10-3c1a494abaf3c29f",
+        "pw10-3cc95593c055b2d7",
+        "pw10-3f68c8df1223d3c4",
+        "pw10-420a130d3703ac0b",
+        "pw10-42ff9ef4556afa7a",
+        "pw10-4bb58dd72f38f358",
+        "pw10-4c0b416ceaf6ad84",
+        "pw10-4fed4b22221efc55",
+        "pw10-56106761a3abc756",
+        "pw10-5680d54ce86b6865",
+        "pw10-57a3193a2bd7996a",
+        "pw10-5a66a0e914f3fd09",
+        "pw10-60d94763670fff59",
+        "pw10-61830bf1ab4ab55c",
+        "pw10-622942f882bafe84",
+        "pw10-64d7770ac414ff93",
+        "pw10-681ff6a9774be2e2",
+        "pw10-69471498f6198b58",
+        "pw10-6bffb23a58a6fe4b",
+        "pw10-6c4c51e10690f5d1",
+        "pw10-7537e29ea0beb36f",
+        "pw10-7559689ae891fea3",
+        "pw10-76ca4252625dbb05",
+        "pw10-7751d66c579bba04",
+        "pw10-78e00dec7867e04b",
+        "pw10-79ba9b52055ef94e",
+        "pw10-7a8005b74bcef4da",
+        "pw10-7ae93e512eddf34c",
+        "pw10-7f12a533068bfa59",
+        "pw10-8437b983c9238c7c",
+        "pw10-8957c8a55e16e8d2",
+        "pw10-89f5d2f643a0a9b0",
+        "pw10-8ae0d1382118bb1f",
+        "pw10-8fe7f2f2e1f7e8aa",
+        "pw10-90cc772cea64e2dd",
+        "pw10-9251909604bef756",
+        "pw10-95c540a80b20c881",
+        "pw10-98ccb57ef287c1d1",
+        "pw10-9a6bc9744f2ff6dc",
+        "pw10-a740b248fa08e8ca",
+        "pw10-afd12ac55a43b438",
+        "pw10-b3dabd8ae850ec90",
+        "pw10-b3e171e39cc5d189",
+        "pw10-b67dc1f76c40f7fd",
+        "pw10-b77199c48d38ee64",
+        "pw10-b900e5ffb089e23a",
+        "pw10-bb39115155e9a91b",
+        "pw10-c2a15aa3162e6fc3",
+        "pw10-c33a27a00f3de464",
+        "pw10-c3ff75d7c723ff70",
+        "pw10-c412bcf385d0416e",
+        "pw10-cd653ed71db9f065",
+        "pw10-d2b2b3623556f804",
+        "pw10-d75ddfb9251bdd79",
+        "pw10-e686995ac43166bc",
+        "pw10-ed164cdc762ec69b",
+        "pw10-ef446097d6d6f58c",
+        "pw10-fd224e90b7d3af06"
+      ],
+      "forecast_sha256": "bdd9ae3ff1827d43412f96bfb82a16b69b23302b5021fd15c6c15add08e1dc1e",
+      "labels_sha256": "e324ac2bcafd928497dce4bca723d6aea47c28aa3be38e1277128893eadd8ada",
+      "restricted": {
+        "changed": 84,
+        "population": 132,
+        "refill": {
+          "contrast": "F2+M minus F2",
+          "difference": -0.00736011755407015,
+          "draws": 10000,
+          "interval95": [
+            -0.026028481662765817,
+            0.010850539371934503
+          ],
+          "n": 84,
+          "seed": 10031,
+          "upper_below_zero": false
+        },
+        "status": "restricted, defined from predictions before labels"
+      },
+      "unchanged_full_panel": {
+        "contrast": "F2+M minus F2",
+        "difference": -0.004705629035477804,
+        "draws": 10000,
+        "interval95": [
+          -0.017243919393941598,
+          0.010027784215449781
+        ],
+        "n": 132,
+        "seed": 10031,
+        "upper_below_zero": false
+      }
+    }
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "SummationSplit",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "ops": {
+    "weight": "Replace F2 by F2 plus incremental main-frontier refill cost; no selection"
+  },
+  "predicted_delta": {
+    "files": [
+      "graph/eval10/e-release.json",
+      "graph/eval10/f-release.json"
+    ],
+    "path": "GlobalSplitU -> resident cohorts -> GRID_FILL -> TIME",
+    "support": "H(T) != H(S), H(g) = ceil(tiles*g/(304*CUOccupancy)); exactly the two prices differing",
+    "timing": "Forecast-only support. Steering specified S12 before E label publication, after local E score."
+  },
+  "recovery": {
+    "decision": "No enablement. Automatic removals exercise no refill term in these panels."
+  },
+  "regime": "S12, 750 W, strict USO1, incumbent GSU",
+  "schema": "eval10/refill/1",
+  "structural_changes": []
+}

@@ -2,6 +2,13 @@
 
 Paths below are relative to `polymorphic-tensile/` unless they start with `projects/` or `shared/`.
 
+**E/F/G readout, December 17, 2026.** Keep the incumbent split. E and F
+failed their prespecified magnitude tests (E12, E14). On 500 fresh GA3
+incumbents G confirmed the pressure clock with native reduction: median
+absolute log error fell from .19578 to .13440 (E18). Only 5 of its 14
+predicted wins were resolved wins. No method qualified in any cell.
+See E19–E22 for the refill test, decision tables, noise, cost and replay.
+
 ## E1. Contract before launch, December 17, 2026 [decision]
 
 **One edit, one pair per incumbent.** Replayed `tools/perfwave9/panel_e.py:draw`
@@ -573,3 +580,234 @@ which physical cost is already covered by Fp. These are separate cells
 on distinct incumbents, not a within-body 4 → 8 comparison. Per-body
 forecasts, measurements and costs: `graph/edits/codex-eval10-g.json`.
 S2 smoke at the release: 31 suites, 783 passed in 114 s.
+
+## E19. Where the refill weight can be tested [S12 supplement]
+
+`tools/eval10/refill.py:support,supplement` reconstructs the support from
+the registered geometry and the two frozen prices **before reading labels**.
+At split g, H(g) = ceil(tiles × g / (304 × CUOccupancy)). A price changes
+exactly when H changes. All 378 E and 21 F removals have automatic GSU,
+g × tiles ≤ 304 and H(S) = H(T) = 1. **M not exercised (0 by construction)**
+in those cells; a zero difference is not a failed transfer test. No
+observations at all for batch removals. `graph/edits/codex-eval10-s12.json`
+records the case IDs in plan order, all-row results and restricted tests
+with the original seeds. No revision of either released score. Timing of
+the amendment matters: prediction-defined before E label **publication**,
+after local E scoring, and before any F timing (E13–E14).
+
+Each entry is a difference of median absolute log errors [95% paired
+interval]. Negative favors the candidate. Cell tests are secondary.
+The first comparison is E's F2+GA3 or F's F2 against F0. The last two
+compare adding M to F2, first on the full cell, then only on changed
+prices. Sources: `graph/eval10/{e,f}-score.json:cells` and the S12 record
+at `measured_delta.{E,F}.by_cell`.
+
+| Panel, edit | n | Candidate − F0 | With M − F2 | Restricted: n, with M − F2 |
+|---|---:|---|---|---|
+| E 1 → 2 | 128 | +.01596 [−.04522, +.04926] | −.06069 [−.09544, −.01814] | 103, −.07584 [−.11668, −.00329] |
+| E 2 → 1 | 128 | −.06409 [−.08337, −.03020] | M not exercised | 0 |
+| E 4 → 1 | 128 | −.07594 [−.11848, −.00728] | M not exercised | 0 |
+| E 8 → 1 | 122 | +.14906 [+.08992, +.19872] | M not exercised | 0 |
+| F batch 1 → 2 | 20 | +.05378 [−.00293, +.12736] | −.03414 [−.05031, +.00317] | 11, −.03424 [−.07420, −.01422] |
+| F large 1 → 2 | 91 | +.02968 [+.00666, +.05322] | −.00087 [−.02063, +.01073] | 73, −.00173 [−.02775, +.01154] |
+| F large 2 → 1 | 21 | −.04680 [−.18912, −.01210] | M not exercised | 0 |
+
+**Interpretation.** The 11 batch additions do not establish a general
+GA2 effect; the 84-row restricted interval crosses zero. On fresh G, the
+113 comparable GA3 additions also have an inconclusive F2 refill result
+(E18). The forced interventions on G establish that adding the *same*
+weight can reduce error on F2 while increasing it on Fp. The observed
+improvement is relative to a specific bill, not a speedup of the kernel.
+
+## E20. Decision tables [measured]
+
+`graph/eval10/{e,f,g}-score.json:summaries.{all,primary}.methods` and
+`tools/eval10/score.py:audit_method,describe`. Error = median absolute log
+error; ρ = Spearman rank correlation. Signs are hits / resolved. Gains are
+resolved wins / **all** gain calls; >2 floors restricts that fraction to
+calls above the E1 threshold. A dash means no calls or undefined rank.
+The original stock and zero forecasts have no variation in the released
+comparisons (`{e,f,g}-release.json:rows,methods`). F's 132-row stock
+column includes the one conditional continuation after refusal (E10);
+stock-only excludes it. The other F methods retain all 132. G here is
+the 500-row primary, not the two forced interventions.
+
+| Panel | Arm | Error | ρ | Signs | Gains | >2 floors |
+|---|---|---:|---:|---:|---:|---:|
+| E | stock | .61007 | — | 0/499 | — | — |
+| E | ext | .23209 | .9227 | 495/499 | 2/7 | 2/5 |
+| E | F0 | .19911 | .9274 | 495/499 | 2/7 | 2/5 |
+| E | Fp | .14107 | .9342 | 495/499 | 2/9 | 2/8 |
+| E | F1 | .32437 | .8463 | 491/499 | 1/9 | 1/9 |
+| E | F2 | .26289 | .8623 | 491/499 | 1/9 | 1/9 |
+| E | F2+GA3 | .25096 | .8875 | 491/499 | 1/9 | 1/9 |
+| E | zero | .61007 | — | 0/499 | — | — |
+| F | stock-only (131) | .16390 | — | 0/117 | — | — |
+| F | stock + conditional | .16402 | — | 0/118 | — | — |
+| F | ext | .11607 | .6022 | 112/118 | 0/8 | 0/7 |
+| F | F0 | .11478 | .5802 | 111/118 | 0/9 | 0/8 |
+| F | Fp | .12650 | .5458 | 110/118 | 0/10 | 0/9 |
+| F | F1 | .12189 | .6330 | 112/118 | 0/8 | 0/7 |
+| F | F2 | .13990 | .6137 | 110/118 | 0/10 | 0/9 |
+| F | F2+M | .13519 | .6969 | 111/118 | 0/9 | 0/9 |
+| F | zero | .16402 | — | 0/118 | — | — |
+| G | stock | .39695 | — | 0/485 | — | — |
+| G | ext | .22373 | .9463 | 473/485 | 2/12 | 2/11 |
+| G | F0 | .19578 | .9508 | 473/485 | 2/12 | 2/11 |
+| G | Fp | .13440 | .9540 | 477/485 | 5/14 | 3/12 |
+| G | F1 | .29807 | .9381 | 474/485 | 1/8 | 1/8 |
+| G | F2 | .20718 | .9420 | 475/485 | 2/10 | 2/9 |
+| G | F2+GA3 | .20587 | .9482 | 475/485 | 2/10 | 2/9 |
+| G | Fp+M | .14092 | .9538 | 477/485 | 5/14 | 3/12 |
+| G | zero | .39695 | — | 0/485 | — | — |
+
+**F decomposition.** Fp − F0 +.01171 [+.00141, +.03424]; F2 − Fp
++.01340 [−.00857, +.02851] (`f-score.json:contrasts`). The pressure-only
+GA3 result is not a GA2 result. Under `summaries.R17_supported` (82),
+F2 vs F0 error is .14316 vs .10171, signs 72/74 and gains 0/2 for F2.
+On `native_fallback` (50), .13194 vs .13287, 38/44 and 0/8. Descriptive
+only. Likewise on novel typed macros (`summaries.new_macro`): E (63)
+.23544 vs .21002, 61/62 and 0/1; F (17) .10339 vs .10752, 13/15 and
+0/1; G primary (36) .08913 vs .08913, 35/35 and no gain calls. Compare
+each panel's primary candidate against F0, not a hindsight-selected arm.
+
+**S9.4 by exact cell.** `graph/eval10/{e,f,g}-score.json:cells.*`.
+Δ is the measured median latency change in percent (positive = slower),
+not prediction error. Show E's F2+GA3, F's F2 and G's Fp, including the
+forced cells separately. Max calls is the largest gain count of **any**
+arm in the cell. Not one reaches 20. Full per-arm precision, strong calls
+and `s94` decisions are in `cells.*.methods`; the separate F stock-only
+denominator is in `cells.*.stock_only`. No precision pooling across cells.
+
+| Cell | Δ % | Signs | Gains | Always slower signs | Max calls | S9.4 |
+|---|---:|---:|---:|---:|---:|---|
+| E 1 → 2 | +42.05 | 119/124 | 1/9 | 123/124 | 9 | No |
+| E 2 → 1 | +35.49 | 123/125 | — | 123/125 | 4 | No |
+| E 4 → 1 | +100.30 | 127/128 | — | 127/128 | 1 | No |
+| E 8 → 1 | +306.13 | 122/122 | — | 122/122 | 0 | No |
+| F batch 1 → 2 | +70.99 | 20/20 | — | 20/20 | 0 | No |
+| F batch g > 1 → 1 | — | — | — | — | 0 | No data |
+| F large 1 → 2 | +16.45 | 80/87 | 0/10 | 87/87 | 10 | No |
+| F large 2 → 1 | +2.84 | 10/11 | — | 10/11 | 0 | No |
+| G 1 → 2 | +10.29 | 121/121 | 2/6 | 119/121 | 10 | No |
+| G 2 → 1 | +34.18 | 114/121 | 3/6 | 113/121 | 6 | No |
+| G 4 → 1 | +102.02 | 127/127 | 0/1 | 127/127 | 1 | No |
+| G 8 → 1 | +298.66 | 115/116 | 0/1 | 116/116 | 1 | No |
+| G forced 1 → 4 | +162.33 | 123/128 | 0/4 | 127/128 | 8 | No |
+| G forced 1 → 8 | +191.71 | 128/128 | — | 128/128 | 13 | No |
+
+**Graph conclusion.** For this gfx942 GA3 regime, G supports using the
+pressure clock on the native bill to predict magnitude. Its path is
+`g-release.json:graph_paths.Fp` (L2 miss bytes per padded MFMA FLOP →
+clock → compute → overlap → time). This is a performance weight, not a
+new structural edge. `graph/edits/codex-eval10-{e,f,g,s12}.json` refers
+to existing `graph/graph-v2.json:nodes,edges`; the pressure input is in
+the backend path, not a `L2_MISS_BYTES` node in that graph. Leave the
+split edit off. High sign accuracy on mostly slower edits would give a
+misleading impression of the ability to identify wins. These panels
+establish neither a portable refill correction nor cross-architecture
+transfer. No product code, kernel selection or tuning change.
+
+## E21. Noise and suite cost [measured]
+
+`graph/eval10/{e,f,g}-score.json:noise,cells` and E1. Drift is the
+absolute log-ratio difference mapped back to percent. Counts show
+resolution using only the mirror gap, then adding the leave-one-out
+drift floor, then imposing the two-run rule. The G noise audit uses
+**all** 756 rows in its session; 485 of the 500 primary rows resolve.
+The first pass of every body still enters its magnitude test.
+
+| Panel | Repeats | Median / p90 drift | Mirror → floor → final | Below 3% confirmed / seen |
+|---|---:|---:|---:|---:|
+| E | 52 | .944% / 2.700% | 505 → 503 → 499 | 0/7 |
+| F | 15 | .843% / 2.227% | 126 → 126 → 118 | 0/14 |
+| G | 77 | .707% / 2.536% | 747 → 747 → 741 | 0/13 |
+
+`tools/perfwave9/worker.py:pool`, `tools/perfwave9/trace.py:windows` and
+`graph/eval10/{e,f,g}-trace.json:start,end,batches,windows,ledger`.
+All eight direct preflight and post-run busy readings were zero for each
+session. Idle below counts zero-busy device readings in the dispatch to
+end interval, not 100% minus average busy. The raw `use.jsonl` streams
+are bound by `windows.use_sha256`. Wall times do not include blind gates,
+builds, publication, transfers or time between sessions.
+
+| Panel | Batches | Pairs + repeats | Suite / incl. acquisition, s | Zero / sampled | Idle |
+|---|---:|---:|---:|---:|---:|
+| E | 52 | 506 + 52 | 60.007 / 63.433 | 805/4,688 | 17.17% |
+| F | 24 | 132 + 15 | 28.998 / 32.073 | 418/2,264 | 18.46% |
+| G | 70 | 756 + 77 | 93.508 / 96.956 | 1,043/7,304 | 14.28% |
+| Resources only | 146 | 1,394 + 144 | 182.513 / 192.462 | 2,266/14,256 | 15.90% |
+
+1,394 distinct first-pass UIDs, bodies and problems across the three
+`*-labels.jsonl` files. 12,304 clean timed-suite pattern checks. No pooled
+prediction score. For process context, `notes/codex-perfwave9.md:P18`
+reported 17.18% and 615.19 s over eight different suites; workload and
+pair counts differ, so this is not a throughput comparison.
+
+The coarser `ptq` brackets showed all eight available at both ends of
+each run. Of the periodic probes, 12/6/20 respectively failed with
+`unknown KFD ownership` (`orchestration/ptpool.sh:probe`, private
+`{e,f,g}-run1.log`, counts match `end.missed_pool_samples`). Cause not
+inferred. No failed locked preflight in these timed sessions. All
+direct samples have eight readings. Use the direct idle figures; do
+not interpolate the failed probes or combine the two sampling methods.
+
+## E22. Replay [CPU only]
+
+From `polymorphic-tensile/` with this branch's Git history, use the
+workstation S2 mask. `tools/eval10/report.py:inputs,publish` regenerates
+labels, scores and edits from the published traces and receipts. All
+three and the S12 supplement replayed byte-for-byte without `--write`.
+`tools/eval10/timed.py:ARCHIVED,stage` pins all measurement snapshots
+and rejects restaging. Do **not** relaunch these panels.
+
+```sh
+export PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+masked() { unshare -rm sh -c 'mount --bind /dev/null /dev/dxg && exec "$@"' sh "$@"; }
+for panel in E F G; do
+    orchestration/bin/ptq check-frozen "graph/eval10/${panel,,}-release.json"
+    masked python3 -B -m eval10.report "$panel"
+done
+masked python3 -B -m eval10.refill
+masked python3 -B -m pytest -q -p no:cacheprovider tools/eval10 tools/perfwave9
+masked orchestration/bin/ptgate smoke
+```
+
+For the independent transcript replay use the private data directory,
+the E5 build digest log and the frozen peer objects reachable from
+`origin/pt/codex-ga3-10`. `tools/eval10/audit.py:collect` rechecks the
+receipts via `tools/eval10/release.py:validate`, then the pool ledger,
+transcripts, metadata, ordering and clock brackets. The three blind
+admissions and the three timed traces also replayed byte-for-byte.
+
+```sh
+data="$HOME/pt-data/codex-eval10"
+masked python3 -B -m eval10.gate audit "$data/blind2" --panel E
+masked python3 -B -m eval10.gate audit "$data/f-blind1" --panel F
+masked python3 -B -m eval10.gate audit "$data/g-blind1" --panel G
+for panel in E F G; do
+    masked python3 -B -m eval10.audit "$panel" "$data/${panel,,}-run1"
+done
+```
+
+92 focused tests passed and Ruff was clean. Masked smoke: 31 suites,
+786 passed in 127 s. No changes to the forecast, registration or labels.
+
+## E23. S17/D12 library coverage [decision before drawing L]
+
+`68779f1ae36:notes/claude-steer-10.md:S17` extends this evaluation to
+Panel L. Keep E1 strict S → T, one pair on the same incumbent: automatic
+g → 1, or 1 → 2 at g = 1. No tuning. Exclude through G. Census the
+gfx942 logic population, including CU variants but not measuring those.
+Stratify the 304-CU scope by dtype × layout × macro-tile class × size
+class; prioritize a first incumbent per file and stratum over repeats,
+cap about 1,000 timed rows. Publish gaps with reasons even if untimed.
+
+**Primary:** on all priced L incumbents, Fp minus F0, E1 procedure with
+seed **10034**. Same nine frozen arms as G, no new weights. Secondaries
+by GA mode × direction, dtype, layout and size class; repeat E1 floors
+and decision audit. Publish registration, serialized packets and blind
+gates before verifying the peer forecast and issuing a separate release.
+No L timing unless the forecast is on origin by **19:50 PST**; all timing
+must finish before **20:30 PST**, December 17. The builder's exposed-G
+clock check is separate from this evaluation.

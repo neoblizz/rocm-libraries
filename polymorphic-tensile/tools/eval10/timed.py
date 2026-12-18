@@ -20,7 +20,9 @@ OWN = 'origin/pt/codex-eval10'
 PEER = 'origin/pt/codex-ga3-10'
 REGISTRY = 'polymorphic-tensile/orchestration/ledger/frozen.json'
 FORECASTS = {group: f'polymorphic-tensile/graph/ga3-10/held-{group.lower()}.json' for group in gate.PANELS}
-ARCHIVED = {'E': 'ccb1fd674158360414f162cacf345bb8b18bf73e', 'F': '96010590473c0a0f762a222fd16d9bc1f686bf79'}
+ARCHIVED = {'E': 'ccb1fd674158360414f162cacf345bb8b18bf73e',
+            'F': '96010590473c0a0f762a222fd16d9bc1f686bf79',
+            'G': '36450bb0f45a2b247ee3892349385d02575aaaf4'}
 GATES = {'E': 'f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8',
          'F': 'eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462',
          'G': '52362dbc38caa116c08d501bd18d7f31a10fffd76b32db06cbb1f55204b9faa7'}
