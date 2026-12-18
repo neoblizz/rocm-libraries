@@ -1,6 +1,7 @@
 Phase: AUTO-GSU
 
 Done
+- E3 initial audit: eval12.history.history reproduced the checked 171,128-entry catalog and 5,021 E4 reservations are available. The default directories have 368 files. A d8f0a96013f and C db4c5c93fbe are available for masked structural checks.
 - ACK R261 and 13:25:36 E3 assignment. R260 follow-up passed at A d8f0a96013f: 8/8 raw -1 E2 keys produce GSU 2 → 1, correct marker and workspace, numeric unvalidated Formocast predictions identical to the frozen controls; analytical abstains. Old reader priced 0/8. No device work.
 - ACK R260 confirmation 13:21:29 and integration 13:22:04: steering merged 9946b06f8a9 at 9bab9e67132. Merged 576edb032b6 at 8c5f2a0e492; Origami identical to 4539530d2a8. Four real CLI cases passed again.
 - Masked stable-ID probe: changed only derived evidence in 214 malformed variants of the same GSU 2 → 1 request. Both backends refused every variant, and the original result reproduced after restoring evidence.
@@ -25,12 +26,12 @@ Next
 - E3 CPU-only preparation: audit all historical UID/kernel exposures and Formocast provenance; report infeasibility by 14:30 if necessary. Count eligible gfx942 exact keys, draft preregistration and freeze a score-blind sample if the gate permits, by 15:15. No E3 scoring or timing before freeze.
 
 Blockers
-- AutoGSU reader complete. Investigating historical identity coverage and whether a Formocast fit roster exists for E3.
+- E3 **not feasible as a certified holdout against unknown upstream Formocast fit sets**. No project fit was used by this reader. Upstream 1c10e07a1b34 describes cache-hit refinement against profiler measurements without a UID/kernel list. PRs 4907 and 6058 describe BBS experiments, not a complete fit manifest. The gfx942 constants are an opaque 232-byte table (formocast_simulator.cpp:getHardwareConstants). Continuing the project-disjoint audit and score-blind draft. Steering must bound the claim before any run.
 
-Last-updated: 2026-12-18T13:26:39-08:00
+Last-updated: 2026-12-18T13:30:07-08:00
 
 Summary:
-R260 follow-up passed: A d8f0a96013f + B priced all 8 E2 keys without specialization.
-All 8 predictions equal frozen controls; no GPU work. ACK R261 and 13:25:36.
-E3 CPU preparation active: provenance and disjoint exclusions first.
-No E3 scores before a sample freeze; feasibility by 14:30, draft by 15:15.
+E3 not feasible for an upstream-fit-disjoint claim: no kernel-level Formocast fit roster.
+No project fit by B. 1c10e07a1b34 mentions measurements but does not identify the kernels.
+Continuing phase <=12 disjoint census and conditional preregistration. No E3 scores.
+R260 passed: 8/8 unspecialized E2 removals priced with A d8f0a96013f. CPU only.
