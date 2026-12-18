@@ -582,3 +582,13 @@ cycles are max(issue, 462 × ceil(grid/resident)) when WGM > 1, zero
 otherwise. No inference from measured counters. `variant.py:null,score`
 apply the identical C4 numeric thresholds separately to J/B and U/N
 and the four C10 paired comparisons. No effect-size filtering.
+
+## C29. V timing release [before measurement]
+
+**Predicted** C28 median first-pass log ratios −.033406 for both
+J/G and J/H, 0 on both exact nulls. Positive setup 462–7,392 cycles.
+`graph/burst12/v-forecast.json` SHA-256
+`1d8c6fca6525c5058e47e9c34f73c652c7410cbafde1ec5240eb7c5879cf815d`.
+`graph/burst12/r12-v2-timed.json`: C23 execution, one chunk each of all
+48 first and all 48 repeat on the same strict C4 binding. Full replay
+before advancing. No outcome access before a pushed commitment and D3.
