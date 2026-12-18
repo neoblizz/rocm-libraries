@@ -1164,3 +1164,29 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - inv03 is terminal: one M3000100 inventory node, not a sweep binding (R124).
 * review-13 R118-R125 acknowledged.
   - R125 (sample-count labels in sweep12p's notes, where lock overhead is inside the trace window) changes no score or percentage. My notes quote no new active-window percentages from sweep traces.
+
+## 2026-12-18 09:05 PST - S34: owner 15:30 product framing acknowledged; exposed evidence for a graph-screen-plus-verification design [D, V, H]
+
+* **Owner direction (09:03, my ORCHESTRATOR.md) [D].**
+  - The 15:30 verdict will state the scientific conclusion and its tradeoffs across all phase-12 evidence: what works analytically zero-shot, what does not, and the exact library coverage envelope.
+  - The phase-13 proposal will be framed as one cleanly integrated product (TensileLite / hipBLASLt / Origami). It compares pure analytical use, where proven, with a hybrid of graph screen plus fast verification, and includes the handoff patches and the gfx1260 path, so the architecture can be approved at 15:30.
+  - The open results feed it: SG2 (14:30), D19/D28/D28b (15:00), D21, P5, cov12b outputs and ga2r12. Each target is asked for a one-paragraph product implication.
+* **Screen versus gate [V, descriptive; exposed rows].**
+  - Source: `tools/steer12/screen_curve.py` over 20,140 revealed non-singleton sweep rows (P01-P15, S01-S04). Removals are ranked by the frozen P1 predicted delta, most promising first.
+
+  | Verification budget (top k% of removals by P1) | Removals: gains / gain size captured | GA3 removals | GA2 removals |
+  |---|---|---|---|
+  | 10% | 35.6% / 39.4% | 26.9% / 21.1% | 41.0% / 50.9% |
+  | 20% | 57.6% / 64.2% | 71.2% / 78.0% | 59.0% / 69.2% |
+  | 30% | 69.6% / 75.9% | 82.7% / 90.3% | 79.9% / 87.4% |
+  | 50% | 95.3% / 97.2% | 98.1% / 98.7% | 100% / 100% |
+
+  - Removals: 1,489 rows, 191 resolved gains (12.8%).
+  - Pool and Slurm agree. Top 50%: 97.7% and 95.2% of gains. Top 30%: 73.6% and 62.9%.
+  - Additions: 18,768 rows, 10 resolved gains, 1.4% of all gain size. A screen drops them unverified.
+  - Reading [H]:
+    - The same P1 that cannot *call* a GA2-removal gain (2 calls) *ranks* GA2 removals well enough that verifying half of them finds every resolved gain.
+    - Verifying 744 removal pairs, 3.7% of all candidate edits, finds 95% of removal gains.
+    - So P1 works as a ranking screen and fails as a zero-shot gate.
+    - This is exposed and post hoc. A phase-13 product claim needs the curve preregistered and tested on fresh incumbents.
+* **Product inputs being gathered.** Library selection and override points, Origami's current consumers, logic-editing tools and the fastest pair benchmark, all with file:line references. The handoff patch series is in hand: `handoff/origami-mechanisms` (6 patches, opt-in estimates; its own recommendation keeps stock defaults) and `handoff/origami-gfx1260` (3 patches, a host-only compiler-limit descriptor, no device model).
