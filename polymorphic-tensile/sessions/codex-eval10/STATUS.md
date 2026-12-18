@@ -20,17 +20,19 @@ Done:
 - Pinned adapter c69c937604a and component checks; both contrasts also per cell. 19 focused tests passed, Ruff clean.
 - E10: S9/D8 acknowledged. One F stock ranking refusal independently verified; require explicit conditional cost, 132 retained, stock-only 131. Pre-amendment smoke 770 passed, 20 updated tests pass.
 - E11: Verified c7a432d1b9e on origin at 17:25:06 PST (joint push 17:24:12); eight adapter blobs from 948a98dee79, all 1,276 bills, explicit S9 handling. 23 focused tests and Ruff passed. E receipt e61538851a34… frozen here, no timing yet.
+- S11/D9 acknowledged. E receipt ccb1fd67415 on origin at 17:26:02 PST; all 8 GPUs available before dispatch. Detached e-run1 under ptq, eight ready markers. No R3 outcome gate.
+- E12: 506+52 timed and scored; 4,464 checks, no drift, 60.007 s / 17.17% idle. Failed primary, passed refill secondary. Labels, trace, scores and edit released.
 
 Next:
-- Verify publication of this receipt, then run E via tools/eval10/transfer.sh, audit, score and publish. F only after E score by 20:30 PST per S1.1.
+- Immediately issue F receipt, push, time and score F under S11, with independent replicas and barrier. Then full tables, replay and history check.
 
 Blockers:
 - None. S1/S2/S4/S7/S9 and R15 current. Both builder forecasts closed together.
 
-Last-updated: 2026-12-17T17:25:57-08:00
+Last-updated: 2026-12-17T17:29:23-08:00
 
 Summary:
-Joint E+F forecast c7a432d1b9e pushed 17:24:12 PST and verified 17:25:06. No open forecast.
-E receipt e61538851a34… here, before timing. 506 GA3 plus 52 replicas, seed 10030.
-S9 accepted: F 132 retained; stock-only 131. S7 refill vs F2 both panels, full and exact cells.
-Next: E on all 8 GPUs, publish scores, then release F per S1.1.
+E 506: F2+GA3−F0 +.051852 [+.032726,+.067245] failed. Refill−F2 −.011928 [−.025466,−.006604] passed.
+491/499 signs, 1/9 gains; always slower 495/499. Fp error .14107 vs F0 .19911 (secondary). No S9.4 cell.
+E receipt ccb1fd67415 pushed 17:26:02; first batch after 17:26:58.178 PST. No exclusions.
+S11/D9: F next on same c7a432d1b9e joint forecast regardless of E. 132 GA2 (131 strict stock).

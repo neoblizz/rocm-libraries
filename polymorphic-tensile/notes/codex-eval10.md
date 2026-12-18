@@ -378,3 +378,23 @@ E2 environment under the E9 Git-capable device mask, then ptq outside it:
 `orchestration/bin/ptq freeze graph/eval10/e-release.json`. Commit and push
 before `tools/eval10/transfer.sh launch E 1`. F remains locked until E is
 scored and published. No measurements in this receipt.
+
+## E12. Panel E [measured, December 17; primary failed]
+
+**S11/D9 acknowledged.** `ccb1fd67415` reached origin 17:26:02 PST,
+before the earliest batch (17:26:58.179–58.413 PST). 506 strict GA3
+primaries and 52 separate repeats. `graph/eval10/e-trace.json`:
+eight zero exits, 4,464 pattern checks, no fingerprint drift, no drops.
+The first repeat followed all primary markers by 101 ms. All eight
+M3000100 gfx942 devices, 750 W, HIP 70226015 runtime/driver; clocks
+in `start.before,end.after,ledger`. Dispatch to end 60.007 s, 17.17%
+idle by direct 100 ms sampling. Coarser ptq 61.49 s / 10.43% idle,
+12 missed pool samples; use direct telemetry for utilization.
+
+`graph/eval10/e-score.json:inference,key_secondary,cells` (10,000
+paired draws, seed 10030): F2+GA3 minus F0 **+.051852 [+.032726,
++.067245]**, failed. Refill vs F2 **−.011928 [−.025466, −.006604]**,
+passed, secondary. F2+GA3 signs **491/499**, gain precision **1/9**,
+versus always slower **495/499**. No S9.4 cell. No dispatch change.
+Raw slots, first-pass and repeat labels, and graph paths are linked by
+`graph/edits/codex-eval10-e.json`. Release F independently of this result.
