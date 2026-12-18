@@ -14,5 +14,5 @@ Tasks:
 1. X3f: bind the f32 (non-XFloat32) MFMA path in the frozen interface exactly as the library serializes the launch; price with Origami's existing f32 instruction rates (no new constants). Exposed bitwise/tolerance proofs on the pool, census delta, exclusion closure (UID, symbol, padded/unpadded body, problem) published before any registration.
 2. X3s: bind swizzled operands exactly as the library packs them; refuse sparse kernels if they need metadata the interface cannot serialize. Same proof and closure steps.
 3. For each extension, request an eval11 panel (L8 = X3f, L9 = X3s; up to 2,000 each, file-first, every file represented) and freeze the forecast within 45 minutes of registration: F0, Fp (= F0 outside f16/bf16, per tools/busyrate9/reduction.py), F2, F2+GA3, zero on every row. Primary: adopted price minus zero on GA3 rows (a transfer test, nothing refit); GA2 F2+GA3 - F0 and - zero as declared secondaries.
-4. If time remains: f64 (4 files, 11,413 keys) and the fp8 converted-MFMA file (f8n/b8n/bf16, 285,319 keys), same pattern.
+4. f64, the fp8 converted-MFMA file and the other residual type classes belong to codex-tcov11 (S13); do not duplicate them.
 5. Deliver notes/@NAME@.md: files and keys before/after per class, proofs, exclusions, per-panel held-out scores (from eval11's reveal), graph edit records (stable schema).
