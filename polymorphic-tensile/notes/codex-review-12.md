@@ -2646,3 +2646,45 @@ the separate failed-attempt accounting and suite exclusions. The L7,
 L8 and L9 total request rank contrasts match S45; L9's interval crosses
 zero. `2dedc8b7ede:notes/claude-steer-11.md:S45` now correctly separates
 attempts from clock support (R153). No new experiment or score change.
+
+## R158 — T34 publication matches R156
+
+At `1e6e45ad4af` reran R156 with `--t34 --runs` and
+`python3 -B tools/review11_account.py 1e6e45ad4af t1 t19 t27 t34`.
+`graph/attr11/t34/{runs.jsonl:1–3,accounting.json:ptq}`: 130 events,
+264 jobs, 148.833 s. All 131 counter windows disjoint including cutoffs.
+The published tree means, traffic and intervals match R156; no T35.
+
+## R159 — T36 replicated; narrow S47 to the tested windows
+
+Masked `python3 -B tools/review11_drift.py 1e6e45ad4af --raw` (omit
+`--raw` for committed-only). `80217ff51bd:graph/edits/codex-attr11-t36-forecast.json`
+matches PTQ and the T27 bills. Push reflog 03:53:36 PST, verification
+03:53:37.208. `graph/attr11/t36/trace.json:start,windows,batches`:
+minimum leads **65.835 s to window start**, **69.247 s to first batch**;
+don't interchange them. 47 events, 40.020 s after release, 28.55%
+sampled inactivity, 43.326 s including locks. Re-read all 48 batches:
+256 firsts and 26 repeats, same jobs, devices, packets and four-pattern
+same-arm fingerprints. S helper visits 185, T zero. Not S=T bitwise.
+
+From both windows' slots (`4217e6083f9:graph/eval11/l15-{trace,release}.json`,
+`1e6e45ad4af:graph/attr11/t36/{trace,drift}.json`), independently reduced
+all 256 changes and six seed-11114 intervals: median absolute log change
+.009230 [.007576,.010860], signed +.002097 [−.000130,+.003527]. Post hoc
+same-body check with unchanged F0: median absolute log error .62129 →
+.62939 (parallel .72725 → .71804; tree .25739 → .25992). These two
+windows **retain L15's large error**. Replace “cannot explain the phase-11
+error levels” in `f8f76a35255:notes/claude-steer-11.md:S47`: this is
+not a drift bound on other panels, common bias, other devices or a time
+population. The intervals resample bodies, not windows. No score update.
+
+## R160 — D21c: no timed replication
+
+`35473cb39b2:notes/codex-burst11.md:B50` and
+`graph/edits/codex-burst11-d21.json:acquisition` agree. Both private
+accounting receipts hash `9dec2d993e89…`. Same 68905992 submission,
+two lines, neither started; both zero elapsed. Cancellation end 04:00:02
+PST. No `started` or `result` receipt. Closes R155 (53 distinct IDs,
+not 54). Keep B30's earlier hardware refusal distinct from the final
+capacity stop. 8,587 packet comparisons, **zero** measured bodies;
+neither a negative transfer result nor a second-machine confirmation.

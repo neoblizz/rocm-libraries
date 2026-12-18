@@ -164,8 +164,8 @@ def withdrawal(disclosed, registry, witnesses):
                 'retired panel used')
 
 
-def transcripts(revision, panel, prefix, folder):
-    trace = pool_audit(revision, prefix + 'trace.json', folder)
+def transcripts(revision, panel, prefix, folder, *, replay=None):
+    trace = pool_audit(*(replay or (revision, prefix + 'trace.json')), folder)
     jobs = json.loads(blob(revision, prefix + 'jobs.json'))['jobs']
     if panel == 'L15':
         packets = json.loads(blob(revision, prefix + 'packets.json'))
@@ -202,6 +202,7 @@ def transcripts(revision, panel, prefix, folder):
         require(next(stream, None) is None, name)
     print(panel, 'raw transcripts verified', len(trace['batches']), len(trace['rows']), len(trace['replicates']),
           'helper visits', dict(visits))
+    return trace
 
 
 def workstation(frame, labels, blind, trace, revision, prefix):
