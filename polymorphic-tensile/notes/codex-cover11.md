@@ -588,3 +588,17 @@ schema `cover11/fp8-array-rates/1`: `fills`, `pressure_knots`, `profiles`
 (`pressure`, `ghz` in fill order), `coverage`, `receipt_sha256` of the
 pool ledger, `receipt`, `power_cap_w`, `sku`, `clocks`, `gpus` and audit
 data. Aim to publish before L4 registration. No profile if validation fails.
+
+## C15. X1e and source-to-serialized boundary
+
+**Before dispatch.** C6 commands, tag x1e, proof5, four remaining triples.
+23 exposed texts (15 GA2, 8 GA3), 16 files, 61 packets matched. Require
+184 checks. Jobs SHA-256 `fe68798cb9cefe421ab70d029b10c1632366f05ca833c0cbd4807ff1b08e6704`.
+`tools/cover11/cpu.sh python3 -m cover11.price x1e` at `d711bbb93e6`
+priced all 46 exposed endpoints, rows SHA-256 `a840222761ca…`.
+
+**Refusal retained.** `tools/cover11/inventory.py:schedule` rejects two
+TypeFFR TN indices, 3819 and 3826, at the XCC-group guard (serialized
+`workGroupMappingXCCGroup=304`, not the required −1). They serve 3 and 5
+keys respectively. They remain in serialized coverage, not in the L3
+eligible population. No selection of replacements.
