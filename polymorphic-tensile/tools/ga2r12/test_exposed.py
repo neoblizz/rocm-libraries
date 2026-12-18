@@ -4,7 +4,8 @@ from math import log
 
 import pytest
 
-from ga2r12 import arms, bounds, exposed
+from ga2r12 import arms, bounds, decision, exposed, probe
+from graph_origami.evidence import parse, verified
 
 
 def test_charge_is_replacement_not_addition():
@@ -68,6 +69,21 @@ def test_sign_denominators_and_matched_rows():
 def test_exposed_only():
     with pytest.raises(ValueError):
         exposed.load('pool', 'P99')
+
+
+def test_clock_and_post_require_independent_support():
+    sites = parse(verified(exposed.OUT / 'h0.json', probe.H0))['sites']
+    assert decision.qualify(sites, True)['choice'] == 'C'
+    assert decision.qualify(sites, False)['choice'] == 'B'
+    with pytest.raises(ValueError, match='missing H1'):
+        decision.qualify(sites, None)
+    joint = sites['slurm']['support']['AB']['methods']
+    joint['C']['absolute'] = joint['B']['absolute']
+    assert decision.qualify(sites, True)['choice'] == 'B'
+    eligible = sites['pool']['matched']['B']['methods']
+    eligible['B']['net'] = eligible['P1']['net'] - 1
+    with pytest.raises(ValueError, match='clock premise'):
+        decision.qualify(sites, True)
 
 
 def test_limit_distinguishes_shared_and_independent_endpoints():

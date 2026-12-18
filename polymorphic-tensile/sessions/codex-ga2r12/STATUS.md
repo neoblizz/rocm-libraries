@@ -17,13 +17,14 @@ Done:
 - Merged current base e08c461685e; verified shared freeze registry is the exact union. Original probe remains staged.
 - ACK 10:08 D31: H1 may coexist with E1b from 10:15, no HOLD creation or GPU 0. P18 and P17 timed windows deferred.
 - Staged binary and pin match; no prior acquisition. Numeric UID guard and X1 plan contract: 46 masked tests + Ruff passed.
+- ACK 10:11 D32 supersedes queue order: P18 first, then H1 alongside E1b continuation. Decision gates encoded; 47 tests passed.
 Next:
-- Check HOLD, space, both clocks and exclusive lane 2 or 3 after 10:15. Record pool + PST window. H2 decision and seal.
+- Verify P18 completion, HOLD, space, both clocks and idle lane 2 or 3 after 10:15. Record pool + PST window, then H2.
 Blockers:
 - No fresh removal test in phase 12. A literal reflection of the selector is a no-op: helper coverage, not direction, gates F2.
-Last-updated: 2026-12-18T10:11:01-08:00
+Last-updated: 2026-12-18T10:12:52-08:00
 Summary:
 H0 exposed: Fp8 pool X1 error .241→.077, but 3/94 gains; Slurm 2/45.
 All gains D8. Even perfect S-only repair cannot flip 92/94 pool; convex ceiling 5/94.
 10% sweep counts only: random 13.85, queue=area 43, P1 57, B=C 50. No gate.
-H1a staged. D31 clearance after 10:15 alongside E1b, no HOLD. H2a prepared. No fresh test.
+H1a staged. D32 after P18 and 10:15 alongside E1b, no HOLD. H2a prepared. No fresh test.

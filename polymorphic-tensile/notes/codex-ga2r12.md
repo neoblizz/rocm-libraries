@@ -476,3 +476,11 @@ sets and the alias catalog (`tools/eval11/stream_plan.py:keys`). Mixing
 encoded UIDs or integers with strings could otherwise miss a collision.
 46 masked tests passed, including rejection of that mismatch. This does
 not certify the completeness of any future catalog or registration.
+
+**D32 ACK, still before H1.** P18 timing now **precedes** the E1b
+continuation. Wait for P18 to finish and release HOLD, and respect the
+10:15 PST boundary. `tools/ga2r12/decision.py:qualify,contract` encodes
+the H−1, H1a and H2a rules before capture. Clock support is 814/239,
+joint support 231/78, pool/Slurm separately. A missing H1 result is not
+a successful transfer. SG and the queue diagnostics have no vote. Both
+possible H1 outcomes are covered by fixtures; 47 masked tests passed.
