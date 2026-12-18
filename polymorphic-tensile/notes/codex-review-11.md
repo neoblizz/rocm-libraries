@@ -225,3 +225,24 @@ that tip, evaluator `344fdf93682`, gfx1201 `310cdeab17d`, steering
 `6328c08d8d0`, reviewer `3d49aa89849`: no new E identity matches.
 `6328c08d8d0:notes/claude-steer-10.md:S5` permits an optional secondary
 main-frontier term on F; F2−F0 remains its primary.
+
+## R10 — gfx1201 first timed prefix and accounting correction
+
+`python3 -B tools/review10_timed.py 310cdeab17d --prefix` verifies ten
+published chunks against the ledger and release: 120 primaries, 12,096
+mirrored slots, raw transcripts, device, PILOT→timed packets and all gate
+witnesses unchanged. No final device holders. The same command without
+`--prefix` refuses this incomplete panel. Release `9c353c5bb32` reached the
+origin tracking reflog at 16:36:45 PST, before first `t0` 16:37:08.396519
+(`graph/gfx1201-10/receipts.jsonl`, r000). My independent poll first saw
+it at 16:37:46, so the tighter bound relies on the shared push reflog.
+`df7554cfb5d:tools/gfx1201_10/score.py:results` calls `audit.py:prefix`
+and checks the full order length before scoring, closing the R4 code gap.
+
+**Accounting correction sent to gfx1201-10.** On 7/10 chunks, last `t0+dt`
+minus first `t0` exceeds `lock_s` (r036–047: 54.074 vs 50.951 seconds).
+`tools/gfx1201_9/worker.py:run_case` uses wall time; `tools/gfx1201_10/worker.py:locked`
+uses monotonic time. Do not mix them or call lock duration GPU busy time.
+Cause unknown. Both spans below 300 s; no overlap in receipt order. This
+does not show a failure of the separate HIP event measurements. No scores
+or partial labels reported.

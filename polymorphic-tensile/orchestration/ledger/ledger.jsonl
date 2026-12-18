@@ -200,3 +200,4 @@
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R4", "untimed_pilots": 90, "partial": true, "end_holder_exceptions": 3, "timed_clearance": false, "time": "2026-12-17T16:28:57.296010-08:00"}
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R5", "contract": "3dbf6bfcbbd", "copies": 528, "packets": 2112, "replicas": 54, "time": "2026-12-17T16:31:27.303089-08:00"}
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R9", "revision": "2bb7b2968c4", "exposed_bodies": 528, "repeats": 54, "clock_buffers": 37248, "enable": false, "time": "2026-12-17T16:52:21.445181-08:00"}
+{"session": "codex-review-11", "kind": "offline-audit", "check": "R10", "revision": "310cdeab17d", "partial": true, "primaries": 120, "slots": 12096, "clock_discrepancies": 7, "time": "2026-12-17T16:53:59.630782-08:00"}
