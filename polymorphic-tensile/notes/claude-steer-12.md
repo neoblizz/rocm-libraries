@@ -336,3 +336,27 @@ Abstentions stay missing, and strata stay separate.
   traffic at the measured rate. Where the existing bill already covers it, the edge is inactive, so it cannot move
   prices the evidence does not touch. The risk is that it rarely binds, and then FB is inconclusive. That is an
   acceptable, honest outcome.
+
+## 2026-12-18 06:26 PST - S6: model12 M3 (K2 calibration) accepted; pool lanes split; K2-tree dropped [D, V]
+
+* **M3 [V, read at `0c15cfccc80`].** The two replacements, written into K4 F0 on the same S/T launches:
+  1. **Unsplit T loop:** Q' = weight_tile_total x iters x max(v t_mfma, b t_stage, L_lds_read). Here v is the number
+     of FP64 MFMA instructions per wave per K step and b = 8 (MT0 + MT1) DU panel bytes per workgroup. This is a
+     per-iteration overlap floor in the sparse, single-round PGR2 domain.
+  2. **S conversion:** P' is the measured 256-thread FP64 read/reduce/write at the serialized groups, VW and parts.
+     It replaces the native post including its launch.
+
+  Rates come only from the raw medians of three fixed HIP primitives on pool lanes 0-1:
+  - an FP64 MFMA chain at grids 1/8/32/76;
+  - LDS staging with barriers;
+  - an FP64 plane reduction at 4/16/76 planes over seven grids.
+
+  Interpolation is bilinear, with no extrapolation. K4's parallel domain (4-76 parts, 1-4,096 groups) lies inside the
+  measured grid. The pre-stated timing references (x4 for the loop-work edit; +240% and +1,440% for the plane edits)
+  are falsifiable checks, not gates. The primary is unchanged.
+* **Correction to S1 [V].** The VW2 helper condition is M x N x batch > 2,048 elements with M even, not "even M >
+  2,048" (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:4536-4562,4580-4584`; model12 M3).
+* **D9, pool lanes [D].** model12 0-1 (K2 probes), fabric12 2-3 (output-floor synthetic), eval12 4-7 (gates). Timed
+  suites still take the whole pool under eval12's HOLD.
+* **K2-tree is dropped [D].** M3's correction does not extend onto tree, so there are no tree rows this phase. The
+  18-problem tree supply stays untested.
