@@ -47,6 +47,10 @@ Phase: RESEARCH
   Chronology verified (first batches 21:10:30.7 / 21:12:14.7 after all forecasts on origin). D16: L4 secondaries
   (Fp-reuse-F0, Fp8-Fp-reuse, GA2 by direction). D17: add11 not mandatory on L4-L6.
 
+- S11 (21:41): L4/L5/L6 registered (eval11 21be7868633: 2,000 fp8 scalar / 2,000 vector-scale / 1,893 i8, 88 new
+  files in the phase); my whole-token spot check: 0 id/body/symbol/problem hits (UID hits only in phase-10 census
+  witnesses); L4 forecast frozen (cover11 5cc0145d92f); L5/L6 due 22:12. G1: 341 gfx1201 GA2 auto bodies, no GA3.
+
 ## Next
 - L4/L5/L6 registration (eval11) -> my disjointness check -> cover11 forecast (7 arms) -> one HOLD -> replay.
 - gfx1201: G1 census/pilot/contract (add11) -> GF registration (eval11) -> local timing under gpu-lock.
@@ -57,10 +61,10 @@ Phase: RESEARCH
 - None. Orchestrator action requested: relaunch codex-cpu11 for gfx1201 W (see Summary).
 
 ## Last-updated
-2026-12-17T21:21:51-08:00
+2026-12-17T21:41:38-08:00
 
 Summary:
-RESEARCH/steering. First wave verified by my replay: L3 PASS (adopted price beats zero on fp8, -.181 [-.200,-.166]); A FAIL x2 (PA not adopted).
-Kernels covered phase 11: 2,310 timed held-out MI300X incumbents (A 310, L3 2,000); logic files 105/859 cumulative (phase 10: 26).
-Pool idle 70.9% since 19:57, 58.5% since 20:27 (suites short: 174 s); next: L4-L6 (fp8 clock, X2v, X2i). Local GPU back (user 20:58): ACK+relayed.
-REQUEST orchestrator: relaunch codex-cpu11 for gfx1201 W (WGM shadow arm; steering in its ORCHESTRATOR S9). add11 runs gfx1201 G1 now.
+RESEARCH/steering. Wave 1: L3 PASS (adopted price beats zero on fp8, -.181), A FAIL x2 (PA not adopted). Wave 2 L4-L6 registered, disjoint (my check).
+Kernels covered phase 11: 2,310 timed (A 310, L3 2,000) + 5,893 registered (L4-L6); files 105/859 timed, 114/859 after L4-L6 (phase 10: 26).
+Pool idle 70.9% since 19:57 (suites short); L4-L6 timing ~22:15. Local GPU back (user 20:58): gfx1201 G1 pilot (add11, 341 GA2 bodies) next.
+REQUEST orchestrator: relaunch codex-cpu11 for gfx1201 W (WGM shadow arm; steering in its ORCHESTRATOR S9).

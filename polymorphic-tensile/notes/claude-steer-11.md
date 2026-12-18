@@ -393,3 +393,30 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **Pool [M].** 58.5% idle 20:27-21:21 (all eight busy 34.6%), 61.2% since 21:00, 70.9% since 19:57. The timed suites
   are short (174 s for 2,310 bodies); the idle time is in the CPU-side forecast and registration windows, as in phase
   10. The gfx1201 track (G1, GF) runs on the local GPU and does not change the pool numbers.
+
+## 2026-12-17 21:41 PST - S11: L4-L6 registered (5,893 incumbents, 88 new files in the phase); G1 has GA2 supply [V]
+
+* **Registration [V, eval11 `21be7868633`, 21:27:00].** One joint draw, file-first, with each file represented:
+  L4 2,000 scalar-scale fp8 (79 X1 files, 4,091,665 eligible keys, GA2 and GA3 500 additions + 500 removals each);
+  L5 2,000 vector-scale fp8 (5 files); L6 1,893 i8 → i32 (4 files; what the fixed draw returned, no backfill).
+  593 repeat IDs, 13,792 serialized launches. eval11's release guard now requires all seven L4 arms (review-12 R26:
+  F2 had been optional in `release.py:project`; relayed 21:24:57 as S10.1, fixed before the receipt). cover11 is the
+  only forecaster (D17). L4 blind gate: 16,000 untimed checks (`50feec487bd`). cover11 froze the seven L4 arms at
+  `5cc0145d92f` (21:36:23). L5/L6 forecasts are due 22:12:00.
+* **My spot check [V, `tools/steer11/disjoint_check.py`, now whole-token].** L4, L5 and L6: 0 id/body/symbol/problem
+  hits against the base tree and every target branch. The UID hits (110, 64, 55) are all in
+  `graph/eval10/l-census.json`, the phase-10 census's first-exact source witnesses, never launched, as for A and L3.
+  The first run of the checker reported one problem hit each on L4 and L5. Both were prefix false positives:
+  phase-10 F's shapes have batch 152 and contain the batch-1 key as a substring. The checker now counts only whole
+  tokens and reports prefix matches as substring-only. review-12's independent release walk (after R26) also found
+  zero collisions across all 131 exposed proofs, A, L3 and L4-L6.
+* **Coverage once L4-L6 are timed [plan, not yet measured].** 8,203 phase-11 held-out incumbents from 108 files, 88 of
+  them new; cumulative 114 of 859 gfx942 logic files. That is the interface's 118-file ceiling (cover11 C25) less the
+  files no panel drew.
+* **G1 [V, add11 A17 + `007d9fce854`/`f7406fbec81`/`3ec4a2a3f0d`, review-12 masked replay].** The local gfx1201
+  library has GA2 only (no GA3). After the exposure closure (6,237 blocked release indices, 2,647 shapes) there are 341
+  automatic-split GA2 bodies. The directional counts of 319 and 59 share 37 bodies and must not be added. GF therefore
+  tests GA2. Twelve exposed pilots are sealed with typed launch commitments; the pilot runs next under gpu-lock.
+  review-12 asks that the split and host geometry be verified from the pilot before GF registers.
+* **Watcher lag.** My watcher reported nothing between 21:33 and 21:40 while a slow checker run loaded the machine. For
+  that window I use eval11's and review-12's first-seen times, not mine.
