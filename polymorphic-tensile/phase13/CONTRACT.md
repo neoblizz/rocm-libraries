@@ -23,7 +23,7 @@ Source: steering notes S41-S55 in `polymorphic-tensile/notes/claude-steer-12.md`
 - **Removals help a minority.** Natural GSU > 1 -> 1 gains 129 of 1,183 on the pool, 62 of 306 on the Slurm node and 70 of 1,000 in SG2. Ranking them by P1 is no better than a no-fit structural queue, natural GSU ascending then M*N ascending (Q1, per machine).
 - **Measured signs are stable.** Repeated research measurements reproduce: pool gains 16/16, non-gains 1,553/1,569.
 - **Every revealed edit is runtime-expressible.** The kernels have `SupportUserGSU`. The research launch is the same code object with edited kernel arguments.
-- **E1b** tests whether `hipblaslt-bench --splitk` reproduces the research labels. It is running; the result is due by 13:30.
+- **E1b gave no verdict** (amended 11:39). Its runner stopped at 184/272 (exit 141), and its frozen identity parser refused all 184 completed pairs, because real listings carry spaced custom-tuning solution names and '; '-joined kernel names. Whether `hipblaslt-bench --splitk` reproduces the research labels is still open. E1c tests it with Track C's verifier on the same 272 rows (steering notes S57-S59).
 
 ## Branches
 
@@ -45,6 +45,11 @@ Paths are disjoint, so merges stay trivial.
 - **C, p13-cli:**
   - in `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`: `TuningCacheStore.{cpp,hpp}` and `UserDrivenTuningParser.*` for the overlay columns;
   - `projects/hipblaslt/utilities/optgraph/**` (new): CLI, verifiers, ranking policy and end-to-end tests.
+  - Ownership extension, added 11:14:
+    - `L/rocblaslt_auxiliary.cpp`, limited to the tuned-entry and problem-override path (`problem_override_from_file`, `tuned_entry_identity_matches` and their callers), to call the guarded apply helper;
+    - `L/tensile_host.cpp:makeArgument`, only if the helper cannot reach the caller-owned `GemmTuning` otherwise.
+    - In both, `L` is `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/`.
+    - Default-off, with byte-for-byte unchanged behaviour when there are no overlay columns. No shared-solution mutation and no different selection. CPU tests for the guard and the fallback.
 - **Every track:** `polymorphic-tensile/sessions/<session>/**` and `polymorphic-tensile/notes/<session>.md`.
 
 ## Data contracts
@@ -137,4 +142,14 @@ Holds:
 | 12:30 | M1: interfaces, skeletons and first CPU tests pushed |
 | 15:00 | M2: each track feature-complete with CPU tests green; review-13's first pass |
 | 17:30 | M3: an end-to-end CLI dry run on `pt/phase13-product` over one real gfx942 logic file (A -> B -> C with the mock verifier), plus review fixes |
-| 18:30 | EOD: integrated, reviewed and CPU-verified, with the E1b bench-path result linked |
+| 18:30 | EOD: integrated, reviewed and CPU-verified, with the E1c bench-path result linked |
+
+## Merge log
+
+Steering appends one line per merge into `pt/phase13-product`: time, track, merged commit, and the review verdicts it rests on.
+
+| Time | Track | Merged commit | Review basis |
+|---|---|---|---|
+| 11:39 | A tensile | `c0443443c4b` | review-13 R182, R187 MERGE OK (20/20 masked CPU tests); steering path and confidentiality checks |
+| 11:39 | B origami | `cb4209010c7` | review-13 R183-R184 closed, R188 MERGE OK (259/259 masked Release CTests); edit-delta options default OFF |
+| - | C cli | not merged | review-13 R178-R181 DO NOT MERGE at `0a4fdf62d49`; awaiting fixes |

@@ -1,0 +1,189 @@
+#!@Python_EXECUTABLE@
+"""Usage: origami-score [--backend NAME] [--repo-root DIR] < edits.json > scores.json"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+import yaml
+
+import _origami_edit_delta as native
+
+
+ACCUMULATION = {None: 0, "SingleBuffer": 1, "MultipleBuffer": 2, "MultipleBufferSingleKernel": 3}
+
+
+def encode(document):
+    text = json.dumps(document, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+    return (text + "\n").encode("utf-8")
+
+
+def unique_keys(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("duplicate JSON key")
+    return obj
+
+
+def load_logic(source, root, arch):
+    relative = Path(source["logic_file"])
+    path = (root / relative).resolve()
+    if (
+        relative.is_absolute()
+        or ".." in relative.parts
+        or not path.is_relative_to(root)
+        or path.suffix not in (".yaml", ".yml")
+    ):
+        raise ValueError("expected a repository-relative logic YAML")
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != source["logic_sha256"]:
+        raise ValueError("logic_sha256 mismatch")
+    logic = yaml.load(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    if logic["ArchitectureName"].split(":")[0] != arch:
+        raise ValueError("architecture mismatch")
+    rows = logic.get("ExactLogic") or []
+    if rows and logic["IndexOrder"] != [2, 3, 0, 1]:
+        raise ValueError("expected M, N, batch, K exact logic")
+    defaults = logic.get("DefaultSolution", {})
+    solutions = []
+    for slot, entry in enumerate(logic["Solutions"]):
+        solution = {**defaults, **entry, "SolutionIndex": slot}
+        solution["SolutionUID"] = str(
+            solution.get("SolutionUID") or f"{source['logic_sha256']}:{slot}"
+        )
+        solution["CUCount"] = solution.get("CUCount") or logic.get("CUCount")
+        solutions.append(solution)
+    exact = {}
+    for ordinal, (size, winner) in enumerate(rows):
+        exact.setdefault((*size[:4], winner[0]), set()).add(ordinal)
+    return logic["ProblemType"], solutions, exact
+
+
+def incumbent(edit, logic):
+    problem_type, solutions, exact = logic
+    if edit["legal"] is not True or edit["reject_reasons"] != []:
+        raise ValueError("edit rejected by the legality oracle")
+    param = edit["param"]
+    if param not in ("GlobalSplitU", "WorkGroupMapping"):
+        raise ValueError("unsupported parameter")
+    index = edit["solution_index"]
+    shape = tuple(edit["problem"][axis] for axis in ("m", "n", "batch", "k"))
+    if not all(type(value) is int for value in (*shape, index, edit["from"], edit["to"])):
+        raise ValueError("expected integer shape, index and edit values")
+    ordinals = exact.get((*shape, index))
+    if not ordinals or not 0 <= index < len(solutions):
+        raise ValueError("not the ExactLogic incumbent")
+    if "exact_index" in edit and (
+        type(edit["exact_index"]) is not int or edit["exact_index"] not in ordinals
+    ):
+        raise ValueError("exact row mismatch")
+    solution = solutions[index]
+    if "solution_id" in edit and edit["solution_id"] != solution["SolutionUID"]:
+        raise ValueError("solution id mismatch")
+    if edit["from"] != solution[param] or edit["to"] == edit["from"]:
+        raise ValueError("edit does not start at the incumbent value")
+    if param == "WorkGroupMapping" and not 1 <= edit["to"] <= 255:
+        raise ValueError("expected a WGM override in 1..255")
+    for key, field in (("solution_name", "SolutionNameMin"), ("kernel_name", "KernelNameMin")):
+        if edit.get(key) and edit[key] != solution[field]:
+            raise ValueError("incumbent name mismatch")
+    if (
+        problem_type.get("Sparse")
+        or problem_type.get("GroupedGemm")
+        or solution.get("WaveSplitK")
+        or solution.get("SpaceFillingAlgo")
+        or solution.get("ClusterDim", [1, 1]) != [1, 1]
+    ):
+        raise ValueError("expected a dense unclustered grid kernel")
+    accumulation = ACCUMULATION[solution["_GlobalAccumulation"]]
+    return {**solution, "_GlobalAccumulation": accumulation}
+
+
+def scores(document, root, backend):
+    arch = document["arch"]
+    edits = document["edits"]
+    if not isinstance(edits, list) or not isinstance(arch, str):
+        raise ValueError("invalid edits document")
+    metadata = native.backends()
+    names = sorted(metadata) if backend == "all" else [backend]
+    logic = load_logic(document["source"], root, arch)
+    results, seen = [], set()
+    for edit in edits:
+        identity = edit["id"]
+        payload = {key: value for key, value in edit.items() if key != "id"}
+        if identity != hashlib.sha256(encode(payload)).hexdigest() or identity in seen:
+            raise ValueError("invalid or duplicate edit id")
+        seen.add(identity)
+        for name in names:
+            try:
+                solution = incumbent(edit, logic)
+                result = native.score(name, arch, logic[0], solution, edit)
+            except (
+                KeyError,
+                TypeError,
+                IndexError,
+                ValueError,
+                RuntimeError,
+                OverflowError,
+            ) as error:
+                detail = (
+                    str(error)
+                    if isinstance(error, ValueError)
+                    else "invalid or incomplete launch fields"
+                )
+                result = dict(
+                    status="unsupported",
+                    detail=detail,
+                    base_us=None,
+                    edit_us=None,
+                    predicted_delta_pct=None,
+                )
+            results.append(dict(edit_id=identity, backend=name, **result))
+    return {"schema": "optgraph.scores/1", "backends": metadata, "scores": results}
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Score incumbent GSU or WGM edits without selecting kernels."
+    )
+    parser.add_argument("--backend", choices=["all", *native.backends()], default="all")
+    parser.add_argument("--repo-root", type=Path, default=Path.cwd())
+    parser.add_argument("-i", "--input", type=Path)
+    parser.add_argument("-o", "--output", type=Path)
+    args = parser.parse_args()
+    try:
+        data = args.input.read_bytes() if args.input else sys.stdin.buffer.read()
+        document = json.loads(data.decode("utf-8"), object_pairs_hook=unique_keys)
+        if not isinstance(document, dict) or document.get("schema") != "optgraph.edits/1":
+            print("expected optgraph.edits/1", file=sys.stderr)
+            return 5
+        if any(key.startswith("ANALYTICAL_GEMM_") for key in os.environ):
+            raise ValueError("remove ANALYTICAL_GEMM_* overrides before scoring")
+        result = scores(document, args.repo_root.resolve(), args.backend)
+        output = encode(result)
+        if args.output:
+            args.output.write_bytes(output)
+        else:
+            sys.stdout.buffer.write(output)
+    except (
+        OSError,
+        TypeError,
+        KeyError,
+        IndexError,
+        AttributeError,
+        ValueError,
+        yaml.YAMLError,
+    ) as error:
+        print(
+            str(error) if isinstance(error, ValueError) else "invalid input or logic source",
+            file=sys.stderr,
+        )
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
