@@ -120,7 +120,7 @@ Phase: RESEARCH
   128/859 files. gfx950 census: 85,003 of 85,489 entries are GA4 (PartialsBuffer), GA3 0, no supply for the frozen
   split edit; P1b (GA4 semantics) set as gfx950-11's priority; masked CPU build acked.
 
-- S24 (00:44): L12 refused as a whole before timing (eval11 E75 aab5345a0e8: 2 live top1 mismatches, 0 timed slots;
+- S24 (00:37): L12 refused as a whole before timing (eval11 E75 aab5345a0e8: 2 live top1 mismatches, 0 timed slots;
   tcov11 d805c051ebf: 10/84 registered ExactLogic choices fail AssertSummationElementMultiple 32 on K). D27: no subset
   or retry; L13 now with predicate binding and a full identity preflight; L14 = fresh X4e redraw (seeds 9421114/11014),
   pipelined behind L13. gfx950 P1b accepted (945f7980906): GA4 = Stream-K, stored GSU 0; the only same-UID runtime edit
