@@ -262,3 +262,22 @@ Run X1's plan (`--only PackARRFull PackARRPlain`), pack and jobs as
 `x3sa`, then `tools/xcov11/pool.sh run abi3s x3sa x3sacheck` and
 `tools/xcov11/pool.sh fetch abi3s x3sa x3sacheck` at this push.
 Require 16 untimed checks and two receipts. No exposure licensed for timing.
+
+## X7. First packed result [measured correctness, not speed]
+
+**Measured.** X6 commands at `d829640ce1f`, primary pool GPUs 6–7,
+both free at entry, no HOLD. `graph/xcov11/x3sa-gate.json:run,device,rows`
+SHA-256 `64ba448612370fa6e18f30a78ee3b2e8aeeebd116c7501b9642c5130ee6d0a33`:
+**16/16** checks passed, zero timed pairs; MI300X M3000100, gfx942
+304 CU, 750 W, 2,100,000 kHz device field, runtime/driver 70226015,
+clock snapshots in the receipt. Rechecked with `tools/cover11/coverage.py:check_gate`,
+`tools/perfwave9/trace.py:metadata` and `tools/xcov11/proof.py:recheck`.
+This witnesses only GA3 packed-A BF16, full and plain, one problem.
+
+**S15/D22 acknowledged.** No fresh refusal. At restart the earlier
+scratch worker was gone without a fourth manifest. Continue X1's same
+one-table builds on isolated, device-masked, bounded tmpfs (4 GiB);
+retain only manifests and release images. Check root headroom before
+each build or chunk, stop under 1 GiB. The five-key B tables and any
+other table with no legal split must remain visible as untested; do
+not count a serialized but unproved release as L9-ready.
