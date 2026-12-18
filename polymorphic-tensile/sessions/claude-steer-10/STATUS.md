@@ -21,4 +21,4 @@ Summary:
 S1 sent 16:22: ga3-10 attribution->term->E freeze by 18:25; eval10 E timing by 19:30; gfx1201-10 freeze 17:00.
 D1: pool 0-5 ga3-10 Round 1, 6-7 eval10; all 8 to eval10 after E freeze. D2: R3 = fresh GA2 strata, frozen with E.
 E embargo clean at 16:20 on all four tips (eval10 holds CPU packets only). Pool idle at 16:18; sampler running.
-Phase: RESEARCH (steering). No target DONE yet.
+Steering round S1 done; no target DONE yet.

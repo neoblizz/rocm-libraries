@@ -71,3 +71,21 @@ Each target received a dated entry in its `sessions/<name>/ORCHESTRATOR.md` (16:
   replay; gfx1201 draw disjointness and freeze; Round 3 disjointness.
 * **Deadlines (PST).** ga3-10: contract 16:50, profiling 17:40, term 18:05, E (+R3) freeze 18:25. eval10: R3
   registration 17:50, E timed and scored by 19:30. gfx1201-10: freeze 17:00, first timed cells 18:30.
+
+## 2026-12-17 16:35 PST - S1.1: the Round 3 rule, frozen before any E price or label [D]
+
+Written before ga3-10 has frozen anything and before any E timing, so that the Round 3 choice cannot depend on E's
+outcome after the fact.
+
+* **What Round 3 tests.** ga3-10's F2 (and its Fp, F1, F0 ladder) for GA2 on the fresh strata of D2, with the model
+  code as it stands at the E freeze commit. Primary, as for D (D5): F2 − F0, difference of median absolute log error,
+  10,000 paired body draws, pass iff the upper bound < 0. Secondary: Fp − F0 (clock arm alone), F2 − Fp (service arm
+  given the clock), per-cell signs, predicted-gain precision and the S9.4 gate.
+* **Rule.** Round 3 is timed when Round 2 has settled (E timed, released and scored by eval10) if both hold:
+  1. ga3-10's R3 forecast was on origin before any E label or label summary reached ga3-10 (same push as E, or an
+     R3 forecast computed with the tool hashes of the E freeze commit, unchanged, and attested by review-11);
+  2. eval10 has the R3 panel registered and blind-gated, and E's scoring is done by 20:30 PST.
+* **E's outcome does not gate Round 3.** This deviates from S9.7's "Round 3 only if Round 2 passes". Reason: R3
+  tests GA2 F2, a claim independent of the GA3 term, with a forecast frozen before E's labels; making the test depend
+  on E's result would be an outcome-dependent choice of what to test, and the pool is idle otherwise.
+* **Not in Round 3:** gfx950 transfer (D2, deferred to phase 11), any re-fit after E, any second GA3 panel.
