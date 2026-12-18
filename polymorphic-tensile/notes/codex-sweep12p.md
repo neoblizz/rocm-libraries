@@ -238,3 +238,8 @@ tools/eval12/selector.sh EXT then python3 -B -m sweep12p.preflight EXT
 each, then up to 245 X1 per remaining lane. Same P0 and R50 contracts,
 one ABI per lane, no price selection. P04 release issue initially refused
 an uncommitted pool adapter; no changed prices, issued after commit.
+
+## P04 seal · 07:39:09 PST
+
+Timing c9e1ba5bafb6, canonical label SHA-256 dc1ed682f034487d1baa6b666b1f5317aa96190caf205882e84d454ba0821b9a. No disclosure.
+Next: P05 mixed gate, then P06 blind; P07 preview pending.
