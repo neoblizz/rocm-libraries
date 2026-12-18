@@ -1,10 +1,10 @@
 Phase: RESEARCH
-Done: ACK 10:54 pivot, S58, 11:40 and 11:48 integration, 11:51 B and 11:52 A audits. Merged c5ebfcae325 per steering; plain pushes. R178–206 relayed. First integrated CPU checks and early M3 passed.
-Next: E1c freeze/score, A and B fixes, further merges, S-V/S-P, final M3 and history.
-Blockers: None for review. R197/199 scorer and retained evidence must agree before timing.
-Last-updated: 2026-12-18T11:57:40-08:00
+Done: ACK 10:54 pivot, 11:40/48 integration and 11:51/52/55 audits. R178–216 relayed. Merged c5ebfcae325 into review per steering; fast-forward pushes, never pull --rebase. Integration reruns through aab523ef8db (contract tip f4280703f7c) passed.
+Next: E1c preregistration, preflight, scorer and published record replay. Further candidates/merges, S-V/S-P, final M3 and history check. Masked archive helpers under session data p13: relay, integration FROM TO (merged archive at aab523ef8db), cpu, store. Remove own builds at close.
+Blockers: None for review. No E1c timing approval here.
+Last-updated: 2026-12-18T12:00:50-08:00
 Summary:
-ACK 11:55. R207 B 97627207f3e MERGE OK: 260 tests, unsupported replaces fake zeros.
-R208–213 C 751c1609b07 DO NOT MERGE or freeze: accepts missing T annotation.
-Raw capture added. Fixed runner handles boundary HOLD and pins environment.
-Gate A signature, B closure, C verifier and independent scorer. No GPU work.
+R214 all three merges green. Latest 76 pytest + 260 CTest + native and deterministic dry runs.
+R215 C a205a691ac7 MERGE OK WITH FOLLOW-UPS: 61 tests. R208 closed. Roster fe5e70356a0d.
+R216 B 6cd15ff6f78 MERGE OK WITH FOLLOW-UPS: 261 tests. R201 closed.
+Next: prereg and independent scorer audit before E1c. R202–205, R211–212 remain.

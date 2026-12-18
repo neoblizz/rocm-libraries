@@ -3244,3 +3244,38 @@ the frozen independent scorer.
   `__main__.py:plan_edits,main` do not map the loader's SystemExit to 2.
 
 All sent to C and steering. No measurements or freeze clearance.
+
+## R214 — next three integration merges
+
+Product trees match the reviewed candidates in R195, R206 and R207
+respectively. Each merge passed the native CSV handoff and two fresh
+R194 CLI processes (4 candidates, 3 previews, 0 verified or emitted).
+Masked A+C product pytest and B Release CTest, with report SHA prefixes:
+
+| Track tip | Verdict | Merge | pytest | CTest | CLI |
+| --- | --- | --- | ---: | ---: | --- |
+| A `2b48acd7ec2` | MERGE OK | `75572fff774` | 75 | 259 | `effbcaf6e8e9` |
+| C `43c5f77c6ea` | MERGE OK WITH FOLLOW-UPS | `0d0287f022a` | 76 | 259 | `77ca4f91a7f3` |
+| B `e4c01872005` | MERGE OK | `aab523ef8db` | 76 | 260 | `3da5f649ab70` |
+
+No regression. C was an interim reader and verifier, not the new E1c
+freeze. Relayed to all tracks and steering.
+
+## R215–216 — amended verifier and guarded simulator
+
+**R215 C `a205a691ac7` MERGE OK WITH FOLLOW-UPS.** R208 closed in
+`projects/hipblaslt/utilities/optgraph/bench.py:solution_identity`. Marker
+presence and suffix must match the arguments. `sessions/codex-p13-cli/e1c.py:environment,launch_environment`
+allowlist settings and record portable loader roots. 61 masked tests,
+272 command pairs and 1,840 archive parses passed. Rebuilt roster
+`fe5e70356a0ddb2265400043fe3a2db4bc9d19614df1e2d3f26b158a2999444e`;
+all 2,720 argv bytes match R198. Suitable for preregistration, not timing
+authorization. Need live preflight and independent scorer audit. R211–212
+are product follow-ups.
+
+**R216 B `6cd15ff6f78` MERGE OK WITH FOLLOW-UPS.** 261 masked CTests.
+`shared/origami/edit_delta/score.py.in:check_derived_changes` guards the
+closure; `edit_delta.cpp:simulation,validate` refuse split reductions other
+than GA2/GA3 and grid PartialsBuffer. `bindings.cpp:score_edit` labels
+occupancy fallback. Closes R201 conservatively. R202 provenance remains.
+Both verdicts sent to steering and affected tracks.
