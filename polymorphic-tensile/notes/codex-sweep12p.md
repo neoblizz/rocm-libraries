@@ -1126,3 +1126,23 @@ first 68 JSONL lines SHA-256 fe6cc1ed45575b0a14c6b48ddcc70130bf011bfeffd15df7ddf
 680 opaque log hashes and 15 physical brackets matched, longest
 post-16 bracket 107 s by whole-second metadata. No values parsed,
 no sign claim. B9a is a builder control prospect, **not** an offer.
+
+### Proposed P19 contract to steering · 2026-12-18T10:45:33-08:00
+
+Only if cov12b releases the exact B9 NN K=1023 odd Half gradient B
+nominee (digit b via S32). No substitutes. TN K=511 is permanently
+excluded; its untimed proof at b15be1243d9 is not coverage. P17 interim
+reclosure at f87a7e25c81 including the TN control: three components,
+zero hits on all five axes. Recheck both panels immediately before gates.
+
+P19 would follow P16's descriptive singleton contract, seed 12119,
+zero draws. One first and its registered repeat on the same pool lane
+after E1b, H1 and P17, original protocol and hardware. First-pass
+absolute log-error difference P1 (B9 F0+B) minus zero; F0 alongside.
+No independent between-run floor: retain both within-run floors, no
+sign, resolution, rank, interval, pass or population claim. No D19.
+P0 commands: D18 lock through publication; both D27 selectors and
+exact local/pool packets; live all-element D and dBias proof separately
+on both arms; only then archived P1 plus the builder's sealed B9 overlay
+on both endpoints, graph EPILOGUE edge, ptq freeze, push, D13 on both
+clocks, timed, label seal, push, reveal, ledger. Not registered yet.
