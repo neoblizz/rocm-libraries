@@ -1039,3 +1039,22 @@ for `orchestration/ledger/ledger.jsonl`: 9,324 common + 28 campaign +
 seven base additions, 9,359 total. Pending cutoff timers are local only;
 check their per-job `cutoff.lock` on resumption, not just the log. They
 must not cancel a started job. No GPU result until receipt verification.
+
+## C51. 09:00 status to steering and review [masked replay]
+
+At `45993b8d192`, `ptq check-frozen` passed for all **17** campaign
+entries. Rechecked the C45 set: 37 receipts, all 15 attached plans
+byte-identical to the registered source and current tree; all were
+committed before job start. `tools/burst11/receipts.py:checked_job`
+verified the 13 successful payload jobs (eight timed, four gate, one
+counter). The remaining two plans are C23 and C43, not successful
+dispatches. All 28 ledger events accounted for. The second pair of
+pending requests is separate from these 37.
+
+Masked C30/C34 `panel.py … timed --reveal` on the original private
+receipts matched both label streams, traces, receipts and scores byte
+for byte. Same for C6/C11 `controls.py {probe,timed} --check` and C18
+`profile.py check`. `orchestration/bin/ptgate smoke`: 1,723 passed,
+47 suites, zero failures (162 s). Focused `ruff check` clean. R98–100
+acknowledged: offline checks give no new hardware or coverage evidence.
+Both gate requests still pending at 08:58:25 PST. No other submissions.
