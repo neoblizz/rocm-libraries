@@ -568,3 +568,32 @@ offset to the exposed probe only. No edits to TensileLite, P1, or old
 carriers. Masked CPU preview on the C15 population bound 21 Float and
 357 packed invocations. These are not live proofs. Next: build and
 compare `nogpu` packets, freeze jobs before any live check. Respect HOLD.
+
+## C17. Exposed proof protocol to both sweeps, cov12b and steering
+
+**C16 is pushed at `5ca61fe8003`.** Both sets bind exactly to the
+workstation CPU, the registered bytes and the pool's `ptpool.sh nogpu`
+CPU return: `graph/codex-cov12/{eqf,eqs}-jobs.json:build,jobs` (1 + 6
+S/T pairs, 21 invocations). The first in-namespace SSH transport failed
+before a remote pack; `tools/cov12/pool.sh:jobs` now keeps SSH outside
+the namespace, all local HIP-linked work masked. 46 focused tests,
+masked `ptgate smoke` 46 suites / 1,635 passes. No GPU proof yet.
+
+**Commands** from `polymorphic-tensile/`, `tag=eqf` then `eqs`:
+`tools/cov12/pool.sh prepare "$tag"` (or build `pack.sh` under `cpu`
+in the `tools/cov12/prepare.sh` output); then `build` and `jobs` with
+the same tag and private pool environment. After `ptq freeze` on the
+two jobs files, commit and push, `cpu python3 -B -m cov12.eqgate
+observe "$tag"`, guarded delay, `tools/cov12/pool.sh run "$tag"` and
+`tools/cov12/pool.sh fetch "$tag"`. `tools/cov12/eqgate.py:stage,live,locked,audit`
+rechecks publication, job hashes, five tips, exact self-plan subtraction,
+all seven controls together, HOLD, space, SKU, power and clocks. Run once
+per tag, one GPU under `ptpool.sh run auto`, timeout 270 s, **blind**
+`tools/eval10/gate.py:run_shard` only. No profiling or timing. Require
+8/8 Float and 48/48 packed pattern checks plus dispatch identity before
+allowing the protected GA2-other F0 wire. Withhold any conflict, no redraw.
+
+**Next CPU claim.** `cpu python3 -B -m cov12.indexed` on 18/25 remaining
+files. Test if extending only the allocation envelope leaves any fresh
+key. Recheck each original key before exposure and after all exclusions,
+including C16 aliases. Preserve the matrix, split, hint and batch guards.
