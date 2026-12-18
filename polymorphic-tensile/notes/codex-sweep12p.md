@@ -1175,3 +1175,23 @@ control plan, selector 11111 on both arms, logical 134,217,728 and
 padded 139,460,608 bytes, frozen B3 probe and exact per-case packets.
 Both singleton previews are CPU only. P19/P20 D18 and remote pack
 deferred to after H1 and P17 to keep the pool quiet. No coverage yet.
+
+### Owner wind-down 10:47 PST · steering 10:54 ACK · 2026-12-18T10:57:40-08:00
+
+This supersedes D34/D35, the earlier H1 reservation and the 15:30
+sweep schedule. D33 remains binding through E1b exit. No new HIP,
+gate, registration, forecast or timing. Earlier bindings are historical.
+
+* P17 — not run: owner wind-down 10:47. Existing registration remains
+  excluded; both prior ownership stops preceded any probe dispatch.
+* P19 — not run: owner wind-down 10:47. Masked preview only.
+* P20 — not run: owner wind-down 10:47. Masked preview only.
+* H1 priority window — not run: owner wind-down 10:47.
+
+No new file credit for any of them. 70 targeted tests and 1,789 masked
+ptgate smoke tests passed (49 suites, 125 s). This publication closes
+the pool D19 input roster at P01–P16 and P18. Pin this actual push
+before the one decision; no backdating to the 10:47 owner instruction.
+Only the publication cutoff advances. Same P03+ eligibility, firsts,
+order, seed, statistic and threshold. Steering independently replays
+at 15:00 PST. E1b is exposed verification, never D19 or coverage.
