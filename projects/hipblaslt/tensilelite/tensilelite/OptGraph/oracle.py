@@ -8,8 +8,11 @@ import json
 from copy import copy, deepcopy
 from dataclasses import dataclass
 
+from ..Common.GlobalParameters import defaultSolution
+from ..Common.RequiredParameters import getRequiredParametersFull, getRequiredParametersMin
 from ..Common.Utilities import state as serialize
 from ..Common.ValidParameters import validParameters
+from ..SolutionStructs.Naming import getKernelCompileKey
 from ..SolutionStructs.Problem import ProblemType
 from ..SolutionStructs.Solution import Solution
 from .tracking import Trace, track
@@ -31,12 +34,38 @@ def _value(value):
 
 
 def _signature(solution: Solution, trace: Trace) -> str:
-    """Only consumed parameters, not names, table indices or cached derivation flags."""
-    parameters = trace.reads.intersection(validParameters) | {
-        "ProblemType",
-        "InternalSupportParams",
-    }
-    return digest({key: _value(solution[key]) for key in parameters if key in solution})
+    """Keep observed geometry and inputs consumed only later, during code generation."""
+    parameters = trace.reads.union(
+        getRequiredParametersFull(), getRequiredParametersMin(), defaultSolution
+    )
+    parameters.update(
+        {
+            "ProblemType",
+            "InternalSupportParams",
+            "CUCount",
+            "DeviceNames",
+            "CodeObjectVersion",
+            "KernelNameMin",
+        }
+    )
+    parameters.difference_update(
+        {
+            "SolutionIndex",
+            "SolutionUID",
+            "SolutionNameMin",
+            "AssignedProblemIndependentDerivedParameters",
+            "AssignedDerivedParameters",
+        }
+    )
+    state = solution.getAttributes()
+    return digest(
+        {
+            "parameters": {key: _value(state[key]) for key in parameters if key in state},
+            "compile_key": (
+                getKernelCompileKey(state, solution.splitGSU) if state["Valid"] else None
+            ),
+        }
+    )
 
 
 def _replay(solution: Solution, edit: dict) -> tuple[Solution, Trace]:

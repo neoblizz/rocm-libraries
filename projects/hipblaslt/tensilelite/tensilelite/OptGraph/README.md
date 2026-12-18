@@ -77,7 +77,12 @@ call and records keys looked up by `Component` and `Components` helpers. These
 are observed edges, not proof of causality or a trace of unexecuted assembly
 generation. Legality comes from TensileLite itself, not from those edges.
 
-The active signature hashes consumed registered parameters plus the complete
-problem and internal argument support records. It intentionally ignores library
-indices and names. Matching signatures do **not** establish identical machine
-code or performance. Generator legality alone never authorizes a runtime change.
+The active signature conservatively hashes replayed values for all observed
+reads (including unregistered geometry), the full and minimal parameter sets
+and solution defaults. This covers codegen inputs that derivation never reads.
+It includes the complete problem and argument support records, CU count, device
+names, code object version, stored kernel name and regenerated compile key.
+Solution indices, UIDs, solution labels and assignment flags are not inputs.
+This may separate equivalent solutions; matching signatures do **not** establish
+identical machine code, performance or launch eligibility. Never substitute
+kernels or reuse predictions on this basis.

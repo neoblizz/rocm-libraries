@@ -6,8 +6,10 @@ from copy import deepcopy
 import pytest
 
 from ...Component import PartialMatch
+from ...SolutionStructs.Naming import getKernelNameMin
 from ...SolutionStructs.Solution import Solution
-from .. import Oracle, Trace, track
+from .. import Oracle, Trace, load_logic, track
+from ..oracle import _signature
 
 
 @pytest.mark.parametrize("gsu", [0, 1, 2])
@@ -86,6 +88,50 @@ def test_signature_ignores_table_identity(incumbents):
     other["SolutionUID"] = "another"
     other["Unused"] = 99
     assert Oracle(other).active_signature == Oracle(incumbents[0]).active_signature
+
+
+def test_signature_retains_unregistered_reads(incumbents):
+    control = Oracle(incumbents[0])
+    assert {"MIWaveTile", "MacroTile0", "NumThreads"} <= control.trace.reads
+    other = deepcopy(control.base)
+    other["NumThreads"] *= 2
+    assert _signature(other, control.trace) != control.active_signature
+
+
+@pytest.mark.parametrize(
+    "param, value",
+    [
+        ("GlobalSplitUWorkGroupMappingRoundRobin", True),
+        ("GlobalSplitUCoalesced", True),
+        ("LocalWritePerMfma", 0.5),
+        ("StoreSyncOpt", 1),
+        ("StaggerUMapping", 1),
+        ("CUCount", 228),
+        ("KernelNameMin", "different_symbol"),
+    ],
+)
+def test_signature_includes_inputs_beyond_derivation(incumbents, param, value):
+    solution = deepcopy(incumbents[0])
+    solution["StaggerU"] = 16
+    control = Oracle(solution)
+    solution[param] = value
+    changed = Oracle(solution)
+    assert control.base[param] != changed.base[param] == value
+    assert control.active_signature != changed.active_signature
+
+
+def test_signature_never_groups_distinct_kernel_names(logic_file):
+    path = logic_file.with_name("aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_UserArgs.yaml")
+    solutions = load_logic(path).solutions
+    signatures = {}
+    names = {}
+    for solution in solutions:
+        control = Oracle(solution)
+        signature = control.active_signature
+        signatures[solution["SolutionUID"]] = signature
+        pair = solution["KernelNameMin"], getKernelNameMin(control.base, False)
+        assert names.setdefault(signature, pair) == pair
+    assert signatures["0uR2vpf1G00T"] != signatures["0uR2vpf1cqXB"]
 
 
 def test_amax_rejection_depends_on_problem_and_split(incumbents):
