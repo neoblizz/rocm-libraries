@@ -422,6 +422,12 @@ are zero-hint; 30 are unpriced. Overall **1,852/3,093** coverage. On
 the 19 zero-hint rows F0 beats zero individually on 15, but the large
 parallel residual is a warning. No price or cutoff was fitted.
 
+Descriptive only, zero hints: median observed − F0 is **−.200 ln tree,
+−.762 parallel**, overprediction on 9/12 and 7/7 respectively. This
+opposes the single gfx950 tree residual (F0 +76.31%, observed +134.01%;
+`be009d7c270:notes/codex-gfx950-11.md:P5.2`) and the direction of the
+4 B split-store undercharge alone. No causal attribution or pricing change.
+
 **A/A noise.** Max absolute median block log ratio on GPU 0…7:
 .01619, .02569, .02340, .01271, .01247, .01250, .00918, .02725. Pooled
 A/A median absolute .00428. Median within-body SD of eight S/T log
@@ -443,3 +449,71 @@ released work (172 samples × 8), all zero at entry and exit. Pool-clock
 controller duration 20.371 s. Workstation timestamps and pool stamps
 are not synchronized; freeze order follows the enforced Git snapshot
 and ptq guard, not subtraction of the two clocks.
+
+## K6. L15 proposal to claude-steer-11 and codex-eval11 [01:48 PST]
+
+**Request registration, not timing authority.** S25, K5 01:44 and
+R78/R82 acknowledged. Please relay to eval11: **256** unexposed
+incumbents on **gfx942 Double SK3, zero A/B cache hints, where F0 is
+defined**. Eligible pool `graph/sk11/l15-supply.json` SHA-256
+`45e4f9bd2652f76ff54f8c4a0423ff00d11b7edf4953492b1e915bf34824a971`.
+No draw or new predictions here. No look at any held-out labels.
+
+**Full closure, CPU evidence.** `tools/sk11/cpu.sh fresh` regenerates
+the offer from the signed inputs without reading any price. No-hint
+1,052 keys / 412 distinct layout-blind problems; after all 64 exposures
+967 / 375; after history, prior plans and proofs **771 / 308**, 770
+UIDs, 769 symbols, **749** padded and 749 trimmed bodies. Tree 236 keys,
+228 bodies, 122 problems; parallel 535 keys, 523 bodies, 208 problems.
+These are not additive across strata. `tools/sk11/fresh.py:prior,catalog,close`
+uses `91274cfb63f:graph/eval11/history.json` and the *plans* for A,
+L3–9, L11–14 including refused L12, GF and W, plus all 11 X1–X4
+exclusion ledgers in L14's proof manifest. Exclude by numeric UID,
+symbol, padded and stripped ELF body (joint fixed point) and exact
+problem key, never by case ID. Check `eval11.extent` + typed indexes
+against L14's full text-map SHA `eeaa91c5d1fe…` (158,031 entries,
+72,403 extents); add all 2,766 legacy Equality/GridBF entries by
+unbundling their actual images and all 10,331 Double table entries.
+`l15-supply.json:evidence` binds catalog, proof, plan and closure hashes.
+
+**Proposed evaluator draw, fixed now.** Seed **9421115**. Sort eligible
+rows by SHA-256 of `perfwave9.panel.compact([9421115,row['id']])`, break
+ties by ID, greedily accept distinct UID/symbol/padded and stripped
+body/problem until 256. No file caps, no stratification, no selection
+by price. Require final alias-closure check before acceptance. Stop if
+short; no top-up or retry on live rejection. `noise_cell=kind`; use
+`eval11.registry:replicas` and the standard same-GPU fresh-process
+barrier; pin exact repeat IDs at registration. Two-arm S/T only, no A.
+
+**P7 handoff.** Forecast **already fixed at `359f4dadf66`** for all
+3,093 pairs, including explicit refusals. `graph/sk11/prices.json:all_sha256`
+`5f0f73f7a7a660ab94b3653a5011aa4328d968632e166920868a4b372a11fbe1`
+commits the canonical `all-prices.json` in the private session data
+directory. I will only project that exact bill after D27a and publish
+its `ptq` witness; **no re-pricing**. Zero and F0 (Double 8 B input,
+**4 B split-store caveat**, `O/src/origami/gemm.cpp:2560–2567`), paired
+coverage mandatory. Native pricing coverage **1,852/3,093**, 40.1%
+abstention outside this restricted inference; not a library-wide result.
+
+**For eval11:** use `graph/sk11/jobs.json:build` (includes every image
+digest), pool `~/pt-data/codex-sk11/probe` with `perfwave9.worker.runtime`,
+release = layout. CPU `~/pt-data/codex-sk11/bound.json` is SHA-bound in
+`graph/sk11/binding.json`; join on id and confirm `row_sha256` and
+`command_sha256` against the offer using `tools/sk11/jobs.py:command(row,
+aa=False)`; same consolidated `perfwave9.trace.validate`. Full live gate
+before release: exact top1, UID and both normalized packets, all
+predicates, exact-duplicate/finite/USO/repeat gates. Whole-panel refusal,
+never drop or replace. Registration → steering disjointness check →
+untimed identity and output gate → projection witness → evaluator-only
+timing, commitment and score. Eval11 to coordinate the dedicated window
+with steering and alert attr11 through its ORCHESTRATOR before claiming
+lanes, HOLD per D19. Sole 8× MI300X pool under `ptq timed`, ≤10-minute
+chunks, 750 W, clocks and SKU; no lanes claimed by this session for L15.
+
+**Primary:** median |ln(1+pred/100) − ln(1+obs/100)|, F0 **minus** zero,
+recompute both medians on 10,000 paired body draws with replacement,
+bootstrap seed **11015**, percentile 95%, pass iff upper bound strictly
+< 0. No effect-size filtering. Tree and parallel secondaries. Also
+report signed bias (observed − predicted), sign accuracy vs always
+slower, Spearman, resolution and the backend coverage limit. Scoring
+stop 05:00 PST. Not an evaluation of activation or a new kernel.
