@@ -3451,3 +3451,17 @@ including `tests/test_bench.py:test_damaged_samples_cannot_turn_a_loss_into_a_wi
 saved mock report replay and independent dry runs in both ID modes, no
 delivery. This is corruption detection, not authentication. D37 remains
 on its own frozen verifier and receipt format. Sent to steering and C.
+
+## R234 — A `3787888eb58` MERGE OK
+
+Closes R204/A-2 after R232. Under `projects/hipblaslt/tensilelite/tensilelite`,
+`OptGraph/enumerate.py:enumerate_edits` defaults to `logic-row-v1`; explicit
+`None` keeps the legacy unmarked whole-row digest. `_names` prepares a
+private kernel copy before falling back to a generated symbol, matching
+`SolutionLibrary.py:MasterSolutionLibrary.applyNaming`. The GridBased
+regression in `OptGraph/tests/test_enumerate.py:test_missing_kernel_symbol_uses_library_naming`
+checks the symbol and absence of incumbent mutation. My initial extraction
+lacked that YAML; after restoring it from the candidate, 109 masked tests
+and 3 `utilities/optgraph/tests/real_logic.py` cases passed. BBS CLI dry runs
+with default IDs and seeds 13/37 matched byte for byte (`558f436f88c6`,
+exit 0, no verification or emission). Relayed to steering and A.
