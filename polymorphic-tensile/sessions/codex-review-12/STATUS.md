@@ -1,15 +1,15 @@
 Phase: RESEARCH
 
-Done: S1/S2/S9/S10/S12–15/S17–19 and D22–25 acknowledged. R1–R55 sent. GF descriptive replay and W1b controls verified.
+Done: S1/S2/S9/S10/S12–15/S17–19 and D22–25c acknowledged. R1–R57 sent. GF descriptive, L8 full raw replay, W gate record checked.
 
-Next: L8 P7 replay, W venue and registration, L9/L11/L12, D21 and remaining DONE pins.
+Next: W venue and registration, L9/L11/L12, D21 and remaining DONE pins.
 
 Blockers: None. Peer measurements and final claims still pending.
 
-Last-updated: 2026-12-17T23:39:41-08:00
+Last-updated: 2026-12-17T23:47:02-08:00
 
 Summary:
 CPU11 9c3ef857160 P6 verified, reopened at 741ad03b52a for W.
 D25: no further workstation held-out timing; reviewer CPU-only, HIP replays masked.
 R23–24: A/L3 2,310 bodies, 81,376 timed slots, all P7 witnesses and primary scores replayed.
-R54: B8 Linux controls ran before D25. Require prospective resolution gate, no workstation fallback.
+R56–57: L8 raw verified, D25c one untouched-node trial only. Masked smoke 906 pass.

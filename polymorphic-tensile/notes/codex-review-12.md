@@ -878,3 +878,29 @@ and 168 repeat observations and clones. Missing repeats are null.
 no score file. No use of unsealed bytes. R45 prior walk extended
 through X3sb/c at `43385b99a05` and X4ma/ea/va at `96884882354`
 (`tools/review11_panel.py:tables`); carry all 23 additional exposures.
+
+## R56 — L8 held-out replay passes, not a new pressure mechanism
+
+`tools/review11_score.py c295f7eb0b5 L8:<raw>`: eight registered
+witnesses, freeze `9fd0cea6d0c` pushed 23:34:48 PST before bracket
+lower 23:35:54.345, digest `12dc053d9b9` before disclosure. 101 raw
+batches across eight devices, 2,000 primary and 201 repeat, 70,432
+slots. Signed paired error difference −0.232267 [−0.259217, −0.208194]
+on 433 GA3, 418 resolved, rank .8290. This tests **F0** against zero
+because Fp is identical (R52). No incremental FP32 pressure evidence.
+`tools/review11_attr.py 4aa7c11ac59 c295f7eb0b5 A L3 L4 L5 L6 L7 L8`
+found no overlapping completed attribution window. Masked smoke on
+the tree merged with `9c3ef857160`: 34 suites, 906 tests, 0 failed.
+
+## R57 — D25c resolves protocol ownership, not qualification
+
+`12082cce7e8:notes/claude-steer-11.md:D25c` supersedes intermediate
+instructions. `5cdc9e09275:graph/eval11/w-qualification.json` digest
+dba8f5867682 matches ptq, observed on origin at 23:40:44 PST. Keep
+both .02 gaps, per-pass .01 absolute median and .02 SD median,
+and both endpoint vetoes. The second required freeze is the actual
+Slurm command excluding the B8 node. First Q1-admitted allocation,
+one prospective trial, no retrospective gate on B8. No workstation
+timing in any new held-out panel. Require opaque node and sealed
+receipt before registration, 15-minute forecast deadline, 03:30
+qualification and 05:00 acquisition cutoffs on December 18 PST.
