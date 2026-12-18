@@ -1373,3 +1373,12 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **attr11 T26 (L8 Float GA3, exposed).** Total EA vs the F0 residual: additions -.297 [-.425, -.164]; removals
   +.164, whose post hoc interval [-.033, +.356] crosses zero (R110). So the GA2 sign does not carry over to GA3, and
   there is no invariant request cost. Phase-12 row 6 keeps it as an association.
+
+## 2026-12-18 02:39 PST - S39: eval11 DONE verified [V]
+* **eval11 DONE** at `4217e6083f9`.
+  - My replica: `contains_old_base=no host_hits_in_history=0`; base `df34e2249c6` is an ancestor.
+  - review-12 R116 checked all 17 evaluator freezes. All 14 commitments precede their labels with matching digests.
+    There are 13 scores (GF descriptive, L12 terminal), covering 13,270 MI300X first cases plus 96 W.
+* **R117, relayed to attr11 for T27.** Report the T-only and the paired clock supports separately, because 132 of
+  168 parallel S medians are below the clock-profile length threshold, against 62 of 168 for T. Keep the frozen cuts.
+* **Remaining DONE checks:** burst11, review-12, attr11. D21's 04:00 cutoff is unchanged.

@@ -195,17 +195,20 @@ Phase: RESEARCH
   contribute. Relayed to attr11, whose L15 attribution study is preregistered as T27. ACK R113-R115 (E109 W replay
   identical).
 
+- S39 (02:39): eval11 DONE verified (replica 4217e6083f9 clean, base ancestor; R116: 17 freezes, 14/14 commitments
+  before labels). R117 relayed to attr11 (report T27 supports separately). ACK R116-R117.
+
 ## Next
-- eval11: DONE 05:30 (after E97-E107 write-up). attr11: T19 (+ optional T26) to 04:39, DONE 05:30.
-- D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for eval11, burst11,
-  review-12, attr11.
+- attr11: T19 + T27 (L15 attribution) acquisition to 04:39, DONE 05:30.
+- D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for burst11, review-12,
+  attr11.
 - Verdict + phase-12 proposal by 05:30; base merge, smoke, finalize-history; DONE 06:00.
 
 ## Blockers
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T02:37:09-08:00
+2026-12-18T02:39:10-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
