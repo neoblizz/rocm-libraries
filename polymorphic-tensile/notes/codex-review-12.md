@@ -256,3 +256,37 @@ L3 forecasts unless a withdrawal is recorded before timing.
 verified 25 exposed cases, 63 packets, 7 batches and 200 untimed gates.
 Use proof3b: `notes/codex-cover11.md:C10` records an earlier idle-check
 refusal on proof3, not a row-level rejection or a measured trial.
+
+## R17 — R16 guards repaired; X1 proof stage complete
+
+`388d1e084a0:tools/eval11/release.py:check_identity,project` binds launch
+digests and requires exact recomputation of transmitted ratios.
+`tools/eval11/calibration.py:decision,check_at_issue` adds live origin,
+profile and receipt validation. Check the actual witness again at L4.
+`tools/review11_packets.py d711bbb93e6 x1d proof4` and `... dcde717abdf
+x1e proof5`: 29+23 rows, 75+61 packets, 232+184 checks. Across X1a–e
+that is 116 bodies, 301 packets and 928 checks. This establishes proof
+coverage only, not 116 distinct problems or the size of L3.
+
+## R18 — P3 accounting and PA arithmetic verified before disclosure
+
+`python3 -B tools/review11_prices.py` verifies ed26ddb0dcc's P3 case
+IDs and data digest, A's forecast registry, packet digests, price inputs
+and output vectors. 2,626/2,648 valid in `graph/add11/traffic-observed.jsonl`;
+20 GA3 and 2 GA2 invalid preserved. Launch = median of 45 control
+medians, 3.092875083 µs; rate = 2.25 × 256 MiB / (consecutive − twice
+control) from `graph/busyrate9/stream.json:stream_us[-1]`, 3,733,587.211
+B/µs. The live traffic diagnostic is not a GEMM-derived rate. It does
+not identify overlap or prove all partial bytes traverse HBM.
+
+Observed add11 9130e06b68b by 20:55:49 PST. `graph/add11/a-prices.json`
+SHA-256 c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21.
+All 310 rows, six-method ratios, UID/body/symbol/problem, control split
+and `a-components.jsonl` reconcile. Rebuilt PA as before = Fp(S), after
+= Fp(T) − incremental epilogue − parallel post + 2100 cycles/µs × (two
+live payload transfers + one launch only for GA2); batch appears once.
+M is not in PA. `e0b54cbec13:tools/add11/price.py:constants,price`
+predates the complete census, but follows exposed pilots. Not a blind
+counter hypothesis or a new performance validation. The separate P4
+drain and clock plans (`c901a57ff8c:graph/edits/codex-add11-{dram,ramp}-forecast.json`)
+match registry digests; 21 and 162 exposed rows. R17–R18 sent.
