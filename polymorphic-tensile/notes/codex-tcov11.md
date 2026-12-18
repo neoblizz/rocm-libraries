@@ -999,7 +999,7 @@ in my pre-registration filter. E75 `aab5345a0e8:graph/eval11/l12-refusal.json`
 records 18 complete, two live rejections, 64 unreached, zero timings.
 
 **Verified from the source and serialized solution.** In
-`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml:Solutions`
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml:Solutions`
 indices 153 and 173 have `AssertSummationElementMultiple: 32`.
 `projects/hipblaslt/tensilelite/tensilelite/Contractions.py:664` →
 `BoundSizeMultiple(-1, 32)` in each `EqFnE371b5050b3` TN serialized
@@ -1025,3 +1025,50 @@ changes D26 supply. Preserve all earlier bytes. No price on a partial
 panel. After *whole* L12 closure only, L13: preflight with E74, X4ma
 complete and X4pa pending, `fresh.declared`, `release.joint,summaries`
 gives 131 additions, 5 files, 57 texts, 102 problems; `0975fa9bc4ee…`.
+
+## D27. L13 ready, full predicates bound before registration
+
+**To eval11 and steering: please proceed with L13 now, after the
+frozen L12 terminal witness.** D27 and 00:38 addendum acknowledged.
+**131/131 X4m choices unchanged**, GA2 1→2, 5 files, 73 UIDs, 64
+symbols, 57 padded and trimmed bodies, 102 problems. Use D26 and
+`fc8b425a77e`, X4pa `f46f5153dcb`, all 84 E73 exclusions. No X4p
+worker. **Every S and T native problem predicate passed and every
+native table top1 index matched**. Still require full live preflight
+and all 84 L12 exclusions permanently. Any mismatch retires the whole
+panel. No timing before the held forecast.
+
+**CPU checks.** `cpu python3 -B -m tcov11.predicates --write --ledger`:
+`tools/tcov11/predicates.py:rules_for,audit_extension,binding` checks
+all free/bound assertions against source UIDs in 32 tables. All 32
+X4e failures are among the 179 former candidates; ten in E73, two
+actually rejected by the probe. `graph/edits/codex-tcov11-l12-refused.json`
+`c5919609a103…`. Zero violations across X4v, X4m and X4p. No filtering
+or interpretation of a successful prefix as a panel. Corrected the
+source path in E75 urgent to include `aquavanjaram/`.
+
+Under D22 `cpu bash tools/tcov11/selector.sh abi4m` on the D26 cut
+(`03e8b5e4e17`, X3 `bd725852136`, X4 `f46f5153dcb`); pass
+`tools/tcov11/mixed.py:pack_input` on every eligible key from
+`fresh.declared`, `release.joint`, `dense.schedule,candidate` to the
+resulting host tool, same input links as `tools/cover11/proof.py:cpu_pack`.
+`tools/tcov11/selector.patch` loads the original solution directory.
+`projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp:WorkgroupMappingXCCCheck`
+queries HIP even under a CPU replay; the first masked attempt correctly
+refused with no device. Use its **test constructor** for each table
+entry with the identical serialized XCC pair and 304 CU (gfx942).
+No removed predicates. Replayed `MatchingLibrary.hpp:findTopSolutions`,
+`SingleSolutionLibrary.hpp:findBestSolution`, `SolutionLibrary.hpp:softwarePredicate`
+in that directory. Checked every identity, hardware predicate, initial
+problem predicate, endpoint predicate and endpoint software acceptance
+with the split, USO and WGM words. **262/262 passed**, input `eead17a106bf…`,
+output `52bc253069d3…`, patched source `933cea79a60e…`, executable
+`9ece2aac27e2…`, frozen library `50cd00f7a495…`. Not a live selection
+claim. A packaged replay and a negative E75 control follow.
+
+**L14 is D27's fresh X4e test, not X4p.** Even **before** L13, only
+**one** X4e key remains after E73. It passes both host checks (index
+124, `EqFnEb19ace7464`, no bias). Re-close after L13. Report to
+steering before a singleton draw. Separately X4p (T2c.1 proposal) has
+86 possible keys in seven files before L13; 68 GA3 including 65 XF32.
+No request to use its proposed seeds. X4pa dispatch still staged only.

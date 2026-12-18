@@ -67,3 +67,23 @@ def test_mixed_cannot_be_priced_as_native_fp8_or_screened_on_yaml_mode():
                for meta in result['files'].values())
     assert sum(sum(meta['reasons'].values()) for meta in result['files'].values()) == 1424
     assert result['modes'] == {'GA2/1->2': 156} and result['distinct']['code'] == 64
+
+
+def test_serialized_multiple_guard_covers_each_free_and_bound_axis_before_any_split():
+    from tcov11 import predicates
+
+    state = dict(AssertSummationElementMultiple=32, AssertFree0ElementMultiple=4, AssertFree1ElementMultiple=8)
+    checks = [dict(type='Free0SizeMultiple', index=0, value=4), dict(type='Free1SizeMultiple', index=0, value=8),
+              dict(type='BoundSizeMultiple', index=-1, value=32)]
+    rules = predicates.multiples(checks, state)
+    assert not predicates.violations([2048, 2048, 1, 5568], rules)
+    for rows, cols, depth in ((2048, 2048, 5560), (1024, 4096, 2872)):
+        assert predicates.violations([rows, cols, 1, depth], rules) == {
+            'BoundSizeMultiple': dict(value=depth, multiple=32, remainder=24)}
+    assert set(predicates.violations([2, 4, 1, 4096], rules)) == {'Free0SizeMultiple', 'Free1SizeMultiple'}
+    with pytest.raises(ValueError, match='different source'):
+        predicates.multiples(checks[:-1], state)
+    with pytest.raises(ValueError, match='unknown dimension'):
+        predicates.multiples(checks + [checks[-1]], state)
+    with pytest.raises(ValueError, match='unknown dimension'):
+        predicates.multiples([dict(checks[-1], index=0)], state)
