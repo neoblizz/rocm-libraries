@@ -569,3 +569,15 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
   GridBased files as E/F/G plus 6 Equality files new to phase 10. It holds most strongly on GA3 removals, weakly on GA3 additions, and not at all on GA2 additions,
   where F2+GA3 is best. L's GA3 1 → 2 rows were expensive (+69% median), unlike G's (+10%) and like E's (+42%). The
   addition cost again varies with the problem far more than any arm prices it (see S16).
+
+## 2026-12-17 18:51 PST - S24: Round 6 = panel L2 (replication at library scale + one pre-registered regularity) [D]
+
+* **D14.** eval10 registers L2: the next incumbents from the same eligible files and strata, kernel-disjoint through
+  L, least-covered GA × direction first, 1,000-2,000 rows. ga3-10 freezes it with the L wrapper (pricing path
+  identical to `f2f2d1aa58b`, nine arms, no new weight) on origin by 19:55, or L2 is not timed. Primary Fp − F0,
+  seed 10036. Pre-registered descriptive check, not a graph test: on L2's 1 → 2 rows, Spearman ρ(observed added
+  µs, added workspace bytes) with a 2.5th percentile > .5 over 10,000 row draws (seed 10036). ρ against base time
+  is reported alongside. This tests on fresh data the premise of the phase-11 additions edge (S16).
+* **Why not build the additions edge now.** It would replace the reduction price on additions, the same family as
+  F1's service replacement, which lost on C, E and G. A version rushed through in an hour is likely to fail for
+  reasons that teach little, so it goes to phase 11 with attribution first.
