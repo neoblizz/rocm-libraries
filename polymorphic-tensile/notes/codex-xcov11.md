@@ -491,3 +491,19 @@ overall and by direction secondary. No substitutions or new clocks.
 
 **E49 acknowledged.** L8 still open, no pricing until the full E48
 receipt. Use X8 commands for both panels with their own gate pins.
+
+## X14. E50 full L8 admission [P7 open, before forecast]
+
+**S18 D24 acknowledged.** Freeze at first mechanical readiness; 15 min
+from registration was impossible because E50's complete blind admission
+first arrived at 23:24:59. E50 accepts X13 after L11. No fillers here.
+X8 admission at `b613ea5b981`, peer `2e15407097a`, E48 blind2 only:
+`graph/eval11/l8-gate.json:run.chunks,rows` SHA-256
+`da6ab251ecd5b22eb8d3fc49e37e7d9abb3ce506c09021dcc32b6ffe43fb2ff6`.
+Both 4–5 locks succeeded, 128 batches, **16,000/16,000** checks, zero
+timing pairs. `graph/xcov11/l8-admission.json:checks` reproduces X8–9,
+2,000 distinct registered texts, 5,567 launches, no hits. Same masked
+and pool bytes, full helper receipt. `graph/xcov11/l8-footprint.json:files`
+reproduces X8 per file. 24 masked tests passed, including the synthetic
+empty-direction check. X12 export replay through `b4ac085c07d`'s
+`tools/eval11/extensions.py:proof_sets` accepts both X3 ledgers unchanged.

@@ -62,8 +62,17 @@ def compare(groups, held, summary):
     results = {}
     cells = defaultdict(list)
     seed = held['primary']['seed']
+    modes = {'GA2', 'GA3'}
+    directions = {f'{mode}/{band}' for mode in modes for band in ('g1', 'g>1')}
+    empty = dict(n=0, reason='untested: no supply')
     require(summary['seed'] == seed and summary['draws'] == held['primary']['draws'] == 10000,
             'changed bootstrap')
+    require(groups.keys() <= modes == summary['summaries'].keys() and 'GA3' in groups
+            and summary['primary'].keys() == {'GA3'} and directions == summary['cells'].keys()
+            and summary['bodies'] == sum(map(len, groups.values())), 'missing mode, direction or body')
+    for mode in modes - groups.keys():
+        require(summary['summaries'][mode] == empty, 'mislabeled empty mode')
+        results[mode] = dict(empty, cells={})
     for mode, rows in groups.items():
         result = typed.comparisons(mode, rows, held, summary['summaries'][mode])
         if mode in held['primary']:
@@ -73,9 +82,9 @@ def compare(groups, held, summary):
             cells[mode + ('/g1' if row['natural'] == 1 else '/g>1')].append(row)
         result['cells'] = {}
         results[mode] = result
-    require(cells.keys() <= summary['cells'].keys() and all(
-        summary['cells'][key] == dict(n=0, reason='untested: no supply') for key in summary['cells'].keys() - cells.keys()),
-        'unregistered direction or mislabeled empty cell')
+    for key in directions - cells.keys():
+        require(summary['cells'][key] == empty, 'mislabeled empty cell')
+        results[key.split('/')[0]]['cells'][key] = empty
     for key, rows in cells.items():
         mode = key.split('/')[0]
         results[mode]['cells'][key] = typed.comparisons(mode, rows, held, summary['cells'][key], direction=True)
