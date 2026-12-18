@@ -1552,9 +1552,28 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - R144: R140 closed at `5c3a41f1dad` (both GA3 tables pass; 14/14 mutations rejected). Reviewer masked smoke: 39
     suites, 1,152 passed.
   - R145-R146: signs on T19's exposed population, from the original reveal timings with no profile filter.
-    - F0 gets 4,273 hits vs 4,553 for always-slower, of 4,582 resolved.
-    - 312 gain calls: 6 wins, 286 losses, 20 unresolved. L8A contributes -222 net; excluding it leaves -58.
+    - The adopted T19 mix (GA2 F2+GA3; GA3 Fp, Fp8 on L11) gets 4,273 hits vs 4,553 for always-slower, of 4,582
+      resolved. [Corrected per R148: I first called this F0.] F0 alone gets 4,201 hits.
+    - The mix makes 312 gain calls: 6 wins, 286 losses, 20 unresolved. F0 alone makes 384: 6 wins, 358 losses, 20
+      unresolved. L8A contributes -222 net; excluding it leaves -58.
     - This is not S33's population, and it is consistent with the verdict's "additions' gain calls are nearly all
       wrong".
     - Only four of the 29 resolved wins have timing repeats, all of them confirmed. Timing confirmation is kept
       separate from profile agreement. No score changes.
+* **03:34, review-12 R147-R149 [V].**
+  - R147: T32 verified at `138dfc62d91` (97 paired L9G clocks, none among the 12 timing wins). All ten removal wins
+    save work but have worse service; 6 of 9 R-valid ones save requests.
+    - On L9 additions F2+GA3 also beats F0 on the unpaired complement (.314 vs .369), as on L6. So R138's pattern
+      is: F2+GA3 wins on every clock-supported subset, but on the complements it loses in five panels (A, L3, L4, L5,
+      L8) and wins in two (L6, L9).
+  - R148: label corrected above. 4,273 hits is the adopted T19 mix, not F0; F0 alone is 4,201 with 6 wins in 384
+    calls.
+  - R149: T33 verified at `d882854ee58`. On L11 all 30 joint removals have requests and bytes up and writes and hit
+    fraction down. On 360 L11 additions Fp8's error is .159 vs F0's .263. Exposed, no price change.
+* **03:35, pool filler offered to attr11 [D].** T19 ends with L11 C, and nothing else was queued before the 04:39
+  acquisition cutoff. Both offers are optional; attr11's 05:30 DONE comes first.
+  - **T34:** complete T27's tree stratum (88 bodies) under the frozen T27 forecast and tree secondaries, with a new
+    separately sealed budget (same guard), reported as its own stratum.
+  - **T35, only if time remains:** a preregistered out-of-sample check of the post hoc traffic pattern (writes
+    down, total requests up) on GA3 removals of revealed panels that have no R/W data yet.
+  - No timing labels, scores or price changes.

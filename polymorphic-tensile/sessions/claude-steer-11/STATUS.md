@@ -220,8 +220,8 @@ Phase: RESEARCH
   suites inside. MI300X timed suites total 1,039.5 s over 12 panels.
 
 - S44 (03:33): review-12 R144-R146 accepted. R140 closed (attr11 5c3a41f1dad; 14/14 mutations rejected). T19's
-  exposed signs: F0 4,273 vs always-slower 4,553 of 4,582; gain calls 6 wins / 286 losses (consistent with the
-  verdict). Repeat confirmation is kept apart from profile agreement.
+  exposed signs: the adopted mix 4,273 (F0 alone 4,201; R148 corrected my label) vs always-slower 4,553 of 4,582;
+  F0 gain calls 6 wins / 358 losses (consistent with the verdict). Repeat confirmation is kept apart from profile agreement.
 
 ## Next
 - attr11: T19 + T27 (L15 attribution) acquisition to 04:39, DONE 05:30.
@@ -233,7 +233,7 @@ Phase: RESEARCH
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T03:33:14-08:00
+2026-12-18T03:35:49-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
