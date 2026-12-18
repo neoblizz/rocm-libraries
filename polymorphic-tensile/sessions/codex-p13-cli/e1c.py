@@ -188,11 +188,31 @@ def environment(data, identity):
         for name in ("libhipblaslt.so", "libtensilelite-host.so")
     ]
     return dict(
-        os.environ,
+        {
+            name: os.environ[name]
+            for name in ("PATH", "HOME", "TMPDIR", "PT_GPU", "HIP_VISIBLE_DEVICES")
+            if name in os.environ
+        },
         HIPBLASLT_TENSILE_LIBPATH=str(folder(data, identity)),
         LD_LIBRARY_PATH=os.pathsep.join(map(str, [*libraries, ROCM / "lib"])),
         OMP_NUM_THREADS="1",
     )
+
+
+def launch_environment(data, env):
+    """Retain the pinned settings with portable roots, never local path prefixes."""
+    return {
+        "LD_PRELOAD": None,
+        "LD_AUDIT": None,
+        **{
+            key: env.get(key)
+            for key in ("OMP_NUM_THREADS", "PT_GPU", "HIP_VISIBLE_DEVICES")
+        },
+        **{
+            key: env[key].replace(str(data), "$DATA").replace(str(ROCM), "$ROCM")
+            for key in ("HIPBLASLT_TENSILE_LIBPATH", "LD_LIBRARY_PATH")
+        },
+    }
 
 
 def linked(data, identity, digest):
@@ -306,9 +326,30 @@ def preflight(data, roster, freeze, meta):
     )
 
 
+def check_logs(record, directory, *, interrupted=False):
+    slots = record["slots"]
+    require(len(slots) == len(record["argv"]), "missing slot evidence")
+    for ordinal, slot in enumerate(slots):
+        arm = "ST"[ordinal % 2]
+        require(slot["slot"] == ordinal and slot["arm"] == arm, "different slot order")
+        path = directory / f"{ordinal}-{arm}.log"
+        actual = file_sha256(path) if path.exists() else None
+        if interrupted and slot["sha256"] is None:
+            slot["sha256"] = actual
+        require(actual == slot["sha256"], "slot log changed")
+        if record["decision"] != "error":
+            require(
+                actual
+                and slot["code"] == 0
+                and slot["us"] == record["pairs_us"][ordinal // 2][arm],
+                "unverified slot",
+            )
+
+
 def record_row(verifier, roster, identifier, path, data, hold):
     """The outer journal is authoritative even before the first slot is reserved."""
     case = roster["cases"][identifier]
+    env = environment(data, case["identity"])
     record = dict(
         result({"id": identifier}, "bench", verifier.device, 0),
         case=case["case"],
@@ -322,8 +363,10 @@ def record_row(verifier, roster, identifier, path, data, hold):
         manifest_sha256=verifier.manifest_sha256,
         library_manifest_sha256=verifier.library_sha256,
         context_sha256=verifier.context_sha256,
+        environment=launch_environment(data, env),
     )
     receipt = verifier.checkpoint_dir / (identifier + ".json")
+    logs = verifier.checkpoint_dir / f"{case['index']:03}"
     if path.exists():
         previous = decode(path.read_bytes())
         require(
@@ -337,6 +380,7 @@ def record_row(verifier, roster, identifier, path, data, hold):
                     "lane",
                     "solution_uid",
                     "stage_digests",
+                    "environment",
                     "manifest_sha256",
                     "context_sha256",
                     "library_manifest_sha256",
@@ -351,6 +395,21 @@ def record_row(verifier, roster, identifier, path, data, hold):
                 == (file_sha256(receipt) if receipt.exists() else None),
                 "slot receipt changed",
             )
+            require(
+                previous["argv"] == case["argv"][: len(previous["slots"])],
+                "wrong slot command",
+            )
+            if previous["decision"] != "error":
+                state = decode(receipt.read_bytes())
+                require(
+                    len(previous["slots"]) == 2 * REPEATS
+                    and previous["slots"] == state["slots"]
+                    and state["failure"] is None
+                    and state["pending"] is None
+                    and state["samples"] == [slot["us"] for slot in previous["slots"]],
+                    "inconsistent receipt",
+                )
+            check_logs(previous, logs)
             return previous
         require(previous == dict(record, pending=True), "invalid pending journal")
         state = (
@@ -363,20 +422,29 @@ def record_row(verifier, roster, identifier, path, data, hold):
             detail="interrupted row: no retry",
             completed_us=state["samples"],
             argv=case["argv"][: state["attempted"]],
+            slots=state.get("slots", []),
         )
+        check_logs(checked, logs, interrupted=True)
     else:
-        require(not receipt.exists(), "orphan slot receipt")
+        require(not receipt.exists() and not logs.exists(), "orphan slot evidence")
         if hold.exists():
             raise Paused("benchmark on hold")
         require(shutil.disk_usage(data).free >= 4 * (1 << 30), "low space")
+        require(
+            os.access(verifier.executable, os.X_OK)
+            and file_sha256(verifier.executable) == verifier.binary_sha256,
+            "bench absent or changed",
+        )
         save_record(path, dict(record, pending=True))
         checked = verifier.run_pair(
             record,
             case["argv"][:2],
             lane=case["lane"],
             stage_digests=case["stage_digests"],
-            environment=environment(data, case["identity"]),
+            environment=env,
+            log_dir=logs,
         )
+        check_logs(checked, logs)
     checked.update(
         pending=False, receipt_sha256=file_sha256(receipt) if receipt.exists() else None
     )

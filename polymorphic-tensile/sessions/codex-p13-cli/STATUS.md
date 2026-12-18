@@ -17,17 +17,24 @@ Done:
 - ACK R197–199. Verifier frozen at 17f22d1fbea0f2c65fce6d1844d9c6cde07f627a after R198. Use records/ + slots/, NOT raw logs. See notes/codex-p13-cli.md E1c operator handoff. No independent raw listing evidence saved.
 - d85a55db90d: R189 row checksum and build checks. Stale GSU, provenance, proof, key and us tests plus native handoff and 54 Python cases passed. ACK 11:51 analytical-zero steering.
 
+- ACK 11:52 A-1/A-2 and R203–206: C validates and passes equivalence through only; never shares a score, proof or cache row by equivalence. R189 accepted. Planning explicit full-plan binding for new IDs.
+- ACK 11:53: supersede 17f22d1fbea with 751c1609b078558fbea0a10e23cc321b51ecab6e. Exact private stdout retained in slots/NNN/0-S.log through 9-T.log. Row slots[] = slot, arm, code, sha256, us. 55 masked tests and C++ handoff passed.
+- Amended roster SHA-256 0e7aa3b82b00a8ef326e619031ece5e7214c8452501bcfcc322a9dcb437e6485; all 2,720 argv unchanged. CPU only, steering runs E1c.
+
+- ACK 11:55 and R208–213. C-S3 requires exact T annotation, C-S7 journals pinned environment and checks the executable before pending, C-S1 tested HOLD mid-row. Replaces 751c1609b07. C-B1/B2 fixed; no score gating. Plan-bound manifests and unvalidated backend labels.
+- a205a691ac77e394029e62d8a9ee1f0b69e5e0e5: roster fe5e70356a0ddb2265400043fe3a2db4bc9d19614df1e2d3f26b158a2999444e, 2,720 argv unchanged. 61 masked tests + 3 actual integration tests + native handoff and hooks pass. Both targeted consumer objects built before wiring.
+
 Next:
-- Merge candidate d85a55db90d: R189 bind complete overlay CSV and git build, including Python/C++ handoff. E1c stays pinned separately in Done.
-- Label unvalidated expectations by backend, ignore stock analytical zeros, keep ranking structural. Then guarded C++ launch handoff and integrated real producer tests.
+- Merge and E1c freeze candidate a205a691ac7: C-S1/S3/S7 with raw evidence, both blockers, full plan binding and real gfx942 test. Request independent audit.
+- C-S2 product dispersion, C-S6 multi-lane emission, C-S4 atomic file; guarded launch handoff and final integration tests.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T11:52:10-08:00
+Last-updated: 2026-12-18T11:58:22-08:00
 
 Summary:
-R198: verifier frozen at 17f22d1fbea; only steering runs E1c. No GPU.
-R199: scorer must use records/ + slots/; no raw logs. See handoff note.
-Review candidate d85a55db90d: R189 checksum + build gate, tests green.
-ACK 11:51: next, label unvalidated predictions and wire the C++ handoff.
+ACK 11:55: merge/E1c candidate a205a691ac7 supersedes 751c1609b07.
+C-S1/S3/S7, raw evidence, C-B1/B2 and plan binding fixed. No GPU.
+61 masked tests + 3 real A/B/C cases + native handoff pass.
+Next: dispersion, merged-lane delivery, C++ handoff. No group sharing.

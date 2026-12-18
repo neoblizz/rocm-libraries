@@ -109,12 +109,16 @@ def plan_edits(args, hashes):
     if args.edits:
         plan = read_input(args.edits, hashes, "edits")
     else:
-        with contextlib.redirect_stdout(sys.stderr):
-            from tensilelite.OptGraph import enumerate_edits
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                from tensilelite.OptGraph import enumerate_edits
 
-            plan = enumerate_edits(args.logic)
+                plan = enumerate_edits(args.logic)
+        except (SystemExit, Exception) as error:
+            raise ValueError(f"logic adapter failure: {type(error).__name__}") from None
         hashes["edits"] = sha256(encode(plan))
     validate_edits(plan)
+    hashes["plan"] = sha256(encode(plan))
     hashes["logic"] = plan["source"]["logic_sha256"]
     if args.logic:
         require(sha256(args.logic.read_bytes()) == hashes["logic"], "logic hash mismatch")
@@ -155,6 +159,11 @@ def verify(args, report):
         if not args.bench_input or not args.checkpoint_dir:
             raise ValueError("bench requires --bench-input and --checkpoint-dir")
         manifest = read_input(args.bench_input, report["inputs"], "bench")
+        document(manifest, "bench", "plan_sha256")
+        require(
+            manifest["plan_sha256"] == report["inputs"]["plan"],
+            "bench manifest belongs to another plan",
+        )
         verifier = BenchVerifier(
             manifest,
             args.noise_floor_pct,
@@ -289,7 +298,12 @@ def display(report, explain):
         for candidate in report["candidates"]:
             edit = candidate["edit"]
             reason = candidate.get("excluded") or decisions.get(edit["id"], "not verified")
-            print(f"{edit['id']} {edit['param']} {edit['from']} -> {edit['to']}: {reason}")
+            forecast = "no forecast"
+            if candidate.get("expected_backend"):
+                forecast = f"{candidate['expected_delta_pct']:+.4g}% from {candidate['expected_backend']} (unvalidated)"
+            print(
+                f"{edit['id']} {edit['param']} {edit['from']} -> {edit['to']}: {reason}; {forecast}"
+            )
 
 
 def main(argv=None):

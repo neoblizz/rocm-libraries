@@ -17,6 +17,27 @@ analytical on gfx1250 WGM 4 → 1, 0.012919 ms Formocast on gfx942 GSU 4 → 1.
 BF16 2048×512×1024, 128×128×32 tile. 260/260 masked CTests passed. The BBS
 fixture now reports four stock refusals and four OK simulation predictions.
 
+**Closure and fallback guard (6cd15ff6f78, B-3/5/6).** Under
+`projects/hipblaslt/tensilelite/tensilelite/`, `SolutionStructs/Solution.py:3092,3106,3515`
+shows why a null accumulation buffer must not be translated into a guessed
+algorithm and how `WorkspaceCheck` carries the split. Formocast only
+charges methods 2/3 (`shared/origami/src/simulator/tensilelite/formocast_simulator.cpp:209,220`).
+`shared/origami/edit_delta/edit_delta.cpp:simulation` refuses any other
+split method above one on either side. `edit_delta/score.py.in:check_derived_changes`
+accepts only a pure split multiplier change or empty closure; a changed
+`_GlobalAccumulation` needs a different descriptor and is refused. On the
+same 72 plans, each of 3,416 GSU edits changed only that multiplier. The
+review's 175 affected entries did not reproduce as a count of exact edits:
+197 additions refer to 173 distinct source-file/slot pairs across ten files.
+No algorithm was imposed. Two PartialsBuffer rows are separately identified.
+
+**CPU replay.** 8,711 stock refusals; 5,735 OK Formocast (326 removals,
+2,383 additions, 3,026 WGM changes), 5,053 nonzero; 2,976 Formocast refusals.
+All OK simulation rows disclosed the occupancy floor. 261/261 masked
+Release CTests passed, including missing clocks and occupancy, duplicate
+and empty inputs, nonfinite JSON, path containment, environment overrides,
+file output and unmodeled derived paths (`shared/origami/tests/test_edit_delta_cli.py:ScoreContract`).
+
 ## Verified in source
 
 Paths prefixed `O/` are under `shared/origami/`. The opt-in API is

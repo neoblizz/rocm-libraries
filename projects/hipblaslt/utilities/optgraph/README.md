@@ -29,10 +29,15 @@ text mode. Exit codes: 0 success, 2 input or adapter error, 3 no verified win,
 ## Decisions
 
 Report every edit and every backend score, including unsupported cases. Queue
-only legal runtime edits with predictions. Order removals by natural GSU, then
+legal runtime edits even when a backend abstains. Order removals by natural GSU, then
 M times N, then edit ID. Other changes follow, then additions only if requested
-with `--include-additions`. Within those two classes, break area ties by expected
-delta (analytical first when available), then ID. `--limit N` takes a prefix;
+with `--include-additions`. Within those two classes, break area ties by ID.
+Keep `expected_backend` and `expected_validation` with the expected delta:
+prefer Formocast when responsive, never treat a stock analytical zero as a
+forecast, and call every current estimate unvalidated. Unsupported-only cases
+have no expected value. Neither sign nor missing predictions affect this queue.
+Equivalence groups are for reporting only and never share results.
+`--limit N` takes a prefix;
 never replace a failed case. Neither predicted sign nor a fast prediction is a win.
 
 `--dry-run` uses the mock verifier. `--mock-fixture FILE` replaces `mock.json`;
@@ -50,6 +55,7 @@ verified); an empty queue returns 3. A missing fixture case returns 4. The
 Only an explicit `--verifier bench --bench-input FILE --checkpoint-dir DIR` can launch the bench. Use
 an exclusively reserved device and an already validated incumbent. This tool
 does not reserve hardware. The manifest (`optgraph.bench/1`) supplies `provenance`,
+`plan_sha256` (`inputs.plan` from `plan --json`, covering all optional inputs),
 `library_manifest_sha256` (digest of the trusted installed library inventory)
 and `cases` keyed by the canonical edit ID. Each case needs the full `key` and
 the installed `solution_index`, `solution_name`, `kernel_name` and `solution_uid`.
@@ -76,7 +82,9 @@ on semicolons, preserving internal spaces. The first symbol must exactly match
 the expected kernel. With a frozen launch witness the entire ordered sequence
 of symbol digests must match instead. `solution_identity` removes only a terminal
 ` (Custom tuning: GSU: N)` or ` (Custom tuning: WGM: N)` consistent with the
-command. All supplied identities must match, including the remaining solution name.
+command. This annotation is required for the edited arm and forbidden on the
+natural arm; echoed request fields alone do not prove application. All supplied
+identities must match, including the remaining solution name.
 See `tensile_host.cpp:getKernelNameFromData,getSolutionNameFromData` and
 `clients/common/include/argument_model.hpp:log_solution_identity`. Private bench
 output is never copied into a report or checkpoint.
@@ -147,6 +155,17 @@ python -m pytest -q optgraph/tests
 The subprocess tests use canned bench output; no GPU, device library or timing
 permissions are required. See `polymorphic-tensile/phase13/CONTRACT.md` for the
 versioned input and report contracts.
+
+The separate integration target requires the in-tree TensileLite environment
+(including rocisa), `amdclang++` and the CPU `origami-score` adapter built as
+in `shared/origami/README.md`. With those on the import and executable paths:
+
+```sh
+OPTGRAPH_SCORER="$SCORER" python -m pytest -q optgraph/tests/real_logic.py
+```
+
+It runs two fresh CLI processes with different hash seeds over a shipped gfx942
+logic file, compares report bytes and checks the error reports for invalid YAML.
 
 For the C++ store tests, use a fresh build directory (`$BUILD`) and the ROCm
 host toolchain. From `projects/hipblaslt`, build only the existing tuning store:

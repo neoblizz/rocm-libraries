@@ -89,7 +89,8 @@ The CLI implies `ORIGAMI_ENABLE_EDIT_DELTA`. It reads `optgraph.edits/1`
 and writes `optgraph.scores/1`. Use `--input FILE` / `--output FILE` instead
 of redirection, or `--backend formocast` / `--backend origami-analytical`
 to request one model instead of both. It reports backend metadata even for
-an empty edit list, after checking its source. Duplicate JSON keys are
+an empty edit list, after checking its source. Duplicate JSON keys,
+nonfinite numbers and `ANALYTICAL_GEMM_*` environment overrides are
 invalid. Output rows follow input order, then backend name.
 
 The edit document is not a kernel recipe. `source.logic_file` must point
@@ -108,11 +109,19 @@ Offline profiles cover gfx942, gfx950 and gfx1201. Mixed
 FP8/BF8 types are split into operand types before scoring. Unknown
 occupancy uses the host's floor of one. For YAML without assembly-derived
 loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;
-`detail` records this approximation. Unresolved automatic GSU or WGM and
+`detail` records both approximations when used. Unresolved automatic GSU or WGM and
 logic for a different CU count are unsupported.
 For non-`ok` rows the three numeric fields are `null`, never a predicted tie.
 Exit 2 denotes invalid input or source, 5 a schema mismatch. No score or
 status authorizes applying an edit.
+
+Formocast prices split reductions only for `MultipleBuffer` and
+`MultipleBufferSingleKernel`. A split above one with another or null
+`_GlobalAccumulation` is unsupported. Never infer a reduction algorithm.
+The adapter accepts an empty `derived_changes` or a `WorkspaceCheck` whose
+only change is the split multiplier. Other derived changes, including
+changing the accumulation method, require a different launch descriptor
+and are refused rather than ignored.
 
 The scorer bounds descriptors before entering either model. It accepts
 positive byte-addressable operands, known matrix instructions, unit clusters,

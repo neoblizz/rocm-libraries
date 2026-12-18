@@ -83,7 +83,7 @@ def row_checksum(row):
 def overlay_rows(report):
     """First verified win per full key. Never compose two independently measured edits."""
     fields(report, "previews proof_sha256")
-    fields(report["inputs"], "logic edits scores")
+    fields(report["inputs"], "logic edits scores plan")
     require(all(is_hex(value) for value in report["inputs"].values()), "invalid input digest")
     require(report["inputs"]["logic"] == report["source"]["logic_sha256"], "source mismatch")
     context = context_digest(report)

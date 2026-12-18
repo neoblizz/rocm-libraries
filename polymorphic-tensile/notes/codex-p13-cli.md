@@ -188,6 +188,32 @@ stops **between rows** (exit 75); exit 4 means at least one terminal refusal,
 each successful row, not the decision. A zero sign or any refusal disagrees.
 No retries, replacement, sign gate or runtime edits outside the frozen roster.
 
+**11:53 amendment (R197/R199).** Only the fixed-pair driver requests exact
+private stdout capture. `projects/hipblaslt/utilities/optgraph/bench.py:capture_slot`
+opens `slots/000/0-S.log`, `slots/000/1-T.log`, …, `slots/271/9-T.log` exclusively,
+without text conversion or merging stderr. `records/NNN.json` contains `slots[]`
+in order, with `slot`, `arm`, `code` (process exit), `sha256` (those exact
+bytes) and `us` (parsed sample). Unknown exits or missing samples are null and
+cannot pass. The separate `slots/<edit_id>.json` binds the ten samples and
+evidence, and `receipt_sha256` hashes that file. `e1c.py:check_logs,record_row`
+check the logs on resume, refusing changed bytes. A successful independent
+parse cannot override a pending or refused verifier result. Keep raw outputs
+private, outside git. `test_e1c.py:test_outer_journal_no_retry_or_midrow_hold`
+checks exact CRLF preservation, a nonzero exit, simulated interruption and a
+changed log that must not be overwritten. 55 CPU tests passed with the amendment.
+
+**11:55 amendment (C-S1/S3/S7).** In `L/tensile_host.cpp:getSolutionNameFromData`,
+the runtime adds a custom-tuning suffix for each nonzero setting different
+from natural. `optgraph/bench.py:solution_identity` now **requires** the exact
+suffix for every changed GSU or WGM, even if the symbol is unchanged. The
+test is `tests/test_bench.py:test_complete_listing_normalizes_suffix_but_not_a_different_symbol`.
+`e1c.py:environment,launch_environment,record_row` set the E1b paths and one
+OMP thread, reject preloads and audit interposers, and journal these settings
+with portable root placeholders. No HOLD is passed into the row; a test creates
+HOLD during S and observes all ten calls before the next boundary. Missing or
+changed executables are checked before the pending row. Ordinary product
+verification can still pause between slots; this is not the frozen protocol.
+
 **CPU evidence.** `sessions/codex-p13-cli/test_e1c.py` checks exact equality of
 all 2,720 argv arrays against `e1b-freeze.json`, eight 34-row lanes, synthetic
 startup mappings and file drift, HOLD and interruptions before and during a
@@ -217,3 +243,19 @@ checking live VBIOS or package power from the application process.
 passed the stale-GSU-13 reproduction, independent column changes, different or
 absent build stamps, round trips and Python handoff. `tests/test_bench.py:test_cli_bench_and_cache`
 also refuses mutated rows before writing. No dispatch enabled in this checkpoint.
+
+## First M1 integration replay and scoring corrections
+
+**Verified on CPU.** The integrated planner and scorer at `c5ebfcae325` gave
+four candidates on `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml`.
+Stock analytical showed four zeros; Formocast responded. These are model
+outputs, **not** timings. Under `projects/hipblaslt/utilities/optgraph/`,
+`ranking.py:rank` selects no kernel, does not gate or sort by the score, and
+labels expected values by backend and as unvalidated. Analytical zeros are
+not expected values. An unsupported backend leaves the structural queue intact.
+`__main__.py:plan_edits,verify` maps planner exits and exceptions to input
+error 2 and binds an installed manifest to the entire canonical plan including
+optional inputs. Equivalence is reported, never used to share work. The new
+`tests/real_logic.py` ran the real producers with two hash seeds (13 and 37):
+byte-identical JSON, three previews, no delivery. Both bad-input cases also
+passed. The test command is in `README.md` under CPU tests.
