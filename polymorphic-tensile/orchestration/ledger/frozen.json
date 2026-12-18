@@ -63,9 +63,17 @@
     "sha256": "d15b8916dcbaaaf9e931fc01228343dc7376609283413f1e0dd62ed30b28f0b4",
     "time": "2026-12-17T12:52:48.915045-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-gfx1201-10-freeze.json": {
+    "sha256": "7876bb9c1e156cf19c871c213e37b74136c29f54770e93cd24325266bac86e55",
+    "time": "2026-12-17T16:20:44.526140-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-gfx1201-9-freeze.json": {
     "sha256": "5af4a8c8b01d6e0c55e8b7427142eb6997f54bbf813951500223a9d97b3c3977",
     "time": "2026-12-17T12:28:56-08:00"
+  },
+  "polymorphic-tensile/graph/gfx1201-10/predictions.jsonl": {
+    "sha256": "949c38322a4c894262bcc019a5c3735b64215c7fc95777161150d88bc88e18a9",
+    "time": "2026-12-17T16:20:44.582037-08:00"
   },
   "polymorphic-tensile/graph/gfx1201-9/predictions.jsonl": {
     "sha256": "b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a",

@@ -1,0 +1,20 @@
+--- events.cpp
++++ events.cpp
+@@ -188,6 +188,11 @@
+             auto& packet = packets[arm];
+-            prepare(arm);
++            require(calls == 1, "one readback per replay");
+             for(unsigned repeat = 0; repeat < 4; ++repeat)
++            {
++                prepare(arm);
+                 packet.replay();
++                verify(arm);
++            }
++            prepare(arm);
+             check(hipEventRecord(begin, packet.stream));
+             auto first = std::chrono::steady_clock::now();
+@@ -222,3 +227,3 @@
+     require(std::cin && arms >= 4 && arms <= 6 && traversal == 134283272 && height && height < rows
+-                && step && (!calls || (calls >= 4 && calls <= 128 && std::getenv("PT9_EVENTS"))), "design");
++                && step && (!calls || (calls == 1 && std::getenv("PT9_EVENTS"))), "design");
+     require((bf16 || dtype == "f16") && (wide || argv[1] == dtype)

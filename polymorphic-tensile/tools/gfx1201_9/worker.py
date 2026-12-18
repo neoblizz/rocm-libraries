@@ -55,19 +55,21 @@ def forecast():
     return {key: (rows[key], value, remap.get(value['uid'])) for key, value in prices.items()}
 
 
-def signatures():
+def signatures(data=DATA, inventory=INVENTORY, extra=()):
     project = ROOT / 'tools/gfx1201_9'
     files = [project / name for name in ('build.sh', 'events.patch', 'staging.hpp', 'receipt.py', 'worker.py')]
     files += [ROOT / 'tools' / name for name in SOURCES] + [LOCK]
+    files.extend(extra)
+    probe = data / PROBE.name
     images = [BUILD / name for name in ('library/libhipblaslt.so', 'tensilelite/libtensilelite-host.so')]
-    linked = subprocess.check_output(['ldd', PROBE], text=True, env=ENV)
+    linked = subprocess.check_output(['ldd', probe], text=True, env=ENV)
     require(all(str(path) + '.1 ' in linked for path in images) and 'not found' not in linked, 'host library')
     manifest = {path.name: sha(path.read_bytes()) for path in LIB.iterdir() if path.is_file()}
-    for info in parse(INVENTORY.read_bytes())['tables'].values():
+    for info in parse(inventory.read_bytes())['tables'].values():
         library = info['release']
         require(manifest[library] == info['release_sha256'] and
                 manifest[library.removesuffix('.dat.zlib') + '.co'] == info['co_sha256'], 'release drift')
-    return dict(binary=sha(PROBE.read_bytes()), assembled=sha((DATA / 'events.cpp').read_bytes()),
+    return dict(binary=sha(probe.read_bytes()), assembled=sha((data / 'events.cpp').read_bytes()),
                 sources={str(path.relative_to(ROOT)): sha(path.read_bytes()) for path in files},
                 host={str(path.relative_to(BUILD)): sha(path.read_bytes()) for path in images},
                 device_files=len(manifest), device_manifest=sha(encode(manifest)))
@@ -88,7 +90,7 @@ def seal():
     subprocess.run([PTQ, 'freeze', PROTOCOL], check=True)
 
 
-def device_check(label):
+def device_check(label, data=DATA):
     smi = subprocess.run(['rocm-smi', '--showuse'], capture_output=True, timeout=15)
     use = re.findall(rb'GPU\[(\d+)\]\s*:\s*GPU use \(%\):\s*(\d+)', smi.stdout)
     require(Path('/dev/dxg').exists() and (not use or use == [(b'0', b'0')]), 'GPU busy or not WSL')
@@ -101,7 +103,7 @@ def device_check(label):
             holders[int(pid)] = Path('/proc', pid.decode(), 'comm').read_text().strip()
         except FileNotFoundError:
             holders[int(pid)] = 'exited'
-    private = DATA / 'holders'
+    private = data / 'holders'
     private.mkdir(mode=0o700, exist_ok=True)
     snapshot = encode(dict(time=now(), holders=holders))
     (private / label).write_bytes(snapshot)
@@ -111,7 +113,7 @@ def device_check(label):
                 smi_use=0 if use else None, workload_matches=0)
 
 
-def launch(case, price, proof, timed):
+def launch(case, price, proof, timed, data=DATA):
     args = [case[key] for key in ('dest', 'M', 'N', 'K', 'layout', 'dtype', 'solution_index')]
     args.extend([uid_number(case['uid']), case['symbol'], case['grid'], case['threads'], *case['words']])
     design = [[len(price['arms']), price['traversal'], price['calls'] if timed else 0, case['mt'][0], case['mt'][2]]]
@@ -120,15 +122,15 @@ def launch(case, price, proof, timed):
         axes = sum({'rows': 1, 'cols': 2}[axis] for axis in endpoint['axes'])
         module, image = '-', '-'
         if tag in ('panel', 'strip'):
-            module, image = DATA / 'pack' / proof[tag]['module'], proof[tag]['image']
+            module, image = data / 'pack' / proof[tag]['module'], proof[tag]['image']
             require(sha(module.read_bytes()) == image and case['symbol'] == proof[tag]['symbol'], 'wrong remap')
         design.append([tag, endpoint['word'], axes, module, image])
-    return [PROBE, *map(str, args)], ''.join(' '.join(map(str, fields)) + '\n' for fields in design).encode()
+    return [data / PROBE.name, *map(str, args)], ''.join(' '.join(map(str, fields)) + '\n' for fields in design).encode()
 
 
-def run_case(directory, item, timed):
+def run_case(directory, item, timed, data=DATA):
     case, price, proof = item
-    args, stream = launch(*item, timed)
+    args, stream = launch(*item, timed, data)
     raw = directory / case['id']
     require(not raw.exists(), 'duplicate attempt')
     env = dict(ENV, PT_AXIS_LOCKED='1')

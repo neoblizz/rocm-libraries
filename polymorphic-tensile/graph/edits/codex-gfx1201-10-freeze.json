@@ -1,0 +1,149 @@
+{
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:StaggerU->SU_eff",
+    "der:strideShift->SU_eff",
+    "der:DepthU->SU_eff",
+    "der:GlobalSplitU->SU_eff",
+    "der:SU_eff->K_START_SPREAD",
+    "der:StaggerUMapping->K_START_SPREAD",
+    "der:tiles0->K_START_SPREAD",
+    "der:tiles1->K_START_SPREAD",
+    "breaks:row",
+    "breaks:col",
+    "req:StripA->PREPACKED_WEIGHTS",
+    "req:PanelPitchA->PREPACKED_WEIGHTS",
+    "der:PanelPitchA->TILE_PHASE_SPREAD",
+    "der:StripA->ROW_CHUNK_SPAN",
+    "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+    "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+    "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+    "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+    "perf:CHANNEL_CAMPING->TIME",
+    "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+    "perf:SHARED_OPERAND_REUSE->TIME",
+    "perf:PanelPitchA->PACKING_COST",
+    "perf:StripA->PACKING_COST",
+    "sub:StaggerUMapping(free0)~StaggerU",
+    "sub:StripA~StaggerU",
+    "sub:PanelPitchA~StaggerU",
+    "perf:L2_SERVICE+LOWER_SERVICE->TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "remove_node(StaggerU)",
+    "add_node(USO,mode=2)",
+    "rewire_edge(StaggerUMapping,wg1)",
+    "add_node(USO,mode=2);set(StaggerU=8)",
+    "add_node(USO,mode=1);add_node(PanelPitchA,pitch=256)",
+    "add_node(USO,mode=1);add_node(StripA,pitch=256)",
+    "rewire_perf(L2,lower,max->serial)"
+  ],
+  "evidence": {
+    "graph/gfx1201-10/inventory.json": "84092a9b6684f880deaf774a278b566262eff687b41f9ca76ea4d1257c018d3a",
+    "graph/gfx1201-10/panel.jsonl": "53c4c802aa1182413efcb892418c94a5be7ab9ac774c606d56f88a0b056a984e",
+    "graph/gfx1201-10/predictions.jsonl": "949c38322a4c894262bcc019a5c3735b64215c7fc95777161150d88bc88e18a9",
+    "graph/gfx1201-10/remap.json": "8ffd808bd82282de591b19ac91de033ee4232d0858d6d40b23141fb632975b55",
+    "graph/gfx1201-10/screen.json": "5f180767b31cb5d1df2c38749f05d0004d734fd6fe18beb4c096fd696d5a7240",
+    "graph/graph-v2.json": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+    "graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "graph/origami/constants.json": "d533eebad89dd52d97d168b8b25d2323dd4ac425944c621a2bb7cc75b4fae219"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "strideShift",
+    "GlobalSplitU",
+    "SU_eff",
+    "tiles0",
+    "tiles1",
+    "K_START_SPREAD",
+    "ROW_UNIFORM",
+    "COL_UNIFORM",
+    "PanelPitchA",
+    "StripA",
+    "PREPACKED_WEIGHTS",
+    "ROW_CHUNK_SPAN",
+    "TILE_PHASE_SPREAD",
+    "CHANNEL_DIVERSITY",
+    "CHANNEL_CAMPING",
+    "SHARED_OPERAND_REUSE",
+    "PACKING_COST",
+    "TIME",
+    "L2_SERVICE",
+    "LOWER_SERVICE"
+  ],
+  "predicted_delta": {
+    "arms": [
+      "zero",
+      "stock",
+      "traffic",
+      "serial_l2"
+    ],
+    "definition": "after minus before, same incumbent; score ln(after/before)",
+    "native": "43941be1dd518a18b62be68ca57557768a793f8b",
+    "path": "StaggerU/mapping, A remap -> starts/reuse -> misses and phase -> L2 + max(MALL, DRAM) -> unchanged Origami tile overlap -> total cycles",
+    "predictions": "graph/gfx1201-10/predictions.jsonl",
+    "primary": "serial_l2 strict/on, active; positive means slower",
+    "strict_nonzero": {
+      "serial_l2": 143,
+      "stock": 0,
+      "traffic": 0
+    }
+  },
+  "protocol": {
+    "abba": "2*width mirrored rotations including A/A, median paired log latency per body",
+    "between": "per contrast median of absolute (replica log ratio minus primary log ratio); active only, same term for controls; absent replica sample fails closed",
+    "enable": "predicted log gain > 2*between AND >=20 negative predictions for this contrast AND precision >=0.8. Never auto-promote from experiment.",
+    "floor": "max(within, between); resolve above floor; <3% absolute change requires same-sign resolution also on replica. Magnitude above twice floor.",
+    "gain": "resolved wins over ALL negative predictions, unresolved not wins",
+    "gates": "packed v3 identity + exact, duplicate rows/cols, mixed and poisoned replay; compare every timed D with gated D; strict == remove == panel == strip",
+    "order": "panel order, then screen.replicas in hash order, no pooling/replacement",
+    "recovery": "only resolved trigger/on losses. Inside floor = parity, resolved faster separate. Strict: resolved direct win, parity/faster, floors <=.03, absolute median clone <=.01. Also report cap8 vs column trigger.",
+    "score": "midrank Spearman and median absolute log error on all, signs on resolved, zero not a hit. Primary paired median gap vs zero bootstrap 10000 seed 1217.",
+    "within": "max(clone sample SD, median absolute clone, each arm median mirror gap)"
+  },
+  "recovery_patterns": [
+    {
+      "n": 178,
+      "proposal": "col",
+      "trigger": "strict",
+      "when": "dense, natural N driver, require columns only"
+    },
+    {
+      "n": 34,
+      "proposal": "row",
+      "trigger": "strict",
+      "when": "dense, natural M driver, require rows only"
+    },
+    {
+      "n": 12,
+      "proposal": "strip",
+      "trigger": "strict",
+      "when": "prepacked full K-contiguous A, both axes required; panel as ablation"
+    },
+    {
+      "n": 16,
+      "proposal": "cap8",
+      "trigger": "strict",
+      "when": "8 N tiles and uncapped M starts > 8; also test direct trigger col"
+    }
+  ],
+  "regime": {
+    "GSU": 1,
+    "LSU": 1,
+    "arch": "gfx1201",
+    "batch": 1,
+    "main": "240 multi-start; 24 single-start controls separate",
+    "population": "264 fresh ExactLogic bodies; refuse OFF mismatch, no swaps",
+    "schedule": "WGM=8 XCC=1 group=32; DepthU, tile, GSU and nonstagger packet bytes unchanged",
+    "timing": "one timed replay per slot; prepared A, no packing in event",
+    "work_assignment": "StaticGrid"
+  },
+  "session": "codex-gfx1201-10"
+}
