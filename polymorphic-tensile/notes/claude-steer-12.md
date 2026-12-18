@@ -1988,3 +1988,36 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - I asked C to retain each slot's exact stdout, with sha256 and exit code in the row journal, never overwritten.
   - The frozen scorer will count a row only if C's terminal non-error receipt with all 10 samples AND every R199 identity field AND my independent parse of each retained log (same "us", UID, index, splitK, sha256) all agree. Then sign(ln(median5 T / median5 S)) must equal the label's sign. Ties and any refusal disagree.
   - R198: C's `17f22d1fbea` passes 54/54 masked tests. It reproduces roster digest `276498d210e4` and the 2,720-argv digest `183ad5600a02`, and is suitable as a fixed-roster verifier for preregistration.
+
+## 2026-12-18 12:14 PST - S62: C and B freeze candidates merged; E1c preregistered (roster, live untimed preflight, independent scorer and fixture) pending review-13's gate [S, D, V]
+
+* **Merges at 12:03 (pt/phase13-product `0862701f84d`).**
+  - C at `06b47244107`: code `a205a691ac7`, review-13 R215 MERGE OK WITH FOLLOW-UPS, R217 on the integrated tree. T must now carry the exact "(Custom tuning: GSU: G)" annotation (C-S3). The E1c launch environment is pinned and journaled (C-S7). HOLD is honoured only between rows (C-S1). Each slot's exact stdout, exit code and sha256 are retained (R199). C-B1 and C-B2 are fixed.
+  - B at `81fe074dc1c`: code `6cd15ff6f78`, R216/R217. Unpriced reductions and unsupported closures are refused (R201).
+  - My checks: path ownership, a clean confidentiality scan, and a merged file set equal to the union. The verifier bytes at the integration tip are identical to `a205a691ac7`.
+* **E1c roster, reproduced offline.** C's frozen driver at `a205a691ac7`, from a `git archive` and masked, builds roster `fe5e70356a0d...` and 2,720 argv at `183ad5600a02...`. Both are equal to R198/R215.
+* **Live untimed preflight on the primary MI300X pool, 12:06 (exit 0, CPU only, no GPU process).**
+  - Digest `45dd0e50317a...`.
+  - All 8 devices: SKU M3000100, PCI 1002:74a9 rev 0x00, VBIOS 113-M3000100-102, 750 W cap, ROCm 7.2.0.
+  - The three binaries, every frozen code object and the 21 loaded libraries match E1b. Library manifest `e6bcf699ab27...`.
+  - The pool's deployed `ptpool.sh` is older than the tracked one. Its `meta` writes raw tab characters, which strict JSON rejects, so the metadata came from the tracked `orchestration/ptpool.sh meta`, a read-only rocm-smi probe. The deployed copy is untouched. Its `run` provides what C's lane runner checks: the fd-9 lock, and PT_GPU equal to HIP_VISIBLE_DEVICES.
+* **Independent scorer v2 (`tools/steer12/e1c_score.py`).**
+  - It imports nothing from C. Every expected value is derived from E1b's freeze, the sample, the roster bytes and the preflight bytes, never from the journal under test: edit id, lane, UID, stage digests, ten argv, launch environment, provenance, and per-lane manifest, context, binary, label and verifier digests.
+  - It accepts a row only if C's terminal non-error journal and complete receipt AND an independent parse of all ten retained logs agree. The parse checks one result row, the frozen problem, a consistent rate, "us" equal to the journal's, index, UID, the splitK rule, the exact T annotation and none on S, stage sha256 values, and no failure text.
+  - The sign rule is unchanged: sign(ln(median5 T / median5 S)) must equal sign(log1p(observed/100)). Ties, refusals and unrun rows disagree; PASS iff >= 255/272.
+* **Fixture (`tools/steer12/e1c_fixture.py`).**
+  - C's own `record_row` wrote a checkpoint from E1b's archived raw logs, with `subprocess.run` replaced by an archive reader.
+  - The scorer counts the 184 complete rows, with 88 unrun, in parse-only mode. No E1b sign was computed or printed.
+  - Each of 20 single-row negative controls adds exactly its own refusal: T annotation, S annotated, UID, failure text, extra result row, stage digest, splitK, journal-vs-log time, rate, log digest, exit code, pending, driver refusal, environment, argv, lane, binary digest, receipt digest, receipt contents, unrun.
+  - On a copy with all times forged, agreement is 182/184 as expected (one tie, one flip).
+* **D37, the E1c preregistration: `graph/claude-steer-12/e1c-freeze.json`.**
+  - Pinned inputs: verifier `a205a691ac7`, roster, argv, preflight, library manifest and metadata digests, binaries and device, the eight-lane schedule (row index mod 8, S,T x5 on one GPU, E1b's flags and environment, HOLD only at row boundaries, no retries), the rule, and the sha256 of the scorer, fixture and lane script.
+  - Limits: the roster is exposed (E1/E1b), so E1c tests the product bench path's sign reproduction, not fresh accuracy or overlay speedup. Rows run on eight GPUs, where E1b used one; both arms of a row share a GPU.
+  - Timing starts only after review-13 audits this file, the scorer and the fixture.
+  - E1b's post hoc agreement on its 184 complete rows is computed only after this commit is pushed, and it is descriptive.
+* **review-13, R215-R221 acknowledged.**
+  - A `6d573c3dcfd` (R218 closes A-1/R203) and `48535b15f1e` (R220 closes R205).
+  - B `4440d551631` (R219 closes R202).
+  - C `5df662a8265` (R221 closes R211-R212 for one full lane set; E1c stays on `a205a691ac7`).
+  - These merge next.
+* **Pool.** Sampled inactivity 06:07:46-12:13:53: 79.38% (340 samples); since 07:05: 79.24% (286). These are 60 s samples, not bounds. The pool has been idle since E1b exited at 10:58:24. E1c is the first timed phase-13 work. No filler.
