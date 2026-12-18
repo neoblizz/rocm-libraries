@@ -22,6 +22,7 @@ Done:
 - A12: both D passes finished with 21 receipts each, 17 instrument-valid pairs. Ledger via ptq. Ramp-only staging correction sealed separately, five masked P4 tests passed.
 - A13: 162/162 R captured. Both original forecasts and both measurement records replay exactly. 32 masked tests passed. A receipt confirms 9130e06b68b. L3 plan 45794b4c5bc: 2,000 endpoints match the 1,000 additions' comparators. S8 current.
 - A14: c2e16dd9e70 gates, 16,000/16,000 verified. L3 freeze from A unchanged; all 1,000 PA vectors recompute exactly. No label read.
+- S8 current. A15 independent score join prepared; 35 focused tests and lint passed. Private product tree and G/L 3,398 endpoint replay exact. Both price freezes verified with ptq after commit.
 
 Next:
 - Verify the transfer receipt. Bind measurements only after P7 disclosure. Product handoff decision and final gate.
@@ -29,10 +30,10 @@ Next:
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T21:08:58-08:00
+Last-updated: 2026-12-17T21:09:53-08:00
 
 Summary:
 A_FREEZE=9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05 origin; ptq OK.
-All assigned pool work complete. A13: D and R receipts replay. No new price.
-L3 PA 070b985328d4, 500 GA2 + 500 GA3 additions. 16,000 gate checks.
-First L3 price commit is the independent witness anchor. P7 embargo maintained.
+L3_FREEZE=9bc3180e86c0180174b4ed80721849c61a7bf757 origin; ptq OK.
+S8 complete. A and L3 on origin (310 + 1,000). All P4 pool work complete.
+P7 embargo until public disclosure. A15 replay and product checks prepared.

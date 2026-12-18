@@ -633,3 +633,39 @@ constant. `graph/add11/l3-prices.json` SHA-256
 The PA/zero wire passes exact serialized T/S recomputation 1,000/1,000;
 components `graph/add11/l3-components.jsonl:1` through 1,000. No label
 read. A separate evaluator holds all timing authority under P7.
+
+**L3_FREEZE=9bc3180e86c0180174b4ed80721849c61a7bf757**, pushed at
+21:09:04 PST. `A_FREEZE` was pushed at 20:55:44 PST; both first pushes
+verified in the origin reflog and both prices pass `ptq check-frozen`.
+An attempted concurrent replay during registry staging stopped at that
+guard: a changed, uncommitted registry is intentionally refused. The
+already written prices were not modified. Replay serially after commit.
+
+## A15. Measurement join [contract before any disclosure]
+
+No additional hypothesis, fit or measurement. Only after P7 disclosure,
+use the evaluator's public evidence, checking both first-push witnesses,
+registration, all registered releases, seal, exact arm prices and scores
+before attaching measurements to A11 and A14. Preserve the original
+forecasts as separate immutable records. Use the same paired differences
+of medians as the evaluator (`tools/eval10/score.py:contrast_test`);
+separate GA modes and report all eligible 1→2 rows, never a selected
+subset of well-predicted gains. Require exact agreement with evaluator A
+primaries and GA-specific addition cells in A and L3. L3 is secondary;
+do not promote a failed primary based on L3 or a handpicked stratum.
+
+```sh
+masked python3 -B -m add11.replay A "$A_EVAL" --write
+masked python3 -B -m add11.replay L3 "$L3_EVAL" --write
+```
+
+**Handoff gate.** Consider an opt-in host-side mechanism only in a GA
+mode supported by its A7 primary. Do not promote an activation policy,
+automatic selection, a new clock or bandwidth correction, or displace
+P1. Compare any candidate's endpoints with the already frozen vectors
+before delivery. As a baseline check, reapplying all six current portable
+patches to `d4a29fdb585` in a private index reproduced the exact product
+tree `b8fe7e64fa0b68fea60aff84bf113d85d0ca96fe`. A clean masked build of
+`aae621c0749` and `tools/ga3_10/handoff.sh` reproduced the published
+3,398 G/L endpoint checks (record SHA-256 `22e0ebf9c2aa8310fc4da594974a7fb839fdd458fe8ea2d5a4d2c7bb4b2e2439`).
+No new evidence of timing quality from this equivalence check.
