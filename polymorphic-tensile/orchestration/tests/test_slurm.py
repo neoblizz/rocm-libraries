@@ -183,6 +183,12 @@ def test_pci_only_admission_even_when_named(device, key, runtime):
         record['d21c'] = False
         with pytest.raises(ValueError, match='D21b mandatory'):
             bind(identity)
+    if key == 'P5':
+        record['rocm'] = '7.2.2'
+        with pytest.raises(ValueError, match='P5 runtime pair'):
+            bind(identity)
+        updated = bind(dict(identity, runtime=70253211, driver=70253211))
+        assert updated != actual and updated['devices']['0']['pci'] == actual['devices']['0']['pci']
 
 
 def test_new_campaign(monkeypatch):

@@ -14,6 +14,7 @@ RADEON = 'AMD Radeon RX 9070 XT'
 GENERIC = 'AMD Radeon Graphics'
 P5 = dict(vendor='0x1002', device='0x75a3', revision='0x00', vram_gib=288, global_pool_kib=301973504,
           power_cap_w=1400, cu=256, arch='gfx950', compute_mode='SPX', memory_mode='NPS1')
+P5_RUNTIME = {'7.2.0': 70226015, '7.2.2': 70253211}
 D25D = dict(source='libdrm-2.4.128/data/amdgpu.ids:591',
             ids_sha256='392124cc7a41fefc6493c598b8b18b2b0e48874f7311a3341e560e02d696ceb0',
             vendor='0x1002', device='0x7550', revision='0xc0', product=RADEON, fallback=GENERIC,
@@ -149,7 +150,7 @@ def binding(record, bus, driver, identities):
     transfer = pci_only and record['device'] == 'mi355x'
     require(rdna or transfer or record['device'] == 'mi300x', 'inventory only')
     rule = P5 if transfer else D25D if rdna else D21B
-    require(record['idle'] and record['matches'] and record['rocm'] == ('7.2.0' if transfer else '7.1.0'),
+    require(record['idle'] and record['matches'] and (record['rocm'] in P5_RUNTIME if transfer else record['rocm'] == '7.1.0'),
             'idle, device or ROCm')
     cards, agents = record['cards'], record['agents']
     assigned = record['gpus'].split(',')
@@ -185,6 +186,8 @@ def binding(record, bus, driver, identities):
         physical = indices[address]
         card = cards[physical]
         require(identity['runtime'] // 100000 == (702 if transfer else 701) and identity['driver'] > 0, 'HIP version')
+        if transfer:
+            require(identity['runtime'] == identity['driver'] == P5_RUNTIME[record['rocm']], 'P5 runtime pair')
         product = identity.get('product')
         if not pci_only:
             require(all(agent['product'] and agent['product'].strip() == product for agent in agents), 'product disagreement')

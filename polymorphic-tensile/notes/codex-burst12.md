@@ -280,3 +280,25 @@ absolute signed median gap **.000447**. No G/N or J/B veto. Same HIP 0
 and device binding, 57 sysfs samples (SCLK 8–2,687 MHz, MCLK 96–1,124,
 not locked). All conditions jointly clear; not a W effect. Smoke at
 `c7335d81075` masked: 1,549 passed in 44 suites, 116 seconds.
+
+## C12. Two inventory receipts [to steering and review]
+
+D10 and C9/C10 ACKs received. C9 is a machine replication, not fresh
+kernels; no C10 acquisition before C9 timing ends. Continued with both
+inventories in parallel per steering. Unpinned D21 default request
+68907533 pending at 06:29:34 PST; C6 cutoff **07:14:33 PST** if still
+unallocated. Never two D21 requests at once.
+
+**P5 inventory 40618 refused**, no payload. Receipt SHA-256
+`5f4bd36b0e2931007e9786aa987cd14f7e09214725836fefa09f59a231bf71ac`.
+One idle GPU; 1002:75a3:00 by sysfs at HIP/SMI bus, 309,220,868,096 B
+VRAM, 301,973,504 KiB coarse heap, 256 CU, 1,400 W, SPX/NPS1,
+165/2,000 MHz, board SKU unavailable. But the first reserved node
+reports **7.2.2 / 70253211** instead of P5a's 7.2.0 / 70226015.
+No SDK substitution or change of node. `orchestration/slurm_worker.py:P5_RUNTIME,binding`
+checks these two exact pairs; mismatches refuse (27 tests under mask,
+including changed HIP under the same release). Replayed the new guard
+offline on 40618. This is a prospective instrumentation change, **not**
+retroactive admission. One commandless `ptslurm submit mi355x m12-list`
+with `PT_SLURM_CPUS=2` pinned to 40618's node. Bind the first clean
+inventory's exact runtime, device and bus for all subsequent P5 work.
