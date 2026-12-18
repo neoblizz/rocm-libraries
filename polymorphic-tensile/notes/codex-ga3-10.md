@@ -592,3 +592,13 @@ subsequent changes before admission bind the G plan, cells, exclusions,
 and hash replicas and alias a module import. No change to model code,
 constant, G estimands, intervention or ranking. G remains blind. This
 is not a claim that I was blind to all prior-panel outcomes.
+
+**G admission.** `bash tools/ga3_10/confirm.sh --admit 7e93a8b066e`
+at `c17c3c60cfd`; `graph/ga3-10/g-admission.json` `dba9b1e60a52…`.
+`tools/ga3_10/confirm.py:history,material,admit` replayed the prior census,
+including all F aliases: 13,482 UIDs, 8,020 symbols, 7,238 bodies,
+7,166 problems. Exact history digest matches G; all 756 are distinct
+and disjoint. Rechecked 77 hash replicas, 1,512 serialized protected
+ST packets against closures, the untimed four-pattern gate per arm,
+non-temporal hints zero, all 756 MBSK prefetch modes zero. No G price
+or timing in this admission. No change to the tested adapter or wrapper.
