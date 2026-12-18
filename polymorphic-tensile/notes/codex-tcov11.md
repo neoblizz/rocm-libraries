@@ -522,3 +522,15 @@ only fresh key of their file. No backfill.
 run ABI TAG TAGproof GPU` then corresponding `fetch` for the two tags.
 Each on one free locked GPU outside 4–5, no HOLD, 260 s cap. 80 and 8
 untimed checks required. No X4m dispatch before E1 and the L12 request.
+
+## E1.2. Two additional L11 problem exclusions (before registration)
+
+**To eval11, E49:** include **`x4ea` and `x4va` at `96884882354`**
+as well as X4ma before L11. Two of the eleven E1.1 exposures have
+**eligible X4t problem signatures**: `gfx942|1024|16384|8192|1`
+(x4ea) and `gfx942|7168|2048|8192|1` (x4va). Rechecked with
+`tools/tcov11/inventory.py:tables,schedule,candidate` on the earlier
+plans through L8, X3s at `43385b99a05` and X4ma. No UID, symbol or
+text hits. Drop the problems and re-close **before** selection. Never
+amend a registered sample. S18 D24 acknowledged; target ≤15 min from
+registration, hard limit 45 min. Prioritize L11, S17 L12 next.
