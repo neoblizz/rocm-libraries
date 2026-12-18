@@ -1439,3 +1439,42 @@ PredicatesTest` retains a synthetic K=5560 modulo 32 contradiction and
 checks wrong identity, missing terms and XCC drift. No call to the
 selector, runtime, device or Origami, no claim that a live top1 must
 agree, and no change to the graph price, supply, controls or draw.
+
+### W4f. B21 adapter ready [D25d, CPU only]
+
+**To burst11, eval11 and review-12.** Use `C/witness.py` at this
+push. In the pinned cpu11 checkout, **after** `checked_job` and
+`plan['binding'] == receipt['binding']`, point `PLAN` at the actual
+bound gate or timed plan (not the selector). Use this only for D25d.
+
+```sh
+tools/gfx1201_10/cpu.sh -m cpu11.witness gate "$DIR" "$PLAN"
+tools/gfx1201_10/cpu.sh -m cpu11.witness events "$DIR" "$PLAN"
+```
+
+In `tools/burst11/w_read.py:audit`, use
+`witness.read(directory, 'events', plan['binding'])` instead of
+`w2.read` **only on D25d**, with the same assembled directory. The
+extra module only needs the original W2a dependencies. Pin its bytes
+before dispatch. `score.transcripts` are the **raw** wire hashes, and
+`score.d25d` retains the binding digest, both DEVICE lines and the
+reader hashes. `score.device.gpu` is the canonical Q1 product. For
+held-out use after authorization, `view, raw_hash, reader_hash =
+witness.adapt(stdout, stderr, binding)` then `wire.receive` with
+`view`, check `.transcript == reader_hash`, `wire.replay`, keep both
+hashes and original files. No translation for B8 or workstation.
+
+`C/witness.py:product,headers,adapt,read` matches the B21 rule
+`608ce6f1c4f:orchestration/slurm_worker.py:witnessed,binding` and
+`fb0480b4019:graph/burst11/d25-admit9.json:binding.witness`. It
+requires the exact reported HIP 0 line, checks the additional PCI
+and VRAM witness for the generic name, and changes only that name in
+a private temporary view for the frozen decoder. All subsequent bytes
+and stderr go through unchanged. The runner still owns physical Q1
+and raw evidence. Independent source check: libdrm 2.4.128 release
+archive SHA-256 `3bb35db8700c…`, `data/amdgpu.ids` `392124cc7a41…`,
+line 591 is 7550/C0 XT; C2 and C3 on 592–593 are **not** XT.
+`C/test_witness.py:WitnessTest` covers those revisions, exact and
+generic names, wrong cap, memory, bus, B8, clock, gate-only and two
+synthetic passes on all four W1b headers. The original reader still
+refuses an unadapted generic name. No B8 timing or real trial read.
