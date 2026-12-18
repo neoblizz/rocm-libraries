@@ -1,0 +1,337 @@
+{
+  "binaries": {
+    "/opt/rocm/bin/rocprofv3": "0bf19a992630190a73a749b886b1eb5d9c8f43a4d83b0b924745f37d0f25778e",
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "/opt/rocm/lib/librocprofiler-sdk.so": "e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d",
+    "/opt/rocm/share/rocprofiler-sdk/counter_defs.yaml": "a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5",
+    "abi1/probe": "11c5093dff889b9a91770b2a7bc429f8cec363bd31fb06d4a82bc7fce5430027",
+    "abi1/probe.cpp": "bffe5ab0f1f28e0c81128e69aebbbf5f2c023e7aecddbe38725642fae55c68f1",
+    "abi2g/probe": "f603f00b6e1429b3a94a801242b839727a83aaee205f1aae289dbcb4d2c59257",
+    "abi2g/probe.cpp": "e021630fcf701c4aaccca540b11fd114796750e7f3467fc642d4e0f9afd159e3",
+    "abi3f/probe": "4bd256559e71a016a136041a2ecafb2c674a1f4fa8a183478146422a25b3e294",
+    "abi3f/probe.cpp": "7ab5298d6d388639064a4647906d4880c987a490601bddc3c54bbc0114fabd0f",
+    "abi3s/probe": "c438db47df08f933218ac414698ff9d0fea549f707f4fd514a206db007d4d243",
+    "abi3s/probe.cpp": "63fc568429a6b1ca06c1e818f2c0a97bc3848d5ec60f4a2aa00a918e175e7022",
+    "control": "c05ce819cd720584b61bebf1f21e7b2dea6baf4b6dce7bbe8fa6c4677cbdd116",
+    "instrument": "f9d25fb1c46d41d06551ec6866a8ddab786e91a76bcb0f557d15ac071800c373"
+  },
+  "contract": {
+    "bodies": 4716,
+    "caveat": "L9 ties do not imply no ordering. No HBM, causality, deployment, or held-out inference.",
+    "cuts": "T1: six paired last-of-five, no replacement; clock floor 262144 and >=4/6",
+    "draws": 10000,
+    "jobs": 14148,
+    "max_seconds": 300,
+    "primary": "GA2 additions by panel: positive rank of EA change vs F0 residual; compare main reads and refill",
+    "priority": [
+      "L8A",
+      "L7A",
+      "L9A",
+      "L8G",
+      "L9G",
+      "L11G"
+    ],
+    "revision": "41008baf7f0aba6624e6619c48ee7d5a71a785f1",
+    "section": "notes/codex-attr11.md:T19",
+    "seed": 11114
+  },
+  "definitions": "db353d9fe7f1485a20de664a9a22a3e8582d06b6d3506dbfd6f9fcc456591a17",
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->CLOCK",
+    "perf:L2_MISS_BYTES->CLOCK",
+    "perf:CLOCK->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "diagnostic:GRID_FILL->BUSY"
+  ],
+  "measured_delta": null,
+  "metrics": {
+    "C": [
+      "PT_G_0",
+      "PT_G_1",
+      "PT_G_2",
+      "PT_G_3",
+      "PT_G_4",
+      "PT_G_5",
+      "PT_G_6",
+      "PT_G_7",
+      "PT_B_0",
+      "PT_B_1",
+      "PT_B_2",
+      "PT_B_3",
+      "PT_B_4",
+      "PT_B_5",
+      "PT_B_6",
+      "PT_B_7",
+      "PT_W_0",
+      "PT_W_1",
+      "PT_W_2",
+      "PT_W_3",
+      "PT_W_4",
+      "PT_W_5",
+      "PT_W_6",
+      "PT_W_7",
+      "PT_DUTY"
+    ],
+    "R": [
+      "SQ_WAVES_sum",
+      "TCP_TOTAL_READ_sum",
+      "TCP_TOTAL_WRITE_sum",
+      "TCP_TCC_READ_REQ_sum",
+      "TCP_TCC_WRITE_REQ_sum",
+      "TCC_EA0_RDREQ_sum",
+      "TCC_BUBBLE_sum",
+      "TCC_EA0_RDREQ_32B_sum",
+      "TCC_EA0_WRREQ_sum"
+    ],
+    "W": [
+      "SQ_WAVES_sum",
+      "TCP_TOTAL_READ_sum",
+      "TCP_TOTAL_WRITE_sum",
+      "TCP_TCC_READ_REQ_sum",
+      "TCP_TCC_WRITE_REQ_sum",
+      "TCC_HIT_sum",
+      "TCC_MISS_sum",
+      "TCC_EA0_WRREQ_sum",
+      "TCC_EA0_WRREQ_64B_sum"
+    ]
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "L2_MISS_BYTES",
+    "CLOCK",
+    "BUSY",
+    "TIME"
+  ],
+  "ops": [
+    "keep S USO=1, set T GlobalSplitU to 2 if S=1 else 1"
+  ],
+  "path": "same incumbent GSU -> grid, padded pressure, reduction -> Origami T/S; no new price",
+  "peers": {
+    "add11/attribution.py": "51a1252f4bdf7e9640c6b9369be53953490992a501c948a49b14f3916da78a23",
+    "add11/capture.py": "1c9f2681593f5a24fe0648877c0367aa06d6b8dc5368d55ec1ff16034fcc8249",
+    "add11/p4_run.py": "2cbf6f9fe035755c371f900c869c10e36ea3cfce425da2c1873e82b97e9421f8",
+    "add11/p4_score.py": "3bd1053ba807cddfea63db3f1e17df5a8a7d2833f025d33a24d7e1d89f4ce4b8",
+    "add11/probe.patch": "be9bc261a128c7408e8595d6221202ac44f2a502faf6538baa7b7791fddcd503",
+    "add11/reader.py": "d1d6b4e1294267c44b8b3647fd3162ac575f38770d3fffc3d93b30f3ba1623d5",
+    "tcov11/census.py": "b4c4de02f3fa4f7d2b1d6db44aa71c68339d173198345e8630a69fb82ee31c1e",
+    "tcov11/releases.py": "0531e33106c266267e6c6b292ee63e3d05ae926c9c9d06d982c63d96dbd03614",
+    "tcov11/wire.py": "aa8d0f88a39c4daf24d2e91ca41b427a8c10567a77f6c67dabcda1a0f4599482",
+    "xcov11/capacity.py": "18f5d03f59c6e06cbbe8db98f460d6bc104b02f457473fc656cc7e6199e1816d",
+    "xcov11/census.py": "9fcf8fa53ae317be86d1ea8d06829dc942de0c74e9ab0a75ba2bb177fb8a9b2a",
+    "xcov11/float.patch": "21536d50b9a721456d7c71cdadba2a2b854e4103abfb786c6c9bfde0365aec0e",
+    "xcov11/inventory.py": "45830073ad1c0c8c6beb70839cffc427297b0f8ffa406a00a04e8c98282619e7",
+    "xcov11/releases.py": "e2373f6833baee4b8c3b7927ccf05648827575f12034d104f8d2127c71550b47",
+    "xcov11/swizzle.patch": "bebb7cd82a9d67cf5453dbd370e33ee4b81891924cf4c0bcf9e39ff15396d65b",
+    "xcov11/swizzle.py": "bbae80c00535f518128bf59c07ccd489c2548ce01ec36cbf9bbe0fe094e5add3",
+    "xcov11/wire.py": "f1eda03edfe4014786a9228d90a775800e3bc44f16884b565490ec267511bdea"
+  },
+  "predicted_delta": {
+    "L11G": {
+      "bodies": 405,
+      "evidence": {
+        "commitment": "c1ed7431438295fbcf39c57c3facd502840dc0df",
+        "components_sha256": "6dd35e7a480f037163b8ceb304f53cedb556abca58e2638affa4064ee3e26056",
+        "forecast": "08f1a4d15bf164f8493f4dc737b18310fd0026a5",
+        "forecast_sha256": "02e3e8a2353a6f6f9f1b957f4e6c054789f0c05a6a35e772798b27a9649d5205",
+        "hashes": {
+          "commitment.json": "2634cf0e07cb13a15e0efb73ad09f5ccf39084118f62f1f8923cb431e5207fe8",
+          "gate.json": "7090d431068a1af8091f234d84744ef2f8598fd01e169f5dd80b52892576ca34",
+          "jobs.json": "cc74cbfea377503e18c04055aa08d4179f001a79236dafa25f2ab2b84a19f156",
+          "kernels.json": "026348c8add9e42b082bf64b5b11ae20c33178e59cc94acc82a9bbecb4bacd67",
+          "labels.jsonl": "34fb528efc771e2e266c5489c7fd1fed62547bb5c9d855fa1d4071241f8bc648",
+          "packets.tsv": "d01fe79e92eb532c6b10f37a6f72fde8c56809ee0e761f8ce8cc4867d819fc02",
+          "plan.json": "c1789209e270538fdacd6b3dea6d2dff37112b867516c3a22359a7d77976e71b",
+          "release.json": "6228019c3e4a667a77f1594ebeee1b0a5eed57b58ec3d1d98716a97d08a165db",
+          "reveal.json": "7bdd2307b9afcebadb82407127d36ad2e78bfd2713db6348a476993e12c78d90"
+        },
+        "reveal": "afd090066782276f2629b78a2e5d2972470a78a0"
+      },
+      "ga": 3,
+      "groups": {
+        "GA3/add": 373,
+        "GA3/remove": 32
+      },
+      "jobs_sha256": "15267eeaeed8681863e8ffb73ce16b0fdc9eb5acf6242ac9b67b6e6936130e8a",
+      "panel": "L11",
+      "passes": "RWC",
+      "path": "graph/attr11/t19/l11g-predicted.jsonl",
+      "sha256": "0359626b73d35fd1b70a60bb4ad4b903de9d1ea3c77916a89f113949ea5c48c2"
+    },
+    "L7A": {
+      "bodies": 384,
+      "evidence": {
+        "commitment": "72f2ff0691de3eee11b4a77d1d9e21656744e408",
+        "components_sha256": "c8e2500a8881b0916fa29b840023f486ff897374415fcf910c7491357a9077c2",
+        "forecast": "f38d63da96ca55ba87817839cfe3e91174a7dbdf",
+        "forecast_sha256": "6b464d5b3f93ca776f0d19d19b1e137b8cfeef6f87410893506fe4ddbfa66440",
+        "hashes": {
+          "commitment.json": "efd118da6f08485625af85b20a4f937fb139b1e53b6aced53436b2b9554ba7be",
+          "gate.json": "7f7172310e191d54b4b43c9f5330f12a6357325c59bc9389b8efd6d1c1980a0d",
+          "jobs.json": "4f65e9d4efe6b76a2716c8cb4acfb0c8cd344fa78d2f4608b3fda54b7d4a6e98",
+          "kernels.json": "4319d012303df75508c790d743fb87e1c5679fe1388839bd1c36c6da818f480f",
+          "labels.jsonl": "ac4b32adb3838b1ed8dc9c35092e4a6df3e043343259455814aea56ef02756bf",
+          "packets.tsv": "df654054f52a70d8e7632030ed8a070ad6eeae5de8a6a5c93307794f24dcd126",
+          "plan.json": "ec122f7f2ac8c8da748ec1af6673c7c6292b5f7bca1ada4994aae9b11dd57865",
+          "release.json": "8af639341fb0a3b817f10f470ab14ffcd8635bd1de598a1947f4115595c4231d",
+          "reveal.json": "e4deb2c56cefea748d2bf10e6ef13993adc1f7b0e650f93b1cbcca9b4be68e16"
+        },
+        "reveal": "a427478d19fc4f93625cc54e24522e896817bcfd"
+      },
+      "ga": 2,
+      "groups": {
+        "GA2/add": 384
+      },
+      "jobs_sha256": "9e37d690d3a53e134d5b6814333d138d812a1436e66144fd0b3d3f1ab6b38015",
+      "panel": "L7",
+      "passes": "RWC",
+      "path": "graph/attr11/t19/l7a-predicted.jsonl",
+      "sha256": "88a2fcb1c754a6a55b67c7474e2a95a3e56a260cce71d54d8ef381cf740bd300"
+    },
+    "L8A": {
+      "bodies": 1567,
+      "evidence": {
+        "commitment": "12dc053d9b960de4c94365371667e986222b8a25",
+        "components_sha256": "7759f18a54c9bdb1c8a826dc40e91774a7d4b3229bd33f0b993e84fc2c860f3f",
+        "forecast": "b720015e27fac9f345656a53b4813586aad90a3f",
+        "forecast_sha256": "7b315a1f4b730e71c0d86d25e2ad2c9df80445fcff431be99a404c6d2d8f8075",
+        "hashes": {
+          "commitment.json": "fece9d668d299d73053bfe5b5af304c37ae63c9836dd658954b469a3016de2ef",
+          "gate.json": "da6ab251ecd5b22eb8d3fc49e37e7d9abb3ce506c09021dcc32b6ffe43fb2ff6",
+          "jobs.json": "8bac289bdaf117bb8a55888847d4790b54b41f6420dce16733dacbc7d46a1b1d",
+          "kernels.json": "855cbc01d7fcdaa016dac19724aa30af645005282b815558e0c152b7ea22cb4b",
+          "labels.jsonl": "c6394eb2e00c7347a25f65519507f759637e50d15716c71be7446b79a07a3ec5",
+          "packets.tsv": "2bf89e0028be008ed7ebc1d04b6783f5fd12a120f8a0aee783a850fc1779147f",
+          "plan.json": "2740f15bfdf62388ea36dee47ef67e0450793abceffa433830bb3c3ab98b2b55",
+          "release.json": "d4c09d93b94f4717716ed5ea09319b0e47b8dfd551b4bf1b29c825e547ae88de",
+          "reveal.json": "32330589cbd95ddf21e55942901ab8ec4ef7dca3e2dbabd1b067fe73283b8e81"
+        },
+        "reveal": "c295f7eb0b5a5c08079b80705c5208cfdefe4359"
+      },
+      "ga": 2,
+      "groups": {
+        "GA2/add": 1567
+      },
+      "jobs_sha256": "fd9dd6b3e66be70a0921fbf3992235ecb1c99cdd5cdf0b8f020a3e1f220367ab",
+      "panel": "L8",
+      "passes": "RWC",
+      "path": "graph/attr11/t19/l8a-predicted.jsonl",
+      "sha256": "e049562e88759af1afa7607e582de9f1cb61921e45df168f689ec00f9cedaf98"
+    },
+    "L8G": {
+      "bodies": 433,
+      "evidence": {
+        "commitment": "12dc053d9b960de4c94365371667e986222b8a25",
+        "components_sha256": "7759f18a54c9bdb1c8a826dc40e91774a7d4b3229bd33f0b993e84fc2c860f3f",
+        "forecast": "b720015e27fac9f345656a53b4813586aad90a3f",
+        "forecast_sha256": "7b315a1f4b730e71c0d86d25e2ad2c9df80445fcff431be99a404c6d2d8f8075",
+        "hashes": {
+          "commitment.json": "fece9d668d299d73053bfe5b5af304c37ae63c9836dd658954b469a3016de2ef",
+          "gate.json": "da6ab251ecd5b22eb8d3fc49e37e7d9abb3ce506c09021dcc32b6ffe43fb2ff6",
+          "jobs.json": "8bac289bdaf117bb8a55888847d4790b54b41f6420dce16733dacbc7d46a1b1d",
+          "kernels.json": "855cbc01d7fcdaa016dac19724aa30af645005282b815558e0c152b7ea22cb4b",
+          "labels.jsonl": "c6394eb2e00c7347a25f65519507f759637e50d15716c71be7446b79a07a3ec5",
+          "packets.tsv": "2bf89e0028be008ed7ebc1d04b6783f5fd12a120f8a0aee783a850fc1779147f",
+          "plan.json": "2740f15bfdf62388ea36dee47ef67e0450793abceffa433830bb3c3ab98b2b55",
+          "release.json": "d4c09d93b94f4717716ed5ea09319b0e47b8dfd551b4bf1b29c825e547ae88de",
+          "reveal.json": "32330589cbd95ddf21e55942901ab8ec4ef7dca3e2dbabd1b067fe73283b8e81"
+        },
+        "reveal": "c295f7eb0b5a5c08079b80705c5208cfdefe4359"
+      },
+      "ga": 3,
+      "groups": {
+        "GA3/add": 267,
+        "GA3/remove": 166
+      },
+      "jobs_sha256": "b7d622ab29baa9acfaae7925eb6227bf0df1a651d9eae57edb3ac855781fe672",
+      "panel": "L8",
+      "passes": "RWC",
+      "path": "graph/attr11/t19/l8g-predicted.jsonl",
+      "sha256": "1dc0df36f2d4f9ad6150c9e3b9f5bb6d1421af84ebbc682da866a08f6b661cf5"
+    },
+    "L9A": {
+      "bodies": 105,
+      "evidence": {
+        "commitment": "6cbd2a6329582f793c81a8dd46e9817a8d2932e8",
+        "components_sha256": "e8e48db7ecb4bda3ba1ba6baaa76a2eb4f9a06a9a7825c79df088dca2687bcdc",
+        "forecast": "430f4fb55be93945c3840883de8db7c419ed0c2c",
+        "forecast_sha256": "bf8b2ecaf61bb9dbed7a76d9bc634d55aca60bfa68fe5407ed6be24f75d7ea3d",
+        "hashes": {
+          "commitment.json": "5258335851b761e911398a1e4c6d646fb13ff23028fc22c22388053950bc73ba",
+          "gate.json": "386dd08a5dd2db84419d8b143a271fa6a2bd0aa2ae918a1d8ef69e157c68f11f",
+          "jobs.json": "5b2165ecf533939a6538dfa471bfc68b8937b4e059ccf96abfbef3035fddac94",
+          "kernels.json": "2e7c1d7d3622dff244ee009ecd9370355fd55ec0cd8623b2fd4b7951e0b70c4d",
+          "labels.jsonl": "3cee3c2a7c42441ca1535dc76ce8a67de8069e6e0034676a382e6df539d3af83",
+          "packets.tsv": "dbfb28edd8cbb3ad0b7933b4c3e03281297e254e7fdd304f00561a9ad741881b",
+          "plan.json": "eea15c46ce9cebedf0c7037184f53722799125b105df8b7ebbf569676a2db78e",
+          "release.json": "0c1b0633f887b575d3c8c6ec7c2422a20eff9d9c80277c922de277b013915498",
+          "reveal.json": "9f410b23059496170ef7c830ff619c7ac83ded3ff379445f9730316f50b0f02c"
+        },
+        "reveal": "639ea7559c5751f32890aa9bbaa44c7d3f919a05"
+      },
+      "ga": 2,
+      "groups": {
+        "GA2/add": 105
+      },
+      "jobs_sha256": "f3ec7dc1b59352f4ab097b0f0738efc32b8c230de49078599b8186ca1357d86e",
+      "panel": "L9",
+      "passes": "RWC",
+      "path": "graph/attr11/t19/l9a-predicted.jsonl",
+      "sha256": "37ef0f20354fca2d9501b29ee8e18640568292842ddf0931d27ca14395d3c90e"
+    },
+    "L9G": {
+      "bodies": 1822,
+      "evidence": {
+        "commitment": "6cbd2a6329582f793c81a8dd46e9817a8d2932e8",
+        "components_sha256": "e8e48db7ecb4bda3ba1ba6baaa76a2eb4f9a06a9a7825c79df088dca2687bcdc",
+        "forecast": "430f4fb55be93945c3840883de8db7c419ed0c2c",
+        "forecast_sha256": "bf8b2ecaf61bb9dbed7a76d9bc634d55aca60bfa68fe5407ed6be24f75d7ea3d",
+        "hashes": {
+          "commitment.json": "5258335851b761e911398a1e4c6d646fb13ff23028fc22c22388053950bc73ba",
+          "gate.json": "386dd08a5dd2db84419d8b143a271fa6a2bd0aa2ae918a1d8ef69e157c68f11f",
+          "jobs.json": "5b2165ecf533939a6538dfa471bfc68b8937b4e059ccf96abfbef3035fddac94",
+          "kernels.json": "2e7c1d7d3622dff244ee009ecd9370355fd55ec0cd8623b2fd4b7951e0b70c4d",
+          "labels.jsonl": "3cee3c2a7c42441ca1535dc76ce8a67de8069e6e0034676a382e6df539d3af83",
+          "packets.tsv": "dbfb28edd8cbb3ad0b7933b4c3e03281297e254e7fdd304f00561a9ad741881b",
+          "plan.json": "eea15c46ce9cebedf0c7037184f53722799125b105df8b7ebbf569676a2db78e",
+          "release.json": "0c1b0633f887b575d3c8c6ec7c2422a20eff9d9c80277c922de277b013915498",
+          "reveal.json": "9f410b23059496170ef7c830ff619c7ac83ded3ff379445f9730316f50b0f02c"
+        },
+        "reveal": "639ea7559c5751f32890aa9bbaa44c7d3f919a05"
+      },
+      "ga": 3,
+      "groups": {
+        "GA3/add": 1541,
+        "GA3/remove": 281
+      },
+      "jobs_sha256": "856cd8d115a4e601e0c90b0abb7055e032b91552a2c56e8560b0a93659196b9b",
+      "panel": "L9",
+      "passes": "RWC",
+      "path": "graph/attr11/t19/l9g-predicted.jsonl",
+      "sha256": "2315a6dacea4d1782355e1567315c132ccba01c4a6888aab277ebefc4edd895c"
+    }
+  },
+  "regime": "gfx942 304 CU 750 W warm protected static split, revealed only",
+  "schema": "attr11/t19/forecast/1",
+  "sources": {
+    "add11": "068b9378bfcca3bc74a5a42a818a71aad8e4965e",
+    "tcov11": "08f1a4d15bf164f8493f4dc737b18310fd0026a5",
+    "xcov11": "430f4fb55be93945c3840883de8db7c419ed0c2c"
+  },
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/attr11/common.py": "1ccee480bd2f9b995a765e812b409365cac14e3ddfe787259625f1da6e46713e",
+    "tools/attr11/run.py": "506f9a90ce9895812080ac82f54d61f028e52ed0fd2bbb80351b5a977a4bb1e0",
+    "tools/attr11/run19.py": "3d5670928882adcd8fd3cf88e03749cd506945e581a7548243700e21ca05c3eb",
+    "tools/attr11/suite19.py": "d24dcade781f48fa6bd3df5f1357e965566dcd8390a2092b829273ae40b5e131",
+    "tools/ga3_10/clock_run.py": "2b82d8d818901f99ce0c0d21170cc1ab8eefb9915bba626e5896008206d65e23",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+  },
+  "status": "previously exposed, not a price",
+  "structural_changes": [],
+  "units": "delta_pct=100*(T/S-1), partial_each_way=T-S logical B, pressure=512*misses/padded ops"
+}

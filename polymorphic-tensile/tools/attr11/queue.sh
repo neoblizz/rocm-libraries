@@ -1,19 +1,36 @@
 #!/usr/bin/env bash
-# Usage: PT_POOL_HOST=... bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
+# Usage: PT_POOL_HOST=... [ATTR11_SERIES=t19] bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
 set -euo pipefail
 : "${PT_POOL_HOST:?set primary pool privately}"
-data="$HOME/pt-data/codex-attr11"
 remote=pt-data/codex-attr11
 steer=sessions/codex-attr11/ORCHESTRATOR.md
 freeze=graph/edits/codex-attr11-forecast.json
-export PYTHONPATH="tools:$data/v1/peer" HIP_VISIBLE_DEVICES=-1
+predictions=graph/attr11
+program=attr11.run
+panels=(L4 A L5 L6 L3)
+case ${ATTR11_SERIES:-t1} in
+    t1) ;;
+    t19)
+        remote+=/t19
+        freeze=graph/edits/codex-attr11-t19-forecast.json
+        predictions+=/t19
+        program=attr11.run19
+        panels=(L8A L7A L9A L8G L9G L11G)
+        cutoff=$(date -d '2026-12-18T04:09:00-08:00' +%s) ;;
+    *) exit 2 ;;
+esac
+data="$HOME/$remote"
+export HIP_VISIBLE_DEVICES=-1
 pool() { ssh -o BatchMode=yes -- "$PT_POOL_HOST" "$@"; }
 if [[ ${ATTR11_WATCHED:-} != yes ]]; then
     export ATTR11_WATCHED=yes
     exec bash tools/attr11/headroom.sh bash "$0" "$@"
 fi
 if [[ ${1:-} == stage ]]; then
-    python3 -B -m attr11.run stage "$data/stage2"
+    tools/attr11/cpu.sh python3 -B -m "$program" stage "$data/stage2"
+    if [[ $program == attr11.run19 ]]; then
+        rsync -az -e 'ssh -o BatchMode=yes' "$data/v1/peer/" "$PT_POOL_HOST:$remote/v1/peer/"
+    fi
     rsync -az -e 'ssh -o BatchMode=yes' "$data/stage2" "$data"/*-jobs.json "$PT_POOL_HOST:$remote/"
     pool "cd $remote/stage2/polymorphic-tensile && orchestration/bin/ptq check-frozen $freeze"
     exit
@@ -23,7 +40,7 @@ exec 8>"$data/queue.lock"
 flock -n 8 || exit 75
 fetch() {
     local name=$1 state
-    [[ $name =~ ^(L[3456]|A)-[RWC]-[0-9]+-[0-9]+-[0-9]+$ ]]
+    [[ $name =~ ^[[:alnum:]]+-[RWC]-[0-9]+-[0-9]+-[0-9]+$ && " ${panels[*]} " == *" ${name%%-*} "* ]]
     state=$(pool "cd '$remote/$name' && for attempt in {1..155}; do if test -e status; then cat status; exit; fi; sleep 2; done")
     [[ $state =~ ^[0-9]+$ ]] || exit 75
     mkdir -p "$data/runs/$name"
@@ -64,12 +81,15 @@ pin=$(git -C "$data/stage2" rev-parse HEAD)
 git merge-base --is-ancestor "$pin" origin/pt/codex-attr11
 before=$(sha256sum "$steer" 2>/dev/null || :)
 touch "$data/complete.tsv"
+window() {
+    [[ $(sha256sum "$steer" 2>/dev/null || :) == "$before" && ! -e $data/pause ]] || exit 75
+    if [[ -n ${cutoff:-} ]] && (( $(date +%s) >= cutoff )); then exit 75; fi
+}
 admit() {
     local idle
     while :; do
-        [[ $(sha256sum "$steer" 2>/dev/null || :) == "$before" && ! -e $data/pause ]] || exit 75
-        idle=$(pool 'set -euo pipefail
-            cd pt-data/codex-attr11/stage2/polymorphic-tensile
+        window
+        idle=$(pool "cd $remote/stage2/polymorphic-tensile && "'set -euo pipefail
             if test -e ~/pt-locks/pool/HOLD; then echo HOLD; exit; fi
             if lanes=$(bash orchestration/ptpool.sh gpus | paste -sd, -); then echo "$lanes"; fi')
         if [[ $idle =~ ^[0-7](,[0-7])*$ ]]; then
@@ -92,8 +112,9 @@ chunk() {
         (( count+=1 ))
     done
     bash tools/attr11/headroom.sh
+    window
     echo "$(date -Is) start $name GPUs $lanes"
-    pool "cd $remote && test ! -e ~/pt-locks/pool/HOLD && bash -s -- $mode $name $lanes $pin" <<'REMOTE'
+    pool "cd $remote && test ! -e ~/pt-locks/pool/HOLD && bash -s -- $mode $name $lanes $pin $program" <<'REMOTE'
 set -euo pipefail
 test ! -e "$2"
 test "$(git -C stage2 rev-parse HEAD)" = "$4"
@@ -101,23 +122,25 @@ cp -a stage2 "$2"
 cd "$2"
 setsid -f bash -c '
     cd polymorphic-tensile || exit 2
-    export PATH=/opt/rocm/bin:$PATH PYTHONPATH=tools:$HOME/pt-data/codex-attr11/v1/peer
-    test ! -e ~/pt-locks/pool/HOLD && python3 -B -m attr11.run "$@"
+    export PATH=/opt/rocm/bin:$PATH PYTHONPATH=tools:$PWD/../../v1/peer
+    module=$1
+    shift
+    test ! -e ~/pt-locks/pool/HOLD && python3 -B -m "$module" "$@"
     result=$?
     mkdir -p ../result
     if test -e orchestration/ledger/ledger.jsonl; then cp orchestration/ledger/ledger.jsonl ../result/; fi
     echo "$result" > ../status.tmp
     mv ../status.tmp ../status
     exit "$result"
-' controller "$1" "$3" </dev/null >worker.log 2>&1
+' controller "$5" "$1" "$3" </dev/null >worker.log 2>&1
 REMOTE
     retry=no
     fetch "$name"
     if [[ $retry == yes ]]; then sleep 8; return; fi
     printf '%s\t%s\n' "$mode" "$name" >> "$data/complete.tsv"
 }
-for panel in L4 A L5 L6 L3; do
-    total=$(wc -l <"graph/attr11/${panel,,}-predicted.jsonl")
+for panel in "${panels[@]}"; do
+    total=$(wc -l <"$predictions/${panel,,}-predicted.jsonl")
     for kind in R W C; do
         if [[ $panel == L3 && $kind != C ]]; then continue; fi
         begin=$(awk -F'[-\t]' -v panel="$panel" -v kind="$kind" '$1==panel && $2==kind {if (last+0 != $3+0) exit 2; last=$4} END {print last+0}' "$data/complete.tsv")

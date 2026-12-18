@@ -48,9 +48,15 @@ def binaries():
     return built
 
 
-def inputs(panel):
-    require(panel in PANELS, 'exposed panels only')
-    revision = FIRST if panel in ('A', 'L3') else SECOND
+def inputs(panel, source=None):
+    if source is None:
+        require(panel in PANELS, 'exposed panels only')
+        revision = FIRST if panel in ('A', 'L3') else SECOND
+        peer = 'codex-add11' if panel == 'A' else 'codex-cover11'
+        expected, transport = PANELS[panel], wire
+    else:
+        require(panel in ('L8', 'L7', 'L9', 'L11'), 'outside T19')
+        revision, expected, peer, transport = source
     git('merge-base', '--is-ancestor', revision, 'origin/pt/codex-eval11')
     prefix = 'graph/eval11/' + panel.lower() + '-'
     names = ['plan', 'jobs', 'kernels', 'gate', 'release', 'commitment', 'reveal']
@@ -58,14 +64,14 @@ def inputs(panel):
            [*(name + '.json' for name in names), 'labels.jsonl', 'packets.tsv']}
     hashes = {name: sha(value) for name, value in raw.items()}
     frame, jobs, kernels, gate, receipt, commit, reveal = (parse(raw[name + '.json']) for name in names)
-    peer = 'codex-add11' if panel == 'A' else 'codex-cover11'
     witness = receipt['peers'][peer]
     disclosed = reveal['all_registered'][panel][peer]
     git('merge-base', '--is-ancestor', witness['revision'], witness['verified_tip'])
     git('merge-base', '--is-ancestor', witness['verified_tip'], disclosed['verified_tip'])
     git('merge-base', '--is-ancestor', witness['revision'], 'origin/pt/' + peer)
     price = blob(witness['revision'], witness['path'].removeprefix('polymorphic-tensile/'))
-    components = blob(witness['revision'], f'graph/{peer[6:]}/{panel.lower()}-components.jsonl')
+    folder = peer if panel == 'L11' else peer[6:]
+    components = blob(witness['revision'], f'graph/{folder}/{panel.lower()}-components.jsonl')
     forecast = parse(price)
     require(receipt['panel'] == commit['panel'] == frame['cohort'] == forecast['cohort'] == panel
             and receipt['decision'] == 'released' and disclosed['verified_at'] >= witness['verified_at']
@@ -86,12 +92,12 @@ def inputs(panel):
         packed = ('\n'.join(protocol.inputs(frame, resolve=strict, strided=True)) + '\n').encode()
         command = partial(schedule.command, strided=True)
     else:
-        images = wire.bind(frame, raw['packets.tsv'].decode())
-        packed, command = wire.pack_input(frame), wire.command
+        images = transport.bind(frame, raw['packets.tsv'].decode())
+        packed, command = transport.pack_input(frame), transport.command
     require(sha(packed) == jobs['build']['input_sha256'], 'typed transport drift')
     labels = unique((row['case'], row) for row in map(parse, raw['labels.jsonl'].splitlines()))
     bills = unique((row['case'], row['arms']) for row in map(parse, components.splitlines()))
-    require(len(labels) == PANELS[panel] and list(labels) == [row['id'] for row in frame['rows']]
+    require(len(labels) == expected and list(labels) == [row['id'] for row in frame['rows']]
             and labels.keys() == bills.keys() == images.keys() == receipt['rows'].keys() == gate['rows'].keys()
             == jobs['jobs'].keys() == forecast['rows'].keys(), 'incomplete panel')
     evidence = dict(reveal=revision, hashes=hashes, forecast=witness['revision'], forecast_sha256=sha(price),
@@ -118,22 +124,28 @@ def endpoint(panel, row, arm, launch, bill, padded, fp8):
         require(clocks['Fp'] == bill['clock_ghz'], 'A Fp GHz')
     else:
         require(clocks['F0'] == bill['f1']['clock'], 'typed F0 GHz')
-        if panel in ('L3', 'L4'):
+        if panel in ('L7', 'L8', 'L9'):
+            intensity = reduction.pressure(row, bill['misses'])
+            require(intensity == bill['pressure'] and intensity in (load, None), 'T19 pressure')
+            rates = curve if intensity is None else neighbors.rates(profiles, load)
+            clocks['Fp'] = frequency(rates, groups)
+            require(clocks['Fp'] == bill['f2']['clock'], 'T19 applied clock')
+        if panel in ('L3', 'L4', 'L11'):
             clocks['Fp-reuse'] = frequency(neighbors.rates(profiles, load), groups)
             require(bill['reuse'] == dict(pressure=load, ghz=clocks['Fp-reuse']), 'Fp-reuse GHz')
-        if panel == 'L4':
+        if panel in ('L4', 'L11'):
             clocks['Fp8'] = frequency(neighbors.rates(fp8, load), groups)
             require(bill['fp8'] == dict(pressure=load, ghz=clocks['Fp8']), 'Fp8 GHz')
     return dict(grid=groups, pressure=load, ghz=clocks)
 
 
-def census(panel, built, fp8):
-    frame, jobs, images, command, labels, bills, receipt, forecast, gate, evidence = inputs(panel)
+def census(panel, built, fp8, *, source=None, program=PROGRAM):
+    frame, jobs, images, command, labels, bills, receipt, forecast, gate, evidence = inputs(panel, source)
     abi = frame.get('abi', 'base')
     build = jobs['build']
     require(build['probe_inputs'] and build['hip'] == built['/opt/rocm/lib/libamdhip64.so']
-            and build['probe_source'] == (PROGRAM / abi / 'original.sha256').read_text().strip()
-            and built[abi + '/probe.cpp'] == sha((PROGRAM / abi / 'probe.cpp').read_bytes()), 'wrong probe')
+            and build['probe_source'] == (program / abi / 'original.sha256').read_text().strip()
+            and built[abi + '/probe.cpp'] == sha((program / abi / 'probe.cpp').read_bytes()), 'wrong probe')
     build.update(probe=built[abi + '/probe'], probe_source=built[abi + '/probe.cpp'])
     prices, tasks = {}, {}
     for row in frame['rows']:

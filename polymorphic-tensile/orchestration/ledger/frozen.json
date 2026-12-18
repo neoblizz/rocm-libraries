@@ -147,6 +147,10 @@
     "sha256": "143816c878047b5822f37b16f4aadacd999eb7cb5578ec11b460ec854faa1059",
     "time": "2026-12-17T22:28:18.886877-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-attr11-t19-forecast.json": {
+    "sha256": "c77c1ba486d73ac635ae37bcb220202256644a0ead43af5bd304fccae7c7e306",
+    "time": "2026-12-18T01:07:40.040167-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-ga3-10-attribution.json": {
     "sha256": "20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3",
     "time": "2026-12-17T16:26:46.016188-08:00"

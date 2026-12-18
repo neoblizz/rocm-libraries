@@ -4,6 +4,8 @@ set -euo pipefail
 export HIP_VISIBLE_DEVICES=-1 PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 export PYTHONPATH=tools
 case " $* " in
+    *' -m attr11.plan19 '*|*' -m attr11.read19 '*|*' -m attr11.run19 '*)
+        export PYTHONPATH="$HOME/pt-data/codex-attr11/t19/v1/peer:tools" ;;
     *' -m attr11.plan '*|*' -m attr11.native '*|*' -m attr11.read '*)
         export PYTHONPATH="$HOME/pt-data/codex-attr11/v1/peer:tools" ;;
 esac
