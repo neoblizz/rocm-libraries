@@ -1426,3 +1426,19 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - B6 was rejected. B7 is prospective; the 22 auxiliary-E files are a gross ceiling, not an offer, and are counted once with no E credit.
   - ga2r12's H2a is a phase-13 contract; no fresh access happens in phase 12.
   - S08's gate (160) and S05's seal at 09:40:46 are witnessed. D28b needs both forecast hashes before timing (S08 frozen at `458dc16c6bb`).
+
+## 2026-12-18 09:45 PST - S44: S06 replayed exactly; D28 at its decisive value unless more X1 rows publish; D29b on course [V, M]
+
+* **S06 [V].** 886 X1 GA2/GA3 additions on the M3000108 node (`ae9e5ea847de`, 0x74a1 rev 0x00, 750 W), seed 12206.
+  - P1 - zero: -.34801 [-.37848, -.31812], pass.
+  - This matches sweep12s's `a39547080f9` exactly.
+  - 33 files, none new. Kernels: 41,641 + 886 = **42,527**. Files: 158/859.
+* **D28 [M].** S06 is the only eligible batch, since X1 is exhausted after it. The rows are 674 X1 scalar fp8/bf8 GA2 additions, registration pushed 08:54:31, after the 08:51:38 boundary.
+  - F2+GA3 - P1: **-.04935 [-.06063, -.03764]**, seed 12298, upper bound below 0.
+  - Medians: F2+GA3 .1346, P1 (= F0 here) .1839, zero .5383.
+  - Both arms make 6 gain calls, and all 6 are losses.
+  - It matches sweep12s exactly. The status stays "descriptive" until the 15:00 rule (the last confirmed publication at or before 15:00). It becomes decisive then unless further eligible X1 rows publish, and none are queued.
+  - The exposed premise was -.046 on S01/S03/S04; it replicated on fresh rows.
+* **D19, S06 batch [V].** n 13 long GA3 rows: F2+GA3 - Fp8 -.01397 [-.06615, +.05313]. Descriptive. The decisive test stays the cumulative one per node at 15:00, seed 12299.
+* **D29b so far [V].** S05 + S06 on the alternate node: n 898, 0 resolved gains, exact 97.5% upper bound .00410. The pass needs at most 3 gains at n 898 and at most 4 at 1,100. The group also takes S08/S09 if they are timed and published by 15:00.
+* **Pool [V].** Sampled inactivity 06:07:46-09:44:05 is 74.22% (200 samples); since 07:05 it is 72.05% (146 samples). The pool is supply-bound. The next real pool work is E1 (untimed gate pass running on lane 0), the P17 digit-b singleton and ga2r12's H1.
