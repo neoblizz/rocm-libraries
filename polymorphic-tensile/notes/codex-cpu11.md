@@ -1704,3 +1704,34 @@ explicit source would require a path outside this target model or a
 failure of the overwrite assumption. It does **not** prove arbitrary
 register-computed targets, all-lane effects or timing isolation. Keep
 J/H a guarded work contrast, not a pure dependency-latency measurement.
+
+### W3f. All untimed gates and release reproduced [CPU only]
+
+`tools/gfx1201_10/cpu.sh -m cpu11.receipts` → `6a49470b7b00…`.
+`C/receipts.py:trace,prior_for,boundaries` joins E94 `43178fa8b1a:
+graph/eval11/w-gate.json` (`6144c134a6c6…`) to B31 `fb9c84bc1b0:
+graph/burst11/wh-gates.json` (`6b930a9c6dcc…`) and its public ledger.
+Jobs **68905788, 68905814, 68905839, 68905874**, ordered 24 each on
+the B23 binding. All four raw ledger byte digests match. Gate 4 alone
+ran from B30 `ce07ae85192`, direct child of B29 `2da70e82ab0`.
+`w-gate.json:submissions` has those origin pushes at 01:18:53 and
+01:09:30 PST respectively, before the affected jobs. Verified identical
+ptq registry, gate seal, Slurm worker, submitter and four runner sources.
+Only the exact fourth job has this exception. **Not** a timing exemption.
+
+`C/receipts.py:decode,gates` reconstructed the original generic DEVICE
+line from the qualified binding. Replayed all raw stdout, empty stderr,
+raw and reader transcript hashes and W1b-format headers. **96** exact
+selections by index/UID/symbol, **480** serialized packet bindings,
+**1,920** arm/fill results matching the corresponding native D, **zero**
+event slots. Reconstructed `encode(records)` `4d9cbae21ec8…` and even
+the full B31 audit `b32cb85dd095…` by adding the decoded bodies back
+to its projection. This verifies published data, not private storage.
+
+`C/receipts.py:release` checked E95 `40597fc501a:graph/eval11/w-release.json`
+ptq `c1f25f118dc5…` against those records, all seven evaluator sources,
+E88 and E91. Last gate ended 01:20:55 PST; E95 observed on origin
+01:27:06 (`6d7a1b510e3:notes/codex-review-12.md`, W gate review).
+Still require a separate, pushed timed seal and public evaluator
+disclosure. Tests `C/test_receipts.py:ReceiptsTest` use the exposed
+gate and synthetic events only.
