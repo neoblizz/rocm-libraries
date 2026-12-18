@@ -1,8 +1,8 @@
 Phase: BENCH
-Done: T1–18, T19 GA2, L8 GA3 and L9 R, T27 504 jobs. 02:53 steering accepted: tree not acquired, reserve shortfall. T28 receipts pass; T29 all 167 valid profiles slower. 37 tests, uncached T27 receipts and score replay pass.
-Next: Publish T27 graph record. Continue T19 L9 W/C then L11 R/W/C. Reconcile all events, smoke, finalize history and report by 05:30 PST.
+Done: T1–18, T19 GA2 and L8 GA3. T27 parallel complete with receipts, graph record and replay. Tree declined under sealed reserve (02:53 steering); no tree claim. 37 local tests pass, T1 uncached recheck in progress.
+Next: Finish T19 L9 W/C and L11 R/W/C, reconcile events and write up. Recheck gates, base and history before 05:30 PST.
 Blockers: None.
-Last-updated: 2026-12-18T02:55:41-08:00
+Last-updated: 2026-12-18T02:58:06-08:00
 
 Summary:
 T27 255.266 s; 103 T clocks vs 18 paired.

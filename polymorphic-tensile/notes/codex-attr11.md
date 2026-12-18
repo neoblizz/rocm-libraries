@@ -28,6 +28,14 @@ predictions, prior timing labels, diagnostics and ranked hypotheses.
 This is **exposed attribution**, not a new held-out result. T1 is the
 original contract; T18 gives accounting and replay.
 
+**Separate extensions.** T19–T26 check four more revealed panels
+(`graph/attr11/t19/README.md`). On GA2 additions the total-EA ordering
+survives even the packed-A price tie. Float GA3 removals reverse the
+earlier sign. T27–T29 address **workspace removal, not GSU**, on L15
+Double SK3 (`graph/attr11/t27/README.md`). On 167 parallel profiles the
+main gap is larger than the relative conversion gap. Work falls, service
+worsens and total EA usually rises. No tree counters or new timing labels.
+
 ## T1. Claim and command for S13, before acquisition (December 17, 2026 PST)
 
 **Scope.** Diagnostic census only. No price, constant, structural edge,
@@ -1325,3 +1333,17 @@ Sources: `graph/attr11/t27/atlas.json:groups.L15P`,
 The native check in `tools/attr11/plan27.py:endpoint` recovers exactly
 one modeled timestep per main and 9,900 fixed cycles at the K4 pin
 (`aae621c0749:shared/origami/include/origami/heuristics.hpp:52`).
+
+**Graph implication [hypothesis for P4].** Test the unsplit main edge
+before treating the conversion as the entire error. On fresh, disjoint
+gfx942 Double SK3 parallel removals, cross a sparse-grid tile-service
+replacement with a packet-accurate S helper replacement, starting from
+K4 F0. Four analytical arms on identical S/T launches. Freeze both
+extensions first, using only independent microbenchmarks or hardware
+specifications; neither T29 ratios nor measured evaluation clocks are
+constants. Primary: paired difference of median absolute log T/S error,
+both minus helper-only, upper descriptive bound below zero. Preserve
+the K7a coverage gate and report F0 and the zero baseline; separate tree
+and abstentions. If no fresh eligible panel exists, leave it untested.
+`graph/edits/codex-attr11-t27-observed.json` binds the diagnostics, not
+these unbuilt candidate prices. No activation claim on grid incumbents.
