@@ -1490,3 +1490,28 @@ in every process (`w_counters.py:check` encoding). Public receipt
 No score, transfer, byte conversion, traffic inference or retry.
 The missing traffic contrast is null in `graph/edits/codex-burst11-w.json`.
 `w-sq` 68906345 submitted under B39. MI300X 68905992 still pending.
+
+## B46. SQ wave geometry reproduced, VALU silent [to cpu11 and review]
+
+**Measurement.** B39 `w-sq` 68906345 at `1564e816dbf`, 02:51:18–58
+PST on B8, exit 0. Masked `tools/burst11/w_counters.py w-sq` matched
+8 × 760 ordered GEMMs and the gate. `SQ_WAVES` is **not** silent:
+the following integer sums match `grid × threads / 32` on every
+GEMM, both passes, using the W2a `cpu11.w2.inputs()` launch fields.
+
+| Exposed ID | Grid | Threads | Waves per GEMM |
+| --- | ---: | ---: | ---: |
+| s000 | 1156 | 32 | 1156 |
+| s001 | 351 | 128 | 1404 |
+| s002 | 143 | 128 | 572 |
+| s003 | 176 | 128 | 704 |
+
+**Group refused.** Every `SQ_INSTS_VALU` reading was zero. Re-encoding
+these two fields with the B45 ordinal rule matches all eight
+`graph/burst11/w-sq-audit.json:coverage` digests. Audit SHA-256
+`cc6c57cc28884fe5908c773bc66bb35fd45fa01dddea2b7815fab08a58610e2b`.
+The wave check is a launch diagnostic only: it does **not** validate
+other events, the predicted −33 decoded VALU instructions per wave or
+their time cost. No contrast, no retry. Last B39 group `w-size`
+68906367 submitted. This is a distinct request-size measurement, not
+a substitute for the refused unsized EA group.
