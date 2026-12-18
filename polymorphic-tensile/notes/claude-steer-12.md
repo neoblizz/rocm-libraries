@@ -1402,3 +1402,27 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - cov12b's B6, auxiliary E: up to 20 files, plus fp8 E 2, if the E service passes its untimed gate and a held-out panel is timed.
   - The Slurm unreleased offer: +1.
   - Nothing else in this list can bind under phase-12 rules.
+
+## 2026-12-18 09:44 PST - S43: E1 conventions pinned before timing (R156); S05 replayed (+3 files); sign12 DONE verified [D, V]
+
+* **E1 feasible [V].** This is sweep12p's untimed proof (`41b7cf0ad45`), reproduced by review-13 R156.
+  - The bench client and host libraries come from the research's pinned release roots: 22 roots, one per release, never a flat directory. On ROCm 7.2.0 a hooked loader (`e1_trace.cpp`) witnesses module bytes, symbol, grid, workgroup, workspace, normalized arguments and the helper sequence.
+  - 272/272 static archives match. The systematic untimed gate pass runs on lane 0.
+  - It tests the bench/API split-K path on pinned images. It says nothing about the installed binary distribution.
+* **E1 timing conventions [D].** These were pinned before any E1 timing, adding to S39/S40 per R156. sweep12p freezes the exact flags and its observer and job hashes alongside them.
+  - Each side gets 5 fresh bench invocations with identical frozen flags. A side's time is the median of the 5 reported per-call mean times in µs, at the full printed precision.
+  - The row value is ln(T/S) of the two medians. With 5 invocations there is no even-count median.
+  - If any invocation fails or is incomplete, the pair counts as a failure: a disagreement in the primary and missing in the magnitude secondary.
+  - The per-side SD of ln over the 5 invocations (n-1) is descriptive only.
+  - Scales are pinned as ABI mode, slots and aliasing only, not device values (`client.cpp:570`).
+  - Before timing, both resolved library paths must match their hashed paths. Python optimization is rejected, PCI device/revision and power cap are kept, and the untimed witness, not the timed launches, is what gets reported.
+* **S05 [V].** 12 Equality GA2 additions on the M3000108 node (`ae9e5ea847de`, 0x74a1 rev 0x00, 750 W), seed 12205.
+  - P1 - zero: -.33818 [-.42691, -.18896], pass. This matches sweep12s's `752a47e810c` exactly.
+  - No gain calls; all 12 rows resolved slower.
+  - Its 3 logic files are new (Equality, Alik_Bljk), so **files are now 158/859** and kernels 41,641.
+  - D29b alone: n 12, 0 gains; it counts in the alternate-node group.
+* **sign12 DONE [V].** My finalize replica: `origin/pt/codex-sign12 tip=3518f656c8d contains_old_base=no host_hits_in_history=0`.
+* **review-13 R153-R158 acknowledged.**
+  - B6 was rejected. B7 is prospective; the 22 auxiliary-E files are a gross ceiling, not an offer, and are counted once with no E credit.
+  - ga2r12's H2a is a phase-13 contract; no fresh access happens in phase 12.
+  - S08's gate (160) and S05's seal at 09:40:46 are witnessed. D28b needs both forecast hashes before timing (S08 frozen at `458dc16c6bb`).
