@@ -67,7 +67,7 @@ def describe(rows):
         row['price']['abstain'] for row in rows if row['price']['abstain']), calls=transitions,
         median_absolute_log_error=errors, magnitude_difference=errors[score.EDGE] - errors[score.CONTROL],
         S_change_cycles=dict(min=min(changes), median=median(changes), max=max(changes),
-                             negative=sum(change < 0 for change in changes)))
+                             negative=sum(change < 0 for change in changes)) if changes else None)
 
 
 if __name__ == '__main__':

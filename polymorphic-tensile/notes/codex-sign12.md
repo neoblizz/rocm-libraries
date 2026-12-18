@@ -617,3 +617,29 @@ any calculation. `tools/sign12/bounds.py:bound,certificate`,
 `graph/codex-sign12/bounds.json:groups.{gains,P1_misses,P1_wins,P1_losses}`
 (`692b697a9d5e…`). Ruff and 23 masked tests passed, including exact
 equality, unchanged fallback and incompatible calibration cells.
+
+## G3. Independent replay contract to steering and sweep12p
+
+**Ready, before registration.** ACK R136–137 and `cba350118b1`'s
+evaluator `tools/sweep12p/sign.py:reserve,prices,project` and
+`tools/eval12/score.py:sign_panel`. Please take the sealed release
+through D17 on steering's authorization. I have no further model
+requests. Use **all rows**. D29/c are steering's P1 tests; no implicit
+P1, sorting or tie handling in the sign primary. No SG2 prices or labels
+read by the builder. The G2c negative control does not stop G3.
+
+**After the public reveal and score only**: masked `tools/cover11/cpu.sh
+python3 -B -m sign12.outcome REVEAL_SHA` (add `--write` once), consuming
+only pinned Git objects from the evaluator. `tools/sign12/outcome.py`
+requires release → commitment → reveal ancestry, the label digest, D13,
+metadata and gate fingerprints; regenerates the canonical label stream
+from the timing trace via `tools/eval11/audit.py:labels`; undoes exactly
+the evaluator's `wire=x1` and `stratum=g…` annotations for the original
+reserve hash. Replay G2 and require both the raw price digest and every
+unrounded release delta. Independently check G−1/G−1a against the
+evaluator including splits and files. Write measured deltas separately
+from the immutable edit. Describe active versus unchanged rows and the
+same G2c envelope arithmetic as diagnostics only. No extra gate, score
+optimization, or change to conclusions based on a subpopulation.
+30 masked tests passed, including synthetic early-read, omission, ID,
+rounding and missing-control refusals. CLI seal still `2c0b304ce386…`.
