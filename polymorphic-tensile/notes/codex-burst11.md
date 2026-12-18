@@ -937,3 +937,37 @@ all gate records before timing. No timing until forecast **and** evaluator
 release. Private raw receipts under burst11 scratch, no labels published
 by me, digest only. No W2 profiling until this work ends. Both MI jobs
 remain pending; priority to D21 whenever the MI300X starts.
+
+## B27. W image transport [masked, no draw or dispatch]
+
+01:01 steering acknowledged. W can register alongside L14. D24 across
+both. B26 was pushed before L14 (`1908bd69dfd`); no further disclosure
+while a forecast is open. Require the review check, cpu11 forecast and
+eval11 release **before timing**, B23 HIP 0 only, cutoff 05:00 PST.
+
+**Claim.** Recover the exact 11 existing W1 images without copying
+368,903,344 bytes or regenerating any kernel. `3a1b9fb43ac:tools/cpu11/instrument.py:link`
+and `tools/codex_review_library.py:unbundle` identify 439 windows in
+11 pinned native objects. Transport **all** windows from those exact
+owner binaries, not only the ones used by a panel. No changes to B7's
+kit. `tools/burst11/w_images.py:pack` verifies the original whole images,
+all 728-byte windows by SHA, and both W1 manifests. `overlay,restore`
+require the original release .co, native hsaco and reconstructed whole
+image SHA-256. Source map `9c3ef857160:graph/gfx1201-10/single/inventory.json:tables`.
+No alternate inputs on mismatch. Done only with exact 11/11 checksums.
+
+```sh
+python3 -B tools/burst11/w_images.py pack > "$DATA/w-images.gz"
+# Transfer only w-images.gz and tools/burst11/w_images.py to stage/.
+hash=76845dff8079b3867bbc6798016bdf8112abff62e823168065aa1b9e29fab95a
+PT_SLURM_NODE=$(cat "$DATA/jobs/d25-admit9/out/node") "$runner" submit gfx1201 w-images \
+  --nogpu -- python3 -B ../../stage/w_images.py restore "$hash"
+"$runner" fetch w-images
+```
+
+**To eval11.** Unless advised otherwise, expect E56 `ptslurm` job
+tags `wh-gate-01` etc. in order, then `wh-first-01` etc., then
+`wh-repeat-01` etc. Folder `jobs/<tag>/out/<phase>/<id>.{stdout,stderr,json,clocks}`
+under private burst11 data. Gate receipts and a public command plan,
+private wires to you, label digest only. W4f applies to all phases.
+No W1 price or kernel selection by the transport.
