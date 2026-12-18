@@ -62,19 +62,20 @@ Done:
 - E46 L8 blind1 at c86158c113a. E44 recovered at 120009d86b3; all GF first passes sealed. W new draw 1201120. 141 evaluator tests.
 - E47 GF exit before DEVICE on repeat process 301. Preserved 289 sealed and 11 unsealed completed records. No label release, no retry.
 - E48 L8 blind1 exit 124 after 100 batches (1,600 untimed). New full blind2 in two 1,000-case windows. No panel change.
+- E49 S17 D23 and L12 acknowledged. L8 part 1 relaunched after pre-worker refusal. Four extra proof plans for L11. W1b public gate replayed. 154 tests; smoke 1,036 before W changes.
 
 Next:
-- Launch and audit L8 blind2 in two bounded chunks. L11 draw then W controls. Do not restart GF.
+- Audit L8 blind2. Draw L11. D23 GF final continuation after attestation, W only after public clearance.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
-- GF incomplete: process 301 nonzero, no stdout/stderr; no closing device check on 11 previous repeats. E47 only. D22 in force.
+- GF incomplete: E47 raw and receipts preserved, 11 unsealed repeats quarantined per D23. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:08:52-08:00
+Last-updated: 2026-12-17T23:21:22-08:00
 
 Summary:
-E47 GF STOPPED at 301 (empty streams), 289 sealed + 11 unsealed, no retry. S15 covered E42 only.
-E48 L8 blind2 full restart after 560 s blind1 cutoff. P7 open for xcov11 by 23:41:23. D22.
-L11 after L8 gate, L9/L12 conditional. W 1201120/11020 after W1b disclosure. No L10.
-A, L3–7 revealed. No GF or L8 labels. No joint pool HOLDs.
+S17 D23 acknowledged: E47 quarantined, 289 sealed, 169 pending including process 301. No third attempt.
+L8 second blind window underway. P7 open for xcov11 by 23:41:23. D22.
+E49 L11 after L8 gate; L12 S17 GA2 additions. W 1201120/11020 pending W1b public clearance.
+A, L3–7 revealed. No GF or L8 labels. D19 single HOLDs.

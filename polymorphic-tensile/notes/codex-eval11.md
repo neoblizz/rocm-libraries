@@ -1580,3 +1580,42 @@ No joining with the interrupted attempt. E9 timing **not** split.
 17 masked tests of gates, jobs, sampler and reservation, Ruff clean.
 **To fillers:** please leave 4–5 available for these two bounded
 chunks, then drain during the E9 timing window once announced. S13.
+
+## E49. Additional proof pins, W1b and S17 [pre-disclosure]
+
+E48 part 0 complete; part 1 refused in `eval10/gate.py:run_blind`
+at `ptpool.sh gpus` (unknown KFD ownership) **before** creation of
+its directory or a worker. Original exit 1 retained. Three fresh free
+checks and no HOLD, then the same staged `7617654cea8`, `PYTHONPATH=tools
+timeout -k 15s 560s python3 -B -m eval11.blind run L8 "$data/l8-blind2/part1"
+--part 1` at 23:17:52 PST, separate exit file. Still require two full
+successful runs and both lock receipts at audit, not a partial gate.
+
+**L11.** `tools/eval11/followup.py:EXPOSED,material` now pins X3sa,
+X3sb (`1bcdd9fc6bd`), X3sc (`f9721db774f`) and X4ma (`74a16e03344`),
+14 rows, without changing the L8 replay. E45 commands unchanged.
+**L12:** accept S17 after reciprocal proofs and closure, after L11.
+Draw 9421112, GA2 additions (F2+GA3) − F0, 10,000 paired draws at
+11012, upper < 0; (F2+GA3) − Fp8 and F0 − zero secondary. Any GA3
+descriptive only. Do not substitute Fp for a missing Fp8 vector.
+
+**W.** W3a accepted at `03a670a9f5e`. `masked python3 -B -m
+eval11.shadow_plan` checked W1b's public gate (`6d92916d324`), four
+wire replays, signed-off jobs and environment `d3d83417f534…`. Only
+after disclosure, add `"$PUBLIC_W1B_REV" --write`: `shadow_plan.py:controls`
+checks the three files against the gate and `98ceebaa3a1` commitments,
+replays commands, lock records and scores against `49b78b7a331`, and
+requires control clearance. `registration` binds E46. **No W draw
+registered.** 154 masked evaluator tests and Ruff clean; smoke before
+the W changes, 1,036 tests in 34 suites (156 s).
+
+**GF.** S17 D23 acknowledged. No outcome-based choice identified:
+the whole incomplete chunk is excluded without classification, all
+first passes stay sealed, and the order and jobs are fixed. Empty
+streams alone do not prove a particular cause of exit. Preserve the
+entire E47 directory, not just the failed bytes. Read only the first
+289 receipt lines for the 25 sealed chunks. No reads, even to re-hash,
+of the eleven quarantined observations. D23 is **169 processes**:
+11 unsealed + 158 without receipts (301 inclusive, 157 thereafter),
+not 170. Single continuation after attestation; log nonzero exits.
+Any new failure before complete sealing means descriptive only.

@@ -25,7 +25,12 @@ PUBLISHERS = {'x3f': XCOV, 'x3s': XCOV, 'x4t': TCOV}
 ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1'}
 FLOAT = 'b8f23a3e4153cc1f2498685944c410fe5d373c2e'
 EXPLICIT = 'cb2a40d867c52d103ecc35e9afff287667842dfc'
-EXPOSED = {'x3sa': ('d829640ce1fb1637dd7fff72440be490a04223fb', 'xcov11')}
+PACKED_A = ('d829640ce1fb1637dd7fff72440be490a04223fb', 'xcov11')
+PACKED_FNUZ = ('1bcdd9fc6bd2c2c77c62f86204bba69af3abccfb', 'xcov11')
+PACKED_REST = ('f9721db774f9966234547d6d26f9dc6b6ad1f67a', 'xcov11')
+MIXED = ('74a16e03344ad7cd4e9bc134114acea61ae01337', TCOV)
+EXPOSED = {'x3f': {'x3sa': PACKED_A},
+           'x4t': {'x3sa': PACKED_A, 'x3sb': PACKED_FNUZ, 'x3sc': PACKED_REST, 'x4ma': MIXED}}
 
 
 @lru_cache(maxsize=None)
@@ -190,7 +195,7 @@ def material(revision, target):
         sets.update(original.proof_sets(interface, [name], False))
     new = interfaces[target]
     require(new.revision == revision, 'different interface pin')
-    blocked, history, codes = closure(interfaces, sets, predecessors, EXPOSED)
+    blocked, history, codes = closure(interfaces, sets, predecessors, EXPOSED[target])
     return new, sets, blocked, history, codes
 
 
