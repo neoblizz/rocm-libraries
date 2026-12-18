@@ -168,7 +168,11 @@ namespace
         key.n                                                    = 5888;
         key.k = key.colStrideB = 32768;
         key.inputTypeA = key.inputTypeB = rocisa::DataType::BFloat8_fnuz;
-        key.epilogue                    = 4;
+        key.computeInputTypeA           = key.computeInputTypeB
+            = static_cast<int32_t>(rocisa::DataType::BFloat8_fnuz);
+        key.auxType      = 2;
+        key.scaleAFormat = key.scaleBFormat = 1;
+        key.epilogue                        = 4;
         key.hasBias = key.hasScaleA = key.hasScaleB = true;
         key.uniformSummationOrder                   = 1;
         std::ifstream input(path);

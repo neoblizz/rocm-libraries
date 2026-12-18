@@ -38,24 +38,37 @@ never replace a failed case. Neither predicted sign nor a fast prediction is a w
 `--dry-run` uses the mock verifier. `--mock-fixture FILE` replaces `mock.json`;
 `cases` maps edit IDs to five `pairs_us` and optional `bitwise_ok`, in the same
 format as the bundled `default` case. If neither is present the case fails.
-The bundled example deliberately exercises the win path. **Mock rows are report
-previews, not evidence.** They cannot be written to a deployable cache. The
+The bundled example deliberately exercises the win path. **Mock rows appear only
+in `previews`, never in `verification`, `emitted` or a cache.** A successful
+nonempty simulation with `--dry-run` returns 0 regardless of simulated sign.
+`--verifier mock` without `--dry-run` and `emit` on previews return 3 (nothing
+verified); an empty queue returns 3. A missing fixture case returns 4. The
 `compile-bench` interface reports an error until code-object verification exists.
 
 ## Indexed bench verifier
 
 Only an explicit `--verifier bench --bench-input FILE --checkpoint-dir DIR` can launch the bench. Use
 an exclusively reserved device and an already validated incumbent. This tool
-does not reserve hardware. The manifest (`optgraph.bench/1`) supplies `provenance`
-and `cases[edit_id] = {"solution_uid": "0u...", "key": {...}}`. Record the library
+does not reserve hardware. The manifest (`optgraph.bench/1`) supplies `provenance`,
+`library_manifest_sha256` (digest of the trusted installed library inventory)
+and `cases` keyed by the canonical edit ID. Each case needs the full `key` and
+the installed `solution_index`, `solution_name`, `kernel_name` and `solution_uid`.
+Never launch a logic-local index as though it were the installed one. If the
+planner supplies a `solution_id`, it must be the same canonical `0u...` UID;
+otherwise both installed names must match the plan. Record the library
 `git_sha` (40 hex digits), `gpu_sku`, `pci_device` and `pci_revision` (hex with
 `0x`), `power_cap_w`, `vbios` and `rocm_version` only. No host names, bus addresses,
 paths or command logs. The key is the full keyed CSV problem, from `transA` to
 `CUs` in `TuningCacheStore.cpp:formatTuningRow`, with numeric fields as integers.
 Do not infer it from M, N and K. The supported profile is dense, strided,
 real-valued, alpha 1, beta 0, C = D, FP32 compute, optional FP32 bias and scalar
-scales. Capture the index, kernel name and UID for the installed library, not a
-different build. Missing identities and ambiguous results fail closed.
+scales. `bench.py:check_key` validates the corresponding layout, epilogue,
+compute inputs, scale formats and bias/aux defaults. Preserve the full device
+architecture (including feature suffixes) and CU count. See
+`tensile_host.cpp:RocblasltContractionProblem2ProblemOverride,defaultBiasType`,
+`clients/common/include/testing_matmul.hpp:extMatrixScale`, `rocisa/include/enum.hpp:DataType`
+and `hip/library_types.h:hipDataType`. Missing identities and ambiguous results
+fail closed.
 
 `bench.py:parse_timing` requires a single `[0]:` row, the exact index and
 canonical solution UID. It trims outer whitespace and splits the kernel listing
@@ -63,7 +76,7 @@ on semicolons, preserving internal spaces. The first symbol must exactly match
 the expected kernel. With a frozen launch witness the entire ordered sequence
 of symbol digests must match instead. `solution_identity` removes only a terminal
 ` (Custom tuning: GSU: N)` or ` (Custom tuning: WGM: N)` consistent with the
-command. When matching by solution name, the remaining name must match exactly.
+command. All supplied identities must match, including the remaining solution name.
 See `tensile_host.cpp:getKernelNameFromData,getSolutionNameFromData` and
 `clients/common/include/argument_model.hpp:log_solution_identity`. Private bench
 output is never copied into a report or checkpoint.
@@ -73,9 +86,15 @@ output is never copied into a report or checkpoint.
 `--lane 7/8`, each inside its own device lock with a single visible GPU and a
 separate report. `--hold-file PATH` pauses before the next invocation while the
 file exists (exit 4). Use the same arguments and checkpoint directory to resume.
-Each edit has an exclusive file lock and atomically replaced receipt after each
-S or T slot. Completed slots and terminal refusals are not rerun. A different
-command, device record, noise floor, key or witness invalidates the receipt.
+Each edit has an exclusive file lock. Persist the slot number **before** launch,
+then atomically replace the receipt with the result. An interrupted slot with
+unknown outcome is a terminal refusal, not permission to repeat it. Completed
+slots and refusals are not rerun. A changed executable digest, manifest, scored
+plan, lane, command, device record, noise floor, key or witness invalidates the
+receipt. Keep the executable and loaded library immutable throughout a run.
+`emit` checks canonical edit IDs, the report proof over input hashes, source,
+candidates and verification, then reconstructs the commands and decisions.
+These are consistency checks on trusted inputs, not digital signatures.
 
 The timing reference is revision `ba0e25cf448` of `pt/codex-sweep12p`, under
 `polymorphic-tensile/`: `graph/codex-sweep12p/e1b-freeze.json` (`pilot`, `order`,

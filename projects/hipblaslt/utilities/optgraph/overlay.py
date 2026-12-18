@@ -5,83 +5,22 @@
 
 import re
 
-from .bench import SCALES, TYPES, WORKSPACE, bench_argv, valid_uid
-from .contracts import document, encode, fields, require, sha256
-from .verify import MOCK_DEVICE, REPEATS, measure, result, validate_provenance
-
-KEY_COLUMNS = """transA transB m n k batch_count a_type b_type c_type d_type compute_type
-compute_input_type_a compute_input_type_b lda ldb ldc ldd stride_a stride_b stride_c stride_d
-lde stride_e batch_mode epilogue gradient bias_type bias_stride bias_vector aux_type scaleA_format
-scaleB_format scaleA scaleB scaleC scaleD scaleE scaleAlphaVec amaxD peerD swizzle_a swizzle_b
-streamk_tile_scheduling sm_count_target uniform_summation_order gcnArchName CUs""".split()
+from .bench import KEY_COLUMNS, WORKSPACE, bench_argv, check_case
+from .contracts import document, encode, fields, is_hex, require, sha256
+from .verify import REPEATS, measure, result, validate_provenance
 
 
-def check_key(key, arch, edit):
-    """Only admit keys expressible by the dense, strided E1b call profile."""
-    require(
-        isinstance(key, dict) and set(key) == set(KEY_COLUMNS), "expected the full tuning cache key"
-    )
-    for name in set(KEY_COLUMNS) - {"transA", "transB", *TYPES, "gcnArchName"}:
-        require(type(key[name]) is int, "non-integer tuning cache field")
-    shape = edit["problem"]
-    require(key["gcnArchName"] == arch and key["CUs"] > 0, "device mismatch")
-    require(
-        all(key[name] == shape[name] for name in ("m", "n", "k"))
-        and key["batch_count"] == shape["batch"],
-        "shape mismatch",
-    )
-    require(key["transA"] in ("N", "T") and key["transB"] in ("N", "T"), "unsupported transpose")
-    rows, cols, depth = key["m"], key["n"], key["k"]
-    leading = (
-        rows if key["transA"] == "N" else depth,
-        depth if key["transB"] == "N" else cols,
-        rows,
-        rows,
-    )
-    strides = (
-        (rows * depth, depth * cols, rows * cols, rows * cols) if shape["batch"] > 1 else (0,) * 4
-    )
-    for tensor, ld, stride in zip("abcd", leading, strides):
-        require(
-            key["ld" + tensor] == ld and key["stride_" + tensor] == stride, "unsupported layout"
-        )
-    require(
-        all(key[name] in ("f16_r", "bf16_r", "f32_r", "f8_fnuz_r", "bf8_fnuz_r") for name in TYPES)
-        and key["c_type"] == key["d_type"]
-        and key["compute_type"] == "f32_r",
-        "unsupported precision",
-    )
-    require(key["uniform_summation_order"] in (0, 1, 2), "invalid summation order")
-    require(all(key[name] in (0, 1) for name in SCALES), "unsupported scale")
-    require(
-        (key["bias_vector"] == 1 and key["bias_type"] == 0 and key["epilogue"] == 4)
-        or (key["bias_vector"] == 0 and key["epilogue"] == 1),
-        "unsupported epilogue",
-    )
-    for name in (
-        "batch_mode",
-        "bias_stride",
-        "gradient",
-        "lde",
-        "stride_e",
-        "scaleA_format",
-        "scaleB_format",
-        "scaleE",
-        "scaleAlphaVec",
-        "amaxD",
-        "peerD",
-        "swizzle_a",
-        "swizzle_b",
-        "streamk_tile_scheduling",
-        "sm_count_target",
-    ):
-        require(key[name] == 0, f"unsupported {name}")
-    for name in ("kernel_name", "solution_name"):
-        require(re.fullmatch(r"[A-Za-z0-9_.+ -]*", edit[name]), f"invalid {name}")
-    require(edit["kernel_name"], "missing kernel name")
+def context_digest(report):
+    """Bind receipts to the precise scored plan, input hashes and queue partition."""
+    outputs = {"verification", "previews", "proof_sha256", "emitted", "exit_code"}
+    return sha256(encode({key: value for key, value in report.items() if key not in outputs}))
 
 
-def checked_win(record, edit, arch):
+def proof_digest(report, context):
+    return sha256(encode([context, report["verification"], report["previews"]]))
+
+
+def checked_win(record, edit, report, context):
     """Recheck the decision and both commands before accepting a persisted report."""
     document(
         record,
@@ -92,21 +31,28 @@ def checked_win(record, edit, arch):
         record["edit_id"] == edit["id"] and record["repeats"] == REPEATS,
         "wrong verification identity",
     )
+    require(record["verifier"] in ("bench", "compile-bench"), "preview cannot verify an edit")
     if record["decision"] == "error":
         return False
-    fields(record, "pairs_us sd_log")
+    fields(
+        record,
+        "pairs_us sd_log binary_sha256 manifest_sha256 library_manifest_sha256 context_sha256",
+    )
+    require(record["verifier"] == "bench", "unsupported verifier")
+    inputs = report["inputs"]
+    fields(inputs, "bench bench_binary manifest library_manifest")
+    require(
+        record["context_sha256"] == context
+        and record["binary_sha256"] == inputs["bench_binary"]
+        and record["library_manifest_sha256"] == inputs["library_manifest"]
+        and record["manifest_sha256"] == inputs["manifest"],
+        "verification inputs changed",
+    )
     device = record["provenance"]
-    if record["verifier"] == "mock":
-        require(device == MOCK_DEVICE and record["argv"] == [], "invalid mock record")
-    else:
-        require(record["verifier"] == "bench", "unsupported verifier")
-        validate_provenance(device)
-        fields(record, "key solution_uid")
-        require(valid_uid(record["solution_uid"]), "invalid solution UID")
-        check_key(record["key"], arch, edit)
-        require(
-            record["argv"] == bench_argv(edit, record["key"]) * REPEATS, "bench command mismatch"
-        )
+    validate_provenance(device)
+    check_case(record, report["arch"], edit)
+    commands = bench_argv(edit, record["key"], solution_index=record["solution_index"])
+    require(record["argv"] == commands * REPEATS, "bench command mismatch")
     expected = measure(
         result(edit, record["verifier"], device, record["noise_floor_pct"], record["argv"]),
         record["pairs_us"],
@@ -121,6 +67,12 @@ def checked_win(record, edit, arch):
 
 def overlay_rows(report):
     """First verified win per full key. Never compose two independently measured edits."""
+    fields(report, "previews proof_sha256")
+    fields(report["inputs"], "logic edits scores")
+    require(all(is_hex(value) for value in report["inputs"].values()), "invalid input digest")
+    require(report["inputs"]["logic"] == report["source"]["logic_sha256"], "source mismatch")
+    context = context_digest(report)
+    require(report["proof_sha256"] == proof_digest(report, context), "verification proof changed")
     edits = {candidate["edit"]["id"]: candidate["edit"] for candidate in report["candidates"]}
     rows, served = [], set()
     records = report["verification"]
@@ -128,32 +80,39 @@ def overlay_rows(report):
     fields(lane, "index count")
     index, count = lane["index"], lane["count"]
     require(type(index) is int and type(count) is int and 0 <= index < count, "invalid lane")
-    queue = report["ranking"][index::count]
+    limit = report.get("limit")
+    require(limit is None or (type(limit) is int and limit > 0), "invalid limit")
+    queue = report["ranking"][:limit][index::count]
+    previews = report["previews"]
     require(
-        isinstance(records, list) and len(records) <= len(queue),
+        isinstance(records, list)
+        and isinstance(previews, list)
+        and not (records and previews)
+        and len(records or previews) == len(queue),
         "invalid verification list",
     )
+    for identifier, preview in zip(queue, previews):
+        document(preview, "verify", "verifier edit_id decision")
+        require(
+            preview["verifier"] == "mock" and preview["edit_id"] == identifier, "invalid preview"
+        )
     for identifier, record in zip(queue, records):
         edit = edits[identifier]
-        if not checked_win(record, edit, report["arch"]):
+        if not checked_win(record, edit, report, context):
             continue
-        shape = edit["problem"]
-        if record["verifier"] == "bench":
-            key = {name: record["key"][name] for name in KEY_COLUMNS}
-            identity = tuple(key.values())
-            if identity in served:
-                continue
-            served.add(identity)
-        else:
-            key = dict(m=shape["m"], n=shape["n"], k=shape["k"], batch_count=shape["batch"])
+        key = {name: record["key"][name] for name in KEY_COLUMNS}
+        identity = tuple(key.values())
+        if identity in served:
+            continue
+        served.add(identity)
         rows.append(
             {
                 "schema_version": 1,
                 "git_version": record["provenance"]["git_sha"],
                 **key,
-                "solution_index": edit["solution_index"],
-                "kernel_name": edit["kernel_name"],
-                "solution_name": edit["solution_name"],
+                "solution_index": record["solution_index"],
+                "kernel_name": record["kernel_name"],
+                "solution_name": record["solution_name"],
                 "required_workspace": WORKSPACE,
                 "us": record["t_median_us"],
                 "overlay_schema": 1,

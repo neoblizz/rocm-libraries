@@ -22,6 +22,11 @@ def _save(path, state):
         output.flush()
         os.fsync(output.fileno())
     os.replace(output.name, path)
+    folder = os.open(path.parent, os.O_DIRECTORY)
+    try:
+        os.fsync(folder)
+    finally:
+        os.close(folder)
 
 
 @contextmanager
@@ -31,6 +36,7 @@ def checkpoint(directory, identifier, binding):
         schema="optgraph.checkpoint/1",
         binding_sha256=sha256(encode(binding)),
         samples=[],
+        pending=None,
         failure=None,
     )
     if directory is None:
@@ -47,7 +53,7 @@ def checkpoint(directory, identifier, binding):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if path.exists():
             saved = decode(path.read_bytes())
-            document(saved, "checkpoint", "binding_sha256 samples failure")
+            document(saved, "checkpoint", "binding_sha256 samples pending failure")
             require(saved["binding_sha256"] == state["binding_sha256"], "checkpoint inputs changed")
             samples = saved["samples"]
             require(
@@ -57,8 +63,23 @@ def checkpoint(directory, identifier, binding):
                 "invalid checkpoint samples",
             )
             require(
-                saved["failure"] is None or isinstance(saved["failure"], str),
+                saved["failure"] is None
+                or (
+                    isinstance(saved["failure"], str)
+                    and saved["failure"]
+                    and len(samples) < 2 * REPEATS
+                ),
                 "invalid checkpoint failure",
             )
+            if saved["pending"] is not None:
+                require(
+                    type(saved["pending"]) is int
+                    and saved["pending"] == len(samples)
+                    and len(samples) < 2 * REPEATS
+                    and saved["failure"] is None,
+                    "invalid pending slot",
+                )
+                saved.update(pending=None, failure="interrupted slot: unknown outcome; no retry")
+                _save(path, saved)
             state = saved
         yield state, lambda: _save(path, state)

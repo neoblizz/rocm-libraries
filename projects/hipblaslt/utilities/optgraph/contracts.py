@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import re
+import sys
 from pathlib import PurePosixPath
 
 
@@ -26,7 +27,15 @@ def _unique(pairs):
 
 
 def decode(data):
-    return json.loads(data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_invalid)
+    return json.loads(
+        data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_invalid, parse_float=_float
+    )
+
+
+def _float(text):
+    value = float(text)
+    require(math.isfinite(value), "non-finite number")
+    return value
 
 
 def _invalid(value):
@@ -40,6 +49,11 @@ def encode(value):
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def edit_id(edit):
+    """Match TensileLite OptGraph's digest of the complete edit before adding its id."""
+    return sha256(encode({key: value for key, value in edit.items() if key != "id"}))
 
 
 def fields(obj, names):
@@ -60,7 +74,7 @@ def is_hex(value, length=64):
 
 
 def finite(value):
-    return type(value) in (int, float) and math.isfinite(value)
+    return type(value) in (int, float) and abs(value) <= sys.float_info.max
 
 
 def validate_edits(plan):
@@ -89,6 +103,7 @@ def validate_edits(plan):
             "reject_reasons derived_changes runtime_expressible code_object_sha256 active_signature",
         )
         require(is_hex(edit["id"]) and edit["id"] not in seen, "invalid or duplicate edit id")
+        require(edit["id"] == edit_id(edit), "edit id does not match canonical edit")
         seen.add(edit["id"])
         index = edit["solution_index"]
         require(type(index) is int and 0 <= index < 2**31, "invalid solution_index")
@@ -99,7 +114,7 @@ def validate_edits(plan):
         shape = edit["problem"]
         fields(shape, "m n k batch")
         for dim in ("m", "n", "k", "batch"):
-            require(type(shape[dim]) is int and shape[dim] > 0, f"invalid problem.{dim}")
+            require(type(shape[dim]) is int and 0 < shape[dim] < 2**63, f"invalid problem.{dim}")
         require(edit["param"] in ("GlobalSplitU", "WorkGroupMapping"), "invalid edit parameter")
         require(
             type(edit["legal"]) is bool and type(edit["runtime_expressible"]) is bool,

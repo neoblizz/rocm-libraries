@@ -74,3 +74,30 @@ first exposed a column-order bug when reloading sorted JSON. `overlay.py:cache_b
 now writes named columns in fixed order. All 29 Python cases passed and the
 standalone `tests/overlay_test.cpp:testStore,testOptIn,testCliRow` accepted the
 synthetic verifier row, rejected unsupported combinations and exercised fallback.
+
+## Review gate R178–181, R185–186
+
+**Changes and source.** Under `projects/hipblaslt/utilities/optgraph/`,
+`__main__.py:verify,execute` keeps simulated decisions in `previews` only;
+`contracts.py:edit_id,validate_edits` uses the complete pre-ID canonical edit as
+in `projects/hipblaslt/tensilelite/tensilelite/OptGraph/oracle.py:digest` on
+Track A. `overlay.py:context_digest,proof_digest,checked_win` checks the input,
+source, score, receipt and launch binding on replay. This guards against accidental
+relabeling, not a party fabricating an entire report. `bench.py:check_case,check_key`
+links the loaded names and index by UID, validates the compute inputs, normalized
+strides, bias, auxiliary type, scale formats and full architecture. See
+`L/tensile_host.cpp:roc2TensileComputeInputTypeA,roc2TensileComputeInputTypeB,defaultBiasType,RocblasltContractionProblem2ProblemOverride,getDeviceIdentity`
+and `projects/hipblaslt/clients/common/include/testing_matmul.hpp:extMatrixScale`.
+`bench.py:BenchVerifier.run_pair` and `checkpoint.py:checkpoint` persist pending
+before launch; an unknown outcome is a refusal, never a new attempt. HOLD can
+pause before a slot; resume preserves every completed slot. For any separately
+authorized E1c check prefer HOLD at pair boundaries and compare signs of the
+log ratios, **not** the product noise gate. No E1c run or freeze yet.
+
+**CPU evidence.** 48 pytest cases passed, including synthetic crashes, binary
+and manifest changes, local vs installed identity, key/UID errors, mock replay,
+per-field report changes and win-only delivery (`tests/test_bench.py`,
+`tests/test_cli.py`). `tests/overlay_test.cpp:testCliRow` loaded the resulting
+synthetic CSV using the corrected compute-input, auxiliary and scalar formats.
+Reviewer R186 relayed a positive format-only check on all 1,840 archived slots
+with the prior parser. That is not an accuracy result or a freeze approval.

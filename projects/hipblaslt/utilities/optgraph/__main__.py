@@ -24,7 +24,7 @@ from .contracts import (
     validate_edits,
     validate_scores,
 )
-from .overlay import cache_bytes, check_key, overlay_rows
+from .overlay import cache_bytes, context_digest, overlay_rows, proof_digest
 from .ranking import rank
 from .verify import CompileBenchVerifier, MockVerifier
 
@@ -149,6 +149,7 @@ def verify(args, report):
     except ValueError:
         raise ValueError("--lane must be a zero-based index/count") from None
     report["lane"] = dict(index=lane, count=count)
+    report["limit"] = args.limit
     queued = [edits[identifier] for identifier in report["ranking"][: args.limit][lane::count]]
     if args.verifier == "bench":
         if not args.bench_input or not args.checkpoint_dir:
@@ -158,14 +159,18 @@ def verify(args, report):
             manifest,
             args.noise_floor_pct,
             args.bench,
+            arch=report["arch"],
             checkpoint_dir=args.checkpoint_dir,
             hold_file=args.hold_file,
         )
+        report["inputs"].update(
+            bench_binary=verifier.binary_sha256,
+            manifest=verifier.manifest_sha256,
+            library_manifest=verifier.library_sha256,
+        )
+        verifier.context_sha256 = context_digest(report)
         for edit in queued:
-            case = verifier.cases.get(edit["id"])
-            if case is not None:
-                fields(case, "key solution_uid")
-                check_key(case["key"], report["arch"], edit)
+            verifier.check(edit)
     elif args.verifier == "compile-bench":
         verifier = CompileBenchVerifier()
     elif args.dry_run or args.verifier == "mock":
@@ -173,7 +178,9 @@ def verify(args, report):
         verifier = MockVerifier(fixture, args.noise_floor_pct)
     else:
         raise ValueError("choose --dry-run or an explicit --verifier")
-    report["verification"] = [verifier.verify(edit) for edit in queued]
+    target = "previews" if isinstance(verifier, MockVerifier) else "verification"
+    report[target] = [verifier.verify(edit) for edit in queued]
+    report["proof_sha256"] = proof_digest(report, context_digest(report))
 
 
 def load_report(args):
@@ -228,7 +235,9 @@ def execute(args):
             backends={},
             ranking=[],
             verification=[],
+            previews=[],
             emitted=[],
+            unresolved=plan.get("unresolved", []),
             exit_code=0,
             include_additions=getattr(args, "include_additions", False),
         )
@@ -245,12 +254,15 @@ def execute(args):
         verify(args, report)
 
     winners = overlay_rows(report)
-    failures = any(record["decision"] == "error" for record in report["verification"])
-    report["exit_code"] = 4 if failures else (0 if winners else 3)
+    failures = any(
+        record["decision"] == "error" for record in report["verification"] or report["previews"]
+    )
+    success = winners or (args.dry_run and report["previews"])
+    report["exit_code"] = 4 if failures else (0 if success else 3)
     report["emitted"] = []
-    if not failures and args.command in ("run", "emit"):
+    if not failures and not args.dry_run and args.command in ("run", "emit"):
         report["emitted"] = winners
-        if args.overlay and not args.dry_run and winners:
+        if args.overlay and winners:
             data = cache_bytes(winners)
             with args.overlay.open("xb") as output:
                 output.write(data)
@@ -263,13 +275,17 @@ def display(report, explain):
         return
     print(
         f"{len(report['candidates'])} candidates, {len(report['ranking'])} queued, "
-        f"{len(report['verification'])} checked, {len(report['emitted'])} overlay rows"
+        f"{len(report['verification'])} checked, {len(report['previews'])} previews, "
+        f"{len(report['emitted'])} overlay rows"
     )
     if explain:
         print(
             "Removals: natural GSU, then M*N, then edit ID. Scores are predictions, not approval."
         )
         decisions = {row["edit_id"]: row["decision"] for row in report["verification"]}
+        decisions.update(
+            {row["edit_id"]: "preview: " + row["decision"] for row in report["previews"]}
+        )
         for candidate in report["candidates"]:
             edit = candidate["edit"]
             reason = candidate.get("excluded") or decisions.get(edit["id"], "not verified")

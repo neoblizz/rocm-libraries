@@ -3,22 +3,138 @@
 
 """Zero-compile indexed verification. See README.md for the E1b freeze and sources."""
 
+import hashlib
 import math
 import os
 import re
+import shutil
 import subprocess
+from pathlib import Path
 
 from .checkpoint import Paused, checkpoint
-from .contracts import SchemaError, document, fields, require, sha256
+from .contracts import SchemaError, document, edit_id, encode, fields, is_hex, require, sha256
 from .verify import REPEATS, measure, result, validate_provenance
 
 WORKSPACE = 256 * 1024 * 1024
 TIMING = ["-j", "4", "-i", "48", "--use_gpu_timer"]
 TYPES = ("a_type", "b_type", "c_type", "d_type", "compute_type")
 SCALES = ("scaleA", "scaleB", "scaleC", "scaleD")
+COMPUTE_INPUT = {"f32_r": 0, "f16_r": 4, "bf16_r": 7, "f8_fnuz_r": 11, "bf8_fnuz_r": 12}
+HIP_TYPE = {"f32_r": 0, "f16_r": 2, "bf16_r": 14}
+FNUZ = {"f8_fnuz_r", "bf8_fnuz_r"}
+
+KEY_COLUMNS = """transA transB m n k batch_count a_type b_type c_type d_type compute_type
+compute_input_type_a compute_input_type_b lda ldb ldc ldd stride_a stride_b stride_c stride_d
+lde stride_e batch_mode epilogue gradient bias_type bias_stride bias_vector aux_type scaleA_format
+scaleB_format scaleA scaleB scaleC scaleD scaleE scaleAlphaVec amaxD peerD swizzle_a swizzle_b
+streamk_tile_scheduling sm_count_target uniform_summation_order gcnArchName CUs""".split()
 
 
-def bench_argv(edit, key):
+def check_key(key, arch, edit):
+    """Only admit keys expressible by the dense, strided E1b call profile."""
+    require(
+        isinstance(key, dict) and set(key) == set(KEY_COLUMNS), "expected the full tuning cache key"
+    )
+    for name in set(KEY_COLUMNS) - {"transA", "transB", *TYPES, "gcnArchName"}:
+        require(type(key[name]) is int, "non-integer tuning cache field")
+    shape = edit["problem"]
+    device = key["gcnArchName"]
+    require(
+        isinstance(device, str)
+        and re.fullmatch(r"gfx[0-9a-f]+(?::sramecc[+-])?(?::xnack[+-])?", device)
+        and device.split(":")[0] == arch
+        and 0 < key["CUs"] < 2**31,
+        "device mismatch",
+    )
+    require(
+        all(key[name] == shape[name] for name in ("m", "n", "k"))
+        and key["batch_count"] == shape["batch"],
+        "shape mismatch",
+    )
+    require(key["transA"] in ("N", "T") and key["transB"] in ("N", "T"), "unsupported transpose")
+    rows, cols, depth = key["m"], key["n"], key["k"]
+    leading = (
+        rows if key["transA"] == "N" else depth,
+        depth if key["transB"] == "N" else cols,
+        rows,
+        rows,
+    )
+    strides = (
+        (rows * depth, depth * cols, rows * cols, rows * cols) if shape["batch"] > 1 else (0,) * 4
+    )
+    for tensor, ld, stride in zip("abcd", leading, strides):
+        require(
+            key["ld" + tensor] == ld and key["stride_" + tensor] == stride, "unsupported layout"
+        )
+    require(
+        all(isinstance(key[name], str) and key[name] in COMPUTE_INPUT for name in TYPES)
+        and (key["a_type"] == key["b_type"] or {key["a_type"], key["b_type"]} == FNUZ)
+        and key["c_type"] == key["d_type"]
+        and key["d_type"] in HIP_TYPE
+        and key["compute_type"] == "f32_r",
+        "unsupported precision",
+    )
+    for tensor in ("a", "b"):
+        require(
+            key["compute_input_type_" + tensor] == COMPUTE_INPUT[key[tensor + "_type"]],
+            "unsupported compute input type",
+        )
+    output = HIP_TYPE[key["d_type"]]
+    require(key["aux_type"] == output, "unsupported aux type")
+    bias = HIP_TYPE["bf16_r"] if key["a_type"] in FNUZ and key["d_type"] == "f32_r" else output
+    require(key["uniform_summation_order"] in (0, 1, 2), "invalid summation order")
+    require(all(key[name] in (0, 1) for name in SCALES), "unsupported scale")
+    scalar = int(bool(key["scaleA"] or key["scaleB"]))
+    require(key["scaleA_format"] == key["scaleB_format"] == scalar, "unsupported scale format")
+    require(
+        (key["bias_vector"] == 1 and key["bias_type"] == 0 and key["epilogue"] == 4)
+        or (key["bias_vector"] == 0 and key["bias_type"] == bias and key["epilogue"] == 1),
+        "unsupported epilogue",
+    )
+    for name in (
+        "batch_mode",
+        "bias_stride",
+        "gradient",
+        "lde",
+        "stride_e",
+        "scaleE",
+        "scaleAlphaVec",
+        "amaxD",
+        "peerD",
+        "swizzle_a",
+        "swizzle_b",
+        "streamk_tile_scheduling",
+        "sm_count_target",
+    ):
+        require(key[name] == 0, f"unsupported {name}")
+
+
+def check_case(case, arch, edit):
+    """A loaded identity is not the file-local solution index or a guessed symbol."""
+    fields(case, "key solution_uid solution_index kernel_name solution_name")
+    require(edit["id"] == edit_id(edit), "noncanonical edit")
+    require(valid_uid(case["solution_uid"]), "invalid loaded solution UID")
+    index = case["solution_index"]
+    require(type(index) is int and 0 <= index < 2**31, "invalid loaded solution index")
+    for field in ("kernel_name", "solution_name"):
+        name = case[field]
+        require(
+            isinstance(name, str)
+            and name == name.strip()
+            and re.fullmatch(r"[A-Za-z0-9_.+ -]+", name),
+            f"invalid loaded {field}",
+        )
+    if "solution_id" in edit:
+        require(edit["solution_id"] == case["solution_uid"], "incumbent UID mismatch")
+    else:
+        require(
+            all(case[field] == edit[field] for field in ("kernel_name", "solution_name")),
+            "unbound incumbent identity",
+        )
+    check_key(case["key"], arch, edit)
+
+
+def bench_argv(edit, key, *, solution_index=None):
     """Two arms. S uses the solution defaults; T changes exactly one argument."""
     shape = edit["problem"]
     require(
@@ -51,7 +167,7 @@ def bench_argv(edit, key):
             "--algo_method",
             "index",
             "--solution_index",
-            str(edit["solution_index"]),
+            str(edit["solution_index"] if solution_index is None else solution_index),
             "--print_kernel_info",
             "--uniform_summation_order",
             str(key["uniform_summation_order"]),
@@ -146,14 +262,15 @@ def parse_timing(output, command, kernel_name, uid, *, solution_name="", stage_d
     )
     stages = [stage.strip() for stage in identities["kernel name"].split(";")]
     require(all(stages), "invalid kernel listing")
+    require(stage_digests or kernel_name or solution_name, "missing launch identity")
     if stage_digests is not None:
         require(
             [sha256(stage.encode()) for stage in stages] == stage_digests, "launch symbol mismatch"
         )
-    elif kernel_name:
+    if kernel_name:
         require(stages[0] == kernel_name, "kernel name mismatch")
-    else:
-        require(solution_name and name == solution_name, "solution name mismatch")
+    if solution_name:
+        require(name == solution_name, "solution name mismatch")
     expected = {name: option("--" + name) for name in ("transA", "transB", "batch_count", *TYPES)}
     expected.update({name: option("-" + name) for name in ("m", "n", "k")})
     expected.update(
@@ -177,6 +294,14 @@ def parse_timing(output, command, kernel_name, uid, *, solution_name="", stage_d
     return elapsed
 
 
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 class BenchVerifier:
     def __init__(
         self,
@@ -184,39 +309,101 @@ class BenchVerifier:
         noise_floor_pct=1.0,
         executable="hipblaslt-bench",
         *,
+        arch=None,
+        context_sha256=None,
         checkpoint_dir=None,
         hold_file=None,
     ):
-        document(manifest, "bench", "provenance cases")
+        document(manifest, "bench", "provenance cases library_manifest_sha256")
         validate_provenance(manifest["provenance"])
+        self.library_sha256 = manifest["library_manifest_sha256"]
+        require(is_hex(self.library_sha256), "invalid loaded-library manifest digest")
         self.device = manifest["provenance"]
         self.cases = manifest["cases"]
         require(isinstance(self.cases, dict), "invalid bench cases")
+        self.arch = arch
+        self.context_sha256 = context_sha256
+        self.manifest_sha256 = sha256(encode(manifest))
         self.floor = noise_floor_pct
-        self.executable = executable
+        resolved = shutil.which(executable)
+        if not resolved:
+            raise FileNotFoundError("missing bench executable")
+        self.executable = str(Path(resolved).resolve(strict=True))
+        self.binary_sha256 = file_sha256(self.executable)
         self.checkpoint_dir = checkpoint_dir
         self.hold_file = hold_file
 
+    def check(self, edit):
+        case = self.cases.get(edit["id"])
+        if case is not None:
+            fields(case, "key")
+            fields(case["key"], "gcnArchName")
+            arch = self.arch or str(case["key"]["gcnArchName"]).partition(":")[0]
+            check_case(case, arch, edit)
+        return case
+
     def verify(self, edit):
         record = result(edit, "bench", self.device, self.floor)
-        case = self.cases.get(edit["id"])
+        case = self.check(edit)
         if case is None:
             return dict(record, detail="no bench case for edit")
-        fields(case, "key solution_uid")
-        if not edit["kernel_name"] or not valid_uid(case["solution_uid"]):
-            return dict(record, detail="missing loaded kernel identity")
-        commands = bench_argv(edit, case["key"])
-        record.update(key=case["key"], solution_uid=case["solution_uid"])
-        return self.run_pair(record, commands, kernel_name=edit["kernel_name"])
+        commands = bench_argv(edit, case["key"], solution_index=case["solution_index"])
+        record.update(
+            {
+                name: case[name]
+                for name in (
+                    "key",
+                    "solution_uid",
+                    "solution_index",
+                    "kernel_name",
+                    "solution_name",
+                )
+            }
+        )
+        return self.run_pair(
+            record, commands, kernel_name=case["kernel_name"], solution_name=case["solution_name"]
+        )
 
-    def run_pair(self, record, commands, *, kernel_name="", stage_digests=None, environment=None):
+    def run_pair(
+        self,
+        record,
+        commands,
+        *,
+        kernel_name="",
+        solution_name="",
+        stage_digests=None,
+        lane=None,
+        environment=None,
+    ):
         """Run a fixed pair, optionally checking every symbol against untimed launch witnesses."""
         require(
             len(commands) == 2 and valid_uid(record["solution_uid"]), "invalid paired benchmark"
         )
         require(kernel_name or stage_digests, "missing launch identity")
+        if stage_digests is not None:
+            require(type(lane) is int and lane >= 0, "missing witness lane")
+            fields(stage_digests, "S T")
+            for arm in "ST":
+                stages = stage_digests[arm]
+                require(
+                    isinstance(stages, list) and stages and all(is_hex(stage) for stage in stages),
+                    "invalid launch witness",
+                )
+            record = dict(record, lane=lane, stage_digests=stage_digests)
+        record = dict(
+            record,
+            binary_sha256=self.binary_sha256,
+            manifest_sha256=self.manifest_sha256,
+            library_manifest_sha256=self.library_sha256,
+        )
+        if self.context_sha256 is not None:
+            record["context_sha256"] = self.context_sha256
         binding = dict(
-            record=record, commands=commands, kernel_name=kernel_name, stages=stage_digests
+            record=record,
+            commands=commands,
+            kernel_name=kernel_name,
+            solution_name=solution_name,
+            stages=stage_digests,
         )
         env = {
             name: value
@@ -231,6 +418,8 @@ class BenchVerifier:
                 if self.hold_file is not None and self.hold_file.exists():
                     raise Paused("benchmark on hold")
                 command = commands[slot % 2]
+                state["pending"] = slot
+                save()
                 try:
                     output = subprocess.run(
                         [self.executable, *command[1:]],
@@ -247,6 +436,7 @@ class BenchVerifier:
                             command,
                             kernel_name,
                             record["solution_uid"],
+                            solution_name=solution_name,
                             stage_digests=(
                                 None if stage_digests is None else stage_digests["ST"[slot % 2]]
                             ),
@@ -262,6 +452,7 @@ class BenchVerifier:
                     state["failure"] = (
                         str(error) if isinstance(error, SchemaError) else "bench call failed"
                     )
+                state["pending"] = None
                 save()
             attempted = len(samples) + int(bool(state["failure"]))
             record = dict(record, argv=(commands * REPEATS)[:attempted])

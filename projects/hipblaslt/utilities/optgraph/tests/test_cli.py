@@ -10,30 +10,35 @@ from pathlib import Path
 import pytest
 
 from ..__main__ import main
-from ..contracts import SchemaError, decode, encode, validate_edits, validate_scores
+from ..contracts import SchemaError, decode, edit_id, encode, validate_edits, validate_scores
 from ..ranking import rank
 from ..verify import MockVerifier
+
+
+def canonical(row):
+    return dict(row, id=edit_id(row))
 
 
 def edit(number, before=2, after=1, rows=16, param="GlobalSplitU"):
     direction = (
         "change" if param == "WorkGroupMapping" else ("removal" if after == 1 else "addition")
     )
-    return dict(
-        id=f"{number:064x}",
-        solution_index=number,
-        solution_name="incumbent",
-        kernel_name="kernel",
-        problem=dict(m=rows, n=64, k=1024, batch=1),
-        param=param,
-        direction=direction,
-        legal=True,
-        reject_reasons=[],
-        derived_changes={},
-        runtime_expressible=True,
-        code_object_sha256=None,
-        active_signature="a" * 64,
-        **{"from": before, "to": after},
+    return canonical(
+        dict(
+            solution_index=number,
+            solution_name="incumbent",
+            kernel_name="kernel",
+            problem=dict(m=rows, n=64, k=1024, batch=1),
+            param=param,
+            direction=direction,
+            legal=True,
+            reject_reasons=[],
+            derived_changes={},
+            runtime_expressible=True,
+            code_object_sha256=None,
+            active_signature="a" * 64,
+            **{"from": before, "to": after},
+        )
     )
 
 
@@ -88,14 +93,19 @@ def test_structural_queue_and_exclusions():
         edit(4, rows=2),
         edit(5, 1, 2),
         edit(6, param="WorkGroupMapping"),
-        dict(edit(7), legal=False),
-        dict(edit(8), runtime_expressible=False),
+        canonical(dict(edit(7), legal=False)),
+        canonical(dict(edit(8), runtime_expressible=False)),
     ]
     plan, scores = documents(*rows)
     validate_scores(scores, validate_edits(plan))
     scores["scores"][1].update(edit_us=5, predicted_delta_pct=-50)
     candidates, ids = rank(rows, scores["scores"])
-    assert [int(identifier, 16) for identifier in ids] == [4, 2, 3, 1, 6]
+    assert ids == [
+        rows[3]["id"],
+        *sorted([rows[1]["id"], rows[2]["id"]]),
+        rows[0]["id"],
+        rows[5]["id"],
+    ]
     assert candidates[1]["expected_delta_pct"] == -50
     assert candidates[4]["scores"] and candidates[4]["excluded"]
     assert rank(rows, scores["scores"], True)[1] == ids + [rows[4]["id"]]
@@ -107,7 +117,8 @@ def test_structural_queue_and_exclusions():
     [("solution_index", True), ("direction", "addition"), ("id", "bad"), ("legal", 1), ("to", 2)],
 )
 def test_invalid_edit(key, value):
-    plan, _ = documents(dict(edit(1), **{key: value}))
+    modified = dict(edit(1), **{key: value})
+    plan, _ = documents(modified if key == "id" else canonical(modified))
     with pytest.raises(SchemaError):
         validate_edits(plan)
 
@@ -122,6 +133,10 @@ def test_duplicate_or_unlinked_data():
         validate_scores(scores, {edit(1)["id"]})
     with pytest.raises(SchemaError):
         decode(b'{"id": 1, "id": 2}')
+    with pytest.raises(SchemaError):
+        decode(b'{"field": 1e400}')
+    with pytest.raises(SchemaError):
+        validate_edits(documents(dict(edit(1), kernel_name="other"))[0])
 
 
 @pytest.mark.parametrize(
@@ -146,7 +161,7 @@ def test_mock_decision(elapsed, bitwise, decision):
     assert record["sd_log"]["T"] > 0
 
 
-def test_reproducible_dry_run_and_wins_only(tmp_path):
+def test_reproducible_dry_run_and_previews_only(tmp_path):
     rows = (edit(1), edit(2), edit(3), edit(4, 1, 2))
     fixture = dict(
         schema="optgraph.mock/1",
@@ -176,13 +191,10 @@ def test_reproducible_dry_run_and_wins_only(tmp_path):
     report = decode(runs[0])
     assert runs[0] == runs[1] == encode(report)
     assert report["exit_code"] == 0 and len(report["candidates"]) == 4
-    assert [record["decision"] for record in report["verification"]] == [
-        "win",
-        "loss",
-        "unresolved",
-    ]
-    assert [row["solution_index"] for row in report["emitted"]] == [1]
-    assert report["emitted"][0]["gsu"] == 1 and report["emitted"][0]["wgm"] is None
+    assert {record["edit_id"]: record["decision"] for record in report["previews"]} == {
+        row["id"]: decision for row, decision in zip(rows, ["win", "loss", "unresolved"])
+    }
+    assert report["verification"] == report["emitted"] == []
     assert not output.exists()
 
 
@@ -211,12 +223,13 @@ def test_stages_and_saved_report(tmp_path, capsys):
         assert report["schema"] == "optgraph." + kind + "/1"
     assert report["emitted"] == []
     capsys.readouterr()
-    assert main(["emit", "--report", str(output), "--json"]) == 0
+    assert main(["emit", "--report", str(output), "--json"]) == 3
     emitted = json.loads(capsys.readouterr().out)["emitted"]
-    assert len(emitted) == 1 and emitted[0]["wgm"] == 2
-    assert main(["emit", "--report", str(output), "--overlay", str(tmp_path / "fake.csv")]) == 5
+    assert emitted == []
+    assert main(["emit", "--report", str(output), "--dry-run"]) == 0
+    assert main(["emit", "--report", str(output), "--overlay", str(tmp_path / "fake.csv")]) == 3
     assert not (tmp_path / "fake.csv").exists()
-    report["verification"][0]["t_median_us"] = 1
+    report["previews"][0]["t_median_us"] = 1
     output.write_bytes(encode(report))
     assert main(["emit", "--report", str(output)]) == 5
 
@@ -224,6 +237,7 @@ def test_stages_and_saved_report(tmp_path, capsys):
 def test_exit_codes(tmp_path, capsys):
     args = inputs(tmp_path, edit(1))
     assert main(["run", *args, "--verifier", "compile-bench"]) == 4
+    assert main(["run", *args, "--verifier", "mock"]) == 3
     assert main(["run", *args, "--dry-run", "--verifier", "bench"]) == 2
     assert main(["run", *args]) == 2
     assert main(["run", *inputs(tmp_path, edit(2, 1, 2)), "--dry-run"]) == 3
@@ -241,7 +255,5 @@ def test_eight_lanes_partition_without_substitution(tmp_path, capsys):
     for lane in range(8):
         assert main(["run", *args, "--dry-run", "--json", "--lane", f"{lane}/8"]) == 0
         report = json.loads(capsys.readouterr().out)
-        assert [row["edit_id"] for row in report["verification"]] == [
-            row["id"] for row in rows[lane::8]
-        ]
+        assert [row["edit_id"] for row in report["previews"]] == report["ranking"][lane::8]
     assert main(["run", *args, "--dry-run", "--lane", "8/8"]) == 2
