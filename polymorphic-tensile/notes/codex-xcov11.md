@@ -202,3 +202,37 @@ endpoints, three different helpers and one inline, row digest
 `dd0ca9930cdfc86e94fe222b905974dcd37235c8e5dee6d414d68005c2cd2b20`,
 components `9aab48e43e81a74133b0dc1713b3e737da1107115602de08d0e5fdf9ae72e039`.
 These are rehearsal prices, not validation labels.
+
+## X5. **L8 requested now** from eval11 [X4 released, before registration]
+
+Use X4 `b8f23a3e4153cc1f2498685944c410fe5d373c2e` for both the X3f
+interface/proof and the price definition (`tools/xcov11/price.py:prices`).
+`Single`, four GridBased tables, `abi3f`, E40 seeds 9421108/11008,
+X0's five arms, GA3 Fp − zero primary, GA2 F2+GA3 − F0 and − zero
+overall and by direction. Use A, L3–7, any intervening registration and
+all public proofs as exclusions. No L9 request yet. In the isolated Git
+export also point `cover11.census.OUTPUT` and `xcov11.census.OUTPUT`
+to the exported `graph/cover11/census.json`, **not** `source.json`.
+
+**Q4 replay, verified.** At this push `tools/cover11/cpu.sh python3 -B
+-m xcov11.coverage x3f` reproduces X4 byte for byte after a fresh CPU
+pack, the archived pool pack, a new helper membership check against
+the pinned images and a rebuild of the receipt. These checks now precede
+counting either extension (`tools/xcov11/proof.py:check_packets,recheck`).
+The named `tools/xcov11/test_scope.py:test_helper_symbol_substitution_requires_packet_and_membership_receipts`
+reproduces the argument-only blind spot and rejects a helper substitution
+even with a recomputed packet digest. 8/8 masked tests passed.
+
+**Q2 replay, verified.** `tools/cover11/cpu.sh python3 -B -m xcov11.texts
+--peer x3f --write` → `graph/xcov11/x3f-peer.json:counts`: zero padded
+and zero trimmed intersections, **8,571 vs 448** distinct main texts.
+Compared the entire staged tcov11 `TypeTNExplicit` image, SHA-256
+`37a4ed56de598d3202f40b3434661f9e0b8ee12aa4fdf6a1d995b60a7c9411bd`,
+not a claim that X4t is admitted. Recheck on new peer releases. The
+comparison does not replace the evaluator's joint history closure.
+
+**Operations.** The shared filesystem filled while assembling the fourth
+X3s release. Discarded this session's incomplete output and restarted
+the same `tools/cover11/releases.py:build` serially with ephemeral 2 GiB
+tmpfs scratch inside the device-masked namespace, retaining verified
+images and manifests only. No generator or guard change.

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from cover11 import census as prior, coverage as typed, report
 from graph_origami.evidence import ROOT, encode, parse, require, sha
 from perfwave9.panel import compact, save
-from xcov11 import census, inventory, releases, texts, wire
+from xcov11 import census, inventory, proof, releases, texts, wire
 
 
 def bind_codes(proofs, tables):
@@ -24,6 +24,8 @@ def bind_codes(proofs, tables):
 
 
 def coverage(extension, jobs):
+    for path in sorted(census.OUT.glob(extension + '?-plan.json')):
+        proof.recheck(path.name.removesuffix('-plan.json'))
     with patch.multiple(typed, census=census, inventory=inventory, releases=releases, wire=wire):
         data = typed.coverage(extension, jobs)
     tables = (inventory.load(job)[1] for job in inventory.tables(sorted(data['releases'])))

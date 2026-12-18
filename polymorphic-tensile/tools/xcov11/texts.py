@@ -4,6 +4,7 @@
 import argparse
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
 
 from cover11 import census as prior, releases as old
 from eval10 import library
@@ -65,11 +66,45 @@ def report(extensions):
                 multiple_extents=len(collisions), multiple_extents_touching_X3=boundary)
 
 
+def peer_check(extension):
+    """Compare the complete staged X4t release, not just its exposed proof rows."""
+    folder = Path.home() / 'pt-data/codex-tcov11/TypeTNExplicit'
+    source, = releases.population()['x3c'].values()
+    require((folder / 'logic.sha256').read_text().split() == [source['source'],
+            'library/aquavanjaram/' + source['path']], 'different peer logic')
+    peer, = (folder / 'Tensile/library/gfx942').glob('TensileLibrary*.co')
+    digest = sha(peer.read_bytes())
+    require(digest + '  ' + peer.name in (folder / 'device.sha256').read_text().splitlines(), 'peer image drift')
+    comparison = sorted(inventory.text_index(peer).values())
+    own = [(path, signature) for group, path, signature, _ in tables([extension]) if group == extension]
+    require(len(own) == sum(map(len, releases.groups(extension).values())), 'incomplete X3 images')
+    pairs = []
+    for path, signature in own:
+        require(sha(path.read_bytes()) == signature, 'X3 image drift')
+        pairs.extend(inventory.text_index(path).values())
+    result = {}
+    for key, position in [('padded', 0), ('trimmed', 1)]:
+        here = {pair[position] for pair in pairs}
+        other = {pair[position] for pair in comparison}
+        require(here and other and here.isdisjoint(other), 'close cross-builder alias before registration')
+        result[key] = dict(own=len(here), peer=len(other), intersection=0)
+    return dict(schema='xcov11/cross-text/1', extension=extension, peer='TypeTNExplicit',
+                peer_source=source['source'], peer_image=digest, peer_texts=sha(compact(comparison)),
+                own_images=sorted(signature for _, signature in own), own_texts=sha(compact(sorted(pairs))),
+                counts=result)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--extension', nargs='+', default=[])
+    parser.add_argument('--peer', choices=['x3f', 'x3s'])
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
+    if args.peer:
+        result = peer_check(args.peer)
+        save(census.OUT / (args.peer + '-peer.json'), compact(result), args.write)
+        print(result['counts'], result['peer_image'])
+        return
     result = report(args.extension)
     stem = args.extension[-1] if args.extension else 'prior'
     save(census.OUT / (stem + '-texts.json'), compact(result), args.write)

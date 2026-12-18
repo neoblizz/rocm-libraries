@@ -4,8 +4,8 @@ from copy import deepcopy
 
 import pytest
 
-from graph_origami.evidence import parse
-from xcov11 import census, coverage, inventory, releases, texts, wire
+from graph_origami.evidence import parse, sha
+from xcov11 import census, coverage, inventory, proof, releases, texts, wire
 
 
 def test_census_reproduces_all_exclusions():
@@ -50,3 +50,21 @@ def test_transport_keeps_swizzle_side_scale_and_epilogue_separate():
     assert row == original
     with pytest.raises(ValueError):
         wire.transport(dict(row, layout='NT'))
+
+
+def test_helper_symbol_substitution_requires_packet_and_membership_receipts(monkeypatch):
+    frame = parse((census.OUT / 'x3fa-plan.json').read_bytes())
+    raw = (census.OUT / 'x3fa-packets.tsv').read_bytes()
+    build = parse((census.OUT / 'x3fa-jobs.json').read_bytes())['build']
+    helper, = build['helpers']['Single']
+    mutation = raw.replace(helper.encode(), ('0' + helper[1:]).encode(), 1)
+    assert mutation != raw and wire.bind(frame, mutation.decode())
+    monkeypatch.setattr(proof.schedule.subprocess, 'check_output', lambda *args, **kwargs: '.name: ' + helper)
+    proof.check_packets(frame, raw, build, raw, raw)
+    for local, pool in [(raw, mutation), (mutation, raw), (mutation, mutation)]:
+        with pytest.raises(ValueError, match='CPU/pool'):
+            proof.check_packets(frame, mutation, build, local, pool)
+    with pytest.raises(ValueError, match='absent or repeated helper'):
+        proof.check_packets(frame, mutation, dict(build, packets_sha256=sha(mutation)), mutation, mutation)
+    with pytest.raises(ValueError, match='helper receipt'):
+        proof.check_packets(frame, raw, dict(build, helpers={}), raw, raw)

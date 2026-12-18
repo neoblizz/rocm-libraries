@@ -4,10 +4,12 @@
 from pathlib import Path
 
 from cover11 import census as base
-from cover11.census import prior, summarize, totals
 from graph_origami.evidence import ROOT
 
 
 DATA = Path.home() / 'pt-data/codex-xcov11'
 OUT = ROOT / 'graph/xcov11'
 OUTPUT = base.OUTPUT
+prior = base.prior
+summarize = base.summarize
+totals = base.totals

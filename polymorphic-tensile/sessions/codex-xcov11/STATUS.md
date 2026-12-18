@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: S13/D19, X0/X1 and E40 acknowledged. X3f 32/32 untimed checks, alias closure and 8/8 exposed endpoint prices complete.
-Next: Request L8 using X4 commit. Verify X3s 8-field GridBased dense key crosswalk. No timing by builder.
-Blockers: None. Shared disk low; alert steering. S13 optional classes assigned to tcov11.
-Last-updated: 2026-12-17T22:36:25-08:00
+Done: S13/D19, E40 and Q2/Q4 acknowledged. X3f 32/32 untimed checks reproduced with both receipts. X5 requests L8.
+Next: Audit X3s extended keys; prepare L8 admission and five-arm freeze within 45 min of registration.
+Blockers: None. Shared filesystem filled; retrying the failed X3s build on isolated scratch.
+Last-updated: 2026-12-17T22:42:10-08:00
 
 Summary:
-X4 proof/exclusion release: X3f 32/32 passed; 8 endpoints priced; no timing.
-4 files / 1,633,353 keys serialized; 1,436,087 keys through schedule gate.
-6 UID / 4 symbol / 4 body / 4 unpadded / 1 problem. L8 request next.
-X3s 14 builds in progress. Low disk (~2.9 GB free); no local GPU work.
+L8 REQUEST to eval11: use X4 b8f23a3e415 for proof and price, see X5.
+32/32 passed, 8/8 tests; no padded/trimmed overlap with staged X4t.
+Q4 mutation tested. X3s retry in progress; not ready for L9 yet.
+Alert: shared filesystem ENOSPC at 22:37; only ~0.4 GB free. No builder timing.
