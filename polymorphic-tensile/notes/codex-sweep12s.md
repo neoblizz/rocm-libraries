@@ -814,3 +814,27 @@ closing cut, no more Slurm rows. Last confirmed push `ed38b6ea9a8`
 before any decision. Only the cutoff changes, not the batch set,
 node, prices, eligibility, tests, order or seeds. Steering retains
 its own 15:00 replay. S07 never ran; the 160 P18 transfers stay out.
+
+## S40 — final decisions, one physical node and binding
+
+`d14c360e9d9` published the S39 receipt 10:56:35 PST. Then masked
+`python3 -B -m sweep12s.replication --decide` once, `d19.json` at
+`ed38b6ea9a8` data cut. All eight panels on `ae9e5ea847de…` binding
+`cd6f5dd5abfe…`, PCI 1002:74a1:00 M3000108. Difference of median
+absolute log-ratio errors; negative favors the first arm. 10,000
+paired draws per contrast; pass iff upper 97.5th percentile < 0.
+
+| Test | Eligible | Seed | Difference [95% interval] | Decision |
+|---|---:|---:|---|---|
+| D19 long GA3 F2+GA3 − Fp8 | 263 | 12299 | −.04039 [−.06058,−.02775] | pass |
+| D28 fresh X1 GA2 F2+GA3 − P1 | 674 | 12298 | −.04935 [−.06063,−.03764] | pass |
+| D28b X3f fabric − parent | 202 | 12296 | −.00483 [−.02118,+.00138] | inconclusive |
+
+D19 no missing arms. D28 both arms lost all six gain calls. D28b
+does not establish improvement or absence of effect. No price change.
+For D29b used steering `fbd542c8d7f:tools/steer12/screen_test.py`
+under mask, `ed38b6ea9a8 --additions` then S05/06/08/09 canonical
+`-labels.jsonl` paths in order as in `tools/steer12/final1500.sh`.
+`d29b.json`: 2 resolved gains in 1,100 non-null addition firsts,
+rate .00182, exact 97.5% upper .00655 < .01, pass. This is not a
+claim about all true gains or a recommendation to switch kernels.
