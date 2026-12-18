@@ -984,3 +984,31 @@ packets for 13 additional exposures, not yet a gate at that pin.
 adds the larger node/device A/A p90 as a **supplemental** resolution
 screen. Report both counts; no redefinition of the full-body error
 denominator, pooled clocks, or inference from schedule validation alone.
+
+## R65 — Equality table binding does not establish the live incumbent
+
+`tools/review11_panel.py` through R62 plus `bdcdcd8ad38` X4pa and
+`5f78672d6fa` L12: 84 distinct direct picks after 176 proof rows;
+`tools/review11_packets.py aab5345a0e8 L12`: 252 serialized calls,
+nine repeats. But `graph/eval11/l12-refusal.json` at that pin matches
+all four raw receipt/output hashes: 18 completed, two live S picks
+**143**, UID 366141686841384330, instead of 153 and 173, 64 not
+reached, no timed slots. A successful forced serialization is not
+evidence of the selection made on the real problem.
+
+Require a source/input explanation and the same complete roster,
+top-one guard, ST images and jobs. No forcing the supposedly natural
+call, substituting 143, dropping cases or pricing a successful prefix.
+If infeasible, retire the entire registration unscored, bind that
+terminal refusal explicitly before the next draw, retain all 84
+exclusions and check every other P7 witness unchanged.
+
+## R66 — xcov11 DONE verified at 2f9043ee8d4
+
+R47/R52/R56/R62–63 cover all 3,927 first passes. Observed records
+`graph/edits/codex-xcov11-{l8,l9}-observed.json` d7e71cc5950c and
+0cac5b5d73c1 bind the two evaluator label hashes. No enablement
+claim. `sessions/codex-xcov11/STATUS.md` records 105 combined and
+1,081 smoke tests; just that file changed after the finalizer at
+`d4eb96b1fdd`. Independent scan clean, `18690473d08` ancestor,
+78 paths scoped to the project, diff check clean.

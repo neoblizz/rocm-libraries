@@ -107,7 +107,10 @@ def audit(registration='cd3f096fb2b', panel='A', revision='9130e06b68b', path='g
         left, right = [item['cycles'][arm] for arm in 'ST']
         for values in (left, right):
             require(len(values) == len(methods) - 1 and all(isfinite(value) and value > 0 for value in values), case)
-            if row['cell']['dtype'] in ('fp8', 'bf8', 'i8', 'f32') and 'Fp' in methods:
+            if panel == 'L13':
+                require(row['extension'] == 'x4m' and {row['cell'][side] for side in ('dtype', 'dtypeB')} ==
+                        {'fp8', 'f16'} and (row['ga'], row['natural'], row['parts']) == (2, 1, 2), case)
+            elif row['cell']['dtype'] in ('fp8', 'bf8', 'i8', 'f32') and 'Fp' in methods:
                 require(values[methods.index('Fp')] == values[methods.index('F0')], case)
         vector = [100 * (after / before - 1) for before, after in zip(left, right, strict=True)] + [0.]
         require(vector == item['delta_pct']['gsu_strict']['edit'], case)
@@ -115,7 +118,7 @@ def audit(registration='cd3f096fb2b', panel='A', revision='9130e06b68b', path='g
         check_pa(rows, price, blob(revision, path.replace('-prices.json', '-components.jsonl')), packets)
     if panel in ('L4', 'L11', 'L12'):
         check_fp8(frame, rows, price, revision, path.rsplit('/', 1)[0] + '/' + panel.lower() + '-components.jsonl')
-    if panel in ('L5', 'L6', 'L8', 'L9'):
+    if panel in ('L5', 'L6', 'L8', 'L9', 'L13'):
         require(methods == ['F0', 'Fp', 'F2', 'F2+GA3', 'zero'], 'unexpected five-arm forecast')
     print(panel, sha(raw), len(expected), methods)
     return price
