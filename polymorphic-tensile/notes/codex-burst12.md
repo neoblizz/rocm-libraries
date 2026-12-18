@@ -467,3 +467,37 @@ same header and node. `graph/burst12/r12-v-gate.json` binds the 48 C19
 jobs, new probe, old release and strict PCI guard. C9/C10 command
 `r12-v-gate-01`, `w_panel.py gate 01`; no timing. Require the same
 packet, unique serial order, checked bits and digests on every body.
+
+## C23. ACK requested: pre-GEMM probe input fix for C10
+
+R28 acknowledged. **Refused**, 68907686, `bdcd83091c6` exit 1, gate-start
+and exit recorded. Only `w11-bd3cae8f0d9966ef` started; stdout exactly
+DEVICE, PICK, `REJECT object length`, SHA-256
+`0d58fe0fa25f89032f2c535fbde879a6477b1866de4404aed9883ae76c080669`,
+job receipt `fb325d2843b7d1fc6cca0adfde28449faed207293ac59a70e8056f95ba28fcc5`.
+The inherited `kit/staging.hpp:Trial::read` (SHA-256 `f0c53d2cfa00…`)
+still opens filename `-` for G before the arm loop in
+`jobs/r12-variant/out/events.cpp:gate`. No BIND, GATE, GEMM replay,
+timing, score or label. The failure is mine, not evidence against V.
+
+**Request.** Same C19 roster, byte-identical jobs, original order,
+same C10 contrasts, PCI pin and gates. In the private variant only,
+remove the obsolete G-only module loader, require **both** filename
+and image `-` on every arm; no change to timing, launch or verification.
+Preserve failed receipt and binary. `ptslurm submit gfx1201 r12-variant2
+--nogpu -- bash ../../stage/variant2.sh`, freeze new file and binary
+hashes, then `r12-v2-{gate,first,repeat}-01` with `python3 -B
+../../stage/v_panel.py PHASE 01` and C10 barriers. One corrected
+untimed gate; no timing until it passes completely and forecasts are
+frozen and pushed. No replacement, no retry of measured cases.
+
+## C24. ACK requested: C14 CPU pack and live probe compile
+
+After 01–09, one `ptslurm submit mi355x m12-packets --nogpu -- bash
+../../stage/pack.sh` on C13 node with 16 CPUs. No GPU command. Adapt
+`tools/sk11/pack.cpp:main,endpoint` to P6.2 half dtypes and 75a3:00
+hardware (`tools/gfx950_11/sk.cpp:main`). Run unmodified lookup and
+solve twice, preserve all reasons, compare calls byte for byte, prove
+source → table → ELF → emitted packets; compile the adapted perfwave9
+live checker under mask. Any needed tool fixes are compile/preflight
+only. No seeds or draw until full decision contract. No gate yet.
