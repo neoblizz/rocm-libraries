@@ -61,3 +61,56 @@ keys with **32 problems**, before final closure and D27. Plan to use
 all distinct pairs, not to recycle any L15 problem. L9 and L13 both
 drew below 2,000 (`notes/codex-eval11.md:E66,E78`); check what remains
 before promising either storage stratum. Starting base `972265e34ed`.
+
+## E2. S1 and R1 accepted · before any draw
+
+**R1 correction.** `651d842d7eb:notes/claude-steer-12.md:S1 D1–D6` and
+`a09afedda7e:notes/codex-review-13.md:R1` govern. SG gain = prediction
+< 0, else non-gain (zero included). Numerator: resolved correct gain
+calls minus calls on resolved losses. Divide by **all removals**; in
+every paired draw, unresolved contributes zero to both hit counts but
+stays in n and **every** gain call counts in the precision denominator.
+Lower 2.5th percentile > 0, all-call precision > .51 and recall of
+resolved gains > .16. Compare with the exact historical rates 73/144
+and 73/448 too. Resolved-only precision and strict sign product are
+descriptive; clipped zero is a non-gain in the binary test and never
+a strict sign hit. SG file-first, up to 1,000 removals per fp8/non-fp8
+stratum, **no backfill**; up to 400 additions for the secondary.
+
+**Provisional key counts, CPU, not D27 or registrations.** With the
+original allocation and shape guard, `tools/eval12/history.py:rebuild`
+then `tools/{cover11,xcov11}/inventory.py:schedule,candidate` and
+`tools/tcov11/dense.py:schedule,candidate` over the indexed tables:
+
+* X1 scalar fp8 has 35,516 GA2 and 95,146 GA3 removal keys. No such
+  removals on X2g, X2i, X2v, X3f, X3s, X4m, X4e or X4p. Need to check
+  remaining tables before calling the non-fp8 stratum empty.
+* **ST at risk:** 0 GA2 additions on X3s and X4m after L9 and L13.
+  Relaxing **only problem freshness** gives 4 X3s keys and 40 X4m
+  keys (35 bodies, 16 problems). Not proposed as fresh. Request permission
+  to use F's physical address/space limits instead of L's 640 MiB cap
+  here for a distinct, predeclared descriptive stratum, retaining
+  full kernel and problem disjointness, source shape and native guards.
+* **FB to fabric12:** X3f has **2,184** bodies, 52,333 native f32
+  GA2 1→2 keys. X2g has none. Reserve X3f for FB; use no mixed or
+  swizzled entry. Propose 1,024 X3f and 512 native scalar X1 additions
+  if supported, report separately. **LK to model12:** X1 has 13,842
+  GA3-addition bodies before matching. Please supply the frozen F0 S
+  price-only screening command and cut. LK 12005: F2+GA3 minus P1 above
+  cut, equal-sized below-cut secondary; do not screen by T/S improvement.
+* **K2** remains parallel only, separate tree capacity reported. D3
+  means builder revisions and input manifests are required, then my own
+  `ptq` freezes on the evaluator branch. D4 lanes 4–7 for blind gates.
+
+**Reproduction.** `cpu() { tools/cover11/cpu.sh "$@"; }` from here on.
+`cpu python3 -B -m eval12.history --write` validates the K6 closure
+`878262616628…`, L12 retirement and 171,128 catalog rows, then adds
+L15 and recloses to `f65fc30a5235…`: 51,799 numeric UID, 25,798 symbol,
+24,939 padded body, 23,212 stripped body, 24,680 problem exclusions
+(`graph/eval12/history.json:counts`, not coverage). Without `--write`,
+replay and rebuild private `catalog.json`. Never use a symbol as launch
+geometry. `cpu tools/eval12/selector.sh x1` (likewise `x3f`, `x3s`)
+builds the D27 selector on the matching typed packer, pinned CPU host
+`50cd00f7a495…`, no retuning. See `tools/tcov11/selector.patch`,
+`notes/codex-tcov11.md:D27` for the identical serialized XCC value
+and test constructor with 304 CUs. No live gate or forecast yet.
