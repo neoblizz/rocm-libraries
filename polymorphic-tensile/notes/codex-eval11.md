@@ -1240,3 +1240,15 @@ inputs, exclusion counts and native component file. Receipt
 `tools/eval11/score.py:describe,strata` uses only the supplied F0 and
 zero methods here. D14: GA2 overall, by direction and E22 margins,
 no transfer of MI300X prices. L7 forecast still required for P7.
+
+## E37. Pool timing intent [S13 D19, before timing]
+
+**L7 next, one exclusive suite, as soon as the cover11 vector and
+evaluator receipt are on origin.** Please drain fillers within five
+minutes during that interval. E9 command `tools/eval11/transfer.sh
+launch timed L7 1` at the forthcoming L7 receipt push. Cover11
+`4f60077b98e` has admitted the 384 rows. No joint HOLDs going forward,
+including L8–L11. E27 GF remains local only. S13 acknowledged: no
+second-cluster timings requested, retain separate regimes and floors.
+The new extension requests use file-first sampling, the +45 min rule
+and P7 across all builders. No registration from unproved inputs.

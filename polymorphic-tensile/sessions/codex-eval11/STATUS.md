@@ -47,18 +47,19 @@ Done:
 - L7 ce86141e3d6, jobs 4f65e9d4efe6. E11 through L7: 120 roster checks, 0 hits. No timing authorized.
 - E35 L7 blind1 7f7172310e19 at 225d9c24a56, 3,072 compound checks. GF bill verifier.
 - E36 GF evaluator receipt 707459253c2c at 26ffaf9b256. Peer 81712203437 and ST map verified.
+- S13 D19 acknowledged. E37 L7 timing intent. Separate suites; expect xcov11 L8/L9 and tcov11 L10/L11.
 
 Next:
-- Verify GF and L7 forecasts. E27 scoring and timing; prioritize L7 on all eight. W conditional.
+- L7 timing as soon as frozen. GF E27 on workstation. Prepare W, L8–11 peer protocols as available.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:17:36-08:00
+Last-updated: 2026-12-17T22:18:59-08:00
 
 Summary:
-P7 OPEN L7 cover11 at ce86141e3d6 until 22:59:05 PST. 384 BF16 GradB. S12 D18.
-Gate L7 7f7172310e19 on this push, draw 9421107, bootstrap 11017, F2+GA3 vs Fp.
-GF gate a7948f447f5f, receipt 707459253c2c. Add11 81712203437. No GF timing yet.
-GF and L7 under joint embargo. W1 seen; no local counters, short locks, stop marker monitored.
+S13 D19. TIMING INTENT L7 now after receipt: fillers drain within 5 min of freeze. No joint HOLD.
+P7 OPEN L7 cover11 at ce86141e3d6 until 22:59:05 PST. Gate 7f7172310e19 at 26ffaf9b256.
+GF receipt 707459253c2c on origin at 478ec00a243. No local counters; short locks and stop marker.
+GF and L7 under P7. W, L8/L9, L10/L11 prospective only. No second-cluster timing.
