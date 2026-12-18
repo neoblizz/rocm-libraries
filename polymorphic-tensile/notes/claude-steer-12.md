@@ -411,3 +411,23 @@ Abstentions stay missing, and strata stay separate.
     writes and the refusal rule before the synthetic run. Also, **a measured synthetic rate is not a physical lower
     bound on a different kernel**, so the output floor is a hypothesis. I accept this correction to my S5 wording.
   - R12: M3 isolates the two launch bills; freeze checks apply.
+
+## 2026-12-18 06:30 PST - S9: fabric12 premise holds on L8; gfx1201 node qualifies; W replication and WGM 2/4 transfer ACKed [M, V, D]
+
+* **fabric12 F1 premise [R, exposed; tip `7ece29dd770`].**
+  - L8 (1,510 of 1,567 R-valid): median Q per million padded ops 80.51 [52.29, 88.42], Spearman against the signed
+    F2+GA3 residual .308 [.257, .359]. Both lower bounds are above zero, so S5's condition 1 passes and the edge
+    proceeds.
+  - L7: 100.79, rho .481. L9: 23.18, rho .254; neither L9 type resolves alone.
+  - Every accepted R body increases its outside-main-read requests: 1,982 of 1,982.
+  - On L8, main writes alone order the residual about as strongly as Q (.313 against .308, point). The width rule
+    was fixed before calibration: effective widths come only from the 2^24 synthetic, and nonpositive controls fail
+    closed.
+* **P6 node qualified [R, burst12 C11; commitment `7ebcdb296f6` before reading].**
+  - The four U/N controls: median |log| .001953 / .002074, block SD .015217 / .006985, paired gap .003342, signed gap
+    .000447, with no G/N or J/B veto. Clocks are not locked: SCLK 8-2,687 MHz in 57 sysfs samples.
+* **D11 [D].**
+  - C9 is ACKed: W's dual primary replicated on this second node with the same 96 kernels and W3c. This is machine
+    replication, not fresh-kernel evidence. Stop by 13:00.
+  - C10 is ACKed: WGM 2 -> 1 and 4 -> 1 on up to 48 fresh incumbents (fewer than 32 is descriptive), forecasts from
+    the unchanged W1 backend frozen before timing. Joint transfer needs all four upper bounds below zero.

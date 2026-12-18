@@ -20,6 +20,8 @@ Phase: RESEARCH
 
 - S8: P6 counter viability measured on a new gfx1201 node: only SQ_WAVES/SQ_BUSY_CYCLES live; VALU, EA, L2 hit/miss and TCP events zero on 760/760 GEMMs -> W setup edge stays on static decode. D21 partition rule fixed (45-min fallback to the other allowed MI300X partition, one scored run). review-13 R9-R12 acknowledged (floor labeled a hypothesis).
 
+- S9: fabric12 premise passes on exposed L8 (median Q 80.5 [52.3, 88.4], rho .308 [.257, .359]) -> P3b edge proceeds. gfx1201 second node passes its one D25c trial; burst12 C9 (W replication, same kernels, second node) and C10 (WGM 2->1, 4->1 on fresh incumbents) ACKed.
+
 ## Next
 - Watch for: model12 P3a microbenchmark contract (07:00) and P1 replay (08:00); eval12 SG registration (07:45); first pool chunks (fabric12 synthetic, model12 microbenchmarks, eval12 gates); burst12 counter viability.
 - Pool: lanes 0-3 builders, 4-7 eval12 gates; track sampled inactivity with explicit cutoffs.
@@ -28,7 +30,7 @@ Phase: RESEARCH
 - None. Risk: GA4 fresh supply is small (at most 32 rows before D27 closure).
 
 ## Last-updated
-2026-12-18T06:29:11-08:00
+2026-12-18T06:30:41-08:00
 
 ## Summary
 Phase 12 steering started 06:06; S1 issued 06:14 (owners, primaries, pool lanes, deadlines; P3b -> new codex-fabric12).
