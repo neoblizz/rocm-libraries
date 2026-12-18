@@ -1,0 +1,172 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -48,9 +48,15 @@
+         }
+         if(fingerprint != symbol)
+             throw std::runtime_error("wrong symbol");
+-        auto type = dtype == "f16" ? rocisa::DataType::Half
+-                  : dtype == "bf16" ? rocisa::DataType::BFloat16 : rocisa::DataType::Float;
+-        auto output = dest == "f32" ? rocisa::DataType::Float : type;
++        constexpr auto type = rocisa::DataType::BFloat16;
++        constexpr auto output = type;
++        const auto& abi = solution->problemType;
++        if(dtype != "bf16" || dest != "bf16" || batch != 1 || layout != "NT" || abi.transA || !abi.transB
++           || abi.aType != type || abi.bType != type || abi.cType != type || abi.dType != type
++           || abi.computeInputTypeA != type || abi.computeInputTypeB != type || abi.computeType != rocisa::DataType::Float
++           || !abi.useGradient || abi.useE || abi.useBias != 1 || abi.biasSrcWhiteList != std::vector<int>{1}
++           || !abi.useScaleAB.empty() || abi.useScaleCD)
++            throw std::runtime_error("wrong BGRADB ABI");
+         bool transA = layout[0] == 'T', transB = layout[1] == 'T';
+         auto problem = Problem::GEMM_Strides(transA, transB, type, type, output, output, rows, cols, depth, batch,
+                                              transA ? depth : rows, rows * depth, transB ? cols : depth,
+@@ -59,12 +65,11 @@
+         problem.setComputeInputTypeB(type);
+         problem.setAlphaType(rocisa::DataType::Float);
+         problem.setBetaType(rocisa::DataType::Float);
+-        problem.setHighPrecisionAccumulate(dtype != "f32");
+-        if(dtype == "f32")
+-            problem.setF32XdlMathOp(rocisa::DataType::XFloat32);
++        problem.setHighPrecisionAccumulate(true);
+         problem.setWorkspaceSize(256ULL << 20);
+         problem.setUseBias(1);
+-        problem.setBias(output, rows, 0);
++        problem.setUseGradient(true);
++        problem.setBias(output, cols, 0, true, Problem::TENSOR::B);
+         ContractionInputs inputs{};
+         inputs.alpha = 1.0f;
+         inputs.a = reinterpret_cast<void*>(1);
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -128,7 +128,7 @@
+     unsigned value;
+     if(pattern == EXACT)
+     {
+-        const bool vary = (inner % 101) < 33;
++        const bool vary = inner >= depth - exactCount / 2;
+         const float sign = !first && inner < (depth - exactCount) / 2 ? -1.f : 1.f;
+         const auto factor = first ? (tile + instance) % 7 : (tile + instance / 7) % 5;
+         value = encode(sign * (1 + factor) * (1 + (vary == first)) / 32.f, type);
+@@ -175,6 +175,26 @@
+     }
+ }
+
++__global__ void compareBias(const void* bias, const void* previous, unsigned* status,
++                            unsigned cols, unsigned exactCount, Pattern pattern)
++{
++    const unsigned col = blockIdx.x * blockDim.x + threadIdx.x;
++    if(col >= cols)
++        return;
++    const auto value = bitsAt(bias, BFLOAT, col);
++    const auto expected = pattern == EXACT ? encode((1 + col % 5) * 3 * exactCount / 64.f, BFLOAT)
++                         : pattern == COLS ? bitsAt(bias, BFLOAT, 0) : value;
++    if((value & 0x7f80u) == 0x7f80u)
++        atomicOr(status, 1u);
++    if(value != expected)
++        atomicOr(status, 2u);
++    if(previous && value != bitsAt(previous, BFLOAT, col))
++        atomicOr(status, 4u);
++    if(value & 0x7fffu)
++        atomicOr(status, 8u);
++    atomicXor(status + 1, (value ^ col) * (col + 1));
++}
++
+ struct Launch
+ {
+     unsigned groups{}, width{};
+@@ -195,7 +215,7 @@
+     unsigned rows, cols, depth, batch;
+     bool transA, transB;
+     Format inputType, outputType;
+-    Buffer left, right, output, workspace, bias, previous, status;
++    Buffer left, right, output, workspace, bias, previous, previousBias, status;
+     hipStream_t stream{};
+
+     Problem(unsigned height, unsigned width, unsigned inner, unsigned count, const std::string& layout, Format inType,
+@@ -204,10 +224,10 @@
+           inputType(inType), outputType(outType), left((inType == FLOAT ? 4ULL : 2ULL) * rows * depth * batch),
+           right((inType == FLOAT ? 4ULL : 2ULL) * cols * depth * batch),
+           output((outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
+-          workspace(bytes), bias((outType == FLOAT ? 4ULL : 2ULL) * rows), previous(output.bytes), status(16)
++          workspace(bytes), bias(2ULL * cols), previous(output.bytes), previousBias(bias.bytes), status(32)
+     {
+         require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
+-        check(hipMemset(bias.ptr, 0, bias.bytes));
++        require(inputType == BFLOAT && outputType == BFLOAT && batch == 1 && !transA && transB, "BGRADB type/layout");
+         check(hipStreamCreate(&stream));
+     }
+
+@@ -250,7 +270,7 @@
+         require(name, "missing symbol");
+         const auto symbol = digest(name, std::strlen(name));
+         require(symbol == expected.symbol, "wrong function");
+-        require(post ? bytes == 128 : (bytes == 172 || bytes == 192), "packet length");
++        require(bytes == (post ? 120 : 160), "BGRADB packet length");
+         raw.resize(bytes / 4);
+         std::memcpy(raw.data(), data, bytes);
+         auto packet = raw;
+@@ -274,13 +294,6 @@
+             address(40, problem.right, 2);
+             address(72, config.space ? problem.workspace : problem.output, config.space ? 4 : 3);
+             address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+-            if(bytes == 192)
+-            {
+-                address(140, problem.output, 3);
+-                require(raw[37] || raw[38], "missing synchronizer");
+-                packet[37] = 6;
+-                packet[38] = 0;
+-            }
+         }
+         const auto hash = digest(packet.data(), bytes);
+         std::printf("PACK %c %d %s %s %u %u\n", config.arm, post, symbol.c_str(), hash.c_str(), expected.groups,
+@@ -365,7 +378,7 @@
+         check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSB, &opB, sizeof(opB)));
+         if(problem.bias.ptr)
+         {
+-            const auto epilogue = HIPBLASLT_EPILOGUE_BIAS;
++            const auto epilogue = HIPBLASLT_EPILOGUE_BGRADB;
+             check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE, &epilogue, sizeof(epilogue)));
+             check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &dest, sizeof(dest)));
+             check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_POINTER,
+@@ -440,7 +453,7 @@
+         check(hipMemsetAsync(status, 0, problem.status.bytes, problem.stream));
+         for(unsigned trial = 0; trial < 2; ++trial)
+         {
+-            for(const auto* buffer : {&problem.output, &problem.workspace})
++            for(const auto* buffer : {&problem.output, &problem.workspace, &problem.bias})
+                 if(buffer->bytes)
+                     check(hipMemsetAsync(buffer->ptr, trial ? 0xff : 0x55, buffer->bytes, problem.stream));
+             run();
+@@ -449,20 +462,26 @@
+                                problem.output.ptr, trial ? problem.previous.ptr : nullptr, status + trial * 2,
+                                problem.outputType, problem.rows, problem.cols, problem.batch, problem.exactCount(), pattern);
+             check(hipGetLastError());
++            hipLaunchKernelGGL(compareBias, dim3((problem.cols + 255) / 256), dim3(256), 0, problem.stream,
++                               problem.bias.ptr, trial ? problem.previousBias.ptr : nullptr, status + 4 + trial * 2,
++                               problem.cols, problem.exactCount(), pattern);
++            check(hipGetLastError());
+             if(!trial)
++            {
+                 check(hipMemcpyAsync(problem.previous.ptr, problem.output.ptr, problem.output.bytes,
+                                      hipMemcpyDeviceToDevice, problem.stream));
++                check(hipMemcpyAsync(problem.previousBias.ptr, problem.bias.ptr, problem.bias.bytes,
++                                     hipMemcpyDeviceToDevice, problem.stream));
++            }
+         }
+-        unsigned result[4];
++        unsigned result[8];
+         check(hipMemcpyAsync(result, status, sizeof(result), hipMemcpyDeviceToHost, problem.stream));
+         check(hipStreamSynchronize(problem.stream));
+-        const bool protect = pattern == EXACT || pattern == GENERAL || (pattern == ROWS && (config.mask & 1))
+-                             || (pattern == COLS && (config.mask & 2));
+-        const bool good = (result[0] == 8 || (!protect && result[0] == 10))
+-                          && result[0] == result[2] && result[1] == result[3];
++        const bool good = config.mask == 3 && result[0] == 8 && result[2] == 8 && result[1] == result[3]
++                          && result[4] == 8 && result[6] == 8 && result[5] == result[7];
+         passed = passed && good;
+-        std::printf("GATE %c %d %u %u %u %u %d\n", config.arm, int(pattern), result[0], result[1], result[2],
+-                    result[3], good);
++        std::printf("GATE %c %d %u %u %u %u %d\n", config.arm, int(pattern), result[0] | result[4],
++                    result[1] ^ result[5], result[2] | result[6], result[3] ^ result[7], good);
+     }
+
+     ~Arm()

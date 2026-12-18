@@ -34,6 +34,12 @@ def main():
     switched = commands.add_parser('switched', help='check switched forecasts against stock; no outcomes')
     switched.add_argument('--write', action='store_true', help='freeze native switches on all four frames')
     extended = commands.add_parser('extended-score', help='check and score published switches and F receipts')
+    split = commands.add_parser('gsu', help='price a serialized protected GA3 split edit (default: native Fp)')
+    split.add_argument('--plan', type=Path, required=True)
+    split.add_argument('--kernels', type=Path, help='separate kernel directory for a split manifest')
+    split.add_argument('--packets', type=Path, required=True)
+    split.add_argument('--case', required=True)
+    split.add_argument('--power-cap-w', type=int, required=True)
     extended.add_argument('--write', action='store_true', help='publish paired scores and the F graph result')
     for name in ('predict', 'propose'):
         command = commands.add_parser(name, help='one incumbent edit or structural recovery menu, no measurements')
@@ -79,6 +85,13 @@ def main():
     elif args.command == 'extended-score':
         from graph_origami.extended_score import run
         run(args.write)
+    elif args.command == 'gsu':
+        from graph_origami import gsu
+        try:
+            result = gsu.from_files(args.plan, args.packets, args.case, args.power_cap_w, args.kernels)
+            print(encode(result).decode(), end='')
+        except (KeyError, ValueError) as error:
+            parser.error(str(error))
     elif args.command in ('predict', 'propose'):
         from graph_origami import bridge, menu
         try:

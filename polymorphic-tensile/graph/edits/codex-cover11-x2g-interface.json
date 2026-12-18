@@ -1,0 +1,95 @@
+{
+  "correctness": {
+    "distinct_texts": 2,
+    "exposed_cases": 2,
+    "failed": 0,
+    "files": 1,
+    "passed": 16
+  },
+  "counts": {
+    "added_source_and_serialized": {
+      "exact_keys": 143664,
+      "files": 1,
+      "solutions": 4678
+    },
+    "admitted_schedules": {
+      "exact_keys": 97518,
+      "files": 1,
+      "solutions": 619
+    },
+    "combined_source": {
+      "exact_keys": 31895396,
+      "files": 119,
+      "solutions": 121863
+    },
+    "previous": {
+      "exact_keys": 31751732,
+      "files": 118,
+      "solutions": 117185
+    },
+    "units": "YAML entries, not unique texts. Mapped keys before per-problem guards."
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "exclusions": {
+      "body": 2,
+      "problem": 2,
+      "symbol": 2,
+      "uid": 4
+    },
+    "path": "graph/cover11/x2g-exclusions.json",
+    "receipts": {
+      "x2ga": {
+        "gate": "268f3082c0e2c3f01c1c5d91ece5ec18c805df2f359a1f45ddb8bb90c0fec742",
+        "jobs": "ea57e9bc875f2873489bbca013b75264d3f4f0cb7f81d477986f0dc79e0fad73",
+        "packets": "c9892a7916e7a9c02ef95ccf017c0b7ae223b4d8cf1b1641d65685e3d7553580",
+        "plan": "84ad2f091ecdb046e5734203cef34f8f355cb0829e10281f3837284f9f135471"
+      }
+    },
+    "sha256": "6a3a7ca35a710260d9cb22f6046f6d164a801f2c7fa416180e884138f7d9bbee",
+    "source_sha256": "47396e4cc5b985638a27fcc7967d0b9b2807c9c5721bd4f88de9938c31549505"
+  },
+  "graph_path": "Exact key -> UID -> serialized USO1 split and helper -> GA -> GRID_FILL, POSTGSU -> TIME",
+  "id": "codex-cover11-x2g-interface",
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "extension": "x2g",
+      "op": "bind serialized operand, output and epilogue fields"
+    },
+    {
+      "op": "reject unresolved launch or unsupported schedule"
+    },
+    {
+      "op": "cut eligibility on exposure closure; do not substitute"
+    }
+  ],
+  "predicted_delta": {
+    "edit": "gsu_strict prices require a separate, prospective evaluator-bound vector.",
+    "rule": "Same config and packet minus itself. Not a price for a previously refused key.",
+    "unchanged_packet_identity_pct": 0.0
+  },
+  "regime": "MI300X 304 CU; protected ST, same serialized incumbent, dense static GA2/GA3",
+  "schema": "cover11/guard/1",
+  "status": "admission only; correctness measured, no performance labels",
+  "structural_changes": []
+}

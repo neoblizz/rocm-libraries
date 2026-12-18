@@ -1,0 +1,34 @@
+{
+  "schema": "cover11/guard/1",
+  "id": "codex-cover11-unkeyed",
+  "status": "source census only; no dispatch witness, no admission",
+  "regime": "MI300X 304 CU; FreeSize, Prediction/ExperimentalStreamK or MLPClassification/ExperimentalMLP; no ExactLogic",
+  "nodes": ["TileProcessingStrategy", "WorkAssignment", "StreamK", "GlobalSplitU", "GRID_FILL", "WORKSPACE", "PARTIAL_TILE_FIXUP", "TIME"],
+  "edges": ["perf:SummationSplit->GRID_FILL", "perf:GRID_FILL->TIME", "perf:StreamK->PARTIAL_TILE_FIXUP", "perf:PARTIAL_TILE_FIXUP->TIME"],
+  "structural_changes": [],
+  "ops": [
+    {"op": "require a production dispatch witness, serialized parent and complete problem; do not select a candidate"},
+    {"op": "allow a static split contrast only after the same-parent GSU and ABI guards"},
+    {"op": "reject experimental substitution and GSU on persistent kernels; StreamK partitions must replace, not compound, the parent split"}
+  ],
+  "graph_path": "Selector provenance -> serialized incumbent (missing) -> protected split OR derived persistent partition, grid, scratch and fixup -> TIME",
+  "predicted_delta": {
+    "unchanged_packet_identity_pct": 0.0,
+    "rule": "Only the unchanged dispatch minus itself is zero. Absent a witness, refuse the edit rather than assign zero.",
+    "edit": null
+  },
+  "measured_delta": null,
+  "correctness": {"exposed_cases": 0, "distinct_texts": 0, "files": 0, "passed": 0, "failed": 0},
+  "counts": {
+    "FreeSize": {"files": 195, "solutions": 39033, "exact_keys": 0},
+    "StreamK": {"files": 100, "solutions": 35373, "exact_keys": 0},
+    "Experimental": {"files": 16, "solutions": 3512, "exact_keys": 0},
+    "admitted_schedules": {"files": 0, "solutions": 0, "exact_keys": 0},
+    "units": "YAML solution entries before selector, schedule or problem checks. Not traffic."
+  },
+  "evidence": {
+    "path": "graph/cover11/unkeyed.json",
+    "sha256": "96e2759943099b0bfae06701b675bfd79c5ec01e8d400f6ae21c18f4c5487b07",
+    "design": "notes/codex-cover11.md:C8,C36"
+  }
+}
