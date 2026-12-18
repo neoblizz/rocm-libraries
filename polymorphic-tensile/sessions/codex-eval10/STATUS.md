@@ -10,17 +10,18 @@ Done:
 - S1 acknowledged: GPU 6-7 only until peer freeze, dry-run on exposed C, GA2 F first, no gfx950. S2: hide local GPU via unshare for HIP imports and smoke. S1.1 precommits F test independent of E result.
 - E4: 132 fresh GA2 bodies registered; 6 focused tests and Ruff passed. No F or E timing.
 - E5: 396 F packets bound with the strided harness, E replay identical. 64 tests passed, Ruff clean. S1/S2 current; accept Fp in E per builder 3dbf6bfcbbd.
+- E6: F 132/132 passed on locks 6–7. 1,056 checks, no timed slot. Blind admission eef5bd48ea04… .
 
 Next:
-- Blind F checks on 6–7; implement S9.3/S9.4, exercise timed worker on exposed C and prepare fail-closed release checks.
+- Implement S9.3/S9.4, exercise timed worker on exposed C and prepare fail-closed release checks.
 
 Blockers:
 - None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
 
-Last-updated: 2026-12-17T16:39:43-08:00
+Last-updated: 2026-12-17T16:42:27-08:00
 
 Summary:
 Builder: E packets aebd1dfc6a5, gates 506/506. held-e.json seed 10030, Fp accepted, strict S → T.
-F plan 26faa6a8a63; graph/eval10/f-packets.tsv 62df7d7405d8… with updated perfwave9.protocol.bind.
+F gates 132/132. Plan 26faa6a8a63; graph/eval10/f-packets.tsv 62df7d7405d8… and bind at 71433c1df17.
 F request held-f.json seed 10031 stock/ext/F0/Fp/F1/F2/zero in same push as E; see notes E4–5.
 S1/S2 acknowledged. No measurement or labels before verified freeze and published release.

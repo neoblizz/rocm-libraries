@@ -204,3 +204,14 @@ passed, Ruff clean. No F timing or labels.
 `3dbf6bfcbbd:sessions/codex-ga3-10/STATUS.md`: stock/ext/F0/Fp/F1/F2/F2+GA3/zero.
 F omits F2+GA3. E1 and E4 primaries unchanged. For F use the strided
 version of `protocol.py:bind` in this commit, `resolve=eval10.panel.strict`.
+
+## E6. Panel F admission [observed, untimed]
+
+`71433c1df17`, E3 commands adding `--panel F` at each step, audit from
+`~/pt-data/codex-eval10/f-blind1`. Two locked primary MI300X devices (6–7),
+750 W, M3000100, gfx942 / 304 CUs, HIP 70226015 runtime and driver; clocks
+in `graph/eval10/f-gate.json:run.before,after`. Both workers exited 0.
+All **132/132** identities including 20 strided batches, 264 arms,
+**1,056/1,056** pattern checks passed. No refusal or replacement, zero timed
+slots. Admission SHA-256 `eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462`.
+This is a correctness screen under the E3 limitations, not a release.
