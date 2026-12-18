@@ -335,3 +335,8 @@ Next: F1 pilot then P07 blind and P08 blind.
 
 Score e4838b7f1adf, 2050 first passes, 207 repeats. P1 − zero -0.37438 [-0.39501, -0.35795] (improved); F0 − zero -0.35993. Strict hits 2021, precision 0/21, recall 0/3. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.07954694242309292, 'interval95': [-0.12041898354619864, 0.04283386758596418]}, 'n': 14, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 6 revealed batches, 9,112 fresh kernels; union 29,483 in 149/859 files. P06 07:46:23–07:48:26 PST: idle 11.59%, mean busy 23.63% (active window, 1238 samples).
 Next: P07 blind and P08 blind; F1 preemptible filler.
+
+## P07 gate · 07:51:01 PST
+
+Gate 0de9cdc653eb: 1304 pairs admitted in 120 batches; 8 PCI witnesses. No timed slots.
+Next: R60–61 ACK. X2 excluded from D19. P07 forecast then P08 gate.
