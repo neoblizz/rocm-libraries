@@ -17,7 +17,7 @@ from perfwave9.worker import PTQ, ROOT, committed, digest, distinct, output, req
 ADD, COVER = 'codex-add11', 'codex-cover11'
 BUILDERS = {ADD: 'add11', COVER: 'cover11'}
 BASELINE = ('F0', 'Fp', 'F2', 'F2+GA3', 'zero')
-METHODS = (*BASELINE[:-1], 'Fp8', 'PA', 'zero')
+METHODS = (*BASELINE[:-1], 'Fp-reuse', 'Fp8', 'PA', 'zero')
 
 
 def canonical(value):
@@ -75,17 +75,35 @@ def frozen(owner, group, witness):
     return parse(raw)
 
 
+def check_identity(owner, row, item, methods):
+    require(item['uid'] == row['uid'] and item['body'] == row['body'], 'forecast incumbent')
+    for key in ('symbol', 'problem', 'ga', 'natural', 'parts'):
+        if key in item:
+            require(item[key] == row[key], 'different launch: ' + key)
+    if owner == COVER and row['cell']['dtype'] in ('fp8', 'bf8'):
+        endpoints = item.get('cycles', {})
+        require(endpoints.keys() == {'S', 'T'} and methods[-1] == 'zero', 'missing scalar endpoint proof')
+        for values in endpoints.values():
+            require(len(values) == len(methods) - 1 and all(type(value) in (int, float) and math.isfinite(value)
+                    and value > 0 for value in values) and values[methods.index('F0')] == values[methods.index('Fp')],
+                    'D7: pressure drift in endpoint')
+
+
 def project(frame, plan_sha, packets_sha, documents):
     """Validate independently published vectors. Never complete a missing forecast or choose a kernel."""
     cases = {row['id']: row for row in frame['rows']}
     require(len(cases) == len(frame['rows']) and documents.keys() == frame['forecasts'].keys(), 'incomplete panel')
     prices = {case: {} for case in cases}
+    baseline = set(BASELINE)
+    if frame.get('cohort') == 'L4':
+        baseline.remove('F2')
+        baseline.update(('Fp-reuse', frame['primary']['GA3'][0]))
     for owner, scope in frame['forecasts'].items():
         document = documents[owner]
         require(document['plan_sha256'] == plan_sha and document['packets_sha256'] == packets_sha,
                 'different forecast inputs')
         methods = document['methods']
-        required = set(BASELINE) if scope == 'all' else set()
+        required = baseline.copy() if scope == 'all' else set()
         if owner == ADD:
             required.add('PA')
         require(scope in ('additions', 'all') and len(set(methods)) == len(methods)
@@ -95,14 +113,14 @@ def project(frame, plan_sha, packets_sha, documents):
         require(expected == document['rows'].keys() and not document.get('refusals'), 'forecast population')
         for case in expected:
             row, item = cases[case], document['rows'][case]
-            require(item['uid'] == row['uid'] and item['body'] == row['body'], 'forecast incumbent')
+            check_identity(owner, row, item, methods)
             vector = item['delta_pct']['gsu_strict']['edit']
             require(isinstance(vector, list) and len(vector) == len(methods) and all(
                 type(value) in (int, float) and math.isfinite(value) and value > -100 for value in vector), 'price vector')
             for method, value in zip(methods, vector):
                 require(prices[case].setdefault(method, value) == value, 'peer comparator disagreement')
     for case, values in prices.items():
-        require(set(BASELINE) <= values.keys() and values['zero'] == 0, 'missing comparator or nonzero null')
+        require(baseline <= values.keys() and values['zero'] == 0, 'missing comparator or nonzero null')
         if cases[case]['cell']['dtype'] in ('fp8', 'bf8'):
             require(values['Fp'] == values['F0'], 'D7: pressure must be inactive on fp8')
     return prices
@@ -203,6 +221,11 @@ def issue(group, pairs):
     roles = distinct([pair.split('=', 1) for pair in pairs])
     require(roles.keys() == gate.read(path(group, 'plan.json'))['forecasts'].keys(), 'missing open peer')
     registration = push(OWN, gate.read(path(group, 'jobs.json'))['registration'])
+    if group == 'L4':
+        control = gate.read(path(group, 'plan.json'))['calibration']
+        profiles = push('origin/pt/' + COVER, control['revision'])
+        require(chronology(profiles)[1] <= chronology(registration)[1], 'calibration choice after registration')
+        registration.update(calibration_witness=profiles)
     peers = {owner: observe(owner, group, revision) for owner, revision in roles.items()}
     receipt = contract(group, peers, registration)
     file = path(group, 'release.json')

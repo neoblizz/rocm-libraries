@@ -16,6 +16,9 @@ def sample():
         vector = [2., 2., 3., 4., 0.] if owner == release.COVER else [5.]
         records = {row['id']: dict(uid=row['uid'], body=row['body'], delta_pct=dict(gsu_strict=dict(edit=vector)))
                    for row in rows if scope == 'all' or row['natural'] == 1}
+        if owner == release.COVER:
+            for row in records.values():
+                row['cycles'] = {'S': [100, 100, 100, 100], 'T': [102, 102, 103, 104]}
         documents[owner] = dict(plan_sha256='plan', packets_sha256='stream', methods=methods, rows=records)
     return frame, documents
 
@@ -30,7 +33,7 @@ def test_two_peer_projection_preserves_scopes_and_nulls():
         release.project(frame, 'plan', 'stream', documents)
 
 
-@pytest.mark.parametrize('change', ['wrong_body', 'extra', 'different_pressure', 'nonzero_null', 'nan', 'minus100'])
+@pytest.mark.parametrize('change', ['wrong_body', 'extra', 'different_pressure', 'same_delta', 'nonzero_null', 'nan', 'minus100'])
 def test_reject_missing_or_untrusted_prices(change):
     frame, documents = sample()
     record = documents[release.COVER]['rows']['a']
@@ -41,6 +44,9 @@ def test_reject_missing_or_untrusted_prices(change):
         documents[release.ADD]['rows']['b'] = record
     elif change == 'different_pressure':
         vector[1] += 1e-12
+    elif change == 'same_delta':
+        for arm in 'ST':
+            record['cycles'][arm][0] *= 2
     elif change == 'nonzero_null':
         vector[-1] = 1e-12
     else:
@@ -53,6 +59,9 @@ def test_any_open_registration_blocks_all_reveals(monkeypatch, tmp_path):
     monkeypatch.setattr(registry, 'OUT', tmp_path)
     monkeypatch.setattr(audit, 'path', registry.path)
     monkeypatch.setattr(audit, 'verified', lambda file, revision: file.read_bytes())
+    monkeypatch.setattr(audit, 'published_plans', lambda: {registry.path('L3', 'plan.json')})
+    with pytest.raises(ValueError, match='plan set'):
+        audit.witness_all()
     registry.path('L3', 'plan.json').write_bytes(release.canonical(dict(cohort='L3')))
     with pytest.raises(ValueError, match='open peer on L3'):
         audit.witness_all()

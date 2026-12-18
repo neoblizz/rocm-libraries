@@ -23,7 +23,7 @@ def path(group, artifact):
 def binary(group):
     if group == 'A':
         return gate.WORK / 'l-src'
-    if group == 'L3':
+    if group in ('L3', 'L4'):
         return gate.WORK.parent / 'codex-cover11/abi1'
     raise ValueError('no typed probe registered')
 

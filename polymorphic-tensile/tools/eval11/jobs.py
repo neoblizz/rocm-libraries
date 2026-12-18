@@ -53,7 +53,7 @@ def jobs(group, frame, digest, text, revision):
         build = schedule.receipt('', text, images)
         panel.strided_build(frame, text, build, releases=library.RELEASES)
     else:
-        require(frame['abi'] == 'abi1' and group == 'L3', 'unknown typed probe')
+        require(frame['abi'] == 'abi1' and group in ('L3', 'L4'), 'unknown typed probe')
         build = typed(frame).receipt(frame, text, registry.DATA.parent / 'codex-cover11/pool-abi1.log')
         require(images == build['releases'], 'typed image drift')
     build['input_sha256'] = sha(pack_input(frame))

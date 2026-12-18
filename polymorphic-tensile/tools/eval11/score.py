@@ -58,7 +58,9 @@ def describe(rows, seed, *, rank=False, exact=False):
     modes = {row['ga'] for row in rows}
     references = ['zero']
     if len(modes) == 1:
-        references.extend(['Fp'] if modes == {3} else ['F2+GA3', 'F0', 'Fp'])
+        references.extend(['Fp', 'F0'] if modes == {3} else ['F2+GA3', 'F0', 'Fp'])
+    if 'Fp-reuse' in methods and 'Fp8' in methods:
+        references.append('Fp-reuse')
     contrasts = [(name, ref) for name in methods for ref in references if name != ref]
     result = score.describe(rows, methods, eligible=exact)
     result.update(resolved_fraction=result['resolved'] / len(rows),

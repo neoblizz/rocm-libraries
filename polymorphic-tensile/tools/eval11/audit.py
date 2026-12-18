@@ -71,8 +71,14 @@ def commitment(group, evidence, raw):
                 timing_revision=start['commit'], receipt_sha256=start['freeze'], forecast_sha256=start['prices'])
 
 
+def published_plans():
+    names = git('ls-tree', '-r', '--name-only', 'HEAD', '--', 'polymorphic-tensile/graph/eval11').splitlines()
+    return {ROOT.parent / name for name in names if name.endswith('-plan.json')}
+
+
 def witness_all():
-    plans = sorted(registry.OUT.glob('*-plan.json'))
+    plans = sorted(published_plans())
+    require(plans and set(plans) == set(registry.OUT.glob('*-plan.json')), 'P7: uncommitted or missing plan set')
     result = {}
     for file in plans:
         frame = parse(verified(file, 'HEAD'))
@@ -119,6 +125,7 @@ def disclose(group, folder, reveal):
     require(max(len(raw), len(compact(evidence))) < 5_000_000, 'oversized evidence')
     save(path(group, 'commitment.json'), compact(record), not reveal)
     if reveal:
+        require((folder / 'labels.jsonl').read_bytes() == raw, 'private labels changed after commitment')
         save(path(group, 'reveal.json'), compact(witness), True)
         save(trace_path, compact(evidence), True)
         save(label_path, raw, True)

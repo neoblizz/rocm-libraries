@@ -372,3 +372,54 @@ zero-busy fraction from 100 ms device samples plus the separate PTQ
 lock-based statistic (`tools/perfwave9/trace.py:windows`,
 `orchestration/bin/ptq:tranche_summary`). Neither is whole-phase idle.
 First results due 23:30; no override of the forecast embargo for a deadline.
+
+## E10. D12: independent L4 pressure test [before registration]
+
+**S7 acknowledged.** `e72e6fd4d46:notes/claude-steer-11.md:S7`
+adds **Fp-reuse − F0** as an optional L3 diagnostic before L3
+registration: the same exposed f16/bf16 array profiles applied at fp8
+pressure. This is distinct from locked Fp, which must still equal F0.
+`tools/eval11/release.py:check_identity,project` now require this
+equality on **both endpoints** as well as the delta. L3's E8 primary
+does not change.
+
+**CLAIM.** L4, up to 2,000 more X1 exact incumbents on gfx942 after
+L3's blind gate. Re-close the full E8 registry **plus all of L3**.
+Same file-first design (draw seed 9421104), inference seed 11004,
+same E1 pass criterion. On GA3: **Fp8 − F0** if the new fp8 array
+microbenchmark profile is published on origin before registration,
+otherwise **Fp-reuse − F0**. The choice is locked in the plan, never
+made from results. `codex-cover11` only. F0/Fp/Fp-reuse/Fp8/F2+GA3/zero
+(Fp8 only if available). E8 marginals, both pressure contrasts versus
+F0 and each other where present, GA3 Fp − zero, GA2 F2+GA3 − F0/Fp,
+each arm versus zero. No PA on L4. Propose registration immediately
+after the array publication or, absent it, by 22:45 PST on December 17
+to leave time for the fallback and X2. No waiting for labels.
+
+**COMMAND.** At the E10 commit `PROFILE` is the verified profile push
+and file `REV:graph/cover11/FILE.json`, or just the observed origin
+revision when absent. `COVER` is the X1 admission revision. Use E8's
+remaining commands for L4 (`l4-`, same `abi1`) and E9's for its
+exclusive acquisition and disclosure.
+
+```sh
+masked python3 -B -m eval11.extensions "$COVER" --l4 "$PROFILE" --write
+origin_masked python3 -B -m eval11.release L4 --issue codex-cover11="$COVER_L4"
+```
+
+**DONE.** E8 and E9, additionally the L3 plan/gate digests, no
+L3 UID/symbol/body/problem collisions, explicit registered primary
+and a push witness for the calibration decision. Preserve all L3
+forecasts unchanged. X2v, X2i and X2g are distinct potential panels
+after L4, not pooled with the scalar X1 runs.
+
+**Control checks [CPU, not new evidence].** At `3b47da1de10`, 143
+focused checks, 921 masked smoke tests in 34 suites; the L2 report
+reproduced exactly. A rehearsal of `tools/perfwave9/stage.py:snapshot`
+using exposed artifacts from two peer commits reproduced both Git
+objects and both freeze registries and imported the offline controller.
+`tools/eval11/test_suite.py` checks exclusive HOLD creation, one HOLD
+across two panels, cleanup on failure, and non-interference with another
+reservation. `tools/eval11/test_release.py` includes equal deltas with
+unequal endpoint clocks, missing plans, double JSON keys, wrong methods,
+non-finite values, swapped bodies and the second-peer chronology.

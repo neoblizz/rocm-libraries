@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.extensions COVER_COMMIT [--preview | --write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.extensions COVER_COMMIT [--l4 REV[:PROFILE]] [--preview | --write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from detaxis.registry import expand
 from eval10 import census, library, panel, strata
 from eval11 import registry
-from graph_origami.evidence import ROOT, git, parse, require, sha
+from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9 import inventory
 from perfwave9.panel import IDENTITY, compact
 from perfwave9.panel_c import LIMITS
@@ -108,10 +108,18 @@ def proof_keys(interface, ready, manifests, rows, plans, preview):
     return record['keys'], sha(raw)
 
 
-def closure(interface, releases, proofs, proof_keys):
+def closure(interface, releases, proofs, proof_keys, predecessors=()):
     blocked, digest = registry.history()
     prior, a_digest = registry.plan('A', PRIOR)
     registry.include(blocked, prior['rows'])
+    previous = {}
+    for group in predecessors:
+        panel_frame, panel_digest = registry.plan(group)
+        gate_raw = verified(registry.path(group, 'gate.json'), 'HEAD')
+        require(parse(gate_raw)['rows'].keys() == {row['id'] for row in panel_frame['rows']}, 'ungated prior panel')
+        registry.crosscheck(blocked, panel_frame['rows'])
+        registry.include(blocked, panel_frame['rows'])
+        previous[group] = dict(plan=panel_digest, gate=sha(gate_raw))
     registry.include(blocked, proofs)
     before = {field: len(keys) for field, keys in blocked.items()}
     pool = []
@@ -133,13 +141,14 @@ def closure(interface, releases, proofs, proof_keys):
             blocked[key].update(proof_keys[key])
     pool.extend(incremental)
     expand(pool, blocked)
-    history = dict(registry_sha256=digest, a_plan_sha256=a_digest, proof_rows=len(proofs), before_closure=before,
+    history = dict(registry_sha256=digest, a_plan_sha256=a_digest, predecessors=previous,
+                   proof_rows=len(proofs), before_closure=before,
                    after_closure={field: len(keys) for field, keys in blocked.items()},
                    closure_sha256=sha(compact(registry.ordered(blocked))), alias_entries=len(pool))
     return blocked, history
 
 
-def scan_file(interface, job, release, blocked, population):
+def scan_file(interface, job, release, blocked, population, seed):
     name, _, prefix = job
     header, items, choices = interface.index.load(job)
     file = 'gfx942/GridBased/' + header['file']
@@ -160,7 +169,7 @@ def scan_file(interface, job, release, blocked, population):
         counts[cell][reason] += 1
         if row is not None:
             row.update(logic_file=file, macro_class=macros[index], stratum=cell,
-                       id='pw11-' + sha(compact([SEED, row['uid'], row['problem']]))[:16])
+                       id='pw11-' + sha(compact([seed, row['uid'], row['problem']]))[:16])
             row['noise_cell'] = panel.category(row)
             eligible[cell + '/' + row['noise_cell']] += 1
             key = row['uid'], row['noise_cell']
@@ -185,11 +194,24 @@ def choose(options, limit):
     return first + library.next_incumbents(rest, first, limit - len(first))
 
 
-def draw(revision, *, preview=False):
+def calibration(reference):
+    revision, _, name = reference.partition(':')
+    pin = git('rev-parse', '--verify', revision + '^{commit}')
+    git('merge-base', '--is-ancestor', pin, BRANCH)
+    if not name:
+        return dict(revision=pin, profile=None, primary='Fp-reuse')
+    require(re.fullmatch(r'graph/cover11/[a-zA-Z0-9_-]+\.json', name), 'invalid calibration path')
+    raw = subprocess.check_output(['git', 'show', f'{pin}:polymorphic-tensile/{name}'], cwd=ROOT)
+    require(parse(raw), 'empty calibration')
+    return dict(revision=pin, profile=name, sha256=sha(raw), primary='Fp8')
+
+
+def draw(revision, *, preview=False, l4=None):
+    group, seed = ('L4', SEED + 1) if l4 else ('L3', SEED)
     interface = api(revision)
     proofs, manifests, exposed, ready = proof_inventory(interface)
     excluded, signature = proof_keys(interface, ready, manifests, exposed, proofs, preview)
-    blocked, history = closure(interface, manifests, exposed, excluded)
+    blocked, history = closure(interface, manifests, exposed, excluded, ('L3',) if l4 else ())
     history['proof_ledger_sha256'] = signature
     raw = interface.census.OUTPUT.read_bytes()
     population = parse(raw)['files']
@@ -199,7 +221,7 @@ def draw(revision, *, preview=False):
         actual = {path.name: sha(path.read_bytes()) for path in interface.releases.folder(name).iterdir()}
         require(actual == release['images'], 'typed image drift')
     for job in interface.index.tables(sorted(ready)):
-        file, info, choices = scan_file(interface, job, releases[job[0]], blocked, population)
+        file, info, choices = scan_file(interface, job, releases[job[0]], blocked, population, seed)
         require(file not in files, 'duplicate source table')
         files[file] = info
         options.update(choices)
@@ -226,27 +248,34 @@ def draw(revision, *, preview=False):
                   selected_files=sum(bool(counts) for counts in selected.values()),
                   selected_triples=len({row['band'].rsplit('/', 1)[0] for row in rows}),
                   eligible_cells=len(options), selected_cells=len({(row['logic_file'], row['stratum']) for row in rows}))
-    frame = dict(schema='eval11/incumbents/1', cohort='L3', seed=SEED, limit=LIMIT, history=history, releases=releases,
+    frame = dict(schema='eval11/incumbents/1', cohort=group, seed=seed, limit=LIMIT, history=history, releases=releases,
                  cover_revision=revision, abi='abi1', census_sha256=sha(raw), edit='gsu_strict',
                  primary=dict(seed=11003, draws=10000, GA3=['Fp', 'zero']),
                  forecasts={'codex-cover11': 'all', 'codex-add11': 'additions'},
                  secondary=['all methods vs zero', 'GA2: F2+GA3 minus Fp and F0', 'PA additions vs GA comparator',
                             'GA x direction', 'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class',
-                            'optional Fp8 vs Fp if calibrated before freeze'],
+                            'optional Fp-reuse vs F0', 'optional Fp8 vs Fp if calibrated before freeze'],
                  limits=dict(allocation=LIMITS['allocation'], logical=strata.SPACE, padded=strata.PREFERENCE, batch=1),
                  sampling='File-first L; then L2 GA/direction and file x macro x size. Minimum hash per UID/cell/direction.',
                  rows=rows)
+    if l4:
+        control = calibration(l4)
+        frame.update(calibration=control, primary=dict(seed=11004, draws=10000, GA3=[control['primary'], 'F0']),
+                     forecasts={'codex-cover11': 'all'})
+        frame['secondary'].remove('PA additions vs GA comparator')
+        frame['secondary'].extend(['Fp vs zero on GA3', 'Fp-reuse vs F0', 'Fp8 vs Fp-reuse where available'])
     return frame, kernels, screen
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
+    parser.add_argument('--l4', metavar='REV[:PROFILE]')
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--write', action='store_true')
     action.add_argument('--preview', action='store_true')
     args = parser.parse_args()
-    frame, kernels, screen = draw(git('rev-parse', '--verify', args.revision + '^{commit}'), preview=args.preview)
+    frame, kernels, screen = draw(git('rev-parse', '--verify', args.revision + '^{commit}'), preview=args.preview, l4=args.l4)
     print({key: value for key, value in screen.items() if key not in ('files', 'reasons')})
     print(len(kernels), 'kernels', len(compact(kernels)), 'bytes,', len(screen['files']), 'files,',
           sum(screen['reasons'].values()), 'keys')
