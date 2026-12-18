@@ -10,6 +10,14 @@ import subprocess
 import sys
 
 
+RADEON = 'AMD Radeon RX 9070 XT'
+GENERIC = 'AMD Radeon Graphics'
+D25D = dict(source='libdrm-2.4.128/data/amdgpu.ids:591',
+            ids_sha256='392124cc7a41fefc6493c598b8b18b2b0e48874f7311a3341e560e02d696ceb0',
+            vendor='0x1002', device='0x7550', revision='0xc0', product=RADEON, fallback=GENERIC,
+            vram_gib=16, global_pool_kib=16695296, power_cap_w=304, cu=64, arch='gfx1201')
+
+
 def utc():
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
@@ -56,6 +64,9 @@ def devices(info, smi, partitions):
             result.append(dict(arch=arch, product=field(agent, r'^\s*Marketing Name:\s+([^\n]+)'),
                                cu=field(agent, r'^\s*Compute Unit:\s+(\d+)', int),
                                max_mhz=field(agent, r'^\s*Max Clock Freq\. \(MHz\):\s+(\d+)', int)))
+            if (result[-1]['product'] or '').strip() == GENERIC:
+                result[-1]['global_pool_kib'] = field(agent, r'Segment:\s+GLOBAL; FLAGS: COARSE GRAINED\s+'
+                                                       r'Size:\s+(\d+)\(0x[0-9a-f]+\) KB', int)
     cards = {}
     for gpu in sorted(set(re.findall(r'GPU\[(\d+)\]', smi)), key=int):
         pattern = rf'GPU\[{gpu}\]\s*:\s*'
@@ -88,6 +99,22 @@ def hip_identity():
                           runtime=read('hipRuntimeGetVersion'), driver=read('hipDriverGetVersion'))))
 
 
+def pci_fields(address, root=Path('/sys/bus/pci/devices')):
+    if not re.fullmatch(r'[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]', address):
+        raise ValueError('invalid PCI bus')
+    folder = root / address
+    fields = {name: (folder / name).read_text().strip().lower() for name in ('vendor', 'device', 'revision')}
+    fields['vram_bytes'] = int((folder / 'mem_info_vram_total').read_text().strip())
+    return fields
+
+
+def witnessed(fields):
+    total = fields.get('vram_bytes')
+    return (all(fields.get(key) == D25D[key] for key in ('vendor', 'device', 'revision', 'global_pool_kib'))
+            and isinstance(total, int) and total % (2**20) == 0
+            and D25D['global_pool_kib'] * 1024 <= total <= D25D['vram_gib'] * 2**30)
+
+
 def binding(record, bus, driver, identities):
     def require(condition, why):
         if not condition:
@@ -118,8 +145,16 @@ def binding(record, bus, driver, identities):
         physical = indices[address]
         card = cards[physical]
         require(identity['runtime'] // 100000 == 701 and identity['driver'] > 0, 'HIP version')
-        require(('9070 XT' if rdna else 'MI300X') in identity['product'] and
-                all(agent['product'] and agent['product'].strip() == identity['product'] for agent in agents), 'product')
+        product = identity['product']
+        require(all(agent['product'] and agent['product'].strip() == product for agent in agents), 'product disagreement')
+        fallback = rdna and product == GENERIC
+        if fallback:
+            require(all(agent.get('global_pool_kib') == D25D['global_pool_kib'] for agent in agents)
+                    and card['power_cap_w'] == D25D['power_cap_w'], 'D25d VRAM pool or power cap')
+            witness = dict(identity.get('pci', {}), global_pool_kib=agents[0]['global_pool_kib'])
+            require(witnessed(witness), 'D25d PCI or VRAM witness')
+        else:
+            require(product == RADEON if rdna else 'MI300X' in product, 'product')
         require(card['sku'] and re.fullmatch(r'[A-Za-z0-9-]+', card['sku']) and
                 card['sku'].upper() not in ('UNKNOWN', 'NA', 'N-A', 'NOT', 'NONE') and
                 all((card[name] or 0) > 0 for name in ('power_cap_w', 'sclk_mhz', 'mclk_mhz')), 'SKU, cap or clocks')
@@ -127,6 +162,8 @@ def binding(record, bus, driver, identities):
                 'compute or memory partition')
         fixed = {key: card[key] for key in ('sku', 'power_cap_w', 'compute_mode', 'memory_mode')}
         fixed.update({key: identity[key] for key in ('product', 'runtime', 'driver')})
+        if fallback:
+            fixed.update(product=RADEON, reported_product=product, product_witness=witness)
         require(not logical or fixed == previous, 'mixed hardware')
         previous = fixed.copy()
         fixed.update(smi=physical, bus_sha256=hashlib.sha256(address.encode()).hexdigest())
@@ -141,7 +178,11 @@ def admit(record):
                     env=dict(os.environ, HIP_VISIBLE_DEVICES=str(index)))
         if not raw:
             raise ValueError('unverified HIP device')
-        identities.append(json.loads(raw))
+        identity = json.loads(raw)
+        if record['device'] == 'gfx1201' and identity['product'] == GENERIC:
+            identity['pci'] = pci_fields(identity['bus'])
+            Path(f'pci{index}.json').write_text(json.dumps(identity['pci'], sort_keys=True) + '\n')
+        identities.append(identity)
     record['binding'] = binding(record, Path('bus').read_text(), Path('driver').read_text(), identities)
     record['binding']['hip_sha256'] = digest(Path(os.environ['ROCM_PATH']) / 'lib/libamdhip64.so')
 
@@ -150,14 +191,21 @@ def binding_matches(plan, actual, command):
     expected = plan['binding']
     if 'selector' not in expected:
         return expected == actual
-    return (expected['selector'] == 'D25c' and plan['kind'] == 'gate' and list(command) == ['true']
+    amended = expected['selector'] == 'D25d'
+    if amended and (expected.get('witness') != D25D or expected.get('refused')):
+        return False
+    for card in actual['devices'].values():
+        if 'reported_product' in card or 'product_witness' in card:
+            if not amended or card.get('reported_product') != GENERIC or not witnessed(card.get('product_witness', {})):
+                return False
+    return (expected['selector'] in ('D25c', 'D25d') and plan['kind'] == 'gate' and list(command) == ['true']
             and expected['exclude_sha256'] != actual['node_sha256'] and expected['partition'] == 'default'
             and actual['node_sha256'] not in expected.get('refused', {})
             and actual['device'] == expected['device'] == 'gfx1201' and actual['cu'] == expected['cu'] == 64
             and actual['rocm'] == expected['rocm'] == '7.1.0' and actual['hip_sha256'] == expected['hip_sha256']
             and '0' in actual['devices'] and all(
                 card['runtime'] == expected['runtime'] == 70125424 and card['power_cap_w'] == expected['power_cap_w'] == 304
-                and '9070 XT' in card['product'] for card in actual['devices'].values()))
+                and card['product'] == RADEON for card in actual['devices'].values()))
 
 
 def check_freeze(record, prior, raw, tag, command, base):

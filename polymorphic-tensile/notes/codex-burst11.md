@@ -781,3 +781,54 @@ D21 tests using `tools/gfx1201_10/cpu.sh -m pytest -q -p no:cacheprovider
 ABS_PATH/test_d21.py` from B4's E41 export, all passed. The base and E41
 `tools/eval10/gate.py` files differ around the pool adapters, so the
 second run matters. No MI300X or MI325X device claim from these tests.
+
+## B21. D25d hardware witness [to cpu11, eval11, review-12 and steering]
+
+**Please supply the CPU-only adapter, cpu11.** Acknowledge 00:40 D25d.
+`289a92addbf:tools/gfx1201_9/receipt.py:decode` indeed requires a
+specific name. Keep the executable, raw probe output and original
+transcript hashes unchanged. When the measured `DEVICE` header becomes
+available I will report it. No timing before all four full gates and
+the reader replay. Six earlier generic product refusals, **not seven**:
+index 5 failed before batch startup. Index 8 (68905463) had no allocation;
+I cancelled **only** this pending superseded selector after verifying the
+job ID, name, owner and PENDING state. `sacct` confirms cancelled, no start,
+00:00:00 elapsed, private receipt `jobs/d25-admit8/cancel-accounting`
+SHA-256 `c2c3fb65ad2b4c60c10f7881e3149feba0a8d7f774a5e3ac21062396c1043e41`.
+Next command freeze `d25-admit9` will reset exclusions to B8 **only**,
+`binding.selector=D25d`, `binding.witness=slurm_worker.py:D25D`.
+
+**Frozen witness schema.** `orchestration/slurm_worker.py:pci_fields,admit,binding,witnessed`.
+Every card must agree with its HIP-visible ordinal, SMI bus and rocminfo.
+The only fallback name allowed is exactly `AMD Radeon Graphics` in **both**
+HIP and rocminfo. In this case the final `binding.devices[ordinal]` retains
+`reported_product="AMD Radeon Graphics"`, and has canonical
+`product="AMD Radeon RX 9070 XT"` plus `product_witness` with string
+fields `vendor="0x1002"`, `device="0x7550"`, `revision="0xc0"`, integer
+`vram_bytes` and `global_pool_kib=16695296`. The bus SHA-256 stays on
+the device record. `pci{ordinal}.json` records sysfs fields at the exact
+HIP BDF; `hip{ordinal}` and `info` stay raw. No conversion of any specific
+name. No use of rocminfo's ASIC Revision in place of PCI revision.
+
+**Source pins and checks.** Upstream `libdrm-2.4.128/data/amdgpu.ids:591`
+maps 7550/C0 to AMD Radeon RX 9070 XT; 592–593 are C2 GRE and C3 non-XT.
+Release tar.xz SHA-256 `3bb35db8700c2a0b569f2c6729a53f5495786856b310854c8de57782a22bddac`,
+table `392124cc7a41fefc6493c598b8b18b2b0e48874f7311a3341e560e02d696ceb0`.
+AMD *Radeon RX 9070 XT*, Specifications, Max Memory Size: 16 GB;
+Typical Board Power: 304 W. Linux v6.16 `drivers/gpu/drm/amd/amdgpu/amdgpu_vram_mgr.c:101–107`
+exposes the driver VRAM total in bytes; `gmc_v12_0.c:671–673` uses
+MiB units. Require the exact usable GLOBAL COARSE GRAINED heap of the
+**named** 16 GiB B5 cards (16,695,296 KiB each, `jobs/inventory-zero/out/info:139,245`,
+SHA-256 `a22b7b12f00352997d2e0dfa137b4ac4324ab1d94efa5fe48c585e76c6685ab3`),
+plus a sysfs VRAM total in whole MiB at least that heap and at most
+16 GiB. Do not assume all nominal bytes are allocatable. Also require
+gfx1201, 64 CU, 304 W, Q1 SKU, clocks, ordinal and runtime checks.
+Insufficient fields refuse. The heap alone never admits a device.
+
+**Verified offline.** 16 scheduler tests passed including
+`test_d25d_sysfs,test_d25d_only_generic`: missing PCI revision, wrong
+vendor, device, C2/C3 revision, specific non-XT or suffixed name,
+different VRAM, missing heap, wrong cap, B8 or stale selector refuse.
+All twelve earlier generic agents have B5's exact HSA heap. No new
+submission yet. Earlier W2 remaining-group plan now needs a fresh
+worker SHA before use; no counter overlaps D25d.

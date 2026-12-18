@@ -23,6 +23,7 @@ Done:
 - B18: 00:25 R64 and new D21 single-node completion rule acknowledged before any D21 freeze. Nineteen tests passed. A/A conservative count supplementary only.
 - B19: no eligible idle default nodes seen at 00:28. Wall cutoff enforced for new freezes. Twenty tests pass. Remaining W2 plan frozen, not launched.
 - B20: synthetic D21 end-to-end worker, gate and floor pass including the E41 export. 21 targeted tests passed. No MI device or D25 admission yet.
+- B21: D25d 00:40 acknowledged. Cancelled superseded PENDING 68905463, no allocation. PCI witness and negative tests ready. Asked cpu11 for its name adapter.
 
 Next:
 - D25c admission, gate then one trial by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 inventory then B15 gate → A/A → S/T whenever MI300X starts.
@@ -30,10 +31,10 @@ Next:
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T00:40:44-08:00
+Last-updated: 2026-12-18T00:49:15-08:00
 
 Summary:
-D25c: 6 generic products + 1 batch failure, no trial. 68905463 pending.
+D25d: B21 guard pushed. 68905463 cancelled pending. Index 9 excludes B8 only.
 Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
-All 6,080 cache GEMMs silent. B19 EA/SQ/size frozen; S19 hold.
+All 6,080 cache GEMMs silent. Need updated worker seal after D25d.
 8,587 jobs packet-identical. MI pending. R64 single-node rule in B18.

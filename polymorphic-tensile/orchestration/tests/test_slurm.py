@@ -97,6 +97,67 @@ def test_first_eligible_only():
         assert not matches(plan, dict(actual, **change), ['true'])
 
 
+def test_d25d_sysfs(tmp_path):
+    address = '0000:10:00.0'
+    directory = tmp_path / address
+    directory.mkdir()
+    fields = dict(vendor='0x1002', device='0x7550', revision='0xc0', mem_info_vram_total=str(16 * 2**30))
+    for name, value in fields.items():
+        (directory / name).write_text(value + '\n')
+    observed = WORKER['pci_fields'](address, tmp_path)
+    assert observed == dict(vendor='0x1002', device='0x7550', revision='0xc0', vram_bytes=16 * 2**30)
+    (directory / 'revision').unlink()
+    with pytest.raises(FileNotFoundError):
+        WORKER['pci_fields'](address, tmp_path)
+    with pytest.raises(ValueError, match='PCI'):
+        WORKER['pci_fields']('../other', tmp_path)
+
+
+def test_d25d_only_generic():
+    info = '''Agent 2
+    Name: gfx1201
+    Marketing Name: AMD Radeon Graphics
+    Compute Unit: 64
+    Max Clock Freq. (MHz): 2400
+    Segment: GLOBAL; FLAGS: COARSE GRAINED
+    Size: 16695296(0xfec000) KB'''
+    agents, _ = WORKER['devices'](info, '', '')
+    card = dict(sku='G2950200', power_cap_w=304, sclk_mhz=14, mclk_mhz=96, compute_mode=None, memory_mode=None)
+    record = dict(agents=agents, cards={'0': card}, gpus='0', idle=True, matches=True,
+                  rocm='7.1.0', device='gfx1201', node_sha256='b' * 64)
+    pci = dict(vendor='0x1002', device='0x7550', revision='0xc0', vram_bytes=16 * 2**30)
+    identity = dict(product='AMD Radeon Graphics', bus='0000:10:00.0', runtime=70125424, driver=70125424, pci=pci)
+
+    def bind(gpu, inventory=record):
+        return WORKER['binding'](inventory, 'GPU[0] : PCI Bus: 0000:10:00.0\n', 'Driver version: 6.16.13', [gpu])
+
+    result = bind(identity)
+    assert result['devices']['0']['reported_product'] == identity['product']
+    assert result['devices']['0']['product'] == 'AMD Radeon RX 9070 XT'
+    assert result['devices']['0']['product_witness'] == dict(pci, global_pool_kib=16695296)
+    for wrong in (dict(vendor='0x1003'), dict(device='0x7551'), dict(revision='0xc2'), dict(revision='0xc3'),
+                  dict(vram_bytes=12 * 2**30), dict(vram_bytes=24 * 2**30), dict(revision=None)):
+        with pytest.raises(ValueError, match='witness'):
+            bind(dict(identity, pci=dict(pci, **wrong)))
+    for product in ('AMD Radeon RX 9070', 'AMD Radeon RX 9070 XT Other'):
+        with pytest.raises(ValueError, match='product'):
+            bind(dict(identity, product=product), dict(record, agents=[dict(agents[0], product=product)]))
+    with pytest.raises(ValueError, match='pool'):
+        bind(identity, dict(record, agents=[dict(agents[0], global_pool_kib=None)]))
+    with pytest.raises(ValueError, match='cap'):
+        bind(identity, dict(record, cards={'0': dict(card, power_cap_w=250)}))
+    selector = dict(selector='D25d', device='gfx1201', cu=64, rocm='7.1.0', partition='default',
+                    runtime=70125424, power_cap_w=304, exclude_sha256='a' * 64, hip_sha256='c' * 64,
+                    witness=WORKER['D25D'])
+    matches = WORKER['binding_matches']
+    actual = dict(result, hip_sha256=selector['hip_sha256'])
+    assert matches(dict(kind='gate', binding=selector), actual, ['true'])
+    for changed in (dict(witness={}), dict(selector='D25c'), dict(refused={'d' * 64: {}}),
+                    dict(exclude_sha256=result['node_sha256'])):
+        assert not matches(dict(kind='gate', binding=dict(selector, **changed)), actual, ['true'])
+    assert not matches(dict(kind='timed', binding=selector), actual, ['true'])
+
+
 def test_missing_worker_freeze(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv('PT_CPU_ONLY', '0')
