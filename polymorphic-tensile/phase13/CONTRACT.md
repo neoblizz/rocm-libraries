@@ -161,3 +161,5 @@ Steering appends one line per merge into `pt/phase13-product`: time, track, merg
 | 11:39 | B origami | `cb4209010c7` | review-13 R183-R184 closed, R188 MERGE OK (259/259 masked Release CTests); edit-delta options default OFF |
 | 11:47 | C cli | `ac44e07b7aa` | review-13 R178-R181 closed, R191 MERGE OK WITH FOLLOW-UPS (interim verifier and reader; 48 masked tests). Open: R189 binds overlay settings to their proof before apply; R192 validates offline scores |
 | 11:47 | B origami | `7848f6d366c` | review-13 R193 MERGE OK (259/259 masked; BBS scores byte-identical to R190); content-identical replays from 11:42 enter the history |
+| 11:56 | A tensile | `2b48acd7ec2` | R195 MERGE OK (code at 54f11f019e3); open A-1 groups mix kernels (not consumed, R204), A-2 IDs, A-4 provenance |
+| 11:56 | C cli | `43c5f77c6ea` | R198 and R206 MERGE OK (fixed-roster E1c driver; R189 row binding); open C-B1, C-B2, C-S1-S7 |
