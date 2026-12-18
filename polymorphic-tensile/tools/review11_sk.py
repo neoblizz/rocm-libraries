@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Usage: python3 -B tools/review11_sk.py [SK_REV]. Offline GA4 supply and exposure audit."""
+
+from collections import Counter
+import json
+from pathlib import Path
+from struct import pack
+import sys
+
+from detaxis.packet import uid_number
+from review9_clock import blob, require, sha
+
+
+FIELDS = ('uid', 'symbol', 'body', 'code', 'problem')
+
+
+def check(row):
+    size = row['recipe']['size']
+    rows, cols, batch, depth = row['shape']
+    height, width, plane = size['macroTile']
+    tiles = -(-rows // height) * -(-cols // width)
+    iters = -(-depth // size['depthU'])
+    parallel = tiles <= 76 and iters >= 64
+    limit = min(304 // tiles, iters // 8)
+    parts = limit if parallel else max(value for value in (1, 2, 3, 4, 6, 8, 12, 16) if value <= limit)
+    require(batch == plane == 1 and parts == row['parts'] > 1 and tiles == row['tiles'] and iters == row['iters'] and
+            row['kind'] == ('parallel' if parallel else 'tree') and size['globalAccumulation'] == 4 and
+            row['problem'] == f'gfx942|{rows}|{cols}|{depth}|1', 'shape or split')
+    for arm, split in [('S', parts), ('T', 1)]:
+        item = row['arms'][arm]
+        main, *post = item['launches']
+        groups = tiles * split
+        workspace = groups * height * width * 8 if split > 1 else 0
+        require(item['pick'] == row['index'] and item['uid'] == row['uid'] and item['flags'] == '111111' and
+                main['groups'] == item['grid'] == groups and main['width'] == row['threads'] and
+                main['symbol'] == row['symbol'] and item['workspace'] == workspace <= item['budget'] and
+                item['budget'] == (256 << 20 if arm == 'S' else 0) and len(post) == int(parallel and split > 1), arm)
+        words = main['raw']
+        require(len(words) == 46 and words[:2] == [1, 0] and words[3:8] == [groups, rows, cols, batch, depth] and
+                words[18] == iters and words[20] & (1 << 29) and words[21:24] == [iters // split, groups,
+                split if post else tiles] and words[28:34] == [4 if workspace else 0, 0] + [4 if post else 3, 0] * 2,
+                'SK3 geometry or pointer slots')
+        for call in item['launches']:
+            require(sha(pack(f"<{len(call['raw'])}I", *call['raw'])) == call['sha'], 'packet digest')
+        if post:
+            require(post[0]['symbol'] == row['helper'] and len(post[0]['raw']) == 26 and
+                    post[0]['raw'][16:20] == [rows, cols, 1, parts], 'reduction helper')
+    before, after = (row['arms'][arm]['launches'][0]['raw'] for arm in ('S', 'T'))
+    changed = {index for index, pair in enumerate(zip(before, after, strict=True)) if pair[0] != pair[1]}
+    require(changed <= {3, 16, 21, 22, 23, 28, 30, 32}, 'unrelated main edit')
+
+
+def audit(pin='f254b91fa7c'):
+    raw = (Path.home() / 'pt-data/codex-sk11/bound.json').read_bytes()
+    binding, exposed, jobs = (blob(pin, f'graph/sk11/{key}.json') for key in ('binding', 'exposed', 'jobs'))
+    report, sample, dispatch = map(json.loads, (binding, exposed, jobs))
+    require(sha(raw) == report['bound_sha256'] and sha(binding) == dispatch['build']['binding'] and
+            sha(exposed) == report['exposed_sha256'] == dispatch['plan_sha256'], 'source drift')
+    rows = json.loads(raw)
+    require(len(rows) == 3093 and report['distinct']['all'] ==
+            {field: len({row[field] for row in rows}) for field in FIELDS}, 'supply')
+    used, chosen, cells = set(), [], Counter()
+    for row in sorted(rows, key=lambda item: sha(f'["sk11-exposed-v1","{item["id"]}"]\n'.encode())):
+        check(row)
+        cell = row['layout'], row['kind']
+        keys = {row[field] for field in FIELDS}
+        if cells[cell] == 8 or not used.isdisjoint(keys):
+            continue
+        job = dispatch['jobs'][row['id']]
+        require(job['forced_gpu'] == cells[cell] and all(job[key] == row[key] for key in FIELDS), 'assignment')
+        fields = job['command'].split()
+        height, width, _, depth = row['shape']
+        expected = [row['id'], height, width, depth, row['layout'], 'f64', 'f64', 3]
+        for arm in ('S', 'T', 'A'):
+            endpoint = row['arms']['S' if arm == 'A' else arm]
+            expected.extend([arm, 1, 0, 0, 3, row['index'], uid_number(row['uid']), endpoint['workspace']])
+            for call in endpoint['launches']:
+                expected.extend([call[key] for key in ('groups', 'width', 'symbol', 'sha')])
+            if len(endpoint['launches']) == 1:
+                expected.append(0)
+        require(fields[:-2] == list(map(str, expected)) and set(fields[-2:]) == {'SA', 'ST'}, 'command')
+        used.update(keys)
+        cells[cell] += 1
+        chosen.append(row)
+    require(chosen == sample['rows'] and len(chosen) == len(dispatch['jobs']) == 64 and len(cells) == 8, 'draw')
+    print('GA4', len(rows), report['distinct']['all'], 'exposed', len(chosen), sha(exposed))
+
+
+if __name__ == '__main__':
+    audit(*sys.argv[1:])

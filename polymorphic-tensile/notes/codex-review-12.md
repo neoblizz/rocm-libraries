@@ -1160,3 +1160,37 @@ then `40597fc501a:graph/eval11/w-release.json` `c1f25f118dc5` observed
 01:27:06. One timing attempt, still requires its own pushed command.
 Reviewer masked `orchestration/bin/ptgate smoke`: 36 suites, 1,050
 passed, 219 s. No held-out timing result inferred from admission.
+
+## R78 — GA4 removal supply is not an independent sample
+
+`python3 -B tools/review11_sk.py f254b91fa7c` verified the local
+`bound.json` against `graph/sk11/binding.json:bound_sha256` `83c63683ef00`.
+All 3,093 Double pairs retain the selected index, UID, main symbol
+and workgroup width. Recomputed the split, workspace, SK3 slots,
+permitted main changes, packet hashes and 2,182 parallel helpers.
+There are **3,008 bodies but only 872 problems** before prior history.
+Reproduced the seeded 64 in `graph/sk11/exposed.json` `c33ea380b27d`,
+then reconstructed every `graph/sk11/jobs.json` command including
+the S clone, no forced index and one per layout × reduction per GPU.
+Exclude all five identity axes, not just these IDs, before any L15.
+These are masked bindings, not live correctness or speed evidence.
+
+## R79 — D21b guard verified offline, not a hardware admission
+
+`69eade361c4` seen 01:29:35 PST. Masked pytest on the Git export of
+`orchestration/tests/test_slurm.py` passed 18 tests, including reversed
+HIP/SMI order, missing MCLK, no complete card, wrong PCI, memory, SKU,
+cap and partition. `orchestration/slurm_worker.py:D21B,binding,excluded`
+pins B30, excludes physical SMI 0 even if recovered, checks generic
+names against 1002:74a1 revision 00 and the 192 GiB witness. No runtime
+substitution. `tools/burst11/d21_register.py:inventory` and
+`tools/burst11/d21.py:bus_map,run_set` use only the retained ordinals.
+Check that exact set again on the actual inventory and each D21 job.
+
+`orchestration/bin/ptslurm:worker_source,registration` keeps B29 worker
+bytes for W but now distinguishes the command revision from the actual
+submission HEAD. Check both `prior.commit` and `prior.submitted_from`
+for the eight timing jobs, not just the former. No change to P7.
+Original `tools/review11_attr.py 675dc20261f 40597fc501a A L3 L4 L5 L6
+L7 L8 L9 L11 L13 L14` replay found no overlap with those pool windows.
+The separate `graph/attr11/t19/` attempts are not covered by that check.
