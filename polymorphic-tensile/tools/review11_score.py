@@ -166,6 +166,8 @@ def withdrawal(disclosed, registry, witnesses):
 def transcripts(revision, panel, prefix, folder):
     trace = pool_audit(revision, prefix + 'trace.json', folder)
     jobs = json.loads(blob(revision, prefix + 'jobs.json'))['jobs']
+    if panel == 'L15':
+        packets = json.loads(blob(revision, prefix + 'packets.json'))
     for name in trace['batches']:
         info, stream = batch(folder / (name + '.json'))
         require(next(stream) == trace['device'], name)
@@ -184,6 +186,9 @@ def transcripts(revision, panel, prefix, folder):
             for arm in 'ST':
                 calls = next(stream).split()
                 require(calls[:3] == ['CALLS', arm, '841'] and calls[3] in ('0', '841'), case)
+                if panel == 'L15':
+                    helpers = len(packets[case][arm]['launches']) - 1
+                    require(calls[3:] == [str(841 * helpers)], 'L15 helper count ' + case)
             require(next(stream) == 'END ' + case, case)
         require(next(stream, None) is None, name)
     print(panel, 'raw transcripts verified')
@@ -317,7 +322,7 @@ def stream_bias(cases, resolved, prices, stats, seed, errors):
     require(np.allclose([contrast['difference'], *contrast['interval95']], [point, lower, upper], rtol=0, atol=1e-10),
             'L15 contrast')
     print('GA4', len(cases), 'contrast', point, lower, upper, 'bias', stats['observed_minus_F0']['log'],
-          'gains', stats['methods']['F0']['gains'])
+          'gains', stats['methods']['F0']['gains'], 'closer than zero', sum(errors['F0'] < errors['zero']))
 
 
 def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeats, start, prices):
@@ -363,6 +368,11 @@ def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeat
         errors = check_group(cases, resolved, prices, stats['rank'], stats, False)
         if panel == 'L15':
             stream_bias(cases, resolved, prices, stats, seed, errors)
+            layouts = np.array([row['layout'] for row in frame['rows']])
+            for layout in sorted(set(layouts)):
+                keep = layouts != layout
+                print('post hoc gap without', layout,
+                      np.median(errors['F0'][keep]) - np.median(errors['zero'][keep]))
         for method, rank in stats['rank'].items():
             predicted = [log1p(prices[case][method] / 100) for case in cases]
             if min(len(set(predicted)), len(set(actual))) > 1:

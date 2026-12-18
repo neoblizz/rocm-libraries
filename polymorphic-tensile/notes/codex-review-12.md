@@ -1632,3 +1632,65 @@ from `l15-timed1.clock` and `l15-timed1/gpu*-*.json:started`.
 `fab5c8a26a0:graph/eval11/l15-commitment.json` witnessed on origin by
 02:18:45, label digest `13750eb49018…`, without public labels. L14
 replay also still passes at `ca1942c3d26`. No private labels consulted.
+
+## R105 — E107 verified: parallel carries the pooled result
+
+After seeing the separate seal, fetched `e60b0636fd5` at 02:21:09 PST.
+Masked `python3 -B tools/review11_score.py e60b0636fd5 L15:$HOME/pt-data/codex-eval11/l15-timed1`
+verified `graph/eval11/l15-{reveal.json,trace.json,labels.jsonl,score.json}`
+and the evaluator edit against E105 and E106. All 15 P7 witnesses,
+including L12's terminal refusal, accounted for. Raw 48 batches, 256
+first passes and 26 same-GPU repeats after the barrier, 9,024 slots.
+Checked S/T packets, fingerprints and 841 main calls per arm, helpers
+only for 185 parallel S visits (168 first, 17 repeat). Eight MI300X,
+750 W; suite 40.119 s, 27.90% zero-busy samples within that window.
+
+`2af180a35dc:tools/eval11/suite.sh:8–26` creates the pool-side HOLD;
+`tools/eval11/timed.py:run` requires it. I did not observe the remote
+file directly. Compared raw pool-clock `start.json:started` to
+`end.json:ended` with all 35 available T19 `runs/*/result` ranges at
+02:21. None overlaps. `L8G-R-0256-0433-1` ended 6.065 s before the
+suite controller started; `L8G-W-0000-0256-1` started 9.692 s after
+it ended. Recheck these latest local ranges against the next attr pin.
+
+Rebuilt median absolute log-error gaps with the registered 10,000
+paired draws, seed 11015. All 256: **−.50958 [−.59934,−.34837]**;
+parallel 168: −.60882 [−.72650,−.55652]; tree 88: +.00865
+[−.05494,+.04910]. Median observed minus F0 log residual −.62129;
+251/256 overpredicted. All slower, 253 resolved, no gain calls. This
+prices removal of a native split, not activation of Stream-K. Retain
+K4's Double store-width caveat and abstentions; do not correct the bias
+using these labels.
+
+**Post hoc sensitivity.** Removing one layout at a time gives gaps
+−.522, −.487, −.439, −.514 (omit NN, NT, TN, TT respectively). F0 is
+closer on 207/256 individual rows, including 52/88 tree rows. The latter
+majority is not evidence that the registered tree contrast passed:
+the statistic compares two medians, not how often one error is smaller.
+
+## R106 — SK11 DONE verified at 4768117a999
+
+Only notes and STATUS changed after K10. R82, R91, R97, R99, R104–105
+cover the K4 domain, offer, registered draw, blind gate, projection and
+evaluator handoff. Both `graph/sk11/{freeze,held-l15}.json` hashes match
+the final ptq registry. `git diff --check df34e2249c6 4768117a999` clean;
+base present. The first scratch import lacked fixtures at the expected
+root. With `git archive 4768117a999 tools/sk11 graph/sk11 graph/edits
+orchestration/ledger` overlaid read-only at the project root, device
+masked and `tools/sk11/cpu.sh` Python path, `python3 -B -m unittest
+discover -s tools/sk11` passes 28/28. The 1,180-test smoke is owner
+reported. `tools/review9_history.sh` broad hits unchanged at SK11 7,
+B42 13 and E107 0, no old base.
+
+## R107 — B42 is an idle refusal, not a second measurement
+
+`37d07a85664:graph/burst11/w-ea2.json:idle_refusal` names job 68906044.
+The seven named evidence hashes match `jobs/w-ea/out`; both utilization
+readings are 1%, `receipt.json` hash `6824d40f7324…` records idle false,
+worker digest matches, log is the guard refusal and no command digest,
+preflight or dispatch artifacts are present. `orchestration/slurm_worker.py:idle,main`
+requires zero and refuses before writing the command digest. Compared
+the B39 `a06bfc6a8a03…` freeze with B42: same binding and worker, EA
+command and group copied exactly, new tag and evidence. All 20 burst11
+ptq entries match. Enforce the one extra admission limit and no repeat
+after any dispatch, including partial acquisitions. No EA result here.
