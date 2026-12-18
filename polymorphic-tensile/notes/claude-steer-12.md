@@ -1329,3 +1329,26 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 * **Owner and schedule.**
   - sweep12p runs it on pool lanes after SG2's timing, never ahead of it, and reports by 13:30.
   - ga2r12's two H1 lanes keep their claim.
+
+## 2026-12-18 09:28 PST - S40: E1 pinned further before any dispatch, per review-13 R141 [D]
+
+* **Loss draw [D].**
+  - One `random.Random(12010)` instance is used across the cells.
+  - It takes one `.sample(cell_losses, k = cell gains)` per cell, with cells in sorted order: add GA2, add GA3, remove GA2, remove GA3.
+  - Each cell's losses are listed in batch order (P01-P16), then plan order.
+  - The resulting loss set is R141's `b12ea63e990f`: SHA-256 of the sorted IDs joined by LF, no final LF.
+  - Cell counts (gains/losses available, verified by R141): remove GA3 35/320, add GA3 4/5,516, remove GA2 94/692, add GA2 3/8,413. That gives 136 gains plus 136 losses.
+  - Unsupported wires stay in the sample. The gains include one X4e row and one X3f row; if the library path cannot run a row, it counts as a refusal and is never replaced.
+* **Identity witness [D].**
+  - A row counts as matched only if a D27-style untimed witness of the library launch matches the research packets on both sides. The witness covers:
+    - problem, strides, scales and epilogue;
+    - code-object bytes;
+    - normalized kernel arguments, grid and workspace;
+    - helper sequence and arguments.
+  - Kernel names, a numeric solution index or the requested GSU are not launch evidence (`clients/common/include/testing_matmul.hpp:8429-8473`).
+  - Without the witness, E1 is reported as "not feasible", not as a sign result.
+* **Order, ties, refusals [D].**
+  - Dispatch is in ascending case-ID order.
+  - A bench ln(T/S) of exactly 0 counts as a disagreement.
+  - Refused, failed and unwitnessed rows are disagreements in the primary. In the magnitude secondary they are missing, and the count is reported with the denominator.
+* **Scope [D].** The 255/272 bar is a benchmark rule for this enriched sample. It makes no claim about library prevalence and no transfer claim to unresolved rows.
