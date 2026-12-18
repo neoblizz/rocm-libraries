@@ -1,0 +1,32 @@
+diff --git a/shared/origami/README.md b/shared/origami/README.md
+index 23ddc6cfd5b4d782fe5fc07de06ae829df93f672..25be73f060f3aab68228e65dc8f17e69fe1c83d5 100644
+--- a/shared/origami/README.md
++++ b/shared/origami/README.md
+@@ -24,6 +24,27 @@ supported. `ORIGAMI_BUILD_TESTING` defaults to `OFF`, and
+ `ORIGAMI_ENABLE_FETCH` controls dependency fetching. The native build has no
+ Python options and installs no Python package.
+
++## Compiler targets without a latency model
++
++`hardware_t::get_unpriced_architecture("gfx1260")` returns an optional
++compiler-target descriptor, **not** a `hardware_t`. Match the bare name
++exactly. Unsupported names and already modeled targets return `nullopt`.
++The descriptor can reject an oversized LDS request before constructing a
++launch. `rounded_lds_bytes` rounds to allocation units and returns `nullopt`
++above the architectural ceiling. Passing this check is not a guarantee of
++occupancy, a valid code object, or a runnable kernel.
++
++The source is LLVM `7e97a27c1db257c2e994ca5122b5c7fecd121332`:
++`llvm/lib/Target/AMDGPU/GCNProcessors.td` (`GFX1260`) and `GCNFeatures.td`
++(`FeatureISAVersion12_60`, `FeatureISAVersion12_5_Generic` and
++`FeatureISAVersion12_50_Common`), `Utils/AMDGPUBaseInfo.cpp`
++(`getAddressableNumArchVGPRs`) and `llvm/include/llvm/BinaryFormat/ELF.h`
++(`EF_AMDGPU_MACH_AMDGCN_GFX1260`). The VMEM line is not an L2 capacity or
++channel interleave. Addressable VGPRs are not register-file capacity.
++No device topology, clocks, bandwidth or instruction latencies are inferred.
++`arch_name_to_enum` and `is_hardware_supported` still reject this target;
++do not pass their sentinel to the constants table or substitute another ISA.
++
+ ## API example
+
+ NN mode, `rank_options_t`, and the model loader are C++ only for now; the Python `rank_configs` takes only the analytical `model` argument.

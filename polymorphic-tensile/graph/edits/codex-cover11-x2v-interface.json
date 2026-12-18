@@ -1,0 +1,95 @@
+{
+  "correctness": {
+    "distinct_texts": 8,
+    "exposed_cases": 8,
+    "failed": 0,
+    "files": 5,
+    "passed": 64
+  },
+  "counts": {
+    "added_source_and_serialized": {
+      "exact_keys": 1450691,
+      "files": 5,
+      "solutions": 5371
+    },
+    "admitted_schedules": {
+      "exact_keys": 1450688,
+      "files": 5,
+      "solutions": 5368
+    },
+    "combined_source": {
+      "exact_keys": 30587154,
+      "files": 114,
+      "solutions": 112816
+    },
+    "previous": {
+      "exact_keys": 29136463,
+      "files": 109,
+      "solutions": 107445
+    },
+    "units": "YAML entries, not unique texts. Mapped keys before per-problem guards."
+  },
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME",
+    "perf:GlobalAccumulation->PARTIAL_BYTES",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "exclusions": {
+      "body": 8,
+      "problem": 5,
+      "symbol": 8,
+      "uid": 16
+    },
+    "path": "graph/cover11/x2v-exclusions.json",
+    "receipts": {
+      "x2va": {
+        "gate": "38f75a69ef5b46b8c2df44f529d418b2d87dc99845f4f7c7f3a1d9598122a4c4",
+        "jobs": "9740b885b31630e825d86321d695006ee3ce8b19424086a179448399cd00d36d",
+        "packets": "86e2558bced14fc71559017e90b26c0d12d8106896ea907595a9ed890325dd58",
+        "plan": "9c15eba706fada21f78d5fff97198aada9cf1ead465216575309b8679ad1b3bd"
+      }
+    },
+    "sha256": "cd0ee4621edf81ca8ebc1e5e71609e38a6b35625bca46eac17cf743ccc55f0fa",
+    "source_sha256": "47396e4cc5b985638a27fcc7967d0b9b2807c9c5721bd4f88de9938c31549505"
+  },
+  "graph_path": "Exact key -> UID -> serialized USO1 split and helper -> GA -> GRID_FILL, POSTGSU -> TIME",
+  "id": "codex-cover11-x2v-interface",
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "L2_MISS_BYTES",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    {
+      "extension": "x2v",
+      "op": "bind serialized operand, output and epilogue fields"
+    },
+    {
+      "op": "reject unresolved launch or unsupported schedule"
+    },
+    {
+      "op": "cut eligibility on exposure closure; do not substitute"
+    }
+  ],
+  "predicted_delta": {
+    "edit": "gsu_strict prices require a separate, prospective evaluator-bound vector.",
+    "rule": "Same config and packet minus itself. Not a price for a previously refused key.",
+    "unchanged_packet_identity_pct": 0.0
+  },
+  "regime": "MI300X 304 CU; protected ST, same serialized incumbent, dense static GA2/GA3",
+  "schema": "cover11/guard/1",
+  "status": "admission only; correctness measured, no performance labels",
+  "structural_changes": []
+}

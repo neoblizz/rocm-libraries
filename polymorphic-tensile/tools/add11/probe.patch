@@ -1,0 +1,37 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -482,2 +481,0 @@
+-    base.run();
+-    change.run();
+@@ -485,5 +483,2 @@
+-    hipEvent_t begin, end;
+-    check(hipEventCreate(&begin));
+-    check(hipEventCreate(&end));
+-    for(unsigned block = 0; block < 8; ++block)
+-        for(unsigned slot = 0; slot < 4; ++slot)
++    for(unsigned block = 0; block < 6; ++block)
++        for(unsigned slot = 0; slot < 2; ++slot)
+@@ -491 +486 @@
+-            const bool edit = (slot == 1 || slot == 2) != bool(block % 2);
++            const bool edit = bool(slot) != bool(block % 2);
+@@ -493 +488 @@
+-            for(unsigned warm = 0; warm < 4; ++warm)
++            for(unsigned call = 0; call < 5; ++call)
+@@ -495,12 +490,2 @@
+-            check(hipEventRecord(begin, problem.stream));
+-            const auto first = std::chrono::steady_clock::now();
+-            for(unsigned hot = 0; hot < 48; ++hot)
+-                arm.run();
+-            const auto last = std::chrono::steady_clock::now();
+-            check(hipEventRecord(end, problem.stream));
+-            check(hipEventSynchronize(end));
+-            float elapsed;
+-            check(hipEventElapsedTime(&elapsed, begin, end));
+-            const double host = std::chrono::duration<double, std::micro>(last - first).count();
+-            std::printf("SLOT %u %u %d 48 %u %u %.9f %.9f\n", block, slot, edit, arm.binding.main.count,
+-                        arm.binding.post.count, elapsed * 1000.0 / 48, host / 48);
++            check(hipStreamSynchronize(problem.stream));
++            std::printf("COUNT %u %u %d %u %u\n", block, slot, edit, arm.binding.main.count, arm.binding.post.count);
+@@ -508,2 +492,0 @@
+-    check(hipEventDestroy(end));
+-    check(hipEventDestroy(begin));

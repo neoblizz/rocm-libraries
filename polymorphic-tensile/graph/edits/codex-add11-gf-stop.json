@@ -1,0 +1,144 @@
+{
+  "acquisition": {
+    "failed_process": 301,
+    "missing": 158,
+    "planned": 458,
+    "scored": 0,
+    "sealed": 289,
+    "unsealed": 11
+  },
+  "cohort": "GF",
+  "deployment": false,
+  "disposition": "E47: incomplete, no inference from a prefix; no fresh code-and-shape-disjoint A20 key.",
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:POSTGSU->TIME"
+  ],
+  "evidence": {
+    "blind_gate": {
+      "checked_untimed_repeats": 12,
+      "chunks": 20,
+      "interruption_sha256": "adc13c8bfc352e02220f2a7f1112ebba0e3ebd211692a1366112643dc4abfec6",
+      "maximum_s": 13.762455779011361,
+      "median_s": 11.823410752491327,
+      "patterns": 2748,
+      "pin": "d5665843e91f5f1d93d780916453fc7dedd449bf",
+      "publication": "2026-12-17T22:02:59-08:00",
+      "receipt_sha256": "707459253c2c9547037037f3e93ec8b803172f369bb9241aafa44826fd8880e2",
+      "records": 229,
+      "registration": "2026-12-17T22:00:13-08:00",
+      "release": "478ec00a2436bb8c16b480246028fa0f6bcb4389",
+      "sealed_chunks_before_interruption": 18,
+      "seconds_to_push": 166.0,
+      "sha256": "a7948f447f5fe2308834e568346e7929b502157fb9db6a200e9cefb66e4b126d",
+      "total_s": 230.13897802092833
+    },
+    "components": "005e91a2c5be89b95a917c9b8f4bee101812ec43440e16f554e8583f931ae41e",
+    "contract": "notes/codex-add11.md:A17,A19,A20,A22",
+    "evaluator": "d6d904a49585763a3ca6f4cf0f6402b055fd7540",
+    "exclusion": {
+      "counts": {
+        "body": 4542,
+        "code": 4541,
+        "index": 6237,
+        "problem": 2652,
+        "symbol": 5631,
+        "uid": 6237
+      },
+      "directions": {
+        "GA2/auto/add": 193,
+        "GA2/auto/remove": 36
+      },
+      "history_sha256": "4ecdf98b71b7fd7015e38f053a86be36fb7fdde0e20f10c46cb3b43d25755256",
+      "hits": {
+        "body": 0,
+        "code": 0,
+        "index": 0,
+        "problem": 0,
+        "symbol": 0,
+        "uid": 0
+      },
+      "pilot": "16ac9587cf11d30e91bb9ed76bd3800e2504babd"
+    },
+    "hashes": {
+      "disjoint.json": "1ec9334883ddc4cac6a6e31beafeceb11f87b0f07434344ad817193fd4265de7",
+      "jobs.json": "f85423475312966900cf1276753df239f0c1bb3eeab0a8a6c5e15c3bd5e668e5",
+      "kernels.json": "6705d65e5e60b9dc22d47dae1e2a892d71057c996bb71a47ac9adbede91f14d3",
+      "packets.tsv": "b57b1d861e7660160fafeffe8960214adb9ea1a005328c26e84cac623607419c",
+      "plan.json": "1d3a4b2c45a2ee432cdfb3ef54c4cd2d28ba19e8a17d6b2fadeb37754fd9bf6e",
+      "screen.json": "fc3060b7c10cf92c253646d0f595d255d67e5b1efe116f3a045da81027cd854e"
+    },
+    "method": "tools/add11/g1_price.py:endpoint",
+    "pilot": "16ac9587cf11d30e91bb9ed76bd3800e2504babd",
+    "prices": "81712203437e1319906db9d205a858d599bb77f2",
+    "recovery": "120009d86b3a4fac2b078e13f712f47645b47d2b",
+    "replay": "tools/add11/g1_stop.py:run,boundary,coverage",
+    "stop": {
+      "artifacts": {
+        "continuation.json": "cd7f876786033c4995bc15d3eef284bed92da59b601c29dfe579578c5f672960",
+        "e42-before-first-gate.raw": "abb221f3a838e614384b037ebfc274d47525812778990805ebfdb9436ae9ae96",
+        "ledger/ledger.jsonl": "8626403f17840969dd4a118598e5a0b891b10aed48d0b9ef350d3a75d84e4dde",
+        "receipts.jsonl": "dd77f57c1529c56b2e707d8f7002206f6692c10369af6edfcf732618336bddbe",
+        "start.json": "e4828e99fd983a860f398706919fbdd83245307c97cf75f4e016a195cb5c6d97"
+      },
+      "case": "gf11-4e814be6e7e3df31",
+      "chunks": 25,
+      "command_sha256": "4afd408a4c754f3edeed16107c7360119c4db504b6dab7c34b60deb9bea7a723",
+      "commit": "120009d86b3a4fac2b078e13f712f47645b47d2b",
+      "disposition": "Stopped; no retry, no scoring of a prefix, no labels",
+      "phase": "repeat",
+      "raw_sha256": "a3680b6601c39b586ea892ad2bbaa58a7f72b62a64f73917b09aa8c5f188110e",
+      "remaining": 158,
+      "schema": "eval11/gf-stop/1",
+      "sealed": 289,
+      "stderr_bytes": 0,
+      "stdout_bytes": 0,
+      "unsealed": 11,
+      "unsealed_receipts_sha256": "0ef335e0d6a546ea5a0a6c7ddba7eef30a9a16b6b424e7b48d205d4ac8652b92"
+    },
+    "stop_sha256": "cfeee5ba4c593a8e566c1e119586aeababf9e2c218b9c3e921c6712cec55affd",
+    "supply_sha256": "3e5c829a133969eb6899aa802e10f3d377971baedd43beefbe8eb1a37ee57bc0",
+    "wire": "f7406fbec819fb47a822dafec4b5264cc78d9b09"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "protect both arms with USO1",
+    "replace automatic GSU by 1 if S splits, otherwise 2"
+  ],
+  "path": "GSU -> serialized parts and grid -> native tile rounds + native parallel reduction -> TIME",
+  "predicted_delta": {
+    "count": 229,
+    "field": "rows[case].delta_pct.gsu_strict.edit[0]",
+    "file": "graph/add11/gf-prices.json",
+    "sha256": "10dabac92f69b8e4b147fd28fb4e98e70793241fafbfbf401dbaab9eafad777b",
+    "units": "percent latency T vs S"
+  },
+  "primary": {
+    "GA2": [
+      "F0",
+      "zero"
+    ],
+    "draws": 10000,
+    "pass_rule": "upper < 0",
+    "seed": 11007
+  },
+  "regime": "gfx1201 automatic static GA2 strict USO1 ST, batch 1, 32 host units, 64 analytical CUs",
+  "replacement_screen": {
+    "both": 612,
+    "candidates": 2775,
+    "code_only": 2006,
+    "neither": 0,
+    "registered": 229,
+    "shape_only": 157
+  },
+  "schema": "add11/gf-stop/1",
+  "structural_changes": []
+}

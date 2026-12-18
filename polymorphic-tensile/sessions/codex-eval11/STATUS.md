@@ -83,6 +83,7 @@ Done:
 - E66 5b3d2a48bc8 pushed Dec 17 23:59:33 PST. E67 L9 jobs 5b2165ecf533, all 30 target comparisons empty.
 - D22a acknowledged: keep ≥50 GB free, fetch + merge 18690473d08, never rebase. E68 L12 E1.5 accepted, not registered.
 - E69 L9 gate 386dd08a5dd2 at 6226bc9e2a9. Blind1 pre-worker refusal, blind2 on free 4–5: 127 batches, 15,416 untimed checks.
+- E69 485902289c6 pushed 00:11:02. Merged 18690473d08 per D22a: 1,667 ledger rows, 88 freeze keys, exact unions verified.
 
 Next:
 - L9 xcov11 forecast, receipt and single HOLD. W only after D25c admission. Check L12 proofs.
@@ -92,10 +93,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:10:55-08:00
+Last-updated: 2026-12-18T00:12:02-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E69 L9 admitted. Forecast due Dec 18 00:44:33 PST. Single HOLD on publication, P7/D24.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
-E68 L12 after L9. D22a headroom and merge required.
+E68 L12 after L9. D22a headroom observed, base 18690473d08 merged.
