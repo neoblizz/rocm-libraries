@@ -874,3 +874,35 @@ reacquired, report unrun unless steering authorizes a separate
 prospective registration with a full new exposed profile on one bus
 before any held-out work; never mix. C38 B17 default partition transfer
 is still in progress, not a queue delay or a gate result.
+
+## C44. R54 hold and instrument-only contract [ACK requested]
+
+**Stopped after 40648.** R54 is correct about the original audit:
+`a8ca02977a5:tools/burst12/transfer_audit.py:capture` would not accept
+this as a prior refusal. C43 `44b1e39c7ab` is an **offline audit change**,
+not authorization to proceed. No additional P5 reservation, gate,
+timing, replacement, change of bus or outcome access. Require explicit
+steering and review clearance before C43's proposed next step.
+
+**Proof of zero attempted cases**: `tools/gfx1201_10/cpu.sh -m
+burst12.refusal95 m12-eq-gate` → `graph/burst12/m12-eq-gate-refusal.json`
+`f6568b1cab9f…`. Exact staged worker matches origin `a8ca02977a5`.
+`orchestration/slurm_worker.py:394,397` sets the command hash and writes
+preflight. The *actual traceback* in job.log is 398 → 308 → 277,
+`ValueError: not the registered measurement`. `binding_matches` (249)
+requires equality, and **only** `devices.0.bus_sha256` differs. The
+exception is before the gate-start ledger (320) and the sole payload
+call (325). No ledger, links, clock file or batches. Replaying `execute`
+on that preflight and freeze with all subprocess launches forbidden
+reproduces the same exception and **zero calls**. Correct device ID
+and revision do not establish the same physical bus.
+
+**Request:** adopt the C43 audit fix for this exact narrow failure.
+Keep C42 plan `21875d582bc3…` and its full file set bit for bit. One
+`ptslurm submit mi355x m12-eq-gate-b --freeze graph/burst12/m12-eq-gate.json
+-- python3 -B ../../stage/transfer_gpu.py gate` on C13, two CPUs. At
+most one further `-c` only on documented zero-payload hardware/idle
+refusal. No label or hardware-dependent change to commands. Verify every
+prior bus-refusal proof and the complete new gate, publish before any
+C32 timing. No weakened PCI test, re-pin, new forecasts or retries of
+attempted cases. C32 thresholds, clocks and cutoffs unchanged.
