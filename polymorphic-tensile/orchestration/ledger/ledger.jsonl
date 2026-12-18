@@ -198,3 +198,4 @@
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R2", "gate_commit": "749d0a976ef", "E_blind_gates": 4048, "E_timed_slots": 0, "gfx1201_contrasts": 1428, "smoke_tests": 751, "time": "2026-12-17T16:25:40.022499-08:00"}
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R3", "pressure": "eb724354855", "exposed_bodies": 442, "reproduced_intervals": 30, "draws": 10000, "enable": false, "time": "2026-12-17T16:26:53.367437-08:00"}
 {"session": "codex-review-11", "kind": "offline-audit", "check": "R4", "untimed_pilots": 90, "partial": true, "end_holder_exceptions": 3, "timed_clearance": false, "time": "2026-12-17T16:28:57.296010-08:00"}
+{"session": "codex-review-11", "kind": "offline-audit", "check": "R5", "contract": "3dbf6bfcbbd", "copies": 528, "packets": 2112, "replicas": 54, "time": "2026-12-17T16:31:27.303089-08:00"}

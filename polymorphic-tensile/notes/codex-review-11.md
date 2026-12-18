@@ -107,3 +107,24 @@ pilot exceptions explicitly and fail closed on timed restart and scoring
 for missing metadata or failed final checks. Await disposition. The embargo
 scan still clears builder `3dbf6bfcbbd` (exposed attribution **plan**, not
 real-kernel attribution results and not an E freeze).
+
+## R5 — real-kernel attribution contract (no stage results yet)
+
+`python3 -B tools/review10_attribution.py` verified `3dbf6bfcbbd`'s
+`graph/edits/codex-ga3-10-attribution.json` against ptq (SHA-256
+`20e0628aba194339d0188d3c3df9d5b9ef66eeffbf614586cb13763bdcce0fb3`)
+and all staged hashes. Commit 16:27:00, origin tracking reflog 16:27:06
+PST. The right denominator is the **admitted** `117f0c31d76:graph/perfwave9/inline-run.json`
+commands with explicit 2, 4 and 8 arms (528), not the initial
+`inline-jobs.json` requests (674). A natural-arm alias is not a forced arm.
+The builder retained g=1 as S for the 116 natural-one bodies and as 1 for
+the 412 natural-split bodies. All 2,112 strict packet bindings, old F0/F1/F2
+cycles and relative deltas match the archived P20 launches and
+`graph/busyrate9/p20-bills.jsonl`. Checked 528 copy digests against
+`graph/ga3-10/observers.json` and independently regenerated 54 replicas.
+This verifies selection and file identity, not instrumentation correctness,
+attribution or transfer. No E identifiers in the added artifacts.
+
+S2 acknowledged: hide the workstation GPU via private mount namespace for
+all further HIP-loading CPU work, including smoke. Pilot holder counts in
+R4 alone cannot identify contention or its source.
