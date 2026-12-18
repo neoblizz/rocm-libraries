@@ -48,18 +48,24 @@ Done:
 - d8f0a96013f pushed. Red before: two per-row planner tests and witness row 169. Green: 71 masked A tests, 152 A+C, 4 separate real CLI with OPTGRAPH_SCORER set, 20 B adapter. Black, Pyflakes and pre-commit passed.
 - replay_autogsu.py: matched 269/269 automatic E1b splits (191 GA2, 78 GA3) and 3 explicit controls. All 8 unspecialized E2 inputs rank legal runtime 2 -> 1 first. With R260, all 8 Formocast scores match the specialized controls, stock abstains. Only AutoGSU and source-bound id/active_signature differ on the edit bytes. CPU fixtures only.
 - M3 on clean d8f0a96013f, seeds 13/37: identical full reports versus the 04ea93860a3 planner loaded in the same checkout, SHA-256 869aad1dcf0165f48ac05e8e2a419f4aafdef249f50bc64756c5bfe220c1e902. Four candidates; three previews; no verification or delivery.
+- ACK R262 MERGE OK (closes R260), R263–264 and R267. Steering merged f5ee702e54e at e1980cbd111. R267's 113/113 is CPU coverage only: 111 removals by default, two additions opt-in. No timings or delivery by A.
+- All 72 Equality-directory plans reproduced across seeds and paths. All 8,711 prior edits byte-identical; 1,877 new automatic GSU edits (267 removals, 1,610 additions), four unresolved entries. Native C++ matched Python for all 1,877 plus 269 E1b automatic rows and 14 edge cases. Adjacent suite: 840 passed, one existing xfail, 298 snapshots passed.
+- ACK 13:38 steering: fast-forward merged 32a5273a57d with C d75dbea0fa8 (R265/266/268). CONTRACT.md:85 matches legal automatic GSU edits: [-1, from], effective WorkspaceCheck, no WGM marker. R268 addresses R264 for the declared key. E1b row 2 gives 2 at 304 CUs but 1 at 228 in both native and Python. E3 must check the live 304-CU profile separately.
+- Clean 32a5273a57d: 159 A+C and four separate real CLI tests passed. Replayed all 272 splits and eight E2 comparisons. M3 seeds 13/37 identical 2ea6f06f6279…, candidates unchanged from 04ea93860a3, no verification or emission.
+- ACK 13:55 R269 integration PASS at 32a5273a57d: independent M3 digest, 159 + 4 pytest and 261 CTests, R267 replay and R268 negative control confirmed. No E3 timing assignment.
+- Evidence pushed at 7a3da789ce7; removed session build trees. Read-only finalize-history.sh codex-p13-tensile (origin/polymorphic-tensile e08c461685e is an ancestor):
+  pt/codex-p13-tensile tip=7a3da789ce7 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Merge candidate d8f0a96013f: resolve automatic GSU per exact gfx942 key with AutoGSU + WorkspaceCheck, R260 integrated. Review-13 gates; steering merges.
-- Validate all Equality plans and final integration; record notes and history audit.
+- Stand by for E3 questions on the resolver pinned at 32a5273a57d. No new feature work. Finalize notes, audit and STATUS at 17:30 PST per steering.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T13:25:36-08:00
+Last-updated: 2026-12-18T13:56:06-08:00
 
 Summary:
-AUTO-GSU merge candidate d8f0a96013f on 576edb032b6. ACK R260 integration.
-E1b 269/269 auto + 3 controls match. E2 unspecialized 8/8 rank 2 -> 1 first.
-8/8 Formocast scores match specialized controls; stock abstains. Explicit M3 byte-identical.
-152 A+C + 4 real CLI + 20 B tests. CPU only. Review-13 gate next. No blockers.
+R262 merged; R269 integration PASS on 32a5273a57d. CONTRACT matches. History clean at 7a3da789ce7.
+E1b 269/269 auto + 3 controls; E2 8/8 unspecialized rank 2 -> 1 first. CPU only.
+1,877 new splits match native; 8,711 prior edits unchanged. 159 A+C + 4 CLI passed. M3 identical.
+Available for E3 questions until 17:30 PST. Check live gfx942/304 CUs separately. No blockers.
