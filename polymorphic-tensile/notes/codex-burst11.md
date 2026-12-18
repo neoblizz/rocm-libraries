@@ -1278,3 +1278,19 @@ reproduced the refusal, now passes with mismatched and duplicate negatives.
 32 masked runner tests passed with `PYTHONPATH=tools`; Ruff clean.
 No batch, worker, registration or W command change. 68905992 is the
 only unpinned MI300X submission so far. D21c 04:00 PST stop confirmed.
+
+## B39. W2 remaining command seal and E95 progress
+
+**W2.** B19 exact commands with `--freeze graph/burst11/w-counter-d21c.json`,
+SHA-256 `a06bfc6a8a0389036875b5f241bcff2c6812dab669765df331fcf8e117030bc7`.
+`tools/burst11/w_register.py:remaining` generated it again, compared
+against B19: **only** `worker_sha256` changed (B37). Still B8 only,
+exposed `ea`, `sq`, `size` in that order, no cache retry. No profiling
+until E95 acquisition complete. MI300X has priority when available.
+
+**E95.** 68905993, 68906001, 68906004 passed B34 through chunk 7.
+While preparing this separate counter freeze, uncommitted changes to
+the ptq registry correctly stopped `wh-repeat-04` locally before
+submission (`ptslurm:registration`, `ptq check-frozen`). Verified
+**no local or remote job directory** for that tag; no dispatch. The
+unchanged B34 command follows this push for the last 24 processes.
