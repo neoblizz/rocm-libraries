@@ -8,11 +8,13 @@ from math import isclose, log1p
 from pathlib import Path
 import sys
 
+import numpy as np
 from scipy.stats import spearmanr
 
 from review9_clock import blob, git, require, sha
 from review10_gate import batch, opening, same_arm
 from review10_pool import audit as pool_audit
+from review10_pressure import bootstrap
 from review10_score import check_group, measurement, primary_interval, resolutions
 
 
@@ -30,8 +32,11 @@ def publication(revision, panel, prefix, trace):
     frame = json.loads(plan)
     require(sha(plan) == release['plan_sha256'] and plan == blob(revision, prefix + 'plan.json') and
             frame['primary'] == release['primary'] and frame['secondary'] == release['secondary'], 'plan drift')
+    packets = 'packets.json' if panel == 'L15' else 'packets.tsv'
     require(sha(blob(receipt, prefix + 'jobs.json')) == start['jobs_sha256'] and
-            sha(blob(receipt, prefix + 'packets.tsv')) == release['packets_sha256'], 'timed packet drift')
+            sha(blob(receipt, prefix + packets)) == release['packets_sha256'], 'timed packet drift')
+    if panel == 'L15':
+        stream_release(receipt, prefix, release, raw)
     require(frame['forecasts'].keys() == release['peers'].keys() == start['prices'].keys(), 'peer set')
     if panel == 'GF':
         lower = datetime.fromtimestamp(trace['records'][0]['start_ns'] / 1e9).astimezone().isoformat()
@@ -43,6 +48,22 @@ def publication(revision, panel, prefix, trace):
     require(publication['revision'] == receipt and datetime.fromisoformat(publication['pushed']) <
             datetime.fromisoformat(lower), 'timing before receipt')
     return projections(revision, panel, prefix, trace, release, frame, lower, raw)
+
+
+def stream_release(receipt, prefix, release, raw):
+    registration = release['registration']
+    timeline = [registration['k4'], registration, registration['admission'], release['peers']['codex-sk11']]
+    for event, pin in zip(timeline, ['359f4dadf66', 'f647b5253a4', '08307130c5a', '64281460328'], strict=True):
+        require(event['revision'] == git('rev-parse', pin).decode().strip(), 'changed L15 pin')
+    for earlier, later in zip(timeline, timeline[1:]):
+        require(datetime.fromisoformat(earlier['pushed']) <= datetime.fromisoformat(later['committed']),
+                'L15 registration order')
+    frozen = json.loads(blob(receipt, 'orchestration/ledger/frozen.json'))
+    require(sha(raw) == frozen['polymorphic-tensile/' + prefix + 'release.json']['sha256'] and
+            all(sha(blob(receipt, name)) == value for name, value in release['staged'].items()), 'L15 snapshot')
+    for file in ('plan', 'jobs', 'packets', 'screen', 'gate'):
+        path = prefix + file + '.json'
+        require(blob(receipt, path) == blob('08307130c5a', path), 'changed L15 admission')
 
 
 def corrected(trace):
@@ -265,7 +286,43 @@ def pool(blueprint, blind, trace, prices):
     return first, repeats
 
 
+def stream_rows(start, prefix, frame, labels):
+    packets = json.loads(blob(start['commit'], prefix + 'packets.json'))
+    require(frame['primary'] == {'seed': 11015, 'draws': 10000, 'GA4': ['F0', 'zero']} and
+            frame['secondary'] == ['tree', 'parallel'] and len(labels) == 256, 'L15 design')
+    for row, label in zip(frame['rows'], labels, strict=True):
+        arms = [packets[row['id']][arm] for arm in 'ST']
+        require(label['gsu'] == [arm['gsu'] for arm in arms] == [0, 0] and
+                label['workspace_bytes'] == [arm['workspace'] for arm in arms] and
+                label['workspace_bytes'][0] > label['workspace_bytes'][1] == 0 and
+                label['launches'] == [len(arm['launches']) for arm in arms] == [1 + (row['kind'] == 'parallel'), 1]
+                and label['kind'] == row['noise_cell'] == row['kind'] and label['cell'] == 'GA4/' + row['kind']
+                and label['direction'] == 'GA4/workspace-removal', 'L15 edit')
+        yield dict(row, ga=4, natural=row['parts'], parts=1, noise_cell=label['cell'])
+
+
+def stream_bias(cases, resolved, prices, stats, seed, errors):
+    actual = np.array([resolved[case]['observed'] for case in cases])
+    forecast = np.array([prices[case]['F0'] for case in cases])
+    values = {'log': np.log1p(actual / 100) - np.log1p(forecast / 100), 'pp': actual - forecast}
+    samples = bootstrap(values, seed)
+    for unit, residual in values.items():
+        saved = stats['observed_minus_F0'][unit]
+        require(close(saved['median'], np.median(residual)) and
+                np.allclose(saved['interval95'], np.percentile(samples[unit], [2.5, 97.5]), rtol=0, atol=1e-10) and
+                [saved[key] for key in ('negative', 'ties', 'positive')] ==
+                [sum(residual < 0), sum(residual == 0), sum(residual > 0)], 'L15 signed bias')
+    contrast = stats['comparisons']['F0 minus zero']
+    point, lower, upper, _ = primary_interval(errors, 'F0', 'zero', seed)
+    require(np.allclose([contrast['difference'], *contrast['interval95']], [point, lower, upper], rtol=0, atol=1e-10),
+            'L15 contrast')
+    print('GA4', len(cases), 'contrast', point, lower, upper, 'bias', stats['observed_minus_F0']['log'],
+          'gains', stats['methods']['F0']['gains'])
+
+
 def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeats, start, prices):
+    if panel == 'L15':
+        frame = dict(frame, rows=list(stream_rows(start, prefix, frame, labels)))
     for row, label in zip(frame['rows'], labels, strict=True):
         case = row['id']
         require(case == label['case'] and all(row[key] == label[key] for key in
@@ -289,8 +346,11 @@ def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeat
             require(stats == dict(n=0, reason='untested: no supply'), 'unsupported cell')
             continue
         methods = set.intersection(*(set(prices[case]) for case in cases))
-        check_group(cases, resolved, prices, methods, stats, True)
-    for group, stats in report['summaries'].items():
+        errors = check_group(cases, resolved, prices, methods, stats, True)
+        if panel == 'L15':
+            stream_bias(cases, resolved, prices, stats, seed, errors)
+    summaries = {'GA4': report['population']} if panel == 'L15' else report['summaries']
+    for group, stats in summaries.items():
         cases = [row['id'] for row in frame['rows'] if 'GA' + str(row['ga']) == group]
         if not cases:
             require(stats == dict(n=0, reason='untested: no supply') and group not in report['primary'],
@@ -301,6 +361,8 @@ def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeat
         require(stats['n'] == len(cases) and count == stats['resolved'] and
                 close(count / len(cases), stats['resolved_fraction']), 'resolution')
         errors = check_group(cases, resolved, prices, stats['rank'], stats, False)
+        if panel == 'L15':
+            stream_bias(cases, resolved, prices, stats, seed, errors)
         for method, rank in stats['rank'].items():
             predicted = [log1p(prices[case][method] / 100) for case in cases]
             if min(len(set(predicted)), len(set(actual))) > 1:

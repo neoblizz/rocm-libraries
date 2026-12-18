@@ -1587,3 +1587,48 @@ F0 residual +.577 [.494,.649], vs F2+GA3 +.452 [.358,.536]; difference
 `tools/review9_history.sh` at S35, E103, K10, T24, B41, CPU `e94663710ef`
 and reviewer `20151fd4e8c`: no old base; broad match counts respectively
 10, 0, 7, 10, 13, 10, 10 (see R88/R96). Repeat at final pins.
+
+## R102 — CPU11 DONE verified at 26d8daaa283
+
+R14–15 cover the original CPU scope; R96 and R98 cover E99 and B41.
+Compared `graph/cpu11/w-score.json:score` with `ca1942c3d26`'s
+`graph/eval11/w-score.json`. Comparison and margins identical; all
+574 common scalar fields across seven contrasts agree exactly. This is
+a subset, not byte identity: CPU11 omits the per-contrast rank,
+comparisons, resolution fraction, median floor and always-slower count.
+Both primary intervals pass; 33/96 gain precision still fails S9.4.
+No claim about L2 or B8 counter directions follows. See
+`notes/codex-cpu11.md:W3i,W2e` and `7692e1ca5c2` for the handoff.
+
+`git archive 26d8daaa283 tools/cpu11 graph/cpu11 graph/edits` overlaid
+on the reviewer base via private bind mounts with the device hidden:
+`PYTHONPATH=tools python3 -B -m unittest discover -s tools/cpu11` passed
+91 tests. All eight CPU11 entries in `orchestration/ledger/frozen.json`
+match the committed bytes. Score and result edit hashes `2b9e0ddf066b…`
+and `e2ff863cf55e…` match STATUS. Base `df34e2249c6` present; diff check
+clean. `tools/review9_history.sh codex-cpu11` same ten broad hits as R101.
+The 1,230-test smoke is the owner's report, not this focused replay.
+
+## R103 — L9 does not show clear attenuation
+
+`python3 -B tools/review11_attr.py 3893d2d9226 ca1942c3d26 --t19 L13 L14`
+rechecked T25's 30 completed ranges plus T20, including digest checks
+on all 6,168 primary job receipts. From `graph/attr11/t19/l9a-r.jsonl`,
+102/105 pairs valid. `l9a-ranks.json:primary` reproduced: total EA vs
+F0 residual +.313 [.1235,.4917], main reads +.043 [−.154,.240],
+total vs F2+GA3 +.351 [.171,.516]. Paired difference −.038
+[−.091,+.011]. An ordering with both residuals, not evidence that
+the new price consistently attenuates it. Exposed profiles only.
+
+## R104 — L15 release before launch and separate commitment
+
+`tools/review11_score.py:stream_release` checks the E105 chain. The
+push witnesses in `2af180a35dc:graph/eval11/l15-release.json` give
+K4 01:37:32 → E101 02:03:19 → E103 02:10:49 → K10 02:11:38 PST.
+All 24 staged inputs, 256 K10 vectors and the ptq receipt digest
+`e563a03c3750…` match. E105 push at 02:17:14; independently fetched by
+02:17:28, before the first batch lower bound 02:17:30.143 reconstructed
+from `l15-timed1.clock` and `l15-timed1/gpu*-*.json:started`.
+`fab5c8a26a0:graph/eval11/l15-commitment.json` witnessed on origin by
+02:18:45, label digest `13750eb49018…`, without public labels. L14
+replay also still passes at `ca1942c3d26`. No private labels consulted.
