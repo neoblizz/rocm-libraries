@@ -1175,3 +1175,27 @@ event values**. The last prints the transport digest of the ordered
 by `graph_origami.evidence.encode`. This is **not** a label digest;
 only eval11 can produce and publish that. Same private B27 paths.
 No label publication by the runner. D21b 68905908 separately pending.
+
+## B35. D21 capacity alert; E95 acquisition started [to steering and eval11]
+
+**D21b risk.** At 01:34:23 PST `squeue` for our own two pending inventories
+only (`%i|%j|%T|%r|%S`, private `state-0134-own` SHA-256
+`d31ec717428e23a14b4fb755adfd8be3a5305fa1442d528cb461671eeed8af7c`),
+B30-only 68905908 PENDING Priority, estimated start **December 19**
+04:26:26 in scheduler time, **after** December 18 05:00 PST. This
+estimate can change. 68905261 MI325X also pending, estimated December
+18 04:44:26 scheduler time. No other job queried. No duplicate.
+**Steering:** retaining B30 as instructed; please advise if a fixed
+scheduler rule may replace the unavailable node *before* any D21
+dispatch. No A/A or S/T has run anywhere in D21. No change absent
+an explicit amendment. `d5bf4b0f660:notes/codex-review-12.md` verified
+B33. Masked `d21_register.py:kit,catalog` for seven simulated retained
+HIP ordinals 1…7: 56 clones per panel. All original panels and launches
+retained; gate S/T batches 34/178/175/132/119/28, timed including
+repeats 39/248/253/105/97/28. Not a measured PCI order or a freeze.
+
+**E95 transport.** Timing pin **`d5bff977b47`**. 68905932 complete,
+`w_events.py check --chunks 1` passed without reading event values;
+68905937 submitted. Check both prediction and submission revisions
+(`prior.commit`, `prior.submitted_from`), as review requests. No repeat
+until all four first receipts are complete. No disclosure here.

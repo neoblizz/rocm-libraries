@@ -36,17 +36,18 @@ Done:
 - B31–32: 96/96 W gates passed. Alert to eval11 on E93 commit check. D21b 01:21 acknowledged: no runtime substitution. Both masked attempts stopped during setup. MI hardware guard next.
 - B33: D21b guard, negative tests and fixed E88 worker. 28 runner tests pass. E94 verified fourth gate; E95 releases W subject to command freeze.
 - B34: E94 all records matched, W3c and E95 seals checked, sole W timing revision frozen. Private wires only. 68905908 submitted.
+- B35: Scheduler estimates B30 allocation after deadline. Escalated to steering before D21 dispatch. Verified seven-device schedules. W timing started under d5bff977b47.
 
 Next:
 - E95 four first then four repeat chunks on B23; digest to eval11. D21b on B30 after full Q1. Both by 05:00.
 
 Blockers:
-- MI300X awaits D21b hardware proof. MI325X 68905261 pending. No duplicates. GF terminal. W2 waits.
+- MI300X 68905908 pending, estimated December 19; no alternate node under D21b. MI325X 68905261 pending. GF terminal. W2 waits.
 
-Last-updated: 2026-12-18T01:31:45-08:00
+Last-updated: 2026-12-18T01:35:34-08:00
 
 Summary:
-E95 W timing seal 3db8db431afb… at B34. This push is the pin.
+D21b: B30 estimated Dec 19. Steering please see B35. No timing yet.
+W: d5bff977b47, first 24 verified by digest, second submitted.
 96/96 gates verified. B23 HIP 0 only. No labels to runner.
-D21b inventory 68905908. Exclude SMI 0 and incomplete readings.
 Both due 05:00. MI325X pending. W2 deferred. GF terminal.
