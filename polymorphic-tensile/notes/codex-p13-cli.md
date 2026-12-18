@@ -1266,3 +1266,29 @@ In the private workstation `~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight`
 copy, `sha256sum --quiet --check stage.sha256` and the same Python command
 with `--verify` and that digest reproduced the checks offline. No device
 or timing evidence is implied.
+
+### Attempt 2 admission, 14:44 PST [operations, not a verdict]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+R288 gated the original verifier `094ce0ee5a7` with the two F9 replacements
+and the `9c936dae366` sidecar. Steering relayed at 14:43:39. At 14:44:02
+rechecked the signed-off hashes, all 351 staged files and the F9 proof;
+then used `ptpool.sh nogpu` for `runtime/e3_run.py launch bundle
+e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a
+--steering-relayed-gate-ok`, one detached parent, eight `ptpool.sh run N`
+children, no replacement. `run/lane-*/guard.json:attempts,device`:
+0, 1, 2 and 5 each passed on the first probe and reported live gfx942/304.
+3 and 7 each got three ambiguous KFD responses. Lane 4 got an ambiguous
+response then an empty idle list; 6 got an empty idle list immediately.
+All four refused lanes stopped before a HIP query. None is a substitute
+for another lane's keys. The scheduled unit remains the 400-key sample.
+
+Steering's 14:47:28 read-only update established **no outside process**
+in the supporting samples. The minute sampler missed the refusal window.
+Later snapshots showed short-lived clients, including processes not
+attributable to a DRM device, and low nonzero utilization even on
+unassigned GPUs. A race with sibling startup or teardown is a hypothesis,
+not a diagnosis of those refusals. No probing changes or reruns. The
+200 positions on the four admitted lanes are a subset, not a claim of
+200 verified pairs. Keep the F2 eligibility minimum and both queue orders.
