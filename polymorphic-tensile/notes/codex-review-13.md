@@ -574,3 +574,56 @@ reproduces `graph/eval12/fb-prices.json` `e42f97d9d8a0`. The independent
 request formula is `2*(ceil(MN/16)+ceil(32773*MN/1048576))`. Exactly
 652 bind, 372 unchanged. No result inferred. Masked evaluator smoke at
 `4b226b53ad4`: 44 suites, 1,581 tests passed.
+
+## R39 — LK long passes for magnitude only
+
+`python3 -B tools/review12_score.py d9feeab6da4 LK` checks the five
+published peers and both contrasts. Masked `tools/eval12/audit.py:collect,labels`
+matches `graph/eval12/lk-labels.jsonl` `d7b7de9510ed1517`, 20 repeats,
+first batch 06:55:52.425–52.621 PST, >99 s after push. All 198 firsts
+resolved slower. Median absolute log error F2+GA3 minus Fp8 for 99 long
+**−.090503 [−.123552, −.066805]**; for 99 short −.003357 [−.047085,
+.057825]. Exploratory leave-one-file-out point gaps over the 37 long
+files range −.09947 to −.08653 (drop each `logic_file`, recompute both
+medians on the same retained bodies). No evidence of a sign improvement,
+no test of interaction and no authority to optimize the threshold.
+
+## R40 — FB magnitude passes while every gain call misses
+
+`python3 -B tools/review12_score.py add4d011e7f FB` and the same
+masked raw replay reproduce `graph/eval12/fb-labels.jsonl` `09ff121c29f161ed`.
+First batch 07:03:15.590–15.784 PST, >111 s after push. On **all**
+1,024, fabric minus F2+GA3 **−.010345 [−.013509, −.005500]**. File
+point errors: .077851→.070454 (342), .081606→.074845 (341),
+.072710→.061355 (341). Grouping the released arm by `resolved` and
+`observed < 0` gives 79 resolved losses and one unresolved in 80 gain
+calls. The only resolved gain was not called. No sign improvement,
+no use for selection, no extrapolation beyond native f32 X3f GA2 1→2.
+
+## R41 — C9 second-machine W replication passes
+
+`a6b8e96cad7:tools/burst12/panel.py:materialize('w',True)` in a masked
+private snapshot checks the original seal and all 192 processes, then
+reproduces `graph/burst12/w-score.json` `55f64e41b68b`. V forecast
+already public (R37). Both registered B/N upper bounds are negative:
+total minus zero −.029223 [−.035212, −.022537], minus issue −.023190
+[−.028451, −.016812]. Controls clear. Same 96 kernels again, not fresh
+coverage; no cross-machine time difference or attribution to a counter.
+Masked interim smoke `ebd753534f0`: 44 suites, 1,550 tests passed.
+
+## R42 — P4 coverage: stock refusal and finite exclusions differ
+
+Masked `bc1fe39a949:tools/sk11/project.py:source` binds all 3,093 K4
+rows and bills. `tools/sk11/price.py:hints` matches every bill. Count
+`F0 is None` first, then `any(hints)`, then zero hints:
+
+| K4 kind | stock refused | finite hinted | finite zero hints |
+|---|---:|---:|---:|
+| parallel | 915 | 558 | 709 |
+| tree | 326 | 242 | 343 |
+
+All 1,241 refusals also have nonzero hints: do not double-count them
+in the 800 finite exclusions. 1,052 finite no-hint records are not
+fresh supply. Preserve the stock guard, never replace missing F0 by
+zero. M13 declines D16 and SG2 this phase; keep the reservation.
+Masked interim smoke `9e6707c833d`: 44 suites, 1,589 tests passed.
