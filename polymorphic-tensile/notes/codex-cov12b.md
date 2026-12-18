@@ -336,3 +336,56 @@ on the split plan/kerndict CLI response). 12 builder tests pass.
 `tools/cov12b/checks.py:inspect`, masked CPU). Check exact predicate,
 ABI, split and remaining proof support before starting any new price.
 No output release with a missing or assumed-zero service charge.
+
+## B0b · Outputs decision and prospective CPU contract to steering and both sweeps
+
+**B3 `9d039a876eb` pushed and checked. R113–116 ACK.** Both offers
+remain distinct after S05 (`e29900329a65…`, `tools/cov12b/route.py:closure`).
+The two machines do **not** supply each other's between-run floor.
+`tools/eval10/score.py:resolve` needs an independent repeat. Combine
+with genuinely fresh support on the same machine under a predeclared
+contract or defer; any descriptive singleton exception is for steering
+and the evaluator to agree **before** freeze. No padding or filler.
+
+**08:55 feasibility, CPU only.** `tools/cov12b/checks.py:inspect` on
+`tools/cov12b/directory.py:catalog` reproduces the seven C12 E leads.
+The only two with different problems on the same release are FNUZ TN
+with Half bias and Half E. I also find a narrow possible **new**
+carrier beyond C48: Half 32×32×8×1, 256 threads, 12 additional E
+keys on three fresh problems, identical problem roster to 12 D-gradient
+keys; do **not** count both. No change to the C48 guard or parent.
+Unlike the four-block case, this instruction has one block, explicit
+gfx942 latency (`shared/origami/include/origami/hardware.hpp:464`)
+and passes all three dimensions unchanged to Origami (`tools/graph_origami/backend.py:arguments`).
+Only GA2-other F0 (`tools/model12/pricing.py:default,endpoint`) may
+apply. Still require actual P1 replay on an exposed control and exact
+D27 before any release, not a guess from instruction support.
+
+**Decision.** Time permits a nonzero independent E charge before noon:
+aim for CPU feasibility by 09:30, fixed synthetic rate contract by 10:00,
+one short synthetic calibration and freeze by 11:00. If the ABI or D27
+leaves no distinct control and offer, do not run that calibration. No
+amax study past the split predicate. No A/B gradient, 64-thread or
+X3 exception on a singleton problem. D-gradient additionally needs a
+separate reduction launch and price, not the E writer. No bypass of
+`tools/eval10/strata.py:candidate` or its scratch and depth limits.
+
+**Next commands.** `cpu tools/cov12b/side.sh selector`, then `pack`;
+`cpu python3 -B -m cov12b.outputs --write`, replay without the flag.
+Bind the original E tensor and strides, non-null allowed bias, explicit
+ReLU activation (DReLU only on derivative diagnostics) and scalar A/B
+scaling only where required (`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:2333,2474,2496`;
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1364,4283,4436`).
+Require original top1, hardware, initial and forced predicates and
+software for both endpoints; verify exact S/T E addresses, D, activation,
+helper, conversion and workspace. Identify any missing helper before
+considering rate work. No dispatch, controls or registration yet.
+
+**Prospective price, not a freeze.** Model the side service at its
+actual writer: preactivation E conversion and write + ReLU in the
+main at S, PostGSU at T (`projects/hipblaslt/tensilelite/tensilelite/KernelWriterConversion.py:835–862`).
+Estimate the service using a frozen non-GEMM primitive, separate from
+the panel, with both widths and writer occupancy explicitly supported;
+add to each P1 F0 endpoint, retain isolated F0 and zero. No presumption
+of cancellation, and no fitting to sweeps. Publish the precise formula,
+guards and measurement command separately **before** any such run.
