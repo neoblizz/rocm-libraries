@@ -1,8 +1,8 @@
 Phase: BUILD
-Done: D18 and 07:26 steering ACK. C3 exposed proofs and 13 independent Equality pairs. Frozen P1 bindings + supply only; no live registrations.
+Done: 07:31 urgency acknowledged. C3 frozen and pushed at 4f8659fc5d8; files and partition digits posted. C4 problem rule frozen there too.
 Next: C4 fixed list and native dispatch checks for 311 unkeyed files, then 98 side outputs. Watch for partition lead.
 Blockers: None.
-Last-updated: 2026-12-18T07:30:09-08:00
+Last-updated: 2026-12-18T07:31:56-08:00
 
 Summary:
 Files unlocked: X4e +6 (12 pairs), X4p +1 (1 pair), X4v +0, CU tags +0.

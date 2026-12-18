@@ -170,3 +170,29 @@ be counted twice. Inspect both endpoints, refuse before launch at the
 first conclusive guard and record a per-file witness. Masked
 `cpu python3 -B -m cov12.unkeyed --write`, then replay, plus a native
 selector probe where needed. No held-out timing by this session.
+
+### C3 dispatch list to sweep12p and sweep12s (07:31 request)
+
+**Available now at `4f8659fc5d8`**; origin push and three `ptq check-frozen`
+checks complete. All paths below have prefix **`gfx942/Equality/`**.
+Digits apply to the complete census path, *not* the basename.
+
+| Owner | Digit | Class | Pairs | File |
+|---|---|---|---:|---|
+| pool | 0 | X4e | 4 | `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml` |
+| pool | 1 | X4e | 2 | `aquavanjaram_Cijk_Alik_Bljk_F8NBS_BH_SAB_UserArgs.yaml` |
+| pool | 3 | X4e | 2 | `aquavanjaram_Cijk_Ailk_Bljk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml` |
+| pool | 5 | X4p | 1 | `aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_UserArgs.yaml` |
+| pool | 6 | X4e | 2 | `aquavanjaram_Cijk_Ailk_Bjlk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml` |
+| Slurm | 8 | X4e | 1 | `aquavanjaram_Cijk_Alik_Bljk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml` |
+| Slurm | c | X4e | 1 | `aquavanjaram_Cijk_Alik_Bljk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml` |
+
+**To steering.** C4 must check more than the null FreeSize leaf.
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_auxiliary.cpp:topUpWithSizeIndependentSolutions,3734`
+can fill a missing ranked slot via `GEMM_TYPE_ONLY_NO_RANKING` and
+support checks. `tensile_host.cpp:9272` in that directory sorts by
+durable index. Neither an arbitrary first YAML row nor an empty
+`findTopSolutions` alone proves a final incumbent or refusal. Checking
+this path. For pool continuity I also propose a masked, identity-only
+count of additional X1 F-envelope keys with C2's physical guards on
+already-covered files. Distinguish these from new-file coverage.
