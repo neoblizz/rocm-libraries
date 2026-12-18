@@ -408,3 +408,27 @@ helper profile and pressure model, and grids 304→608 fit the same
 resident cohort (occupancy 2). Thus F0=Fp=F1=F2=F2+M for this case;
 the common price need not be zero. No E change, no change to either
 primary, secondary, seed, exposure or gate.
+
+**S9 approved.** `tools/ga3_10/conditional.cpp:dispatched_latency` calls
+the same timestep × timesteps + launch + parallel helper expression as
+`596d61bbfae:shared/origami/src/origami/gemm.cpp:compute_total_latency`
+after ranking on the static gfx942 F32 path. It supplies that scalar
+at the single stock call site in the pinned `gemm_extensions.cpp`,
+in a private CPU translation unit. All cache, grid, schedule and clock
+work is the original native code. No installed source, selector, packet
+or launch changes. `tools/ga3_10/conditional.py:eligible,refusal,costs`
+require the registered F identity, both hints and a matching DBL_MAX
+from the stock, extension and clock builds. In the **conditional**
+row only, the stock slot is the post-filter analytical reference,
+not an accepted stock estimate. Metadata: `stock_refusals`,
+`strict_stock_bodies`, `rows[case].conditional,stock_refusal`, and
+`*-components.jsonl:arms[arm].stock_refusal,conditional` with hashes.
+
+`bash tools/ga3_10/blind.sh forecast --preflight` checked hints for
+all 638 cases. `--rehearse` reproduced the 366 exposed C contrasts.
+C has no GA2 F32, so `conditional.py:rehearse` also constructed 76
+synthetic GA2 batch controls from C F32 endpoints (128×128×4096,
+batch 3). At both clock settings, they reproduced all ordinary native
+prices exactly at B hint 0. With B hint 4 they returned finite
+conditional prices alongside sentinel refusals. These CPU checks
+do not evaluate either held-out panel. 24 tests and Ruff passed.

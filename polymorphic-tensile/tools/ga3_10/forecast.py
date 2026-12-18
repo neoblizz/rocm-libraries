@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 from busyrate9 import cohort, forecast_c, forecast_d, held, neighbors, predict, reduction
-from ga3_10 import frontier, replay, roster
+from ga3_10 import conditional, frontier, replay, roster
 from ga3_10.factorial import factorial
 from ga3_10.frame import OUT, TOOLS
 from graph_origami import backend, extensions
@@ -89,10 +89,15 @@ def reference(lane):
             if lane == 'stock':
                 cell, _ = forecast.graph_input(row, recipe, item, graph, revision)
                 control = backend.endpoint(recipe, cell)
-                require(control['cycles'] is not None and control['effective_su'] == 0, 'stock refused')
+                refused = control.get('refusal') == 'DBL_MAX' and control['cycles'] is None
+                require(control['effective_su'] == 0 and (refused if conditional.eligible(row, recipe)
+                                                        else control['cycles'] is not None), 'unexpected stock result')
                 endpoints[arm] = control
             else:
                 control = inputs['stock'][case][arm]
+                if control['cycles'] is None:
+                    endpoints[arm] = conditional.refusal(row, recipe, item, graph, control)
+                    continue
                 costs, flags, details = forecast.endpoint(row, recipe, item, graph, control)
                 endpoints[arm] = dict(base=costs, spec=control['input_sha256'], launch=details[2],
                                       flags=flags, stock_flags=control['launch']['flags'],
@@ -135,7 +140,10 @@ def protected(row, recipe, item, grid):
 def endpoint(row, recipe, item, graph, control, reason, refill, rehearsal):
     main = item['launches'][0]
     protected(row, recipe, item, control['launch']['grid'])
-    if reason:
+    if 'refusal' in control:
+        require(reason == 'batch' and not rehearsal, 'wrong refusal regime')
+        values, bill = conditional.costs(row, recipe, item, graph, control)
+    elif reason:
         require(row['ga'] == 2, 'unexpected service fallback')
         values, bill = native_post(row, recipe, item, graph, control)
     else:
@@ -144,12 +152,16 @@ def endpoint(row, recipe, item, graph, control, reason, refill, rehearsal):
     if rehearsal and row['ga'] == 2:
         native = factorial(*native_post(row, recipe, item, graph, control))
         require(native['F0'] == ladder['F0'] and native['Fp'] == ladder['Fp'], 'fallback changed native reduction')
+    if rehearsal and row['ga'] == 3 and row['cell']['dtype'] == 'f32':
+        conditional.rehearse(row, recipe, item, graph)
     term = frontier.price(ladder['F2'], row['tiles'], recipe['size']['CUOccupancy'], main['groups'],
                           item['gsu'], refill)
     cycles = [*values[:2], ladder['F0'], ladder['Fp'], ladder['F1'], ladder['F2'], term['total']]
     require(all(backend.valid_cost(value) for value in cycles), 'invalid endpoint')
     bill.update(refill=term, input_sha256=control['spec'], diagnostic=control['diagnostic'],
-                packet_sha256=[launch['sha'] for launch in item['launches']], misses=control['misses'])
+                packet_sha256=[launch['sha'] for launch in item['launches']])
+    if 'refusal' not in control:
+        bill['misses'] = control['misses']
     return cycles, bill
 
 
@@ -174,6 +186,11 @@ def priced(frame, images, reasons, parent, profile, rehearsal=False):
                             cycles=cycles, delta_pct={EDIT: dict(edit=delta)}, comparisons={EDIT: dict(edit='ST')},
                             ops={arm: item['ops'] for arm, item in arms.items()}, packets_sha256=sha(compact(arms)),
                             native_fallback=reasons.get(case))
+        refused = {arm: bill['stock_refusal'] for arm, bill in bills.items() if 'stock_refusal' in bill}
+        if refused:
+            require(conditional.eligible(row, recipe) and refused == conditional.REFUSAL
+                    and all(len(set(values[2:])) == 1 for values in cycles.values()), 'wrong conditional ladder')
+            result[case].update(stock_refusal=refused, conditional=True)
     require(len(result) == len(inputs), 'incomplete panel')
     return result, b''.join(details)
 
@@ -193,7 +210,10 @@ def rehearse(parent, profile):
                     'C endpoint drift')
         require([item['delta_pct'][EDIT]['edit'][index] for index in (0, 1, 2, 4, 5, 7)] ==
                 frozen['delta_pct'][EDIT]['edit'], 'C forecast drift')
-    print('exposed C power-of-two contrasts', len(result), Counter(row['ga'] for row in result.values()))
+    checks = 2 * sum(row['ga'] == 3 and row['dtype'] == 'f32' for row in result.values())
+    require(checks > 0, 'no F32 controls')
+    print('exposed C power-of-two contrasts', len(result), Counter(row['ga'] for row in result.values()),
+          'synthetic F32 batch controls', checks)
 
 
 def document(group, frame, images, proof, parent, profile):
@@ -204,16 +224,22 @@ def document(group, frame, images, proof, parent, profile):
     paths[NEW[group]] = 'F2 + ' + replay.PATH
     ops = [*parent['ops'], dict(op='cross clock and service inputs', name='Fp', structural_changes=[]), replay.OP]
     sources = {path.name: sha(path.read_bytes()) for path in (TOOLS / name for name in
-               ('forecast.py', 'roster.py', 'frontier.py', 'factorial.py', 'replay.py', 'blind.sh'))}
+               ('forecast.py', 'roster.py', 'frontier.py', 'factorial.py', 'replay.py', 'blind.sh',
+                'conditional.cpp', 'conditional.py'))}
+    refusals = {case: item['stock_refusal'] for case, item in rows.items() if item.get('conditional')}
+    require(refusals == ({conditional.CASE: conditional.REFUSAL} if group == 'F' else {}), 'changed stock support')
     result = dict(schema='ga3-10/held/1', tranche=group, plan=proof['plan'], plan_sha256=proof['plan_sha256'],
                   peer=roster.PEER, peer_sha256=proof['peer_sha256'], packets_sha256=proof['peer_sha256']['packets.tsv'],
                   decoder=roster.DECODER, disjoint_sha256=sha(roster.PROOF.read_bytes()), components_sha256=sha(components),
                   parent=forecast_d.PARENT, parent_sha256=forecast_d.PARENT_SHA, term=roster.TERM, adapter=sources,
                   methods=methods(group), primary=primary(group), key_secondary=primary(group, True),
+                  stock_refusals=refusals, strict_stock_bodies=len(rows) - len(refusals),
                   calibration_expectation=expectation(), arms={EDIT: 'ST'}, graph_paths=paths, ops=ops,
                   reference_ghz=2.1, units='100*(T-S)/S reference latency percent, positive slower; zero has no cycles',
                   fallback='Unsupported R17 helper identity/size or batch>1 retains native post (F1=F0, F2=Fp). '
-                           'No f32 pressure (Fp=F0, F2=F1). No substitutions or drops.',
+                           'No f32 pressure (Fp=F0, F2=F1). No substitutions or drops. For stock_refusals only, '
+                           'all nonzero methods including the stock slot are conditional on the recorded dispatch, '
+                           'after the NT ranking filter with unchanged hints. Report strict stock separately.',
                   refill=profile, rows=rows)
     for key in ('stock', 'ext', 'rate', 'native', 'graph_sha256', 'constants_sha256', 'sources', 'profiles'):
         result[key] = parent[key]
@@ -224,6 +250,8 @@ def record(documents):
     panels = {}
     for group, (document, _) in documents.items():
         panels[group] = dict(bodies=len(document['rows']), methods=document['methods'], primary=document['primary'],
+                             stock_refusals=document['stock_refusals'], strict_stock_bodies=document['strict_stock_bodies'],
+                             fallback=document['fallback'],
                              key_secondary=document['key_secondary'], graph_paths=document['graph_paths'],
                              plan_sha256=document['plan_sha256'], packets_sha256=document['packets_sha256'],
                              forecast_sha256=sha(compact(document)), components_sha256=document['components_sha256'],
@@ -271,6 +299,9 @@ def preflight():
     for group, (frame, images, evidence) in admitted().items():
         for row in frame['rows']:
             recipe = frame['kernels'][row['uid']]['recipe']
+            require(conditional.eligible(row, recipe) == (row['id'] == conditional.CASE) ==
+                    bool(backend.cache_hint(recipe['size'], 'A') or backend.cache_hint(recipe['size'], 'B')),
+                    'different cache-hint support')
             for item in images[row['id']].values():
                 cell, _ = forecast.graph_input(row, recipe, item, graph, predict.NATIVE)
                 launch, _ = extensions.resolved_launch(cell, recipe)

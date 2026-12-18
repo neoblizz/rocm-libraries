@@ -2,7 +2,7 @@
 
 import pytest
 
-from ga3_10 import forecast, roster
+from ga3_10 import conditional, forecast, roster
 from graph_origami.evidence import parse
 
 
@@ -51,3 +51,16 @@ def test_admission_keeps_unsupported_rows_and_identifies_all_inline_schedules():
     assert len(panels['F']['native_fallback']) == 50
     for group, (count, _, _) in roster.COUNTS.items():
         assert sum(panels[group]['cells'].values()) == count
+
+
+def test_only_the_exact_dispatched_batch_can_use_conditional_accounting():
+    frame = parse(roster.blob('graph/eval10/f-plan.json'))
+    eligible = [row for row in frame['rows'] if conditional.eligible(row, frame['kernels'][row['uid']]['recipe'])]
+    row, = eligible
+    recipe = frame['kernels'][row['uid']]['recipe']
+    assert row['id'] == conditional.CASE and conditional.REFUSAL == {'S': 'DBL_MAX', 'T': 'DBL_MAX'}
+    assert not conditional.eligible(dict(row, id='different'), recipe)
+    assert not conditional.eligible(row, dict(recipe, size=dict(recipe['size'], nonTemporalB=0)))
+    for stock in (dict(cycles=1.), dict(cycles=None, refusal='invalid_latency')):
+        with pytest.raises(ValueError, match='unregistered'):
+            conditional.refusal(row, recipe, None, None, stock)
