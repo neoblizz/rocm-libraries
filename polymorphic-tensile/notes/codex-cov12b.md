@@ -982,3 +982,34 @@ priority and snapshot guards; `odd_gate.py:main` → `eval10/gate.py:run_blind`
 live top1/BIND, workspace, exact pointer and packet identities, and
 8/8 complete gates, no pairs. Any veto stays excluded. No new file
 until proof and a separate supply freeze.
+
+## B9d · Public TN passed, to review and steering
+
+**8/8 untimed, no new file yet.** `f87a7e25c81` pushed 10:38:00 PST.
+`tools/cov12b/odd-live.sh stage 7`, `run 7`, `fetch 7` on the primary
+MI300X pool. One availability query stopped before opening any run
+logs. Verified lane free before dispatch; one batch, no retries, no
+pending frozen pool sweep at `37a09eb9eb3`. Both logs opened 10:41:28
+local (+208 s; at least 207 s allowing whole seconds, assuming redirects
+before dispatch). Raw pool check +166.250 s compared to local push
+**mixes clocks**. Local/pool/local bracket in `b9g-gate.json:clocks`
+puts that same check at +218.022–218.216 s local with stable offset,
+before launch. `odd_control.py:recheck` reproduced `a883d509fa21…`
+omitting only the registered file by SHA. Both problems disjoint also
+with prior offers reserved. Keep the TN control blocked.
+
+`cpu python3 -B -m cov12b.odd_replay` verifies six raw files in
+`graph/codex-cov12b/b9g-trace.json` (`28e16ab4e3c5…`) with
+`eval10/gate.py:audit_blind` and `cover11/coverage.py:check_gate`.
+`graph/codex-cov12b/b9g-gate.json` (`d738f587b60e…`) retains both
+metadata snapshots (M3000100, all eight 750 W, clocks), gfx942/304,
+HIP runtime and driver 70226015, nominal 2,100,000 kHz. D and dBias
+passed the committed all-element, exact, finite, poison/repeat and USO
+checks. **GENERAL combined digests differ** (S 3244648858, T 3244725660).
+Thus not across-split bitwise equality; not evidence identifying which
+output changed. This does not contradict the within-arm identical
+row/column requirement. No time labels or measured performance.
+
+Next: `cpu python3 -B -m cov12b.odd_supply --write` only after current
+joint closure including the control and all earlier offers. One NN
+nominee, digit b via S32. Original B4 negative stays sealed.

@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import pytest
 
-from cov12b import odd, odd_control as control, odd_live, odd_price, odd_scan, odd_service
+from cov12b import odd, odd_control as control, odd_live, odd_price, odd_replay, odd_scan, odd_service
 from eval12 import forecast
 from graph_origami.evidence import parse, sha
 
@@ -90,3 +90,17 @@ def test_frozen_tn_only_forecast_and_receipt():
         assert bill['longest_issued_k'] == longest and bill['main_store_bytes'] == main
         assert bill['helper_sector_bytes'] == helper
         assert item['cycles'][arm]['F0+B'] == item['cycles'][arm]['F0'] + bill['cycles']
+
+
+def test_exposed_full_oracle_is_not_a_cross_split_equality_claim():
+    files = parse(odd_replay.OUT.read_bytes())
+    record = parse(control.GATE.read_bytes())
+    odd_replay.verify(files, record)
+    row, = record['rows'].values()
+    assert row['gates']['S'][0] == row['gates']['T'][0]
+    assert row['gates']['S'][3] != row['gates']['T'][3]
+    row['gates']['S'][3][1] ^= 1
+    with pytest.raises(ValueError, match='wrong public gradient admission'):
+        odd_replay.verify(files, record)
+    with pytest.raises(ValueError, match='transcript mismatch'):
+        odd_replay.verify(dict(files, **{'gpu7-0000.out': ''}), record)
