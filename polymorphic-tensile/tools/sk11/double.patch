@@ -1,0 +1,166 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -20,0 +21 @@
++#include <thread>
+@@ -79 +80 @@
+-enum Format { HALF, BFLOAT, FLOAT };
++enum Format { FP64 };
+@@ -83,2 +84,2 @@
+-    require(token == "f16" || token == "bf16" || token == "f32", "type");
+-    return token == "f16" ? HALF : token == "bf16" ? BFLOAT : FLOAT;
++    require(token == "f64", "type");
++    return FP64;
+@@ -87 +88 @@
+-static hipDataType typeOf(Format type)
++static hipDataType typeOf(Format)
+@@ -89 +90 @@
+-    return type == HALF ? HIP_R_16F : type == BFLOAT ? HIP_R_16BF : HIP_R_32F;
++    return HIP_R_64F;
+@@ -92 +93 @@
+-__device__ static unsigned encode(float value, Format type)
++__device__ static uint64_t encode(double value, Format)
+@@ -94,9 +95 @@
+-    if(type == HALF)
+-    {
+-        const auto half = static_cast<_Float16>(value);
+-        return __builtin_bit_cast(uint16_t, half);
+-    }
+-    unsigned bits = __builtin_bit_cast(unsigned, value);
+-    if(type == FLOAT)
+-        return bits;
+-    return (bits + 0x7fff + ((bits >> 16) & 1)) >> 16;
++    return __builtin_bit_cast(uint64_t, value);
+@@ -105 +98 @@
+-__device__ static unsigned sample(unsigned value, Format type)
++__device__ static uint64_t sample(uint64_t value, Format)
+@@ -107,6 +100,5 @@
+-    value ^= value >> 16;
+-    value *= 0x7feb352dU;
+-    value ^= value >> 15;
+-    value *= 0x846ca68bU;
+-    value ^= value >> 16;
+-    return encode((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-4f, type);
++    value += 0x9e3779b97f4a7c15ULL;
++    value = (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9ULL;
++    value = (value ^ (value >> 27)) * 0x94d049bb133111ebULL;
++    value ^= value >> 31;
++    return (value & 0x800fffffffffffffULL) | ((1017 + ((value >> 52) & 15)) << 52);
+@@ -126 +118 @@
+-    unsigned value;
++    uint64_t value;
+@@ -130,2 +122,2 @@
+-        const float sign = !first && inner < (depth - exactCount) / 2 ? -1.f : 1.f;
+-        value = encode(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.f, type);
++        const double sign = !first && inner < (depth - exactCount) / 2 ? -1.0 : 1.0;
++        value = encode(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.0, type);
+@@ -135,4 +127 @@
+-    if(type == FLOAT)
+-        static_cast<unsigned*>(target)[pos] = value;
+-    else
+-        static_cast<uint16_t*>(target)[pos] = value;
++    static_cast<uint64_t*>(target)[pos] = value;
+@@ -141 +130 @@
+-__device__ static unsigned bitsAt(const void* data, Format type, unsigned pos)
++__device__ static uint64_t bitsAt(const void* data, Format, unsigned pos)
+@@ -143 +132 @@
+-    return type == FLOAT ? static_cast<const unsigned*>(data)[pos] : static_cast<const uint16_t*>(data)[pos];
++    return static_cast<const uint64_t*>(data)[pos];
+@@ -154,2 +143,2 @@
+-    const unsigned exponent = type == FLOAT ? 0x7f800000u : type == BFLOAT ? 0x7f80u : 0x7c00u;
+-    const auto expected = pattern == EXACT ? encode((1 + row % 7) * (1 + col % 5) * exactCount / 512.f, type)
++    constexpr uint64_t exponent = 0x7ff0000000000000ULL;
++    const auto expected = pattern == EXACT ? encode((1 + row % 7) * (1 + col % 5) * exactCount / 512.0, type)
+@@ -165 +154 @@
+-        if(value & (type == FLOAT ? 0x7fffffffu : 0x7fffu))
++        if(value & 0x7fffffffffffffffULL)
+@@ -167 +156 @@
+-        atomicXor(status + 1, (value ^ pos) * (pos + 1));
++        atomicXor(status + 1, unsigned(value ^ (value >> 32) ^ pos) * (pos + 1));
+@@ -191 +180 @@
+-    Buffer left, right, output, workspace, bias, previous, status;
++    Buffer left, right, output, workspace, previous, status;
+@@ -197,3 +186,2 @@
+-          inputType(inType), outputType(outType), left((inType == FLOAT ? 4ULL : 2ULL) * rows * depth),
+-          right((inType == FLOAT ? 4ULL : 2ULL) * cols * depth), output((outType == FLOAT ? 4ULL : 2ULL) * rows * cols),
+-          workspace(bytes), bias((outType == FLOAT ? 4ULL : 2ULL) * rows), previous(output.bytes), status(16)
++          inputType(inType), outputType(outType), left(8ULL * rows * depth), right(8ULL * cols * depth),
++          output(8ULL * rows * cols), workspace(256ULL << 20), previous(output.bytes), status(16)
+@@ -202 +190 @@
+-        check(hipMemset(bias.ptr, 0, bias.bytes));
++        require(bytes && depth <= 65536 && left.bytes + right.bytes + 2 * output.bytes <= (640ULL << 20), "budget");
+@@ -245 +233 @@
+-        require(post ? bytes == 128 : (bytes == 172 || bytes == 192), "packet length");
++        require(bytes == (post ? 104 : 184), "packet length");
+@@ -256 +243,0 @@
+-        address(post ? 24 : 112, problem.bias, 5);
+@@ -267,3 +254 @@
+-            address(72, config.space ? problem.workspace : problem.output, config.space ? 4 : 3);
+-            address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+-            if(bytes == 192)
++            if(!config.helper.groups)
+@@ -271,4 +256,3 @@
+-                address(140, problem.output, 3);
+-                require(raw[37] || raw[38], "missing synchronizer");
+-                packet[37] = 6;
+-                packet[38] = 0;
++                require(raw[16] || raw[17], "missing synchronizer");
++                packet[16] = 6;
++                packet[17] = 0;
+@@ -275,0 +260,4 @@
++            if(config.space)
++                address(112, problem.workspace, 4);
++            address(120, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
++            address(128, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+@@ -324 +312 @@
+-    float alpha = 1, beta = 0;
++    double alpha = 1, beta = 0;
+@@ -349,2 +337 @@
+-        const auto compute = problem.inputType == FLOAT ? HIPBLAS_COMPUTE_32F_FAST_TF32 : HIPBLAS_COMPUTE_32F;
+-        check(hipblasLtMatmulDescCreate(&desc, compute, HIP_R_32F));
++        check(hipblasLtMatmulDescCreate(&desc, HIPBLAS_COMPUTE_64F, HIP_R_64F));
+@@ -355,8 +341,0 @@
+-        if(problem.bias.ptr)
+-        {
+-            const auto epilogue = HIPBLASLT_EPILOGUE_BIAS;
+-            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE, &epilogue, sizeof(epilogue)));
+-            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &dest, sizeof(dest)));
+-            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_POINTER,
+-                                                 &problem.bias.ptr, sizeof(problem.bias.ptr)));
+-        }
+@@ -365 +344,3 @@
+-        uint64_t budget = 256ULL << 20;
++        require((config.arm == 'S' || config.arm == 'A' || config.arm == 'T') && config.mode == 1
++                    && config.mask == 3 && !config.parts && !config.mapping, "not stock USO1");
++        uint64_t budget = config.arm == 'T' ? 0 : problem.workspace.bytes;
+@@ -382,17 +363,6 @@
+-        if(config.arm == 'Q' || config.arm == 'W')
+-        {
+-            std::vector<int> indices{config.index};
+-            std::vector<hipblasLtMatmulHeuristicResult_t> replies;
+-            check(hipblaslt_ext::getAlgosFromIndex(handle, indices, replies));
+-            require(replies.size() == 1, "derived variant");
+-            result = replies.front();
+-            identity("EDIT");
+-        }
+-        else
+-        {
+-            int returned = 0;
+-            check(hipblasLtMatmulAlgoGetHeuristic(handle, desc, left, right, output, output, pref, 1, &result, &returned));
+-            require(returned == 1, "no top1");
+-            check(result.state);
+-            identity("PICK");
+-        }
++        int returned = 0;
++        check(hipblasLtMatmulAlgoGetHeuristic(handle, desc, left, right, output, output, pref, 1, &result, &returned));
++        require(returned == 1, "no top1");
++        check(result.state);
++        identity("PICK");
++        require(result.workspaceSize == config.space && config.space <= budget, "heuristic workspace");
+@@ -404,0 +375 @@
++        instance->setMaxWorkspaceBytes(budget);
+@@ -409,2 +380 @@
+-        require(bytes == config.space && bytes <= problem.workspace.bytes, "workspace");
+-        instance->setMaxWorkspaceBytes(bytes);
++        require(bytes == config.space && bytes <= budget && instance->getMaxWorkspaceBytes() == budget, "workspace");
+@@ -563,0 +534 @@
++                std::this_thread::sleep_for(std::chrono::milliseconds(5));

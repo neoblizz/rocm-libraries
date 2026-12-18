@@ -1,0 +1,35 @@
+{
+  "controls": {
+    "first_destinations": {
+      "s_mov_b32": 4,
+      "v_cmp_u_f32_e64": 32
+    },
+    "literal_sites": 158,
+    "open_sites": {},
+    "possible_uses": {},
+    "returns": 968,
+    "sha256": "ac3cdc0fb7b3f2fec5a0adad41531fe549061e06fad7f0a7eb38a97914ab26e3",
+    "sites": 4,
+    "sites_with_touches": 4,
+    "unknown_targets": 0
+  },
+  "controls_pin": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+  "paths_sha256": "e3dbd0b90af33cfc1ca8ff1383a1f8cb1dedd5fff86daab4195c18ef13266fd7",
+  "resolver_sha256": "06c45698f7a571eb79f2d5bf9387bac10d366503ed2b5a6afae85be081174b4f",
+  "roster": {
+    "first_destinations": {
+      "s_mov_b32": 439,
+      "v_cmp_u_f32_e64": 976
+    },
+    "literal_sites": 17422,
+    "open_sites": {},
+    "possible_uses": {},
+    "returns": 59924,
+    "sha256": "93960397ba48ab8c4fbdc85c261cb0776a0e1addcdbcabbf94920344d6e4f70b",
+    "sites": 439,
+    "sites_with_touches": 439,
+    "unknown_targets": 0
+  },
+  "scope": "First explicit s11 mention from join, all recognized PC targets and every return. Assumes this target set; not a proof of runtime PCs, implicit uses or retirement. No exclusions.",
+  "support_pin": "642b61c0efad62dd36332b87ec6eaf4a5894719f"
+}

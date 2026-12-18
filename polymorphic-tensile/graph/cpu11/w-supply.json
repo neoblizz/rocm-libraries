@@ -1,0 +1,335 @@
+{
+  "base": "9c3ef857160b532237060bf96ed282b2850b01e6",
+  "counts": {
+    "batch_or_degenerate": 6030,
+    "identity": 10503,
+    "not_stored_static_one": 24292,
+    "original": 39139,
+    "over_budget": 730,
+    "short": 15402
+  },
+  "inputs": {
+    "add11": "16ac9587cf11d30e91bb9ed76bd3800e2504babd",
+    "e22_sha256": "4ecdf98b71b7fd7015e38f053a86be36fb7fdde0e20f10c46cb3b43d25755256",
+    "eval11": "a49009750c2d2c3150b11fd3da7d05c752d3a731",
+    "masks": {
+      "E22": {
+        "counts": {
+          "body": 4542,
+          "code": 4541,
+          "index": 6237,
+          "problem": 2647,
+          "symbol": 5631,
+          "uid": 6237
+        },
+        "sha256": "4d438f958249ee5191ddceecbf4fae928bd72008a677d4e23cf6584237946047"
+      },
+      "G1": {
+        "counts": {
+          "body": 4542,
+          "code": 4541,
+          "index": 6237,
+          "problem": 2652,
+          "symbol": 5631,
+          "uid": 6237
+        },
+        "sha256": "e748c9ecab3febb27681d4c38e6d916256d764b1e02450fd252132a5ef72dfa4"
+      },
+      "reserve_GF": {
+        "counts": {
+          "body": 4883,
+          "code": 4882,
+          "index": 6619,
+          "problem": 3965,
+          "symbol": 5972,
+          "uid": 6619
+        },
+        "sha256": "af0787ac0465c6ad59cbd8b02202dbe5bd49c2e9d7f17b3c3d70a363aaa8cb1a"
+      }
+    },
+    "pilot_sha256": "b1142eba413c0799445113b2c54a7579946aa7e89d78fc6bf75b3e6c08c8eb78",
+    "supply_sha256": "3e5c829a133969eb6899aa802e10f3d377971baedd43beefbe8eb1a37ee57bc0"
+  },
+  "limits": {
+    "E22": {
+      "W": {
+        "multi": {
+          "codes": 86,
+          "keys": 187,
+          "matched": 60,
+          "pairs_sha256": "32f3851f2276528e817b4c928df0760a2f3054fd67c694a95e27d24818198b0d",
+          "problems": 96
+        },
+        "single": {
+          "codes": 473,
+          "keys": 1026,
+          "matched": 274,
+          "pairs_sha256": "7c65452fd4268a6ff9b518c2134b0edbae91cbadb3c75ade8439d6d29bfa3a0b",
+          "problems": 483
+        }
+      },
+      "original": {
+        "multi": {
+          "codes": 0,
+          "keys": 0,
+          "matched": 0,
+          "pairs_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "problems": 0
+        },
+        "single": {
+          "codes": 14,
+          "keys": 21,
+          "matched": 9,
+          "pairs_sha256": "985a1e8724293a18eacc37acea2ec238bc37d6b2227079298d6068995b9940c2",
+          "problems": 10
+        }
+      },
+      "short_only": {
+        "multi": {
+          "codes": 86,
+          "keys": 187,
+          "matched": 60,
+          "pairs_sha256": "32f3851f2276528e817b4c928df0760a2f3054fd67c694a95e27d24818198b0d",
+          "problems": 96
+        },
+        "single": {
+          "codes": 463,
+          "keys": 1005,
+          "matched": 267,
+          "pairs_sha256": "413e80e072da463a9ed76b4e2e59e498b05f7f30492e47974753cd0401003a35",
+          "problems": 473
+        }
+      },
+      "uncapped": {
+        "multi": {
+          "codes": 89,
+          "keys": 191,
+          "matched": 62,
+          "pairs_sha256": "ac8484ad6eef7574b9c5d1e33c174e6ae42da562fc9f33666be29b686b584340",
+          "problems": 99
+        },
+        "single": {
+          "codes": 473,
+          "keys": 1026,
+          "matched": 274,
+          "pairs_sha256": "7c65452fd4268a6ff9b518c2134b0edbae91cbadb3c75ade8439d6d29bfa3a0b",
+          "problems": 483
+        }
+      }
+    },
+    "G1": {
+      "W": {
+        "multi": {
+          "codes": 86,
+          "keys": 185,
+          "matched": 60,
+          "pairs_sha256": "eb78d3ee287bb0f7d723b0f087e54c3363f2f070262095740c0c41f653c03c83",
+          "problems": 95
+        },
+        "single": {
+          "codes": 473,
+          "keys": 1026,
+          "matched": 274,
+          "pairs_sha256": "7c65452fd4268a6ff9b518c2134b0edbae91cbadb3c75ade8439d6d29bfa3a0b",
+          "problems": 483
+        }
+      },
+      "original": {
+        "multi": {
+          "codes": 0,
+          "keys": 0,
+          "matched": 0,
+          "pairs_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "problems": 0
+        },
+        "single": {
+          "codes": 14,
+          "keys": 21,
+          "matched": 9,
+          "pairs_sha256": "985a1e8724293a18eacc37acea2ec238bc37d6b2227079298d6068995b9940c2",
+          "problems": 10
+        }
+      },
+      "short_only": {
+        "multi": {
+          "codes": 86,
+          "keys": 185,
+          "matched": 60,
+          "pairs_sha256": "eb78d3ee287bb0f7d723b0f087e54c3363f2f070262095740c0c41f653c03c83",
+          "problems": 95
+        },
+        "single": {
+          "codes": 463,
+          "keys": 1005,
+          "matched": 267,
+          "pairs_sha256": "413e80e072da463a9ed76b4e2e59e498b05f7f30492e47974753cd0401003a35",
+          "problems": 473
+        }
+      },
+      "uncapped": {
+        "multi": {
+          "codes": 89,
+          "keys": 189,
+          "matched": 62,
+          "pairs_sha256": "034bf1ddc6b9beb4670fe1175eb5b4bfa4e596b8ed7d94bb086b0b2197e34bc8",
+          "problems": 98
+        },
+        "single": {
+          "codes": 473,
+          "keys": 1026,
+          "matched": 274,
+          "pairs_sha256": "7c65452fd4268a6ff9b518c2134b0edbae91cbadb3c75ade8439d6d29bfa3a0b",
+          "problems": 483
+        }
+      }
+    },
+    "reserve_GF": {
+      "W": {
+        "multi": {
+          "codes": 63,
+          "keys": 129,
+          "matched": 43,
+          "pairs_sha256": "47cebd6df33cbb8c6562e7c8c70d2981bbc87be7f80d6d68173d1211359e37c0",
+          "problems": 64
+        },
+        "single": {
+          "codes": 464,
+          "keys": 997,
+          "matched": 266,
+          "pairs_sha256": "59eccce1de53c7030e366652727cb9f17404d4fa3d3c49c4a87f28b0928a0bba",
+          "problems": 479
+        }
+      },
+      "original": {
+        "multi": {
+          "codes": 0,
+          "keys": 0,
+          "matched": 0,
+          "pairs_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "problems": 0
+        },
+        "single": {
+          "codes": 14,
+          "keys": 17,
+          "matched": 8,
+          "pairs_sha256": "624195d5cb70e31bc47d7d563eee072ee70b77188854ae559769e494db6369b4",
+          "problems": 9
+        }
+      },
+      "short_only": {
+        "multi": {
+          "codes": 63,
+          "keys": 129,
+          "matched": 43,
+          "pairs_sha256": "47cebd6df33cbb8c6562e7c8c70d2981bbc87be7f80d6d68173d1211359e37c0",
+          "problems": 64
+        },
+        "single": {
+          "codes": 454,
+          "keys": 980,
+          "matched": 260,
+          "pairs_sha256": "c4305d2fd8331a122382a94b8c50e3902a4b7e7d93548c00d3947799659f5626",
+          "problems": 470
+        }
+      },
+      "uncapped": {
+        "multi": {
+          "codes": 66,
+          "keys": 133,
+          "matched": 45,
+          "pairs_sha256": "a1159d88dfd8080a7358149494604e00cc467caedd2e2e0eba182c43482b6b0c",
+          "problems": 67
+        },
+        "single": {
+          "codes": 464,
+          "keys": 997,
+          "matched": 266,
+          "pairs_sha256": "59eccce1de53c7030e366652727cb9f17404d4fa3d3c49c4a87f28b0928a0bba",
+          "problems": 479
+        }
+      }
+    }
+  },
+  "minimum": 96,
+  "outside": {
+    "EqualityMatching": {
+      "keys": 203,
+      "tables": 40,
+      "unverified": {
+        "Half": {
+          "multi": {
+            "codes": 24,
+            "keys": 52,
+            "matched": 24,
+            "pairs_sha256": "f1befbb4fb51ede1ab964217ffa18ae6492b6e8ccf384adef594401c9a0cae1a",
+            "problems": 52
+          },
+          "single": {
+            "codes": 0,
+            "keys": 0,
+            "matched": 0,
+            "pairs_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "problems": 0
+          }
+        },
+        "all": {
+          "multi": {
+            "codes": 24,
+            "keys": 52,
+            "matched": 24,
+            "pairs_sha256": "f1befbb4fb51ede1ab964217ffa18ae6492b6e8ccf384adef594401c9a0cae1a",
+            "problems": 52
+          },
+          "single": {
+            "codes": 0,
+            "keys": 0,
+            "matched": 0,
+            "pairs_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "problems": 0
+          }
+        }
+      }
+    },
+    "GridBasedMatching": {
+      "keys": 153805,
+      "tables": 30,
+      "unverified": {
+        "Int8": {
+          "multi": {
+            "codes": 35,
+            "keys": 112,
+            "matched": 34,
+            "pairs_sha256": "42862f650d0d557cefe79e09c3ad22ff7ffdcf6d8e0fed603718000e959d44da",
+            "problems": 43
+          },
+          "single": {
+            "codes": 53,
+            "keys": 87,
+            "matched": 37,
+            "pairs_sha256": "12c9450c17d1cd6b904e53ea76975a8058d92f7a01237273ec90d9cb829b0e93",
+            "problems": 37
+          }
+        },
+        "all": {
+          "multi": {
+            "codes": 35,
+            "keys": 112,
+            "matched": 34,
+            "pairs_sha256": "42862f650d0d557cefe79e09c3ad22ff7ffdcf6d8e0fed603718000e959d44da",
+            "problems": 43
+          },
+          "single": {
+            "codes": 53,
+            "keys": 87,
+            "matched": 37,
+            "pairs_sha256": "12c9450c17d1cd6b904e53ea76975a8058d92f7a01237273ec90d9cb829b0e93",
+            "problems": 37
+          }
+        }
+      }
+    }
+  },
+  "release_identity_sha256": "9cfac29ea37bb5bbe9c568f5f8794b99980f43635ba7af96bea86b4bcd81e40b",
+  "schema": "cpu11/W0/1",
+  "status": "Structural supply only. Independent maxima, not registration or launch evidence."
+}

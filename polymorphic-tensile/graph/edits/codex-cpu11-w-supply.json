@@ -1,0 +1,11 @@
+{
+  "session": "codex-cpu11",
+  "edit_ops": ["set(WorkGroupMapping=1)", "add_node(ShadowIdentity)", "rewire(WGMPositive,LogicalTile,ShadowIdentity)"],
+  "nodes": ["WorkGroupMapping", "WGMPositive", "ShadowIdentity", "LogicalTile", "SETUP_ISSUE", "SHARED_OPERAND_REUSE", "TIME"],
+  "edges": ["WorkGroupMapping -> WGMPositive -> SETUP_ISSUE -> TIME", "WorkGroupMapping -> LogicalTile -> SHARED_OPERAND_REUSE -> TIME", "ShadowIdentity -> LogicalTile (intervention only)"],
+  "regime": {"arch": "gfx1201", "assignment": "StaticGrid", "batch": 1, "GSU": 1, "LSU": 1, "v3": true, "minimum_disjoint_pairs": 96},
+  "predicted_delta": {"path": "WorkGroupMapping -> Origami stock endpoints (unchanged bill)", "stock_cycles": 0, "shadow_cycles": null},
+  "measured_delta": null,
+  "evidence": {"path": "graph/cpu11/w-supply.json", "sha256": "a29afa5dbdcbd367ba0b7aa0a9a829cdd21aaf218f682a2b4efeb1c41ba77ae2", "contract": "741ad03b52a", "implementation": "48baee8a6f5"},
+  "disposition": {"multi": "refuse: 62 pre-GF pairs even uncapped, 43 after reservation within budget", "single": "266 structural pairs after reservation, not yet registered", "enable": false}
+}

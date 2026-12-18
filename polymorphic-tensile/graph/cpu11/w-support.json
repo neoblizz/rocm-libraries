@@ -1,0 +1,323 @@
+{
+  "capacity": {
+    "W": {
+      "codes": 397,
+      "keys": 837,
+      "matched": 236,
+      "pairs_sha256": "bb34cef336c0d4365b2a8c99a0f9beb8d6bbcf9586ff98f8137f68045cc8887a",
+      "problems": 365
+    },
+    "original": {
+      "codes": 14,
+      "keys": 17,
+      "matched": 8,
+      "pairs_sha256": "624195d5cb70e31bc47d7d563eee072ee70b77188854ae559769e494db6369b4",
+      "problems": 9
+    },
+    "short_only": {
+      "codes": 387,
+      "keys": 820,
+      "matched": 230,
+      "pairs_sha256": "397b120222ee17449d8b96aec9f0fbf49aa088611c9632231395ebf9bc00bf2a",
+      "problems": 356
+    }
+  },
+  "contract": "509a089fb0b560da4cc41838a70c89cb0faca4d5",
+  "exposed": {
+    "ids": [
+      "s000",
+      "s001",
+      "s002",
+      "s003"
+    ],
+    "images": {
+      "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+        "bytes": 30484728,
+        "native": "73fa48ec55fb9707d7eac972ef280a244b518285bc3c8f83afdcc3e6319d044a",
+        "shadow": "3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23",
+        "sites": 1
+      },
+      "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+        "bytes": 32427344,
+        "native": "34161dae14d93c665195e5f00ba7f0ece93df516a5d55940f802c9c7abe91127",
+        "shadow": "558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b",
+        "sites": 1
+      },
+      "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+        "bytes": 26502992,
+        "native": "c572f4a91e55fdd89adb049075e333ebe0ec8bfdb1bcc4dff6cb23124e6d2f71",
+        "shadow": "b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f",
+        "sites": 1
+      },
+      "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+        "bytes": 22684672,
+        "native": "ad783a141638a27f78216898ce273a40050e6592d50b23a8a55ee78e9798d46f",
+        "shadow": "2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816",
+        "sites": 1
+      }
+    },
+    "proofs": {
+      "3381": {
+        "address": 8768768,
+        "code": "770b21cfb81bb65d6c39f6ec67a178f80f74a8b19904db71d3a2a54bf52cfcbd",
+        "deaths": [
+          3852,
+          6052,
+          6060
+        ],
+        "decode": 3068,
+        "image": "b7f081dbfb654a42798c9407b7e149f457bbc5b5a90c951e96bd8872040a752f",
+        "instrumented": "c64522a9f3e3ae98172b10371f80875a5dbf4595e2022ae62bbaf58fd6923ec7",
+        "join": 3796,
+        "length": 149504,
+        "offset": 8764672,
+        "uses": [
+          16,
+          180,
+          192,
+          3056
+        ],
+        "valu_slots": 33,
+        "window": "5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa"
+      },
+      "5097": {
+        "address": 21179904,
+        "code": "59db32bb68deddb8b4b6d802269f038d75e4985a8d6aea8b52d09609e54ba125",
+        "deaths": [
+          3788,
+          6068,
+          6076
+        ],
+        "decode": 2996,
+        "image": "3e1f205fba0ddebdc1158f5b516724267b1a279c2f56897ec3de2b2f12e70c23",
+        "instrumented": "80ad469a53197b9f30b7713235e4d5601f4b251c8cd5d5d985acbd45b121c059",
+        "join": 3724,
+        "length": 54784,
+        "offset": 21175808,
+        "uses": [
+          16,
+          180,
+          192,
+          2984
+        ],
+        "valu_slots": 33,
+        "window": "5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa"
+      },
+      "10967": {
+        "address": 10637056,
+        "code": "e6b2e5c967ce432744825dee8b049b70e9945588595d6f75a950d44f84186ae2",
+        "deaths": [
+          3828,
+          6020,
+          6028
+        ],
+        "decode": 3044,
+        "image": "2b7bf37cf94cd7ce8fb091d1f304691add8477157f8eabafd7d5ceafce98b816",
+        "instrumented": "264cff08f67683291decee97562900538a116b8478c67bde365b35088cd05e31",
+        "join": 3772,
+        "length": 93440,
+        "offset": 10632960,
+        "uses": [
+          16,
+          172,
+          184,
+          3032
+        ],
+        "valu_slots": 33,
+        "window": "5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa"
+      },
+      "11719": {
+        "address": 13206272,
+        "code": "d0dfa48d797084e8bbfb52a67628975a942f6f40312a0580cff3d88e47143b4f",
+        "deaths": [
+          3480,
+          6248,
+          6256
+        ],
+        "decode": 2740,
+        "image": "558d134c7615f58f72606d11709e5fbdea324321397f3ca323215db3ab5b7a5b",
+        "instrumented": "ee136b6271fcc582d811911345efe4419227ea6641e6a4ee8855eec7816e4654",
+        "join": 3468,
+        "length": 51712,
+        "offset": 13202176,
+        "uses": [
+          16,
+          180,
+          192,
+          2728
+        ],
+        "valu_slots": 33,
+        "window": "5a635471deab10598fe755ff4c93c64551297aa85b4f604e4fd13bcaee6b9caa"
+      }
+    }
+  },
+  "gf": {
+    "included": 229,
+    "revision": "2c607a49e9f25f64f6cb9abfcc62708bcddfb6b0",
+    "sha256": "1d3a4b2c45a2ee432cdfb3ef54c4cd2d28ba19e8a17d6b2fadeb37754fd9bf6e"
+  },
+  "images": {
+    "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 30484728,
+      "native": "73fa48ec55fb9707d7eac972ef280a244b518285bc3c8f83afdcc3e6319d044a",
+      "shadow": "9790452508f5ccac962e8d68471aef64469baaae7b3c2a397d3984924cb52ed3",
+      "sites": 51
+    },
+    "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 29567552,
+      "native": "e17f0fb62b108a3e2b39e9f77ca676192e78cb0a5cad06e1b8772c3c297d352f",
+      "shadow": "d2955cd34cc68dd32366df61f2231a924fb930d338407f5ccedc3a500bc0a846",
+      "sites": 53
+    },
+    "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 32429552,
+      "native": "3581a32a2dd145148e377ece9e6a8f17a2405aa093840a9b3dea9de09d2066fb",
+      "shadow": "401325966cec83f2e16a4c031de6310f4424e320aa504d4331e3d86707211c5b",
+      "sites": 32
+    },
+    "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 32427344,
+      "native": "34161dae14d93c665195e5f00ba7f0ece93df516a5d55940f802c9c7abe91127",
+      "shadow": "7146299350a6332706f9d66c1da04122ace55902c0962644a91a77d08b54e338",
+      "sites": 31
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 26502992,
+      "native": "c572f4a91e55fdd89adb049075e333ebe0ec8bfdb1bcc4dff6cb23124e6d2f71",
+      "shadow": "693723334d212d5f1b3d06d5ab61f83b8b245ea8f276bfd363eb4333728a6c1a",
+      "sites": 22
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 22537136,
+      "native": "6e2c5542268f13a7b30ca58ce3931081e89285ae8cd8790c63f268169260366a",
+      "shadow": "457ad6e2a9fb676eaa8577915a9acdcde825b0231963830731454855c8331b10",
+      "sites": 56
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 23606616,
+      "native": "3d03af10954151a4a211e44ee78dd3af78d863aee4e10fde005400d895048b43",
+      "shadow": "90770e1471debdf990c4f24e2a374d9731795595ba86ddf6d6e165ade3f18276",
+      "sites": 22
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 22684672,
+      "native": "ad783a141638a27f78216898ce273a40050e6592d50b23a8a55ee78e9798d46f",
+      "shadow": "beb2088f6fe82a750ce836f10bc187b5c6a0bcb9fd665490a52793104855e913",
+      "sites": 52
+    },
+    "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 61624224,
+      "native": "974b835029e4c1a24a0c7f5b6e25fa5d320b53246d7a676e36616d477a95e1ee",
+      "shadow": "501357debce70934edeaf8e2999496f845dfd1e94546bce2ebada368e4fc64a5",
+      "sites": 43
+    },
+    "gfx1201_Cijk_Alik_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 43519528,
+      "native": "483fd24f96834d7dc64ee9c7c531f4e149d237f0c8a07ada210217ab13a503c6",
+      "shadow": "3faccfb3d91213e7136b65c69a9b5356757e62469b40e02abd0eca4dd766b2d0",
+      "sites": 38
+    },
+    "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "bytes": 43519000,
+      "native": "0e7830a78ff714e3e9021ed66e71f08e0410b335504ff953264809b787b1360b",
+      "shadow": "18a3ae72370f5e8d711245e6036e4e45b1b5701ee1d210bd18f91c0a264ab07c",
+      "sites": 39
+    }
+  },
+  "lengths": {
+    "accepted": 439,
+    "keys": 997,
+    "refused": 71
+  },
+  "masks": {
+    "counts": {
+      "body": 4883,
+      "code": 4882,
+      "index": 6619,
+      "problem": 3965,
+      "symbol": 5972,
+      "uid": 6619
+    },
+    "sha256": "af0787ac0465c6ad59cbd8b02202dbe5bd49c2e9d7f17b3c3d70a363aaa8cb1a"
+  },
+  "paths_sha256": "e3dbd0b90af33cfc1ca8ff1383a1f8cb1dedd5fff86daab4195c18ef13266fd7",
+  "reasons": {
+    "unregistered WGM window": 71
+  },
+  "refused": {
+    "3740": "unregistered WGM window",
+    "3807": "unregistered WGM window",
+    "3811": "unregistered WGM window",
+    "3815": "unregistered WGM window",
+    "3847": "unregistered WGM window",
+    "3849": "unregistered WGM window",
+    "3867": "unregistered WGM window",
+    "3868": "unregistered WGM window",
+    "3869": "unregistered WGM window",
+    "3870": "unregistered WGM window",
+    "3873": "unregistered WGM window",
+    "3875": "unregistered WGM window",
+    "3876": "unregistered WGM window",
+    "3878": "unregistered WGM window",
+    "3879": "unregistered WGM window",
+    "3880": "unregistered WGM window",
+    "3882": "unregistered WGM window",
+    "3883": "unregistered WGM window",
+    "3885": "unregistered WGM window",
+    "3886": "unregistered WGM window",
+    "3888": "unregistered WGM window",
+    "3889": "unregistered WGM window",
+    "3894": "unregistered WGM window",
+    "4087": "unregistered WGM window",
+    "4343": "unregistered WGM window",
+    "4352": "unregistered WGM window",
+    "4353": "unregistered WGM window",
+    "4356": "unregistered WGM window",
+    "4381": "unregistered WGM window",
+    "4384": "unregistered WGM window",
+    "4812": "unregistered WGM window",
+    "4824": "unregistered WGM window",
+    "4827": "unregistered WGM window",
+    "4828": "unregistered WGM window",
+    "4834": "unregistered WGM window",
+    "4841": "unregistered WGM window",
+    "4852": "unregistered WGM window",
+    "4872": "unregistered WGM window",
+    "4883": "unregistered WGM window",
+    "5296": "unregistered WGM window",
+    "5321": "unregistered WGM window",
+    "5332": "unregistered WGM window",
+    "5355": "unregistered WGM window",
+    "5364": "unregistered WGM window",
+    "5373": "unregistered WGM window",
+    "6073": "unregistered WGM window",
+    "6340": "unregistered WGM window",
+    "10824": "unregistered WGM window",
+    "10833": "unregistered WGM window",
+    "10837": "unregistered WGM window",
+    "10862": "unregistered WGM window",
+    "10865": "unregistered WGM window",
+    "11293": "unregistered WGM window",
+    "11301": "unregistered WGM window",
+    "11303": "unregistered WGM window",
+    "11305": "unregistered WGM window",
+    "11310": "unregistered WGM window",
+    "11317": "unregistered WGM window",
+    "11360": "unregistered WGM window",
+    "11370": "unregistered WGM window",
+    "11397": "unregistered WGM window",
+    "11522": "unregistered WGM window",
+    "11756": "unregistered WGM window",
+    "11781": "unregistered WGM window",
+    "11792": "unregistered WGM window",
+    "11795": "unregistered WGM window",
+    "11815": "unregistered WGM window",
+    "11824": "unregistered WGM window",
+    "11833": "unregistered WGM window",
+    "12533": "unregistered WGM window",
+    "12800": "unregistered WGM window"
+  },
+  "roster_sha256": "387014c59dd59ac7b4e9118d4e73c7644d85f61415b40fa785992581a735ae33",
+  "schema": "cpu11/W1/1",
+  "status": "Offline linked windows only. No live admissions or registrations."
+}
