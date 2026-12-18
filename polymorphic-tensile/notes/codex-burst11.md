@@ -14,7 +14,7 @@ later steering supersedes the early plans. Paths below are relative to
 | Profiler | B5 raw availability, B11 ordered dispatch join, B41/B45–47 all four groups **refused**; wave geometry matched | Only SQ_WAVES gave a positive count. Establish working events before using this SDK/node for cache, traffic or VALU attribution. |
 | HIP 7.1 builds | B3–7 pinned userspace and two host libraries; B16–17 seven probe variants, six exact packet replays; B27–28 eleven exact W image reconstructions | Build on compute. Use the original, index-preserving release files, not generated stand-ins. Recheck runtime link maps, serialized launch and image hashes. |
 | gfx942 coverage | B5 scheduler census, B30 eight 304-CU SPX/NPS1 cards at 750 W, B38 failed MI325X startup | No native small-CU witness from these jobs. Hardware admission, packet parity and complete S/T replication are separate checks. |
-| Second-machine D21 | `graph/edits/codex-burst11-d21.json` names the original forecasts; B15–18, B33, B36–37 give the amended commands and guard | Require same-node gate → A/A → S/T, complete panels only. Keep the original primary and supplementary stricter resolution distinct. |
+| Second-machine D21 | **Not run**: D21c request cancelled unallocated at the 04:00 cutoff (B50). `graph/edits/codex-burst11-d21.json` names the original forecasts. | For a future registration use B15–18, B33, B36–37: same-node gate → A/A → S/T, complete panels only. Keep the original primary and supplementary stricter resolution distinct. |
 
 **Runner.** `orchestration/bin/ptslurm:options,registration,submit,status,main`
 and `orchestration/slurm_worker.py:inventory,binding,check_freeze,execute`
@@ -1594,3 +1594,32 @@ inventories and refusals, not just B48. The **only** open ID is
 An estimate is not a start. At 04:00 cancel **only** if this exact
 owner, ID, tag and pending state still match and there are no batch
 markers. A qualifying allocation before then binds the B36 protocol.
+
+## B50. D21c stop at 04:00 PST [final receipt to steering, review and eval11]
+
+**D21 not run: no MI300X capacity on the second cluster within phase 11.**
+On December 18, 2026 at 04:00:01 PST the only live submission, 68905992,
+was still PENDING. Checked exact owner, `pt-inventory-300c` name, job ID
+and no `started`/`result` markers; cancelled with all three Slurm
+filters and `--state=PENDING`. Accounting end **04:00:02 PST**. No
+allocation, no hardware witness to retry, no further submission. Verified
+the queue entry was gone and no batch markers, log or receipt existed.
+
+**Accounting.** Private `jobs/inventory-300c/{cancel-accounting,cancel-recheck}`
+match byte for byte, SHA-256
+`9dec2d993e897a7f6f15d9de54614c53d5a5e220372ad1995248efb643b1b00c`.
+`sacct -XnP` limited to our owner, ID and name, columns
+`JobID,JobName,State,ExitCode,Elapsed,Submit,Start,End`. The initial
+one-line check refused: **two** records for the same submission. Both
+have `Start=None`, elapsed 00:00:00. One FAILED 1:0 record ends at
+submission (04:43:00 scheduler time); the CANCELLED 0:0 record ends
+at 07:00:02 scheduler time. Neither represents a device observation.
+
+**Scope.** No `d21-*` panel job or Slurm ledger entry. No gate, A/A
+floor, S/T label, resolution count, score or comparison to the pool.
+`graph/edits/codex-burst11-d21.json:acquisition` distinguishes packet
+parity (8,587) from measured bodies (0); `measured_delta` remains null.
+This stop is about the D21c window, not an assertion of no hardware:
+B30 recorded an earlier refused MI300X inventory. B38 remains the only
+MI325X attempt. **All 53 IDs closed**: 31 exit 0, 17 exit 1, two
+failed startups and three cancellations. No workload left in the queue.

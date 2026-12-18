@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Read spec and owner contracts. No previous tracked session state. Acknowledge S13 (22:22 PST) and cpu11 W2 at b5f12350806.
@@ -51,17 +51,18 @@ Done:
 - B47: Size group 68906367 silent. W2 complete, 24,320 joined GEMMs; no score for any group. All public per-stream digests reproduced.
 - B48: R129 W2 confirmed. All 21 ledgered jobs matched accounting and private proofs. Max allocation 160 s; queue median 4 s, max 1,733 s. History precheck clean at d8e51062dae.
 - B49: R142 verified B48. Reconciled all 53 submission IDs; only 68905992 open at 03:38 PST. No D21 payload.
+- B50: D21c 68905992 cancelled PENDING at the 04:00 stop. Both accounting rows show no start; no D21 panel job. All 53 IDs closed and graph updated. Acknowledge 04:01 heartbeat; merge 982f77d61bf next.
 
 Next:
-- D21c first qualifying MI300X, 04:00 allocation cutoff and 05:00 receipts. Then final graph, evidence and history checks.
+- Verify the final graph, gate, base and history. Publish the final status.
 
 Blockers:
-- MI300X D21c 68905992 needs a qualifying inventory. No MI325X CU inventory this phase. GF terminal.
+- None open. D21c stopped for capacity, MI325X inventory failed and W2 groups were refused as evidence. GF terminal per D23.
 
-Last-updated: 2026-12-18T03:39:48-08:00
+Last-updated: 2026-12-18T04:03:30-08:00
 
 Summary:
-D21c unpinned 68905992 pending at 03:38. All 52 other jobs closed.
+D21c not run: no MI300X capacity within phase 11. Cancelled 68905992 pending. All jobs closed.
 MI325X 68905261 failed without a batch receipt. No CU inventory.
 W transport B40 independently matched. Eval11 owns E98/E99. B48 all receipts verified.
-04:00 MI stop; receipts due 05:00. B47 W2 done: only waves live, no contrasts.
+W2 closed: only waves live, no contrasts. Final checks next.
