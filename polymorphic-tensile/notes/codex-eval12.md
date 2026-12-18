@@ -593,3 +593,27 @@ the independent 2²² check's −29.04% miss, no adjustment. LK gate from
 `006887bff4a` running, next LK timed after full forecast, then FB once
 its builder publishes. `tools/eval12/long.py:select,draw` implements E19;
 no S call until that entire gate passes and is on origin.
+
+## E21. LK full live parent gate · no S bill yet
+
+**Steering/review-13**: R27–28 acknowledged. E6 commands with LK/lk
+from `006887bff4a`. **All 2,000** admitted, 148 batches, no repeats,
+no timed slots, all parent exclusions retained. `graph/eval12/lk-gate.json`
+**a8a21da30db5…**. After this push, E19 S-only command followed by
+`mask python3 -B -m eval12.long draw --write`; commit that draw before
+any T bill. `tools/eval12/test_decisions.py` covers zero clipping,
+strict bounds, parent order and K2 launch and endpoint checks, 38
+focused tests total. Full gate replay precedes each price. K2 sealed,
+not revealed. Next timed chunk LK after the D13 margin.
+
+**Optional exposed instrument contract offered to steering (D4).**
+If approved, after LK/FB: phase-11 L3 all 2,000 first passes, same
+commands, hardware, original GPU assignments, no new rows or repeats,
+separate `ptq` tranche and fresh HOLD. Frozen ST predictions unchanged;
+the instrument null is zero change in ln(T/S). Reuse T36's analysis:
+signed median and median absolute between-window log change, each with
+10,000 paired body percentile draws in plan order (12007), report both
+directions separately too. Exposed, not coverage or new model evidence;
+no label or score changes and no inference on other windows. Command
+would be `tools/eval12/transfer.sh launch timed DR 1` only after a
+dedicated sealed receipt, D13 and explicit ACK.

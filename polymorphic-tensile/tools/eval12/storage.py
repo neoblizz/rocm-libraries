@@ -6,7 +6,7 @@ from collections import Counter
 
 from eval10 import panel, strata
 from eval12 import census, preflight
-from eval12.history import DATA, history, path
+from eval12.history import history, path
 from graph_origami.evidence import parse, require, sha, verified
 from perfwave9 import inline
 from perfwave9.panel import compact, save

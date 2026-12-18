@@ -16,8 +16,9 @@ def edit_file(group):
 
 
 def inputs(group):
+    extra = [path(group, name) for name in ('s-only.json', 'draw.json')] if group == 'LK' else []
     return [file for file in pool.files(group) if file.parent == pool.OUT] + [
-        path(group, 'gate.json'), path(group, 'prices.json')]
+        path(group, 'gate.json'), path(group, 'prices.json'), *extra]
 
 
 def graph(record, measured=None):
@@ -64,6 +65,10 @@ def project(group, row, item, job):
     elif group == 'ST':
         require((row['ga'], row['natural'], row['parts']) == (2, 1, 2) and item['default'] == 'F0'
                 and row['wire'] in ('x3s', 'x4m'), 'wrong ST-F endpoint')
+    elif group == 'LK':
+        require((row['ga'], row['natural'], row['parts']) == (3, 1, 2) and item['default'] == 'Fp8' and
+                item['long_ga3'] is (row['stratum'] == 'long'), 'wrong LK endpoint')
+        result['Fp8'] = full['Fp8']
     else:
         raise ValueError('unregistered panel')
     return result
@@ -81,12 +86,22 @@ def contract(group):
     else:
         builder = forecast.provenance(witnesses['builder'])
         contract_terms = plan.CONTRACTS[group]
+    frame = parse(verified(path(group, 'plan.json'), 'HEAD'))
+    if group == 'LK':
+        from eval12 import long
+
+        screen = parse(verified(path(group, 's-only.json'), 'HEAD'))
+        frame, _ = long.inputs(screen)
+        require(data['s_only_sha256'] == sha(compact(screen)) and data['draw_sha256'] ==
+                sha(verified(path(group, 'draw.json'), witnesses['draw']['revision'])) and
+                all(data['rows'][case]['cycles']['S']['F0'] == screen['rows'][case]['s_f0_cycles'] for case in data['rows']),
+                'LK S screen changed')
     require(data['builder'] == builder and not data['s_only'] and
             data['panel'] == group and data['jobs_sha256'] == sha(compact(config)) and
             data['gate_sha256'] == sha(verified(path(group, 'gate.json'), 'HEAD')) and
             data['packets_sha256'] == config['packets_sha256'] and data['plan_sha256'] == config['plan_sha256'] and
-            data['rows'].keys() == config['jobs'].keys(), 'different inputs or missing forecasts')
-    frame = parse(verified(path(group, 'plan.json'), 'HEAD'))
+            data['rows'].keys() == {row['id'] for row in frame['rows']} <= config['jobs'].keys(),
+            'different inputs or missing forecasts')
     require(frame['contract'] == contract_terms and len(frame['rows']) == len(data['rows']), 'changed contract')
     rows = {}
     if group == 'K2':
@@ -128,7 +143,7 @@ def check(group, pin):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=['SG', 'ST', 'K2'])
+    parser.add_argument('group', choices=['SG', 'ST', 'K2', 'LK'])
     parser.add_argument('--issue', action='store_true')
     args = parser.parse_args()
     group = args.group

@@ -18,6 +18,12 @@ from perfwave9.worker import LEDGER, PTQ, ROOT, committed, digest, output, requi
 
 
 def config_for(group, config):
+    if group == 'LK':
+        choice = gate.read(path(group, 'draw.json'))
+        jobs = {case: config['jobs'][case] for case in choice['cases']}
+        require(choice['parent_sha256'] == config['plan_sha256'] and len(jobs) == len(choice['cases']) and
+                set(choice['replicate']) <= jobs.keys(), 'changed LK subset')
+        return dict(config, jobs=jobs, replicate=choice['replicate'])
     if group != 'ST':
         return config
     jobs = {case: dict(job, forced_gpu=job['timed_gpu']) for case, job in config['jobs'].items()}
@@ -30,7 +36,7 @@ def check(group):
     freeze = path(group, 'release.json')
     output(PTQ, 'check-frozen', freeze)
     receipt = gate.read(freeze)
-    config = pool.checked(group)
+    config = config_for(group, pool.checked(group))
     for name, expected in receipt['inputs'].items():
         file = ROOT / name
         committed(file)
@@ -45,7 +51,7 @@ def check(group):
             and published['committed'] == output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD')
             and proof['seal']['branch'] == OWN and proof['sha256'] == digest(freeze), 'different publication')
     require(not path(group, 'commitment.json').exists() and not path(group, 'labels.jsonl').exists(), 'already run')
-    return config_for(group, config), proof
+    return config, proof
 
 
 def stage(group, folder):

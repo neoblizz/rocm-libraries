@@ -8,6 +8,7 @@ from eval10 import census, panel, timed
 from eval11 import coverage as prior, registry
 from eval12 import release
 from eval12.history import BASE, OUT, path
+from eval12.long import selected_frame
 from graph_origami.evidence import ROOT, parse, require, sha, unique, verified
 from perfwave9.panel import compact, save, uid_number
 
@@ -51,7 +52,7 @@ def measured(name, event):
                   **{key: trace['windows'][key] for key in ('samples', 'suite_s', 'including_locks_s', 'ptq',
                                                             'idle_pct', 'mean_busy_pct', 'offset_s', 'uncertainty_s')})
     frame = parse(verified(path(name, 'plan.json'), 'HEAD'))
-    return frame, labels, dict(score_sha256=sha(raw), pool=sample)
+    return selected_frame(frame), labels, dict(score_sha256=sha(raw), pool=sample)
 
 
 def counts(rows):

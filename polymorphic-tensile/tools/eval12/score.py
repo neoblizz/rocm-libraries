@@ -12,6 +12,7 @@ from eval10 import score
 from eval11.score import intervals
 from eval12 import audit, release
 from eval12.history import path
+from eval12.long import selected_frame
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
 from perfwave9.worker import PTQ
@@ -113,7 +114,7 @@ def load(group):
         label['predicted_pct'] = receipt['rows'][label['case']]
     meta = dict(windows=evidence['windows'], before=evidence['start']['before'], after=evidence['end']['after'],
                 device=evidence['device'], missed_pool_samples=evidence['end']['missed_pool_samples'])
-    return parse(artifacts['plan.json']), labels, source, receipt, meta
+    return selected_frame(parse(artifacts['plan.json'])), labels, source, receipt, meta
 
 
 def evaluate(frame, labels):
@@ -150,6 +151,10 @@ def evaluate(frame, labels):
                 for label in labels), 'wrong K2 launches')
         primary = magnitude(summary['parallel'], 'both', 'helper-only')
         secondary = dict(signed_log_observed_minus_predicted=signed_residuals(labels, seed))
+    elif group == 'LK':
+        require(len(panels['long']) == len(panels['short']) > 0, 'unbalanced LK')
+        primary = magnitude(summary['long'], 'F2+GA3', 'Fp8')
+        secondary = magnitude(summary['short'], 'F2+GA3', 'Fp8')
     else:
         raise ValueError('no registered contrast')
     return dict(schema='eval12/score/1', panel=group, seed=seed, draws=10000, order='plan', methods=frame['contract'],

@@ -92,6 +92,10 @@ def labels(group, evidence):
         require(all(row['kind'] == 'parallel' for row in frame['rows']) and len(frame['rows']) == 32,
                 'not K2 parallel')
         frame = dict(frame, cohort='L15')
+    elif group == 'LK':
+        from eval12.long import selected_frame
+
+        frame = selected_frame(frame, parse(verified(path(group, 'draw.json'), pin)))
     return prior.labels(frame, evidence, jobs)
 
 

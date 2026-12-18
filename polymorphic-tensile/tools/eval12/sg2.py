@@ -6,7 +6,7 @@ from collections import Counter, defaultdict, deque
 
 from eval12 import preflight, screen
 from eval12.history import DATA, check, digest, history, path
-from graph_origami.evidence import parse, require, sha, verified
+from graph_origami.evidence import require, sha, verified
 from perfwave9.panel import compact, save, uid_number
 from sk11 import fresh
 
