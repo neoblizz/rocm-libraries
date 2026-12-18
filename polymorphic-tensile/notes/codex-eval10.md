@@ -2,12 +2,14 @@
 
 Paths below are relative to `polymorphic-tensile/` unless they start with `projects/` or `shared/`.
 
-**E/F/G readout, December 17, 2026.** Keep the incumbent split. E and F
-failed their prespecified magnitude tests (E12, E14). On 500 fresh GA3
-incumbents G confirmed the pressure clock with native reduction: median
-absolute log error fell from .19578 to .13440 (E18). Only 5 of its 14
-predicted wins were resolved wins. No method qualified in any cell.
-See E19–E22 for the refill test, decision tables, noise, cost and replay.
+**Verdict, December 17, 2026. Keep the incumbent split.** E and F
+failed their prespecified magnitude tests (E12, E14). G confirmed a
+different weight, pressure clock with native reduction (Fp), on 500
+fresh GA3 incumbents: median absolute log error fell from .19578 to
+.13440 (E18). On 1,000 further incumbents L confirmed the magnitude
+gain, .18555 → .14911, but only 8/37 predicted wins resolved as wins.
+No method qualified in any cell. See E19–E22 for the earlier decisions,
+E23–E29 for library coverage and E30–E31 for L's results and limits.
 
 ## E1. Contract before launch, December 17, 2026 [decision]
 
@@ -1072,3 +1074,140 @@ use **264.307 s**, 3,167/20,648 zero (**15.34% idle**); no pooling labels.
 | `graph/eval10/l-labels.jsonl` | `abb2c235c5f2603e7880e91722199dba3edf755b3bb2a3bc6b2046cf9f88858e` |
 | `graph/eval10/l-score.json` | `ee7b151ec39f98d2ad9521801db3dbe903b58c690818df22a1596789f5472009` |
 | `graph/edits/codex-eval10-l.json` | `e58b0575208d150d68a3955eec37f547624a3fb2103d5cb9587b376887c4493a` |
+
+## E31. L decision tables and scope [measured unless noted]
+
+`ed5c4b14b41:graph/eval10/l-score.json:summaries.all.methods`, same
+definitions as E20. Strict stock is present on every row. The best
+rank correlation does not identify the best magnitude forecast.
+
+| Arm | Error | ρ | Signs | Gains | >2 floors |
+|---|---:|---:|---:|---:|---:|
+| stock | .44855 | — | 0/983 | — | — |
+| ext | .20673 | .7736 | 951/983 | 7/34 | 6/25 |
+| F0 | .18555 | .7866 | 952/983 | 7/33 | 6/26 |
+| Fp | .14911 | .8088 | 950/983 | 8/37 | 7/29 |
+| F1 | .28401 | .4971 | 920/983 | 1/53 | 0/42 |
+| F2 | .26273 | .5366 | 921/983 | 1/52 | 0/42 |
+| F2+GA3 | .23563 | .6476 | 921/983 | 1/52 | 0/42 |
+| Fp+M | .17039 | .8196 | 950/983 | 8/37 | 7/29 |
+| zero | .44855 | — | 0/983 | — | — |
+
+**Decision cells** (`l-score.json:cells.*`). The only arm/cell pairs
+reaching 20 predicted gains were F1, F2 and F2+GA3 on GA3 additions.
+They achieved 0/48, 0/47 and 0/47 respectively. No threshold crossing
+even on the most promising Fp cell (GA3 removals, 8/19, 7/16 strong).
+
+| Cell | n | Median measured Δ % | Fp signs | Fp gains | Always slower signs | Max calls | S9.4 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| GA2 1 → 2 | 57 | +67.36 | 51/57 | 0/6 | 57/57 | 6 | No |
+| GA2 g → 1 | 0 | — | — | — | — | 0 | No data |
+| GA3 1 → 2 | 650 | +69.05 | 637/642 | 0/12 | 642/642 | 48 | No |
+| GA3 g → 1 | 293 | +39.20 | 262/284 | 8/19 | 264/284 | 19 | No |
+
+**Refill caveat.** The overall Fp+M loss hides an opposite secondary on
+the 57 GA2 additions (native service). Adding M to Fp there changes
+median error by −.06997 [−.12320, −.00236]; on the 37 movers, −.05326
+[−.14266, −.00342]. On GA3 additions those numbers are +.03826
+[+.02597, +.04925] and +.05278 [+.03420, +.06678] (437 movers).
+Adding M to F2 on all GA2 additions gives −.01729 [−.04464, +.01666];
+on all GA3 additions −.06621 [−.08230, −.05093]. These unadjusted
+secondaries are not a rule to swap methods by label. In particular,
+the 57 GA2 edits are **all resolved slowdowns**. See
+`l-score.json:cells.*.{key_secondary,composition_secondary,restricted}`.
+
+**Marginals.** `l-score.json:strata.*`, Fp minus F0 median absolute log
+error with the E28 paired interval. Δ is measured latency change (%),
+not the difference in error. Each axis partitions the same 1,000 rows.
+Inputs and input/output pairs are both shown. Never combine these rows
+or qualify a decision by picking a favorable slice. For f32, Fp = F0 by
+construction (E9, `l-release.json:rows`); a zero median contrast in
+another slice need not mean all prices were identical.
+
+| Axis | Stratum | n | Δ % | Fp − F0 [95%] | Fp signs | Fp gains |
+|---|---|---:|---:|---:|---:|---:|
+| Input | bf16 | 410 | +57.78 | −.05108 [−.06964, −.03177] | 387/403 | 5/19 |
+| Input | f16 | 337 | +66.88 | −.04448 [−.05979, −.02119] | 319/330 | 3/13 |
+| Input | f32 | 253 | +46.63 | 0 [0, 0] | 244/250 | 0/5 |
+| Input/output | bf16/bf16 | 217 | +52.63 | −.04827 [−.07457, −.01903] | 203/215 | 4/13 |
+| Input/output | bf16/f32 | 193 | +60.18 | −.05091 [−.07646, −.02558] | 184/188 | 1/6 |
+| Input/output | f16/f16 | 155 | +68.15 | −.03485 [−.06340, −.00518] | 149/152 | 0/3 |
+| Input/output | f16/f32 | 182 | +64.95 | −.04409 [−.06923, −.02084] | 170/178 | 3/10 |
+| Input/output | f32/f32 | 253 | +46.63 | 0 [0, 0] | 244/250 | 0/5 |
+| Layout | NN | 256 | +55.26 | −.04626 [−.07543, −.02089] | 237/246 | 2/10 |
+| Layout | NT | 181 | +44.19 | −.01757 [−.02603, +.00621] | 171/180 | 4/9 |
+| Layout | TN | 342 | +61.85 | −.04660 [−.06187, −.02910] | 331/339 | 2/10 |
+| Layout | TT | 221 | +66.39 | −.03119 [−.04872, −.01165] | 211/218 | 0/8 |
+| Tile | large | 308 | +53.54 | −.05109 [−.07975, −.03646] | 308/308 | — |
+| Tile | medium | 310 | +58.09 | −.02707 [−.04034, −.00705] | 286/302 | 3/22 |
+| Tile | small | 382 | +56.83 | +.00195 [−.00334, +.00383] | 356/373 | 5/15 |
+| Size | large/longK | 145 | +31.04 | −.06315 [−.09887, −.03814] | 134/138 | 0/7 |
+| Size | large/midK | 185 | +32.42 | −.01156 [−.02869, +.00134] | 159/176 | 4/15 |
+| Size | large/shortK | 188 | +108.82 | 0 [−.01025, +.00725] | 187/188 | 0/1 |
+| Size | medium/longK | 103 | +50.47 | −.06277 [−.08420, −.03036] | 103/103 | — |
+| Size | medium/midK | 165 | +48.98 | −.01711 [−.04392, 0] | 158/164 | 1/6 |
+| Size | medium/shortK | 176 | +112.79 | 0 [0, 0] | 173/176 | 0/3 |
+| Size | small/longK | 0 | — | — | — | — |
+| Size | small/midK | 9 | +24.94 | 0 [0, 0] | 9/9 | 3/3 |
+| Size | small/shortK | 29 | +56.86 | 0 [0, 0] | 27/29 | 0/2 |
+
+**External validity.** On the new Equality subset (95) Fp vs F0 errors
+are .22660 vs .23521, gains 0/7. On GridBased (905), .14375 vs .18179,
+8/30. On 40 novel typed macros, .26469 vs .26469, 0/3. Descriptive
+only (`l-score.json:summaries`). The **26** files are 26/679 in the
+full-device directory, 26/859 including CU variants, not a random or
+traffic-weighted sample of production. The gate and the conclusions are
+about these serialized incumbent edits at this cap, not other APIs,
+architectures, other modes or the untested files in E24.
+
+**Graph interpretation [inference].** As in G, the Fp backend path in
+`graph/eval10/l-release.json:graph_paths.Fp` improves aggregate magnitude
+on this GA3-heavy sample. This does not validate reproducing clock
+*changes*: the separate exposed-G measurement reports a passed level
+test but median predicted vs measured clock change −.98% vs +15.80%
+(`8c1892d16f4:notes/codex-ga3-10.md:§16`). The actual recovery decision
+in `graph/edits/codex-eval10-l.json:recovery.qualified_by_cell` is empty
+in every cell. Do not modify any kernel, dispatch policy or weight here.
+
+## E32. L seal and cumulative audit [verified]
+
+E22 commands, now with L (`l-blind1`, `l-run1`), reproduced every
+admission, receipt, trace, label file, score, edit, S12 supplement and
+the exposed C score. Independently reshaping event slots into 8 × 4,
+reversing the roles in odd blocks and taking median inner/outer or
+outer/inner ratios reproduced all first-pass and replicate ratios. An
+independent paired resample using `abs(log(predicted_ratio / observed_ratio))`
+matched each primary difference and both bounds within 1e−12.
+`tools/eval10/test_replay.py:test_measured_denominators_have_one_label_per_body_and_no_replica_pooling`
+checks the four archives against their plans. E/F/G/L: **2,394 distinct
+UIDs, bodies and problems**, 20 GridBased + six Equality logic files,
+245 separate repeats, 233 batches, 21,112 timed-session pattern checks.
+`tools/eval10/timed.py:ARCHIVED` now seals L too. 105 focused tests;
+31 smoke suites, 799 passed in 116 s. Nine arms and 24 marginal rows
+in E31 cross-checked against the JSON. Ruff, shell and diff checks clean.
+
+## E33. S24/D14 replication contract [before L2 selection]
+
+`f09093afab2:notes/claude-steer-10.md:S24` adds L2. Same fixed file
+census, serialized screening, strict split, nine arms, F strided wire
+and E1 procedure as L. Close all aliases and exclude through L. Use
+the next disjoint incumbents, prioritizing least-covered GA × direction
+and file × stratum across L and the growing draw. Target up to 2,000,
+at least 1,000 if supply permits. Publish remaining support and any
+shortfall; no replacement using prices or outcomes. Artifacts `l2-*`;
+replica salt `pw10-L2-replicate:` per E24. Admission by 19:35 PST.
+Require peer origin freeze by **19:55**, pushed evaluator receipt and
+completion before **20:30** on December 17, 2026. No other timing.
+
+**Primary** Fp minus F0 on all priced L2 first passes, 10,000 paired
+draws, seed **10036**, 97.5th percentile < 0. L's secondaries with the
+new seed. **Separate descriptive regularity**: all L2 1 → 2 rows in
+plan order, both GA modes, no noise filter. For each, Δµs = T − S from
+the two first-pass `median_us` values (`tools/splitx/score.py:paired`);
+Δbytes = T − S of the two actual workspace allocations in the serialized
+ST launch (`tools/perfwave9/trace.py:decode`). Spearman ρ(Δµs, Δbytes),
+and alongside it ρ(Δµs, S µs). Recompute midranks in each of 10,000
+paired row draws with replacement, restarting NumPy default_rng at
+10036. Confirm only if the workspace correlation's 2.5th percentile
+is strictly above .5. No confidence claim for a constant predictor.
+This is not a graph-weight test, causal attribution or a tuning rule.

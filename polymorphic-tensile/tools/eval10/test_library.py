@@ -217,7 +217,7 @@ def test_l_frozen_compositions_include_the_fixed_prices_alongside_mover_sensitiv
 def test_public_l_coverage_binds_all_quotes_and_native_service_reasons():
     frame = panel.plan('L')
     receipt = gate.read(timed.path('L', 'release.json'))
-    summary = report.coverage(frame, receipt, 'fbc9545d2b8')
+    summary = report.coverage(frame, receipt, timed.ARCHIVED['L'])
     assert summary['priced'] == summary['sampled'] == 1000 and not summary['unpriced']
     assert summary['priced_files'] == summary['sampled_files'] == 26
     assert summary['native_fallback'] == {'different_helper': 8, 'outside_profile': 4}
@@ -237,4 +237,4 @@ def test_public_l_coverage_binds_all_quotes_and_native_service_reasons():
     assert refill == receipt['changed'] == {'GA2/g1': 37, 'GA3/g1': 437}
     receipt['fallback_reasons'].popitem()
     with pytest.raises(ValueError, match='coverage drift'):
-        report.coverage(frame, receipt, 'fbc9545d2b8')
+        report.coverage(frame, receipt, timed.ARCHIVED['L'])

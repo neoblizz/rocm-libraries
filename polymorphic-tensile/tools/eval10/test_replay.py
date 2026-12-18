@@ -3,7 +3,7 @@
 import pytest
 
 from eval10 import gate, panel, refill, score, timed
-from graph_origami.evidence import ROOT, encode, sha
+from graph_origami.evidence import ROOT, encode, parse, sha
 
 
 def test_s12_replays_from_sealed_prices_without_changing_full_panel_contrasts():
@@ -34,7 +34,7 @@ def test_s12_rejects_price_change_without_a_cohort_change():
 
 def test_graph_edits_reference_existing_ids_and_published_evidence():
     graph = gate.read(ROOT / 'graph/graph-v2.json')
-    for suffix in ('e', 'f', 'g', 's12'):
+    for suffix in ('e', 'f', 'g', 'l', 's12'):
         edit = gate.read(ROOT / f'graph/edits/codex-eval10-{suffix}.json')
         assert not edit['structural_changes']
         for field in ('nodes', 'edges'):
@@ -45,3 +45,23 @@ def test_graph_edits_reference_existing_ids_and_published_evidence():
         assert predicted['sha256'] == sha((ROOT / predicted['file']).read_bytes())
         assert measured['sha256'] == sha((ROOT / measured['files'][0]).read_bytes())
         assert measured['report_sha256'] == sha(timed.path(suffix.upper(), 'score.json').read_bytes())
+
+
+def test_measured_denominators_have_one_label_per_body_and_no_replica_pooling():
+    seen = {field: set() for field in ('case', 'body', 'uid', 'problem')}
+    files = set()
+    for group, pin in timed.ARCHIVED.items():
+        frame = panel.plan(group)
+        labels = [parse(line) for line in timed.path(group, 'labels.jsonl').read_bytes().splitlines()]
+        result = gate.read(timed.path(group, 'score.json'))
+        assert result['source']['commit'] == pin
+        assert [row['case'] for row in labels] == [row['id'] for row in frame['rows']]
+        assert sorted(row['case'] for row in labels if row['repeat']) == panel.replicas(frame['rows'], group)
+        assert result['inference']['n'] == (500 if group == 'G' else len(labels))
+        for field, previous in seen.items():
+            values = {row[field] for row in labels}
+            assert len(values) == len(labels) and previous.isdisjoint(values)
+            previous.update(values)
+        for row in frame['rows']:
+            files.add((row['release'] == 'EqBias', frame['kernels'][row['uid']]['filename']))
+    assert len(seen['uid']) == 2394 and len(files) == 26

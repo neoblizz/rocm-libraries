@@ -112,7 +112,9 @@ def test_g_is_a_separate_freeze_and_measured_panels_are_not_launchable(tmp_path)
     assert timed.forecasts('G').keys() == {'G'}
     assert timed.forecasts('E') == timed.forecasts('F')
     assert timed.forecasts('E').keys() == {'E', 'F'}
-    assert timed.ARCHIVED.keys() == {'E', 'F', 'G'} and timed.GATES.keys() == gate.PANELS.keys()
-    for group in ('E', 'F', 'G'):
+    assert timed.ARCHIVED.keys() == timed.GATES.keys() == gate.PANELS.keys()
+    for group in timed.ARCHIVED:
         with pytest.raises(ValueError, match='already measured'):
             timed.stage(group, tmp_path / group)
+        with pytest.raises(ValueError, match='already measured'):
+            release.issue(group, '00000000000')

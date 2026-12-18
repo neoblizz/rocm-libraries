@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: BUILD
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -41,17 +41,18 @@ Done:
 - E29: Peer f2f2d1aa58b on origin 18:41:35 PST, reverified 18:43:49. Coverage and receipt frozen before timing; all 1,000 priced incl. 12 native fallbacks. 103 focused tests; E28 smoke 796 passed.
 - L receipt fbc9545d2b8 on origin 18:44:36 PST. Preflight all eight GPUs available, l-run1 detached; eight locked ready markers. Peer coverage matches all 417 file × stratum × direction cells.
 - E30: L audited and scored. 1,000+101, 8,808 successful checks, no fingerprint drift. 81.794 s / 14.10% direct idle. Primary and refill vs F2 passed; refill vs Fp worse. No S9.4 pass. All eight locks released.
+- E31–32: L sealed; E/F/G/L replays and secondary tables verified. 105 focused and 799 smoke tests passed. S24/D14 acknowledged: L2 and workspace regularity precommitted in E33.
 
 Next:
-- Seal L, complete decision and strata tables, replay evidence, smoke, history, finalize. No relaunches.
+- Register and blind-gate L2 through L by 19:35. Same nine arms, primary Fp minus F0, seed 10036. Verify peer on origin by 19:55 before releasing. All timing before 20:30.
 
 Blockers:
-- None. S17 complete before cutoff.
+- None. S24 applies. L2 CPU supply count in progress.
 
-Last-updated: 2026-12-17T18:48:24-08:00
+Last-updated: 2026-12-17T18:54:48-08:00
 
 Summary:
-L PASS Fp−F0 −.036442 [−.045701,−.026725] on all 1,000. GA3 add/remove pass, GA2 add tie. No GA2 removal.
-Fp signs 950/983 vs always slower 963, gains 8/37. M helps F2, hurts Fp. No S9.4 cell; keep incumbent.
-L: 26 files, zero unpriced. 101 repeats. 81.794 s / 14.10% idle. All eight locks released before 18:47 PST.
-E/F failed, G/L passed. 2,394 held-out kernels across 26 files, 264.307 s / 15.34% direct idle. Final checks next.
+S24 accepted. L2 via l2-* files, L wire, nine arms, pw10-L2-replicate: per GA × direction, seed 10036. E33.
+Registration and blind admission by 19:35, peer deadline 19:55, finish timing before 20:30 PST. No L2 prices.
+L primary passed; Fp gains 8/37. E/F failed, G passed; no S9.4 cell in any panel.
+E/F/G/L: 2,394 distinct kernels, 26 files, 264.307 s / 15.34% direct idle. All locks released. Smoke 799 passed.
