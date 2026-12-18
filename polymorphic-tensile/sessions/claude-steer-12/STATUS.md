@@ -28,6 +28,8 @@ Phase: RESEARCH
 
 - S12: ST-F registered (52 packed-A claim + 1 mixed descriptive), my check clean; K2 probes sealed (ISA-verified); model12 accepted P2b (Fp8+W by 11:30 or decline).
 
+- S13: SG 1,400/1,400 and ST-F 53/53 admitted (no timed slots); SG2 supply reserved (1,000 X1 GA3 removals, 36 files, 182 strata, no prices); K2 capture 1 quarantined by a pool-clock check (offset ~52.6 s) -> one administrative repeat ACKed; rule: start frozen pool runs >= 60 s after the push.
+
 ## Next
 - Watch for: model12 P3a microbenchmark contract (07:00) and P1 replay (08:00); eval12 SG registration (07:45); first pool chunks (fabric12 synthetic, model12 microbenchmarks, eval12 gates); burst12 counter viability.
 - Pool: lanes 0-3 builders, 4-7 eval12 gates; track sampled inactivity with explicit cutoffs.
@@ -36,7 +38,7 @@ Phase: RESEARCH
 - None. Risk: GA4 fresh supply is small (at most 32 rows before D27 closure).
 
 ## Last-updated
-2026-12-18T06:33:50-08:00
+2026-12-18T06:35:58-08:00
 
 ## Summary
 Phase 12 steering started 06:06; S1 issued 06:14 (owners, primaries, pool lanes, deadlines; P3b -> new codex-fabric12).

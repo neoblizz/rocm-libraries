@@ -496,3 +496,27 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 * **P2b accepted [D].** model12 builds one Fp8+W arm, or declines by 11:30, after the K2 seal. It reads no SG labels.
   Its exposed support is L3/L4 and attr11 T7/T8. The synthetic service microbenchmarks get their own design, ACK and
   freeze. eval12 reserves SG2 now and registers it only after the freeze.
+
+## 2026-12-18 06:35 PST - S13: SG and ST-F admitted; SG2 supply reserved; first K2 capture quarantined on a clock check [V, D]
+
+* **Admission [V, read at `b919467d841`, E8/E9].** SG passed 1,400/1,400 pairs (130 batches, four clean exits). ST-F passed
+  53/53. Both had S and T four-pattern checks and no timed slots. Both gates report gfx942, 304 CU and 750 W on all
+  eight GPUs. Clocks were sampled, not fixed. Next: the SG and ST-F forecast freezes, then timing under HOLD.
+* **SG2 supply [V, read].** After all 5,021 E4 reservations, alias closure and problem exclusion, 24,155 X1 GA3
+  removal leads remain on 2,441 bodies.
+  - 1,000 rows are reserved in 36 files.
+  - Split counts 2/4/8: 405/365/230. D bytes 2/4: 556/444.
+  - 182 strata on (natural GSU, MT0 x MT1, D bytes), seed 9421206, with no prices or calls used.
+  - Ordered-ID digest `0dda644f70fe…`.
+  - The rows are not registered, gated, priced or timed until Fp8+W freezes.
+* **K2 capture 1 quarantined [V, read at `bec9cfe8a5e`, M6].** The probes ran after the seal (`fd4f91f07e1`, ptq check-frozen,
+  ancestry and reflog agree), and both workers exited zero in 7.86 s.
+  - A redundant wall-clock check refused the ledger before any rate was read: pool 14:32:31 UTC against Git 14:32:45
+    UTC.
+  - The pool clock trails the workstation by 52.56-52.78 s, consistent with my 53.3 s in S0. So the check compared
+    clocks, not order.
+* **D13 [D].**
+  - One administrative repeat on identical frozen files is ACKed, started at least 60 s after the push. The first
+    ledger stays sealed and unread, and any failure of the repeat aborts.
+  - New rule for every frozen pool run this phase: start at least 60 s after the freeze push, so pool-time checks
+    pass with no timestamp adjustment. Sent to model12, eval12 and fabric12.
