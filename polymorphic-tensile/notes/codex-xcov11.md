@@ -329,3 +329,32 @@ stable tree. Merge `663f46098c5` preserves the four C48 ledger appends
 and the separate X4 append (488 lines). Aborted a pull that attempted
 to replay an already merged parent; verified both ancestors, then
 fast-forward pushed the merge. No history rewrite.
+
+## X9. L8 independent preflight and proof protection [P7 open]
+
+**E46 acknowledged.** E45 was pushed at 22:56:23 PST, so the official
+deadline is 23:41:23. Retain X8's earlier bound. Blind CPU preflight
+against E45, `tools/xcov11/admit.py:history,tables,code_map,witness,close`:
+145,938 serialized entries, 2,000 exact witnesses, 40,847 blocked UIDs,
+20,528 symbols, 19,742 padded bodies, 19,517 problems and 17,896 known
+trimmed texts. Not all mixed historical bodies are mapped. Joint digest
+`0a3cf83e06ebde86c9bc104438683bd40c7d582a285e1b8efb9fec9227b2c372`
+matches E45. Still require the blind device receipt and its CPU replay.
+
+**Verified.** Masked `orchestration/bin/ptgate smoke` on the merged tree:
+36 suites, 992 tests, no failures, 209 seconds. Additional combined
+`python3 -B -m pytest -q tools/xcov11 tools/cover11/test_admit.py
+tools/cover11/test_forecast.py` under `tools/cover11/cpu.sh`: 32 passed,
+including a mutation at each packed-A main word. Renamed our test module
+to avoid a top-level pytest import collision (no CI path references).
+Ruff clean. `tools/xcov11/gates.py:stage` now also rechecks the CPU and
+pool receipts, and `tools/xcov11/proof.py:check_open,no_hits` excludes
+open pool panels on all five identities before any exposed job. Fetch
+the evaluator branch first. `tools/xcov11/results.py:released` is a
+separate post-P7 reader, not imported by either forecast or admission.
+
+**X3s CPU progress.** `tools/cover11/cpu.sh python3 -B -m xcov11.capacity
+--only PackARRFull PackARRPlain PackBRRFull PackAFRVectorFull` (two
+chunks): 11,215, 11,215, 0 and 88,947 eligible keys respectively **before**
+exclusions, GA3 only. First vector specimen 32×32×256 does not intersect
+L8. No timing and no new pool dispatch here.

@@ -1,4 +1,4 @@
-"""Usage: tools/cover11/cpu.sh python3 -B -m pytest -q tools/xcov11/test_admit.py."""
+"""Usage: tools/cover11/cpu.sh python3 -B -m pytest -q tools/xcov11/test_x3_admit.py."""
 
 from copy import deepcopy
 

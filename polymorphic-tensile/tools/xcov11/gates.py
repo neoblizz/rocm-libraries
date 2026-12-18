@@ -19,9 +19,12 @@ HOLD = Path.home() / 'pt-locks/pool/HOLD'
 
 def stage(tag, name):
     from perfwave9.stage import snapshot
+    from xcov11 import proof
 
     pin = output('git', 'rev-parse', 'HEAD')
     output('git', 'merge-base', '--is-ancestor', pin, 'origin/pt/codex-xcov11')
+    proof.check_open(tag)
+    proof.recheck(tag)
     snapshot(DATA / (name + '-stage'), pin, [*gate.files(tag), Path(__file__).resolve()])
     print('exposed proof', tag, pin)
 
