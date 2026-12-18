@@ -1,0 +1,425 @@
+{
+  "build": {
+    "assembly_sha256": "a82ab4f1918540f961b939eed2567418029b14bcf80b08a4619d76d24ad9e039",
+    "binary_sha256": "99cdf7605914a35c6ad2ad907972b98e3febdd061f10cb065916da5d99547ad5",
+    "compiler": [
+      "/opt/rocm/bin/hipcc",
+      "-O3",
+      "-std=c++17",
+      "-x",
+      "hip",
+      "--offload-arch=gfx942"
+    ],
+    "operations": [
+      "global_store_dwordx4",
+      "global_load_dwordx4",
+      "global_load_dwordx4",
+      "global_store_dwordx2",
+      "global_load_dwordx4",
+      "global_load_dwordx4",
+      "global_store_dwordx2",
+      "global_load_dwordx4",
+      "global_load_dwordx4",
+      "global_store_dwordx4",
+      "global_load_dwordx4",
+      "global_load_dwordx4",
+      "global_store_dword",
+      "global_load_dwordx4",
+      "global_load_dwordx4",
+      "global_store_dword"
+    ]
+  },
+  "capture": {
+    "attribution": "8 pairs on trace (last 7 diagnostic), 2 pairs on SQ_WAVES; validate every launch, one capture-local role bijection, all waves exact. Any violation rejects the entire acquisition.",
+    "commands": [
+      "tools/ga2r12/pool.sh stage",
+      "tools/ga2r12/pool.sh run"
+    ],
+    "contract": "notes/codex-ga2r12.md:H1a",
+    "counters": [
+      "SQ_WAVES_sum"
+    ],
+    "events": "Twelve rotating WPPW/PWWP blocks; 8 warm + 32 hot each, exact pre/post gates. Median of block mean(P)-mean(W) and sample SD. P=planes+post. No counter/trace timing as price.",
+    "lanes": [
+      "2",
+      "3"
+    ],
+    "max_lanes": 1,
+    "max_seconds": 300,
+    "schedule_sha256": "1a44ec91159389e48214e24d19408e85fbe2e52d7668632cc13a861b14aa51c3",
+    "transfer": "On 9 represented shapes: median absolute log error R17 < native overall AND per D. Others diagnostic only. No fitting and no retries."
+  },
+  "deployment": false,
+  "edges": [
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:POSTGSU->TIME"
+  ],
+  "evidence": {
+    "R17_sha256": "16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d",
+    "commit": "74278c8463c463fe9dbec9c6173515f8d22dff7f",
+    "input_sha256": "16d8d5918eadc9e9dd407f59c4b2f430ecd66f32ec920d958f076f0009e56292",
+    "references": [
+      "tools/busyrate9/post.py:estimate",
+      "tools/ga2r12/arms.py:evaluate",
+      "596d61bbfae:shared/origami/src/origami/gemm.cpp:compute_parallel_reduction_latency"
+    ],
+    "source": "graph/codex-ga2r12/h0-rows.jsonl",
+    "source_fields": [
+      "site",
+      "allocation",
+      "vector",
+      "elements",
+      "out",
+      "mnk[:2]",
+      "workspace",
+      "groups",
+      "native_post"
+    ]
+  },
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "POSTGSU",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    "Remove only the post stage after identical two-plane writes. Keep the producer fixed."
+  ],
+  "predicted_delta": {
+    "cycles_per_us": 2100,
+    "path": "Packed payload 8MN -> independent R17 typed helper, or native parallel reduction bill with its launch. Incremental service P-W is positive; removal W-P predicts minus the listed microseconds. No main-store floor on identical W.",
+    "shapes": [
+      {
+        "M": 93184,
+        "N": 2,
+        "R17_us": 5.078756312265624,
+        "band": "nominal",
+        "groups": [
+          364,
+          182
+        ],
+        "id": 0,
+        "native_us": 2.109513029729524,
+        "out": "bf16",
+        "width": 256,
+        "workspace": 11960320
+      },
+      {
+        "M": 17408,
+        "N": 368,
+        "R17_us": 19.23584040925,
+        "band": "nominal",
+        "groups": [
+          12512,
+          6256
+        ],
+        "id": 1,
+        "native_us": 10.77596410051048,
+        "out": "bf16",
+        "width": 256,
+        "workspace": 53821440
+      },
+      {
+        "M": 26112,
+        "N": 320,
+        "R17_us": 23.7842130405,
+        "band": "nominal",
+        "groups": [
+          16320,
+          8160
+        ],
+        "id": 2,
+        "native_us": 13.375899421744766,
+        "out": "bf16",
+        "width": 256,
+        "workspace": 67092480
+      },
+      {
+        "M": 80,
+        "N": 1728,
+        "R17_us": null,
+        "band": "nominal",
+        "groups": [
+          270,
+          135
+        ],
+        "id": 3,
+        "native_us": 1.853950892129524,
+        "out": "bf8",
+        "width": 256,
+        "workspace": 1327104
+      },
+      {
+        "M": 3456,
+        "N": 304,
+        "R17_us": null,
+        "band": "nominal",
+        "groups": [
+          2052,
+          1026
+        ],
+        "id": 4,
+        "native_us": 3.2391992879786673,
+        "out": "bf8",
+        "width": 256,
+        "workspace": 8847360
+      },
+      {
+        "M": 640,
+        "N": 16384,
+        "R17_us": null,
+        "band": "nominal",
+        "groups": [
+          20480,
+          10240
+        ],
+        "id": 5,
+        "native_us": 14.9617653763901,
+        "out": "bf8",
+        "width": 256,
+        "workspace": 84869120
+      },
+      {
+        "M": 4,
+        "N": 832,
+        "R17_us": null,
+        "band": "small",
+        "groups": [
+          7,
+          4
+        ],
+        "id": 6,
+        "native_us": 1.7678299526095238,
+        "out": "bf8",
+        "width": 256,
+        "workspace": 106496
+      },
+      {
+        "M": 6912,
+        "N": 8,
+        "R17_us": null,
+        "band": "small",
+        "groups": [
+          108,
+          54
+        ],
+        "id": 7,
+        "native_us": 1.7678299526095238,
+        "out": "bf8",
+        "width": 256,
+        "workspace": 884736
+      },
+      {
+        "M": 64768,
+        "N": 2,
+        "R17_us": null,
+        "band": "small",
+        "groups": [
+          253,
+          127
+        ],
+        "id": 8,
+        "native_us": 1.843868440673524,
+        "out": "bf8",
+        "width": 256,
+        "workspace": 8314880
+      },
+      {
+        "M": 89856,
+        "N": 2,
+        "R17_us": 4.975119477686849,
+        "band": "nominal",
+        "groups": [
+          351,
+          176
+        ],
+        "id": 9,
+        "native_us": 2.109513029729524,
+        "out": "f16",
+        "width": 256,
+        "workspace": 11550720
+      },
+      {
+        "M": 144,
+        "N": 43776,
+        "R17_us": 18.66831501497412,
+        "band": "nominal",
+        "groups": [
+          12312,
+          6156
+        ],
+        "id": 10,
+        "native_us": 10.559302823740955,
+        "out": "f16",
+        "width": 256,
+        "workspace": 50503680
+      },
+      {
+        "M": 384,
+        "N": 21760,
+        "R17_us": 23.44128493840234,
+        "band": "nominal",
+        "groups": [
+          16320,
+          8160
+        ],
+        "id": 11,
+        "native_us": 13.375899421744766,
+        "out": "f16",
+        "width": 256,
+        "workspace": 66846720
+      },
+      {
+        "M": 74240,
+        "N": 2,
+        "R17_us": 5.120148769233073,
+        "band": "nominal",
+        "groups": [
+          290,
+          145
+        ],
+        "id": 12,
+        "native_us": 1.935422103552,
+        "out": "f32",
+        "width": 256,
+        "workspace": 9502720
+      },
+      {
+        "M": 2048,
+        "N": 3200,
+        "R17_us": 22.6984521743125,
+        "band": "nominal",
+        "groups": [
+          12800,
+          6400
+        ],
+        "id": 13,
+        "native_us": 12.69353463905524,
+        "out": "f32",
+        "width": 256,
+        "workspace": 53477376
+      },
+      {
+        "M": 320,
+        "N": 26112,
+        "R17_us": 28.00320626364844,
+        "band": "nominal",
+        "groups": [
+          16320,
+          8160
+        ],
+        "id": 14,
+        "native_us": 15.674698353712765,
+        "out": "f32",
+        "width": 256,
+        "workspace": 66846720
+      },
+      {
+        "M": 33792,
+        "N": 4,
+        "R17_us": null,
+        "band": "nominal",
+        "groups": [
+          264,
+          132
+        ],
+        "id": 15,
+        "native_us": 1.850169972833524,
+        "out": "fp8",
+        "width": 256,
+        "workspace": 4325376
+      },
+      {
+        "M": 80640,
+        "N": 32,
+        "R17_us": null,
+        "band": "nominal",
+        "groups": [
+          5040,
+          2520
+        ],
+        "id": 16,
+        "native_us": 5.192960302713906,
+        "out": "fp8",
+        "width": 256,
+        "workspace": 20643840
+      },
+      {
+        "M": 640,
+        "N": 16128,
+        "R17_us": null,
+        "band": "nominal",
+        "groups": [
+          20160,
+          10080
+        ],
+        "id": 17,
+        "native_us": 14.9617653763901,
+        "out": "fp8",
+        "width": 256,
+        "workspace": 82575360
+      },
+      {
+        "M": 1728,
+        "N": 2,
+        "R17_us": null,
+        "band": "small",
+        "groups": [
+          7,
+          4
+        ],
+        "id": 18,
+        "native_us": 1.7678299526095238,
+        "out": "fp8",
+        "width": 256,
+        "workspace": 221184
+      },
+      {
+        "M": 16,
+        "N": 3072,
+        "R17_us": null,
+        "band": "small",
+        "groups": [
+          96,
+          48
+        ],
+        "id": 19,
+        "native_us": 1.7678299526095238,
+        "out": "fp8",
+        "width": 256,
+        "workspace": 393216
+      },
+      {
+        "M": 15872,
+        "N": 8,
+        "R17_us": null,
+        "band": "small",
+        "groups": [
+          248,
+          124
+        ],
+        "id": 20,
+        "native_us": 1.8400875213775238,
+        "out": "fp8",
+        "width": 256,
+        "workspace": 2031616
+      }
+    ]
+  },
+  "regime": "Synthetic 2 FP32 planes, packed 256x4 consumer, warm gfx942 304 CU 750 W; no library kernel.",
+  "schema": "ga2r12/post-probe/1",
+  "staged": {
+    "orchestration/bin/ptpool": "1aee9e4f9d4ab72f2618f5a885c2cbce6c46bb0329bdae9ba468bafd8ca87c88",
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/ga2r12/capture.py": "53d5610f2bc88c9d591de7022ba97114a499f299b0d01dc60bb2f6fe63ea7b60",
+    "tools/ga2r12/control.py": "db156f873af99f123798c7a36644a8c34ce1d95705432ae016c93062c825537e",
+    "tools/ga2r12/pool.sh": "8a37fd1418c2f65aaf9fe58c8850d83ce440079e49c8ae2158ccd24f0f6a0494",
+    "tools/ga2r12/post.cpp": "569fa82e45fdd083b43d855f049f9b82203d3626b6edb9cc88f41fcd9bfe02e8",
+    "tools/ga2r12/probe.py": "1756ba2843c872605c5a1a6897f58a86872e707204b86939524724135530ed91",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+  },
+  "structural_changes": []
+}

@@ -190,3 +190,81 @@ on each of the other two panels. Improved magnitude does not imply
 improved ranking. These are edit counts, not a claim about verification
 time or a new selector. `tools/ga2r12/report.py:rank,diagnostic`,
 `graph/edits/codex-ga2r12-h0.json:measured_delta.sites.*.ranking`.
+
+**R138–139, ACK and recheck [exposed].** T overpricing is *not* a gain
+discriminator. Among resolved D8 losses too, T exceeds the first-pass
+median in 188/439 pool, 60/92 Slurm, 253/284 SG (B: 266, 72, 271).
+The minimum positive T excess on SG gains is only .00716 µs. At a 20%
+budget P1/B tie 60/60 pool, 21/21 Slurm; SG 62/57. Source:
+`graph/codex-ga2r12/h0-rows.jsonl:cycles,median_us,out,resolved,observed`,
+same order as `tools/ga2r12/report.py:rank`. No threshold changes.
+
+## H1a · Independent synthetic service contract, before staging
+
+**Claim to steering.** On S-side payloads where a g=2 R17 rate exists,
+is it a better prediction of the **incremental** post (including the
+extra dispatch) than the native charge? Test the two frozen predictions,
+not a newly fitted rate. `graph/edits/codex-ga2r12-probe.json:predicted_delta.shapes`
+is the complete list. Positive cost P−W; **removing** P predicts its
+negative. On 9 matched shapes, R17 predicts 4.98–28.00 µs, native
+1.94–15.67 µs. No R17 price for any D8 shape. The same W producer runs
+on both sides, so no write-floor difference and no second launch tax.
+
+* **Draw.** `tools/ga2r12/probe.py:select`, `74278c8463c` exposed pool
+  X1/X1-F only, distinct `(MN,M,N,allocated workspace bytes)`, VW4.
+  Take first, lower middle and last lexicographically within each D in
+  R17's element interval (f16/bf16/f32), and separately fp8/bf8 below
+  and within that interval (12 diagnostics). 21 shapes, **no** outcome,
+  K, residual, call or sign filter. Only the synthetic write and typed
+  consumer use the GPU. Independent of any GEMM implementation or helper
+  object. Native reference from the unchanged S post in H0; R17 from
+  `graph/busyrate9/post-rates.json:slots` via `tools/busyrate9/post.py:estimate`.
+* **CPU before GPU.** `tools/ga2r12/post.cpp:planes,reduce,Shape::gate`
+  generates packed coalesced .25/.75 planes and exact 1–8 outputs with
+  a unit scalar; it does **not** reproduce the whole epilogue. Masked
+  `tools/ga2r12/probe.py:build` finds one vector-four store in W, two
+  vector-four loads and one typed store per consumer, six wave64 entries,
+  no spills. No library assembly edit or A/B, no pattern database.
+  `tools/cover11/cpu.sh python3 -B -m pytest -q -p no:cacheprovider tools/ga2r12`
+  passed 25 tests; `tools/model12/cpu.sh smoke` passed 1,709 tests, 47
+  suites, 250 s (above the four-minute target).
+* **Capture.** One idle builder GPU (2 then 3 preference), primary
+  750 W pool, one chunk, hard outer limit 265 s plus 5 s grace. No
+  acquisition on HOLD, low space, outstanding priority work or unverified
+  binding. `tools/ga2r12/{control.py:run,acquire,pool.sh}` via ptq timed
+  under ptpool. Exact two planes, output bits and padding on **all**
+  shapes before and after timing. Unprofiled HIP events: 12 rotating
+  WPPW/PWWP blocks, each slot 8 warm and 32 hot; report median paired
+  mean(P)−mean(W) and fresh sample SD across blocks. Includes launch
+  spacing and any producer/cache interaction, not a pure instruction
+  cost. No deletion of adverse blocks. P = W followed by a consuming
+  post. The producer's grid covers two planes, not a GEMM tile grid.
+* **Attribution.** Separately capture 8 W→post pairs per shape with
+  `--kernel-trace` (last 7 pairs diagnostic only: post duration, gap,
+  combined interval); then 2 pairs per shape with `--pmc SQ_WAVES_sum`.
+  For each capture, require the full ordered stream, single agent and
+  queue, unique dispatch IDs and a bijection of six roles to **local**
+  kernel IDs. No symbol matching. Verify every grid, width and **every**
+  PMC dispatch's `SQ_WAVES = 4*groups`, even first visits. No counters
+  as timers or cross-pass ID joins. `tools/ga2r12/capture.py:validate,dispatches`.
+* **Decision.** Missing rows, bad receipt, incorrect gates, nonpositive
+  service median or attribution failure reject the whole capture. No
+  partial scoring, retries or calibration. Transfer passes only if the
+  median of `|ln(predicted service / measured service)|` is lower for
+  R17 than native across the nine and separately in **each** matched D.
+  D8 diagnostic only. A pass plus lower paired error C vs B on joint
+  support advances C with fallback; a failure drops the post component.
+  Neither a synthetic pass nor H0 decides sign performance.
+
+Commands in order, from `polymorphic-tensile/` with pool alias supplied
+privately, no acquisition until the first two commands are committed
+and pushed (probe SHA-256 `fa10b6bb7a13504a68c9e3b6848d47c7d7e07c51493e1104e448201804fefbe2`):
+
+```sh
+tools/cover11/cpu.sh python3 -B -m ga2r12.probe --write
+orchestration/bin/ptq freeze graph/edits/codex-ga2r12-probe.json
+tools/ga2r12/pool.sh stage
+tools/ga2r12/pool.sh run
+tools/cover11/cpu.sh python3 -B -m ga2r12.capture --write
+tools/cover11/cpu.sh python3 -B -m ga2r12.capture
+```
