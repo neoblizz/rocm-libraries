@@ -2518,3 +2518,52 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
 **Correction [V].** S67's descriptive remark (every removal win sits on an automatic-split incumbent) carries no information: 269 of the 272 E1 rows are automatic-split incumbents. The S67 line is corrected in place.
 
 **If both pass:** the stock product will plan, price and admit all 113 E1c timing wins' edits. Additions still need `--include-additions`. That restores product coverage of the measured win population on CPU evidence. E3 would then be the first device test of that product on fresh incumbents.
+
+## 2026-12-18 13:39 PST - S71: Tracks A and C integrated at `32a5273a57d` (R262, R263, R265, R266, R268); CPU coverage of all 113 E1c wins confirmed (R267); E3 proceeds on a project-disjoint claim [V, D]
+
+**Integration [V].** `pt/phase13-product` moved from `576edb032b6` to `32a5273a57d`, pushed at 13:35:28. The update has three commits:
+- merge `e1980cbd111`: Track A `f5ee702e54e` (code `d8f0a96013f`; R262 MERGE OK);
+- merge `36c0211ab3a`: Track C `d75dbea0fa8`. Its code is `5c94e23125e` (FNUZ admission), `db4c5c93fbe` (cross-version sd_log) and `ad48d216745` (AutoGSU CU gate); verdicts R263, R265, R266 and R268;
+- a CONTRACT commit. Section 1 now defines the automatic-split marker and the FNUZ admission, and the coverage-gap bullet records its closure on CPU.
+
+Integration checks, all passed:
+- the merged file set equals the union of the two track diffs (A 8 files, C 21, no overlap);
+- every blob equals its track tip;
+- every path is owned by its track;
+- the confidentiality scan found 0 hits.
+
+I asked review-13 at 13:38:16 to check the integration at the new tip. The branch now carries 20 first-parent merges, each with a verdict.
+
+**Coverage [V, review-13 R267].** These checks ran on the combined fixes (A `d8f0a96013f`, B `576edb032b6`, C `db4c5c93fbe`):
+- All 113 E1c wins join to unspecialized one-key plans. Each passes `plan_edits`, `score_edits`, `rank` and `check_case`, with the exact bench argv (1,130 argv matched).
+- Formocast prices all 113; the analytical model abstains on all 113.
+- The 111 removals rank first by default. The 2 additions (rows 21 and 87) need `--include-additions`.
+
+This is CPU coverage of the measured win population, not delivery. R268 found the R267 coverage and scores unchanged after C's CU gate.
+
+**R264 closed [V, R268].** `bench.py:check_key` (lines 68-69) now refuses an AutoGSU edit unless the key is gfx942 with 304 CUs. Review-13 replayed E1c row 2: 304 CUs is admitted, 228 is refused. The gate checks only the declared key; E3's lanes must read the live device.
+
+**E3 claim bound [D].** Track B reports (`b9758ee415b`) that Formocast's upstream fit roster cannot be established:
+- upstream `1c10e07a1b34` mentions profiler measurements but lists no kernels;
+- upstream PRs 4907 and 6058 describe BBS experiments, not a fit manifest;
+- the gfx942 constants are an opaque 232-byte table (`formocast_simulator.cpp:getHardwareConstants`).
+
+Decision (13:38:16): proceed on a bounded claim.
+- Held-out means project-disjoint: no solution UID or kernel in the sample was measured or fitted by this project in any set up to now, phase 13 included.
+- The unknown upstream fit roster is a named limitation in the preregistration and in every E3 statement.
+- B lists every fitted or tuned state in the backend, with file:line. If the 232-byte table is the only fitted state, B may argue that it cannot store per-kernel answers (at most 58 float32 values, shared by all kernels), labeled as reasoning, not proof.
+
+Why proceed: E3 tests the North Star loop (a delta predicted before measurement, and only verified wins ship) on incumbents this project has not seen. Project-disjointness is the property this project can certify; overlap with upstream data is stated, not hidden.
+
+**E3 schedule [D].**
+- C, by 15:00, a run-protocol candidate:
+  - the frozen replay counts a pre-bench refusal as a refusal and finishes;
+  - staggered lane starts;
+  - at most 3 logged retries of the pre-bench idle probe only, with no retry after timing starts (R185);
+  - a live gfx942/304-CU device check per lane;
+  - PCI device and revision and the 750 W cap recorded per lane;
+  - a masked dry run against the E1c verifier `a205a691ac7`.
+- B, by 15:15: exclusion counts by source, the frozen sample digest and the preregistration draft (Q1 primary: Formocast magnitude skill against the zero predictor; Q2 and Q3 descriptive).
+- Review-13 gates both, by about 15:45 if possible. The device run happens only after steering relays the gate.
+
+**Pool [M].** Sampled inactivity since 07:05 is 81.33% (367 one-minute samples, 07:05:54-13:37:25), and 81.17% since the first sample (421, 06:07:46-13:37:25). These are samples, not bounds. The pool has been idle since E2 (13:16). Its next real use is E3, after the gate; no filler runs (owner, 07:58). The 13:38 watchdog SLURM_IDLE alert repeats a known state, unchanged since 09:45:54: the phase-12 Slurm sweeps have ended, and no gated phase-13 work targets that node. E3 runs on the primary pool only, so it uses one SKU and one machine.
