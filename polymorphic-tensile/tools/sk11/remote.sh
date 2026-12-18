@@ -95,5 +95,30 @@ PY
         cmp pack.cpp tools/sk11/pack.cpp
         export PYTHONPATH=$root/tools
         guard python3 -B -m sk11.capture "$1" ;;
+    probe)
+        cd probe
+        for layout in NN NT TN TT; do
+            (cd "../$layout/Tensile/library/gfx942"; sha256sum --status -c "$root/$layout/device.sha256")
+            mkdir -p inputs
+            ln -sfn "$root/$layout/Tensile/library/gfx942" "inputs/$layout"
+        done
+        guard bash build.sh build probe
+        export LD_LIBRARY_PATH=$base/library:$base/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib
+        ldd -r probe > probe.links
+        if grep -E 'not found|undefined symbol' probe.links; then exit 3; fi
+        python3 -B - "$base" <<'PY'
+import hashlib, json, sys
+from pathlib import Path
+def digest(file):
+    return hashlib.sha256(Path(file).read_bytes()).hexdigest()
+tables = json.load(open('binding.json'))['files']
+images = {path.name: {file.name: digest(file) for file in path.iterdir()} for path in Path('inputs').iterdir()}
+assert images == {name: table['files'] for name, table in tables.items()}
+libraries = {key: digest(Path(sys.argv[1]) / key) for key in ('library/libhipblaslt.so', 'tensilelite/libtensilelite-host.so')}
+build = dict(probe=digest('probe'), probe_source=digest('probe.cpp'), hip=digest('/opt/rocm/lib/libamdhip64.so'),
+             probe_inputs=True, libraries=libraries, releases=images, binding=digest('binding.json'))
+Path('../build.json').write_text(json.dumps(build, sort_keys=True, separators=(',', ':')) + '\n')
+PY
+        ;;
     *) exit 2 ;;
 esac

@@ -40,10 +40,18 @@ REMOTE
             "$src"/{GSU,StreamK}.py polymorphic-tensile/{tools/sk11,orchestration/{bin/ptpool,ptpool.sh},graph/sk11/census.json} |
             gzip -1 | pool "$check && umask 077 && mkdir -p '$remote' && cd '$remote' && bash ~/pt-pool/ptpool.sh nogpu nice -n 19 timeout 285 tar -xzf -"
         pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout 285 bash polymorphic-tensile/tools/sk11/remote.sh stage" ;;
-    generator|library|build|packets|controls)
+    generator|library|build|packets|controls|probe)
         if [[ $1 == library ]]; then [[ $2 =~ ^[NT][NT]$ ]]; else test $# = 1; fi
         if [[ $1 == generator ]]; then
             tar -C /opt/rocm -czf - share/rocmcmakebuildtools | pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzf -"
+        fi
+        if [[ $1 == probe ]]; then
+            test "$(git rev-parse HEAD:polymorphic-tensile/graph/sk11/exposed.json)" = "$(git hash-object graph/sk11/exposed.json)"
+            temp=$(mktemp -d "$HOME/$remote/render.XXXXXX")
+            bash tools/sk11/render.sh "$temp/source"
+            cp graph/sk11/binding.json "$temp/source/"
+            tar -C "$temp/source" -czf - probe.cpp build.sh binding.json |
+                pool "$check && cd '$remote' && mkdir -p probe && cd probe && bash ../polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzmf -"
         fi
         if [[ $1 == controls ]]; then
             tar -czf - -C "$HOME/pt-data/claude-steer-8/device2/Tensile/library/gfx942" \
@@ -58,8 +66,8 @@ REMOTE
                 gzip -1 | pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 tar -xzmf -"
         fi
         pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout -k 5 285 bash -se -- '$1' '${2:-}'" < tools/sk11/remote.sh
-        if [[ $1 == packets || $1 == controls ]]; then
-            [[ $1 == packets ]] && file=host.json.gz || file=controls.json
+        if [[ $1 == packets || $1 == controls || $1 == probe ]]; then
+            case "$1" in packets) file=host.json.gz;; controls) file=controls.json;; probe) file=build.json;; esac
             df -B1G --output=avail / >&2
             (( $(df -B1 --output=avail / | tail -1) >= 50 * 1024**3 ))
             pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 cat '$file'" > "$HOME/$remote/$file.tmp"
