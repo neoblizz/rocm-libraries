@@ -1,0 +1,5 @@
+# Owner: replace both placeholders in ~/pt-local/deny-patterns.txt (mode 600).
+# One case-insensitive literal substring per line. No inline comments or regex.
+# Include retired endpoints, aliases, sensitive domain fragments and addresses.
+<RETIRED_ENDPOINT>
+<PRIVATE_IDENTIFIER>

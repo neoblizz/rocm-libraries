@@ -1,0 +1,57 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(/graph/**/*plan.json)",
+      "Write(/graph/**/*plan.json)",
+      "Edit(/graph/**/*plan.csv)",
+      "Write(/graph/**/*plan.csv)",
+      "Edit(/graph/**/*release*.json)",
+      "Write(/graph/**/*release*.json)",
+      "Edit(/graph/**/*commitment.json)",
+      "Write(/graph/**/*commitment.json)",
+      "Edit(/graph/**/*labels.jsonl)",
+      "Write(/graph/**/*labels.jsonl)",
+      "Edit(/graph/**/*reveal.json)",
+      "Write(/graph/**/*reveal.json)",
+      "Edit(/graph/**/*freeze.json)",
+      "Write(/graph/**/*freeze.json)",
+      "Edit(/graph/**/*frozen.json)",
+      "Write(/graph/**/*frozen.json)",
+      "Edit(/graph/**/*ledger*.*)",
+      "Write(/graph/**/*ledger*.*)",
+      "Edit(/data/*_frozen_*.csv)",
+      "Write(/data/*_frozen_*.csv)",
+      "Edit(/orchestration/libsample/**/freeze.json)",
+      "Write(/orchestration/libsample/**/freeze.json)",
+      "Edit(/orchestration/ledger/**)",
+      "Write(/orchestration/ledger/**)",
+      "Edit(/.claude/hooks/**)",
+      "Write(/.claude/hooks/**)",
+      "Edit(/.claude/settings*.json)",
+      "Write(/.claude/settings*.json)",
+      "Edit(/orchestration/bin/**)",
+      "Write(/orchestration/bin/**)",
+      "Edit(/orchestration/smoke.py)",
+      "Write(/orchestration/smoke.py)",
+      "Edit(/orchestration/*.sh)",
+      "Write(/orchestration/*.sh)",
+      "Edit(/tools/**/gate.*)",
+      "Write(/tools/**/gate.*)",
+      "Bash(git push *upstream*)",
+      "Bash(git push *develop*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Edit|Write|NotebookEdit",
+        "hooks": [{"type": "command", "command": "python3 -I \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard.py\" pre", "timeout": 20}]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR/.claude/hooks/on-stop.sh\"", "timeout": 119}]
+      }
+    ]
+  }
+}

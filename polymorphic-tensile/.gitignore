@@ -1,3 +1,4 @@
 sessions/*/PROMPT.md
 sessions/*/ORCHESTRATOR.md
 sessions/*/STOP
+sessions/*/.stop-hook/
