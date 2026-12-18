@@ -1,9 +1,12 @@
 """Usage: tools/cover11/cpu.sh python3 -B -m pytest -q tools/ga2r12/test_probe.py."""
 
+from datetime import datetime, timedelta
+
 import pytest
 
-from ga2r12 import capture, control, probe
-from graph_origami.evidence import parse, verified
+from ga2r12 import capture, control, post_result, probe
+from graph_origami.evidence import parse, sha, verified
+from perfwave9.panel import compact
 
 
 def test_shape_draw_uses_no_labels():
@@ -84,3 +87,38 @@ def test_transfer_cannot_pass_on_pooled_only():
     decision = capture.compare(shapes, samples, empty_trace)
     assert decision['groups']['matched']['minus_native'] < 0
     assert not decision['transfer']
+
+
+def test_publication_requires_unadjusted_margin():
+    witness = parse(verified(capture.OUT / 'h1-publication.json', 'HEAD'))
+    pushed = datetime.fromisoformat(witness['pushed'])
+    witness['verified_at'] = (pushed + timedelta(seconds=1)).isoformat()
+    start = dict(commit=witness['revision'], started=(pushed + timedelta(seconds=60)).isoformat())
+    assert post_result.margin(witness, start) == 60
+    with pytest.raises(ValueError):
+        post_result.margin(witness, dict(start, started=(pushed + timedelta(seconds=59.99)).isoformat()))
+    with pytest.raises(ValueError):
+        post_result.margin(witness, dict(start, commit='changed'))
+
+
+def test_receipts_reject_partial_or_mixed_chunk():
+    seal = verified(control.FREEZE, 'HEAD')
+    stamp = '2026-12-18T10:20:00-08:00'
+    sample = dict(kind='pool-sample', time=stamp, tranche=control.LABEL, idle_gpus=list(range(8)))
+    meta = dict(skus=['M3000100'] * 8, power_cap_w=[750] * 8, clocks='fixture')
+    start = dict(sample, kind='timed-start', commit='pin', started=stamp, gpu='2', sha256=sha(seal), meta=meta)
+    receipt = dict(sample, kind='ga2r12-capture', commit='pin', gpu='2', hashes=dict.fromkeys(capture.FILES, 'hash'),
+                   schedule_sha256=parse(seal)['capture']['schedule_sha256'], after=meta)
+    end = dict(start, kind='timed-exit', returncode=0, time='2026-12-18T10:20:01-08:00')
+
+    def check(records):
+        return capture.receipts(b''.join(map(compact, records)), 'pin', seal)
+
+    records = [sample, start, receipt, end, dict(sample, time=end['time'])]
+    assert check(records)[1]['seconds'] == 1
+    for bad in (dict(receipt, gpu='3'), dict(receipt, hashes={}), dict(receipt, commit='new'),
+                dict(receipt, after=dict(meta, power_cap_w=[700] * 8))):
+        with pytest.raises(ValueError):
+            check([*records[:2], bad, *records[3:]])
+    with pytest.raises(ValueError):
+        check(records[:-1])

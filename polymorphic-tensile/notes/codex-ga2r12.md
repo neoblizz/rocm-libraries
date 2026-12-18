@@ -453,3 +453,12 @@ Fp8 endpoints and percentages on **1,486/1,486** X1 pairs, explicit
 abstention on x4p. 43 masked unit tests, including three wrong grids,
 changed price, changed digest and direction checks; masked smoke passed
 47 suites / 1,740 tests in 131 s. This is CPU reproducibility only.
+
+**R163–165 ACK.** The projection is a consistency check, **not** an
+independent derivation of Fp8. The independent evaluator must rerun
+`tools/model12/pricing.py:bind,calculate` against the actual packet and
+kernel bytes, verify the sealed outputs, and perform D27. For H1,
+`tools/cover11/cpu.sh python3 -B -m ga2r12.post_result` links a **complete**
+`ga2r12.capture` to the unmodified forecast and verifies the D13 raw
+push-to-start margin (use `--write` once). Two new synthetic unit tests
+cover wrong releases, metadata, cut-short samples and the 60 s boundary.
