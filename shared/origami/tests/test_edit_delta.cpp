@@ -32,6 +32,20 @@ config_t incumbent() {
   return config;
 }
 
+const auto gfx1250 = hardware_t::get_hardware_for_arch(hardware_t::architecture_t::gfx1250,
+                                                       256,
+                                                       327680,
+                                                       512 * 1024,
+                                                       4 << 20,
+                                                       2400000);
+
+config_t fixed_mapping() {
+  auto config                  = make_config(128, 128, 32, 16, 16, 32, false, 4, 1, 0, 0, 0);
+  config.tensile().tdm_inst    = 3;
+  config.tensile().source_swap = true;
+  return config;
+}
+
 TEST_CASE("Edit delta: endpoints match the selected backend in microseconds", "[edit_delta]") {
   const auto base = incumbent();
   auto edited     = base;
@@ -41,25 +55,26 @@ TEST_CASE("Edit delta: endpoints match the selected backend in microseconds", "[
   for (const auto& [name, backend] : backends()) {
     CAPTURE(name);
     const bool simulated = name == "formocast";
-    auto expected        = [&](config_t config) {
-      config.prediction_mode =
-          simulated ? prediction_modes_t::simulation : prediction_modes_t::estimation;
-      return gemm::compute_total_latency(problem, hardware, config) /
-             (simulated ? 1 : hardware.compute_clock_ghz * 1000);
-    };
-    const auto result = score(problem, hardware, base, edited, name);
+    const auto result    = score(problem, hardware, base, edited, name);
     CAPTURE(result.detail);
+    if (!simulated) {
+      const char* field =
+          edited.workgroup_mapping == base.workgroup_mapping ? "GlobalSplitU" : "WorkGroupMapping";
+      CHECK(result.status == status_t::unsupported);
+      CHECK(result.detail.find(field) != std::string::npos);
+      CHECK(backend.accuracy_ref == "not applicable");
+      continue;
+    }
+    auto expected = [&](config_t config) {
+      config.prediction_mode = prediction_modes_t::simulation;
+      return gemm::compute_total_latency(problem, hardware, config);
+    };
     REQUIRE(result.status == status_t::ok);
     CHECK(result.base_us == expected(base));
     CHECK(result.edit_us == expected(edited));
     CHECK(std::isfinite(result.predicted_delta_pct));
     CHECK(result.predicted_delta_pct == Catch::Approx(100 * (result.edit_us / result.base_us - 1)));
-    if (name == "formocast") {
-      CHECK(result.base_us != result.edit_us);
-    } else {
-      CHECK(result.predicted_delta_pct == 0);
-      CHECK_FALSE(result.detail.empty());
-    }
+    CHECK(result.base_us != result.edit_us);
     const auto repeat = score(problem, hardware, base, edited, name);
     CHECK(result.base_us == repeat.base_us);
     CHECK(result.edit_us == repeat.edit_us);
@@ -69,6 +84,22 @@ TEST_CASE("Edit delta: endpoints match the selected backend in microseconds", "[
     CHECK(backend.eval_ms_median > 0);
   }
   CHECK(base == incumbent());
+}
+
+TEST_CASE("Edit delta: estimation observes fixed gfx1250 WGM, not GSU", "[edit_delta]") {
+  const auto base          = fixed_mapping();
+  auto edited              = base;
+  edited.workgroup_mapping = 1;
+  const auto result        = score(problem, gfx1250, base, edited);
+  CAPTURE(result.detail);
+  REQUIRE(result.status == status_t::ok);
+  const double divisor = gfx1250.compute_clock_ghz * 1000;
+  CHECK(result.base_us == gemm::compute_total_latency(problem, gfx1250, base) / divisor);
+  CHECK(result.edit_us == gemm::compute_total_latency(problem, gfx1250, edited) / divisor);
+  CHECK(score(problem, gfx1250, base, edited).predicted_delta_pct == result.predicted_delta_pct);
+  edited                          = base;
+  edited.tensile().global_split_u = 2;
+  CHECK(score(problem, gfx1250, base, edited).status == status_t::unsupported);
 }
 
 TEST_CASE("Edit delta: reject invalid or substituted launches before scoring", "[edit_delta]") {
@@ -144,14 +175,12 @@ TEST_CASE("Edit delta: filter both backends' finite rejection sentinels", "[edit
 TEST_CASE("Edit delta: a local registry can extend but not mutate the defaults", "[edit_delta]") {
   const auto config = incumbent();
   auto registry     = backends();
-  registry.emplace("broken",
-                   backend_t{"analytical",
-                             0,
-                             "test",
-                             [](const problem_t&, const hardware_t&, config_t) -> double {
-                               throw std::runtime_error("test failure");
-                             },
-                             ""});
+  registry.emplace(
+      "broken",
+      backend_t{
+          "analytical", 0, "test", [](const problem_t&, const hardware_t&, config_t) -> double {
+            throw std::runtime_error("test failure");
+          }});
   CHECK(score(problem, hardware, config, config, "broken", registry).status == status_t::error);
   CHECK(score(problem, hardware, config, config, "broken").status == status_t::unsupported);
   CHECK(backends().at("origami-analytical").kind == "analytical");
@@ -159,17 +188,22 @@ TEST_CASE("Edit delta: a local registry can extend but not mutate the defaults",
   CHECK(backends().at("formocast").accuracy_ref == "unmeasured in phase 12");
 }
 
-TEST_CASE("Edit delta: CPU median per GSU pair", "[edit_delta][latency]") {
-  using clock                     = std::chrono::steady_clock;
-  const auto base                 = incumbent();
-  auto edited                     = base;
-  edited.tensile().global_split_u = 1;
+TEST_CASE("Edit delta: CPU median per supported pair", "[edit_delta][latency]") {
+  using clock = std::chrono::steady_clock;
   for (const auto& [name, backend] : backends()) {
-    REQUIRE(score(problem, hardware, base, edited, name).status == status_t::ok);
+    const bool simulated = name == "formocast";
+    const auto& device   = simulated ? hardware : gfx1250;
+    const auto base      = simulated ? incumbent() : fixed_mapping();
+    auto edited          = base;
+    if (simulated)
+      edited.tensile().global_split_u = 1;
+    else
+      edited.workgroup_mapping = 1;
+    REQUIRE(score(problem, device, base, edited, name).status == status_t::ok);
     std::array<double, 101> times;
     for (auto& ms : times) {
       const auto start  = clock::now();
-      const auto result = score(problem, hardware, base, edited, name);
+      const auto result = score(problem, device, base, edited, name);
       ms                = std::chrono::duration<double, std::milli>(clock::now() - start).count();
       REQUIRE(result.status == status_t::ok);
     }

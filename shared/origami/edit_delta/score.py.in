@@ -34,6 +34,24 @@ def unique_keys(pairs):
     return obj
 
 
+def parse_logic(data):
+    logic = yaml.load(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    if not isinstance(logic, list):
+        return logic
+    if len(logic) < 9:
+        raise ValueError("incomplete list-format logic")
+    target = logic[2] if isinstance(logic[2], dict) else {"Architecture": logic[2]}
+    return {
+        "ArchitectureName": target["Architecture"],
+        "CUCount": target.get("CUCount"),
+        "ProblemType": logic[4],
+        "Solutions": logic[5],
+        "IndexOrder": logic[6],
+        "ExactLogic": logic[7],
+        "DefaultSolution": logic[12] if len(logic) > 12 and logic[12] else {},
+    }
+
+
 def load_logic(source, root, arch):
     relative = Path(source["logic_file"])
     path = (root / relative).resolve()
@@ -47,7 +65,7 @@ def load_logic(source, root, arch):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != source["logic_sha256"]:
         raise ValueError("logic_sha256 mismatch")
-    logic = yaml.load(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
+    logic = parse_logic(data)
     if logic["ArchitectureName"].split(":")[0] != arch:
         raise ValueError("architecture mismatch")
     rows = logic.get("ExactLogic") or []
@@ -104,7 +122,9 @@ def incumbent(edit, logic):
     ):
         raise ValueError("missing kernel name and insufficient incumbent identity")
     if (
-        problem_type.get("Sparse")
+        problem_type.get("OperationType", "GEMM") != "GEMM"
+        or problem_type.get("FusedA2A", "Disabled") != "Disabled"
+        or problem_type.get("Sparse")
         or problem_type.get("GroupedGemm")
         or solution.get("WaveSplitK")
         or solution.get("SpaceFillingAlgo")

@@ -1,5 +1,22 @@
 # Phase 13 B: score one incumbent, twice
 
+**Current policy (97627207f3e, supersedes earlier zero scores).** Stock
+grid estimation does not read explicit GSU (`shared/origami/src/origami/gemm.cpp:606,681,3573`)
+and reads a fixed WGM only with gfx1250 and TensileLite parameters
+(`gemm.cpp:358,381,392`). The optional per-backend capability check in
+`shared/origami/edit_delta/edit_delta.cpp:analytical_limit` refuses unmodeled
+edits. On all three CLI profiles this means **unsupported**, null times
+and delta, and `accuracy_ref` **not applicable**. Prior stock zeros below
+are historical diagnostics only. A measured tie is not implied, nor does
+a model returning the same value twice in itself cause a refusal.
+
+**CPU measurements after B-1.** On the first masked Release run of
+`shared/origami/tests/test_edit_delta.cpp:[edit_delta][latency]` after the
+change, median per supported pair after warm-up (101 calls): 0.000811 ms
+analytical on gfx1250 WGM 4 → 1, 0.012919 ms Formocast on gfx942 GSU 4 → 1.
+BF16 2048×512×1024, 128×128×32 tile. 260/260 masked CTests passed. The BBS
+fixture now reports four stock refusals and four OK simulation predictions.
+
 ## Verified in source
 
 Paths prefixed `O/` are under `shared/origami/`. The opt-in API is
@@ -188,10 +205,10 @@ same score bytes. First-pass limitations include runtime-auto split,
 unrepresented MI, missing stored kernel names and launch refusals. No
 device times, empirical accuracy estimates or activation decisions here.
 
-## Integration and descriptor coverage (5d63aa6b6e4)
+## Integration and descriptor coverage (0d9379520b3)
 
-**Verified.** Merged `c63dcede76c` as `bbd953f03d1` after the first
-integration announcement. `polymorphic-tensile/phase13/CONTRACT.md:Merge log`
+**Verified.** Merged `c63dcede76c` after the first integration
+announcement. `polymorphic-tensile/phase13/CONTRACT.md:Merge log`
 records the review of B through `cb4209010c7` and A through `c0443443c4b`.
 The bench-path result is **no verdict** for E1b; E1c replaces it
 (`CONTRACT.md:What phase 12 established`). This track uses no bench data.
@@ -220,3 +237,59 @@ simulator refusals. Masked Release 259/259 passed. Of the remaining
 unsupported rows, 861 per model request XF32 16×16×8. The gfx942 table
 key is 16×16×32 despite its 16×16×8 comment (`O/include/origami/hardware.hpp:501`).
 No table changes, guessed latency or substitute instruction here.
+
+**History and defaults.** The pre-push pull with rebase replayed A and
+contract commits from the unpublished merge. The resulting fast-forward
+did not replace any published history. Per 11:43 steering, retained the
+duplicates, merged `85552ad114e` at `7848f6d366c` and checked that the
+contract blob matches integration. The three-dot diff contains only B
+and B's notes/status. Use direct fast-forward pushes after every merge.
+Fresh standalone Release with both switches at their defaults passed
+253/253 masked CTests. Neither the installed header, the CLI nor public
+edit-delta symbols were present (`O/CMakeLists.txt:ORIGAMI_ENABLE_EDIT_DELTA`).
+
+## Integrated CPU dry run
+
+**December 18, 2026, 11:49 PST.** R193 accepted `7848f6d366c`;
+`c5ebfcae325` integrates A, B and C (see `polymorphic-tensile/phase13/CONTRACT.md:Merge log`).
+Merged as `932a2b5b108`. Ran the same `optgraph run --logic` command above
+with the exact integration revision as the archived planner's detached
+source pin. Both hash seeds (17 and 82) yielded exit 0, four candidates,
+eight OK scores, three mock previews, zero verifications, zero emitted rows.
+The report SHA-256 `a65ed3fd5a609333e5f724cf14b2e2288eec738c5bea7c5a359a1233a27efda6`
+matches independent review R196. Scores SHA-256:
+`ae94bad706b63d6ef5d551d140554b59a28c6284ba7f08b402ecf1a61c94d68b`.
+This checks the preview path in `projects/hipblaslt/utilities/optgraph/__main__.py:verify`,
+not the device verifier or an overlay activation.
+
+Other checks at the same B source: Debug static passed 233/233 CTests and
+matched the BBS scores; the installed header compiled and both entry points
+were exported in the opt-in shared build. Undefined-behavior instrumentation
+passed all ten CLI cases and the 17,422-row replay. All HIP processes were
+masked. No hardware counter or timing run.
+
+## Secondary descriptor checks (2e982b6d1e6)
+
+**Verified.** `O/edit_delta/score.py.in:parse_logic` also reads the list
+layout in `projects/hipblaslt/tensilelite/tensilelite/LibraryIO.py:1112`.
+It uses only stored launch fields and file defaults, not a search or a
+fresh derivation. The old adapter also accepted a fused all-to-all case
+as dense GEMM despite the extra work and key dimensions. Now
+`O/edit_delta/score.py.in:incumbent` refuses it (compare
+`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:isFusedA2A`).
+
+**CPU only.** With hand-constructed, hash-bound edit inputs, slot zero
+of `gfx1201/Equality/gfx1201_Cijk_Alik_Bljk_I8II_HAI_SAV_UserArgs.yaml:292`
+and `gfx1201/Equality/gfx1201_Cijk_Ailk_Bljk_HHS_BH_Bias_S_AuxH_HA_S_SAV_UserArgs.yaml:308`
+gave finite scores from both models for GSU 1 → 2 and WGM 8 → 1. The
+same two backend/parameter pairs now all return unsupported on
+`gfx950/gfx950/Equality/gfx950_Cijk_Alik_Bljk_BBS_BH_GemmA2A_UserArgs.yaml:29,529`.
+Paths here are under `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/`.
+These are input-mapping checks, not a claim of legality, timing or Track A
+support outside gfx942. Masked Release CTests passed 259/259.
+
+**Scope decision.** No third backend. The optional pressure clocks need
+launch assumptions beyond the score contract, e.g. mapping, resident
+workers and reduction (`O/include/origami/gemm_extensions.hpp:mechanisms_t`).
+The separate `polymorphic-tensile/handoff/origami-mechanisms.md:Recommendation`
+keeps stock defaults; an inferred launch would not establish validation.

@@ -47,20 +47,28 @@ indicates an evaluation failure. `detail` describes refusals and model limits.
 
 Use a resolved `stream_k = 0` config. Change **only**
 `config_t::tensile().global_split_u` or `config_t::workgroup_mapping`.
-`origami-analytical` (default) reports unmodified estimation cycles converted
-at `hardware.compute_clock_ghz`. On gfx942 it derives its own grid and
-mapping, so a zero delta for these edits is a model limitation, not evidence
-of equal GPU times. `formocast` uses the existing simulation pass-through
-and returns microseconds directly. Neither result certifies a win.
+`origami-analytical` (native default) converts estimation cycles at
+`hardware.compute_clock_ghz`. It returns **unsupported**, not a zero delta,
+for explicit grid GSU edits and for WGM edits except on fixed-mapping
+gfx1250 TensileLite configs. Its estimator does not read these overrides on
+gfx942, gfx950 or gfx1201. The phase-12 P1 evidence in
+`polymorphic-tensile/phase13/CONTRACT.md` is for a different forecaster;
+stock accuracy here is not applicable. `formocast` uses the existing
+simulation pass-through and returns microseconds directly. Neither result
+certifies a win.
 
 `origami::edit_delta::backends()` returns the read-only registry. Each entry
 has a kind, CPU milliseconds per **pair**, an accuracy reference and a
-single-endpoint evaluator returning microseconds. Copy the registry to add
+single-endpoint evaluator returning microseconds. An optional
+`unsupported_reason` callback returns a reason or `nullptr` for the pair.
+Copy the registry to add
 a local evaluator and pass the copy as the last argument to `score`. The
-latencies are frozen CPU reference medians, not run-time measurements or
+`eval_ms_median` values are frozen CPU fixture medians per supported pair,
+not run-time measurements or
 GPU predictions. To measure locally, run `origami-tests '[edit_delta][latency]'`
-in a Release test build (101 calls after warm-up, gfx942 BF16 2048×512×1024,
-128×128×32 tile, GSU 4 to 1).
+in a Release test build (101 calls after warm-up, BF16 2048×512×1024,
+128×128×32 tile; gfx1250 WGM 4 to 1 for estimation, gfx942 GSU 4 to 1 for
+simulation). JSON parsing and interpreter startup are not included.
 
 #### JSON adapter
 
@@ -93,8 +101,10 @@ UTF-8 edit without `id`, including the final LF. The adapter resolves
 when supplied, `solution_id` and `exact_index`. Some older files omit
 `KernelNameMin`; these require a matching stored solution UID, solution
 name and exact row. The scorer reports this in `detail` rather than
-claiming to verify a generated kernel name. It supports dictionary-format
-dense grid logic and offline gfx942, gfx950 and gfx1201 profiles. Mixed
+claiming to verify a generated kernel name. It reads dictionary or list
+logic for dense grid GEMMs, using only stored launch fields and file
+defaults. Sparse, grouped and fused all-to-all problems are unsupported.
+Offline profiles cover gfx942, gfx950 and gfx1201. Mixed
 FP8/BF8 types are split into operand types before scoring. Unknown
 occupancy uses the host's floor of one. For YAML without assembly-derived
 loop clocks, the simulator input uses `gemm::compute_mt_compute_latency`;
