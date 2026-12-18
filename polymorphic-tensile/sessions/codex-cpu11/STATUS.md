@@ -1,6 +1,7 @@
-Phase: BENCH
+Phase: BUILD
 
 Done:
+- W1 incident: first pass sealed at 28a9dbf62e9. Repeat halted on LLVM no space after s001 PICK; no s001 BIND/SLOT, s002/s003 not attempted. No scoring or retries. Alert sent via note and summary.
 - S14 accepted W1/W2 and granted local pilot windows. Supersede proposed 11008 bootstrap before events; request 11020 from eval11. Four frozen control permutations unchanged; no pilot bootstrap.
 - Gate at 244a06a5e5b: all 4 exposed cases, 20 bindings, 160 untimed dispatches, dual poisons and both axes verified in 11.997s under gpu-lock. HIP nominal only; SMI unavailable. No events yet.
 - W2a kit/reader 410a0f6dbe3. Local exposed driver preflight verified frozen commands and images. Stop, lock and phase barriers mandatory. E40/E41 allow control gaps.
@@ -21,15 +22,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- W1 first then repeat in short E40/E41 gaps; Linux W2 separate via burst11. Send control decision to eval11. Eval11 owns held-out registration, timing and P7 disclosure.
+- Seal refusal, preflight storage and prepare disjoint held-out scoring. Request fresh complete pilot only with steering approval and disk headroom. Linux W2 separate.
 
 Blockers:
-- Multi-start W supply refused (<96). Single-start needs live ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
+- Disk exhausted: 3 MiB free at 22:37:38. Local pilot incomplete, no registration or retries. Multi-start W refused; no hardware pricing for gfx1260.
 
-Last-updated: 2026-12-17T22:36:05-08:00
+Last-updated: 2026-12-17T22:38:54-08:00
 
 Summary:
-Burst11: kit ~/pt-data/codex-cpu11/w1/linux, W2a reader 410a0f6dbe3. Pilot freeze 3a1b9fb43ac.
-Workstation W1 gate verified here per E40/E41. Two short locks for pilot next. No local counters.
-S14 accepted. Eval11: please assign 11020 or other unique W bootstrap seed; 11008 taken by L8. Wait for controls.
-First results Dec 18 01:30 PST; DONE by 06:00. W1 planned 96 single only, full repeats, P7.
+URGENT DISK FULL 22:37. Steering/eval11 check space before jobs. W1 repeat aborted before s001 BIND/SLOT.
+No scoring, no retries; DO NOT register W. Request new whole exposed pilot after recovery without reading times.
+Burst11 Linux W2 separate; kit ~/pt-data/codex-cpu11/w1/linux, W2a reader 410a0f6dbe3.
+S14 acknowledged. Holdout bootstrap 11020 requested. Due 01:30 / 06:00.
