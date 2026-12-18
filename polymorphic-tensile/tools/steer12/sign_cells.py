@@ -2,50 +2,60 @@
 """P1 gain calls by edit direction and GA mode over revealed sweep batches (descriptive, exposed data only).
 
 Usage, from polymorphic-tensile/: python3 -B tools/steer12/sign_cells.py [--pool N] [--slurm N]
-Reads graph/codex-sweep12p/pNN-score.json:by_class and graph/codex-sweep12s/sNN-score.json:stratum.
-Class keys are GA mode / g / A / B / D; g>1 is a removal (natural GSU > 1 -> 1), g1 an addition
-(tools/eval12/screen.py:110). X1-F keys carry an extra X1-F/ prefix. Nothing here is fitted or scored.
+Rows come from the labels (ga, natural, parts, observed, resolved) joined to the frozen P1 price:
+graph/codex-sweep12p/pNN-release.json:rows[case].P1 and graph/codex-sweep12s/sNN-prices.json:rows[case].predicted_delta.
+A removal is natural > 1 (-> 1), an addition natural = 1 (-> parts). A call is P1 < 0; a win is a call on a resolved
+row with observed < 0; a loss a call on a resolved row with observed >= 0. Per-batch call totals are checked against
+the evaluator's score file (overall / all). Nothing here is fitted or scored.
 """
 import argparse, collections, json, subprocess
 
 def show(ref, path):
     out = subprocess.run(['git', 'show', f'{ref}:polymorphic-tensile/{path}'], capture_output=True, text=True, check=True)
-    return json.loads(out.stdout)
+    return out.stdout
+
+def batches(a):
+    for n in range(1, a.pool + 1):
+        ref, base = 'origin/pt/codex-sweep12p', f'graph/codex-sweep12p/p{n:02d}'
+        price = {k: v['P1'] for k, v in json.loads(show(ref, base + '-release.json'))['rows'].items()}
+        score = json.loads(show(ref, base + '-score.json'))['overall']['methods']['P1']['signs']
+        yield 'pool', f'P{n:02d}', ref, base, price, score
+    for n in range(1, a.slurm + 1):
+        ref, base = 'origin/pt/codex-sweep12s', f'graph/codex-sweep12s/s{n:02d}'
+        price = {k: v['predicted_delta'] for k, v in json.loads(show(ref, base + '-prices.json'))['rows'].items()}
+        score = json.loads(show(ref, base + '-score.json'))['all']['methods']['P1']['signs']
+        yield 'slurm', f'S{n:02d}', ref, base, price, score
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--pool', type=int, default=14)
-    ap.add_argument('--slurm', type=int, default=3)
+    ap.add_argument('--pool', type=int, default=15)
+    ap.add_argument('--slurm', type=int, default=4)
     a = ap.parse_args()
-    rows = []
-    for n in range(1, a.pool + 1):
-        d = show('origin/pt/codex-sweep12p', f'graph/codex-sweep12p/p{n:02d}-score.json')
-        rows += [('pool', k, v) for k, v in d['by_class'].items()]
-    for n in range(1, a.slurm + 1):
-        d = show('origin/pt/codex-sweep12s', f'graph/codex-sweep12s/s{n:02d}-score.json')
-        rows += [('slurm', k, v) for k, v in d['stratum'].items()]
-
-    def cell(key):
-        parts = key.split('/')
-        if parts[0] == 'X1-F':
-            parts = parts[1:]
-        return parts[0], 'removal' if parts[1] == 'g>1' else 'addition'
-
     tables = collections.defaultdict(collections.Counter)
-    for site, key, v in rows:
-        s = v['methods']['P1']['signs']
-        ga, direction = cell(key)
-        for name in (('all',), (direction,), (direction, ga), (site, direction)):
-            c = tables[name]
-            c['n'] += v['n']
-            for f in ('calls', 'wins', 'losses', 'unresolved', 'resolved_gains'):
-                c[f] += s.get(f) or 0
-    for name in sorted(tables, key=lambda t: (len(t), t)):
-        c = tables[name]
+    for site, name, ref, base, price, score in batches(a):
+        mine = collections.Counter()
+        for line in show(ref, base + '-labels.jsonl').splitlines():
+            l = json.loads(line)
+            direction = 'removal' if l['natural'] > 1 else 'addition'
+            call = price[l['case']] < 0
+            outcome = ('unresolved' if not l['resolved'] else 'wins' if l['observed'] < 0 else 'losses') if call else None
+            gain = l['resolved'] and l['observed'] < 0
+            for key in (('all',), (direction,), (direction, f"GA{l['ga']}"), (site, direction)):
+                c = tables[key]
+                c['n'] += 1; c['resolved'] += bool(l['resolved']); c['resolved_gains'] += gain; c['calls'] += call
+                if outcome: c[outcome] += 1
+            mine['calls'] += call
+            if outcome: mine[outcome] += 1
+        for f in ('calls', 'wins', 'losses', 'unresolved'):
+            if mine[f] != (score.get(f) or 0):
+                print(f'WARNING {name}: {f} {mine[f]} here vs {score.get(f)} in the score file')
+    for key in sorted(tables, key=lambda t: (len(t), t)):
+        c = tables[key]
         prec = c['wins'] / c['calls'] if c['calls'] else float('nan')
         rec = c['wins'] / c['resolved_gains'] if c['resolved_gains'] else float('nan')
-        print(f"{'/'.join(name):18s} n {c['n']:6d} calls {c['calls']:4d} wins {c['wins']:3d} losses {c['losses']:4d} "
-              f"unresolved {c['unresolved']:3d} resolved gains {c['resolved_gains']:4d} precision {prec:.3f} recall {rec:.3f}")
+        print(f"{'/'.join(key):16s} n {c['n']:6d} resolved {c['resolved']:6d} calls {c['calls']:4d} wins {c['wins']:3d} "
+              f"losses {c['losses']:4d} unresolved {c['unresolved']:3d} resolved gains {c['resolved_gains']:4d} "
+              f"precision {prec:.3f} recall {rec:.3f}")
 
 if __name__ == '__main__':
     main()

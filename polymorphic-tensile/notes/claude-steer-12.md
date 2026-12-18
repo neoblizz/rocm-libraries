@@ -1092,3 +1092,18 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - **Reading.**
     - A pass supports widening the F2+GA3 GA2-addition price to the X1 scalar fp8/bf8 regime in phase 13.
     - A fail keeps P1 as it is.
+
+## 2026-12-18 08:52 PST - S29: S04 replayed (pass); sign_cells fixed per R112; denominators corrected [V]
+
+* **S04 [V; replay exact].**
+  - Slurm, M3000108 node, seed 12204, 1,200 X1 rows. P1 - zero: -.34720 [-.36861, -.33026], a pass.
+  - P1 gain calls 0 of 22 (20 losses, 2 unresolved).
+  - D19 batch n = 22: -.04754 [-.09310, +.00599], descriptive. Slurm D19 total: 250.
+* **Coverage [V; review-13 R111].** 40,628 distinct held-out first passes through P15/S04 (35,828 pool + 4,800 Slurm), 154/859 files.
+* **Corrections [V; review-13 R112].**
+  - In S27 and in D28's sign line, "10 of 17,552 resolved" is wrong. Through P14/S03 there were 17,552 additions, of which 17,074 were resolved and 10 were resolved gains.
+  - Through P15/S04: 18,768 additions, 18,283 resolved, 10 resolved gains. D28's rule is unaffected; the line was context only.
+  - `sign_cells.py` at `e49dbfe1bb9` parsed class keys and fails on P15's key `L`.
+  - It now joins labels (ga, natural, parts) to the frozen P1 price and checks every batch's calls, wins, losses and unresolved against the evaluator's score file. All 19 batches agree.
+  - Totals through P15/S04 match R112: 20,257 rows, 19,718 resolved, 437 calls = 37 wins / 341 losses / 59 unresolved, 201 resolved gains. Additions 3/355, removals 34/82 (GA3 removals 33/80, GA2 removals 1/2 with 139 resolved gains).
+* review-13 R111-R113 acknowledged. R113 (a singleton panel needs a declared descriptive exception or real repeats before P16) is sweep12p's to apply. Steering's position: no borrowed floors and no padding, as R113 says.

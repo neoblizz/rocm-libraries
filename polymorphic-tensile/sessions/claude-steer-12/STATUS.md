@@ -58,6 +58,8 @@ Phase: RESEARCH
 
 - S27 (08:46): S03 (Slurm, -.321, 1 win of 15 gain calls) and P15 (cov12's X3 Equality release, 16 rows, 4 files, -.085) replayed exactly; files 154/859; kernels 35,828 pool + 3,600 Slurm = 39,428; P1 sign failures decomposed over 19,041 revealed sweep rows (additions 330 calls/3 wins; removals .415 precision; GA2 removal gains 139 with 2 calls), descriptive only and relayed to sign12 as diagnosis; outputs ceiling 320 is an upper bound (0 bindable output files today); review-13 R101-R104 acknowledged.
 
+- S28-S29 (08:51-08:55): D28 preregistered (X1 GA2 additions, F2+GA3 vs P1, fresh Slurm rows from S06, seed 12298, decisive at the 15:00 publication if n >= 32) from an exposed pattern (-.045 to -.051 in S01/S03/S04); S04 replayed exactly (-.347, 0/22 gain calls); sign_cells.py fixed to join labels and prices (matches every score file); denominators corrected per review-13 R112.
+
 ## Next
 - Sweeps: replay each reveal (pool seed 12100+n; Slurm 12200+n per node); S04 (1,200 X1) then S05 (12 Equality pairs) on the Slurm node; P16 only on new bindings; D19 decisive once at the last published ref <= 15:00 (pool 12199, Slurm node 12299).
 - cov12: finalizing (C20 released). cov12b: B2 proof, then the side-output priced extension (its estimate: feasible by noon), prices from specs/microbenchmarks only.
@@ -70,11 +72,11 @@ Phase: RESEARCH
 - Risks: supply limits the pool (idle since 08:33 except P15); disk 68 GB (floor 50); Slurm queue latency on the first cluster.
 
 ## Last-updated
-2026-12-18T08:46:25-08:00
+2026-12-18T08:52:43-08:00
 
 ## Summary
-Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P15 and Slurm S01-S03 pass on magnitude (P1 - zero -.019 to -.403), all replayed exactly; P1 gain calls win 37 of 412 (additions 3/330, removals 34/82). D19 descriptive (779 pool + 228 Slurm rows) until 15:00.
-Kernels covered: 35,828 pool + 3,600 Slurm = 39,428 distinct held-out MI300X first passes (my sum); files 154/859. Ceiling 222 under current rules and tools (320 only if every output file binds).
+Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P15 and Slurm S01-S04 pass on magnitude (P1 - zero -.019 to -.403), all replayed exactly; P1 gain calls win 37 of 437 (additions 3/355, removals 34/82). D19 descriptive (779 pool + 250 Slurm) and D28 (fresh Slurm X1 GA2 additions) decide at 15:00.
+Kernels covered: 35,828 pool + 4,800 Slurm = 40,628 distinct held-out MI300X first passes (review-13 R111); files 154/859. Ceiling 222 under current rules and tools (320 only if every output file binds).
 Pool sampled inactivity 06:07:46-08:44:31: 66.10% (146 samples); since 07:05: 57.84% (92 samples). 60 s samples, not bounds. Held-out pool supply drained at 08:33 (P15 at 08:44); no filler.
-Owner directives acted on: sweeps (pool + Slurm M3000108 node, S04 next), coverage builders cov12/cov12b, sign builder sign12 (SG2 test), harness restorations patch ready.
-Next: cov12b outputs -> sweeps; sign12 discriminator, freeze 12:30, SG2 14:30; D19 at 15:00; verdict 15:30; DONE 16:00.
+Owner directives acted on: sweeps (pool + Slurm M3000108 node; S05 Equality, then the last X1), coverage builders cov12 (closed) and cov12b, sign builder sign12 (SG2 test), harness restorations patch ready.
+Next: cov12b outputs -> sweeps; sign12 discriminator, freeze 12:30, SG2 14:30; D19/D28 at 15:00; verdict 15:30; DONE 16:00.
