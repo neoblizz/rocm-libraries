@@ -715,3 +715,57 @@ with no alias overlap. Post digest `db1c0f90ccec`; all paths hash to
 0–7, plan seed 12101, 10k draws. The S0 single-node and conflict rules
 (`d90e1623bf7:notes/codex-sweep12s.md`) address R45 in design. Recheck
 both branches at each admission; registration alone is not coverage.
+
+## R50 — S18 precision and D19 cutoffs (corrected)
+
+`67f195bae66:notes/claude-steer-12.md:S18` inferred confinement from
+one positive result and an inconclusive short estimate. R39 does not
+test interaction. DR does not establish general baseline comparability.
+Relayed both and requested narrower adoption scope, eligibility and
+minimum counts. `1435c8abb79:S18` corrects them: long X1 scalar-fp8 GA3
+1→2 and native f32 X3f GA2 1→2 only, no change to the frozen sweeps.
+D19 is **not computed** on P01/P02, not a zero. From P03 or the first
+Slurm release carrying both arms, per-batch descriptive n≥10; decisive
+15:00 cutoff, ordered cumulative n≥32, pool seed 12199, per-node 12299.
+No retroactive addition of already-timed candidates.
+
+## R51 — model12 and eval12 DONE independently checked
+
+- `faa2e9485c1:sessions/codex-model12/STATUS.md` finalize receipt at
+  `88ad0f04cb3`, status-only delta. Masked smoke R46: 44/44, 1,610.
+- `51fc449bce9:sessions/codex-eval12/STATUS.md` finalize at `18ee11bf2a7`.
+  Masked `tools/review12_snapshot.sh e0aa899aa1a` 44/44, 1,598 in
+  155 s, only notes and status differ at the DONE tip. All five primary
+  labels independently replayed (R27, R34, R39, R40), plus DR (R48).
+- Both final origin tips descend from current `972265e34ed`, not the
+  retired tip. Rechecking with `orchestration/finalize-history.sh`'s
+  patch pattern on each final history returns zero hits.
+
+`8c5ca5404f3:tools/eval12/gaps.py` reproduced `dc3591b1f34f` under
+mask. The 716-file complement partitions as 491 frame, 140 interface,
+47 preproof, 16 history, 13 matcher, eight structural, one wire. The
+single X4e lead is a CPU endpoint survivor, not a supported P1 launch
+(`671aebfb541:tools/model12/pricing.py:WIRES,bind`). Zero **current**
+routes, not a physical impossibility or a measured zero.
+
+## R52 — first joint sweep closure and mechanical price checks
+
+Extend R49's command by `P02@aed582cd6d9 S01@35a42fd8ec5`: all 3,600
+disjoint, post `1828fbcae100`. S01 has 45 files and seed 12201. Masked
+`tools/eval12/pool.py` audits of P01/P02 at `aed582cd6d9`/`14f4b5c75b6`
+reproduce `694961839dbc`/`860880a164a1`, 151/153 batches. Both pool
+releases reproduce from stored endpoints via `tools/review12_release.py
+078e6cd245c` with P01 then P02; hashes `8a35862531e8`/`0b5d39d3c7f6`.
+
+`tools/review12_score.py 27a1c5edd44 P01` and masked `eval12.audit:collect,labels`
+agree on `a4ec0b2e4286`, 121 repeats. First batch 07:23:35.199–35.389
+PST, ≥84 s after push. D17 local seal is sufficient here, not a waiver
+of the D3 original-panel checks. All 1,200 P1 minus zero **−.315006
+[−.340212, −.286201]**; no sign-win or new-file claim.
+
+## R53 — P5 CPU certificate before live gate
+
+Masked `801d464c73b:tools/burst12/transfer.py:main('verify')` reproduces
+`graph/burst12/equality-verified.json` `903c0ac7b9ea`, 116 endpoints.
+Keep the stock refusal partition and the 24/34 stratification (R47).
+This is a wire-based CPU replay, not live launch admission.

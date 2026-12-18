@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_release.py FREEZE_REV SG|ST|LK|FB (committed projections, no labels)."""
+"""Usage: python3 -B tools/review12_release.py FREEZE_REV SG|ST|LK|FB|P01 (public projections, no labels)."""
 
 from collections import Counter
 import json
@@ -53,11 +53,15 @@ def fabric(row, price, before, after):
 
 
 def audit(pin, panel):
-    require(panel in ('SG', 'ST', 'LK', 'FB'), 'unsupported contract')
-    prefix = 'graph/eval12/' + panel.lower() + '-'
+    sweep = panel.startswith('P') and panel[1:].isdigit()
+    require(sweep or panel in ('SG', 'ST', 'LK', 'FB'), 'unsupported contract')
+    prefix = ('graph/codex-sweep12p/' if sweep else 'graph/eval12/') + panel.lower() + '-'
     name = prefix + 'release.json'
     raw = blob(pin, name)
     release = json.loads(raw)
+    if sweep:
+        require(release['witnesses']['builder']['revision'].startswith('671aebfb541')
+                and release['primary']['seed'] == 12100 + int(panel[1:]), 'unregistered sweep model')
     registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))
     require(registry['polymorphic-tensile/' + name]['sha256'] == sha(raw), 'ptq registry')
     for path, digest in release['inputs'].items():
@@ -94,6 +98,12 @@ def audit(pin, panel):
         method = 'F2+GA3' if panel == 'FB' else ('Fp8' if row['ga'] == 3 else 'F0')
         require(price['default'] == method and price['predicted_delta'] == deltas[method], 'adoption')
         projection = {key: deltas[key] for key in ('F0', 'F2+GA3', 'zero')}
+        if sweep:
+            require(row['wire'] == 'x1' and row['ga'] in (2, 3), 'not the frozen X1 binding')
+            projection = dict(P1=deltas[method], F0=deltas['F0'], zero=0)
+            if int(panel[1:]) >= 3 and (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
+                require(price['long_ga3'] is (before['F0'] >= 262144), 'changed D19 eligibility')
+                projection.update({key: deltas[key] for key in ('F2+GA3', 'Fp8')})
         if panel == 'FB':
             totals['binding', fabric(row, price, before, after)] += 1
             projection['F2+GA3+fabric'] = deltas['F2+GA3+fabric']

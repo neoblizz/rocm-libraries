@@ -10,11 +10,13 @@ import sys
 import numpy as np
 
 from review9_clock import blob, require, sha
-from review12_release import select
+from review12_release import audit as check_release, select
 
 
 def committed(revision, panel):
-    stem = 'graph/eval12/' + panel.lower() + '-'
+    sweep = panel.startswith('P') and panel[1:].isdigit()
+    directory = 'graph/codex-sweep12p/' if sweep else 'graph/eval12/'
+    stem = directory + panel.lower() + '-'
 
     def read(name):
         return json.loads(blob(revision, stem + name + '.json'))
@@ -33,12 +35,16 @@ def committed(revision, panel):
         require(sha(blob(seal['timing_revision'], path)) == seal[field] == sha(blob(revision, path)), 'release drift')
     first = subprocess.check_output(['git', 'log', '-1', '--format=%H', '--diff-filter=A', revision, '--',
                                      ':(top)polymorphic-tensile/' + stem + 'reveal.json'], text=True).strip()
-    paths = subprocess.check_output(['git', 'ls-tree', '--full-tree', '--name-only', first + ':polymorphic-tensile/graph/eval12'],
-                                    text=True).splitlines()
-    require({name[:-10].upper() for name in paths if name.endswith('-plan.json')} == reveal['all_registered'].keys(),
-            'missing registration')
+    if sweep:
+        require(reveal['rule'] == 'D17' and set(reveal['all_registered']) == {panel}, 'not mechanical D17')
+        check_release(seal['timing_revision'], panel)
+    else:
+        paths = subprocess.check_output(['git', 'ls-tree', '--full-tree', '--name-only',
+                                         first + ':polymorphic-tensile/graph/eval12'], text=True).splitlines()
+        require({name[:-10].upper() for name in paths if name.endswith('-plan.json')} == reveal['all_registered'].keys(),
+                'missing registration')
     for peer, proof in reveal['all_registered'].items():
-        path = 'graph/eval12/' + peer.lower() + '-release.json'
+        path = directory + peer.lower() + '-release.json'
         subprocess.run(['git', 'merge-base', '--is-ancestor', proof['release']['revision'], first + '^'], check=True)
         require(sha(blob(proof['release']['revision'], path)) == proof['sha256'] == sha(blob(revision, path)),
                 'different peer forecast')
@@ -122,6 +128,8 @@ def audit(revision, *panels):
         elif panel == 'FB':
             require(len(rows) == 1024, 'FB must include every registered row')
             verify(rows, seed, score['primary'], 'F2+GA3+fabric', 'F2+GA3')
+        elif panel.startswith('P') and panel[1:].isdigit():
+            verify(rows, seed, score['primary'], 'P1', 'zero')
         else:
             raise ValueError('unrecognized panel')
 
