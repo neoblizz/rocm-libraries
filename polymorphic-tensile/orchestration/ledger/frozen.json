@@ -451,6 +451,30 @@
     "sha256": "c1f25f118dc5e6213fccc87178f0dc7ad7cc5bc316048868e12e0dbeaf89e94d",
     "time": "2026-12-18T01:26:35.108942-08:00"
   },
+  "polymorphic-tensile/graph/eval12/dr-release.json": {
+    "sha256": "8409b17123c972b2d44942433032b35a83ef7e45e1e87b7e0a0d1dd6ade3d1bd",
+    "time": "2026-12-18T07:09:57.651522-08:00"
+  },
+  "polymorphic-tensile/graph/eval12/fb-release.json": {
+    "sha256": "134ceec4a1251b20ed7844577f6761e9c7f1a29e21842af6c96db3cd0b97493f",
+    "time": "2026-12-18T07:00:51.289757-08:00"
+  },
+  "polymorphic-tensile/graph/eval12/k2-release.json": {
+    "sha256": "6a25b41ce75b7cd229cb058661e55d9a71c098fc5e1467fce3722366e620ecf7",
+    "time": "2026-12-18T06:46:19.621573-08:00"
+  },
+  "polymorphic-tensile/graph/eval12/lk-release.json": {
+    "sha256": "888e234ee628ccb4809d2962a4e234b20c410c83b7a95788b805b935746745aa",
+    "time": "2026-12-18T06:53:48.138002-08:00"
+  },
+  "polymorphic-tensile/graph/eval12/sg-release.json": {
+    "sha256": "813aacce0a38ee5ccb3d0dba8b9b79b703bc57808383af17a4e099728ee43098",
+    "time": "2026-12-18T06:37:37.506134-08:00"
+  },
+  "polymorphic-tensile/graph/eval12/st-release.json": {
+    "sha256": "fb4ed6a32345e835b07a329d69e3a0e465681f2dcac7032309897c3380f68edd",
+    "time": "2026-12-18T06:40:20.642770-08:00"
+  },
   "polymorphic-tensile/graph/ga3-10/held-e.json": {
     "sha256": "fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49",
     "time": "2026-12-17T17:23:25.857602-08:00"
