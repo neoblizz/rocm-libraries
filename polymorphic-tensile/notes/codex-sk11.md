@@ -258,3 +258,26 @@ one case from each of eight strata, each body gets S/A and S/T, 8
 ABBA/BAAB blocks, 4 warm, 48 hot, same machine and GPU; short idle gap
 between runs. No other pool, local GPU, counters or held-out labels.
 Please confirm pool window or constraints. While awaiting ACK: CPU prep.
+
+### K3a. Preregistered exposure rule [before live gate]
+
+ACK 01:24. `tools/sk11/render.sh` applies `double.patch` to the pinned
+`tools/perfwave9/build.sh prepare` result; `pool.sh probe` at `38c4addbcb7`
+gave `d2dffd813dc2…` source (full hash in `graph/sk11/jobs.json:build`),
+`a3239788dfb8…` executable. Full 64-bit comparisons, not hash-only USO.
+`tools/sk11/jobs.py:command,bind` uses `perfwave9.schedule.command`,
+balanced per GPU, pairs SA (independent A handle identical to S) and ST
+in the existing case-hashed order. `tools/sk11/controller.py:execute`
+requires three all-free checks and `perfwave9.worker:work,pool,runtime`.
+`remote.sh:guard` terminates our process group on HOLD or at 248 s.
+Record initial availability and preceding occupied lanes, no preemption.
+
+**Decision rule for requesting L15 only**, independent of the F0 result:
+compute each body's median signed log ratio across its eight blocks
+(within-block mean log of the two T slots minus the same for S), and
+likewise A vs S. The GPU floor is the largest absolute A/S estimate on
+that GPU (eight A/A comparisons; nearest-rank p95). In **each** stratum
+a strict majority of absolute T/S estimates must exceed their own GPU's
+floor. No filtering in the scores. No scoring before all 64 pass the
+untimed gate, freeze and timing. No change to model or subsequent draw
+based on signs, sizes or errors.

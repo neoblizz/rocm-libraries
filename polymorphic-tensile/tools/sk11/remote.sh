@@ -8,7 +8,7 @@ host=$HOME/pt-data/codex-detaxis/host
 base=$host/build-gfx942
 test "$PWD" = "$root" && test "$HIP_VISIBLE_DEVICES" = -1
 test ! -e "$HOME/pt-locks/pool/HOLD"
-test "$(ps -o ni= -p $$ | xargs)" = 19
+if [[ $1 != gate && $1 != timed ]]; then test "$(ps -o ni= -p $$ | xargs)" = 19; fi
 export PATH=$HOME/.local/bin:/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/local/bin:/usr/bin:/bin
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 ROCR_VISIBLE_DEVICES=''
 export ROCM_PATH=/opt/rocm ROCM_VERSION=7.2.26015
@@ -45,6 +45,12 @@ sys.exit(child.returncode)
 ' "$@"
 }
 case $1 in
+    gate|timed)
+        [[ $2 =~ ^$1-[0-9a-f]{40}$ ]]
+        cd "$2/polymorphic-tensile"
+        test "$(git rev-parse HEAD)" = "${2#*-}"
+        export PYTHONPATH=tools
+        guard python3 -B -m sk11.controller "$1" run ;;
     stage)
         cp -arn "$host/src/$component/tensilelite" "$component/"
         python3 - "$logic" <<'PY'

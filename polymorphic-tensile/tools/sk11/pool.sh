@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: PT_EVAL_CLEAR=REVIEWED_EVAL11_SHA bash tools/sk11/pool.sh inventory | stage | generator | library NT | build | packets | controls
+# Usage: PT_EVAL_CLEAR=REVIEWED_EVAL11_SHA bash tools/sk11/pool.sh inventory|stage|generator|library NT|build|packets|controls|probe|gate|stage-timed|timed
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 df -B1G --output=avail / >&2
@@ -17,6 +17,27 @@ pool() { ssh -o BatchMode=yes -- "$PT_POOL_HOST" "$@"; }
 check='test ! -e ~/pt-locks/pool/HOLD'
 pool "$check" || { echo 'Yield: HOLD or unreachable' >&2; exit 75; }
 case "$1" in
+    gate|stage-timed|timed)
+        test $# = 1
+        mode=${1#stage-}
+        pin=$(git rev-parse HEAD)
+        key="$mode-$pin"
+        local_dir="$HOME/$remote/$key"
+        job="$remote/$key"
+        if [[ $mode == timed ]]; then orchestration/bin/ptq check-frozen graph/sk11/freeze.json; fi
+        if [[ $1 != timed ]]; then
+            tools/sk11/cpu.sh controller "$mode" stage "$local_dir"
+            tar -C "$local_dir" -czf - . | pool "$check && mkdir '$job' && cd '$job' && bash ../polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout 30 tar -xzmf -"
+        fi
+        if [[ $1 == stage-timed ]]; then exit 0; fi
+        test ! -e "$local_dir/result" && test "$(git -C "$local_dir" rev-parse HEAD)" = "$pin"
+        test "$(git ls-remote --heads origin pt/codex-sk11 | cut -f1)" = "$pin"
+        code=0
+        pool "$check && cd '$remote' && test ! -e '$key/result' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu timeout -k 5 280 bash -se -- '$mode' '$key'" < tools/sk11/remote.sh || code=$?
+        df -B1G --output=avail / >&2
+        (( $(df -B1 --output=avail / | tail -1) >= 50 * 1024**3 ))
+        pool "$check && cd '$job' && bash ../polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout 30 tar -czf - result $([[ $mode == timed ]] && echo polymorphic-tensile/orchestration/ledger/ledger.jsonl)" | tar -C "$local_dir" -xzf -
+        exit "$code" ;;
     inventory)
         pool "$check && bash ~/pt-pool/ptpool.sh nogpu nice -n 19 timeout 30 bash -se" <<'REMOTE'
 set -euo pipefail
