@@ -191,3 +191,8 @@ Next: P04 blind queued after P03; P05 D18 registration next.
 
 Timing d53750ba4e48, canonical label SHA-256 4ff652dca212cbfbb9fe2e8e5ed3d177f0fcf1a07ee95054b90858df93201dfd. No disclosure.
 Next: P04 live gate queued; P05 takes new X4e/p bindings first. F1 acknowledged.
+
+## P03 reveal · 07:33:11 PST
+
+Score 6c0ccb357fcc, 1200 first passes, 123 repeats. P1 − zero -0.40338 [-0.43141, -0.37306] (improved); F0 − zero -0.38342. Strict hits 1178, precision 1/14, recall 1/4. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.10199169755545227, 'interval95': [-0.14449303412282835, -0.03346166180564754]}, 'n': 25, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 3 revealed batches, 3,600 fresh kernels; union 23,971 in 143/859 files. P03 07:30:55–07:32:16 PST: idle 10.61%, mean busy 25.66% (active window, 820 samples).
+Next: P04 gate then freeze; P05 D18 draw with cov12 Equality.
