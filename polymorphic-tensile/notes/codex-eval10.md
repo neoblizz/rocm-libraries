@@ -510,3 +510,31 @@ SHA-256 `52362dbc38caa116c08d501bd18d7f31a10fffd76b32db06cbb1f55204b9faa7`.
 All eight locked MI300X gfx942, M3000100, 750 W, 304 CUs, runtime/driver
 70226015, clocks in `run.before,after`, all exit codes zero. No durations
 or timed slots. This admission does not release G.
+
+## E17. G release [verified before timing]
+
+`31ce5fd73170eb2ec21ff6cf49c31b7e9010411b` committed 17:47:36,
+on origin **17:47:41 PST**, live fetch, tip, ancestry and shared push
+event verified 17:48:11. `graph/ga3-10/held-g.json` SHA-256
+`edb5d0781151b9bc6965523bcb6106be5f191e1f76151d54e713e4288efbf02a`.
+The peer ptq registry matches. `tools/eval10/release.py:confirmation,project,check_cycles`
+binds `7e93a8b066e` to `fd1a4fa51f3:graph/ga3-10/g-admission.json`,
+unchanged E adapter and profiles, and the separately pinned wrapper
+`c17c3c60cfd:tools/ga3_10/confirm.py:compose`. All 1,512 endpoint
+increments recomputed exactly from the same cohort count, occupancy
+and 3.7158 µs weight (rounded here only) on both Fp and F2. **113/500**
+primary rows move, 128/128 in each forced cell. Registered arms as in
+E15. `score.py:confirmation_population,restricted,evaluate` forbids
+forced rows in the primary, resets seed 10032 on each contrast and
+reports zero support separately from a failed test.
+
+The builder discloses seeing the qualitative F verdict in a status
+line while preparing G (`c17c3c60cfd:notes/codex-ga3-10.md:§12`), not
+G labels. F was already frozen, measured and released. G is blind to
+its own outcomes, not to prior panels. No change to E's pricing code.
+
+E11 release commands with `G --issue 31ce5fd7317` and
+`graph/eval10/g-release.json` SHA-256
+`6dd5ca220b78d6ff6d64ed5463a9ae6b984debbb9a2f8a608c59f98049c439d5`.
+Push before stage and first launch. 89 tests (eval10 and perfwave9),
+Ruff, shell syntax, C calibration, E/F public score and seal replay passed.

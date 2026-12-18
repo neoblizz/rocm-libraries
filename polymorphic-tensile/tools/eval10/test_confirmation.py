@@ -2,7 +2,9 @@
 
 from collections import Counter
 
-from eval10 import confirmation, gate, panel, strata, timed
+import pytest
+
+from eval10 import confirmation, gate, panel, release, score, strata, timed
 from graph_origami.evidence import parse
 
 
@@ -63,3 +65,53 @@ def test_g_packet_binding_and_repeats():
 def test_prior_staged_files_are_replayed_from_the_measurement_commits():
     for group, revision in timed.ARCHIVED.items():
         assert timed.staged(group, revision) == gate.read(timed.path(group, 'release.json'))['staged']
+
+
+def test_primary_never_counts_forced_rows_or_excludes_unchanged_predictions():
+    addition = dict(cell='GA3/g1', natural=1, parts=2, predicted_pct={'Fp': 0, 'F0': 2}, observed=0)
+    forced = dict(addition, cell='GA3/forced8', parts=8, observed=2)
+    removal = dict(addition, cell='GA3/g4', natural=4, parts=1)
+    mixed = [addition, forced, forced, removal, forced]
+    rows = score.confirmation_population(mixed)
+    assert rows == [addition, removal]
+    result = score.held_test(rows, 'G')
+    assert result['contrast'] == 'Fp minus F0' and result['seed'] == 10032 and result['upper_below_zero']
+    assert not score.held_test(mixed, 'G')['upper_below_zero']
+    with pytest.raises(ValueError, match='confirmation cell'):
+        score.confirmation_population([dict(forced, cell='GA3/g1')])
+
+
+def test_movers_are_prediction_only_and_test_both_compositions():
+    fixed = dict(natural=2, observed=5, predicted_pct={'Fp': 1, 'Fp+M': 1, 'F2': 2, 'F2+GA3': 2})
+    moved = dict(natural=1, observed=4, predicted_pct={'Fp': 4, 'Fp+M': 6, 'F2': 2, 'F2+GA3': 4})
+    result = score.restricted('G', [fixed, moved])
+    assert result['changed'] == 1 and result['refill']['upper_below_zero']
+    assert result['composition']['n'] == 1 and not result['composition']['upper_below_zero']
+    unchanged = score.restricted('G', [fixed])
+    assert unchanged['refill']['upper_below_zero'] is None and unchanged['composition']['draws'] == 0
+    assert score.restricted('G', [fixed, dict(moved, observed=0)])['changed'] == 1
+    with pytest.raises(ValueError, match='refill direction'):
+        score.restricted('G', [dict(moved, natural=4)])
+    moved['predicted_pct']['Fp+M'] = 4
+    with pytest.raises(ValueError, match='composition support'):
+        score.restricted('G', [moved])
+
+
+def test_same_increment_required_even_for_a_self_consistent_percentage():
+    row = dict(natural=1, parts=4, tiles=152)
+    cycles = dict(S=[100] * 8, T=[100, 110, 120, 130, 140, 150, 2250, 2230])
+    deltas = [value - 100 for value in cycles['T']] + [0]
+    release.check_cycles(row, cycles, deltas, 1, 1, compose=True)
+    cycles['T'][7] = 2250
+    deltas[7] = 2150
+    with pytest.raises(ValueError, match='same Fp and F2 refill'):
+        release.check_cycles(row, cycles, deltas, 1, 1, compose=True)
+
+
+def test_g_is_a_separate_freeze_and_previous_panels_are_not_launchable(tmp_path):
+    assert timed.forecasts('G').keys() == {'G'}
+    assert timed.forecasts('E') == timed.forecasts('F')
+    assert timed.forecasts('E').keys() == {'E', 'F'}
+    for group in ('E', 'F'):
+        with pytest.raises(ValueError, match='already measured'):
+            timed.stage(group, tmp_path / group)

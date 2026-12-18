@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.audit E|F DIR [--write]  # raw pool transcript to evidence"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.audit E|F|G DIR [--write]  # raw pool transcript to evidence"""
 
 import argparse
 from pathlib import Path

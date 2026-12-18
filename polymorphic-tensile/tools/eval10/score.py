@@ -18,9 +18,12 @@ from splitx.score import finite
 
 
 METHODS = {'C': nested.METHODS, 'E': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+GA3', 'zero'),
-           'F': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+M', 'zero')}
-PRIMARY = {'C': ('F2', 9315), 'E': ('F2+GA3', 10030), 'F': ('F2', 10031)}
+           'F': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+M', 'zero'),
+           'G': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+GA3', 'Fp+M', 'zero')}
+PRIMARY = {'C': ('F2', 9315), 'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032)}
+REFILL = {'E': 'F2+GA3', 'F': 'F2+M', 'G': 'F2+GA3'}
 F_CELLS = ('batch/g1', 'batch/g>1', 'large/g1', 'large/g>1')
+G_CELLS = {'GA3/g1': 128, 'GA3/g2': 128, 'GA3/g4': 128, 'GA3/g8': 116, 'GA3/forced4': 128, 'GA3/forced8': 128}
 
 
 def direction(row):
@@ -137,7 +140,9 @@ def paired(rows, methods, seed, contrasts=None):
     if contrasts is None:
         contrasts = [(method, 'F0') for method in methods if method != 'F0'] + [('F2', 'F1')]
         if 'Fp' in methods:
-            contrasts.extend([('F2', 'Fp'), (methods[-2], 'F2')])
+            contrasts.extend([('F2', 'Fp'), ('F2+GA3' if 'F2+GA3' in methods else 'F2+M', 'F2')])
+        if 'Fp+M' in methods:
+            contrasts.append(('Fp+M', 'Fp'))
     results = {}
     for candidate, base in contrasts:
         interval = np.quantile(medians[candidate] - medians[base], [.025, .975]).tolist()
@@ -145,9 +150,7 @@ def paired(rows, methods, seed, contrasts=None):
     return results
 
 
-def held_test(rows, group, comparisons=None, *, secondary=False):
-    candidate, seed = PRIMARY[group]
-    candidate, comparator = (METHODS[group][-2], 'F2') if secondary else (candidate, 'F0')
+def contrast_test(rows, candidate, comparator, seed, comparisons=None):
     contrast = candidate + ' minus ' + comparator
     test = dict(n=len(rows), contrast=contrast, seed=seed, draws=10000 if rows else 0)
     if not rows:
@@ -159,11 +162,51 @@ def held_test(rows, group, comparisons=None, *, secondary=False):
     return dict(**test, **result, upper_below_zero=result['interval95'][1] < 0)
 
 
+def held_test(rows, group, comparisons=None, *, secondary=False):
+    candidate, seed = PRIMARY[group]
+    method, comparator = (REFILL[group], 'F2') if secondary else (candidate, 'F0')
+    return contrast_test(rows, method, comparator, seed, comparisons)
+
+
+def restricted(group, rows):
+    changed = []
+    for row in rows:
+        prices = row['predicted_pct']
+        moved = prices[REFILL[group]] != prices['F2']
+        require(not moved or row['natural'] == 1 and prices[REFILL[group]] > prices['F2'], 'wrong refill direction')
+        if group == 'G':
+            require((prices['Fp+M'] != prices['Fp']) == moved and prices['Fp+M'] >= prices['Fp'],
+                    'inconsistent composition support')
+        if moved:
+            changed.append(row)
+    result = dict(population=len(rows), changed=len(changed),
+                  status='restricted, defined from predictions before labels' if changed else
+                         'M not exercised (0 by construction)' if rows else 'no observations',
+                  refill=held_test(changed, group, secondary=True))
+    if group == 'G':
+        result['composition'] = contrast_test(changed, 'Fp+M', 'Fp', PRIMARY[group][1])
+    return result
+
+
+def confirmation_population(labels):
+    rows = []
+    for row in labels:
+        natural, parts = row['natural'], row['parts']
+        forced = natural == 1 and parts in (4, 8)
+        require(natural in (1, 2, 4, 8) and (forced or parts == (2 if natural == 1 else 1))
+                and row['cell'] == ('GA3/forced' + str(parts) if forced else 'GA3/g' + str(natural)),
+                'unregistered confirmation cell')
+        if not forced:
+            rows.append(row)
+    return rows
+
+
 def evaluate(group, labels):
     methods = METHODS[group]
     candidate, seed = PRIMARY[group]
     primary = candidate + ' minus F0'
-    comparisons = paired(labels, methods, seed)
+    sample = confirmation_population(labels) if group == 'G' else labels
+    comparisons = paired(sample, methods, seed)
     drifts = [row['drift_log'] for row in labels if row['repeat']]
     cells = sorted({row['cell'] for row in labels}) if group != 'F' else F_CELLS
     strata = {}
@@ -172,17 +215,30 @@ def evaluate(group, labels):
         strata[cell] = describe(subset, methods, eligible=group != 'C', stock_coverage=group == 'F')
         if group != 'C':
             strata[cell]['primary_contrast'] = held_test(subset, group)
-            strata[cell]['key_secondary'] = held_test(subset, group, secondary=True)
+            strata[cell]['key_secondary'] = (restricted(group, subset) if group == 'G'
+                                              else held_test(subset, group, secondary=True))
     require(sum(item['n'] for item in strata.values()) == len(labels), 'unreported cell')
-    slices = {'all': labels, 'new_macro': [row for row in labels if row['novel_macro']]}
+    slices = {'primary' if group == 'G' else 'all': sample, 'new_macro': [row for row in sample if row['novel_macro']]}
     if group == 'F':
         for direction_name in ('GA2/g1', 'GA2/g>1'):
             slices[direction_name] = [row for row in labels if row['direction'] == direction_name]
         slices['R17_supported'] = [row for row in labels if not row['native_fallback']]
         slices['native_fallback'] = [row for row in labels if row['native_fallback']]
-    secondary = {} if group == 'C' else dict(key_secondary=held_test(labels, group, comparisons, secondary=True))
+    secondary = {}
+    if group == 'G':
+        require({cell: item['n'] for cell, item in strata.items()} == G_CELLS and len(sample) == 500,
+                'different G populations')
+        for cell, item in strata.items():
+            item['population'] = 'forced secondary' if '/forced' in cell else 'primary component'
+            if '/forced' in cell:
+                require(item['key_secondary']['changed'] == item['n'], 'unexercised forced refill')
+        secondary = dict(key_secondary=restricted(group, sample),
+                         population='500 E-like rows only; forced4 and forced8 separate; drift from all 77 repeats')
+        require(secondary['key_secondary']['changed'] == 113, 'G primary refill support')
+    elif group != 'C':
+        secondary['key_secondary'] = held_test(labels, group, comparisons, secondary=True)
     return dict(schema='eval10/score/1', panel=group, exposed=group == 'C', methods=methods, **secondary,
-                inference=dict(n=len(labels), draws=10000, seed=seed, contrast=primary,
+                inference=dict(n=len(sample), draws=10000, seed=seed, contrast=primary,
                                metric='difference of median absolute log errors; first pass in plan order',
                                **comparisons[primary], upper_below_zero=comparisons[primary]['interval95'][1] < 0),
                 contrasts=comparisons, cells=strata,

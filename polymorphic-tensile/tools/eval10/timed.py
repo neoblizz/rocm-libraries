@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.timed stage|run E|F NEW_DIR"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.timed stage|run E|F|G NEW_DIR"""
 
 import argparse
 from datetime import datetime
@@ -19,10 +19,11 @@ from perfwave9.worker import LEDGER, PTQ, ROOT, committed, digest, distinct, out
 OWN = 'origin/pt/codex-eval10'
 PEER = 'origin/pt/codex-ga3-10'
 REGISTRY = 'polymorphic-tensile/orchestration/ledger/frozen.json'
-FORECASTS = {group: f'polymorphic-tensile/graph/ga3-10/held-{group.lower()}.json' for group in ('E', 'F')}
+FORECASTS = {group: f'polymorphic-tensile/graph/ga3-10/held-{group.lower()}.json' for group in gate.PANELS}
 ARCHIVED = {'E': 'ccb1fd674158360414f162cacf345bb8b18bf73e', 'F': '96010590473c0a0f762a222fd16d9bc1f686bf79'}
 GATES = {'E': 'f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8',
-         'F': 'eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462'}
+         'F': 'eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462',
+         'G': '52362dbc38caa116c08d501bd18d7f31a10fffd76b32db06cbb1f55204b9faa7'}
 CUTOFF = datetime.fromisoformat('2026-12-17T20:30:00-08:00')
 
 
@@ -49,7 +50,11 @@ def blob(revision, name):
     return subprocess.check_output(['git', 'show', f'{revision}:{name}'], cwd=ROOT)
 
 
-def verify_joint(peer):
+def forecasts(group):
+    return {key: FORECASTS[key] for key in (('G',) if group == 'G' else ('E', 'F'))}
+
+
+def verify_joint(peer, group):
     revision = peer['revision']
     require(peer['branch'] == PEER and peer['observed_tip'] == revision and len(revision) == 40, 'joint push')
     output('git', 'merge-base', '--is-ancestor', revision, PEER)
@@ -57,13 +62,14 @@ def verify_joint(peer):
     require(stamp == peer['committed'] and datetime.fromisoformat(stamp) <= datetime.fromisoformat(peer['pushed'])
             <= datetime.fromisoformat(peer['verified_at']), 'peer chronology')
     registry = json.loads(blob(revision, REGISTRY), object_pairs_hook=distinct)
-    forecasts = {}
-    require(set(peer['joint']) == FORECASTS.keys(), 'missing peer panel')
-    for group, name in FORECASTS.items():
+    documents = {}
+    expected = forecasts(group)
+    require(set(peer['joint']) == expected.keys(), 'missing peer panel')
+    for key, name in expected.items():
         raw = blob(revision, name)
-        require(hashlib.sha256(raw).hexdigest() == registry[name]['sha256'] == peer['joint'][group], 'peer ptq freeze')
-        forecasts[group] = json.loads(raw, object_pairs_hook=distinct)
-    return forecasts
+        require(hashlib.sha256(raw).hexdigest() == registry[name]['sha256'] == peer['joint'][key], 'peer ptq freeze')
+        documents[key] = json.loads(raw, object_pairs_hook=distinct)
+    return documents
 
 
 def ordering(group, receipt, publication):
@@ -92,7 +98,7 @@ def check(group):
             and receipt['decision'] == 'released' and receipt['panel'] == group
             and receipt['staged'] == staged(group), 'unpublished or changed snapshot')
     ordering(group, receipt, publication)
-    forecast = verify_joint(receipt['peer'])[group]
+    forecast = verify_joint(receipt['peer'], group)[group]
     config = gate.read(path(group, 'jobs.json'))
     jobs = config['jobs']
     require(digest(path(group, 'jobs.json')) == gate.PANELS[group][0]
@@ -117,7 +123,7 @@ def stage(group, folder):
     ordering(group, receipt, released)
     files = [*inputs(group), path(group, 'release.json'), ROOT.parent / REGISTRY]
     peer = dict(receipt['peer'], path=FORECASTS[group])
-    snapshot(folder, pin, files, peer, PEER, [*FORECASTS.values(), REGISTRY])
+    snapshot(folder, pin, files, peer, PEER, [*forecasts(group).values(), REGISTRY])
     worker.write(folder / 'publication.json', released)
     subprocess.run([sys.executable, '-B', '-m', 'eval10.timed', 'check', group, folder], check=True,
                    cwd=folder / ROOT.name, env=dict(os.environ, PYTHONPATH='tools'))

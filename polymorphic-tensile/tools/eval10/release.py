@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.release E|F [--issue BUILDER_COMMIT]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.release E|F|G [--issue BUILDER_COMMIT]"""
 
 import argparse
+from collections import Counter
 from datetime import datetime
 import math
 import re
 
 from eval10 import gate, panel, score, timed
 from graph_origami.backend import cache_hint, valid_cost
-from graph_origami.evidence import GRAPH, ROOT, git, parse, require, sha, unique, verified
+from graph_origami.evidence import GRAPH, ROOT, encode, git, parse, require, sha, unique, verified
 from graph_origami.extensions import CONSTANTS
 from perfwave9.panel import compact, save
 from perfwave9.protocol import packets as decode_packets
@@ -20,6 +21,10 @@ ADAPTER = '948a98dee796b71717c46a512b723eb2abb66d1e'
 REFILL = 'polymorphic-tensile/graph/ga3-10/refill.json'
 PROFILE = 'bc5a91cf3b9e395e2d3ec261ad99033610fd35ab56744ecdcc032b92c40f32c1'
 CONDITIONAL = 'pw10-8098acbaa57f1c63'
+JOINT = 'c7a432d1b9e7c1120aebcb9a1be180858bd02698'
+WRAPPER = 'c17c3c60cfd7fa4ca8369c3078604bf639da1df6'
+G_ADMISSION = 'fd1a4fa51f39ecb36c83fb070cd7593d4d8e52b6'
+BLIND = {'E': '749d0a976ef', 'F': '02b0700c7d6', 'G': '7e93a8b066e'}
 
 
 def publication(branch, revision):
@@ -41,14 +46,15 @@ def publication(branch, revision):
                 verified_tip=tip, verified_at=now.isoformat())
 
 
-def joint(revision):
+def joint(revision, group='E'):
     peer = publication(timed.PEER, revision)
     pin = peer['revision']
-    git('merge-base', '--is-ancestor', MODEL, pin)
+    git('merge-base', '--is-ancestor', G_ADMISSION if group == 'G' else MODEL, pin)
     added = git('diff', '--name-only', '--diff-filter=A', pin + '^', pin).splitlines()
-    require(set(timed.FORECASTS.values()) <= set(added), 'need both forecasts in one new publication')
-    peer['joint'] = {group: sha(timed.blob(pin, name)) for group, name in timed.FORECASTS.items()}
-    for name in timed.FORECASTS.values():
+    expected = timed.forecasts(group)
+    require(set(expected.values()) <= set(added), 'need the complete forecast in one new publication')
+    peer['joint'] = {key: sha(timed.blob(pin, name)) for key, name in expected.items()}
+    for name in expected.values():
         require(timed.blob(pin, name) == timed.blob(peer['verified_tip'], name), 'peer amended its forecast')
     return peer
 
@@ -108,18 +114,23 @@ def check_refusals(held, bills, refused):
                     and re.fullmatch('[a-f0-9]{64}', hashes['_dispatched.so']), 'conditional binary or source drift')
 
 
-def check_cycles(row, cycles, deltas, occupancy, refill_us, native=False):
-    require(set(cycles) == {'S', 'T'} and len(deltas) == 8 and deltas[-1] == 0
+def check_cycles(row, cycles, deltas, occupancy, refill_us, native=False, *, compose=False):
+    require(set(cycles) == {'S', 'T'} and len(deltas) == 8 + compose and deltas[-1] == 0
             and all(finite(value) and value > -100 for value in deltas), 'wrong price vector')
     capacity = 304 * occupancy
     tiles = row['tiles']
     for arm, parts in [('S', row['natural']), ('T', row['parts'])]:
         values = cycles[arm]
-        require(len(values) == 7 and all(finite(value) and valid_cost(value) for value in values), 'bad endpoint cycles')
+        require(len(values) == 7 + compose and all(finite(value) and valid_cost(value) for value in values),
+                'bad endpoint cycles')
         if native:
             require(values[2:4] == values[4:6], 'expected native post at both clocks')
         extra = math.ceil(tiles * parts / capacity) - math.ceil(tiles / capacity)
-        require(math.isclose(values[-1], values[-2] + extra * refill_us * 2100, rel_tol=1e-12), 'wrong refill term')
+        increment = extra * refill_us * 2100
+        require(math.isclose(values[6], values[5] + increment, rel_tol=1e-12), 'wrong refill term')
+        if compose:
+            require(values[7] == values[3] + increment and values[6] == values[5] + increment,
+                    'not the same Fp and F2 refill')
     expected = [100 * (after - before) / before for before, after in zip(cycles['S'], cycles['T'])]
     require(all(math.isclose(got, want, rel_tol=1e-12, abs_tol=1e-12) for got, want in zip(deltas, expected)),
             'not after / before')
@@ -132,6 +143,38 @@ def reference_files(revision, inherited):
         require(sha(timed.blob(revision, 'polymorphic-tensile/' + name)) == digest, 'reference drift: ' + name)
     require(sha(timed.blob(inherited['ext']['revision'], CONSTANTS)) == inherited['constants_sha256'],
             'reference constants drift')
+
+
+def confirmation(held, revision, frame, images, config):
+    reference = parse(timed.blob(JOINT, timed.FORECASTS['E']))
+    require(held['inherited'] == JOINT and held['adapter'] == reference['adapter']
+            and held['ops'][:-1] == reference['ops'] and held['ops'][-1] == dict(
+                op='compose', name='Fp+M', base='Fp', increment='same M as F2+GA3', structural_changes=[])
+            and all(held['graph_paths'][name] == path for name, path in reference['graph_paths'].items()),
+            'changed E adapter or path')
+    for name in ('confirm.py', 'confirm.sh'):
+        path = 'polymorphic-tensile/tools/ga3_10/' + name
+        require(sha(timed.blob(revision, path)) == held['wrapper'][name] == sha(timed.blob(WRAPPER, path)),
+                'changed composition wrapper')
+    path = 'polymorphic-tensile/graph/ga3-10/g-admission.json'
+    raw = timed.blob(revision, path)
+    proof = parse(raw)
+    require(raw == timed.blob(G_ADMISSION, path) and sha(raw) == held['disjoint_sha256']
+            and proof['exclusions']['g_history_sha256'] == sha(encode(frame['history']))
+            and proof['raw_packets'] == sha(compact(images)) and proof['replicate'] == config['replicate']
+            and proof['mbsk'].keys() == images.keys() and not any(proof['mbsk'].values())
+            and all(held[key] == proof[key] for key in ('plan', 'plan_sha256', 'peer', 'peer_sha256', 'inherited', 'decoder'))
+            and held['peer'] == git('rev-parse', BLIND['G']), 'different G exposure or admission')
+    require(held['primary_stratum'] == 'primary' and held['primary_n'] == 500
+            and held['cells'] == score.G_CELLS == Counter(panel.category(row) for row in frame['rows'])
+            and all(row['stratum'] == (f"forced{row['parts']}" if row['parts'] in (4, 8) else 'primary')
+                    for row in frame['rows']), 'wrong G primary or forced strata')
+    counts = Counter(row['stratum'] for row in frame['rows'] if
+                     held['rows'][row['id']]['delta_pct']['gsu_strict']['edit'][5] !=
+                     held['rows'][row['id']]['delta_pct']['gsu_strict']['edit'][6])
+    require(counts == {'primary': 113, 'forced4': 128, 'forced8': 128}, 'unexpected support')
+    return dict(inherited=JOINT, composition_secondary=held['composition_secondary'], primary_n=500,
+                primary_stratum='primary', cells=score.G_CELLS, changed=counts, admission_sha256=sha(raw))
 
 
 def components(group, held, revision):
@@ -149,9 +192,10 @@ def components(group, held, revision):
         source = 'polymorphic-tensile/tools/ga3_10/' + name
         require(sha(timed.blob(revision, source)) == held['adapter'][name] == sha(timed.blob(ADAPTER, source)),
                 'changed prediction code: ' + name)
-    require(held['disjoint_sha256'] == sha(timed.blob(ADAPTER, folder + 'admission.json'))
-            and held['term'] == MODEL and held['decoder'] == git('rev-parse', '71433c1df17')
-            and held['peer'] == git('rev-parse', '02b0700c7d6'), 'wrong admission')
+    require(held['term'] == MODEL and held['decoder'] == git('rev-parse', '71433c1df17'), 'wrong term or decoder')
+    if group != 'G':
+        require(held['disjoint_sha256'] == sha(timed.blob(ADAPTER, folder + 'admission.json'))
+                and held['peer'] == git('rev-parse', BLIND['F']), 'wrong admission')
     data = timed.blob(revision, folder + group.lower() + '-components.jsonl')
     require(sha(data) == held['components_sha256'], 'changed component bills')
     return unique((record['case'], record['arms']) for record in map(parse, data.splitlines()))
@@ -180,7 +224,7 @@ def project(group, held, profile, revision):
     packets = timed.path(group, 'packets.tsv').read_text()
     images = panel.bind(frame, packets, resolve=panel.strict)
     require(sha(compact(panel.jobs(frame, packets))) == gate.PANELS[group][0] == sha(compact(config)), 'job drift')
-    blind = verified(timed.path(group, 'gate.json'), '749d0a976ef' if group == 'E' else '02b0700c7d6')
+    blind = verified(timed.path(group, 'gate.json'), BLIND[group])
     require(sha(blind) == timed.GATES[group] and parse(blind)['rows'].keys() == config['jobs'].keys(), 'blind gate')
     methods = score.METHODS[group]
     bills = components(group, held, revision)
@@ -192,7 +236,12 @@ def project(group, held, profile, revision):
             and held['arms'] == {'gsu_strict': 'ST'} and held['graph_paths'].keys() == {'gsu_strict', *methods[2:-1]}
             and held['rows'].keys() == config['jobs'].keys() == bills.keys(), 'forecast registration')
     candidate, seed = score.PRIMARY[group]
-    for field, method, comparator in [('primary', candidate, 'F0'), ('key_secondary', methods[-2], 'F2')]:
+    tests = [('primary', candidate, 'F0'), ('key_secondary', score.REFILL[group], 'F2')]
+    supplement = {}
+    if group == 'G':
+        supplement = confirmation(held, revision, frame, images, config)
+        tests.append(('composition_secondary', 'Fp+M', 'Fp'))
+    for field, method, comparator in tests:
         test = held[field]
         require((test['edit'], test['contrast'], test['arms'], test['method'], test['comparator']) ==
                 ('gsu_strict', 'edit', 'ST', method, comparator) and test['inference'] == dict(draws=10000, seed=seed),
@@ -211,10 +260,11 @@ def project(group, held, profile, revision):
                 and item['comparisons'] == {'gsu_strict': {'edit': 'ST'}}, 'wrong forecast identity')
         prices[case] = item['delta_pct']['gsu_strict']['edit']
         occupancy = frame['kernels'][row['uid']]['recipe']['size']['CUOccupancy']
-        check_cycles(row, item['cycles'], prices[case], occupancy, profile['refill_us'], case in fallback)
+        check_cycles(row, item['cycles'], prices[case], occupancy, profile['refill_us'], case in fallback,
+                     compose=group == 'G')
         for arm in 'ST':
             image, bill = images[case][arm], bills[case][arm]
-            check_bill(bill, image['launches'], item['cycles'][arm], inline=group == 'E' and image['gsu'] > 1)
+            check_bill(bill, image['launches'], item['cycles'][arm][:7], inline=row['ga'] == 3 and image['gsu'] > 1)
             if image['gsu'] == 1 or case in fallback:
                 require(item['cycles'][arm][2:4] == item['cycles'][arm][4:6], 'replacement outside service support')
             if item['dtype'] == 'f32':
@@ -224,11 +274,11 @@ def project(group, held, profile, revision):
     return dict(registration=registration, plan_sha256=plan_digest, packets_sha256=held['packets_sha256'],
                 methods=list(methods), primary=held['primary'], key_secondary=held['key_secondary'],
                 graph_paths=held['graph_paths'], rows=prices, components_sha256=held['components_sha256'],
-                replicate=config['replicate'], native_fallback=fallback, stock_refusals=refused)
+                replicate=config['replicate'], native_fallback=fallback, stock_refusals=refused, **supplement)
 
 
 def contract(group, peer, prior, snapshot=None):
-    held = timed.verify_joint(peer)
+    held = timed.verify_joint(peer, group)
     profile = timed.blob(peer['revision'], REFILL)
     require(sha(profile) == PROFILE and timed.blob(MODEL, REFILL) == profile, 'different calibration')
     projections = {key: project(key, data, parse(profile), peer['revision']) for key, data in held.items()}
@@ -256,7 +306,7 @@ def validate(group, pin):
 
 
 def issue(group, revision):
-    peer = joint(revision)
+    peer = joint(revision, group)
     prior = None
     if group == 'F':
         prior = publication(timed.OWN, git('rev-parse', 'HEAD'))

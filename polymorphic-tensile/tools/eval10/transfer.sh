@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Usage: PT_POOL_HOST=... tools/eval10/transfer.sh launch|fetch E|F ATTEMPT_NUMBER
+# Usage: PT_POOL_HOST=... tools/eval10/transfer.sh launch|fetch E|F|G ATTEMPT_NUMBER
 set -euo pipefail
 : "${PT_POOL_HOST:?set primary pool alias}"
-[[ $# == 3 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(E|F)$ && $3 =~ ^[1-9][0-9]*$ ]]
+[[ $# == 3 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(E|F|G)$ && $3 =~ ^[1-9][0-9]*$ ]]
 cd "$(dirname "$0")/../.."
 tag="${2,,}-run$3"
 data="pt-data/codex-eval10"

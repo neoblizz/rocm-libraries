@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -27,17 +27,18 @@ Done:
 - E15: Panel G 756 disjoint GA3 registered. 1,512 CPU strict packets validated; unpriced and untimed. Three tests pass.
 - G jobs 93371e3ccaa2… and replica set frozen. Accepted G arms incl Fp+M per f398abdc99b. E/F jobs and releases replayed. 28 tests and Ruff pass.
 - E16: G admission 52362dbc38ca… on 0018b948a8e; 756/756, 6,048 clean checks. No G timings, labels or refusals.
+- E17: Verified peer 31ce5fd7317 on origin, pushed 17:47:41 PST. 1,512 unchanged-weight G charges, 113/128/128 movers. G receipt 6dd5ca220b78… frozen here, before timing. 89 tests passed; §12 qualitative prior-panel disclosure noted.
 
 Next:
-- G publication and pure composition verification, receipt before launch, independent 500-primary score and 256 forced secondaries. S12 supplement, smoke and history.
+- Verify G receipt publication, time 756+77 on eight pool locks, audit and score. S12 supplement, full tables, final tests and history.
 
 Blockers:
-- None for admission. No G timing or outcomes before verified G publication and receipt.
+- None. S13/D11 current. Timed session requires origin verification of this receipt.
 
-Last-updated: 2026-12-17T17:43:13-08:00
+Last-updated: 2026-12-17T17:49:11-08:00
 
 Summary:
-G ready for ga3-10: 6f3734fd332 plan, 0018b948a8e decoder/jobs, g-gate.json 52362dbc38ca… here. 756/756.
-Primary stratum=primary 500 (128/128/128/116 g1/2/4/8); forced4 and forced8 distinct 128 each. Same ST wire.
-Fp−F0 seed 10032 primary only. F2+GA3−F2 and Fp+M−Fp on movers separately. S9.4 all cells.
-Next G verification and release on origin. No G timing or labels. E/F on origin, no restaging either panel.
+G forecast 31ce5fd7317 pushed 17:47:41 and verified 17:48:11 PST. No G timing or labels yet.
+G receipt 6dd5ca220b78… here. 756 admitted and 77 repeats. Fp−F0 seed 10032 on 500 E-like only.
+F2+GA3−F2 and Fp+M−Fp on movers 113/128/128 separately. S9.4 all cells.
+Next G timing under ptq on 8 devices, audit, disclosure and full scoring.
