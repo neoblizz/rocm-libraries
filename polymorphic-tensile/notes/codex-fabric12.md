@@ -172,3 +172,48 @@ No output, events or counters. Replace host `atoi` with an exact choice of
 the already validated strings (`tools/fabric12/chain.cpp:main`). Device
 assembly SHA-256 unchanged; `objdump -T` no longer requires that symbol.
 Re-seal the new host binary and source, unchanged priors and queue.
+
+## F3. Independent calibration [measured; no GEMM]
+
+`70621259ae00f4481d58c34211b68c7936816700` pushed 06:39:07 PST. At
+06:40:14 HOLD stopped staging before remote extraction. Staged again
+after release. `tools/fabric12/pool.sh run 24` then `run 22`, MI300X
+M3000100, gfx942, 304 CU, 750 W, ROCm 7.2, locked GPU 2. Both gates exact
+(67,108,864 and 16,777,216 FP32 checks). Six request visits and 12 paired
+event blocks per size. All retained. Time = unprofiled µs; Δ is the
+median **of differences**, not a difference of medians. SD across blocks.
+
+| FP32 elements | Direct | Chain | Δ (SD) | Frozen prior | Q observed / nominal |
+|---|---:|---:|---:|---:|---:|
+| 2²⁴ rate | 16.035 | 91.748 | +75.716 (1.001) | +73.574 | 3,145,888 / 3,145,728 |
+| 2²² check | 6.369 | 34.915 | +28.447 (0.330) | +19.651 | 786,592 / 786,432 |
+
+**Rate, not a physical bound.** At 2²⁴ the joint median differs by 160
+requests. Use F1's replacement rule: effective write width `134217728 / 2097152 = 64`
+bytes; read width `134217728 / 1048736 = 4194304/32773 ≈ 127.98047`
+bytes. The single rate is **0.04942466275868452 reference cycles/request**.
+At 2²² this predicts 786,472 requests and **+20.186 µs**. It misses the
+observed Δ by −8.261 µs (−29.04%) despite a near-exact count. The fixed
+mix is not enough to capture size dependence; do not add an intercept,
+change the rate or use this check as a tuning point. No claim that the
+floor improves held-out accuracy.
+
+**Receipt and telemetry limits.** `orchestration/ledger/fabric12.jsonl:2,8,9,13,15,16`
+records starts, hashes, metadata and zero exits; 8.80 and 8.95 seconds.
+Boundary sclk/mclk on GPU 2 were 132/900 MHz, **not** active clocks;
+2,100 cycles/µs is the fixed model conversion. `ptq pool-sample` returned
+`unknown KFD ownership` during the transfer, so the sampler wrapper exited
+nonzero even though the timed child completed. Kept the original ledger
+prefix (SHA-256 `f5a5f86366e41a8cc224b0b604e3ab5357c14d3d050633adfe0568f2b1a4d6b8`),
+appended just a real `ptq pool-sample fabric12-22` 26.958 s after exit
+and verified the prefix. No time correction, imputation or rerun. The
+before/after samples show 8/8 idle; `orchestration/bin/ptq:tranche_summary`
+reports 80.47% / 100% pool idle. Sparse sampling missed the short work,
+especially in the second chunk; do not infer concurrent activity or its
+absence from those percentages. Both locks released, **no further queue**.
+
+`graph/edits/codex-fabric12-control.json` pins both predictions and
+observations; `graph/fabric12/captures.jsonl:1,2` has the compact raw
+projection. `tools/fabric12/cpu.sh calibrate --write`, then `calibrate`
+and `calibrate --raw` all reproduced `graph/fabric12/calibration.json`
+and the ledger exactly (`tools/fabric12/calibrate.py:check,receipts,report`).
