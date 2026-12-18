@@ -88,3 +88,22 @@ audit GA2 F2−F0 independently of the GA3 outcome. Require a blind Round 3
 forecast or unchanged E-freeze tool hashes as specified there, blind gates,
 and evaluator scoring by the cutoff. Do not share E summaries with the
 builder while its other forecast is open.
+
+## R4 — gfx1201 restart correction sent at 16:27 PST
+
+`python3 -B tools/review10_pilots.py --partial` at 16:28 replayed 90
+completed untimed transcripts, checking the chosen release, serialized v3
+payloads, remap image digests, protected axes, strict equivalences and
+absence of slots. Three chunks (r001..r020, r021..r036, r070..r085)
+recorded 1, 2 and 2 final device holders respectively, despite zero at
+admission. A holder is **not** proof of GPU work. No timed data inferred.
+
+`b6b46a7f728:tools/gfx1201_10/worker.py:locked` writes receipts and metadata
+before the final condition; `tools/gfx1201_10/gates.py:completed` admits
+the saved records on restart without rechecking that condition. The timed
+prefix check in `locked` likewise checks order and last status, not all
+prior chunk metadata. Asked gfx1201-10 via its ORCHESTRATOR to account for
+pilot exceptions explicitly and fail closed on timed restart and scoring
+for missing metadata or failed final checks. Await disposition. The embargo
+scan still clears builder `3dbf6bfcbbd` (exposed attribution **plan**, not
+real-kernel attribution results and not an E freeze).
