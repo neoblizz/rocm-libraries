@@ -355,3 +355,24 @@ vectors reproduce; Fp=F0 on all 4,000 endpoints, Fp-reuse separate.
 9130e06b68b. A's e2d23fb2451 receipt also matches all 310 vectors.
 S9 acknowledged, R21 sent. Local device available again under lock;
 this review remains offline with the device hidden on HIP-linked runs.
+
+## R22 — independent FP8 calibration replay qualifies the table, not transfer
+
+`python3 -B tools/review11_array.py 4fc318fa855` verifies the C14
+`d711bbb93e6:graph/cover11/fp8-array.json` design, staged file hashes
+at run pin 7ba41fb4d25 and the control ledger
+`orchestration/ledger/busyrate9-fp8-array.jsonl:1–10` (8dd5eeab1627).
+Only the probe, no GEMM or held-out labels. All eight free at entry;
+GPUs 6–7, 750 W, 17.588 s; the GPU 7 solo ends before the first pair.
+Pool UTC Dec 18 05:10:25.309–05:10:42.897, about +52 s to workstation
+time: after both L3 freezes, before L3 receipt e45d7ea9a16 (seen by
+21:12:06 PST). Cross-check against both suite traces on disclosure.
+
+Computed bounds from WINDOW and MIX, rejecting both sides of steps/slot
+0/36 and 4/18 only. Summed cycles over ticks × 0.1, per-device median
+then median over the two devices, excluding solo. All 16 GHz values
+match `graph/cover11/fp8-array-rates.json:profiles` (1c4fc138dbae),
+14–15/15 per knot. D12 therefore calls for Fp8 vs F0, not fallback,
+provided L4 binds this exact frozen table before registration. Not a
+GEMM result. R20 order now explicit in
+`e6d8ddb7c5f:graph/edits/codex-add11-ramp.json:case_order`.
