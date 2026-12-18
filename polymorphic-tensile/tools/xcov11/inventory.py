@@ -5,6 +5,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -52,6 +53,21 @@ def text_index(path):
     return {symbol: (sha(text), sha(text.rstrip(b'\0'))) for symbol, text in bodies.items()}
 
 
+def dense_grid(raw):
+    """The GridBased matcher projects M,N,batch,K; bind optional LDD,LDC,LDA,LDB before projection."""
+    header, exact = raw.split(b'\nExactLogic:\n', 1)
+    require(header.endswith(b'IndexOrder: [2, 3, 0, 1]'), 'wrong TN grid projection')
+
+    def project(match):
+        rows, cols, batch, depth, *strides = map(int, match[1].split(b','))
+        require(strides == [rows, rows, depth, depth], 'non-dense TN GridBased key')
+        return f'- - [{rows}, {cols}, {batch}, {depth}]'.encode()
+
+    if exact.split(b'\n', 1)[0].count(b',') == 3:
+        return raw
+    return header + b'\nExactLogic:\n' + re.sub(rb'^- - \[([0-9, ]+)\]', project, exact, flags=re.M)
+
+
 def index_table(job):
     """Reuse the frozen YAML, UID, ELF and ExactLogic crosswalk. Add link-extent-independent text IDs."""
     name, folder, prefix = job
@@ -60,6 +76,9 @@ def index_table(job):
     expected = library.object_table
     encode = typed.local_kernel
     formats = {}
+
+    def keys(raw, records, table):
+        return library.exact_keys(dense_grid(raw) if extension == 'x3s' else raw, records, table)
 
     def images(path, arch):
         result = expected(path, arch)
@@ -84,7 +103,8 @@ def index_table(job):
                                    bias_types=problem['biasDataTypeWhiteList'])
         return dict(result, epilogue=formats[layout])
 
-    with (patch.multiple(typed, releases=releases, types=types, CACHE=CACHE, schedule=schedule, local_kernel=recipe),
+    with (patch.multiple(typed, releases=releases, types=types, CACHE=CACHE, schedule=schedule, local_kernel=recipe,
+                         exact_keys=keys),
           patch.object(library, 'object_table', images)):
         return typed.index_table(job)
 

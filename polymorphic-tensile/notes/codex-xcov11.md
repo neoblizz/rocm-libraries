@@ -236,3 +236,29 @@ X3s release. Discarded this session's incomplete output and restarted
 the same `tools/cover11/releases.py:build` serially with ephemeral 2 GiB
 tmpfs scratch inside the device-masked namespace, retaining verified
 images and manifests only. No generator or guard change.
+
+## X6. First packed jobs [before dispatch, X1 contract]
+
+**Verified CPU.** `tools/xcov11/inventory.py:dense_grid` checks the five
+B-swizzled GridBased tables' extended keys before matching. IndexOrder
+`[2,3,0,1]` retains M,N,batch,K (`projects/hipblaslt/tensilelite/tensilelite/SolutionLibrary.py:MatchingLibrary.FromOriginalState`).
+Here the trailing fields use LDD,LDC,LDA,LDB, not the Equality adapter's
+order (`SolutionStructs/Problem.py:553,1332`; for TN require M,M,K,K).
+The 1×127×127 case distinguishes the orders. `PackBRRFull` serializes
+five keys but none permits our edit: four padding refusals; the only
+128³ key has DepthU 128, below the two-iteration minimum for splitting
+(`tools/eval10/strata.py:candidate`). Not substituting another shape.
+Nine masked tests passed. X5's cross-check matches the subsequently
+published `d301f376971:graph/codex-tcov11/x4ta-plan.json` main image.
+
+**Before GPUs.** `PackARRFull` and `PackARRPlain`, TN BF16, packed A,
+32×32×2048, GA3 1→2. The exact problem is already public on X4t;
+both are exposed proof specimens only. `x3sa-packets.tsv` matched all
+four masked CPU and pool packets; `graph/xcov11/x3sa-jobs.json` SHA-256
+`146af8bbd46a872b88ab5ea696909bf8a908f47e5daf69f32f2f7fe04c021c4a`.
+`tools/cover11/cpu.sh python3 -B -m xcov11.exposed x3sa --write` records
+the prospective five-arm split prices in `graph/edits/codex-xcov11-x3sa.json`.
+Run X1's plan (`--only PackARRFull PackARRPlain`), pack and jobs as
+`x3sa`, then `tools/xcov11/pool.sh run abi3s x3sa x3sacheck` and
+`tools/xcov11/pool.sh fetch abi3s x3sa x3sacheck` at this push.
+Require 16 untimed checks and two receipts. No exposure licensed for timing.

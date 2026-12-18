@@ -2,6 +2,7 @@
 
 import pytest
 
+from xcov11.inventory import dense_grid
 from xcov11.swizzle import offset
 
 
@@ -25,3 +26,15 @@ def test_matches_client_nested_swizzle(dtype, mi_k, mi_k_vector, width):
     for size, inner in [(extent, depth - 1), (extent - 1, depth)]:
         with pytest.raises(ValueError):
             offset(dtype, size, inner, 0, 0)
+
+
+def test_grid_projection_requires_dense_tn_strides_in_d_c_a_b_order():
+    header = b'IndexOrder: [2, 3, 0, 1]\nExactLogic:\n'
+    short = header + b'- - [1, 127, 1, 127]\n  - [0, 0.0]'
+    full = short.replace(b'127]', b'127, 1, 1, 127, 127]')
+    assert dense_grid(full) == dense_grid(short) == short
+    for wrong in [b'127, 127, 1, 1', b'2, 1, 127, 127', b'1, 1, 127']:
+        with pytest.raises(ValueError, match='non-dense'):
+            dense_grid(full.replace(b'1, 1, 127, 127]', wrong + b']'))
+    with pytest.raises(ValueError, match='projection'):
+        dense_grid(full.replace(b'2, 3', b'3, 2'))
