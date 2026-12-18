@@ -364,3 +364,41 @@ r12-w-gate-01 r12-w-gate-02` matches both two-device bindings on
 40619 and 40622 including bus and 1,400 W. The latter is **exposed**
 profiling. These checks do not attest held-out transfer or imply a
 hardware match between the two campaigns.
+
+## R25 — K2 all 96 launches, live identity and four-arm price replay
+
+`python3 -B tools/review12_exposure.py 629cb39afc0 SG ST K2` finds
+no overlap. For each ordered `reserve-K2.json` row I verified the
+command hash, `graph/sk11/binding.json:bound_sha256` source row and
+`graph/eval12/k2-packets.json` against that row's arms with
+`tools/review11_sk.py:check,coverage`. All 32 are parallel, zero-hint,
+four files. S main + helper, T main only. Helper groups match
+ceil(MN/(256×VW)); 28 VW2, four VW1. No tree inference.
+
+`tools/review12_snapshot.sh fa0315d8166 env PYTHONPATH=tools:tools/demand
+python3 -B -m eval12.pool audit K2 ~/pt-data/codex-eval12/k2-blind1`
+replays 14 batches, 32 pairs, digest `74498c4241b5` (origin 06:45:14).
+Using the **registered** plan and packets as arguments to the `886c79fd3cc`
+snapshot's `tools/model12/cpu.sh ga4 PLAN PACKETS --power-cap-w 750 --cus 304`
+reproduces every `b44708dd779:graph/eval12/k2-prices.json:rows` entry.
+Checked S equalities F0=main-only and helper-only=both, T equalities
+F0=helper-only and main-only=both, all cycle-derived percentages and
+zero. Release and ptq SHA `6a25b41ce75b`, all inputs match, fork
+06:46:49. No label was involved. Primary remains both minus helper-only.
+
+## R26 — independent FB calibration passes provenance, misses size transfer
+
+`tools/review12_snapshot.sh 196ccc2432f tools/fabric12/cpu.sh calibrate --raw`
+reproduces capture `c134a585fc49`, ledger `fb4460dd5bc0` and
+`graph/fabric12/calibration.json` `f60fb6878ff1`. The independent 2²⁴
+control uses 3,145,888 requests rather than 3,145,728 nominal, so the
+predeclared effective widths are 64 and 4194304/32773 bytes. Rate
+`(2100 × 75.716406417425 − 3520) / 3145888` = .04942466276 reference
+cycles/request. The transfer-only 2²² control shows **20.186 predicted
+vs 28.447 measured µs**, −29.04%, despite 786,472 vs 786,592 requests.
+Correct request counts do not establish time transfer. Do not refit.
+
+`tools/fabric12/pricing.py:debit,extend` counts the native post only on
+fallback; otherwise it uses the replacement and incremental store. The
+gap applies to T only. No evidence yet of a held-out gain. The loader
+refusal in `70621259ae0:notes/codex-fabric12.md:F2` is not a sample.
