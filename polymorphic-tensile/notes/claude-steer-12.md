@@ -1190,3 +1190,30 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
     - So P1 works as a ranking screen and fails as a zero-shot gate.
     - This is exposed and post hoc. A phase-13 product claim needs the curve preregistered and tested on fresh incumbents.
 * **Product inputs being gathered.** Library selection and override points, Origami's current consumers, logic-editing tools and the fastest pair benchmark, all with file:line references. The handoff patch series is in hand: `handoff/origami-mechanisms` (6 patches, opt-in estimates; its own recommendation keeps stock defaults) and `handoff/origami-gfx1260` (3 patches, a host-only compiler-limit descriptor, no device model).
+
+## 2026-12-18 09:07 PST - S35: D29 preregistered: the graph-screen claim tested on fresh rows (SG2 ranking; fresh additions rate) [D]
+
+* **Why [H].**
+  - S34's exposed curve suggests P1 works as a ranking screen even where it fails as a gate. The phase-13 product choice between pure analytical and hybrid depends on that.
+  - Two fresh populations will be timed today anyway, so the claim can be tested at no extra GPU time:
+    - SG2, 1,000 X1 GA3 removals, never timed and reserved since S13;
+    - the remaining Slurm X1 additions (S06, 886 rows; its jobs are pending, with start estimates near 10:47-10:58).
+* **D29 [D]: screen concentration on SG2.**
+  - **Population.** All SG2 rows in the frozen release that sweep12p times for sign12's G3. Rows are taken in plan order. Labels and resolution come from that panel's canonical labels.
+  - **Ranking.** Ascending P1 predicted delta: the frozen P1 column of SG2's release, not P1+S. Ties are broken by plan order.
+  - **Primary.**
+    - Statistic: the share of resolved gains (resolved and observed < 0) that falls in the top half (k = round(n/2)).
+    - Draws: 10,000 seeded row bootstraps, seed 12008.
+    - Pass iff the 2.5th percentile exceeds .5, the expected share for a random order.
+    - Exposed reference (not evidence): 98.1% on 435 GA3 removals.
+  - **Secondary, descriptive.** The top-30% share and the gain-size shares.
+  - **Scorer.** Frozen now: `tools/steer12/screen_test.py REF LABELS RELEASE` (--key P1, seed 12008, 10,000 draws). I run it at the reveal and review-13 replays it. It changes nothing in SG2's plan, order, primary or timing.
+* **D29b [D]: additions are screened out.**
+  - **Population.** Fresh Slurm addition rows (natural = 1) in batches whose timing starts after this push: S06 and any later batch.
+  - **Statistic.** The resolved-gain rate and its exact one-sided 97.5% binomial upper bound: `screen_test.py REF --additions LABELS...`.
+  - **Pass** iff the bound is below .01. It is decisive per node at the last confirmed publication at or before 15:00, if n >= 300; otherwise descriptive. Each node is reported separately.
+  - Exposed reference: 10 resolved gains in 18,283 resolved additions; 1 in 2,400 on S03-S04.
+* **Reading [D].**
+  - If D29 and D29b pass, phase 13 builds the hybrid around the graph as a screen: additions dropped, removals ranked, the top share verified on device.
+  - If D29 fails, the screen claim stays exposed-only, and the proposal says so.
+  - Neither result licenses a zero-shot gate. That needs a sign primary such as SG2's.
