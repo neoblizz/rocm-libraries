@@ -23,8 +23,8 @@ struct backend_t {
   std::string kind;
   double eval_ms_median = 0;
   std::string accuracy_ref;
-  double (*evaluate_us)(const problem_t&, const hardware_t&, config_t) = nullptr;
-  std::string detail;
+  double (*evaluate_us)(const problem_t&, const hardware_t&, config_t)                   = nullptr;
+  const char* (*unsupported_reason)(const hardware_t&, const config_t&, const config_t&) = nullptr;
 };
 
 using registry_t = std::map<std::string, backend_t, std::less<>>;

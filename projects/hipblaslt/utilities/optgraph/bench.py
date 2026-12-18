@@ -381,6 +381,7 @@ class BenchVerifier:
         )
         require(kernel_name or stage_digests, "missing launch identity")
         if stage_digests is not None:
+            require(self.checkpoint_dir is not None, "frozen pairs require a checkpoint directory")
             require(type(lane) is int and lane >= 0, "missing witness lane")
             fields(stage_digests, "S T")
             for arm in "ST":
@@ -410,15 +411,23 @@ class BenchVerifier:
             for name, value in (os.environ if environment is None else environment).items()
             if not name.startswith("HIPBLASLT_TUNING_")
         }
-        with checkpoint(self.checkpoint_dir, record["edit_id"], binding) as (state, save):
+        whole_pair = stage_digests is not None
+        with checkpoint(self.checkpoint_dir, record["edit_id"], binding, whole_pair=whole_pair) as (
+            state,
+            save,
+        ):
             samples = state["samples"]
             for slot in range(len(samples), 2 * REPEATS):
                 if state["failure"]:
                     break
-                if self.hold_file is not None and self.hold_file.exists():
+                if (
+                    (not whole_pair or slot == 0)
+                    and self.hold_file is not None
+                    and self.hold_file.exists()
+                ):
                     raise Paused("benchmark on hold")
                 command = commands[slot % 2]
-                state["pending"] = slot
+                state.update(pending=slot, attempted=slot + 1)
                 save()
                 try:
                     output = subprocess.run(
@@ -454,10 +463,9 @@ class BenchVerifier:
                     )
                 state["pending"] = None
                 save()
-            attempted = len(samples) + int(bool(state["failure"]))
-            record = dict(record, argv=(commands * REPEATS)[:attempted])
+            record = dict(record, argv=(commands * REPEATS)[: state["attempted"]])
             if state["failure"]:
-                return dict(record, detail=state["failure"])
+                return dict(record, detail=state["failure"], completed_us=samples)
             return measure(
                 record,
                 [dict(S=base, T=edited) for base, edited in zip(samples[::2], samples[1::2])],

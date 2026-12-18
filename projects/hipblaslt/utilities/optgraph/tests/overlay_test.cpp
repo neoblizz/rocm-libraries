@@ -15,6 +15,7 @@ using namespace TensileLite;
 namespace
 {
     const TuningRowTypes types{"f16_r", "f16_r", "f16_r", "f16_r", "f32_r"};
+    const std::string    build(11, 'b');
 
     void check(bool passed, const std::string& label)
     {
@@ -65,14 +66,21 @@ namespace
         return edit;
     }
 
-    TunedEntry readRow(const std::string& csv, bool enabled)
+    TunedEntry readEntry(const std::string& csv, bool enabled, const std::string& stamp = build)
     {
         OverrideMap        map;
         std::istringstream input(csv);
-        check(loadTuningRows(input, map, "build", enabled).accepted == 1, "lost cache row");
+        check(loadTuningRows(input, map, stamp, enabled).accepted == 1, "lost cache row");
         auto found = map.find(problem());
-        check(found.size() == 1 && found.front().sameIdentity(incumbent()), "changed incumbent");
+        check(found.size() == 1, "lost incumbent");
         return found.front();
+    }
+
+    TunedEntry readRow(const std::string& csv, bool enabled, const std::string& stamp = build)
+    {
+        auto entry = readEntry(csv, enabled, stamp);
+        check(entry.sameIdentity(incumbent()), "changed incumbent");
+        return entry;
     }
 
     std::string replaceCell(std::string csv, const std::string& column, const std::string& value)
@@ -89,20 +97,26 @@ namespace
 
     void testStore()
     {
-        auto       entry = incumbent();
-        const auto bare  = formatTuningRow(problem(), types, entry, "build");
+        auto entry         = incumbent();
+        entry.winnerTimeUs = winner().editedUs;
+        const auto bare    = formatTuningRow(problem(), types, entry, build);
         check(bare.find("overlay_schema") == std::string::npos, "default writer changed");
         check(!readRow(bare, true).overlay, "bare cache row became an edit");
         entry.overlay  = std::make_shared<TuningOverlay>(winner());
-        const auto csv = formatTuningRow(problem(), types, entry, "build");
+        const auto csv = formatTuningRow(problem(), types, entry, build);
         const auto off = readRow(csv, false);
-        check(!off.overlay && formatTuningRow(problem(), types, off, "build") == bare,
+        check(!off.overlay && off.sameIdentity(incumbent())
+                  && formatTuningRow(problem(), types, off, build) == bare,
               "disabled reader did not retain the unmodified incumbent");
         const auto parsed = readRow(csv, true);
         check(parsed.overlay && parsed.overlay->gsu == 1 && !parsed.overlay->wgm
                   && !parsed.overlay->bitwiseOk && parsed.overlay->editedUs == winner().editedUs,
               "GSU round trip");
-        check(formatTuningRow(problem(), types, parsed, "build") == csv, "unstable row format");
+        check(formatTuningRow(problem(), types, parsed, build) == csv, "unstable row format");
+        check(!readRow(csv, true, "").overlay, "unknown build");
+        check(!readRow(csv, true, "abababab").overlay, "different build");
+        check(!readRow(csv, true, "b").overlay, "short build stamp");
+        check(readRow(csv, true, winner().gitSha).overlay != nullptr, "full git SHA");
         for(const auto& [column, value] :
             std::map<std::string, std::string>{{"overlay_schema", "2"},
                                                {"gsu", "65537"},
@@ -121,6 +135,39 @@ namespace
                                                {"verifier", "mock"}})
             check(!readRow(replaceCell(csv, column, value), true).overlay, "accepted " + column);
 
+        for(const auto& [column, value] :
+            std::map<std::string, std::string>{{"gsu", "13"},
+                                               {"solution_index", "18"},
+                                               {"kernel_name", "other"},
+                                               {"solution_name", "new"},
+                                               {"required_workspace", "64"},
+                                               {"us", "9"},
+                                               {"verify_sha256", std::string(64, 'd')},
+                                               {"git_sha", std::string(40, 'a')},
+                                               {"gpu_sku", "OTHER"},
+                                               {"pci_device", "0x74a0"},
+                                               {"pci_revision", "0x01"},
+                                               {"power_cap_w", "600"},
+                                               {"s_median_us", "11"},
+                                               {"noise_floor_pct", "2"},
+                                               {"bitwise_ok", "1"},
+                                               {"rocm_version", "7.3.0"},
+                                               {"vbios", "TEST-2"}})
+        {
+            const auto damaged  = replaceCell(csv, column, value);
+            const auto fallback = readEntry(damaged, true);
+            check(!fallback.overlay && fallback.sameIdentity(readEntry(damaged, false)),
+                  "stale proof for " + column);
+        }
+
+        auto changedKey = problem();
+        changedKey.m    = 32;
+        OverrideMap        wrongKey;
+        std::istringstream changedRow(replaceCell(csv, "m", "32"));
+        check(loadTuningRows(changedRow, wrongKey, build, true).accepted == 1
+                  && !wrongKey.find(changedKey).at(0).overlay,
+              "stale key proof");
+
         const ValidatedOverlay binding{problem(), parsed, 16};
         check(binding.forLaunch(problem(), 17, "original", true, false, 16), "supported GSU");
         check(!binding.forLaunch(problem(), 18, "original", true, true, 16), "wrong index");
@@ -137,7 +184,7 @@ namespace
         mapping.bitwiseOk = true;
         entry.overlay     = std::make_shared<TuningOverlay>(mapping);
         entry.search.reset();
-        const auto v1 = readRow(formatTuningRow(problem(), types, entry, "build"), true);
+        const auto             v1 = readRow(formatTuningRow(problem(), types, entry, build), true);
         const ValidatedOverlay wgm{problem(), v1, 0};
         check(v1.schemaVersion == TuningSchemaVersion::V1 && v1.overlay && v1.overlay->wgm == 4
                   && v1.overlay->bitwiseOk && *v1.overlay->bitwiseOk,
@@ -177,7 +224,8 @@ namespace
         key.uniformSummationOrder                   = 1;
         std::ifstream input(path);
         OverrideMap   map;
-        check(loadTuningRows(input, map, "build", true).accepted == 1, "CLI row not loaded");
+        check(loadTuningRows(input, map, std::string(11, 'a'), true).accepted == 1,
+              "CLI row not loaded");
         const auto found = map.find(key);
         check(found.size() == 1 && found.front().solutionIndex == 2219 && found.front().overlay
                   && found.front().overlay->gsu == 1 && found.front().overlay->editedUs == 9,

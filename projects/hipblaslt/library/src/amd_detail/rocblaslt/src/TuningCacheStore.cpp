@@ -292,11 +292,38 @@ namespace TensileLite
                    && *value <= std::numeric_limits<int32_t>::max();
         }
 
+        std::string overlayChecksum(const std::map<std::string, std::string>& row)
+        {
+            uint64_t   checksum = 0xcbf29ce484222325ULL;
+            const auto feed     = [&](const std::string& cell) {
+                for(unsigned char byte : cell)
+                    checksum = (checksum ^ byte) * 0x100000001b3ULL;
+                checksum *= 0x100000001b3ULL;
+            };
+            for(const auto& [name, value] : row)
+                if(name != "overlay_checksum")
+                {
+                    feed(name);
+                    feed(value);
+                }
+            std::ostringstream text;
+            text.imbue(std::locale::classic());
+            text << std::hex << std::setfill('0') << std::setw(16) << checksum;
+            return text.str();
+        }
+
+        bool sameOverlayBuild(const std::string& gitSha, const std::string& stamp)
+        {
+            return stamp.size() >= 7 && gitSha.compare(0, stamp.size(), stamp) == 0;
+        }
+
         std::shared_ptr<const TuningOverlay>
             parseOverlay(const std::map<std::string, std::string>& row)
         {
             if(exactNum(row, "overlay_schema") != TuningOverlay::schema
-               || str(row, "verifier") != "bench")
+               || str(row, "verifier") != "bench"
+               || str(row, "overlay_checksum") != overlayChecksum(row)
+               || !sameOverlayBuild(str(row, "git_sha"), str(row, "git_version")))
                 return {};
 
             const auto setting = [&](const char* name) {
@@ -331,7 +358,7 @@ namespace TensileLite
             edit->powerCapW   = number("power_cap_w");
             edit->vbios       = str(row, "vbios");
             edit->rocmVersion = str(row, "rocm_version");
-            return edit->valid() ? edit : nullptr;
+            return edit->valid() && number("us") == edit->editedUs ? edit : nullptr;
         }
 
         bool isTransposeCell(const std::string& value)
@@ -716,7 +743,9 @@ namespace TensileLite
         column("kernel_name", entry.kernelName.value_or(std::string{}));
         column("solution_name", entry.solutionName.value_or(std::string{}));
         column("required_workspace", entry.requiredWorkspaceBytes);
-        column("us", entry.winnerTimeUs);
+        if(edit)
+            values << std::setprecision(std::numeric_limits<double>::max_digits10);
+        column("us", edit ? edit->editedUs : entry.winnerTimeUs);
 
         column("complete", entry.complete ? 1 : 0);
         column("budget_ms", entry.budgetMs);
@@ -733,7 +762,6 @@ namespace TensileLite
 
         if(edit)
         {
-            values << std::setprecision(std::numeric_limits<double>::max_digits10);
             column("overlay_schema", TuningOverlay::schema);
             column("gsu", edit->gsu ? std::to_string(edit->gsu) : "");
             column("wgm", edit->wgm ? std::to_string(edit->wgm) : "");
@@ -750,6 +778,8 @@ namespace TensileLite
             column("power_cap_w", edit->powerCapW);
             column("vbios", edit->vbios);
             column("rocm_version", edit->rocmVersion);
+            column("overlay_checksum",
+                   overlayChecksum(zipRow(splitCsv(names.str()), splitCsv(values.str()))));
         }
 
         return "    " + names.str() + "\n" + values.str() + "\n";
@@ -857,7 +887,8 @@ namespace TensileLite
             if(names.size() != values.size())
                 continue;
 
-            auto parsed = problemFromEntries(zipRow(names, values), readOverlays);
+            const auto row    = zipRow(names, values);
+            auto       parsed = problemFromEntries(row, readOverlays && row.size() == names.size());
             if(!parsed)
                 continue;
 
@@ -865,6 +896,9 @@ namespace TensileLite
 
             if(entry.buildStamp.empty())
                 entry.buildStamp = fileBuildStamp;
+
+            if(entry.overlay && !sameOverlayBuild(entry.overlay->gitSha, currentBuildStamp))
+                entry.overlay.reset();
 
             // A row that records a name is checked at replay, where its index is
             // resolved in the running library and the name must still match. A
