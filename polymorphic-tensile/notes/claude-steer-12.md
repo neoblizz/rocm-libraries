@@ -1564,3 +1564,32 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Interval: a paired row bootstrap of the P1 - queue share at 10%, `random.Random(12011)`, 10,000 draws, 2.5 and 97.5 percentiles.
   - Reading: lower > 0 means P1 ranks better on that machine; upper < 0 means the queue does; otherwise no difference is detected.
   - Q1 is descriptive only. Every row is exposed, and most were already seen in the pooled S41 view. It informs the verdict's ranker statement and leaves phase 13's fresh preregistered screen test (ga2r12 H2a) as the deciding test.
+
+## 2026-12-18 10:15 PST - S51: Q1 run, per machine: P1 does not out-rank the no-fit structural queue on GSU removals anywhere; P18 replayed exactly (-.542) [V, H]
+
+* **Q1 [V; exposed, descriptive].** `python3 -B tools/steer12/queue_check.py`, run after the 10:14:00 push of `5e7c0c3e9c4`. Gains are captured among removals (natural GSU > 1, non-null resolution). The interval is a paired row bootstrap at 10%, seed 12011.
+
+  | Stratum | Removals / resolved gains | 5%: P1 / queue / area | 10%: P1 / queue / area | 20%: P1 / queue / area | P1 - queue share at 10% |
+  |---|---|---|---|---|---|
+  | pool P01-P16 | 1,183 / 129 | 23 / 28 / 12 | 53 / 52 / 25 | 78 / 90 / 56 | +.0078 [-.0901, +.0794] |
+  | pool SG2 (fresh at its reveal) | 1,000 / 70 | 19 / 29 / 6 | 44 / 48 / 15 | 67 / 68 / 30 | -.0571 [-.1892, +.0972] |
+  | alternate Slurm node S01-S06, S08, S09 | 306 / 62 | 7 / 11 / 4 | 18 / 21 / 9 | 32 / 42 / 21 | -.0484 [-.1940, +.0370] |
+
+  - **By GA, gains captured at 5 / 10 / 20%.**
+    - Pool GA2 (94 gains): P1 29/41/60, queue 16/33/63.
+    - Pool GA3 (35 gains): P1 4/10/25, queue 10/19/29.
+    - Slurm GA2 (45 gains): P1 10/15/21, queue 7/15/28.
+    - Slurm GA3 (17 gains): P1 0/4/5, queue 3/7/11.
+  - **Precision of the top 10%.** P1: .449 pool, .440 SG2, .581 Slurm. Queue: .441, .480, .677.
+  - **Reading [H].**
+    - On no machine does P1 rank removal gains better than the queue: every 10% interval contains 0. At 20% the queue captures more than P1 in all three strata.
+    - P1 leads only on pool GA2 at the 5-10% budgets.
+    - Both are far above area alone.
+    - So the graph is not needed to choose which removals to verify. Its measured value lies elsewhere: magnitude, where P1 beats zero in every batch (P18 below) and F0 on SG2 and P18, and pricing edits that have no structural ordering.
+    - All of this is exposed data. Phase 13's fresh, preregistered screen test (ga2r12 H2a) decides.
+* **P18 [V].** `panel_replay.py origin/pt/codex-sweep12p graph/codex-sweep12p p18 P1 zero --seed 12118` gives P1 - zero -.54240 [-.60296, -.33055]. This is exactly sweep12p's `p18-score.json`, and it passes.
+  - Rows: 160 X3f GA2 additions, S07's transferred rows on pool lanes 1-5, timed 10:11:50-10:12:21.
+  - Errors: median |ln| P1 .0916, F0 .2419, zero .6340. F0 - P1 +.150 [+.106, +.189].
+  - Sign calls: P1 made 5 gain calls and F0 made 9, all losses. There are 0 resolved gains in 160 additions. D19 n 0.
+  - Coverage: the pool union is now 36,989 kernels in 155 files (sweep12p), and P18's two GridBased files were already covered. **Kernels 36,989 + 5,900 = 42,889; files stay 158/859.**
+* **Pool [V].** P18's HOLD cleared at about 10:12:21. The E1b continuation [16,272) started under D32 (`51f0d7069f1`, 10:12:47). P17 is registered (`03ab9663035`, 10:14:02) for the three B8 E offers; its D/E gate runs without HOLD, and its timing waits for E1b (D31).
