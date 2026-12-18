@@ -1,0 +1,259 @@
+{
+  "default": "Fp",
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": {
+    "E": {
+      "endpoints": 1012,
+      "evidence": "graph/edits/codex-ga3-10-e.json",
+      "forecast_sha256": "fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49",
+      "ga3": {
+        "median_abs_log_zero": 0.6100654750097068,
+        "n": 506,
+        "performance": {
+          "above_two_floors": {
+            "calls": 8,
+            "losses": 2,
+            "precision": 0.25,
+            "unresolved": 4,
+            "wins": 2
+          },
+          "gains": {
+            "calls": 9,
+            "losses": 2,
+            "precision": 0.2222222222222222,
+            "unresolved": 5,
+            "wins": 2
+          },
+          "hits": 495,
+          "median_abs_log_error": 0.14106904499005005,
+          "median_predicted_pct": 104.92483741068844,
+          "qualified": [],
+          "resolved": 499,
+          "sign_accuracy": 0.9919839679358717,
+          "split_bias": -0.06147895476856005
+        },
+        "spearman": 0.9341967714022298
+      },
+      "joint_prices_sha256": "ea18858dcf259e4fff2b4ad37cfa41239fb626898a9d6226612119195ea14a55",
+      "matched_edits": {
+        "1->2": 128,
+        "2->1": 128,
+        "4->1": 128,
+        "8->1": 122
+      },
+      "methods": "Fp minus F0",
+      "observed_sha256": "baa5c7b58a9f9eb1254f915f5b27e56760335655da2b3a0ea57b63af143c6eb0",
+      "original_population": 506,
+      "preserved_ga2": 0,
+      "replay": {
+        "difference": -0.05803604525269329,
+        "exercised": true,
+        "improved": 240,
+        "interval95": [
+          -0.06845331135733558,
+          -0.04546086410131958
+        ],
+        "unchanged": 211,
+        "upper_below_zero": true,
+        "worse": 55
+      },
+      "seed": 10030
+    },
+    "G": {
+      "endpoints": 1512,
+      "evidence": "graph/edits/codex-ga3-10-g.json",
+      "forecast_sha256": "edb5d0781151b9bc6965523bcb6106be5f191e1f76151d54e713e4288efbf02a",
+      "ga3": {
+        "median_abs_log_zero": 0.39695238420842766,
+        "n": 500,
+        "performance": {
+          "above_two_floors": {
+            "calls": 12,
+            "losses": 3,
+            "precision": 0.25,
+            "unresolved": 6,
+            "wins": 3
+          },
+          "gains": {
+            "calls": 14,
+            "losses": 3,
+            "precision": 0.35714285714285715,
+            "unresolved": 6,
+            "wins": 5
+          },
+          "hits": 477,
+          "median_abs_log_error": 0.13439571729031666,
+          "median_predicted_pct": 64.69315054929623,
+          "qualified": [],
+          "resolved": 485,
+          "sign_accuracy": 0.9835051546391752,
+          "split_bias": -0.08305584946881062
+        },
+        "spearman": 0.9539886708504117
+      },
+      "joint_prices_sha256": "637dbcdf88094cf5e012432705162e85f18cfe68560b025ae920af91c4e165df",
+      "matched_edits": {
+        "1->2": 128,
+        "1->4": 128,
+        "1->8": 128,
+        "2->1": 128,
+        "4->1": 128,
+        "8->1": 116
+      },
+      "methods": "Fp minus F0",
+      "observed_sha256": "873223167db76b4c198508f8b5cba09311c9dd9a9fbca2b0fb880ef59762efd1",
+      "original_population": 500,
+      "preserved_ga2": 0,
+      "replay": {
+        "difference": -0.061384932357329336,
+        "exercised": true,
+        "improved": 284,
+        "interval95": [
+          -0.07274296994244284,
+          -0.046487591152894026
+        ],
+        "unchanged": 153,
+        "upper_below_zero": true,
+        "worse": 63
+      },
+      "seed": 10032
+    },
+    "L": {
+      "endpoints": 1886,
+      "evidence": "graph/edits/codex-ga3-10-l.json",
+      "forecast_sha256": "b5dca6bdab45d14a108027b746854a87c8e91a9b780b857a8b8f15048558d273",
+      "ga3": {
+        "median_abs_log_zero": 0.4418032039146788,
+        "n": 943,
+        "performance": {
+          "above_two_floors": {
+            "calls": 26,
+            "losses": 11,
+            "precision": 0.2692307692307692,
+            "unresolved": 8,
+            "wins": 7
+          },
+          "gains": {
+            "calls": 31,
+            "losses": 15,
+            "precision": 0.25806451612903225,
+            "unresolved": 8,
+            "wins": 8
+          },
+          "hits": 899,
+          "median_abs_log_error": 0.14720967058239498,
+          "median_predicted_pct": 72.17765779927566,
+          "qualified": [],
+          "resolved": 926,
+          "sign_accuracy": 0.9708423326133909,
+          "split_bias": 0.0536443320891197
+        },
+        "spearman": 0.8336635514628549
+      },
+      "joint_prices_sha256": "085d6079d1c9f129a52f4005f49e160932eddc0529d224a2f38eab49ca07fd46",
+      "matched_edits": {
+        "1->2": 650,
+        "2->1": 214,
+        "4->1": 64,
+        "8->1": 15
+      },
+      "methods": "Fp minus F0",
+      "observed_sha256": "ab65a4d10c5fc45fe50db9bf46d778c4c279572dd27cf7cae505bde0ca554b28",
+      "original_population": 1000,
+      "preserved_ga2": 57,
+      "replay": {
+        "difference": -0.0364421966320512,
+        "exercised": true,
+        "improved": 293,
+        "interval95": [
+          -0.04570138948565346,
+          -0.026725007075254565
+        ],
+        "unchanged": 597,
+        "upper_below_zero": true,
+        "worse": 110
+      },
+      "seed": 10034
+    },
+    "L2": {
+      "endpoints": 3974,
+      "evidence": "graph/edits/codex-ga3-10-l2.json",
+      "forecast_sha256": "f968832a12b828641625e00bbd7d1591240aed975756acd795e07701d0868c70",
+      "ga3": {
+        "median_abs_log_zero": 0.44794389342260177,
+        "n": 1987,
+        "performance": {
+          "above_two_floors": {
+            "calls": 24,
+            "losses": 17,
+            "precision": 0.20833333333333334,
+            "unresolved": 2,
+            "wins": 5
+          },
+          "gains": {
+            "calls": 28,
+            "losses": 21,
+            "precision": 0.17857142857142858,
+            "unresolved": 2,
+            "wins": 5
+          },
+          "hits": 1940,
+          "median_abs_log_error": 0.21124688744192988,
+          "median_predicted_pct": 84.25230626744751,
+          "qualified": [],
+          "resolved": 1973,
+          "sign_accuracy": 0.9832742017232641,
+          "split_bias": 0.1390762218614061
+        },
+        "spearman": 0.8710367677666421
+      },
+      "joint_prices_sha256": "1dc78d830a3c8309735199b41c93da0f3bb46750dbbf47e620be14d016c69783",
+      "matched_edits": {
+        "1->2": 1561,
+        "2->1": 321,
+        "4->1": 88,
+        "8->1": 17
+      },
+      "methods": "Fp minus F0",
+      "observed_sha256": "8150e0f3834c23faccf4b76efd6b6a775da0108a253d84dfe1536f1cf6aee6c2",
+      "original_population": 2000,
+      "preserved_ga2": 13,
+      "replay": {
+        "difference": -0.0225235934939651,
+        "exercised": true,
+        "improved": 639,
+        "interval95": [
+          -0.02726458654672961,
+          -0.016488706882016473
+        ],
+        "unchanged": 1184,
+        "upper_below_zero": true,
+        "worse": 177
+      },
+      "seed": 10036
+    }
+  },
+  "graph_sha256": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+  "limits": "Exploratory E, G primary excludes forced 4/8, mixed L/L2 preserve GA2. Strongest evidence on GA3 removals, not a universal magnitude ordering. Not a causal clock delta or enablement gate.",
+  "measured_delta": "graph/ga3-10/{e,g,l,l2}-observed.jsonl:observed; no new timing",
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "TIME"
+  ],
+  "ops": [
+    "rewire GA3 arithmetic rate to the pressure x grid profile; retain native reduction"
+  ],
+  "path": "GSU -> GRID_FILL and warm L2 misses / padded MFMA work -> compute clock before overlap + native reduction -> TIME",
+  "predicted_delta": "graph/ga3-10/held-{e,g,l,l2}.json:rows[case].delta_pct.gsu_strict.edit[Fp]; T-S, % of S",
+  "product": "aae621c0749115cd162dd157a619ea5cc441b9c3",
+  "profile_sha256": "12d9a6d43bbb9f9a3611d6771400dd7ea9c1ccb78ce5a23648e442a59144e526",
+  "regime": "warm static gfx942 GA3, 304 CUs, 750 W, batch 1, protected S->T; magnitude only",
+  "schema": "add11/adoption/1",
+  "structural_changes": []
+}

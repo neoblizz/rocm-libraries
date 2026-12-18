@@ -68,3 +68,37 @@ masked python3 -B tools/origami_eval.py gsu --plan graph/perfwave9/e-plan.json \
 product changes, `graph/edits/codex-add11-p1-adopt.json` and replay evidence.
 Next: evaluator-registered GA2c on the pinned five phase-10 arms (if
 available); exposed P3, then one PA freeze and separate P4 attribution.
+
+## A3. P1 adoption [verified CPU replay, not new evidence]
+
+`90d06a53960`, A2 commands, 15 focused tests. **8,384/8,384** GA3 endpoint
+cycles and **4,192/4,192** same-body deltas equal the phase-10 Fp slots
+exactly. `tools/graph_origami/gsu.py:validate,endpoint,predict` checks
+identity, packed bytes, strict operations, gate, regime and resolved grid,
+then uses `aae621c0749:shared/origami/src/origami/gemm_extensions.cpp:estimate_with_pressure_clocks`.
+The warm L2-miss estimate per padded MFMA work selects a compute-rate
+profile, interpolated by grid, before overlap. Native post stays intact.
+Source profile `graph/busyrate9/array-rates.json:profiles`. `tools/add11/adopt.py:check_panel`
+recomputes the paired tests with seeds 10030/32/34/36 using 10,000 body
+draws. The original overall difference of medians of absolute log errors
+and both bounds replay exactly. Rightmost columns restrict to GA3 only.
+
+|Panel|Original n|Fp − F0 [95%]|GA3 n|GA3 Fp / zero error|ρ|Resolved signs correct|
+|---|---:|---|---:|---:|---:|---:|
+|E exploratory|506|−.05804 [−.06845, −.04546]|506|.14107 / .61007|.934|495/499|
+|G primary|500|−.06138 [−.07274, −.04649]|500|.13440 / .39695|.954|477/485|
+|L|1,000|−.03644 [−.04570, −.02673]|943|.14721 / .44180|.834|899/926|
+|L2|2,000|−.02252 [−.02726, −.01649]|1,987|.21125 / .44794|.871|1,940/1,973|
+
+Source: `graph/edits/codex-add11-p1-adopt.json:evidence.*.{replay,ga3}`.
+The new default is for this offline graph edge only. Strong evidence on
+GA3 removals, not uniformly the largest effect (`notes/claude-steer-10.md:S23,S25`).
+This is neither an enablement gate nor evidence for predicted clock changes.
+Stock API, shipped logic and the phase-10 pressure handoff are unchanged.
+
+**P3 scope correction proposed to steering.** `projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:344,346,1194–1199,1813–1820`
+and `notes/codex-ga3-10.md:§3` indicate **one** workspace writer and one
+plane read at GA3 g=2; the fixed reducer retains its own accumulators.
+GA2 writes both planes and the helper reads both. Test both against S1's
+full-allocation hypothesis, explicitly distinguishing active elements
+from padded tile capacity. Do not assume allocation equals traffic.
