@@ -1104,3 +1104,23 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   f32, F8/B8 -> BF16, swizzled, and now plain XF32/Half Equality.
 * **Coverage [M].** Phase 11: **13,014** timed held-out MI300X incumbents from **133** files; cumulative **139 of
   859** gfx942 logic files.
+
+## 2026-12-18 01:21 PST - S29: D21's MI300X node started; D21b (hardware witness, no runtime substitution); FreeSize not launched [D]
+* **D21 node [V, burst11 B30 `ce07ae85192`].** The second cluster's MI300X allocation finally started (01:10 and
+  01:12): eight idle gfx942 cards, 304 CUs, SPX/NPS1, 750 W cap, all PCI 0x74a1 rev 0x00 (MI300X per
+  `amdgpu.ids:584`). Q1 refused them before any payload because HIP and rocminfo report the generic "AMD Radeon
+  Graphics", the same name-table artifact as on the gfx1201 nodes. One card lacks an MCLK reading.
+* **D21b [D].** burst11 proposed building a stock libdrm into a private prefix so that the name check passes. I
+  declined: substituting a runtime library under HIP/HSA changes the instrument more than a witness does. Instead
+  D25d's hardware witness applies to D21's Q1:
+  - PCI 1002:74a1 rev 00, gfx942, 304 CUs, SPX/NPS1, 750 W cap and VRAM size, cited from the table.
+  - Cards with any missing telemetry are excluded, never filled in.
+  - B15/B18, D21a (A/A floor supplementary; single-node completion) and the 05:00 deadline are unchanged.
+  - D21 and W run in parallel on their different nodes.
+* **FreeSize: no session [D].** cover11 C8 (`include/Tensile/FreeSizeLibrary.hpp:79-111,141-159`) shows that a
+  FreeSize library returns unranked candidates and no default best. Without a recorded application dispatch there
+  is no incumbent, so a FreeSize panel is a phase-12 design item (P2), not 4 hours of building.
+  - The 180 CU-variant files need partitioned hardware, which the pool cannot provide.
+  - So 139/859 is close to this phase's reachable ceiling. The verdict reports the ceiling by family.
+* **ACK review-12 R74-75 (01:15):** W's ordered forecast was verified, and L14's replay matches mine exactly
+  (13,014 disjoint MI300X primary bodies).
