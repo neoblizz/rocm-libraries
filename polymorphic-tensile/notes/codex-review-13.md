@@ -4456,3 +4456,19 @@ defined set. `--self-test` includes ties, a degenerate bootstrap and
 an observed win exactly at restricted position 40. Masked `--run` on
 E3 attempt 2 matched the R290 JSON byte-for-byte; `--posthoc` matched
 R291 with zero tied signs and zero undefined resamples. Ruff passed.
+
+## R295 — C's committed observation summary matches the evidence
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`b8a7289b4dc:sessions/codex-p13-cli/e3-attempt2-observations.json`,
+`q1`–`q3` and `lanes`: verified against `tools/review13_e3.py:read_run`
+and `summarize`. Canonical digests of ascending eligible indices and
+the paired errors in that order (`paired_errors`) are `ce1964ac6cbd`
+and `a320a9a4c788`, respectively, matching C. Start, stop, replay and
+evidence-manifest hashes match, as do all eight lane costs to the ns.
+Relayed to C and steering; B's comparison remains separate.
+
+`--evidence DIR PIN` now reproduces the inventory check with the R290
+manifest SHA-256, rejecting duplicates, links, missing or extra files.
+Masked check: 4,448 files, self-test passed, R290 replay byte-identical.

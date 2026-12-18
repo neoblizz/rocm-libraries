@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B polymorphic-tensile/tools/review13_e3.py {--self-test,--frozen,--d37 DIR,--installed DIR,--protocol DIR PIN,--run DIR PIN,--posthoc DIR PIN}.
+"""Usage: python3 -B polymorphic-tensile/tools/review13_e3.py {--self-test,--frozen,--d37 DIR,--installed DIR,--protocol DIR PIN,--run DIR PIN,--posthoc DIR PIN,--evidence DIR PIN}.
 
 Independent statistics for 1d48cba7d55:E3.md and b505aa932f0:F1–F8.
 No product, scorer or worker imports. Input times are in microseconds.
@@ -32,6 +32,26 @@ ROOTS = dict(D37_ROOTS, e3='codex-p13-cli/e3/bundle/installed')
 def pinned(raw, checksum):
     require(sha(raw) == checksum, 'changed evidence file')
     return json.loads(raw)
+
+
+def check_evidence(directory, pin):
+    """Check exact membership, not just the files a scorer happened to consume."""
+    manifest = directory / 'evidence.sha256'
+    raw = manifest.read_bytes()
+    require(sha(raw) == pin, 'wrong evidence manifest')
+    entries = {}
+    for line in raw.decode().splitlines():
+        checksum, name = line.split('  ', 1)
+        require(name not in entries, 'duplicate evidence entry')
+        entries[name] = checksum
+    for path in directory.rglob('*'):
+        require(not path.is_symlink(), 'linked evidence')
+        if path != manifest and not path.is_dir():
+            name = path.relative_to(directory).as_posix()
+            require(path.is_file() and entries.pop(name, None) == sha(path.read_bytes()),
+                    'changed or extra evidence: ' + name)
+    require(not entries and raw, 'missing or empty evidence')
+    return len(raw.splitlines())
 
 
 def integer(value):
@@ -592,12 +612,21 @@ def posthoc(panel, observations):
     return dict(scope='post-hoc descriptive only', **result)
 
 
-def rank_summary(panel, observations):
-    pairs = []
+def eligible(panel, observations):
     for index in sorted(observations):
         score = panel[index]['formocast']
         if score['status'] == 'ok':
-            pairs.append((log(score['edit_us'] / score['base_us']), observations[index]['ln_ratio']))
+            require(positive(score['edit_us']) and positive(score['base_us']), 'invalid ok endpoints')
+            yield index, log(score['edit_us'] / score['base_us']), observations[index]['ln_ratio']
+
+
+def paired_errors(panel, observations):
+    return {index: abs(actual - forecast) - abs(actual)
+            for index, forecast, actual in eligible(panel, observations)}
+
+
+def rank_summary(panel, observations):
+    pairs = [(forecast, actual) for _, forecast, actual in eligible(panel, observations)]
     if not pairs:
         return dict(n=0, rho=None, interval=None, sign_matches=0, actual_zero=0, predicted_zero=0,
                     actual_median=None, predicted_median=None, undefined=None)
@@ -688,7 +717,7 @@ def summarize(rows, observations, lane_ns, *, campaign='E3'):
     require(set(observations) <= allowed, 'unexpected observation')
     require(len(lane_ns) == lanes and all(integer(cost) and cost >= 0 for cost in lane_ns),
             'invalid lane costs')
-    differences = []
+    differences = list(paired_errors(rows, observations).values())
     wins = set()
     statuses = Counter()
     for index in sorted(observations):
@@ -697,11 +726,6 @@ def summarize(rows, observations, lane_ns, *, campaign='E3'):
             wins.add(index)
         score = rows[index]['formocast']
         statuses[score['status']] += 1
-        if score['status'] == 'ok':
-            require(positive(score['edit_us']) and positive(score['base_us']), 'invalid ok endpoints')
-            forecast = log(score['edit_us'] / score['base_us'])
-            actual = observed['ln_ratio']
-            differences.append(abs(actual - forecast) - abs(actual))
 
     def capture(prefix):
         found = len(wins.intersection(prefix))
@@ -785,6 +809,7 @@ if __name__ == '__main__':
     mode.add_argument('--frozen', action='store_true')
     mode.add_argument('--d37', type=Path)
     mode.add_argument('--installed', type=Path)
+    mode.add_argument('--evidence', nargs=2, metavar=('DIR', 'PIN'))
     mode.add_argument('--protocol', nargs=2, metavar=('DIR', 'PIN'))
     mode.add_argument('--run', nargs=2, metavar=('DIR', 'PIN'))
     mode.add_argument('--posthoc', nargs=2, metavar=('DIR', 'PIN'))
@@ -796,6 +821,8 @@ if __name__ == '__main__':
         print(len(panel), 'frozen removals:', dict(Counter(row['formocast']['status'] for row in panel)))
     elif args.installed:
         check_install(args.installed)
+    elif args.evidence:
+        print(check_evidence(Path(args.evidence[0]), args.evidence[1]), 'evidence files verified')
     elif args.protocol:
         panel, bench, frozen = check_protocol(Path(args.protocol[0]), args.protocol[1])
         print(frozen['claim'])
