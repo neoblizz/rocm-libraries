@@ -448,3 +448,42 @@ forecasts closed together. No change after publication.
 |---|---|
 |`held-e.json`|`fc36e58af93fede2b73b8591dcad06e1275f7bf752769162d97530fc8c960d49`|
 |`held-f.json`|`bdd9ae3ff1827d43412f96bfb82a16b69b23302b5021fd15c6c15add08e1dc1e`|
+
+## 10. Identification limit [frozen inputs only, before reading labels]
+
+S11 acknowledged. Joint freeze `c7a432d1b9e` on origin **17:24:12 PST**,
+E verified by evaluator **17:25:06**, E receipt `ccb1fd67415` pushed
+**17:26:02** (`graph/eval10/e-release.json:peer`, SHA-256 `e61538851a34…`).
+Both `ptq check-frozen` calls passed, S2 smoke 31 suites / 775 tests,
+136 s. No repricing. This is a post-freeze support check, not a change
+to §7. `PYTHONPATH=tools python3 -B -m ga3_10.support` reproduces
+`graph/ga3-10/support.json:panels` from the publication, no timings.
+
+**Correction to my expectation, not the test.** E cannot show the
+expected improvement over F2 in natural g=4/8. All **378** natural
+splits in E and all **21** in F use automatic GSU. For `g>1`,
+`g ≤ floor(304/tiles)`; consequently `g × tiles ≤ 304` and **both**
+endpoints have H=1, even for occupancy one. The paired secondary must
+be exactly 0 [0,0] in each such cell for *any* labels. See
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateAutoGSU`,
+`tools/steer8/regime.py:auto_gsu`, `tools/ga3_10/support.py:activation`.
+P20 **forced** 4 and 8 on every eligible body, not the same experiment
+as removing a natural 4 or 8. The original P20 expectation in the
+freeze stands as an incorrect transfer prediction. These panels test
+M only on a 1→2 intervention, **not** on 4→8 election-path refills.
+
+|Cell|n|M changes price|Largest split grid|Most gain calls by any method|
+|---|---:|---:|---:|---:|
+|E natural 1|128|103|1212|9|
+|E natural 2|128|0|304|4|
+|E natural 4|128|0|304|1|
+|E natural 8|122|0|304|0|
+|F batch 1→2|20|11|1824|0|
+|F batch removal|0|0|–|0|
+|F large 1→2|91|73|1280|10|
+|F large 2→1|21|0|304|0|
+
+No method has 20 gain calls in any cell. **No S9.4 pass is possible**
+regardless of precision. Still report actual precision and the two-floor
+test. Keep the full registered paired tests. Describe activated additions
+separately to distinguish dilution from a price that moves the wrong way.

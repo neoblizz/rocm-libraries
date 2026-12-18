@@ -1,0 +1,164 @@
+{
+  "freeze": "c7a432d1b9e7c1120aebcb9a1be180858bd02698",
+  "panels": {
+    "E": {
+      "GA3/g1": {
+        "affected": 103,
+        "extra_cohorts": {
+          "0": 25,
+          "1": 102,
+          "2": 1
+        },
+        "max_split_grid": 1212,
+        "n": 128,
+        "predicted_gains": {
+          "F0": 3,
+          "F1": 9,
+          "F2": 9,
+          "F2+GA3": 9,
+          "Fp": 4,
+          "ext": 3,
+          "stock": 0,
+          "zero": 0
+        },
+        "s94_enough_calls": []
+      },
+      "GA3/g2": {
+        "affected": 0,
+        "extra_cohorts": {
+          "0": 128
+        },
+        "max_split_grid": 304,
+        "n": 128,
+        "predicted_gains": {
+          "F0": 3,
+          "F1": 0,
+          "F2": 0,
+          "F2+GA3": 0,
+          "Fp": 4,
+          "ext": 3,
+          "stock": 0,
+          "zero": 0
+        },
+        "s94_enough_calls": []
+      },
+      "GA3/g4": {
+        "affected": 0,
+        "extra_cohorts": {
+          "0": 128
+        },
+        "max_split_grid": 304,
+        "n": 128,
+        "predicted_gains": {
+          "F0": 1,
+          "F1": 0,
+          "F2": 0,
+          "F2+GA3": 0,
+          "Fp": 1,
+          "ext": 1,
+          "stock": 0,
+          "zero": 0
+        },
+        "s94_enough_calls": []
+      },
+      "GA3/g8": {
+        "affected": 0,
+        "extra_cohorts": {
+          "0": 122
+        },
+        "max_split_grid": 304,
+        "n": 122,
+        "predicted_gains": {
+          "F0": 0,
+          "F1": 0,
+          "F2": 0,
+          "F2+GA3": 0,
+          "Fp": 0,
+          "ext": 0,
+          "stock": 0,
+          "zero": 0
+        },
+        "s94_enough_calls": []
+      }
+    },
+    "F": {
+      "batch/g1": {
+        "affected": 11,
+        "extra_cohorts": {
+          "0": 9,
+          "1": 11
+        },
+        "max_split_grid": 1824,
+        "n": 20,
+        "predicted_gains": {
+          "F0": 0,
+          "F1": 0,
+          "F2": 0,
+          "F2+M": 0,
+          "Fp": 0,
+          "ext": 0,
+          "stock": 0,
+          "zero": 0
+        },
+        "s94_enough_calls": []
+      },
+      "batch/g>1": {
+        "affected": 0,
+        "extra_cohorts": {},
+        "max_split_grid": null,
+        "n": 0,
+        "predicted_gains": {
+          "F0": 0,
+          "F1": 0,
+          "F2": 0,
+          "F2+M": 0,
+          "Fp": 0,
+          "ext": 0,
+          "stock": 0,
+          "zero": 0
+        },
+        "s94_enough_calls": []
+      },
+      "large/g1": {
+        "affected": 73,
+        "extra_cohorts": {
+          "0": 18,
+          "1": 73
+        },
+        "max_split_grid": 1280,
+        "n": 91,
+        "predicted_gains": {
+          "F0": 9,
+          "F1": 8,
+          "F2": 10,
+          "F2+M": 9,
+          "Fp": 10,
+          "ext": 8,
+          "stock": 0,
+          "zero": 0
+        },
+        "s94_enough_calls": []
+      },
+      "large/g>1": {
+        "affected": 0,
+        "extra_cohorts": {
+          "0": 21
+        },
+        "max_split_grid": 304,
+        "n": 21,
+        "predicted_gains": {
+          "F0": 0,
+          "F1": 0,
+          "F2": 0,
+          "F2+M": 0,
+          "Fp": 0,
+          "ext": 0,
+          "stock": 0,
+          "zero": 0
+        },
+        "s94_enough_calls": []
+      }
+    }
+  },
+  "status": "support only; no timings or labels"
+}

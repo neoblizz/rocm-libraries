@@ -131,6 +131,34 @@ change (.662). F0 residual growth has the opposite sign at the median.
 Do not add this charge to F0. See `notes/codex-busyrate9.md:R30b–30d`
 and `graph/edits/codex-busyrate9-inline-p20.json:measured_delta.all.4to8`.
 
+### Phase 10: one resident-refill weight, not an election charge
+
+On the real MI300X kernels, 528 exposed curves, g=8 minus 4: median
+main completion +6.225 µs, latest wave entry +11.40 µs, individual
+wave main −4.63 µs, sync after the last producer +0.00 µs, read/add
++1.08 µs. A bitwise-checked measurement copy separated wall stages;
+stochastic samples on the original are a residency check, not clocks.
+At g=8 the median copy/original ratio is 1.041. See
+`notes/codex-ga3-10.md:§3–6`, `graph/edits/codex-ga3-10-calibration.json:stages`.
+
+**Offline experiment only.** Let H(g) be the ceiling of the resolved
+grid divided by 304 × the incumbent's declared workgroups per CU. Add
+`2100 × 3.7157803271771606 × (H(g) − H(1))` reference cycles to **F2**
+at each endpoint. The constant is a paired 4/8 stage intercept minus
+the already-paid main intercept on 223 single-resident exposed kernels,
+not a fit to latency ratios or a portable hardware constant. Host cost:
+one scalar, two ceiling divisions and a multiply-add; no GPU code,
+packing, launch or workspace from the estimator. The split itself still
+needs partial storage and, for GA2, a helper. `tools/ga3_10/frontier.py:price`,
+`graph/ga3-10/refill.json`, joint forecast `c7a432d1b9e`.
+
+Automatic splits in these panels fit one cohort by construction. Removing
+them does **not** test a refill. Only 103/506 E and 84/132 F edits change
+the price, all forced 1→2 (`graph/ga3-10/support.json:panels`). Do not
+adjust the native round count, transplant this term onto stock or F0,
+or use the model for dispatch. Keep the product API unchanged pending
+evidence for a bounded extension.
+
 **Incremental cost and compatibility.** Four host rates and one diagnostic;
 constant-time interpolation per estimate. No new device code, launch,
 workspace or packing. **Rebuild C++ and binding consumers**: on x86-64,

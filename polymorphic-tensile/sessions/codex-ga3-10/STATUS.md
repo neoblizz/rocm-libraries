@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: S1/S2/S4/S5/S7/S9 accepted. Round 1 complete (1d85937ff19). S7 registered at c69c937604a. S9 adapter 948a98dee79 passed 366 C and 76 synthetic controls. Both held forecasts and ptq registry together in this commit.
+Done: S1/S2/S4/S5/S7/S9/S11 accepted. Attribution, Fp and M pushed. Joint c7a432d1b9e on origin 17:24:12 PST; E receipt ccb1fd67415 on origin 17:26:02. Support and handoff note §10. Smoke passed 775 tests.
 
-Next: eval10 verifies on origin and publishes release before timing. Builder replays raw pairs and scores S7 after release. No builder device work.
+Next: Independent scoring after evaluator releases labels. Local handoff material and checks. Pool exclusively eval10, S2 for local HIP imports.
 
-Blockers: None. No labels or timings at freeze.
+Blockers: None. No labels read. No open forecast.
 
-Last-updated: 2026-12-17T17:24:07-08:00
+Last-updated: 2026-12-17T17:28:38-08:00
 
 Summary:
-Joint E+F freeze in THIS commit; eval10 verify and issue receipt. No forecast left open.
-Adapter 948a98dee79 incl conditional.py/.cpp. §9: E fc36e58af93f…, F bdd9ae3ff182… .
-E 506, F 132 (131 strict stock, 1 conditional). S7 primary, key secondary unchanged.
-Builder scoring next, no timings or labels consumed. Pool belongs to eval10.
+S11: c7a432d1b9e verified, E receipt ccb1fd67415. S7 unchanged; score after label release.
+§10 support: auto split <=304 groups. Every removal is inert for M, even g4/8.
+Only additions active: E 103/128, F 84/111. §§7,10: expected 4/8 lift impossible.
+No cell has >=20 predicted gains by any method. S9.4 cannot pass. Handoff next.
