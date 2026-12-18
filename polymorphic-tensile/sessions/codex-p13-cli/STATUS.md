@@ -37,17 +37,19 @@ Done:
 - ACK R226–229. Through 30d00df08cd, real producer provenance checks passed. R228 accepts C++ with CPU-only caveat, R229 accepts full-plan binding. C ready for coordinated A default migration after B integration.
 - R225 product parser now checks all 18 layout and epilogue fields on both arms, including dense batch-one strides. 87 masked tests + 3 real integration + native handoff + hooks passed. D37 pin unchanged.
 
+- M2 scope complete. Integrated 2593c1b45b4 (B 21701486f69): default and logic-row-v1 both byte-identical across seeds and saved replay. 4 integrated cases and 43/43 existing tuning-store GTests passed with a private locale.
+
 Next:
-- Merge candidate a96e86b621d: R225 product-only echo checks plus scorer provenance integration tests. Request review-13 gate.
-- Rerun integrated A+B+C with logic-row-v1 when B lands. Capture steering verdict and finish review fixes.
+- Merge candidate 7aeab9f5dfd: R225 product echo checks + both real gfx942 ID paths and replay. Request review-13 gate.
+- Capture steering verdict, final integration replay, final history and review fixes.
 
 Blockers:
 - None. Steering extended scope for the C++ consumer.
 
-Last-updated: 2026-12-18T12:21:36-08:00
+Last-updated: 2026-12-18T12:23:22-08:00
 
 Summary:
 ACK R215: E1c pinned at a205a691ac77e394029e62d8a9ee1f0b69e5e0e5 only.
 Steering owns preregistration, preflight and scoring. No GPU by Track C.
-Candidate a96e86b621d: R225 echo checks. 87 + 3 CPU, native pass.
-ACK R228–229: C++ and logical ID readers ready. No pool work.
+Candidate 7aeab9f5dfd: R225 echo + integration. 87 + 4 CPU and 43/43 GTests pass.
+M2 complete; ACK R228–229. No pool work, no dispatch verdict.
