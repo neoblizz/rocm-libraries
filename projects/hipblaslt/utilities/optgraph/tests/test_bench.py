@@ -252,6 +252,23 @@ def test_reject_keys_the_argv_cannot_represent(field, value):
         check_case(case, "gfx942", proposal)
 
 
+@pytest.mark.parametrize("arch,units", [("gfx942", 228), ("gfx950", 304)])
+def test_auto_gsu_requires_the_planner_device_profile(arch, units):
+    explicit, manifest = bench_case()
+    case = manifest["cases"][explicit["id"]]
+    changes = {
+        "AutoGSU": [-1, explicit["from"]],
+        "WorkspaceCheck": [[4, 0, explicit["from"]], [4, 0, explicit["to"]]],
+    }
+    automatic = canonical(dict(explicit, derived_changes=changes))
+    case["key"]["gcnArchName"] = "gfx942:sramecc+:xnack-"
+    check_case(case, "gfx942", automatic)
+    case["key"].update(gcnArchName=arch, CUs=units)
+    check_case(case, arch, explicit)
+    with pytest.raises(SchemaError, match="AutoGSU"):
+        check_case(case, arch, automatic)
+
+
 def test_no_bias_defaults_and_loaded_identity():
     proposal, manifest = bench_case()
     case = manifest["cases"][proposal["id"]]

@@ -1,6 +1,8 @@
 Phase: E2
 
 Done:
+- ACK R262–266: FNUZ 5c94e23125e and rounding db4c5c93fbe MERGE OK. R264 separate follow-up: auto edits now require gfx942/304 on key validation and replay, explicit edits unaffected. Both negative tests red before, green after. 167 + 4 masked, native and both archived replays passed.
+- CPU stock Equality row 87: UID + input key + ten commands match, addition opt-in required. No verification or cache in dry runs. All 737 pool evidence files match workstation; removed own pool src and build, evidence untouched.
 - ACK 13:22:04: merged 576edb032b6 in 751d7caed15. FNUZ 5c94e23125e and separate sd_log fix ready. No frozen file changed.
 - Exact D37 272/272 and E2 7/7 decisions and SDs agree across 3.10/3.11/3.12, all seven emit caches byte-identical. A1 planning sidecar differences detailed in notes; no dispersion, winner or selection change for the eight. Masked 165 + 4 real CLI, native overlay, 43 existing store, 86 on each older Python pass.
 - ACK R258–259 and 13:19:14 steering: independent replay agrees with a738b42acd2. Written predicate met (7/8 delivered, 7/7 pass), frozen aggregate aborts on lane 1. No unqualified frozen PASS or retry.
@@ -34,17 +36,17 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- MERGE CANDIDATE db4c5c93fbe676df117d2eefb86f78ce350de5ed for review-13 and steering: gfx942 FNUZ output keys (5c94e23125e) and exact cross-version sd_log (db4c5c93fbe), includes integration 576edb032b6. No library or frozen bundle changes.
+- Steering integrates reviewed db4c5c93fbe (R265, R266). Separate R264 guard candidate to follow; no changes to the E2 or D37 bundles.
 - CPU replay: session fnuz_replay.py E1C_DIR E2_EVIDENCE/inputs/selection.json and sd_replay.py E1C_DIR E2_EVIDENCE. See notes for all last-bit changes and digests. E2_EVIDENCE = ~/pt-data/codex-p13-cli/e2/evidence. No device authorization requested.
-- Remove own build copies and rerun history audit at close. Keep private evidence and frozen files unchanged.
+- Merge announced integration, check stock auto plans against verifier, remove local build copies and rerun history audit at close.
 
 Blockers:
 - None. Lane 1 pre-bench refusal is final, not a request for more GPU work.
 
-Last-updated: 2026-12-18T13:27:12-08:00
+Last-updated: 2026-12-18T13:32:31-08:00
 
 Summary:
-MERGE CANDIDATE db4c5c93fbe for review-13 + steering (includes 576edb032b6).
+R265–266: FNUZ + sd_log db4c5c93fbe MERGE OK. R264 guard separate.
 FNUZ: 1,580/1,580 listings; sd_log: D37 272/272 and E2 7/7 exact.
-165 + 4 masked, 86 each on 3.10/3.11, native + 43 store passed.
+AutoGSU device key guard: both negative tests fail before, pass now.
 R258–259: E2 7/8 delivered, 7/7 passed; aggregate aborted. No retry.

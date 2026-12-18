@@ -826,3 +826,43 @@ After integrating `576edb032b6` (B's AutoGSU reader), the masked 3.12
 suite passed 165 session + A/C tests, 4 real CLI paths, native cache
 handoff and 43 existing tuning-store cases. Product pytest passed 86/86
 on both 3.10 and 3.11; the 1,580 FNUZ listing replay digest is unchanged.
+
+R263, R265 and R266 independently confirmed the FNUZ and rounding fixes,
+including the cross-version replay and exact cache bytes. After verifying
+all 737 pool evidence files against the workstation copy, removed the
+session's pool source and build copies only. Both evidence trees remain.
+
+### Stock addition 87 [CPU check, no device inference]
+
+At `298b1136ed6` (`db4c5c93fbe` product), ran `python3 -B -m optgraph run
+--logic FILE --scorer SCORER --dry-run --json --overlay NEW` with and
+without `--include-additions`, seed 13. No input reduction or modification:
+`L/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bjlk_F8NF8NS_BH_BiasSH_HAS_SAB_SCD_SAV_UserArgs.yaml:3671,32278-32279`.
+Logic digest `7bb6546ce66a9323781b6bc4532d779b38083396536f6a9f54d41a4084bea0c2`.
+One GSU 1 → 2 edit matches D37 row 87's original UID and exact shape.
+`bench.py:check_case,bench_argv` accepted its loaded FNUZ key, with all
+ten commands equal to the archive. Of 432 candidates, 216 enter the default
+queue, excluding this addition. All 432 enter the opt-in queue. Formocast
+reports an unvalidated −0.6841% for the addition; stock analytical abstains.
+These are **post hoc** scores on exposed inputs. Both runs produced only
+mock previews, no verification or cache. Report digests (default, opt-in):
+`bb24dcfcb9dbe511b02f721faff18295acbf3c92fc96aceff367660afda14349`,
+`fbdcf8ca571e898f96bdcfcb04ff2cafcc25a23104bd40ac53bbd222572243a0`.
+
+### R264: match automatic GSU to the planning profile [CPU]
+
+Track A `d8f0a96013f:projects/hipblaslt/tensilelite/tensilelite/OptGraph/auto_gsu.py:AutoGSU.bind,resolve`
+resolves the natural split from a **gfx942, 304 CU** profile. With 141
+workgroups, a CU-limited split of 2 can become 1 on a 228-CU device, so
+the supposed 2 → 1 comparison can be a no-op. For `AutoGSU` edits only,
+`utilities/optgraph/bench.py:check_key` now requires that profile, preserving
+architecture feature suffixes. The same check runs before the queue launches
+(`__main__.py:verify`, `BenchVerifier.check`) and on emit (`overlay.py:checked_win`).
+This is a manifest check: live device validation is still the operator's
+responsibility. No change for explicit splits.
+
+`tests/test_bench.py:test_auto_gsu_requires_the_planner_device_profile`
+reproduced both erroneous admissions (gfx942/228, gfx950/304) before the
+fix, then passed with a gfx942/304 positive and explicit-split controls.
+Masked results on the `576edb032b6` integration base: 167 + 4 real CLI,
+native CSV test passed; FNUZ and numerical replay digests unchanged.

@@ -76,6 +76,12 @@ architecture (including feature suffixes) and CU count. See
 and `hip/library_types.h:hipDataType`. Missing identities and ambiguous results
 fail closed.
 
+An edit with `derived_changes.AutoGSU` is valid only for the planner's
+`gfx942` profile with 304 CUs (`tensilelite/OptGraph/auto_gsu.py:AutoGSU.bind`).
+The natural split depends on CU count. The verifier and saved-report replay
+reject mismatched keys. The caller must check the actual device against the
+manifest before running; the key is not a hardware probe.
+
 For `gfx942` with two FNUZ inputs, C and D may also be `f8_fnuz_r` or
 `bf8_fnuz_r`. These are not the OCP formats. `TuningCacheStore.cpp:formatTuningRow`
 writes the HIP `aux_type` of D (E4M3 FNUZ = 1000, E5M2 FNUZ = 1001), not

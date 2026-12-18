@@ -65,6 +65,8 @@ def check_key(key, arch, edit):
         and 0 < key["CUs"] < 2**31,
         "device mismatch",
     )
+    if "AutoGSU" in edit.get("derived_changes", {}):
+        require(arch == "gfx942" and key["CUs"] == 304, "AutoGSU requires gfx942 with 304 CUs")
     require(
         all(key[name] == shape[name] for name in ("m", "n", "k"))
         and key["batch_count"] == shape["batch"],
