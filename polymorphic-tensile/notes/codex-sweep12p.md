@@ -305,3 +305,8 @@ against this sweep's branch explicitly; unchanged F1 roster and metrics.
 
 P1 freeze 0f7006436afc, prices 2c354f56903e; 21 gain calls, 783 GA3 addition bills. Not yet timed.
 Next: P06 timed next after D13; P07 registration queued.
+
+## P07 register · 07:45:42 PST
+
+D18 plan 2cedd965ae58, seed 12107, 1304 in 73 files. Screen 4052935da100: 1304 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 5811, x2g 0, x2i 0, x2v 54, x3f 948, x3s 0, x4m 0, x4p 1, x4t 0.
+Next: P06 timed after P05. P07 mixed gate next; F1 at gaps.
