@@ -1352,3 +1352,33 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - A bench ln(T/S) of exactly 0 counts as a disagreement.
   - Refused, failed and unwitnessed rows are disagreements in the primary. In the magnitude secondary they are missing, and the count is reported with the denominator.
 * **Scope [D].** The 255/272 bar is a benchmark rule for this enriched sample. It makes no claim about library prevalence and no transfer claim to unresolved rows.
+
+## 2026-12-18 09:31 PST - S41: SG2 revealed and replayed exactly: P1+S fails the sign primary; D29 and D29c pass; a no-fit structural queue matches P1 post hoc [V, M, H]
+
+* **SG2 primary [V, M].** P1+S vs always-slower: -.002 [-.007, +.003]. It made 9 calls (2 wins, 4 losses, 3 unresolved); precision .2222, recall .0286 of 70 resolved gains among 1,000. **It fails all three gates.**
+  - Paired P1+S - P1: raw +2, +.002 [-.011, +.015], inconclusive.
+  - Magnitude secondary, P1+S - P1: +.0686 [+.0501, +.0824], **worse** (median |ln| .1745 vs .1059).
+  - All of these match sweep12p's `7184d9e88af` score exactly. The tool, `tools/steer12/sg2_replay.py`, was committed at 09:26:52, before the reveal.
+* **Descriptive.**
+  - P1 alone on SG2: 58 calls (23 wins, 27 losses, 8 unresolved); -.004 [-.018, +.010]; precision .397, recall .329. It would not pass a sign gate either.
+  - Median |ln| errors: P1 .1059, F0 .1349, zero .4038. P1's magnitude skill holds on fresh rows.
+  - Timing: 1,000 pairs in 71 s on 8 lanes (sweep12p).
+* **D29 [M], PASS.** P1's top half holds 70/70 resolved gains, interval [1.0, 1.0]. The bootstrap only resamples the observed support (R146). P1's top 30% also holds 70/70.
+* **D29c [M], PASS.** At a 20% budget P1 captures 67/70 (.9571) against area's 30/70 (.4286): +.5286 [+.4110, +.6462]. Gain-size share at 20%: P1 .977, area .425.
+* **Limit [V, post hoc; R145-R147, my check].**
+  - The gains sit almost entirely at natural GSU 2: 68 / 2 / 0 for g = 2 / 4 / 8.
+  - A no-fit structural queue (natural GSU ascending, then M*N ascending, then plan order) captures 68/70 at 20% and 70/70 at half. At 5% and 10% it beats P1: 29 vs 19 and 48 vs 44.
+  - Within g = 2, P1 leads at 81 rows (54 vs 37) but not at 40 (25 vs 26).
+  - On the exposed sweep removals the same queue compares with P1 as follows:
+
+    | Population | Gains | Budget | Queue | P1 |
+    |---|---:|---|---|---|
+    | GA3 removals | 52 | 5 / 10 / 20 / 30% | 16 / 26 / 41 / 45 | 5 / 14 / 37 / 43 |
+    | GA2 removals | 139 | 5 / 10% | 23 / 43 | 37 / 57 |
+    | GA2 removals | 139 | 20 / 30% | 91 / 118 | 82 / 111 |
+
+* **Reading [H].**
+  - The graph is still a poor gate: SG, SG2, and P1's sweep calls winning 37 of 437.
+  - As a screen, D29 and D29c confirm on fresh rows that P1 ranks GA3 removal gains far above random and above area alone. But a simple structural queue does as well post hoc. The graph is not shown to be necessary for screening, and no time-savings figure beyond the measured concentration follows.
+  - The graph's measured value is magnitude: P1 beats zero in every batch and beats F0 on SG2. Phase 13 must preregister the screen against the structural queue.
+* **Coverage [V].** SG2 adds 1,000 distinct held-out incumbents, with zero overlap through P16/S09 (sign12 G3a). Pool union 36,829 (sweep12p) + Slurm 4,800 = **41,629** distinct first passes. Files stay at 155/859, since SG2's 36 files were already covered.

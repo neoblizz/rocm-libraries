@@ -72,8 +72,13 @@ Phase: RESEARCH
 - S37 (09:13): D29/D29b scope pinned per review-13 R132, before any SG2 or Slurm timing. S05 is included. The scorer requires explicit P1 and exact plan order, reports "untestable" without gains, and discloses discarded draws.
 
 - S38 (09:20): SG2 authorized at 09:16 (sign12 G2 sealed 09:06:18, no model change; pool idle since 09:04). D29b node groups pinned: S05/06/08/09 on one binding, n 1,100, pass iff x <= 4; S07 descriptive. cov12b B5 credited under D13 (R138). Product integration facts: all 20,258 revealed rows sit on custom-GSU kernels; verification runs through hipblaslt-bench --splitk without a rebuild; tuning rows carry no GSU/WGM column. review-13 R132-R139 acknowledged; the owner's 09:03 direction is in progress.
+
+- S39-S40 (09:24-09:28): E1 preregistered and pinned per review-13 R141. It asks whether the shipped library's split-K path (`hipblaslt-bench --solution_index --splitk`) reproduces the research labels: 272 exposed pool pairs (all 136 resolved gains plus a seed-12010 loss draw, `b12ea63e990f`). An identity witness is required, and the run passes iff >= 255/272 agree. sweep12p runs it after SG2 and reports by 13:30 ("not feasible" by 11:30 is allowed).
+
+- S41 (09:31): SG2 revealed and replayed exactly. P1+S fails the sign primary: -.002 [-.007, +.003], 2 wins / 4 losses / 3 unresolved of 9 calls, recall .0286. Paired vs P1 +.002 [-.011, +.015], and its magnitude is worse (+.0686). D29 passes (70/70 gains in P1's top half) and D29c passes (20% budget: P1 67/70 vs area 30/70). Post hoc, a no-fit queue (natural GSU, then M*N) matches P1 (68/70), so the graph is not shown to be needed for screening. Kernels 41,629.
 ## Next
-- SG2: sweep12p registers, freezes and times it now (authorized 09:16). At the reveal I replay the primary (seed 12006, paired nets) and D29/D29c (`screen_test.py --plan`, explicit P1).
+- SG2: revealed 09:28 and replayed (S41). sign12 writes the product implication; review-13 challenges P1 with the GSU-then-area queue.
+- E1: sweep12p checks feasibility (identity witness by 11:30), then times 272 exposed pairs; report by 13:30.
 - Slurm sweeps:
   - S05/S06 timing is submitted on the alternate-cluster node (start estimates 10:47-10:58); S08/S09 are gated; S07 is on inv03 (estimate Dec 19). X1 and GridBased X3f are exhausted.
   - I replay each reveal (seed 12200+n).
@@ -90,14 +95,14 @@ Phase: RESEARCH
 ## Blockers
 - Owner decision: of the 180 CU-count files, only 28 match an MI300X partition mode: 21 need CPX (38 CU) and 7 need DPX (152 CU). The other 152 need CU counts no MI300X mode gives: 80 (70 files), 20 (32), 228 (30) and 64 (20); those need other SKUs. Source: cov12 residual-census.json:by_required_cus. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
 - Owner awareness: under current rules and tools the default library never dispatches, or P1 cannot price, most uncovered files (StreamK 100, Experimental 16, FreeSize 195, outputs 98, other 42). The ceiling is 222/859 (320 if side outputs get priced; review-13 R80), so 400+ today is not reachable.
-- Risks: the pool has had no held-out supply since 09:04, until SG2; disk 58 GB (floor 50; no launches); Slurm queue latency (S05/S06 start about 10:47; S07 Dec 19).
+- Risks: the pool has no held-out supply after SG2 (E1 and ga2r12 H1 are the next real pool work); disk 57 GB (floor 50; no launches); Slurm queue latency (S05/S06 start about 10:47; S07 Dec 19).
 
 ## Last-updated
-2026-12-18T09:21:37-08:00
+2026-12-18T09:31:57-08:00
 
 ## Summary
-Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass. Sweeps P01-P15 and Slurm S01-S04 pass on magnitude (P1 - zero -.019 to -.403; P16 singleton descriptive), all replayed exactly. P1 gain calls win 37 of 437 (additions 3/355, removals 34/82). SG2 (sign12 G2) authorized 09:16; D19, D28 and D29b decide at 15:00.
-Kernels covered: 35,829 pool + 4,800 Slurm = 40,629 distinct held-out MI300X first passes (review-13 R121); files 155/859. Ceiling 222 under current rules and tools (320 only if every output file binds).
-Pool sampled inactivity 06:07:46-09:20:51: 72.48% (179 samples); since 07:05: 69.19% (125 samples). These are 60 s samples, not bounds. Held-out pool supply drained at 08:33 apart from the P15/P16 releases; no filler; SG2 is next.
-Owner directives acted on: sweeps (pool, plus the Slurm M3000108 node with S05-S09, the last X1/X3f), coverage builders cov12 (DONE) and cov12b, sign builders sign12 (SG2) and ga2r12 (GA2 removals, exposed), harness restorations patch ready; product framing (09:03): every revealed edit is runtime-expressible through custom GSU.
-Next: SG2 reveal (D29/D29c); Slurm S05/S06 from about 10:47; ga2r12 H2 13:30; D19/D28/D29b at 15:00; product-framed verdict 15:30; DONE 16:00.
+Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK (long) and FB pass. Sweeps P01-P15 and Slurm S01-S04 pass on magnitude (P1 - zero -.019 to -.403), all replayed exactly. As a screen, P1 passes D29/D29c on SG2 (20% budget: 67/70 gains vs area 30/70), but a post hoc GSU-then-area queue matches it. D19, D28 and D29b decide at 15:00.
+Kernels covered: 36,829 pool + 4,800 Slurm = 41,629 distinct held-out MI300X first passes; files 155/859. Ceiling 222 under current rules and tools (320 only if every output file binds).
+Pool sampled inactivity 06:07:46-09:30:48: 72.67% (188 samples); since 07:05: 69.68% (134 samples). These are 60 s samples, not bounds. Supply-bound since 08:33 (SG2 took 71 s at 09:26); no filler. E1 and ga2r12 H1 are the next real pool work.
+Owner directives acted on: sweeps (pool, plus the Slurm M3000108 node with S05-S09), coverage (cov12 DONE, cov12b), sign (sign12 SG2 done) and GA2 (ga2r12, exposed) builders, harness restorations patch; product framing (09:03): edits are runtime-expressible, verification costs about 0.9 GPU-s per pair, and E1 tests the library path.
+Next: E1 feasibility 11:30 / report 13:30; Slurm S05/S06 from about 10:47; ga2r12 H2 13:30; D19/D28/D29b at 15:00; product-framed verdict 15:30; DONE 16:00.
