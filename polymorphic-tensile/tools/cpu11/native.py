@@ -61,11 +61,10 @@ def endpoint(case, kernel, cell, side, slots, expected):
     require(stock == expected['cycles']['stock'] and steps == (case['grid'] + 63) // 64 and
             waves * 32 == case['threads'] and simds == 2 and valu == 1 and batches == (waves + 1) // 2,
             'changed issue geometry')
-    cost = total - stock
-    count = slots if side == 'on' else 0
-    require(cost == steps * batches * count, 'issue counterfactual failed')
+    cost = steps * batches * (slots if side == 'on' else 0)
+    require(total == stock + cost, 'issue counterfactual failed')
     if 'issue' in expected:
-        require(expected['cycles']['issue'] == total and expected['issue']['additive'] == cost,
+        require(expected['cycles']['issue'] == total and expected['issue']['additive'] == total - stock,
                 'does not reproduce the issue freeze')
     launch, flags = extensions.resolved_launch(cell, kernel)
     require(not flags and launch['warm'] and launch['parts'] == 1 and not launch['lda'] and not launch['ldb']
@@ -76,7 +75,7 @@ def endpoint(case, kernel, cell, side, slots, expected):
     work = footprint(case, cell['WGM'], trace['resident_workers'])
     require(sum(work['requested']) == trace['l2_read_bytes'] and
             all(value == trace[name] for name, value in expected['traffic'].items()), 'traffic mismatch')
-    return dict(step_count=steps, live=trace['resident_workers'], extra_cycles=int(cost), **work)
+    return dict(step_count=steps, live=trace['resident_workers'], extra_cycles=cost, **work)
 
 
 def trace(directory, graph):

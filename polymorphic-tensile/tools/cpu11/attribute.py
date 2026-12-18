@@ -47,7 +47,8 @@ def counterfactual(case, price, work):
     issue = math.log(stock / (stock - cycles))
     contrast = price['contrasts'][PAIR]
     if 'issue' in contrast['log_ratio']:
-        require(work['window'] == price['window'] and cycles == contrast['delta_cycles']['issue'] and
+        require(work['window'] == price['window'] and before['cycles']['issue'] == stock - cycles and
+                after['cycles']['issue'] == stock and stock - (stock - cycles) == contrast['delta_cycles']['issue'] and
                 math.isclose(issue, contrast['log_ratio']['issue'], abs_tol=1e-14), 'issue freeze mismatch')
     byte_delta = [right - left for left, right in zip(work['distinct']['on'], work['distinct']['wgm1'], strict=True)]
     traffic = {key: after['traffic'][key] - value for key, value in before['traffic'].items()}
