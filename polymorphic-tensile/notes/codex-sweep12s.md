@@ -264,3 +264,26 @@ n=16, F2+GA3 − Fp8 −.04121 [−.09082, +.04674], descriptive only.
 1,200 first passes, 45 previously covered files; eval12 union 21,571,
 143/859. Active sample window 08:09:32–08:11:26 PST: mean busy 19.32%,
 idle 15.57% (1,824 device samples), not continuous node utilization.
+
+## S11 — R71 publication and inv03 at 45 minutes
+
+At 08:23:23, both 68907936 tasks still PD after 45 minutes. All original
+unclaimed files had been released at S6, then explicitly handed back
+after alternate work started. Keep this inventory queued per 07:55;
+no fallback timing, no duplicate work. Alternate S01 already revealed.
+
+R71 fixed: `tools/sweep12s/replication.py:published_at,pin_cut,decide`
+replaces `score.py:cutoff`. At/after 15:00 PST use masked `python3 -B
+-m sweep12s.replication --pin`, commit and push `d19-cut.json`, then
+`--decide` once. Last shared origin push by cutoff, not committer time.
+Verify pinned blobs, order numerically then by plan, separate node and
+binding. Test cutoff 08:18:55 selects seal `59bb3600300`, not S01
+reveal `25fb2b15c6e` pushed 08:18:56. Six masked tests passed, including
+both scalar input types, boundary, late push, numeric order and refusal
+to decide early or twice. No cumulative score computed.
+
+S02 prices `e75c6fca9717…` at `fca4c11e810` pushed 08:24:12. Masked
+`sweep12s.replay S02 forecast --write` ran unmodified P1 (roughly six
+minutes CPU). `ptq check-frozen` refused before commit as expected, then
+passed. `sweep12s.transport S02 timed s12-inv05/0 --write` produced
+`9f0269fa66b0…`; no timing before published freeze plus 60 seconds.
