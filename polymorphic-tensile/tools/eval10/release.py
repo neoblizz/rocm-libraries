@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.release E|F|G [--issue BUILDER_COMMIT]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.release E|F|G|L [--issue BUILDER_COMMIT]"""
 
 import argparse
 from collections import Counter
@@ -24,7 +24,9 @@ CONDITIONAL = 'pw10-8098acbaa57f1c63'
 JOINT = 'c7a432d1b9e7c1120aebcb9a1be180858bd02698'
 WRAPPER = 'c17c3c60cfd7fa4ca8369c3078604bf639da1df6'
 G_ADMISSION = 'fd1a4fa51f39ecb36c83fb070cd7593d4d8e52b6'
-BLIND = {'E': '749d0a976ef', 'F': '02b0700c7d6', 'G': '7e93a8b066e'}
+G_FORECAST = '31ce5fd73170eb2ec21ff6cf49c31b7e9010411b'
+L_ADMISSION = '19e155a56daf00c58ca39f475decf4ba9f97e4b6'
+BLIND = {'E': '749d0a976ef', 'F': '02b0700c7d6', 'G': '7e93a8b066e', 'L': '02708b6eb3b'}
 
 
 def publication(branch, revision):
@@ -48,8 +50,9 @@ def publication(branch, revision):
 
 def joint(revision, group='E'):
     peer = publication(timed.PEER, revision)
+    timed.forecast_cutoff(group, peer)
     pin = peer['revision']
-    git('merge-base', '--is-ancestor', G_ADMISSION if group == 'G' else MODEL, pin)
+    git('merge-base', '--is-ancestor', {'G': G_ADMISSION, 'L': L_ADMISSION}.get(group, MODEL), pin)
     added = git('diff', '--name-only', '--diff-filter=A', pin + '^', pin).splitlines()
     expected = timed.forecasts(group)
     require(set(expected.values()) <= set(added), 'need the complete forecast in one new publication')
@@ -191,6 +194,63 @@ def confirmation(held, revision, frame, images, config):
                 primary_stratum='primary', cells=score.G_CELLS, changed=counts, admission_sha256=sha(raw))
 
 
+def check_library_admission(proof, frame, images, config, reasons):
+    rows = frame['rows']
+    cells = Counter(panel.category(row) for row in rows)
+    post = {}
+    for row in rows:
+        if row['ga'] == 2:
+            case, cell = row['id'], row['cell']
+            helper = images[case]['T']['launches'][1]
+            vector = math.gcd(cell['M'], 4) if cell['M'] * cell['N'] > 2048 else 1
+            post[case] = dict(arm='T', vector=vector, groups=helper['groups'], packet=helper['sha'],
+                              fallback=reasons.get(case))
+    require(proof['peer'] == git('rev-parse', BLIND['L']) and proof['inherited'] == JOINT and proof['strided']
+            and proof['exclusions']['l_history_sha256'] == sha(encode(frame['history']))
+            and proof['raw_packets'] == sha(compact(images)) and proof['replicate'] == config['replicate']
+            and proof['mbsk'].keys() == {row['id'] for row in rows if row['ga'] == 3} and not any(proof['mbsk'].values())
+            and proof['logic_files'] == len({row['logic_file'] for row in rows}) == 26
+            and proof['cells'] == cells == +Counter(score.L_CELLS) and proof['post'] == post
+            and proof['native_fallback'] == reasons and Counter(reasons.values()) == {'different_helper': 8,
+                                                                                     'outside_profile': 4},
+            'different L exposure, schedule or helper support')
+
+
+def library(held, revision, frame, images, config, packets):
+    reference = parse(timed.blob(G_FORECAST, timed.FORECASTS['G']))
+    require(all(held[key] == reference[key] for key in ('inherited', 'adapter', 'ops', 'graph_paths', 'methods',
+                                                       'wrapper', 'decoder', 'fallback', 'units', 'term')),
+            'changed G adapter or composition')
+    for names, field, pin in [(('confirm.py', 'confirm.sh'), 'wrapper', WRAPPER),
+                              (('library.py', 'library.sh'), 'library_wrapper', L_ADMISSION)]:
+        for name in names:
+            path = 'polymorphic-tensile/tools/ga3_10/' + name
+            require(sha(timed.blob(revision, path)) == held[field][name] == sha(timed.blob(pin, path)),
+                    'changed L wrapper: ' + name)
+    path = 'polymorphic-tensile/graph/ga3-10/l-admission.json'
+    raw = timed.blob(revision, path)
+    proof = parse(raw)
+    reasons = fallback_reasons(frame, packets)
+    check_library_admission(proof, frame, images, config, reasons)
+    require(raw == timed.blob(L_ADMISSION, path) and sha(raw) == held['disjoint_sha256']
+            and all(held[key] == proof[key] for key in ('plan', 'plan_sha256', 'peer', 'peer_sha256', 'decoder', 'cells'))
+            and not held['refusals'] and held['primary_stratum'] == 'all' and held['primary_n'] == len(images) == 1000
+            and held['secondary_groups'] == frame['secondary'] and all(held[key]['population'] ==
+                'all priced L rows in plan order' for key in ('primary', 'key_secondary', 'composition_secondary')),
+            'different L admission or population')
+    changed = Counter()
+    for row in frame['rows']:
+        item = held['rows'][row['id']]
+        require(item['native_fallback'] == reasons.get(row['id']), 'wrong L helper reason')
+        prices = item['delta_pct']['gsu_strict']['edit']
+        if prices[6] != prices[5]:
+            changed[panel.category(row)] += 1
+    require(changed == {'GA2/g1': 37, 'GA3/g1': 437}, 'wrong L refill support')
+    return dict(inherited=JOINT, composition=G_FORECAST, composition_secondary=held['composition_secondary'],
+                primary_n=len(images), primary_stratum='all', cells=score.L_CELLS, secondary_groups=frame['secondary'],
+                changed=changed, admission_sha256=sha(raw), fallback_reasons=reasons)
+
+
 def components(group, held, revision):
     folder = 'polymorphic-tensile/graph/ga3-10/'
     parent = verified('graph/busyrate9/held-c.json', '1d39f7aea2a')
@@ -207,7 +267,7 @@ def components(group, held, revision):
         require(sha(timed.blob(revision, source)) == held['adapter'][name] == sha(timed.blob(ADAPTER, source)),
                 'changed prediction code: ' + name)
     require(held['term'] == MODEL and held['decoder'] == git('rev-parse', '71433c1df17'), 'wrong term or decoder')
-    if group != 'G':
+    if group in ('E', 'F'):
         require(held['disjoint_sha256'] == sha(timed.blob(ADAPTER, folder + 'admission.json'))
                 and held['peer'] == git('rev-parse', BLIND['F']), 'wrong admission')
     data = timed.blob(revision, folder + group.lower() + '-components.jsonl')
@@ -254,6 +314,9 @@ def project(group, held, profile, revision):
     supplement = {}
     if group == 'G':
         supplement = confirmation(held, revision, frame, images, config)
+    elif group == 'L':
+        supplement = library(held, revision, frame, images, config, packets)
+    if group in ('G', 'L'):
         tests.append(('composition_secondary', 'Fp+M', 'Fp'))
     for field, method, comparator in tests:
         test = held[field]
@@ -261,7 +324,8 @@ def project(group, held, profile, revision):
                 ('gsu_strict', 'edit', 'ST', method, comparator) and test['inference'] == dict(draws=10000, seed=seed),
                 'wrong test: ' + field)
     prices = {}
-    fallback = native_fallback(frame, packets) if group == 'F' else []
+    fallback = sorted(supplement['fallback_reasons']) if group == 'L' else (
+        native_fallback(frame, packets) if group == 'F' else [])
     refused = stock_refusals(frame)
     check_refusals(held, bills, refused)
     for row in frame['rows']:
@@ -275,7 +339,7 @@ def project(group, held, profile, revision):
         prices[case] = item['delta_pct']['gsu_strict']['edit']
         occupancy = frame['kernels'][row['uid']]['recipe']['size']['CUOccupancy']
         check_cycles(row, item['cycles'], prices[case], occupancy, profile['refill_us'], case in fallback,
-                     compose=group == 'G')
+                     compose=group in ('G', 'L'))
         for arm in 'ST':
             image, bill = images[case][arm], bills[case][arm]
             check_bill(bill, image['launches'], item['cycles'][arm][:7], inline=row['ga'] == 3 and image['gsu'] > 1)
@@ -291,7 +355,7 @@ def project(group, held, profile, revision):
                 replicate=config['replicate'], native_fallback=fallback, stock_refusals=refused, **supplement)
 
 
-def contract(group, peer, prior, snapshot=None):
+def contract(group, peer, prior, snapshot=None, *, issue_coverage=False):
     held = timed.verify_joint(peer, group)
     profile = timed.blob(peer['revision'], REFILL)
     require(sha(profile) == PROFILE and timed.blob(MODEL, REFILL) == profile, 'different calibration')
@@ -299,6 +363,14 @@ def contract(group, peer, prior, snapshot=None):
     if group == 'F':
         require(prior and prior['score_sha256'] == sha(verified(timed.path('E', 'score.json'), prior['revision']))
                 and peer == gate.read(timed.path('E', 'release.json'))['peer'], 'E not settled')
+    if group == 'L':
+        frame, projection = panel.plan(group), projections[group]
+        for name in ('census', 'screen'):
+            require(sha(verified(timed.path(group, name + '.json'), panel.L_PIN)) == frame[name + '_sha256'],
+                    'changed pre-sampling census')
+        coverage = panel.price_coverage(frame, peer['joint'][group], projection['rows'],
+                                        projection['fallback_reasons'], held[group]['refusals'])
+        save(timed.path(group, 'coverage.json'), compact(coverage), issue_coverage)
     return dict(schema='eval10/release/1', decision='released', panel=group, peer=peer, e_scored=prior,
                 staged=timed.staged(group, snapshot), profile_sha256=PROFILE, **projections[group])
 
@@ -320,6 +392,7 @@ def validate(group, pin):
 
 
 def issue(group, revision):
+    require(group not in timed.ARCHIVED, 'already measured')
     peer = joint(revision, group)
     prior = None
     if group == 'F':
@@ -330,7 +403,9 @@ def issue(group, revision):
         require(all(peer[key] == value for key, value in released.items() if key not in ('verified_tip', 'verified_at')),
                 'different forecast from E')
         peer = released
-    receipt = contract(group, peer, prior)
+    if group == 'L':
+        timed.launch_window(datetime.now().timestamp())
+    receipt = contract(group, peer, prior, issue_coverage=True)
     save(timed.path(group, 'release.json'), compact(receipt), True)
     return receipt
 

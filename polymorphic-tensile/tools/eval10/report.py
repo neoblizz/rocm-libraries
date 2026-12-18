@@ -107,7 +107,8 @@ def edit(group, report, score_hash):
         extra['forced_cells'] = {cell: item['key_secondary'] for cell, item in report['cells'].items()
                                  if item['population'] == 'forced secondary'}
     if group == 'L':
-        extra['coverage'] = source['coverage']
+        extra.update(coverage=source['coverage'], composition_secondary=report['composition_secondary'],
+                     restricted=report['restricted'])
     decisions = {cell: {name: audit['s94']['qualified'] for name, audit in detail['methods'].items()
                         if audit['s94']['passed']} for cell, detail in report['cells'].items()}
     return dict(schema='eval10/edit/1', architecture='gfx942', regime=f'Panel {group}; 750 W; strict USO1; {regime}',

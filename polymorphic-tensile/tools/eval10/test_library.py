@@ -197,3 +197,18 @@ def test_expired_batch_cannot_start_a_timed_probe(monkeypatch):
     args = SimpleNamespace(timed=True, batch_deadline=10, lane='l')
     with pytest.raises(ValueError, match='batch cutoff'):
         worker.batch(args, {}, 'probe', {'case': {'command': 'test'}}, 0, 'release', ['case'], 0)
+
+
+def test_l_frozen_compositions_include_the_fixed_prices_alongside_mover_sensitivity():
+    fixed = dict(natural=2, observed=5, predicted_pct={'F2': 2, 'F2+GA3': 2, 'Fp': 1, 'Fp+M': 1})
+    moved = dict(natural=1, observed=4, predicted_pct={'F2': 2, 'F2+GA3': 4, 'Fp': 4, 'Fp+M': 6})
+    result = score.library_refills([fixed, moved])
+    assert result['key_secondary']['n'] == result['composition_secondary']['n'] == 2
+    assert result['key_secondary']['seed'] == result['composition_secondary']['seed'] == 10034
+    assert result['restricted']['changed'] == 1
+    assert result['restricted']['refill']['upper_below_zero']
+    assert not result['restricted']['composition']['upper_below_zero']
+    unchanged = score.library_refills([fixed])
+    assert unchanged['key_secondary']['upper_below_zero'] is None
+    assert unchanged['composition_secondary']['status'] == 'M not exercised (0 by construction)'
+    assert score.library_refills([])['key_secondary']['status'] == 'no observations'

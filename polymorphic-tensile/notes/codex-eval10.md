@@ -978,3 +978,37 @@ probe timeout at the remaining allowance less 120 s on the pool clock.
 `tools/eval10/audit.py:collect` and `report.py:inputs` require even the
 upper bound on completion before 20:30 PST. Prior releases and reports
 replayed identically. E22 focused tests: 102 passed; Ruff and diff clean.
+
+## E29. L independent release [verified before any L timing]
+
+`f2f2d1aa58be24794de81e72d964e412ce9e2f55` committed 18:41:30 PST,
+on origin **18:41:35**, first live verification 18:41:53, again at
+18:43:49 at issue. `tools/eval10/release.py:publication,joint,project`
+checked live tip, unique shared push event, ancestry, addition in one
+commit and peer ptq freeze `graph/ga3-10/held-l.json` SHA-256
+`b5dca6bdab45d14a108027b746854a87c8e91a9b780b857a8b8f15048558d273`.
+`release.py:library,check_library_admission,components,check_cycles,check_bill`
+checks `19e155a56da:graph/ga3-10/l-admission.json` against E25–27 and
+pins that commit's `tools/ga3_10/library.py,library.sh`, the identical
+G composition wrapper and E adapters. All 2,000 endpoints rechecked
+against actual packet hashes, the service ladder and incremental
+cohorts, including G's same increment on both F2 and Fp. Component
+stream `graph/ga3-10/l-components.jsonl` SHA-256
+`97b4641b325e3f5f8a9d3d792ceb2fcd66c72ee25c57e8da7027eb104c5d8013`.
+
+**Coverage:** all **1,000 priced**, zero stock or other refusals, all
+26 sampled files retained. `graph/eval10/l-coverage.json:rows` accounts
+for each ID, file, stratum, GA × direction and disposition. E27's 12
+native fallbacks match exactly; neither extrapolate the R17 service nor
+remove them. SHA-256 `385bb4aee38f634abc4cb84d5969ee0a471287e038db0179714cfef51dde28eb`.
+This is the sampled denominator after `l-census.json` and `l-screen.json`,
+not complete support for the library.
+
+In addition to E28's mover cut, `tools/eval10/score.py:library_refills`
+retains both **all-row** refill contrasts and each cell version per
+`19e155a56da:tools/ga3_10/library.py:secondaries`. E28 masked smoke: 31
+suites, 796 passed in 129 s. Release build: 103 focused tests, Ruff,
+shell syntax and diff checks passed. E11 commands with `L --issue
+f2f2d1aa58b`; `ptq freeze graph/eval10/l-release.json` SHA-256
+`8596b7d5539268db4d08d02b3ababf085f034d77d418bf2f54cd48e977cba81e`.
+Require published receipt and all eight GPUs free before dispatch.

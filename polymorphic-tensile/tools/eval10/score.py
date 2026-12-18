@@ -219,6 +219,16 @@ def library_strata(labels):
     return result
 
 
+def library_refills(rows, comparisons=None):
+    support = restricted('L', rows)
+    refill = held_test(rows, 'L', comparisons, secondary=True)
+    composition = contrast_test(rows, 'Fp+M', 'Fp', PRIMARY['L'][1], comparisons)
+    if not support['changed']:
+        for test in (refill, composition):
+            test.update(status=support['status'], upper_below_zero=None)
+    return dict(key_secondary=refill, composition_secondary=composition, restricted=support)
+
+
 def evaluate(group, labels):
     methods = METHODS[group]
     candidate, seed = PRIMARY[group]
@@ -233,8 +243,11 @@ def evaluate(group, labels):
         strata[cell] = describe(subset, methods, eligible=group != 'C', stock_coverage=group == 'F')
         if group != 'C':
             strata[cell]['primary_contrast'] = held_test(subset, group)
-            strata[cell]['key_secondary'] = (restricted(group, subset) if group in ('G', 'L')
-                                              else held_test(subset, group, secondary=True))
+            if group == 'L':
+                strata[cell].update(library_refills(subset))
+            else:
+                strata[cell]['key_secondary'] = (restricted(group, subset) if group == 'G'
+                                                  else held_test(subset, group, secondary=True))
     require(sum(item['n'] for item in strata.values()) == len(labels), 'unreported cell')
     slices = {'primary' if group == 'G' else 'all': sample, 'new_macro': [row for row in sample if row['novel_macro']]}
     if group == 'F':
@@ -257,7 +270,7 @@ def evaluate(group, labels):
         require({cell: item['n'] for cell, item in strata.items()} == L_CELLS and
                 all(row['parts'] == (2 if row['natural'] == 1 else 1) and row['cell'] == direction(row)
                     for row in labels), 'different L populations')
-        secondary = dict(key_secondary=restricted(group, sample), strata=library_strata(labels),
+        secondary = dict(**library_refills(sample, comparisons), strata=library_strata(labels),
                          population='all priced L incumbents; S9.4 only in GA x direction cells; unadjusted secondaries')
         for family in ('GridBased', 'Equality'):
             slices[family] = [row for row in labels if row['family'] == family]

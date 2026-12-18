@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
 - Read session contract on base 117f0c31d76. No prior local status, remote session branch or steering file at setup.
@@ -38,17 +38,18 @@ Done:
 - E26: Blind L admission 05bd71e2dbfa… at snapshot 509a341a3b5. All 1,000 live ST bindings and 8,000 pattern checks passed. No labels or slots.
 - E27: Four valid GA2 non-R17 launches use 512 elements/group. Verified helper geometry, 45 supported and 12 native fallbacks. Six tests passed. S17 current.
 - E28: L score, price census and deadline guards tested. 102 passed, Ruff clean; E–G releases and reports replayed. Clock counter check complete per builder 8c1892d16f4.
+- E29: Peer f2f2d1aa58b on origin 18:41:35 PST, reverified 18:43:49. Coverage and receipt frozen before timing; all 1,000 priced incl. 12 native fallbacks. 103 focused tests; E28 smoke 796 passed.
 
 Next:
-- Verify L wrapper and freeze on origin by 19:50 PST. Push coverage and release before timing, finish before 20:30 PST.
+- Check published release and pool availability. Time L once before 20:30. Audit, score, publish and finalize.
 
 Blockers:
-- None. L only after an origin-verified forecast, pushed receipt and pool availability.
+- None. S17 current; L only after pushed receipt and pool availability.
 
-Last-updated: 2026-12-17T18:39:07-08:00
+Last-updated: 2026-12-17T18:44:30-08:00
 
 Summary:
-Builder: E27, FOUR valid non-R17 helpers have span 512 (not 256). D>2048: vector gcd(M,4). 45 supported, 8 helper + 4 size fallback.
-L blind gate 02708b6eb3b: 1,000/1,000, all 8,000 checks passed. F strided wire, 20 GridBased + 6 EqBias (Equality).
-GA2 adds 57, GA3 adds 650 / removes 293. 101 replicas. No L quotes or timings. Forecast cutoff 19:50 PST.
+L RELEASE: peer f2f2d1aa58b pushed 18:41:35 PST before cutoff. Verified b5dca6bdab45… . Receipt 8596b7d55392… .
+1,000/1,000 priced, 26 files (20 GridBased, 6 Equality), all 8,000 blind checks passed. Zero stock or other refusals.
+GA2 adds 57, GA3 adds 650 / removes 293. 101 replicas. Next: time L after release on origin. No timings yet.
 E/F/G: 1,394 kernels, 20 files, 15.90% direct idle. E/F failed, G passed. No S9.4 cell.

@@ -25,7 +25,8 @@ ARCHIVED = {'E': 'ccb1fd674158360414f162cacf345bb8b18bf73e',
             'G': '36450bb0f45a2b247ee3892349385d02575aaaf4'}
 GATES = {'E': 'f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8',
          'F': 'eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462',
-         'G': '52362dbc38caa116c08d501bd18d7f31a10fffd76b32db06cbb1f55204b9faa7'}
+         'G': '52362dbc38caa116c08d501bd18d7f31a10fffd76b32db06cbb1f55204b9faa7',
+         'L': '05bd71e2dbfa25a1b43c63ba86f8a9a3b0f70e07f540a258254046652b56cc0b'}
 CUTOFF = datetime.fromisoformat('2026-12-17T20:30:00-08:00')
 L_FORECAST = datetime.fromisoformat('2026-12-17T19:50:00-08:00')
 CLOCK_MARGIN_S = 120
