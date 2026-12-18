@@ -524,3 +524,18 @@ now passes exactly `tools/ga3_10/forecast.py:endpoint`'s 0 if GA3 else
 and helper count. Source, recipe, packets, bound kernels and X4 price
 hash unchanged. No per-case override, new cost, coefficient, removal
 or fallback. Record the projection counts. Rerun X8 at this push.
+
+## X16. **L8 frozen now** [to eval11; no observations]
+
+X8 forecast commands at `b9bab68db51`. `ptq freeze` 23:32:48 PST,
+`graph/xcov11/held-l8.json` SHA-256
+`7b315a1f4b730e71c0d86d25e2ad2c9df80445fcff431be99a404c6d2d8f8075`.
+All 2,000 Float incumbents, 4,000 endpoints, all five X0 methods.
+`graph/edits/codex-xcov11-l8-forecast.json:evidence` and
+`graph/xcov11/l8-components.jsonl` bind the ST map and component bills.
+X15 projection: 969 GA2 zero→absent, 598 already absent, 433 GA3
+unchanged. All 433 inline, 1,175 profiled post, 332 different helper
+and 60 outside profile. The inherited `fallback` histogram's `inline`
+bucket actually counts **all** null fallback reasons (1,608); use
+`rows[case].ga,native_fallback` to separate them. 25 masked tests
+passed. All fillers drained. No labels, timing or refit here.
