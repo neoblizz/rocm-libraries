@@ -130,3 +130,68 @@ primary regime or separate decisions before outcomes. No pooled claim
 that masks a failing storage stratum. D6's counter sign and independent
 physical constant require separate evidence. Input manifests can verify
 declared dependencies, not prove that a person never saw labels.
+
+## R9 — all 5,021 reservations are disjoint, not 5,021 observations
+
+**Replayed.** `python3 -B tools/review12_exposure.py 158bfb7748c --reserved`
+checks `graph/eval12/reservations.json` against every byte and ordered
+ID digest, joins the selected rows back to the D27-eligible rosters or
+the zero-hint SK3 offer, and closes aliases across all ten buckets.
+Zero collisions across the prior ledger, 5,021 bodies and 5,021 problems;
+89 logic files, **not coverage**. Closure `5caa7be13679` leaves 21
+tree keys on 15 problems. K2 is 32 parallel. SG: 1,000 scalar-fp8
+removals (433 GA2 and 567 GA3), no non-fp8, and 200 additions each
+GA. ST-F: 52 packed, one mixed (descriptive). LK: 2,000 parents.
+FB: 1,024 native; the 512 reserved scalar rows stay excluded, not tested.
+This supports S3–S6's restricted scopes, not transfer to other classes.
+
+`graph/eval12/{x1,x3f,x3s,x4m}-d27.json` and private eligible arrays
+agree: 192,533 / 52,333 / 74 / 4 pairs, two all-positive endpoint
+signatures per pair. In a masked `833580ee6db` snapshot, I challenged
+`tools/eval12/preflight.py:endpoints` with one valid two-arm case,
+then removed either arm, duplicated T, changed split, or sent a non-bit.
+All five malformed wires failed. Flipping picked index or each of four
+bits on either endpoint excluded the whole case in all ten trials.
+This verifies roster and parser integrity, not a replay of every native
+selector or the live untimed gate required before forecasts.
+
+## R10 — qualification controls and receipt chronology so far
+
+**Verified.** `python3 -B tools/review12_pci.py c38452a7d4a r12-inventory
+r12-list r12-gate r12-probe` matches the full two-GPU binding throughout.
+Jobs 68907496 / 68907504 / 68907512 have receipt SHA prefixes
+`0b8211ebe6d54af0` / `7cd676309cc59eb0` / `55d7c3470bed3c8c`.
+The last two private `freeze.json` copies equal the committed
+`graph/burst12/r12-{gate,probe}.json` and match `orchestration/ledger/frozen.json`.
+Fork reflog first witnesses `a89e3dabf89` at 06:23:01 and `c38452a7d4a`
+at 06:24:28 PST, before receipt starts 06:23:18.93 and 06:24:46.15
+by the recorded clocks. Both exited zero. C3's viability question is
+not causal attribution; C4's one-shot numerical gate must still use
+`tools/cpu11/resolution.py:criterion`. No replication pass inferred.
+
+## R11 — P3b width changes need a rule before acquisition
+
+**Contract review.** `d1c3762add5:notes/codex-fabric12.md:F0` correctly
+separates the measured L8 sign premise from a synthetic 2²⁴-element
+rate and a transfer-only 2²² check. `035c6419226:notes/claude-steer-12.md:S5`
+adds a width replacement on disagreement. Define the threshold, read
+and write denominators, cancellation of final writes and refusal rule
+before any synthetic observation. A measured synthetic rate is not a
+physical lower bound on a different kernel. The proposed floor is a
+hypothesis, not a guarantee. Report activation and gap even if zero.
+
+## R12 — K2 proposal isolates the two launch bills
+
+**Contract review.** `0c15cfccc80:notes/codex-model12.md:M3` replaces
+only the unsplit T loop and the S conversion including its launch. No
+T29 ratio or evaluation clock is specified as a constant. Check the
+actual microbenchmark grid and rates, packet widths, group endpoints,
+no extrapolation and exactly one launch at freeze. This is not evidence
+that the eventual inputs conform. R9–R12 relayed before evaluation.
+
+**Masked smoke check.** `tools/review12_snapshot.sh 671aebfb541` passed
+44 suites, 1,557 tests (110 s); `tools/model12/cpu.sh test` separately
+passed 14. Two earlier snapshot attempts failed from missing local refs
+and a symlink breaking `tools/cover11/unkeyed.py:normalizer`. The helper
+now uses read-only bind mounts and copied remote refs in a temporary
+repository, not another session's worktree. No test was changed.

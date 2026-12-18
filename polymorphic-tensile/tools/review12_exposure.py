@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [PANEL ...] (registration order, no labels)."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved | PANEL ...] (no labels)."""
 
 from collections import Counter, defaultdict
 import json
@@ -76,8 +76,36 @@ def audit(revision, *panels):
 
     remaining()
     for panel in panels:
-        frame = artifact('eval12/' + panel.lower() + '-plan')
-        rows = frame['rows']
+        if panel == '--reserved':
+            require(len(panels) == 1, 'reservations are not registrations')
+            frame = artifact('eval12/reservations')
+            rows = []
+            data = Path.home() / 'pt-data/codex-eval12'
+            selected = defaultdict(dict)
+            for name in frame['priority']:
+                raw = (data / ('reserve-' + name + '.json')).read_bytes()
+                group = json.loads(raw)
+                receipt = frame['reserved'][name]
+                require(sha(raw) == receipt['sha256'] and len(group) == receipt['n'], name)
+                require(sha(compact([row['id'] for row in group])) == receipt['ordered_ids'], name + ' order')
+                rows.extend(group)
+                source = {'native': 'x3f', 'packed': 'x3s', 'mixed': 'x4m', 'K2': 'K2'}.get(name, 'x1')
+                selected[source].update({row['id']: row for row in group})
+                print(name, len(group), len({row['logic_file'] for row in group}), 'files')
+            for source, wanted in selected.items():
+                if source == 'K2':
+                    candidates = [dict(row, noise_cell='parallel') for row in offer['rows'] if row['kind'] == 'parallel']
+                else:
+                    raw = (data / (source + '-eligible.json')).read_bytes()
+                    gate = artifact('eval12/' + source + '-d27')
+                    require(sha(raw) == gate['eligible_sha256'], 'eligibility drift')
+                    candidates = json.loads(raw)
+                    require(len(candidates) == gate['accepted'] == gate['tested'] and
+                            gate['endpoints'] == {'11111': 2 * len(candidates)}, 'D27 count')
+                require({row['id']: row for row in candidates if row['id'] in wanted} == wanted, 'source ' + source)
+        else:
+            frame = artifact('eval12/' + panel.lower() + '-plan')
+            rows = frame['rows']
         require(rows and len({row['id'] for row in rows}) == len(rows), 'case roster')
         seen = set().union(*ledger.values())
         for row in rows:
