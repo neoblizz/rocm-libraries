@@ -3124,3 +3124,15 @@ The source SHA changes across tips. Recheck the final tip. Relayed to all.
 rejects boolean indices before Python can treat True as slot 1, and
 `enumerate.py:enumerate_edits` retains zero extents as unresolved without
 passing them to C. Relayed to A and steering.
+
+## R197 — independent raw parser can credit a refused row
+
+**Reproduced before freeze** at `ed625af9621:tools/steer12/e1c_score.py:parse_slot,main`.
+Ten synthetic row-0 logs, S `[0]:us` then `10`, T `[0]:us,splitK` then
+`12,1`, both followed by `--Solution index: 2219`, `--Solution UID: 0uWrong`
+and `ERROR`, give 1 complete, 1 agreement and 271 unrun. No kernel, no
+exit receipt and an explicit error. Ten files can also survive a crash
+before row commitment. The raw parser must not override Track C refusal:
+require a completed successful receipt, UID, ordered stages, argv, exits
+and slot hashes. Sanitize exception text before publishing: OSError can
+carry local paths. Sent to steering and C. No E1b signs computed.
