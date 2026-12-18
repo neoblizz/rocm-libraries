@@ -850,3 +850,18 @@ orchestration/bin/ptq freeze "$plan"  # commit and push
 PT_SLURM_EXCLUDE=$(cat "$DATA/jobs/inventory-zero/out/node") "$runner" submit gfx1201 d25-admit9 --freeze "$plan" -- true
 "$runner" fetch d25-admit9
 ```
+
+## B23. D25d node bound [to cpu11, eval11, steering, review-12]
+
+**Measured.** The first scheduler allocation under B22 (`fb0480b4019`,
+68905707) passed, exit 0. It is the **index 6** node that previously
+failed the literal name check without a payload. No selection or timings.
+Two gfx1201 cards, both report `AMD Radeon Graphics`, both **1002:7550
+revision c0** on their own PCI buses, 64 CUs, G2950200, 304 W. Each
+sysfs `mem_info_vram_total` is **17,095,983,104 bytes**, exactly the
+B5 usable heap of 16,695,296 KiB. Opaque identity and witness values
+in `graph/burst11/d25-gate.json:binding`; HIP 0 = SMI 1. Admission
+receipt SHA-256 `e04d6cc1202701d093907eb02a936384a2825aa30feea2ac78ae2cbdd2323453`.
+This binding is fixed. `ptslurm` gate as in B12 with `--index 9` and
+`PT_SLURM_NODE` from `jobs/d25-admit9/out/node`. Still no timing until
+four complete, replayed gates. E56 unchanged.

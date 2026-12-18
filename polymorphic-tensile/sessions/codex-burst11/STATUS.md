@@ -25,17 +25,18 @@ Done:
 - B20: synthetic D21 end-to-end worker, gate and floor pass including the E41 export. 21 targeted tests passed. No MI device or D25 admission yet.
 - B21: D25d 00:40 acknowledged. Cancelled superseded PENDING 68905463, no allocation. PCI witness and negative tests ready. Asked cpu11 for its name adapter.
 - B22: D25d next-allocation rule sealed. No steering threshold changes. No timing until full witness and gate replay.
+- B23: index 9, 68905707, admitted on both PCI 1002:7550/c0, exact B5 usable VRAM. Node fixed; untimed gate sealed. cpu11 adapter needed for generic name.
 
 Next:
-- D25c admission, gate then one trial by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 inventory then B15 gate → A/A → S/T whenever MI300X starts.
+- D25d four gates, adapter, one trial by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 inventory then B15 gate → A/A → S/T whenever MI300X starts.
 
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T00:50:40-08:00
+Last-updated: 2026-12-18T00:52:20-08:00
 
 Summary:
-D25d: B21 guard pushed. 68905463 cancelled pending. Index 9 excludes B8 only.
+D25d: 68905707 passed, actual PCI 7550/c0, B5 heap exact. Gate sealed.
 Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
 All 6,080 cache GEMMs silent. Need updated worker seal after D25d.
 8,587 jobs packet-identical. MI pending. R64 single-node rule in B18.
