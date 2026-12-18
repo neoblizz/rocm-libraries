@@ -16,6 +16,8 @@ hb=${PT_HEARTBEAT_S:-0}; nexthb=$(( $(date +%s) + hb ))
 if [ -n "${PT_OBSERVED:-}" ] && [ -f "$PT_OBSERVED" ]; then
   # Resume from the last tips seen by a previous run, so re-arming does not drop commits.
   while IFS=$'\t' read -r _ b t; do last[$b]=$t; done < "$PT_OBSERVED"
+  # The ORCHESTRATOR.md checksum seen by the previous run, so a restart does not re-announce an unchanged file.
+  [ -f "$PT_OBSERVED.orch" ] && osum=$(cat "$PT_OBSERVED.orch")
 fi
 while (( $(date +%s) < end )); do
   for b in "${branches[@]}"; do
@@ -27,7 +29,7 @@ while (( $(date +%s) < end )); do
       last[$b]=$tip
     fi
   done
-  if [ -f "$orch" ]; then s=$(md5sum "$orch" | cut -c1-8); [ "$s" != "$osum" ] && echo "$(date +%H:%M:%S) ORCHESTRATOR.md changed ($s)"; osum=$s; fi
+  if [ -f "$orch" ]; then s=$(md5sum "$orch" | cut -c1-8); [ "$s" != "$osum" ] && echo "$(date +%H:%M:%S) ORCHESTRATOR.md changed ($s)"; osum=$s; [ -n "${PT_OBSERVED:-}" ] && echo "$s" > "$PT_OBSERVED.orch"; fi
   if (( hb > 0 && $(date +%s) >= nexthb )); then
     echo "$(date +%H:%M:%S) heartbeat"; nexthb=$(( $(date +%s) + hb ))
   fi
