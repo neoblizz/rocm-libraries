@@ -12,7 +12,7 @@ import time
 
 from eval10 import gate
 from eval12 import pool
-from eval12.pool import HOLD, OWN, path
+from eval12.pool import HOLD, path
 from perfwave9 import worker
 from perfwave9.worker import LEDGER, PTQ, ROOT, committed, digest, output, require
 
@@ -58,9 +58,9 @@ def check(group):
             'unregistered jobs')
     proof = gate.read(ROOT.parent / 'publication.json')
     published = proof['snapshot']
-    require(published['revision'] == output('git', 'rev-parse', 'HEAD') and published['branch'] == OWN
+    require(published['revision'] == output('git', 'rev-parse', 'HEAD') and published['branch'] == pool.branch(group)
             and published['committed'] == output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD')
-            and proof['seal']['branch'] == OWN and proof['sha256'] == digest(freeze), 'different publication')
+            and proof['seal']['branch'] == pool.branch(group) and proof['sha256'] == digest(freeze), 'different publication')
     require(not path(group, 'commitment.json').exists() and not path(group, 'labels.jsonl').exists(), 'already run')
     return config, proof
 
@@ -73,7 +73,7 @@ def stage(group, folder):
 
     require(not path(group, 'commitment.json').exists() and not path(group, 'labels.jsonl').exists(), 'already run')
     pin = output('git', 'rev-parse', 'HEAD')
-    published = origin_push(OWN, pin)
+    published = origin_push(pool.branch(group), pin)
     freeze = path(group, 'release.json')
     seal = forecast.publication(freeze)
     if group == 'DR':
@@ -100,7 +100,9 @@ def stage(group, folder):
 def run(args):
     group = args.mode
     owner, target, stamp = HOLD.read_text().split()
-    require(owner == 'codex-eval12' and target == group, 'missing evaluator HOLD')
+    require(owner == pool.owner(group) and target == group, 'missing evaluator HOLD')
+    if pool.sweep(group):
+        require(pool.pci() == gate.read(path(group, 'gate.json'))['pci'], 'different physical devices')
     args.timed, args.lane, args.gpus = True, group.lower(), gate.GPUS
     config, proof = check(group)
     freeze = path(group, 'release.json')

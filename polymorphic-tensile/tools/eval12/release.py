@@ -12,20 +12,20 @@ from perfwave9.panel import compact, save
 
 
 def edit_file(group):
-    return ROOT / 'graph/edits' / f'codex-eval12-{group.lower()}.json'
+    return ROOT / 'graph/edits' / f'{pool.owner(group)}-{group.lower()}.json'
 
 
 def inputs(group):
     extra = [path(group, name) for name in ('s-only.json', 'draw.json')] if group == 'LK' else []
-    return [file for file in pool.files(group) if file.parent == pool.OUT] + [
+    return [file for file in pool.files(group) if file.parent == path(group, 'plan.json').parent] + [
         path(group, 'gate.json'), path(group, 'prices.json'), *extra]
 
 
 def graph(record, measured=None):
     group = record['panel']
-    stem = f'graph/eval12/{group.lower()}-'
+    stem = str(path(group, '').relative_to(ROOT))
     costs = stem + 'prices.json'
-    evidence = [*record['inputs'], stem + 'release.json', 'notes/codex-eval12.md']
+    evidence = [*record['inputs'], stem + 'release.json', f'notes/{pool.owner(group)}.md']
     if measured:
         evidence.extend(stem + name for name in ('commitment.json', 'reveal.json', 'trace.json', 'score.json'))
     result = dict(schema='eval12/edit/1', architecture='gfx942', panel=stem + 'plan.json', structural_changes=[],
@@ -63,6 +63,9 @@ def project(group, row, item, job):
     forecast.check_price(row, item, job, False)
     full = item['delta_pct']
     result = {name: full[name] for name in ('F0', 'F2+GA3', 'zero')}
+    if pool.sweep(group):
+        require(row['wire'] == 'x1', 'unregistered sweep binding')
+        return dict(P1=item['predicted_delta'], F0=full['F0'], zero=full['zero'])
     if group == 'SG':
         require((row['natural'] > 1) == (row['stratum'] == 'removals') and row['wire'] == 'x1', 'wrong SG stratum')
         result['P1'] = item['predicted_delta']
@@ -84,7 +87,12 @@ def contract(group):
     data = parse(path(group, 'prices.json').read_bytes())
     witnesses = data['witnesses']
     config = forecast.admitted(group, witnesses)
-    if group == 'K2':
+    if pool.sweep(group):
+        from sweep12p.register import CONTRACT
+
+        builder = forecast.provenance(witnesses['builder'])
+        contract_terms = CONTRACT
+    elif group == 'K2':
         from eval12 import ga4, stream
 
         builder = ga4.provenance(witnesses['builder'])
@@ -164,10 +172,11 @@ def check(group, pin):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=['SG', 'ST', 'K2', 'LK', 'FB'])
+    parser.add_argument('group')
     parser.add_argument('--issue', action='store_true')
     args = parser.parse_args()
     group = args.group
+    require(pool.sweep(group) or group in ('SG', 'ST', 'K2', 'LK', 'FB'), 'unknown release')
     if args.issue:
         require(not path(group, 'commitment.json').exists(), 'already measured')
         record = contract(group)

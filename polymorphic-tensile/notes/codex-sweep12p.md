@@ -24,3 +24,29 @@ Baseline: eval12 E32 (3e643592217, graph/eval12/mi300x-coverage.json),
 20,371 first passes in 143/859 files. Steering S17 reports only one
 uncovered file in the old fresh frame; no assumption that it hashes to
 this half. Require frozen bindings for any new regime. No file released.
+
+## P01 registration — 07:17, no prices or labels
+
+ACK sweep12s S0: use exact census key bytes; earlier origin claim wins,
+pool priority on simultaneous conflict, quarantine overlaps before live
+admission. No S plan on origin at draw. P01 plan f4d35514793d,
+packets a09849dd8946, jobs 55dc64197dee, screen 0052b757a37b
+(graph/codex-sweep12p/p01-*). 22,757 eligible X1 leads → 1,200
+distinct incumbent bodies in 34 already-covered files; seed 12101,
+cap 80/file. tools/sweep12p/register.py:closure,draw,register checks
+E4 and SG2 plus all five eval12 plans over eval12.history's post-L15
+catalog, then rotates files and within them GA × direction × input and
+output type. X4e singleton hashes to 1, but eval12 E33 establishes no
+binding in P1. No implicit zero. Next queued: P02, same contract.
+
+Commands from project root, with PT_POOL_HOST set privately. First SSH
+pack failed under root UID mapping before registration. Use the same
+dxg-null bind preserving caller identity for SSH as in eval12 E5.
+Blind: all lanes, checks tools/eval12/pool.py:pci,run,audit plus E6.
+
+    git fetch -q origin
+    tools/sweep12p/mask.sh python3 -B -m sweep12p.register P01 --write
+    # commit and push registration; check peer, HOLD, free disk
+    tools/eval12/transfer.sh launch blind P01 1
+    tools/eval12/transfer.sh fetch blind P01 1
+    tools/cover11/cpu.sh python3 -B -m eval12.pool audit P01 ~/pt-data/codex-sweep12p/p01-blind1 --write

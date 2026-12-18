@@ -44,17 +44,19 @@ def observe(group):
 def admitted(group, witnesses):
     config = pool.checked(group)
     registration, gate = (witnesses[name] for name in ('registration', 'gate'))
-    require(registration['branch'] == gate['branch'] == pool.OWN and
+    require(registration['branch'] == gate['branch'] == pool.branch(group) and
             chronology(registration)[1] <= chronology(gate)[1], 'unpublished registration or gate')
     record = parse(verified(path(group, 'gate.json'), gate['revision']))
     run = record['run']
     git('merge-base', '--is-ancestor', registration['revision'], run['commit'])
     git('merge-base', '--is-ancestor', run['commit'], gate['revision'])
     for file in pool.files(group):
-        if file.parent == pool.OUT:
+        if file.parent == path(group, 'plan.json').parent:
             require(record['snapshot'][str(file.relative_to(ROOT))] == sha(verified(file, registration['revision'])),
                     'gate snapshot differs from registration')
-    require(run['codes'] == [0] * len(pool.GPUS) and run['jobs_sha256'] == sha(compact(config)) and
+    if pool.sweep(group):
+        pool.validate_pci(record['pci'])
+    require(run['codes'] == [0] * len(pool.lanes(group)) and run['jobs_sha256'] == sha(compact(config)) and
             record['rows'].keys() == config['jobs'].keys() and not record['replicates'], 'incomplete admission')
     for item in record['rows'].values():
         require(not item['failed'] and not item['pairs'] and item['gates'].keys() == {'S', 'T'} and
@@ -183,10 +185,11 @@ def forecast(group, screen, witnesses):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=['SG', 'ST', 'LK'])
+    parser.add_argument('group')
     parser.add_argument('--screen-s', action='store_true')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
+    require(pool.sweep(args.group) or args.group in ('SG', 'ST', 'LK'), 'unknown forecast')
     file = path(args.group, 's-only.json' if args.screen_s else 'prices.json')
     witnesses = observe(args.group) if args.write else parse(file.read_bytes())['witnesses']
     result = forecast(args.group, args.screen_s, witnesses)

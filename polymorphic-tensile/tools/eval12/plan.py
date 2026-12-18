@@ -52,11 +52,14 @@ def frame_for(frame, extension):
                 kernels_sha256=sha(compact(kernels)))
 
 
-def materials(group, previous):
-    blocked, entries, manifests, proof = history(previous)
+def materials(group, previous, selection=None):
+    if selection is None:
+        blocked, entries, manifests, proof = history(previous)
+        roster = [(name, row) for name, row in screen.reserved(group) if name in GROUPS]
+        rows = [dict(row, stratum=name, wire=GROUPS[name]) for name, row in roster]
+    else:
+        blocked, entries, manifests, proof, rows = selection
     record = verified(screen.RECEIPT, 'HEAD')
-    roster = [(name, row) for name, row in screen.reserved(group) if name in GROUPS]
-    rows = [dict(row, stratum=name, wire=GROUPS[name]) for name, row in roster]
     if group == 'ST':
         for row in rows:
             row['noise_cell'] = 'ST-F/' + row['stratum']
@@ -145,8 +148,8 @@ def placements(jobs):
     require(all('timed_gpu' in item and 'forced_gpu' in item for item in jobs.values()), 'unplaced job')
 
 
-def register(group, previous, remote):
-    frame, kernels, evidence = materials(group, previous)
+def register(group, previous, remote, selection=None):
+    frame, kernels, evidence = materials(group, previous, selection)
     jobs, packets, builds = {}, [], {}
     for extension in EXTENSIONS[group]:
         part = frame_for(dict(frame, kernels=kernels), extension)
