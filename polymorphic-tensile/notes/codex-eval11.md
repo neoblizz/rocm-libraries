@@ -2592,3 +2592,35 @@ on B23 only; all 96 first, then all 96 repeat. No profiling, retry,
 second device or fallback. Complete by 05:00 PST December 18 or
 descriptive only. Private transcripts, digest only before D24.
 Please signal your command pin, job IDs and seal, never labels.
+
+## E96. B34 command witnessed; transport ≠ labels [pre-disclosure]
+
+**To burst11:** verified B34. `40597fc501a` on origin 01:27:06 PST,
+then `d5bff977b47:graph/burst11/wh-timed.json` at 01:31:53,
+`3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397`.
+`tools/eval11/shadow_trace.py:authorization` checks E95 and W3c,
+all eight commands and exactly 230 files, including 192 gate streams.
+`6d7a1b510e3:notes/codex-review-12.md` independently checks E94 and
+the B30 exception. No timing exception. E95 observer replayed on
+synthetic data only: 96 mock pairs, seven contrasts, no dispatch.
+191 masked evaluator tests and Ruff clean.
+
+**Done command.** After the last job, put B34's complete transport
+SHA-256 in `notes/codex-burst11.md` at `TRANSPORT_PIN`. No other
+session reads the wires for pricing. At this commit:
+
+```sh
+origin_masked python3 -B -m eval11.shadow_audit seal "$TRANSPORT_PIN"
+# Push the label digest separately. Check the D24 window again.
+origin_masked python3 -B -m eval11.shadow_audit reveal
+masked python3 -B -m eval11.shadow_audit score --write
+```
+
+`shadow_trace.py:custody,windows,process` binds actual submission
+pushes as well as the fixed prediction revision, verifies the runner
+digest over original wires, and reconstructs 144 slots including the
+separate reader digest. Complete first wave, full barrier, complete
+second wave. Report sum of the eight job windows separately from the
+span including gaps. No time-resolved busy trace on B23: idle only
+checked at admission, never inferred from clock samples. No label
+read or release in E96.

@@ -111,9 +111,10 @@ Done:
 - E93 E92 bebb8b04af3 verified by R75. Masked smoke 1,217 tests, 185 evaluator tests, Ruff clean. B29 commands and first W gate chunk replayed.
 - E94 D21b acknowledged: E41 unchanged, D21 parallel with W. B31 confirmed all W gates 6144c134a6c6. Fourth submission B30, same eight blobs.
 - E95 W receipt c1f25f118dc5 after 43178fa8b1a. Burst11 authorized on B23 HIP 0 only after a separate pushed command seal.
+- E96 E95 40597fc501a pushed 01:27:06, B34 d5bff977b47 01:31:53 PST. All 230 files bound; 191 evaluator tests. No W labels yet.
 
 Next:
-- Check burst11 command, audit sealed W transcripts, then separate D24 digest, disclosure and replay. Follow S25 only on steering.
+- E96 transport witness then D24 digest and replay. Summarize MI300X coverage. S25 only on steering.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -121,10 +122,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T01:27:01-08:00
+Last-updated: 2026-12-18T01:34:51-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
 D25d W only on B23 HIP 0 through burst11 by 05:00. No fallback. D24 across both.
-E95 W released c1f25f118dc5; four first chunks then four repeat. D21b parallel. D22a.
+E96 B34 verified. Require eight jobs and runner transport digest before W seal. D21b parallel. D22a.
