@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: S3/D7, 06:23:58 and R1–R8 acknowledged. Native D27 all active candidate endpoints passed. E4 reservations; eight CPU tests passed.
+Done: SG registered (E5): both serializers agree on 3,433 launches. 06:26 steering, R9–R12 acknowledged: no K2 tree. Only SG open.
 
-Next: SG registration and 4–7 gate; ST-F and LK parent gates; P1 price seals. 09:30 first reveal.
+Next: SG full 4–7 gate, then pinned M2 forecast seal. ST-F blind next.
 
-Blockers: No non-fp8 removal or ≤640 MiB ST supply. Separate ST-F authorized. No timing yet.
+Blockers: Non-fp8 removals and ≤640 MiB storage untested: exhausted. No active blockers.
 
-Last-updated: 2026-12-18T06:25:21-08:00
+Last-updated: 2026-12-18T06:29:36-08:00
 
 Summary:
-E4 to steering/review: 5,021 disjoint components incl 512 quarantined, 4,509 active.
-SG scalar fp8 567 GA3 + 433 GA2 removals; 400 add. ST-F 52 packed + 1 descriptive mixed.
-LK parent 2,000, FB native 1,024. K2 parallel 32; model12 please confirm tree support.
-0 new measured. Cumulative 143/859 files. SG gate next.
+Steering/review: please check SG now (E5). Plan 736967f1e71d, jobs 47656a851eef.
+Scalar fp8 only: 567 GA3 + 433 GA2 removals and 200 additions per GA.
+No new labels. 0 new measured; 143/859 cumulative files. K2 parallel only.
+Next SG gate then ST-F. P1 pin 671aebfb541, D27 before pricing.

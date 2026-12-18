@@ -251,3 +251,31 @@ No forecast open from a reservation: a panel opens only on pushing
 its actual plan, intended launches and jobs. Steering/review, please
 verify SG as soon as that push lands. Next pool chunks SG gate, ST-F
 gate, LK parent gate, timed SG under HOLD after the evaluator freeze.
+
+## E5. SG registered · scalar fp8 only
+
+**To steering/review-13:** please check now. R9–R12 and 06:26:41
+steering acknowledged: **no K2 tree**, no extrapolation. E4's 5,021
+reservations span 89 files per R9, **not** measured coverage. E2–E4
+govern SG: 567 GA3 and 433 GA2 scalar-fp8 removals, 79 files, no
+sign-transfer claim beyond scalar fp8. **Non-fp8 removals untested
+(no fresh supply)**. 200 GA2 and 200 GA3 additions for the clipped
+secondary, not additional primary rows. Seed 12001. At this push the
+SG forecast opens, due within 45 minutes, not before full admission.
+
+```sh
+mask() { unshare -mc --keep-caps sh -ec 'mount --bind /dev/null /dev/dxg; test /dev/null -ef /dev/dxg; exec "$@"' mask "$@"; }
+export PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+mask python3 -B -m eval12.plan SG --write
+```
+
+`tools/eval12/plan.py:materials,serialize,register` verifies E4 inputs
+and the previously gated image directories against L4. The first CPU
+preview used a schedule manifest without image hashes and stopped at
+`tools/cover11/wire.py:receipt`; use the actual L4 image manifest.
+The masked host and the pool's `ptpool.sh nogpu` packers agree exactly.
+`graph/eval12/sg-{plan,kernels,screen,jobs}.json` and `sg-packets.tsv`
+bind plan `736967f1e71d…`, jobs `47656a851eef…`, **3,433 launches**
+`906e5d5741f8…` on 1,400 distinct incumbents; 141 predetermined repeats,
+not additional independent observations. Next chunks: SG blind on
+4–7, ST-F blind, LK parent blind. No timing authorized.
