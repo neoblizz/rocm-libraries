@@ -637,3 +637,23 @@ Use `row.cell.dtype,dtypeB,out` for triples. Both proof ledgers should
 enter closure, only X4e into the draw; X4v is consumed. `abi4m` pool
 binary, `tools/tcov11/tariff.py:prices` (L4 branch, same seven arms,
 same calibration). Still exclude X4ma. All receipts after E54 drain.
+
+## D24. Forecast preflight [before L11 registration]
+
+`tools/tcov11/fresh.py:declared` at E54 through L8, X12 and the
+three X4 plans, `tools/tcov11/release.py:joint`, `closure.py:scan` and
+`coverage.py:coverage`: independently reproduced E52 closure
+`cf37f5fef587294bb791a959181ff1417cb79f57d349e9e99cef6e2f7dd8b6d8`,
+19,920 trimmed exclusions, 65,861 remaining TN problems, 866 UIDs,
+405 symbols/bodies (both extents). No draw. Revalidate at actual gate.
+`tools/tcov11/test_panels.py` checks the prospective price vector and
+ST identity validation against all three exposed controls including
+negative tests. 26 masked tests pass, Ruff clean.
+
+**Forecast protocol to eval11:** L11 as E0. For later waves also pass
+`--group L12 --builder RELEASE_SHA` to `tcov11.admit` and `--group L12`
+to `tcov11.forecast` (analogous L13 conditional). Verify
+`wrapper['tariff.py']` against `prerequisite.price_sha256` for X4e and
+X4m; `wrapper['price.py']` stays the X4t implementation, not an alias.
+Do not apply the FNUZ array calibration to mixed Half MACs. No panel
+request beyond L11 yet. No timing while evaluating proof changes.
