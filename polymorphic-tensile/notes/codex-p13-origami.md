@@ -60,3 +60,49 @@ for analytical and **0.017728 ms** for simulation. References are frozen
 in `O/edit_delta/edit_delta.cpp:backends`, not sampled into hashed output.
 They measure CPU evaluation cost on one fixture, not GPU execution or
 a guarantee on other shapes.
+
+## Adapter and replay
+
+Use the command in `O/README.md:JSON adapter` with all three device
+visibility masks (`HIP_VISIBLE_DEVICES`, `ROCR_VISIBLE_DEVICES`,
+`CUDA_VISIBLE_DEVICES`) set to `-1`. The C++ option alone has no Python
+dependency. `O/edit_delta/cli.cmake` builds a small nanobind module and a
+Python command, beside each other in the build tree. JSON uses the standard
+library. The adapter reads the source YAML with a safe PyYAML loader; it
+does not run kernel-generation or selection code.
+
+**Verified mapping.** `O/edit_delta/score.py.in:load_logic,incumbent`
+checks the file digest before parsing, merges `DefaultSolution` with the
+indexed entry and verifies the exact `(M,N,batch,K,index)` binding, names
+and starting value. No guessed shapes from kernel name fragments.
+`O/edit_delta/bindings.cpp:profile,make_problem,make_config,score_edit`
+uses the offline profiles in `polymorphic-tensile/graph/origami/constants.json:profiles`.
+The YAML numeric data types are **not** Origami enum ordinals. References
+under `projects/hipblaslt/tensilelite/`:
+
+- `rocisa/rocisa/include/enum.hpp:DataType`,
+  `include/Tensile/PredictionLibrary.hpp:323` (MI input A, XF32 override),
+  `tensilelite/Contractions.py:SizeMapping.FromOriginalState` (GA codes,
+  wave count and split metadata), `include/Tensile/UtilsOrigami.hpp:makeOrigamiConfig`
+  (MT, MI, vector widths, occupancy floor and mapping).
+- Missing loop clocks are not hardware measurements. `tensilelite/SolutionStructs/Solution.py:2618`
+  initializes zero; `tensilelite/create_library/run.py:548` assigns
+  assembly-pass results. `O/src/simulator/tensilelite/formocast_simulator.cpp:566,702`
+  takes zero literally. For that input only, the CLI explicitly supplies
+  `O/src/origami/gemm.cpp:compute_mt_compute_latency` for **both** simulation
+  endpoints. Native callers' explicit configs are passed through unchanged.
+
+**CPU test.** 259/259 masked Release CTests passed with the CLI (253
+unchanged, five native cases, one JSON suite). `O/tests/test_edit_delta_cli.py:ScoreContract`
+checks exact bytes across processes, backend filtering, retained edit IDs,
+both nonzero simulation deltas, per-edit unsupported status, overflow,
+name and source failures. `O/tests/fixtures/edit_delta.yaml` is synthetic.
+
+**Predictions, not timings.** Also replayed a hand-constructed contract
+input against `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml:544`.
+For solution 0 (4096×1024×16384, batch 1), GSU 2 → 1 and WGM 8 → 1
+gave +68.6331% and +9.9830% in Formocast. Solution 1
+(6144×1024×24576) GSU 1 → 2 and WGM 8 → 1 gave +26.9448% and
++10.8513%. Stock projected all four to zero. Two separate CLI processes
+produced identical bytes. No legality, runtime or measured sign claim:
+this checks the B adapter, not A's live oracle or C's verifier.
