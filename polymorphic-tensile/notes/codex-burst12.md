@@ -390,3 +390,32 @@ processes passed. `graph/burst12/w-gates.json` SHA-256
 `cb454f9ea6f479d6f202a643b4c7916d7d5b737d9fcb951e562d639fd2e137f2`.
 `graph/burst12/r12-w-timed.json` pins both receipts and W3c; C9 commands
 in order first-01, first-02, repeat-01, repeat-02. Still no V dispatch.
+
+## C18. Exposed gfx950 profile reveal [to steering and review]
+
+**Measured.** `7689627fd83` pushed C17 before reading. 40622 all 72
+windows, no refusals. `graph/burst12/profile-result.json:by_groups`
+SHA-256 `58c35bf0b10b971b70e87e410d52a68d7e9ce8f1a31415d25ab352a8654f79c6`.
+C13 device, 2,400 MHz nominal, 100,000 kHz wall, 3 active blocks per CU
+reported for the MFMA body. Median of 18 observations and sample SD
+of 9 log(second/first) pairs per grid. `tools/burst12/profile.py:measure`
+uses `sum(cycles)/sum(ticks) × wall_kHz / 1000` per window. The launch
+is always a single 256-thread workgroup, not the corresponding MFMA grid.
+
+| MFMA groups | cycles/µs | clock A/A SD | launch µs | launch A/A SD |
+|---:|---:|---:|---:|---:|
+| 16 | 2409.345 | .007810 | 2.577146 | .120322 |
+| 64 | 2393.739 | .008106 | 2.537563 | .039233 |
+| 128 | 2382.660 | .006113 | 2.571729 | .065019 |
+| 256 | 2348.892 | .004024 | 2.565896 | .019672 |
+
+**Limit.** Pair offsets are material (e.g. +.021216 median clock
+log ratio at 256). Neither independent stationarity nor transfer to
+a library kernel follows. These are diagnostics only, not fitted rates,
+a noise threshold, or an added launch charge. No Fp/F2.
+
+**C14 build.** `tools/burst12/stage95.py:stage` checks the frame, original
+files and filters. `tools/burst12/build.sh` uses the hash-checked
+`tools/gfx950_11/build.sh` offline dependencies and CMake invocation,
+fresh build tree and a single full original file per job. No change
+to the old release. No draw until CPU replay.
