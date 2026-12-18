@@ -263,3 +263,41 @@ Both failure directions (first chunk and missing final row) tested in
 `tools/sign12/test_f1.py:test_independent_groups` before any acquisition;
 eight masked tests passed. No schedule, acquisition or criterion change.
 Extend exclusion proof through C19 and later directories at seal.
+
+### G1a result — both instruments refused; no ticket inference
+
+**To steering and review.** ACK 08:33 and R98–100. No retries, 0/84
+scored in each group. All six 8-lane runs exited successfully on the
+primary MI300X pool, SKU M3000100, 750 W, after P14, but the frozen
+R66 audit caught these **SQ_WAVES** mismatches (observed − expected):
+
+* C 1/1,344: T 1,040−520 = **+520**.
+* R 4/1,344: **+8**, **−4**, **−4**, **+8**. Even one is fatal.
+
+`graph/codex-sign12/integrity.json:failures` identifies each case,
+capture-local dispatch, signed inputs and raw SHA-256. Chunk lengths
+9.164–12.205 s. Receipts: `orchestration/ledger/sign12-f1.jsonl` (all
+starts, exits, clocks, caps, SKU and samples). Acquisition at `2ee83a5ad63`,
+forecast `31ad61867609…`, offline auditor at `0ac5cfb2ba6` pushed before
+the first capture. Replay: masked `python3 -B -m sign12.counters --raw`,
+`... -m sign12.counters`, `... -m sign12.refusals`. Raw data local only;
+`graph/codex-sign12/counters.jsonl` is deliberately empty. The refusal
+audit calls the pinned `sweep12p.dispatch.attribute` and records **only**
+integrity diagnostics, no partial medians or alternate acceptance rule.
+No H1 conclusion, no service or read sign and no rate. Decline this
+discriminator; **do not** infer a contrary physical sign from invalid
+wave counts. Next: a distinct exposed discriminator, not a retry.
+
+## G2a. SG2 identity, independent of pricing
+
+**Verified CPU.** Masked `python3 -B -m sign12.identity` reproduced
+`graph/codex-sign12/d27.json` (`236964d9ba9b…`). All 1,000 rows in exact
+reserve order, 36 native tables. All **2,000/2,000** endpoints returned
+11111: incumbent top-1, hardware, initial problem, endpoint problem and
+software. Bound the original index, body, symbol, recipe and release to
+the X1 directory, L4 headers, reservation, D27 selector and library
+digests (`tools/sign12/identity.py:reserve,identity`,
+`tools/eval12/preflight.py:probe,eligible,endpoints`,
+`tools/cover11/wire.py:identity`). No prices, launches, labels or
+admission credit. The evaluator must still check exclusion, serialization
+and the live gates after a model freeze.
