@@ -87,9 +87,10 @@ def inventory(tag):
             and record['node_sha256'] == record['binding']['node_sha256'] == sha((folder / 'node').read_bytes().strip())
             and record['worker'] == sha((folder / 'worker.py').read_bytes()), 'unverified inventory')
     binding = record['binding']
-    require(binding.get('d21b') and binding['node_sha256'] == binding['d21b']['node_sha256']
-            and record['gpus'] == '0,1,2,3,4,5,6,7' and '0' in {row['smi'] for row in binding['excluded'].values()},
-            'not the B30 allocation or SMI 0 still eligible')
+    require(record.get('d21c') and tag in ('inventory-300c', 'inventory-300c2') and binding.get('d21b')
+            and binding['node_sha256'] == binding['d21b']['node_sha256']
+            and set(record['gpus'].split(',')) == set(binding['devices']) | set(binding['excluded'])
+            and all('product_witness' in card for card in binding['devices'].values()), 'not a D21c allocation')
     ordinals = sorted(binding['devices'], key=int)
     d21.bus_map(dict(binding=binding, ordinals=ordinals), folder)
     return dict(binding=binding, ordinals=ordinals, idle_clocks=record['cards'], inventory=tag,

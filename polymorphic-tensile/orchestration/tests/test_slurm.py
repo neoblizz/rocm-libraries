@@ -317,6 +317,46 @@ def test_e88_worker_pin():
             source(device, tag)
 
 
+def test_d21c_unpinned(monkeypatch):
+    for key in ('NODE', 'EXCLUDE', 'PARTITION', 'GPUS'):
+        monkeypatch.delenv('PT_SLURM_' + key, raising=False)
+    options = CLI['options']
+    for tag in ('inventory-300c', 'inventory-300c2'):
+        assert '--gres=gpu:gfx942-mi300x:1' in options('mi300x', tag)
+        with pytest.raises(ValueError, match='unpinned'):
+            options('mi325x', tag)
+        for key, value in [('NODE', 'picked'), ('EXCLUDE', 'dropped'), ('PARTITION', 'other'), ('GPUS', '8')]:
+            with monkeypatch.context() as patch:
+                patch.setenv('PT_SLURM_' + key, value)
+                with pytest.raises(ValueError, match='unpinned'):
+                    options('mi300x', tag)
+
+
+@pytest.mark.parametrize('product', ['AMD Instinct MI300X', 'AMD Radeon Graphics'])
+def test_d21c_allocation(product):
+    rule = WORKER['D21B']
+    agent = dict(product=product, arch='gfx942', cu=304, max_mhz=2100, global_pool_kib=rule['global_pool_kib'])
+    card = dict(sku='M3000100', compute_mode='SPX', memory_mode='NPS1', power_cap_w=750, sclk_mhz=136, mclk_mhz=900)
+    actual = dict(agents=[agent], cards={'0': card}, device='mi300x', gpus='0', idle=True, matches=True,
+                  rocm='7.1.0', node_sha256='a' * 64, d21c=True)
+    pci = dict(vendor='0x1002', device='0x74a1', revision='0x00', vram_bytes=192 << 30)
+    entry = dict(bus='0000:10:00.0', product=product, runtime=70125424, driver=70125424, pci=pci)
+
+    def admit():
+        return WORKER['binding'](actual, 'GPU[0] : PCI Bus: 0000:10:00.0\n', 'Driver version: 7.1.9', [entry])
+
+    result = admit()
+    assert not result['excluded'] and result['d21b']['node_sha256'] == actual['node_sha256']
+    assert result['devices']['0']['product_witness']['device'] == '0x74a1'
+    entry['pci'] = dict(pci, device='0x74a5')
+    with pytest.raises(ValueError, match='witness'):
+        admit()
+    entry['pci'] = pci
+    card['mclk_mhz'] = None
+    with pytest.raises(ValueError, match='no complete device'):
+        admit()
+
+
 def test_frozen_measurement(tmp_path):
     artifact = tmp_path / 'probe'
     artifact.write_bytes(b'original')

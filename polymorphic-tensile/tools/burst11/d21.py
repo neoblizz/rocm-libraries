@@ -70,9 +70,12 @@ def bus_map(plan, directory):
             and set(binding['devices']) | set(omitted) == set(map(str, range(count)))
             and plan['ordinals'] == sorted(binding['devices'], key=int), 'not a full MI300X binding')
     if 'd21b' in binding:
-        require(count == 8 and binding['node_sha256'] == binding['d21b']['node_sha256']
-                and '0' in {card['smi'] for card in omitted.values()}
-                and '0' not in {card['smi'] for card in binding['devices'].values()}, 'wrong D21b exclusion')
+        require(1 <= count <= 8 and binding['node_sha256'] == binding['d21b']['node_sha256']
+                and {card['smi'] for card in [*omitted.values(), *binding['devices'].values()]} == set(map(str, range(count))),
+                'wrong D21c allocation')
+        historical = binding['d21b']['smi0_bus_sha256']
+        require(not historical or any(card['smi'] == '0' and card['bus_sha256'] == historical for card in omitted.values()),
+                'wrong D21b exclusion')
     else:
         require(not omitted, 'unregistered device exclusion')
     result = {}
@@ -88,7 +91,7 @@ def bus_map(plan, directory):
         if 'reported_product' in card:
             pci = json.loads((directory / ('pci' + index + '.json')).read_bytes())
             rule = binding['d21b']
-            require(actual['product'] == rule['fallback'] and card['product'] == rule['product']
+            require(actual['product'] in (rule['fallback'], rule['product']) and card['product'] == rule['product']
                     and dict(pci, global_pool_kib=rule['global_pool_kib']) == card['product_witness']
                     and all(pci[key] == rule[key] for key in ('vendor', 'device', 'revision')), 'PCI witness drift')
         result[int(index)] = address

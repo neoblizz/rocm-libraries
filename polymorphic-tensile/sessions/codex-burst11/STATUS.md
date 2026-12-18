@@ -38,17 +38,18 @@ Done:
 - B34: E94 all records matched, W3c and E95 seals checked, sole W timing revision frozen. Private wires only. 68905908 submitted.
 - B35: Scheduler estimates B30 allocation after deadline. Escalated to steering before D21 dispatch. Verified seven-device schedules. W timing started under d5bff977b47.
 - B36: D21c 01:37 acknowledged. Cancelled 68905908 while pending. First unpinned qualifying MI300X next. MI325X separate task 4 only. Smoke 1,078 passed.
+- B37: D21c guard verified. W full 96 first-pass wire integrity checks passed; repeat phase next. 31 targeted tests pass.
 
 Next:
 - E95 waves and digest on B23. D21c first qualifying unpinned MI300X, 04:00 allocation cutoff. Both by 05:00.
 
 Blockers:
-- MI300X D21c pending guard amendment. MI325X 68905261 solely B8 CU inventory. GF terminal. W2 waits.
+- MI300X D21c needs a qualifying inventory. MI325X 68905261 solely B8 CU inventory. GF terminal. W2 waits.
 
-Last-updated: 2026-12-18T01:39:46-08:00
+Last-updated: 2026-12-18T01:42:37-08:00
 
 Summary:
-D21c accepted, B30 pending job cancelled. No D21 timing yet.
+D21c unpinned allocation rule B36–37. No D21 timing yet.
 MI325X 68905261 is B8 task 4 inventory only, never D21.
-W: d5bff977b47, first wave in progress. No labels to runner.
+W: d5bff977b47, first wave complete. Repeats next. No labels.
 04:00 MI allocation stop. Both due 05:00. W2 deferred.

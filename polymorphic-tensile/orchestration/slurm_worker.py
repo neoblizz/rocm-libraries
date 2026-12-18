@@ -70,9 +70,10 @@ def devices(info, smi, partitions):
             result.append(dict(arch=arch, product=field(agent, r'^\s*Marketing Name:\s+([^\n]+)'),
                                cu=field(agent, r'^\s*Compute Unit:\s+(\d+)', int),
                                max_mhz=field(agent, r'^\s*Max Clock Freq\. \(MHz\):\s+(\d+)', int)))
-            if (result[-1]['product'] or '').strip() == GENERIC:
-                result[-1]['global_pool_kib'] = field(agent, r'Segment:\s+GLOBAL; FLAGS: COARSE GRAINED\s+'
-                                                       r'Size:\s+(\d+)\(0x[0-9a-f]+\) KB', int)
+            if arch == 'gfx942' or (result[-1]['product'] or '').strip() == GENERIC:
+                heap = field(agent, r'Segment:\s+GLOBAL; FLAGS: COARSE GRAINED\s+Size:\s+(\d+)\(0x[0-9a-f]+\) KB', int)
+                if heap is not None:
+                    result[-1]['global_pool_kib'] = heap
     cards = {}
     for gpu in sorted(set(re.findall(r'GPU\[(\d+)\]', smi)), key=int):
         pattern = rf'GPU\[{gpu}\]\s*:\s*'
@@ -122,12 +123,12 @@ def witnessed(fields, rule=D25D):
 
 
 def d21b(record):
-    return record['device'] == 'mi300x' and record['node_sha256'] == D21B['node_sha256']
+    return record['device'] == 'mi300x' and (record.get('d21c') or record['node_sha256'] == D21B['node_sha256'])
 
 
-def excluded(physical, card, bus_hash):
+def excluded(physical, card, bus_hash, historical):
     """D21b: B30's incomplete physical device stays out, including if its clock reappears."""
-    if physical == '0':
+    if historical and physical == '0':
         if bus_hash != D21B['smi0_bus_sha256']:
             raise ValueError('admission: changed B30 SMI 0 bus')
         return ['B30 missing mclk_mhz']
@@ -161,9 +162,12 @@ def binding(record, bus, driver, identities):
                   driver=version[1], cu=agents[0]['cu'], max_mhz=maximum, devices={})
     require(re.fullmatch('[0-9a-f]{64}', result['node_sha256']), 'node')
     cdna = d21b(record)
+    historical = record['node_sha256'] == D21B['node_sha256']
     if cdna:
-        require(len(assigned) == 8, 'partial B30 allocation')
-        result.update(d21b=D21B, excluded={})
+        require(1 <= len(assigned) <= 8 and (not historical or len(assigned) == 8), 'partial B30 allocation')
+        witness_rule = dict(D21B, node_sha256=record['node_sha256'], smi0_bus_sha256=D21B['smi0_bus_sha256']
+                            if historical else None)
+        result.update(d21b=witness_rule, excluded={})
     previous = None
     for logical, identity in enumerate(identities):
         address = identity['bus']
@@ -174,15 +178,15 @@ def binding(record, bus, driver, identities):
         require(all(agent['product'] and agent['product'].strip() == product for agent in agents), 'product disagreement')
         bus_hash = hashlib.sha256(address.encode()).hexdigest()
         if cdna:
-            missing = excluded(physical, card, bus_hash)
+            missing = excluded(physical, card, bus_hash, historical)
             if missing:
                 result['excluded'][str(logical)] = dict(smi=physical, bus_sha256=bus_hash, reason=missing)
                 continue
             require(all(card[key] == D21B[key] for key in ('sku', 'compute_mode', 'memory_mode', 'power_cap_w')),
                     'D21b SKU, mode or power cap')
             require(product in (GENERIC, D21B['product']), 'D21b product')
-        fallback = (rdna or cdna) and product == GENERIC
-        if fallback:
+        need_proof = ((rdna or cdna) and product == GENERIC) or (cdna and record.get('d21c'))
+        if need_proof:
             rule = D25D if rdna else D21B
             require(all(agent.get('global_pool_kib') == rule['global_pool_kib'] for agent in agents)
                     and card['power_cap_w'] == rule['power_cap_w'], 'VRAM pool or power cap')
@@ -197,7 +201,7 @@ def binding(record, bus, driver, identities):
                 'compute or memory partition')
         fixed = {key: card[key] for key in ('sku', 'power_cap_w', 'compute_mode', 'memory_mode')}
         fixed.update({key: identity[key] for key in ('product', 'runtime', 'driver')})
-        if fallback:
+        if need_proof:
             fixed.update(product=rule['product'], reported_product=product, product_witness=witness)
         require(previous is None or fixed == previous, 'mixed hardware')
         previous = fixed.copy()
@@ -215,7 +219,7 @@ def admit(record):
         if not raw:
             raise ValueError('unverified HIP device')
         identity = json.loads(raw)
-        if (record['device'] == 'gfx1201' or d21b(record)) and identity['product'] == GENERIC:
+        if d21b(record) or (record['device'] == 'gfx1201' and identity['product'] == GENERIC):
             identity['pci'] = pci_fields(identity['bus'])
             Path(f'pci{index}.json').write_text(json.dumps(identity['pci'], sort_keys=True) + '\n')
         identities.append(identity)
@@ -322,11 +326,9 @@ def inventory(device):
         probe('bus', 'rocm-smi', '--showbus')
         probe('driver', 'rocm-smi', '--showdriverversion')
         expected = 'gfx1201' if device == 'gfx1201' else 'gfx942'
-        candidate = (device == 'mi300x' and
-                     hashlib.sha256(os.environ['SLURMD_NODENAME'].encode()).hexdigest() == D21B['node_sha256'])
         record['matches'] = bool(agents and all(agent['arch'] == expected and agent['cu'] and
                                  (device == 'gfx1201' or device.upper() in (agent['product'] or '').upper()
-                                  or (candidate and (agent['product'] or '').strip() == GENERIC))
+                                  or (device == 'mi300x' and (agent['product'] or '').strip() == GENERIC))
                                  for agent in agents))
     return record
 
@@ -346,6 +348,8 @@ def main(device, tag, *command):
             if command and not Path('freeze.json').is_file():
                 sys.exit('GPU command requires a freeze')
             record.update(inventory(device))
+            if device == 'mi300x':
+                record['d21c'] = True
             if not record.get('matches'):
                 sys.exit('busy, missing telemetry or wrong device')
         if not command:

@@ -1235,3 +1235,22 @@ Then B15 on the **fixed admitted** node and ordinal set, `--inventory`
 set to the successful tag, `--build probes-build --pack probes-check`.
 E95 unaffected. Masked `ptgate smoke` at `d5bff977b47` plus no tool
 changes through `60733a4fb12`: **1,078 passed**, 37 suites, 174 s.
+
+## B37. D21c guard and W first barrier
+
+**Before submission.** `orchestration/bin/ptslurm:options` rejects
+any explicit partition, node, exclusion, larger count or other type
+for B36's two possible inventory tags. `slurm_worker.py:main,binding`
+marks D21c and requires the B33 PCI and memory evidence on **both**
+generic and named MI300X cards. `d21.py:bus_map` checks complete SMI and
+HIP sets including omitted cards; `d21_register.py:inventory` requires
+the actual hardware proof. SMI 0 exclusion by bus on B30, otherwise
+exclude missing telemetry on any GPU. No change to raw E41, scoring or
+clock/PCI criteria. 31 tests pass under the device mask; two D21c tests
+exercise both product strings with a one-device allocation. B36 exact
+commands, original SDK.
+
+**E95 barrier.** Four first jobs 68905932/937/960/965 (full IDs
+68905932, 68905937, 68905960, 68905965). All four exits verified and
+`w_events.py check --chunks 4` passed on 96 processes. Now the four
+prescribed repeats. No event decoding, disclosure or profiling.

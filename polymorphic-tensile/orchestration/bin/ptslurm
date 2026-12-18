@@ -42,6 +42,9 @@ def options(device, tag):
     gpus = int(os.environ.get('PT_SLURM_GPUS', '1'))
     cpus = int(os.environ.get('PT_SLURM_CPUS', '1'))
     check(1 <= gpus <= 8 and 1 <= cpus <= 64, 'invalid allocation size')
+    if tag in ('inventory-300c', 'inventory-300c2'):
+        check(device == 'mi300x' and gpus == 1 and not any(os.environ.get('PT_SLURM_' + key)
+              for key in ('NODE', 'EXCLUDE', 'PARTITION')), 'D21c requires unpinned default MI300X')
     flags = ['sbatch', '--parsable', '--exclusive', '--nodes=1', '--ntasks=1', '--no-requeue',
              '--time=00:10:00', '--mem=0', '--output=job.log', f'--job-name=pt-{tag}',
              f'--cpus-per-task={cpus}', f'--gres=gpu:{TYPES[device]}:{gpus}']
