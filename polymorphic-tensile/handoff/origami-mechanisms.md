@@ -214,6 +214,16 @@ counter check favored Fp over nominal GHz but predicted −.98% vs +15.80%
 median observed change (`graph/edits/codex-ga3-10-clock.json:tests`).
 Do not interpret the estimate as a clock reading or a power-control API.
 
+**Independent replication.** With the same nine arms, panel L2 (2,000
+new incumbents, including 1,987 GA3) confirmed lower median absolute log
+error: Fp .21210 vs F0 .23463, difference −.02252 [−.02726, −.01649].
+Both GA3 directions improved. The 13 GA2 additions tied at the median;
+no GA2 removals. Adding M to Fp worsened error by .01729. Only **5/28**
+predicted Fp gains won; no qualifying cell. All 17,616 same-arm checks
+matched, including repeats. No change to the patches or defaults.
+`notes/codex-ga3-10.md:§22`, `graph/edits/codex-ga3-10-l2.json:tests,qualified`,
+`e34b4db03e0:graph/eval10/l2-trace.json:rows,replicates`.
+
 **Cost and replay.** One new function export; no further public struct
 change. The caller supplies 16 doubles (128 bytes here) by reference.
 One existing warm trace, constant interpolation work; no new device

@@ -1,15 +1,15 @@
-Phase: BENCH
+Phase: WRITEUP
 
-Done: S1/S2/S4/S5/S7/S9/S11/S12/S13/S17/R24/S20/S24 acknowledged. E/F/G §§11/13/14, clocks §§15–16, L §§17–18, hypothesis §19, handoff §20, L2 freeze and receipt §21.
+Done: S1/S2/S4/S5/S7/S9/S11/S12/S13/S17/R24/S20/S24 acknowledged. Attribution §§3–6, E/F/G §§11/13/14, clocks §§15–16, L §§17–18, hypothesis §19, handoff §20, L2 §§21–22, graph decision §23.
 
-Next: Replay public eval10 L2 labels, write verdict, smoke and history by 21:30 PST.
+Next: Verify published results, steering, current base and final history by 21:30 PST.
 
-Blockers: None. Builder never times L2. No retuning or deployment.
+Blockers: None. All five panels replayed from eval10. No retuning or deployment.
 
-Last-updated: 2026-12-17T19:21:10-08:00
+Last-updated: 2026-12-17T19:23:58-08:00
 
 Summary:
-S24/D14 L2 8d626dcf891 published 19:11:59, verified in eval10 receipt d2cd32de53a. 2000/2000 priced.
-Scorer ready, 4000 workspace sizes verified. Fp−F0 seed 10036; workspace test descriptive only.
-E/F failed, G/L passed. L 1000+101 Fp−F0 −.036442; gains 8/37, no S9.4. All four replayed.
-Handoff §20 local aae621c0749: 3398 exact GA3 endpoint matches. 252 CTest and two Python tests passed.
+L2 e34b4db03e0 2000+202 reproduced twice. Fp−F0 −.022524 [−.027265,−.016489], gains 5/28, no S9.4.
+E/F primaries failed. Fp passed G/L/L2 magnitude only. M helps F2 but hurts Fp on L/L2.
+S24 workspace ρ .901886 on 1574 L2 adds, descriptive only. Clock levels improved; changes poorly predicted.
+Handoff local aae621c0749, 3398 exact matches. 252 CTest, 2 Python, 55 focused and 806 smoke tests passed.

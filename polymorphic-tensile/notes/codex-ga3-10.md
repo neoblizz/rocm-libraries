@@ -1113,3 +1113,87 @@ No small/midK or small/longK supply and only one small/shortK example
 in `df5e1a39ac8:graph/eval10/l2-plan.json:rows`. No extrapolation from
 the singleton. 55 focused tests, Ruff and seven freeze checks passed;
 E/F/G/L, raw clock and G/L handoff replays match the published records.
+
+## 22. L2 held-out result [S24/D14; replication, not enablement]
+
+**Primary passed.** On all 2,000 priced incumbents, Fp minus F0
+**−.022524 [−.027265, −.016489]**. Individual absolute log errors fell
+on 639, tied on 1,184 and rose on 177. Includes both GA2 native-post
+fallbacks. No refusal, dropped case or change to L's prices or method.
+`graph/edits/codex-ga3-10-l2.json:tests.overall,tests.cells`,
+`graph/ga3-10/l2-observed.jsonl`. Observed % = median 100 × (T/S − 1),
+positive slower. Errors are median absolute errors in ln(T/S). Final
+column: difference of medians, paired percentile 95% intervals, 10,000
+body resamples of first passes in plan order, seed 10036 per population.
+
+|Intervention|n|Observed %|F0|Fp|F1|F2|F2+GA3|Fp+M|Fp vs F0|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+|All|2000|+56.91|.23463|.21210|.26874|.27054|.23846|.22939|−.02252 [−.02726,−.01649]|
+|GA2 add|13|+95.75|.44186|.44186|.26040|.26040|.23615|.42307|0 [0,0]; two prices changed|
+|GA2 remove|0|–|–|–|–|–|–|–|no test|
+|GA3 add|1561|+71.19|.25466|.22278|.28910|.30803|.24150|.24835|−.03189 [−.04482,−.02458]|
+|GA3 remove|426|+44.44|.20735|.20053|.24830|.23109|.23109|.20053|−.00682 [−.01173,−.00261]|
+
+**Mechanism limits.** Stock and zero tie at .45048, ext .26709. Replacing
+native service at Fp's clock costs **+.05844 [+.04625,+.06941]** (F2
+minus Fp). M again helps F2 **−.03208 [−.03932,−.02607]** but hurts Fp
+**+.01729 [+.01227,+.02275]**. On the 1,311 predeclared movers alone,
+**−.08209 [−.09301,−.06775]** and **+.02811 [+.02161,+.03770]**,
+respectively. Only three GA2 movers. M cannot explain any automatic
+removal here: no extra cohort. `tests.overall.paired,tests.restricted`.
+
+**Transfer by stratum**, `tests.strata` (marginal, not simultaneous).
+bf16 (746) and f16 (562) favor Fp, including all four input/output
+subgroups; all 692 f32 prices tie. NN, TN and TT favor Fp; NT +.00129
+[−.00224,+.00457] is inconclusive. Medium and large macros favor Fp;
+small +.00257 [−.00276,+.00889] is inconclusive. All three large size
+classes and medium/midK and medium/longK favor Fp. Medium/shortK ties
+at the median. See §21 for the lack of small shapes. This is a class
+sample, not a traffic-weighted effect, general GA2 result or RDNA test.
+
+**S9.3/4.** 202 repeats, median drift .820 pp, within-run SD 3.113 pp,
+combined floor 1.932 pp. None of the 12 effects below 3% resolved twice.
+Fp 1,953/1,986 signs vs F0 1,955 and always slower 1,969. Fp predicted
+28 gains: **5 wins, 21 losses, 2 unresolved**; 5/24 above twice the
+between-run floor. GA2 adds, GA3 adds and GA3 removals: 13/13, 1,539/1,556,
+401/417 signs and 0/0, 1/18, 4/10 gains. No method qualifies in any
+cell. Leave all incumbents unchanged. `noise,qualified,tests.cells`.
+
+**Separate descriptive replication**, `tests.descriptive`. The §19
+rank criterion held on 1,574 first-pass additions: ρ(Δµs,Δworkspace)
+**.901886 [.891266,.911225]**, ρ(Δµs,S µs) **.600357 [.567943,.632542]**.
+All draws defined. Medians S 32.04 µs, T−S 27.61 µs, observed +71.57%;
+exploratory ρ(%,S µs) −.526. The association replicated, **not** the
+proposed physical explanation. Provisioned space does not measure actual
+partial traffic. No fitted bytes-to-time rate or additional graph weight.
+
+**Audit.** `PYTHONPATH=tools python3 -B -m ga3_10.score L2 e34b4db03e0`
+under S2 reproduced both files byte-for-byte. `tools/ga3_10/released.py:observations`
+verified 2,000+202 public ST pairs, all 17,616 same-arm gate checks,
+fingerprints, labels and repeat floors. `score.py:library_score,regularity`
+matched the evaluator's contrasts, signs, gains, gate decisions and
+rank test. Evaluator-only timing: `d2cd32de53a` receipt pushed 19:14:34
+PST, first batch 19:16:32.293–.498, end 19:19:31.387–.592. Eight locked
+MI300X gfx942, M3000100, 304 CUs, 750 W, runtime/driver 70226015.
+129 batches, 179.198 s, 13.29% direct idle (ptq 181.22 s / 6.36%).
+Clocks and metadata `e34b4db03e0:graph/eval10/l2-trace.json:start.before,end.after,ledger,windows`.
+After the scorer changes: Ruff, 55 focused tests and S2 `ptgate smoke`
+(31 suites, 806 tests, 121 s) passed.
+
+## 23. Phase 10 graph decision
+
+Keep the structural closure and the incumbent fixed. For **offline
+magnitude estimates** of the protected static MI300X GA3 edit, use
+pressure-dependent compute clocks with native reduction (Fp) in the
+tested regime, not the synthetic election charge or an extra refill on
+that bill. E and F failed their registered primaries. Fp was exploratory
+on E, then confirmed on G's E-like cases and independently on L and L2.
+The direct clock check supports the level on longer calls, **not** the
+predicted change (§16). Do not enable a split or remove one from this
+evidence. No S9.4 cell passed. Product API remains opt-in (§20).
+
+`graph/ga3-10/{e,f,g,l,l2}-observed.jsonl:body,uid,repeat_pct` contains
+4,394 distinct bodies and UIDs plus 447 repeats. This is an audit count,
+not a pooled test. See `graph/edits/codex-ga3-10-{e,f,g,l,l2}.json:predicted_delta,measured_delta,verdict,qualified`
+for each freeze, paired result and decision. Keep §19's partial-traffic
+hypothesis for controlled work on exposed bodies before any new forecast.
