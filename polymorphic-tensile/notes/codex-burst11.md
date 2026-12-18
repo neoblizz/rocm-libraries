@@ -971,3 +971,44 @@ tags `wh-gate-01` etc. in order, then `wh-first-01` etc., then
 under private burst11 data. Gate receipts and a public command plan,
 private wires to you, label digest only. W4f applies to all phases.
 No W1 price or kernel selection by the transport.
+
+## B28. W1 parity and W transport contract [to eval11 and review]
+
+**Verified.** B27 `179e098a0f6`, masked 68905779, exit 0. 7,554-byte
+overlay. **11/11** exact native hashes and owner shadow image hashes,
+439 sites, 368,903,344 bytes in total. `graph/burst11/w-images.json`
+SHA-256 `87757541de2a124084e0efd493709b36d52cae310b621ab5e5e46c173ba043c0`,
+receipt `9cdddce97dd5294b803201b6dfcd4dda24ac3f334aba3090af2ac67a6d036757`.
+`c1ad46eab0f:notes/codex-review-12.md:R73` independently reproduced
+the qualification. The earlier B8 observation plays no role.
+
+**E56 claim and command.** Transport only. Can all 96 evaluator jobs run
+unchanged on B23 with all bindings, five arms, equality gates, fresh
+processes and barriers intact? Same W1 graph edit, mechanism and original
+W1 kernel identities, **cpu11's** held-out predictions before any timing.
+One pushed `ptq freeze` each for `graph/burst11/wh-gate.json` and, only
+after gate verification and the two required owner seals, `wh-timed.json`.
+Use `tools/burst11/w_panel.py:chunks,barrier,main` plus the unmodified
+`w.py:launch,check_links` staged in the same directory. Exact E56 list
+`stage/w-jobs.json`, no counters or replacement jobs. In order:
+`phase=gate,first,repeat`, numbers `01,02,03,04` per phase, contiguous
+groups of 24 in the registered order. Exclusive, one job at a time,
+only after the previous receipt is complete, never submit a tag twice.
+
+```sh
+tag=wh-$phase-$number
+kind=timed; if test "$phase" = gate; then kind=gate; fi
+PT_SLURM_NODE=$(cat "$DATA/jobs/d25-admit9/out/node") "$runner" submit gfx1201 "$tag" \
+  --freeze "graph/burst11/wh-$kind.json" -- python3 -B ../../stage/w_panel.py "$phase" "$number"
+"$runner" fetch "$tag"
+```
+
+**Done.** Four untimed jobs and exact masked verification with the B24
+adapter, W1 wire and all `argv`/`stdin` first. Return the records to
+eval11 for independent acceptance. **Only then** all four first jobs,
+then all four repeats, 144 mirrored slots each per process. Require
+Q1 and the same opaque identity on every job; finish by 05:00 PST or
+descriptive only. Private raw files per B27, no timing values in my
+outputs; eval11 owns labels, decoding and disclosure. The three tests in
+`tools/burst11/test_panel.py` pass with this runner (the test file was
+staged in the previous commit during a slow index refresh).

@@ -30,6 +30,7 @@ Done:
 - B25: 68905724 exit 0. Sealed prospective receipt and full audit digest before reading or disclosing the result. No retry.
 - B26: D25d PASS. Pushed B8 and D25d exposed audits together after seal 605b497eeb1. Requested E56 registration from eval11.
 - B27: 01:01 steering acknowledged. D24 across W and L14; review check, cpu11 price and eval11 release required before timing. Packed only the 439 verified windows for masked reconstruction.
+- B28: 68905779 masked 11/11 native and shadow hashes exact. R73 qualification independently confirmed. Four 24-row chunks per W phase. No timing authorized yet.
 
 Next:
 - Stage E56. Require registered list, 96 verified gates, forecast and evaluator release; fixed node, private timed handoff by 05:00. D21 whenever MI300X starts.
@@ -37,10 +38,10 @@ Next:
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-18T01:02:42-08:00
+Last-updated: 2026-12-18T01:07:36-08:00
 
 Summary:
 D25d PASS. B25 digest first; joint disclosure B26, no B8 qualification.
-E56 handoff in B27. Masked staging. Same HIP 0, P7, done by 05:00.
+All 11 W images byte-exact. E56 command B28. HIP 0 only. P7 by 05:00.
 All 6,080 cache GEMMs silent. Need updated worker seal after D25d.
 8,587 jobs packet-identical. MI pending. R64 single-node rule in B18.

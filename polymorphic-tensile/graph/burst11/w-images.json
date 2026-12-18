@@ -1,0 +1,62 @@
+{
+  "archive": "76845dff8079b3867bbc6798016bdf8112abff62e823168065aa1b9e29fab95a",
+  "bundler": "6ac7087bb23c0b5fbddcfbe178633b17a7ccd3d8481382ddd7cefc36d97d4c2c",
+  "images": {
+    "18a3ae72370f5e8d711245e6036e4e45b1b5701ee1d210bd18f91c0a264ab07c": {
+      "bytes": 43519000,
+      "native": "0e7830a78ff714e3e9021ed66e71f08e0410b335504ff953264809b787b1360b",
+      "sites": 39
+    },
+    "3faccfb3d91213e7136b65c69a9b5356757e62469b40e02abd0eca4dd766b2d0": {
+      "bytes": 43519528,
+      "native": "483fd24f96834d7dc64ee9c7c531f4e149d237f0c8a07ada210217ab13a503c6",
+      "sites": 38
+    },
+    "401325966cec83f2e16a4c031de6310f4424e320aa504d4331e3d86707211c5b": {
+      "bytes": 32429552,
+      "native": "3581a32a2dd145148e377ece9e6a8f17a2405aa093840a9b3dea9de09d2066fb",
+      "sites": 32
+    },
+    "457ad6e2a9fb676eaa8577915a9acdcde825b0231963830731454855c8331b10": {
+      "bytes": 22537136,
+      "native": "6e2c5542268f13a7b30ca58ce3931081e89285ae8cd8790c63f268169260366a",
+      "sites": 56
+    },
+    "501357debce70934edeaf8e2999496f845dfd1e94546bce2ebada368e4fc64a5": {
+      "bytes": 61624224,
+      "native": "974b835029e4c1a24a0c7f5b6e25fa5d320b53246d7a676e36616d477a95e1ee",
+      "sites": 43
+    },
+    "693723334d212d5f1b3d06d5ab61f83b8b245ea8f276bfd363eb4333728a6c1a": {
+      "bytes": 26502992,
+      "native": "c572f4a91e55fdd89adb049075e333ebe0ec8bfdb1bcc4dff6cb23124e6d2f71",
+      "sites": 22
+    },
+    "7146299350a6332706f9d66c1da04122ace55902c0962644a91a77d08b54e338": {
+      "bytes": 32427344,
+      "native": "34161dae14d93c665195e5f00ba7f0ece93df516a5d55940f802c9c7abe91127",
+      "sites": 31
+    },
+    "90770e1471debdf990c4f24e2a374d9731795595ba86ddf6d6e165ade3f18276": {
+      "bytes": 23606616,
+      "native": "3d03af10954151a4a211e44ee78dd3af78d863aee4e10fde005400d895048b43",
+      "sites": 22
+    },
+    "9790452508f5ccac962e8d68471aef64469baaae7b3c2a397d3984924cb52ed3": {
+      "bytes": 30484728,
+      "native": "73fa48ec55fb9707d7eac972ef280a244b518285bc3c8f83afdcc3e6319d044a",
+      "sites": 51
+    },
+    "beb2088f6fe82a750ce836f10bc187b5c6a0bcb9fd665490a52793104855e913": {
+      "bytes": 22684672,
+      "native": "ad783a141638a27f78216898ce273a40050e6592d50b23a8a55ee78e9798d46f",
+      "sites": 52
+    },
+    "d2955cd34cc68dd32366df61f2231a924fb930d338407f5ccedc3a500bc0a846": {
+      "bytes": 29567552,
+      "native": "e17f0fb62b108a3e2b39e9f77ca676192e78cb0a5cad06e1b8772c3c297d352f",
+      "sites": 53
+    }
+  },
+  "script": "57eca3b6cc75f23de79f65aef5d792724233e9991eba8d0919f320e546524d0b"
+}
