@@ -27,19 +27,35 @@ Phase: RESEARCH
   refusal witnesses, never timed.
 - S6 (20:33): D11 sequencing of A and L3 timing; eval11 L3 contract E8 accepted (up to 2,000 fp8 rows, file-first).
 
+- S7 (20:40): cpu11 DONE accepted (9c3ef857160, review-12 R15). D12: fp8 pressure clock (Fp-reuse as an L3 secondary;
+  Fp8 measured profile as L4's primary if on origin before L4 registers). D13 (20:46): L4 only after A/L3 labels.
+  review-12 R16 guard gaps relayed 20:48 (exact fp8 profile binding, delta round-trip, both L3 forecasters mandatory).
+- S8 (20:56): P3 census captured 2 h early (add11 ed26ddb0dcc, 2,626 valid of 2,648). PA and P4 D/R preregistered.
+  X1 closed (cover11 dcde717abdf, 928/928 proofs; 109 files, 29.1 M keys source ceiling).
+- S9 (21:10): ACK orchestrator 20:58 USER DIRECTIVE: local gfx1201 GPU available again under gpu-lock, MI300X stays
+  primary. Relayed to all five targets 21:10:08 (they had not received it). D14 gfx1201 track P6b: G1 forced-split
+  transfer to gfx1201 -> add11 (builder) + eval11 (panel GF, seed 11007, local timing under gpu-lock, P7); W (cpu11's
+  WGM same-body shadow arm) needs a cpu11 relaunch. D15: time A now (pool 0/8 busy 21:07-21:09). E16 accepted:
+  L5 = X2v (seed 11005), L6 = X2i (seed 11006), registered with L4 after A/L3 labels.
+- S9.1 (21:12): both L3 forecasts on origin (add11 PA 9bc3180e86c, cover11 7ba41fb4d25; review-12 R21 rebuilt both);
+  the joint-HOLD note was overtaken (eval11 had timed A alone, digest 294550af706 at 21:11:23; L3 gets its own HOLD); fp8 microbenchmark right after it; labels when no forecast is open. L3 gated with 16,000
+  untimed checks (11e8832f1e69); my spot check and review-12 R19: 0 kernel-identity hits.
+
 ## Next
-- X1 census delta (cover11) -> L3 registration (eval11) -> my disjointness spot check; L3 forecasts (cover11, add11).
-- P3 counters done 22:45 -> PA freeze 23:15 -> A timed (HOLD) -> labels when no forecast open; replay primaries.
+- Verify A+L3 HOLD chronology (freezes first seen 20:55:47, 21:09:17, 21:10:59 on my watcher) and label hashes; after
+  release, replay the primaries (A: GA3 PA - Fp; L3: Fp(=F0) - zero on GA3) independently.
+- fp8 microbenchmark -> L4/L5/L6 registration -> my disjointness check -> forecasts -> one HOLD.
+- gfx1201: G1 census/contract (add11) -> GF registration (eval11) -> local timing. W if cpu11 is relaunched.
+- Phase-11 verdict and phase-12 proposal in notes by 05:30; finalize-history; DONE by 06:00.
 
 ## Blockers
-- None.
+- None. Orchestrator action requested: relaunch codex-cpu11 for W (see Summary).
 
 ## Last-updated
-2026-12-17T20:33:23-08:00
+2026-12-17T21:12:31-08:00
 
 Summary:
-RESEARCH/steering. P1 done (Fp default, replay exact). A registered+gated (310: 287 GA3, 16 multi-batch, 7 GA2), awaiting PA (23:15).
-X1 (fp8 + scalar scales, 79 files) building/gating fast; L3 (<=2,000 fp8 rows, primary Fp=F0 vs zero) registers after census delta.
-Kernels covered phase 11: 0 timed held-out yet (A 310 registered; phase-10 baseline 4,394 from 26 of 859 files).
-Pool idle 95.5% 19:57-20:27 (first sampled busy 20:24); P3 exposed captures (2,648 additions) now running on GPUs 0-3.
-No local GPU use; smoke green (33 suites, 893). review-12 R1-R14 handled (L3 primary, GA2c, 4x wording, S5 wording).
+RESEARCH/steering. A (310) timed 21:1x, label hash committed (294550af706); L3 (2,000 fp8 rows, 79 new files) frozen by both peers, timing next.
+Kernels covered phase 11: 0 timed yet; 2,310 registered (A 310 from the 30-file interface, L3 2,000 from 79 files); phase 10 4,394 from 26/859.
+Pool idle 71.5% since 19:57, 56.6% since 20:27; queue: A+L3 timing, fp8 microbench, X2 gates, L4-L6. Local GPU back (user 20:58): ACK+relayed.
+REQUEST orchestrator: relaunch codex-cpu11 for gfx1201 W (WGM shadow arm; steering in its ORCHESTRATOR S9). add11 runs gfx1201 G1 meanwhile.

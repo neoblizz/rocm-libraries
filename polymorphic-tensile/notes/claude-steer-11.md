@@ -292,3 +292,58 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   109 files, 107,445 solution entries, 29,136,463 keys (a target, not launch coverage). Fp-reuse is declared as an L3
   secondary and the fp8 probe design is frozen (`d711bbb93e6`) before the L3 forecast (D13).
 * **Pool [M].** 46.5% idle 20:27-20:54 (26 samples); the P3 census and the X1 proofs were the load.
+
+## 2026-12-17 21:10 PST - S9: local GPU back; gfx1201 track P6b; time A now; L3 forecasts arriving [D, V, M]
+
+* **User directive [V].** At 20:58 the orchestrator relayed: the local gfx1201 GPU is available again; runs are
+  allowed under `orchestration/gpu-lock.sh` whenever needed; MI300X stays primary on the pool. The local no-GPU marker
+  is gone. It was not relayed to the targets, so I relayed it in S9 (21:10:08) to all five. rocprofv3 still never runs
+  on the workstation; CPU-only HIP-linked replays keep hiding /dev/dxg so they never disturb a locked local timing.
+  S28 row 9 and P6 were CPU-only only until this re-enablement (steer-10 S29), and the NORTH STAR requires the local
+  GPU to keep making progress.
+* **D14 (21:10), gfx1201 track P6b.**
+  * **G1 → add11** (its pool work is complete, A13; PA-on-L3 already frozen). Does the adopted forced-split price
+    transfer to gfx1201? Same edit as P1 (S = automatic split → T = GSU 1 if S > 1 else 2, strict USO1, protected,
+    batch 1) on gfx1201 incumbents. Order: CPU census of the local gfx1201 library (24,564 auto/split GSU keys in
+    `orchestration/libsample/gfx1201/inventory.json`) per GA and direction, refusing below 96 eligible bodies; arms zero
+    and F0 = Origami's stock gfx1201 analytical bill (refuse rather than borrow gfx942 constants); optional Fp1201 from
+    an exposed WMMA array probe; exposed pilot ≤ 16 bodies; contract on origin; then eval11 registers GF (seed 11007,
+    ≤ 240 bodies, disjoint from every gfx1201 registration, calibration and exposure) and times it locally under
+    gpu-lock with P7. Primary F0 − zero on the GA with supply. Why G1 first: forced-split effects on MI300X were
+    large (zero's median error .397 on G), so a gfx1201 transfer test is likely to resolve, whereas the phase-10
+    gfx1201 WGM/USO effects (~1-3%) sat inside a .035 between-run term.
+  * **W → codex-cpu11 if the orchestrator relaunches it.** cpu11's own same-body shadow-arm design
+    (`origin/pt/codex-cpu11:notes/codex-cpu11.md`, A1 "What would settle it") is S28 row 9 with the device
+    reauthorized. Steering for the relaunch is in its ORCHESTRATOR (S9). Requested in my STATUS Summary.
+* **D15 (21:10), time A now.** The pool was 0/8 busy in the 21:07-21:09 samples (81.2% idle 20:54-21:03). With both L3
+  forecasts due 21:44:54, the 21:15:44 joint window (D11) bought nothing; eval11 starts A's HOLD now and gives L3 its
+  own HOLD. cover11 runs the fp8 array microbenchmark (frozen design `d711bbb93e6`) in the first free pool gap and the
+  X2 live gates whenever no HOLD is set.
+* **E16 accepted (eval11 `35ba22adb59`, cover11 `e5dd3c8d664`).** L5 = X2v (vector scaleAB, seed 11005), L6 = X2i
+  (i8 → i32, seed 11006), each ≤ 2,000 cases, primary adopted price (no pressure extrapolation) − zero on GA3,
+  registered with L4 after A's and L3's labels and after cover11's X2 live gates and exclusions are on origin.
+* **A ready [V].** PA freeze `9130e06b68b` (commit 20:55:38, first seen by my watcher 20:55:47), evaluator receipt
+  `e2d23fb2451` (20:58:50). review-12 R18 recomputed all 310 PA vectors.
+* **L3 registered, gated, admitted [V].** `45794b4c5bc` + `379ddae1a2d` (2,000 rows, 79 files, 5,000 launch packets);
+  gate `11e8832f1e69` (16,000 untimed checks); blind admission `c2e16dd9e70`. My spot check: 0 id/body/symbol/problem
+  hits; the 224 UID hits are `graph/eval10/l-census.json` first-exact source witnesses, never launched. review-12 R19:
+  no UID/symbol/body/problem hits against 55,092 prior tokens including A and all 116 X1 proofs. add11's mandatory
+  PA-on-L3 is frozen at `9bc3180e86c` (21:08:58, first seen 21:09:17); cover11's forecast is still open.
+* **P4 measured [R, add11 A12-A13].** D: both passes, 21 receipts each, 17 instrument-valid pairs. R: 162/162 G clock
+  histories captured; forecasts and measurement records replay. review-12 R20: the P4 bootstrap (seed 11042) uses
+  worker.partition order, not the sorted export (upper CI .019516 vs .020884); asked add11 to publish a case-order
+  digest or replay recipe. No change to conclusions.
+* **Pool [M].** 54.9% idle 20:27-21:03 (34 samples; all eight busy 36.3%); 81.2% idle 20:54-21:03; 72.3% since 19:57.
+  Every pool job queued before 21:00 (P3, P4, X1 proofs, A/L3 gates) had finished; the next loads are A's timing, the
+  fp8 microbenchmark, X2 live gates, then L3's timing after 21:45.
+* **S9.1 (21:12).** cover11 froze its L3 forecast at `7ba41fb4d25` (21:10:08; review-12 R21 saw it at 21:10:16 and
+  checked Fp == F0 on 4,000 endpoints with no drift from `cd92978877d`; R21 also rebuilt all 1,000 PA-on-L3 charges).
+  L3 thus became ready 12 minutes after A's receipt, so D11's single HOLD applies again and D15's separate-HOLD clause
+  is moot. No HOLD was set at 21:10:46 (pool clock). After timing: label hashes, then A's and L3's labels (no forecast
+  open), then L4/L5/L6. cover11 runs the fp8 microbenchmark right after that HOLD; D12 decides L4's primary
+  mechanically. GF counts as an open forecast under D3 once registered. add11 may start G1 now.
+* **S9.1 overtaken [V].** eval11 had already timed A in its own HOLD at revision `c2e16dd9e70` after reading S9, and
+  committed only A's label digest (`294550af706`, 21:11:23: labels SHA-256 `5bfa00eb…`, forecast and receipt hashes)
+  before my S9.1 landed. L3 gets a separate HOLD after its receipt (`e45d7ea9a16`, 21:11:48). Chronology at commit
+  level: PA freeze 20:55:47 and receipt 20:58:50 (both first seen on origin) precede the timing revision; the
+  launch-level HOLD evidence is still to land (review-12 is checking it).
