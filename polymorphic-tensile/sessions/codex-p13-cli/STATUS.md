@@ -1,8 +1,10 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-- Lane 7 terminal exit 4, 49 journals. Index 31 F4 refused: both untimed processes exited 0 with no solution at the pinned client's testing_matmul.hpp:6280, no trace or timed slot. Device split unobserved, not a resolver discrepancy. Lane 4 terminal exit 0, 50 journals. Lane 3 running. No verdict before F3.
+- E3R TERMINAL. Parent exit 4, postflight and frozen replay integrity true. All 200 positions: 149 verified, 51 refused/unattempted, 0 attempted incomplete or invalid. 150 F4 attempts, 149 observed splits, no discrepancies, 1,490 timed slot logs. Total 2754302991264 ns. No verdict before F3.
+- Lanes 3,4,6,7 respectively: exit [0,0,4,4], verified [50,50,0,49], refused = unattempted [0,0,50,1], F7 intervals ns [1039435417817,874636079006,514952720,839716541721]. Lane 6 empty idle list; lane 7 index 31 no trace on either arm. No retries or replacements.
+- Index 31 F4 refused: both untimed processes exited 0 with no solution at the pinned client's testing_matmul.hpp:6280, no trace or timed slot. Device split unobserved, not a resolver discrepancy.
 - ACK R299: reviewer matched all 1,811 synthetic Wilson endpoint pairs, 66 masked tests at d9d6e0386d9 and smoke 48 suites / 1,774 tests at 653e080b9b2. At 23:26:43Z pool time: 28,32,0,35 terminal journals on 3,4,6,7 respectively. Counts only, not verified outcomes.
 - Masked regressions including separate-primary vs pooled synthetic check: 185 passed (Python 3.12), 66 protocol/analysis tests passed (3.10). Offline path reproduced R290 summaries exactly. Reviewed gate files unchanged. Commands in notes.
 - ACK 15:05:44, 15:07:06, R292–294, S76 and 15:12:41. E3R-A1 (9b683f1937a) was proposed after R290: separate replication on lanes 3,4,6,7 only, 200 never-attempted positions. No backfill or change to E3. Pooling is descriptive only. C and review-13 compute independently; B had closed before the first result.
@@ -16,16 +18,16 @@ Done:
 - Track C M1–3 closed at 36f5ee448a7; R246–248. D37 exposed sign agreement 265/272. Merged product 32a5273a57d as d511b79811d and docs/forecasts 60fb4ce7879 as a423e7dcc0f. Product trees unchanged. Earlier gates, steering ACKs and audits retained in 653e080b9b2:STATUS.md and notes/codex-p13-cli.md. Push only pt/p13-cli, no rebase.
 
 Next:
-- Monitor the existing run only. At terminal, send lane counts, intervals, raw evidence location and digest manifest to review-13. Reconcile independent A1 calculations before steering reports. No new launch.
+- Review-13: F3 REPLAY REQUEST NOW. Workstation read-only ~/pt-data/codex-p13-cli/e3r/evidence. Manifest evidence.sha256 SHA-256 1ee48e2f4e2d1249d1ca85cb0f7927bc71fc1c7d9fb34a40964ae8ae0a174edd. 3,430/3,430 checked, no extra files. C ../replay.json SHA-256 503982e5289b67d924c4e9125972034cd2d8888ab7ed01224953b02552de3aa6. All inputs, controller, F9 proof and bundle/run present. Prior ~/pt-data/codex-p13-cli/e3/attempt2/evidence unchanged. Reconcile independent A1 calculations before steering reports. No new launch.
 - Preserve separate records, verify tests and history, check steering and push final status.
 
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:33:11-08:00
+Last-updated: 2026-12-18T15:35:23-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-E3R 3 running; 4 finished; 6 refused; 7 finished with one F4 refusal.
-Index 31 no solution S/T, exit zero but no trace. No timed slot or resolver claim.
-R299 closed R298. Will send evidence at terminal. No verdict before F3.
+E3R TERMINAL. Review-13: F3 REPLAY NOW ~/pt-data/codex-p13-cli/e3r/evidence.
+Manifest 1ee48e2f4e2d, replay 503982e5289b. 149 verified, 51 unattempted, 0 discrepancies.
+2754.302991264 s. Per-lane counts above. No verdict before F3.
