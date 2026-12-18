@@ -304,3 +304,71 @@ later of A's PA freeze and L3 registration. Unless explicitly withdrawn
 before measurement, require both L3 peer pushes. Time as ready; share
 one pool HOLD if both are ready within 20 minutes. Neither disclosure
 can precede the last open forecast on any registered panel.
+
+## E9. Timed command and disclosure contract [before any timing]
+
+**S6.1** accepts E8. E3 and E8 are the claims. At the E9 commit the
+acquisition steps below apply to A and L3. The exact run commit is
+the evaluator receipt push or a descendant which preserves every
+`staged` digest. `ADD_A`, `COVER_L3`, `ADD_L3` denote the builders'
+respective **pushed** forecast commits. A price file is
+`graph/add11/a-prices.json` (`e0b54cbec13:notes/codex-add11.md`);
+cover's is `graph/cover11/held-l3.json` (`56148676e8a:notes/codex-cover11.md`).
+Use E3's device mask for all HIP-linked work and smoke. For operations
+that need Git over SSH, keep the same private device mask but preserve
+the invoking UID for Git. Verified the registration push, not just
+the commit, at 20:23:19 PST.
+
+```sh
+origin_masked() { unshare -mc --keep-caps sh -ec 'mount --bind /dev/null /dev/dxg; test /dev/null -ef /dev/dxg; exec "$@"' sh "$@"; }
+origin_masked python3 -B -m eval11.release A  --issue codex-add11="$ADD_A"
+origin_masked python3 -B -m eval11.release L3 --issue codex-cover11="$COVER_L3" codex-add11="$ADD_L3"
+```
+
+For each command separately, `tools/eval11/release.py:issue` witnesses
+each origin push and registry entry, projects **only** peer-supplied
+prices (PA on additions only), writes the graph record and invokes
+`orchestration/bin/ptq freeze`. Commit and push the receipt, graph record
+and `orchestration/ledger/frozen.json` before launching. Verify again on
+the pool snapshot. `tools/eval11/suite.sh` writes HOLD exclusively, drains
+all eight locks and KFD users, runs only this suite under `ptq timed`,
+then releases only its own HOLD. `GROUPS_READY` is `A`, `L3`, or `A+L3`
+for one reservation, `PANEL` each individual panel and `RUN` its
+`~/pt-data/codex-eval11/<lowercase panel>-timed1` directory. S6's
+two-panel sequence uses a fresh staged Git snapshot and ledger per panel.
+
+```sh
+tools/eval11/transfer.sh launch timed "$GROUPS_READY" 1
+tools/eval11/transfer.sh fetch timed "$PANEL" 1
+masked python3 -B -m eval11.audit seal "$PANEL" "$RUN"
+```
+
+**First push after timing:** only `<panel>-commitment.json` and a
+neutral status. `tools/eval11/audit.py:collect,labels,commitment` verifies
+PTQ, lock and primary/repeat barriers, telemetry, clocks and launch
+fingerprints, then hashes the exact compact, lexicographically
+key-sorted JSON objects, one LF-terminated object per registered case
+in plan order. Includes observed percentages, first/replica summaries,
+floors, identity and S/T costs, **no forecasts**. Never use the repeat
+as a second primary observation. The private run directory retains
+these bytes. A later push may reveal only after `permission` witnesses
+that earlier commitment on origin and `witness_all` revalidates every
+registered panel's pushed forecasts. `seal` has no scoring call.
+
+```sh
+origin_masked python3 -B -m eval11.audit reveal "$PANEL" "$RUN"
+masked python3 -B -m eval11.score "$PANEL" --write
+masked orchestration/bin/ptq scoreboard
+```
+
+**DONE:** one receipt per suite; label hash reproduced before disclosure;
+P7 witness, trace, labels, scorecard, ledger event, completed graph edit
+and cited notes. `tools/eval11/score.py:describe,intervals,evaluate`
+use `tools/eval10/score.py:measurements,resolve,paired,correlations,describe`.
+The exact S9.4 cells are A's GA × batch and L3's GA × direction;
+margins do not qualify independent calls. Each arm's gain precision
+denominator includes unresolved predicted gains. Show suite time and
+zero-busy fraction from 100 ms device samples plus the separate PTQ
+lock-based statistic (`tools/perfwave9/trace.py:windows`,
+`orchestration/bin/ptq:tranche_summary`). Neither is whole-phase idle.
+First results due 23:30; no override of the forecast embargo for a deadline.
