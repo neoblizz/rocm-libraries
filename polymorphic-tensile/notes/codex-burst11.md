@@ -316,3 +316,96 @@ binding, files, ordinals, command, worker and registration hash before
 logging the start and running. `fetch` imports the isolated ptq ledger
 entries once per event. Negative checks (including a changed bus,
 node, artifact, worker or command) in `orchestration/tests/test_slurm.py`.
+
+## B8. W2a gate passes; measurement and CU inventory contracts
+
+**Measured, untimed.** `b88b63c2650`, 68905226. The Linux HIP probe
+really reports **32 WGP**, 2,400,000 kHz, runtime and driver API
+70125424, RX 9070 XT. All four fresh processes returned 0 and empty
+stderr. All five arms per case passed the complete W2a reader and
+replay, protected rows/columns and D digests included. See
+`graph/burst11/w-gate-verified.json:device,transcripts` (SHA-256
+`d3097f1fe95e2d11c041c6c137f6668465912580546be00e80ebef7d0cf2c7fb`),
+private `jobs/w-gate/out/receipt.json` hash
+`0164ecaa3f8bdfe6b824f5a3872fcae101104a570be73540841417e39d6fdd68`.
+
+**W2b claim and commands before any measurement.** Test only cpu11's
+W2 hypotheses on the same four **exposed** controls. Original pilot
+`3a1b9fb43ac`, Linux directions `2c7b74e7d14:graph/edits/codex-cpu11-w-linux.json:predicted_delta.counter_signs`
+(checked SHA-256 against that commit's ptq seal). No local forecast.
+`graph/edits/codex-burst11-w.json` binds the graph paths. Single HIP 0,
+same node/bus, hardware, software, images, all gate stdout/stderr hashes
+and exact argv in B7's W2a kit. Do not transfer results to the workstation
+regime. S17/D23 noted: **no GF** until evaluator disclosure. No W
+outcome publication during a P7 window.
+
+```sh
+for kind in timed counter; do
+    python3 -B tools/burst11/w_register.py host-rdna-rpath "$kind" > "graph/burst11/w-$kind.json"
+    orchestration/bin/ptq freeze "graph/burst11/w-$kind.json"
+done
+# After commit and push: one job at a time, fetch and verify each.
+# mode=timed, cache, ea, sq, size; kind=timed for timed, otherwise counter
+PT_SLURM_NODE=$(cat "$DATA/jobs/inventory-zero/out/node") "$runner" submit gfx1201 "w-$mode" \
+  --freeze "graph/burst11/w-$kind.json" -- python3 -B ../../stage/w.py "$mode"
+"$runner" fetch "w-$mode"
+```
+
+**Done.** B7 gate → unprofiled events (all first, barrier, all repeat,
+fresh processes) → separate profiling. `tools/burst11/w.py:launch`
+uses `rocprofv3 --pmc <group> --hip-trace --kernel-trace --mangled-kernels
+--log-level error -f csv -d <case-dir> -o run -- ./pt9events <argv>`.
+Raw groups `graph/burst11/w-counter.json:groups`: GL2C hits/misses,
+EA read/write requests, waves/VALU, sized read requests. No `_sum`
+aliases or byte conversion. Check timestamps only for ordering, not
+performance. Require 760 ordered, serialized GEMMs in one process per
+case/pass/group and identical W bindings. Non-GEMM dispatches, if any,
+must be accounted for separately by API correlation (e.g. memory fills);
+no name-based selection, no unexplained dispatches. Refuse an incomplete
+group. Save pre/post SMI, sysfs clock observations when available,
+per-command boundaries, checksums and raw traces. Use B7's `cpu11.w2`
+`events` and `counters`, same .035 control floor and both-pass rule,
+counter ordinals 45,50,…,760 only. Preserve all failures. No repeats of
+acquired observations.
+
+**Task 4.** After launching W, `"$runner" submit mi325x inventory-325`
+then `"$runner" fetch inventory-325` as B0 under the private B3 prefix.
+Same done criteria; discovery only, no repartitioning. No duplicate of
+MI300X 68905018, pending for priority at the previous check.
+
+## B9. E41 and G1 compute build contract [no timing]
+
+**Verified build.** B5, `pt-host-cdna` 68905225 exit 0, 92/92, clean
+`ldd -r`. HipBLASLt and TensileLite SHA-256
+`6395b1f81c71cc3cef52aa22999ffaec5f7ec59972f9b6f095336e55f69ea20c`,
+`1eaea434bd5e50763cfa5bc6c47600c739d34a750a234a355a42b11db67c5d99`.
+These are Linux ROCm 7.1 binaries, **not** the pool hashes.
+
+**Claim.** Can that host re-create all disclosed launch packets from
+the original input with the unmodified ABI-specific packers? E41
+six-panel input and packet TSV hashes and 350 files in 28 releases
+verified locally. `tools/burst11/d21_stage.py:files` reads existing
+immutable owner data in place, not a new workstation copy. Stream
+straight to the private cluster `stage/d21.tar.xz`, `xz -2 -T1`, no
+local bundle. 390 members, 534,488,879 bytes before compression plus
+`SHA256SUMS`, digest `5af836935e0a496f5536c69800abec1b584a4e35e00c36149516f2579bb5a5c8`.
+Only the existing 4-file W shadow **set** is used by W. No shadows in
+the E41 inputs. Active G1 build only, no GF jobs or labels exported.
+
+```sh
+python3 -B tools/burst11/d21_stage.py check
+python3 -B tools/burst11/d21_stage.py stream | xz -2 -T1  # pipe to SHA-256 and transport
+# Stage tools/burst11/probes.sh. Separate masked jobs, or parallel disjoint
+# builds under a single allocation. Each job limited as in B0.
+"$runner" submit gfx1201 probes-prepare --nogpu -- bash ../../stage/probes.sh prepare "$archive_sha256"
+# abi=a,abi1,abi2v,abi2i,abi2g,add,g1. panel=A,L3,L4,L5,L6,L7.
+"$runner" submit gfx1201 "build-$abi" --nogpu -- bash ../../stage/probes.sh build "$abi"
+"$runner" submit gfx1201 "pack-${panel,,}" --nogpu -- bash ../../stage/probes.sh check "$panel"
+```
+
+**Done.** Source pin `tools/burst11/d21_stage.py:PINS,SOURCES`, unmodified
+owner patch sequences (`tools/burst11/probes.sh:prepare`), no fuzz.
+Every E41 C++ source hash must equal `graph/eval11/*-jobs.json:build`.
+Only compiler/include/library paths adapted. Preserve the add11 counter
+reader probe and control, and the G1 packer/probe, separately. Check
+`ldd -r`, hashes and `cmp` of each E41 packed TSV before any launch.

@@ -12,6 +12,8 @@ DATA = Path.home() / 'pt-data/codex-burst11'
 ROOT = Path(__file__).resolve().parents[2]
 SNAP = DATA / 'snap3/cpu11/polymorphic-tensile'
 FREEZE = '3a1b9fb43ac20aa600acae1f5795a387a1822e12'
+COUNTER_PIN = '2c7b74e7d14d3ade7a16351ba93b7eb3f167306c'
+COUNTER_SHA = '2e20022af7b64a866db01c80ca0e13cc32a8b5262f6793ae61cb2ffbd91158ec'
 GROUPS = {'cache': ['GL2C_HIT', 'GL2C_MISS'], 'ea': ['GL2C_EA_RDREQ', 'GL2C_EA_WRREQ'],
           'sq': ['SQ_WAVES', 'SQ_INSTS_VALU'],
           'size': ['GL2C_EA_RDREQ_32B', 'GL2C_EA_RDREQ_64B', 'GL2C_EA_RDREQ_128B']}
@@ -59,6 +61,7 @@ def plan(args):
     commands = {args.prefix + '-' + mode: ['python3', '-B', '../../stage/w.py', mode] for mode in groups}
     return dict(kind=args.kind, commands=commands, groups=groups, files=files, binding=binding, ordinals=['0'],
                 cases=CASES, forecast=FREEZE, reader='410a0f6dbe327315df7dbbbc02f4222886d018d9',
+                counter_pin=COUNTER_PIN, counter_forecast_sha256=COUNTER_SHA,
                 worker_sha256=sha(ROOT / 'orchestration/slurm_worker.py'),
                 control='W2a: s000..3 all first, fresh process repeats, cpu11.contrast.panel .035 floor; Linux only',
                 counters='760 ordered GEMMs per process; retain 45:760:5; cpu11.w2.shifts, no timestamp labels',

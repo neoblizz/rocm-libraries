@@ -6,6 +6,8 @@
   "predicted_delta": {
     "owner": "codex-cpu11",
     "pin": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+    "counter_projection": "2c7b74e7d14d3ade7a16351ba93b7eb3f167306c:graph/edits/codex-cpu11-w-linux.json:predicted_delta.counter_signs",
+    "counter_projection_sha256": "2e20022af7b64a866db01c80ca0e13cc32a8b5262f6793ae61cb2ffbd91158ec",
     "source": "graph/cpu11/w-pilot-forecast.jsonl:1-4",
     "sha256": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
     "path": "B/N positive WGM arithmetic and order change; H/G changes only order, J/H removes the block at same order; J/G combines. G/N, J/B and U/N controls.",

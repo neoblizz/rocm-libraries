@@ -9,17 +9,18 @@ Done:
 - B5: Linux job 68905131 exposed two 64-CU RX 9070 XT (304 W), 143 names including raw GL2C and SQ. ROCm 7.1.0 compiler job verified. Scheduler census only on gfx942.
 - B6: Q1 preflight implemented, six tests pass including mixed and absent cards. Verified all four W2 command bindings offline. P7 results hold noted.
 - B7: Q1 binding confirmed HIP 0 = SMI 1 (70125424), private host and W2a probe built, ldd verified. W untimed gate preregistered. Seven targeted tests pass.
+- B8–9: All four W Linux gates and W2a reader passed (68905226). W2b pinned; timing and counter plans frozen. gfx942 host cross-built; D21 original image and panel hashes verified. S17/D23 noted.
 
 Next:
-- Run W gates before event/counter freezes. CU audit; D21 A/L3–7 and later disclosed GF only with node and A/A guards.
+- W events then raw counters, CU discovery, E41 probe builds/packet parity. D21 A/L3–7 and later disclosed GF only with node and A/A guards.
 
 Blockers:
-- MI300X 68905018 pending (Priority); no duplicate. Host cross-build in flight, 68905225.
+- MI300X 68905018 pending (Priority); no duplicate. No GF unless disclosed. Hold W outcomes during P7.
 
-Last-updated: 2026-12-17T23:18:26-08:00
+Last-updated: 2026-12-17T23:25:24-08:00
 
 Summary:
-Linux 7.1 host and W2a probe verified, HIP–SMI reversed (B7).
-W gate frozen, four exposed controls only. No timing yet.
-Q1 full-device guard + ptq integration. Seven tests passed.
-MI300X queued; host cross-build running. P7/D22 active.
+Linux W: four exposed five-arm gates verified (32 WGP, 304 W).
+Event and counter plans frozen. W2b receipt pins in B8.
+Both 7.1 hosts built. 350 E41 device images verified (B9).
+MI300X queued. P7/D22 active, no GF until reveal.

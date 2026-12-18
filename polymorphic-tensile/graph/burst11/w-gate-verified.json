@@ -1,0 +1,19 @@
+{
+  "device": {
+    "arch": "gfx1201",
+    "clock_khz": 2400000,
+    "driver": 70125424,
+    "gpu": "AMD Radeon RX 9070 XT",
+    "runtime": 70125424,
+    "wgp": 32
+  },
+  "freeze": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+  "transcripts": {
+    "gate": {
+      "s000": "9e0f52d97887a0626f82d53a8ca1826576ea018ef7d23477561d19c6f60f7334",
+      "s001": "7e00aae7dffb06877d0c79234f21625463f2e9b5b46ff0e7cc1c7ff302ff7023",
+      "s002": "1b5d1703d5668d1a01711b9a9c4a2a91e27abf850bc663406427ff2e153397f9",
+      "s003": "14d02ed33461c9668faeb10d9d12c654752fa6fa053ab981ffb1be7ada24ae46"
+    }
+  }
+}
