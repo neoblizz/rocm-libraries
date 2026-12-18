@@ -2451,3 +2451,62 @@ only and two both. No replacement of timing labels. The first reviewer
 directory lookup from a subdirectory hid tables; use `ls-tree --full-tree`
 and require the runs index. L9G and L11G profiles still pending; omit
 `--partial` to require all six and the final atlas and graph record.
+
+## R147 — T32 verified; L9 is a second exception to R138
+
+Replayed R138's masked T19 command at `138dfc62d91` through all
+12,933 successful jobs. `graph/attr11/t19/runs.jsonl:53–60` and
+`l9g-{c,clocks,mechanisms}.jsonl`: all 1,822 C cases support the bill,
+five with fewer than six visits. 97 support paired clocks, 96 on all
+six visits. **None** of the 12 resolved timing wins has paired clocks.
+All ten removal wins show lower work despite worse service; six of nine
+R-valid ones use fewer requests. The two addition wins use more, with
+profile log ratios −.00387 (BF16) and +.00181 (fp8) vs −.17278 and
+−.10827 originally. Do not ascribe these wins to a measured clock.
+
+`tools/review11_attr.py:paired_report,clock_selection`: of the 82 paired
+additions only ten have BF16 inputs. Their median absolute clock level
+error drops .30758 → .09674 (F0 → Fp), but change error rises .03774 →
+.05746. None of the 15 paired removals has a changed clock prediction.
+On first-pass **time**, F0 → F2+GA3 improves GA3 addition error both on
+the 82 paired (.17291 → .05126, S median 247.48 µs) and the 1,459 others
+(.36935 → .31413, 21.76 µs). Like L6, not the five reversals in R138.
+
+## R148 — S44 names the wrong price
+
+`886ee90d81a:notes/claude-steer-11.md:1555` reports 4,273 as F0.
+Correct the label to R145's **mix** (GA2 F2+GA3, GA3 Fp except L11
+Fp8). `tools/review11_signs.py:audit` now checks F0 separately against
+the releases too. At `d882854ee58` F0 alone gives **4,201** hits and
+384 calls (6 wins, 358 losses, 20 unresolved). Mix minus F0 hits:
+L7A −5, L8A +78, L9A −1, GA3 unchanged, hence +72. This is a reporting
+correction only, not a new forecast or score.
+
+## R149 — T33 reproduced; same rank is not same accuracy
+
+`d882854ee58:graph/attr11/t19/runs.jsonl:61–64`, `l11g-{r,w,traffic,steps}.jsonl`.
+Replayed `tools/review11_attr.py:check_traffic,ga3_ranks` for all 810
+L11G captures. Both passes support 391, but jointly only 377 (347 adds,
+30 removals). On **all 30** joint removals requests and bytes rise while
+writes and hit fraction fall. On additions 359/360 R request changes
+are positive, 343/347 joint byte changes positive and 354/360 W hit
+fractions lower. On 143 modeled-zero endpoints per side, measured main
+reads are always positive (median 1.223 S, 3.072 T B/512 padded FLOPs).
+
+Post hoc: join by case to the original L11 `release.json` and
+`labels.jsonl` pinned in the T19 forecast. On R-valid cases, correlate
+`change[0] * 1e6 / padded` with observed minus predicted log(T/S),
+and separately take median absolute residuals on **those same cases**.
+
+| Price | Add ρ / error (360) | Remove ρ / error (31) |
+|---|---:|---:|
+| F0 = Fp | −.34271 / .26346 | −.09637 / .24645 |
+| F2 | +.66690 / .28616 | −.09637 / .32463 |
+| F2+GA3 | +.62279 / .20136 | −.09637 / .32463 |
+| Fp-reuse | −.38162 / .19989 | −.18750 / .20444 |
+| Fp8 | −.35510 / .15882 | −.14637 / .16190 |
+
+On removals F2 leaves that rank unchanged but worsens absolute error.
+On additions the sign reversal again occurs at F2, **not** the clock
+extension. Fp8 reduces median error despite a more negative request
+rank than F0. No mechanism, selection or deployment inference.

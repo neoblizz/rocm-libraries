@@ -94,7 +94,7 @@ def audit(revision, partial):
     require('runs.jsonl' in available, 'missing acquisition index')
     pooled = defaultdict(lambda: defaultdict(Counter))
     scores, seen, bodies = {}, set(), set()
-    directions, files, repeats = defaultdict(list), defaultdict(list), Counter()
+    directions, files, repeats, baseline = defaultdict(list), defaultdict(list), Counter(), []
     for key, plan in plans.items():
         panel, evidence = plan['panel'], plan['evidence']
         method = 'F2+GA3' if plan['ga'] == 2 else ('Fp8' if panel == 'L11' else 'Fp')
@@ -119,6 +119,8 @@ def audit(revision, partial):
             bodies.add(label['body'])
             cell = f"GA{label['ga']}/" + ('add' if label['natural'] == 1 else 'remove')
             directions[cell].append((label, price))
+            require(prices[case]['F0'] == forecast['delta_pct']['F0'], 'F0 drift')
+            baseline.append((label, prices[case]['F0']))
             if key == 'L8A':
                 files[label['logic_file']].append((label, price))
             if outcome(label) == 'win':
@@ -138,7 +140,8 @@ def audit(revision, partial):
     for row in scores.values():
         totals.update(row)
     require(totals['bodies'] == len(seen) == 4716, 'T19 support')
-    print('T19 timing signs', dict(totals))
+    print('T19 adopted mix timing signs', dict(totals))
+    print('T19 F0 alone', score(baseline))
     print('wins by (repeated, confirmed)', dict(repeats))
     for name, members in sorted([*directions.items(), *files.items()]):
         print(name, score(members))
