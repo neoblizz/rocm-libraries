@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/steer12/panel_replay.py REF DIR PANEL ARM BASE --seed N [--select KEY=VALUE ...]
+"""Usage: python3 -B tools/steer12/panel_replay.py REF DIR PANEL ARM BASE --seed N [--select KEY=VALUE ...] [--need]
+       [--release-min KEY=VALUE]
 
 Steering's independent replay of a revealed panel's magnitude primary (eval12-style files): reads, at git REF,
 DIR/PANEL-plan.json (row order = plan order), DIR/PANEL-release.json (rows[case] = {method: percent}) and
 DIR/PANEL-labels.jsonl (first-pass 'observed' percent, 'floor_pp'), writes the paired rows in plan order to a
 temporary JSONL and runs tools/steer10/score_replay.py ARM BASE with the given seed (10,000 paired body draws,
-percentile interval). DIR is relative to polymorphic-tensile/ (e.g. graph/codex-sweep12p). Read-only.
+percentile interval). DIR is relative to polymorphic-tensile/ (e.g. graph/codex-sweep12p). --need keeps only rows
+whose release carries both ARM and BASE (for partial arms such as D19's F2+GA3 and Fp8). --release-min KEY=VALUE keeps
+only rows with release[KEY][case] >= VALUE (e.g. D19_s_f0_cycles=262144). Read-only.
 """
 import argparse
 import json
@@ -31,10 +34,17 @@ def main():
     ap.add_argument('base')
     ap.add_argument('--seed', type=int, required=True)
     ap.add_argument('--select', nargs='*', default=[])
+    ap.add_argument('--need', action='store_true')
+    ap.add_argument('--release-min', default=None)
     a = ap.parse_args()
     stem = f'{a.dir}/{a.panel}'
     plan = json.loads(show(a.ref, f'{stem}-plan.json'))['rows']
-    rel = json.loads(show(a.ref, f'{stem}-release.json'))['rows']
+    release = json.loads(show(a.ref, f'{stem}-release.json'))
+    rel = release['rows']
+    gate = None
+    if a.release_min:
+        key, floor = a.release_min.split('=', 1)
+        gate = (release.get(key) or {}, float(floor))
     labels = {}
     for line in show(a.ref, f'{stem}-labels.jsonl').splitlines():
         if line.strip():
@@ -45,6 +55,10 @@ def main():
         case = row['id']
         if case not in rel or case not in labels:
             missing += 1
+            continue
+        if a.need and not (a.arm in rel[case] and a.base in rel[case]):
+            continue
+        if gate and not (case in gate[0] and gate[0][case] >= gate[1]):
             continue
         lab = labels[case]
         rows.append({'case': case, 'natural': lab.get('natural'), 'parts': lab.get('parts'), 'ga': lab.get('ga'),

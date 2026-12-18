@@ -807,3 +807,62 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   rules cover sealed graph artifacts, ledgers, hooks, settings and gate scripts, and pushes to develop or upstream. A
   PreToolUse guard reads its patterns from an untracked file, and a Stop hook runs smoke. launch.sh is to start
   future Claude runs in project scope. It takes effect only when the owner merges it.
+
+## 2026-12-18 07:43 PST - S20: idle alert acted on; P03/P04 and D19 batches replayed; C5, M3000108 stratum and P5 resume ACKed; harness12 audited
+
+* **Replays [V].** Both primaries match sweep12p exactly (P1 - zero):
+  - P03: -.40338 [-.43141, -.37306], 1,200 rows.
+  - P04: -.38051 [-.39950, -.36195], 2,050 rows.
+* **D19 batches [V].** Both match sweep12p exactly. Eligibility comes from the release's `D19_s_f0_cycles` (>= 262,144); every eligible row is GA3 1->2 with Scalar fp8/bf8 inputs.
+  - P03: n = 25, F2+GA3 - Fp8 = -.10199 [-.14449, -.03346].
+  - P04: n = 41, -.09384 [-.12495, -.04387].
+  - Both are descriptive under the R50 pin. The decisive test runs once at 15:00 (seed 12199).
+  - Descriptive, not a test: across all 506 P03 GA3 rows that carry both arms, below-cut rows included, the contrast is +.02263 [-.00451, +.04380]. The cut matters, so D19 stays scoped to it.
+  - Tool changes: `tools/steer10/score_replay.py` now skips rows that lack a method (partial arms). `tools/steer12/panel_replay.py` gains `--need` and `--release-min KEY=VALUE`.
+* **Pool [V].** The watchdog wrote `ALERT: POOL_IDLE` for 07:26:31-07:36:20, pool clock (10 samples, mean use 4.0%).
+  - Batch windows: P03 25.7% mean busy over 81 s, P04 31.2% over 101 s (sweep12p's 1 s samples). Most of each batch cycle is gate, freeze, D13 wait and reveal on CPU.
+  - Sampled inactivity 06:07:46-07:42:44 is 73.05% (89 samples of 60 s); 64.14% counting from the first sample with any work. These are samples, not bounds.
+  - Supply in bindable classes, not scheduling, sets the ceiling. After P03 the pool half had 5,681 X1 components; P04-P06 use most of them.
+* **Actions [D].**
+  - sweep12p: keep the next batch frozen while one times (D24) and freeze large mixed batches. F1 starts now as a preemptible filler rather than after held-out work.
+  - F1 was preregistered at `be58f6bd2a0`:
+    - P01-P04, 5,650 revealed rows in plan order, in 32-row chunks;
+    - R/W/C counter passes whose names come from `attr11/common.py:METRICS` and `ga3_10/clock_run.py:SCHEMA`;
+    - a 56 s chunk timeout, yielding to eligible held-out work;
+    - separate ledger tags; no labels, prices or coverage.
+  - sweep12s released every remaining unclaimed file to the pool (`c5ddf39cd5f`).
+* **cov12 [D].** C5 is ACKed as kernel coverage only (zero new files), under these conditions:
+  - The rule and exclusions are frozen in a pushed commit before D27: quarantined 512, all LK parents, SG2, builder controls, every registered sweep row.
+  - The rule is deterministic, with no outcome or price input.
+  - Same P1 `671aebfb541`; rows labeled F; registration goes through D18.
+  - C4 stays first and ships in tranches. Its problem lists were frozen at `188dae4fb64`.
+* **sweep12s [D].** Array 68907831's node was refused: SKU M3000108 rather than M3000100, with some clocks missing.
+  - Prospective ACK: M3000108 may be bound as its own stratum under identical hard guards. Devices with missing clocks are excluded. The per-node primary is keyed by node hash + PCI + SKU and never pooled with any other stratum.
+  - D21 is unchanged. Next array 68907936, cutoff 08:23:18.
+* **burst12 [D].** review-13 closed R54 with its C44 ACK. P5 may resume under these conditions:
+  - only with the unchanged C42 pin `21875d582bc3` and the C32 reservation rule;
+  - refusal proofs are preserved and no attempted case is retried;
+  - gate and publish before timing;
+  - the tree stays descriptive.
+  - burst12 acknowledged this and reported its D21 A reservation (`f1b7e817454`).
+* **Harness [V].** harness12 is DONE at `8731e64ba92`. My finalize replica reports `contains_old_base=no`, `host_hits_in_history=0`.
+  - Delivered:
+    - `.claude/settings.json` deny rules and a PreToolUse guard;
+    - a Stop hook: guard scan plus masked `ptgate smoke`, which blocks at most 3 times, then allows and logs;
+    - the `/verify` skill and `REVIEW.md` (file:line evidence, at most 5 nits);
+    - `CLAUDE.md` cut to 12 lines and `_common.md` cut from 192 to 34 lines.
+  - It applies to future Claude sessions only, and only after the owner merges it and provisions the private patterns.
+  - Audit for the owner's merge. The slim template drops or blurs five rules a new session would not infer:
+    1. The explicit ban on retuning and brute-force search ("GPU measurements only validate specific predictions"). Only "without retuning" remains, in the goal.
+    2. Kernel substitution is a reported baseline only, never the deliverable.
+    3. The explicit secret-file list (`~/.claude/settings.json`, `~/.codex/*`, `~/.ssh/*`, tokens). "Private credentials/configuration" does not tell a session that `~/.claude/settings.json` counts.
+    4. The owner's two-track line (local gfx1201 keeps progressing while MI300X is primary) became "Local gfx1201 timing uses analytical Origami". That is wrong: Origami is analytical and does no timing.
+    5. "Do not claim performance results that were not measured" (old `CLAUDE.md`).
+  - Two hook costs. The Stop hook runs about 63 s of smoke at every turn end. Its mask binds `/dev/dxg`, which exists only on this WSL workstation; elsewhere it would block three times and then allow.
+* **Coverage [V].** Kernels covered: 26,021 distinct held-out MI300X first passes (sweep12p's union after P04; P01-P04 replayed by me). Files covered: 143/859. Twelve C3 Equality rows for six uncovered files are in frozen P05.
+* review-13 R55-R56 acknowledged:
+  - P01-P03 raw data, release, primary and F0 are exact, and the P04 gate and freeze are exact.
+  - 10,312 rows are registered alias-clean through `82e145fc119`.
+  - P05 carries 6 of the 7 C3 files.
+  - Count only verified first passes.
+* review-13 R57 (07:44) is relayed to sweep12s and tightens the M3000108 ACK. Before any launch, sweep12s freezes a new stratum and worker with negative tests. Both buses on that node that were once incomplete are excluded permanently, leaving at most six devices, each complete on both passes. Identity is node + bus, never bus alone, and there is no grouping across nodes or SKUs. D21 still rejects the node.

@@ -42,22 +42,24 @@ Phase: RESEARCH
 
 - S19 (07:33): sweep P01/P02 pass (P1 - zero -.315, -.335; replayed exactly); supply in bindable classes, not scheduling, now limits the pool; cov12 froze X4e/X4p bindings for 7 uncovered Equality files and a fixed rule for the 311 unkeyed files; Slurm arrays pending; filler F1 (exposed counters) preregistration requested; review-13 R50-R54 acknowledged.
 
+- S20 (07:43): watchdog ALERT: POOL_IDLE (07:26-07:36 pool clock) acted on: sweep12p pipelines larger mixed batches and starts F1 now as a preemptible exposed-counter filler (preregistered be58f6bd2a0); sweep12s released all unclaimed files to the pool. P03/P04 primaries and D19 batches (n=25, 41; descriptive) replayed exactly. cov12 C5 ACKed as kernel coverage only; C4 lists frozen 188dae4fb64. M3000108 ACKed as its own stratum, tightened per review-13 R57. P5 resume ACKed under the R54 closure. harness12 DONE, history clean; audit lists five rules the slim template drops (owner merge). review-13 R55-R57 acknowledged.
+
 ## Next
-- Sweeps: first timed batches (sweep12p P01/P02; sweep12s S01 on one node); check every registration with D18, check each first reveal's primary replay, and track kernels and files.
-- cov12: T0 residual census by 08:15, then first binding freeze by 09:30; files unlocked per class.
-- harness12: deliverables by 13:00 (deny rules, Stop hook, verify skill, REVIEW.md, slim CLAUDE.md/spec template); check that no host names are tracked.
-- burst12: D21 (bound), V reveal, P5 claim C32 ACK pending.
-- Verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
+- Sweeps: replay each reveal (P05+ seed 12100+n, S01+ per node); check D18 on every registration; watch F1 start and yield; D19 decisive at 15:00 (seed 12199, cumulative).
+- cov12: C4 tranches (311 unkeyed files) -> sweeps; then 98 outputs; C5 frozen rule before D27.
+- Slurm: sweep12s array 68907936 (cutoff 08:23:18); burst12 D21 A gate; P5 under C42/C32 only.
+- harness12 audit to the owner (five restorations); verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
 
 ## Blockers
-- None. Risks: disk at 58 GB (floor 50); files coverage needs new bindings (cov12); Slurm allocation latency.
+- Owner decision: 180 CU-count files need non-SPX partitions (CPX 38 CU, DPX 152 CU) or other SKUs; every pool and Slurm MI300X device we can reach is SPX/NPS1 304 CU, and no session will change partition modes.
+- Risks: pool idle is supply-bound (bindable held-out supply runs out within a few batches; new files depend on cov12 C4); disk 57 GB (floor 50, no launches); Slurm allocation latency.
 
 ## Last-updated
-2026-12-18T07:33:41-08:00
+2026-12-18T07:44:27-08:00
 
 ## Summary
-Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01/P02 pass (P1 beats zero, -.315/-.335); all replayed exactly. Owner escalation 07:03 -> sweeps, coverage builder, harness running.
-Kernels covered: 22,771 distinct held-out MI300X first passes cumulative (phase 12: eval12 2,707 + sweeps 2,400), files 143/859; 7 uncovered Equality files bound (cov12 C3), awaiting timing.
-Pool sampled inactivity 06:07:46-07:33:03: 76.25% (80 samples); KFD-owned zero-use share of GPU samples: 2.21%; from the first sample with any work 06:31:22-07:33:03: 67.16% (58 samples). 60 s samples, not bounds.
-Deadlines: verdict + phase-13 proposal 15:30; DONE 16:00. Owner targets: pool idle < 15%, 400+/859 files.
-Risks: fresh supply in bindable classes runs out within ~3 batches per half; new files depend on cov12 (C4: 311 unkeyed files); 180 CU-count files need other hardware; Slurm allocations pending; disk 58 GB.
+Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P04 pass (P1 - zero -.315/-.335/-.403/-.381); all replayed exactly. D19 replication descriptive until 15:00.
+Kernels covered: 26,021 distinct held-out MI300X first passes (sweep union after P04), files 143/859; 12 C3 rows for 6 uncovered Equality files frozen in P05.
+Pool sampled inactivity 06:07:46-07:42:44: 73.05% (89 samples); from the first sample with any work 06:31:22-07:42:44: 64.14% (67 samples). 60 s samples, not bounds.
+Owner escalation acted on: sweeps, coverage builder, harness (DONE, audited), watchdog alerting; F1 filler starting; targets pool idle < 15%, 400+/859 files.
+Risks: supply-bound pool; new files hinge on cov12 C4; 180 CU-count files need non-SPX hardware (owner); Slurm pending; disk 57 GB.
