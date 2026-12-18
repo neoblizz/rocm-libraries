@@ -166,7 +166,7 @@
     "node_sha256": "ae9e5ea847de0d1f78a327f2f9b7e3193dcf2bbcb26c8f2b4611bd759e17848b",
     "rocm": "7.1.0"
   },
-  "status": "forecast",
+  "status": "revealed",
   "regime": "X1 scalar fp8/bf8 GA2/GA3 protected USO, batch one",
   "ops": [
     "rewire incumbent natural GlobalSplitU to serialized target parts; retain body, tile, DepthU and USO"
@@ -193,7 +193,11 @@
     "sha256": "9ae5228245842fe920268217583efe50aa9114aa65b41fe0a02174ffc4a90e07",
     "median_pct": 54.42378123151968
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "source": "labels.jsonl:observed by case",
+    "sha256": "afe1511764d58639a943f1bbc321cde198eeb41f73ef5b0dd4bf6cfc961e72aa",
+    "median_pct": 69.86195944931417
+  },
   "evidence": [
     "graph/codex-sweep12s/s04-plan.json",
     "graph/codex-sweep12s/s04-screen.json",
@@ -201,6 +205,17 @@
     "graph/codex-sweep12s/s04-packets.tsv",
     "graph/codex-sweep12s/s04-gate.json",
     "graph/codex-sweep12s/s04-prices.json",
-    "graph/codex-sweep12s/s04-timed-freeze.json"
-  ]
+    "graph/codex-sweep12s/s04-timed-freeze.json",
+    "graph/codex-sweep12s/s04-commitment.json",
+    "graph/codex-sweep12s/s04-labels.jsonl",
+    "graph/codex-sweep12s/s04-trace.json",
+    "graph/codex-sweep12s/s04-score.json"
+  ],
+  "primary": {
+    "difference": -0.3471960512944179,
+    "interval95": [
+      -0.36860987961931857,
+      -0.33025964445048855
+    ]
+  }
 }

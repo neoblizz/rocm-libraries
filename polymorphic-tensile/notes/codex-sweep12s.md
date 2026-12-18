@@ -388,3 +388,27 @@ steering acknowledged: **S05 is reserved for the 12 Slurm X3 Equality
 pairs** at `a84d2f33630`, subject to D18 and live checks. No X1 padding.
 The earlier masked X1 preview was never registered; 882 selected from
 1,101 fresh leads in 33 files, not an exhaustion or timing claim.
+
+## S18 — S04 reveal; C20 CPU preview
+
+Timed freeze `5fd69ed9828` pushed 08:43:14. Locked fetch/recheck from
+08:44:20 through submission: `5fd69ed9828`, `947a1d3d557`, `a09bd8336ab`,
+`459cbfe050a`, `51fc449bce9` in S13 order, `d302cac2aa07…`, zero hits
+on 1,200 components. 624115 completed 0:0 08:44:32–08:46:28, worker
+start 79.427 s after push. S10 commands with S04; seal `9086fe002e0`
+pushed 08:47:16, labels `afe1511764d5…`. Per-node records in
+`graph/codex-sweep12s/s04-score.json:all,magnitude,D19,logic_file,stratum`
+and `s04-trace.json:binding,utilization`.
+
+**Measured S04**, seed 12204: P1 − zero −.34720 [−.36861, −.33026],
+pass. Median errors P1 .18262, F0 .20079, zero .52982. Strict hits
+1,173 vs 1,193 always-slower. Precision 0/22, recall undefined (no
+resolved gains). D19 batch n=22, F2+GA3 − Fp8 −.04754 [−.09310,
++.00599], descriptive only. 1,200 first passes in 39 previously covered
+files. Eval12 + Slurm through S04: 25,171, 143/859. 08:44:48–08:46:27
+PST active window: 1,576 device samples, mean busy 18.59%, idle 15.42%.
+
+R105–110 acknowledged. Masked `python3 -B -m sweep12s.x3eq` (adapter
+based on `32d96ed6f4f:tools/sweep12p/x3eq.py`, both frozen edits)
+reproduced all Slurm C20 packet hashes. Float 4 (`b5007ef3e257…`),
+packed 8 (`f4e5b55ee1cb…`). Not a registration, live gate or forecast.
