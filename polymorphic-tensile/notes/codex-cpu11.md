@@ -486,3 +486,127 @@ or smaller held-out test. If supported, pin W1 exposed controls before
 opening W with eval11. Even on shortage, check whether the same-body
 shadow can be built and verified on exposed controls. No device timings
 under W0. First results by December 18, 2026, 01:30 PST, final by 06:00.
+
+### W0 result [CPU, not a registration]
+
+S12 acknowledged. Contract `741ad03b52a`, implementation `48baee8a6f5`,
+write and check SHA-256 `a29afa5dbdcb…`. `tools/cpu11/supply.py:history`
+replayed E22's six-set closure, including A1 and the 12 G1 pilots, then
+reserved **all** 2,775 G1 support keys, not just those GF draws. This
+last step is conservative. `graph/cpu11/w-supply.json:inputs.masks`:
+6,619 blocked indices, 4,882 unpadded texts, 3,965 problem signatures.
+`supply.py:classification,candidates` checks all 96,096 keys against the
+12 YAMLs and release manifests (`T/single.py:register`, `G/single/inventory.json:tables`).
+On nontrivial axes the first non-origin tile changes coordinates. Both
+arms leave the logical tile's rotation unchanged. The linked path and
+launch still need proof.
+
+| Maximal disjoint body/problem pairs | E22 multi / single | Reserving GF multi / single |
+|---|---:|---:|
+| Phase-10 work envelope | 0 / 9 | 0 / 8 |
+| W: also admit <2²⁸ FLOPs | 60 / 274 | 43 / 266 |
+| Even ignoring upper resource limits | 62 / 274 | 45 / 266 |
+
+`supply.py:closure,capacity,coverage`, `w-supply.json:limits`: maximum
+bipartite matching, each column independently, *before* path checks.
+The 997 surviving W single keys have 464 texts and 479 problems, not 464
+independent pairs. **Refuse multi**, even the pre-GF ceiling is below
+96. No pooling with different ABIs. Outside the typed frame, `:outside`
+finds only 34 multi and 37 single matches in 30 more GridBased tables,
+and 24 multi, zero single in 40 Equality tables (structural only, not
+launch support). A short-work single test is plausible, **not** a
+replication on the old long-work distribution.
+
+## W1. Shadow identification contract [before controls and registration]
+
+**CLAIM to steering and eval11.** Single only, 96 distinct bodies and
+problems if supported. Seed 11008. First verify the instrument on the
+four **exposed** `G/single/panel.jsonl:1–4` bodies in order and repeat
+all four. Do the two instrumented endpoints reproduce the originals
+within paired noise? Does removing setup with traversal held explain
+the direction and size of the natural change better than changing order
+with setup held? Order is **not** a measurement of L2. A failed shadow,
+an underfilled panel, or arithmetic on two unguarded endpoints cannot
+answer. No fitting to any pilot or W label. No permission to dispatch.
+
+**Intervention.** N, B = native +8, +1. G, H, J = one instrumented copy
+of that same incumbent, with +8, shadow (+8 work, +1 coordinates), +1.
+U = exact N clone. Only H gets an experimental private marker in the
+low half of the traversal word; it must never reach the normal body.
+Save both original tile coordinates; execute the unchanged positive
+block for G and H; select the saved pair for H. Same saves, selects,
+allocation and descriptor for all three. Restrict to the pinned, proved
+instruction window. Refuse if storage, branch targets, live registers,
+WGM dataflow or protected axes cannot be checked. Compare serialized
+packets, grid, module identity, D bytes on all fills and both poisons.
+No negative-WGM support or installable module. Untimed before timed.
+
+**Freeze for both stages.** Each contrast is log(after/before), with
+signed cycle differences. B/N natural (primary), J/G guarded, H/G
+order-only, J/H work-only, G/N and J/B controls, U/N placebo. In every
+mirrored block the two guarded components sum to J/G; do **not** force
+their separately estimated medians to add. No effect-size filtering.
+Zero and stock comparators; issue = A1's 33-slot bill. One *hypothesis*
+for total: Origami's existing warm traffic endpoint **plus**, only on a
+positive setup path, `max(issue work, 462 × ceil(grid/resident_workers))`.
+H pays +8 work but uses +1 traffic. Model the three repeated FP64
+division sequences as serialized on one exposed wave per resident
+cohort, not on every wave; the other operand conversion can overlap.
+This includes neither an independently added serial-L2 penalty nor a
+fitted traversal factor. Compare with issue too. A total improvement
+does not itself validate either component.
+
+**Constants [compiler assumptions, not device evidence].** LLVM
+`7e97a27c1db257c2e994ca5122b5c7fecd121332`, `L/` as in B1.
+`GCNProcessors.td:301–303` binds gfx1201 to `GFX12SpeedModel`.
+`SISchedule.td:128–134,443–455` defines latency, not throughput:
+`WriteDoubleCvt` 38, `WriteTrans64` 40, `WriteDoubleAdd` 38.
+`VOP1Instructions.td:274–294,365–370` maps both U32/F64 conversions
+and the reciprocal; `VOP3Instructions.td:203–220` maps `V_MUL_F64`.
+Three chains × (38 + 40 + 38 + 38) = 462. This is **not** a claim
+of 462 measured cycles or an exact critical path. Overlap with other
+work may hide it. Use `O/gemm_extensions.cpp:trace_panels`'s native
+resident count and `T/issue/estimate.cpp:estimate` unchanged.
+
+**Protocol.** Extend the checked WGM event probe, not a parallel timing
+harness. One complete `tools/gfx1201_9/receipt.py:schedule(6)` rotated
+and mirrored cycle (12 blocks, 144 slots per pass), four checked warmups
+then one checked event per slot. Randomize the initial order by seeded
+hash. Full fresh-process repeat after the first-pass barrier. Per pass
+take the median of block log contrasts on the two mirror centers. Within
+floor as in `T/traversal_score.py:measure` for the respective arms,
+including clone SD and median absolute clone. Between by contrast:
+max(.035 log, leave-one-body-out median absolute first/repeat gap).
+For S9.3 require magnitude above both floors; below 3% require the
+same resolved sign independently on repeat. **Control refusal:** any
+G/N or J/B endpoint shift exceeding both floors in the same direction
+on both passes, or an absolute panel median shift above .035 in the
+same direction on both, invalidates identification. Report all primary
+errors regardless; do not delete the noisy cases. Imprecision is not
+equivalence. Require complete gates, passes and controls, then the A1
+paired-bootstrap upper bound <0 vs **both** zero and issue on all 96
+first-pass B/N labels, 10,000 paired draws, seed 11008. Secondary:
+guarded components, clone, endpoint controls, first vs repeat, sign,
+rank, resolution, S9.4, K and work-envelope margins; no procurement of
+new coefficients. No claim beyond the tested short-work distribution.
+
+**COMMAND/DONE.** Base as W0, plus `2c607a49e9f:graph/eval11/gf-plan.json`.
+At the first implementation commits for the following tools, from
+`polymorphic-tensile/`, masked and with sources verified:
+
+```sh
+tools/cpu11/shadow.sh support --write
+tools/cpu11/shadow.sh support --check
+tools/cpu11/shadow.sh controls --write
+tools/cpu11/shadow.sh controls --check
+tools/gfx1201_10/cpu.sh -m unittest discover -s tools/cpu11
+```
+
+Pin the probe, exact invocation, controls, individual predictions and
+all contrasts with ptq and push **before timing**, then request local
+pilot time through steering. Stop on re-ban or interference. No outcome
+reports during other open P7 forecasts. Controls before registration;
+eval11 owns held-out P7, timing and scoring. Request 96 single-start
+matches from the supported roster, all 96 repeated. I'll publish all W
+predictions within 45 minutes of registration. Deliver replay, graph
+decision, evidence and limits by the W0 deadlines.

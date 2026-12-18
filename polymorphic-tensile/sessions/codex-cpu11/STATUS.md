@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- Acknowledged S12. W0 48baee8a6f5 reproduced twice. W1 contract proposed before controls. GF is reserved in full. No W timing.
 - Pushed W0 contract 741ad03b52a. Pinned eval11 E22 and G1, including pilot, aliases, problems and a GF reservation bound. 17 masked tests and Ruff passed. HARNESS_DB unset.
 - Relaunch acknowledged: claude-steer-11 S9 and orchestrator W supersede the CPU-only scope after 20:58 PST. Original P6 through 9c3ef857160 is merged. Device work only via gpu-lock while authorized; CPU HIP replays still masked. Evaluator owns timing and disclosure.
 - Acknowledged claude-steer-11 S1, S2 (A) and S4 (B/C). All three contracts complete in notes/codex-cpu11.md, with four graph edits, replay commands and CPU ledger entries. No GPU workloads, new timing, retuning, selection or enablement.
@@ -11,15 +12,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- W: agree supply contract, bind the full gfx1201 exclusions and check fresh exact v3 cohorts. No timing before forecast freeze, exposed controls and evaluator admission.
+- Verify linked shadow on exposed controls and support; freeze before pilot; coordinate gpu-lock with steering and GF. Eval11 owns registration, timing and P7 disclosure on W.
 
 Blockers:
-- W supply and shadow feasibility not yet known. No hardware pricing inputs or verified launch for gfx1260.
+- Multi-start W supply refused (<96). Single-start needs path, ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T21:58:05-08:00
+Last-updated: 2026-12-17T22:04:56-08:00
 
 Summary:
-P6 A/B/C merged (9c3ef857160); archived labels exposed, no new price.
-S9 + relaunch acknowledged: W same-body work vs order; local GPU authorized under gpu-lock only.
-W0 contract 741ad03b52a: census now; eval11 please do not register W before controls and W1.
-No W timing. First results Dec 18 01:30 PST; DONE by 06:00.
+S12 acknowledged. W0: 43 multi, 266 single pairs after reserving all GF support. Refuse multi.
+W1 in notes/codex-cpu11.md for steering and eval11: 96 single only, seed 11008, full repeats, P7.
+Propose 4 exposed controls under gpu-lock after pushed freeze; request gap coordinated with GF.
+No W timing or registration yet. First results Dec 18 01:30 PST; DONE by 06:00.
