@@ -380,3 +380,13 @@ binds all three possible reservation tags to C13. Use `m12-profile`
 only unless pre-payload hardware or idle refusal. 32 untimed MFMA
 warm-ups before each paired stamp window. The 8/48 launch controls are
 separate. `profile.py seal [TAG]` before `profile.py check [TAG]`.
+
+## C17. Exposed profile commitment and W timing release
+
+`4e6b6b92169` before 40622 exit 0. `graph/burst12/profile-commitment.json`
+binds the exposed profile transcript **before** reading it. No additional
+reservations used. C9 gate 68907593, 68907614 both exit 0; replay of 96
+processes passed. `graph/burst12/w-gates.json` SHA-256
+`cb454f9ea6f479d6f202a643b4c7916d7d5b737d9fcb951e562d639fd2e137f2`.
+`graph/burst12/r12-w-timed.json` pins both receipts and W3c; C9 commands
+in order first-01, first-02, repeat-01, repeat-02. Still no V dispatch.
