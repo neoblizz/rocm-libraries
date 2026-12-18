@@ -1,0 +1,130 @@
+# Where do split-price residuals come from on the exposed MI300X panels?
+
+## T1. Claim and command for S13, before acquisition (December 17, 2026 PST)
+
+**Scope.** Diagnostic census only. No price, constant, structural edge,
+kernel, or enablement change. All paths relative to `polymorphic-tensile/`.
+Bind the first-pass ST labels, registered packets, blind gates and peer
+receipts at eval11 `5ec85535795` (A 310, L3 2,000) and `b05982c6137`
+(L4 2,000, L5 2,000, L6 1,893), **8,203** bodies. No other labels. See
+`notes/codex-eval11.md:E18,E29` at those pins. Keep S's incumbent,
+strict USO, launch geometry rule and native code objects; T sets GSU to
+2 if 1, else 1. Use the frozen per-configuration Origami endpoint bills
+and their original T/S deltas; no other solution. Contrast log time
+ratios, positive = slower. Residual = observed minus forecast. No new
+timing label. Split additions and removals are different incumbents.
+
+**Questions and predictions.** All bodies stay in the denominator;
+report evidence coverage and refusals separately per metric. Show panel
+× GA × direction, and within these by operand and output types, without
+pooling cells for the primary comparisons. Report medians, ranks (ties
+averaged; constant or insufficient support = undefined) and counts. For
+the four L4 GA × direction cells give descriptive 95% paired body bootstrap
+intervals on the main traffic correlations and price contrasts (10,000
+draws, sorted IDs, seed 11114, re-rank each draw). No familywise claim.
+
+1. **Traffic (a).** Does the pressure input match main fabric reads?
+   `D = 2 tiles MT0 MT1 ceil(K/DU) DU`, tiles including batch once. Compare
+   `512 misses/D` (Origami bytes) with `512 EA_read_bytes/D` at S, T and
+   in T−S: level, median absolute gap, Spearman, and measured traffic
+   on predicted zeros. A: Fp where active; L3: Fp-reuse (request counts
+   only); L4: Fp8 and Fp-reuse share the input. L5/L6: only an implied
+   input, **not** a pressure treatment. See `tools/busyrate9/reduction.py:pressure`,
+   `701bd89a9fe:tools/cover11/price.py:pressure,endpoint`. Integer D counts
+   padded operations. Rival: full traffic including writes and GA2 post.
+   Expect the split arm to generate more partial traffic and the paired
+   change in total EA requests per million D to order positive residuals
+   more strongly for F0 than for the pressure bill. Also check main reads,
+   measured-minus-model read change, hit fraction, TCP→TCC, writes and post
+   separately. No address attribution, no assumed request width or HBM claim.
+2. **Clock (b).** All 8,203, both mains. Compare measured GHz to frozen
+   pressure (A Fp, L3 reuse, L4 Fp8 and reuse), F0 and nominal 2.1 GHz
+   wherever defined. Endpoint median absolute log error and signed change
+   `log(T/S GHz)`, separately; rank the latter against prediction. Expect
+   better levels than nominal but weak changes (`notes/claude-steer-10.md:S27`).
+   Distinguish single-end support from paired; no short-dispatch GHz claim.
+3. **GA2 asymmetry (c).** L4 500 additions and 500 removals. Reproduce
+   Fp8−F0 difference of median absolute log errors and the *signed*
+   residual and price shift. Test whether removing the split loses main
+   parallelism (a fall in busy service) while adding it pays more for
+   post and workspace, rather than assuming opposite clock changes explain
+   both. Show grid, pressure, main and post traffic, main work, service,
+   supported clock and duty, post fraction and price shift by direction.
+   Compare GA3 and the other panels as diagnostics. No counterfactual
+   substitution of measured time or hardware readings into a price.
+4. **Signs (d).** All 8,203, sign split on eval11 `resolved` and first
+   `observed` (8,064 resolved per E18/E29), unresolved separate. Compare
+   T-faster against T-slower within each cell, always-slower comparator
+   and predicted-gain precision. Expect gains on additions to accompany
+   better main service and on removals to accompany saved work/traffic
+   or post. Report directional frequencies, medians and sign concordance
+   with profiled full dispatch sums. No threshold search or selector.
+
+**Instrument and decomposition.** Two traffic passes on **6,203** bodies
+(A/L4/L5/L6); join add11's L3 **2,000** by ID and packet hash, never
+reprofile their fabric. Both passes include SQ waves and TCP total and
+TCC-bound reads/writes. R: TCC EA0 reads, 128 B bubbles, 32 B reads,
+EA0 writes. W: TCC hits/misses, EA0 writes and 64 B writes. Use the
+ROCm 7.2 `counter_defs.yaml:FETCH_SIZE,WRITE_SIZE` accounting of
+`068b9378bfc:tools/add11/p4_score.py:size` and the A4 copy and launch
+controls (`tools/add11/attribution.py:control`). Report widths only if
+the two widths × two sizes validate within 5%; otherwise requests alone.
+R gives simultaneous R+W requests; byte totals combine separate passes,
+not a single dispatch. Use median of six paired differences for request
+changes, endpoint medians for levels; refuse that pass's pair on any
+sampled wave mismatch or impossible size mix. Keep negative differences.
+
+C: all **8,203**, `tools/ga3_10/clock_run.py:SCHEMA` (per-XCD GRBM count,
+GUI active, waves, summed SQ busy CU cycles Q). Same six alternating
+ST/TS blocks as R/W, sample last of five calls after all four fingerprint
+checks; verify packet, command, geometry, stages and order via
+`068b9378bfc:tools/add11/reader.py:witness,visits`. Revalidate per GPU
+and chunk using `tools/ga3_10/clock_read.py:calibrate,instrument` (stamped
+16/64 loop offsets, independent 1,024 loop check ≤5% GHz and ≤.05 duty
+error at all four fills). Require correct waves, valid busy counts and
+positive Q. For clocks use positive corrected counts, mean ≥262,144
+cycles, 1.05–2.31 GHz and duty in [0,1.05] per `tools/busyrate9/gemm.py:classify`.
+Require ≥4/6 valid visits (both arms same block for a pair), report
+all-six sensitivity. Refuse unsupported instruments, no rescaling.
+
+With C main profiler ns and P post ns (0 if absent), decompose each
+valid paired log change exactly, then average within body:
+
+```text
+Δlog(C+P) = Δlog Q − Δlog[Q/(304 C)] + Δlog(1+P/C)
+Q/(304 C) = duty × GHz  (separate only on calibrated support)
+GHz = mean_XCD(GRBM_COUNT − offset) / C
+```
+
+The service product does not identify either factor. Post fraction is
+not launch overhead. Profiled dispatch durations are diagnostics only,
+not replacements for original unprofiled observations. No claims of
+causality from this accounting identity or a rank correlation.
+
+**Commands / done.** From this directory, private pool variable set,
+HIP-linked CPU work masked (`unshare -rm`, bind `/dev/null` over
+`/dev/dxg`). Pin the binaries, input hashes, per-body predictions and
+this contract with the commit adding the forecast. Use the primary
+750 W pool only, every free lane, `ptq timed` → `ptpool.sh run` through
+`tools/perfwave9/worker.py:pool`; check HOLD before every chunk and under
+lock. Keep chunks under five minutes even without a waiting forecast.
+First cases count, no replacements; only technical failures can restart
+with a distinct receipt. Preserve raw receipts privately, import ledger
+events via ptq, include cap, SKU, clocks, utilization, dispatch refusals
+and run hashes. No library changes or assembly A/B. `HARNESS_DB` unset.
+
+```sh
+bash tools/attr11/prepare.sh
+tools/attr11/cpu.sh python3 -B -m attr11.plan --write
+orchestration/bin/ptq freeze graph/edits/codex-attr11-forecast.json
+# Commit and push; check steering acceptance and origin before acquisition.
+orchestration/bin/ptq check-frozen graph/edits/codex-attr11-forecast.json
+orchestration/bin/ptgate pool
+bash tools/attr11/queue.sh
+tools/attr11/cpu.sh python3 -B -m attr11.read --write
+tools/attr11/cpu.sh python3 -B -m attr11.atlas --write
+```
+
+First rows by 00:30 PST December 18, finish by 06:00. Publish a graph
+record, mechanism atlas and ranked phase-12 falsifiers (fresh panels,
+arms and primary contrasts), not a new held-out or enablement claim.
