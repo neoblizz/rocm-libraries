@@ -109,7 +109,8 @@ class Oracle:
         self.solution = solution
         self.base, self.trace = _replay(solution, {})
         if not self.base["Valid"]:
-            raise UnsupportedIncumbent(f"Incumbent replay failed: {self.trace.reject_reasons}")
+            reasons = self.trace.terminal_reject_reasons
+            raise UnsupportedIncumbent(f"Incumbent replay failed: {reasons}")
         self.active_signature = _signature(self.base, self.trace)
 
     def evaluate(self, param: str, to: int) -> Verdict:
@@ -121,7 +122,7 @@ class Oracle:
         candidate, trace = _replay(self.solution, {param: to})
         reasons = []
         if not candidate["Valid"]:
-            reasons = trace.reject_reasons or ["TensileLite invalidated the solution"]
+            reasons = trace.terminal_reject_reasons or ["TensileLite invalidated the solution"]
         elif candidate[param] != to:
             reasons = [f"TensileLite normalized {param} to {candidate[param]}"]
 

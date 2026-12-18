@@ -1,6 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
+import pickle
 from copy import deepcopy
 
 import pytest
@@ -8,6 +9,7 @@ import pytest
 from ...Component import PartialMatch
 from ...SolutionStructs.Naming import getKernelNameMin
 from ...SolutionStructs.Solution import Solution
+from ...SolutionStructs.Utilities import reject
 from .. import Oracle, Trace, load_logic, track
 from ..oracle import _signature
 
@@ -69,6 +71,48 @@ def test_component_consumption_and_short_circuit(incumbents):
     with track(deepcopy(incumbents[0].getAttributes())) as (state, trace):
         assert not PartialMatch({"GlobalSplitU": 1, "DepthU": 64}, state)
     assert trace.components["tensilelite.Component"] == {"GlobalSplitU"}
+
+
+def test_tracking_does_not_escape_pickling_or_exceptions(incumbents):
+    state = deepcopy(incumbents[0].getAttributes())
+    with pytest.raises(RuntimeError, match="interrupted"):
+        with track(state) as (tracked, _):
+            tracked["WorkGroupMapping"] = 1
+            restored = pickle.loads(pickle.dumps(tracked))
+            raise RuntimeError("interrupted")
+    assert restored == state and state["WorkGroupMapping"] == 1
+    for plain in (restored, state):
+        assert type(plain) is dict
+        assert type(plain["ProblemType"].state) is dict
+        assert type(plain["InternalSupportParams"]) is dict
+
+
+def test_failed_tracker_setup_restores_problem(incumbents):
+    state = deepcopy(incumbents[0].getAttributes())
+    del state["InternalSupportParams"]
+    with pytest.raises(KeyError, match="InternalSupportParams"):
+        with track(state):
+            pytest.fail("unexpected successful setup")
+    assert type(state["ProblemType"].state) is dict
+
+
+def test_retried_depths_do_not_explain_terminal_rejection(incumbents, monkeypatch):
+    incumbent = deepcopy(incumbents[0])
+    incumbent["DepthU"] = -1
+    oracle = Oracle(incumbent)
+    assert oracle.base["Valid"] and oracle.trace.reject_reasons
+    derive = Solution.depthUIteration
+
+    def reject_after_retry(state, *args, **kwargs):
+        derive(state, *args, **kwargs)
+        if state["Valid"]:
+            reject(state, False, "final check")
+
+    monkeypatch.setattr(Solution, "depthUIteration", staticmethod(reject_after_retry))
+    verdict = oracle.evaluate("GlobalSplitU", 1)
+    assert not verdict.legal and verdict.reject_reasons == ["final check"]
+    assert len(verdict.trace.reject_reasons) > 1
+    assert verdict.trace.reject_reasons[-1] == "final check"
 
 
 def test_addition_wgm_and_invalid_requests(incumbents):

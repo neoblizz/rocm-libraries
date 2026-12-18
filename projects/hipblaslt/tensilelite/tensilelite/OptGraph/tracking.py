@@ -22,6 +22,12 @@ class Trace:
     components: dict[str, set[str]] = field(default_factory=dict)
     reject_reasons: list[str] = field(default_factory=list)
     _pending: set[str] = field(default_factory=set, repr=False)
+    _attempt_start: int = field(default=0, repr=False)
+
+    @property
+    def terminal_reject_reasons(self) -> list[str]:
+        """Exclude refused attempts that the generator retried by resetting Valid."""
+        return self.reject_reasons[self._attempt_start :]
 
     def read(self, key: str, caller: FrameType) -> None:
         self.reads.add(key)
@@ -30,7 +36,9 @@ class Trace:
         if ".Components." in module or module.endswith(".Component"):
             self.components.setdefault(module, set()).add(key)
 
-    def write(self, key: str, caller: FrameType) -> None:
+    def write(self, key: str, caller: FrameType, value=None) -> None:
+        if key == "Valid" and value is True:
+            self._attempt_start = len(self.reject_reasons)
         if caller.f_code is reject.__code__:
             reason = " ".join(map(str, caller.f_locals["args"]))
             self.reject_reasons.append(reason)
@@ -49,17 +57,18 @@ def track(state: dict, *, enabled: bool = True) -> Iterator[tuple[dict, Trace]]:
         return
 
     problem = state["ProblemType"]
-    problem.state = _TrackedState(problem.state, trace, "ProblemType.")
-    state["InternalSupportParams"] = _TrackedState(
-        state["InternalSupportParams"], trace, "InternalSupportParams."
-    )
     tracked = _TrackedState(state, trace)
     try:
+        tracked["InternalSupportParams"] = _TrackedState(
+            state["InternalSupportParams"], trace, "InternalSupportParams."
+        )
+        problem.state = _TrackedState(problem.state, trace, "ProblemType.")
         yield tracked, trace
     finally:
         state.clear()
         state.update(tracked)
-        problem.state = dict(problem.state)
-        if state["ProblemType"] is not problem:
-            state["ProblemType"].state = dict(state["ProblemType"].state)
-        state["InternalSupportParams"] = dict(state["InternalSupportParams"])
+        for current in (problem, state.get("ProblemType")):
+            if isinstance(getattr(current, "state", None), _TrackedState):
+                current.state = dict(current.state)
+        if isinstance(state.get("InternalSupportParams"), _TrackedState):
+            state["InternalSupportParams"] = dict(state["InternalSupportParams"])

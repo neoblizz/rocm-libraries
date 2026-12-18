@@ -77,9 +77,13 @@ separate copies of the incumbent. It resets both assignment flags. The verdict
 contains generator legality, rejection reasons, derived changes (excluding the
 requested edit), the edited signature and the trace. Failed derivations have no
 completed closure. The incumbent and generator defaults are never edited.
+`verdict.reject_reasons` excludes earlier DepthU attempts that the generator
+retried by resetting `Valid`. `verdict.trace.reject_reasons` retains the full
+history for inspection, even if a later attempt succeeded.
 
 Only an explicit `with track(state) as (tracked, trace)` uses the dict proxy;
 pass `tracked` to the derivation. `enabled=False` passes the input dict through.
+Exiting the scope or pickling the state leaves plain dictionaries, not a live trace.
 There is no global switch, monkey-patch or change to normal solution construction.
 The proxy observes named lookups, not bulk copies or iteration. It attributes
 reads since the previous write to the next write or the generator's `reject`
