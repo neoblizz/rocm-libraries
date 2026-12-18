@@ -48,12 +48,14 @@ Phase: RESEARCH
 
 - S22 (08:08): owner SLA (07:52) and no-filler clarification (07:58) acted on: generic F1 queue stopped (2c6f9063047); sweep12s admitted an all-complete M3000108 node on the other allowed cluster as its own stratum and started S01 (08:04), with S02 (X1-F) queued; codex-cov12b (unreleased, then side-output pricing) launched 07:59 and codex-sign12 (sign mechanism, SG2 test) 08:06; P07/P08 replayed exactly; files 150/859; coverage ceiling about 229 under current rules and tools (cov12 C4/C4-W/C12/C14 +0); corrections per review-13 R64; review-13 R62-R76 acknowledged.
 
+- S23 (08:10): harness12 restorations ready: handoff/harness12-restorations.patch applies cleanly to harness12's _common.md (no retuning or brute force; substitution only as a baseline; explicit secret-file list; two-track gfx1201 line with timing and Origami-prediction clauses separated; never claim unmeasured results); S20 audit item 4 wording corrected.
+
 ## Next
 - Sweeps: replay each reveal (P09+ seed 12100+n; S01/S02 per node, seeds 12201/12202); D18 on every registration; D19 decisive once at the last published ref <= 15:00 (seed 12199).
 - cov12: X3 Equality (7 possible files), indexed remainder. cov12b: B0 plan by 08:45 (unreleased first; side-output pricing only from specs/microbenchmarks).
 - sign12: G0 diagnosis by 09:15; SG2 preregistration with steering; freeze by 12:30; reveal by 14:30.
 - Slurm: S01/S02 on the M3000108 node; array 68907936 cutoff 08:23:18; burst12 D21 A gate and P5 under C42/C32.
-- harness12 restorations (owner holds the merge for them); verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
+- harness12: restorations patch ready for the owner's merge; verdict + phase-13 proposal by 15:30; finalize-history + DONE by 16:00.
 
 ## Blockers
 - Owner decision: 180 CU-count files need non-SPX partitions (CPX 38 CU, DPX 152 CU) or other SKUs. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
@@ -61,7 +63,7 @@ Phase: RESEARCH
 - Risks: supply limits the pool; disk 71 GB (floor 50); Slurm queue latency on the first cluster.
 
 ## Last-updated
-2026-12-18T08:08:37-08:00
+2026-12-18T08:10:19-08:00
 
 ## Summary
 Phase 12: SG, ST-F and K2 fail; LK (long) and FB pass; sweeps P01-P08 pass (P1 - zero -.315 to -.403), all replayed exactly; P1 gain calls rarely win. D19 replication descriptive (146 rows) until 15:00.
