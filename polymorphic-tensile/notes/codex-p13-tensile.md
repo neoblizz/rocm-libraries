@@ -1,6 +1,6 @@
 # Phase 13 A: live TensileLite graph edits
 
-**Correction, 11:52 review.** Do not use any pre-A-1 signature count below
+**Correction, 11:52 review; fixed at `6d573c3dcfd`.** Do not use any pre-A-1 signature count below
 for deduplication, kernel identity, launch selection or reuse of predictions.
 At `c0443443c4b`, `tensilelite/OptGraph/oracle.py:_signature` intersected
 reads with the parameter registry. That drops read geometry like `MIWaveTile`
@@ -266,3 +266,147 @@ passed 10. On `6290fb4307d` the six existing unit files (the four at M2 plus
 passed 840, including 298 snapshots. The one existing expected failure is
 `SolutionValidity/test_r4_tdmsplit_pap_mx_char.py:92` under that directory.
 No snapshot updates, new skips or flags on normal solution creation.
+
+## A-1: conservative parameter grouping (`6d573c3dcfd`)
+
+**Defect reproduced.** With the old hash, UIDs `0uR2vpf1G00T` and
+`0uR2vpf1cqXB` in `gfx942/Equality/aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_UserArgs.yaml`
+shared `563127f7bbbe…` despite `MIWaveTile` `[8,4]` versus `[4,4]` and
+`MacroTile0` 128 versus 64. Read-but-unregistered parameters and registered
+inputs not read during derivation were both lost. All nine new controls failed
+on `2b48acd7ec2`; changing only the index, UID and an unused key still passed
+(`tensilelite/OptGraph/tests/test_oracle.py:test_signature_*`).
+
+**Implementation.** `tensilelite/OptGraph/oracle.py:_signature` now takes the
+union of observed reads, solution defaults and both native parameter sets
+(`tensilelite/Common/RequiredParameters.py:getRequiredParametersFull,getRequiredParametersMin`).
+It includes the problem and internal support records, CU count, device names,
+code object version, stored `KernelNameMin` and the regenerated compile key
+(`tensilelite/SolutionStructs/Naming.py:getKernelCompileKey`). It excludes
+solution labels, indices, UIDs and the two assignment flags. Rejected partial
+states are not named. This can split equivalent programs: a matching hash is
+not permission to share a code object, select a kernel or reuse a prediction.
+
+**CPU checks.** Masked A+C: 84 passed. For all 72 files in the Equality
+directory, joined `tensilelite/OptGraph/enumerate.py:_inspect` by position to
+the loaded solutions. Of 3,929 records, 3,927 supported controls yield 3,924
+groups, three non-singletons. **Zero** groups mixed stored kernel names,
+regenerated kernel names or stored solution names. The named pair now hashes
+to `27b0f6117398…` and `def964f60fa3…`. Reversing the record stream preserved
+the groups (canonical group array SHA-256
+`82b76dc519559250a78682575bacc6160e2742b5e9c69775e7462049185c9cb2`).
+
+**Installed identity limit.** A read-only check of 555 installed gfx942 `.dat`
+files via `tensilelite/Utilities/BinaryLibraryIO.py:iterSolutionRecords` found
+309,219 distinct solution indices with `kernelName` but no UID fields or
+`codeObjectFile` bindings. No installed index was inferred from a YAML slot.
+Object hashes remain opt-in with an explicit trusted per-slot binding.
+
+## Generator closure at scale (CPU, `54f11f019e3`)
+
+**Method.** Before A-1, ran `tensilelite/OptGraph/logic.py:load_logic` and
+`tensilelite/OptGraph/enumerate.py:_inspect,_plan` on every YAML in the
+default `gfx942/{GridBased,Equality}` directories (296 and 72 respectively).
+Counted positive-size occurrences of each referenced table slot and applied
+the live oracle once per slot and edit, weighting results by those occurrences.
+This avoids generating tens of millions of JSON rows. The verdict comes from
+each replay, not from reuse of a signature. No grouping results from this run
+are used. The paths are directory labels, not a dispatch census.
+
+**Measured counts.** In 368 files: 190,477 solutions; 186,897 referenced
+slots, two `NoReject`; 35,595,928 rows, one nonpositive and two unchecked;
+225,938 slot-level verdicts; 36,987,442 row-level proposals. No loader or
+audit failures. Breakdown by generator legality and argument support:
+
+| Edit | Legal + runtime flag | Legal without runtime flag | Rejected with runtime flag |
+| --- | ---: | ---: | ---: |
+| WGM | 35,594,733 | 0 | 0 |
+| GSU removal | 223,042 | 0 | 0 |
+| GSU addition | 1,169,190 | 151 | 326 |
+
+The only observed derived change was `WorkspaceCheck` (1,392,383 occurrences).
+All 326 rejections were `OutputAmaxD` requiring split 1
+(`tensilelite/SolutionStructs/Solution.py:2958`), despite argument support.
+Unresolved field counts overlap: 34,168,744 auto GSU, 34,472 without a
+positive grid split, 1,192 auto/packed mappings and two `NoReject` controls.
+No hardware predicates were evaluated, no performance measured, and no entry
+was enabled. A table match does not imply actual dispatch.
+
+## A-4 and A-5: provenance and scope (`6f18ac3f1ac`, `48535b15f1e`)
+
+- `tensilelite/OptGraph/enumerate.py:_source` records Git HEAD and checkout
+  dirtiness, not the uncommitted file list. Seven tests failed before adding
+  provenance and matching mode. Checked real clean and dirty checkouts and
+  `python -m tensilelite.OptGraph` without a Git directory (exit 2, concise
+  diagnostic on stderr, no JSON or traceback). `source.legality_scope` is
+  `generator_only`, separate from runtime predicates or verification.
+- `tensilelite/OptGraph/logic.py:_load_with_type` preserves the declared mode
+  before dict-format normalization. The BBS row is Equality but the MX auto
+  fixture in the same directory is GridBased. Also loaded the legacy list
+  `gfx942_228cu/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_ZB_UserArgs.yaml`
+  (1,610 solutions, 1,660 rows) as GridBased via `LibraryIO.py:parseLibraryLogicList`.
+- `tensilelite/OptGraph/tracking.py:track,Trace.terminal_reject_reasons` and
+  `tensilelite/SolutionStructs/Solution.py:_TrackedState` keep setup failures,
+  exceptions and serialization from leaking a proxy. Only rejections since
+  the most recent `Valid=True` appear on the verdict. A BBS control with auto
+  depth retried rejected attempts, then succeeded at depth 64; a test injected
+  a final rejection there. The trace preserved the attempts but the verdict
+  contained only that final reason. All three new tests failed before the fix
+  (`tensilelite/OptGraph/tests/test_oracle.py:test_retried_depths_do_not_explain_terminal_rejection`
+  and the two preceding tests).
+- 93 masked A+C tests passed against product `f4280703f7c` plus these changes.
+  Rebuilt the targeted Release scorer under the disk limit and passed all 11
+  adapter tests at B `e4c01872005`. No GPU work.
+
+## A-2: ID migration fixture (`e9f0d7c6602`)
+
+**Reader handoff.** `tensilelite/OptGraph/enumerate.py:enumerate_edits` can
+emit `source.edit_id_scheme = "logic-row-v1"` via the Python keyword
+`edit_id_scheme="logic-row-v1"`. `_logical_id` uses just the six keys below.
+`from` and `to` are integers. Hash the UTF-8 serialization including one final
+LF (`tensilelite/OptGraph/oracle.py:dumps`). Example for the first BBS removal:
+
+```json
+{
+  "exact_index": 0,
+  "from": 2,
+  "logic_sha256": "7c9511b772c597c93ce898323c75e6fdaada046003b3d2cf8eb395ba290f77eb",
+  "param": "GlobalSplitU",
+  "solution_index": 0,
+  "to": 1
+}
+```
+
+Expected ID `27a7ad49a04bc99de5d7344765eb90de58cb028b4159a2b702af264386a41e5a`.
+The logic hash binds the **whole file**; the ordinals bind its exact row and
+local slot despite duplicate labels. Logical equality is not integrity or proof
+of eligibility: consumers must separately bind the complete plan, check the
+incumbent and reject unknown schemes. With no marker the legacy convention is
+the entire row excluding `id`.
+
+**Transition check.** Supplying two file bindings changes 4/4 legacy IDs but
+0/4 logical IDs; both complete plan digests change. Each identity field has a
+negative control (`tensilelite/OptGraph/tests/test_enumerate.py:test_logical_*`).
+At product `0862701f84d` the legacy plan passed both consumers. With the new
+marker `shared/origami/edit_delta/score.py.in:scores` returned exit 2 and
+`projects/hipblaslt/utilities/optgraph/contracts.py:validate_edits` refused the
+ID. Keep legacy default until both validators have migrated.
+
+**Integration and regression checks.** At `0862701f84d`, repeated the M3
+command in a detached checkout using B `81fe074dc1c` and C `06b47244107`.
+Seeds 13/37 produced identical report SHA-256
+`72a440e670ed56d03a93826102bae32b8a6465a62ef646ba5cdcc09d880aabff`.
+Four Formocast scores OK, four stock analytical abstentions (not a zero
+prediction), three mock previews, no verification or emission. B adapter:
+15 passed. A+C with the A-2 opt-in: 100 passed. After the proxy fix the
+same adjacent suite passed 840 plus one expected failure, 298 snapshots;
+the untouched/off/on comparison still matched for all 186 replays.
+
+**R218 count reconciliation.** Replayed all 3,927 supported Equality-directory
+states at `48535b15f1e`; all matched their loaded states. There are two pairs
+within files (slots 48/51 and 49/52 in
+`gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_HF8N_HHS_BH_UserArgs.yaml`).
+The third pair is cross-file: UIDs `0uR2vpiGaQLr` and `0uR2vpiL9DEM`, in the
+same directory under `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml`
+and `aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_Bias_HAS_SAV_UserArgs.yaml`.
+No group mixed kernel names; the combined array digest still matches A-1.

@@ -104,6 +104,21 @@ receipt. Keep the executable and loaded library immutable throughout a run.
 candidates and verification, then reconstructs the commands and decisions.
 These are consistency checks on trusted inputs, not digital signatures.
 
+Multi-lane workers write reports only. Supply **all** lane reports, including
+empty lanes, with repeated `--report` arguments to emit one deployment:
+
+```sh
+python -m optgraph emit --report lane0.json --report lane1.json --output checked.json --overlay new.csv
+```
+
+Lane order does not matter. The plan, ranking, scores, benchmark manifest,
+device provenance, binaries, and noise policy must agree; original lane proofs
+survive merged-report replay. A missing, repeated, failed or invalid lane blocks
+delivery. The first verified win in global queue order is the only edit for
+that full key, even when another lane has a larger win. The CLI writes and
+flushes a private temporary file beside the destination and publishes it by
+atomic hard link. An existing destination is never replaced.
+
 The timing reference is revision `ba0e25cf448` of `pt/codex-sweep12p`, under
 `polymorphic-tensile/`: `graph/codex-sweep12p/e1b-freeze.json` (`pilot`, `order`,
 `flags`, `precision`), `tools/sweep12p/e1_stage.py:flags`, `e1_time.py:capture`
@@ -115,8 +130,11 @@ and a ten-second timeout per call. Do not give the timer switch a value.
 
 Report the medians of the five printed per-call microsecond values per arm,
 `ln(median(T)/median(S))`, and descriptive sample SDs of ln(us). The delivery
-policy additionally requires the median latency reduction to exceed
-`--noise-floor-pct` (default 1% of S). A known bitwise failure cannot win;
+policy requires the median latency reduction to exceed `--noise-floor-pct`
+(default 1% of S, strictly positive) **and** `-ln(T/S)` to exceed
+`dispersion_log = hypot(sd_log[S], sd_log[T])`. This is a conservative
+sample-dependent guard, not a confidence interval. The raw log ratio remains
+available even when the gain is unresolved. A known bitwise failure cannot win;
 indexed timing alone leaves `bitwise_ok` null, not true. `--overlay NEW.csv` on
 `run` or `emit` writes only verified bench wins, one per full key, never combining
 edits from different checks. Existing files are not overwritten.

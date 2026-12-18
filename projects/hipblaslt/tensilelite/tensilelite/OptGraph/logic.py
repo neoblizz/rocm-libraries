@@ -15,6 +15,12 @@ from ..Toolchain.Validators import ToolchainDefaults, validateToolchain
 
 def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
     """Use TensileLite's library creation path, including per-library defaults."""
+    logic, _ = _load_with_type(logic_file)
+    return logic
+
+
+def _load_with_type(logic_file: str | Path) -> tuple[LibraryIO.LibraryLogic, str]:
+    """Retain the matching mode that LibraryIO normalizes to Matching."""
     filename = str(logic_file)
     data = LibraryIO.read(filename, customizedLoader=True)
     if isinstance(data, list):
@@ -34,6 +40,12 @@ def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
                     raise ValueError(f"ExactLogic[{ordinal}] requires integer dimensions")
             case _:
                 raise ValueError(f"Invalid ExactLogic[{ordinal}] row")
+    library_type = data.get("LibraryType")
+    if library_type == "Matching":
+        library = data.get("Library")
+        library_type = library.get("distance") if isinstance(library, dict) else None
+    if not isinstance(library_type, str) or not library_type:
+        raise ValueError("Expected a library type or matching distance")
     compiler = validateToolchain(ToolchainDefaults.CXX_COMPILER)
     assembler = Assembler(Path(compiler), globalParameters["CodeObjectVersion"])
     capabilities = makeIsaInfoMap([gfxToIsa("gfx942")], compiler)
@@ -49,4 +61,4 @@ def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
     )
     if len(logic.solutions) != len(data["Solutions"]):
         raise ValueError("LibraryIO skipped a solution; exact row positions are no longer safe")
-    return logic
+    return logic, library_type

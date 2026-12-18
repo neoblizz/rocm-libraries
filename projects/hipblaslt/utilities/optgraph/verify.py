@@ -70,7 +70,7 @@ def result(edit, verifier, provenance, floor, argv=()):
 
 
 def measure(record, pairs, bitwise_ok=None):
-    """Use the E1b median-of-calls statistic and report its descriptive per-arm noise."""
+    """Keep the raw E1b sign; require both fixed and measured margins for delivery."""
     require(isinstance(pairs, list) and len(pairs) == REPEATS, "incomplete ST pairs")
     require(bitwise_ok is None or type(bitwise_ok) is bool, "invalid bitwise result")
     for pair in pairs:
@@ -79,20 +79,28 @@ def measure(record, pairs, bitwise_ok=None):
     baseline, edited = (median(pair[arm] for pair in pairs) for arm in "ST")
     ratio = edited / baseline
     require(math.isfinite(ratio) and ratio > 0, "invalid timing ratio")
+    ln_ratio = math.log(ratio)
+    sd_log = {arm: stdev(math.log(pair[arm]) for pair in pairs) for arm in "ST"}
+    dispersion = math.hypot(sd_log["S"], sd_log["T"])
+    floor = record["noise_floor_pct"]
     delta = 100 * (edited - baseline)
-    margin = record["noise_floor_pct"] * baseline
+    margin = floor * baseline
     decision = "unresolved"
-    if bitwise_ok is False or delta > margin:
+    if bitwise_ok is False:
         decision = "loss"
-    elif delta < -margin:
-        decision = "win"
+    elif floor == 0 or abs(ln_ratio) > dispersion:
+        if delta > margin:
+            decision = "loss"
+        elif delta < -margin:
+            decision = "win"
     return dict(
         record,
         pairs_us=pairs,
         s_median_us=baseline,
         t_median_us=edited,
-        ln_ratio=math.log(ratio),
-        sd_log={arm: stdev(math.log(pair[arm]) for pair in pairs) for arm in "ST"},
+        ln_ratio=ln_ratio,
+        sd_log=sd_log,
+        dispersion_log=dispersion,
         bitwise_ok=bitwise_ok,
         decision=decision,
     )
