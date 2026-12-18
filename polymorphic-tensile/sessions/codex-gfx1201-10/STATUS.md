@@ -15,6 +15,7 @@ Done
 - Track 2 at 348a018da33: CPU-only ISA 12.6.0 with borrowed capabilities plus mock host solve; refuse unsupported schedule, partial K, unequal masks, batch drivers, missing column clamp or reducer guarantees. No target pricing. Both tracks ledgered. Smoke 769 passed (31 suites).
 - S8 acknowledged: original primary and CPU refusals accepted. Independently inverted 1,931 mirrored ratios and floors (max error 1.1e-15); 620 raw logs, 93 snapshots match. CPU closure, census, prices, 14 TDM cases, C++ and Python replay pass. Added separate confirmation contract for the original 264; no change to the primary.
 - Repeat running from 05c5da2f929 under the original release. WGM: 1,104 eligible keys, 264 fresh distinct bodies, 39 strata, 89 hash replicas. WGM 8 to 1 changes byte 8 only. The probe requires identical D on all fills. Four offline protocol tests passed. No WGM device results yet.
+- S8: 192/264 fixed-label repeats sealed in 16 batches. WGM forecast 5549aed7a84 is on origin, still no timings. Both follow-up scorers and the packet-release builder are in place. 24 focused tests pass. Results tables and pre-timing WGM design in notes.
 
 Next
 - Finish S8 confirmation; then gfx1201_10.traversal_gate run, seal the actual packet jobs and push by 18:15, time by 19:45. Complete notes, handoff, smoke and history checks by 21:30.
@@ -22,10 +23,10 @@ Next
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T17:22:29-08:00
+Last-updated: 2026-12-17T17:29:59-08:00
 
 Summary:
 Released 9c353c5bb32; 264 primaries + 92 replicas passed (S1/S2/R4/R10).
 No primary win: .014692 vs .015069 zero, 95% gap includes 0. No S9.4 edit.
 15/21 proposed recoveries inside between-run floor; not two-axis qualification.
-S8: repeat for resolution only. WGM predictions ready: 131/240 move, 69 gains.
+S8: 192 confirmations. WGM freeze 5549aed7a84: 131/240 move, 69 gains.
