@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B polymorphic-tensile/tools/review13_e2.py (masked CPU; read-only)."""
+"""Usage: python3 -B polymorphic-tensile/tools/review13_e2.py [--coverage] (masked CPU; read-only)."""
 
+from collections import Counter
 import json
 import math
 from pathlib import Path
@@ -175,6 +176,34 @@ def restriction(row, bench, anchors):
             == row['argv'], 'verification command drift')
 
 
+def stock_coverage(lanes):
+    grid = LIBRARY + 'Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased'
+    admitted = [row for lane in lanes for _, _, row in lane]
+    patterns = ['-eSolutionUID: ' + row['solution_uid'] for row in admitted]
+    files = subprocess.check_output(['rg', '-lF', *patterns, grid]).decode().splitlines()
+    matches = {}
+    for path in files:
+        source = git('show', PRODUCT + ':' + path)
+        solutions, table = source.split(b'\nExactLogic:\n')
+        for row in admitted:
+            marker = f"\n  SolutionUID: {row['solution_uid']}\n".encode()
+            if marker not in solutions:
+                continue
+            at = solutions.index(marker)
+            start = solutions.rindex(b'\n- SolutionIndex: ', 0, at) + 1
+            end = solutions.find(b'\n- SolutionIndex: ', at)
+            config, = yaml.safe_load(solutions[start:end if end >= 0 else solutions.index(b'\nIndexOrder:')])
+            slot = solutions[:start].count(b'\n- SolutionIndex: ')
+            command = row['argv'][0]
+            dims = [int(command[command.index(flag) + 1]) for flag in ('-m', '-n', '--batch_count', '-k')]
+            require(table.count(f'- - {dims}\n  - [{slot},'.encode()) == 1, 'missing exact incumbent')
+            require(row['index'] not in matches, 'ambiguous UID')
+            matches[row['index']] = config['GlobalSplitU']
+    require(len(matches) == len(admitted), 'missing grid UID')
+    require(len(matches) == 32 and set(matches.values()) == {-1}, 'stock auto coverage changed')
+    print('stock splits', Counter(matches.values()), 'row 21', matches[21], 'files', len(files))
+
+
 def selection():
     bench = product_module()
     freeze = json.loads(blob('56fa9f74a38', 'graph/claude-steer-12/e1c-freeze.json'))
@@ -216,6 +245,8 @@ def selection():
                 continue
             lanes[index % 8].append((excess, index, row))
     print('full-key rejects / accepts:', rejected, sum(map(len, lanes)))
+    if '--coverage' in sys.argv:
+        stock_coverage(lanes)
     selected = []
     for lane, wins in enumerate(lanes):
         wins.sort(reverse=True)

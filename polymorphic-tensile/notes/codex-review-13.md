@@ -3715,3 +3715,17 @@ the pinned S geometry independently confirms no later clamp to 1. The
 plan and score digests match rank inputs and the first edit is that UID's
 GSU 2 → 1 in every lane. This does not demonstrate stock planning from
 `-1`. No product change at this tip. Relayed to both.
+
+**R255 Stock plan + verify coverage: 0/113 for the same GSU edit.**
+Per 12:58:26 steering, ran masked `tools/review13_e2.py --coverage`.
+After the 81 precision rejections (R252), `stock_coverage` joined the
+other 32 by UID, shape and exact solution reference to 15 shipped files
+in `04ea93860a3:projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased`.
+All 31 removals and the sole admitted addition use `GlobalSplitU: -1`,
+including row 21 (`aquavanjaram_Cijk_Ailk_Bljk_F8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml`,
+UID `0uR2vzoQlxfR`, installed index 1127, target 2). The stock planner's
+`projects/hipblaslt/tensilelite/tensilelite/OptGraph/enumerate.py:75–96`
+returns unresolved for that parameter. This is CPU coverage of exposed
+timing wins, not a zero win rate. E2 tests only device apply with a
+digest-pinned auto → 2 planner input; no installed logic specialization.
+Relayed to both.
