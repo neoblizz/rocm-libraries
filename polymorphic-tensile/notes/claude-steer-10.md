@@ -447,3 +447,28 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
   median |ln(assumed / measured effective clock)|, pressure minus nominal, seed 10035, pass iff upper < 0.
 * **Stop rules.** L's forecast must be on origin by 19:50, or L is not timed (the census still ships). All timing
   happens before eval10's 20:30 cutoff. Wrap-up (notes, handoff, smoke, history, DONE) by 21:30.
+
+## 2026-12-17 18:14 PST - S18: gfx1201 WGM result (second negative for serial L2); clock contract; L denominator [V, M]
+
+* **gfx1201 WGM 8 → 1 [M; my replay reproduces it exactly].** Forecast `5549aed7a84` on origin 17:23:25 → release
+  `f4bd05ae473` on origin 17:40:14 → first timed chunk `wgm_primary-1797558029013883653` = 17:40:29.0 → measurements
+  `5e50efffefb` (18:11:26). 264 primaries + 89 replicas, all 353 accepted. Primary (240 multi-start bodies, wgm1/on,
+  seed 1217): median |log error| serial-L2 .024048 vs zero .023605, **difference +.000444 [−.001322, +.003757],
+  failed**. Serial-L2 moves 131/240 predictions; stock and traffic are exactly zero. Observed: WGM 8 → 1 is faster at
+  the median (log −.0135; |obs| median 2.4%), only 7 resolved faster. Signs 5/12 resolved, ρ .196, predicted-gain
+  precision 1/69. No S9.4 edit on either gfx1201 panel.
+* **Reading [H].** Two held-out negatives on 264 + 264 fresh gfx1201 bodies: the serial composition
+  L_mem = L2 + max(MALL, DRAM) does not beat zero, on a cache-level edit (S8) or a traversal edit (WGM). Retire it as a
+  default; keep the opt-in code and the handoff patch for the record. The WGM edit itself has a small real effect
+  (median −1.3%) that no current graph edge prices.
+* **Clock check contract [V].** ga3-10 `001c4966256` (§15, 18:05:48) before any counter: exposed G only, ≥ 150 µs
+  bodies, ≤ 12 per intervention × dtype by SHA-256 of `ga3-clock:`+UID; rocprofv3 GRBM_COUNT/GRBM_GUI_ACTIVE per XCD
+  and SQ_BUSY_CU_CYCLES/SQ_WAVES; GHz = mean over the eight dies of corrected active cycles / duration, validated
+  per GPU on loop controls against device stamps (≤ 5% median clock error) before any GEMM; paired ST/TS blocks;
+  primary as D12 (seed 10035); nominal-on-both-ends declared a fitted correction. review-11 R20 derived the same
+  population independently: 162 bodies in 18 groups, case-ID list SHA-256 `a753d8a2…`.
+* **Library denominator [V, review-11 R20].** 859 gfx942 logic files: 679 for the full device (296 GridBased, 195
+  FreeSize, 100 StreamK, 72 Equality, 16 Experimental) and 180 CU variants. Phase 10's held-out panels touched 20
+  GridBased files.
+* **gfx1260 [V, review-11 R20].** gfx1201-10's CPU closure ran on a gfx1250 host mock with borrowed capabilities;
+  Origami has no gfx1260 architecture entry at `117f0c31d76`. No hardware, ABI or launch-safety inference.
