@@ -487,3 +487,89 @@ No method has 20 gain calls in any cell. **No S9.4 pass is possible**
 regardless of precision. Still report actual precision and the two-floor
 test. Keep the full registered paired tests. Describe activated additions
 separately to distinguish dilution from a price that moves the wrong way.
+
+## 11. E held-out result [S7, S12, S13]
+
+**Primary failed.** Over all 506 incumbent GA3 edits, F2+GA3 minus
+F0 is **+.05185 [+.03273, +.06724]** in median absolute log error.
+The **key secondary passed**: F2+GA3 minus F2 is **−.01193 [−.02547,
+−.00660]**. This validates M as an increment to F2 here, **not** as a
+better model than F0. It did not change a single removal. Keep edits off.
+
+`graph/edits/codex-ga3-10-e.json:tests`, `graph/ga3-10/e-observed.jsonl`.
+Positive observed means slower, medians over first passes. Seed 10030,
+10,000 paired draws, full registration order, no repeat pooling or filtering.
+Per cell the last two columns are differences of medians and 95% intervals.
+
+|S→T|n|Observed %|F0|Fp|F1|F2|F2+GA3|vs F0|vs F2|
+|---|---:|---:|---:|---:|---:|---:|---:|---|---|
+|All|506|+84.06|.19911|.14107|.32437|.26289|.25096|+.05185 [.03273,.06724]|−.01193 [−.02547,−.00660]|
+|1→2|128|+42.05|.15051|.13724|.21024|.22717|.16648|+.01596 [−.04522,.04926]|−.06069 [−.09544,−.01814]|
+|2→1|128|+35.49|.17737|.07003|.25524|.11328|.11328|−.06409 [−.08337,−.03020]|0 by construction|
+|4→1|128|+100.30|.34494|.17250|.48319|.26899|.26899|−.07594 [−.11848,−.00728]|0 by construction|
+|8→1|122|+306.13|.24868|.18779|.47468|.39774|.39774|+.14906 [.08992,.19872]|0 by construction|
+
+**S12 restricted, defined from predictions before labels.** M was
+exercised on 103 adds. 89 individual errors fell and 14 rose. Median
+.22460 → .14876, difference **−.07584 [−.11668, −.00329]**. The
+17:29:22 steering amendment (`4f86f7dd764:notes/claude-steer-10.md:S12`)
+was **after timing**, before public labels (17:29:41). It withdrew the
+natural-split transfer expectation rather than changing any prediction
+or primary. My §10 support counts were already public. Do not infer that
+the slope or mechanism is correct from this test on one forced split.
+
+**Clock vs service.** Fp minus F0 −.05804 [−.06845,−.04546], negative
+in all cells (−.01327, −.10734, −.17243, −.06089). At the same pressure
+clock replacing native service **increases** error: F2 minus Fp +.12182
+[+.10663,+.14006]. On the active 103, the median signed log error on
+the split bill is −.22460 for F2 but **+.13797** for Fp. Adding M can
+compensate a low F2 bill without being additive to the native bill.
+Fp is a **post hoc** choice among frozen arms; it needs fresh confirmation.
+
+|Model|Error|Signs / 499 resolved|Resolved gains / predicted|Above two floors|
+|---|---:|---:|---:|---:|
+|Stock and zero (each)|.61007|0|0/0|0/0|
+|Ext|.23209|495|2/7|2/5|
+|F0|.19911|495|2/7|2/5|
+|Fp|.14107|495|2/9|2/8|
+|F1|.32437|491|1/9|1/9|
+|F2|.26289|491|1/9|1/9|
+|F2+GA3|.25096|491|1/9|1/9|
+
+Always predicting slower gives **495/499**. F2+GA3 per cell: 119/124,
+123/125, 127/128, 122/122 signs and 1/9, 0/0, 0/0, 0/0 gains in
+table order. 0/0 = no calls, not perfect precision. No S9.4 pass.
+The 52 replicas give .944 pp median between-run drift, 3.600 pp median
+within-run SD across primaries and 2.394 pp median combined floor. None
+of the seven effects below 3% resolves twice.
+
+**Replay.** `PYTHONPATH=tools python3 -B -m ga3_10.score E ecc2b513b9b`
+(`tools/ga3_10/released.py:evidence_for,ordered,observations`,
+`score.py:paired,analyze`): verified public receipt and job hashes, 8
+locked workers, every same-arm fingerprint, all 558 first/repeat pairs,
+all published labels, all methods' error, signs and gain counts and both
+paired intervals overall and by cell. These are public slot summaries,
+not access to private worker transcripts. Earliest clock-bracketed
+dispatch 17:26:58.179–.413 PST. Eight MI300X, 750 W, M3000100, ROCm
+runtime/driver 70226015, 8 ABBA/BAAB blocks × 4 slots (4 warm, 48 hot).
+60.007 s, 17.17% sampled idle vs ptq 10.43% including locks. Metadata
+and clocks `ecc2b513b9b:graph/eval10/e-trace.json:start.before,end.after,ledger`.
+29 focused tests and Ruff passed.
+
+## 12. G confirmation contract [S13/D11, before G pricing]
+
+Use the **unchanged** `c7a432d1b9e` adapter sources and profiles,
+including Fp, on a fresh disjoint GA3 registration. `held-g.json`:
+stock/ext/F0/Fp/F1/F2/F2+GA3/**Fp+M**/zero. Fp+M is pure composition:
+call the very same `tools/ga3_10/frontier.py:price` on Fp's endpoint,
+assert its extra cycles identical to those frozen into F2+GA3. No new
+weight, training, prices on E, or change to input kernel. On additions
+Fp+M risks overpricing an already-high Fp bill (§11). The clock hypothesis
+predicts lower absolute log error on E-like rows for Fp vs F0.
+
+**Primary** Fp minus F0 only on E-like contrasts (1→2 and natural
+2/4/8→1). **Secondaries** F2+GA3 minus F2 and Fp+M minus Fp on rows
+where M changes the forecast; report forced 1→4 and 1→8 separately.
+Same first-pass paired statistic, 10,000 draws, seed 10032 restarted for
+each population. S9.3/4 apply. F's receipt `96010590473` is public;
+defer reading F labels while the new forecast is open.

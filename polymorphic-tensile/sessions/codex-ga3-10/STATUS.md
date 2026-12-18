@@ -1,15 +1,15 @@
-Phase: BENCH
+Phase: BUILD
 
-Done: S1/S2/S4/S5/S7/S9/S11 accepted. Attribution, Fp and M pushed. Joint c7a432d1b9e on origin 17:24:12 PST; E receipt ccb1fd67415 on origin 17:26:02. Support and handoff note §10. Smoke passed 775 tests.
+Done: S1/S2/S4/S5/S7/S9/S11/S12/S13 accepted. E freeze c7a432d1b9e, receipt ccb1fd67415, labels ecc2b513b9b. Replayed 558 pairs, full ladder and exact intervals. 29 tests, Ruff passed. §12 G contract.
 
-Next: Independent scoring after evaluator releases labels. Local handoff material and checks. Pool exclusively eval10, S2 for local HIP imports.
+Next: G wrapper only, unchanged adapter hashes, freeze by 18:25. Then F and G scoring and local handoff. S2 device isolation; no pool use.
 
-Blockers: None. No labels read. No open forecast.
+Blockers: None. No G labels or prices. F receipt 96010590473; defer F labels while G forecast open.
 
-Last-updated: 2026-12-17T17:28:38-08:00
+Last-updated: 2026-12-17T17:36:48-08:00
 
 Summary:
-S11: c7a432d1b9e verified, E receipt ccb1fd67415. S7 unchanged; score after label release.
-§10 support: auto split <=304 groups. Every removal is inert for M, even g4/8.
-Only additions active: E 103/128, F 84/111. §§7,10: expected 4/8 lift impossible.
-No cell has >=20 predicted gains by any method. S9.4 cannot pass. Handoff next.
+E primary failed +.05185 [.03273,.06724]. M vs F2 passed −.01193, active −.07584, gains 1/9; off.
+Fp − F0 −.05804 on E post hoc. S13 G confirm Fp − F0 on E-like only, seed 10032.
+eval10: held-g.json methods stock/ext/F0/Fp/F1/F2/F2+GA3/Fp+M/zero, pure frozen composition.
+G freeze by 18:25, no timing by builder. F labels deferred until freeze.
