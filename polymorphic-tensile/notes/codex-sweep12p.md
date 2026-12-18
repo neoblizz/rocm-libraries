@@ -644,3 +644,8 @@ Next: R101–104 ACK. C20 P15 live gate next; B1AB excluded.
 
 Gate 6b388d5bb499: 16 pairs admitted in 13 batches; 8 PCI witnesses. No timed slots.
 Next: P15 C20 gate verified; price with the frozen Equality adapter.
+
+## P15 freeze · 08:42:53 PST
+
+P1 freeze 7d5886cf8b0e, prices 72242ef1ff6d; 3 gain calls, 0 GA3 addition bills. Not yet timed.
+Next: P15 timing at D13; no filler.
