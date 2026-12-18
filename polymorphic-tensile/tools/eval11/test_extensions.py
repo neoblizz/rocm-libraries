@@ -58,3 +58,14 @@ def test_joint_wave_requires_both_new_proof_ledgers(tmp_path):
     assert [blind.binary(panel).name for panel in extensions.WAVE.values()] == ['abi1', 'abi2v', 'abi2i']
     with pytest.raises(ValueError, match='no typed'):
         blind.binary('unregistered')
+
+
+@pytest.mark.parametrize(('field', 'wrong'), [('gradient', 'A'), ('bias_workspace', 64), ('bias_bytes', 256),
+                                             ('natural', 2), ('ga', 3), ('out', 'f16')])
+def test_d18_both_outputs_required(field, wrong):
+    row = dict(ga=2, natural=1, parts=2, out='bf16', gradient='B', release='GradB', bias_bytes=64,
+               bias_workspace=256, cell=dict(N=32, batch=1, dtype='bf16', dtypeB='bf16'))
+    extensions.gradient_contract([row])
+    assert blind.binary('L7').name == 'abi2g'
+    with pytest.raises(ValueError, match='D18'):
+        extensions.gradient_contract([row, dict(row, **{field: wrong})])

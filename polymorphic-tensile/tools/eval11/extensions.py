@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.extensions COVER_COMMIT [--l4 | --extension x2v|x2i] [--preview | --write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.extensions COVER_COMMIT [--l4 | --extension x2v|x2i|x2g] [--preview | --write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -27,7 +27,11 @@ LIMIT = 2000
 BRANCH = 'origin/pt/codex-cover11'
 PRIOR = 'cd3f096fb2b'
 WAVE = {'x1': 'L4', 'x2v': 'L5', 'x2i': 'L6'}
+EXTENSIONS = {**WAVE, 'x2g': 'L7'}
 SECONDARY = 'e5dd3c8d66456fb98c03d527994c800cb6c139de'
+GRADIENT = 'c9ac5a9fdf8fba8ab39114cff83ca56fcefa7115'
+GRADIENT_PRICE = 'd90d1e612caa13cf11b6d270876f003536d1dde2'
+GRADIENT_SEED = 11017
 
 
 @lru_cache(maxsize=1)
@@ -141,13 +145,19 @@ def closure(interface, sets, predecessors=()):
     prior, a_digest = registry.plan('A', PRIOR)
     registry.include(blocked, prior['rows'])
     previous = {}
+    graduated = 'x2g' in sets
     for group in predecessors:
-        panel_frame, panel_digest = registry.plan(group, 'HEAD' if group == 'L3' else None)
+        panel_frame, panel_digest = registry.plan(group, 'HEAD' if graduated or group == 'L3' else None)
         previous[group] = dict(plan=panel_digest)
-        if group == 'L3':
+        if graduated or group == 'L3':
             gate_raw = verified(registry.path(group, 'gate.json'), 'HEAD')
             require(parse(gate_raw)['rows'].keys() == {row['id'] for row in panel_frame['rows']}, 'ungated prior panel')
             previous[group]['gate'] = sha(gate_raw)
+            if graduated:
+                earlier = panel_frame['history']
+                require(earlier['proof_ledger_sha256'] == sets[panel_frame.get('extension', 'x1')].signature
+                        and (group == 'L3' or earlier['proof_ledgers'] == {name: sets[name].signature for name in WAVE}),
+                        'changed proof boundary between L3–6 and L7')
         else:
             require(panel_frame['cover_revision'] == interface.revision and panel_frame['history']['proof_ledgers'] ==
                     {name: proofs.signature for name, proofs in sets.items()}, 'mixed registration wave')
@@ -229,11 +239,11 @@ def choose(options, limit):
     return first + library.next_incumbents(rest, first, limit - len(first))
 
 
-def l4_prerequisites():
+def l4_prerequisites(gradient=False):
     from eval11 import calibration, release
 
     labels = {}
-    for group in ('A', 'L3'):
+    for group in (('A', 'L3', *WAVE.values()) if gradient else ('A', 'L3')):
         file = registry.path(group, 'labels.jsonl')
         require(file.is_file(), 'D13: no L4 before both label releases')
         digest = sha(verified(file, release.OWN))
@@ -244,13 +254,33 @@ def l4_prerequisites():
     return dict(**calibration.definition(forecast), labels_sha256=labels)
 
 
+def gradient_contract(rows):
+    require(rows and all(row['release'] == 'GradB' and row['gradient'] == 'B'
+            and (row['ga'], row['natural'], row['parts'], row['cell']['batch']) == (2, 1, 2, 1)
+            and row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'bf16'
+            and row['bias_workspace'] == 8 * row['cell']['N'] and row['bias_bytes'] == 2 * row['cell']['N']
+            for row in rows), 'D18: not a typed B-gradient addition')
+
+
 def draw(revision, *, preview=False, extension=None):
-    group = WAVE[extension] if extension else 'L3'
+    group = EXTENSIONS[extension] if extension else 'L3'
     seed = SEED + int(group[1:]) - 3
-    prerequisite = l4_prerequisites() if extension else None
+    gradient = group == 'L7'
+    prerequisite = l4_prerequisites(gradient) if extension else None
     interface = api(revision)
-    sets = proof_sets(interface, WAVE if extension else ['x1'], preview and not extension)
+    ledgers = EXTENSIONS if gradient else WAVE
+    sets = proof_sets(interface, ledgers if extension else ['x1'], preview and not extension)
     target = sets[extension or 'x1']
+    if gradient:
+        from eval10.timed import blob
+
+        require(revision == GRADIENT and target.ready == {'GradB'} and len(target.rows) == 2
+                and target.signature == '6a3a7ca35a710260d9cb22f6046f6d164a801f2c7fa416180e884138f7d9bbee',
+                'D18: require both compound proofs from C39')
+        gradient_contract(target.rows)
+        git('merge-base', '--is-ancestor', GRADIENT_PRICE, BRANCH)
+        prerequisite.update(gradient_definition=GRADIENT_PRICE, gradient_sha256=sha(blob(
+            GRADIENT_PRICE, 'polymorphic-tensile/tools/cover11/gradient.py')))
     predecessors = ['L' + str(index) for index in range(3, int(group[1:]))]
     blocked, history = closure(interface, sets, predecessors)
     history['proof_ledger_sha256'] = target.signature
@@ -320,6 +350,13 @@ def draw(revision, *, preview=False, extension=None):
         frame.update(calibration=control, primary=dict(seed=11004, draws=10000, GA3=[control['primary'], 'F0']))
         frame['secondary'].extend(['GA3: Fp vs zero', 'GA3: Fp-reuse vs F0', 'GA3: Fp8 vs Fp-reuse',
                                    'GA2 by direction: Fp8 vs F0 and Fp-reuse vs F0'])
+    if gradient:
+        gradient_contract(rows)
+        require(frame['abi'] == 'abi2g' and len(files) == 1, 'unexpected gradient release')
+        frame.update(primary=dict(seed=GRADIENT_SEED, draws=10000, GA2=['F2+GA3', 'Fp']),
+                     secondary=['GA2: F2+GA3 minus F0', 'GA2: F2+GA3 minus zero', 'all methods vs zero',
+                                'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class'],
+                     outputs=['D', 'dBias(B)'], oracle='C37: both outputs mandatory for every pattern and arm')
     return frame, kernels, screen
 
 
@@ -328,7 +365,7 @@ if __name__ == '__main__':
     parser.add_argument('revision')
     cohort = parser.add_mutually_exclusive_group()
     cohort.add_argument('--l4', dest='extension', action='store_const', const='x1')
-    cohort.add_argument('--extension', choices=('x2v', 'x2i'))
+    cohort.add_argument('--extension', choices=('x2v', 'x2i', 'x2g'))
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--write', action='store_true')
     action.add_argument('--preview', action='store_true')

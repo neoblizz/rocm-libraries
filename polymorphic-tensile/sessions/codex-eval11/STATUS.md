@@ -42,18 +42,19 @@ Done:
 - E29 pushed b05982c6137. E30 GF command, adapter checks and per-chunk ledger. 95 masked tests and Ruff clean.
 - E31 GF registration prepared at b85c83d091a. 229 bodies, 10 files, 687 invocations. Both six-identity scans empty.
 - S12 acknowledged, including E29 verification, D18 L7 approval and local stop condition. E32 GF 2c607a49e9f and BIND.
+- E33 GF gate a7948f447f5f. 216 sealed + 12 identical untimed rechecks + 1. D18 controls, 107 masked tests and Ruff clean.
 
 Next:
-- Gate GF under gpu-lock. Prepare L7 X2g with all four proof ledgers. P7 on both. W conditional.
+- Register L7 X2g with all four proof ledgers, blind gate on 4–5. Verify GF freeze and E27 protocol. W conditional.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:01:32-08:00
+Last-updated: 2026-12-17T22:13:21-08:00
 
 Summary:
-S12 acknowledged. P7 OPEN GF add11 at 2c607a49e9f, by 22:45:13 PST. This is BIND.
-GF ST map 46d095358bab, jobs f85423475312. F0 vs zero. STU gate, short local locks, stop marker monitored.
-D18 L7 approved. GA2 BF16 GradB additions, draw 9421107, bootstrap 11017. F2+GA3 vs Fp.
-No GF timing yet. No L7 registration yet. Both forecasts required before disclosure if overlapping.
+S12 current. GF gate a7948f447f5f, zero timing slots, all 229 STU checked. See E33 for interrupted gate.
+GF peer 81712203437 pushed 22:02:59 PST. E27 evaluator receipt required before timing.
+D18 L7 X2g next. Draw 9421107, bootstrap 11017, F2+GA3 vs Fp. P7 applies to both panels.
+W1 proposal seen; local locks short, stop marker monitored. No local counters.

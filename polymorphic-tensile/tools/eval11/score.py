@@ -111,6 +111,10 @@ def evaluate(frame, labels):
         if key in ('GA2', 'GA3'):
             primary[key] = score.contrast_test(groups[key], *contrast, seed,
                                                 comparisons=summaries.get(key, {}).get('comparisons'))
+    if group == 'L7':
+        require(set(cells) == {'GA2/g1'} and set(primary) == {'GA2'}, 'D18: unexpected direction or mode')
+        for key in ('GA2/g>1', 'GA3/g1', 'GA3/g>1'):
+            cells[key] = []
     return dict(schema='eval11/scores/1', panel=group, seed=seed, draws=10000, primary=primary,
                 population=describe(labels, seed, rank=True), summaries=summaries,
                 cells={key: describe(rows, seed, exact=True, rank=True) for key, rows in cells.items()},

@@ -114,6 +114,7 @@ def project(frame, plan_sha, packets_sha, documents, binding):
     prices = {case: {} for case in cases}
     packets, endpoints = {}, {}
     local = frame['cohort'] == 'GF'
+    gradient = frame['cohort'] == 'L7'
     baseline = {'F0', 'zero'} if local else set(BASELINE)
     if local:
         require(frame['forecasts'] == {ADD: 'all'} and frame['primary']['GA2'] == ['F0', 'zero']
@@ -122,6 +123,11 @@ def project(frame, plan_sha, packets_sha, documents, binding):
     if frame.get('cohort') == 'L4':
         require(frame['primary']['GA3'] == ['Fp8', 'F0'], 'D16: wrong L4 primary')
         baseline.update(('Fp-reuse', 'Fp8'))
+    if gradient:
+        require(frame['primary'] == dict(GA2=['F2+GA3', 'Fp'], seed=11017, draws=10000)
+                and frame['forecasts'] == {COVER: 'all'} and frame['abi'] == 'abi2g'
+                and frame['outputs'] == ['D', 'dBias(B)'] and frame['seed'] == 9421107,
+                'D18: wrong L7 contract')
     for owner, scope in frame['forecasts'].items():
         document = documents[owner]
         require(document['cohort'] == frame['cohort'] and document['plan_sha256'] == plan_sha
@@ -130,7 +136,7 @@ def project(frame, plan_sha, packets_sha, documents, binding):
         methods = document['methods']
         if local:
             require(methods == ['F0', 'zero'], 'GF accepts only native F0 and zero')
-        if frame['cohort'] in ('L5', 'L6'):
+        if frame['cohort'] in ('L5', 'L6', 'L7'):
             require(owner == COVER and set(methods) == set(BASELINE), 'no pressure transfer or PA on X2')
         required = baseline.copy() if scope == 'all' else set()
         if owner == ADD and not local:
@@ -144,6 +150,12 @@ def project(frame, plan_sha, packets_sha, documents, binding):
         for case in expected:
             row, item = cases[case], document['rows'][case]
             vector = check_identity(row, item, methods)
+            if gradient:
+                require((row['ga'], row['natural'], row['parts']) == (2, 1, 2) and row['gradient'] == 'B'
+                        and row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'bf16'
+                        and item['native_fallback'] == 'different_helper' and all(
+                        values[methods.index('F2')] == values[methods.index('Fp')] <= values[methods.index('F2+GA3')]
+                        for values in item['cycles'].values()), 'D18: wrong BF16 protected native endpoint')
             require(packets.setdefault(case, item['packets_sha256']) == item['packets_sha256'], 'peer packet disagreement')
             for method, before, after in zip(methods[:-1], item['cycles']['S'], item['cycles']['T'], strict=True):
                 require(endpoints.setdefault((case, method), (before, after)) == (before, after), 'peer endpoint disagreement')
@@ -185,6 +197,9 @@ def wave_evidence(frame, document, registration):
     else:
         require('calibration' not in document and document['wrapper']['secondary.py'] == registration['secondary_sha256'],
                 'changed secondary model or transferred calibration')
+    if group == 'L7':
+        require(document['wrapper']['gradient.py'] == frame['prerequisite']['gradient_sha256'] ==
+                registration['gradient_sha256'], 'D18: gradient definition changed')
 
 
 def contract(group, peers, registration, pin=None):
@@ -207,7 +222,7 @@ def contract(group, peers, registration, pin=None):
     registered = chronology(registration)[1]
     require(peers and all(registered <= chronology(peer)[1] for peer in peers.values()), 'forecast before registration')
     documents = {owner: frozen(owner, group, peer) for owner, peer in peers.items()}
-    if group in ('L4', 'L5', 'L6'):
+    if group in ('L4', 'L5', 'L6', 'L7'):
         wave_evidence(frame, documents[COVER], registration)
     prices = project(frame, plan_sha, packet_sha, documents, registration['bound_arms_sha256'])
     methods = [name for name in METHODS if any(name in values for values in prices.values())]
@@ -250,7 +265,7 @@ def edit(receipt, measured=None):
     evidence = [stem + name for name in ('screen.json', 'disjoint.json', 'gate.json', 'packets.tsv', 'release.json')]
     if measured:
         evidence.extend(stem + name for name in ('commitment.json', 'trace.json', 'score.json'))
-    return dict(schema='eval11/edit/1', architecture='gfx942', panel=stem + 'plan.json',
+    record = dict(schema='eval11/edit/1', architecture='gfx942', panel=stem + 'plan.json',
                 regime=f'{group}: static incumbent, 304 CUs, 750 W, strict USO1 on both arms; GA2 post or GA3 inline',
                 nodes=['USO', 'GlobalSplitU', 'SummationSplit', 'WORKSPACE', 'GRID_FILL', 'REDUCTION_TRAFFIC',
                        'EXTRA_LAUNCH', 'TIME'], structural_changes=[],
@@ -266,6 +281,13 @@ def edit(receipt, measured=None):
                 measured_delta=measured, evidence=evidence + ['notes/codex-eval11.md'],
                 recovery=dict(cost='S/T workspace and helper launches in serialized packets',
                               decision='Report S9.4 only. No substitution, tuning or dispatch change.'))
+    if group == 'L7':
+        record.update(regime='L7: gfx942 BF16 NT GA2 gradient from B, 304 CUs, 750 W, batch 1, both outputs checked',
+                      ops=dict(gsu_strict='Force GSU 1 to 2 on the same USO1 incumbent including native PostGSU.'))
+        record['nodes'].append('BIAS_GRADIENT_B')
+        record['edges'].append('req:BIAS_GRADIENT_B->WORKSPACE')
+        record['recovery']['cost'] = 'Two padded FP32 tile planes + 8*N bias scratch bytes. Bias cost not separately priced.'
+    return record
 
 
 def issue(group, pairs):
@@ -282,13 +304,20 @@ def issue(group, pairs):
         control = gate.read(path(group, 'plan.json'))['calibration']
         registration['calibration_witness'] = calibration.check_at_issue(control, registration)
     peers = {owner: observe(owner, group, revision) for owner, revision in roles.items()}
-    if group in ('L5', 'L6'):
+    if group in ('L5', 'L6', 'L7'):
         from eval11.extensions import SECONDARY
 
         definition = 'polymorphic-tensile/tools/cover11/secondary.py'
         expected = blob(SECONDARY, definition)
         require(blob(peers[COVER]['revision'], definition) == expected, 'X2 implementation changed')
         registration['secondary_sha256'] = sha(expected)
+    if group == 'L7':
+        from eval11.extensions import GRADIENT_PRICE
+
+        definition = 'polymorphic-tensile/tools/cover11/gradient.py'
+        expected = blob(GRADIENT_PRICE, definition)
+        require(blob(peers[COVER]['revision'], definition) == expected, 'D18 gradient implementation changed')
+        registration['gradient_sha256'] = sha(expected)
     if group == 'L3':
         from eval11 import calibration
 

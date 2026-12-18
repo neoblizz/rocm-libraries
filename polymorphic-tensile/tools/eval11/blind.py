@@ -14,7 +14,7 @@ GPUS = [4, 5]
 OWN = 'origin/pt/codex-eval11'
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 OUT = ROOT / 'graph/eval11'
-PROBES = {'L3': 'abi1', 'L4': 'abi1', 'L5': 'abi2v', 'L6': 'abi2i'}
+PROBES = {'L3': 'abi1', 'L4': 'abi1', 'L5': 'abi2v', 'L6': 'abi2i', 'L7': 'abi2g'}
 
 
 def path(group, artifact):

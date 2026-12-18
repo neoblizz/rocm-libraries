@@ -1155,3 +1155,30 @@ E9 HOLD on all eight, registration +45 min for cover11 alone. E9
 artifacts and deadline. Four proof ledgers, all earlier MI300X
 registrations in the closure. Overlapping GF and L7 windows allowed
 under S12, but no labels released until **both** freezes if both open.
+
+## E33. GF admission and D18 safeguards [untimed]
+
+E27 gate at `59816f18632`. The first attempt stopped after writing
+12 receipts in chunk 19 but before its closing device check and ledger
+entry. Cause unknown. `graph/eval11/gf-interruption.json:unsealed`
+retains these checks separately. Preserved the original private files,
+verified the sealed prefix (216 cases, 18 locks) and its ledger, then
+resumed **only the untimed gate** from that boundary at the same pin.
+The 12 repeated checks matched every field except timestamps, including
+raw hashes. One final case. No missing case or timed call.
+
+`tools/eval11/local_run.py:previous,collect,verify` replayed all 229
+STU records, 2,748 arm × pattern checks, 20 locks (median 11.82 s,
+maximum 13.76 s). `graph/eval11/gf-gate.json` SHA-256
+`a7948f447f5fe2308834e568346e7929b502157fb9db6a200e9cefb66e4b126d`.
+SMI returned no utilization reading under WSL; DXG and workload checks
+are mandatory, not estimates of Windows utilization. Add11 published
+`81712203437:graph/add11/gf-prices.json` at 22:02:59 PST, within E32's
+window. E27 independent receipt still required.
+
+**D18.** `tools/eval11/extensions.py:gradient_contract,closure,draw`
+checks the C39 exclusion ledger, prior gates, alias sets, native bias
+and scratch sizes. `tools/eval11/release.py:project,wave_evidence,issue`
+requires the two-output contract, C40 definition and native-helper
+fallback; `tools/eval11/score.py:evaluate` separates absent cells.
+107 masked evaluator tests, Ruff clean. E32 command at this push.

@@ -66,6 +66,36 @@ def test_gf_only_accepts_two_methods_on_every_auto_incumbent(change):
         release.project(frame, 'plan', 'stream', documents, BINDING)
 
 
+@pytest.mark.parametrize('change', ['seed', 'post', 'pressure', 'outputs', 'helper'])
+def test_d18_uses_bf16_pressure_but_not_replacement_post(change):
+    frame, documents = sample()
+    frame.update(cohort='L7', forecasts={release.COVER: 'all'}, primary=dict(GA2=['F2+GA3', 'Fp'], seed=11017, draws=10000),
+                 abi='abi2g', outputs=['D', 'dBias(B)'], seed=9421107)
+    del documents[release.ADD]
+    document = documents[release.COVER]
+    document['cohort'] = 'L7'
+    for row in frame['rows']:
+        row.update(ga=2, natural=1, parts=2, gradient='B', cell=dict(dtype='bf16', dtypeB='bf16'), out='bf16')
+        item = document['rows'][row['id']]
+        item.update(ga=2, natural=1, parts=2, native_fallback='different_helper')
+        item['cycles']['T'] = [101, 102, 102, 104]
+        item['delta_pct']['gsu_strict']['edit'] = [100 * (value / 100 - 1) for value in item['cycles']['T']] + [0.]
+    result = release.project(frame, 'plan', 'stream', documents, BINDING)
+    assert result['a']['F0'] != result['a']['Fp'] == result['a']['F2']
+    if change == 'seed':
+        frame['primary']['seed'] = 11007
+    elif change == 'outputs':
+        frame['outputs'].pop()
+    elif change == 'helper':
+        item['native_fallback'] = None
+    else:
+        index = 1 if change == 'pressure' else 2
+        item['cycles']['T'][index] = 101
+        item['delta_pct']['gsu_strict']['edit'][index] = 100 * (1.01 - 1)
+    with pytest.raises(ValueError, match='D18'):
+        release.project(frame, 'plan', 'stream', documents, BINDING)
+
+
 @pytest.mark.parametrize(('group', 'dtype'), [('L5', 'fp8'), ('L6', 'i8')])
 def test_x2_no_transferred_pressure(group, dtype):
     frame, documents = sample()
