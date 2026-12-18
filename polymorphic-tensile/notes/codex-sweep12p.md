@@ -710,3 +710,8 @@ Next: P16 B3 gate; P1 F0 descriptive singleton forecast next.
 
 P1 freeze 63c8b588c197, prices 3328b7a2a72d; 0 gain calls, 0 GA3 addition bills. Not yet timed.
 Next: P16 one first, one repeat; descriptive point only after D13.
+
+## P16 seal · 08:57:24 PST
+
+Timing 01c8f4093bc4, canonical label SHA-256 4f364784ecbea1771f259da383707aa07e3d685663f834955e4e5620a4c0a8cb. No disclosure.
+Next: Commit singleton label hash before disclosure.
