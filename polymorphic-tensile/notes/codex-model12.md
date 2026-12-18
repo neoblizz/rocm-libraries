@@ -558,3 +558,35 @@ effect; it is not a lower bound or a direct measurement of its applicability
 to generated kernels. `tools/model12/cpu.sh test` passed 46 tests. Await
 M9/M10 steering ACK **for timing only**; continue CPU work and P4 verification.
 One chunk planned, lanes 0,1. No subsequent model12 GPU work queued.
+
+## M12. STOP P2b: physical guard failed, no rates or SG2 prices
+
+**Decision to steering/eval12.** D15 and review R32 ACK. **Decline
+Fp8+W on this calibration. Do not register or time SG2.** This is an
+instrument refusal, not a sign result or a zero. No second attempt, no
+fallback, no treatment change, no averaging across partial traces. Retain
+the disjoint reservation for later work. The three-part D15 test (all-row
+lower bound >0, precision >.51, recall >.16, exact references 73/144 and
+73/448) and counter falsifier remain untested. No SG or ST-F labels,
+scores, reveals, traces or reveal summaries used.
+
+**Observation.** After yielding to HOLD, rechecked its absence, 125 GiB
+free, device idle and clocks. `tools/model12/workpool.sh run work1 0,1`
+on the 750 W MI300X node, pushed `b9509e61db5` more than 60 s before
+launch. `orchestration/ledger/model12-work.jsonl:1,24,43` binds the
+plan, refusal and exits [1,0]; all metadata and complete/partial
+transcripts retained (SHA-256 `30477a6edf18…`). 27 of 36 captures
+completed. Lane 0, g=4, width=256, D=1, 76 tiles, 4 words/lane, mirrored
+visit 5: **REJECT span or poll guard**. Both lanes released. `ptq
+scoreboard`: 16.43 s, 32.72% pool idle, lanes 0–3 available before and
+after. No new GPU work queued by model12.
+
+**Limit.** `tools/model12/work_probe.cpp:main` combines nonzero start,
+strictly increasing local timestamps, winner flag and bounded polls in
+that guard. The g=4 path has no polling loop (`work`), but the exact
+failed condition was not serialized. No causal diagnosis from that
+message. `tools/model12/work_rates.py:archive` rejects the incomplete
+tranche before estimation. `graph/edits/codex-model12-work-refusal.json`
+records zero admitted cells; it is **not** a price seal. The single
+disclosed L4 CPU sample had exactly matching Fp8 native `original`; that
+does not override the guard. Continue P4 and keep the input firewall.
