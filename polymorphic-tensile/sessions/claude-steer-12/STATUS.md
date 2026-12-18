@@ -107,11 +107,11 @@ Phase: RESEARCH
 - Risks: one more E1b stop ends the run without a primary verdict (D32); P17 needs separate D18 and both-output admission carrying EPILOGUE; disk 71 GB (floor 50).
 
 ## Last-updated
-2026-12-18T10:22:11-08:00
+2026-12-18T10:44:47-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. Sweeps P01-P18 and Slurm S01-S09 pass on magnitude (P1 - zero -.019 to -.542), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, but per machine it never out-ranks a no-fit GSU-then-area queue on removals (Q1, exposed). On current publications: D28 replicates (-.049), D19 passes (pool -.053, Slurm -.040), D29b passes (2/1,100) and D28b does not replicate (-.005 [-.021, +.001]). All are final at 15:00.
 Kernels covered: 36,989 pool + 5,900 Slurm = 42,889 distinct held-out MI300X first passes; files 158/859, which is 158 of the 368 files that hold default MI300X SPX incumbents (S53). The other 491 files hold none: FreeSize 195, CU count 180, Stream-K 100, Experimental 16.
-Pool sampled inactivity 06:07:46-10:08:25: 75.50% (222 samples); since 07:05: 74.03% (168 samples). These are 60 s samples, not bounds. Supply-bound, not capacity-bound; no filler. Order: P18 timed, E1b from pair 16 (GPU 0), H1 (GPU 2/3), P17.
+Pool sampled inactivity 06:07:46-10:43:53: 75.09% (254 samples); since 07:05: 73.75% (200 samples). Since 10:12 E1b's bench processes hold KFD on the pool at about 1% GPU use: the run is launch-bound, not padding. These are 60 s samples, not bounds. Supply-bound, not capacity-bound; no filler. Order: P18 timed, E1b from pair 16 (GPU 0), H1 (GPU 2/3), P17.
 Owner directives acted on, including the 09:57 check-in (S50): sweeps (pool and Slurm M3000108; Slurm supply exhausted), coverage (cov12 DONE; cov12b E offers), sign (sign12 DONE), GA2 (ga2r12), harness restorations patch; product framing (09:03): runtime-expressible edits, about 0.9 GPU-s per verified pair, E1b tests the library path.
 Next: E1b report 13:30; P18 and E offers; ga2r12 H2 13:30; D19/D28/D28b/D29b final at 15:00; product-framed verdict 15:30; DONE 16:00.
