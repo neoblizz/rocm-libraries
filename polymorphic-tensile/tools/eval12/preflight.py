@@ -17,12 +17,12 @@ from tcov11 import mixed, preflight
 from xcov11 import wire as native
 
 
-WIRES = dict(x1=typed, x3f=native, x3s=native, x4m=mixed)
+WIRES = dict(x1=typed, x3f=native, x3s=native, x4m=mixed, x4e=mixed)
 
 
 def probe(extension):
     require(Path('/dev/dxg').samefile('/dev/null'), 'mask HIP before D27')
-    if extension == 'x4m':
+    if extension in ('x4m', 'x4e'):
         return preflight.binary('abi4m')
     folder = DATA / ('selector-' + extension)
     source, binary, library = (folder / 'receipt').read_text().splitlines()

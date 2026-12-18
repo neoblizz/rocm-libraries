@@ -4,7 +4,7 @@ from copy import deepcopy
 
 import pytest
 
-from eval12 import ga4, long, score, timed
+from eval12 import fabric, ga4, long, score, timed
 from eval12.history import path
 from graph_origami.evidence import parse
 
@@ -90,3 +90,27 @@ def test_ga4_isolation_and_geometry(change):
         wrong['body'] = None
     with pytest.raises(ValueError):
         ga4.project(row, wrong, job, geometry)
+
+
+@pytest.mark.parametrize('change', ['S', 'T', 'gap', 'elements', 'direction', 'binding'])
+def test_fabric_is_a_one_sided_charge_on_the_same_native_incumbent(change):
+    prices = parse(path('FB', 'prices.json').read_bytes())['rows']
+    row = next(row for row in parse(path('FB', 'plan.json').read_bytes())['rows']
+               if prices[row['id']]['fabric']['gap'] > 0)
+    case = row['id']
+    job = parse(path('FB', 'jobs.json').read_bytes())['jobs'][case]
+    item = prices[case]
+    assert fabric.project(row, item, job)[fabric.ARM] == item['delta_pct'][fabric.ARM]
+    if change in ('S', 'T'):
+        item['cycles'][change][fabric.ARM] += 1
+        before, after = [item['cycles'][arm][fabric.ARM] for arm in 'ST']
+        item['delta_pct'][fabric.ARM] = 100 * (after / before - 1)
+        item['fabric']['delta_cycles'] = after - before
+    elif change in ('gap', 'elements'):
+        item['fabric'][change] += 1
+    elif change == 'direction':
+        row['natural'], row['parts'] = 2, 1
+    else:
+        row['wire'] = 'x1'
+    with pytest.raises(ValueError):
+        fabric.project(row, item, job)

@@ -1,0 +1,30 @@
+{
+  "schema": "fabric12/premise/1",
+  "edit": "gsu_strict",
+  "ops": ["Change GlobalSplitU 1 to 2 on the same protected incumbent", "Measure the sign of the output path left after F2+GA3"],
+  "nodes": ["GlobalSplitU", "GlobalAccumulation", "POSTGSU", "REDUCTION_TRAFFIC", "OUTPUT_EA_REQUESTS", "TIME"],
+  "edges": ["perf:REDUCTION_TRAFFIC->OUTPUT_EA_REQUESTS", "perf:POSTGSU->OUTPUT_EA_REQUESTS", "perf:OUTPUT_EA_REQUESTS->TIME"],
+  "structural_changes": [],
+  "regime": "Revealed MI300X 750 W T19 GA2 additions only; strict USO, batch 1, static grid. L8A is the premise gate.",
+  "predicted_delta": {
+    "path": "GSU -> main partial stores and separate post -> EA outside main reads -> signed log T/S residual against F2+GA3",
+    "contrast": "Within each R visit: main W(T)-W(S) + Tp R+W. Per-body median of six, normalized per million padded operations.",
+    "claim": "Median Q and Spearman rho both positive with positive lower bounds. No magnitude inferred from these exposed bodies."
+  },
+  "measured_delta": {
+    "sign": "positive on native Float",
+    "panel_statistics": "graph/fabric12/sign.json:panels.{L8A,L7A,L9A}.sign",
+    "positive_r_valid": 1982,
+    "r_valid": 1982,
+    "attempted": 2056,
+    "limitations": "Not new timings, calibration, isolated helper effects or evidence of an HBM rate. Neither individual L9 type resolves its rank."
+  },
+  "evidence": {
+    "contract": "d1c3762add5305ecc1e941c192a66026255caab2:polymorphic-tensile/notes/codex-fabric12.md:F0",
+    "acceptance": "035c641922610cd7dc60212f66ebbff2fe378748:polymorphic-tensile/notes/claude-steer-12.md:S5",
+    "replay": "tools/fabric12/cpu.sh sign",
+    "sign_sha256": "bc6c4b173ccba901ad86df42a47760e71186d289fd866464d2ee063d4213b698",
+    "panels": "972265e34ed:polymorphic-tensile/graph/edits/codex-attr11-t19-forecast.json:predicted_delta.{L7A,L8A,L9A}.evidence"
+  },
+  "deployment": false
+}

@@ -1,0 +1,113 @@
+{
+  "acquisition": {
+    "commands": [
+      "tools/fabric12/pool.sh stage",
+      "tools/fabric12/pool.sh run 24",
+      "tools/fabric12/pool.sh run 22"
+    ],
+    "counts": "6 ST/TS blocks, fifth call of five each. All six required, reject wrong waves or geometry.",
+    "events": "12 STTS/TSST blocks, each slot 8 warm and 48 hot; median paired mean(T)-mean(S) in us",
+    "gate": "all S, T and both planes exact before timing; 256 threads, four contiguous elements per thread",
+    "lanes": [
+      2,
+      3
+    ],
+    "metrics": [
+      "SQ_WAVES_sum",
+      "TCC_EA0_RDREQ_sum",
+      "TCC_EA0_WRREQ_sum"
+    ],
+    "order": [
+      24,
+      22
+    ],
+    "rate": "(2100*median(paired us)-3520) / median(T.W-S.W+Tp.W+Tp.R) on 2^24 only; require positive service and request medians. 2^22 is transfer only.",
+    "same_lane": true,
+    "width_rule": "Only 2^24. If median paired Q != nominal (no tolerance), replace 64 and 128 with 8N/median(T.W-S.W+Tp.W) and 8N/median(Tp.R), respectively. No substitution on failure."
+  },
+  "assembly_ops": [
+    "global_store_dwordx4",
+    "global_load_dwordx4",
+    "global_load_dwordx4",
+    "v_pk_add_f32",
+    "v_pk_add_f32",
+    "global_store_dwordx4"
+  ],
+  "assembly_sha256": "2dabee2705433c5ece81cf290ee9fca495db43bba9df56b9ffae7b3a4709f843",
+  "binary_sha256": "80e19ee0abd09ba588f191184cb74ab8b4811049cccc11d6fab6371779cb3e5b",
+  "compiler": [
+    "/opt/rocm/bin/hipcc",
+    "-O3",
+    "-std=c++17",
+    "-x",
+    "hip",
+    "--offload-arch=gfx942"
+  ],
+  "deployment": false,
+  "edges": [
+    "perf:REDUCTION_TRAFFIC->OUTPUT_EA_REQUESTS",
+    "perf:POSTGSU->OUTPUT_EA_REQUESTS",
+    "perf:OUTPUT_EA_REQUESTS->TIME"
+  ],
+  "evidence": {
+    "contract": "notes/codex-fabric12.md:F0,F1",
+    "origami": "596d61bbfae:shared/origami/include/origami/heuristics.hpp:POSTGSU_KERNEL_LAUNCH_OVERHEAD",
+    "phase12_label_inputs": [],
+    "premise": "7ece29dd770fa43fb71c04b8001b8681543e5994",
+    "sign_sha256": "bc6c4b173ccba901ad86df42a47760e71186d289fd866464d2ee063d4213b698",
+    "stream_sha256": "8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "REDUCTION_TRAFFIC",
+    "POSTGSU",
+    "OUTPUT_EA_REQUESTS",
+    "TIME"
+  ],
+  "ops": [
+    "Replace one direct FP32 store by a two-plane producer and a dependent vector-four consumer"
+  ],
+  "predicted_delta": {
+    "cycles_per_us": 2100,
+    "launch_cycles": 3520,
+    "path": "Two planes -> coalesced requests outside main reads -> joint service + one launch",
+    "prior": "16N / bandwidth + launch; stream.json largest independent control; prior only, not a price input",
+    "reference_bytes_per_us": 3733587.2110476224,
+    "sizes": {
+      "16777216": {
+        "delta_us": 73.5736555215238,
+        "groups": [
+          16384,
+          32768,
+          16384
+        ],
+        "outside_requests": 3145728
+      },
+      "4194304": {
+        "delta_us": 19.65055673752381,
+        "groups": [
+          4096,
+          8192,
+          4096
+        ],
+        "outside_requests": 786432
+      }
+    }
+  },
+  "regime": "Independent gfx942 304 CU 750 W synthetic, no GEMM or library kernels",
+  "schema": "fabric12/synthetic/1",
+  "staged": {
+    "orchestration/bin/ptpool": "1aee9e4f9d4ab72f2618f5a885c2cbce6c46bb0329bdae9ba468bafd8ca87c88",
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/fabric12/calibrate.py": "d42f8fe8bf032e961378cc7d79a4d8f9e7ad3512378395cefc2c0a547fa08685",
+    "tools/fabric12/chain.cpp": "51c092b3a102833ac5435eba62c52843d2cbdeec33bac29f4a16a9b46cbc57f8",
+    "tools/fabric12/control.py": "736bd984f4b45dafa6e38c46ed7473ca11b4366b15438f510ac22afc887ba14d",
+    "tools/fabric12/edge.py": "997cb878b20c24f691b08759a741a03896d408c5a0f1d1ab0907068fc8c339e2",
+    "tools/fabric12/pool.sh": "46c3fb432242607827a196f080aed900276e3a2f6d0617fc9ee35cfbeb1a5726",
+    "tools/fabric12/probe.py": "b5d989cd797afe71f9478958c6564c3b078bf8da4adfdacef4d3869358d0cb51",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+  },
+  "structural_changes": []
+}
