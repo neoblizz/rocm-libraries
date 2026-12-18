@@ -65,8 +65,17 @@
         "contrast": null,
         "source": "graph/burst11/w-sq-audit.json",
         "sha256": "cc6c57cc28884fe5908c773bc66bb35fd45fa01dddea2b7815fab08a58610e2b"
+      },
+      "size": {
+        "job": "68906367",
+        "metrics": ["GL2C_EA_RDREQ_32B", "GL2C_EA_RDREQ_64B", "GL2C_EA_RDREQ_128B"],
+        "dispatches": 6080,
+        "status": "refused: all three raw events silent in all eight processes",
+        "contrast": null,
+        "source": "graph/burst11/w-size-audit.json",
+        "sha256": "998a45bdfbcf3b3e618e5cd3f0cd4f20a729e7a768a939e74d5dcebd5fe9d193"
       }
     }
   },
-  "evidence": ["graph/burst11/w-gate.json", "graph/burst11/w-timed.json", "graph/burst11/d25-timed.json", "graph/burst11/w-counter-r48.json", "graph/burst11/w-counter-d21c.json", "graph/burst11/w-ea2.json", "notes/codex-burst11.md:B7,B11,B24-B26,B39,B41-B42,B45-B46"]
+  "evidence": ["graph/burst11/w-gate.json", "graph/burst11/w-timed.json", "graph/burst11/d25-timed.json", "graph/burst11/w-counter-r48.json", "graph/burst11/w-counter-d21c.json", "graph/burst11/w-ea2.json", "notes/codex-burst11.md:B7,B11,B24-B26,B39,B41-B42,B45-B47"]
 }

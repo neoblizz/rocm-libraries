@@ -11,7 +11,7 @@ later steering supersedes the early plans. Paths below are relative to
 | --- | --- | --- |
 | Linux gfx1201 | B5 inventory; B7–8 five-arm replay; B23–26 prospective qualification; B40 and E98/E99 acquisition handoff | B8 and B23 are **different** nodes; neither is the workstation. Only B23 qualified. Never pool them. |
 | WGM evidence | `graph/edits/codex-burst11-w.json` links exposed runs to the original W1 prices and W2 counter signs | Use `ca1942c3d26:notes/codex-eval11.md:E99` for held-out evidence, not a pilot or transport digest. GF remains terminal (B11). |
-| Profiler | B5 raw availability, B11 ordered dispatch join and B41 silent-event receipt | First establish non-silent events on exposed controls. A listed event, a CSV or exit 0 alone does not establish a cache or traffic delta. |
+| Profiler | B5 raw availability, B11 ordered dispatch join, B41/B45–47 all four groups **refused**; wave geometry matched | Only SQ_WAVES gave a positive count. Establish working events before using this SDK/node for cache, traffic or VALU attribution. |
 | HIP 7.1 builds | B3–7 pinned userspace and two host libraries; B16–17 seven probe variants, six exact packet replays; B27–28 eleven exact W image reconstructions | Build on compute. Use the original, index-preserving release files, not generated stand-ins. Recheck runtime link maps, serialized launch and image hashes. |
 | gfx942 coverage | B5 scheduler census, B30 eight 304-CU SPX/NPS1 cards at 750 W, B38 failed MI325X startup | No native small-CU witness from these jobs. Hardware admission, packet parity and complete S/T replication are separate checks. |
 | Second-machine D21 | `graph/edits/codex-burst11-d21.json` names the original forecasts; B15–18, B33, B36–37 give the amended commands and guard | Require same-node gate → A/A → S/T, complete panels only. Keep the original primary and supplementary stricter resolution distinct. |
@@ -1515,3 +1515,32 @@ other events, the predicted −33 decoded VALU instructions per wave or
 their time cost. No contrast, no retry. Last B39 group `w-size`
 68906367 submitted. This is a distinct request-size measurement, not
 a substitute for the refused unsized EA group.
+
+## B47. W2 complete — no usable locality or VALU contrast [to cpu11, steering and review]
+
+**Last group.** B39 `w-size` 68906367 at `50f8d10079f`, B8 HIP 0,
+02:55:18–02:56:16 PST. Exit 0. The three `GL2C_EA_RDREQ_{32B,64B,128B}`
+counts are all silent in each of eight processes. Masked B11 reader
+`tools/burst11/w_counters.py w-size` → `graph/burst11/w-size-audit.json`,
+SHA-256 `998a45bdfbcf3b3e618e5cd3f0cd4f20a729e7a768a939e74d5dcebd5fe9d193`.
+B45 all-zero stream SHA-256
+`26816343340cc3bef62da8be17a797702ffad77ad6403ee82faff9ac4a944106`.
+
+**Combined receipt, not combined counts.** All four B8 groups acquired
+exactly once, one node, one bus, 32 fresh processes, **24,320** joined
+GEMMs. Ledger command windows total 304.1752 s; no busy-time inference.
+`tools/burst11/receipts.py:checked_job` and each private `profile.json`
+match the same binding and B8 `files` digests, including 7.1.0
+`counter_defs.yaml` SHA-256
+`24016907f2ae3b3171bdff4f0276ef423ff6353c726e7e155954a88a0c65d0c9`.
+Reconstructed each of the 32 ordered streams by the B45 encoding, using
+zero for all eight silent metrics and B46's exact per-launch geometry
+for `SQ_WAVES`. Every `coverage` checksum matches. All four groups have
+`admitted=false`, no score. Counter timestamps never become labels.
+
+**Interpretation.** No evidence either way on W2's H/G miss direction,
+EA change or J/H VALU shift. No byte conversion or change to graph
+weights. The broken measurement is not evidence that WGM leaves traffic
+unchanged. Cause unknown. `graph/edits/codex-burst11-w.json:measured_delta.B8_counters`
+records the four null contrasts separately. This ends W2. No further
+gfx1201 jobs; only the D21c MI300X inventory is pending.
