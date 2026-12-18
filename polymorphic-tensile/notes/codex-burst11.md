@@ -409,3 +409,30 @@ Every E41 C++ source hash must equal `graph/eval11/*-jobs.json:build`.
 Only compiler/include/library paths adapted. Preserve the add11 counter
 reader probe and control, and the G1 packer/probe, separately. Check
 `ldd -r`, hashes and `cmp` of each E41 packed TSV before any launch.
+
+## B10. R48 guard closure, before counters or D21
+
+**Scope.** Steering 23:27 PST acknowledged. `2015e2c7d14` submitted
+W events (68905259) with B8's pushed freeze before the directive.
+MI325X 68905261 is inventory only. No counter jobs submitted by that
+revision. The unregistered preflight in B6 (`true`, no kernels) is no
+longer a supported command. Use inventory with no command or an explicit
+preregistration, **including** for diagnostic payloads.
+
+**Verified.** `orchestration/bin/ptslurm:submit` now refuses any GPU
+command without `--freeze`. The staged `orchestration/slurm_worker.py:main,execute`
+refuses a missing freeze before inquiry and again at execution. CPU
+commands require both masks even at execution. Nine tests including
+`orchestration/tests/test_slurm.py:test_missing_submission_freeze,test_missing_worker_freeze`
+pass. `tools/burst11/receipts.py:checked_job` independently checks the
+published seal at the recorded commit, time bounds, admission, actual
+worker/command digests and both ptq entries; replayed 68905226. D21
+must export the registered HIP ordinal and its **actual** PCI bus to
+the original probe (`a427478d19f:tools/perfwave9/probe.patch:PT_PERFWAVE_BUS`),
+not copy a physical index from the pool.
+
+**Replacement seal for counters only, no acquisition yet.** B8 command
+with `--freeze graph/burst11/w-counter-r48.json`. `diff -I '"worker_sha256"'
+graph/burst11/w-counter{,-r48}.json` is empty. No case, forecast, order,
+executable, metric, group, reader or node change. Original gate and
+event registrations retained; never re-acquire them.

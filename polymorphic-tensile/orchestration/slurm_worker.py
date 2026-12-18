@@ -164,8 +164,13 @@ def check_freeze(record, prior, raw, tag, command, base):
 
 
 def execute(record, tag, command):
-    if not Path('freeze.json').exists():
+    if record['cpu_only']:
+        if (os.getenv('PT_CPU_ONLY') != '1' or os.getenv('HIP_VISIBLE_DEVICES') != '-1'
+                or os.getenv('ROCR_VISIBLE_DEVICES') != ''):
+            raise ValueError('unmasked CPU command')
         return subprocess.run(command).returncode
+    if not Path('freeze.json').is_file():
+        raise ValueError('GPU command requires a freeze')
     prior = json.loads(Path('prior.json').read_bytes())
     selected = check_freeze(record, prior, Path('freeze.json').read_bytes(), tag, command, Path.cwd().parents[1])
     event = dict(**prior, job=record['id'], gpu=','.join(selected), meta=record['cards'],
@@ -224,6 +229,8 @@ def main(device, tag, *command):
             if not command or os.getenv('HIP_VISIBLE_DEVICES') != '-1' or os.getenv('ROCR_VISIBLE_DEVICES') != '':
                 sys.exit('CPU-only job needs a masked command')
         else:
+            if command and not Path('freeze.json').is_file():
+                sys.exit('GPU command requires a freeze')
             record.update(inventory(device))
             if not record.get('matches'):
                 sys.exit('busy, missing telemetry or wrong device')

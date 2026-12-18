@@ -17,7 +17,7 @@ WORKER = runpy.run_path(str(ROOT / 'slurm_worker.py'))
 
 def test_submission(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    args = argparse.Namespace(tag='smoke-rdna', device='gfx1201', nogpu=False)
+    args = argparse.Namespace(tag='smoke-rdna', device='gfx1201', nogpu=True)
     script = CLI['submit'](args, ['echo', '$(exit 12)', 'a b', 'one; two'])
     mock = '''sbatch() { printf '%s\\n' "$@" >args; echo '812;extra'; }\n'''
     job = subprocess.check_output(['bash', '-s'], input=mock + script, text=True).strip()
@@ -46,6 +46,28 @@ def test_cpu_submission(monkeypatch):
     script = CLI['submit'](args, ['true'])
     assert 'PT_CPU_ONLY=1' in script and 'HIP_VISIBLE_DEVICES=-1' in script
     assert 'ROCM_PATH="$HOME"/work/sdk/opt/rocm-7.1.0' in script
+
+
+def test_missing_submission_freeze():
+    args = argparse.Namespace(tag='no-freeze', device='gfx1201', nogpu=False, freeze=None)
+    with pytest.raises(ValueError, match='requires --freeze'):
+        CLI['submit'](args, ['true'])
+    assert 'PT_CPU_ONLY=0' in CLI['submit'](args, [])
+
+
+def test_missing_worker_freeze(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv('PT_CPU_ONLY', '0')
+    command = ['touch', 'launched']
+    with pytest.raises(ValueError, match='requires a freeze'):
+        WORKER['execute'](dict(cpu_only=False), 'no-freeze', command)
+    with pytest.raises(ValueError, match='unmasked'):
+        WORKER['execute'](dict(cpu_only=True), 'no-freeze', command)
+    assert not Path('launched').exists()
+    monkeypatch.setenv('PT_CPU_ONLY', '1')
+    monkeypatch.setenv('HIP_VISIBLE_DEVICES', '-1')
+    monkeypatch.setenv('ROCR_VISIBLE_DEVICES', '')
+    assert WORKER['execute'](dict(cpu_only=True), 'masked', command) == 0 and Path('launched').exists()
 
 
 def test_refusals(monkeypatch):

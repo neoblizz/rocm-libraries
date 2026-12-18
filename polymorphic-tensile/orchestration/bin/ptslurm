@@ -5,7 +5,7 @@
 Optional PT_SLURM_PARTITION, PT_SLURM_NODE, PT_SLURM_CPUS and PT_SLURM_GPUS.
 PT_SLURM_ROCM optionally selects a private ROCm directory relative to $HOME.
 One private directory per tag. No command = inventory. Use --nogpu for
-CPU-only bootstrapping and builds. --freeze requires a pushed ptq registration
+CPU-only bootstrapping and builds. Every GPU command requires --freeze with a pushed ptq registration
 with binding, ordinals, files, worker_sha256 and commands[TAG]. No login-node execution of CMD.
 """
 
@@ -80,6 +80,8 @@ def submit(args, command):
           'invalid ROCm directory')
     check(not args.nogpu or command, 'CPU-only jobs require a command')
     frozen = getattr(args, 'freeze', None)
+    check(not command or args.nogpu or frozen, 'GPU command requires --freeze')
+    check(not frozen or (command and not args.nogpu), 'freeze only for a GPU command')
     prelude = registration(frozen, args.tag, args.device, command) if frozen else ''
     argv = shlex.join([*flags, 'batch.sh', args.device, args.tag, *command])
     return f'''set -eu
