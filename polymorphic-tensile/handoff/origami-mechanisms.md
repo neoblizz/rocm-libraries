@@ -264,7 +264,7 @@ through 310 and `l3-labels.jsonl:1` through 2,000 (additions only).
 hashes, comparisons and limits. These are prediction checks, not changes
 to a dispatch policy or demonstrations of bitwise equality across splits.
 
-**Separate gfx1201 transfer: no timing claim.** GF priced only automatic
+**Separate gfx1201 transfer: inconclusive.** GF priced only automatic
 static GA2 incumbents, batch one. F0 supplies the serialized split and
 parallel reduction to the native gfx1201 model (`fixup` only), not the
 MI300X pressure clock or PA. Keep the 32 host scheduling units distinct
@@ -273,9 +273,13 @@ the split itself still needs FP32 partial storage and a post kernel.
 `tools/add11/g1_price.py:endpoint`, `notes/codex-add11.md:A19–22,A26`.
 The untimed 229-body gate passed 2,748 pattern checks, including the
 clone control (`d5665843e91:polymorphic-tensile/graph/eval11/gf-gate.json:records`).
-Timing stopped before the complete repeat set. Never score the prefix
-or infer a benefit from the gate. `notes/codex-add11.md:A29,A32–35`,
-`graph/edits/codex-add11-gf-stop.json:acquisition,replacement_screen`.
+The 229 first passes had a median latency change of +39.203% and median
+absolute clone change of 0.802 percentage points. Eleven unsealed
+repeats were replaced unread under a one-time exception. A final
+interruption left only 168 sealed repeats; missingness may depend on
+duration. **Descriptive only:** no score, transfer claim or retry.
+`522b3e8d7df:polymorphic-tensile/graph/eval11/gf-labels.jsonl:1–229`,
+`notes/codex-add11.md:A29,A32–38`, `graph/edits/codex-add11-gf-result.json:measured_delta`.
 
 ## Original evidence and limits
 

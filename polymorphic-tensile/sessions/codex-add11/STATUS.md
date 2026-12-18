@@ -49,17 +49,19 @@ Done:
 - S17/D23 acknowledged. A36: no concrete outcome-selection channel with unread whole-chunk quarantine. Exactly 169 = 11 + 1 + 157. Keep all 289 sealed; request sealed-only digest. No third attempt. Preliminary history at b522b473667 clean.
 - Eval11 b4ac085c07d confirms 169. Tested per-chunk pin enforcement at both boundaries (138 and 289) and all 458 positions with synthetic slots only. E47 untouched. 66 focused tests and 33 subtests passed; Ruff clean.
 - A37: E51 27c4d3fcb5e metadata and pending order verified against E47. D23 sealed-only hash 5c2c1b21ac02… and 25 ledger entries required. 67 tests / 39 subtests, Ruff clean; masked smoke 35 suites / 973 passed, 155 s.
+- A38: S17/D23, S18/D24 and S19/D25 acknowledged. E53 terminal 40fc06cbd7e; E55 descriptive disclosure 522b3e8d7df. All eight releases checked. Exact replay of 397 sealed records and 229 label rows, 61 null repeats, no scoring or retry. No further held-out workstation timing. Handoff updated.
+- Final masked tests: 70 focused tests / 43 subtests, Ruff clean, smoke 35 suites / 976 passed, 178 s. A38 report SHA-256 33d15e894115… reproduced.
 
 Next:
-- Verify D23 continuation metadata and sealed prefix. Full replay only on authorized completion and P7 disclosure. Final history check.
+- Push A38, verify current base and final history, close the session.
 
 Blockers:
-- No builder blocker. Eval11 alone resumes once under S17. No scoring a prefix.
+- None. GF is terminal by D23 and S19, not a pending evaluation.
 
-Last-updated: 2026-12-17T23:31:53-08:00
+Last-updated: 2026-12-17T23:47:28-08:00
 
 Summary:
-S17/D23 A36: no selection channel identified if quarantine is unread.
-E51 27c4d3fcb5e: 169 processes from repeat 61. A37 checks ready.
-289 sealed + ledger pinned. No third attempt or prefix inference.
-D22 and P7 apply. Smoke 35/973 passed. No timing by builder.
+A38 GF terminal by D23 and S19. No scoring, retry or reuse.
+E55 descriptive disclosure reproduced: 229 firsts, 168 repeats, 61 nulls.
+P1, P3, P4, L3 complete. No product change. Pool lanes released.
+Smoke 35/976, 70 focused tests, 43 subtests, Ruff clean. Final history next.

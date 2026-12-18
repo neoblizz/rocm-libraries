@@ -6,6 +6,14 @@ graph. Positive time delta means slower. S/T are the protected incumbent and
 its forced split edit, **not** two solutions. MI300X for all counters;
 the separate G1 transfer follows the local authorization in S9.
 
+**Decision map.** Use native Fp for the offline protected GA3 edge on
+750 W MI300X, batch one (A3). Keep the native reduction: the proposed
+absolute additions charge failed both panel A primaries (A18); see A10
+for traffic and A23 for the false gain calls. A12–16 and A31 are
+attributions, not new prices. No product default or dispatch change.
+The secondary gfx1201 trial ended without a score (A38). Its first-pass
+measurements do not establish transfer.
+
 ## A1. Scope and replay contract (December 17, 2026 PST)
 
 **Decision.** Follow `notes/claude-steer-10.md:S27–29` and
@@ -1479,3 +1487,62 @@ score, then repeat without `--write`. A further incomplete run cannot
 pass this check. Synthetic three-controller check on all 458 positions
 and 229 joins, 67 focused tests and 39 subtests, Ruff clean; masked
 `ptgate smoke` 35 suites / 973 tests passed in 155 s.
+
+## A38. GF terminal disclosure [descriptive only, no transfer verdict]
+
+**Disposition.** The final repeat pass failed. D23 is exhausted: **no
+score, resolution, sign or gain analysis, further timing or reuse as
+fresh supply**. Do not treat a missing primary as an F0 win, loss or
+tie. `c1770f61af7:notes/claude-steer-11.md:S19` confirms this also
+excludes a Linux rerun. D25 ends held-out workstation timing. No new
+mechanism, patch or enablement rule. The offline MI300X decision in A3
+does not depend on GF.
+
+**Measurement, not prediction accuracy.** E55 at `522b3e8d7df`,
+`graph/eval11/gf-labels.jsonl:1–229`, `graph/eval11/gf-trace.json:records,chunks`.
+Across all **229** protected first passes, the median observed latency
+change was **+39.203%** (T relative to S); median absolute S-vs-clone
+change **0.802 percentage points**. No filtering by repeats. These
+describe the tested automatic GA2 edits only, not their predictability.
+Local RX 9070 XT, gfx1201, ROCm 7.2, 32 host units and 64 analytical
+CUs. HIP clock property 2,520 MHz, **not** a measured clock. No measured
+power cap or busy fraction. `tools/eval11/local_run.py:GPU,locked,dispatch`
+at `27c4d3fcb5e`; E27 command `PYTHONPATH=tools python3 -B -m eval11.local_run measure`
+run by the evaluator under short local locks, original `1d425e1e136`,
+S15 `120009d86b3`, final D23 `27c4d3fcb5e`. The **34 sealed locks**
+total 887.60 s, median 26.40 s, max 37.20 s. Not kernel or full suite
+time; excludes unsealed attempts and unlocked gaps.
+
+**Exception and failure.** A36–37 replaced eleven unsealed repeats
+without reading the quarantined values. The 289 sealed records and
+25 locks before D23 are unchanged. **108** further repeat records
+sealed before another failed process, number **402** in the original
+order. Return code −11 (signal 11) and empty streams at 23:31:10 PST
+on December 17; no established cause. The four completed repeats in
+that last unsealed chunk and 57 missing receipts, including the failed
+process, leave **61 null repeats**. Neither unsealed set is in the
+published trace. The repeat pass was discontinuous; interruption or
+duration-dependent missingness could bias any resolution test. Do not
+apply the .035 floor or bootstrap on the surviving repeats.
+
+**Independent verification.** E53 terminal and commitment
+`40fc06cbd7e`, pushed 23:34:11, before E55. P7 witnesses for all
+eight registrations (A, L3–8, GF) at `graph/eval11/gf-reveal.json`;
+all had releases at disclosure and at replay. Both interrupted prefix
+hashes, the three publication windows, PTQ ledger, command order, device,
+gates and all 397 sealed ST/SU pairs of summaries verified. Rebuilt
+the exact 229 JSONL rows, including null repeats, from those slots.
+Labels SHA-256 `dd6c0f8f8a9d…`, trace `cc8778e0676c…`.
+`graph/edits/codex-add11-gf-result.json:measured_delta,evidence`
+(`33d15e894115…`) binds A26 and E53–55, with `score: null` and the
+original `primary` preserved as a **plan**. A35 remains the historical
+second stop, not the final acquisition. No private evaluator data used.
+
+With A1's CPU mask and `PYTHONPATH=tools`, run
+`masked python3 -B -m add11.g1_terminal`. Its `boundary,audit,describe`
+are separate from the full-trial admission and inference code.
+`tools/add11/g1_replay.py:released` refuses scoring this disclosure
+before opening a score input. `tools/add11/test_g1_terminal.py` checks
+the refusal, exact missingness and first-pass-only medians. Report
+regenerated and replayed identically. 70 focused tests and 43 subtests,
+Ruff clean, masked `ptgate smoke` 35 suites / **976 tests passed**, 178 s.

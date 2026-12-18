@@ -19,9 +19,13 @@ DEVICE = ['gfx1201', '32', '70226015', '70226015', '2520000']
 
 
 def chunks(evidence, jobs, freeze=None, *, resume_at=None, repeat_epoch=None):
-    records, start = evidence['records'], evidence['start']
     phases = ['first', 'repeat'] if freeze else ['gate']
     order = [(phase, case) for phase in phases for case in jobs['replicate']]
+    return check_order(evidence, jobs, freeze, order, resume_at=resume_at, repeat_epoch=repeat_epoch)
+
+
+def check_order(evidence, jobs, freeze, order, *, resume_at, repeat_epoch):
+    records, start = evidence['records'], evidence['start']
     require(start['mode'] == ('measure' if freeze else 'gate') and start['freeze'] == freeze and
             start['jobs_sha256'] == sha(compact(jobs)) and
             [(entry['phase'], entry['case']) for entry in records] == order, 'different pass order')
@@ -70,20 +74,24 @@ def interrupted(records, stop):
                 previous['start_ns'] < previous['end_ns'] < resumed['start_ns'], 'changed repeated gate')
 
 
+def ledger_digest(chunks):
+    """Recreate PTQ's ordinary JSON with time appended last."""
+    ledger = bytearray()
+    for chunk in chunks:
+        stamped = parse(compact(chunk))
+        stamped['time'] = stamped.pop('time')
+        ledger.extend((json.dumps(stamped) + '\n').encode())
+    return sha(ledger)
+
+
 def prefix(evidence, stop):
-    """Recreate both original files: compact receipts, PTQ's ordinary JSON with time appended last."""
     sealed = stop['sealed']
     records = evidence['records']
     chunks = [chunk for chunk in evidence['chunks'] if chunk['offset'] < sealed]
     original = records[:sealed] + (stop['unsealed'] if stop['mode'] == 'gate' else [])
     require(0 < sealed < len(records) and sum(chunk['count'] for chunk in chunks) == sealed and
             sha(b''.join(map(compact, original))) == stop['receipts_sha256'], 'GF receipt prefix drift')
-    ledger = bytearray()
-    for chunk in chunks:
-        stamped = parse(compact(chunk))
-        stamped['time'] = stamped.pop('time')
-        ledger.extend((json.dumps(stamped) + '\n').encode())
-    require(sha(ledger) == stop['ledger_sha256'], 'GF PTQ prefix drift')
+    require(ledger_digest(chunks) == stop['ledger_sha256'], 'GF PTQ prefix drift')
     return len(chunks)
 
 

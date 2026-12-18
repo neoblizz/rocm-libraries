@@ -19,8 +19,9 @@ STOP_REPORT = 'b522b4736671abdb5ed15fdc6bb2d56172d9a12f'
 RESOLUTION = '27c4d3fcb5ea419d83f9f73a6eaa51eafa298143'
 
 
-def released(pin):
+def released(pin, *, descriptive=False):
     original, seal, witness = replay.permission(pin, 'GF')
+    require(seal.get('descriptive_only', False) is descriptive, 'D23: wrong disclosure mode; never score a terminal run')
     proof, receipt, gates, jobs, document, record = receipts.released()
     require(seal['panel'] == 'GF' and seal['file'] == 'graph/eval11/gf-labels.jsonl' and
             proof['receipt_sha256'] == seal['receipt_sha256'] == sha(replay.blob(pin, 'GF', 'release.json')) and
@@ -36,10 +37,12 @@ def released(pin):
         require(sha(replay.blob(timing, 'GF', suffix)) == digest == sha(replay.blob(pin, 'GF', suffix)),
                 'GF launch or receipt drift')
     proof.update(commitment=original, timing=timing, reveal=pin, labels_sha256=seal['labels_sha256'])
+    if descriptive:
+        proof['trace_sha256'] = seal['trace_sha256']
     return proof, receipt, gates, jobs, document, record
 
 
-def resumed(evidence, pause):
+def resumed(evidence, pause, *, planned=None):
     start, records = evidence['start'], evidence['records']
     sealed = pause['sealed']
     counts = pause['stdout_counts']
@@ -47,7 +50,8 @@ def resumed(evidence, pause):
             pause['error'] == 'No space left on device' and counts['BIND'] == 3 and
             all(counts[key] == 0 for key in ('PACK', 'GATE', 'PAIR', 'SLOT', 'CALLS', 'END')) and
             all(start[key] == pause[key] for key in ('commit', 'freeze', 'jobs_sha256')), 'not the E42 stop')
-    require(receipts.prefix(evidence, pause) == pause['chunks'] and len(records) == sealed + pause['pending'],
+    length = len(records) if planned is None else planned
+    require(receipts.prefix(evidence, pause) == pause['chunks'] and len(records) <= length == sealed + pause['pending'],
             'GF continuation count drift')
     resumed_call = records[sealed]
     require(all(resumed_call[key] == pause[key] for key in ('case', 'phase', 'command_sha256')) and
@@ -176,6 +180,26 @@ def cross_check(results, report):
                 'GF margin drift ' + name)
 
 
+def epochs(proof, jobs, evidence):
+    start, pin = evidence['start'], proof['reveal']
+    gate_start = parse(replay.blob(receipts.ADMISSION, 'GF', 'gate.json'))['start']
+    pause = replay.blob(PAUSE, 'GF', 'pause.json')
+    require(pause == replay.blob(pin, 'GF', 'pause.json') and
+            all(start[key] == gate_start[key] for key in ('device', 'probe', 'driver', 'ptq', 'lock')),
+            'GF instrument or pause drift')
+    resume_pin = evidence['continuation']['commit']
+    repeat_pin = evidence['resolution']['commit']
+    git('merge-base', '--is-ancestor', resume_pin, repeat_pin)
+    git('merge-base', '--is-ancestor', repeat_pin, proof['commitment'])
+    permit = authorization(resume_pin)
+    interruption, final = repeat_permit(jobs, repeat_pin)
+    stop = parse(pause)
+    proof['continuation'] = resumed(evidence, stop, planned=2 * len(jobs['replicate']))
+    proof['continuation'].update(controller(evidence, stop, permit))
+    proof['final_repeat'] = final_repeat(evidence, interruption, final)
+    return dict(resume_at=permit['sealed'], repeat_epoch=(final['sealed'], repeat_pin))
+
+
 def run(pin, write):
     proof, receipt, gates, jobs, document, record = released(pin)
     raw = replay.blob(pin, 'GF', 'labels.jsonl')
@@ -188,23 +212,7 @@ def run(pin, write):
             source['labels_sha256'] == proof['labels_sha256'] == sha(raw) and source['release_sha256'] ==
             start['freeze'] == proof['receipt_sha256'] and source['forecasts'] == start['prices'] ==
             {'codex-add11': record['predicted_delta']['sha256']}, 'different GF evidence')
-    gate_start = parse(replay.blob(receipts.ADMISSION, 'GF', 'gate.json'))['start']
-    pause = replay.blob(PAUSE, 'GF', 'pause.json')
-    require(pause == replay.blob(pin, 'GF', 'pause.json') and
-            all(start[key] == gate_start[key] for key in ('device', 'probe', 'driver', 'ptq', 'lock')),
-            'GF instrument or pause drift')
-    resume_pin = evidence['continuation']['commit']
-    repeat_pin = evidence['resolution']['commit']
-    git('merge-base', '--is-ancestor', resume_pin, repeat_pin)
-    git('merge-base', '--is-ancestor', repeat_pin, proof['commitment'])
-    permit = authorization(resume_pin)
-    interruption, final = repeat_permit(jobs, repeat_pin)
-    locks = receipts.chunks(evidence, jobs, proof['receipt_sha256'], resume_at=permit['sealed'],
-                            repeat_epoch=(final['sealed'], repeat_pin))
-    stop = parse(pause)
-    proof['continuation'] = resumed(evidence, stop)
-    proof['continuation'].update(controller(evidence, stop, permit))
-    proof['final_repeat'] = final_repeat(evidence, interruption, final)
+    locks = receipts.chunks(evidence, jobs, proof['receipt_sha256'], **epochs(proof, jobs, evidence))
     events = evidence['records']
     first_call = events[0]['start_ns'] / 1.e9
     require(datetime.fromisoformat(proof['publication']).timestamp() <
