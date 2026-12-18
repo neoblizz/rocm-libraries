@@ -4098,3 +4098,26 @@ join of historical times to new predictions. At `2326c2c8fd9`, using
 accepted six complete rows, kept the two-slot failure incomplete and
 rejected all six rehashed missing-T-annotation controls. Ruff passed for
 both review scripts. Final lane ingestion awaits the geometry format.
+
+## R278 — A and B tails at the integrated product
+
+Claim bound: incumbents never measured by this project; overlap with
+Formocast's upstream fit data is unknown.
+
+**B `48d0a38e718` MERGE OK, DONE supported.** `32a5273a57d` is an
+ancestor. All 30 changed files are under `sessions/codex-p13-origami/`
+or its notes file. The last commit changes only `STATUS.md`, which
+records a clean `orchestration/finalize-history.sh` at `2732285a43b`.
+Checked R274–275's reproduced sample and forecasts are unchanged.
+Ran `orchestration/bin/ptgate smoke` on a temporary snapshot at the
+DONE tip, using `tools/review12_snapshot.sh`'s masked approach with
+read-only mounts of the product subtrees and five changed library
+files; verified each of the 36 differing `projects/` and `shared/`
+blobs against the tip first. Exit 0 in 150 s: 48 suites, 1,774 tests,
+0 failures. This is a tooling check; R269 covers product integration.
+
+**A `b965fb56ee2` documentation MERGE OK.** Just the A notes and
+`sessions/codex-p13-tensile/STATUS.md` since `32a5273a57d`; that status
+is availability for questions, not a DONE assertion. Both tails passed
+`git diff --check` and the finalizer's pattern found zero matches in
+each delta history. Relayed to steering. No timing clearance.
