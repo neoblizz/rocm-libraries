@@ -509,10 +509,21 @@ any publication between the draw and the registration push.
 reconstructs the arm-pair digest map from the actual launch stream,
 checks both publishers against it, and requires each transmitted
 percentage to equal `100*(T/S-1)` **exactly**, including PA. Positive
-finite cycles, strict ST comparison order, integer identifiers, zero
+finite cycles, strict ST comparison order, launch identifiers, zero
 null, fp8 Fp/F0 equality and same-model A → L3 transfer are checked
 before dispatch. L3 requires both publishers. No withdrawal has been
 declared. The A map SHA-256 is
 `27cd4db5157886926eab4347d3fcf41304a46b0ce921c9a386e19f4af0209128`.
 59 masked evaluator tests, including mismatched ratios and swapped
 packets with both publishers agreeing on the same wrong pair.
+
+## E14. Panel A forecast receipt [before timing]
+
+`9130e06b68b:graph/add11/a-prices.json`, witnessed push 20:55:44 PST.
+All 310 rows bound to the E6 stream and E13 map. E9 `--issue` at
+`388d1e084a0`: `graph/eval11/a-release.json` SHA-256
+`0eb56c8163ee1c05309680b199a30dcc868405419f57bc8482c573e5ef2f8f93`.
+`graph/edits/codex-eval11-a.json:predicted_delta` refers to all six
+methods. No other forecast or replacement. E3 primaries and E9 P7
+procedure fixed. The masked smoke gate at E13 reports 34 suites and
+952 checks. Per S6 aim for one HOLD if L3 is ready by 21:15:44.

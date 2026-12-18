@@ -16,6 +16,7 @@ Done:
 - E11 A certificate: 11 distinct roster checks, zero intersections, including 2,648 P3 controls. 34 evaluator tests.
 - S7.1 acknowledged. E12 enforces A and L3 disclosure before L4; pre-L3 price definition required. At E11 masked smoke 927 tests. X1a–d proof job replay exact.
 - S7.2 acknowledged. E13 locks C14 definition d711bbb93e6, sole calibration file and ledger replay, both L3 peers, exact endpoint ratios and arm bindings. 59 masked tests.
+- E14 A evaluator receipt 0eb56c8163ee, peer 9130e06b68b. Masked smoke: 952 checks. X1 dcde717abdf published; draw running.
 
 Next:
 - Register L3 immediately on X1 exclusion/census publication, then gate. Check definition push by L3 forecast; L4 only after both disclosures.
@@ -24,10 +25,10 @@ Next:
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T20:54:37-08:00
+Last-updated: 2026-12-17T20:58:38-08:00
 
 Summary:
 Evaluator only. E7 A: 310 bodies, 2,480 untimed arm-pattern checks (4–5), no timing. Local GPU excluded.
 P7: publish label hashes first; withhold labels and outcome text until every open peer freeze is witnessed.
-E6 A cd3f096fb2b: 287 GA3 single + 16 A-batch + 7 GA2. 0 hits. P7 open: add11 PA by 23:15.
+E14 A evaluator receipt, PA 9130e06b68b. L3 draw from dcde717abdf. S6: target one HOLD if ready by 21:15:44 PST.
 S7.2 acknowledged: E13 binds exact prices and sole calibration path; D13 still governs ordering. Both L3 peers required.
