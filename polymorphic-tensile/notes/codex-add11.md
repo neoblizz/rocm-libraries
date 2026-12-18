@@ -1110,3 +1110,25 @@ Primary and secondaries unchanged. No label access until P7 release.
 private device namespace, before any snapshot or dispatch. No GPU
 attempt or observation. Fix the transport separately without changing
 the published measurements, probes, panel or per-GPU worker.
+
+## A27. Staging-only amendment [before first A24 dispatch]
+
+The origin check must run in the caller's normal execution context.
+`tools/add11/ea_run.py:stage` → `tools/perfwave9/stage.py:snapshot`
+uses Git, hashing, file copies and `ptq check-frozen`. Verified that
+importing this path maps no HIP, HSA, BLAS or Origami runtime. As for
+the P3 transfer, keep `HIP_VISIBLE_DEVICES=-1`; reserve the private
+device namespace for every HIP-linked CPU invocation. No change to SSH
+checks, the submitted snapshot, the worker, inputs or hypotheses.
+S12 accepts A25. `81712203437` GF `ptq check-frozen` verified on origin.
+
+```sh
+data=$HOME/pt-data/codex-add11
+# Original transport SHA-256 76dbd91df32e…; assemble only once.
+patch --batch --fuzz=0 -o "$data/ea-send.sh" tools/add11/ea-transfer.sh <tools/add11/ea-transport.patch
+bash -n "$data/ea-send.sh"
+# In place of the A24 transfer line, after steering/origin/HOLD checks:
+bash "$data/ea-send.sh" "$mode" "$run" 0,1,2,3
+```
+
+Private transport SHA-256 `c3d080ddec512c73c3752c6ea2b865464175f97e974d362012369a2e337200a6`.

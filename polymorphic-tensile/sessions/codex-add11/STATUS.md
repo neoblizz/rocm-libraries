@@ -34,17 +34,18 @@ Done:
 - A24 proposed: S10 exposed L3 fabric attribution below GF. No profile yet. GF preflight closes 6,237 indices and 2,652 problems after pilot; 48 focused tests.
 - A25: A24 exposed census and 2,000 exact original vectors bound. Pool nogpu build; 50 masked tests and 13 subtests. No dispatch yet. E23 digest nesting verified.
 - S12 acknowledged. A26 GF 2c607a49e9f / 59816f18632: 229 F0/zero vectors frozen and replayed. No local timing here. Short locks and immediate stop on local ban. Filler approved; ea00-1 stopped pre-stage, no call.
+- A27: GF 81712203437 on origin, check-frozen verified at 22:02:59. Metadata-only transport amended before profile; per-GPU worker unchanged.
 
 Next:
-- A24 snapshot transport repair, pilot, chunks under HOLD checks. GF independent replay on disclosure only. Final gate.
+- A24 pilot and disjoint chunks subject to HOLD. GF independent replay on P7 disclosure only. Final gate.
 
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T22:02:40-08:00
+Last-updated: 2026-12-17T22:05:11-08:00
 
 Summary:
 S12 current. GF FORECAST graph/add11/gf-prices.json SHA-256 10dabac92f69…
 229/229 A20 F0/zero, 687 serialized launches. E30 map 46d095358bab…
 GF evaluator only. No local dispatch by builder. P7 includes L7.
-A24 sealed 71a64edee46. Transport check stopped pre-snapshot, no pool call.
+A24 sealed 71a64edee46. A27 staging amendment; no pool call yet.
