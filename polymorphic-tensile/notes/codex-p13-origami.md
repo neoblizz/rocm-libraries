@@ -212,6 +212,21 @@ matched per revision (`9465b303da2e2f949ab7a40a05ede14b029035169ae01157b9e1c1119
 with identical candidate contents and queue order to `30d00df08cd`.
 These are preview checks only, independent of the E1c device experiment.
 
+**Integrated dual reader.** At `2593c1b45b4` the product includes the
+reviewed B source (`21701486f69`, R227/R230). 261/261 masked CTests and
+105 A/C pytest cases passed. The two runs on this clean product revision
+produced SHA-256 `b74c81a871e6ba7b92cf3e9d33883b359d1c025efb728f3a5f61af7be52fbc1b`.
+All candidates and the queue matched the B-4 run at `30d00df08cd`.
+
+**Cross-track check, not a merge claim.** With `C/__main__.py:score_edits`
+and `C/contracts.py:validate_score_context` at `1bd15bf702e`, all four BBS
+plans in the ID check above gave byte-identical live and supplied-score
+reports, preserving B's provenance. Supplying scores from the other
+binding variant in either direction, with identical logical IDs, returned
+exit 5 (`scores belong to another plan`). The verifier in steering's
+separate E1c experiment is frozen at `a205a691ac7` (D37, S62 in
+`polymorphic-tensile/notes/claude-steer-12.md` at `56fa9f74a38`).
+
 **Scope.** No optional third model. The mechanisms require launch assumptions
 beyond the contract, including resident workers and reduction
 (`O/include/origami/gemm_extensions.hpp:mechanisms_t`). The recommendation

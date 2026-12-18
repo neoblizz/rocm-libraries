@@ -13,19 +13,20 @@ Done
 - ACK 12:16 integration and R226/R227. Merged 30d00df08cd at aa287fee75c. M3 exact product fresh Release 261/261; two BBS mock reports 53faa06c747e…, no verification/emission. Dual reader: 105 A/C tests, static 235/235, 18 UBSan cases. Live stable-ID census: 8,711 distinct, 17,422 scores, counts unchanged.
 - ACK 12:18 steering: E1c D37 running separately with verifier a205a691ac7. No pool access, HOLDs or contact with steering data. No verdict assumed.
 - finalize-history.sh codex-p13-origami: pt/codex-p13-origami tip=aa287fee75c contains_old_base=no host_hits_in_history=0
+- ACK R228/R229/R230, 12:21 merge. Fast-forwarded 2593c1b45b4 (B integrated via be1bb88d8b0), 261/261 and 105/105 masked. Clean BBS mock reports match b74c81a871e6…; unchanged candidates and queue. C 1bd15bf702e separately accepted all four live/file pairs and rejected crossed evidence both ways with exit 5.
 
 Next
-- Merge candidate 21701486f69 (R227 MERGE OK): validate logic-row-v1 separately from full request evidence. B-4 already integrated via fc5450de7f2.
+- Integrated candidate be1bb88d8b0 (R230 MERGE OK): complete opt-in B scorer with dual ID reader 21701486f69 and separate source/request provenance.
 - Track C: build standalone shared/origami with -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON; <build>/origami-score --repo-root . [--backend all|origami-analytical|formocast], JSON stdin to stdout.
-- Check for further integration announcements and remove own remaining builds. C must bind scores to provenance.input_sha256, never logical IDs alone.
+- Close out CPU work, remove own remaining builds and recheck final history. No B code awaiting integration.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-18T12:20:20-08:00
+Last-updated: 2026-12-18T12:22:47-08:00
 
 Summary:
-Candidate 21701486f69 (R227 MERGE OK): full-input binding plus stable and legacy edit IDs.
-M3 30d00df08cd: 261/261 and identical BBS mock reports; zero verifications or emissions.
-Merged at aa287fee75c: 105 A/C tests, 8,711 distinct live stable IDs. History clean.
-ACK E1c reserved to steering. No GPU work. Final integration check and cleanup next.
+B integrated at 2593c1b45b4 (R230). No pending B code or review fixes.
+261/261 and 105/105 masked, identical BBS mock reports; zero verifications/emissions.
+C 1bd15bf702e cross-check: 4/4 live/file reports match, both stale variants rejected.
+ACK D37 reserved to steering. No GPU work. Cleanup and final history check next.
