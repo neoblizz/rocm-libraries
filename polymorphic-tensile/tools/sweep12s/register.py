@@ -109,7 +109,7 @@ def register(group, write, check):
     base = verified(history.OUT / 'mi300x-coverage.json', 'HEAD')
     covered = parse(base)['files']
     _, rows = preflight.load('x1', 'd27')
-    leads = [row for row in rows if sha(row['logic_file'].encode())[0] in '89abcdef' and fresh.fresh(row, blocked)]
+    leads = [row for row in rows if sha(row['logic_file'].encode())[0] in 'cdef' and fresh.fresh(row, blocked)]
     selected = draw(leads, screen.components(entries), covered, seed)
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)
     require(len(selected) >= 8, 'insufficient rows')

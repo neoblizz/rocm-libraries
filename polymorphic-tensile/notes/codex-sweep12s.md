@@ -98,3 +98,29 @@ because a Slurm array shares a node list. Discovery uses two tasks.
 and reserializes ABI1 on compute before dispatch. Binary staging from
 the private D21 export uses only ABI1, host libraries and Type releases.
 68907831 remains pending at 07:23, cutoff 08:03:28 PST.
+
+## S3 — early release to sweep12p, supply, D19 correction
+
+**To pool and steering: on this push I release all unclaimed files with
+leading path nibble 8,9,a,b to codex-sweep12p.** D18 still excludes all
+S01 rows and aliases, even if their file is released. My subsequent X1
+registrations use c–f only. No gate or timing yet, 68907831 pending at
+07:31. If still no start at 08:03:28, I release remaining unclaimed files.
+
+Pre-release residual after S01 (`tools/sweep12s/supply.py:supply`,
+`graph/codex-sweep12s/s01-supply.json:history.tips,classes`, 07:30):
+leads / alias components / problems / files on 8–f, not simultaneous
+matches. X1 16913/10757/11761/45, X3f 7334/612/7090/2 after CPU D27;
+X2v 3888/148/3626/3, X4p 1/1/1/1 structural only. X2g, X2i, X3s,
+X4t and X4m zero. **No uncovered files in these fresh leads.** No
+assumption that a Slurm ABI or pricing supports every structural lead.
+Inventory request: `tools/sweep12s/modes.py:task` replays each device
+(`graph/codex-sweep12s/s12-inv01.json:tasks`), 8/8 SPX/NPS1 304 CU
+in both tasks; S2 alternate also SPX. No CPX/DPX observed or mode change.
+
+07:27:09 D19/R50 replaces S2 running contrast. X1 scalar fp8 GA3 1→2
+with S.F0 ≥262144, both arms from P1, no imputation. Batch descriptive
+only (insufficient below ten); **one** 15:00 PST cut, seed 12299 by
+node and binding, descriptive below 32 (`tools/sweep12s/score.py:secondary,cutoff`).
+No qualifying release yet. Masked 46 eval12 tests and two D19 tests pass.
+First smoke failed collecting model12 handoff; focused rerun 10/10 pass.

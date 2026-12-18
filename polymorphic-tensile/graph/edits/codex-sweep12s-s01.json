@@ -1,0 +1,13 @@
+{
+  "id": "codex-sweep12s-s01",
+  "architecture": "gfx942",
+  "status": "registered; awaiting live admission; no timing authorized by this record",
+  "regime": "X1 scalar fp8 GA2/GA3, batch one, protected USO, D21b 304 CU SPX NPS1 750W; one physical Slurm node",
+  "ops": ["rewire incumbent natural GlobalSplitU to serialized target parts; retain body, tile, DepthU and USO"],
+  "nodes": ["GlobalSplitU", "WORKSPACE", "GRID_FILL", "REDUCTION_TRAFFIC", "POSTGSU", "TIME"],
+  "edges": ["req:GlobalSplitU->WORKSPACE", "perf:GlobalSplitU->GRID_FILL", "perf:GRID_FILL->TIME", "perf:GlobalSplitU->REDUCTION_TRAFFIC", "perf:REDUCTION_TRAFFIC->TIME", "perf:POSTGSU->TIME"],
+  "predicted_delta": null,
+  "path": "serialized S/T launch -> grid fill, reduction traffic, post kernel -> frozen P1 671aebfb541 endpoint cycles -> 100*(T/S-1); no price before live gate",
+  "measured_delta": null,
+  "evidence": ["graph/codex-sweep12s/s01-plan.json", "graph/codex-sweep12s/s01-screen.json", "graph/codex-sweep12s/s01-jobs.json", "graph/codex-sweep12s/s01-packets.tsv", "graph/codex-sweep12s/s01-supply.json"]
+}
