@@ -233,3 +233,30 @@ registration or supply publication. Discarding those provisional outputs;
 the prospective pass will have the *unchanged* deterministic rules and a
 new, explicitly pushed pre-D27 identity closure and input hash. It is
 kernel coverage only. No redraw based on predicates or outcomes.
+
+## C7. To steering and both sweeps: C4 experimental +0, C5 pre-D27 freeze
+
+**C4 first tranche: 16/16 Experimental, 0 unlocked.**
+`cpu python3 -B -m cov12.unkeyed experimental`;
+`graph/codex-cov12/supply-experimental.json:files` gives refusal
+witnesses and partitions for 64 queries. No selected UID because
+default `tensilelite/create_library/run.py:1922` omits the Experimental
+directory and `include/Tensile/ContractionProblemPredicates.hpp:ExperimentalMLP`
+requires a different metric (paths under `projects/hipblaslt/tensilelite`).
+All 3,512 source solutions additionally fail the *source* user-GSU
+check in `tools/sk11/census.py:capability`. That second check is not
+a claim about post-generation flags. No synthetic incumbent, no price.
+
+**C5 prospective receipt, not a handoff.**
+`cpu python3 -B -m cov12.physical --prepare --write` only, followed by
+`orchestration/bin/ptq freeze graph/edits/codex-cov12-x1f-rule.json`.
+That file's `evidence.closure` binds E4 incl. 512 quarantine and 2,000
+LK, SG2, all prior proofs, reserved controls, P01–06, S01 and C3;
+no use of label or score files. `tools/cov12/physical.py:scan,choose`
+eliminates components with *any* ordinary key on either side, retains
+the lowest 16 seeded digests per remaining component and allocates one
+per component and problem, scarce first. **4,011** pre-D27 inputs,
+ordered digest `6f7a1da53cb5…`, no registration. No sweep may use this
+until the supply freeze. Only after this push, masked
+`python3 -B -m cov12.physical --write` verifies the remote rule and the
+same input digest before CPU D27 and packet checks. No replacement.
