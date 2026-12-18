@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_attr.py ATTR_REV EVAL_REV [--t19] [REVEALED_PANEL ...]."""
+"""Usage: python3 -B tools/review11_attr.py ATTR_REV EVAL_REV [--t27 | [--t19 [--clocks]] [REVEALED_PANEL ...]]."""
 
 from collections import Counter, defaultdict
 import csv
@@ -159,6 +159,70 @@ def raw_visits(data, record, job, wave_errors=None):
     require(list(lines) == ['CALLS S 38 0', f'CALLS T 38 {38 if "Tp" in grids else 0}', 'END ' + case], 'counter tail')
 
 
+def clock_sample(item, control):
+    """Return raw-count validity, clock flags and (only on support) corrected GHz."""
+    totals, active, waves = [[item[f'PT_{key}_{index}'] for index in range(8)] for key in 'GBW']
+    work = item['PT_DUTY']
+    flags = [] if control['supported'] else ['instrument']
+    if 64 * sum(waves) != item['geometry'][0]:
+        flags.append('waves')
+    elif work <= 0 or any(total <= 0 or not 0 <= busy <= total for total, busy in zip(totals, active)):
+        flags.append('counters')
+    if flags:
+        return False, flags, None
+    adjusted = [total - bias for total, bias in zip(totals, control['offsets'], strict=True)]
+    cycles = mean(adjusted)
+    rate = cycles / item['duration']
+    if min(adjusted) <= 0:
+        flags.append('window')
+    if cycles < 262144:
+        flags.append('duration')
+    if not 1.05 <= rate <= 2.31:
+        flags.append('range')
+    if cycles <= 0 or work / (304 * cycles) > 1.05:
+        flags.append('duty')
+    return True, flags, None if flags else rate
+
+
+def clock_support(data, panel, rows, jobs, runs):
+    """Replay visit intersections rather than inferring paired support from two arm counts."""
+    controls = {row['run']: row['controls'] for row in runs if 'controls' in row}
+    counts = Counter()
+    for row in rows:
+        case = row['case']
+        control = controls[row['run']][str(row['gpu'])]
+        errors, pairs = [], []
+        rates, refused = defaultdict(list), defaultdict(Counter)
+        valid = both = 0
+        for visit in raw_visits(data, row, jobs[case], errors):
+            samples = {stage: clock_sample(item, control) for stage, item in visit.items()}
+            complete = all(sample[0] for sample in samples.values())
+            valid += complete
+            for stage, (_, flags, rate) in samples.items():
+                refused[stage].update(flags)
+                if rate is not None:
+                    rates[stage].append(rate)
+            if all(samples[arm][2] is not None for arm in 'ST'):
+                pairs.append({arm: samples[arm][2] for arm in 'ST'})
+                both += complete
+        require(errors == row['invalid'] and dict(refused) == row['refused'], 'clock refusals: ' + case)
+        require((valid, len(pairs), both) == (row['valid'], row['paired'], row['both']), 'clock support: ' + case)
+        for stage in refused:
+            values = rates[stage]
+            require(len(values) == row[stage]['n'] and (len(values) >= 4) == ('ghz' in row[stage]), case)
+            if len(values) >= 4:
+                require(isclose(median(values), row[stage]['ghz'], rel_tol=1e-12), 'endpoint clock: ' + case)
+                counts[stage] += 1
+        require(('pair' in row) == (len(pairs) >= 4) and ('split' in row) == (both >= 4)
+                and ('bill' in row) == (valid >= 4), 'clock field support: ' + case)
+        if len(pairs) >= 4:
+            require(all(isclose(median(pair[arm] for pair in pairs), row['pair'][arm], rel_tol=1e-12)
+                        for arm in 'ST'), 'paired clock: ' + case)
+        counts.update(paired=len(pairs) >= 4, split=both >= 4, bill=valid >= 4,
+                      disjoint=min(len(rates[arm]) for arm in 'ST') >= 4 > len(pairs))
+    print(panel, 'clock support', len(rows), dict(counts), flush=True)
+
+
 def ga3_traffic(data, row, job, kind, calibrated):
     """Check rejection reasons before using any of the six paired visits."""
     errors = []
@@ -301,9 +365,84 @@ def float_wins(data, revision, plan, runs, clocks):
     print('L8 GA2 gains', len(wins), 'matching', len(savings), 'median work', median(savings), dict(counts))
 
 
+def check_t27(revision, evaluator):
+    data = Path.home() / 'pt-data/codex-attr11/t27'
+    path = 'graph/edits/codex-attr11-t27-forecast.json'
+    raw = blob(revision, path)
+    seal = json.loads(blob(revision, 'orchestration/ledger/frozen.json'))['polymorphic-tensile/' + path]
+    require(sha(raw) == seal['sha256'] and raw == blob('6f68f2f94d0', path), 'T27 freeze')
+    plan = json.loads(raw)
+    proof = plan['evidence']
+    for name, digest in plan['staged'].items():
+        require(sha(blob('6f68f2f94d0', name)) == digest, name)
+    for name, digest in plan['peers'].items():
+        source = '64281460328' if name.startswith('sk11/') else '068b9378bfc'
+        require(sha(blob(source, 'tools/' + name)) == sha((data / 'v1/peer' / name).read_bytes()) == digest, name)
+    original = json.loads(blob(revision, 'graph/edits/codex-attr11-forecast.json'))
+    require(all(plan[key] == original[key] for key in ('metrics', 'definitions')) and
+            all(original['binaries'][name] == digest for name, digest in plan['binaries'].items()
+                if not name.startswith('double/')), 'T1 stack')
+    require(sha((data / 'v1/double/probe.cpp').read_bytes()) == plan['binaries']['double/probe.cpp'], 'probe')
+    prefix = 'graph/eval11/l15-'
+    for name, digest in proof['hashes'].items():
+        require(sha(blob(evaluator, prefix + name)) == sha(blob('e60b0636fd5', prefix + name)) == digest, name)
+    projection = blob('64281460328', 'graph/sk11/held-l15.json')
+    require(sha(projection) == proof['forecast_sha256'], 'K10 forecast')
+    bills = json.loads(projection)['rows']
+    frame = {row['id']: row for row in json.loads(blob(evaluator, prefix + 'plan.json'))['rows']}
+    packets = json.loads(blob(evaluator, prefix + 'packets.json'))
+    jobs = json.loads(blob(evaluator, prefix + 'jobs.json'))
+    gates = json.loads(blob(evaluator, prefix + 'gate.json'))['rows']
+    costs = json.loads(blob(evaluator, prefix + 'release.json'))['rows']
+    seen = set()
+    for panel, kind, count in [('L15P', 'parallel', 168), ('L15T', 'tree', 88)]:
+        spec = plan['predicted_delta'][panel]
+        vector = blob(revision, spec['path'])
+        manifest = (data / (panel + '-jobs.json')).read_bytes()
+        require(sha(vector) == spec['sha256'] and sha(manifest) == spec['jobs_sha256'] and
+                spec['passes'] == 'CRW' and count == spec['bodies'], panel)
+        tasks = json.loads(manifest)
+        rows = list(map(json.loads, vector.splitlines()))
+        require(tasks['build'] == dict(jobs['build'], probe=plan['binaries']['double/probe'],
+                                       probe_source=plan['binaries']['double/probe.cpp']) and
+                len(rows) == len(tasks['order']) == count and set(tasks['order']) == tasks['jobs'].keys() ==
+                {row['case'] for row in rows}, 'T27 jobs')
+        for row in rows:
+            case = row['case']
+            source = frame[case]
+            require(case not in seen and row['kind'] == source['kind'] == kind and row['delta_pct'] == costs[case]
+                    and tasks['jobs'][case] == dict(jobs['jobs'][case], weight=1, gates=gates[case]['gates'])
+                    and row['packets_sha256'] == bills[case]['packets_sha256'], 'T27 incumbent: ' + case)
+            seen.add(case)
+            height, width, batch, _ = source['shape']
+            tile_m, tile_n, depth_u = source['tile']
+            tiles = source['tiles']
+            require(row['padded'] == 2 * tiles * tile_m * tile_n * depth_u * source['iters'] and batch == 1
+                    and row['natural'] == source['parts'] > row['parts'] == 1, 'T27 work')
+            for arm in 'ST':
+                end = row['arms'][arm]
+                main, *helpers = packets[case][arm]['launches']
+                post = arm == 'S' and kind == 'parallel'
+                partials = height * width * row['natural'] if post else tiles * tile_m * tile_n * (row['natural'] - 1)
+                require(end['grid'] == main['groups'] and end['waves'] * 64 == end['grid'] * main['width'] and
+                        end['partial_bytes'] == (16 * partials if arm == 'S' else 0) and len(helpers) == int(post)
+                        and end['post_grid'] == (helpers[0]['groups'] if post else 0)
+                        and end['proxy_grid'] == ((height * width + 255) // 256 if post else 0)
+                        and end['post'] >= 0 and (end['post'] > 0) == post and end['tile'] > 0
+                        and isclose(end['tile'] + end['post'] + 9900, end['total'], rel_tol=1e-12)
+                        and [end['total']] == bills[case]['cycles'][arm], 'T27 endpoint: ' + case + arm)
+        print(panel, kind, count, sha(vector)[:12], sha(manifest)[:12])
+    require(seen == frame.keys() == bills.keys() == costs.keys(), 'T27 coverage')
+    print('T27 frozen', seal['time'], sha(raw)[:12], len(seen), 'bodies')
+
+
 def audit(revision, evaluator, *panels):
+    if panels == ('--t27',):
+        return check_t27(revision, evaluator)
     data = Path.home() / 'pt-data/codex-attr11'
     followup = '--t19' in panels
+    clocks = '--clocks' in panels
+    require(not clocks or followup, 'clock replay requires T19')
     prefix = 'graph/attr11/'
     if followup:
         data /= 't19'
@@ -312,7 +451,7 @@ def audit(revision, evaluator, *panels):
     frozen = blob(revision, forecast)
     plans = json.loads(frozen)['predicted_delta']
     holds = [span(json.loads(blob(evaluator, 'graph/eval11/' + panel.lower() + '-trace.json')))
-             for panel in panels if panel != '--t19']
+             for panel in panels if panel not in ('--t19', '--clocks')]
     runs = list(map(json.loads, blob(revision, prefix + 'runs.jsonl').splitlines()))
     if followup:
         holds.append(span(json.loads(blob('92b67d9a08a', 'graph/sk11/gate.json'))))
@@ -382,6 +521,8 @@ def audit(revision, evaluator, *panels):
                             sha(receipt.read_bytes()) == record['receipt'], case)
                 if kind == 'R' and plans[panel]['ga'] == 2:
                     ranks(revision, panel, plans[panel], rows)
+                if kind == 'C' and clocks:
+                    clock_support(data, panel, rows, expected, runs)
                 if kind == 'R' and plans[panel]['ga'] == 3 and len(claimed.get((panel, 'W'), ())) == len(indices):
                     ga3_ranks(data, revision, panel, plans[panel], rows, runs)
                 if key == ('L8A', 'C'):

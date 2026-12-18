@@ -1891,3 +1891,66 @@ duration: parallel S 132/168 **including conversion**, T 62/168; tree
 S 60/88, T 58/88. This flags potential selection in paired clock
 support. It does not classify individual profiler visits. Keep the
 original cuts, report T-only and paired support separately.
+
+## R118 — T27 admission reserves time but trusts each elapsed interval
+
+**Synthetic, not evidence of a real overrun.** Masked import of
+`8ea83c10cbb:tools/attr11/run27.py:budget` from `git archive` with
+`DATA` and `FROZEN` redirected into a temporary directory. Wrote one
+`MODE-1/result/{start,end,release}.json` set per prior pass, matching
+tag and digest, eight zero codes, two seconds between passes. All six
+ordered prefixes (55 s per prior pass) admitted the right next pass.
+Wrong order, duplicate C, failed or unfinished release refused. Two
+150 s passes admitted W; adding 1 ms to the second refused it. These
+paths are relative to the **remote** `DATA`, not the local `runs/`
+mirror (`tools/attr11/queue.sh:61–64,135–154`).
+
+But +210 then −1 s, even +301 then −2 s, admitted W: only the sum
+is checked. Require positive, nonoverlapping intervals each <300 s
+and total ≤600 s including the last chunk, even without a subsequent
+admission. Relayed. The freeze landed during this check: do not alter
+its bytes. Check actual receipts independently of that guard.
+
+## R119 — T19 clock support from raw visits
+
+Masked `python3 -B tools/review11_attr.py 40e3c949bde 4217e6083f9
+--t19 --clocks A L3 L4 L5 L6 L7 L8 L9 L11 L13 L14 L15` verified 39
+completed ranges, the one T20 cutoff and no overlaps. For the four
+complete C panels, `clock_sample,clock_support` independently checked
+the six fifth-call visits, wave and counter validity, offset correction,
+262,144-cycle floor, GHz and duty bounds, refusal counts, endpoint and
+paired medians, and support for the full bill and its clock split.
+Compare `40e3c949bde:tools/attr11/physics.py:clock_sample,clock_terms`.
+
+| C panel | bodies | S ≥4 | T ≥4 | paired ≥4 | valid bill ≥4 | valid split ≥4 |
+|---|---:|---:|---:|---:|---:|---:|
+| L7A | 384 | 53 | 53 | 52 | 384 | 52 |
+| L8A | 1,567 | 613 | 632 | 611 | 1,565 | 611 |
+| L9A | 105 | 14 | 20 | 14 | 105 | 14 |
+| L8G | 433 | 202 | 244 | 202 | 433 | 202 |
+
+All matched. In particular **42 L8G bodies support T but not paired
+clocks**. The number of bodies with a valid work/service bill is not
+the denominator for duty or clock. Separately replayed the established
+`tools/ga3_10/clock_read.py:calibrate` for every C lane in
+`8ea83c10cbb:graph/attr11/t19/runs.jsonl`, including receipt digests:
+94/94 matched; maximum of 376 group-level median errors .00573 clock
+and .02168 duty. Ten synthetic checks of the reviewer classifier passed,
+including the exact cycle floor and one cycle below. No price change.
+
+## R120 — T27 freeze verified before review of receipts
+
+Observed `6f68f2f94d0` via `git ls-remote` at 02:42:27 PST. Registry
+time 02:41:32.845477, digest `6b3436531849…`. Masked `python3 -B
+tools/review11_attr.py 6f68f2f94d0 4217e6083f9 --t27` checked staged
+sources, 14 peer inputs, the recorded T1 stack, R117 source, E107
+evidence hashes, both private job manifests and both public vectors.
+Exact original commands and gate fingerprints; only the instrumented
+probe replaces the timing probe in the build record. Compared all
+512 endpoints with `64281460328:graph/sk11/held-l15.json` totals and
+`4217e6083f9:graph/eval11/l15-{plan,packets,release}.json`. Checked
+grid, waves, padded work, logical partial bytes, 9,900-cycle intercept
+plus tile and post, proxy and actual S-only helper, and original deltas.
+168 parallel, 88 tree. No new native calculation or remote binary
+attestation here. The exposed `CRW` schedule is not a new held-out
+test. First actual dispatch, cap and completion still need receipts.
