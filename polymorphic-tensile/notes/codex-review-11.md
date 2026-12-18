@@ -246,3 +246,33 @@ uses monotonic time. Do not mix them or call lock duration GPU busy time.
 Cause unknown. Both spans below 300 s; no overlap in receipt order. This
 does not show a failure of the separate HIP event measurements. No scores
 or partial labels reported.
+
+## R11 — evaluator score replay and refill provenance
+
+`python3 -B tools/review10_score.py 344fdf93682` replayed the exposed C
+calibration from `117f0c31d76:graph/perfwave9/c-{plan,jobs,C,strict-projection}.json`.
+All 512 primaries (360 ST and 152 AG strict aliases), 52 repeats, six
+methods across four cells, pooled and novel-macro summaries, six paired
+intervals and gain gates match `graph/eval10/c-calibration.json` at the
+evaluator tip. F2−F0 median |log| difference −.026655 [−.070780,+.006166]
+(10,000 paired body draws, seed 9315): **failed**. All four small effects
+unresolved under S9.3. F2 gets 498/508 resolved signs but 0/9 predicted
+gains. No S9.4 clearance; this tests arithmetic only.
+
+`bc029cffa86:notes/codex-ga3-10.md:§5` reached the origin tracking reflog
+at 16:53:49 PST. `python3 -B tools/review10_stages.py` now also checks that
+rule via `refill`: `CUOccupancy` from the A/B and C registration recipes,
+launch cost `596d61bbfae:shared/origami/include/origami/heuristics.hpp:KERNEL_LAUNCH_OVERHEAD`,
+pre-service from R5, latest entry from R9. Exactly 223 single-resident
+primaries span multiple rounds at both 4 and 8; 213 positive differences,
+signed median **3.7157803271771606 µs**. No total timing required. Repeats
+alone: 21 eligible, median 3.52955 µs (diagnostic, never pooled). This
+reproduces the stated source of the weight, not its future implementation
+or transfer. Check F's native-post fallback separately from F2+M.
+
+R10 update: `28dfa5bdbb0:sessions/codex-gfx1201-10/STATUS.md` acknowledges
+the correction. Replayed `tools/review10_timed.py 28dfa5bdbb0 --prefix`:
+224 primaries, 23,468 slots, 19 final checks clear; nine wall spans longer
+than monotonic locks. `tools/review10_embargo.py` at this tip, builder
+`bc029cffa86`, evaluator `344fdf93682`, reviewer `c4613abe192`, steering
+`bcf0848b26d`: unchanged.

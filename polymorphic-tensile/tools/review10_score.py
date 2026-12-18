@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review10_score.py (boundary checks only; no E inputs)."""
+"""Usage: python3 -B tools/review10_score.py [calibration_revision] (boundaries and optional exposed C)."""
 
+from collections import Counter
+import json
 from math import expm1, isfinite, log1p
-from statistics import median
+from statistics import correlation, median
+import sys
 
 import numpy as np
 
-from review9_score import paired, require
+from review9_clock import blob, sha
+from review9_score import paired, ranks, require
 from review10_pressure import bootstrap, resolve
 
 
@@ -57,6 +61,104 @@ def primary_interval(errors, candidate='F2+GA3', reference='F0', seed=10030):
     return median(errors[candidate]) - median(errors[reference]), float(low), float(high), bool(high < 0)
 
 
+def check_group(keys, results, forecasts, methods, published, eligible):
+    observed = [results[key]['observed'] for key in keys]
+    resolved = {key for key in keys if results[key]['resolved']}
+    slower = {key for key in resolved if results[key]['observed'] > 0}
+    require(published['n'] == len(keys) and published['resolved'] == len(resolved) and
+            published['always_slower']['hits'] == len(slower) and set(methods) == published['methods'].keys(), 'group')
+    if keys:
+        require(np.allclose([published['median_observed_pct'], published['median_floor_pp']],
+                            [median(observed), median(results[key]['combined'] for key in keys)],
+                            rtol=0, atol=1e-11), 'group medians')
+    errors = {}
+    for method in methods:
+        item = published['methods'][method]
+        if not keys:
+            require(not item['s94']['passed'] and not item['s94']['qualified'] and item['gains']['calls'] == 0
+                    and item['median_abs_log_error'] is None, 'unsupported cell')
+            continue
+        errors[method], stats = metrics(keys, results, forecasts, method, eligible)
+        estimates = [forecasts[key][method] for key in keys]
+        require(np.allclose([item['median_abs_log_error'], item['median_predicted_pct']],
+                            [stats['median_abs_log'], median(estimates)], rtol=0, atol=1e-11), method)
+        if min(len(set(estimates)), len(set(observed))) > 1:
+            require(abs(item['spearman'] - correlation(ranks(estimates), ranks(observed))) < 1e-11, method)
+        else:
+            require(item['spearman'] is None, method)
+        require(item['hits'] == stats['signs'] and item['resolved'] == len(resolved) and
+                item['sign_accuracy'] == (stats['signs']/len(resolved) if resolved else None), method)
+        for name, factor in [('gains', 0), ('above_two_floors', 2)]:
+            calls = {key for key in keys if forecasts[key][method] < -factor * results[key]['between_pp']}
+            wins = len((calls & resolved) - slower)
+            require(item[name] == dict(calls=len(calls), losses=len(calls & slower), unresolved=len(calls - resolved),
+                                       wins=wins, precision=wins/len(calls) if calls else None), (method, name))
+        gate = item['s94']
+        require(gate['held_out_cell'] == eligible and gate['passed'] == bool(stats['enabled']) and
+                sorted(gate['qualified']) == stats['enabled'] and gate['precision_support'] ==
+                (stats['gains'] >= 20 and stats['precision'] >= .8), method)
+    return errors
+
+
+def comparisons(errors, report, candidate, seed):
+    draws = bootstrap(errors, seed)
+    contrasts = {(method, 'F0') for method in errors if method != 'F0'} | {('F2', 'F1')}
+    if 'Fp' in errors:
+        contrasts.add(('F2', 'Fp'))
+    contrasts.update((name, 'F2') for name in errors if name.startswith('F2+'))
+    require(set(report['contrasts']) == {' minus '.join(pair) for pair in contrasts}, 'contrasts')
+    for left, right in contrasts:
+        item = report['contrasts'][left + ' minus ' + right]
+        interval = np.percentile(draws[left] - draws[right], [2.5, 97.5])
+        require(np.allclose([item['difference'], *item['interval95']],
+                            [median(errors[left]) - median(errors[right]), *interval], rtol=0, atol=1e-11), (left, right))
+    inference = report['inference']
+    name = candidate + ' minus F0'
+    require(inference['contrast'] == name and inference['seed'] == seed and inference['draws'] == 10000 and
+            inference['n'] == len(errors[candidate]) and inference['upper_below_zero'] == (inference['interval95'][1] < 0)
+            and all(inference[key] == value for key, value in report['contrasts'][name].items()), name)
+    print(name, inference['difference'], inference['interval95'], 'pass', inference['upper_below_zero'])
+
+
+def calibration(revision):
+    report = json.loads(blob(revision, 'graph/eval10/c-calibration.json'))
+    def source(name):
+        raw = blob('117f0c31d76', 'graph/perfwave9/c-' + name + '.json')
+        if name in ('C', 'strict-projection'):
+            require(sha(raw) == report['trace_sha256' if name == 'C' else 'forecast_sha256'], name)
+        return json.loads(raw)
+    plan = source('plan')['rows']
+    jobs, trace, projection = source('jobs')['jobs'], source('C'), source('strict-projection')
+    methods = projection['ordered_methods']
+    keys = [row['id'] for row in plan]
+    require(report['exposed'] and report['panel'] == 'C' and methods == report['methods'] and
+            len(set(keys)) == len(plan) == 512 and set(keys) == trace['rows'].keys() == projection['rows'].keys(), 'C plan')
+    forecasts = {key: dict(zip(methods, projection['rows'][key], strict=True)) for key in keys}
+    aliases = {key: jobs[key]['pairs']['gsu_strict']['edit'] for key in keys}
+    require(Counter(aliases.values()) == {'ST': 360, 'AG': 152}, 'strict aliases')
+    primary, repeats = [{key: measurement(row['pairs'][aliases[key]][0]) for key, row in trace[name].items()}
+                        for name in ('rows', 'replicates')]
+    results = resolutions(primary, repeats)
+    gaps = [abs(log1p(row['observed']/100) - log1p(primary[key]['observed']/100)) for key, row in repeats.items()]
+    noise = report['noise']
+    require(len(gaps) == noise['replicated'] == 52 and np.allclose([noise['median_drift_pct'], noise['p90_drift_pct']],
+            100 * np.expm1(np.percentile(gaps, [50, 90])), rtol=0, atol=1e-11), 'drift')
+    for key, field in [('mirror_resolved', 'floor'), ('drift_resolved', 'combined')]:
+        require(noise[key] == sum(abs(row['observed']) > row[field] for row in results.values()), key)
+    small = [row for row in results.values() if abs(row['observed']) < 3]
+    require(noise['below_three'] == len(small) and noise['below_three_resolved'] == sum(row['resolved'] for row in small), 'small')
+    groups = {'all': keys, 'new_macro': [row['id'] for row in plan if row['novel_macro']]}
+    for row in plan:
+        name = f"GA{row['ga']}/" + ('g1' if row['natural'] == 1 else 'g>1')
+        groups.setdefault(name, []).append(row['id'])
+    published = {**report['cells'], **report['summaries']}
+    require(groups.keys() == published.keys(), 'calibration groups')
+    for name, group in groups.items():
+        errors = check_group(group, results, forecasts, methods, published[name], False)
+        if name == 'all':
+            comparisons(errors, report, 'F2', 9315)
+
+
 def boundaries():
     events = [100, 97, 97, 100, 97, 100, 100, 97] * 4
     require(abs(measurement(events)['observed'] + 3) < 1e-12, 'orientation')
@@ -86,3 +188,5 @@ def boundaries():
 
 if __name__ == '__main__':
     boundaries()
+    if len(sys.argv) > 1:
+        calibration(sys.argv[1])

@@ -4,7 +4,7 @@
 from collections import Counter, defaultdict
 from hashlib import sha256
 import json
-from math import expm1, isclose, log1p
+from math import ceil, expm1, isclose, log1p
 from pathlib import Path
 from statistics import median, stdev
 import sys
@@ -162,6 +162,29 @@ def profiles(primary, samples, report):
         require(report['profile_bodies_' + name] == sum(predicate(row['covered_launches']) for row in samples.values()), name)
 
 
+def refill(jobs, prices, primary, repeats):
+    """Replay bc029cffa86, section 5, using stage start spans only, never event totals."""
+    occupancy = {uid: kernel['recipe']['size']['CUOccupancy'] for panel in ('plan', 'c-plan')
+                 for uid, kernel in json.loads(blob('117f0c31d76', f'graph/perfwave9/{panel}.json'))['kernels'].items()}
+    for name, rows in [('primary', primary), ('repeat', repeats)]:
+        intercepts = []
+        for case, row in rows.items():
+            tiles = jobs[case]['tiles']
+            if occupancy[row['uid']] != 1 or tiles * 4 <= 304:
+                continue
+            residual = {}
+            for parts in (4, 8):
+                rounds = ceil(tiles * parts / 304)
+                interval = row['arms'][str(parts)]['tail']['last_entry'] / (rounds - 1)
+                paid = prices[case]['arms'][str(parts)]['pre_service_us'] - (4.5 * 2200) / 2100
+                residual[parts] = interval - paid / rounds
+            intercepts.append(2 * residual[8] - residual[4])
+        positives = sum(value > 0 for value in intercepts)
+        if name == 'primary':
+            require((len(intercepts), positives, round(median(intercepts), 3)) == (223, 213, 3.716), 'refill rule')
+        print(name, 'eligible', len(intercepts), 'positive', positives, 'refill us', median(intercepts))
+
+
 def main(commit='2bb7b2968c4', root=Path.home() / 'pt-data/codex-ga3-10/events1'):
     report = json.loads(blob(commit, 'graph/edits/codex-ga3-10-calibration.json'))
     pin = report['evidence']['pin']
@@ -210,6 +233,7 @@ def main(commit='2bb7b2968c4', root=Path.home() / 'pt-data/codex-ga3-10/events1'
                 replay(case, jobs[case], observers[case], row, lines, stream, digest)
             require(not stream.read(1) and digest.hexdigest() == batch['hashes']['ticks.bin'] and next(lines, None) is None, name)
     require(len(seen) == 582 and max(ends) <= min(starts), 'replica barrier')
+    refill(jobs, prices, primary, repeats)
     for parts in ('2', '4', '8'):
         scores(primary, repeats, prices, parts, report['measured_delta'][parts])
     for group, cases in [('all', primary.values()), ('repeat_only', repeats.values()),
