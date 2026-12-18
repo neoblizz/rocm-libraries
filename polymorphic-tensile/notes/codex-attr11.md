@@ -983,3 +983,59 @@ draws. Unlike Float, Fp and F2 coincide here (ρ +.554). The remaining
 EA association is still positive after adding refill, even though that
 step improves the error. `graph/attr11/t19/l7a-ranks.json:primary,prior,cells[0]`,
 `l7a-r.jsonl:1–384`, `runs.jsonl:22–23`; T19 intervals, T21 price steps.
+
+**Byte and clock checks.** 375 valid W, 362 joint pairs, total byte
+change vs F0 +.563, vs F2+GA3 +.428. Modeled main pressure vs read
+intensity gives ρ −.114/+.023/+.524 at S/T/change. On 201/189 modeled
+zero S/T endpoints the measured medians are 2.997/3.420 bytes per 512
+padded FLOPs. 384 service profiles, 379 all-six; 53 S clocks, 53 T,
+52 pairs (47 all-six). On pairs, S→T GHz measured 1.470→1.467, F0
+1.914→1.857, Fp 1.286→1.181. Fp improves level error .254→.181 but
+**worsens** change error .037→.091 (.022 for no change), ρ +.135.
+The one original win reverses under profiling (−.083 log cost to +.060,
+no GHz support). F2+GA3 gets 372 sign hits vs always-slower's 379/380.
+`graph/attr11/t19/l7a-{traffic,clocks,mechanisms}.jsonl:1`, `l7a-c.jsonl:1–384`,
+`runs.jsonl:24–27`. The first C range took only the six free lanes.
+
+## T25. L9 packed-A GA2 additions [measured, exposed]
+
+**The ordering is not absent.** The near tie in median price error is
+compatible with an association for *both* residuals. 102/105 valid R
+pairs, ρ total EA vs F0 **+.313 [.124,.492]**, main reads +.043
+[−.154,.240]. The paired difference is +.270 [.046,.490]. Total EA vs
+F2+GA3 **+.351 [.171,.516]**; F0 minus F2+GA3 **−.038 [−.091,+.011]**.
+No established attenuation or amplification. All 10,000 draws defined.
+Both dtype point estimates are positive but smaller than the combined
+one. On 49/49 f16→f16 pairs, total +.226, main reads +.133, post reads
+−.066. On 53/56 fp8→f16, total +.235, main reads −.262, post reads +.204.
+Do not assign the aggregate association to a common helper effect.
+
+102 valid W and 99 joint pairs. The total byte change is positive on
+all 99, ρ +.288 with F0. The implied pressure lines up unusually well
+with main reads (ρ +.999/+.988/+.836 for S/T/change); **neither endpoint
+has modeled zeros** on valid R pairs. Fp is active only for the f16
+cases. Only 4 of the 14 paired clock observations are f16. There, level
+error falls from .321 to .109 and change error rises from .032 to .067;
+too few to generalize. The other ten have no Fp treatment. All 105 have
+service profiles, 102 all-six. All three original wins are fp8; only one
+retains its sign under profiling. It improves main service without saving
+work, pays more EA and lacks clock support. F2+GA3 signs 77 vs 99/102
+for always-slower. `graph/attr11/t19/l9a-ranks.json:primary,cells`,
+`l9a-{traffic,clocks,mechanisms}.jsonl:1–3`, `l9a-{r,w,c}.jsonl:1–105`,
+`runs.jsonl:28–30`, `tools/attr11/report.py:confirmed_wins`.
+
+**T19 primary conclusion.** All three positive primary lower bounds
+clear zero (descriptive only). The pressure proxy alone does not explain
+the ordering; the association with total EA survives F2+GA3, and its
+attenuation is not universal. On 2,056 additions, 1,982 R pairs, 1,917
+joint byte pairs, 2,054 profiles and 677 clock pairs. Of 11 original
+wins, seven still win in the profile. All seven pay **more**, not less,
+total EA. F2+GA3 sign hits 1,696 vs 1,947 always-slower out of 1,958
+resolved. Of 272 calls for a gain only four win (255 lose, 13 unresolved).
+The graph needs separate output-service and main-work edges, not a
+per-request tax or a deployment rule. T22–25 and `tools/attr11/scorecard.py:counts`.
+
+**02:12 steering acknowledged.** GA3 acquisition follows directly with
+HOLD checks at every boundary. Yield only for the evaluator's actual
+window; no L15 labels. First 30 successful chunks cover all 6,168
+primary jobs; 2,239 ledger events including the failed release.
