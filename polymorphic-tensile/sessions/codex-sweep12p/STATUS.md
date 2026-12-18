@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: D18/R49, contract and D19 ACK; no D19 arm in P01/02; P03 registered under flock.
-Next: P01 reveal, P02 seal, P03 blind; D19 follow-up acknowledged.
-Blockers: No new-file binding yet (E33); fresh covered-file filler authorized.
-Last-updated: 2026-12-18T07:25:26-08:00
+Done: P01 revealed and ledger updated. D18/R49, P0, D19 and follow-up ACK.
+Next: P02 seal; P03 blind and forecast; P04 locked registration.
+Blockers: No new-file binding yet.
+Last-updated: 2026-12-18T07:27:06-08:00
 Summary:
-07:17 PST: 0 new kernels; eval12 E32 20,371 kernels, 143/859 files.
-07:14:09 PST spot check all eight idle, no timed window yet.
-07:25 PST: P01 hash sealed, P02 dispatched, P03 registered.
-X4e singleton in this partition, not P1 callable. No retuning.
+07:26 PST: 1 revealed batch, 1,200 new kernels, union 21,571 in 143/859 files.
+P01 07:23:35–07:24:56 PST idle 8.58%, busy 25.81% (below target).
+P1 − zero −0.3150 [−0.3402, −0.2862]; sign net −7.
+P02 dispatched; P03 blind queued; no new-file binding yet.

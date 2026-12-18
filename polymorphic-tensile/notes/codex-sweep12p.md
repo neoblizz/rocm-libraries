@@ -128,3 +128,15 @@ D19 clarification: steering's own S18 push 67f195bae66 was at 07:23:53,
 after the P01 dispatch, so P02 is first after that push. Both not
 computed as instructed at 07:24:57. Publish the signed-off builder's
 S F0 in cycles for GA3 additions in the release itself starting P03.
+
+## P01 measured — primary passes, signs do not improve
+
+Seal 2e25e6cb662, disclosure 9b3b882a01a. p01-score.json:primary,
+secondary,overall.methods.P1.signs,windows (1caf7784db35): 1,200 first
+passes, 121 repeats. P1 − zero −0.31501 [−0.34021, −0.28620]; F0 − zero
+−0.29783 [−0.32264, −0.26781]. P1 strict hits 1,123 versus always-slower
+1,130; all-call precision 10/30, recall 10/48. Not a sign win. Pool
+07:23:35–07:24:56 PST, 821 active-window samples: idle 8.58%, mean
+busy 25.81% (misses 60%); different ptq lock window 82.93 s, 4.40%
+idle. Not whole-day utilization. coverage.json b43be131fd59: 21,571
+distinct first passes; still 143/859. Masked adapter tests 46 passed.

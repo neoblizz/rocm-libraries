@@ -155,7 +155,11 @@ def contract(group):
         paths.update(zero='Null ratio = 1, not a solution', P1='Fp8 on GA3 scalar fp8, F0 on GA2',
                      clip='Additions only: max(0, P1); clipped zero is a non-gain, not a strict sign hit')
         methods = sorted({name for result in rows.values() for name in result})
-    return dict(schema='eval12/release/1', panel=group, decision='released', witnesses=witnesses,
+    extra = {}
+    if pool.sweep(group) and int(group[1:]) >= 3:
+        extra['D19_s_f0_cycles'] = {case: data['rows'][case]['cycles']['S']['F0']
+                                    for case, prices in rows.items() if 'F2+GA3' in prices}
+    return dict(schema='eval12/release/1', panel=group, decision='released', witnesses=witnesses, **extra,
                 inputs={str(file.relative_to(ROOT)): sha(file.read_bytes()) for file in inputs(group)},
                 plan_sha256=config['plan_sha256'], packets_sha256=config['packets_sha256'],
                 prices_sha256=sha(compact(data)), jobs_sha256=sha(compact(config)), replicate=frame['replicate'],

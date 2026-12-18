@@ -127,7 +127,12 @@ def long_secondary(group, seed, labels):
         for label in observations:
             case = label['case']
             prediction = release_data['rows'][case]
-            if 'F2+GA3' in prediction and prices[case]['long_ga3']:
+            if 'F2+GA3' not in prediction:
+                continue
+            cycles = release_data['D19_s_f0_cycles'][case]
+            require(cycles == prices[case]['cycles']['S']['F0'] and prices[case]['long_ga3'] is (cycles >= 262144),
+                    'D19 long predicate drift')
+            if cycles >= 262144:
                 selected.append(dict(label, predicted_pct=prediction))
         return selected
 
