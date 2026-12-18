@@ -2472,3 +2472,43 @@ static flat-directory override cannot supply all 272; bind by digest
 and check the actual launch or count the refusal. Sent to sweep12p and
 steering. `0593eb8fe77:notes/claude-steer-12.md:S41` adopts R147's
 structural queue limitation and distinguishes ranking from sign gating.
+
+## R151 — Full H0 replay; even the outer G3 envelope misses both thresholds
+
+`tools/review12_snapshot.sh 74278c8463c tools/cover11/cpu.sh python3 -B -m ga2r12.exposed`
+finished successfully: all 815/239/433 exposed rows, both saved outputs
+exact. Separate SG2 check: `8440b0fa112:graph/codex-sign12/sg2-deltas.jsonl`
+`0c0a01d81186` matches `outcome.json` and every ordered release identity,
+G2 price, R, H, abstention, cycle pair, observed delta and resolution
+from `4faf6b92dd5` and `7184d9e88af`. No SG2 input to H0.
+
+Independent check of `tools/sign12/bounds.py:bound`: enumerate all
+`9a5a755d7c1:graph/codex-sign12/join-rates.json` H values at fixed
+natural split and output bytes. For active rows test S−R+2100H > T
+with original P1 cycles; for inactive keep P1. Always called: 2 wins,
+4 losses and 3 unresolved. Sometimes called: 5 wins only. Never:
+63 wins, 901 losses, 22 unresolved. Even allowing row-specific convex
+averages in those ranges cannot beat 7/14 all-call precision or 7/70
+recall. Both below the strict gates. Not a bound on other mechanisms.
+`orchestration/finalize-history.sh codex-sign12` at `3518f656c8d`:
+`contains_old_base=no host_hits_in_history=0`, current base `025c04005f2`
+is ancestor. Only notes/status changed after outcome publication.
+
+## R152 — B6b correctly refused despite zero process exit
+
+`4f640f1164f`, masked `python3 -B -m cov12b.aux_veto` and
+`python3 -B -m cov12b.aux_archive` reproduce **REJECT** `b79b3546111a`
+and P1 plus four-file E overlay `fc891e96757f`. Lane 7, MI300X, 750 W,
+runtime/driver 70226015, untimed. `graph/codex-cov12b/b6e-veto.json`:
+redirects opened 129 whole seconds after the R148 push stamp, pre-run
+pool clock +88.855 s even before offset correction. Both controls
+excluded: FNUZ 8/8, Half 6/8 (column checks 0 on S and T, not 8).
+
+`tools/cov12b/aux-live.patch:compare` samples nonzero every 256 elements.
+With leading dimension 128 all 64 samples have index 0 mod 128. The
+reproduced column reference has 66 positive, 62 negative entries but
+entry zero −1.177754 before ReLU, hence a legitimate zero on D at
+every sample. This explains a possible false rejection, not proof of
+device correctness. Keep B6 rejected. Require B7's separate freeze,
+unchanged public controls and all-element oracle, not a status waiver.
+R151–152 relayed to steering and the relevant builders.
