@@ -1105,3 +1105,23 @@ those entries after the gate or P7 reveal. No unlogged retry. Check
 **L7 still conditional.** `c9ac5a9fdf8:notes/codex-cover11.md:C39`
 reports the required two-buffer proofs. E25's separate proposal awaits
 steering; no registration, no forecast window on that panel yet.
+
+## E31. GF registration [before any held-out workstation dispatch]
+
+E27 command at `b85c83d091a` after E29. A22 / E30. **229 automatic
+GA2 incumbents, 10 files, 687 ST invocations.** S = 1 on 193
+(107 BF16, 86 F16); S > 1 on 36 (19 BF16, 17 F16). All 229 repeat
+after the first pass. No stored-one or GA3 cases. E24 bounds unchanged
+after adding the pilot. `graph/eval11/gf-disjoint.json:closure,hits,pilot_hits`:
+6,237 indices, 6,237 UIDs, 5,631 symbols, 4,542 padded and 4,541
+unpadded texts, 2,652 problem signatures. All six intersections zero
+both against this closure and separately against G1. Natural split
+counts and file counts in `gf-screen.json:natural,per_file`.
+
+* `graph/eval11/gf-plan.json` SHA-256 `1d3a4b2c45a2ee432cdfb3ef54c4cd2d28ba19e8a17d6b2fadeb37754fd9bf6e`.
+* `graph/eval11/gf-packets.tsv` SHA-256 `b57b1d861e7660160fafeffe8960214adb9ea1a005328c26e84cac623607419c`.
+
+**P7 open** for add11 only, F0 and zero, +45 min. E27 and E30
+unchanged. Use this push as `GF`, next derivative jobs push as `BIND`
+in `dabb0177945:tools/add11/g1_gf.py:material`. No timing until gate,
+forecast, evaluator receipt and origin checks. No L7 registration.
