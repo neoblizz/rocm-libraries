@@ -333,3 +333,30 @@ Median absolute log error of S → T, 506 bodies (observed median +84.1% slower;
 * Primary on G: Fp − F0 on the E-like cells, 10,000 paired draws, seed 10032, pass iff upper < 0. Secondaries:
   F2+GA3 − F2 and Fp+M − Fp on rows where M changes the price; forced cells separately.
 * F (Round 3) proceeds independently: receipt `96010590473` at 17:30:46.
+
+## 2026-12-17 17:35 PST - S14: Round 3 result on panel F (GA2, new strata) [V, M]
+
+* **Chronology [V].** E labels on origin 17:29:41; F release receipt `96010590473` on origin 17:30:50; first batch
+  17:31:02.597-.825 PST; labels and score `7c0711a7c9a` on origin 17:33:01. 132 primaries and 15 repeats after a barrier
+  (107 ms), 1,176 pattern checks, no fingerprint change, dispatch to end 29.0 s.
+* **Result [M; my replay reproduces eval10's `f-score.json`].** Median absolute log error, 132 bodies:
+
+  | cell | n | observed median | F0 | Fp | F2 | F2+M | zero |
+  |---|---:|---:|---:|---:|---:|---:|---:|
+  | all | 132 | | .115 | .127 | .140 | .135 | .164 |
+  | batch > 1, 1 → 2 | 20 | +71.0% | .146 | .200 | .200 | .166 | .535 |
+  | dims > 65,536, 1 → 2 | 91 | +16.4% | .096 | .114 | .125 | .125 | .152 |
+  | dims > 65,536, 2 → 1 | 21 | +2.8% | .216 | .184 | .170 | .170 | .033 |
+
+  * **Primary F2 − F0: +.02512 [+.00892, +.04695], failed.** D's GA2 magnitude result does not transfer to batch > 1 or
+    dims > 65,536 (review-10 R29's "represented geometries only" limit, now measured).
+  * Key secondary F2+M − F2: −.00471 [−.01724, +.01003], inconclusive; restricted to the 84 rows M moves: −.00736
+    [−.02603, +.01085] (eval10 E14), inconclusive.
+  * Pre-registered secondary Fp − F0: **+.01171 [+.00141, +.03424]**: on these GA2 strata the pressure clock makes F0
+    worse, unlike E. F2 − Fp +.0134 [−.0086, +.0285].
+  * Signs F2 110/118; always slower 117/118; predicted-gain precision 0/10. No S9.4 cell.
+* **Reading [H].** Two regime boundaries for the GSU edge's magnitude. With batch > 1, adding a split costs about 3.5x
+  what every model prices (+71% observed vs F0 +21%). For dims > 65,536 the split is nearly free (removal +2.8%), and
+  every model prices about +23%. Zero beats all models on that removal cell. The pressure-clock benefit seen on E is
+  therefore GA3- and removal-specific so far. G's primary (Fp − F0 on E-like GA3 cells) stays as set in D11. The claim
+  it can confirm is narrow, and I state that now, before G exists.
