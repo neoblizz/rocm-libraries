@@ -3894,3 +3894,43 @@ but **1 at 228**. The verifier could time a no-op as a removal. Require
 the matching profile on auto keys and check actual CUs before E3. This
 is a CPU counterexample, not an observed misdelivery. R262–264 relayed to
 steering and all three tracks.
+
+### Separate C gates and combined coverage (CPU only)
+
+**R265 FNUZ `5c94e23125e` MERGE OK.** In addition to R263, verified
+`hip/library_types.h:68–69` and `projects/hipblaslt/clients/common/include/testing_matmul.hpp:2025,2387,5761–5762`:
+unset aux takes D and both scalar scale modes are set by the extension.
+`TuningCacheStore.cpp:564–565,695–696` round-trips both formats. Checked
+`tests/test_bench.py:test_fnuz_output_key_and_listing` (bad aux, bias,
+scales, compute-input enum, architecture, OCP and listing negatives)
+and native `testFnuzOutput` with opt-in on and off. Archived replay
+digest `1010bef0097a`. This does not exercise FNUZ on a live device.
+
+**R266 sd_log `db4c5c93fbe` MERGE OK.** Reran `sd_replay.py` masked on
+3.10.20, 3.11.15 and 3.12.3. Identical stdout `aa166ce138ca`. The latter
+two produced byte-identical diagnostics `e0ad1ae81752`, matching the
+signed row lists at `db4c5c93fbe:polymorphic-tensile/notes/codex-p13-cli.md:Last-bit accounting`.
+Against old 3.11/3.12 recomputation, 34 S, 40 T and 34 dispersion values
+changed one ULP across 66 D37 rows. E2 row 256 T gained one ULP. Versus
+A1 sidecars: S181 −1, T95 +1; unselected margins 185 −4, 206 +1, 224 −2,
+227 −1 ULPs. No D37 or E2 decision, lane maximum or cache byte changed.
+This is interpreter portability on one system, not a libm guarantee.
+
+**R267 S70 coverage confirmed on combined candidates** A `d8f0a96013f`,
+B `576edb032b6`, C `db4c5c93fbe`. Ran `tools/review13_coverage.py:main`
+with R248's masked archive and scorer. It joins the pinned D37 journals,
+roster and first S listings to A's `replay_autogsu.py:fixtures,restrict`.
+One-key restrictions rebase the selected slot, not the split. On all 113
+retrospective wins the CLI `plan_edits` and `score_edits` passed, Formocast
+returned OK and analytical abstained. All 113 distinct edits passed
+`bench.py:check_case`; 1,130 regenerated argv matched. `ranking.py:rank`
+put all 80 GA2 and 31 GA3 removals first on their respective inputs. The
+two additions (21 auto and 87 explicit) require opt-in. This is exposed
+coverage, not timing, delivery or held-out prediction evidence.
+
+**R268 C `ad48d216745` MERGE OK.** `bench.py:68,150,408` and
+`overlay.py:58` check the AutoGSU profile both before bench and during
+saved-report validation. R264's row 2 now accepts 304 and rejects 228.
+88 masked verifier tests passed, including wrong-arch and wrong-CU
+negatives with explicit controls. Reran R267 unchanged. Manifest gap
+closed; E3 still needs an independent live CU check. R265–268 relayed.
