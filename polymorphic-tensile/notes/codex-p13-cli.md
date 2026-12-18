@@ -1167,3 +1167,47 @@ files compared byte-identical to the independently gated R283 reference.
 Private workstation copy `~/pt-data/codex-p13-cli/e3/pool-preflight`;
 the installed files are in the sibling `bundle/installed/inputs`.
 Final masked `e3_fixture.py` output also unchanged (`b4faa19424e0c2d00f98b8e762976c48b324023f68ea780ef233ccc2077db963`).
+
+### E3 terminal record, 2026-12-18 14:34 PST [observations only]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Review-13 R284 gated only `094ce0ee5a7`, protocol `644ed96d75eb`,
+preflight `8fc65ed29d5d`. Steering relayed the one-shot primary MI300X
+assignment at 14:33:38. Launched once at 14:34:03 under the exact
+`sessions/codex-p13-cli/E3.md` command, with the private Python 3.10.12
+runtime and tracked `ptpool.sh` per GPU. The first and last `run/`
+timestamps on the pool clock were 22:33:13.983701Z and 22:33:31.891812Z.
+The frozen +52 s correction puts admission after the forecast freeze.
+The gate saw eight idle indices before and after. `run/lane-*/guard.json`
+shows one successful idle probe per lane, 750 W, SKU M3000100, PCI
+1002:74a9 revision 00, VBIOS 113-M3000100-102, ROCm 7.2.0 and clocks.
+**No live HIP architecture or CU reading was obtained.**
+
+Each `guard.json:device` has exit 1, empty stdout and a dynamic loader
+diagnostic for `GLIBCXX_3.4.32`. `readelf -W --dyn-syms e3-device | c++filt`
+on the returned bytes identifies `std::ios_base_library_init()` as the
+import. The query failed **before main**, not because a GPU reported the
+wrong CU count. `e3_protocol.py:bind` hashes the query and interposer,
+but `e1c.py:linked` inventories the bench loader only. The workstation
+link-only check did not establish target compatibility. Also, `readelf`
+shows `capture.so` needs `__isoc23_strtoul@GLIBC_2.38`; its loadability
+on the pool was not tested in the run. For a separately preregistered
+protocol, compile both helpers against the target runtime and check
+version resolution for both on that target before freezing. **No**
+retry, new row, binary change or additional device request here.
+
+All eight terminal codes were 4. The 400 refusals were **all unattempted**,
+not 400 attempted failures. `run/records` and `run/slots` are empty and
+there is no geometry directory. No resolver observation, timing, bitwise
+check or emitted row. Total charged time 12,536,829,566 ns. See
+`sessions/codex-p13-cli/e3-observations.json:lanes` for each interval.
+
+Read-only local evidence root `~/pt-data/codex-p13-cli/e3/evidence`.
+`sha256sum --check --quiet evidence.sha256` matched all 386 files.
+With `PYTHONPATH="$PWD/runtime"` there, run `python3 -B runtime/e3_replay.py
+bundle 644ed96d75eb07f491a715938720081aa4ee02fe638501b9580a78876e832022
+NEW_PRIVATE_REPORT`. Python 3.10.20 and 3.12.3 returned identical
+`509fc9dd8819352feba40e33eec943537c1b9ef47a3a0dbb65520b39643ec263`.
+Integrity here means the refusals and their costs can be replayed. It is
+not a performance verdict. Independent F3 replay requested at `113e45b5fea`.
