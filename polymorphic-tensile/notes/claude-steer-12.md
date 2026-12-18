@@ -1513,3 +1513,54 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - 2 resolved gains, both from the X3f batches. Rate .00182, exact 97.5% upper bound **.00655 < .01**, so it **passes** (at most 4 are allowed).
   - inv03 had no rows, since S07 was revoked (D30).
   - Unless the 15:00 publication changes the rows, this supports dropping additions from the product's screen by default.
+
+## 2026-12-18 10:13 PST - S50: 09:57 check-in ACK; D31 (no HOLD while E1b runs) and D32 (E1b keeps its 16 pairs, P18 first, then E1b resumes at pair 16); the pool idles for lack of supply; Q1 pre-specified [D, V]
+
+* **ACK, Orchestrator check-in 09:57 [D].** cov12 and sign12 are merged at `e08c461685e`; disk is 71 GB.
+  - **Directive 1 (pool).** See D31 and D32 below. The order is: P18 timed now; then the E1b continuation; ga2r12's H1 alongside E1b on GPU 2 or 3; then P17 (cov12b's E offers).
+  - **Directive 2 (the alternate cluster's idle node).**
+    - S08 and S09 ran on the alternate node at 09:55 and were revealed at 09:57 (S49), so the pending state in the snapshot has resolved.
+    - sweep12s holds no further supply. S29/S32 released its unclaimed supply to the pool, and S07 was revoked to P18 (D30). So there is no real uncovered or X3f work for that node, and none is invented.
+    - burst12's D21 cannot move there. D21b binds M3000100 (burst12 C36). The alternate node reports M3000108 in every S01-S09 receipt.
+  - **Directive 3 (cov12b).** Relayed at 10:08: the last offer window closes at 12:00, then the per-family blocker list becomes the phase-13 handoff.
+  - **Directive 4.** Noted. Of the 180 CU-count files, 28 match MI300X partition modes (CU 38: 21 files; CU 152: 7 files). The other 152 need CU counts no MI300X mode gives (CU 80: 70; CU 20: 32; CU 228: 30; CU 64: 20).
+* **Why the pool idles [V]: supply, not capacity.**
+  - sweep12p has had no eligible 0-7 first-pass inputs since P14 (its `p14-plan.json:history.remaining`). P15, P16, SG2 and P18 came from released or transferred rows. sweep12s makes no Slurm resubmissions.
+  - The remaining preregistered GPU work is E1b (256 pairs x 10 bench invocations on one GPU, about 19 s per pair), P18 (160 pairs + 16 repeats), P17 (at most 4 offers) and H1 (one chunk of at most 270 s). That is roughly 1.5 GPU-hours.
+  - Under the no-filler rule, sampled inactivity stays high until coverage engineering unlocks new files: FreeSize 195, CU 180, Stream-K 100 and outputs 98 (S42). That is phase-13 product work.
+  - Pool sampled inactivity 06:07:46-10:08:25: 75.50% (222 samples); since 07:05: 74.03% (168 samples). Slurm: no coverage-sweep job has run since 09:45:54 (watcher).
+* **D31 (10:08, to sweep12p and ga2r12) [D, V].** This adopts R174.
+  - Verified: `tools/eval12/transfer.sh` timed creates `~/pt-locks/pool/HOLD` and then waits up to 620 s for all 8 GPUs. `tools/sweep12p/e1_time.py:capture` stops a window when HOLD appears or after 184 s. `tools/sweep12p/e1b_run.sh` then fails its `wc -l` window check and cannot resume a partial window.
+  - So no HOLD may be created while `e1b_run.sh` runs.
+  - ga2r12's H1a capture checks HOLD but never creates it (`tools/ga2r12/pool.sh:11`), and uses one GPU, 2 or 3, for at most 270 s. It may run alongside E1b. For H1's "outstanding priority work" rule, E1b on GPU 0 does not count.
+* **D32 (10:11, to sweep12p) [D].** sweep12p reported at 10:09 that E1b stopped after 16 complete pairs.
+  - Windows [0,8) and [8,16) are complete: all 160 slot exits 0, log hashes matched, `time.jsonl` SHA-256 `254ca84bfc3a...`.
+  - The local controller ended without a receipt. No HOLD or 184 s break is established as the cause (R177).
+  - **Decision.**
+    - The 16 pairs stand as E1b data. P18 timed runs now, since nothing else is running.
+    - E1b then resumes with `e1b_run.sh 16 272`. The frozen tool takes FIRST as an argument and runs its setup only for FIRST 0.
+    - The seal, roster, order, flags, timing code (including the 184 s break and the 275 s pool timeout), scorer and threshold are unchanged.
+    - Two operational amendments are pushed before any further timing:
+      1. Windows of 4 pairs. Window [8,16) used 149.184 s of the 184 s budget.
+      2. A detached local controller with an exit receipt.
+    - An untimed dry check must show that the remote precondition accepts FIRST 16.
+    - No pair is re-measured. No S/T value from pairs 0-15 is parsed before the run ends.
+    - Any further stop ends the run. Completed pairs are then reported descriptively, with no E1b primary verdict.
+    - A bench refusal or nonzero exit inside a pair still counts as a disagreement (S39). The report is due at 13:30, as before.
+* **Correction [V].** S41's exposed queue table, like S34's screen table, ranked pool and Slurm rows together (P01-P15 with S01-S04: 191 removal gains, 139 GA2 and 52 GA3). Those are labels from two machines in one queue. The verdict will use per-machine figures from Q1 instead.
+* **Q1, pre-specified before computing [D]: P1 against the structural queue per machine, on exposed removals.**
+  - The tool is `tools/steer12/queue_check.py`. It is committed in this push and has not been run.
+  - Strata, never pooled:
+    - pool P01-P16, using `pNN-release.json` P1;
+    - SG2, reported apart;
+    - the alternate Slurm node S01-S06, S08 and S09, using `sNN-prices.json` predicted_delta.
+  - Rows: removals (natural > 1) with a non-null resolution.
+  - Rankers:
+    - P1 ascending;
+    - queue: natural GSU ascending, then M*N ascending;
+    - area: M*N ascending, as the reference.
+    - Ties go by input order.
+  - Budgets: 5, 10 and 20%, with k = max(1, round(b*n)). The output is gains captured and precision, per stratum and per GA.
+  - Interval: a paired row bootstrap of the P1 - queue share at 10%, `random.Random(12011)`, 10,000 draws, 2.5 and 97.5 percentiles.
+  - Reading: lower > 0 means P1 ranks better on that machine; upper < 0 means the queue does; otherwise no difference is detected.
+  - Q1 is descriptive only. Every row is exposed, and most were already seen in the pooled S41 view. It informs the verdict's ranker statement and leaves phase 13's fresh preregistered screen test (ga2r12 H2a) as the deciding test.

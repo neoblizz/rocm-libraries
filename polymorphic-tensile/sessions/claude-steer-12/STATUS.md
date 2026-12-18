@@ -80,15 +80,16 @@ Phase: RESEARCH
 - S42-S44 (09:34-09:45): coverage envelope recomputed (`tools/steer12/envelope.py`: 704 uncovered by first reason). E1 judged feasible: pinned release roots, a hooked-loader witness and 272/272 archives. Its timing conventions are pinned (R156). S05 and S06 replayed exactly: S05 adds 3 Equality files (158/859). D28 replicated on fresh S06 rows, F2+GA3 - P1 -.049 [-.061, -.038], decisive at 15:00. D29b stands at n 898 with 0 gains. sign12 DONE verified (finalize replica clean).
 
 - S45-S49 (09:46-09:58): E1 failed as preregistered by an execution error: the frozen argv passed a value to the `--use_gpu_timer` switch, and nothing was measured. E1b was authorized as a new record with the corrected argv and the same rules. D30 moved S07's 160 unstarted rows to the pool as P18. S08/S09 replayed exactly (kernels 42,729). On current publications D28b does not replicate (fabric - F2+GA3 -.005 [-.021, +.001]), and D29b passes: 2 gains in 1,100, upper bound .0066. Both are final at 15:00. Cumulative D19 is descriptive (pool -.053, Slurm -.040).
+- S50 (10:13): Orchestrator check-in 09:57 acknowledged. D31: no HOLD while E1b runs (R174). D32: E1b stopped after 16 complete pairs when its local controller ended without a receipt. The 16 pairs stand; P18 is timed first; E1b then resumes at pair 16 with 4-pair windows and a detached controller, and any further stop ends the run. Directive 2 has no real work to run: S08/S09 already ran on the alternate node, Slurm supply is released, and D21's M3000100 binding excludes that node. The pool idles for lack of supply, not capacity. Q1 (P1 vs the structural queue per machine, exposed, descriptive) pre-specified with its tool before running. S41's pooled pool+Slurm queue table is superseded by per-machine figures.
 ## Next
 - SG2: revealed 09:28 and replayed (S41). sign12 writes the product implication; review-13 challenges P1 with the GSU-then-area queue.
-- E1b: sweep12p freezes the corrected argv with an untimed witness of the exact timed command, then times 272 exposed pairs on lane 0; report by 13:30.
-- P18 (S07's 160 rows) and cov12b's three E offers: pool registration, gates and freeze, then timing on lanes 1-7.
+- Pool order (D31/D32): P18 timed now (frozen 10:05:38); then the E1b continuation from pair 16 on GPU 0 (4-pair windows, detached controller; report by 13:30); ga2r12 H1 on GPU 2 or 3 alongside E1b (never HOLD); then P17 (cov12b's E offers). HOLD windows are serialized.
+- Q1: run `tools/steer12/queue_check.py` after this push and record per-machine results (descriptive).
 - Slurm sweeps:
   - S01-S06, S08 and S09 are revealed and replayed. S07 was revoked unstarted (D30, now P18). No Slurm supply remains.
   - I replay each reveal (seed 12200+n).
   - D19 (12199/12299), D28 (12298), D28b (12296) and D29b decide once, at the last confirmed publication <= 15:00.
-- cov12b: B4/B5 sealed (auxiliary E conversion, ReLU and store; Half E writer rates), then side-output pricing toward bindings.
+- cov12b: last offer window 12:00 (owner directive 3); then the per-family blocker list as the phase-13 handoff, then DONE.
 - sign12: SG2 replay support and the product implication; no model change.
 - ga2r12: H0 posted (outcome-conditioned diagnostic only, R139). H1 microbenchmarks on at most 2 lanes from about 10:15; H2 by 13:30; DONE 15:30.
 - burst12: D21 A gate and P5 gate pending on the first cluster; stop 14:45.
@@ -100,14 +101,14 @@ Phase: RESEARCH
 ## Blockers
 - Owner decision: of the 180 CU-count files, only 28 match an MI300X partition mode: 21 need CPX (38 CU) and 7 need DPX (152 CU). The other 152 need CU counts no MI300X mode gives: 80 (70 files), 20 (32), 228 (30) and 64 (20); those need other SKUs. Source: cov12 residual-census.json:by_required_cus. Every reachable MI300X is SPX/NPS1 304 CU, and no session will change partition modes.
 - Owner awareness: under current rules and tools the default library never dispatches, or P1 cannot price, most uncovered files (StreamK 100, Experimental 16, FreeSize 195, outputs 98, other 42). The ceiling is 222/859 (320 if side outputs get priced; review-13 R80), so 400+ today is not reachable.
-- Risks: E1b depends on a correct timed argv (witness first); P18 and the cov12b E offers need D27 and frozen arms before timing; disk 71 GB (floor 50).
+- Risks: one more E1b stop ends the run without a primary verdict (D32); P17 needs separate D18 and both-output admission carrying EPILOGUE; disk 71 GB (floor 50).
 
 ## Last-updated
-2026-12-18T09:58:41-08:00
+2026-12-18T10:13:42-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. Sweeps P01-P16 and Slurm S01-S09 pass on magnitude (P1 - zero -.019 to -.444), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, but a post hoc GSU-then-area queue matches it. On current publications: D28 replicates (-.049), D19 passes (pool -.053, Slurm -.040), D29b passes (2/1,100) and D28b does not replicate (-.005 [-.021, +.001]). All are final at 15:00.
 Kernels covered: 36,829 pool + 5,900 Slurm = 42,729 distinct held-out MI300X first passes; files 158/859. 704 uncovered files classified by first reason (S42).
-Pool sampled inactivity 06:07:46-09:57:22: 74.62% (212 samples); since 07:05: 72.76% (158 samples). These are 60 s samples, not bounds. Supply-bound; no filler. Next on the pool: E1b (lane 0), P18 (160) and cov12b E offers (lanes 1-7), ga2r12 H1.
-Owner directives acted on: sweeps (pool and Slurm M3000108; Slurm supply exhausted), coverage (cov12 DONE; cov12b E offers), sign (sign12 DONE), GA2 (ga2r12), harness restorations patch; product framing (09:03): runtime-expressible edits, about 0.9 GPU-s per verified pair, E1b tests the library path.
+Pool sampled inactivity 06:07:46-10:08:25: 75.50% (222 samples); since 07:05: 74.03% (168 samples). These are 60 s samples, not bounds. Supply-bound, not capacity-bound; no filler. Order: P18 timed, E1b from pair 16 (GPU 0), H1 (GPU 2/3), P17.
+Owner directives acted on, including the 09:57 check-in (S50): sweeps (pool and Slurm M3000108; Slurm supply exhausted), coverage (cov12 DONE; cov12b E offers), sign (sign12 DONE), GA2 (ga2r12), harness restorations patch; product framing (09:03): runtime-expressible edits, about 0.9 GPU-s per verified pair, E1b tests the library path.
 Next: E1b report 13:30; P18 and E offers; ga2r12 H2 13:30; D19/D28/D28b/D29b final at 15:00; product-framed verdict 15:30; DONE 16:00.
