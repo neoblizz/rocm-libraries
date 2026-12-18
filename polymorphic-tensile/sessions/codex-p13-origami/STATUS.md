@@ -1,6 +1,7 @@
 Phase: AUTO-GSU
 
 Done
+- F1.1 completed on the clean pin 32a5273a57d. First forecast 14:00:11–14:00:56 PST after the preregistration and F7 pushes. Seeds 13/37, three/four workers, all nine files byte-identical. Manifest 08dd957c02e4c838f0d9d2a73d00ceda284ca606069f89274c7bbb89462684bc; ordered plans 40695a048c53…, full scores d0ba7c798036…. Status: 384 numeric unvalidated Formocast, 16 abstentions (13 sentinel, 3 XCC), 400 stock abstentions. Endpoint arithmetic and both 400-permutations checked independently. No measurements.
 - ACK 13:56:43 F1.1 assignment, 13:57:57 F7, R269 and R270–272. Verified 87f6e2af45a and 82d6a777a24 on the steering branch before scoring. Sample and preregistration gated, NO device clearance. Incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
 - Masked integrated run: 261 CTests, 159 A/C tests, four real CLI cases passed. Preparing F1.1 on a clean detached snapshot of 32a5273a57d. No edits to either preregistration document.
 - Track C archive cross-check via sk11/fresh.py:prior,cache: 400/400 UIDs map to one main image each but archived indices differ on rows 95,106,123,177,196,248,332,358. Do not guess the loaded index. 273 GA3 and 127 GA2 by archived recipe, not device observations.
@@ -32,17 +33,17 @@ Done
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
-- F1.1: freeze the integrated product's plan_edits and score_edits for all 400 inputs and both global queue orders. Push the immutable binding for review-13 and steering before any timing. No E3 measurements here.
+- Request review-13 and steering gate for F1.1 forecasts/manifest.json and forecasts/lane-*.json; see E3-2026-12-18-forecasts.md. No changes to bound sample, preregistration, or product code. Device gate separate.
 - E3 FREEZE CANDIDATE 1d48cba7d55e8eaf4153aca510dc92dc6ee4a279 pushed at 13:53:13, before scores. Review-13 please gate the sample and draft. No product changes after the reviewed reader. One auto base resolves to 304; this is not an override (only T sets 1).
 - E3 ready for steering and review-13. Track C: e3_sample.py inputs e3-sample.json OUT writes e3-full.json and 000.yaml–399.yaml. Product 32a5273a57d; no specialization. Freeze product plan+score separately before any timing. Steering finalizes and review-13 gates; no GPU by this track.
 
 Blockers
 - No blocker under the 13:38:16 bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown. No claims about upstream fit separation.
 
-Last-updated: 2026-12-18T13:59:02-08:00
+Last-updated: 2026-12-18T14:02:20-08:00
 
 Summary:
-F1.1 in progress, no scores yet. R271/272 gated sample and preregistration, not device work.
-ACK F7 at 82d6a777a24. Product 32a5273a57d, sample 1d48cba7d55. 261+159+4 tests passed.
-Track C: archive indices differ on rows 95,106,123,177,196,248,332,358 despite same image.
+F1.1 prediction freeze ready: forecasts/manifest.json SHA-256 08dd957c02e4…; two byte-identical runs.
+384 unvalidated Formocast numbers, 16 abstentions, 400 stock abstentions. Both 400-row queues bound.
+Review-13 and steering: gate the prediction freeze separately from the device protocol. No timing here.
 Claim: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
