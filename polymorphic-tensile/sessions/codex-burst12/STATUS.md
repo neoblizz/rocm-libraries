@@ -1,8 +1,8 @@
-Phase: WRITEUP
-Done: Acknowledged 10:54 steering (owner wind-down). C54 accounts for all 39 IDs. C55 gfx1201 product handoff.
-Next: Finalize history after publishing C54/C55. Masked smoke 1,801/49 suites; 61 focused passed.
-Blockers: None. Owner ended the two pending experiments before allocation.
-Last-updated: 2026-12-18T11:06:25-08:00
+Phase: DONE
+Done: 10:54 steering acknowledged. C54 accounting and C55 product handoff pushed. Masked smoke: 1,801 passed in 49 suites; 61 focused passed. All 17 freezes verified. Base e08c461685e included. finalize-history.sh codex-burst12: pt/codex-burst12 tip=d20b4b3d286 contains_old_base=no host_hits_in_history=0
+Next: None. Owner ended this campaign; no new submissions.
+Blockers: None. The two unallocated gates have no performance verdict.
+Last-updated: 2026-12-18T11:07:04-08:00
 
 Summary:
 P6: W replicated on 96. V 2→1 and 4→1 joint PASS on 48 fresh. No traffic/VALU attribution.
