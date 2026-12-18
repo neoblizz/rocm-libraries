@@ -257,3 +257,8 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   * **L4** (fresh fp8 panel after L3, seed 11004, up to 2,000). Primary fixed now, independent of L3's outcome:
     Fp8 − F0 on fp8 GA3 rows if cover11's fp8 array profiles (phase-9 array probe with fp8 fnuz MFMA, same fills
     and pressure points, 750 W, exposed calibration) are on origin before L4's registration; otherwise Fp-reuse − F0.
+* **D13 (20:46), L4 ordering.** L4 is registered only after A's and L3's labels are released, so its open forecast
+  cannot hold them under D3. In exchange cover11 pushes the fp8 microbenchmark contract and the exact Fp-reuse/Fp8
+  definitions no later than its L3 forecast freeze; after that only the measured profiles may change the Fp8 arm.
+* **Pool [M].** 37.5% idle 20:27-20:45 (18 samples; all eight busy 52.9%), 71.9% since 19:57. P3 captures on 0-3,
+  proofs and gates on 4-7.
