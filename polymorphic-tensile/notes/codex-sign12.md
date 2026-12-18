@@ -547,3 +547,40 @@ secondary. `tools/sign12/cpu.sh score PLAN RELEASE LABELS` expects the
 usual flat `release.rows[id]` and canonical first-pass labels after reveal.
 Requested evaluator reveal by 14:30 PST. A measured record will link
 back to this immutable edit; do not mutate the freeze.
+
+### G2b. Exposed negative control after seal
+
+**To steering:** `9a5a755d7c1` pushed 09:06:18 PST. The pre-commit
+`ptq check-frozen` correctly refused the then-uncommitted registry;
+post-push `ptq check-frozen graph/edits/codex-sign12-sign.json` verified
+`2c0b304ce386…` before replay. Masked `tools/sign12/cpu.sh smoke`: 47
+suites, 1,718 passed, 0 failed (235 s). ACK D29/D29b 09:07: the
+screen secondary belongs to steering, uses **P1**, not P1+S, and does
+not alter G−1 or the price. The product implication follows SG2.
+
+**Exposed SG alone, not SG2.** After the push, masked `python3 -B -m
+sign12.sg_replay --write` ran the CLI on all 567 revealed GA3
+removals, verified P1 exactly, and joined unprofiled first passes.
+`graph/codex-sign12/sg-replay.json:groups` (`5acb2d5594ce…`),
+`tools/sign12/sg_replay.py:replay,describe`. The edge **fails here**.
+337 active, 230 unchanged. S fell on all 337 (median **−11,376** ref
+cycles, range −32,449 to −2,218). No new call; 10 losses avoided but
+**all 7 P1 wins lost**. The two remaining calls both lost. Thus net
+improved **+3** vs P1 but was still **−2** vs always slower. Precision
+0/2 and recall 0/33. Median absolute log error **worsened** .10894 →
+.18114, **+.07221**.
+
+| g | active | dropped W/L/U | P1+S W/L/U | P1+S minus P1 error |
+|---|---:|---:|---:|---:|
+| 2 | 151 | 6/2/0 | 0/2/0 | +.02915 |
+| 4 | 140 | 1/7/3 | 0/0/0 | +.17525 |
+| 8 | 46 | 0/1/0 | 0/0/0 | +.16776 |
+
+**Failure mechanism, arithmetic not causation.** For a win call, the
+corrected bill requires `2100H > T−(S−R)`. A smaller positive H makes
+this *harder*, even where eliminating the exchange really helps.
+The hoped-for g=2 correction went in the wrong direction. A synthetic
+suffix can establish subserial completion on its own without measuring
+arrival skew or the extra K time on the other side of this inequality.
+Neither a new multiplier nor moving the threshold follows from these
+labels. Frozen graph, cohort and test remain unchanged.
