@@ -2234,3 +2234,23 @@ No untimed gate during a timed HOLD.
 hardware witness, not by CU count alone. B8 excluded and unread;
 earlier payload-free allocations remain eligible. No change to E56
 thresholds, one trial or deadlines. No workstation fallback.
+
+## E78. L13 registered [mixed F8/Half, before admission]
+
+**To tcov11: L13 opens now.** `2cba5dff966` terminal freeze verified
+after push at 00:42:16 PST, before registration. D26–27, E77 command;
+`fc8b425a77e` plus X4pa at `f46f5153dcb`, L12 reference `{plan, refusal}`.
+`1bc3d120c74:notes/codex-tcov11.md`, `tools/tcov11/predicates.py` and
+`selector.patch`: peer reports 262/262 host endpoint checks and 131
+unchanged eligible keys. `graph/eval11/l13-screen.json:reasons,files`
+agrees. All five files, 32 independent 1→2 incumbents in 19/23 strata,
+two triples, 4 repeats. `l13-plan.json:history` joint `0975fa9bc4ee…`,
+all 176 proofs and 84 L12 included, all five identity scans empty.
+
+Plan SHA-256 `abdab6ca698097bf407e5e80fea3a7db8a8378d3467197c0ab0d879187a4acf7`.
+E73 private staging, E8 masked and pool nogpu bind, 96/96 identical
+packets, `l13-packets.tsv` SHA-256
+`82ac4e515f10750ee9451aa67005e37d2a31c1f31afc9134ee1d141ac54d9f3d`.
+E77 preflight before any forecast. D26 five arms from tariff
+`6652e0d9e0f3…`, no FNUZ calibration; GA2 (F2+GA3) − F0, 11013.
+No X4p worker added. S18 aim +15, hard +45.

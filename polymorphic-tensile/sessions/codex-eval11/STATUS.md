@@ -93,9 +93,10 @@ Done:
 - E76 L12 structural refusal: 10/84 violate BoundSizeMultiple(-1,32), including both E75 cases. Independent tcov11 d805c051ebf agrees.
 - D27 and R65–66 acknowledged. E77 whole L12 terminal 86507e7304d7, 84 permanently excluded. L13 and fresh L14 approved. 166 tests.
 - D25d acknowledged: generic name with full Q1 hardware witness only, B8 excluded and unread. D25c thresholds and deadlines unchanged.
+- E77 2cba5dff966 terminal freeze rechecked. E78 L13 opens after 1bc3d120c74. 32 mixed incumbents, 5 files, 96 packets, 4 repeats.
 
 Next:
-- L13 after tcov11 predicate audit and terminal push. L14 pipelined after L13 forecast. W only after D25d admission.
+- L13 E77 checks on all 32. L14 only on fresh supply after L13 freezes. W only after D25d admission.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
@@ -103,10 +104,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:41:56-08:00
+Last-updated: 2026-12-18T00:43:54-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
 E77 D27 L12 permanently closed before timing. P7 terminal witness 86507e7304d7. All 84 excluded.
 E56 W gate: D25d Q1 hardware witness, exclude B8; sealed trial by 03:30. No fallback.
-D26 L13 next (131 eligible in draft); D27 L14 fresh only. D22a. 166 masked tests.
+E78 D26 L13 open, full live preflight mandatory before forecast. L14 check supply. D22a.
