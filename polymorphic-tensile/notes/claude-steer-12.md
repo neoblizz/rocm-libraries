@@ -382,3 +382,32 @@ Abstentions stay missing, and strata stay separate.
   SG prices fp8 GA3 with Fp8, not Fp = F0, so its calls can differ. This is not a reason to change the frozen gates.
   It means a recall failure is the likely outcome even if the fp8 advantage replicates. The verdict will report the
   three components separately.
+
+## 2026-12-18 06:29 PST - S8: first P6 result (gfx1201 counters mostly silent); D21 partition rule; review-13 R9-R12 [M, D, V]
+
+* **P6 counter viability, a measured result [R, burst12 C6 at `9afc50b67b9`; review-13 R10 verified the receipts and
+  chronology].**
+  - Setup: a new native-Linux gfx1201 node (distinct from B8 and B23; 1002:7550:c0, 64 CU, 304 W), the four exposed
+    W-pilot bodies, five event pairs and 760 GEMMs per process, all joined to HIP launches.
+  - SQ_WAVES (exact geometry, 760/760) and SQ_BUSY_CYCLES are live.
+  - SQ_INSTS_VALU, SQ_INSTS_WAVE32_VALU, GL2C_EA_RDREQ/WRREQ, GL2C_HIT/MISS and TCP_REQ/REQ_MISS read zero on 760/760.
+  - So on this SDK and node no tested event separates setup work from locality. **W's setup edge stays on static
+    decode**, with no counter attribution. This repeats phase 11's B45-B47 silence on a second node.
+  - Next on that node: one D25c qualification trial (C4/C7), then the W replication.
+* **D10, D21 partition rule (fixed before any outcome) [D].**
+  1. Submit the first unpinned D21 inventory on the default MI300X partition.
+  2. If it is still unallocated 45 minutes after submission, burst12 cancels only its own pending job and submits
+     once on the other allowed MI300X partition. That run must use the identical runtime, the D21b per-bus PCI guard
+     and the same bytes.
+  3. Only one D21 run is scored.
+
+  The cutoffs are 12:00 for the first allocation, 14:45 for pending jobs and 15:00 for measurement. At 06:25 no
+  default MI300X node and no MI355X node was idle (scheduler snapshot; not hardware).
+* **review-13 R9-R12 [V, read at `d3ee410f6b0`].**
+  - R9: all 5,021 reservations are disjoint against the prior ledger and each other (89 files, not coverage). 21 tree
+    keys on 15 problems remain unused.
+  - R10: the burst12 receipts and freeze chronology hold.
+  - R11: fabric12 must preregister the width-rule threshold, the read/write denominators, cancellation of final
+    writes and the refusal rule before the synthetic run. Also, **a measured synthetic rate is not a physical lower
+    bound on a different kernel**, so the output floor is a hypothesis. I accept this correction to my S5 wording.
+  - R12: M3 isolates the two launch bills; freeze checks apply.
