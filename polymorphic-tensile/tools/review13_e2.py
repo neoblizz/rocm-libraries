@@ -9,6 +9,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
+import yaml
+
 from review9_clock import blob, git, require, sha
 from review13_receipts import parse
 
@@ -123,6 +125,56 @@ def product_module():
             sys.path.pop(0)
 
 
+def restriction(row, bench, anchors):
+    folder = E2 / 'inputs' / str(row['lane'])
+    selected = json.loads((folder / 'row.json').read_bytes())
+    binding = json.loads((folder / 'restriction.json').read_bytes())
+    command = row['argv'][0]
+    key = full_key(command, bench.KEY_COLUMNS)
+    require(selected['key'] == key and selected['argv'] == row['argv'] and selected['index'] == row['index']
+            and selected['identity']['solution_uid'] == row['solution_uid']
+            and selected['identity']['solution_index'] == int(command[command.index('--solution_index') + 1]),
+            'installed key or identity changed')
+    source = git('show', PRODUCT + ':' + binding['source'])
+    require(sha(source) == binding['source_sha256'], 'wrong source logic')
+    restricted = pinned(folder / 'logic.yaml', binding['restricted_sha256'])
+    config = yaml.safe_load(restricted)
+    solution, = config['Solutions']
+    exact, = config['ExactLogic']
+    require(exact[0] == [key['m'], key['n'], 1, key['k']] and exact[1][0] == 0
+            and solution['SolutionUID'] == row['solution_uid'] and solution['GlobalSplitU'] == 2
+            and solution['InternalSupportParams']['SupportUserGSU'], 'wrong restricted key')
+    header, solutions = source.split(b'Solutions:\n')
+    solutions, tail = solutions.split(b'IndexOrder: [2, 3, 0, 1]\nExactLogic:\n')
+    table, footer = tail.split(b'RangeLogic: null\n')
+    slot = binding['slot']
+    original = b'- SolutionIndex: ' + solutions.split(b'- SolutionIndex: ')[slot + 1].rstrip(b'\n')
+    offset = 2 * binding['exact_index']
+    entry = b'\n'.join(table.splitlines()[offset:offset + 2])
+    require(sha(original) == binding['solution_sha256'] and sha(entry) == binding['exact_sha256']
+            and yaml.safe_load(entry)[0][1][0] == slot, 'wrong exact reference')
+    proposal = original.replace(b'\n  GlobalSplitU: -1\n', b'\n  GlobalSplitU: 2\n')
+    require(original != proposal and sha(proposal) == binding['specialized_sha256'], 'specialization')
+    require(restricted == header + b'Solutions:\n' + proposal + b'\nIndexOrder: [2, 3, 0, 1]\nExactLogic:\n'
+            + entry.replace(f'\n  - [{slot},'.encode(), b'\n  - [0,') + b'\nRangeLogic: null\n' + footer,
+            'unapproved input change')
+    tiles = math.prod(math.ceil(key[axis] / solution[f'MacroTile{dim}']) for dim, axis in enumerate('mn'))
+    require(min(304 // tiles, key['k'] // (3 * solution['DepthU'])) == 2, 'unexpected auto GSU')
+    for arm, split in [('S', 2), ('T', 1)]:
+        stage, = anchors[row['index']]['witness'][arm]['stages']
+        require(stage['launch'] == f'{tiles * split * 256} 1 1 256 1 1 0 0', 'dispatch anchor')
+    rank = json.loads((folder / 'rank.json').read_bytes())
+    plan = json.loads(pinned(folder / 'plan.json', rank['inputs']['plan']))
+    pinned(folder / 'scores.json', rank['inputs']['scores'])
+    edit, = [edit for edit in plan['edits'] if edit['id'] == rank['ranking'][0]]
+    require(plan['source']['logic_sha256'] == sha(restricted) and edit['id'] == selected['edit_id']
+            and (edit['param'], edit['from'], edit['to']) == ('GlobalSplitU', 2, 1)
+            and edit['solution_id'] == row['solution_uid'], 'wrong first edit')
+    bench.check_case(dict(selected['identity'], key=key), 'gfx942', edit, plan['source'])
+    require(bench.bench_argv(edit, key, solution_index=selected['identity']['solution_index']) * 5
+            == row['argv'], 'verification command drift')
+
+
 def selection():
     bench = product_module()
     freeze = json.loads(blob('56fa9f74a38', 'graph/claude-steer-12/e1c-freeze.json'))
@@ -169,6 +221,7 @@ def selection():
         wins.sort(reverse=True)
         require(len(wins) >= 2 and wins[0][0] > wins[1][0], 'no unique maximum')
         excess, index, row = wins[0]
+        restriction(row, bench, anchors)
         stages = row['stage_digests']
         launches = []
         for arm in 'ST':

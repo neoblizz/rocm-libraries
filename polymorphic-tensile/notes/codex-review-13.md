@@ -3700,3 +3700,18 @@ instead of automatic fetch. Requested dependency equality evidence and
 full freeze pins. The only approval setter calls are in the C++ heuristic
 (`04ea93860a3:projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_auxiliary.cpp:3909,4040`),
 not the C path at line 3678. Relayed to both.
+
+**R254 A1 planner restriction accepted, not the device gate.** At
+`1a093848b6d:polymorphic-tensile/sessions/codex-p13-cli/e2_prepare.py:restrict,specialize,plan`,
+the input is one shipped solution and exact-size reference per lane, not
+a filtered verifier output. `tools/review13_e2.py:restriction` independently
+reconstructed all eight byte strings from `04ea93860a3` Git blobs, checked
+the reference, rebased slot, UID, unchanged header/footer, full keys and
+all 80 bench commands. Lane 1 YAML slot 99 maps to installed 1140; using
+the former at runtime would be wrong. Each retained solution differs only
+by binding auto-GSU to 2. The tile and K limits give 2 for all eight
+(`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1815–1877`);
+the pinned S geometry independently confirms no later clamp to 1. The
+plan and score digests match rank inputs and the first edit is that UID's
+GSU 2 → 1 in every lane. This does not demonstrate stock planning from
+`-1`. No product change at this tip. Relayed to both.
