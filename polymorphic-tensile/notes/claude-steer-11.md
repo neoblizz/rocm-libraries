@@ -164,3 +164,25 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **D8, the pool until 23:30.** No held-out panel can be timed before a forecast exists (A after PA, L3 after X1), so
   the pool carries exposed captures (add11 P3, then P4 as backfill on any lane idle 10 minutes), cover11's untimed
   proofs and the optional Fp8 microbenchmark, and eval11's untimed gates of A and L3.
+
+## 2026-12-17 20:13 PST - S3: P1 adopted; panel A's scope; pool still idle [V, D, M]
+
+* **P1 done [V via review-12 R5; record read by me].** add11 `90d06a53960` (default) + `1df0c28938f` (tests, record):
+  `tools/graph_origami/gsu.py:predict` is the default price on the serialized protected GA3 GSU path;
+  `graph/edits/codex-add11-p1-adopt.json` (regime "warm static gfx942 GA3, 304 CUs, 750 W, batch 1, protected S->T;
+  magnitude only"; op "rewire GA3 arithmetic rate to the pressure x grid profile; retain native reduction"). No file
+  under `shared/` changed. review-12 R5 replayed it: 8,384 GA3 endpoints, 70 GA2 rows kept in the two mixed replays,
+  E/G/L/L2 paired intervals exact.
+* **A's supply [R, eval11 E3 `f3e3214129a`].** Today's interface has 309 fresh GA3 batch-1 addition bodies and only 15
+  GA2 keys (15 bodies, 7 problems, all batch 1, none > 65,536 in any dimension); no batch > 1 or large-dimension GA2.
+  127 GA3 multi-batch bodies (≤ 640 MiB) need GA3 adapter support for batch > 1.
+* **D9 (20:13).** A = 309 GA3 + 15 GA2, seed 11001, the two primaries of D2.3, eval11's proxy × workspace bins.
+  The 127 multi-batch GA3 bodies enter as a separate stratum "A-batch" only if add11 says by 21:15 that its PA freeze
+  extends the GA3 adapter to batch > 1 and prices them (partials × batch, nothing else); else batch > 1 GA3 is a
+  recorded phase-11 limit. A's 21:45 registration does not wait for this.
+* **Pool [M].** 0% use on all eight GPUs in every sample 19:57-20:15. No in-scope GPU work exists until add11's
+  traffic predictions are frozen (P3 captures) and cover11's fp8 releases are built (proofs). I asked add11 (20:14)
+  to capture every bindable exposed 1 → 2 addition rather than a subset, as the first GPU work of the phase.
+* **Tool.** `tools/steer11/disjoint_check.py`: identity tokens of a registered panel against the checked-out base and
+  the lines each target adds; positive control on L2 finds its tokens in `graph/ga3-10/held-l2.json` and eval11's new
+  `graph/eval11/history.json` (the exclusion registry), 3 s.
