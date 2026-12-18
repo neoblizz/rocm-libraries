@@ -821,3 +821,8 @@ Next: G2 and frozen model12 pricing; all abstentions retained.
 
 G2 freeze 7c675cbb81bd, prices 3c0b358e3fdd; 1000 P1, P1+S, F0 and zero vectors, no filtering. Not yet timed.
 Next: R140 ACK. Original G2 triple plus separate F0. D13 on both clocks, then SG2.
+
+## SG2 seal · 09:27:38 PST
+
+Timing 4faf6b92dd53, canonical label SHA-256 87dca06ad475b8307bf4271b449de9960de42f3536cce96a1da1249aea53dd78. No disclosure.
+Next: Canonical SG2 hash before D17 disclosure. No label access for open builders.
