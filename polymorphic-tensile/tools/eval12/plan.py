@@ -14,7 +14,7 @@ from eval11 import registry
 from eval12 import census, preflight, screen
 from eval12.history import BASE, check, history, path
 from graph_origami.evidence import parse, require, sha, verified
-from perfwave9 import protocol, trace
+from perfwave9 import protocol, trace, worker
 from perfwave9.panel import compact, save
 
 
@@ -55,6 +55,9 @@ def materials(group, previous):
     record = verified(screen.RECEIPT, 'HEAD')
     roster = [(name, row) for name, row in screen.reserved(group) if name in GROUPS]
     rows = [dict(row, stratum=name, wire=GROUPS[name]) for name, row in roster]
+    if group == 'ST':
+        for row in rows:
+            row['noise_cell'] = 'ST-F/' + row['stratum']
     require({row['wire'] for row in rows} == set(EXTENSIONS[group]), 'wrong ABI family')
     evidence = dict(schema='eval12/admission/1', joint=check(rows, blocked, entries), history=proof,
                     reservation_sha256=sha(record), directions=Counter(panel.category(row) for row in rows),
@@ -127,6 +130,19 @@ def serialize(frame, extension, remote):
     return local, build, tasks
 
 
+def placements(jobs):
+    for field, first in [('forced_gpu', 4), ('timed_gpu', 0)]:
+        for extension, lanes in [('x3s', range(first, 7)), ('x4m', [7])]:
+            tasks = {case: dict(command=item['command'], weight=item['weight'], release=item['release'])
+                     for case, item in jobs.items() if item['wire'] == extension}
+            for gpu, shard in worker.partition(tasks, lanes).items():
+                require(shard, 'empty ST-F lane')
+                for batch in shard.values():
+                    for case in batch:
+                        jobs[case][field] = gpu
+    require(all('timed_gpu' in item and 'forced_gpu' in item for item in jobs.values()), 'unplaced job')
+
+
 def register(group, previous, remote):
     frame, kernels, evidence = materials(group, previous)
     jobs, packets, builds = {}, [], {}
@@ -136,6 +152,8 @@ def register(group, previous, remote):
         jobs.update(tasks)
         packets.append(raw)
     stream = b''.join(packets)
+    if group == 'ST':
+        placements(jobs)
     require(jobs.keys() == {row['id'] for row in frame['rows']}, 'incomplete jobs')
     frame['packets_sha256'] = sha(stream)
     config = dict(schema='eval12/jobs/1', builds=builds, jobs=jobs, replicate=frame['replicate'],

@@ -298,3 +298,25 @@ tools/eval12/transfer.sh launch blind SG 1
 tools/eval12/transfer.sh fetch blind SG 1
 cpu python3 -B -m eval12.pool audit SG ~/pt-data/codex-eval12/sg-blind1 --write
 ```
+
+## E7. ST-F registered · no ≤640 MiB replication
+
+**To steering/review:** SG blind attempt 1 dispatched on 4–7 from
+`6cffbac917e`. ST-F opens at this push; both forecasts required
+before either reveal. `mask python3 -B -m eval12.plan ST --after SG
+--write`, replay without `--write`, E6 gate command with ST/st. E4
+storage claim locked before timing: separate **52 packed-A** cases
+(two files), F2+GA3 − F0 primary with zero alongside, seed 12002,
+and **one descriptive mixed** F8/Half case (no decision). Distinct
+problems even across storage, no overlap with SG or the other reserves.
+The in-cap case remains untested on fresh data, not a tie. Next pool
+chunk after ST-F: LK parent gate.
+
+`graph/eval12/st-{plan,jobs,screen}.json`, `st-packets.tsv`: plan
+`39609215e8f1…`, jobs `173b305f60df…`, 159 S/T launches
+`fc10bc63dcc3…`, byte-identical from the two masked packers.
+`tools/eval12/plan.py:placements` assigns the singleton's separate
+probe to GPU 7; `perfwave9/worker.py:partition` places packed A on 4–6
+for blind admission, 0–6 for timing. Six packed and one mixed repeat
+under the common instrument drift rule. Do not compare absolute times
+between GPUs. No between-class contrast or pooling of median errors.

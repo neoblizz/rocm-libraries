@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: E5 registered on origin 367a947baa5. E6 gate command; 06:26 steering and R9–R12 acknowledged, tree dropped.
+Done: SG gate running (4–7). ST-F E7 registered, no other open forecasts. Review R9–R12 acknowledged; K2 tree dropped.
 
-Next: SG untimed attempt 1 on 4–7, ST-F gate next. No prices until full identity admission.
+Next: ST-F live gate after SG, M2 after complete admission, LK parent preregistration and gate.
 
-Blockers: None active. ST ≤640 MiB and non-fp8 SG exhausted.
+Blockers: No active blockers. Both SG and ST-F must freeze before any reveal.
 
-Last-updated: 2026-12-18T06:30:37-08:00
+Last-updated: 2026-12-18T06:32:05-08:00
 
 Summary:
-SG gate on 1,400 bodies; no timed slots. E5 plan SHA 736967f1e71d.
-Next ST-F gate, then LK parent and SG timing only after forecast push.
-K2 32 parallel only, FB 1,024 native only. P1 671aebfb541.
-0 new measured; 143/859 cumulative files.
+To steering/review: ST-F 39609215e8f1, 52 packed A + 1 descriptive mixed.
+SG all-scalar 736967f1e71d. Both serializations agree. No labels.
+Next ST-F gate, then LK parent; P1 push witnessed 06:18:30 PST.
+0 new measured; cumulative files 143/859.
