@@ -26,3 +26,15 @@ def test_repeat_set_is_predeclared_by_uid():
     rows = [dict(id=str(index), uid=str(index + 17), noise_cell='one' if index < 31 else 'two') for index in range(34)]
     repeats = admit.replicas(rows, 'L3')
     assert len(repeats) == 6 and repeats == admit.replicas(reversed(rows), 'L3')
+
+
+def test_registration_fixes_primary_and_calibration_eligibility():
+    control = dict(primary='Fp8', profile='graph/cover11/fp8-array-rates.json')
+    fallback = dict(primary='Fp-reuse', profile=None)
+    assert admit.primary('L3', None) == dict(seed=11003, draws=10000, GA3=['Fp', 'zero'])
+    assert admit.primary('L4', control) == dict(seed=11004, draws=10000, GA3=['Fp8', 'F0'])
+    assert admit.primary('L4', fallback)['GA3'] == ['Fp-reuse', 'F0']
+    for group, case in [('L3', control), ('L4', None), ('L4', dict(control, profile=None)),
+                        ('L4', dict(control, profile='graph/cover11/other.json')), ('L4', dict(control, primary='Fp'))]:
+        with pytest.raises(ValueError):
+            admit.primary(group, case)

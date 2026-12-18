@@ -652,3 +652,33 @@ orchestration/bin/ptgate smoke` passed 924 tests across 34 suites.
 | TypeFFR | f8n/f8n/bf16 | 4 | 3,832 | 1,164,742 | 1,440/2,390 | 4/4 |
 | TypeFFS | f8n/f8n/f32 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
 | TypeH | f8n/f8n/f16 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+
+## C17. L4 contract and serialization [before either L3 or L4 forecast]
+
+**Claim.** The pressure-clock transfer experiment is conditional only on
+an exposed calibration arriving before registration. D12/D13, E12 and
+E13 (`388d1e084a0:notes/codex-eval11.md`), not L3 error, fix this test:
+GA3 Fp8 minus F0 if calibrated, Fp-reuse minus F0 otherwise. Body-paired
+absolute log-ratio error, seed 11004, 10,000 draws, upper 95% endpoint
+strictly below zero. Fp stays F0. Preserve F2+GA3 and zero. Methods are
+`d711bbb93e6:tools/cover11/price.py:methods,clock,endpoint` byte for byte.
+Nothing here opens the native FP8 pressure gate.
+
+**Command.** Use the commit introducing this section, then C14 receipt
+and the pushed L4 admission as model pin. After the two E12 disclosures,
+on eval11's fresh, jointly disjoint registered plan and blind gate:
+
+```sh
+tools/cover11/cpu.sh python3 -B -m cover11.admit L4 GATE_SHA --write
+# Commit and push admission. Then:
+tools/cover11/cpu.sh python3 -B -m cover11.forecast L4 --write
+orchestration/bin/ptq freeze graph/cover11/held-l4.json
+# Commit and push forecast and registry. Then:
+orchestration/bin/ptq check-frozen graph/cover11/held-l4.json
+```
+
+**Done.** Same C10/C11 gates within 45 min, plus the L3 plan and gate in
+the closed exposure registry. `tools/cover11/admit.py:history,primary`
+checks predecessor hashes and fixes the test. `tools/cover11/forecast.py:calibration`
+checks the C14 definition, profile and receipt with array replay. It
+accepts no profile on L3. All 32 masked focused tests passed. No timing.

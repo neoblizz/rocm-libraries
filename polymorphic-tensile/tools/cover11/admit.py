@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/cover11/cpu.sh python3 -m cover11.admit L3 EVALUATOR_GATE_COMMIT [--write]."""
+"""Usage: tools/cover11/cpu.sh python3 -m cover11.admit {L3,L4} EVALUATOR_GATE_COMMIT [--write]."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -21,7 +21,8 @@ from perfwave9.trace import metadata
 
 HISTORY = 'c5ca8bf2ddae8acd1c26e46321e298862b2a8b90177fd2e36c2c689f625ef940'
 FIRST = 'f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3'
-EXTENSIONS = {'L3': 'x1'}
+EXTENSIONS = {'L3': 'x1', 'L4': 'x1'}
+DEFINITION = 'd711bbb93e656cee7690b894b5cb04f84e202727'
 FILES = ('plan.json', 'kernels.json', 'screen.json', 'packets.tsv', 'jobs.json', 'gate.json')
 
 
@@ -33,7 +34,7 @@ def replicas(rows, group):
     return sorted(case for cell in strata.values() for _, case in sorted(cell)[:max(2, ceil(len(cell) / 10))])
 
 
-def history(revision, exclusion):
+def history(revision, exclusion, frame):
     previous = blob('graph/eval11/history.json', revision)
     first = blob('graph/eval11/a-plan.json', revision)
     require(sha(previous) == HISTORY and sha(first) == FIRST, 'earlier exposure registry changed')
@@ -41,11 +42,32 @@ def history(revision, exclusion):
     require(sha(compact(book['keys'])) == book['keys_sha256'], 'exposure key drift')
     blocked = defaultdict(set, {field: set(values) for field, values in book['keys'].items()})
     incumbents = parse(first)['rows']
+    predecessors = frame['history']['predecessors']
+    require(set(predecessors) == ({'L3'} if frame['cohort'] == 'L4' else set()), 'wrong predecessor panels')
+    for group, expected in predecessors.items():
+        audit = parse(verified(census.OUT / (group.lower() + '-admission.json'), 'HEAD'))
+        artifact = {name: blob(f'graph/eval11/{group.lower()}-{name}.json', revision) for name in ('plan', 'gate')}
+        require(expected == {name: sha(raw) for name, raw in artifact.items()}
+                and all(audit['peer_sha256'][name + '.json'] == digest for name, digest in expected.items()),
+                'changed predecessor exposure')
+        incumbents.extend(parse(artifact['plan'])['rows'])
     for field in (*IDENTITY, 'macro'):
         blocked[field].update(token(row, field) for row in incumbents)
     for field in IDENTITY:
         blocked[field].update(exclusion['keys'][field])
     return blocked
+
+
+def primary(group, calibration):
+    if group == 'L3':
+        require(calibration is None, 'no calibration on L3')
+        return dict(seed=11003, draws=10000, GA3=['Fp', 'zero'])
+    require(group == 'L4' and calibration is not None, 'missing L4 calibration decision')
+    profile = calibration['profile']
+    arm = 'Fp8' if profile is not None else 'Fp-reuse'
+    require(profile in (None, 'graph/cover11/fp8-array-rates.json') and calibration['primary'] == arm,
+            'wrong pressure arm or profile')
+    return dict(seed=11004, draws=10000, GA3=[arm, 'F0'])
 
 
 def disjoint(rows, blocked):
@@ -133,8 +155,9 @@ def registration(group, peer):
     prefix = 'graph/eval11/' + group.lower() + '-'
     data = {name: blob(prefix + name, revision) for name in FILES}
     frame = parse(data['plan.json'])
-    require(frame['primary'] == dict(seed=11003, draws=10000, GA3=['Fp', 'zero'])
-            and frame['edit'] == 'gsu_strict' and frame['abi'] == 'abi1', 'not the E8 contract')
+    require(frame['primary'] == primary(group, frame.get('calibration')) and frame['edit'] == 'gsu_strict'
+            and frame['abi'] == 'abi1' and frame['seed'] == {'L3': 9421103, 'L4': 9421104}[group],
+            'not the registered scalar FNUZ contract')
     require(frame['cohort'] == group and frame['history']['registry_sha256'] == HISTORY
             and frame['screen_sha256'] == sha(data['screen.json']) and frame['replicate'] == replicas(frame['rows'], group),
             'wrong panel, screen, registry or repeat set')
@@ -172,7 +195,7 @@ def audit(group, peer):
     require(frame['history']['proof_ledger_sha256'] == sha(path.read_bytes())
             and frame['history']['a_plan_sha256'] == FIRST and frame['census_sha256'] == exclusion['source'],
             'wrong exposure or source ledger')
-    blocked = history(evidence['peer'], exclusion)
+    blocked = history(evidence['peer'], exclusion, frame)
     checks = crosswalk(frame, exclusion, blocked, evidence['peer'])
     rows = frame['rows']
     checks.update(proofs_sha256=sha(path.read_bytes()), files=len({row['logic_file'] for row in rows}),
