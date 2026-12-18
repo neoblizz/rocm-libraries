@@ -1665,3 +1665,25 @@ after it. This is an outcome-blind **exception**, not an uninterrupted
 repeat. Interruption- or duration-dependent missingness could affect
 resolution. No change to any of the 229 first passes or primary. No
 further attempt; on new failure GF is descriptive and unscored.
+
+## E52. X12 closure and X13 contract [before registration]
+
+**L11 preview only.** `masked python3 -B -m eval11.followup cb2a40d867c
+x4t --preview`: 405 bodies, 373 GA3 additions and 32 removals, 21/21
+cells, no GA2. Joint SHA-256 `cf37f5fef587…`. `followup.py:sources,material`
+use X12 `43385b99a05` for X3f and X3s (including X3sa/b/c), explicit
+X4t pin unchanged. Three pending plans: X4ma, X4ea and X4va, 17 rows.
+Same E8 commands and `registry.publish` to private scratch first,
+without adding an unregistered plan during D24. No L11 forecast yet.
+
+**L9 CLAIM/COMMAND/DONE.** E40 and X13 accepted: X12 packed A, TN,
+file first over the eight proof-ready release directories, same L
+limits, ≤2,000. No selection from the six with no legal split.
+Five X0 arms. Primary GA3 Fp − zero, 10,000 paired body draws 11009,
+upper < 0. GA2 F2+GA3 − F0 and − zero overall and by direction,
+other E8 margins secondary. `masked python3 -B -m eval11.followup
+43385b99a05 x3s --write` after L11 admission, 9421109. E43/E9 commands
+with L9, `codex-xcov11/abi3s`, `l9-`, P7/D19/D24, same closure as L11
+plus L11 itself. E9 artifacts before 06:00 PST. 156 masked tests,
+Ruff clean. GF E51 at `27c4d3fcb5e` after device checks, passing
+process 301 and 361 sealed; no read of the E47 tail.

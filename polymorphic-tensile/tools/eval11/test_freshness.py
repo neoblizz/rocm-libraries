@@ -7,9 +7,12 @@ from eval11 import extent, followup, local_history, shadow
 
 def test_exposed_packed_proofs_advance_without_altering_the_native_registration():
     assert set(followup.EXPOSED['x3f']) == {'x3sa'}
-    assert set(followup.EXPOSED['x4t']) == {'x3sa', 'x3sb', 'x3sc', 'x4ma'}
-    assert followup.EXPOSED['x3f'].items() < followup.EXPOSED['x4t'].items()
-    assert followup.EXPOSED['x4t']['x3sb'][0].startswith('1bcdd9fc6bd')
+    assert followup.sources('x3f') == dict(x3f=followup.FLOAT, x4t=followup.EXPLICIT)
+    for target in ('x4t', 'x3s'):
+        assert set(followup.EXPOSED[target]) == {'x4ma', 'x4ea', 'x4va'}
+        pins = followup.sources(target)
+        assert pins['x3s'] == pins['x3f'] == followup.SWIZZLE
+        assert pins[target] == followup.PINS[target]
 
 
 def test_extent_closure_blocks_all_padding_variants_but_not_a_distinct_code():

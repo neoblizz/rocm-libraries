@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t [--preview | --write]  # hidden device."""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.followup REVISION x3f|x4t|x3s [--preview | --write]  # hidden device."""
 
 import argparse
 from functools import lru_cache
@@ -25,12 +25,19 @@ PUBLISHERS = {'x3f': XCOV, 'x3s': XCOV, 'x4t': TCOV}
 ABI = {'L8': 'abi3f', 'L9': 'abi3s', 'L11': 'abi1'}
 FLOAT = 'b8f23a3e4153cc1f2498685944c410fe5d373c2e'
 EXPLICIT = 'cb2a40d867c52d103ecc35e9afff287667842dfc'
+SWIZZLE = '43385b99a053c0e9f1c13c03601c793737ab3251'
+PINS = {'x3f': FLOAT, 'x4t': EXPLICIT, 'x3s': SWIZZLE}
 PACKED_A = ('d829640ce1fb1637dd7fff72440be490a04223fb', 'xcov11')
-PACKED_FNUZ = ('1bcdd9fc6bd2c2c77c62f86204bba69af3abccfb', 'xcov11')
-PACKED_REST = ('f9721db774f9966234547d6d26f9dc6b6ad1f67a', 'xcov11')
 MIXED = ('74a16e03344ad7cd4e9bc134114acea61ae01337', TCOV)
-EXPOSED = {'x3f': {'x3sa': PACKED_A},
-           'x4t': {'x3sa': PACKED_A, 'x3sb': PACKED_FNUZ, 'x3sc': PACKED_REST, 'x4ma': MIXED}}
+EQUALITY = ('96884882354e33bce17dcd40ef191727790b7a32', TCOV)
+PENDING = {'x4ma': MIXED, 'x4ea': EQUALITY, 'x4va': EQUALITY}
+EXPOSED = {'x3f': {'x3sa': PACKED_A}, 'x4t': PENDING, 'x3s': PENDING}
+
+
+def sources(target):
+    if target == 'x3f':
+        return {'x3f': FLOAT, 'x4t': EXPLICIT}
+    return {'x3f': SWIZZLE, 'x3s': SWIZZLE, 'x4t': EXPLICIT}
 
 
 @lru_cache(maxsize=None)
@@ -189,7 +196,7 @@ def material(revision, target):
     predecessors = boundary(PANELS[target])
     interfaces = dict.fromkeys(original.EXTENSIONS, parent)
     sets = original.proof_sets(parent, original.EXTENSIONS, False)
-    for name, pin in {'x3f': FLOAT, 'x4t': EXPLICIT}.items():
+    for name, pin in sources(target).items():
         interface = api(PUBLISHERS[name], pin)
         interfaces[name] = interface
         sets.update(original.proof_sets(interface, [name], False))
@@ -206,7 +213,7 @@ def trimmed_scan(rows, codes):
 
 
 def draw(revision, extension):
-    require({'x3f': FLOAT, 'x4t': EXPLICIT}.get(extension) == revision, 'need a published proof and price pin')
+    require(PINS.get(extension) == revision, 'need a published proof and price pin')
     interface, sets, blocked, history, codes = material(revision, extension)
     target = sets[extension]
     group = PANELS[extension]
@@ -227,6 +234,10 @@ def draw(revision, extension):
             row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'f32' and not row['swizzle'] and
             kernels[row['uid']]['recipe']['size']['matrixInstruction'] == [16, 16, 4, 1] for row in rows),
             'X3f requires native Float, not XFloat32')
+    if group == 'L9':
+        require('L11' in history['predecessors'] and len(target.ready) == len(target.rows) == len(screen['files']) == 8
+                and all(row['layout'] == 'TN' and row['swizzle'] == 'A' and row['cell']['dtype'] == row['cell']['dtypeB']
+                        and row['cell']['dtype'] in ('bf16', 'f16', 'fp8') for row in rows), 'not X12 packed A')
     if group == 'L11':
         require('L8' in history['predecessors'] and target.ready == {'TypeTNExplicit'} and len(target.rows) == 1
                 and len(screen['files']) == 1 and all((row['cell']['dtype'], row['cell']['dtypeB'], row['out'],
