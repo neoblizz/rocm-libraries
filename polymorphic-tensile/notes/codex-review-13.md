@@ -3325,3 +3325,12 @@ checks the fixed floor and measured scatter for product decisions.
 global ranked deduplication and `__main__.py:execute` restricts delivery
 to complete sets. Closes R211–212 for a single run. E1c stays pinned
 separately at `a205a691ac7`. Both verdicts relayed to steering and owners.
+
+## R222 — A `e9f0d7c6602` MERGE OK WITH FOLLOW-UPS
+
+46 masked tests. `projects/hipblaslt/tensilelite/tensilelite/OptGraph/enumerate.py:_logical_id`
+hashes the logic digest, exact ordinal, solution slot, parameter and both
+values. Explicit `logic-row-v1` only; no marker preserves whole-row hashing.
+R204 is not closed end to end until B and C support the marker, reject
+unknown schemes and still bind the full evidence for replay. Do not enable
+it by default in isolation. Sent to all three tracks and steering.
