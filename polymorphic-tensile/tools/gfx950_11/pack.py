@@ -31,7 +31,8 @@ def lines(folder, reserved):
     release = read(folder / (prefix + '.dat.zlib'))
     records = {item['libraryLogicIndex']: item for item in release['solutions']}
     matching, = release['library']['rows']
-    if (len(records) != len(release['solutions']) or len(records) != len(reserved['identities'])
+    if (len(records) != len(release['solutions'])
+            or records.keys() != {entry['logic_index'] for entry in reserved['identities']}
             or matching['predicate']['type'] != 'GridBasedMatching'):
         raise ValueError('filtered library drift')
     for source in reserved['identities']:
@@ -44,13 +45,22 @@ def lines(folder, reserved):
             continue
         _, rows, cols, depth, batch = source['problem'].split('|')
         size = record['sizeMapping']
+        symbol = hashlib.sha256(record['kernelName'].encode()).hexdigest()
+        if size['globalAccumulation'] == 4:
+            if (size['globalSplitU'] != 0 or record['internalArgsSupport']['gsu']
+                    or size['tileProcessingStrategy'] != 'StreamK' or size['workAssignment'] != 'Hybrid'
+                    or size['macroTile'][:2] != [64, 64] or batch != '1' or rows != cols or rows != '128'
+                    or (index, int(depth)) not in ((37, 128), (49, 8192))):
+                raise ValueError('not a reserved GA4 incumbent')
+            for arm in ('ample', 'zero', 'queue'):
+                yield [index, prefix, depth, record['index'], uid, symbol, arm]
+            continue
         if (batch != '1' or size['globalSplitU'] != 1 or size['globalAccumulation'] != 2
                 or size['workAssignment'] != 'StaticGrid' or size['tileProcessingStrategy'] != 'None'
                 or not record['internalArgsSupport']['gsu']):
             raise ValueError('not the reserved GA2 edit')
         height, width, _ = size['macroTile']
         tiles = -(-int(rows) // height) * -(-int(cols) // width)
-        symbol = hashlib.sha256(record['kernelName'].encode()).hexdigest()
         for arm, force in [('S', 0), ('T', 2)]:
             yield [f'p5-{index}', 'GradB', prefix, rows, cols, depth, batch, 'NT', 'bf16', 'bf16',
                    record['index'], uid, symbol, tiles, prod(size['workGroup']), arm, 1, force, 0]

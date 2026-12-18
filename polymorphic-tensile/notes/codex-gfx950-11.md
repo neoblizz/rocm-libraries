@@ -216,6 +216,31 @@ the wheel toolchain (`projects/hipblaslt/tensilelite/scripts/build_release_wheel
 `projects/hipblaslt/tensilelite/pyproject.toml:147–150`), not a prebuilt
 generator. Same source, logic, mask, command and limits.
 
+**P3 CPU result.** `build-03`, script pin `0adab303ff4`, stack
+`18690473d08`, exit 0. `python3 -B -m gfx950_11.release build-03 --write --ledger`.
+`graph/gfx950-11/build.json` (`066d37f8ffe5…`) binds source archive,
+dependency manifest, software versions, host libraries, packer/probe,
+tables, code and packets by hash. Host `74612f998dac…`, TensileLite
+`d4ee1586da09…`, HIP `3e75825df52d…`. `tools/gfx950_11/release.py:table,bind,helpers`
+matches both UID maps to the six YAML picks and ELF bodies, then
+`tools/cover11/wire.py:identity,validate` checks every packet, including
+the B-gradient helper. Only the default high XCC group in the expected
+traversal changes (304 → 256; `tools/detaxis/packet.py:26–29`, CS:2084–2112).
+`graph/gfx950-11/exposed.json:identities` excludes all six UIDs and their
+aliases. `graph/gfx950-11/packets.json:packets` (`f5dce5021f44…`), two
+identical serialization passes, **not** GPU execution:
+
+| Control | M=N | S groups | T main + post groups | Workspace bytes S → T |
+|---|---:|---:|---:|---:|
+| p5-3 | 128 | 16 | 32 + 16 | 0 → 132,096 |
+| p5-1 | 127 | 16 | 32 + 64 | 0 → 132,088 |
+| p5-0 | 129 | 25 | 50 + 66 | 0 → 205,832 |
+
+USO1, S=1 and T=2 throughout. T workspace includes `8*N` for the B
+gradient (CS:6125–6148); it is not just the element count of D. The
+probe executable is **built, not run**. A live correctness check requires
+separate approval. No timings.
+
 ## P1b. Priority change acknowledged 00:16 PST; masked GA4 probe request
 
 **Source result.** In the following, CS = `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`.
@@ -392,3 +417,13 @@ I=32 gives `grid 16→4, p 4→1, bytes 262144→0`, both tree, one main
 each (`P=16384`, OS:513–525). Fewer workers versus less fixup is not
 a signed price: bind serialized fields first. See
 `graph/edits/codex-gfx950-11-ga4.json`. No GPU outcome was read.
+
+**P1b contract update (00:33 PST).** Steering accepted the source result
+and approved the `ga4-01` packet probe and inspected continuations on
+the same masked compute contract as `build-03`. Reservation pushed in
+`945f7980906`. `tools/gfx950_11/sk.cpp:main` uses a default-constructed
+`HipAMDGPU` (deviceId −1) and the explicit `get_hardware_for_arch` path
+(`projects/hipblaslt/tensilelite/include/Tensile/hip/HipHardware.hpp:43–57`,
+`shared/origami/src/origami/hardware.cpp:194–220`), not device discovery.
+One file, six CPU solves; no probing a live device. P6 now targets
+GA4 native split removals on Equality, not the empty auto-GSU design.

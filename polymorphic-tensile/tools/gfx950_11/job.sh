@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Usage: PT_SLURM_HOST=<private> bash tools/gfx950_11/job.sh submit|status|fetch build-01
+# Usage: PT_SLURM_HOST=<private> bash tools/gfx950_11/job.sh submit|status|fetch build-01|ga4-01
 set -euo pipefail
 umask 077
 prefix=pt-data/codex-gfx950-11
 name=${2:?need build-NN}
-[[ $name =~ ^build-[0-9]{2}$ ]]
+[[ $name =~ ^(build|ga4)-[0-9]{2}$ ]]
 remote=$prefix/jobs/$name
 folder=$HOME/$remote
 login=(ssh -o BatchMode=yes -o ConnectTimeout=15 -- "${PT_SLURM_HOST:?private login required}")

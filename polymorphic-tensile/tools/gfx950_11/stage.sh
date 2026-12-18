@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: PT_SLURM_HOST=<private> bash tools/gfx950_11/stage.sh (from polymorphic-tensile)
+# Usage: PT_SLURM_HOST=<private> bash tools/gfx950_11/stage.sh [ga4] (from polymorphic-tensile)
 set -euo pipefail
 umask 077
 prefix=pt-data/codex-gfx950-11
@@ -8,8 +8,17 @@ branch=origin/pt/codex-gfx950-11
 pin=18690473d08b6db1a447c3fd026b179f5013c3af
 source_root=$(git rev-parse --show-toplevel)
 logic=projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full
-file=gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml
-test $# -eq 0
+case ${1:-build} in
+    build)
+        file=gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml
+        digest=7bb03c3ab3304a807a4a92afe83c43dc4bf7b9249684f9f12ef1dc279b193f57
+        reserved=reserved.json ;;
+    ga4)
+        file=gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_I8II_BH_UserArgs.yaml
+        digest=9617df746caf8a675731d51aa2feddefa0df3e7d06ba6aec33493cb4371dc672
+        reserved=ga4-reserved.json ;;
+    *) exit 2 ;;
+esac
 df -B1G --output=avail /
 (( $(df -B1 --output=avail / | tail -1) >= 50 * 1024**3 ))
 test "$(git rev-parse HEAD)" = "$(git rev-parse "$branch")"
@@ -24,8 +33,9 @@ if [[ ! -f $out/source.tar.gz ]]; then
     mv "$out/source.tar.gz.tmp" "$out/source.tar.gz"
 fi
 git -C "$source_root" show "$pin:$logic/$file" >"$out/logic.yaml"
-test "$(sha256sum "$out/logic.yaml" | cut -d' ' -f1)" = 7bb03c3ab3304a807a4a92afe83c43dc4bf7b9249684f9f12ef1dc279b193f57
-cp graph/gfx950-11/reserved.json tools/gfx950_11/{build.sh,pack.py} "$out/"
+test "$(sha256sum "$out/logic.yaml" | cut -d' ' -f1)" = "$digest"
+cp "graph/gfx950-11/$reserved" "$out/reserved.json"
+cp tools/gfx950_11/{build.sh,pack.py} "$out/"
 kit=$(mktemp -d "$HOME/$prefix/kit.XXXXXXXX")
 trap 'rm -rf "$kit"' EXIT
 tools/cover11/prepare.sh "$kit/abi2g" abi2g >/dev/null
@@ -35,6 +45,10 @@ sed -e 's/"gfx942"/"gfx950"/' -e 's/multiProcessorCount == 304/multiProcessorCou
     "$kit/abi2g/probe.cpp" > "$out/probe.cpp"
 grep -q 'gfx950, 256, "gfx950", 0x75a3' "$out/pack.cpp"
 grep -q 'multiProcessorCount == 256' "$out/probe.cpp"
+if [[ $reserved == ga4-reserved.json ]]; then
+    cp tools/gfx950_11/sk.cpp "$out/pack.cpp"
+    sed -i 's@-ltensilelite-host @-ltensilelite-host -L"$build/origami" -lorigami @' "$out/pack.sh"
+fi
 git rev-parse HEAD > "$out/tools.commit"
 echo "$pin" > "$out/stack.commit"
 echo "${file%.yaml}" > "$out/filter"

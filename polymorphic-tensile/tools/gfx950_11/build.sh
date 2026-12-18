@@ -25,10 +25,11 @@ cp "$bundle"/{SHA256SUMS,DEPS,*.commit,filter} .
 printf '%s' "$SLURMD_NODENAME" | sha256sum | cut -c1-64 >node.sha256
 filter=$(cat filter)
 case $filter in
-    gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs) release=GradB ;;
+    gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs) release=GradB; family=build ;;
+    gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_I8II_BH_UserArgs) release=PlainI8; family=ga4 ;;
     *) exit 2 ;;
 esac
-test "${PWD##*/}" = "build-${PWD##*-}"
+test "${PWD##*/}" = "$family-${PWD##*-}"
 logic=$root/logic-$release
 device=$root/device-$release
 if [[ ! -f $root/archive.sha256 ]]; then
@@ -94,11 +95,14 @@ bash pack.sh "$source_dir" "$build"
 python3 -B pack.py tables reserved.json >inputs.txt
 ./pack . <inputs.txt >packets.txt
 ./pack . <inputs.txt | cmp - packets.txt
-space
-hipcc --offload-arch=gfx950 -O3 -std=c++17 -Wl,--export-dynamic -DROCM_USE_FLOAT16 \
-    -I"$source_dir/projects/hipblaslt/library/include" -I"$build/library/include" -I"$ROCM_PATH/include" \
-    probe.cpp -L"$build/library" -lhipblaslt -ldl -lcrypto -o probe
-sha256sum pack probe >>objects.sha256
+sha256sum pack >>objects.sha256
+if [[ $family = build ]]; then
+    space
+    hipcc --offload-arch=gfx950 -O3 -std=c++17 -Wl,--export-dynamic -DROCM_USE_FLOAT16 \
+        -I"$source_dir/projects/hipblaslt/library/include" -I"$build/library/include" -I"$ROCM_PATH/include" \
+        probe.cpp -L"$build/library" -lhipblaslt -ldl -lcrypto -o probe
+    sha256sum probe >>objects.sha256
+fi
 sha256sum *commit filter versions DEPS SHA256SUMS reserved.json objects.sha256 node.sha256 \
     tables/* inputs.txt packets.txt >files.sha256
 echo 'masked pack complete'
