@@ -917,3 +917,55 @@ Separate `ptq` 144.29 vs 107.49 s, sampled idle 7.14% vs 3.75%,
 tests**: only the former includes the repeat tail. Eight clean starts
 and exits, all 750 W, common SKU, HIP and runtime, clocks recorded.
 HOLD released; eight free lanes confirmed. No more timing scheduled.
+
+## E36. All 716 uncovered files · first failed gate under frozen P1
+
+**Steering/review-13, CPU only:** `graph/eval12/mi300x-uncovered.json`
+**dc3591b1f34f…**, `:files[logic_file].first_reason,stage,any_fresh_admissible,`
+`fresh_admissible_by_cell,cpu_d27_by_cell`, detailed counts and evidence
+hashes. `cpu python3 -B -m eval12.gaps --write` (omit `--write` to
+replay, E2 history cache, E4/E8 reserves and E33 selector report).
+**One** released structural key clears both CPU endpoints, **zero**
+files have an end-to-end fresh P1 route. This is a reachability query
+on the current graph, **not** proof that the other kernels cannot
+benefit, or that the coverage ceiling is absolute. No live gate,
+price, timing, fabricated zero or newly covered file. The 716 = 292
+GridBased + 195 FreeSize + 113 Equality + 100 StreamK + 16 Experimental.
+
+| First stage leaving no supported key | Files | Interpretation |
+|---|---:|---|
+| Source frame | 491 | 195 FreeSize without exact incumbent, 180 other CU count, 100 nonstatic StreamK, 16 experimental |
+| Interface | 140 | 128 outside T2 supported types, layout, compute or side-output contracts; 12 X3 additional outputs |
+| Matcher | 13 | No released X3 Equality matcher, including four files with earlier *possible* keys |
+| Unreleased pre-proof | 47 | 41 T2 and six swizzled X3s tables with no available pre-proof key at their cut |
+| Indexed structural | 8 | Three matrix/workgroup, two exact pattern/depth, one each schedule, batch and allocation |
+| History | 16 | At least one legal exact key without history, none after exclusions |
+| P1 wire | 1 | Fresh GA2/g1 after full D27 CPU; no X4e binding (E33) |
+
+**Accounting.** `tools/eval12/gaps.py:policy,unindexed,preproof,indexed,`
+`indexed_reason,census_files` joins the pinned P1 interface (including
+GA2-other F0) with the complement of E32. Source scope and typed axes:
+`tools/eval10/census.py:inspect`, `tools/cover11/census.py:inspect`.
+For the 200 in-frame files without a released current evaluator table,
+retain `graph/codex-tcov11/residual-outcomes.json:files`, T2
+`*-dense.json:files[*].reasons`, `graph/xcov11/source.json:classes`,
+`x3s-capacity.json:tables` and `residual-485902289c6.json:equality,additional_output`.
+Historical first-by-key diagnostics are **not** refreshed admission
+counts. A mixed pre-proof refusal retains all buckets rather than
+attributing the whole file to the most frequent one. In particular
+X28's 54 possible X3 Equality keys do not have a released matcher
+(`notes/codex-xcov11.md:X28`, `tools/xcov11/releases.py:classify`).
+
+For the **25** indexed files, `tools/eval12/census.py:read,shortlist`
+rechecks 2,054 original keys, once ignoring exposure and once after
+`tools/eval12/gaps.py:close_reservations` through all 6,021 reserved
+identities (including LK non-draws and unopened SG2). There are **359**
+structural keys without history and **one** fresh key, not 359 distinct
+bodies. The first gate emptying a file is not necessarily the largest
+key bucket; the two histograms and `structural_order` are recorded.
+E4's enlarged storage limit adds no uncovered lead on either approved
+wire (`graph/eval12/{x3s,x4m}-physical.json:files`). The E33 key
+does not enter any forecast, sample or ledger of first passes.
+`graph/edits/codex-eval12-uncovered.json:predicted_delta,measured_delta`
+are null. The ledger event is `eval12_census`. 49 focused tests pass,
+including the exact disjoint 716-file complement and key conservation.
