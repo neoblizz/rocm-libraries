@@ -16,11 +16,17 @@ import _origami_edit_delta as native
 ACCUMULATION = {None: 0, "SingleBuffer": 1, "MultipleBuffer": 2, "MultipleBufferSingleKernel": 3}
 
 
+def encode(document):
+    text = json.dumps(document, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
+    return (text + "\n").encode("utf-8")
+
+
 def load_logic(source, root, arch):
     relative = Path(source["logic_file"])
     path = (root / relative).resolve()
     if (
         relative.is_absolute()
+        or ".." in relative.parts
         or not path.is_relative_to(root)
         or path.suffix not in (".yaml", ".yml")
     ):
@@ -31,17 +37,26 @@ def load_logic(source, root, arch):
     logic = yaml.load(data, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
     if logic["ArchitectureName"].split(":")[0] != arch:
         raise ValueError("architecture mismatch")
+    if logic["IndexOrder"] != [2, 3, 0, 1]:
+        raise ValueError("expected M, N, batch, K exact logic")
     defaults = logic.get("DefaultSolution", {})
-    solutions = {entry["SolutionIndex"]: {**defaults, **entry} for entry in logic["Solutions"]}
-    if len(solutions) != len(logic["Solutions"]):
-        raise ValueError("ambiguous solution index")
-    exact = {(*size[:4], winner[0]) for size, winner in logic["ExactLogic"]}
+    solutions = []
+    for slot, entry in enumerate(logic["Solutions"]):
+        solution = {**defaults, **entry, "SolutionIndex": slot}
+        solution["SolutionUID"] = str(
+            solution.get("SolutionUID") or f"{source['logic_sha256']}:{slot}"
+        )
+        solution["CUCount"] = solution.get("CUCount") or logic.get("CUCount")
+        solutions.append(solution)
+    exact = {}
+    for ordinal, (size, winner) in enumerate(logic["ExactLogic"]):
+        exact.setdefault((*size[:4], winner[0]), set()).add(ordinal)
     return logic["ProblemType"], solutions, exact
 
 
 def incumbent(edit, logic):
     problem_type, solutions, exact = logic
-    if edit["legal"] is not True:
+    if edit["legal"] is not True or edit["reject_reasons"] != []:
         raise ValueError("edit rejected by the legality oracle")
     param = edit["param"]
     if param not in ("GlobalSplitU", "WorkGroupMapping"):
@@ -50,11 +65,20 @@ def incumbent(edit, logic):
     shape = tuple(edit["problem"][axis] for axis in ("m", "n", "batch", "k"))
     if not all(type(value) is int for value in (*shape, index, edit["from"], edit["to"])):
         raise ValueError("expected integer shape, index and edit values")
-    if (*shape, index) not in exact:
+    ordinals = exact.get((*shape, index))
+    if not ordinals or not 0 <= index < len(solutions):
         raise ValueError("not the ExactLogic incumbent")
+    if "exact_index" in edit and (
+        type(edit["exact_index"]) is not int or edit["exact_index"] not in ordinals
+    ):
+        raise ValueError("exact row mismatch")
     solution = solutions[index]
-    if edit["from"] != solution[param]:
+    if "solution_id" in edit and edit["solution_id"] != solution["SolutionUID"]:
+        raise ValueError("solution id mismatch")
+    if edit["from"] != solution[param] or edit["to"] == edit["from"]:
         raise ValueError("edit does not start at the incumbent value")
+    if param == "WorkGroupMapping" and not 1 <= edit["to"] <= 255:
+        raise ValueError("expected a WGM override in 1..255")
     for key, field in (("solution_name", "SolutionNameMin"), ("kernel_name", "KernelNameMin")):
         if edit.get(key) and edit[key] != solution[field]:
             raise ValueError("incumbent name mismatch")
@@ -80,7 +104,8 @@ def scores(document, root, backend):
     results, seen = [], set()
     for edit in edits:
         identity = edit["id"]
-        if not isinstance(identity, str) or not identity or identity in seen:
+        payload = {key: value for key, value in edit.items() if key != "id"}
+        if identity != hashlib.sha256(encode(payload)).hexdigest() or identity in seen:
             raise ValueError("invalid or duplicate edit id")
         seen.add(identity)
         for name in names:
@@ -129,9 +154,7 @@ def main():
         if any(key.startswith("ANALYTICAL_GEMM_") for key in os.environ):
             raise ValueError("remove ANALYTICAL_GEMM_* overrides before scoring")
         result = scores(document, args.repo_root.resolve(), args.backend)
-        output = (
-            json.dumps(result, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False) + "\n"
-        ).encode("utf-8")
+        output = encode(result)
         if args.output:
             args.output.write_bytes(output)
         else:

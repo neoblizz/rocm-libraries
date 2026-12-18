@@ -129,7 +129,9 @@ nb::dict score_edit(const std::string& name,
                     const nb::dict& type,
                     const nb::dict& solution,
                     const nb::dict& edit) {
-  const auto hardware     = profile(arch);
+  const auto hardware = profile(arch);
+  if (!solution["CUCount"].is_none() && nb::cast<size_t>(solution["CUCount"]) != hardware.N_CU)
+    throw nb::value_error("logic CU count does not match the hardware profile");
   const auto problem      = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
   auto base               = make_config(solution, type);
   const bool infer_clocks = name == "formocast" && !base.tensile().math_clocks_unrolled_loop;

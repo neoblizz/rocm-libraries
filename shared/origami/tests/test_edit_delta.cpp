@@ -92,6 +92,10 @@ TEST_CASE("Edit delta: reject invalid or substituted launches before scoring", "
   }
   SECTION("invalid split") { edited.tensile().global_split_u = 0; }
   SECTION("invalid mapping") { edited.workgroup_mapping = std::numeric_limits<int>::min(); }
+  SECTION("unresolved mapping") { base.workgroup_mapping = 0; }
+  SECTION("invalid XCC group") {
+    base.tensile().workgroup_mapping_xcc_group = edited.tensile().workgroup_mapping_xcc_group = -2;
+  }
   SECTION("invalid wave count") { base.tensile().wave_num = edited.tensile().wave_num = 0; }
   SECTION("oversized wave group") {
     base.tensile().wave_group_m = edited.tensile().wave_group_m = 33;

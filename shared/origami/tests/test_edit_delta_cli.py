@@ -13,16 +13,20 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
 
 def encoded(payload):
-    return (json.dumps(payload, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
+    return (
+        json.dumps(payload, indent=2, sort_keys=True, allow_nan=False, ensure_ascii=False) + "\n"
+    ).encode()
 
 
-def edit(param, direction):
+def edit(parameter, direction, **changes):
     row = {
-        "solution_index": 17,
+        "solution_index": 0,
+        "solution_id": "first",
+        "exact_index": 0,
         "solution_name": "fixture-solution",
         "kernel_name": "fixture-kernel",
         "problem": {"m": 2048, "n": 512, "batch": 1, "k": 1024},
-        "param": param,
+        "param": parameter,
         "from": 4,
         "to": 1,
         "direction": direction,
@@ -32,6 +36,7 @@ def edit(param, direction):
         "reject_reasons": [],
         "derived_changes": {},
         "active_signature": "f" * 64,
+        **changes,
     }
     return dict(row, id=hashlib.sha256(encoded(row)).hexdigest())
 
@@ -98,24 +103,51 @@ class ScoreContract(unittest.TestCase):
         self.assertNotEqual(simulated[0]["edit_us"], simulated[1]["edit_us"])
         self.assertTrue(all(row["predicted_delta_pct"] != 0 for row in simulated))
 
+    def test_exact_logic_uses_slots_not_duplicate_solution_labels(self):
+        self.document["edits"] = [
+            edit(
+                "GlobalSplitU",
+                "addition",
+                solution_index=1,
+                solution_id=self.document["source"]["logic_sha256"] + ":1",
+                solution_name="second-solution",
+                kernel_name="second-kernel",
+                exact_index=1,
+                problem={"m": 2048, "n": 512, "batch": 1, "k": 2048},
+                **{"from": 1, "to": 2},
+            )
+        ]
+        for row in json.loads(self.invoke())["scores"]:
+            self.assertEqual(row["status"], "ok", row)
+
     def test_refusals_are_per_edit(self):
         for invalid in (
             {"legal": False},
+            {"reject_reasons": ["inconsistent verdict"]},
             {"param": "DepthU"},
             {"solution_index": 18},
+            {"solution_id": "other"},
+            {"exact_index": 1},
             {"from": 8},
             {"kernel_name": "other"},
             {"to": 0},
+            {"to": 4},
             {"to": 65537},
             {"to": True},
         ):
             with self.subTest(invalid=invalid):
-                self.document["edits"][0] = {**edit("GlobalSplitU", "removal"), **invalid}
+                self.document["edits"][0] = edit("GlobalSplitU", "removal", **invalid)
                 refused, valid = json.loads(self.invoke("--backend", "formocast"))["scores"]
                 self.assertEqual(refused["status"], "unsupported")
                 self.assertTrue(refused["detail"])
                 self.assertIsNone(refused["predicted_delta_pct"])
                 self.assertEqual(valid["status"], "ok")
+
+    def test_stale_and_duplicate_edit_ids(self):
+        self.document["edits"][0]["to"] = 3
+        self.invoke(expected=2)
+        self.document["edits"][0] = self.document["edits"][1]
+        self.invoke(expected=2)
 
     def test_bad_provenance_and_schema(self):
         self.document["source"]["logic_sha256"] = "a" * 64
