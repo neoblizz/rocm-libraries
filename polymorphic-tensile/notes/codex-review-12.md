@@ -2407,3 +2407,47 @@ All 1,024 supported the bill on ≥4 visits. Wave discrepancies affected
 0/2/1/0 bodies by batch; ≥4 paired clocks on 8/12/15/17 bodies.
 Still incomplete, no panel estimate. Masked `ptgate smoke`: 39 suites,
 1,152 passed, 126 s. Both changed tools passed Ruff and targeted replay.
+
+## R145 — exposed T19 sign deficit is concentrated but not confined to L8
+
+`python3 -B tools/review11_signs.py 5c3a41f1dad --partial` checks the
+six `graph/edits/codex-attr11-t19-forecast.json:predicted_delta`
+tables against their original `graph/eval11/*-{release.json,labels.jsonl}`
+hashes, directions, unique bodies and adopted prices. This is **not** a
+new held-out panel, an independent replication or an enablement test.
+No profile filter. The method is `tools/attr11/score19.py:evaluate`:
+GA2 F2+GA3; GA3 Fp except Fp8 on L11. Count a call for every negative
+prediction, even if its outcome is unresolved.
+
+| Direction | Resolved / bodies | Timing wins | Hits / always slower | Calls: win, loss, unresolved |
+|---|---:|---:|---:|---:|
+| GA2 add | 1,958 / 2,056 | 11 | 1,696 / 1,947 | 4, 255, 13 |
+| GA3 add | 2,151 / 2,181 | 2 | 2,119 / 2,149 | 0, 30, 7 |
+| GA3 remove | 473 / 479 | 16 | 458 / 457 | 2, 1, 0 |
+| Total | 4,582 / 4,716 | 29 | 4,273 / 4,553 | 6, 286, 20 |
+
+**Post hoc sensitivity.** L8A alone contributes −222 of −280 net
+hits. Each of its three logic files contributes negatively (−104 on
+Ailk/Bjlk, −59 on Ailk/Bljk, −59 on Alik/Bljk). Excluding all L8A
+still gives −58 overall, including −29 on the other GA2 additions.
+Do not promote the result on removals: only three calls here. These
+are specific exposed strata, not S33's cross-panel denominator (R100).
+
+## R146 — distinguish repeat confirmation from profile agreement
+
+Among those 29 **resolved first-pass** wins, just four have a timing
+repeat, all four `confirmed`; the other 25 have no repeat. This is
+allowed by `4217e6083f9:tools/eval10/score.py:45–52`: confirmation
+is required below 3% magnitude, not universally. Do not describe 29
+as repeat-confirmed or the other 25 as failed repeats.
+
+`5c3a41f1dad:tools/attr11/report.py:confirmed_wins` instead checks a
+negative *profile* bill among resolved wins. `review11_signs.py:partition`
+independently checked sign support and matches by direction and dtype
+against the four complete `graph/attr11/t19/*-mechanisms.jsonl` tables.
+Profile gains among first-pass wins: L7A 0/1, L8A 6/7, L9A 1/3 and
+L8G 1/1. Of these eight, five have lower work only, one better service
+only and two both. No replacement of timing labels. The first reviewer
+directory lookup from a subdirectory hid tables; use `ls-tree --full-tree`
+and require the runs index. L9G and L11G profiles still pending; omit
+`--partial` to require all six and the final atlas and graph record.
