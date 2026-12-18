@@ -252,6 +252,11 @@ def contract(group, peers, registration, pin=None):
     scans = gate.read(path(group, 'disjoint.json'))
     require(scans['sources'][group] == plan_sha and scans['hits'] and not any(
         any(counts.values()) for counts in scans['hits'].values()), 'invalid disjointness certificate')
+    if scans.get('schema') == 'eval11/disjoint/2':
+        target = group + ' vs '
+        require({key for key in scans['hits'] if key.startswith(target)} ==
+                {target + name for name in scans['cardinality'] if name != group} and
+                not any(group in key.split(' vs ') for key in scans['post_disclosure']), 'missing prospective comparison')
     require(frame['cohort'] == group and registration['branch'] == OWN and jobs['registration'] == registration['revision']
             and frame['kernels_sha256'] == digest(path(group, 'kernels.json'))
             and frame['screen_sha256'] == digest(path(group, 'screen.json'))

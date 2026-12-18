@@ -75,6 +75,7 @@ Done:
 - E58 c295f7eb0b5 pushed. E59 L11 registration: 405 distinct TN incumbents, 42 repeats, 810 launches, 163 proof exclusions checked.
 - D25c final acknowledged. E59 3c1d06724e8. E60 L11 jobs cc74cbfea377. Four problem-only overlaps of later exposed proofs with public L3/L4, none L11.
 - E61 L11 gate 7090d431068a at 00f767bef52: 26 batches on 4–5, 3,240 untimed checks. D19 timing intent.
+- E62 55b4e6f10a41: all 29 L11 checks empty. E60 four later control problems separately witnessed. 157 tests. L9 draft only.
 
 Next:
 - L11 jobs, disjoint and blind gate; L9 next. D25 Linux W only after the one prospective gate. Check L12 proofs.
@@ -84,10 +85,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:51:08-08:00
+Last-updated: 2026-12-17T23:54:40-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E61 L11 admitted; tcov11 due by 00:32:09 PST. Certificate and D19 HOLD next. L9 follows.
+E62 L11 certificate and gate published. Seven-arm verification and D19 HOLD next. L9 follows.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
 L12 pending. D22. No peer forecast open at GF disclosure.

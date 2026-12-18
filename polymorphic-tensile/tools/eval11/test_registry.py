@@ -3,10 +3,25 @@
 import pytest
 
 from eval10 import panel
-from eval11 import registry
+from eval11 import disjoint, registry
 from graph_origami.evidence import ROOT, parse, verified
 from perfwave9.panel import IDENTITY
 from perfwave9.panel_d import token
+
+
+def test_only_later_exposed_proof_problems_can_match_released_panels():
+    disclosure = dict(pushed='2026-12-17T21:17:29-08:00')
+    later = dict(pushed='2026-12-17T23:16:39-08:00', problems=['shape'])
+    overlaps = dict(uid=set(), body=set(), symbol=set(), problem={'shape'})
+    result = disjoint.later_proof('old', overlaps, disclosure, [later])
+    assert result['hits']['problem'] == 1 and result['proofs'] == [later]
+    with pytest.raises(ValueError, match='before disclosure'):
+        disjoint.later_proof('old', overlaps, disclosure, [dict(later, **disclosure)])
+    with pytest.raises(ValueError, match='unexplained'):
+        disjoint.later_proof('old', overlaps, disclosure, [])
+    for key in ('uid', 'body', 'symbol'):
+        with pytest.raises(ValueError, match='kernel exposure'):
+            disjoint.later_proof('old', dict(overlaps, **{key: {'shared'}}), disclosure, [later])
 
 
 def test_all_incumbent_and_calibration_sets_are_blocked():

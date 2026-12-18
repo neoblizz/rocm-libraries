@@ -1906,3 +1906,22 @@ intersection of L11 with prior exposures. D25c confirmed as final.
 please drain for E9 `timed L11 1` under its own HOLD immediately
 after the E60 certificate and both freezes. Aim by 00:02:09 Friday,
 December 18, 2026; hard forecast deadline 00:32:09 PST.
+
+## E62. Time-ordered exposure certificate [before L11 release]
+
+E61 `89e73d6c6fd`. E11 `eval11.disjoint A L3 L4 L5 L6 L7 L8 L11
+--write`, then replay. `graph/eval11/l11-disjoint.json` SHA-256
+`55b4e6f10a414640cab29b48da9b320dd956d380568ae952d33c43e38076c751`:
+all 29 L11 comparisons empty, **229 empty comparisons** in total.
+Three more comparisons are **not empty**, kept in `post_disclosure`.
+Both L3 proof intersections (three problems) are at least 1h58 after
+the 21:17:29 origin reveal. L4's one is after 23:20 versus 21:55:01.
+`tools/eval11/disjoint.py:publication,later_proof,retrospective` requires
+unique added files, exact hashes and shared origin push evidence for
+every such problem. No waiver for a target, contemporaneous exposure,
+other held-out panel, symbol, body or UID. `release.py:contract`
+requires every target roster in the prospective matrix. L8 168-check
+certificate unchanged on replay. 157 masked evaluator tests; Ruff clean.
+
+L9 E52 preview private, no forecast window: 1,927 cases, 195 repeats,
+3,959 packet streams checked; repeat the exclusion check at registration.
