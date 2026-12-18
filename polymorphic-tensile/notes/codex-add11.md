@@ -40,3 +40,31 @@ allocated capacity. Then freeze one analytical additions rule and one price
 per registered body before the independent evaluator times new cases. Use
 Fp (GA3) and F2+GA3 (GA2) as comparators, not candidate kernels. S24's rank
 correlation supplies no rate. P4 is a separate attribution, not a new price.
+
+## A2. P1 claim and command (S1, CPU only)
+
+**CLAIM.** `tools/graph_origami/gsu.py:predict` is the default price on
+the serialized protected GA3 GSU path, separate from stock APIs or the
+legacy unverified-input comparator. Require exact agreement with the
+frozen Fp slot on 8,384 endpoints and all G-primary, E, L and L2 paired
+Fp−F0 points and intervals within 1e−12. Preserve the 70 GA2 prices only
+in the two original mixed-population replays. G's forced 1→4 and 1→8 are
+checked for parity, not added to its primary. No new timing or re-fit.
+
+**COMMAND.** At the commit introducing this block and `tools/add11/adopt.py`,
+with A1's mask, archived input `268675db651`, `tools/graph_origami/build.sh`
+isolated binding for `aae621c0749` (checks the two source trees and build
+manifest via `tools/graph_origami/backend.py:binding`):
+
+```sh
+export PYTHONPATH="tools:$HOME/pt-data/codex-ga3-10/handoff/pybuild/py"
+masked python3 -B -m pytest -q -p no:cacheprovider tools/add11
+masked python3 -B -m add11.adopt --write  # omit --write for subsequent verification
+masked python3 -B tools/origami_eval.py gsu --plan graph/perfwave9/e-plan.json \
+  --packets graph/eval10/e-packets.tsv --case pw9-02f4fefc983bbfe1 --power-cap-w 750
+```
+
+**DONE** by 21:30 PST: tests, immutable graph and profiles, no stock or
+product changes, `graph/edits/codex-add11-p1-adopt.json` and replay evidence.
+Next: evaluator-registered GA2c on the pinned five phase-10 arms (if
+available); exposed P3, then one PA freeze and separate P4 attribution.
