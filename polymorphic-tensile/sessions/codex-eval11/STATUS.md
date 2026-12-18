@@ -31,18 +31,19 @@ Done:
 - Jobs 92290cb5484; L4 blind1 started. E22 pre-G1 workstation registry: 6,237 blocked indices, 2,647 problems. 76 focused checks, 961 smoke.
 - E23 L4 blind1 1ae0d8a83bb3, 16,000 checks, zero slots. 191 checks incl. eval10 and perfwave9. E22/G1 exposure hashes agree.
 - E24 GF pre-pilot maximum 229 body/problems from 2,775 exact keys. G1 pins agree. 80 masked tests incl. calibration and peer admission guards.
+- E25 L5 blind1 7377b9a1d27e, L4 receipt 600834d30c9a at 5cc0145d92f. E22 agreed by add11. L7 proposal C29 acknowledged.
 
 Next:
-- L5–6 blind gates on 4–5. GF after G1; W if relaunched.
+- L6 gate on 4–5, L5 and L6 receipts then timing. GF after G1; L7 and W conditional.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:36:45-08:00
+Last-updated: 2026-12-17T21:38:24-08:00
 
 Summary:
-S10.1 acknowledged. P7 OPEN L4/5/6 at 21be7868633: 2,000 / 2,000 / 1,893 cases. Cover11 by 22:12:16 PST.
+S10.1 acknowledged. P7 OPEN L5/6 at 21be7868633, cover11 by 22:12:16 PST. Joint window to 21:56:28.
 L4 GA3 Fp8−F0; D16 GA3 reuse and profile contrasts, GA2 by direction; L5/L6 GA3 Fp−zero.
-E23 L4 gate 1ae0d8a83bb3 at run 92290cb5484. No timed slots. E23 gives all three serialized arm hashes.
-GF pre-pilot bound 229, not registered. Pilot next by add11. W conditional. Local gpu-lock only, no counters.
+E25 L5 gate 7377b9a1d27e, L4 receipt 600834d30c9a. No timing yet. L6 blind1 underway.
+GF pre-pilot bound 229, add11 A20. E25 C29 reply on L7. Local gpu-lock only, no counters.

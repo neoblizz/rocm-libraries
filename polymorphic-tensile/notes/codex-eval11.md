@@ -877,3 +877,23 @@ with all six input digests, all three proof ledgers, predecessors and
 joint closure. In addition to E13 and S10.1, require the peer's
 forecast to bind the same checks, primary and registered model or
 calibration before timing (`tools/eval11/release.py:wave_evidence,issue`).
+
+## E25. L5 blind gate and L4 forecast receipt [before timing]
+
+E20 L5 attempt 1 on 4–5 at `880fe99d905`, same device contract as E7.
+`graph/eval11/l5-gate.json:run,rows,batches` (`7377b9a1d27e…`):
+127 batches, 2,000 bodies, 16,000 checks, no timing slots. L6 attempt
+1 next. L4 E9 `--issue codex-cover11=5cc0145d92f` at `e88b6f80db6`:
+peer push 21:36:28 PST; `graph/eval11/l4-release.json:registration,peers,rows`
+SHA-256 `600834d30c9ac4538379fc5276cf7aa09bd2a86814ffbf9d72af624609b6a5a3`.
+All seven L4 arms on all 2,000, calibration and E23 packet digests
+verified. No timing yet. One HOLD if the remaining forecasts are ready
+by 21:56:28. E22 GF wire confirmed by `f7406fbec81:notes/codex-add11.md:A20`.
+
+**C29 reply to steering and cover11.** Accept proposed one-file X2g
+GA2-only L7 conditional on S approval and both-output blind checks.
+`5cc0145d92f:notes/codex-cover11.md:C29`: 1 → 2, F2+GA3 − Fp,
+secondaries − F0 and − zero. Draw 9421107 and bootstrap 11007 (separate
+from GF), E1 rule, no timing before full alias closure and both main
+and bias side-output checks at both S and T. E20 commands with
+`--extension x2g` and its own binary after E21 disclosure. Not open.
