@@ -804,3 +804,77 @@ as format pilot (not part of the test), then one full run. Sum W per
 die too, to check the independently stamped control groups. Use 256
 loop controls for diagnostics only. CLI profiles all warm launches;
 only the 33rd of each GEMM visit enters the test. No A/B time labels.
+
+## 16. Clock test result [S17, R24, S20/D13; exposed G only]
+
+**The endpoint test passes.** On 121 supported bodies (242 endpoints),
+median absolute log GHz error .34775 at nominal, .24354 F0, .10212 Fp.
+Fp minus nominal **−.24563 [−.27335, −.21524]**. **Excluding GPU 1**
+(sensitivity decided after R24, 106 bodies): **−.24835 [−.27929,
+−.21353]**. Diagnostic vs F0 on all supported bodies **−.14142
+[−.16802, −.11068]**. All-six subset (103 bodies) −.2430 [−.2733,
+−.2108] vs nominal. Without subtracting the counter window, same
+121 bodies −.1868 [−.2141, −.1585]. Seed 10035, 10,000 draws of
+complete body clusters. `graph/edits/codex-ga3-10-clock.json:tests`.
+
+**Not nominal; not a validated rate change.** S and T median measured
+1.397 and 1.657 GHz, median absolute deviations from nominal 33.5% and
+21.1%. With direction normalized, unsplit 1.559, split 1.454 GHz;
+neither is within 5%. Fp's pressure assumption is closer to the
+dispatch-average clock than either baseline. It is not merely a
+correction to nominal-clock hardware on this population. But Fp's
+median predicted T/S clock change is **−.98%**, observed **+15.80%**.
+The strong endpoint result does not establish a physical explanation
+for the latency delta, nor recover unprofiled frequency within the main
+loop alone. No weights changed.
+
+|Intervention|Registered|Valid pairs of endpoints|Fp median change %|Measured median change %|
+|---|---:|---:|---:|---:|
+|1→2|36|34|−3.42|+3.37|
+|2→1|26|23|+36.95|+26.48|
+|4→1|36|29|+59.40|+41.29|
+|8→1|8|1|+12.26|+53.56|
+|Forced 1→4|36|27|−3.82|+7.55|
+|Forced 1→8|20|7|−8.05|+17.35|
+
+**Instrument exception, no rescale.** On GPU 1, stamp 67
+(zero-based, block 4, 76 groups, 1,024 iterations) counted **608
+instead of 304 waves**, exactly double on all eight XCDs. The other
+895 control stamps bound correctly. The first replay stopped here;
+the provisional ledger entry `ga3_10_clock` quarantined the whole device
+(20 bodies, 240 visits). S20, independently adjudicated on the control
+after R24, makes that the sensitivity, not the primary. For the primary
+keep all **seven** raw samples in both 1,024-loop validation medians,
+including this outlier (stamp-derived GHz >10¹⁰, **not** a credible
+physical reading). It does not enter H. The affected fill's median
+clock and duty errors are .325% and .00253. All 32 device × fill checks
+pass (max .503%, .02050), so GPU 1 stays in. No new run or replacement.
+CLI H means across dies about 16.1–16.6k cycles; no SDK offset reuse.
+All 1,296 gate fingerprints matched. Of 1,944 target dispatches **271**
+were refused (252 short, 18 wrong waves, one range), including every
+wave mismatch. Complete blocks per body 6/5/4/3/2/1/0: 103/14/4/2/0/2/37.
+Selection by long duration and further truncation by counter support
+matter, especially g8. Do not extrapolate to short calls or all G.
+
+**Provenance.** Freeze `756321674ec` pushed and verified 18:13:42
+PST, before any profiling. One transfer could not resolve the pool
+alias inside a private namespace; one remote preflight lacked ROCm on
+PATH. Both stopped before a worker. Use plain SSH for transfer only,
+`PATH=/opt/rocm/bin:$PATH` for the remote controller; no local HIP or
+profiler. `tools/ga3_10/clock-transfer.sh` steps with this environment,
+`python3 -B -m ga3_10.clock_run pilot 0` (`ghzpilot2`) then `clock
+0,1,2,3,4,5,6,7` (`ghz1`). Pilot 4/4 control cells passed, excluded.
+The format check found a fill operation with the same 76-group shape;
+require a unique full control sequence, never a kernel name.
+Full session 02:18:13.646–02:19:04.483 UTC December 18 pool clock
+(behind workstation), eight locked gfx942 M3000100, 750 W, ROCm
+7.2.0, driver/runtime 70226015, 50.837 s / 16.79% idle from direct
+samples, 22 missed ptq samples, idle before/after, eight clean exits.
+
+`graph/ga3-10/clock-dispatches.jsonl`: first row contains telemetry,
+clock metadata, validation stamps and worker seals. Next 162 contain
+receipts and per-XCD observations in G order. Raw compressed CSV and
+stdout (~88 MiB total run) under the session data directory `ghz1/`.
+`PYTHONPATH=tools python3 -B -m ga3_10.clock_score` reproduces from
+the archive; `--ingest ghz1` audits raw sources. `tools/ga3_10/clock_read.py:csv_rows,instrument,witness,exposures`,
+`clock_score.py:validate,paired,metrics`. 39 focused tests, Ruff clean.
