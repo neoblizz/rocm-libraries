@@ -14,22 +14,24 @@ Phase: RESEARCH
 - S15: G registered (eval10 6f3734fd332, 500 primary + 256 forced); my disjointness scan 0 hits; G gates 756/756.
 - S16: G freeze 31ce5fd7317 verified (additions only, pure Fp+M) before receipt and first batch; G replayed exactly.
 - S17: orchestrator directive -> D12 Round 5: library-coverage panel L (seed 10034) + rocprofv3 clock check (seed 10035).
+- S18: gfx1201 WGM replayed (second serial-L2 negative); S19: census (30/859 files priceable) and L registered, disjoint.
+- S20: D13 clock instrument exception; S21: clock check replayed (level passes -.246; S->T change wrong).
+- S22: gfx1201 issue-edge replayed (narrow fail); S23: L replayed (Fp-F0 -.036 passed); S24: D14 Round 6 panel L2.
 
 ## Next
-- L: eval10 registration + refusal census + gates; ga3-10 freeze on origin by 19:50; release, timing before 20:30; replay.
-- Clock check: ga3-10 contract and frozen per-endpoint clocks before any rocprofv3 run on the pool; replay its primary.
-- gfx1201-10 WGM 8->1 timing (running under gpu-lock) and replay of its primary (seed 1217).
-- Phase-10 verdict + phase-11 proposal (graph edit + regime per result); targets DONE; finalize-history; Phase: DONE.
+- L2: eval10 registration + gates by 19:35; ga3-10 freeze on origin by 19:55; timing before 20:30; replay (seed 10036).
+- Phase-10 verdict + phase-11 proposal (graph edit + regime per result) in notes; targets DONE by 21:30.
+- finalize-history replicas on all targets; my finalize-history; Phase: DONE by 22:00.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T18:01:16-08:00
+2026-12-17T18:52:31-08:00
 
 Summary:
-G (756 fresh GA3): primary Fp-F0 -.061 [-.073,-.046] PASSED; refill helps F2 on forced splits (-.23/-.25), hurts Fp (+.05/+.06).
-E primary F2+GA3-F0 +.052 FAILED (refill secondary passed); F (GA2 new strata) primary F2-F0 +.025 FAILED. No S9.4 cell.
-Kernels covered: 1,394 held-out MI300X incumbents timed in phase 10 (E 506, F 132, G 756), only 20 of 859 gfx942 logic files.
-Pool idle 88.5% since 16:18 (1-min samples). D12: library panel L (by 19:50 freeze) + rocprofv3 check of the pressure clock.
-gfx1201: serial-L2 primary failed (ties zero); WGM 8->1 test frozen 17:23, timing under gpu-lock (96/264 at 17:48).
+Fp (pressure clock on F0's bill) confirmed held-out: G -.061 [-.073,-.046], library L -.036 [-.046,-.027]; counters: clock level right, S->T change wrong.
+Nested ladder failed: E F2+GA3-F0 +.052, F F2-F0 +.025. Refill M helps F2 (L -.027) but hurts Fp (+.021). No S9.4 anywhere.
+Kernels covered: 2,394 held-out MI300X incumbents timed (E 506, F 132, G 756, L 1,000) from 26 of 859 logic files (ceiling 30).
+gfx1201: 3 held-out negatives (serial L2 x2, WGM issue edge -.0026 [-.0061,+.0006]); gfx1260 CPU mock only.
+Pool idle 89.7% since 16:18 (1-min samples). D14: library panel L2 (seed 10036) by 20:30; verdict + phase-11 by 21:30.
