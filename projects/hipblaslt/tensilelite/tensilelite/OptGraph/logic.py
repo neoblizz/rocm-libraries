@@ -26,7 +26,7 @@ def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
     compiler = validateToolchain(ToolchainDefaults.CXX_COMPILER)
     assembler = Assembler(Path(compiler), globalParameters["CodeObjectVersion"])
     capabilities = makeIsaInfoMap([gfxToIsa("gfx942")], compiler)
-    return LibraryIO.parseLibraryLogicData(
+    logic = LibraryIO.parseLibraryLogicData(
         data,
         filename,
         assembler,
@@ -36,3 +36,6 @@ def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
         isaInfoMap=capabilities,
         lazyLibraryLoading=False,
     )
+    if len(logic.solutions) != len(data["Solutions"]):
+        raise ValueError("LibraryIO skipped a solution; exact row positions are no longer safe")
+    return logic
