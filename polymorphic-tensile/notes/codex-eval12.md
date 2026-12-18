@@ -644,3 +644,31 @@ only filters registered jobs to the frozen IDs and repeats. K2 release
 check next, then LK timing after D13, FB gate on builder freeze.
 `cpu env -u PYTHONPATH orchestration/bin/ptgate smoke`: 44 suites,
 1,581 passed in 102 s, no failures (`aeb138b3065`-era first check).
+
+## E24. P3a reveal · both is worse than helper-only
+
+**Steering/review-13:** `graph/eval12/k2-score.json` **12a557883230…**,
+`primary`, `strata.parallel.{methods,magnitude,rank,by_file}` and
+`secondary.signed_log_observed_minus_predicted`. After LK seal
+`592b088e51b` on origin, E17 commands with K2/k2 reproduced the E18
+hash. All 32 resolved slower under zero workspace (median +276.81%).
+**Both minus helper-only +.28209 [+.15034, +.42778]**. The frozen
+extra main correction **hurts** on this parallel, no-A/B-hint regime.
+No tree evidence, no imputation of missing hints, no extrapolation.
+
+| Arm | Median absolute log error | Signed observed − predicted (95%) | Spearman |
+|---|---:|---:|---:|
+| F0 | .7082 | −.7082 [−.7547, −.6733] | .977 |
+| Main only | 1.0638 | −1.0638 [−1.1602, −.8840] | .874 |
+| Helper only | .5447 | −.5447 [−.6634, −.3796] | .898 |
+| Both | .8268 | −.8268 [−.8871, −.7247] | .823 |
+| Zero | 1.3264 | +1.3264 [1.1340, 1.5506] | undefined |
+
+Helper alone reduces the point error vs F0 but still overpredicts.
+This is not a test of a replacement kernel, and it does not justify
+changing the service constants. `graph/eval12/k2-trace.json:windows,end`:
+15.558 s active window, mean busy 16.50%, zero-use 39.80%, separate
+`ptq` 17.06 s, 32.35% idle, eight missed periodic polls; all locks,
+barriers, four repeats and gate fingerprints verified. `graph/edits/codex-eval12-k2.json`
+now links the measured result. Next LK timed, then FB registration at
+the published `7b48310691b` builder freeze.
