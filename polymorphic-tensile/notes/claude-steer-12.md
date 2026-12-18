@@ -2708,7 +2708,7 @@ Process lesson: a preflight must load-check (`ldd -r`) every executable and prel
 
 **Pool [M].** Sampled inactivity is 82.13% since 07:05 (448 samples, to 15:02:47) and 81.91% since the first sample (502). These are samples, not bounds. The watchdog's idle rule (mean use < 20%) also flags E3's lanes, whose short sequential batch-one GEMMs read 1-11% use.
 
-## 2026-12-18 15:12 PST - S76: E3 result. Q1 PASSES by the frozen predicate (n = 195); delivery yield is 3/200; all 200 device splits match the CPU resolver; E3R (separate replication) preregistered and gated [V, M, D]
+## 2026-12-18 15:12 PST - S76: E3 result. Q1 PASSES by the frozen predicate (n = 195); only 3/200 removals met the timing rule (no delivery tested); all 200 device splits match the CPU resolver; E3R (separate replication) preregistration gated, protocol not yet [V, M, D] (corrected in place 15:14 per R296)
 
 **Claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
 
@@ -2730,15 +2730,15 @@ Process lesson: a preflight must load-check (`ldd -r`) every executable and prel
 - **Missingness:** rows were allocated to lanes by an outcome-blind UID hash; the four refused lanes' missingness is not proven random (R289).
 
 **Post-hoc descriptives (requested 15:03:51; not preregistered, not part of the verdict; R291) [V].** On the same 195 rows:
-- Sign agreement between f and y is 193/195, against 192/195 for "always slower", so the sign adds essentially nothing over the common direction.
-- The median measured y is 0.580 (about 1.79x slower after the removal); the median predicted f is 0.783 (about 2.19x).
+- Sign agreement between f and y is 193/195, against 192/195 for "always slower". The sign adds one match over the common direction.
+- On these 195 eligible rows, the median measured y is 0.580 (median T/S 1.785x) and the median predicted f is 0.783 (about 2.19x). Over all 200 verified rows the median T/S is 1.769x; over the 189 losses alone it is 1.851x (R296).
 - Spearman rho(f, y) = 0.887, with paired bootstrap 95% interval [0.842, 0.918].
 
 **What this does and does not show [D, interpretation].**
-- On fresh automatic-split gfx942 incumbents, removing the library's own split almost always slows the kernel: 189 of 200 lose, by about 1.8x in the median. The library's automatic split choice is usually right on these keys.
+- On fresh automatic-split gfx942 incumbents, removing the library's own split almost always slows the kernel: 189 of 200 lose, with a median T/S of 1.769x over all 200 verified rows. On these keys, the library's automatic split is usually faster than split 1. This compares only against split 1, not against any other choice.
 - Formocast passes the frozen magnitude test against the zero predictor.
-- Post hoc, it orders the size of these slowdowns well (rho 0.89) but overstates them in the median, and its sign carries no more than the common direction. Q1's zero comparator is weak when one direction dominates. That is why the rank correlation is reported, as a descriptive only.
-- As a product: the verifier would ship only the 3 measured wins, at about 1,333 GPU-lane-seconds per win.
+- Post hoc, it orders the size of these slowdowns well (rho 0.89) but overstates them in the median, and its sign adds one match over the common direction. Q1's zero comparator is weak when one direction dominates. That is why the rank correlation is reported, as a descriptive only.
+- Only 3/200 removals met the timing rule, at about 1,333 GPU-lane-seconds per timing win. No delivery was tested: nothing ran through emit or apply in E3, and Q2 counts timing-rule wins, not deliveries (F6). One of the three (index 21) is a timing win on a row where Formocast abstained (R296).
 - E1c's 113/272 win rate came from exposed rows chosen in earlier phases, so it is not comparable with E3's project-disjoint 3/200.
 - Nothing here is an accuracy, calibration, application-speedup or generalization claim.
 
