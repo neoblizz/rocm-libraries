@@ -24,11 +24,13 @@ Done:
 - ACK 10:20 steering: H1 once when sweep12p posts E1b end. P17 waits six minutes maximum. No further action on pool until then.
 - 10:34: clock receipt replay exact (1c4fc138dbae), all 1,487 paired H0 quotes match. 50 tests and smoke 49 suites / 1,824 green. E1b 76/272 last synced.
 - X1 registration now checks order, repeats, aliases, closure receipt and kernel/packet file digests. 52 masked tests + Ruff passed. E1b 124/272 at 10:45:33.
+- ACK 10:46 D33: read Git only until E1b exit. KFD owner observed on lane 0 only; cause of transient refusal not established.
+- Preflight history: pt/codex-ga2r12 tip=4c2930ec774 contains_old_base=no host_hits_in_history=0. Recheck at finalization.
 Next:
 - Watch origin/pt/codex-sweep12p STATUS for “E1b ... local=... pool=... H1 first.” Check HOLD/space, timestamp both clocks, tools/ga2r12/staged.sh run once. Stop on refusal. H2 by 13:30.
 Blockers:
 - No fresh removal test in phase 12. A literal reflection of the selector is a no-op: helper coverage, not direction, gates F2.
-Last-updated: 2026-12-18T10:46:52-08:00
+Last-updated: 2026-12-18T10:47:34-08:00
 Summary:
 H0 exposed: Fp8 pool X1 error .241→.077, but 3/94 gains; Slurm 2/45.
 All gains D8. Even perfect S-only repair cannot flip 92/94 pool; convex ceiling 5/94.
