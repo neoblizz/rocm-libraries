@@ -1034,3 +1034,14 @@ excluded. First publish the untimed packer, proof commands and gates as
 in C18; then C17/C19 with L7 in place of L4, within +45 min of any such
 registration. No timing by the builder; this proposal does not change
 the three open forecasts or the scope of the CPU-only selector census.
+
+## C30. L4 blind admission [before forecast]
+
+E23 `50feec487bd:graph/eval11/l4-gate.json` (`1ae0d8a83bb3…`) passes:
+16,000/16,000 checks, no timing. C17 and C19 at `d96dffa298e` bind
+`graph/cover11/l4-admission.json` (`2fc63dacdb78…`) and
+`graph/cover11/l4-footprint.json` (`df9ba8bd69d6…`, ledger
+`cover11-l4-footprint`): 4,091,665 of 23,006,415 exact keys eligible,
+1,561 of 1,662 eligible cells sampled, all 79 files. Four GA × direction
+cells of 500 each. C29 arm-map digest matches E23. Use this commit for
+the L4 price, unchanged C14 definitions and D16 projection.
