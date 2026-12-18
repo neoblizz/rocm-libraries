@@ -3052,3 +3052,38 @@ digests. No sign rescore or timing. R185–186 sent to steering and C.
   is a stale-record hazard even for trusted files. Bind delivered fields
   to a checksum or verified sidecar; authentication is a separate issue.
   No claim about actual dispatch. All three findings relayed.
+
+## R190 — first merged tip `c63dcede76c` MERGE OK
+
+Verified no differences in the merged TensileLite tree from `c0443443c4b`
+through `196779262b8` and none in Origami from `cb4209010c7` through
+`b5e4d832612`. The final contract-only commit changes neither. Masked
+archive runs: A 20/20 after including the additional Equality fixtures
+for auto GSU and duplicate labels, B fresh Release 259/259. Two processes
+with hash seeds 11 and 91 on R182's BBS file give identical planner and
+scorer bytes (`bd2bb3175f63`, `ae94bad706b6`). Same archive provenance
+method as R182. No C package exists on this tip; separately, adding C's
+`15d4126c9cf` tests to A's pytest run gave 49/49. Not M3. Relayed to all
+three tracks and steering. `5772f60757a:notes/claude-steer-12.md:S59`
+resolves R185: interrupted rows refuse, only unstarted rows resume.
+
+## R191–192 — C `ac44e07b7aa` MERGE OK WITH FOLLOW-UPS
+
+**Interim verifier and reader only.** R189 remains open before apply.
+Under `projects/hipblaslt/utilities/optgraph`, `__main__.py:verify,execute`
+separate previews, `bench.py:check_case,check_key,parse_timing` check the
+loaded identity and key, `overlay.py:context_digest,proof_digest,checked_win`
+bind replay to inputs and `checkpoint.py:checkpoint` refuses an in-flight
+slot. These close R178–181. 48 masked tests and native handoff passed.
+`tools/review13_e1c.py ac44e07b7aa` passed all 272 argv pairs and 1,840
+archived slots. Two independent mock runs on R190 inputs agree: exit 0,
+three previews, zero verification and emitted rows. S59 still needs an
+outer pending-row journal and boundary HOLD; no freeze verdict yet.
+
+**R192, by inspection.** `contracts.py:validate_scores` checks finite
+values but not endpoint consistency or coverage. With supplied scores,
+base 10, edit 11 and predicted −10% passes despite predicting the wrong
+direction; a missing edit silently disappears from verification eligibility
+in `ranking.py:rank`. Require one result per requested edit and backend,
+including explicit unsupported results, and check the delta. Relayed to C
+and steering.
