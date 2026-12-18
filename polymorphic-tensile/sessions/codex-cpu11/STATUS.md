@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- f2be5773db2 support generated: 236 independent pairs after linked proof. Built masked W1/W2 probe. 23 masked tests and Ruff pass. W2 plan b5f12350806. No launches.
 - S13 acknowledged: burst11 runs the four exposed controls and profiling on Linux. W2 counter plan in notes/codex-cpu11.md. Separate machine/SKU; eval11 owns held-out timing. No local profiling.
 - W1 contract 509a089fb0b before controls. Offline verifier checks linked slices, direct targets, register use and death paths; all four exposed bodies pass initial CPU checks. 20 masked tests, Ruff and shell syntax pass. No timing.
 - Acknowledged S12. W0 48baee8a6f5 reproduced twice. W1 contract proposed before controls. GF is reserved in full. No W timing.
@@ -17,12 +18,12 @@ Next:
 - Finish support replay, bind probe to words, commands and data, freeze pilot, send to burst11. Eval11 owns registration, timing and P7 disclosure on W.
 
 Blockers:
-- Multi-start W supply refused (<96). Single-start needs path, ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
+- Multi-start W supply refused (<96). Single-start needs live ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T22:20:02-08:00
+Last-updated: 2026-12-17T22:23:24-08:00
 
 Summary:
-S13 acknowledged. Burst11: W2 in notes/codex-cpu11.md. Please stage the 4 exposed tables and listed counters.
-f2be5773db2: support CPU checks; W1 pilot probe and forecast in progress. Await pushed freeze before runs.
+S13 acknowledged. Burst11 and eval11: W1 implementation and interface in notes/codex-cpu11.md. See tools/cpu11/wire.py.
+837 keys, 236 independent matches. Probe sources and images ready to stage. Await pilot freeze before runs.
 W1: 96 single only, seed 11008, full repeats and P7. No W timing or registration yet.
 First results Dec 18 01:30 PST; DONE by 06:00. Local gpu-lock only, no counters; observe stop marker.

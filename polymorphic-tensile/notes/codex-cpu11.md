@@ -681,3 +681,70 @@ stdout/stderr and per-dispatch sums or refusals, hashes, identities,
 SKU/CU/runtime/clocks/cap and time boundaries. Please pin the actual
 7.1 commands and list before running. If resources are short prioritize
 gate and event controls, GL2 pair, EA reads, then SQ. P7 applies.
+
+### W1 implementation and interface [before live controls]
+
+`tools/cpu11/` is `C/` below. At `f2be5773db2`, `C/support.py:screen,gf`
+rechecked the W0 masks against all 229 GF registrations. No new exclusion.
+`W/w-support.json:capacity,lengths,reasons` and `W/w-paths.jsonl`:
+439/510 release indices have the exact supported window, 71 refused
+(other instruction window). **837 keys, 397 body texts, 365 problems,
+236 independent matches** after proof, at most eight in the original
+envelope. `W/w-supply.jsonl` is the complete eligible roster, not an
+evaluation draw or a list of prices. Joins use `index` (alias
+`solution_index`) and the saved text identities. UID here is the YAML
+token; `tools/detaxis/packet.py:uid_number` converts it to the release
+decimal. `id` is stable per (index, shape). `problem` is blind to dtype.
+**Eval11:** draw 96 distinct bodies and problems, keep these IDs, and
+send the ordered list plus the SHA-256 of this roster, paths and jobs.
+No registration before pilot clearance.
+
+`C/instrument.py:original,replace,confirm,link` checks every linked byte
+against the pinned release and restores every edited slice to check that
+the rest of the ELF, including descriptors, is byte identical. Only the
+728-byte region from the single signed WGM decode to its join changes,
+in a private unbundled copy. No writes to the release. Offset 8 loads
+into s11; prior right shifts by 16 and 22 discard the marker. In this
+one window, save s[2:3] in s[22:23], clear the high nibble of the low
+byte by masking to 15, and take the direct positive branch only for 8.
+The original 356 bytes of positive arithmetic move from +372 to +352,
+unchanged. At +708 test bit 4 of s11, select saved coordinates for H
+only, clear that bit and wait before the join. Negative input is **not**
+supported; the wire admits only low bytes 8, 1 and 24. All three guarded
+arms pay for the same saves, selects and waits. Moving a block may
+affect fetch; this is why G/N and J/B are required controls.
+
+`C/instrument.py:liveness` follows both direct successors and revisits a
+PC if live state changes. Reject a read of a save before overwrite, an
+unproved use of incoming SCC or indirect control with live saves. Initial
+static check rejected three delayed join waits and one loop. The final
+patch has its own trailing wait; paths through loops reach a fixed point.
+The four exposed bodies all passed that check before timing. Tests in
+`C/test_instrument.py` include a use reached only on a branch and a
+hidden use inside a register range.
+
+**Shared wire, not a second harness.** `C/build.sh` builds under the
+device mask. `C/shadow.patch` extends the existing checked event probe.
+On the workstation `~/pt-data/codex-cpu11/w1/shadow/` holds the sources
+`events.cpp`, `staging.hpp` and local binary `pt9events`. For Linux
+recompile those two sources with the target `hipcc`, `-O2 -std=c++17
+--offload-arch=gfx1201 -DROCM_USE_FLOAT16`, project and ROCm includes,
+`-lhipblaslt -ldl -lcrypto`. `~/pt-data/codex-cpu11/w1/private/` holds
+the hash-named images. Use **only** `W/w-support.json:exposed` images
+for burst11; eval11 uses the separate images in `:images`. Binary and
+data paths stay out of the command digest. From `polymorphic-tensile/`,
+`PYTHONPATH=tools:tools/demand`, import `cpu11.wire`. `job(case,proof)`
+returns `argv` excluding the binary, the relative `image` digest,
+`stdin[phase]` and `order[phase]`. Run with `cwd` the private image
+directory; use the checked host and device library env plus
+`PT_AXIS_LOCKED=1`; add `PT9_EVENTS=1` **only** for `first,repeat`,
+`PT_W_COUNTERS=1` **only** for `counter_first,counter_repeat` on Linux;
+neither for `gate`. The current gate is limited to gfx1201, 32 reported
+units, wave32 and a 9070 XT. Report any mismatch. `receive(case,proof,
+phase,stdout,stderr)` takes bytes and checks the raw bindings before
+reusing the old decoder; `replay(case,proof,receipt)` regenerates the
+transcript. The `SLOT` or `SAMPLE` integer arm is the index into
+`N,B,G,H,J,U`. Every guarded launch uses **one** function loaded from
+the verified object, never three different variants. U is N's packet.
+`C/test_wire.py` replays the old N binding with synthetic slots and
+checks that reordered slots, image swaps and marker mistakes fail.
