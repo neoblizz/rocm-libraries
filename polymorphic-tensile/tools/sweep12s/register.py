@@ -36,7 +36,7 @@ def closure(group, check):
     fresh.include(blocked, reserved + parse(raw))
     proof.update(E4=len(reserved), SG2=sha(raw), plans={}, tips={})
     proof['path_bytes'] = 'UTF-8, unchanged graph/eval10/l-census.json files key, no newline'
-    for ref in (OWN, PEER, 'origin/pt/codex-cov12', 'origin/pt/codex-eval12'):
+    for ref in (OWN, PEER, 'origin/pt/codex-cov12', 'origin/pt/codex-cov12b', 'origin/pt/codex-eval12'):
         tip = proof['tips'][ref] = git('rev-parse', ref)
         if ref.endswith('codex-eval12'):
             for suffix in ('*-plan.json', '*-reserve.json', 'reservations.json'):
@@ -48,8 +48,7 @@ def closure(group, check):
             continue
         directory = 'polymorphic-tensile/graph/' + ref.split('/')[-1]
         for name in git('ls-tree', '-r', '--name-only', tip, '--', directory).splitlines():
-            if not name.endswith(('-plan.json', '-reserve.json', '-reservations.json')) and not (
-                    ref.endswith('codex-cov12') and any(key in name for key in ('control', 'proof'))):
+            if not name.endswith('.json') or not any(key in Path(name).name for key in ('plan', 'reserv', 'control', 'proof')):
                 continue
             if check and ROOT.parent / name == path(group, 'plan.json'):
                 continue
@@ -108,17 +107,23 @@ def register(group, write, check):
     require(not target.exists(), 'already registered')
     base = verified(history.OUT / 'mi300x-coverage.json', 'HEAD')
     covered = parse(base)['files']
-    from sweep12s import physical
-    require(group == 'S02', 'only S02 has a handback')
-    rows, offer, manifest = physical.supply()
-    shard = parse(physical.blob('graph/codex-cov12/x1f-s.json'))
-    require(len(shard) == 2374, 'wrong Slurm handback')
+    if group == 'S02':
+        from sweep12s import physical
+        rows, offer, manifest = physical.supply()
+        shard = parse(physical.blob('graph/codex-cov12/x1f-s.json'))
+        require(len(shard) == 2374, 'wrong Slurm handback')
+    else:
+        require(int(group[1:]) >= 3, 'expected post-handback panel')
+        proof['handback'] = git('rev-parse', '2bf65682cc2')
+        git('merge-base', '--is-ancestor', proof['handback'], proof['tips'][PEER])
+        _, rows = preflight.load('x1', 'd27')
     leads = [row for row in rows if sha(row['logic_file'].encode())[0] in '89abcdef' and fresh.fresh(row, blocked)]
-    proof.update(C9=git('rev-parse', physical.PIN), physical_manifest=manifest, allocation='X1-F',
-                 physical_eligible=len(leads), withheld=len(shard) - len(leads))
     selected = draw(leads, screen.components(entries), covered, seed)
-    for row in selected:
-        row['stratum'] = 'X1-F/' + row['stratum']
+    if group == 'S02':
+        proof.update(C9=git('rev-parse', physical.PIN), physical_manifest=manifest, allocation='X1-F',
+                     physical_eligible=len(leads), withheld=len(shard) - len(leads))
+        for row in selected:
+            row['stratum'] = 'X1-F/' + row['stratum']
     print(group, len(leads), 'leads;', len(selected), 'selected;', len({row['logic_file'] for row in selected}), 'files', flush=True)
     require(len(selected) >= 8, 'insufficient rows')
     proof.update(coverage=sha(base), cap=CAP, limit=LIMIT, eligible=len(leads),
@@ -128,8 +133,9 @@ def register(group, write, check):
     plan.CONTRACTS[group] = CONTRACT
     screen.SEEDS[group] = seed
     result = plan.register(group, [], False, (blocked, entries, manifests, proof, selected))
-    require(all(offer['packet_hashes'][case] == job['packets_sha256'] for case, job in
-                parse(result['jobs.json'])['jobs'].items()), 'C9 packet drift')
+    if group == 'S02':
+        require(all(offer['packet_hashes'][case] == job['packets_sha256'] for case, job in
+                    parse(result['jobs.json'])['jobs'].items()), 'C9 packet drift')
     require(max(map(len, result.values())) < 5_000_000, 'oversized registration')
     for suffix, data in result.items():
         if write:
