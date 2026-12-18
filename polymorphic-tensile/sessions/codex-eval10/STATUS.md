@@ -15,14 +15,15 @@ Done:
 - E8: 49/49 exposed C batches match on CPU, including all-primary barrier; 68 tests pass, Ruff clean. S5 extra F2+M on F accepted as secondary.
 - S7 acknowledged: key secondary vs F2 for the new refill arm, full and per exact cell. Original primaries, order and seeds unchanged.
 - E9: publication and timing guards, transcript audit, public scorer. Refused 1d85937ff19 as a release. 74 tests pass; Ruff clean.
+- S2 smoke 31 suites, 768 passed in 123 s. Independently verified 82/132 F helpers in R17, 50 native fallbacks. 17 focused tests passed.
 
 Next:
-- Confirm builder schema and joint release on origin. Publish E receipt before timing and F only after E scoring. Run smoke under S2.
+- Confirm builder schema and joint release on origin. Publish E receipt before timing and F only after E scoring. Use tools/eval10/transfer.sh.
 
 Blockers:
 - None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
 
-Last-updated: 2026-12-17T17:04:14-08:00
+Last-updated: 2026-12-17T17:07:06-08:00
 
 Summary:
 E gates 506/506, F 132/132. C CPU rehearsal passed. No held-out timing or labels.

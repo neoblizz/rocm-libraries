@@ -102,6 +102,8 @@ def test_strided_packet_chain():
     assert len(data['replicate']) == 15
     assert panel.sha(text.encode()) == data['build']['packets_sha256']
     assert panel.sha(panel.pack_input(frame)) == data['build']['input_sha256']
+    fallback = release.native_fallback(frame, text)
+    assert len(fallback) == 50 and all(row['id'] in fallback for row in frame['rows'] if row['cell']['batch'] > 1)
     packets = panel.bind(frame, text, resolve=panel.strict)
     for row in frame['rows']:
         case = row['id']
@@ -204,6 +206,9 @@ def test_cycle_projection_checks_estimator_and_refill():
         release.check_cycles(row, cycles, prices, 3, 1)
     with pytest.raises(ValueError, match='price vector'):
         release.check_cycles(row, cycles, prices[:-1], 2, 1)
+    cycles['S'][4] = 101
+    with pytest.raises(ValueError, match='native post'):
+        release.check_cycles(row, cycles, prices, 2, 1, native=True)
 
 
 def test_publication_needs_a_push_not_just_a_local_reference(monkeypatch):

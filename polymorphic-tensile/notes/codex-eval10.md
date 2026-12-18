@@ -289,3 +289,15 @@ Git transport, use `unshare -mc --keep-caps sh -c 'mount --bind /dev/null
 /dev/dxg && exec "$@"' sh ...` instead: same private device mask, maps
 current user to self. Verified the mask by device ID before the origin
 control. Plain S2 invocation for smoke.
+
+**Fallback verification.** `tools/eval10/release.py:native_fallback` checks
+all 132 serialized helpers against `117f0c31d76:graph/busyrate9/post-rates.json:slots`.
+Require matching symbol digest, grid `ceil(elements/1024)`, width 256,
+length inside calibration and batch 1. Independently obtain 82 supported,
+50 outside including all 20 multi-batch. On those 50 require F1=F0 and
+F2=Fp at both endpoints. Their descriptive cut cannot qualify S9.4.
+Smoke on the E9 worker: 31 suites, 768 tests passed in 123 s. Follow-up
+fallback tests: 17/17 focused tests, Ruff and transfer shell syntax clean.
+`tools/eval10/transfer.sh` stages the attested commit in a new directory,
+brackets the pool clock, detaches the controller and retrieves finished
+logs separately. No GPU needed to stage or score.

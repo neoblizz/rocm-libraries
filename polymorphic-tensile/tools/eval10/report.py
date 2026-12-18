@@ -43,6 +43,8 @@ def inputs(group):
         require(case == identity == label['case'] and pairs == ['ST'], 'different contrast')
         label.update(problem=row['problem'], macro=row['macro'], ga=row['ga'], tiles=row['tiles'],
                      workspace_bytes=[int(arms[arm][1]) for arm in 'ST'], launches=[len(arms[arm][2]) for arm in 'ST'])
+        if group == 'F':
+            label['native_fallback'] = case in receipt['native_fallback']
     source = dict(commit=pin, trace_sha256=sha(raw), release_sha256=sha(release), forecast_sha256=start['prices'],
                   forecast_commit=receipt['peer']['revision'], primary_observations=len(labels),
                   ledger_events=len(evidence['ledger']), pattern_check_changes=len(evidence['gate_fingerprint_changes']))

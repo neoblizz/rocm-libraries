@@ -171,6 +171,8 @@ def evaluate(group, labels):
     if group == 'F':
         for direction_name in ('GA2/g1', 'GA2/g>1'):
             slices[direction_name] = [row for row in labels if row['direction'] == direction_name]
+        slices['R17_supported'] = [row for row in labels if not row['native_fallback']]
+        slices['native_fallback'] = [row for row in labels if row['native_fallback']]
     secondary = {} if group == 'C' else dict(key_secondary=refill_test(labels, group, comparisons))
     return dict(schema='eval10/score/1', panel=group, exposed=group == 'C', methods=methods, **secondary,
                 inference=dict(n=len(labels), draws=10000, seed=seed, contrast=primary,

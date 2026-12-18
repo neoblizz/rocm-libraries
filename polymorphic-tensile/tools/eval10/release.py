@@ -9,6 +9,7 @@ import re
 from eval10 import gate, panel, score, timed
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
+from perfwave9.protocol import packets as decode_packets
 from splitx.score import finite
 
 
@@ -48,7 +49,26 @@ def joint(revision):
     return peer
 
 
-def check_cycles(row, cycles, deltas, occupancy, refill_us):
+def native_fallback(frame, packets):
+    profile = verified('graph/busyrate9/post-rates.json', '117f0c31d76')
+    require(sha(profile) == '16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d', 'R17 drift')
+    rates = parse(profile)['slots']
+    decoded = decode_packets(packets)
+    fallback = []
+    for row in frame['rows']:
+        case, cell = row['id'], row['cell']
+        helper = decoded[case, 'T' if row['natural'] == 1 else 'S', 1]
+        slot = rates[row['out']][str(helper['gsu'])]
+        lengths = [level['elements'] for level in slot['levels']]
+        elements = cell['M'] * cell['N'] * cell['batch']
+        if not (cell['batch'] == 1 and min(lengths) <= elements <= max(lengths) and helper['symbol'] == slot['symbol']
+                and helper['width'] == 256 and helper['groups'] == math.ceil(elements / 1024)):
+            fallback.append(case)
+    require(len(fallback) == 50, 'R17 support drift')
+    return sorted(fallback)
+
+
+def check_cycles(row, cycles, deltas, occupancy, refill_us, native=False):
     require(set(cycles) == {'S', 'T'} and len(deltas) == 8 and deltas[-1] == 0
             and all(finite(value) and value > -100 for value in deltas), 'wrong price vector')
     capacity = 304 * occupancy
@@ -56,6 +76,8 @@ def check_cycles(row, cycles, deltas, occupancy, refill_us):
     for arm, parts in [('S', row['natural']), ('T', row['parts'])]:
         values = cycles[arm]
         require(len(values) == 7 and all(finite(value) and value > 0 for value in values), 'bad endpoint cycles')
+        if native:
+            require(values[2:4] == values[4:6], 'expected native post at both clocks')
         extra = math.ceil(tiles * parts / capacity) - math.ceil(tiles / capacity)
         require(math.isclose(values[-1], values[-2] + extra * refill_us * 2100, rel_tol=1e-12), 'wrong refill term')
     expected = [100 * (after - before) / before for before, after in zip(cycles['S'], cycles['T'])]
@@ -81,6 +103,7 @@ def project(group, held, refill_us):
             ('gsu_strict', 'edit', candidate, 'F0') and primary['inference'] == dict(draws=10000, seed=seed),
             'wrong primary')
     prices = {}
+    fallback = native_fallback(frame, packets) if group == 'F' else []
     for row in frame['rows']:
         case = row['id']
         item = held['rows'][case]
@@ -88,10 +111,10 @@ def project(group, held, refill_us):
                 and item['comparisons'] == {'gsu_strict': {'edit': 'ST'}}, 'wrong forecast identity')
         prices[case] = item['delta_pct']['gsu_strict']['edit']
         occupancy = frame['kernels'][row['uid']]['recipe']['size']['CUOccupancy']
-        check_cycles(row, item['cycles'], prices[case], occupancy, refill_us)
+        check_cycles(row, item['cycles'], prices[case], occupancy, refill_us, case in fallback)
     return dict(registration=registration, plan_sha256=plan_digest, packets_sha256=held['packets_sha256'],
                 methods=list(methods), primary=primary, graph_paths=held['graph_paths'], rows=prices,
-                replicate=config['replicate'])
+                replicate=config['replicate'], native_fallback=fallback)
 
 
 def contract(group, peer, prior):
