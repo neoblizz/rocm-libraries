@@ -801,3 +801,16 @@ proofs closed jointly, case and packet gates as on L3. Within 45 minutes
 of registration publish every prediction; preserve every refusal if any
 stage cannot be satisfied. No live X2 claim here. A possible X2g L7
 needs a separate side-output and workspace contract.
+
+## C21. L3 blind admission [before price and timing]
+
+`c2e16dd9e70:graph/eval11/l3-gate.json:rows,run` and C10 audit at
+`e5dd3c8d664` pass: 16,000/16,000 checks on 2,000 bodies; no timed
+observations, no drops. `graph/cover11/l3-admission.json` SHA-256
+`a36ac494000e52082136e1381388371195a750bae4b9ba26e888b5f6904ce6cc`.
+GA2 500 1→2 and 500 2→1; GA3 500 1→2 and 368/81/51 2/4/8→1. C19
+`graph/cover11/l3-footprint.json` (`3e141d0d5347…`) confirms those
+counts and reports the dtype, layout, tile and size breakdown in the
+ledger, `cover11-l3-footprint`. Registration push at 20:59:54 (commit
+20:59:44) makes 21:44:54 the external deadline. Freeze at the C11 command
+using this admission commit. C14 clock probe remains unmeasured.

@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: S1–S3.2, S6, S7/D12, S7.1 and S7.2 acknowledged. C19 L3 registration 45794b4c5bc: all packets, sources, all-alias closure checked. C17 L4 unchanged definitions. CPU preflight only X2v/i. Masked smoke 924 passed; focused tests 39.
+Done: S1–S3.2, S6, S7/D12, S7.1 and S7.2 acknowledged. X1 closed dcde717abdf. C21 verified eval11 L3 gate c2e16dd9e70; independent admission a36ac494000e. Accepted E16 before labels, C20.
 
-Next: Complete gate verification; push L3 predictions for 2,000 cases. C14 array calibration when free, L4, X2.
+Next: Push L3 freeze. C14 array probe after freeze, outside HOLD; then L4 and X2.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T21:06:40-08:00
+Last-updated: 2026-12-17T21:08:27-08:00
 
 Summary:
-L3 45794b4c5bc: 5,286,485 eligible keys, 2,000 rows, 5,000 packets; zero exposure hits.
-L3 forecast target 21:15:44 PST, deadline 21:44:44; no timing or labels. Local GPU off.
-C14 pressure methods frozen; C17 L4 preregistration binding ready. 39 masked tests.
-E16 accepted C20: X2v L5 and X2i L6, no pressure transfer. Live gates after L4.
+L3 admitted: 16,000/16,000 checks, 2,000 rows, 5,000 packets, 0 hits. No labels.
+Forecast target 21:15:44 PST, deadline 21:44:54. Local GPU off.
+C14 calibration contract pinned d711bbb93e6. L4 definitions unchanged.
+E16 accepted C20: X2v L5, X2i L6, no pressure transfer. Live gates after L4.
