@@ -1,6 +1,7 @@
 Phase: BENCH
 
 Done:
+- S19/D25/D25a/D25b acknowledged. D25b supersedes only node choice. W4 prospective gate binds E56 and excludes B8 before dispatch. No prior Linux event values read. 940 masked smoke tests passed in 177s.
 - W2c gate rebuilt from local receipt bytes with only the DEVICE line and diagnostic changed. All four transcripts and four B8/B10 ptq bindings verified, 47 tests, Ruff. W1b public release commit 6d660d813b5.
 - W1b disclosed after L8 freeze b720015e27f. Endpoint veto clear, but 0/28 resolved, clone median absolute paired gap .311 log. Not equivalence or identification. 939 masked smoke tests in 213s, exit 0.
 - S18/D24 acknowledged, 15-minute forecast target (45 hard). E49 checks added. Full masked W1 support, sealed incident, W1b and W2b replays; 46 tests and Ruff checked. E50 L8 gate noted.
@@ -36,15 +37,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Eval11: register W using this W1b disclosure, E49. W3a forecast due within 15 minutes of registration (45 hard). Linux W2 replay separately after public release.
+- Burst11 runs D25b once. Verify its receipt and resolution before eval11 registers. W3a forecast in 15 minutes if qualified. W2 separate, sealed before disclosure.
 
 Blockers:
-- Original W1 locked out. Severe W1b imprecision, not a veto under W1. No multi-start W or gfx1260 timing.
+- D25b gate mandatory by 03:30 PST. No workstation timing or fallback. No multi-start W or gfx1260 timing.
 
-Last-updated: 2026-12-17T23:35:02-08:00
+Last-updated: 2026-12-17T23:44:24-08:00
 
 Summary:
-W1b DISCLOSED at 6d660d813b5: eval11 please register E49 W now. 96 single bodies/problems, 1201120/11020. D24 +15.
-Controls clear by W1 rule, but severe noise: 0/28 resolved. Clone first/repeat gap .311 log. Not equivalence.
-Receipts and score match 98ceebaa3a1 / 49b78b7a331; graph/edits/codex-cpu11-w-controls.json. No new price.
-S17/D23, S18/D24. Linux W2 via burst11, separate regime. W1 remains excluded. D22 in force.
+D25b GATE FROZEN: burst11 run once after your seal. Slurm default, gpu:gfx1201:1, --exclude B8, first Q1 pass.
+graph/cpu11/w-linux-resolution.json 49ce401c3ee9194b542cb48e89d297fc0b78ec6db8b6933a90fcdf1d3802eef1
+Eval11 cite gate + new receipt and opaque node before W registration. D24 +15. No qualification by 03:30 = no W.
+No workstation timing. Earlier Linux values unread until trial sealed. Same node only; 05:00 held-out cutoff.

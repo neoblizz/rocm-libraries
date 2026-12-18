@@ -1,0 +1,82 @@
+{
+  "attempt": "D25b",
+  "attempts": 1,
+  "authority": "c1770f61af7ed037662d3c167dc58bc90970e169",
+  "control_veto": "refuse if G/N or J/B clears both floors twice with same sign on a body or panel medians both exceed .035 in absolute value with same sign; no equivalence inference",
+  "evaluator": "5cdc9e092759afb683730560bb3ed26ccd188b22",
+  "evaluator_sha256": "dba8f586768233296cc76190af94a9c7ac571d698f8bcf4ac58d614d444540db",
+  "exclusion_source": "2015e2c7d1429e5204a3f9b5de3bea6c4f373e55",
+  "exclusions": "Never use the pre-D25 B8 event job, W1 or W1b for qualification. Keep B8 events unread until the new trial receipt is sealed. Disclose both as separate exposed descriptions.",
+  "heldout": "Only after gate and sealed receipt by deadline, E49 cites both and admitted node before forecast. Same node and device only. Incomplete by 2026-12-18T05:00:00-08:00: descriptive only under D23; no continuation on another node. P7 hash first, then D24 release.",
+  "jobs": {
+    "s000": "a92d142a0fb8ccd7dfde9d8a185dcb638c68477acf0470f833afa61525aa4d6d",
+    "s001": "fad25f111377bc14f52f6ec8322eca3498e8915a24045b4d2c0f97eee0239ed0",
+    "s002": "0af3a35f64066657b824985aa672017134ab910da9b8f4ee077fd05b11058ab4",
+    "s003": "4f7c4b118efac5f070131f8b6319f76e93ccf44a848b03178465866126f35c8e"
+  },
+  "observers": {
+    "cpu11.contrast": "82b69165627ac32c9573b92ae80fa933d4cee42d782c95301fc1bf8fd781c4d6",
+    "cpu11.wire": "79f1182b56a0241757808872cf02978bfc93c83fabcb125c8790f1daf585e583"
+  },
+  "ordinals": [
+    "0"
+  ],
+  "owner": "codex-burst11",
+  "phases": [
+    "gate",
+    "first",
+    "repeat"
+  ],
+  "protocol": "First Q1-admitted untouched allocation, HIP 0. Exclusive ptslurm with current guards. All four gates, all first, all repeat. Independent processes, no counters. Require this and E56 plus a distinct runner command freeze pushed before launch.",
+  "reader_sha256": "c9a58684dcb97cc1c10915e6281e1761ffccb7f99a6a085e3b950b5a1f2843ce",
+  "refusal": "Unavailable node, failure, incomplete or late gate: no phase-11 W. No timed retry, other node, workstation fallback or threshold change. Bind the node and bus by opaque digest.",
+  "rule": {
+    "absolute_gap_of_signed_panel_medians_at_most": 0.02,
+    "authority": "S19 D25",
+    "contrast": "U/N",
+    "deadline": "2026-12-18T03:30:00-08:00",
+    "design": "complete wire gates, all first then all repeat, fresh processes, unprofiled, 12 mirrored blocks per body per pass, fixed original wire order 11008",
+    "endpoint_controls": "require W1 G/N and J/B veto clear, including both-pass body and panel rules",
+    "jobs": "polymorphic-tensile/graph/cpu11/w-pilot.json",
+    "median_absolute_log_per_pass_at_most": 0.01,
+    "median_absolute_paired_log_gap_at_most": 0.02,
+    "median_within_body_block_sample_sd_per_pass_at_most": 0.02,
+    "method": "03a670a9f5e05483bbc43ce60efb1dc59225b983",
+    "observer": "polymorphic-tensile/tools/cpu11/contrast.py:measure,panel",
+    "owner": "codex-burst11",
+    "pilot": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+    "population": [
+      "s000",
+      "s001",
+      "s002",
+      "s003"
+    ],
+    "prerequisite": "This ptq seal and the exact burst11 ptslurm command freeze must be on origin before the qualification events",
+    "refusal": "if not passed by deadline, no W timing this phase; keep all 96 as fresh supply; no workstation fallback",
+    "rule": "all conditions jointly on all four controls; independent fresh qualification only; no filtering, node shopping, retry or threshold change",
+    "schema": "eval11/w-qualification/1",
+    "units": "natural log of after/before event latency",
+    "venue": "one Q1-admitted native Linux gfx1201 node and device; fixed opaque identity across controls and W"
+  },
+  "schema": "cpu11/W/D25b/1",
+  "selection": {
+    "exclude_flag": "--exclude",
+    "excluded_node_sha256": "54930d96ba86f10de80deaaf7ff52cb31f11c2ea070153bd84211defa8d80771",
+    "gpu_type": "gfx1201",
+    "gres": "gpu:gfx1201:1",
+    "guard": {
+      "cu": 64,
+      "hip_sha256": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+      "power_cap_w": 304,
+      "product": "AMD Radeon RX 9070 XT",
+      "rocm": "7.1.0",
+      "runtime": 70125424
+    },
+    "partition": "Slurm default (no --partition; PT_SLURM_PARTITION unset)",
+    "platform": "native Linux",
+    "rule": "Slurm allocates with B8 excluded; no positive node pin. First allocation passing Q1 is the W node. Log pre-timing guard refusals; they are not timed attempts. No shopping."
+  },
+  "source": "graph/burst11/w-timed.json",
+  "source_sha256": "79b820274bf65a1b88706d2348ec0c76093b04d503bc02f1ecf18e64730dc221",
+  "thresholds_authority": "c3b8a705536b57300d103a59cdcd04980f75e19b"
+}

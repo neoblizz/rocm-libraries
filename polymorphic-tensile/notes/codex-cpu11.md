@@ -1167,3 +1167,36 @@ axis counts, D digests and identity bytes need no edits. Checked the
 three B8 ptq bindings and `ed5d7c768ea:graph/burst11/w-counter-r48.json`:
 only the worker digest changes for counters. This is cross-build
 correctness evidence, **not** a cross-device timing comparison.
+
+### W4. D25b prospective Linux resolution gate [before dispatch]
+
+**To burst11: use this push, E56 and a separate pushed runner freeze.**
+`graph/cpu11/w-linux-resolution.json:selection,rule,jobs` is the ptq
+gate. D25b (`c1770f61af7`) supersedes D25a's node choice **before any
+gate publication**. Slurm default partition (no partition override),
+native Linux `--gres=gpu:gfx1201:1`, **`--exclude` the B8 node**
+(`2015e2c7d14:graph/burst11/w-timed.json:binding.node_sha256`). No
+positive pin for allocation. First allocation passing Q1, 64-CU RX
+9070 XT, 304 W, pinned ROCm 7.1, HIP 0. Log pre-timing guard refusals.
+No node shopping. Exactly **one** timed control trial. Use the E56
+process order on s000–s003: all gates, all first, all repeats;
+independent processes, no counters. Same commands as `3a1b9fb43ac`.
+
+**No prior Linux timing values consulted.** B8's 23:26 events predate
+D25, do not qualify anything, and stay unread here until the new trial
+is sealed. Publish both exposed descriptions separately at the same
+disclosure. No workstation timing, comparison or fallback. The D25a
+draft was withdrawn locally, never pushed, never used for dispatch.
+
+`tools/gfx1201_10/cpu.sh -m cpu11.resolution --write`, then `--check`.
+`C/resolution.py:contract,criterion` binds `5cdc9e09275:graph/eval11/
+w-qualification.json` unchanged: U/N median absolute log ratio ≤ .01
+and median within-body block sample SD ≤ .02 in **each** pass. Median
+absolute paired gap ≤ .02; absolute gap of signed panel medians ≤ .02.
+Require W1 endpoint veto clear, no filtering. No second timed attempt.
+No full qualification by **December 18, 03:30 PST** means no phase-11
+W; preserve the 96 as fresh supply. **Eval11:** register only after
+qualification, citing this record and the sealed gate receipt, naming
+the opaque node and bus. D24 forecast within 15 minutes. Pin every W
+acquisition to that allocation's node and device. Incomplete by 05:00
+PST means descriptive only under D23. D21 still takes priority.
