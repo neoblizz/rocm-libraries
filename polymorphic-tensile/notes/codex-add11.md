@@ -102,3 +102,71 @@ plane read at GA3 g=2; the fixed reducer retains its own accumulators.
 GA2 writes both planes and the helper reads both. Test both against S1's
 full-allocation hypothesis, explicitly distinguishing active elements
 from padded tile capacity. Do not assume allocation equals traffic.
+
+## A4. P3 exposed traffic contract [before counters, S2/S3.1]
+
+**CLAIM.** Census, not selection: 2,648 distinct exposed 1→2 incumbents
+(2,467 GA3; 181 GA2 including 20 multi-batch). E 128, F 111, G 128,
+L 707, L2 1,574. `tools/add11/traffic.py:population,prediction,stratum`
+binds the phase-10 ST bytes, device images, jobs, passing four-pattern
+fingerprints and previous forecasts at `268675db651`. With `P=4MNB` live
+bytes, predict GA3 main extra write/read `P/P` and no post, GA2 main
+write `2P` and one post reading `2P`. S has no partials. Rival: bill T's
+whole allocated workspace each way. Test the A3 attribution, not a latency
+win. Forecast includes each prior same-body latency delta, launch count,
+packet hashes, grids and the independent 2.6243333705 µs launch premise
+(`graph/busyrate9/stream.json:stream_us`, median of control medians).
+
+Primary observable: **TCP→TCC requests** times equivalent contiguous bytes
+from the copy controls, separately for read and write; check both vector
+widths at both sizes. If conversion is not stable (within 5% of a common
+bytes/request), report counts and ranges, not inferred byte accuracy.
+Report TCP totals and TCC requests as diagnostics. Per case take six paired
+visits, endpoint medians and median paired deltas, no negative clamping.
+GA3: main T−S (read also reflects input reuse, polling and order; this
+cannot address-filter). GA2: T main writes and T helper reads directly;
+main read difference and post writes versus S writes are controls. Report
+ratios to logical and reserved per direction by GA, batch, panel and 49
+S-time × T-space strata. No fit to throughput or timing labels. These are
+request equivalents, not HBM bytes. Check one GA2 post after each T via
+packed launch order and geometry; distinguish profiled dispatch duration
+from an unprofiled single-store floor (`tools/add11/control.cpp:launch`,
+128-byte argument, 9 blocks of 48 after 8 warm; median of block medians).
+
+**COMMAND.** Pin = commit introducing this block and forecast, verified
+on origin before acquisition. From `polymorphic-tensile/`, A1 mask,
+private build under the session data directory (prepare once with
+`bash tools/add11/build.sh prepare "$data/counter-v1"`, transfer,
+`ptpool.sh nogpu bash counter-build.sh build` there; pin all eight hashes).
+`PT_POOL_HOST` private. `GPUS=0,1,2,3`, append only lanes idle 10 min at
+each chunk. `tools/add11/transfer.sh` checks HOLD before stage and run;
+`tools/add11/capture.py:run,locked` uses `perfwave9.worker.pool`, `ptq timed`,
+per-device locks and 550 s cutoff. The first eight are part of the census,
+not a discardable pilot; ten chunks of 264 follow in frozen UID hash order.
+
+```sh
+export PYTHONPATH=tools
+masked python3 -B -m add11.traffic  # --write once before sealing
+orchestration/bin/ptq check-frozen graph/edits/codex-add11-traffic-forecast.json
+orchestration/bin/ptgate pool
+bash tools/add11/transfer.sh pilot traffic-pilot1 0
+for chunk in part{01..10}; do
+  bash tools/add11/transfer.sh "$chunk" "traffic-${chunk}-1" "$GPUS" || break
+done
+```
+
+**DONE** by 22:45 PST. Preserve per-run receipts, pool metadata, clocks,
+SKU, cap, usage, ledger and raw CSV privately. Require matching gate bytes,
+command, call order and counts, wave geometry and clean exit. Report every
+invalid pair with reason; no rescaling or response-based replacement. Only
+technical failures can restart a chunk with a fresh run ID. Publish the
+per-case attribution and graph edit before the single PA freeze. No new
+selection, graph structure, clock or refill correction.
+
+**Scope reply (S2/S2.1/S3).** Yes to A-batch with a dedicated protected
+multi-batch adapter and exactly one batch multiplier on partial bytes;
+P1 stays batch 1. E3 `a-` wire, cohort A, F0/Fp/F2/F2+GA3/PA/zero.
+No GA2c. The same absolute charge will accept L3 fp8 endpoints, not a new
+fit: at fixed shape and split the FP32 partials are unchanged and their
+ratio to operand bytes doubles. L3 registration +45 min, pending endpoint
+and packet support, not an assertion of validation.
