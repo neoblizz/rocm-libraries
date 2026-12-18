@@ -516,3 +516,75 @@ Verify machine instructions and occupancy, do not infer either by name.
 C6 command and done test unchanged. Five triples, 20 files, 29 exposed
 bodies (17 GA2, 12 GA3); 75 CPU/pool packets match. Expect 232 checks
 on GPUs 6–7. Jobs SHA-256: `a98286bba005b6384820ca6347dd970e94e57bf85a4f76f58836054bb527822d`.
+## C14. S7.1 and S7.2: FP8 clock contract [before labels]
+
+**Correctness.** X1d at `51e40c8107d` passed 232/232 checks, no
+timing. `graph/cover11/x1d-gate.json:rows,run` SHA-256 `a60a380a8540…`,
+ledger `cover11-x1d-gate`. Cumulative 744 checks on 93 exposed rows.
+
+**Claim.** Fix the FP8 calibration and both extra arms now. Use the
+phase-9 array profiles as a **null prediction**, not an FP8 measurement:
+for each knot predict the same GHz vector, hence the fixed-compute
+time change 100 × (rate at 76 / rate at fill − 1). The rate hypothesis
+and the held-out edit hypothesis differ. A change in the synthetic rate
+does not itself prove a better forecast. Load is specified in C13. Fp-reuse
+uses the phase-9 profiles and Fp8 is **the identical function** with just
+the four measured FP8 vectors substituted (`tools/cover11/price.py:clock,endpoint,methods`).
+No regression fit, profile selection, activation threshold, new helper
+price or target-label correction. Both call `tools/busyrate9/held.py:price`
+with identical F0 inputs except `compute_clocks_ghz`. Fp remains exactly
+F0. L4 follows the A/L3 release; no L3 outcome can change the arms or
+the conditional primary in C13. For L3/L4, store `100*(T/S-1)` from the
+transmitted endpoint cycles exactly (`price.py:deltas`); also check against
+the algebraically equivalent phase-9 expression. S7.1/S7.2 accepted.
+
+**Instrument.** C13's fills and knots are mandatory. Port of
+`tools/busyrate9/traffic.cpp:mixed,ladder` in `tools/cover11/array.patch`.
+The 0 control does eight initial hot/wide operand loads then reuses the
+registers; no wide stream in its repeat loop. It is not zero total memory
+traffic. Initial CPU codegen at default bounds spilled all four kernels
+(216–528 private bytes, 101–355 VGPR spills). **Rejected before use.**
+Specify the already required 256-thread, single-resident bound explicitly;
+48 KiB dynamic LDS. `tools/cover11/array.py:disassembly` checks the actual
+pool executable's gfx942 image: 8/32/64 FP8 MFMAs per loop for 1/4/8
+steps, 32 on register reuse, 16/8 total 64-bit load instructions on
+streaming/control, no spills, 168/156 VGPRs. Image `fd9556ca3e83…`.
+No local launch. No fitting to any GPU timing when correcting the probe.
+
+**Command.** Pin the first commit of `graph/cover11/fp8-array.json` and
+its `ptq` registry. Use the unchanged plan in a pushed HEAD snapshot after
+the L3 freeze; call that snapshot's full commit `PIN`. The local CPU
+replays below require the device mask; the pool commands require a privately
+set pool variable. The array runner uses `ptq timed` and
+`tools/busyrate9/acquire.py:admission,check,locked`; check HOLD before
+staging, after staging and in each lock. Hard deadline 560 s. No other
+GPUs, no experimental kernel, no A/L3/L4 labels as inputs.
+
+```sh
+tools/cover11/array.sh build
+tools/cover11/cpu.sh python3 -m cover11.array design --write
+orchestration/bin/ptq freeze graph/cover11/fp8-array.json
+# Commit, push, finish L3 freeze. Only after that:
+orchestration/bin/ptq check-frozen graph/cover11/fp8-array.json
+tools/cover11/array.sh run array1
+tools/cover11/array.sh fetch array1
+cp ~/pt-data/codex-cover11/array1.jsonl orchestration/ledger/busyrate9-fp8-array.jsonl
+tools/cover11/cpu.sh python3 -m cover11.array replay "$PIN" --write
+orchestration/bin/ptq freeze graph/cover11/fp8-array-rates.json
+```
+
+**Done.** MI300X pair 6–7, 750 W; confirm one resident group per CU,
+sentinel wave, bitwise replays, exact instruction stream, binary and HIP
+receipts, runtime, SKU, cap, clocks, complete peer windows. GPU 7 runs a
+diagnostic solo at pressure 1 first. For a nonpositive conservative overlap
+margin or any group rate outside (0, 2.2) GHz, exclude the entire matched
+slot, including solo where paired. At least 7/15 admitted slots **per fill
+and pressure**, else refuse. Compute each slot's GHz from 0.1 × sum(cycles)
+/ sum(ticks), per-GPU median then median across the pair. No adjustment
+from the solo. `tools/cover11/array.py:measure,certificate,replay` plus
+`tools/busyrate9/meter.py:archive` and `tools/busyrate9/traffic.py:mixed`.
+The **only** published FP8 profile file is `graph/cover11/fp8-array-rates.json`,
+schema `cover11/fp8-array-rates/1`: `fills`, `pressure_knots`, `profiles`
+(`pressure`, `ghz` in fill order), `coverage`, `receipt_sha256` of the
+pool ledger, `receipt`, `power_cap_w`, `sku`, `clocks`, `gpus` and audit
+data. Aim to publish before L4 registration. No profile if validation fails.

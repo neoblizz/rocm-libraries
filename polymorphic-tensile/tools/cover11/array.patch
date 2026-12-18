@@ -1,0 +1,138 @@
+--- a/traffic.cpp
++++ b/traffic.cpp
+@@ -1,4 +1,5 @@
+-// Usage: ptq timed via busyrate9.acquire traffic on the locked MI300X pool.
++// Usage: tools/cover11/array.sh run TAG (ptq timed on locked MI300X devices 6 and 7).
+ #include <hip/hip_runtime.h>
++#include <hip/hip_fp8.h>
+
+ #include <array>
+@@ -26,5 +27,7 @@
+
+ constexpr unsigned width = 256, capacity = 304, lds = 48 << 10, depth = 2048, reuse = 16;
+-using half4_t = _Float16 __attribute__((ext_vector_type(4)));
++using bytes8_t = long;
++static_assert(sizeof(bytes8_t) == 8);
++using accum16_t = float __attribute__((ext_vector_type(16)));
+ using fp4_t = float __attribute__((ext_vector_type(4)));
+
+@@ -39,26 +42,28 @@
+ };
+
+-__global__ void init(half4_t* source, unsigned count, unsigned salt) {
++__global__ void init(bytes8_t* source, unsigned count, unsigned salt) {
+     for(unsigned index = blockIdx.x * width + threadIdx.x; index < count; index += gridDim.x * width) {
+         unsigned bits = (index + salt) * 0x9e3779b9U;
+-        half4_t values{};
++        uint64_t values{};
+ #pragma unroll
+-        for(unsigned field = 0; field < 4; ++field) {
++        for(unsigned field = 0; field < 8; ++field) {
+             bits ^= bits >> 16;
+             bits *= 0x7feb352dU;
+-            values[field] = _Float16((int(bits >> 21) - 1024) / 1024.f);
++            const float value = index % (capacity * width) < 64 ? .25f : (int(bits >> 21) - 1024) / 1024.f;
++            const auto converted = __hip_cvt_float_to_fp8(value, __HIP_SATFINITE, __HIP_E4M3_FNUZ);
++            values |= uint64_t(converted) << (field * 8);
+         }
+-        source[index] = index % (capacity * width) < 64 ? half4_t{} + _Float16(.25f) : values;
++        source[index] = static_cast<bytes8_t>(values);
+     }
+ }
+
+ template<unsigned steps>
+-__global__ void mixed(const half4_t* __restrict__ wide, const half4_t* __restrict__ hot,
++__global__ __launch_bounds__(256, 1) void mixed(const bytes8_t* __restrict__ wide, const bytes8_t* __restrict__ hot,
+                       float* output, Stamp* stamps) {
+     const unsigned worker = blockIdx.x * width + threadIdx.x;
+-    fp4_t accum[8]{};
++    accum16_t accum[8]{};
+     Stamp begin, end;
+     begin.sample();
+-    half4_t next_left[4], next_right[4];
++    bytes8_t next_left[4], next_right[4];
+ #pragma unroll
+     for(unsigned tile = 0; tile < 4; ++tile) {
+@@ -68,18 +73,20 @@
+ #pragma unroll 1
+     for(unsigned iter = 0; iter < depth; iter += 4) {
+-        half4_t left[4], right[4];
++        bytes8_t left[4], right[4];
+ #pragma unroll
+         for(unsigned tile = 0; tile < 4; ++tile) {
+             left[tile] = next_left[tile];
+             right[tile] = next_right[tile];
+-            next_left[tile] = wide[((iter + 4 + tile) % depth) * capacity * width + worker];
+-            next_right[tile] = hot[((iter + 4 + tile) % reuse) * capacity * width + worker];
++            if constexpr(steps != 0) {
++                next_left[tile] = wide[((iter + 4 + tile) % depth) * capacity * width + worker];
++                next_right[tile] = hot[((iter + 4 + tile) % reuse) * capacity * width + worker];
++            }
+         }
+         __builtin_amdgcn_sched_barrier(0);
+ #pragma unroll
+-        for(unsigned step = 0; step < steps; ++step) {
++        for(unsigned step = 0; step < (steps == 0 ? 4 : steps); ++step) {
+ #pragma unroll
+             for(unsigned lane = 0; lane < 8; ++lane) {
+-                accum[lane] = __builtin_amdgcn_mfma_f32_16x16x16f16(
++                accum[lane] = __builtin_amdgcn_mfma_f32_32x32x16_fp8_fp8(
+                     left[(step + lane) % 4], right[(step / 4 + lane) % 4], accum[lane], 0, 0, 0);
+             }
+@@ -103,5 +110,5 @@
+     for(unsigned index = 0; index < values.size(); ++index) {
+         require(std::isfinite(values[index]), "nonfinite mixed output");
+-        if(index < 64) require(values[index] == 2.f * steps * depth, "MFMA sentinel");
++        if(index < 64) require(values[index] == 2.f * (steps == 0 ? 4 : steps) * depth, "MFMA sentinel");
+     }
+     return values;
+@@ -119,5 +126,5 @@
+     require(std::filesystem::create_directory(directory / (prefix + std::getenv("PT_GPU"))), "stale barrier");
+     const auto limit = nowUs() + 30000000;
+-    for(unsigned peer = 0; peer < 8; ++peer) {
++    for(unsigned peer = 6; peer < 8; ++peer) {
+         while(!std::filesystem::exists(directory / (prefix + std::to_string(peer)))) {
+             require(nowUs() < limit, "barrier timeout");
+@@ -129,9 +136,9 @@
+ template<unsigned steps>
+ static void ladder(bool array) {
+-    half4_t *wide, *hot;
++    bytes8_t *wide, *hot;
+     float* output;
+     Stamp* stamps;
+-    check(hipMalloc(&wide, capacity * width * depth * sizeof(half4_t)));
+-    check(hipMalloc(&hot, capacity * width * reuse * sizeof(half4_t)));
++    check(hipMalloc(&wide, capacity * width * depth * sizeof(bytes8_t)));
++    check(hipMalloc(&hot, capacity * width * reuse * sizeof(bytes8_t)));
+     check(hipMalloc(&stamps, capacity * sizeof(Stamp)));
+     check(hipMalloc(&output, capacity * width * sizeof(float)));
+@@ -151,5 +158,5 @@
+     check(hipOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, mixed<steps>, width, lds));
+     require(blocks == 1, "unexpected residency");
+-    const bool leader = !std::strcmp(std::getenv("PT_GPU"), "7") && steps == 16;
++    const bool leader = !std::strcmp(std::getenv("PT_GPU"), "7") && steps == 4;
+     if(array) barrier(base);
+     auto execute = [&](unsigned phase) {
+@@ -294,16 +301,14 @@
+     check(hipDeviceGetAttribute(&wall, hipDeviceAttributeWallClockRate, 0));
+     check(hipDeviceGetPCIBusId(bus, sizeof(bus), 0));
+-    check(hipOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, mixed<16>, width, lds));
++    check(hipOccupancyMaxActiveBlocksPerMultiprocessor(&blocks, mixed<4>, width, lds));
+     require(devices == 1 && !strcasecmp(bus, std::getenv("PT_SPLIT8_BUS")) && wall > 0
+             && !std::strncmp(device.gcnArchName, "gfx942", 6) && device.multiProcessorCount == capacity && blocks == 1,
+             "device or occupancy");
+     std::printf("DEVICE gfx942 304 %d %d %d %d %d\n", runtime, driver, device.clockRate, wall, blocks);
+-    ladder<16>(array);
+-    if(array) {
+-        ladder<32>(true);
+-        ladder<4>(true);
+-    } else {
+-        bandwidth();
+-    }
++    require(array && (!std::strcmp(std::getenv("PT_GPU"), "6") || !std::strcmp(std::getenv("PT_GPU"), "7")), "pair");
++    ladder<4>(true);
++    ladder<8>(true);
++    ladder<1>(true);
++    ladder<0>(true);
+     std::puts("END");
+ }

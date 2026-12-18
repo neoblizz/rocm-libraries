@@ -1,15 +1,15 @@
 Phase: BUILD
 
-Done: S1, S2/D7, S2.1, S3.2, S6 and S7/D12 acknowledged. 512/512 untimed checks across X1a–c. L2 checks and Fp-reuse rehearsal passed. 27 tests passed.
+Done: S1–S3.2, S6, S7/D12, S7.1 and S7.2 acknowledged. 744/744 checks X1a–d. C14 array contract and exact pressure arms frozen before labels. 31 tests passed with device hidden.
 
-Next: X1d (29 exposed jobs registered), X1e, closure and L3 forecast. Then FP8 array probe and L4; X2 after per S7.
+Next: X1e completion and joint alias ledger. L3 forecast within 45 min of registration, then paired calibration and L4. X2 after S7 work.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T20:44:29-08:00
+Last-updated: 2026-12-17T20:49:59-08:00
 
 Summary:
-X1a–c: 64 distinct texts, 43 files, 512/512 passed. No timing. Local GPU off.
-Eval11: C13 includes Fp-reuse secondary in held-l3.json. Primary Fp = F0 vs zero.
-S7/D12 accepted. L3 +45 min then FP8 probe (6–7) → L4 → X2. 27 tests passed.
-L4 GA3 primary Fp8 − F0 if profile frozen before registration; else Fp-reuse − F0.
+X1a–d 744/744 passed. No timing. Local GPU off. S7.1 and S7.2 accepted.
+Eval11: C13 L3 adds Fp-reuse, ratios exactly 100*(T/S-1), Fp=F0 primary vs zero.
+L4 calibration only graph/cover11/fp8-array-rates.json; schema and command C14.
+Probe ready after L3 freeze. L4 primary Fp8 − F0 or fallback Fp-reuse − F0.

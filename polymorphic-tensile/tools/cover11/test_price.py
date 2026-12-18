@@ -45,3 +45,15 @@ def test_pressure_transfer_only_changes_the_dtype_gate():
     assert price.pressure(row, 2 * 11 * 64 * 128 * 256 // 512) == 1.
     with pytest.raises(ValueError, match='FNUZ'):
         price.pressure(equivalent, 10000)
+
+
+def test_profiles_change_only_the_declared_l4_arm():
+    with pytest.raises(ValueError, match='earlier panels'):
+        price.methods('L3', [])
+    assert price.methods('L3') == ['F0', 'Fp', 'F2', 'F2+GA3', 'Fp-reuse', 'zero']
+    assert price.methods('L4') == ['F0', 'Fp', 'Fp-reuse', 'F2+GA3', 'zero']
+    assert price.methods('L4', []) == ['F0', 'Fp', 'Fp-reuse', 'Fp8', 'F2+GA3', 'zero']
+
+
+def test_transmit_exact_endpoint_ratios_including_negative_change():
+    assert price.deltas(dict(S=[13., 17.], T=[17., 13.])) == [100 * (17 / 13 - 1), 100 * (13 / 17 - 1), 0.]

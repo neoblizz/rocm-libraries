@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from math import isclose
 
 from busyrate9 import held, neighbors, predict, reduction
 from cover11 import census, inventory, wire
@@ -14,6 +15,7 @@ from perfwave9.panel import compact
 
 
 METHODS = ['F0', 'Fp', 'F2', 'F2+GA3', 'Fp-reuse', 'zero']
+L4 = ['F0', 'Fp', 'Fp-reuse', 'Fp8', 'F2+GA3', 'zero']
 EDIT = 'gsu_strict'
 OUTPUT_BYTES = {'fp8': 1, 'bf8': 1, 'f16': 2, 'bf16': 2, 'f32': 4}
 
@@ -64,7 +66,22 @@ def clock(row, recipe, item, graph, control, profiles):
     return values[2], dict(pressure=load, ghz=frequency)
 
 
-def endpoint(row, kernel, item, graph, control, refill):
+def methods(group, profiles=None):
+    if group != 'L4':
+        require(profiles is None, 'FP8 profile forbidden on earlier panels')
+        return METHODS
+    return L4 if profiles is not None else [key for key in L4 if key != 'Fp8']
+
+
+def deltas(cycles):
+    original = native.delta(cycles['S'], cycles['T'])
+    transmitted = [100 * (after / before - 1) for before, after in zip(cycles['S'], cycles['T'], strict=True)] + [0.]
+    require(all(isclose(left, right, rel_tol=1e-13, abs_tol=1e-12)
+                for left, right in zip(original, transmitted, strict=True)), 'ratio disagreement')
+    return transmitted
+
+
+def endpoint(row, kernel, item, graph, control, refill, names, fp8):
     recipe = kernel['recipe']
     require('refusal' not in control, 'stock refusal: ' + row['id'])
     forecast.protected(row, recipe, item, control['launch']['grid'])
@@ -78,13 +95,17 @@ def endpoint(row, kernel, item, graph, control, refill):
     ladder = forecast.factorial(values, bill, inline=row['ga'] == 3 and item['gsu'] > 1)
     cycles, term = costs(row, item, ladder, bill, recipe['size']['CUOccupancy'], refill)
     reuse, bill['reuse'] = clock(row, recipe, item, graph, control, reduction.profiles()[2])
-    cycles.append(reuse)
+    by_method = dict(zip(METHODS[:4], cycles, strict=True), **{'Fp-reuse': reuse})
+    if 'Fp8' in names:
+        by_method['Fp8'], bill['fp8'] = clock(row, recipe, item, graph, control, fp8)
+        require(bill['fp8']['pressure'] == bill['reuse']['pressure'], 'different FP8 pressure input')
     bill.update(refill=term, input_sha256=control['spec'], diagnostic=control['diagnostic'], misses=control['misses'],
                 stock_ext=control['base'], packets=[launch['sha'] for launch in item['launches']])
-    return cycles, bill
+    return [by_method[key] for key in names[:-1]], bill
 
 
-def price(frame, packets, parent, profile):
+def price(frame, packets, parent, profile, fp8=None):
+    names = methods(frame['cohort'], fp8)
     inputs = [(row, frame['kernels'][row['uid']]['recipe'], packets[row['id']]) for row in frame['rows']]
     controls = forecast.references(parent, inputs)
     graph = parse((ROOT / GRAPH).read_bytes())
@@ -97,9 +118,10 @@ def price(frame, packets, parent, profile):
         reason = fallback(row, arms, helpers)
         cycles, bills = {}, {}
         for arm, item in arms.items():
-            cycles[arm], bills[arm] = endpoint(row, kernel, item, graph, controls[case][arm], profile['refill_us'])
-        vector = native.delta(cycles['S'], cycles['T'])
-        require(len(vector) == len(METHODS) and vector[0] == vector[1] and vector[-1] == 0., 'wrong price vector')
+            cycles[arm], bills[arm] = endpoint(row, kernel, item, graph, controls[case][arm], profile['refill_us'],
+                                               names, fp8)
+        vector = deltas(cycles)
+        require(len(vector) == len(names) and vector[0] == vector[1] and vector[-1] == 0., 'wrong price vector')
         details.append(compact(dict(case=case, arms=bills)))
         predictions[case] = dict(uid=row['uid'], body=row['body'], symbol=row['symbol'], problem=row['problem'],
                                  ga=row['ga'], natural=row['natural'], parts=row['parts'], cycles=cycles,
