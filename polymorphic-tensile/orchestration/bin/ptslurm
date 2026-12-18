@@ -7,6 +7,8 @@ PT_SLURM_ROCM optionally selects a private ROCm directory relative to $HOME.
 One private directory per tag. No command = inventory. Use --nogpu for
 CPU-only bootstrapping and builds. Every GPU command requires --freeze with a pushed ptq registration
 with binding, ordinals, files, worker_sha256 and commands[TAG]. No login-node execution of CMD.
+NO_RESULT means the batch started but the queue no longer reports it and the exit marker is not visible.
+Recheck the same tag. Never infer an exit code from queue disappearance.
 """
 
 import argparse
@@ -155,6 +157,8 @@ else
     active=$(squeue --noheader --jobs={job} --user="$(id -un)" --name=pt-{tag} --format=%T || :)
     if test -n "$active"; then
         echo "$active"
+    elif test -f started && test "$(cat started)" = {job} && ! test -e result; then
+        echo NO_RESULT
     elif ! test -e started && ! test -e result; then
         sacct -XnP --user="$(id -un)" -j {job} --name=pt-{tag} \\
             --format=JobID,Jobname,State,ExitCode,Elapsed,Submit,Start,End,NodeList

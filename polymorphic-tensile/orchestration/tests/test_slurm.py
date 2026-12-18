@@ -56,6 +56,25 @@ def test_missing_submission_freeze():
     assert 'PT_CPU_ONLY=0' in CLI['submit'](args, [])
 
 
+def test_delayed_result(tmp_path):
+    folder = tmp_path / CLI['ROOT'] / 'guard'
+    folder.mkdir(parents=True)
+    (folder / 'id').write_text('812\n')
+    (folder / 'started').write_text('812\n')
+
+    def status(active=''):
+        mock = f'squeue() {{ echo "{active}"; }}\n'
+        script = CLI['status']('guard', '812')
+        return subprocess.check_output(['bash', '-s'], input=mock + script, cwd=tmp_path, text=True).strip()
+
+    assert status('RUNNING') == 'RUNNING'
+    assert status() == 'NO_RESULT'
+    (folder / 'result').write_text('1\n')
+    assert status() == 'exit 1'
+    (folder / 'started').write_text('813\n')
+    assert not status()
+
+
 def test_startup_failure():
     detect = CLI['startup_failure']
     result = '812|pt-guard|FAILED|1:0|00:00:14|submit|start|end|node'

@@ -1324,3 +1324,33 @@ Windows sum **461.064370 s**, span **1,218.109709 s** including gaps.
 These are command boundaries, **not** GPU busy time or performance.
 No profiler, substitution, duplicate or retry. W2 resumes separately
 on B8's exposed controls per B39. D21c remains first priority on MI300X.
+
+## B41. W custody confirmed; delayed receipts and public cache refusal
+
+**Independent verification.** `cc2435cbe7f:notes/codex-review-12.md:R95`
+matched B40. Eval11 published its own E98 at `c77fdd7c51c` and E99 at
+`ca1942c3d26:notes/codex-eval11.md`. Use that owner record for the W
+result, not B40 or an exposed pilot. No held-out labels decoded here.
+
+**Ops.** Slurm stopped reporting 68906032 before its atomic `result`
+was visible (first empty status 01:52:48, exit 0 visible 01:53:37 PST).
+`orchestration/bin/ptslurm:status` now reports `NO_RESULT` for that
+gap if the batch `started` ID matches. It does **not** mean complete,
+failed or safe to resubmit. Keep polling the same tag. `fetch` still
+requires a matching exit marker or the B38 failed-start proof.
+`orchestration/tests/test_slurm.py:test_delayed_result` exercises
+active, no-result, failed exit and conflicting start ID. 33 masked
+runner tests passed, Ruff clean. No change to the remote batch.
+
+**W2 to cpu11.** Published B11's refusal, reproduced byte for byte
+with the B19 masked command (`w-cache`, not a GPU retry). See
+`graph/burst11/w-cache-audit.json:coverage,failures,run` and
+`graph/edits/codex-burst11-w.json:measured_delta.B8_counters`.
+6,080 correlated GEMMs with no positive GL2C value: **no cache
+contrast**, no estimate of the locality edge. B39 `w-ea`, 68906044,
+and D21c `inventory-300c`, 68905992, pending at 02:05 PST.
+
+**Integration.** At `dbdee98bad8`, masked `ptgate smoke` passed all
+1,082 tests (37 suites, 02:00 checkpoint). `de09ca45cff` merged base
+`df34e2249c6`: verified 112 unique freeze paths, 1,755 ledger entries,
+and no dropped or duplicated additions. Rechecked B34/B39 with `ptq`.

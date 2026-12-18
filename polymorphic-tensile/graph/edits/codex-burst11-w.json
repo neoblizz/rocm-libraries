@@ -34,7 +34,19 @@
       "B_over_N_both_resolved": 1,
       "source": "graph/burst11/w-timed-audit.json",
       "sha256": "0d99f9cc5d08726851972e47bd7cff36c5030e21b282ade8621250a67a8d75b4"
+    },
+    "B8_counters": {
+      "scope": "Separate profiling on exposed controls only. No event timing, pooling, refit or transfer. Null does not mean zero effect.",
+      "cache": {
+        "job": "68905288",
+        "metrics": ["GL2C_HIT", "GL2C_MISS"],
+        "dispatches": 6080,
+        "status": "refused: both raw events silent in all eight processes",
+        "contrast": null,
+        "source": "graph/burst11/w-cache-audit.json",
+        "sha256": "74567cadd9de5ba5f6016f1a65875ded8f4c0a6f603da4e04978b0cf368fda02"
+      }
     }
   },
-  "evidence": ["graph/burst11/w-gate.json", "graph/burst11/w-timed.json", "graph/burst11/d25-timed.json", "notes/codex-burst11.md:B7,B11,B24-B26"]
+  "evidence": ["graph/burst11/w-gate.json", "graph/burst11/w-timed.json", "graph/burst11/d25-timed.json", "graph/burst11/w-counter-r48.json", "graph/burst11/w-counter-d21c.json", "notes/codex-burst11.md:B7,B11,B24-B26,B39,B41"]
 }
