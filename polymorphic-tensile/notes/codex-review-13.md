@@ -4416,3 +4416,23 @@ each paired bootstrap sample (`posthoc`, seed 130304, 20,000 draws of
 0.9178802137566155]. Strong ordering of log ratios in this subset does
 not show calibration or reliable identification of the rare wins.
 Relayed independently; compare to B before the steering report.
+
+## R292–293 — E3R separate preregistration, not an E3 extension
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R292 primary design OK at `8c935bb0fd2`**, `orchestration/specs/e3r-prereg.md`.
+This proposal followed the E3 result. Its roster is the entire complement
+of the verified positions: exactly lanes 3, 4, 6, 7. R290 confirms no
+witness or timed slot ran on any of those 200 incumbents. Q1R keeps the
+same frozen forecasts, eligibility, statistic, minimum and seed, with a
+separate denominator. Never overwrite a refusal or add the rows to E3's
+primary. A pooled result must stay descriptive. No timing clearance.
+
+**R293 prelaunch conditions**, sent to steering and C. Specify Q3R cuts
+(40/80 requests or 10%/20% of 200), pooled cost, sign ties and degenerate
+rank bootstrap policy before launch. Require terminal readiness/refusal
+receipts from all four lanes on one monotonic clock before any witness;
+reject missing or stale records and time out safely. Preserve F7 charging
+through the barrier and F8 cutoff from first probe. Require separate output,
+immutable identity and no replacements, and review the actual protocol.
