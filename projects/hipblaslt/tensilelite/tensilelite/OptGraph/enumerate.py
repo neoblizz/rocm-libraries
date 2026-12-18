@@ -5,6 +5,7 @@
 
 import hashlib
 import subprocess
+from collections import defaultdict
 from collections.abc import Iterator, Mapping
 from copy import deepcopy
 from pathlib import Path
@@ -14,6 +15,7 @@ from ..Contractions import InternalArgsSupport
 from ..LibraryIO import LibraryLogic
 from ..SolutionStructs.Naming import getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
+from .auto_gsu import AutoGSU
 from .equivalence import Dominance, Fingerprint, equivalence_groups
 from .logic import _load_with_type, load_logic
 from .oracle import Oracle, UnsupportedIncumbent, digest
@@ -72,10 +74,12 @@ def _names(solution: Solution) -> tuple[str, str]:
     return name, symbol
 
 
-def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
-    """Bounded policy: at most one GSU and one WGM edit. Never infer an auto value."""
+def _candidates(
+    solution: Solution, wgm: int | None, resolved_gsu: int | None = None
+) -> tuple[list[dict], dict[str, str]]:
+    """Bounded policy: at most one GSU and one WGM edit."""
     support = InternalArgsSupport.FromOriginalState(solution)
-    split = solution["GlobalSplitU"]
+    split = solution["GlobalSplitU"] if resolved_gsu is None else resolved_gsu
     mapping = solution["WorkGroupMapping"]
     requests = []
     unresolved = {}
@@ -115,14 +119,24 @@ def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[s
     return requests, unresolved
 
 
-def _plan(oracle: Oracle, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
-    requests, unresolved = _candidates(oracle.base, wgm)
+def _plan(
+    oracle: Oracle, wgm: int | None, resolved_gsu: int | None
+) -> tuple[list[dict], dict[str, str]]:
+    """Use the effective split in WorkspaceCheck, as ContractionTaskPredicates.hpp:150-153 does."""
+    requests, unresolved = _candidates(oracle.base, wgm, resolved_gsu)
     for request in requests:
         verdict = oracle.evaluate(request["param"], request["to"])
+        changes = verdict.derived_changes
+        if resolved_gsu is not None and request["param"] == "GlobalSplitU":
+            changes["AutoGSU"] = [-1, resolved_gsu]
+            if "WorkspaceCheck" in changes:
+                before, after = changes["WorkspaceCheck"]
+                if before[2] == -1:
+                    changes["WorkspaceCheck"] = [[*before[:2], resolved_gsu], after]
         request.update(
             legal=verdict.legal,
             reject_reasons=verdict.reject_reasons,
-            derived_changes=verdict.derived_changes,
+            derived_changes=changes,
         )
     return requests, unresolved
 
@@ -174,19 +188,18 @@ def enumerate_edits(
             raise ValueError("Unknown edit ID scheme")
         source["edit_id_scheme"] = edit_id_scheme
     logic, source["library_type"] = _load_with_type(path)
-    plans = {}
+    exact = logic.exactLogic or []
+    by_slot = defaultdict(list)
+    for ordinal, (_, selection) in enumerate(exact):
+        by_slot[selection[0]].append(ordinal)
+    plans = [None] * len(exact)
     fingerprints = []
-    selected = {selection[0] for _, selection in logic.exactLogic or []}
     records = _inspect(logic, source["logic_sha256"], code_objects)
     for index, (fingerprint, oracle) in enumerate(records):
         fingerprints.append(fingerprint)
-        if index not in selected:
+        if index not in by_slot:
             continue
         solution = logic.solutions[index]
-        if oracle is None:
-            requests, unresolved = [], {"incumbent": fingerprint.unsupported_reason}
-        else:
-            requests, unresolved = _plan(oracle, wgm)
         name, symbol = _names(solution)
         identity = {
             "solution_id": fingerprint.solution_id,
@@ -198,15 +211,28 @@ def enumerate_edits(
         }
         if fingerprint.code_object_reason:
             identity["code_object_reason"] = fingerprint.code_object_reason
-        plans[index] = identity, requests, unresolved
+        auto = None
+        if oracle and source["library_type"] in ("Equality", "GridBased", "MeshBased"):
+            auto = AutoGSU.bind(oracle.base, logic.architecture)
+        variants = {}
+        for ordinal in by_slot[index]:
+            split = auto.resolve(*exact[ordinal][0][:4]) if auto else None
+            if split not in variants:
+                if oracle is None:
+                    requests, unresolved = [], {"incumbent": fingerprint.unsupported_reason}
+                else:
+                    requests, unresolved = _plan(oracle, wgm, split)
+                variants[split] = identity, requests, unresolved
+            plans[ordinal] = variants[split]
 
     edits = []
     gaps = []
-    for ordinal, (sizes, selection) in enumerate(logic.exactLogic or []):
-        index = selection[0]
-        if index not in plans:
-            raise ValueError(f"ExactLogic[{ordinal}] references missing SolutionIndex {index}")
-        identity, requests, unresolved = plans[index]
+    for ordinal, (sizes, selection) in enumerate(exact):
+        if plans[ordinal] is None:
+            raise ValueError(
+                f"ExactLogic[{ordinal}] references missing SolutionIndex {selection[0]}"
+            )
+        identity, requests, unresolved = plans[ordinal]
         problem = dict(zip(("m", "n", "batch", "k"), sizes[:4], strict=True))
         entry = dict(identity, exact_index=ordinal, problem=problem)
         if min(problem.values()) <= 0:

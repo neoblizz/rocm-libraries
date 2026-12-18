@@ -575,3 +575,45 @@ from `projects/hipblaslt/tensilelite`: 48 passed, 96.01% combined statement and
 branch coverage in the package (not the proxy in `SolutionStructs/Solution.py`).
 Black (line length 100), Pyflakes and pre-commit passed. Independent R234
 cleared `3787888eb58`, including the default switch and naming regression.
+
+## Final integration: `04ea93860a3` (R237–R239)
+
+**Plan reproducibility.** At `c9b9e87fe21`, generated all 72 gfx942 Equality
+plans in two separate processes: `PYTHONHASHSEED=13` with relative paths and
+`37` with absolute paths. Every plan matched in length and SHA-256 (19,291,131
+bytes total). Independently recomputed all 8,711 IDs from the six fields in
+`tensilelite/OptGraph/enumerate.py:_logical_id`. The sorted manifest of
+`[source.logic_file, byte_length, plan_sha256]` triples, serialized with
+`tensilelite/OptGraph/oracle.py:dumps`, had SHA-256
+`33568d82abb2ebe434563f422f99cbaaa330e924176d21abacc5bee034fa85b9`
+in both processes.
+
+**M3 on the integrated default.** Steering merged A `c9b9e87fe21` in
+`2adc28632ff` (R234 code `3787888eb58`; see the repository's
+`polymorphic-tensile/phase13/CONTRACT.md:176-178`). On clean product
+`04ea93860a3` the masked BBS dry run above produced byte-identical reports
+for seeds 13/37, SHA-256
+`0183be0c4b3fbc22ac5cacf3b1b982729adbaab5e44b705660778ac9a2f29074`.
+Four candidates, four Formocast scores, four analytical abstentions, three
+mock previews, no verification records or emitted rows. The combined A+C
+suite passed 129 tests and the separate
+`projects/hipblaslt/utilities/optgraph/tests/real_logic.py` passed four.
+Independent R238 cleared the A merge; the integrated review reproduced the
+report digest and test counts.
+
+**Evidence binding.** Adding the real BBS `.co` left all four logical IDs
+unchanged but changed the full input hash from `7f6f40eed2a3…` to
+`351e28ae7510…`. The bound plan passed with its own scores (exit 0) and
+failed with scores from the unbound plan (exit 5). A matching legacy plan
+and scores still passed (exit 0). See
+`projects/hipblaslt/utilities/optgraph/__main__.py:plan_edits,score_edits`
+and `shared/origami/edit_delta/score.py.in:scores`.
+
+**Steering's E1c result, not a Track A measurement.** D37 passed with
+verifier `a205a691ac7`. Recounting the published signs gave 265 agreements
+in 272 exposed rows. See `polymorphic-tensile/phase13/CONTRACT.md:28` and,
+at `f449f43dc71`, `polymorphic-tensile/notes/claude-steer-12.md:2025` (S63)
+and `polymorphic-tensile/graph/claude-steer-12/e1c-result.json:rows`.
+Rows 25 and 70 flipped with bimodal per-call times; retain C's dispersion
+gate. This checks bench sign agreement, not held-out prediction accuracy,
+overlay speedup or the C++ apply path. All Track A checks were CPU-only.
