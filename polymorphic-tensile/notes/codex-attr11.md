@@ -386,6 +386,10 @@ no broad clock-change claim. The seven GA2 have six R pairs, with EA Δ
 ρ +.943/+.600; on six clock pairs Fp level error .103 vs F0 .347,
 but Fp predicts a median −.186 clock change vs +.019 measured. Tiny
 cells are descriptive only.
+On those six GA2 pairs the measured S→T medians are 1.328→1.383 GHz
+vs Fp 1.422→1.178. The two active GA3 pairs give 1.408→1.508 GHz vs
+Fp 1.370→1.216. Active single-endpoint support is 6/7 (S/T) on GA2
+and 2/53 on GA3. A controls are not evidence for pressure transfer.
 `graph/attr11/a-{r,w,c}.jsonl:1–310` are distinct R/W/C measurements,
 `a-{traffic,clocks,mechanisms}.jsonl:1–2` summarize by GA and rows 3–9
 by exact types. `graph/attr11/scorecard.json:pressure_active_A` keeps the
@@ -568,3 +572,29 @@ measurements. The queue checked admission again and used a distinct
 attempt ID. Preserve that snapshot in `attempts.jsonl`, not an inferred
 end time or zero duration. See `tools/attr11/queue.sh:fetch` and
 `tools/attr11/read.py:failures`.
+
+## T14. L6 i8 → i32 and the complete traffic census [measured, exposed]
+
+**The GA2 addition ordering persists but is weaker.** Main reads alone
+give ρ +.004 against the F0 residual; reads including post +.250,
+writes +.191, total +.190, total vs F2+GA3 only +.073. Like L5, L6
+has no pressure treatment. The small GA2 removal group again has strong
+alignment to the implied input without positive residual ordering.
+
+| L6 cell | R / W / both | Main ρ S / T / change | EA Δ ρ vs F0 | Full byte Δ ρ vs F0 |
+|---|---|---|---:|---:|
+| GA2 add | 447 / 445 / 436 | +.450 / +.467 / +.234 | +.190 | +.198 |
+| GA2 remove | 33 / 34 / 31 | +.987 / +.982 / +.918 | −.065 | −.037 |
+| GA3 add | 1,006 / 1,019 / 989 | +.110 / −.059 / −.220 | +.028 | −.032 |
+| GA3 remove | 360 / 358 / 353 | +.010 / +.098 / +.210 | −.089 | −.052 |
+
+`graph/attr11/l6-traffic.jsonl:1–4` (same single dtype rows 5–8),
+`l6-{r,w}.jsonl:1–1893`, `runs.jsonl:39–48`. Across T5/T8/T9/T11/T14:
+**6,069** read-byte, **6,081** write-byte and **5,948** joint byte pairs
+of 6,203. With 1,973 joined L3 pairs, **8,042/8,203** support request
+comparisons. This is coverage, not a pooled correlation. The F0 total EA
+ordering is positive in every GA2 addition cell and negative in all eight
+removal cells. GA3 additions vary, including the small positive L6 value
+which changes sign under bytes. The sign contrast across GA2 directions
+is a reason to keep the two mechanisms separate, not evidence of a
+universal positive traffic penalty.
