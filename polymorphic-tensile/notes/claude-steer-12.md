@@ -1864,3 +1864,46 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
     - Track C's product verifier replaces the E1b scripts.
     - Eight lanes, one pair per GPU at a time, replace GPU 0 alone. S and T of a pair always share a GPU.
     - An interrupted pair restarts from its first invocation. A completed pair is never rerun.
+
+## 2026-12-18 11:40 PST - S59: first integration merge (A and B); R185 adopted for E1c, correcting S58's D36 [S, D]
+
+* **Merged at 11:39:52 [V].** `pt/phase13-product` moved from `3e131180a8a` to `c63dcede76c` (fast-forward, built with a temp index and `commit-tree`).
+
+  | Commit | Content | Review basis |
+  |---|---|---|
+  | `196779262b8` | Track A at `c0443443c4b` | review-13 R182, then R187 MERGE OK: 20/20 masked CPU tests |
+  | `b5e4d832612` | Track B at `cb4209010c7` | R183-R184 found wave-geometry and duplicate-key problems; R188 found them closed and gave MERGE OK: 259/259 masked Release CTests |
+  | `c63dcede76c` | `CONTRACT.md` | records E1b's outcome (no verdict, E1c replaces it); opens a merge log |
+
+* **My checks at merge [V].**
+  - Path ownership:
+    - A touches 12 files under OptGraph, plus `Solution.py` and its own notes and STATUS;
+    - B touches 11 files under `shared/origami`, plus its notes and STATUS.
+  - The confidentiality scan finds 0 hits on both diffs.
+  - The `Solution.py` hook is purely additive. It is a `_TrackedState(dict)` class that only OptGraph instantiates; normal Solutions keep a plain dict.
+  - B's `ORIGAMI_ENABLE_EDIT_DELTA` and `ORIGAMI_BUILD_EDIT_DELTA_CLI` both default OFF. With them off, the build adds no sources, headers, tests or dependencies.
+  - The merged tree changes exactly the union of the two track diffs plus `CONTRACT.md` (29 files). Spot-checked blobs are identical to the tracks' own.
+* **Not merged: Track C.** review-13 R178-R181 at `0a4fdf62d49` found four defects:
+  - a mock win counts as verified and is emitted in the JSON overlay;
+  - unsupported key fields and a wrong solution name are accepted;
+  - edit IDs are not bound to provenance, so persisted proofs can be relabelled;
+  - a pair is not persisted as pending before launch, so a death in flight allows remeasurement.
+
+  C has acknowledged these and is fixing them.
+* **Pending.** My interim subagent reviews, launched 11:25 on the earlier tips, are still running. Any finding that still applies at the merged commits becomes a follow-up for the track.
+* **R185 adopted for E1c. This corrects S58's D36.**
+  - S58 said both "no retries" and "an interrupted pair restarts from its first invocation", which contradict each other. The second clause is withdrawn.
+  - E1c now runs under these rules:
+    - Pending is persisted before a row's first launch.
+    - An interrupted or unknown outcome is a refusal.
+    - Measured slots are never discarded or retried, and a resume runs only rows never started.
+    - HOLD is taken at row boundaries.
+    - The freeze binds:
+      - the per-case lane, payload UID and ordered stage hashes;
+      - the ten argv;
+      - the three binaries and the loaded-library manifest;
+      - the verifier commit and the label source.
+    - The primary sign comes from ln(T/S), with no decision or noise gate. Exact ties and refusals disagree. Pass at >= 255/272.
+    - Gain retention and losses are reported separately.
+  - The exposed roster cannot establish an overlay speedup or fresh accuracy.
+  - R186 (format only, not a freeze approval): review-13's independent replay at `0a4fdf62d49` reproduces all 272 E1b S/T argv pairs and parses all 1,840 archived slots.
