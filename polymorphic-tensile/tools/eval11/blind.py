@@ -14,6 +14,7 @@ GPUS = [4, 5]
 OWN = 'origin/pt/codex-eval11'
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 OUT = ROOT / 'graph/eval11'
+PROBES = {'L3': 'abi1', 'L4': 'abi1', 'L5': 'abi2v', 'L6': 'abi2i'}
 
 
 def path(group, artifact):
@@ -23,8 +24,8 @@ def path(group, artifact):
 def binary(group):
     if group == 'A':
         return gate.WORK / 'l-src'
-    if group in ('L3', 'L4'):
-        return gate.WORK.parent / 'codex-cover11/abi1'
+    if group in PROBES:
+        return gate.WORK.parent / 'codex-cover11' / PROBES[group]
     raise ValueError('no typed probe registered')
 
 
@@ -39,6 +40,7 @@ def checked(group):
     manifest = path(group, 'jobs.json')
     config = gate.read(manifest)
     plan = gate.read(path(group, 'plan.json'))
+    require(group == 'A' or group in PROBES and plan['abi'] == PROBES[group], 'wrong panel ABI')
     require(config['plan_sha256'] == digest(path(group, 'plan.json')) and group == plan['cohort']
             and config['build']['packets_sha256'] == digest(path(group, 'packets.tsv'))
             and config['jobs'].keys() == {row['id'] for row in plan['rows']}

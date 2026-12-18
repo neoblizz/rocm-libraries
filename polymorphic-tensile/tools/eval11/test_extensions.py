@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from detaxis.registry import expand
-from eval11 import extensions, registry
+from eval11 import blind, extensions, registry
 
 
 def specimen(number, file, cell):
@@ -48,3 +48,13 @@ def test_replication_waits_for_both_label_disclosures(monkeypatch, tmp_path):
     monkeypatch.setattr(registry, 'OUT', tmp_path)
     with pytest.raises(ValueError, match='both label'):
         extensions.l4_prerequisites()
+
+
+def test_joint_wave_requires_both_new_proof_ledgers(tmp_path):
+    interface = SimpleNamespace(census=SimpleNamespace(OUT=tmp_path))
+    for name in ('x2v', 'x2i'):
+        with pytest.raises(FileNotFoundError, match=name):
+            extensions.proof_keys(interface, {}, {}, [], {}, False, name)
+    assert [blind.binary(panel).name for panel in extensions.WAVE.values()] == ['abi1', 'abi2v', 'abi2i']
+    with pytest.raises(ValueError, match='no typed'):
+        blind.binary('unregistered')

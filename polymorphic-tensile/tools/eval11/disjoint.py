@@ -55,15 +55,20 @@ def checks(groups):
     for group in groups:
         frame, digest = registry.plan(group)
         require(set(frame['history'].get('predecessors', ())) == set(panels) - {'A'}, 'missing predecessor')
+        for earlier, reference in frame['history'].get('predecessors', {}).items():
+            require(reference['plan'] == sources[earlier], 'changed predecessor')
         panels[group] = keys(frame['rows'])
         sources[group] = digest
         if 'cover_revision' in frame:
             extension = frame.get('extension', 'x1')
-            file = f'polymorphic-tensile/graph/cover11/{extension}-exclusions.json'
-            raw = blob(frame['cover_revision'], file)
-            require(sha(raw) == frame['history']['proof_ledger_sha256'] == sources.setdefault(extension, sha(raw)),
-                    'changed proof ledger')
-            rosters[extension] = {key: set(values) for key, values in parse(raw)['keys'].items()}
+            current = frame['history']['proof_ledger_sha256']
+            ledgers = frame['history'].get('proof_ledgers', {extension: current})
+            require(ledgers[extension] == current, 'unbound panel proofs')
+            for name, expected in ledgers.items():
+                file = f'polymorphic-tensile/graph/cover11/{name}-exclusions.json'
+                raw = blob(frame['cover_revision'], file)
+                require(sha(raw) == expected == sources.setdefault(name, sha(raw)), 'changed proof ledger')
+                rosters[name] = {key: set(values) for key, values in parse(raw)['keys'].items()}
     comparisons = {}
     for group, fresh in panels.items():
         for name, earlier in {**rosters, **panels}.items():

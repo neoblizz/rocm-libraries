@@ -37,6 +37,25 @@ def test_two_peer_projection_preserves_scopes_and_nulls():
         release.project(frame, 'plan', 'stream', documents, BINDING)
 
 
+@pytest.mark.parametrize(('group', 'dtype'), [('L5', 'fp8'), ('L6', 'i8')])
+def test_x2_no_transferred_pressure(group, dtype):
+    frame, documents = sample()
+    frame.update(cohort=group, forecasts={release.COVER: 'all'})
+    documents.pop(release.ADD)
+    document = documents[release.COVER]
+    document['cohort'] = group
+    for row in frame['rows']:
+        row['cell']['dtype'] = dtype
+    assert len(release.project(frame, 'plan', 'stream', documents, BINDING)) == 2
+    document['methods'].insert(-1, 'Fp-reuse')
+    with pytest.raises(ValueError, match='no pressure'):
+        release.project(frame, 'plan', 'stream', documents, BINDING)
+    document['methods'].remove('Fp-reuse')
+    document['rows']['a']['cycles']['S'][1] = 101
+    with pytest.raises(ValueError, match='pressure drift'):
+        release.project(frame, 'plan', 'stream', documents, BINDING)
+
+
 def test_l4_needs_the_registered_pressure_arm_even_if_other_methods_exist():
     frame, documents = sample()
     frame.update(cohort='L4', forecasts={release.COVER: 'all'}, primary={'GA3': ['Fp8', 'F0']})

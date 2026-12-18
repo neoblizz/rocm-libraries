@@ -701,3 +701,43 @@ requires **Fp8 − F0** on L4. `e5dd3c8d664:notes/codex-cover11.md:C20`
 fixes L5/L6's price definitions. A single 45-minute forecast window
 and one HOLD for these three if ready within 20 minutes. No retroactive
 calibration of A or L3.
+
+## E20. Joint registration contract [before the second wave]
+
+**S10 D16/D17 acknowledged.** E10/E13 and E16 stand. L4 primary
+GA3 Fp8 − F0. Prospective secondaries: GA3 Fp-reuse − F0 and Fp8 −
+Fp-reuse, plus GA2 **by direction**, Fp8 − F0 and Fp-reuse − F0.
+L5 and L6 separately: GA3 Fp − zero, Fp = F0, no pressure transfer.
+E1 pass rule and E8 margins, including GA2 1 → 2 F2+GA3 − Fp, − F0
+and − zero. No secondary substitutes for a primary. Cover11 only
+unless an additional forecast is declared on origin before registration.
+
+**Verified prerequisites.** `8e5efbf466e:graph/cover11/{x1,x2v,x2i}-exclusions.json`
+contains 116 + 8 + 7 exposed cases. Each ledger has zero UID, symbol,
+body and problem intersections with each of A and L3. E13's first
+observation and the E18 hash-only disclosure checks remain mandatory.
+`tools/eval11/extensions.py:proof_sets,proof_inventory,proof_keys,closure`
+rebinds all proof packets, blind checks and source index hashes,
+reconstructs each individual alias closure, then expands the **union**
+with history over 118 files for each draw. `history.proof_ledgers`
+contains all three hashes; `proof_ledger_sha256` names the panel's own.
+Order: L4, L5, L6. `history.predecessors` binds L3 plan and gate,
+then each earlier same-wave **plan only** (no same-wave gate until
+the joint registration push). The plan hash includes the hashes of its
+screen and kernel directory. `history.proofs` contains all seven groups.
+No held-out observations, predicted times or replacements enter selection.
+
+**COMMAND/DONE.** E3/E9 masks. Run the following at this commit; then
+E8 commands for each panel, using `abi1`, `abi2v`, `abi2i` respectively,
+one atomic registration push including the three CPU packet streams.
+Generate jobs, E11 certificates through the current panel, then gate
+each on 4–5. Use E9 for each forecast and disclosure (one 45-minute
+window; `GROUPS_READY=L4+L5+L6` if ready within 20 minutes). Require
+E9 artifacts and intervals per panel. First-wave labels were already
+public at `5ec85535795` before the first draw.
+
+```sh
+origin_masked python3 -B -m eval11.extensions 8e5efbf466e --l4 --write
+origin_masked python3 -B -m eval11.extensions 8e5efbf466e --extension x2v --write
+origin_masked python3 -B -m eval11.extensions 8e5efbf466e --extension x2i --write
+```

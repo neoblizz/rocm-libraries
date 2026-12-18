@@ -7,7 +7,7 @@ from functools import partial
 import sys
 
 from eval10 import library, panel, release
-from eval11 import registry
+from eval11 import blind, registry
 from graph_origami.evidence import ROOT, git, require, sha, verified
 from perfwave9 import protocol, schedule, trace
 from perfwave9.panel import compact, save
@@ -53,8 +53,10 @@ def jobs(group, frame, digest, text, revision):
         build = schedule.receipt('', text, images)
         panel.strided_build(frame, text, build, releases=library.RELEASES)
     else:
-        require(frame['abi'] == 'abi1' and group in ('L3', 'L4'), 'unknown typed probe')
-        build = typed(frame).receipt(frame, text, registry.DATA.parent / 'codex-cover11/pool-abi1.log')
+        wire = typed(frame)
+        abi = frame['abi']
+        require(group in blind.PROBES and abi == blind.PROBES[group] == wire.abi(frame), 'unknown typed probe')
+        build = wire.receipt(frame, text, registry.DATA.parent / f'codex-cover11/pool-{abi}.log')
         require(images == build['releases'], 'typed image drift')
     build['input_sha256'] = sha(pack_input(frame))
     return dict(schema='eval11/strict-jobs/1', registration=revision, plan_sha256=digest, build=build,

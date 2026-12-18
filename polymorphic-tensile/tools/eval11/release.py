@@ -97,7 +97,7 @@ def check_identity(row, item, methods):
     for values in endpoints.values():
         require(isinstance(values, list) and len(values) == len(methods) - 1 and all(
             type(value) in (int, float) and math.isfinite(value) and value > 0 for value in values), 'invalid endpoint')
-        if row['cell']['dtype'] in ('fp8', 'bf8') and 'Fp' in methods:
+        if row['cell']['dtype'] in ('fp8', 'bf8', 'i8') and 'Fp' in methods:
             require(values[methods.index('F0')] == values[methods.index('Fp')], 'D7: pressure drift in endpoint')
     vector = item['delta_pct']['gsu_strict']['edit']
     require(isinstance(vector, list) and len(vector) == len(methods) and all(
@@ -123,6 +123,8 @@ def project(frame, plan_sha, packets_sha, documents, binding):
                 and document['packets_sha256'] == packets_sha,
                 'different forecast inputs')
         methods = document['methods']
+        if frame['cohort'] in ('L5', 'L6'):
+            require(owner == COVER and set(methods) == set(BASELINE), 'no pressure transfer or PA on X2')
         required = baseline.copy() if scope == 'all' else set()
         if owner == ADD:
             required.add('PA')
@@ -143,8 +145,8 @@ def project(frame, plan_sha, packets_sha, documents, binding):
     require(sha(canonical(packets)) == binding, 'forecast does not bind the serialized arm pair')
     for case, values in prices.items():
         require(baseline <= values.keys() and values['zero'] == 0, 'missing comparator or nonzero null')
-        if cases[case]['cell']['dtype'] in ('fp8', 'bf8'):
-            require(values['Fp'] == values['F0'], 'D7: pressure must be inactive on fp8')
+        if cases[case]['cell']['dtype'] in ('fp8', 'bf8', 'i8'):
+            require(values['Fp'] == values['F0'], 'D7: pressure must be inactive on fp8 and i8')
     return prices
 
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval11.extensions COVER_COMMIT [--l4] [--preview | --write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval11.extensions COVER_COMMIT [--l4 | --extension x2v|x2i] [--preview | --write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -26,6 +26,8 @@ SEED = 9421103
 LIMIT = 2000
 BRANCH = 'origin/pt/codex-cover11'
 PRIOR = 'cd3f096fb2b'
+WAVE = {'x1': 'L4', 'x2v': 'L5', 'x2i': 'L6'}
+SECONDARY = 'e5dd3c8d66456fb98c03d527994c800cb6c139de'
 
 
 @lru_cache(maxsize=1)
@@ -52,10 +54,10 @@ def api(revision):
     return SimpleNamespace(revision=revision, source=source, index=index, releases=releases, census=typed, wire=wire)
 
 
-def proof_inventory(interface):
+def proof_inventory(interface, extension='x1'):
     plans, manifests, rows = {}, {}, []
     ready = set()
-    for path in sorted(interface.census.OUT.glob('x1*-plan.json')):
+    for path in sorted(interface.census.OUT.glob(extension + '?-plan.json')):
         raw = path.read_bytes()
         frame = parse(raw)
         tag = frame['cohort']
@@ -74,7 +76,14 @@ def proof_inventory(interface):
             and all(len(values) == 4 and all(len(check) == 2 and check[0] == 8 for check in values)
                     for values in item['gates'].values()) for item in gate['rows'].values()), 'invalid proof')
         jobs = path.with_name(tag + '-jobs.json').read_bytes()
-        require(gate['run']['jobs_sha256'] == sha(jobs) and parse(jobs)['plan_sha256'] == sha(raw), 'unbound proof')
+        schedule = parse(jobs)
+        stream = path.with_name(tag + '-packets.tsv').read_bytes()
+        require(gate['run']['jobs_sha256'] == sha(jobs) and schedule['plan_sha256'] == sha(raw)
+                and schedule['build']['packets_sha256'] == sha(stream) and not any(gate['run']['codes'])
+                and gate['device'].startswith('DEVICE gfx942 304 '), 'unbound proof')
+        packets = interface.wire.bind(frame, stream.decode('ascii'))
+        require(schedule['jobs'].keys() == cases and all(schedule['jobs'][row['id']]['command'] ==
+                interface.wire.command(row, packets[row['id']], ['ST']) for row in frame['rows']), 'proof job drift')
         plans[tag].update(gate=sha(gate_path.read_bytes()), jobs=sha(jobs))
         ready.update(frame['releases'])
     require(rows and ready, 'need at least one admitted release')
@@ -88,15 +97,24 @@ def aliases(items):
                    release=item['release'], macro=item['macro'])
 
 
-def proof_keys(interface, ready, manifests, rows, plans, preview):
-    file = interface.census.OUT / 'x1-exclusions.json'
+def proof_keys(interface, ready, manifests, rows, plans, preview, extension='x1'):
+    file = interface.census.OUT / (extension + '-exclusions.json')
     if not file.exists() and preview:
         return {}, None
     raw = file.read_bytes()
     record = parse(raw)
-    require(record['extension'] == 'x1' and record['source'] == sha(interface.census.OUTPUT.read_bytes()) and
-            ready == manifests.keys() == record['releases'].keys() == interface.releases.groups().keys()
+    require(record['schema'] == 'cover11/coverage/1' and record['extension'] == extension
+            and record['source'] == sha(interface.census.OUTPUT.read_bytes()) and
+            ready == manifests.keys() == record['releases'].keys() == interface.releases.groups(extension).keys()
             and plans.keys() == record['proof_sha256'].keys(), 'incomplete typed exclusion ledger')
+    for name, manifest in manifests.items():
+        tables = record['releases'][name]['tables']
+        require(tables.keys() == manifest['tables'].keys(), 'incomplete proof directory')
+        for prefix, header in manifest['tables'].items():
+            item = tables[prefix]
+            require(all(item[key] == value for key, value in header.items()) and
+                    item['index'] == sha((interface.index.CACHE / name / (prefix + '.mpk')).read_bytes()),
+                    'proof index changed')
     require({row['id'] for row in rows} == record['proofs'].keys() and all(
         row[field] == record['proofs'][row['id']][field] for row in rows for field in IDENTITY), 'proof row mismatch')
     for tag, hashes in record['proof_sha256'].items():
@@ -108,41 +126,58 @@ def proof_keys(interface, ready, manifests, rows, plans, preview):
     return record['keys'], sha(raw)
 
 
-def closure(interface, releases, proofs, proof_keys, predecessors=()):
+def proof_sets(interface, extensions, preview):
+    sets = {}
+    for extension in extensions:
+        plans, manifests, rows, ready = proof_inventory(interface, extension)
+        keys, signature = proof_keys(interface, ready, manifests, rows, plans, preview, extension)
+        sets[extension] = SimpleNamespace(plans=plans, manifests=manifests, rows=rows, ready=ready, keys=keys,
+                                          signature=signature)
+    return sets
+
+
+def closure(interface, sets, predecessors=()):
     blocked, digest = registry.history()
     prior, a_digest = registry.plan('A', PRIOR)
     registry.include(blocked, prior['rows'])
     previous = {}
     for group in predecessors:
-        panel_frame, panel_digest = registry.plan(group)
-        gate_raw = verified(registry.path(group, 'gate.json'), 'HEAD')
-        require(parse(gate_raw)['rows'].keys() == {row['id'] for row in panel_frame['rows']}, 'ungated prior panel')
+        panel_frame, panel_digest = registry.plan(group, 'HEAD' if group == 'L3' else None)
+        previous[group] = dict(plan=panel_digest)
+        if group == 'L3':
+            gate_raw = verified(registry.path(group, 'gate.json'), 'HEAD')
+            require(parse(gate_raw)['rows'].keys() == {row['id'] for row in panel_frame['rows']}, 'ungated prior panel')
+            previous[group]['gate'] = sha(gate_raw)
+        else:
+            require(panel_frame['cover_revision'] == interface.revision and panel_frame['history']['proof_ledgers'] ==
+                    {name: proofs.signature for name, proofs in sets.items()}, 'mixed registration wave')
         registry.crosscheck(blocked, panel_frame['rows'])
         registry.include(blocked, panel_frame['rows'])
-        previous[group] = dict(plan=panel_digest, gate=sha(gate_raw))
-    registry.include(blocked, proofs)
+    for proofs in sets.values():
+        registry.include(blocked, proofs.rows)
     before = {field: len(keys) for field, keys in blocked.items()}
     pool = []
     for job in inventory.tables(library.RELEASES):
         header, items, _ = library.source(job)
         require(header == prior['releases'][job[0]]['tables'][job[2]], 'changed A universe')
         pool.extend(aliases(items))
-    incremental = []
-    for job in interface.index.tables(sorted(releases)):
-        header, items, _ = interface.index.load(job)
-        require(header == releases[job[0]]['tables'][job[2]], 'changed extension universe')
-        incremental.extend(aliases(items))
-    if proof_keys:
-        proof_only = {key: set() for key in registry.FIELDS}
-        registry.include(proof_only, proofs)
-        expand(incremental, proof_only)
-        for key in IDENTITY:
-            require(sorted(proof_only[key]) == proof_keys[key], 'proof closure drift: ' + key)
-            blocked[key].update(proof_keys[key])
-    pool.extend(incremental)
+    for proofs in sets.values():
+        incremental = []
+        for job in interface.index.tables(sorted(proofs.manifests)):
+            header, items, _ = interface.index.load(job)
+            require(header == proofs.manifests[job[0]]['tables'][job[2]], 'changed extension universe')
+            incremental.extend(aliases(items))
+        if proofs.keys:
+            proof_only = {key: set() for key in registry.FIELDS}
+            registry.include(proof_only, proofs.rows)
+            expand(incremental, proof_only)
+            for key in IDENTITY:
+                require(sorted(proof_only[key]) == proofs.keys[key], 'proof closure drift: ' + key)
+                blocked[key].update(proofs.keys[key])
+        pool.extend(incremental)
     expand(pool, blocked)
     history = dict(registry_sha256=digest, a_plan_sha256=a_digest, predecessors=previous,
-                   proof_rows=len(proofs), before_closure=before,
+                   proof_rows=sum(len(proofs.rows) for proofs in sets.values()), before_closure=before,
                    after_closure={field: len(keys) for field, keys in blocked.items()},
                    closure_sha256=sha(compact(registry.ordered(blocked))), alias_entries=len(pool))
     return blocked, history
@@ -209,22 +244,30 @@ def l4_prerequisites():
     return dict(**calibration.definition(forecast), labels_sha256=labels)
 
 
-def draw(revision, *, preview=False, l4=False):
-    group, seed = ('L4', SEED + 1) if l4 else ('L3', SEED)
-    prerequisite = l4_prerequisites() if l4 else None
+def draw(revision, *, preview=False, extension=None):
+    group = WAVE[extension] if extension else 'L3'
+    seed = SEED + int(group[1:]) - 3
+    prerequisite = l4_prerequisites() if extension else None
     interface = api(revision)
-    proofs, manifests, exposed, ready = proof_inventory(interface)
-    excluded, signature = proof_keys(interface, ready, manifests, exposed, proofs, preview)
-    blocked, history = closure(interface, manifests, exposed, excluded, ('L3',) if l4 else ())
-    history['proof_ledger_sha256'] = signature
+    sets = proof_sets(interface, WAVE if extension else ['x1'], preview and not extension)
+    target = sets[extension or 'x1']
+    predecessors = ['L' + str(index) for index in range(3, int(group[1:]))]
+    blocked, history = closure(interface, sets, predecessors)
+    history['proof_ledger_sha256'] = target.signature
+    if extension:
+        history['proof_ledgers'] = {name: proofs.signature for name, proofs in sets.items()}
+        git('merge-base', '--is-ancestor', SECONDARY, revision)
+        require(not git('diff', '--name-only', SECONDARY, revision, '--',
+                        'polymorphic-tensile/tools/cover11/secondary.py'), 'changed X2 price definition')
+        prerequisite['secondary_definition'] = SECONDARY
     raw = interface.census.OUTPUT.read_bytes()
     population = parse(raw)['files']
-    releases = {name: manifests[name] for name in sorted(ready)}
+    releases = {name: target.manifests[name] for name in sorted(target.ready)}
     files, options, totals = {}, {}, Counter()
     for name, release in releases.items():
         actual = {path.name: sha(path.read_bytes()) for path in interface.releases.folder(name).iterdir()}
         require(actual == release['images'], 'typed image drift')
-    for job in interface.index.tables(sorted(ready)):
+    for job in interface.index.tables(sorted(target.ready)):
         file, info, choices = scan_file(interface, job, releases[job[0]], blocked, population, seed)
         require(file not in files, 'duplicate source table')
         files[file] = info
@@ -233,14 +276,15 @@ def draw(revision, *, preview=False, l4=False):
             totals.update(counts)
     require(len(files) == sum(len(item['tables']) for item in releases.values()), 'incomplete typed screen')
     rows = choose(options, LIMIT)
-    history.update(proofs=proofs, hits=registry.crosscheck(blocked, rows))
+    history.update(proofs={tag: value for proofs in sets.values() for tag, value in proofs.plans.items()},
+                   hits=registry.crosscheck(blocked, rows))
     selected = defaultdict(Counter)
     needed = defaultdict(dict)
     for row in rows:
         selected[row['logic_file']][row['stratum'] + '/' + row['noise_cell']] += 1
         needed[row['logic_file']][row['index']] = row['uid']
     kernels = {}
-    for job in interface.index.tables(sorted(ready)):
+    for job in interface.index.tables(sorted(target.ready)):
         header, items, _ = interface.index.load(job)
         file = 'gfx942/GridBased/' + header['file']
         files[file]['selected'] = selected[file]
@@ -262,29 +306,35 @@ def draw(revision, *, preview=False, l4=False):
                  limits=dict(allocation=LIMITS['allocation'], logical=strata.SPACE, padded=strata.PREFERENCE, batch=1),
                  sampling='File-first L; then L2 GA/direction and file x macro x size. Minimum hash per UID/cell/direction.',
                  rows=rows)
-    if l4:
+    if extension:
+        frame.update(extension=extension, abi=interface.wire.abi(frame), prerequisite=prerequisite,
+                     forecasts={'codex-cover11': 'all'})
+        frame['primary']['seed'] = 11000 + int(group[1:])
+        frame['secondary'] = ['all methods vs zero', 'GA2: F2+GA3 minus Fp and F0 overall and on 1->2',
+                              'GA x direction', 'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
+    if group == 'L4':
         from eval11 import calibration
 
         registered = registry.path(group, 'plan.json')
         control = parse(verified(registered, 'HEAD'))['calibration'] if registered.exists() else calibration.decision()
-        frame.update(calibration=control, prerequisite=prerequisite,
-                     primary=dict(seed=11004, draws=10000, GA3=[control['primary'], 'F0']),
-                     forecasts={'codex-cover11': 'all'})
-        frame['secondary'].remove('PA additions vs GA comparator')
-        frame['secondary'].extend(['Fp vs zero on GA3', 'Fp-reuse vs F0', 'Fp8 vs Fp-reuse where available'])
+        frame.update(calibration=control, primary=dict(seed=11004, draws=10000, GA3=[control['primary'], 'F0']))
+        frame['secondary'].extend(['GA3: Fp vs zero', 'GA3: Fp-reuse vs F0', 'GA3: Fp8 vs Fp-reuse',
+                                   'GA2 by direction: Fp8 vs F0 and Fp-reuse vs F0'])
     return frame, kernels, screen
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    parser.add_argument('--l4', action='store_true')
+    cohort = parser.add_mutually_exclusive_group()
+    cohort.add_argument('--l4', dest='extension', action='store_const', const='x1')
+    cohort.add_argument('--extension', choices=('x2v', 'x2i'))
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--write', action='store_true')
     action.add_argument('--preview', action='store_true')
     args = parser.parse_args()
     frame, kernels, screen = draw(git('rev-parse', '--verify', args.revision + '^{commit}'), preview=args.preview,
-                                  l4=args.l4)
+                                  extension=args.extension)
     print({key: value for key, value in screen.items() if key not in ('files', 'reasons')})
     print(len(kernels), 'kernels', len(compact(kernels)), 'bytes,', len(screen['files']), 'files,',
           sum(screen['reasons'].values()), 'keys')
