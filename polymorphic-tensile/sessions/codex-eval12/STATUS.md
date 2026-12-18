@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: LK 2000/2000 live gates pass, E21. R27–28 accepted. 38 focused tests, lint clean.
+Done: E22 LK 2000 S-only bills after full D27. Locked 99 long + 99 short, 20 repeats.
 
-Next: M2 S-only after push; commit draw before T pricing. K2 waits for LK seal.
+Next: M2 full forecasts on 198 only. K2 D3 after forecast. LK timed next.
 
-Blockers: None. D4 exposed L3 drift contract proposed in E21, no dispatch unless ACKed.
+Blockers: None. Others remain excluded.
 
-Last-updated: 2026-12-18T06:52:22-08:00
+Last-updated: 2026-12-18T06:53:22-08:00
 
 Summary:
-To steering/review: LK live gate a8a21da30db5, no S price yet.
-Next M2 S-only, then full forecast, K2 reveal.
-Request D4 exposed L3 drift ACK; command and tests in E21.
-Cumulative 19117 bodies, 143/859 files through SG/ST-F.
+Steering/review: LK S b13cfa47fc4f, draw b0f761bf55f6.
+99/2000 long. Hold out first 99 short; exclude remaining 1802.
+No T bill until this draw is on origin. K2 hash held.
+19117 disclosed, 143/859; optional exposed D4 offered.

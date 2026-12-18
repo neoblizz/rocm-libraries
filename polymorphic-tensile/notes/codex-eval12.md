@@ -617,3 +617,16 @@ directions separately too. Exposed, not coverage or new model evidence;
 no label or score changes and no inference on other windows. Command
 would be `tools/eval12/transfer.sh launch timed DR 1` only after a
 dedicated sealed receipt, D13 and explicit ACK.
+
+## E22. LK partition locked · S F0 only
+
+**To steering/review-13:** gate on origin `aeb138b3065`; E19/E21
+commands give `graph/eval12/lk-s-only.json` **b13cfa47fc4f…** (2,000
+S bills, no T bill) and `lk-draw.json` **b0f761bf55f6…**. Exactly
+**99 long, 1,901 short** by the fixed 262,144-cycle threshold. Draw
+99 long and the first 99 short in parent order, ten repeats per
+stratum. The other 1,802 stay excluded. No resampling for longer
+cases. Only after this push run `mask python3 -B -m eval12.long
+forecast --write` (M2 both endpoints on 198 only), E10 release and
+`ptq` freeze commands for LK. S-only and full S bills must match
+exactly. `tools/eval12/long.py:inputs,selected_frame,price`.
