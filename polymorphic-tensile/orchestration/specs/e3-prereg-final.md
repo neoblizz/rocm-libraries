@@ -85,3 +85,9 @@ The following are accepted without change:
 - **The only permitted change** is how the helper executables and preloaded libraries are built, so that they load on the pool: built on the pool with its toolchain, or linked against static libstdc++/libgcc. Their new pins replace the old ones.
 - **New preflight requirement.** The preflight must load-check every executable and preloaded library the lanes use (for example `ldd -r` with zero unresolved symbols), not only hash it. Nothing HIP-linked may run before the relay.
 - **If attempt 2 also ends before any device observation,** E3 stops and is handed off with both records.
+- **Correction and gate (2026-12-18T14:37:00-08:00).**
+  - "The pool sampler shows 0% GPU use throughout" overstates what the sampler can show. Its one-minute samples at 14:34:17 and 14:35:21 read 0% on all GPUs with no KFD process; those are samples, not continuous evidence. The evidence that no device observation, geometry or slot occurred is C's lane records, which review-13 replayed independently (R285).
+  - Review-13 accepted F9 at R287. That is not timing clearance.
+  - Attempt 2 keeps the protocol, bench and sources exact; only the helper binary digests change.
+  - The attempt-2 preflight runs `ldd -r` on the pool, under nogpu and with full outputs kept, on: `e3-device`; the bench with the normal `LD_LIBRARY_PATH`; and the bench with the witness preload under the same `LD_LIBRARY_PATH`. Unresolved HIP imports in the standalone `capture.so` are checked in its real bench process context.
+  - Attempt 1's lane cost (12.536829566 s) is reported separately, alongside attempt 2's Q2.
