@@ -967,3 +967,8 @@ Masked preview reproduced kernel bytes 00c72e58d978, packet stream
 0d0813278e0b, all original rows and 16 repeats. Fresh pool gate, P1,
 F0 and zero on lanes 1–5, no optional fabric prices; P0 with seed 12118,
 not D19 or Slurm evidence. P17 reserved for the new E offers, not padded.
+
+## P18 register · 09:59:46 PST
+
+D18 plan 3f8eeda0bb94, seed 12118, 160 in 2 files. Screen 1f3975e7744b: 160 components, no collisions. Remaining component upper bounds: .
+Next: D30 exact transfer, lanes 1–5. Reclose D18 then D27.
