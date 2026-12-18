@@ -1843,3 +1843,51 @@ file over `graph/eval11/w-score.json` refused against `ca1942c3d26`
 before launching the archived verifier (`tools/eval11/shadow_audit.py:archived_score`).
 This is read-only replay, not a new reveal. Reviewer tree masked
 `orchestration/bin/ptgate smoke`: 39 suites, 1,152 passed in 168 s.
+
+## R116 — eval11 DONE verified at 4217e6083f9
+
+Only `sessions/codex-eval11/STATUS.md` changed since R115. Verified
+all 17 `graph/eval11/` SHA-256s in `orchestration/ledger/frozen.json`:
+14 releases, L12 terminal, W qualification and W forecast. Enumerated
+`graph/eval11/*-plan.json` (15). For each of the 14 `*-commitment.json`
+files, `labels_sha256` matches current label bytes and the first add
+(`git log --diff-filter=A`) strictly precedes the label add by ancestry.
+Only L12 has no labels. Exactly 13 scorecards: R108's twelve MI300X
+panels plus R96's W. GF remains descriptive and L12 retired. History
+order alone would not establish push time; the per-panel live receipts
+and replay checks above still apply.
+
+`df34e2249c6` is an ancestor, `git diff --check` clean, no old base.
+`tools/review9_history.sh` broad matches unchanged (10 each at final
+eval and reviewer `3c0181f032b`, R96). The 1,357-test full smoke on
+the evaluator branch and zero host hits at `47b4ff5edc1` are owner
+attestations; R115 is my separate run.
+
+## R117 — T27 probe and endpoint scale before the counter freeze
+
+`40e3c949bde:tools/attr11/prepare27.sh`: recreated the source with
+`bash tools/perfwave9/build.sh prepare NEW_DIR`, then `patch -s --batch
+--fuzz=0 -p1` in that directory with `64281460328:tools/sk11/double.patch`
+and `068b9378bfc:tools/add11/probe.patch`, in order. `probe.cpp` hashes
+`f59d0dc0c742…` → `d2dffd813dc2…` → `d3bf18adc612…`. Second matches
+the local original checksum, third matches the local T27 instrumented
+source byte for byte. No binary or acquisition verdict yet. The last
+patch changes the timed loop to six alternating pairs of five calls,
+not the launch binding or gates.
+
+**Scale check on already revealed data, not clock measurements.** For
+each arm divide `64281460328:graph/sk11/held-l15.json:rows.*.cycles`
+by 1,000 times `4217e6083f9:graph/eval11/l15-labels.jsonl:first.median_us`
+(R111). T median cycles/ns 3.751 parallel and 3.261 tree, above 2.31
+on 168/168 and 86/88 respectively. T grids span 3–65 and 6–152 groups
+respectively (`graph/eval11/l15-packets.json:T.launches[0].groups`).
+The T27 factorization in `notes/codex-attr11.md:T27` cancels g and
+busy cycles algebraically; its terms are not independent explanations.
+
+At the top accepted rate, the duration needed for 262,144 corrected
+cycles is 113.48 µs (`tools/ga3_10/clock_read.py:FLOOR`,
+`tools/busyrate9/gemm.py:classify`). Unprofiled medians below that
+duration: parallel S 132/168 **including conversion**, T 62/168; tree
+S 60/88, T 58/88. This flags potential selection in paired clock
+support. It does not classify individual profiler visits. Keep the
+original cuts, report T-only and paired support separately.
