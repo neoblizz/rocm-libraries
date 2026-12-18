@@ -10,15 +10,16 @@ or rank recovery options for deployment. No retuning or shipped kernel-logic edi
 
 ## Series and contract
 
-Local-only `pt/handoff-origami-mechanisms` on `9adc6cf75025dfc31a29d9a20cd549ba87c15ea9`:
+**Published on the fork through phase 9 only.** The initial series on
+`pt/handoff-origami-mechanisms` starts at `9adc6cf75025dfc31a29d9a20cd549ba87c15ea9`:
 `3b8e2abde5a` native API, `5735a7c73d2` Python, `7eb3f5c3459` tests,
 `9c3a479c0f0` docs, `d4a29fdb585` parallel-region guard with regression.
-Only the session branch is authorized for push. The original five product
-patches are available at **8501dd8690b** on `pt/codex-origami-ext`. All five
-patches reapplied cleanly to the base, reproducing the exact tree.
+The two product subtrees match **8501dd8690b** on `pt/codex-origami-ext`.
+The fork continues to `8ab4e9170f8`; the **local** continuation ends at
+`aae621c0749`. Use pinned endpoints, not the ambiguous branch name.
 
 ```sh
-git format-patch -o /tmp/origami-patches 9adc6cf7502..pt/handoff-origami-mechanisms
+git format-patch -o /tmp/origami-patches 9adc6cf7502..d4a29fdb585
 git diff --exit-code 8501dd8690b d4a29fdb585 -- shared/origami bindings/python/rocm-origami
 ```
 
@@ -50,7 +51,7 @@ selection-path runtime speed or ABI compatibility claim.
 
 ## Static MI300X compute rate (phase 9)
 
-Local `pt/handoff-origami-mechanisms` continues from `d4a29fdb585` with
+The published series continues from `d4a29fdb585` with
 `f0fdbe34298` (native and Python), `c9c273208cd` (tests), `8ab4e9170f8`
 (contract). Portable diffs in `handoff/origami-mechanisms/000{1,2,3}-*.patch`,
 without the separate demand experiment. To verify without changing an
@@ -182,7 +183,11 @@ library selection or shipped logic changes. To reproduce without a
 checkout, use the phase-9 scratch index procedure with base `8ab4e9170f8`,
 pattern `000[4-6]-*.patch`, expected tree
 `b8fe7e64fa0b68fea60aff84bf113d85d0ca96fe`. Alternatively apply all six
-to `d4a29fdb585`. Only the session branch is published by this builder.
+to `d4a29fdb585`. From `polymorphic-tensile/`, verify the three-patch
+continuation with `tools/model12/cpu.sh handoff --mechanisms-only`.
+This uses a disposable index and needs only the published `8ab4e9170f8`
+history and the tracked patches and receipt, **not** the local continuation,
+native build or launch archive. It checks each tree, not commit metadata.
 
 `O/include/origami/gemm_extensions.hpp:pressure_clocks_t` and
 `O/src/origami/gemm_extensions.cpp:estimate_with_pressure_clocks`
@@ -239,10 +244,15 @@ independent validation. `graph/edits/codex-ga3-10-handoff.json:equivalence`.
 
 ```sh
 # From polymorphic-tensile/, using a fresh directory in a CPU-only environment.
-tip=$(git rev-parse pt/handoff-origami-mechanisms)
-bash tools/graph_origami/build.sh "$build" "$tip"
+tip=$(git rev-parse "${tip:-aae621c0749}^{commit}") || exit 1
+test "$(git rev-parse "$tip^{tree}")" = b8fe7e64fa0b68fea60aff84bf113d85d0ca96fe || exit 1
+tools/cover11/cpu.sh bash tools/graph_origami/build.sh "$build" "$tip"
 bash tools/ga3_10/handoff.sh "$build" "$tip"
 ```
+
+With a locally reconstructed series, set `tip` to its committed tip first.
+`tools/ga3_10/handoff.py:replay` checks the product subtrees. The full
+historical parity test also needs the archived G/L material.
 
 ## Phase 11: retain the native reduction
 
@@ -280,6 +290,49 @@ interruption left only 168 sealed repeats; missingness may depend on
 duration. **Descriptive only:** no score, transfer claim or retry.
 `522b3e8d7df:polymorphic-tensile/graph/eval11/gf-labels.jsonl:1–229`,
 `notes/codex-add11.md:A29,A32–38`, `graph/edits/codex-add11-gf-result.json:measured_delta`.
+
+## Phase 12: pricing coverage, not a new product switch
+
+**Keep the stock A/B hint guard.** On 3,093 phase-11 gfx942 Double SK3
+workspace removals, native F0 declined **1,241 (40.1%)** before pricing
+either endpoint. This is an estimator limitation, not a kernel failure:
+30 of the 64 exposed pairs passed the live gate but still had no F0 price.
+Another 800 have finite estimates **and** nonzero hints. They are excluded
+by the zero-hint research contract, not by Origami. Counts precede alias,
+problem and exposure exclusions; these are pairs, not unique kernels.
+
+| K4 source reduction | All | Stock refusal | Finite, hinted | Finite, no A/B hint |
+|---|---:|---:|---:|---:|
+| Tree | 911 | 326 | 242 | 343 |
+| Parallel | 2,182 | 915 | 558 | 709 |
+
+At `aae621c0749`, see `O/include/origami/types.hpp:639–640`,
+`O/src/origami/gemm.cpp:699–743,3452–3455` and
+`O/src/origami/gemm_extensions.cpp:537–550`. Preserve both hint fields
+and the serialized launch. Never subtract `DBL_MAX`, replace it with zero,
+clear a hint or try a different kernel. A future fixed-incumbent pricing
+API distinct from ranking would require separate review, exact stock
+parity on supported inputs and prospective validation on the new domain.
+No such API is in this series.
+
+**Graph only.** `graph/pricing/mi300x.json` and `tools/model12/pricing.py:default`
+route protected static split edits, not product dispatch: Fp (F0 where
+identical) or Fp8 for GA3; F2+GA3 only for natural BF16 GradB and native
+f32 GA2 additions matching L7/L8, otherwise GA2 F0. The fp8 profile,
+refill and GA4 factorial replacements are **not** new product APIs. The
+K2 experiment replaces the unsplit T mainloop and/or the S conversion
+on zero-hint parallel removals only. It does not fix the native 4-byte
+main split-store proxy for Double, price tree by transfer, or demonstrate
+work stealing. No added packing, workspace, code object or dispatch from
+these host-side checks. No new device bitwise or performance claim.
+
+**Recheck:** `tools/model12/cpu.sh handoff` with the archived K4 inputs,
+isolated product binding and local product history. See
+`graph/edits/codex-model12-handoff.json:evidence.coverage,routes` and
+`notes/codex-model12.md:M14` for coverage, the review and patch tree IDs.
+[Serial L2](origami-serial-l2.md), [unpriced gfx1260](origami-gfx1260.md)
+and [classic swizzle](feature-enable-p3-cell38-dtv-swizzle.md) are
+independent routes with their own bases, not patches 7–9 of this series.
 
 ## Original evidence and limits
 

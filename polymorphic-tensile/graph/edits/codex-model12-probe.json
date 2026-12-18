@@ -1,0 +1,40 @@
+{
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME"
+  ],
+  "evidence": [
+    "notes/codex-model12.md:M3,M4",
+    "tools/model12/probe.cpp:main"
+  ],
+  "measured_delta": null,
+  "mode": "ga4",
+  "nodes": [
+    "GRID_FILL",
+    "K_LOOP",
+    "MFMA",
+    "PANEL_STAGE",
+    "REDUCTION_TRAFFIC",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "extend independent K loop 64 to 256",
+    "extend FP64 plane stream 4 to 16 or 76"
+  ],
+  "plan": "graph/model12/probe.json",
+  "plan_sha256": "f05eba72d34a91b5f8d365cc551649e7b52cffa438587477c2a5cb5a49796884",
+  "predicted_delta": {
+    "helper_pct": {
+      "16": 240,
+      "76": 1440
+    },
+    "matrix_pct": 300,
+    "path": "fixed grid: loops -> issued work -> steady service; (planes+1) -> stream bytes -> streaming service. Limiting references omit fixed cost.",
+    "stage_pct": 300
+  },
+  "regime": "Synthetic only, no GEMM. Model target: zero-hint parallel Double SK3 removal on one incumbent.",
+  "schema": "model12/probe/1",
+  "structural_changes": []
+}

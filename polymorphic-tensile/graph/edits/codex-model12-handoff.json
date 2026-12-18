@@ -1,0 +1,245 @@
+{
+  "decision": "Keep stock hint feasibility. Paired DBL_MAX = no price. Finite hinted outside zero-hint study.",
+  "deployment": false,
+  "edges": [
+    "perf:StaticGrid->TIME",
+    "perf:PartialReduction->TIME",
+    "perf:OutputConversion->TIME"
+  ],
+  "evidence": {
+    "coverage": {
+      "cases_sha256": "f25357b9e7785a2dd768589a631077f12f08e2e23991f01d849f8b64db6e182c",
+      "gate_sha256": "c0594a3abbd3614e55b6fe93be89a80185ebbe98f422be9432c5fb40bc96c6cc",
+      "groups": {
+        "exposed": {
+          "all": {
+            "finite_hinted": 15,
+            "priced": 34,
+            "stock_refusal": 30,
+            "total": 64,
+            "zero_hint": 19
+          },
+          "parallel": {
+            "finite_hinted": 8,
+            "priced": 15,
+            "stock_refusal": 17,
+            "total": 32,
+            "zero_hint": 7
+          },
+          "tree": {
+            "finite_hinted": 7,
+            "priced": 19,
+            "stock_refusal": 13,
+            "total": 32,
+            "zero_hint": 12
+          }
+        },
+        "supply": {
+          "all": {
+            "finite_hinted": 800,
+            "priced": 1852,
+            "stock_refusal": 1241,
+            "total": 3093,
+            "zero_hint": 1052
+          },
+          "parallel": {
+            "finite_hinted": 558,
+            "priced": 1267,
+            "stock_refusal": 915,
+            "total": 2182,
+            "zero_hint": 709
+          },
+          "tree": {
+            "finite_hinted": 242,
+            "priced": 585,
+            "stock_refusal": 326,
+            "total": 911,
+            "zero_hint": 343
+          }
+        }
+      },
+      "k4": {
+        "all_sha256": "5f0f73f7a7a660ab94b3653a5011aa4328d968632e166920868a4b372a11fbe1",
+        "bound_sha256": "83c63683ef001398ed4d63efba8a7d5cdfa7387faab8c02f88c9476fb6b5d73a",
+        "caveat": "Double: actual 8 B; unmodified F0 split store charges 4 B (shared/origami/src/origami/gemm.cpp:2560-2567).",
+        "freeze": "359f4dadf66a6b002584ec1c7d41616be1d89a93",
+        "freeze_sha256": "a806dcc13296944498fac481510f436dc0406913f0670cfc07243ddbc2f6d07a",
+        "offer": "4281dd15b2b43df9fbaeb36b0ee764035e790b90",
+        "path": "USO1 + WorkspaceBudget -> StaticGrid/StreamK uniform split -> serialized grid, reduction, partial traffic and conversion -> Origami static_region_model (fixup only) -> TIME",
+        "prices_sha256": "0319fcff23d70c55debdd724ac0e4154d11b9dd2d3542ca3762d1b981b2d11f0",
+        "product": "aae621c0749115cd162dd157a619ea5cc441b9c3",
+        "regime": "gfx942, 304 CU, stock dense Double SK3 GA4, batch one, USO1, no override, S=256 MiB, T=0",
+        "supply_sha256": "45e4f9bd2652f76ff54f8c4a0423ff00d11b7edf4953492b1e915bf34824a971"
+      },
+      "reasons": {
+        "alignment": 48,
+        "aspect_or_layout": 1193,
+        "wide_aligned": 800,
+        "zero_hint": 1052
+      }
+    },
+    "routes": {
+      "cell38_correctness": {
+        "base": "9adc6cf75025dfc31a29d9a20cd549ba87c15ea9",
+        "steps": [
+          {
+            "commit": "f0345c9ecefca6b19c71f7df7a6d0200274bb941",
+            "patch": "f0345c9ecefca6b19c71f7df7a6d0200274bb941",
+            "sha256": "7ce79fcec6f7ef814e8aa515b481bd2bcb5c892ecc0f58aa1847d841989aeacc",
+            "tree": "869ec0bda8d9d42756b554fa7767cca217518a06"
+          },
+          {
+            "commit": "ee0657f88a4ab949b90fa2870a5d86ce6aee8306",
+            "patch": "ee0657f88a4ab949b90fa2870a5d86ce6aee8306",
+            "sha256": "0b01696aac8a377195a31c2d151a99b02e49334be353a8e43d500ea895e5bb9a",
+            "tree": "91f0e64f82181f24ba932b09780c3815de9d370e"
+          }
+        ]
+      },
+      "clocks": {
+        "base": "d4a29fdb58520945b5d6ed842e35c6c9c9db9e15",
+        "steps": [
+          {
+            "commit": "f0fdbe34298ac081cfa8b54178a1621460f33f61",
+            "patch": "handoff/origami-mechanisms/0001-static-compute-clock.patch",
+            "sha256": "25ca7ff73c64b47340f096bdf101692e243d4ff6ad7550e5d4ca851846054455",
+            "tree": "9a451278929fbd1d43acc3970f3854e675e4d440"
+          },
+          {
+            "commit": "c9c273208cd24282df249a49475497a423c32a35",
+            "patch": "handoff/origami-mechanisms/0002-clock-tests.patch",
+            "sha256": "ae34791a512bb41cfc73819ab03adaa547ae8d0a0612c640e169df0ff78f7a75",
+            "tree": "9ee663884649310df66afee27ecbaad5a8b5fc53"
+          },
+          {
+            "commit": "8ab4e9170f8070c0535366c5313da0e96aa10645",
+            "patch": "handoff/origami-mechanisms/0003-clock-contract.patch",
+            "sha256": "ca952572aef9bfdb06e3f565953cc84f2d686a0cf5a1dfd37ed1350b22ca74ab",
+            "tree": "125b7bb2d941e32637352d4daa41dc691fc4c6b4"
+          },
+          {
+            "commit": "c4d9ecfd06fa57083a65b68281913d5faa41ac01",
+            "patch": "handoff/origami-mechanisms/0004-pressure-clocks.patch",
+            "sha256": "d37ae328d19251856b77e0d1fa862b8331e241370371e8300e4b3cb76a6cc271",
+            "tree": "83dc28fe80fd20bd0422d7c29302cadf8531e8c8"
+          },
+          {
+            "commit": "826d1c26f3995a0927b6130afccf80c8380d48be",
+            "patch": "handoff/origami-mechanisms/0005-pressure-tests.patch",
+            "sha256": "4afa4b34f7024365a35bdba62ba06d31d00b01cc6bfd98578fe4cba82b59139b",
+            "tree": "3cac4ba0540b32f2c4dbaafd617bdbf45cda4438"
+          },
+          {
+            "commit": "aae621c0749115cd162dd157a619ea5cc441b9c3",
+            "patch": "handoff/origami-mechanisms/0006-pressure-contract.patch",
+            "sha256": "f93bfdb22099191309b7db50810d1a24fdede42df17444eacd391d907f02c1ee",
+            "tree": "b8fe7e64fa0b68fea60aff84bf113d85d0ca96fe"
+          }
+        ]
+      },
+      "gfx1201_serial_l2": {
+        "base": "117f0c31d76373f47f6f0789eefcb00ebf3fd1ad",
+        "steps": [
+          {
+            "commit": "87340b5dec4170eafa26673e7f81b0384fbef90c",
+            "patch": "43941be1dd518a18b62be68ca57557768a793f8b",
+            "sha256": "a7179795eb693178cb070e39f558a5761187e8333baf3668565003c994f8d028",
+            "tree": "304dc64abb389fcdad2cd9e1fb85c158b7914e93"
+          },
+          {
+            "commit": "35420c285a63f0c44d346758903b740b22ddebca",
+            "patch": "ea1fd6737e6bd6f137e8d1660f37edc5ef4364ff",
+            "sha256": "5383e306789b257e14c5f9dafb24962dbf515ba934016340ee23af2a7103bd48",
+            "tree": "e4966e6e0fff4c7f3c6d3f9a6d4f6ffd6936cc78"
+          },
+          {
+            "commit": "7bf266b35c7b01b3238036b92d9957f858d56ffd",
+            "patch": "c0bd93fe4038dedf87486b9949e6a31a8d243983",
+            "sha256": "9bb81ba8a3b0f08ef410ed48d3c9dc3f519eed832b4878b8ef8a95e3337308eb",
+            "tree": "4fc044b0f1b2ee536de1c16945b05a0ca510620c"
+          }
+        ]
+      },
+      "gfx1260_unpriced": {
+        "base": "268675db651c93441d66d8cce1babe4f32e12e74",
+        "steps": [
+          {
+            "commit": "f24e55f985670b0e171c3919c41131252a53f67a",
+            "patch": "handoff/origami-gfx1260/0001-target.patch",
+            "sha256": "af994fac4cf2512cf6ab9f9c1490c21a7a82c833ea15ab0ae814941a1d8328b8",
+            "tree": "5a83d4fb78b91cea4d5e689f7541c2c077a58db8"
+          },
+          {
+            "commit": "9201ef23ec2a1411a59f579742847882a069a4e3",
+            "patch": "handoff/origami-gfx1260/0002-tests.patch",
+            "sha256": "3c3a1d6d7a30301206b8bc29ee4f666df8d3cac0811940ec2e30013e7d9b3649",
+            "tree": "d69755657bb84f61ba67f5820fc75a1ba8a60471"
+          },
+          {
+            "commit": "1b34d993faa641d3f1b598983e78f314d5b8aa2f",
+            "patch": "handoff/origami-gfx1260/0003-docs.patch",
+            "sha256": "afb8c48094cb438fe76997a59cdc505cbcb56fe79a826f972bc3dffb691f63a3",
+            "tree": "7614e9d12c82299e98ebbfcf2e1bf97cc7a1b684"
+          }
+        ]
+      },
+      "original": {
+        "base": "9adc6cf75025dfc31a29d9a20cd549ba87c15ea9",
+        "steps": [
+          {
+            "commit": "3b8e2abde5a95da0b166978591b3368ffcdfa4ba",
+            "patch": "3b8e2abde5a95da0b166978591b3368ffcdfa4ba",
+            "sha256": "3ff7c903151615b905c262aa709b7eaa0b80f89a7afc83ecd5ddfa8274e1e613",
+            "tree": "27c4945667f18e4528ef1597758a602e8ed33682"
+          },
+          {
+            "commit": "5735a7c73d2a6a8b865f46d8a85258522bfa52ab",
+            "patch": "5735a7c73d2a6a8b865f46d8a85258522bfa52ab",
+            "sha256": "3f4a047cf560de2c018a05c0ebe5e9ef4c5fdad17a19ae664e8b5db9597dbb3d",
+            "tree": "9a2f99177ed6c0bdb0ad52bc4e1c3b0821563cc0"
+          },
+          {
+            "commit": "7eb3f5c34597b10425fc7a9e5df31bb8f58574f6",
+            "patch": "7eb3f5c34597b10425fc7a9e5df31bb8f58574f6",
+            "sha256": "35ba286ce0138f9b050c67c2b026a4d7faf37bd13657c6fa8c6d4da9f5165286",
+            "tree": "52b64ac936a93d4b16d8c6de847b4faf2326843c"
+          },
+          {
+            "commit": "9c3a479c0f0e6f3342d6c5a7fbca93847692a344",
+            "patch": "9c3a479c0f0e6f3342d6c5a7fbca93847692a344",
+            "sha256": "7173a36597ff496f736a0154a8dac34b0a00e5aab2d6889d16f21b01f2491d39",
+            "tree": "35ddf84a1a73e046db04b65e15ab3f9addd5292b"
+          },
+          {
+            "commit": "d4a29fdb58520945b5d6ed842e35c6c9c9db9e15",
+            "patch": "d4a29fdb58520945b5d6ed842e35c6c9c9db9e15",
+            "sha256": "8d31d9d37f92f88954b6e2b119f34093d51e24cccbd68965118ddb0e1d4a9a52",
+            "tree": "54512f4ce1d260f0d553016067d6905f6db3d199"
+          }
+        ]
+      }
+    }
+  },
+  "measured_delta": null,
+  "nodes": [
+    "WorkspaceBudget",
+    "StaticGrid",
+    "PartialReduction",
+    "OutputConversion",
+    "CacheHints",
+    "TIME"
+  ],
+  "ops": [
+    "Remove workspace on the same protected incumbent. Preserve A/B hints on both launches."
+  ],
+  "predicted_delta": {
+    "finite": "original K4 F0 only",
+    "path": "USO1 + WorkspaceBudget -> StaticGrid/StreamK uniform split -> serialized grid, reduction, partial traffic and conversion -> Origami static_region_model (fixup only) -> TIME",
+    "stock_refusal": null,
+    "units": "100*(T/S - 1)",
+    "zero": "separate comparator"
+  },
+  "regime": "gfx942, 304 CU, stock dense Double SK3 GA4, batch one, USO1, no override, S=256 MiB, T=0",
+  "schema": "model12/handoff/1",
+  "structural_changes": []
+}

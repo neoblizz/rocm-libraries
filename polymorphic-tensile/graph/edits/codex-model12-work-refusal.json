@@ -1,0 +1,30 @@
+{
+  "schema": "model12/work-refusal/1",
+  "deployment": false,
+  "structural_changes": [],
+  "ops": ["Test an in-main split work replacement net of the all-plane control; abort if a wave guard fails"],
+  "nodes": ["GlobalSplitU", "GlobalAccumulation", "REDUCTION_TRAFFIC", "WAVE_WORK", "TIME"],
+  "edges": ["perf:REDUCTION_TRAFFIC->WAVE_WORK", "perf:WAVE_WORK->TIME"],
+  "regime": "gfx942, 304 CU, 750 W, independent wave-indexed method-0 synthetic",
+  "predicted_delta": {
+    "file": "graph/model12/work-probe.json",
+    "sha256": "6679faa171b0cd6169dc49046865a229092867cf3e5d312c6032137be86c7b6f",
+    "pin": "b9509e61db5caad8e8025d7d5eeee3407aeff72c",
+    "path": "predicted_delta.streaming_limit_pct_by_g_and_D"
+  },
+  "measured_delta": null,
+  "decision": "abort-before-rates",
+  "coverage": {"complete_captures": 27, "required_captures": 36, "admitted_cells": 0, "prices": 0},
+  "evidence": {
+    "ledger": "orchestration/ledger/model12-work.jsonl",
+    "sha256": "30477a6edf183fc14953b3365a433d3e5382a7b7c1e8bbd5b5ced57be5dd67e0",
+    "exit_codes": [1, 0],
+    "line": 24,
+    "gpu": "0",
+    "capture": "work-4-256-1",
+    "visit": [76, 4, 5],
+    "error": "span or poll guard",
+    "source": "tools/model12/work_probe.cpp:main,dispatch",
+    "consequence": "Incomplete tranche. No table, no use of the successful lane, no registration of SG2 on this evidence."
+  }
+}
