@@ -1123,3 +1123,22 @@ still stops admission. `e3_guard.py:after_freeze` requires a zoned clock
 and strictly later time after adding the F5 52 s offset. Epoch 1797631342
 is `git show -s --format=%ct e9fafa6d05f`. `e3_protocol.py:bind` pins both.
 Masked `pytest` on `test_e*.py` and `utilities/optgraph/tests`: 156 passed.
+
+### Reference protocol [CPU, before pool comparison]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`sessions/codex-p13-cli/E3.md` at `6849bb38c3a` gives the exact candidate
+`094ce0ee5a7`, freeze, inputs and commands. `e3_reference.py:check_sources,reference_inventory`
+matched all 14 verifier source files, 26 releases and 318 staged inputs.
+The reference includes D37's **historical** startup loader pins. Python
+3.10.20 and 3.12.3 independently serialized identical bench and protocol
+documents. `e3_run.py dry-run` wrote 4,000 JSONL argv (8 × 50 × 10),
+SHA-256 `f2dcc5f737371a30a7877582e85cb8c2d04b8a867215a13d4f57c63ad7856e6d`.
+Absolute T extents from the full keys and installed tiles range 128–38,912.
+`e3_protocol.py:load` rejected each single trailing-byte perturbation in
+a disposable copy: `installed.json`, last forecast shard, `plans.json`,
+both helpers, final preregistration, `ptpool.sh`, `sample.json`, `inputs.json`,
+`bench.json`, `protocol.json`. Clean restoration passed. 37/37 masked
+session tests passed on 3.10.20. R282–283 confirmed F4, late HOLD, grid
+and reference pins. No device authority from these checks.
