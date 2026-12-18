@@ -882,3 +882,37 @@ jobs SHA-256 `9740b885b31630e825d86321d695006ee3ce8b19424086a179448399cd00d36d`;
 X2ia `abi2i` 17 packets, `f93ff2442d22b8df3cd0254fd4ee986b0c6d45751cb420945c82f269da59439e`.
 Run C12 and C18 at this commit, serially on locked GPUs 6–7, no HOLD,
 560 s maximum per chunk, 64 and 56 checks required. No timing.
+
+## C25. X2v and X2i closed [correctness and census, not speed]
+
+**Measured.** `f766d22a8c3` was on origin before the two runs.
+`graph/cover11/x2va-gate.json:rows,run` SHA-256 `38f75a69ef5b…`,
+64/64 checks passed (3 GA2, 5 GA3). `graph/cover11/x2ia-gate.json:rows,run`
+`55e785115e1a…`, 56/56 (3 GA2, 4 GA3). Pool MI300X, 750 W, no timing,
+no replacements. C23 controller remains unchanged. Masked smoke: 933
+tests across 34 suites, no failures.
+
+**Verified.** C12/C18 coverage commands and `tools/cover11/cpu.sh
+python3 -B -m cover11.report x2v --previous x1` (for x2i use
+`x2i --previous x1 x2v`). Same exclusions protocol as C16. All three
+triples were refused at C2. Ledger `cover11-{x2v,x2i}-coverage` and
+`cover11-{x2va,x2ia}-gate`; guards `graph/edits/codex-cover11-{x2v,x2i}-interface.json`.
+
+| Release | A/B/D | Files | Solutions | Exact keys | GA2/GA3 solutions | GA2/GA3 proofs |
+|---|---|---:|---:|---:|---:|---:|
+| VectorH | f8n/f8n/f16 | 1 | 999 | 285,310 | 0/999 | 0/1 |
+| VectorR | f8n/f8n/bf16 | 4 | 4,372 | 1,165,381 | 1,429/2,940 | 3/4 |
+| Int8 | i8/i8/i32 | 4 | 4,369 | 1,164,578 | 1,429/2,940 | 3/4 |
+
+X2v: 2,538 distinct ELF texts; 5,368 schedules mapping 1,450,688 keys
+before problem filters. X2i: 2,089 distinct texts; 4,369 schedules mapping
+1,164,578 keys. **Combined source screen** L + X1 + X2v + X2i now
+118 files / 117,185 solution entries / 31,751,732 keys, not a claim of
+timing coverage. Individual exclusions to merge with history and re-close:
+
+* `graph/cover11/x2v-exclusions.json` SHA-256
+  `cd0ee4621edf81ca8ebc1e5e71609e38a6b35625bca46eac17cf743ccc55f0fa`:
+  16 UIDs, 8 texts, 8 symbols, 5 problems.
+* `graph/cover11/x2i-exclusions.json` SHA-256
+  `08e62d1571c9a20b35a6388170ae55c1fe8bb4680e4b02e27e2d9cc3de27b98b`:
+  13 UIDs, 7 texts, 7 symbols, 5 problems. These sets need not be disjoint.
