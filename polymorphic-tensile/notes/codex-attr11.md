@@ -190,3 +190,66 @@ checks exact free bytes in addition to rounded GiB (require 4 GiB at
 launch and each chunk; stop local work under 1 GiB). A steering change
 stopped the queue between chunks, resumed at 22:48 PST; no disk refusal
 since D22. No local builds, new timings, or other GPU hosts needed.
+
+## T5. L4 pressure and traffic; L3 independent join [measured, exposed]
+
+**The pressure input does not reliably order measured main reads.** On
+GA3 additions the edited endpoint is actually anticorrelated (−.399,
+95% [−.485, −.310]). Its 249 predicted zeros have median 4.23 measured
+bytes per 512 padded operations. The price can help despite this: a
+forecast improvement does not validate its presumed mechanism. Origami
+counts warm A/B operand misses before MALL, not every read issued by a
+main with a reduction; compare `596d61bbfae:shared/origami/src/origami/gemm_extensions.cpp:trace_panels`
+(`traffic[0:2]`, especially lines 274–281, 307–312) and
+`tools/ga3_10/forecast.py:references`, `tools/attr11/plan.py:endpoint`.
+The counter has no operand filter. A nonzero measurement on a predicted
+zero is not proof that any specific operand missed.
+
+L4, 500 per row. S/T and change are Spearman for predicted vs measured
+main reads, **not** vs the timing residual. EA Δ is median paired change
+in total requests per million padded operations including GA2 post. The
+last two columns rank that change against the signed timing residual.
+
+| Cell | Valid R / W / both | ρ S / T / change | EA Δ | ρ F0 [95%] | ρ Fp8 [95%] |
+|---|---|---|---:|---|---|
+| GA2 add | 492 / 487 / 479 | .126 / .141 / .306 | +145.45 | +.591 [.529,.646] | +.649 [.592,.698] |
+| GA2 remove | 490 / 483 / 474 | .159 / .281 / .155 | −1.82 | −.306 [−.395,−.212] | −.241 [−.335,−.145] |
+| GA3 add | 488 / 492 / 480 | −.106 / −.399 / −.093 | +24.02 | −.201 [−.292,−.108] | −.174 [−.265,−.081] |
+| GA3 remove | 495 / 487 / 482 | .062 / .160 / .157 | +2.22 | −.103 [−.206,−.0002] | −.131 [−.230,−.031] |
+
+**T1(a)'s general positive ordering and attenuation prediction fails.**
+Only GA2 additions show the expected positive ordering, and Fp8 makes
+it stronger (paired F0 minus Fp8 −.058 [−.076,−.041]). F0 ρ is −.120
+for main read requests alone, +.539 for reads including the helper,
++.613 for writes. With calibrated read+write **bytes** the corresponding
+full-traffic ρ is +.569 (479 pairs). This implicates the split output
+and post path, not just A/B pressure. GA3 additions' main TCC hit-fraction
+change orders F0/Fp8 residuals +.655/+.573, while EA request ordering
+is negative. A single positive marginal fabric cost is not identified.
+
+L3 joined the published 2,000 cases from `8e3d962cbb2:graph/edits/codex-add11-ea.json`
+by ID, packet hash, direction, padding, partials and both frozen prices;
+**no new L3 traffic**. 1,973 valid. All 48 A31 ranks reproduce within
+1e−12 (`tools/attr11/released.py:add11,check_add11`). Same four F0
+signs, +.631/−.384/−.252/−.169. No width conversion. L3 had no Fp8.
+
+**Price-side asymmetry, T1(c).** On all L4 GA2 additions the F0 signed
+residual is already +.249 (underprices T). Fp8 shifts predicted log cost
+by median −.004, yielding residual +.271 and Δ median absolute error
++.01986 [.0081,.0341]. On removals residual starts at −.240 and becomes
+−.082 (price shift −.060; Δ error −.15022 [−.1623,−.1385]). Medians of
+differences need not equal differences of medians. This is a direction-
+dependent correction on *different* incumbents, not evidence yet of
+opposite clock movement. No price was changed.
+
+**Evidence and replay.** `graph/attr11/{l4,l3}-traffic.jsonl:1–4`
+are cell aggregates, rows 5–68 the same estimates split by exact A/B/out
+types. Counts, signs, medians, missing support, zero strata, all declared
+prices and contrasts are retained. `l4-bootstrap.json:cells` gives 10,000
+paired re-ranked percentile draws per supported set, seed 11114, no
+multiplicity correction. See `tools/attr11/traffic.py:read,write,summary,intervals`,
+`tools/attr11/diagnostics.py:prices,draws,bootstrap_rho` and
+`tools/attr11/released.py:prices,counters` for the scorecard checks.
+From this directory run `tools/attr11/cpu.sh python3 -B -m attr11.atlas --traffic --panel L4`
+or `--panel L3` to reproduce from tracked summaries and the pinned
+published commits. `--write` creates missing outputs only.
