@@ -1,0 +1,479 @@
+{
+  "attribution": "6f7d85370afcd62694bb1b1c191d2a3d0e97ea1f580f80b58508c0e0da6c0919",
+  "definitions": "live: unpadded active planes; reserved: both padded planes; active_capacity: one padded plane for GA3 or two for GA2",
+  "groups": {
+    "GA2": {
+      "active_capacity": {
+        "read": {
+          "exact": 0,
+          "median": 1.0043067932128906,
+          "within10": 75
+        },
+        "write": {
+          "exact": 51,
+          "median": 1.0,
+          "within10": 74
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 0,
+          "median": 1.0948753462603877,
+          "within10": 93
+        },
+        "write": {
+          "exact": 91,
+          "median": 1.0,
+          "within10": 97
+        }
+      },
+      "n": 179,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 1.0043067932128906,
+          "within10": 75
+        },
+        "write": {
+          "exact": 51,
+          "median": 1.0,
+          "within10": 74
+        }
+      }
+    },
+    "GA2/full": {
+      "active_capacity": {
+        "read": {
+          "exact": 0,
+          "median": 1.046875,
+          "within10": 43
+        },
+        "write": {
+          "exact": 45,
+          "median": 1.0,
+          "within10": 45
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 0,
+          "median": 1.046875,
+          "within10": 43
+        },
+        "write": {
+          "exact": 45,
+          "median": 1.0,
+          "within10": 45
+        }
+      },
+      "n": 60,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 1.046875,
+          "within10": 43
+        },
+        "write": {
+          "exact": 45,
+          "median": 1.0,
+          "within10": 45
+        }
+      }
+    },
+    "GA2/padded": {
+      "active_capacity": {
+        "read": {
+          "exact": 0,
+          "median": 0.7576916194566277,
+          "within10": 32
+        },
+        "write": {
+          "exact": 6,
+          "median": 0.9166666666666666,
+          "within10": 29
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 0,
+          "median": 1.134300849630744,
+          "within10": 50
+        },
+        "write": {
+          "exact": 46,
+          "median": 1.5172413793103448,
+          "within10": 52
+        }
+      },
+      "n": 119,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 0.7576916194566277,
+          "within10": 32
+        },
+        "write": {
+          "exact": 6,
+          "median": 0.9166666666666666,
+          "within10": 29
+        }
+      }
+    },
+    "GA2/space0": {
+      "active_capacity": {
+        "read": {
+          "exact": 0,
+          "median": 1.03125,
+          "within10": 12
+        },
+        "write": {
+          "exact": 9,
+          "median": 1.0,
+          "within10": 11
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 0,
+          "median": 1.046875,
+          "within10": 15
+        },
+        "write": {
+          "exact": 11,
+          "median": 1.0,
+          "within10": 11
+        }
+      },
+      "n": 17,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 1.03125,
+          "within10": 12
+        },
+        "write": {
+          "exact": 9,
+          "median": 1.0,
+          "within10": 11
+        }
+      }
+    },
+    "GA2/space1": {
+      "active_capacity": {
+        "read": {
+          "exact": 0,
+          "median": 0.158203125,
+          "within10": 32
+        },
+        "write": {
+          "exact": 25,
+          "median": 0.5,
+          "within10": 32
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 0,
+          "median": 1.1149299172794118,
+          "within10": 41
+        },
+        "write": {
+          "exact": 47,
+          "median": 1.0,
+          "within10": 51
+        }
+      },
+      "n": 85,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 0.158203125,
+          "within10": 32
+        },
+        "write": {
+          "exact": 25,
+          "median": 0.5,
+          "within10": 32
+        }
+      }
+    },
+    "GA2/space2": {
+      "active_capacity": {
+        "read": {
+          "exact": 0,
+          "median": 1.0896312040441176,
+          "within10": 31
+        },
+        "write": {
+          "exact": 17,
+          "median": 1.5,
+          "within10": 31
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 0,
+          "median": 1.1425585135212233,
+          "within10": 37
+        },
+        "write": {
+          "exact": 33,
+          "median": 1.7515151515151515,
+          "within10": 35
+        }
+      },
+      "n": 77,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 1.0896312040441176,
+          "within10": 31
+        },
+        "write": {
+          "exact": 17,
+          "median": 1.5,
+          "within10": 31
+        }
+      }
+    },
+    "GA3": {
+      "active_capacity": {
+        "read": {
+          "exact": 8,
+          "median": 1.0122457627118644,
+          "within10": 1970
+        },
+        "write": {
+          "exact": 2208,
+          "median": 1.0,
+          "within10": 2208
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 3,
+          "median": 1.053125,
+          "within10": 1570
+        },
+        "write": {
+          "exact": 890,
+          "median": 1.0258620689655173,
+          "within10": 1743
+        }
+      },
+      "n": 2447,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 0.5061228813559322,
+          "within10": 243
+        },
+        "write": {
+          "exact": 239,
+          "median": 0.5,
+          "within10": 239
+        }
+      }
+    },
+    "GA3/full": {
+      "active_capacity": {
+        "read": {
+          "exact": 3,
+          "median": 1.0121941137566137,
+          "within10": 798
+        },
+        "write": {
+          "exact": 890,
+          "median": 1.0,
+          "within10": 890
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 3,
+          "median": 1.0121941137566137,
+          "within10": 798
+        },
+        "write": {
+          "exact": 890,
+          "median": 1.0,
+          "within10": 890
+        }
+      },
+      "n": 987,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 0.5060970568783069,
+          "within10": 98
+        },
+        "write": {
+          "exact": 97,
+          "median": 0.5,
+          "within10": 97
+        }
+      }
+    },
+    "GA3/padded": {
+      "active_capacity": {
+        "read": {
+          "exact": 5,
+          "median": 1.012261274213075,
+          "within10": 1172
+        },
+        "write": {
+          "exact": 1318,
+          "median": 1.0,
+          "within10": 1318
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 0,
+          "median": 1.0914460206612644,
+          "within10": 772
+        },
+        "write": {
+          "exact": 0,
+          "median": 1.0678479560622915,
+          "within10": 853
+        }
+      },
+      "n": 1460,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 0.5061306371065375,
+          "within10": 145
+        },
+        "write": {
+          "exact": 142,
+          "median": 0.5,
+          "within10": 142
+        }
+      }
+    },
+    "GA3/space0": {
+      "active_capacity": {
+        "read": {
+          "exact": 3,
+          "median": 1.0839895419973544,
+          "within10": 137
+        },
+        "write": {
+          "exact": 269,
+          "median": 1.0,
+          "within10": 269
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 1,
+          "median": 4.5,
+          "within10": 49
+        },
+        "write": {
+          "exact": 82,
+          "median": 4.0,
+          "within10": 105
+        }
+      },
+      "n": 276,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 0.5419947709986772,
+          "within10": 9
+        },
+        "write": {
+          "exact": 7,
+          "median": 0.5,
+          "within10": 7
+        }
+      }
+    },
+    "GA3/space1": {
+      "active_capacity": {
+        "read": {
+          "exact": 5,
+          "median": 1.0267546695402299,
+          "within10": 667
+        },
+        "write": {
+          "exact": 756,
+          "median": 1.0,
+          "within10": 756
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 2,
+          "median": 1.0668013733271087,
+          "within10": 474
+        },
+        "write": {
+          "exact": 335,
+          "median": 1.0056980519480518,
+          "within10": 561
+        }
+      },
+      "n": 804,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 0.5133773347701149,
+          "within10": 51
+        },
+        "write": {
+          "exact": 48,
+          "median": 0.5,
+          "within10": 48
+        }
+      }
+    },
+    "GA3/space2": {
+      "active_capacity": {
+        "read": {
+          "exact": 0,
+          "median": 1.0075681207233627,
+          "within10": 1166
+        },
+        "write": {
+          "exact": 1183,
+          "median": 1.0,
+          "within10": 1183
+        }
+      },
+      "live": {
+        "read": {
+          "exact": 0,
+          "median": 1.032287143300248,
+          "within10": 1047
+        },
+        "write": {
+          "exact": 473,
+          "median": 1.0196078431372548,
+          "within10": 1077
+        }
+      },
+      "n": 1367,
+      "reserved": {
+        "read": {
+          "exact": 0,
+          "median": 0.5037840603616813,
+          "within10": 183
+        },
+        "write": {
+          "exact": 184,
+          "median": 0.5,
+          "within10": 184
+        }
+      }
+    }
+  },
+  "prediction": "640b2bd5a3a9b700507b7312ab551b87254f03a054c254b45b5d8951bcda6649",
+  "schema": "add11/capacity/1",
+  "source": "ed26ddb0dcc79cdb0acfd140644fdfd242fd47eb",
+  "status": "post-hoc diagnostic, no time price or change to PA",
+  "units": "TCP to TCC request equivalents divided by bytes per direction"
+}

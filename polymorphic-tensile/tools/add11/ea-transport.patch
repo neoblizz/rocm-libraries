@@ -1,0 +1,10 @@
+--- a/ea-transfer.sh
++++ b/ea-transfer.sh
+@@ -10,6 +10,5 @@
+     pool 'test ! -e ~/pt-locks/pool/HOLD'
+     export PYTHONPATH=tools HIP_VISIBLE_DEVICES=-1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+-    unshare -rm sh -ec 'mount --bind /dev/null /dev/dxg; test /dev/null -ef /dev/dxg; exec "$@"' \
+-        sh python3 -B -m add11.ea_run stage "$data"
++    python3 -B -m add11.ea_run stage "$data"
+     pool "mkdir '$remote'"
+     rsync -az -e 'ssh -o BatchMode=yes' "$data/" "$PT_POOL_HOST:$remote/"
