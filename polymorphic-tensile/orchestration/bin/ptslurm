@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Usage: PT_SLURM_HOST=... ptslurm submit {gfx1201,mi300x,mi325x} TAG [-- CMD ...]
+       PT_SLURM_HOST=... ptslurm {status,fetch} TAG
+
+Optional PT_SLURM_PARTITION, PT_SLURM_NODE, PT_SLURM_CPUS and PT_SLURM_GPUS.
+One private directory per tag. No command = inventory. Use -- env
+HIP_VISIBLE_DEVICES=-1 ... for builds. No login-node execution of CMD.
+"""
+
+import argparse
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+import sys
+
+
+ROOT = Path('pt-data/codex-burst11/jobs')
+TYPES = {'gfx1201': 'gfx1201', 'mi300x': 'gfx942-mi300x', 'mi325x': 'gfx942-mi325x'}
+SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15']
+WORKER = Path(__file__).resolve().parents[1] / 'slurm_worker.py'
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def options(device, tag):
+    gpus = int(os.environ.get('PT_SLURM_GPUS', '1'))
+    cpus = int(os.environ.get('PT_SLURM_CPUS', '1'))
+    check(1 <= gpus <= 8 and 1 <= cpus <= 64, 'invalid allocation size')
+    flags = ['sbatch', '--parsable', '--exclusive', '--nodes=1', '--ntasks=1', '--no-requeue',
+             '--time=00:10:00', '--mem=0', '--output=job.log', f'--job-name=pt-{tag}',
+             f'--cpus-per-task={cpus}', f'--gres=gpu:{TYPES[device]}:{gpus}']
+    for name, flag in [('PARTITION', 'partition'), ('NODE', 'nodelist')]:
+        value = os.environ.get('PT_SLURM_' + name)
+        if value:
+            check(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', value), 'invalid ' + flag)
+            flags.append(f'--{flag}={value}')
+    return flags
+
+
+def submit(args, command):
+    flags = options(args.device, args.tag)
+    argv = shlex.join([*flags, 'batch.sh', args.device, args.tag, *command])
+    return f'''set -eu
+umask 077
+mkdir -p {ROOT}
+mkdir {ROOT / args.tag}
+cd {ROOT / args.tag}
+cat >worker.py <<'PT_WORKER_END'
+{WORKER.read_text()}
+PT_WORKER_END
+cat >batch.sh <<'PT_BATCH_END'
+#!/bin/bash
+set -eu
+umask 077
+test "$SLURM_JOB_NAME" = "pt-$2" && test "$SLURM_JOB_NUM_NODES" = 1 || exit 2
+printf '%s\\n' "$SLURM_JOB_ID" > started
+printf '%s\\n' "$SLURMD_NODENAME" > node
+export PATH=/opt/rocm/bin:$PATH LC_ALL=C
+rc=0
+timeout -k 10s 575s python3 -B worker.py "$@" || rc=$?
+printf '%s\\n' "$rc" > result.tmp
+mv result.tmp result
+exit "$rc"
+PT_BATCH_END
+job=$({argv})
+printf '%s\\n' "${{job%%;*}}" | tee id
+'''
+
+
+def status(tag, job):
+    check(re.fullmatch('[1-9][0-9]*', job), 'bad submission receipt')
+    return f'''set -eu
+cd {ROOT / tag}
+test "$(cat id)" = {job}
+if test -f result && test "$(cat started)" = {job}; then
+    echo exit "$(cat result)"
+else
+    squeue --noheader --jobs={job} --user="$(id -un)" --name=pt-{tag} --format=%T
+fi
+'''
+
+
+def main(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    actions = parser.add_subparsers(dest='action', required=True)
+    for action in ('submit', 'status', 'fetch'):
+        part = actions.add_parser(action)
+        if action == 'submit':
+            part.add_argument('device', choices=TYPES)
+        part.add_argument('tag')
+    split = argv.index('--') if '--' in argv else len(argv)
+    args = parser.parse_args(argv[:split])
+    command = argv[split + 1:]
+    check(split == len(argv) or (args.action == 'submit' and command), 'expected submit ... -- CMD')
+    check(re.fullmatch(r'[a-z0-9][a-z0-9-]{0,47}', args.tag), 'invalid tag')
+    host = os.environ.get('PT_SLURM_HOST', '')
+    check(re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_.-]*', host), 'set PT_SLURM_HOST privately')
+    directory = Path.home() / ROOT / args.tag
+    if args.action == 'submit':
+        script = submit(args, command)
+        directory.mkdir(parents=True)
+        (directory / 'submission').write_text(script)
+    else:
+        job = (directory / 'id').read_text().strip()
+        script = status(args.tag, job)
+    with (directory / 'transfer.log').open('a') as log:
+        result = subprocess.run([*SSH, '--', host, 'bash', '-s'], input=script, text=True,
+                                stdout=subprocess.PIPE, stderr=log, check=True).stdout.strip()
+        if args.action == 'submit':
+            check(re.fullmatch('[1-9][0-9]*', result), 'invalid sbatch reply; inspect private submission')
+            (directory / 'id').write_text(result + '\n')
+            print('pt-' + args.tag, 'submitted', result)
+            return 0
+        check(re.fullmatch('exit [0-9]+|[A-Z_]+', result), 'missing job state; inspect private logs')
+        print('pt-' + args.tag, job, result)
+        if args.action == 'status':
+            return 0
+        check(result.startswith('exit '), 'job has not finished')
+        target = directory / 'out'
+        subprocess.run(['rsync', '-a', '-e', shlex.join(SSH), '--', f'{host}:{ROOT / args.tag}/',
+                        str(target) + '/'], check=True, stdout=log, stderr=log)
+        check(all((target / name).read_text().strip() == job for name in ('id', 'started')) and
+              result == 'exit ' + (target / 'result').read_text().strip(), 'wrong job receipt')
+        return int(result.split()[1])
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except ValueError as error:
+        sys.exit(f'ptslurm: {error}')
+    except (OSError, subprocess.SubprocessError) as error:
+        sys.exit(f'ptslurm: {type(error).__name__}; inspect private job directory (never reuse a tag)')

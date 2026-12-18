@@ -1,0 +1,66 @@
+"""Usage: python3 -m pytest -q orchestration/tests/test_slurm.py (offline)."""
+
+import argparse
+from pathlib import Path
+import runpy
+import subprocess
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = runpy.run_path(str(ROOT / 'bin/ptslurm'))
+WORKER = runpy.run_path(str(ROOT / 'slurm_worker.py'))
+
+
+def test_submission(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    args = argparse.Namespace(tag='smoke-rdna', device='gfx1201')
+    script = CLI['submit'](args, ['echo', '$(exit 12)', 'a b', 'one; two'])
+    mock = '''sbatch() { printf '%s\\n' "$@" >args; echo '812;extra'; }\n'''
+    job = subprocess.check_output(['bash', '-s'], input=mock + script, text=True).strip()
+    folder = CLI['ROOT'] / args.tag
+    assert job == '812' and (folder / 'id').read_text().strip() == job
+    argv = (folder / 'args').read_text().splitlines()
+    assert {'--no-requeue', '--nodes=1', '--exclusive', '--time=00:10:00', '--job-name=pt-smoke-rdna',
+            '--gres=gpu:gfx1201:1'} <= set(argv)
+    assert argv[-4:] == ['echo', '$(exit 12)', 'a b', 'one; two']
+    subprocess.run(['bash', '-n', folder / 'batch.sh'], check=True)
+    assert subprocess.run(['bash', '-s'], input=mock + script, text=True).returncode != 0
+    (folder / 'started').write_text(job)
+    (folder / 'result').write_text('4')
+    assert subprocess.check_output(['bash', '-s'], input=CLI['status'](args.tag, job), text=True) == 'exit 4\n'
+    assert subprocess.run(['bash', '-s'], input=CLI['status'](args.tag, '811'), text=True).returncode != 0
+
+
+def test_refusals(monkeypatch):
+    for args in (['submit', 'mi300x', '../other'], ['status', 'x', '--', 'true']):
+        with pytest.raises(ValueError):
+            CLI['main'](args)
+    monkeypatch.setenv('PT_SLURM_GPUS', '0')
+    with pytest.raises(ValueError):
+        CLI['options']('gfx1201', 'test')
+    monkeypatch.delenv('SLURM_JOB_ID', raising=False)
+    with pytest.raises(SystemExit, match='allocation'):
+        WORKER['main']('mi300x', 'test')
+
+
+def test_idle():
+    use = 'GPU[0] : GPU use (%): 0\n'
+    empty = 'No KFD PIDs currently running'
+    assert WORKER['idle'](use, empty)
+    for loads, pids in [(use, ''), (use, 'PID 5 is using 1 DRM device(s): 0'), ('', empty),
+                        (use * 2, empty), (use + 'GPU[1] : GPU use (%): 1', empty)]:
+        assert not WORKER['idle'](loads, pids)
+
+
+def test_independent_device_views():
+    info = 'Agent 1\n Name: CPU\nAgent 2\n Name: gfx942\n Marketing Name: AMD Instinct MI300X\n Compute Unit: 304\n'
+    smi = '''GPU[3] : Card SKU: 123
+GPU[3] : Max Graphics Package Power (W): 750.0
+GPU[3] : sclk clock level: 0 (800Mhz)
+GPU[3] : mclk clock level: 1 (1300MHz)'''
+    agents, cards = WORKER['devices'](info, smi, 'GPU[3] : Compute Partition: SPX')
+    assert agents == [dict(arch='gfx942', product='AMD Instinct MI300X', cu=304, max_mhz=None)]
+    assert cards == {'3': dict(sku='123', power_cap_w=750, compute_mode='SPX', sclk_mhz=800, mclk_mhz=1300)}
+    assert WORKER['devices']('', 'GPU[1] : read failed', '')[1]['1']['power_cap_w'] is None
