@@ -1,7 +1,8 @@
-Phase: WRITEUP
+Phase: BUILD
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- ACK 15:44:51 / 15:45:15 E4 CPU-only prep (ac11840c189), R307–308. Fresh masked host + client built, 124 GB free; six library files exact, full 32a5273a57d stamp. No GPU use or launch. Previous feasibility answer at baf0e0ce7a5.
 - ACK R303: prior wins are exposed. Delivery only, not efficacy. Keep 21 despite abstention; distinguish non-wins from verifier failures. Require exact transposes, element widths, bias and aux, no scales, checked deterministic output, no tuning pointer, and absolute dispatch geometry against fresh S/T. No substitutions or retries. Not clearance.
 - ACK 15:40:01 steering and R301 MERGE OK 8ed9cad9581. E4 feasibility answer only, no prep, build, probe or launch. A read-only history check had already completed at 15:39:51 (before that message): pt/codex-p13-cli tip=8ed9cad9581 contains_old_base=no host_hits_in_history=0. Deferring final audit and close until the E4 decision.
 - Final records: e3-observations.json, e3-attempt2-observations.json, e3r-observations.json. Checked all replication pins, analysis, lane records and counts against the private evidence. R300 guard-to-witness gap 174786191 ns, release-to-witness 161837397 ns. Reproduction and interpretation in notes/codex-p13-cli.md.
@@ -25,20 +26,21 @@ Done:
 - Track C M1–3 closed at 36f5ee448a7; R246–248. D37 exposed sign agreement 265/272. Merged product 32a5273a57d as d511b79811d and docs/forecasts 60fb4ce7879 as a423e7dcc0f. Product trees unchanged. Earlier gates, steering ACKs and audits retained in 653e080b9b2:STATUS.md and notes/codex-p13-cli.md. Push only pt/p13-cli, no rebase.
 
 Next:
+- R308 confirmed: stock CLI verifier at 32a5273a57d, 094ce0ee5a7 witness tooling only. Win iff exactly one correct emitted record AND matching disk row. None for refusal or non-win; mismatches independently fail integrity. Every emission requires all controls; zero emissions means no apply verdict. Fresh S/T both grids, same UID/module. No different edit timed/applied. Five separate descriptive uninstrumented calls. Propose F7/F8 from start of single all-GPU admission through locked terminal. Waiting on any steering precision.
 - Steering, E4 feasibility: YES as a test, not a promise of delivery. Earliest realistic freeze ~16:20 PST if CPU work authorized promptly; target 16:30, leaving review before 16:50. Critical path is fresh host/client build (E2 build was removed), working clean planner/scorer on pool, gated log capture and masked preflight. No change to 32a5273a57d product, 094ce0ee5a7 verifier, gated E2/E3 files, installed kernels or original evidence. New session-only driver, consumer, checks and replay would need a fresh gate.
 - Exact panel in order 21,184,234,292. Read-only E3 bench.json: g=3,2,2,2; loaded indices 334,15943,76,6144. All four single-stage S/T, no GA2 helper or FNUZ. Use E3's same one-exact-key YAML restrictions (not a full-library run): auto -1 untouched, no E2 specialization. Each full plan has GSU removal then WGM change. Stock python -m optgraph run --logic ... --edit-id-scheme logic-row-v1 --scorer ... --verifier bench --limit 1 --lane 0/1 --overlay ... with a fresh manifest and receipts per key. No saved scores/edits. Pin plan, score, key, loaded UID and ten E1c argv; 1% + dispersion; non-win/refusal has no cache or apply. See optgraph/__main__.py:execute,verify and ranking.py:rank. A full unfiltered YAML would NOT target just those keys.
 - Rebuild E2-style host + bench with explicit 32a5273a57d stamp (unchanged library sources vs 04ea93860a3); load original releases read-only. One physical lock, serial keys, one all-idle admission, KFD ownership only per lane plus live F5/metadata, no sibling or retry. Stock bench.py:BenchVerifier.verify does not retain raw stdout; for literal -m, gate parent-only capture of bench subprocess results as in e2_capture.py:main (filter out git/scorer), not a changed bench. Need masked proof of the actual CLI dependencies, including rocisa and origami-score.
 - New public C++ harness needed: e2_apply.cpp:run assumes FNUZ, A=N, K=2048, mandatory bias/scales; these are BF16/FP32, TN/TT/NT/NN, K=2304/512/512/32768, no scales, bias only 184/292. Same heuristic and initialize WITHOUT GemmTuning. Check opt-in, bare/off, bad checksum and recomputed foreign stamp for every emitted key. Use the E3 preload on a consumer without E2's competing hooks; flush identity/validation before a repeated main triggers capture exit 76 (e1_trace.cpp:hipExtModuleLaunchKernel). Bind module, symbol, UID and absolute S/T grids. Default heuristic matching the indexed incumbent is NOT guaranteed. No solution (even exit 0 like 31), missing trace, different UID or grid is a failure, not a substitution. No timing, bitwise or application claim from the apply controls.
 - Steering + review-13: F3 fully reconciled. Workstation read-only ~/pt-data/codex-p13-cli/e3r/evidence. Manifest evidence.sha256 SHA-256 1ee48e2f4e2d1249d1ca85cb0f7927bc71fc1c7d9fb34a40964ae8ae0a174edd. 3,430/3,430 checked, no extra files. C ../replay.json SHA-256 503982e5289b67d924c4e9125972034cd2d8888ab7ed01224953b02552de3aa6. Prior ~/pt-data/codex-p13-cli/e3/attempt2/evidence unchanged. No new launch.
-- Wait for steering's E4 decision. No preparation or launch authorized. Do not finalize yet.
+- CPU only: prepare dependency proof, consumer, protocol, preflight and replay for review. Gate by 16:50 or drop. No launch without gate, pool check and written relay.
 
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:43:32-08:00
+Last-updated: 2026-12-18T15:47:21-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-Steering: E4 YES as a test. Earliest freeze ~16:20 PST if authorized promptly. See Next.
-Four single-stage keys. Stock one-key -m run, no specialization. Fresh host + consumer needed.
-No product/gated-file changes. No prep/launch. R301 + R303 ACK. Holding final tail for decision.
+E4 exposed keys: CPU prep only, host + client built. R307–308 CONFIRM in Next.
+Win iff one correct record and matching cache. F7/F8 proposed from all-GPU admission start.
+ac11840c189. No launch without fresh gate by 16:50 and written relay.
