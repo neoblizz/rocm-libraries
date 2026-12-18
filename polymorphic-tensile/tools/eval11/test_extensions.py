@@ -24,6 +24,15 @@ def test_file_first_and_no_reuse_in_direction_fill():
     registry.crosscheck({field: set() for field in registry.IDENTITY}, chosen)
 
 
+def test_blind_halves_cover_every_registered_job_without_reordering_or_editing_commands():
+    jobs = {str(number): {'command': str(number)} for number in range(1999, -1, -1)}
+    first, second = [blind.half(jobs, part) for part in (0, 1)]
+    assert len(first) == len(second) == 1000 and first.keys().isdisjoint(second)
+    assert first | second == jobs and list(first) == sorted(jobs)[::2]
+    with pytest.raises(ValueError, match='gate chunk'):
+        blind.half(jobs, 2)
+
+
 def test_proof_exposure_propagates_across_release_boundaries():
     exposed = specimen(1, 'file', 'small')
     blocked = {field: set() for field in registry.FIELDS}

@@ -61,14 +61,51 @@ def stage(group, folder):
     print('blind snapshot', pin, signature)
 
 
-def run(group, folder, locked):
+def half(jobs, part):
+    require(part in (0, 1), 'unknown gate chunk')
+    return {case: jobs[case] for case in sorted(jobs)[part::2]}
+
+
+def run(group, folder, locked, part=None):
     require(not HOLD.exists(), 'pool reserved for an exclusive suite')
     config, signature = checked(group)
+    require(part is None or group == 'L8' and folder.name == f'part{part}', 'wrong chunked gate')
     runtime = worker.runtime(config['build'], binary(group))
     if locked:
-        gate.run_shard(folder, group, GPUS, config['jobs'], *runtime)
+        tasks = config['jobs'] if part is None else half(config['jobs'], part)
+        gate.run_shard(folder, group, GPUS, tasks, *runtime)
     else:
-        gate.run_blind(folder, signature, GPUS, ['-m', 'eval11.blind', 'locked', group, folder])
+        extra = [] if part is None else ['--part', str(part)]
+        gate.run_blind(folder, signature, GPUS, ['-m', 'eval11.blind', 'locked', group, folder, *extra])
+
+
+def segmented(folder, jobs):
+    from graph_origami.evidence import verified
+    from perfwave9.trace import metadata
+
+    tasks = gate.read(jobs)['jobs']
+    require({entry.name for entry in folder.iterdir()} == {'part0', 'part1'}, 'missing or extra gate chunk')
+    rows, batches, runs, devices = {}, {}, [], set()
+    for part in (0, 1):
+        chunk = folder / f'part{part}'
+        run = gate.read(chunk / 'run.json')
+        require(not (chunk / 'abort').exists() and all((chunk / f'ready{gpu}').is_file() for gpu in GPUS)
+                and run['codes'] == [0, 0] and run['jobs_sha256'] == digest(jobs), 'failed chunk admission')
+        verified(jobs, run['commit'])
+        metadata([run['before'], run['after']])
+        result, counts = gate.transcripts(chunk, half(tasks, part), gpus=GPUS)
+        for gpu in GPUS:
+            require(gate.read(chunk / f'exit{gpu}.json') == dict(gpu=gpu, batches=counts[gpu], kfd_idle=True),
+                    'missing chunk exit')
+        require(not result['replicates'] and rows.keys().isdisjoint(result['rows']), 'reused gate case')
+        rows.update(result['rows'])
+        batches.update({f'part{part}/{name}': item for name, item in result['batches'].items()})
+        runs.append(run)
+        devices.add(result['device'])
+    require(len(devices) == 1 and runs[0]['commit'] == runs[1]['commit'] and rows.keys() == tasks.keys(),
+            'incomplete or mixed gate chunks')
+    return dict(run=dict(runs[0], after=runs[1]['after'], chunks=runs), device=devices.pop(), rows=rows,
+                batches=batches, replicates={})
 
 
 def audit(group, folder, write):
@@ -77,7 +114,8 @@ def audit(group, folder, write):
     from perfwave9.panel import compact, save
 
     jobs = path(group, 'jobs.json')
-    result = gate.audit_blind(folder, digest(jobs), GPUS, jobs)
+    result = (segmented(folder, jobs) if group == 'L8' and (folder / 'part0').exists()
+              else gate.audit_blind(folder, digest(jobs), GPUS, jobs))
     result['schema'] = 'eval11/blind/1'
     pin = result['run']['commit']
     result['snapshot'] = {str(file.relative_to(ROOT)): sha(verified(file, pin) if file.parent == OUT else
@@ -93,6 +131,7 @@ if __name__ == '__main__':
     parser.add_argument('step', choices=['stage', 'run', 'locked', 'audit'])
     parser.add_argument('group')
     parser.add_argument('folder', type=Path)
+    parser.add_argument('--part', type=int, choices=(0, 1))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     os.environ['PATH'] = '/opt/rocm/bin:' + os.environ['PATH']
@@ -101,4 +140,4 @@ if __name__ == '__main__':
     elif args.step == 'audit':
         audit(args.group, args.folder, args.write)
     else:
-        run(args.group, args.folder.resolve(), args.step == 'locked')
+        run(args.group, args.folder.resolve(), args.step == 'locked', args.part)

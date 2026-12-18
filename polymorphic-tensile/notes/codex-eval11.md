@@ -1563,3 +1563,20 @@ inconclusive. Do not analyze a prefix or replicate GF on that basis.
 had an END. The 560 s cutoff may bind. If so, retain every partial
 artifact and repeat the complete **untimed** gate as independent
 bounded chunks with the exact same inputs, not a shorter test.
+
+## E48. L8 blind cutoff and bounded admission [untimed]
+
+`graph/eval11/l8-cutoff.json` records exit 124 at 560 s. Preserved
+the private directory. Replayed all 100 completed batches: 1,600
+registered cases on the intended workers, 0 slots. No full exit
+or closing metadata, **not admitted**. Do not time or price on this.
+
+`tools/eval11/transfer.sh launch blind L8 2` at this push, same fetch
+and E43 audit on `l8-blind2`. `tools/eval11/blind.py:half,run,segmented`:
+even/odd offsets in sorted ID order, two 1,000-case windows, separate
+4–5 locks, device checks and metadata, each ≤560 seconds. Original
+16-case limit, jobs, commands, oracle and full 2,000 denominator.
+No joining with the interrupted attempt. E9 timing **not** split.
+17 masked tests of gates, jobs, sampler and reservation, Ruff clean.
+**To fillers:** please leave 4–5 available for these two bounded
+chunks, then drain during the E9 timing window once announced. S13.

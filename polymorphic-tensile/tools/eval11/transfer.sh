@@ -48,8 +48,24 @@ umask 077
 cd "$HOME/pt-data/codex-eval11/$3-stage/polymorphic-tensile"
 setsid -f bash -c '
     data="$HOME/pt-data/codex-eval11"
-    PYTHONPATH=tools timeout -k 15s 560s python3 -B -m eval11.blind run "$2" "$data/$3"
-    echo "$?" >"$data/$3.exit"
+    export PYTHONPATH=tools
+    status=0
+    if [[ $2 == L8 ]]; then
+        mkdir "$data/$3" || exit 1
+        for part in 0 1; do
+            if [[ $part == 1 ]]; then
+                sleep 3
+                until [[ ! -e $HOME/pt-locks/pool/HOLD && $(orchestration/ptpool.sh gpus | grep -Ecx "4|5") == 2 ]]; do
+                    (( SECONDS < 900 )) || { status=75; break; }
+                    sleep 5
+                done
+            fi
+            timeout -k 15s 560s python3 -B -m eval11.blind run "$2" "$data/$3/part$part" --part "$part" || { status=$?; break; }
+        done
+    else
+        timeout -k 15s 560s python3 -B -m eval11.blind run "$2" "$data/$3" || status=$?
+    fi
+    echo "$status" >"$data/$3.exit"
 ' worker "$1" "$2" "$3" >"../../$3.log" 2>&1 </dev/null
 REMOTE
 echo "detached controller: $tag"
