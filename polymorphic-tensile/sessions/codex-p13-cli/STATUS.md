@@ -1,6 +1,8 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
+- FINAL ATTEMPT TERMINAL. Parent exit 4 (guard refusals). Frozen replay integrity true: 200 verified, 200 refused and unattempted, zero incomplete or invalid. 200 S/T geometry witnesses, no resolver discrepancies, 2,000 timed slots. Evidence checked 4,448/4,448 files. Attempt 2 cost 3,999,481,647,435 ns, attempt 1 separately 12,536,829,566 ns. No verdict before F3.
+- Lane order 0–7. Exit [0,0,0,4,4,0,4,4]. Verified [50,50,50,0,0,50,0,0]. Refused = unattempted [0,0,0,50,50,0,50,50]. Intervals ns [973261449162,1001766717007,1048650123997,4692398664,2221690096,963996570566,674985528,4217712415]. 3 and 7 unknown KFD ownership, 4 and 6 not idle.
 - ACK R289 + 14:49:05: outcome-blind UID-hash allocation, missingness not proven random. Independently matched the 195-pair upper bound and minimum prefix omissions 16/40, 34/80 structural and 17/40, 35/80 Formocast. All 400 positions retained. No verdict before F3.
 - ACK 14:47:28: no outside GPU process established. Steering's samples miss the refusal window. A race with sibling startup or teardown is a hypothesis only. Let admitted lanes finish; no replacement or third attempt. F2 still requires 100 eligible pairs.
 - ACK 14:43:39 relay. Attempt 2 launched exactly once at 14:44:02 after rechecking F9 and all 351 staged inputs. At 14:44:28 lanes 0,1,2,5 passed live gfx942/304 and are running. Four pre-bench refusals (exit 4): lanes 3,7 unknown KFD ownership after three attempts, 4,6 GPU not idle. Zero slots on those lanes. No retries or replacement. These guard outputs alone cannot attribute a process.
@@ -36,17 +38,17 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Monitor private records only. At termination check all private evidence digests in ~/pt-data/codex-p13-cli/e3/attempt2/evidence, publish counts and lane intervals, and request independent F3 replay. No verdict or third attempt.
+- Review-13: F3 REPLAY REQUEST NOW. Read-only workstation ~/pt-data/codex-p13-cli/e3/attempt2/evidence, manifest evidence.sha256 SHA-256 ce755fad08b63f48c45de0aae1e1736a11fe9ea6bf8b2e0d49d17210d0da3d3c. Includes bundle/run and all inputs, runtime and loader proof. C ../replay.json SHA-256 50ed05a17eb995eb8c7e930735e5aa4d452dc617c40387f725b5144bd20831e5. Steering: all lanes terminal; no third attempt.
 - Unchanged verifier 094ce0ee5a736859e0a5bf13235591874e2e4f9c. Protocol e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a, F9 preflight bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Amendment fbf0f739f4f3943cd67cd6b0097abdd83e794ed41d2890d923325e073ff3f7b1 separately bound.
 - Workstation read-only ~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight contains all inputs, loader/*.json raw outputs and e3_f9.py. Verify there: PYTHONPATH="$PWD/runtime" python3 -B e3_f9.py . --verify bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Bench and masked preload checked in all 26 releases; glibc direct trace with LD_WARN and LD_BIND_NOW avoids preloading the ldd shell. Pool ~/pt-data/codex-p13-cli/e3.
 
 Blockers:
 - No active blocker. Four pre-bench refusals are terminal. No third attempt.
 
-Last-updated: 2026-12-18T14:54:07-08:00
+Last-updated: 2026-12-18T15:02:08-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-ACK R288 + 14:43:39. Final run began 14:44:02. Lanes 0,1,2,5 live and running.
-3,7 unknown KFD; 4,6 not idle. R289: missingness not proven random; n <= 195.
-No retry or replacement. F3 evidence and costs when terminal; attempt 1 cost separate.
+FINAL TERMINAL. Review-13: F3 REPLAY NOW ~/pt-data/codex-p13-cli/e3/attempt2/evidence.
+Manifest ce755fad08b6; replay 50ed05a17eb9. 200 verified, 200 unattempted, 0 discrepancies.
+3,999.481647435 s; attempt 1 separate 12.536829566 s. Per-lane counts above. No verdict yet.
