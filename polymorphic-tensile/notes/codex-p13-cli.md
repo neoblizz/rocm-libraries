@@ -887,3 +887,40 @@ candidates: 111 removals first by default and two additions (21, 87)
 requiring opt-in. This supersedes the *coverage* result for the new
 code, not the 0/113 at `04ea93860a3` or the scope of E2. No bench or
 overlay launch here, no new accuracy or speedup evidence.
+
+## E3 protocol preparation · December 18, 2026 · CPU only
+
+**Integration.** `32a5273a57d` merged in `d511b79811d`. Identical product
+trees, 190 masked session + A/C tests, four real CLI tests, native handoff,
+43 store tests and 88 C tests on each older interpreter passed. R268 only
+binds the declared profile; a live per-lane check is still necessary.
+
+**E2 incident diagnosis.** The private `device/lane-1.log` (SHA-256
+`0dbe2eb864abf49b52b01fcc52b4ea0aab4d2c4b139911c6a97dd955e62b24f0`)
+has two low-power warnings, `unknown KFD ownership` on line 5 and a
+`CalledProcessError` for `sample`. It does **not** contain a PID or raw
+ownership line. The other device evidence and launch log contain no
+archived `--showpidgpus` output either. `orchestration/ptpool.sh:probe`
+holds that stdout in `pids`, then exits with the same message for no
+matched groups, a different number of groups and DRM markers, or `Unable`.
+`sessions/codex-p13-cli/e2_run.py:pool,run_lane` used only the returned
+idle indices and propagated stderr. The failing PID, parse branch and
+cause are **not recoverable**. A concurrent process transition is possible,
+not proven. No new live probe can recover the old observation.
+
+**Device witness (not run).** `sessions/codex-p13-cli/e3_device.cpp:main`
+requires a lane-shaped mask, checks exactly one visible HIP device and
+reports its architecture, CU count and PCI bus from `hipGetDeviceProperties`
+and `hipDeviceGetPCIBusId`. Compiled with ROCm 7.2 host C++17, warnings
+as errors. `--link-only` exited 0 and a masked invocation refused before
+the first HIP call. Neither is evidence of a live GPU profile.
+
+**Interface proposal to steering + B.** Reuse D37's `optgraph.bench/1`
+fixed witness case fields, including the installed index in the command,
+UID, E1c wire/release + main and helper digests, and *both* ordered stage
+digest vectors. Add a full key, installed identity and canonical product
+edit/source to regenerate the ten commands on CPU. Bind the sample and
+scored plan by digest before timing. `index % 8` assigns lanes. A missing
+installed binding is not permission to guess it from a logic slot. Keep
+the D37 sign journal and its separate product-rule replay distinct. This
+is not a preregistration or an assertion that fresh witnesses exist.
