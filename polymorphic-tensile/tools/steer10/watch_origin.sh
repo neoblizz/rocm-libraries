@@ -4,6 +4,7 @@
 # per new tip (workstation time, branch, short hash, committer time, subject), plus a line when this session's
 # untracked ORCHESTRATOR.md changes. Writes nothing to git. With PT_OBSERVED=FILE, also appends
 # local_epoch<TAB>branch<TAB>tip for every observed tip (input for tools/steer10/freeze_check.py --observed).
+# With PT_HEARTBEAT_S=N, prints a heartbeat line every N seconds.
 set -uo pipefail
 end=$1; period=${2:-60}; shift 2 || true
 branches=("$@"); [ ${#branches[@]} -gt 0 ] || branches=(codex-ga3-10 codex-eval10 codex-gfx1201-10 codex-review-11)
@@ -11,6 +12,7 @@ here=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 orch="$here/polymorphic-tensile/sessions/claude-steer-10/ORCHESTRATOR.md"
 declare -A last
 osum=""
+hb=${PT_HEARTBEAT_S:-0}; nexthb=$(( $(date +%s) + hb ))
 while (( $(date +%s) < end )); do
   for b in "${branches[@]}"; do
     git -C "$here" fetch -q origin "pt/$b" 2>/dev/null || continue
@@ -22,5 +24,8 @@ while (( $(date +%s) < end )); do
     fi
   done
   if [ -f "$orch" ]; then s=$(md5sum "$orch" | cut -c1-8); [ "$s" != "$osum" ] && echo "$(date +%H:%M:%S) ORCHESTRATOR.md changed ($s)"; osum=$s; fi
+  if (( hb > 0 && $(date +%s) >= nexthb )); then
+    echo "$(date +%H:%M:%S) heartbeat"; nexthb=$(( $(date +%s) + hb ))
+  fi
   sleep "$period"
 done
