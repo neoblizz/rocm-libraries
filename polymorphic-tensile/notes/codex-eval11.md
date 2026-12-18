@@ -527,3 +527,24 @@ All 310 rows bound to the E6 stream and E13 map. E9 `--issue` at
 methods. No other forecast or replacement. E3 primaries and E9 P7
 procedure fixed. The masked smoke gate at E13 reports 34 suites and
 952 checks. Per S6 aim for one HOLD if L3 is ready by 21:15:44.
+
+## E15. L3 registration [before any timing]
+
+X1 census + proof closure at `dcde717abdf`, published **20:54:50 PST**.
+`graph/cover11/x1-exclusions.json:totals,keys` binds 116 exposed bodies,
+116 symbols, 208 UIDs and six problems. Re-closed jointly with A and
+E3 by E8's command at `388d1e084a0`. `graph/eval11/l3-screen.json`:
+23,006,415 ExactLogic keys; 2,000 unique bodies drawn from **79/79**
+files, **20/20** operand/output triples, 1,593/1,683 eligible file ×
+area × size cells. UID, symbol, body and problem hits: **0/0/0/0**.
+No replacement. GA2 and GA3 each have 500 additions and 500 removals;
+50 same-GPU repetitions per cell. All four cells are predeclared.
+
+Plan `graph/eval11/l3-plan.json` SHA-256
+`21fd77d84edec3bfe9badce363fb77949381e2bc079d373e55aaf56de5b1fec6`,
+stream `l3-packets.tsv` SHA-256
+`eac15630cd126cd5ec414b712893d4445bd14a5c90e4ac9c1f3a5844b1b67d7c`.
+**P7 opens for both builders.** E8 primary Fp − zero on GA3; E8/E10
+secondaries include Fp-reuse − F0, D6 on GA2 additions, and PA unchanged
+from E14 on the 1,000 additions. Both forecasts due within 45 minutes
+of this push. E9–E13 apply. A receipt already pushed at `e2d23fb2451`.
