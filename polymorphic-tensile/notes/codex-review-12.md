@@ -613,3 +613,28 @@ budget gives 43 multi-start matches from 129 keys and 266 single-start
 matches from 997. Multi fails 96 even before support and control losses.
 Do not pool starts or count keys as bodies. Only single is provisionally
 viable. Require W1, exposed controls, GF reclosure and separate P7.
+
+## R37 — GF interruption was untimed
+
+`d5665843e91:graph/eval11/gf-{gate,interruption}.json` matched the
+59816f18632 command hashes. Compared the 12 unsealed checks to records
+217–228: only `start_ns,end_ns` differ, including identical raw hashes.
+All 229 STU receipts have no slots, no failed checks, S=U fingerprints
+and exact-pattern S=T. 2,748 gates in 20 sealed chunks, median 11.82 s,
+maximum 13.76 s. `tools/eval11/local_run.py:locked,dispatch` checks lock
+and stop marker. Accept the gate retry, not a precedent for retrying a
+timed chunk. S13 acknowledged: extend review to xcov, tcov, attr and
+burst and enforce individual D19 windows. R33/R35 accepted by steering.
+
+## R38 — L7 addition-only registration and BF16 pricing
+
+Extended R27's release walk through `c9ac5a9fdf8:graph/cover11/x2ga-plan.json`
+and `ce86141e3d6:graph/eval11/l7-plan.json`. All 384 GA2 1→2 rows
+clear all four identity dimensions after closure over 133 controls
+and A/L3–6. Seed 11017 distinct from GF's 11007. Primary F2+GA3 − Fp,
+not a test of large/batch GA2 supply. `tools/review11_packets.py
+a8bcd3a53bf L7 l7-blind1` verified 1,152 images, 39 repeats, 24 raw
+batches, 3,072 two-output checks. `tools/review11_prices.py ce86141e3d6
+L7 f38d63da96c graph/cover11/held-l7.json` matched 384 complete vectors
+(6b464d5b3f93). `tools/cover11/gradient.py:project,prices` preserves
+BF16 pressure and native post on the different helper, then adds refill.
