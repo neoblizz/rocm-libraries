@@ -1,0 +1,290 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -61,13 +61,21 @@
+             throw std::runtime_error("wrong symbol");
+         using Data = rocisa::DataType;
+         const auto& abi = solution->problemType;
+-        const auto left = format(dtype.substr(0, 3));
+-        const auto right = format(dtype.substr(4));
++        const size_t sep = dtype.find('+');
++        if(sep == std::string::npos || dtype.size() != sep + 4)
++            throw std::runtime_error("bad swizzle ABI");
++        const auto left = format(dtype.substr(0, sep));
++        const auto right = left;
+         const auto output = format(dest);
+-        const bool cd = dest == "fp8" || dest == "bf8";
+-        if(dtype.at(3) != '+' || left != abi.aType || right != abi.bType || output != abi.cType
+-           || output != abi.dType || abi.useScaleAB != "Vector" || abi.useScaleCD || cd)
+-            throw std::runtime_error("wrong serialized vector ABI");
++        const auto side = dtype[sep + 1];
++        const char scale = dtype[sep + 2];
++        if(layout != "TN" || batch != 1 || left != abi.aType || right != abi.bType || output != abi.cType
++           || output != abi.dType || abi.useScaleCD || abi.swizzleTensorA != (side == 'A')
++           || abi.swizzleTensorB != (side == 'B') || abi.swizzleTensorA == abi.swizzleTensorB
++           || abi.useBias != dtype[sep + 3] - '0'
++           || !(scale == 'S' && abi.useScaleAB == "Scalar" || scale == 'V' && abi.useScaleAB == "Vector"
++                || scale == 'N' && abi.useScaleAB.empty()))
++            throw std::runtime_error("wrong serialized swizzle ABI");
+         bool transA = layout[0] == 'T', transB = layout[1] == 'T';
+         auto problem = Problem::GEMM_Strides(transA, transB, left, right, output, output, rows, cols, depth, batch,
+                                              transA ? depth : rows, rows * depth, transB ? cols : depth,
+@@ -77,32 +85,31 @@
+         problem.setAlphaType(Data::Float);
+         problem.setBetaType(Data::Float);
+         problem.setHighPrecisionAccumulate(true);
+-        problem.setUseScaleAB(abi.useScaleAB);
+-        problem.setUseScaleCD(cd);
+-        problem.setScaleA(Data::Float, rows);
+-        problem.setScaleB(Data::Float, cols);
+-        if(cd)
++        problem.setSwizzleTensorA(abi.swizzleTensorA);
++        problem.setSwizzleTensorB(abi.swizzleTensorB);
++        if(scale != 'N')
+         {
+-            problem.setScaleC(Data::Float);
+-            problem.setScaleD(Data::Float);
++            problem.setUseScaleAB(abi.useScaleAB);
++            problem.setScaleA(Data::Float, scale == 'V' ? rows : 1);
++            problem.setScaleB(Data::Float, scale == 'V' ? cols : 1);
+         }
+         problem.setWorkspaceSize(256ULL << 20);
+-        problem.setUseBias(1);
+-        problem.setBias(Data::Float, rows, 0);
++        problem.setUseBias(abi.useBias);
++        if(abi.useBias)
++            problem.setBias(Data::Float, rows, 0);
+         ContractionInputs inputs{};
+         inputs.alpha = 1.0f;
+         inputs.a = reinterpret_cast<void*>(1);
+         inputs.b = reinterpret_cast<void*>(2);
+         inputs.c = inputs.d = reinterpret_cast<void*>(3);
+         inputs.ws = reinterpret_cast<void*>(4);
+-        inputs.bias = reinterpret_cast<void*>(5);
++        if(abi.useBias)
++            inputs.bias = reinterpret_cast<void*>(5);
+         inputs.Synchronizer = reinterpret_cast<void*>(6);
+-        inputs.scaleA = reinterpret_cast<void*>(7);
+-        inputs.scaleB = reinterpret_cast<void*>(8);
+-        if(cd)
++        if(scale != 'N')
+         {
+-            inputs.scaleC = reinterpret_cast<void*>(9);
+-            inputs.scaleD = reinterpret_cast<void*>(10);
++            inputs.scaleA = reinterpret_cast<void*>(7);
++            inputs.scaleB = reinterpret_cast<void*>(8);
+         }
+         inputs.beta = 0.0f;
+         inputs.activationArgs = {0.0f, 0.0f};
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -131,7 +131,7 @@
+ }
+
+ __global__ void generate(void* target, Format type, bool first, bool contiguous, unsigned extent,
+-                         unsigned depth, unsigned batch, unsigned exactCount, Pattern pattern)
++                         unsigned depth, unsigned batch, unsigned exactCount, Pattern pattern, bool swizzled)
+ {
+     const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
+     if(pos >= extent * depth * batch)
+@@ -152,7 +152,14 @@
+     else
+         value = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U)
+                            ^ (instance * 0x9e3779b9U), type);
+-    static_cast<uint8_t*>(target)[pos] = value;
++    const unsigned lanes = narrow(type) ? 16 : 8;
++    const unsigned packed = ((tile / 16 * (depth / lanes) + inner / lanes) * 16 + tile % 16) * lanes
++                            + inner % lanes;
++    const unsigned address = swizzled ? packed : pos;
++    if(narrow(type))
++        static_cast<uint8_t*>(target)[address] = value;
++    else
++        static_cast<uint16_t*>(target)[address] = value;
+ }
+
+ __device__ static unsigned bitsAt(const void* data, Format type, unsigned pos)
+@@ -162,7 +169,8 @@
+ }
+
+ __global__ void compare(const void* data, const void* previous, unsigned* status, Format type,
+-                        unsigned rows, unsigned cols, unsigned batch, unsigned exactCount, Pattern pattern)
++                        unsigned rows, unsigned cols, unsigned batch, unsigned exactCount, Pattern pattern,
++                        char scaling)
+ {
+     const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
+     if(pos >= rows * cols * batch)
+@@ -173,7 +181,8 @@
+     const auto value = bitsAt(data, type, pos);
+     const unsigned exponent = type == FLOAT ? 0x7f800000u : type == BFLOAT ? 0x7f80u : 0x7c00u;
+     const auto product = (1 + (row + instance) % 7) * (1 + (col + instance / 7) % 5);
+-    const float scale = outerScale(true, row, pattern) * outerScale(false, col, pattern);
++    const float scale = scaling == 'N' ? 1.f : scaling == 'S' ? 2.f
++                        : outerScale(true, row, pattern) * outerScale(false, col, pattern);
+     const auto expected = pattern == EXACT ? encode(product * exactCount * scale / 8192.f, type)
+                          : pattern == GENERAL ? value : bitsAt(data, type, base + (pattern == ROWS ? col * rows : row));
+     if(narrow(type) ? value == 0x80u : (value & exponent) == exponent)
+@@ -210,22 +219,29 @@
+     unsigned rows, cols, depth, batch;
+     bool transA, transB;
+     Format inputType, rightType, outputType;
++    char side, scaling;
+     Buffer left, right, output, workspace, bias, previous, status;
+-    Buffer scaleA, scaleB, scaleC, scaleD;
++    Buffer scaleA, scaleB;
+     hipStream_t stream{};
+
+     Problem(unsigned height, unsigned width, unsigned inner, unsigned count, const std::string& layout, Format inType,
+-            Format secondType, Format outType, size_t bytes)
++            Format outType, size_t bytes, const std::string& mode)
+         : rows(height), cols(width), depth(inner), batch(count), transA(layout.at(0) == 'T'), transB(layout.at(1) == 'T'),
+-          inputType(inType), rightType(secondType), outputType(outType), left(size_t(rows) * depth * batch),
+-          right(size_t(cols) * depth * batch),
++          inputType(inType), rightType(inType), outputType(outType), side(mode.at(0)), scaling(mode.at(1)),
++          left((narrow(inType) ? 1ULL : 2ULL) * rows * depth), right((narrow(inType) ? 1ULL : 2ULL) * cols * depth),
+           output((narrow(outType) ? 1ULL : outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
+-          workspace(bytes), bias(sizeof(float) * rows), previous(output.bytes), status(16),
+-          scaleA(sizeof(float) * rows), scaleB(sizeof(float) * cols), scaleC(0), scaleD(0)
++          workspace(bytes), bias(mode.at(2) == '1' ? sizeof(float) * rows : 0), previous(output.bytes), status(16),
++          scaleA(sizeof(float) * (scaling == 'V' ? rows : scaling == 'S')),
++          scaleB(sizeof(float) * (scaling == 'V' ? cols : scaling == 'S'))
+     {
+         require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
+-        require(inType == FP8 && secondType == FP8 && (outType == HALF || outType == BFLOAT), "vector types");
+-        check(hipMemset(bias.ptr, 0, bias.bytes));
++        require(layout == "TN" && count == 1 && (side == 'A' || side == 'B') && !narrow(outType)
++                && (mode.at(2) == '0' || mode.at(2) == '1') && (side == 'A' ? rows : cols) % 16 == 0
++                && depth % (inType == FP8 ? 64 : 32) == 0, "swizzled shape");
++        require((inType == FP8 && (scaling == 'V' || scaling == 'S'))
++                || ((inType == BFLOAT || inType == HALF) && scaling == 'N'), "swizzle inputs");
++        if(bias.ptr)
++            check(hipMemset(bias.ptr, 0, bias.bytes));
+         check(hipStreamCreate(&stream));
+     }
+
+@@ -239,13 +255,16 @@
+             const bool contiguous = first ? transA : !transB;
+             const unsigned extent = first ? rows : cols;
+             const auto& scale = first ? scaleA : scaleB;
+-            std::vector<float> values(extent);
+-            for(unsigned index = 0; index < extent; ++index)
+-                values[index] = outerScale(first, index, pattern);
+-            check(hipMemcpy(scale.ptr, values.data(), scale.bytes, hipMemcpyHostToDevice));
++            if(scale.ptr)
++            {
++                std::vector<float> values(scale.bytes / sizeof(float));
++                for(unsigned index = 0; index < values.size(); ++index)
++                    values[index] = outerScale(first, index, pattern);
++                check(hipMemcpy(scale.ptr, values.data(), scale.bytes, hipMemcpyHostToDevice));
++            }
+             hipLaunchKernelGGL(generate, dim3((extent * depth * batch + 255) / 256), dim3(256), 0, stream,
+                                target.ptr, first ? inputType : rightType, first, contiguous, extent, depth, batch,
+-                               exactCount(), pattern);
++                               exactCount(), pattern, first == (side == 'A'));
+             check(hipGetLastError());
+         }
+     }
+@@ -274,9 +293,9 @@
+         require(name, "missing symbol");
+         const auto symbol = digest(name, std::strlen(name));
+         require(symbol == expected.symbol, "wrong function");
+-        const bool cd = narrow(problem.outputType);
+-        const size_t scaleBytes = cd ? 32 : 16;
+-        require(post ? bytes == 128 + scaleBytes : (bytes == 172 + scaleBytes || bytes == 192 + scaleBytes),
++        const size_t scaleBytes = problem.scaleA.ptr ? 16 : 0;
++        const size_t baseBytes = (problem.bias.ptr ? 172 : 136) + scaleBytes;
++        require(post ? problem.bias.ptr && bytes == 128 + scaleBytes : (bytes == baseBytes || bytes == baseBytes + 20),
+                 "packet length");
+         raw.resize(bytes / 4);
+         std::memcpy(raw.data(), data, bytes);
+@@ -289,14 +308,13 @@
+             packet[offset / 4 + 1] = 0;
+         };
+         const size_t scaleStart = post ? 32 : 104;
+-        address(scaleStart, problem.scaleA, 7);
+-        address(scaleStart + 8, problem.scaleB, 8);
+-        if(cd)
++        if(scaleBytes)
+         {
+-            address(scaleStart + 16, problem.scaleC, 9);
+-            address(scaleStart + 24, problem.scaleD, 10);
++            address(scaleStart, problem.scaleA, 7);
++            address(scaleStart + 8, problem.scaleB, 8);
+         }
+-        address(post ? 24 : 112 + scaleBytes, problem.bias, 5);
++        if(problem.bias.ptr)
++            address(post ? 24 : 112 + scaleBytes, problem.bias, 5);
+         if(post)
+         {
+             address(0, problem.output, 3);
+@@ -309,10 +327,10 @@
+             address(40, problem.right, 2);
+             address(72, config.space ? problem.workspace : problem.output, config.space ? 4 : 3);
+             address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+-            if(bytes == 192 + scaleBytes)
++            if(bytes == baseBytes + 20)
+             {
+-                address(140 + scaleBytes, problem.output, 3);
+-                const auto sync = 37 + scaleBytes / 4;
++                address(baseBytes - 32, problem.output, 3);
++                const auto sync = (baseBytes - 24) / 4;
+                 require(raw[sync] || raw[sync + 1], "missing synchronizer");
+                 packet[sync] = 6;
+                 packet[sync + 1] = 0;
+@@ -384,6 +402,9 @@
+         check(hipblasLtMatrixLayoutCreate(&right, typeOf(problem.rightType), ldb,
+                                          problem.transB ? problem.depth : problem.cols, ldb));
+         check(hipblasLtMatrixLayoutCreate(&output, dest, problem.rows, problem.cols, problem.rows));
++        const auto order = problem.inputType == FP8 ? HIPBLASLT_ORDER_COL16_4R16 : HIPBLASLT_ORDER_COL16_4R8;
++        check(hipblasLtMatrixLayoutSetAttribute(problem.side == 'A' ? left : right, HIPBLASLT_MATRIX_LAYOUT_ORDER,
++                                                &order, sizeof(order)));
+         auto stride = [&](hipblasLtMatrixLayout_t matrix, int64_t elements) {
+             int32_t batches = problem.batch;
+             check(hipblasLtMatrixLayoutSetAttribute(matrix, HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT,
+@@ -394,7 +415,7 @@
+         stride(left, problem.rows * problem.depth);
+         stride(right, problem.cols * problem.depth);
+         stride(output, problem.rows * problem.cols);
+-        const auto compute = problem.inputType == FLOAT ? HIPBLAS_COMPUTE_32F_FAST_TF32 : HIPBLAS_COMPUTE_32F;
++        const auto compute = HIPBLAS_COMPUTE_32F;
+         check(hipblasLtMatmulDescCreate(&desc, compute, HIP_R_32F));
+         hipblasOperation_t opA = problem.transA ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+         hipblasOperation_t opB = problem.transB ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+@@ -405,12 +426,11 @@
+                 check(hipblasLtMatmulDescSetAttribute(desc, attribute, &value.ptr, sizeof(value.ptr)));
+         };
+         const auto vectorMode = HIPBLASLT_MATMUL_MATRIX_SCALE_OUTER_VEC_32F;
+-        for(auto attribute : {HIPBLASLT_MATMUL_DESC_A_SCALE_MODE, HIPBLASLT_MATMUL_DESC_B_SCALE_MODE})
+-            check(hipblasLtMatmulDescSetAttribute(desc, attribute, &vectorMode, sizeof(vectorMode)));
++        if(problem.scaling == 'V')
++            for(auto attribute : {HIPBLASLT_MATMUL_DESC_A_SCALE_MODE, HIPBLASLT_MATMUL_DESC_B_SCALE_MODE})
++                check(hipblasLtMatmulDescSetAttribute(desc, attribute, &vectorMode, sizeof(vectorMode)));
+         scale(HIPBLASLT_MATMUL_DESC_A_SCALE_POINTER, problem.scaleA);
+         scale(HIPBLASLT_MATMUL_DESC_B_SCALE_POINTER, problem.scaleB);
+-        scale(HIPBLASLT_MATMUL_DESC_C_SCALE_POINTER, problem.scaleC);
+-        scale(HIPBLASLT_MATMUL_DESC_D_SCALE_POINTER, problem.scaleD);
+         if(problem.bias.ptr)
+         {
+             const auto epilogue = HIPBLASLT_EPILOGUE_BIAS;
+@@ -496,7 +516,8 @@
+             hipLaunchKernelGGL(compare, dim3((problem.rows * problem.cols * problem.batch + 255) / 256),
+                                dim3(256), 0, problem.stream,
+                                problem.output.ptr, trial ? problem.previous.ptr : nullptr, status + trial * 2,
+-                               problem.outputType, problem.rows, problem.cols, problem.batch, problem.exactCount(), pattern);
++                               problem.outputType, problem.rows, problem.cols, problem.batch, problem.exactCount(), pattern,
++                               problem.scaling);
+             check(hipGetLastError());
+             if(!trial)
+                 check(hipMemcpyAsync(problem.previous.ptr, problem.output.ptr, problem.output.bytes,
+@@ -604,9 +625,10 @@
+             require(input && config.main.groups && config.uid && config.index >= 0, "arm header");
+             space = std::max(space, config.space);
+         }
+-        require(dtype.size() == 7 && dtype[3] == '+', "ordered operand pair");
+-        Problem problem(rows, cols, depth, batch, layout, format(dtype.substr(0, 3)), format(dtype.substr(4)),
+-                        format(dest), space);
++        const size_t sep = dtype.find('+');
++        require(sep != std::string::npos && dtype.size() == sep + 4, "swizzle mode");
++        Problem problem(rows, cols, depth, batch, layout, format(dtype.substr(0, sep)), format(dest), space,
++                        dtype.substr(sep + 1));
+         std::map<char, std::unique_ptr<Arm>> arms;
+         for(auto& config : configs)
+         {

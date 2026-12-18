@@ -1,0 +1,180 @@
+{
+  "baseline_commit": "18690473d08b6db1a447c3fd026b179f5013c3af",
+  "binding": {
+    "arch": "gfx950",
+    "devices": {
+      "0": {
+        "bus_sha256": "ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8",
+        "compute_mode": "SPX",
+        "cu": 256,
+        "device": "gfx950",
+        "driver": "6.16.13",
+        "hip": {
+          "driver": 70226015,
+          "product": "AMD Instinct MI355X",
+          "runtime": 70226015
+        },
+        "hip_sha256": "3e75825df52d1e1883c3cbafc645cc5885bea31bd635572d105339eb1b825106",
+        "max_mhz": 2400,
+        "memory_mode": "NPS1",
+        "node_sha256": "793252493af4e0b0f51fef8d52a6cd301a968e373a3508c693b5e30bc6228be3",
+        "pci_chip_id": "0x75a3",
+        "power_cap_w": 1400.0,
+        "rocm": "7.2.0",
+        "sku": null
+      }
+    },
+    "witness": {
+      "device": "0x75a3",
+      "global_pool_kib": 301973504,
+      "vendor": "0x1002",
+      "vram_gib": 288
+    }
+  },
+  "blocks": 8,
+  "candidate_commit": "18690473d08b6db1a447c3fd026b179f5013c3af",
+  "cases": {
+    "ga4-37": {
+      "body": "6ccbaca8fa1b0b9475b8ca0e18bfd90c90c76de4ba61badba1a415d67f64f0af",
+      "code_object": "e7b1b18cda28b43e1c9707fc74ce498421ad7eac11153999d06fe3f32b8149e9",
+      "commands": {
+        "aa": "ga4-37 128 128 128 1 NT i8 i32 2 Q 1 0 0 3 37 366086906371474784 0 4 256 d3c4a33bbff6ae909923f2786a7a6ba66c1e19e9aeb4799db874ce34ee6378f3 997f67a8ef427892694035ca847469379d836248ba8354c1a4f5ec8220ac1cea 0 L 1 0 0 3 37 366086906371474784 0 4 256 d3c4a33bbff6ae909923f2786a7a6ba66c1e19e9aeb4799db874ce34ee6378f3 997f67a8ef427892694035ca847469379d836248ba8354c1a4f5ec8220ac1cea 0 QL",
+        "gate": "ga4-37 128 128 128 1 NT i8 i32 2 Q 1 0 0 3 37 366086906371474784 0 4 256 d3c4a33bbff6ae909923f2786a7a6ba66c1e19e9aeb4799db874ce34ee6378f3 997f67a8ef427892694035ca847469379d836248ba8354c1a4f5ec8220ac1cea 0 W 1 0 0 3 37 366086906371474784 0 4 256 d3c4a33bbff6ae909923f2786a7a6ba66c1e19e9aeb4799db874ce34ee6378f3 3f660ea5b8844072fcd44bff90c0ffb7241172fe39566b15941a959138b0b661 0",
+        "st": "ga4-37 128 128 128 1 NT i8 i32 2 Q 1 0 0 3 37 366086906371474784 0 4 256 d3c4a33bbff6ae909923f2786a7a6ba66c1e19e9aeb4799db874ce34ee6378f3 997f67a8ef427892694035ca847469379d836248ba8354c1a4f5ec8220ac1cea 0 W 1 0 0 3 37 366086906371474784 0 4 256 d3c4a33bbff6ae909923f2786a7a6ba66c1e19e9aeb4799db874ce34ee6378f3 3f660ea5b8844072fcd44bff90c0ffb7241172fe39566b15941a959138b0b661 0 QW"
+      },
+      "problem": "gfx950|128|128|128|1",
+      "release": "ga4-01",
+      "symbol": "d3c4a33bbff6ae909923f2786a7a6ba66c1e19e9aeb4799db874ce34ee6378f3",
+      "uid": "0uR2gHHSO252"
+    },
+    "ga4-49": {
+      "body": "d48e1fdd3944142166d829162052e928c6e479781d1bb0e5af34ee31b9da6214",
+      "code_object": "e7b1b18cda28b43e1c9707fc74ce498421ad7eac11153999d06fe3f32b8149e9",
+      "commands": {
+        "aa": "ga4-49 128 128 8192 1 NT i8 i32 2 Q 1 0 0 3 49 366086906380462192 262144 16 256 22abc2423a21dd91aed8608f8c62b8f19bc45cc5e13ef63e27d69f27488b0593 c21d24dfd3de59e0852fc8159c53a7760976d376a3845f6d10ac4df181340a30 0 L 1 0 0 3 49 366086906380462192 262144 16 256 22abc2423a21dd91aed8608f8c62b8f19bc45cc5e13ef63e27d69f27488b0593 c21d24dfd3de59e0852fc8159c53a7760976d376a3845f6d10ac4df181340a30 0 QL",
+        "gate": "ga4-49 128 128 8192 1 NT i8 i32 2 Q 1 0 0 3 49 366086906380462192 262144 16 256 22abc2423a21dd91aed8608f8c62b8f19bc45cc5e13ef63e27d69f27488b0593 c21d24dfd3de59e0852fc8159c53a7760976d376a3845f6d10ac4df181340a30 0 W 1 0 0 3 49 366086906380462192 0 4 256 22abc2423a21dd91aed8608f8c62b8f19bc45cc5e13ef63e27d69f27488b0593 6b7ca7fc3ecf67f515becb7426916f0eafc10fdc18bd73f7b1465ccf71562196 0",
+        "st": "ga4-49 128 128 8192 1 NT i8 i32 2 Q 1 0 0 3 49 366086906380462192 262144 16 256 22abc2423a21dd91aed8608f8c62b8f19bc45cc5e13ef63e27d69f27488b0593 c21d24dfd3de59e0852fc8159c53a7760976d376a3845f6d10ac4df181340a30 0 W 1 0 0 3 49 366086906380462192 0 4 256 22abc2423a21dd91aed8608f8c62b8f19bc45cc5e13ef63e27d69f27488b0593 6b7ca7fc3ecf67f515becb7426916f0eafc10fdc18bd73f7b1465ccf71562196 0 QW"
+      },
+      "problem": "gfx950|128|128|8192|1",
+      "release": "ga4-01",
+      "symbol": "22abc2423a21dd91aed8608f8c62b8f19bc45cc5e13ef63e27d69f27488b0593",
+      "uid": "0uR2gHHSzk7E"
+    },
+    "p5-0": {
+      "body": "f35dbba894ede13992b0cc8f4104cc3b83409a27eddaf1e02ac55aa801365fdb",
+      "code_object": "6927ac7741e56a66d5204cfa3cf0c2aa73ed6e45862db34f11e71a8edba30858",
+      "commands": {
+        "aa": "p5-0 129 129 128 1 NT bf16 bf16 2 Q 1 0 0 3 0 366086906324894314 0 25 256 bb3d879cd5fb8db6eefce3fcd8aec497f7761c5bfd80fe75b16f6b43d053f76a a8e51248b4ea77501b0d1af248b0575e4d55a921eb0e484d66506af38349f708 0 W 1 0 0 3 0 366086906324894314 0 25 256 bb3d879cd5fb8db6eefce3fcd8aec497f7761c5bfd80fe75b16f6b43d053f76a a8e51248b4ea77501b0d1af248b0575e4d55a921eb0e484d66506af38349f708 0 QW",
+        "gate": "p5-0 129 129 128 1 NT bf16 bf16 2 Q 1 0 0 3 0 366086906324894314 0 25 256 bb3d879cd5fb8db6eefce3fcd8aec497f7761c5bfd80fe75b16f6b43d053f76a a8e51248b4ea77501b0d1af248b0575e4d55a921eb0e484d66506af38349f708 0 W 1 2 0 3 0 366086906324894314 205832 50 256 bb3d879cd5fb8db6eefce3fcd8aec497f7761c5bfd80fe75b16f6b43d053f76a e21ed03f5b6c4fcaa92fa886432690fcab23f3648d048e6dfe4604f2a4da5730 66 256 3c1d02a4d1ee6013bfba88a06af976ffde67386a3802f3190f0aeb9c79d80212 8eb10e5afc6486e10a9b75c5ad969182807a1de0e39e71173d479081139a07c5",
+        "st": "p5-0 129 129 128 1 NT bf16 bf16 2 Q 1 0 0 3 0 366086906324894314 0 25 256 bb3d879cd5fb8db6eefce3fcd8aec497f7761c5bfd80fe75b16f6b43d053f76a a8e51248b4ea77501b0d1af248b0575e4d55a921eb0e484d66506af38349f708 0 W 1 2 0 3 0 366086906324894314 205832 50 256 bb3d879cd5fb8db6eefce3fcd8aec497f7761c5bfd80fe75b16f6b43d053f76a e21ed03f5b6c4fcaa92fa886432690fcab23f3648d048e6dfe4604f2a4da5730 66 256 3c1d02a4d1ee6013bfba88a06af976ffde67386a3802f3190f0aeb9c79d80212 8eb10e5afc6486e10a9b75c5ad969182807a1de0e39e71173d479081139a07c5 QW"
+      },
+      "problem": "gfx950|129|129|128|1",
+      "release": "build-03",
+      "symbol": "bb3d879cd5fb8db6eefce3fcd8aec497f7761c5bfd80fe75b16f6b43d053f76a",
+      "uid": "0uR2gHHPEaN8"
+    },
+    "p5-1": {
+      "body": "3e3d3fb4fb582ca7f0a136b713d06675c91d5edaf6fbbe63363a9617f8d685fa",
+      "code_object": "6927ac7741e56a66d5204cfa3cf0c2aa73ed6e45862db34f11e71a8edba30858",
+      "commands": {
+        "aa": "p5-1 127 127 128 1 NT bf16 bf16 2 Q 1 0 0 3 1 366086906330796726 0 16 256 d91d00d222bf392d7198bfa07ca334a30bcae4b3069bc43d10778c30b425d0d3 6bfa4eda254a3b6af8f3e1eb9b5831dd2eedda709a8dccc278328ab8420c84a3 0 W 1 0 0 3 1 366086906330796726 0 16 256 d91d00d222bf392d7198bfa07ca334a30bcae4b3069bc43d10778c30b425d0d3 6bfa4eda254a3b6af8f3e1eb9b5831dd2eedda709a8dccc278328ab8420c84a3 0 QW",
+        "gate": "p5-1 127 127 128 1 NT bf16 bf16 2 Q 1 0 0 3 1 366086906330796726 0 16 256 d91d00d222bf392d7198bfa07ca334a30bcae4b3069bc43d10778c30b425d0d3 6bfa4eda254a3b6af8f3e1eb9b5831dd2eedda709a8dccc278328ab8420c84a3 0 W 1 2 0 3 1 366086906330796726 132088 32 256 d91d00d222bf392d7198bfa07ca334a30bcae4b3069bc43d10778c30b425d0d3 a3d36fe40d08f9d19483c6c0dc80d0dcce3c9c134cbf3b6dbcb97a4733a4a4b3 64 256 3c1d02a4d1ee6013bfba88a06af976ffde67386a3802f3190f0aeb9c79d80212 fe078cf6bfe6e4e3532df681361e101c3ddf203066a2adda6251e59bad7070d7",
+        "st": "p5-1 127 127 128 1 NT bf16 bf16 2 Q 1 0 0 3 1 366086906330796726 0 16 256 d91d00d222bf392d7198bfa07ca334a30bcae4b3069bc43d10778c30b425d0d3 6bfa4eda254a3b6af8f3e1eb9b5831dd2eedda709a8dccc278328ab8420c84a3 0 W 1 2 0 3 1 366086906330796726 132088 32 256 d91d00d222bf392d7198bfa07ca334a30bcae4b3069bc43d10778c30b425d0d3 a3d36fe40d08f9d19483c6c0dc80d0dcce3c9c134cbf3b6dbcb97a4733a4a4b3 64 256 3c1d02a4d1ee6013bfba88a06af976ffde67386a3802f3190f0aeb9c79d80212 fe078cf6bfe6e4e3532df681361e101c3ddf203066a2adda6251e59bad7070d7 QW"
+      },
+      "problem": "gfx950|127|127|128|1",
+      "release": "build-03",
+      "symbol": "d91d00d222bf392d7198bfa07ca334a30bcae4b3069bc43d10778c30b425d0d3",
+      "uid": "0uR2gHHPdLrK"
+    },
+    "p5-3": {
+      "body": "aed876468086b4dd0754dd6f38725691585a47f018dacfa9a26ef42af0eb43ea",
+      "code_object": "6927ac7741e56a66d5204cfa3cf0c2aa73ed6e45862db34f11e71a8edba30858",
+      "commands": {
+        "aa": "p5-3 128 128 128 1 NT bf16 bf16 2 Q 1 0 0 3 3 366086906329665407 0 16 256 8a82fded390e07d253be915dbf1c26ae0682d0892b0c867708889173b842bfe7 224c0781e25b04d34f37f1d54fe2d79f289451d4939b5bc12f5494c996ae6ecc 0 W 1 0 0 3 3 366086906329665407 0 16 256 8a82fded390e07d253be915dbf1c26ae0682d0892b0c867708889173b842bfe7 224c0781e25b04d34f37f1d54fe2d79f289451d4939b5bc12f5494c996ae6ecc 0 QW",
+        "gate": "p5-3 128 128 128 1 NT bf16 bf16 2 Q 1 0 0 3 3 366086906329665407 0 16 256 8a82fded390e07d253be915dbf1c26ae0682d0892b0c867708889173b842bfe7 224c0781e25b04d34f37f1d54fe2d79f289451d4939b5bc12f5494c996ae6ecc 0 W 1 2 0 3 3 366086906329665407 132096 32 256 8a82fded390e07d253be915dbf1c26ae0682d0892b0c867708889173b842bfe7 0235cda5485864b7442a156ee55f4f4d4bae0ca3cdccdfdd2d7e87da4e397118 16 256 9c59ccc9cc44e92cd10cd3562e452532a22f9d02f0b08b8206182149a886b556 2a9feb71e5c4eb1ab4aba9d4c3cbdfacd6ae07a66e3220a769dd18b92c071aee",
+        "st": "p5-3 128 128 128 1 NT bf16 bf16 2 Q 1 0 0 3 3 366086906329665407 0 16 256 8a82fded390e07d253be915dbf1c26ae0682d0892b0c867708889173b842bfe7 224c0781e25b04d34f37f1d54fe2d79f289451d4939b5bc12f5494c996ae6ecc 0 W 1 2 0 3 3 366086906329665407 132096 32 256 8a82fded390e07d253be915dbf1c26ae0682d0892b0c867708889173b842bfe7 0235cda5485864b7442a156ee55f4f4d4bae0ca3cdccdfdd2d7e87da4e397118 16 256 9c59ccc9cc44e92cd10cd3562e452532a22f9d02f0b08b8206182149a886b556 2a9feb71e5c4eb1ab4aba9d4c3cbdfacd6ae07a66e3220a769dd18b92c071aee QW"
+      },
+      "problem": "gfx950|128|128|128|1",
+      "release": "build-03",
+      "symbol": "8a82fded390e07d253be915dbf1c26ae0682d0892b0c867708889173b842bfe7",
+      "uid": "0uR2gHHPYbYF"
+    }
+  },
+  "commands": {
+    "noise-01": [
+      "python3",
+      "-B",
+      "noise_compute.py",
+      "run"
+    ]
+  },
+  "files": {
+    "jobs/build-03/probe": "c1a035cae344d8bb9a974dfdd924102b3ed2f5376c4d12345ebd664a3487f1b8",
+    "jobs/build-03/tables/Kernels.so-000-gfx950.hsaco": "28791fd12a88485a3ac9f3daf6b7d88dbc95f1c42efe353f2f87c800d8be8245",
+    "jobs/build-03/tables/TensileLibrary_BB_BB_Bias_SAV_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_ID75a0_gfx950.co": "6927ac7741e56a66d5204cfa3cf0c2aa73ed6e45862db34f11e71a8edba30858",
+    "jobs/build-03/tables/TensileLibrary_BB_BB_Bias_SAV_UA_Type_BB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_ID75a0_gfx950.dat.zlib": "f86d43b451a31245ed1bd82e51c211b872a0e04fadda95c22389ba10f2007899",
+    "jobs/build-03/tables/TensileLibrary_lazy_gfx950.dat.zlib": "6710e71c51c8c36e4a77bc8892847528de01671d18279f2647942d8a208c104f",
+    "jobs/build-03/tables/TensileLiteLibrary_lazy_gfx950_Mapping.dat.zlib": "48da23c8838871d9e99cfc008e6ebd5a1c468cf0aa5fe356cf4a3f5f8206d014",
+    "jobs/build-03/tables/TensileLiteLibrary_lazy_gfx950_UidMapping.dat.zlib": "a24cb0b25cbcc5b3ffcc710ee656f2c81e62efe90dd73ff6cbde05bb3b34aca5",
+    "jobs/ga4-01/tables/Kernels.so-000-gfx950.hsaco": "cedd53b779a92ee32a9cb7731033197fb252ebb5835cdd746da56147c7baa3aa",
+    "jobs/ga4-01/tables/TensileLibrary_I8I8_II8_UA_Type_I8I_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_ID75a0_gfx950.co": "e7b1b18cda28b43e1c9707fc74ce498421ad7eac11153999d06fe3f32b8149e9",
+    "jobs/ga4-01/tables/TensileLibrary_I8I8_II8_UA_Type_I8I_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_ID75a0_gfx950.dat.zlib": "58d798b25e5c189e57f9e21951b5940e64fc6d0dc2eb67fac4514eed9c04fa73",
+    "jobs/ga4-01/tables/TensileLibrary_lazy_gfx950.dat.zlib": "d624c1682c5e3c23b32cb5b12dbc3d0630414cb86ff2ac80cd9fde1cf4a8da2c",
+    "jobs/ga4-01/tables/TensileLiteLibrary_lazy_gfx950_Mapping.dat.zlib": "84847572a2189beda39ebf778b3186c67b66be5f5fbf9d1a7c4315dea1a97511",
+    "jobs/ga4-01/tables/TensileLiteLibrary_lazy_gfx950_UidMapping.dat.zlib": "36d9a6d3f40af3b6601c83a038d75bd71efbd1fd60f4387bd6f0c2f6f2d34556",
+    "jobs/noise-01/build.json": "066d37f8ffe58dd79c134266d8e1f84b92689f2cd60b5aaa60fb869a427dd941",
+    "jobs/noise-01/ga4-build.json": "2a36f23b43d054d2280ae34421fba96c6f0fe49768d9f203ea5aa582249bc2b1",
+    "jobs/noise-01/gate.py": "f371999bc74b36a18652ac654a316704b37ab4484e99bf513c636d467c65dd09",
+    "jobs/noise-01/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "jobs/noise-01/inventory.json": "e8562649b51d986fe68a11a02bbffcc3fcf09f5f147e1dc56511f7bc9f5e5a8b",
+    "jobs/noise-01/inventory.py": "dea1b6904cdc066a2373433d54156c1b33363139f9976c1c9527ad962ea73538",
+    "jobs/noise-01/noise.sh": "79519a5609c5abea0a59525b4a4633a46aff8074e469490836529e92ace35e44",
+    "jobs/noise-01/noise_compute.py": "9c34f714d505a96962cbffe71efbb1e15097b9ca02d6976c6d10c6348c7782aa",
+    "jobs/noise-01/orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "jobs/noise-01/probe.cpp": "f40d8cad067ba157aed6d27ef09640b4787e889cea3ad85bbe96246502aa9395",
+    "jobs/noise-01/reader.py": "f38fc2743e31430e05c14845d4ca2dc7e7656e1253c6a932793de107be15b425",
+    "jobs/noise-01/slurm_worker.py": "af6c9ec8d8e0316e7c583dbcfbe3c9594ad045a1793bb683739b85126d7188f9",
+    "jobs/noise-01/witness.py": "5a2cdf1138406ef6bf945ef2a3efad9fe58f2b9a0d59bddf603c3f12b021dfdf"
+  },
+  "floor": "max(absolute S/S shift, S/S mirrors, S/T mirrors) per pass",
+  "helpers": {
+    "3c1d02a4d1ee6013bfba88a06af976ffde67386a3802f3190f0aeb9c79d80212": {
+      "body": "f33934d4c3db0f2156978aea9544816bd0df5a68b0706013faf8909edd307862",
+      "cases": [
+        "p5-0",
+        "p5-1"
+      ],
+      "code_object": "28791fd12a88485a3ac9f3daf6b7d88dbc95f1c42efe353f2f87c800d8be8245",
+      "text_bytes": 3428
+    },
+    "9c59ccc9cc44e92cd10cd3562e452532a22f9d02f0b08b8206182149a886b556": {
+      "body": "10ba7a489ab2eb27aec68031b35492502f244752a56fb6c199c1d394c4bdabf9",
+      "cases": [
+        "p5-3"
+      ],
+      "code_object": "28791fd12a88485a3ac9f3daf6b7d88dbc95f1c42efe353f2f87c800d8be8245",
+      "text_bytes": 4416
+    }
+  },
+  "hot": 48,
+  "inventory_info_sha256": "e9b730ad8829bbe80fba4ee55892eba07010c56b2b8fe69b7c949a6d29d95c27",
+  "kind": "timed",
+  "order": [
+    "ga4-37",
+    "ga4-49",
+    "p5-0",
+    "p5-1",
+    "p5-3"
+  ],
+  "ordinals": [
+    "0"
+  ],
+  "pattern": "EXACT, ROWS, COLS, GENERAL x2; untimed, then repeated in-suite",
+  "prediction_commit": "71b1e752ed3af1b6e9a0875a08a79a69fe5abd96",
+  "prediction_sha256": "99098cee97ea6c1bb4d6130f5c5ade58489b46b2bfa12ae3ccb8d333afad3352",
+  "repeat_count": 2,
+  "schema": "gfx950-11/noise/1",
+  "scope": "five exposed P2 controls only; descriptive calibration; no retries or replacements",
+  "warm": 4,
+  "worker_sha256": "af6c9ec8d8e0316e7c583dbcfbe3c9594ad045a1793bb683739b85126d7188f9"
+}
