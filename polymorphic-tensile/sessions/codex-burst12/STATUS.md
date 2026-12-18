@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: C0 published; R2 acknowledged: native, D21c and transfer PCI-only gates (27 tests passed).
-Next: C1 independent gfx1201 inventory; counter viability and queues to steering by 08:00 PST.
-Blockers: None identified. No hardware admitted. Workstation CPU only.
-Last-updated: 2026-12-18T06:16:58-08:00
+Done: R2 acknowledged; C1 PCI gates (27 tests), 68907463 bound distinct 7550:c0, SMI 1 = HIP 0.
+Next: Stage 7.1 profiler dependency under mask on same node, re-list, prerun and viability probe.
+Blockers: Inventory exit 3 missing AQL profiler library; PCI evidence valid but no events yet.
+Last-updated: 2026-12-18T06:18:48-08:00
 
 Summary:
 P6: second native gfx1201, exposed viability and gated W replication plus other WGM values.
 P5: id75a3 Equality, clock/launch before held-out F0 vs zero, separate tree/parallel.
 D21: unchanged forecasts, complete same-node panels only; queue cutoff required.
-No timings, submissions or claims yet. First results due 09:30 PST; close by 16:00 PST.
+First binding C2; profiler dependency correction only. No gate, timing or event claim.

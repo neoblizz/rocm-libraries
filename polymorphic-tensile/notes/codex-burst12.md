@@ -83,3 +83,25 @@ PT_SLURM_EXCLUDE=$(paste -sd, "$old/inventory-zero/out/node" "$old/d25-admit9/ou
 ```
 
 Target first viability and queue update by 08:00 PST per steering D1.
+
+## C2. New PCI binding; profiler prerequisite [no payload]
+
+**Measured inventory**, 68907463. `jobs/r12-inventory/out/receipt.json`
+SHA-256 `59b05038e1d81e004231f527ce3d854e5728b946fa88c07ac176524a8c4d3e39`.
+Idle, two gfx1201 devices, 64 CU, both 1002:7550:c0, 17,095,983,104 B
+VRAM and 16,695,296 KiB usable heap, G2950200, 304 W, default mode
+fields unavailable. HIP 0 maps to SMI **1**, clocks 8/96 MHz at idle;
+HIP 70125424, driver 7.1.9.31600000. Bound node digest starts `a6e3a273`,
+bus `fd3683f8`. Distinct from B8 and B23. **Exit 3**, not a clean
+inventory: `available` reports missing libhsa-amd-aqlprofile64.so.1
+before listing events. Not an event measurement. Keep this node.
+
+**Command.** `tools/burst12/stage.sh` as `stage/stage.sh`, unchanged
+`tools/burst11/w.py` and vendor `hsa-amd-aqlprofile` 1.0.0.70100-20
+(noble amd64) as `stage/aql.deb`. SHA-256 from the B3 7.1 Packages.gz,
+independently refetched and identical (`abcb1f1b4df6…`). Private unpack
+under this campaign only, never modify system or B3. Use the C1 binding
+via `PT_SLURM_NODE=$(cat "$DATA/jobs/r12-inventory/out/node")`, then
+`ptslurm submit gfx1201 r12-stage --nogpu -- bash ../../stage/stage.sh`,
+fetch and check hashes, `ptslurm submit gfx1201 r12-list`. Require
+unchanged full HIP/PCI binding. A working profiler is not assumed.

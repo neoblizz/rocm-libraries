@@ -169,6 +169,9 @@ export ROCM_PATH={('"$HOME"/' + profile) if profile else '/opt/rocm'}
 test -d "$ROCM_PATH"
 export PATH="$ROCM_PATH/bin:$ROCM_PATH/llvm/bin:$PATH"
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
+if [[ $PT_SLURM_CAMPAIGN == codex-burst12 && $1 == gfx1201 ]]; then
+    export LD_LIBRARY_PATH="$HOME/pt-data/codex-burst12/aql/opt/rocm-7.1.0/lib:$LD_LIBRARY_PATH"
+fi
 if [[ $PT_CPU_ONLY == 1 ]]; then export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=''; fi
 {launch}
 PT_BATCH_END
