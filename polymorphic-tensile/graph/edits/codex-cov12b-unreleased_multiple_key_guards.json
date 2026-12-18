@@ -1,0 +1,116 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "closure": "31eea6428e183378b893ffb9e62d92b69787941162d0f621f9e7778566eabdb9",
+    "counts": {
+      "files": 17,
+      "files_by_owner": {
+        "codex-sweep12p": 1
+      },
+      "keys": 115,
+      "pairs": 1,
+      "reasons": {
+        "exposed": 39,
+        "fixed_GA2_not_two": 4,
+        "four_block_mixed_MAC": 12,
+        "fresh": 1,
+        "no_disjoint_plain_control": 1,
+        "other_mbsk_schedule": 1,
+        "outside_zero_hint_contract": 15,
+        "split_or_logical_workspace": 20,
+        "swizzle_padding": 20,
+        "zero_XCC_group_unpriced": 2
+      },
+      "unlocked": 1
+    },
+    "inputs": {
+      "adapter": "04b69a907c2350aa2e6a672a9d68900357edaeebb181837cf3261f0c41d16d07",
+      "builder": "459cbfe050acd1aeca484d1bd92546e544005f18",
+      "modules": {
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "control.py": "895004b3bfee060a1492f581e9995a3e0c809c63a3be1111c664cc14152e65df",
+        "fnuz.py": "48f267ac14639080f59c174707ef63ec94ad498c5a61146be98fa0e86857ebf1",
+        "peer.sh": "00825c6854d189a873967c9e7a9eda6c842fe425724c077f123b7e19ff85d999",
+        "pool.sh": "5dddd7201f81f539d04d5eb60432f73bbad7a92393ba881c578c91ae9d3cb6db",
+        "route.py": "e44a6c8e3a2f33080e2a49ab88dd23c0bf28739cc7e56f268fb37518dc55f76b"
+      },
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "proofs": {
+        "abi": {
+          "helper": "59ec6a1db195157ba80f99a58afce56c1d761045aeba8563f0fe56aeb228e933",
+          "main_bytes": 188,
+          "post_bytes": 144,
+          "post_threads": 256,
+          "threads": 256
+        },
+        "evidence": {
+          "x1d": {
+            "checks": 232,
+            "files": {
+              "gate.json": "a60a380a85402a4cc3152866470cb65966af92b180e25883f717da560c581648",
+              "jobs.json": "a98286bba005b6384820ca6347dd970e94e57bf85a4f76f58836054bb527822d",
+              "packets.tsv": "47bf8d989ebc3e29adcdd41f74d349cb550f9a18d12a433cd9042c5f3fd0a47d",
+              "plan.json": "99a8208b982a9668d2e69b79f366a3ac01297483a55aac52ea76ccad170ee82b"
+            },
+            "matches": {
+              "proof11-638e160a3fb4df8e": "NN",
+              "proof11-9089416fb54d974d": "TT",
+              "proof11-a8ee3006a6dffc0e": "NT"
+            }
+          },
+          "x4ea": {
+            "checks": 80,
+            "files": {
+              "gate.json": "9649015e07025d096a16f7fd601c5c0da9b21a94a7b217969ce6257f154ddaed",
+              "jobs.json": "2e4b929c2d7b351edce02352ceeb4764239d0cebcdfb281eede016a1b6ca95c8",
+              "packets.tsv": "d59eddc0469d022d78589bee9234263efa2fc8edace5c102a7b3c1f871843ea4",
+              "plan.json": "a28cce0402c9e9c760a727ebda014b5ed450903007e2d15affbf3ab356fe0a02"
+            },
+            "matches": {
+              "proof11-2be35ed5cd5e10dc": "TN"
+            }
+          }
+        }
+      },
+      "screen": "720ff97337526e06c0362ebe0d94cf10ccb8adbebb09560bf70c3e7e549b6766",
+      "source": "149afbe09030b8878490de1a62561436174595f8a232eced51536e12d65b8613",
+      "sweep_inputs": "identity plans only"
+    },
+    "sha256": "cb0cd67ea5fc68b157d8dd1984b87cbb210540d1aa0887e4020d28170f86cfa0",
+    "supply": "graph/codex-cov12b/supply-unreleased_multiple_key_guards.json"
+  },
+  "graph_path": "incumbent -> D18 + packet + D27 + service gates -> GSU -> grid and reduction -> TIME",
+  "id": "codex-cov12b-unreleased_multiple_key_guards",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "bind verified FNUZ Equality carrier",
+    "USO1 both arms",
+    "GA2 GSU 1->2"
+  ],
+  "predicted_delta": {
+    "comparator": [
+      "F0",
+      "zero"
+    ],
+    "delta": "Origami(T) - Origami(S)",
+    "method": "F0",
+    "numeric": "sweep only after successful live admission",
+    "percent": "100 * (F0(T) / F0(S) - 1)"
+  },
+  "regime": "MI300X gfx942, 304 CU, 750 W, batch=1, USO=1, unreleased_multiple_key_guards",
+  "schema": "cov12b/binding/1",
+  "structural_changes": []
+}

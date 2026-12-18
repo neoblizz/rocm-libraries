@@ -1,0 +1,97 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "closure": "31eea6428e183378b893ffb9e62d92b69787941162d0f621f9e7778566eabdb9",
+    "counts": {
+      "files": 5,
+      "files_by_owner": {
+        "codex-sweep12s": 1
+      },
+      "keys": 39,
+      "pairs": 1,
+      "reasons": {
+        "exact_pattern_or_split_depth": 5,
+        "exposed_AB_control": 1,
+        "fresh": 1,
+        "split_or_logical_workspace": 32
+      },
+      "unlocked": 1
+    },
+    "inputs": {
+      "adapter": "04b69a907c2350aa2e6a672a9d68900357edaeebb181837cf3261f0c41d16d07",
+      "builder": "459cbfe050acd1aeca484d1bd92546e544005f18",
+      "modules": {
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "control.py": "895004b3bfee060a1492f581e9995a3e0c809c63a3be1111c664cc14152e65df",
+        "fnuz.py": "48f267ac14639080f59c174707ef63ec94ad498c5a61146be98fa0e86857ebf1",
+        "peer.sh": "00825c6854d189a873967c9e7a9eda6c842fe425724c077f123b7e19ff85d999",
+        "pool.sh": "5dddd7201f81f539d04d5eb60432f73bbad7a92393ba881c578c91ae9d3cb6db",
+        "route.py": "e44a6c8e3a2f33080e2a49ab88dd23c0bf28739cc7e56f268fb37518dc55f76b"
+      },
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "proofs": {
+        "abi": {
+          "helper": "1c13deb46b7820f0dae4a4fdfbda27bc880d020e185a195dd41ff807ca11729e",
+          "main_bytes": 152,
+          "post_bytes": 112,
+          "post_threads": 256,
+          "threads": 256
+        },
+        "evidence": {
+          "b1ab": {
+            "checks": 8,
+            "files": {
+              "d18.json": "2b51aba0601e3f3642cf3cbe2dce92a4a38246ba8cb1fa3921351c5977faa59a",
+              "gate.json": "06e3777a0eea45498266a953aec0e4e49613e18753a13e7047d3929d66ff14a1",
+              "jobs.json": "6f1e161d1568fcceb926e658fdc6bdeab258b26c930bef85c16f6ac8e5311f52",
+              "packets.tsv": "1eb26d76216e12068b69045ef8f9d2977d0b30b6c673f92d2557694c3a0e8ec3",
+              "plan.json": "404665af41f0f4020658cd684ff716ea6a83cfba9a80e5273ccd95d4431d83c4"
+            },
+            "matches": {
+              "cov12b-82634ae41d7a0f7e": "TN"
+            }
+          }
+        }
+      },
+      "screen": "720ff97337526e06c0362ebe0d94cf10ccb8adbebb09560bf70c3e7e549b6766",
+      "source": "149afbe09030b8878490de1a62561436174595f8a232eced51536e12d65b8613",
+      "sweep_inputs": "identity plans only"
+    },
+    "sha256": "59b9f93a6b7253e187a3454daadc500ef7983f3f7633d7b6ed44e842851be79f",
+    "supply": "graph/codex-cov12b/supply-unreleased_allocation_bound.json"
+  },
+  "graph_path": "incumbent -> D18 + packet + D27 + service gates -> GSU -> grid and reduction -> TIME",
+  "id": "codex-cov12b-unreleased_allocation_bound",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "bind verified FNUZ Equality carrier",
+    "USO1 both arms",
+    "GA2 GSU 1->2"
+  ],
+  "predicted_delta": {
+    "comparator": [
+      "F0",
+      "zero"
+    ],
+    "delta": "Origami(T) - Origami(S)",
+    "method": "F0",
+    "numeric": "sweep only after successful live admission",
+    "percent": "100 * (F0(T) / F0(S) - 1)"
+  },
+  "regime": "MI300X gfx942, 304 CU, 750 W, batch=1, USO=1, unreleased_allocation_bound",
+  "schema": "cov12b/binding/1",
+  "structural_changes": []
+}
