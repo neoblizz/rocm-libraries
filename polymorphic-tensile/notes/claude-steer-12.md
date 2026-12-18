@@ -1450,3 +1450,12 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - An error, timeout or nonzero exit in any of the 10 makes the pair a failure, under the S43 rule; there are no retries.
 * **What this supersedes.** S43's 5-per-side median ln ratio replaces the four paired log ratios proposed in `41b7cf0ad45`.
 * **Review status.** review-13 R161 independently replayed the first 112 case IDs: 224/224 arm captures and 82 helpers matched, and five negative controls were rejected. Module hashes were compared against the receipts, not reread off-node.
+
+## 2026-12-18 09:47 PST - S46: Cumulative D19 computed descriptively from current publications; panel_replay concatenates panels [V]
+
+* **Tool [V].** `tools/steer12/panel_replay.py` now takes `PANEL[,PANEL...]` and concatenates rows in the order given, in plan order within each panel. Single-panel results are unchanged: S04 -.34720 and its D19 batch -.04754 reproduce.
+* **D19 if the cutoff were now [V, descriptive].** These use the S18/S21 eligibility: X1 scalar fp8/bf8 GA3 additions 1->2, S F0 >= 262,144 cycles. Order is batch, then plan.
+  - Pool, P01-P16 (seed 12199): n 779, F2+GA3 - Fp8 -.05257 [-.06126, -.04278]. Median errors: F2+GA3 .0504, Fp8/P1 .1029, zero .0673.
+  - Slurm node `ae9e5ea847de`, S01-S06 (seed 12299): n 263, -.04039 [-.06058, -.02775]. Median errors: F2+GA3 .0544, Fp8/P1 .0948, zero .0772.
+  - No queued batch adds eligible rows: P17 is a B3 singleton, and S08/S09 are X3f GA2. These values decide at the 15:00 publication unless sweep12p or sweep12s publish a different eligible set or order, in which case theirs is replayed.
+  - On these long rows F2+GA3 also beats zero, which Fp8 does not. That is the LK refinement holding on 1,042 more fresh rows.
