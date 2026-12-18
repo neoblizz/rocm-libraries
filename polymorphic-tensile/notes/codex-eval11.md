@@ -576,3 +576,24 @@ sampling frame. Never backfill from prior panels.
 pre-timing graph edit, untimed gate, receipt, hash-first release,
 10,000 paired body draws, intervals and S9.4, file/stratum coverage,
 and idle/elapsed by suite. These are proposed, not registrations.
+
+## E17. L3 blind gate [untimed]
+
+`45794b4c5bc` registered 20:59:54 PST. E8 jobs and launch commands
+at `379ddae1a2d`, **attempt 3** (`L3 3`, `l3-blind3`). Attempts 1
+and 2 stopped in `tools/eval10/gate.py:run_blind` before creating a
+worker directory (devices unavailable, then unknown KFD ownership).
+After three consecutive idle checks the identical jobs ran on locked
+GPUs 4–5. No changed inputs or replacements. `graph/eval11/l3-gate.json`
+SHA-256 `11e8832f1e690f7a1de8f2a8319387d88cedad5e73dd4556d3bdc485eac9dd6d`:
+145 batches, all **16,000** replayed pattern checks, no timing slots.
+Same device, cap and runtime contract as E7, clocks at both boundaries.
+
+`graph/eval11/l3-disjoint.json:hits` has **26 zero intersections**,
+including both panels against 11 rosters and the X1 proof closure,
+and both directions of A ↔ L3. `l3-plan.json:history` records the
+107,445-entry joint closure (22,297 UIDs, 12,215 symbols, 11,435 bodies,
+11,238 problems); `l3-screen.json:reasons` has 5,286,485 eligible keys.
+5,000 serialized launches. The E13 arm map SHA-256 is
+`b46818ae0df33e034470935ab0d63a7f8f20b338ff2f9ecf8edaae97cc0b412e`.
+P7 still requires both L3 peers before timing L3 or disclosing A.

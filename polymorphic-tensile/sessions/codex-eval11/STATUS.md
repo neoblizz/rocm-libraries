@@ -20,18 +20,19 @@ Done:
 - E15 L3 registered: 2,000 disjoint bodies, 500 in each GA × direction cell. A receipt e2d23fb2451 verified after push.
 - L3 45794b4c5bc: 5,000 packets and 200 repetitions; jobs c4f449cebced. 26 roster intersections checked, 0 hits.
 - L3 attempts 1/2 refused before workers (not free / unknown KFD); attempt 3 with identical jobs after three idle checks. E16 proposes X2 contracts.
+- E17 L3 blind3: 16,000 checks, 145 batches; gate 11e8832f1e69. No timing slots.
 
 Next:
-- Gate L3 on 4–5; both peers due +45 minutes. Check C14 again at receipt. L4 only after A/L3 disclosures.
+- Check both L3 pushes, C14, then exclusive timing of A and L3. L4 only after A/L3 disclosures.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T21:05:20-08:00
+Last-updated: 2026-12-17T21:07:25-08:00
 
 Summary:
 Evaluator only. E7 A: 310 bodies, 2,480 untimed arm-pattern checks (4–5), no timing. Local GPU excluded.
 P7: publish label hashes first; withhold labels and outcome text until every open peer freeze is witnessed.
-L3 REGISTERED 45794b4c5bc: 2,000 cases, 1,000 additions. Blind3 on 4–5. P7 cover11 + add11 due 21:44:54.
+L3 GATED: 11e8832f1e69, 16,000 checks. P7 cover11 + add11 due 21:44:54; target joint HOLD by 21:15:44.
 Request steering/cover11 E16: X2v L5 seed 11005; X2i L6 seed 11006. E8 GA3 Fp vs zero, no pressure transfer.
