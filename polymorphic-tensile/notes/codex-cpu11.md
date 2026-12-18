@@ -1620,3 +1620,37 @@ median absolute paired gap .001112, absolute difference of signed
 medians .001112. No G/N or J/B veto. This qualifies exactly one venue,
 not a WGM gain, decomposition, coefficient or price. Neither exposure
 enters the W3 primary. W2d's silent counters stay refused.
+
+### W3e. Untimed W inputs [before evaluator timing release]
+
+**Verified from git.** `tools/gfx1201_10/cpu.sh -m cpu11.acquisition`
+→ `2caa327a88b6…` over `C/acquisition.py:preflight`'s evidence map.
+`registered,witnessed` reproduce the E88 draw and all 96 jobs from
+the W1 roster and linked image proofs, both W3c seals, E91 seal and
+3,360 log ratios. No native rebuild, device or event data. E91 is a
+forecast witness only. E92 disclosed L14 at `bebb8b04af3`.
+
+`C/acquisition.py:gate,images,schedule` checks `2da70e82ab0:graph/burst11/
+wh-gate.json` ptq `c14fdecf5b1f…`. Exact B24 files + B25 receipt,
+ordered E88 command list, chunk script and B28 image manifest with
+11 full image seals. All native and shadow hashes, 439 sites and
+368,903,344 bytes in `graph/burst11/w-images.json:images` agree with
+`graph/cpu11/w-support.json:images`. Command map: `wh-gate-01` through
+`-04`, contiguous groups of 24. `2da70e82ab0:tools/burst11/w_panel.py:
+chunks,barrier,main` uses those slices and calls `w.py:launch` with an
+empty metric list, fresh process and only the registered phase's input.
+`orchestration/slurm_worker.py:check_freeze,bounded,execute` binds the
+command, worker, files, device and deadline. This checks **plans**, not
+successful execution. `C/test_acquisition.py:AcquisitionTest` exercises
+swaps, additional commands, wrong venue, image drift and P7 vs release.
+
+**Remaining W3 replay.** Require the successful untimed receipts,
+evaluator release, frozen timed job list, all first then all repeat on
+the same binding before the deadline. Match each public job pair to
+its own submitted commit. Never read private held-out files. Only
+after a separate evaluator commitment and public disclosure, run
+`tools/gfx1201_10/cpu.sh -m cpu11.result --write` then `--check` at
+the first implementation pin with the published schema. Compare to
+the public score under W3, showing all errors even on a veto. Publish
+the decision separately from the frozen forecast. Incomplete acquisition
+is D23 descriptive only, not a negative or a zero.
