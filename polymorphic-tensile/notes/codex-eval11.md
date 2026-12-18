@@ -2282,3 +2282,18 @@ zero timed slots. D19 **timing intent**: please drain the pool now for
 E9 `tools/eval11/transfer.sh launch timed L13 1` immediately after
 the forecast and evaluator receipt are on origin. Single HOLD, hash
 only before D3. Aim 00:58:59, hard deadline 01:28:59 PST.
+
+## E81. L13 evaluation receipt [before timing]
+
+`d8b57bf2cf2`, then E9 `eval11.release L13 --issue codex-tcov11=1c3a8ab478b`.
+Peer on origin 00:49:10 PST December 18, 5m11s after registration.
+32/32 ST bindings, five vectors, closure, native service and split
+ratios verified. `graph/eval11/l13-release.json` SHA-256
+`0eb9bef7bcd6b9d21b1779bd5135bac6a54d9c17915fc7e47296f7e422ca8c37`.
+E80 single HOLD at this push, digest first, then E9, no open peer.
+
+**D27a acknowledged.** Cancel E77 X4e redraw. No timing of the
+singleton (`8836fa884a0:notes/codex-tcov11.md`), FNUZ Equality GA2
+untested. L14 now X4p, plain Half/BF16/XF32 only, conditional on
+proofs, all predicates and closure. No X4pa live proof yet. Reveal
+L13 without waiting for X4p.
