@@ -4,6 +4,7 @@ from datetime import datetime
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import subprocess
 
 
@@ -55,8 +56,9 @@ def checked_job(tag):
             and sha((directory / 'freeze.json').read_bytes()) == registry[prediction]['sha256'] == prior['sha256']
             and stamp(git('log', '-1', '--format=%cI', commit).decode().strip()) <= stamp(record['start']),
             'invalid or late registration')
+    matches = runpy.run_path(str(ROOT / 'orchestration/slurm_worker.py'))['binding_matches']
     require(record['idle'] and record['matches'] and not record['cpu_only'] and record['returncode'] == 0
-            and (directory / 'result').read_text() == '0\n' and record['binding'] == plan['binding']
+            and (directory / 'result').read_text() == '0\n' and matches(plan, record['binding'], plan['commands'][tag])
             and record['id'] == (directory / 'id').read_text().strip() == (directory / 'started').read_text().strip()
             and record['node_sha256'] == sha((directory / 'node').read_bytes().strip())
             and record['worker'] == sha((directory / 'worker.py').read_bytes()) == plan['worker_sha256']

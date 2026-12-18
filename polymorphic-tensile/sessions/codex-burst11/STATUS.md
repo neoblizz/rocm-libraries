@@ -12,17 +12,18 @@ Done:
 - B8–9: All four W Linux gates and W2a reader passed (68905226). W2b pinned; timing and counter plans frozen. gfx942 host cross-built; D21 original image and panel hashes verified. S17/D23 noted.
 - 23:27 R48 acknowledged and closed before any further GPU payload. Submit/execute both fail closed; nine tests. Counter seal replaced for the new worker only (B10).
 - B11: S19/D25a/b acknowledged. Inspected exposed B8 summaries before D25, not shared as qualification; no further reads until new receipt sealed. W2 cache RC=0 but silent, refused. 915 smoke passes.
+- D25c final acknowledged (B12), E56 unchanged. Pushed no-op admission excludes B8 by hash, default typed gfx1201. Eleven guard tests pass.
 
 Next:
-- D25b: cpu11 seal then first Q1 node excluding B8. One prospective attempt by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 priority, E41 builds and packet parity.
+- D25c admission, gate then one trial by 03:30. If passed, evaluator registration/forecast/release before W on same device by 05:00. D21 priority, E41 builds and packet parity.
 
 Blockers:
 - MI300X 68905018 and MI325X 68905261 pending. No duplicate. GF terminal. Other W2 counters deferred by S19.
 
-Last-updated: 2026-12-17T23:44:20-08:00
+Last-updated: 2026-12-17T23:47:14-08:00
 
 Summary:
-D25b: first Q1 allocation excluding B8, one prospective trial only.
+D25c: first Q1 allocation excluding B8, one prospective trial only.
 Saw B8 exposed summaries at 23:36–37 before D25. Not qualifying (B11).
 All 6,080 W2 cache GEMMs silent, refused. Other PMCs deferred.
 Both MI jobs pending. GF terminal. Masked smoke: 915 passed.

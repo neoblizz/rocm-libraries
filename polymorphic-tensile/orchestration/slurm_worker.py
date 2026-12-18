@@ -146,12 +146,25 @@ def admit(record):
     record['binding']['hip_sha256'] = digest(Path(os.environ['ROCM_PATH']) / 'lib/libamdhip64.so')
 
 
+def binding_matches(plan, actual, command):
+    expected = plan['binding']
+    if 'selector' not in expected:
+        return expected == actual
+    return (expected['selector'] == 'D25c' and plan['kind'] == 'gate' and list(command) == ['true']
+            and expected['exclude_sha256'] != actual['node_sha256'] and expected['partition'] == 'default'
+            and actual['device'] == expected['device'] == 'gfx1201' and actual['cu'] == expected['cu'] == 64
+            and actual['rocm'] == expected['rocm'] == '7.1.0' and actual['hip_sha256'] == expected['hip_sha256']
+            and '0' in actual['devices'] and all(
+                card['runtime'] == expected['runtime'] == 70125424 and card['power_cap_w'] == expected['power_cap_w'] == 304
+                and '9070 XT' in card['product'] for card in actual['devices'].values()))
+
+
 def check_freeze(record, prior, raw, tag, command, base):
     plan = json.loads(raw)
     selected = plan['ordinals']
     if (hashlib.sha256(raw).hexdigest() != prior['sha256'] or not re.fullmatch('[a-f0-9]{40}', prior['commit'])
             or plan['worker_sha256'] != record['worker'] or plan['commands'].get(tag) != list(command)
-            or plan['binding'] != record['binding'] or not selected or len(selected) != len(set(selected))
+            or not binding_matches(plan, record['binding'], command) or not selected or len(selected) != len(set(selected))
             or not set(selected) <= set(record['binding']['devices']) or not plan['files']):
         raise ValueError('not the registered measurement')
     for name, expected in plan['files'].items():

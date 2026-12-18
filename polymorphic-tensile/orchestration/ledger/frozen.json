@@ -1,4 +1,8 @@
 {
+  "polymorphic-tensile/graph/burst11/d25-admit.json": {
+    "sha256": "b254eaf906c9a256d53623af9c9db2bd5a12ce51e7a69005b67d288c8ea01df0",
+    "time": "2026-12-17T23:46:59.877434-08:00"
+  },
   "polymorphic-tensile/graph/burst11/w-counter-r48.json": {
     "sha256": "097b68f8c097311cc86540c90f1071d7ee5c80d53e752b0e1b75951c0d0e3e74",
     "time": "2026-12-17T23:29:26.868634-08:00"

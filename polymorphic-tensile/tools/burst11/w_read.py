@@ -51,17 +51,17 @@ def passes(tag, target, callback=None):
     return proof, plan
 
 
-def audit(tag, callback=None):
+def audit(tag, callback=None, gate_tag='w-gate'):
     with tempfile.TemporaryDirectory(dir=DATA) as temporary:
         directory = Path(temporary)
-        gate, first = passes('w-gate', directory)
+        gate, first = passes(gate_tag, directory)
         proof, plan = passes(tag, directory, callback)
         require(first['binding'] == plan['binding'] and first['files'].items() <= plan['files'].items()
                 and stamp(gate['end']) < stamp(proof['start']), 'gate or binding drift')
         for key in CASES:
             for suffix in ('.stdout', '.stderr'):
                 name = 'gate/' + key + suffix
-                require(sha((directory / name).read_bytes()) == plan['files']['jobs/w-gate/' + name], 'gate digest')
+                require(sha((directory / name).read_bytes()) == plan['files'][f'jobs/{gate_tag}/' + name], 'gate digest')
         action = {'timed': 'events', 'counter': 'counters'}[plan['kind']]
         score = w2.read(directory, action)
     return dict(gate=gate, run=proof, score_sha256=sha(encode(score)), score=score)

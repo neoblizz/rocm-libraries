@@ -63,6 +63,22 @@ def test_exclusion(monkeypatch):
         CLI['options']('gfx1201', 'qualification')
 
 
+def test_first_eligible_only():
+    matches = WORKER['binding_matches']
+    card = dict(product='AMD Radeon RX 9070 XT', runtime=70125424, power_cap_w=304)
+    selected = dict(device='gfx1201', rocm='7.1.0', cu=64, hip_sha256='a' * 64)
+    rule = dict(selected, selector='D25c', partition='default', exclude_sha256='b' * 64,
+                runtime=70125424, power_cap_w=304)
+    actual = dict(selected, node_sha256='c' * 64, devices={'0': card})
+    plan = dict(binding=rule, kind='gate')
+    assert matches(plan, actual, ['true'])
+    assert not matches(plan, actual, ['probe'])
+    assert not matches(dict(plan, kind='timed'), actual, ['true'])
+    for change in [dict(node_sha256='b' * 64), dict(hip_sha256='d' * 64), dict(cu=32), dict(devices={}),
+                   dict(devices={'0': dict(card, power_cap_w=300)})]:
+        assert not matches(plan, dict(actual, **change), ['true'])
+
+
 def test_missing_worker_freeze(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv('PT_CPU_ONLY', '0')

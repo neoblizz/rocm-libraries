@@ -481,3 +481,48 @@ workstation held-out work. MI300X first whenever available.
 
 **Regression.** Masked `orchestration/bin/ptgate smoke` at
 `ed5d7c768ea`, 34 suites, **915 passed**, 0 failed, 222 s.
+
+## B12. D25c final qualification [prospective, no D25 dispatch yet]
+
+**Authority.** `12082cce7e8:notes/claude-steer-11.md:D25c` supersedes
+the B11 sequencing. The gate is **only** `5cdc9e09275:graph/eval11/w-qualification.json`,
+checked against the owner's ptq seal by `tools/burst11/d25.py:rule`.
+Use `2bbb9c1f54f:tools/cpu11/resolution.py:criterion` implementing those
+exact limits. Each U/N pass: median absolute log ≤ .01 and median
+within-body block sample SD ≤ .02. Median absolute paired gap and
+absolute difference of signed panel medians each ≤ .02. Also require
+W1 endpoint vetoes clear, all four jointly. One trial by 03:30 PST,
+no node shopping, fallback, replacement or counter run on the trial.
+
+**Claim/commands.** Can the first eligible non-B8 Linux gfx1201 node
+resolve the four exposed controls under E56? Default partition, typed
+gfx1201. Same B3 prefix, kit and `stage/w.py` as B7. Three bounded
+jobs, **preregister and push the corresponding file before each**.
+The first (`true`) only binds metadata; there is no matmul. A selector
+is allowed only there (`orchestration/bin/ptslurm:registration` checks
+the actual exclusion, `orchestration/slurm_worker.py:binding_matches`
+restricts it to this no-op and enforces Q1 and the 304 W cap). Then
+an untimed correctness gate on the actual opaque binding. Only after
+all four W2a reader checks and the third freeze can the one timed trial
+start: all four first, barrier, all four repeat, one fresh process per
+case and pass. Subsequent jobs require the full exact identity and
+the original hashes; no wildcard at any matmul.
+
+```sh
+# action=admit, gate, timed in sequence, fetching/verifying after each
+python3 -B tools/burst11/d25.py "$action" > "graph/burst11/d25-$action.json"
+orchestration/bin/ptq freeze "graph/burst11/d25-$action.json"  # commit and push
+# admit only:
+PT_SLURM_EXCLUDE=$(cat "$DATA/jobs/inventory-zero/out/node") "$runner" submit gfx1201 d25-admit \
+  --freeze graph/burst11/d25-admit.json -- true
+# gate and timed only:
+PT_SLURM_NODE=$(cat "$DATA/jobs/d25-admit/out/node") "$runner" submit gfx1201 "d25-$action" \
+  --freeze "graph/burst11/d25-$action.json" -- python3 -B ../../stage/w.py "$action"
+"$runner" fetch "d25-$action"
+```
+
+Under the masked `tools/gfx1201_10/cpu.sh` on the B4 cpu11 export with
+`resolution.py,w2_replay.py` added from `2bbb9c1f54f`, run the absolute
+path to `tools/burst11/d25.py check`. Seal receipt before disclosing
+either Linux control description. Then only eval11 can register W. The
+original B8 aggregate remains private in the interim.

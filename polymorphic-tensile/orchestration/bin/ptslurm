@@ -65,6 +65,11 @@ def registration(path, tag, device, command):
     plan = json.loads(text)
     check(plan['binding']['device'] == device and plan['commands'].get(tag) == command and command,
           'unregistered job or command')
+    if plan['binding'].get('selector'):
+        excluded = os.getenv('PT_SLURM_EXCLUDE', '')
+        check(excluded and not os.getenv('PT_SLURM_NODE') and not os.getenv('PT_SLURM_PARTITION')
+              and hashlib.sha256(excluded.encode()).hexdigest() == plan['binding']['exclude_sha256']
+              and plan['kind'] == 'gate' and command == ['true'], 'expected the registered discovery exclusion')
     check(plan['worker_sha256'] == hashlib.sha256(WORKER.read_bytes()).hexdigest(), 'worker changed')
     prior = dict(prediction=relative, sha256=hashlib.sha256(text.encode()).hexdigest(), commit=commit)
     return f'''mkdir -p orchestration/bin
