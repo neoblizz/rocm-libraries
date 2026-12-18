@@ -12,6 +12,164 @@ Paths are relative to `polymorphic-tensile/` unless they start with `projects/`,
 `D` is a decision or prespecified test, `V` verified code or file evidence, `M` a measurement, `H` a hypothesis.
 `G` below denotes `graph/gfx1201-10/`, `T` denotes `tools/gfx1201_10/`.
 
+## Held-out result 1 — StaggerU and USO on gfx1201
+
+**M. December 17, 2026.** `G/scores.json:primary,active,controls,between` and
+`G/measurements.jsonl:deltas`, release `9c353c5bb32`, results `c0fa050da28`. One row per active body,
+never an independent row per launch. For the strict/on primary, serial minus zero is **−.000378**
+(10,000 paired body bootstrap draws). The upper bound is positive. Stock and the existing traffic
+model both predicted exactly zero for **every** active contrast. Thus the prespecified stock-zero
+subsets are the entire cells. Their sign hits are zero, with no rank or gain calls. All 264 natural
+stock projections flag both WGM and XCC differences (`G/predictions.jsonl:ends.on.stock_flags`).
+
+**M.** The opt-in change exposed a signal in the model. Of 240 forecasts, 78 reduced absolute error,
+65 increased it and 97 tied zero. Of 22 resolved signs, serial moved on 18 and got 12 right, all
+slowdowns. The 55 predicted gains comprise 50 unresolved and **five losses**. The one observed gain
+was priced as a loss. Even the largest predicted gain (.009916 log) is below twice the between-run
+term (.035255). No serial prediction in **any** cell clears both S9.4 conditions; there is no license
+to enable a feature. See `T/score.py:metrics,gains` and the `strict/on` join of
+`G/predictions.jsonl:contrasts.log_ratio.serial_l2` to `G/measurements.jsonl` by `id,uid`.
+
+**M. Per-edit scores.** `after/before`, `on` = natural OFF descriptor; positive latency change means
+slower. `|%|` is the median or p90 of `100 × |expm1(log ratio)|`. Signs are serial hits on all resolved
+labels (zero misses), ρ is midrank Spearman on **all** labels. Gains are resolved wins / **all** predicted
+gains. Dashes mean no denominator or constant forecast. Errors are median absolute log errors. Rows
+overlap; neither the on clone nor the 92 replicas add primary observations.
+
+| Contrast | n | Median % | Median abs % | p90 abs % | Slower/faster | Signs | ρ | Gains | Serial error | Zero = stock = traffic |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **strict/on** | **240** | +0.143 | 1.518 | 14.457 | 21/1 | 12/22 | .124 | 0/55 | **.014692** | **.015069** |
+| remove/on | 240 | +0.175 | 1.662 | 14.802 | 20/1 | 11/21 | .083 | 0/55 | .016864 | .016685 |
+| col/on | 204 | +0.420 | 1.602 | 12.611 | 10/1 | 3/11 | .059 | 0/70 | .016409 | .015895 |
+| row/on | 36 | −0.445 | 2.482 | 11.474 | 1/0 | 0/1 | .155 | 0/12 | .024812 | .024794 |
+| cap8/on | 16 | −0.083 | 1.127 | 3.832 | 0/0 | — | −.446 | 0/5 | .013808 | .011272 |
+| panel/on | 12 | +0.214 | 1.820 | 5.817 | 0/0 | — | −.144 | 0/2 | .018963 | .018204 |
+| strip/on | 12 | −0.477 | 1.873 | 5.648 | 0/1 | 0/1 | .032 | 0/4 | .018651 | .018773 |
+| remove/strict | 240 | +0.046 | 0.624 | 12.168 | 0/0 | — | — | — | .006222 | .006222 |
+| col/strict | 204 | +0.123 | 1.606 | 14.813 | 6/13 | 10/19 | .047 | 10/92 | .018590 | .015934 |
+| row/strict | 36 | −0.301 | 1.609 | 13.045 | 0/0 | — | .235 | 0/10 | .016237 | .016227 |
+| cap8/strict | 16 | −0.398 | 0.812 | 3.322 | 0/0 | — | −.211 | 0/3 | .009079 | .008154 |
+| cap8/col | 16 | −2.357 | 2.357 | 10.653 | 0/2 | 0/2 | .014 | 0/1 | .027656 | .023852 |
+| panel/strict | 12 | −6.565 | 6.565 | 12.377 | 0/4 | 4/4 | −.221 | 4/12 | .067891 | .067962 |
+| strip/strict | 12 | −9.616 | 9.616 | 12.647 | 0/5 | 5/5 | −.249 | 5/12 | .101074 | .101154 |
+| strip/panel | 12 | −0.801 | 1.341 | 8.971 | 0/1 | 1/1 | −.414 | 1/10 | .014231 | .013507 |
+
+### How much recovery is supported?
+
+**M.** `G/scores.json:recovery` and `T/score.py:recover`. Each active body had **one** prescribed
+proposal. Only the 21 resolved strict/on losses are opportunities. The stricter check needs a resolved
+direct improvement vs strict, parity or better vs on, three floors ≤.03 and absolute signed median A/A
+drift ≤.01. “Inside” is a distance to the incumbent, not proof of equivalence or predicted success.
+
+| Prescribed edit | Assigned | Losses | Inside between only | Inside combined | Still slower | Direct wins | Stricter check |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Column-only | 178 | 12 | 7 | 10 | 2 | 10 | 4 |
+| Row-only | 34 | 5 | 4 | 4 | 1 | 0 | 0 |
+| Eight-start column cap | 16 | 0 | — | — | — | — | — |
+| Two-axis StripA | 12 | 4 | 4 | 4 | 0 | 4 | 0 |
+| **Total** | **240** | **21** | **15** | **18** | **3** | **14** | **4** |
+
+**M/D.** None was resolved faster than on among these 21. The four stricter passes were `r056`,
+`r095`, `r162`, `r237`, all columns only. `r110`, `r122` (column) and `r235` (row) still lost.
+The eight-start cap returned inside the between-run term on 3/3 separate **column-trigger** losses,
+one direct win, no stricter pass. Not a test of the two-start product guard in `handoff/col-band-cap.md`.
+PanelPitchA alone returned all four packed opportunities inside the between-run term, with three direct
+wins. Treat the 4/4 StripA result cautiously: its between-run log floor alone is **.070271**, based on
+only five replicas. There is no qualifying two-axis recovery here.
+
+**M/V.** In `G/scores.json:prepared_cost` and `G/remap.json`, dense assembly reproduced the shipped
+text on all 12 bodies and reproduced itself. Panel adds five static instructions and 16 B of linked
+extent; strip with the gap adds seven and 32 B total, excluding terminal padding. Added A storage
+512–5,888 B, median 1,792 B. See `tools/gfx1201_9/remap.py:check,compare`,
+`tools/gfx1201_9/staging.hpp:StagedA`. Prepared A at a common address; no packing in the event.
+Dense edits are argument-only. No code-size or end-to-end speed claim for a rebuilt library.
+
+### Resolution and integrity
+
+**M.** `G/scores.json:between.strict/on,active.strict/on,controls` and `T/score.py:between_runs,classify`.
+The 83 active hash replicas give .017627 median and .192161 p90 absolute log difference. Median
+combined floor .115366; just 44/240 at or below .03. Four otherwise above-floor changes smaller than
+3% lacked confirmation. Of the 22 resolved, 16 exceeded two combined floors. The 24 single-start
+controls had 1.247% median and 25.822% p90 absolute strict change, 0/24 resolved. Their remove/on
+contrast had a resolved gain despite a zero forecast. This protocol has substantial noise: even
+`remove/strict` has a 12.168% p90 absolute change and no resolutions in 240 active bodies. Do not
+interpret tail percentiles as pure kernel cost or compare win counts directly to phase 9.
+
+**M.** `G/scores.json:primary_gates,gates`. Zero failures on 1,696 predicted-protected axis checks
+in the primaries; 2,292 with replicas. The other axis **did** differ on 227/240 natural, 198/204
+column, 32/36 row and 16/16 cap-8 at-risk primaries. The other 13 natural checks are not counterexamples
+to a *risk* label. Removal and both prepared layouts reproduced strict bytes on all four fills.
+These were full-output duplicate, exact, poison and cross-arm checks, not a general high-precision GEMM
+reference. All 38,200 measured slots and their four warmups had full-output checks (191,000 replays).
+The non-default packet arms were forced; they are not evidence of frontend support.
+
+**V/M.** `G/protocol.json`, `G/release.json`, `G/receipts.jsonl:1,264,265,356`, `G/chunks.jsonl:1–31`.
+Local Radeon RX 9070 XT, gfx1201, ROCm 7.2, HIP runtime/driver 70226015, property 2,520,000 kHz.
+Baseline `9adc6cf7502`, forecast `d19955a9e48`, pattern check skipped. Median primary clone SD .112636
+log, median per-body host enqueue/event .108. Published at 16:36:45 PST. First receipt 16:37:08;
+primary barrier 16:56:31; replicas 16:56:39–17:03:05. All 31 timed chunks passed with zero initial/final
+holders. All 356 processes returned success with exactly the previously allowlisted two-signal teardown
+warning (`tools/gfx1201_axis/worker.py:termination`), not empty stderr.
+
+**R10.** Wall span over all timed receipts 1,556.270 s (`time.time`); sum of worker windows 1,255.895 s
+(`time.monotonic`, `lock_s`). In **9/31** chunks wall time from first receipt to last completion exceeded
+the monotonic window, e.g. 54.074 vs 50.951 s on `r036..r047`. Cause unknown. Do not divide those clocks
+to infer utilization or treat either as GPU time. HIP event samples are separate.
+`T/score.py:process_clocks`, `tools/gfx1201_9/worker.py:run_case`, `T/worker.py:locked`.
+
+**V.** I also checked the private raw hashes of 264 pilots, 356 timed transcripts and 93 timed device
+snapshots against the committed digests. Independently inverting each rotation, pairing the square root
+of mirrored event products and taking logs gave all 1,931 contrast estimates and within floors to
+1.1×10⁻¹⁵ absolute error. All 1,428 primary classifications and the 10,000-draw primary interval
+reproduced (`G/receipts.jsonl:event_us`, `G/measurements.jsonl:deltas,replica`, `G/scores.json:primary`).
+
+## Two follow-ups (S8)
+
+**D. Resolution only.** `G/confirm-plan.json` at `05c5da2f929` prescribes a full second pass of
+the 264 originals, all arms, after seeing the negative result. Keep the first estimates and original
+between-run terms. For the new comparison, **only** this full repeat can confirm a small effect, even
+if the original replica agreed. Neither substitute labels nor choose between repeats. Compare with the
+original hash-subset decision and, separately, require both runs to clear the floor with the same sign
+at **all** sizes. Re-estimating the between term from all 240 pairs is diagnostic only.
+`T/confirm.py:prepare`, `T/confirm_score.py:comparison,counts,results`.
+
+**D. New held-out test.** For every fresh body, rewire *only* `WorkGroupMapping` from 8 to 1 on
+the natural launch. This tests the **same** composition and constants on traversal, **not** a recovery
+with SU disabled. No search over WGM values. The graph changes the sequence of logical tiles in a
+concurrent window, hence potential operand reuse and relative K phases. It does not change the
+rotation for a given logical tile. `tools/graph_core.py:wgm_tile,resident_pairs` maps a serial rank
+through N bands of up to eight tiles at +8 and leaves M fastest at +1. See also
+`shared/origami/src/origami/gemm_extensions.cpp:trace_panels`. This is modeled order, not observed
+residency or attribution of elapsed time to a cache or channel.
+
+**V.** `G/wgm/inventory.json:counts,exposure` and `T/traversal.py:register,replicas` rerun the
+five-identity screen at `c0fa050da28`, adding all 264 first-round registrations. Zero intersections.
+1,104 eligible keys, 264 distinct sampled bodies in 39 strata. The primary is 240 multi-start bodies
+(all stagger mapping 1). The 24 single-start bodies are a **secondary** population, not traversal nulls.
+89 hash replicas, 80 multi-start. Forecast `5549aed7a84` binds the panel, price table, probe and
+[graph rule](../graph/edits/codex-gfx1201-10-wgm-freeze.json). Same paired test, seed and thresholds
+as strict/on, now on `ln(wgm1/on)`, with no pooling across panels or secondaries.
+
+**V.** Only the v3 non-SFC, old bit layout here: XCC=1, group=32, WGM in the low 16 bits.
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:2078–2110` and
+`projects/hipblaslt/tensilelite/tensilelite/Components/WorkGroupMappingAlgos.py:decodeWGM,DefaultWGM`.
+`T/wgm.patch` clones the captured natural packet, editing `0x08010008` → `0x08010001` at offset 8.
+Check function, grid and all other bytes in process. `T/traversal_receipt.py:bindings,parse_output`
+checks **both** pointer-free packets before normalizing the traversal for the existing decoder. Require
+identical output bytes (exact, duplicate rows, duplicate columns, mixed; both poisons) and unchanged
+protected axes. This does not make the natural launch two-axis USO or prove frontend reachability.
+`T/traversal_run.py:plan,prepare` binds each timed job to the pilot packet and full header digests.
+
+**V/D.** `G/wgm/predictions.jsonl:contrasts,ends` and `T/traversal_predict.py:predict,freeze`.
+Stock and traffic are flat. Stock flags both WGM and XCC on the natural arm and XCC on the edited arm.
+On the 240 primary bodies, modeled L2 misses change on 123, DRAM reads on just **9**, and concentration
+on 131. Serial moves on 131, including 69 gains (range of predictions −.026756 to +.076479 log).
+The median absolute prediction is just .000034 log. **Higher signal is a hypothesis, not a property
+guaranteed by the draw.** Keep this panel irrespective of signal size. The on packet, edited packet and
+on clone rotate through six mirrored blocks of six slots, three cycles, 108 slots per job. Use the
+median of the 18 paired log changes, not three cycle summaries. Same four checked warmups and one checked
+timing per slot. `G/wgm/probe.json`, `tools/gfx1201_9/receipt.py:schedule`, `T/traversal_score.py:measure`.
+
 ## Before timing — gfx1201
 
 **H.** If lower-level traffic is on the critical path even when L2 takes longer, exposing its service time
