@@ -62,3 +62,47 @@ in `graph/cpu11/`, a non-enabling graph edit with evidence under
 `graph/edits/`, this note and a future disjoint test design. Include the
 signal and its limitations; no new price. Also plan a separate public-only
 gfx1260 architecture entry and a guarded StaggerU/USO recovery update.
+
+**Implementation pin.** S2 accepted A at `341c871e839`. The first
+commit adding `tools/cpu11/native.py` and `attribute.py` is the replay
+pin (`git log --diff-filter=A --format=%H -- tools/cpu11/native.py`).
+Initial commands as above with `--write` instead of `--check` for new
+products. No GPU contact. Normalize signed byte deltas for correlation
+by the invariant requested A+B sector bytes; also partition by sign.
+
+## B. Architecture contract — no device inference
+
+**CLAIM.** Can Origami describe the *public compiler target* gfx1260,
+perform useful CPU resource checks and still reject a performance request?
+An answer is a typed native entry with a pinned source for each known
+field, a negative test for unknown performance inputs, and a CPU mock of
+same-incumbent structural edits. A fabricated CU count, an alias to a
+priced target, or a reachable scoring path on missing constants fails.
+Use the public LLVM change `7e97a27c1db257c2e994ca5122b5c7fecd121332`.
+Ship the product series as portable patches in `handoff/origami-gfx1260/`,
+applied and tested on the pinned Origami source in a scratch directory.
+This keeps session commits scoped to `polymorphic-tensile/` without
+requiring changes to the live selector, bindings or the canonical graph.
+
+**COMMAND.** Input pin `268675db651c93441d66d8cce1babe4f32e12e74`.
+`tools/cpu11/replay.sh gfx1260 --check` from `polymorphic-tensile/`
+under the same device guard; `--write` creates the first mock record.
+Pin the implementation before running. **DONE by December 18, 02:30 PST**:
+native entry, native tests, CPU replay, source table, refusal edit,
+handoff costs/limits and evidence. No architecture transfer of pricing.
+
+## C. Pattern contract — recovery evidence, not a selector
+
+**CLAIM.** Can an edit consumer distinguish a one-axis alternative to
+removal, a packed two-axis recovery and a target refusal? Match the
+registered phase-10 proposals to measured primary and confirmation
+outcomes. Record requirements, direct and incumbent comparisons, costs,
+and non-transfer guards. WGM-only data cannot validate USO recovery.
+An answer never picks the fastest observed arm or grants enablement.
+
+**COMMAND.** Input pin as in B. Run `python3 -B tools/cpu11/patterns.py
+--check` (`--write` first), `python3 -B -m unittest discover -s tools/cpu11`,
+and `unshare -rm sh -ec 'mount --bind /dev/null /dev/dxg; exec orchestration/bin/ptgate smoke'`.
+**DONE by December 18, 06:00 PST**: machine-readable rules in `graph/edits/`,
+test evidence, the final note and history audit. Never update the frozen
+phase-10 publications in place.
