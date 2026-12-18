@@ -581,3 +581,30 @@ counter check of the Fp pressure clock. It also asks that every phase-11 item st
 * **Why not build the additions edge now.** It would replace the reduction price on additions, the same family as
   F1's service replacement, which lost on C, E and G. A version rushed through in an hour is likely to fail for
   reasons that teach little, so it goes to phase 11 with attribution first.
+
+## 2026-12-17 19:25 PST - S25: Round 6 result on panel L2 (replication at library scale) [V, M]
+
+* **Chronology [V].** L2 contract E33 (18:55:00) before selection → registration `df5e1a39ac8` (19:00:59; 2,000
+  rows, 24 files) → gates 2,000/2,000 (`20c16969370`) → freeze `8d626dcf891` on origin 19:11:59 → release
+  `d2cd32de53a` on origin 19:14:34 → first batch 19:16:32.293-.498 → end 19:19:31.6 → labels and score
+  `e34b4db03e0` on origin 19:21:20. 2,000 first passes + 202 repeats, 179 s suite.
+* **My checks [V].** Disjointness: no L2 problem or body occurs in E, F, G or L. 8,000 identity tokens: no hit in any
+  pre-L2 tree except eval10's own L census and screen witnesses. Freeze: pricing path (`frontier.py`, `forecast.py`,
+  `confirm.py`, `library.py`/`.sh`, `busyrate9`, `graph_origami`, `perfwave9`, `shared/`) unchanged since L's
+  freeze; E adapter fields identical; Fp+M composition 0 violations; M moves 1,311 prices (3 GA2 + 1,308 GA3),
+  matching eval10's plan-only count.
+* **Result [M; my replay from `held-l2.json` (0 disagreements) reproduces `l2-score.json`].** Median absolute log
+  error on 2,000: F0 .23463, **Fp .21210**, F2 .27054, F2+GA3 .23846, Fp+M .22939, zero .45048. **Primary Fp − F0
+  −.02252 [−.02726, −.01649], passed.**
+  * By GA × edit: GA3 1 → 2 (1,561, observed +71.2%) −.03189 [−.04482, −.02458]; GA3 2/4/8 → 1 (426, +44.4%)
+    −.00682 [−.01173, −.00261]; GA2 1 → 2 (13, +95.8%) 0 (Fp = F0; F2+GA3 best).
+  * Refill: F2+GA3 − F2 −.03208 [−.03932, −.02607] (1,311 movers −.08209); Fp+M − Fp +.01729 [+.01227, +.02275]
+    (movers +.02811). Same pattern as G and L.
+  * Signs (eval10): Fp 1,953/1,986 vs always-slower 1,969/1,986; predicted-gain precision 5/28. No S9.4 cell. Repeats:
+    median drift .82%, p90 2.91%.
+* **Pre-registered regularity [M; my replay with midranks reproduces it exactly].** On all 1,574 L2 1 → 2 rows,
+  Spearman ρ(added µs, added workspace bytes) **.902 [.891, .911], confirmed** (rule: 2.5th percentile > .5);
+  ρ(added µs, base µs) .600 [.568, .633]. On fresh kernels, the added time of a split tracks the bytes it adds much
+  more closely than it tracks the kernel's base time. That is the premise of the phase-11 additions edge.
+* **Reading [H].** Fp beats F0 in every GA3 cell of all three fresh confirmation panels (G, L, L2), but the size of
+  the gain moves with the population: removals −.058 on L, −.007 on L2; additions −.015 on L, −.032 on L2.
