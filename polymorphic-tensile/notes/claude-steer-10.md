@@ -89,3 +89,22 @@ outcome after the fact.
   tests GA2 F2, a claim independent of the GA3 term, with a forecast frozen before E's labels; making the test depend
   on E's result would be an outcome-dependent choice of what to test, and the pool is idle otherwise.
 * **Not in Round 3:** gfx950 transfer (D2, deferred to phase 11), any re-fit after E, any second GA3 panel.
+
+## 2026-12-17 16:30 PST - S2: smoke, and the workstation GPU etiquette [M, V, D]
+
+* **Smoke on my branch [M].** `ptgate smoke` at `2b858d0005d`: exit 0, 30 suites, 751 tests, 127 s. It was run with
+  /dev/dxg hidden: `unshare -rm sh -c 'mount --bind /dev/null /dev/dxg && exec orchestration/bin/ptgate smoke'`.
+  * A first attempt under `gpu-lock.sh` held the workstation lock 16:26:06-16:26:50 PST while gfx1201-10's untimed
+    pilot waited with `flock -w 120`; I stopped my own run so the pilot could proceed. It never ran concurrently with
+    a pilot chunk (it held the lock), so it cannot explain the holders below.
+* **Device holders on gfx1201-10's pilot [R, review-11 R4].** Three untimed chunks ended with 1-2 /dev/dxg holders.
+  Other sessions' HIP-linked CPU replays (origami imports) are the likely source.
+* **D3 (16:30).** All CPU-side sessions run HIP-linked local work with /dev/dxg hidden as above, never under
+  gpu-lock.sh (a 2-minute hold can time out gfx1201-10's lock wait). Sent to ga3-10, eval10, review-11; gfx1201-10 told
+  to fail closed on timed restart (review-11 R4).
+* **ga3-10 contract [V].** `3dbf6bfcbbd` (committed 16:27:00, seen on origin by 16:27:28) freezes the Round 1
+  attribution: 528 exposed bodies, observation blocks outside the frozen instruction stream (byte-for-byte reversible,
+  both branch directions checked), `s_memrealtime` stage cuts, mirrored g-arm blocks, 54 hash-selected repeats,
+  separate stochastic PC sampling of the unaltered incumbent, GPUs 0-5. Hypothesis stated before measurement: the 4→8
+  elected path incurs more unhidden handoff than F2's g-independent sync per output round. "No E prices until after
+  publishing the real event split, the term it supports, tests and exposed replay."
