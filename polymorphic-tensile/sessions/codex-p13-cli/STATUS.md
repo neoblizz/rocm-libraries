@@ -34,16 +34,17 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- Post the combined FNUZ and sd_log product SHA for the review-13 gate. No new device work.
+- MERGE CANDIDATE db4c5c93fbe676df117d2eefb86f78ce350de5ed for review-13 and steering: gfx942 FNUZ output keys (5c94e23125e) and exact cross-version sd_log (db4c5c93fbe), includes integration 576edb032b6. No library or frozen bundle changes.
+- CPU replay: session fnuz_replay.py E1C_DIR E2_EVIDENCE/inputs/selection.json and sd_replay.py E1C_DIR E2_EVIDENCE. See notes for all last-bit changes and digests. E2_EVIDENCE = ~/pt-data/codex-p13-cli/e2/evidence. No device authorization requested.
 - Remove own build copies and rerun history audit at close. Keep private evidence and frozen files unchanged.
 
 Blockers:
 - None. Lane 1 pre-bench refusal is final, not a request for more GPU work.
 
-Last-updated: 2026-12-18T13:26:50-08:00
+Last-updated: 2026-12-18T13:27:12-08:00
 
 Summary:
-E2 R258–259 confirmed 7/8 delivered, 7/7 passed. Aggregate aborted.
-Lane 1 row 137 refused before bench. No retry or more GPU work.
-FNUZ: 1,580/1,580 archived listings pass. Native controls pass.
-Stable sd_log: 272 D37 and 7 E2 records exact; ready for gate.
+MERGE CANDIDATE db4c5c93fbe for review-13 + steering (includes 576edb032b6).
+FNUZ: 1,580/1,580 listings; sd_log: D37 272/272 and E2 7/7 exact.
+165 + 4 masked, 86 each on 3.10/3.11, native + 43 store passed.
+R258–259: E2 7/8 delivered, 7/7 passed; aggregate aborted. No retry.
