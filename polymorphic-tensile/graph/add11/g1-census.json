@@ -1,0 +1,217 @@
+{
+  "body_counts": {
+    "GA2/auto/add": 319,
+    "GA2/auto/remove": 59,
+    "GA2/one/add": 636
+  },
+  "candidate_sha256": "c2bca646b06bf3d94702d65495c2560902f96a24e4a08d34df1d2f4e50f40b0e",
+  "counts": {
+    "GA2/auto/add": {
+      "batch_or_degenerate": 272,
+      "candidate": 2595,
+      "exposed_kernel": 4831,
+      "grid_or_split": 818,
+      "registered_shape": 790,
+      "work_budget": 14916
+    },
+    "GA2/auto/remove": {
+      "candidate": 180,
+      "exposed_kernel": 139,
+      "registered_shape": 21
+    },
+    "GA2/fixed-split/remove": {
+      "exposed_kernel": 2
+    },
+    "GA2/one/add": {
+      "batch_or_degenerate": 2728,
+      "candidate": 2036,
+      "exposed_kernel": 51904,
+      "grid_or_split": 10427,
+      "registered_shape": 687,
+      "work_budget": 720
+    },
+    "outside_frame": {
+      "batch_or_degenerate": 3030
+    }
+  },
+  "distinct_body_supply": {
+    "GA2": {
+      "all": 968,
+      "auto_or_split": 341
+    },
+    "GA3": {
+      "all": 0,
+      "auto_or_split": 0
+    }
+  },
+  "exposure": {
+    "base": "268675db651c93441d66d8cce1babe4f32e12e74",
+    "cpu11": "9c3ef857160b532237060bf96ed282b2850b01e6",
+    "definitions": "gfx1201_9.screen:tracked + prior archive, axis, all registered indices, CPU11; close index, UID, symbol, body, unpadded code; also exclude prior panel M,N,K",
+    "excluded_indices": 6237,
+    "indices_sha256": "6ead71babe1aaa6f41c9f488dabb2d2a7962a09155d0b4172b400f2385d6f7cf",
+    "scan_sha256": "6c75ceb1acb6e0f216371912a5d9ef95fe822e082692cd499c55c472fd5bfa04",
+    "scanned": 1355,
+    "shapes": 2647,
+    "shapes_sha256": "07dbb6cd12b14e799afaf9af7ac4644dfd8c4ce322289102024edb7f2138e1a0",
+    "sources": {
+      "graph/cpu11/attribution.json": {
+        "indices": 0,
+        "sha256": "e514e32ed4fa9527e2d409eb48d50a6cd8b1d129b4aa1545fd039361934469ae"
+      },
+      "graph/cpu11/gfx1260-mock.json": {
+        "indices": 1,
+        "sha256": "a3227aaed10ddea5cfde4bec9949c0e9486918fdddac69e637a5374e39c612ee"
+      },
+      "graph/cpu11/uso.json": {
+        "indices": 0,
+        "sha256": "d220f2eb4d1b1a0f50d43bf67ad6a84a85d1ee91c6f554ed6599022cbfabd9e4"
+      },
+      "graph/cpu11/wgm-work.jsonl": {
+        "indices": 522,
+        "sha256": "a4b25d909ef235ba8e830654a33271b23dc69915abe1c26e2ce847b493a4f78e"
+      },
+      "graph/gfx1201-10/panel.jsonl": {
+        "rows": 264,
+        "sha256": "53c4c802aa1182413efcb892418c94a5be7ab9ac774c606d56f88a0b056a984e"
+      },
+      "graph/gfx1201-10/single/panel.jsonl": {
+        "rows": 96,
+        "sha256": "455d4a39c3dd98d2a4603e712e40c3ac9d5a3eea2cd7a9af73e9eabb55051a33"
+      },
+      "graph/gfx1201-10/wgm/panel.jsonl": {
+        "rows": 264,
+        "sha256": "3a7317d93a901cd4a7a0374791d483a74d430f0276e640160a84acfc8093be59"
+      },
+      "graph/gfx1201-9/panel.jsonl": {
+        "rows": 264,
+        "sha256": "40adad44116aa0816480f7b7cade86b1d549122cb20e91df9eccb12441f53f29"
+      },
+      "orchestration/libsample/gfx1201/predictions.jsonl": {
+        "rows": 1300,
+        "sha256": "485e178393d10f3b68c83b602c843e677b7a724f24adc1729bfcd3d6a3147698"
+      }
+    }
+  },
+  "hardware": {
+    "L2_capacity": 8388608,
+    "N_CU": 64,
+    "compute_clock_khz": 2970000,
+    "lds_capacity": 131072,
+    "rf_capacity": 524288
+  },
+  "host": {
+    "binds": 2594,
+    "host_units": 32,
+    "receipts_sha256": "fcc4cb82d339def0a5e701f604faa8a5ce231d58807d083773d8733020640a3a",
+    "traversal": 134283272
+  },
+  "legacy": 70,
+  "receipt": "structural candidates, not proof of packed launch or stock price support",
+  "regime": "gfx1201 exact batch 1, 12 FP16/BF16 tables, strict S->T",
+  "release_sha256": "9cfac29ea37bb5bbe9c568f5f8794b99980f43635ba7af96bea86b4bcd81e40b",
+  "schema": "add11/g1-census/1",
+  "stored": {
+    "-1": 24562,
+    "1": 68502,
+    "8": 2
+  },
+  "tables": {
+    "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "1d4303f70964fe4927cb6ddacd34e24a19bdfb0452c05cfc67c743acf6134be1",
+      "keys": 7768,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "74586a88f6fc089f5420625956d27cb84f223e4f0ce57ad8ecf15a839c35fd02",
+      "solutions": 523,
+      "yaml_sha256": "f60eab2866df3bae6f1c7c961ef27cfe8bb9f3220d215dd56ca5a7e358acdbdc"
+    },
+    "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "131b18886592692b48315f0309f0617740bf78a51bdddb216a2fb620abf62cf7",
+      "keys": 7768,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7cbe489cdc253ae679c4a2e6e8dc5954aea44c9d48f46c0ed718e005a5a029f1",
+      "solutions": 502,
+      "yaml_sha256": "519f815663c0597d0cad8d52a1116c26107fa0bebf0dce0d8957ed6b0306261c"
+    },
+    "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "14919acd549d7f4fbb3d605664cb10832e39a56b2d875024233fd059f5c15bfe",
+      "keys": 6696,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "39601bc38716f4986f7711a7dfa5e0607435b27615d9883a8b0fbc20c7c7760b",
+      "solutions": 517,
+      "yaml_sha256": "378ec37ed66565e8ebd6cf47b317e5e136264bad202c2669fcee89e31f9176fd"
+    },
+    "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "d380e51c6edd630a000ffc7f3eac9eb02a14b78cdd8c4e52ca52a5ce5d7c7504",
+      "keys": 6696,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c0f801e610e4ffda7205836b514cb8d7a333f405e2efed120c599911cf98d03f",
+      "solutions": 517,
+      "yaml_sha256": "4dc77421210ef2dbc237ac49ebfed8aa7b2727ace8d2d0adaed6d62384f6e791"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "95d6a1879c1c5bbad7fdb5688b58c4d963aae4534ff8027cdecab5c8a124a142",
+      "keys": 7000,
+      "release": "TensileLibrary_BB_BB_HA_Bias_SAB_SCD_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "85bab6b3f42d646e5fd1a5310b21e7f4644c5d82bb2e341f3125ed1ec0ecd1c3",
+      "solutions": 369,
+      "yaml_sha256": "7d10a4ff3a3f2c8860b663cf38a0ecb5e5b93e68842a6da041e5817fc5682c16"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "8f37ea36c2f6d9aebfa080578de63f47442f8b609c408ece8eb08aa196bfcb4f",
+      "keys": 7000,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAB_SCD_SAV_UA_Type_BS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "0b10a680eace75ed7e6ddb58e897d9dcc0b698d8ad839e527a26c2eaac1fc6e8",
+      "solutions": 371,
+      "yaml_sha256": "c70ebf7604b4716109ba107be57b152f95abce964c9dff194ca1079bbbc473f0"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "3d814c34d709a0130218a6a9a05820e11defa02c0d752ff30117eb1c60d994c0",
+      "keys": 7000,
+      "release": "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c17a0b754f22c0843e4177d57fddc5357417382513a3d9795572e88bfd2a8d3b",
+      "solutions": 376,
+      "yaml_sha256": "748ed9581d61c917d2559426082eee13a331cd41dbb7828338023e738dc5fe4c"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "7bb5f68198afa6de57b5510dfd7c5d8df3ba161a3efd7981cdb397c4cb3efe09",
+      "keys": 7000,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAB_SCD_SAV_UA_Type_HS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "83fb0f46df6789973e2d1dce312bcfed98d52096592266cbcfa4a5baa8c1e6e2",
+      "solutions": 374,
+      "yaml_sha256": "326fc60ccfebf40d9c7c39b4dfbd4c40eb0cae37f78e7add085b3b4efa32c314"
+    },
+    "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "7589200cd4cea5e137ff7212849547b4d1e7a78ef2f08b1a8c2fc0299272f613",
+      "keys": 9699,
+      "release": "TensileLibrary_BB_BB_HA_Bias_SAB_SCD_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7288958db45258a04f929ff1cc925cb58e752870ba79a96cd0dee7082220f5ce",
+      "solutions": 778,
+      "yaml_sha256": "57b4cdf971c93cce9c1e4bc0379eb18163b7975214f9fbc097d94fd63cc91ffe"
+    },
+    "gfx1201_Cijk_Alik_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "9cf74ca9bb8ba8ea6dcc691ac2600ec3e35885da8869943751fc57022da8fd12",
+      "keys": 9885,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c8529f493463f30bde9ccdac047aa0a08c8763d7eb609210e1b87ef6567b12f8",
+      "solutions": 633,
+      "yaml_sha256": "0a5070be3479be0f217775d6375d170fb44b67a8331f1979982edebf4d4afb8a"
+    },
+    "gfx1201_Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "a286063879b591c1c37663c1fc8cc9b3df67226da1cd3cd58cb5ce98b967d435",
+      "keys": 9699,
+      "release": "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7593553bb5c5bb531f8ee070618b51bc84565165f3e5b5b265fd3e6ee9a06dbb",
+      "solutions": 778,
+      "yaml_sha256": "ff728ec946a030bc168d2a067d95a31a7a41883aa03ed9dae9fa34701d08b3ea"
+    },
+    "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "co_sha256": "3a410d2c40f78e6ef8b22dec4a9c2e866b19a3af4baa846102de095355a6ea0b",
+      "keys": 9885,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "0abc598fc9c5813b5f51567c696b4d37c36570859c5ef162ebdba8c0dadf275a",
+      "solutions": 633,
+      "yaml_sha256": "fdec48ae79a5c8c3115d25e8e25c9d416a400c869c4354ad3d58e080ddb15331"
+    }
+  }
+}

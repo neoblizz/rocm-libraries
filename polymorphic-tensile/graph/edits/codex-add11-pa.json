@@ -1,0 +1,59 @@
+{
+  "cohort": "A",
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->TIME (unchanged)",
+    "perf:PARTIAL_BYTES->TIME",
+    "perf:POSTGSU->TIME"
+  ],
+  "evidence": {
+    "components": "1aa35320139b46bd3796aa667b8e32e6537ef5c9a2b43ace79dc3ef608b42771",
+    "contract": "notes/codex-add11.md:A7",
+    "packets": "940806d81c4b768568eaa6ef139887eb1ae2a33e76e86e3de5fcc25502e4aa8a",
+    "plan": "f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3",
+    "rule": "tools/add11/price.py:price; tools/add11/components.cpp:components"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "PARTIAL_BYTES",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "set GlobalSplitU 1->2 on the same protected static incumbent",
+    "replace split-only epilogue and helper service by absolute partial traffic and GA2 launch"
+  ],
+  "parameters": {
+    "attribution": "ed26ddb0dcc79cdb0acfd140644fdfd242fd47eb",
+    "bytes_per_us": 3733587.2110476224,
+    "cycles_per_us": 2100,
+    "launch_us": 3.092875083,
+    "report_sha256": "898d461adf99fec6973c6d4d4d742f49426ea3e3328cdc8d89b572e562739958",
+    "stream_sha256": "8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f"
+  },
+  "path": "Fp - incremental split epilogue and post + live partial W/R at stream rate + one GA2 launch",
+  "predicted_delta": {
+    "count": 310,
+    "field": "rows[case].delta_pct.gsu_strict.edit[4]",
+    "file": "graph/add11/a-prices.json",
+    "sha256": "c78586b83fe799190bcaeadb8700b52c82e1b438cdb3775082e630144be23c21",
+    "units": "percent latency T vs S"
+  },
+  "primary": {
+    "GA2": [
+      "PA",
+      "F2+GA3"
+    ],
+    "GA3": [
+      "PA",
+      "Fp"
+    ],
+    "draws": 10000,
+    "seed": 11001
+  },
+  "regime": "gfx942, 304 CUs, 750 W, warm static strict ST GA2/3, GA3 includes A-batch",
+  "schema": "add11/pa/1",
+  "structural_changes": []
+}

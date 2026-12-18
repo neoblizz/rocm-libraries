@@ -244,6 +244,43 @@ bash tools/graph_origami/build.sh "$build" "$tip"
 bash tools/ga3_10/handoff.sh "$build" "$tip"
 ```
 
+## Phase 11: retain the native reduction
+
+**No additional product patch.** On static protected MI300X split
+additions, replacing the incremental native epilogue and post with an
+absolute FP32 traffic charge and one GA2 launch did **not** pass either
+primary. Median absolute log error difference vs Fp on GA3 (303 bodies)
+was −.00492 [−.06466, .03977]; vs F2+GA3 on GA2 (seven) +.00103
+[.00014, .00724]. On the secondary scalar FNUZ transfer, the same bill
+improved GA2 but worsened GA3, with zero confirmed wins from 60 predicted
+gains. Do not infer service time from request counts alone. No added API,
+workspace, packing, launch, or clock change. Stock defaults stand.
+
+`notes/codex-add11.md:A10,A12–15,A18` includes the counter attribution,
+clean six-patch reapplication and 3,398-endpoint parity check. Measured
+rows: `5ec85535795:polymorphic-tensile/graph/eval11/a-labels.jsonl:1`
+through 310 and `l3-labels.jsonl:1` through 2,000 (additions only).
+`graph/edits/codex-add11-pa{,-l3}-result.json:measured_delta` binds the
+hashes, comparisons and limits. These are prediction checks, not changes
+to a dispatch policy or demonstrations of bitwise equality across splits.
+
+**Separate gfx1201 transfer: inconclusive.** GF priced only automatic
+static GA2 incumbents, batch one. F0 supplies the serialized split and
+parallel reduction to the native gfx1201 model (`fixup` only), not the
+MI300X pressure clock or PA. Keep the 32 host scheduling units distinct
+from 64 analytical CUs. No extra device code or packing from the model;
+the split itself still needs FP32 partial storage and a post kernel.
+`tools/add11/g1_price.py:endpoint`, `notes/codex-add11.md:A19–22,A26`.
+The untimed 229-body gate passed 2,748 pattern checks, including the
+clone control (`d5665843e91:polymorphic-tensile/graph/eval11/gf-gate.json:records`).
+The 229 first passes had a median latency change of +39.203% and median
+absolute clone change of 0.802 percentage points. Eleven unsealed
+repeats were replaced unread under a one-time exception. A final
+interruption left only 168 sealed repeats; missingness may depend on
+duration. **Descriptive only:** no score, transfer claim or retry.
+`522b3e8d7df:polymorphic-tensile/graph/eval11/gf-labels.jsonl:1–229`,
+`notes/codex-add11.md:A29,A32–38`, `graph/edits/codex-add11-gf-result.json:measured_delta`.
+
 ## Original evidence and limits
 
 Paths here are relative to `polymorphic-tensile/`. Forecast model
