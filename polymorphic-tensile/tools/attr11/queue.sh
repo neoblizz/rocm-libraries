@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: PT_POOL_HOST=... [ATTR11_SERIES=t19|t27] bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
+# Usage: PT_POOL_HOST=... [ATTR11_SERIES=t19|t27|t34] bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
 set -euo pipefail
 : "${PT_POOL_HOST:?set primary pool privately}"
 remote=pt-data/codex-attr11
@@ -20,14 +20,19 @@ case ${ATTR11_SERIES:-t1} in
         panels=(L8A L7A L9A L8G L9G L11G)
         batch=32
         cutoff=$(date -d '2026-12-18T04:39:00-08:00' +%s) ;;
-    t27)
-        remote+=/t27
+    t27|t34)
+        remote+=/"$ATTR11_SERIES"
         freeze=graph/edits/codex-attr11-t27-forecast.json
         predictions+=/t27
         program=attr11.run27
         panels=(L15P L15T)
         kinds=(C R W)
         batch=21
+        if [[ $ATTR11_SERIES == t34 ]]; then
+            program=attr11.run34
+            panels=(L15T)
+            batch=11
+        fi
         cutoff=$(date -d '2026-12-18T04:33:00-08:00' +%s) ;;
     *) exit 2 ;;
 esac
@@ -40,17 +45,22 @@ if [[ ${ATTR11_WATCHED:-} != yes ]]; then
 fi
 if [[ ${1:-} == stage ]]; then
     PYTHONPATH="$data/v1/peer:tools" python3 -B -m "$program" stage "$data/stage2"
-    if [[ $program != attr11.run ]]; then
+    if [[ $program == attr11.run34 ]]; then
+        pool "test ! -e ~/pt-locks/pool/HOLD && test -d pt-data/codex-attr11/t27/v1 && mkdir $remote && ln -s ../t27/v1 $remote/v1"
+    elif [[ $program != attr11.run ]]; then
         rsync -az -e 'ssh -o BatchMode=yes' "$data/v1/peer/" "$PT_POOL_HOST:$remote/v1/peer/"
     fi
     rsync -az -e 'ssh -o BatchMode=yes' "$data/stage2" "$data"/*-jobs.json "$PT_POOL_HOST:$remote/"
     pool "cd $remote/stage2/polymorphic-tensile && orchestration/bin/ptq check-frozen $freeze"
+    if [[ $program == attr11.run34 ]]; then
+        pool "cd $remote/stage2/polymorphic-tensile && orchestration/bin/ptq check-frozen graph/attr11/t34/budget.json"
+    fi
     exit
 fi
 mkdir -p "$data/runs"
 exec 8>"$data/queue.lock"
 flock -n 8 || exit 75
-if [[ $program == attr11.run27 ]]; then
+if [[ $program == attr11.run27 || $program == attr11.run34 ]]; then
     [[ ${1:-all} != pilot ]]
     exec 9>"$HOME/pt-data/codex-attr11/t19/queue.lock"
     flock -n 9 || exit 75
@@ -110,7 +120,7 @@ admit() {
             if test -e ~/pt-locks/pool/HOLD; then echo HOLD; exit; fi
             if lanes=$(bash orchestration/ptpool.sh gpus | paste -sd, -); then echo "$lanes"; fi')
         if [[ $idle =~ ^[0-7](,[0-7])*$ ]]; then
-            if [[ $program == attr11.run27 && $idle != 0,1,2,3,4,5,6,7 ]]; then exit 75; fi
+            if [[ ( $program == attr11.run27 || $program == attr11.run34 ) && $idle != 0,1,2,3,4,5,6,7 ]]; then exit 75; fi
             if [[ -n ${PT_REFUSED_GPU:-} ]]; then
                 [[ $PT_REFUSED_GPU =~ ^[0-7](,[0-7])*$ ]] || exit 75
                 idle=$(tr ',' '\n' <<<"$idle" | awk -v skip="$PT_REFUSED_GPU" '!index(skip,$1)' | paste -sd, -)

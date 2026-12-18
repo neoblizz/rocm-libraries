@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from attr11 import accounting
+from attr11 import accounting, budget34
 from attr11.budget27 import spent
 
 
@@ -14,6 +14,23 @@ def clock(seconds):
 
 def span(start, end):
     return clock(start).isoformat(), clock(end).isoformat()
+
+
+def test_tree_reserve_is_independent_complete_and_ordered():
+    clock_mode, read_mode, write_mode = budget34.MODES
+    prior = [(clock(0).isoformat(), clock_mode), (clock(170).isoformat(), read_mode)]
+    assert budget34.reserve(clock_mode, [], [], clock(0)) == 0
+    assert budget34.reserve(write_mode, prior, [span(0, 170), span(170, 300)], clock(300)) == 300
+    with pytest.raises(ValueError, match='reserve'):
+        budget34.reserve(write_mode, prior, [span(0, 170), span(170, 301)], clock(302))
+    for wrong in [clock_mode, write_mode]:
+        with pytest.raises(ValueError, match='out-of-order'):
+            budget34.reserve(wrong, prior[:1], [span(0, 42)], clock(43))
+    with pytest.raises(ValueError, match='cutoff'):
+        budget34.reserve(clock_mode, [], [], budget34.CUTOFF)
+    for mode in ['L15P-C-0000-0168', 'L15T-C-0000-0008', 'L15T-R-0001-0088']:
+        with pytest.raises(ValueError, match='not a complete'):
+            budget34.subset({}, mode)
 
 
 @pytest.mark.parametrize('invalid', [[(0, 210), (212, 211)], [(0, 301), (307, 305)], [(2, 2)],

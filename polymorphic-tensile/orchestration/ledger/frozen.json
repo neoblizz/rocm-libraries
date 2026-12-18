@@ -35,6 +35,10 @@
     "sha256": "0ebd7993e04f1d4590389a24b7b8f44c6b7dec3b07d851c4c49645c48d204723",
     "time": "2026-12-18T02:44:22.248594-08:00"
   },
+  "polymorphic-tensile/graph/attr11/t34/budget.json": {
+    "sha256": "a20d4ceb19619f0661c045e2bfe4d1f046550681c3716286207f2abe750497fe",
+    "time": "2026-12-18T03:38:04.387938-08:00"
+  },
   "polymorphic-tensile/graph/busyrate9/array.json": {
     "sha256": "5df5d1632b313a2d913e85458ae768ee31ddce3886400cb9f06304e041bfa50d",
     "time": "2026-12-17T13:01:13.962562-08:00"
