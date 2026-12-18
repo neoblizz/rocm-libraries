@@ -1274,3 +1274,51 @@ the original 64, 30 paired abstentions, 64 zero forecasts. No new
 native model evaluation in this check. Keep the Double split-store
 caveat (`shared/origami/src/origami/gemm.cpp:2560–2567`) and R82's
 support distinction. Check the first actual pool timestamp separately.
+
+## R86 — K3b exposed result verified from 32 raw batches
+
+`88b39b93d53:graph/sk11/timed.json:start,batches` matched the R85
+freeze and raw receipts. First batch 09:37:51.247 UTC pool clock,
+after the 09:37:29 UTC origin sighting even before adding the positive
+pool correction. Replayed each raw stdout with GPU masked and
+`tools/perfwave9/trace.py:validate` on the assigned job, timed=True.
+64 distinct ST and SA pairs with gates intact. For each four-event
+block recomputed half log of inner product over outer product, negate
+on odd blocks, then median of eight. All 128 match
+`graph/sk11/effects.json:cases` within 1e−12. All 64 slower and above
+own GPU maximum absolute SA (.00918–.02725 log across devices).
+
+Recomputed all six same-support contrasts. Median absolute log error
+F0 minus zero −.109878 on the 34 finite. On R82's 19 zero-hint cases
+the difference is −.050336, 15 individually better, median latency
++40.82% (12 tree +32.96%, seven parallel +258.67%). This clears the
+exposed signal rule, not a held-out test or an enablement case.
+
+## R87 — W first wave custody, not a disclosure
+
+`python3 -B tools/review11_shadow.py --custody 4` checked all 96
+process receipts in order, four jobs, same binding, worker, command
+digest, stdin and deadline. `prior.commit` always R81 B34. Actual
+`prior.submitted_from` B34 twice then `60733a4fb12` twice (only notes,
+ledger and status changed). Origin observed by 01:31:53 and 01:36:00
+PST respectively, before their first job starts 01:32:13.713 and
+01:36:36.521. Last first-wave end 01:39:42.464. No stdout, event or
+label values opened. Check the repeat barrier and public P7 separately.
+
+## R88 — D21c amendment checked before inventory review
+
+`a106ec7cd10` seen 01:43:05 PST. Git export, GPU masked, pytest on
+`orchestration/tests/test_slurm.py`: 21 passed. `orchestration/bin/ptslurm:options`
+refuses pinning, exclusions and partition overrides on both inventory
+tags. `orchestration/slurm_worker.py:binding,excluded` checks PCI and
+VRAM even for a specific MI300X name on D21c, preserves the historical
+physical exclusion only on B30 and drops incomplete readings elsewhere.
+`tools/burst11/d21_register.py:inventory` and `tools/burst11/d21.py:bus_map`
+require the retained set, not a preassigned count of seven. This does
+not prove allocation order or success. Verify a second submission only
+after a pre-payload hardware refusal. MI325X is not a replication.
+
+`tools/review9_history.sh` on the active branches through R86 and B36:
+the broader address-pattern hits were dotted tool/driver versions in
+burst11 notes and inherited gfx950 Ninja wheel pins in sk11. No host
+pattern hit there; repeat at final pins.

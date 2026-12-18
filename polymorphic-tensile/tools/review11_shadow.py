@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast | --gates]. CPU only."""
+"""Usage: python3 -B tools/review11_shadow.py [PUBLIC_W1B_REV | --qualification | --forecast | --gates | --custody [N]]."""
 
 from datetime import datetime
 import json
@@ -10,7 +10,7 @@ from struct import pack
 import sys
 
 from detaxis.packet import uid_number
-from review9_clock import blob, require, sha
+from review9_clock import blob, git, require, sha
 from review10_timed import snapshot
 
 
@@ -297,6 +297,57 @@ def gates():
     print('W gates', len(names), 'packets', 5 * len(names), 'checks', 20 * len(names), 'last', end.isoformat())
 
 
+def custody(count='8'):
+    root = Path.home() / 'pt-data/codex-burst11/jobs'
+    pin = git('rev-parse', 'd5bff977b47').decode().strip()
+    path = 'graph/burst11/wh-timed.json'
+    command = blob(pin, path)
+    plan = json.loads(command)
+    roster = blob('700da730c44', 'graph/eval11/w-jobs.json')
+    jobs = json.loads(roster)
+    tags = [f'wh-{phase}-{index:02d}' for phase in ('first', 'repeat') for index in range(1, 5)]
+    require(1 <= int(count) <= 8 and plan['commands'].keys() == set(tags) and plan['ordinals'] == ['0'] and
+            len(jobs) == 96 and plan['cases'] == [job['id'] for job in jobs] and sha(roster) == plan['jobs_sha256'],
+            'timed roster')
+    previous = datetime.fromisoformat('2026-12-18T01:31:53-08:00')
+    seen = set()
+    for index, tag in enumerate(tags[:int(count)]):
+        phase = tag.split('-')[1]
+        group = jobs[24 * (index % 4):24 * (index % 4 + 1)]
+        folder = root / tag / 'out'
+        prior = json.loads((folder / 'prior.json').read_bytes())
+        receipt = json.loads((folder / 'receipt.json').read_bytes())
+        head = prior['submitted_from']
+        git('merge-base', '--is-ancestor', pin, head)
+        git('merge-base', '--is-ancestor', head, 'origin/pt/codex-burst11')
+        registry = json.loads(blob(head, 'orchestration/ledger/frozen.json'))
+        start, finish = (datetime.fromisoformat(receipt[field]) for field in ('start', 'end'))
+        committed = datetime.fromisoformat(git('show', '-s', '--format=%cI', head).decode().strip())
+        require(committed <= start and previous <= start < finish <= datetime.fromisoformat(plan['deadline']) and
+                (finish - start).total_seconds() <= 600 and prior['commit'] == pin and
+                prior['prediction'] == 'polymorphic-tensile/' + path and prior['sha256'] == sha(command) ==
+                registry[prior['prediction']]['sha256'] and command == blob(head, path) == (folder / 'freeze.json').read_bytes(),
+                'submission ' + tag)
+        require(receipt['id'] not in seen and receipt['idle'] and receipt['matches'] and not receipt['cpu_only'] and
+                receipt['returncode'] == 0 and receipt['binding'] == plan['binding'] and receipt['worker'] ==
+                sha((folder / 'worker.py').read_bytes()) == plan['worker_sha256'] and plan['commands'][tag][-2] == phase and
+                sha(json.dumps(plan['commands'][tag]).encode()) == receipt['command_sha256'], tag)
+        seen.add(receipt['id'])
+        require({file.stem for file in (folder / phase).glob('*.json')} == {job['id'] for job in group}, 'batch')
+        previous, pids = start, set()
+        for job in group:
+            record = json.loads((folder / phase / (job['id'] + '.json')).read_bytes())
+            require(record['case'] == job['id'] and record['pid'] not in pids and record['phase'] == phase and
+                    record['returncode'] == 0 and not record['metrics'] and
+                    record['stdin'] == sha(job['stdin'][phase].encode()) and
+                    previous <= datetime.fromisoformat(record['start']) < datetime.fromisoformat(record['end']) <= finish,
+                    job['id'])
+            previous = datetime.fromisoformat(record['end'])
+            pids.add(record['pid'])
+        previous = finish
+        print(tag, head[:11], start.isoformat(), finish.isoformat(), len(group))
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['--qualification']:
         qualification()
@@ -304,5 +355,7 @@ if __name__ == '__main__':
         forecast()
     elif sys.argv[1:] == ['--gates']:
         gates()
+    elif sys.argv[1:2] == ['--custody']:
+        custody(*sys.argv[2:])
     else:
         controls(*sys.argv[1:])

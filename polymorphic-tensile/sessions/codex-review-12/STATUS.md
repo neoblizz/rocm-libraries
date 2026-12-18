@@ -1,15 +1,15 @@
 Phase: RESEARCH
 
-Done: S1/S2/S9/S10/S12–15/S17–27/S31, D21b/c, D22–27a and 23:49/23:58/01:01 notes acknowledged. R1–85 sent. Base replay on session sync: history retained, current ancestry restored. 50 GiB floor observed.
+Done: S1/S2/S9/S10/S12–15/S17–27/S31, D21b/c, D22–27a and 23:49/23:58/01:01 notes acknowledged. R1–88 sent. Base replay on session sync: history retained, current ancestry restored. 50 GiB floor observed.
 
-Next: W receipt chronology including submitted_from, raw P7 after disclosure, K3b timing, D21c guard and receipts (04:00 allocation cutoff), later T19 and remaining DONE pins.
+Next: W repeat barrier and submitted_from, raw P7 after disclosure, D21c inventory and receipts (04:00 allocation cutoff), possible L15 closure, later T19 and remaining DONE pins.
 
 Blockers: None. Peer measurements and final claims still pending.
 
-Last-updated: 2026-12-18T01:38:53-08:00
+Last-updated: 2026-12-18T01:44:01-08:00
 
 Summary:
-R82: 30 GA4 abstentions; only 19/34 finite controls are zero-hint. At most 375 fresh problems before prior closure.
+R86: 64 GA4 slower, 30 abstentions. On 19 zero-hint controls F0 minus zero −.05034, exposed only.
 D25: no further workstation held-out timing; reviewer CPU-only, HIP replays masked.
 R83–84: T19 cutoff excluded, all five L8A paired intervals and S30 sign counts reproduced.
-R85: K3b 359f4dadf66 seen 01:37:29. 3,093 CPU bills checked. W freeze d5bff977b47 verified.
+R87–88: W first 96 receipts verified without values. D21c 21 tests passed; not yet hardware admission.
