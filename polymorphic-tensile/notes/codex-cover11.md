@@ -1270,3 +1270,12 @@ run `tools/cover11/cpu.sh python3 -B -m cover11.coverage --extension x2g --write
 and `tools/cover11/cpu.sh python3 -B -m cover11.report x2g --previous x1 x2v x2i --write`.
 Publish full exclusions and the guard by 04:00 PST. No held-out dispatch
 by the builder.
+
+## C38. B-gradient blind job binding [before the gate]
+
+C37 at `64b32a1fe5b` on the primary pool, no GPU. The CPU pack and the
+pool pack are identical. `graph/cover11/x2ga-jobs.json:build,jobs` SHA-256
+`ea57e9bc875f2873489bbca013b75264d3f4f0cb7f81d477986f0dc79e0fad73`
+binds both commands and the binary set (`tools/cover11/wire.py:receipt`).
+Run C37's `x2gacheck` from this commit only. Two distinct texts, four
+arms, 16 expected checks of both outputs. No timings or L7 registration.
