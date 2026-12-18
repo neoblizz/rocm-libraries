@@ -54,6 +54,9 @@ def reports(x3=None):
 def directory(group, report):
     if group == 'x4t':
         return inventory.CACHE, inventory.load, inventory.tables(sorted(report['releases']))
+    if group in ('x4e', 'x4v', 'x4m'):
+        from tcov11 import dense
+        return dense.CACHE, dense.load, dense.tables(sorted(report['releases']))
     if group.startswith('x3'):
         folders = {name: XDATA / name / 'Tensile/library/gfx942' for name in report['releases']}
         cache = XDATA / 'index'
@@ -80,7 +83,7 @@ def universe(ledgers):
             expected = report['releases'][name]['tables'][prefix]
             require(all(expected[key] == value for key, value in header.items())
                     and expected['index'] == sha((cache / name / (prefix + '.mpk')).read_bytes()), 'changed index')
-            add_codes(codes, folder / (prefix + '.co'), header, cached=group != 'x4t')
+            add_codes(codes, folder / (prefix + '.co'), header, cached=not group.startswith('x4'))
             for item in items.values():
                 abi = item['abi']
                 if 'code' in abi:
