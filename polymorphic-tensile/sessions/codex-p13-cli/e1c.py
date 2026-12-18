@@ -306,6 +306,26 @@ def preflight(data, roster, freeze, meta):
     )
 
 
+def check_logs(record, directory, *, interrupted=False):
+    slots = record["slots"]
+    require(len(slots) == len(record["argv"]), "missing slot evidence")
+    for ordinal, slot in enumerate(slots):
+        arm = "ST"[ordinal % 2]
+        require(slot["slot"] == ordinal and slot["arm"] == arm, "different slot order")
+        path = directory / f"{ordinal}-{arm}.log"
+        actual = file_sha256(path) if path.exists() else None
+        if interrupted and slot["sha256"] is None:
+            slot["sha256"] = actual
+        require(actual == slot["sha256"], "slot log changed")
+        if record["decision"] != "error":
+            require(
+                actual
+                and slot["code"] == 0
+                and slot["us"] == record["pairs_us"][ordinal // 2][arm],
+                "unverified slot",
+            )
+
+
 def record_row(verifier, roster, identifier, path, data, hold):
     """The outer journal is authoritative even before the first slot is reserved."""
     case = roster["cases"][identifier]
@@ -324,6 +344,7 @@ def record_row(verifier, roster, identifier, path, data, hold):
         context_sha256=verifier.context_sha256,
     )
     receipt = verifier.checkpoint_dir / (identifier + ".json")
+    logs = verifier.checkpoint_dir / f"{case['index']:03}"
     if path.exists():
         previous = decode(path.read_bytes())
         require(
@@ -351,6 +372,21 @@ def record_row(verifier, roster, identifier, path, data, hold):
                 == (file_sha256(receipt) if receipt.exists() else None),
                 "slot receipt changed",
             )
+            require(
+                previous["argv"] == case["argv"][: len(previous["slots"])],
+                "wrong slot command",
+            )
+            if previous["decision"] != "error":
+                state = decode(receipt.read_bytes())
+                require(
+                    len(previous["slots"]) == 2 * REPEATS
+                    and previous["slots"] == state["slots"]
+                    and state["failure"] is None
+                    and state["pending"] is None
+                    and state["samples"] == [slot["us"] for slot in previous["slots"]],
+                    "inconsistent receipt",
+                )
+            check_logs(previous, logs)
             return previous
         require(previous == dict(record, pending=True), "invalid pending journal")
         state = (
@@ -363,9 +399,11 @@ def record_row(verifier, roster, identifier, path, data, hold):
             detail="interrupted row: no retry",
             completed_us=state["samples"],
             argv=case["argv"][: state["attempted"]],
+            slots=state.get("slots", []),
         )
+        check_logs(checked, logs, interrupted=True)
     else:
-        require(not receipt.exists(), "orphan slot receipt")
+        require(not receipt.exists() and not logs.exists(), "orphan slot evidence")
         if hold.exists():
             raise Paused("benchmark on hold")
         require(shutil.disk_usage(data).free >= 4 * (1 << 30), "low space")
@@ -376,7 +414,9 @@ def record_row(verifier, roster, identifier, path, data, hold):
             lane=case["lane"],
             stage_digests=case["stage_digests"],
             environment=environment(data, case["identity"]),
+            log_dir=logs,
         )
+        check_logs(checked, logs)
     checked.update(
         pending=False, receipt_sha256=file_sha256(receipt) if receipt.exists() else None
     )

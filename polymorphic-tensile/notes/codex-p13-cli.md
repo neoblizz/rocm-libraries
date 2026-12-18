@@ -188,6 +188,20 @@ stops **between rows** (exit 75); exit 4 means at least one terminal refusal,
 each successful row, not the decision. A zero sign or any refusal disagrees.
 No retries, replacement, sign gate or runtime edits outside the frozen roster.
 
+**11:53 amendment (R197/R199).** Only the fixed-pair driver requests exact
+private stdout capture. `projects/hipblaslt/utilities/optgraph/bench.py:capture_slot`
+opens `slots/000/0-S.log`, `slots/000/1-T.log`, …, `slots/271/9-T.log` exclusively,
+without text conversion or merging stderr. `records/NNN.json` contains `slots[]`
+in order, with `slot`, `arm`, `code` (process exit), `sha256` (those exact
+bytes) and `us` (parsed sample). Unknown exits or missing samples are null and
+cannot pass. The separate `slots/<edit_id>.json` binds the ten samples and
+evidence, and `receipt_sha256` hashes that file. `e1c.py:check_logs,record_row`
+check the logs on resume, refusing changed bytes. A successful independent
+parse cannot override a pending or refused verifier result. Keep raw outputs
+private, outside git. `test_e1c.py:test_outer_journal_no_retry_or_midrow_hold`
+checks exact CRLF preservation, a nonzero exit, simulated interruption and a
+changed log that must not be overwritten. 55 CPU tests passed with the amendment.
+
 **CPU evidence.** `sessions/codex-p13-cli/test_e1c.py` checks exact equality of
 all 2,720 argv arrays against `e1b-freeze.json`, eight 34-row lanes, synthetic
 startup mappings and file drift, HOLD and interruptions before and during a

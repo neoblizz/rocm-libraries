@@ -68,7 +68,7 @@ def test_offline_dry_run(tmp_path, capsys):
         e1c.main(verify)
 
 
-@pytest.mark.parametrize("interrupted", [None, 0, 2])
+@pytest.mark.parametrize("interrupted", [None, 0, 2, "failure"])
 def test_outer_journal_no_retry_or_midrow_hold(tmp_path, monkeypatch, interrupted):
     proposal, manifest = bench_case()
     verifier = BenchVerifier(
@@ -100,8 +100,14 @@ def test_outer_journal_no_retry_or_midrow_hold(tmp_path, monkeypatch, interrupte
         hold.touch()
         if interrupted == len(calls):
             raise KeyboardInterrupt
+        raw = (
+            printed(command, 9 if "--splitk" in command else 10)
+            .replace("\n", "\r\n")
+            .encode()
+        )
+        kwargs["stdout"].write(raw)
         return SimpleNamespace(
-            stdout=printed(command, 9 if "--splitk" in command else 10)
+            returncode=17 if interrupted == "failure" else 0, stderr=b""
         )
 
     def interrupt(*args, **kwargs):
@@ -118,7 +124,7 @@ def test_outer_journal_no_retry_or_midrow_hold(tmp_path, monkeypatch, interrupte
     hold.unlink()
     if interrupted == 0:
         monkeypatch.setattr(verifier, "run_pair", interrupt)
-    if interrupted is not None:
+    if isinstance(interrupted, int):
         with pytest.raises(KeyboardInterrupt):
             resume()
         assert decode(path.read_bytes())["pending"]
@@ -129,8 +135,24 @@ def test_outer_journal_no_retry_or_midrow_hold(tmp_path, monkeypatch, interrupte
     assert (
         len(calls)
         == len(checked["argv"])
-        == (10 if interrupted is None else interrupted)
+        == {None: 10, 0: 0, 2: 2, "failure": 1}[interrupted]
     )
+    if calls:
+        log = tmp_path / "slots" / "000" / "0-S.log"
+        raw = printed(calls[0], 10).replace("\n", "\r\n").encode()
+        assert log.read_bytes() == raw
+        assert checked["slots"][0] == dict(
+            slot=0,
+            arm="S",
+            sha256=sha256(raw),
+            code=17 if interrupted == "failure" else 0,
+            us=None if interrupted == "failure" else 10,
+        )
+        log.write_bytes(raw + b"changed")
+        with pytest.raises(SchemaError, match="log changed"):
+            resume()
+        assert log.read_bytes() == raw + b"changed"
+        assert len(calls) == len(checked["argv"])
 
 
 def test_preflight_checks_every_frozen_file_and_all_file_backed_mappings(
