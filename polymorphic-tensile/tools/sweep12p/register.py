@@ -18,6 +18,12 @@ LIMIT, CAP = 1200, 80
 PEER = 'origin/pt/codex-sweep12s'
 
 
+def contract(group):
+    if int(group[1:]) < 3:
+        return CONTRACT
+    return dict(CONTRACT, D19='F2+GA3 minus Fp8 on GA3 additions with S F0 >= 262144 cycles; batch and cumulative in plan order')
+
+
 def closure(group, recheck=()):
     blocked, entries, manifests, proof = history.history(['SG', 'ST', 'LK', 'FB', 'K2'])
     reserved = [row for panel in screen.ORDER for _, row in screen.reserved(panel)]
@@ -118,7 +124,7 @@ def register(group, write):
                  rule='uncovered first, file then GA/direction/dtype round robin, SHA256([seed,key])',
                  ordered_ids=sha(compact([row['id'] for row in selected])))
     plan.EXTENSIONS[group] = ['x1']
-    plan.CONTRACTS[group] = CONTRACT
+    plan.CONTRACTS[group] = contract(group)
     screen.SEEDS[group] = seed
     result = plan.register(group, [], write, (blocked, entries, manifests, proof, selected))
     require(max(map(len, result.values())) < 5_000_000, 'oversized registration')

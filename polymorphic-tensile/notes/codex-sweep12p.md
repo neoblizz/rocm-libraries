@@ -104,3 +104,17 @@ Identical commands with P02/p02. Prices efb75e62b9e1, release
 pushed 07:22:11 PST. tools/sweep12p/chunk.sh timed P01 wraps the
 above transfer and seal with a 62 s origin-push guard. P02 queued next,
 then P03 gate after locked registration and a fresh peer recheck.
+
+## P03 registration and D19 ACK
+
+P01 was first dispatched after the 07:22:53 instruction and the next
+sweep push (078e6cd245c at 07:23:12 PST). **P01 and P02: D19 not
+computed**; both frozen release method lists contain only F0/P1/zero,
+irrespective of the raw endpoint bills. Do not amend. Starting P03
+publish the unchanged builder's F2+GA3 and Fp8 contrasts on GA3 additions
+at freeze. D19 per batch and running pool only, plan order then batch
+number, current seed, same paired statistic on the frozen long subset.
+See tools/eval12/score.py:long_secondary. P02 is queued after P01;
+P03 next blind. Same commands as P01 with panel and suffix replaced,
+now under flock from origin fetch through registration push; additionally
+run tools/sweep12p/chunk.sh blind P03 for the D18 recheck and E6 steps.

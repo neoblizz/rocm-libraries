@@ -117,6 +117,40 @@ def load(group):
     return selected_frame(parse(artifacts['plan.json'])), labels, source, receipt, meta
 
 
+def long_secondary(group, seed, labels):
+    def subset(panel, observations):
+        release_data = parse(path(panel, 'release.json').read_bytes())
+        raw = path(panel, 'prices.json').read_bytes()
+        require(sha(raw) == release_data['prices_sha256'], 'D19 price drift')
+        prices = parse(raw)['rows']
+        selected = []
+        for label in observations:
+            case = label['case']
+            prediction = release_data['rows'][case]
+            if 'F2+GA3' in prediction and prices[case]['long_ga3']:
+                selected.append(dict(label, predicted_pct=prediction))
+        return selected
+
+    def contrast(rows):
+        if not rows:
+            return dict(n=0, status='not computed')
+        methods = ['F2+GA3', 'Fp8']
+        return magnitude(dict(n=len(rows), magnitude=score.paired(rows, methods, seed, [tuple(methods)])), *methods)
+
+    if int(group[1:]) < 3:
+        return dict(status='not computed: F2+GA3 not in frozen release')
+    current = subset(group, labels)
+    cumulative = []
+    included = []
+    for index in range(3, int(group[1:])):
+        previous = f'P{index:02d}'
+        raw = verified(path(previous, 'labels.jsonl'), 'HEAD')
+        require(sha(raw) == parse(verified(path(previous, 'commitment.json'), 'HEAD'))['labels_sha256'], 'D19 seal')
+        cumulative.extend(subset(previous, map(parse, raw.splitlines())))
+        included.append(previous)
+    return dict(batch=contrast(current), cumulative=contrast(cumulative + current), panels=included + [group])
+
+
 def evaluate(frame, labels):
     group, seed = frame['cohort'], frame['primary']['seed']
     panels = defaultdict(list)
@@ -137,6 +171,7 @@ def evaluate(frame, labels):
         return dict(schema='sweep12p/score/1', panel=group, seed=seed, draws=10000, order='plan',
                     methods=frame['contract'], overall=overall, primary=magnitude(overall, 'P1', 'zero'),
                     secondary=magnitude(overall, 'F0', 'zero'), bodies=len(labels),
+                    D19=long_secondary(group, seed, labels),
                     by_class={key: describe(rows) for key, rows in panels.items()},
                     by_file={key: describe(rows) for key, rows in files.items()},
                     repeats=sum(row['repeat'] is not None for row in labels))

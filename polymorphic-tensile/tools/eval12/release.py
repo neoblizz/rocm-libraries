@@ -65,7 +65,11 @@ def project(group, row, item, job):
     result = {name: full[name] for name in ('F0', 'F2+GA3', 'zero')}
     if pool.sweep(group):
         require(row['wire'] == 'x1', 'unregistered sweep binding')
-        return dict(P1=item['predicted_delta'], F0=full['F0'], zero=full['zero'])
+        prices = dict(P1=item['predicted_delta'], F0=full['F0'], zero=full['zero'])
+        if int(group[1:]) >= 3 and (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
+            require(item['long_ga3'] is (item['cycles']['S']['F0'] >= 262144), 'D19 cut drift')
+            prices.update({name: full[name] for name in ('F2+GA3', 'Fp8')})
+        return prices
     if group == 'SG':
         require((row['natural'] > 1) == (row['stratum'] == 'removals') and row['wire'] == 'x1', 'wrong SG stratum')
         result['P1'] = item['predicted_delta']
@@ -88,10 +92,10 @@ def contract(group):
     witnesses = data['witnesses']
     config = forecast.admitted(group, witnesses)
     if pool.sweep(group):
-        from sweep12p.register import CONTRACT
+        from sweep12p.register import contract as sweep_contract
 
         builder = forecast.provenance(witnesses['builder'])
-        contract_terms = CONTRACT
+        contract_terms = sweep_contract(group)
     elif group == 'K2':
         from eval12 import ga4, stream
 
