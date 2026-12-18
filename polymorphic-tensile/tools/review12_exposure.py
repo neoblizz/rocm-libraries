@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved [--sg2] | PANEL ...] (no labels)."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved --sg2 [P01@REV S01@REV ...] | PANEL ...]."""
 
 from collections import Counter, defaultdict
 import json
@@ -77,7 +77,9 @@ def audit(revision, *panels):
     remaining()
     for panel in panels:
         if panel == '--reserved':
-            require(panels[1:] in ((), ('--sg2',)), 'reservations are not registrations')
+            require(panels in (('--reserved',), ('--reserved', '--sg2')) or
+                    (panels[:2] == ('--reserved', '--sg2') and all('@' in name for name in panels[2:])),
+                    'reservations are not registrations')
             frame = artifact('eval12/reservations')
             rows = []
             data = Path.home() / 'pt-data/codex-eval12'
@@ -104,7 +106,7 @@ def audit(revision, *panels):
                             gate['endpoints'] == {'11111': 2 * len(candidates)}, 'D27 count')
                 require({row['id']: row for row in candidates if row['id'] in wanted} == wanted, 'source ' + source)
         elif panel == '--sg2':
-            require(panels == ('--reserved', '--sg2'), 'exclude original reservations first')
+            require(panels[:2] == ('--reserved', '--sg2'), 'exclude original reservations first')
             plan = artifact('eval12/sg2-reserve')
             require(expand() == plan['closure'] and sha(compact(frame)) == plan['reserve_sha256'], 'SG2 prior')
             raw = (data / 'reserve-sg2.json').read_bytes()
@@ -120,6 +122,21 @@ def audit(revision, *panels):
                     and {row['id']: row for row in fresh if row['id'] in wanted} == wanted, 'SG2 support')
             strata = Counter((row['natural'], row['cell']['MT0'], row['cell']['MT1'], row['out']) for row in rows)
             print('SG2 source', len(fresh), 'strata by output type', len(strata))
+        elif '@' in panel:
+            require(panels[:2] == ('--reserved', '--sg2'), 'need both reservation lists')
+            group, pin = panel.split('@')
+            require(group[0] in 'PS' and group[1:].isdecimal(), 'invalid sweep')
+            stem = f'graph/codex-sweep12{group[0].lower()}/{group.lower()}-'
+            current = json.loads(blob(pin, stem + 'plan.json'))
+            rows = current['rows']
+            seed = (12100 if group[0] == 'P' else 12200) + int(group[1:])
+            require(current['cohort'] == group and current['primary']['seed'] == seed and
+                    current['primary']['draws'] == 10000 and current['primary']['order'] == 'plan', 'sweep decision')
+            require(all((int(sha(row['logic_file'].encode())[0], 16) < 8) == (group[0] == 'P') for row in rows),
+                    'different file partition; require documented release before transfer')
+            for field, suffix in [('screen', 'json'), ('kernels', 'json'), ('packets', 'tsv')]:
+                require(current[field + '_sha256'] == sha(blob(pin, stem + field + '.' + suffix)), 'sweep ' + field)
+            require(json.loads(blob(pin, stem + 'jobs.json'))['jobs'].keys() == {row['id'] for row in rows}, 'jobs')
         else:
             frame = artifact('eval12/' + panel.lower() + '-plan')
             rows = frame['rows']

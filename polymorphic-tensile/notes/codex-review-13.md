@@ -667,3 +667,51 @@ proof of a single machine. Group by pinned node hash, not type, with
 separate primaries. Do not combine scores across machines. D17's local
 reveal exception requires a fully mechanical frozen arm, not a newly
 chosen constant or forecast. Relayed before any reviewed sweep release.
+
+## R46 — masked smoke caught a real import collision (fixed)
+
+At `926e5162292` the isolated 67 model tests passed but the actual
+`ptgate smoke` failed, 1,543 passed and one suite refused collection.
+`orchestration/smoke.py:run('tools/model12')` with append imports resolved
+`tools/test_handoff.py` instead of `tools/model12/test_handoff.py`.
+Relayed the unique-basename correction. `88ad0f04cb3` renames only the
+new test to `test_model12_handoff.py` with usage update; masked smoke
+independently **44/44, 1,610 tests, 118 s**. No guard or mode change.
+
+## R47 — D21 refusal and P5 availability constrain the claims
+
+`3201d2c8e0c:notes/codex-burst12.md:C36` and receipt `d12e3ba9dfcd`:
+68907533 (worker `e2d0b7d3a33`) shows eight PCI 74a1:00 but M3000108
+and three missing MCLKs, no timed ledger. Do not accept `matches` alone.
+`python3 -B tools/review12_pci.py 3201d2c8e0c d12-inventory2` verifies
+68907820, `7b89e6935f36`, eight 74a1:00, M3000100, 750 W. This is a
+new binding, not cross-machine timing evidence.
+
+Masked `ca78567dc7e:tools/burst12/transfer.py:screen` reproduces
+`bb25cb89bb66`; 428 pairs, four duplicate-body exclusions. At
+`3201d2c8e0c` `:availability` reproduces `645f3e8a8a16`. Stock refuses
+207/302 tree and 65/122 parallel. Of 95/57 finite, caps allow **24/34**.
+C32's 32-per-stratum rule makes a joint positive transfer verdict
+impossible. Tree is descriptive, not rescued by pooling. No zeros in
+place of stock refusals.
+
+## R48 — DR exposed windows, not new accuracy data
+
+Freeze `3e643592217` pushed 07:10:44, first batch 07:12:18 PST; seal
+`b6c670fd27f` 07:14:43 precedes `59d25be2503` 07:15:40. Masked
+`python3 -B -m eval12.drift replay` reproduces `f35c1fc96584` for
+2,000 exposed L3 pairs. Signed log change +.000100 [−.000337, .000562],
+median absolute .007729 [.007336, .008460]; absolute .009677 on
+additions, .006359 on removals. `tools/eval12/drift.py:changes` checks
+GPU, batch, gates and firsts. No general error floor, independent days,
+coverage increment or throughput comparison against a repeat-bearing run.
+
+## R49 — first pool sweep registration, before live admission
+
+`python3 -B tools/review12_exposure.py 59d25be2503 --reserved --sg2
+P01@1d366501400` verifies post-L15 closure, 5,021 E4 reservations,
+all 1,000 SG2 reservations and 1,200 distinct P01 rows from 34 files
+with no alias overlap. Post digest `db1c0f90ccec`; all paths hash to
+0–7, plan seed 12101, 10k draws. The S0 single-node and conflict rules
+(`d90e1623bf7:notes/codex-sweep12s.md`) address R45 in design. Recheck
+both branches at each admission; registration alone is not coverage.
