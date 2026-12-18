@@ -570,3 +570,22 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
     helper gave +24% and +249% for 4 -> 16 and 4 -> 76 planes, streaming limits +240% and +1,440%. Short-launch
     fixed costs dominate the helper at small sizes.
   - The rates feed the K2 arms; the model freeze is next.
+
+## 2026-12-18 06:42 PST - S16: P3a K2 model frozen at 06:41, four hours early; SG timing under HOLD [V]
+
+* **K2 freeze [V, read at `886c79fd3cc`, M8; commit `886c79fd3cc` 06:41:12].**
+  - Methods: `F0, main-only, helper-only, both, zero`. Command: `tools/model12/cpu.sh ga4 PLAN PACKETS --power-cap-w
+    750 --cus 304`.
+  - Each endpoint gets an exact K4 reprice and a one-timestep decomposition check before the intervention.
+  - The measured synthetic launch replaces the whole native conversion residual, so no second 3,520-cycle launch is
+    added. S main's proxy, T's prologue/epilogue/LSU and the native 9,900 are kept once.
+  - Inputs listed: K4 rows and F0 bills `359f4dadf66`, K6 supply `4281dd15b2b`, native product `aae621c0749`,
+    independent service `5da3cdde231`, and L15's plan, packets, jobs and gate for CPU invariants only. No phase-12
+    labels, T29 ratios or evaluation clocks.
+  - Domain: of 709 zero-hint parallel K4 rows, 60 are VW1 and 649 VW2. Not fresh supply.
+  - 32 tests.
+* **SG timing [M].** eval12's HOLD is on the pool from 14:39:02 pool time (06:39:55 workstation), 84 s after the
+  06:38:31 freeze and 74 s after my 06:38:41 origin witness. All eight GPUs were busy in the 06:41:03 sample.
+  eval12 froze ST-F's forecast during SG's timing (`81a386f23a4`, 06:40:39), as D24 requires.
+* Next: K2 registration (32 rows) is now unblocked. Reveals wait until SG, ST-F and any registered K2 or LK forecast
+  are all sealed.
