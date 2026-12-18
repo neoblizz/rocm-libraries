@@ -491,3 +491,23 @@ types, scale and arms, and reports all calls including unresolved.
 12298. `replication.py:decide` records D28 under the same pin, per
 binding, with no D19 change. Masked `pytest -q tools/sweep12s tools/eval12`
 54 pass including strict push boundary and n=9/10/31/32. No early cut.
+
+## S23 — GridBased Single registration and independent binding
+
+Review R120–124, R126 acknowledged. Keep each D18 plan-adding commit
+as the tip of its own push. S07 `cf1ed359e10` pushed 09:00:52 under
+lock after fetch, well after D28b `44482ee7eec` 08:54:09. `s07-plan.json`
+`69ff087cb03f…`, seed 12207, 1,260 leads → 160 native Single GA2
+1→2 pairs in two files (80 each). `s07-supply.json:classes`: 425 leads,
+203 X3f components in two files remain; 1 structural X4p, no X1 or
+other supply. No admission or result credit.
+
+Masked `transport.inventory` on inv03/0 and /1 returned identical
+bindings. S07 gate frozen on `6b0094248317…` M3000100, separate from
+S05/06 and D21. `6085c331650:tools/sweep12s/transport.py:check_x3`
+checks ABI3f source hashes against **GridBased** registration (identical
+to Float in S21), Single images and serialized launches on staged 7.1.
+S07 primary P1 F2+GA3 minus zero. No label pooling between bindings;
+D28b only if both arms pass FB checks before timing. S05 and S06
+retain timing priority on their node; this gate requests neither it nor
+the D21 node.
