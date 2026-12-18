@@ -368,3 +368,15 @@ reservations on pre-payload hardware or idle refusal, never on labels.
 against `graph/burst11/w-images.json` passed. Freeze C9's two gate
 commands before any application dispatch. D21 68907533 still pending
 at 06:38, cutoff 07:14:33 PST.
+
+## C16. P5 exposed release [no timing]
+
+Masked 40620 compiled but failed disassembly (bundle, not ELF). Masked
+40621 `m12-profile-build2` extracted the gfx950 object **from the linked
+executable** instead. `tools/burst12/profile.sh` requires MFMA, memtime,
+memrealtime and resolved runtime links; `tools/burst12/profile.py:plan`
+checks the build, inventory and hashes. `graph/burst12/m12-profile.json`
+binds all three possible reservation tags to C13. Use `m12-profile`
+only unless pre-payload hardware or idle refusal. 32 untimed MFMA
+warm-ups before each paired stamp window. The 8/48 launch controls are
+separate. `profile.py seal [TAG]` before `profile.py check [TAG]`.

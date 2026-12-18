@@ -119,6 +119,10 @@
     "sha256": "3db8db431afbcdac9cbf7233ef8b12f969c54c50d7b2ae64269fcbf16bd0b397",
     "time": "2026-12-18T01:31:10.783073-08:00"
   },
+  "polymorphic-tensile/graph/burst12/m12-profile.json": {
+    "sha256": "1671f5e4e326e0568779afddd1f2d28ab2f07ac2c285a5dd46ad544146e622e3",
+    "time": "2026-12-18T06:41:14.093570-08:00"
+  },
   "polymorphic-tensile/graph/burst12/r12-gate.json": {
     "sha256": "bfefd3aa81e81df1d8cdd71b4ad889b760165abf85c541f108593459fde64353",
     "time": "2026-12-18T06:22:44.918767-08:00"

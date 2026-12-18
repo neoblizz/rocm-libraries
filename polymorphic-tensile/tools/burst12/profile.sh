@@ -10,7 +10,9 @@ sed -e '1d' -e '/^#include "counters.hpp"/d' -e 's/capacity = 304/capacity = 256
     "$stage/clock.cpp" > exposed.hpp
 sed -n '/^__global__ void launch_control(/,/^}/p' "$stage/traffic.cpp" >> exposed.hpp
 hipcc --offload-arch=gfx950 -O3 -std=c++17 -I. "$stage/profile.cpp" -o profile
-hipcc --offload-arch=gfx950 -O3 -std=c++17 -I. --genco "$stage/profile.cpp" -o profile.hsaco
+llvm-objcopy --dump-section .hip_fatbin=profile.bundle profile profile.check
+clang-offload-bundler --unbundle --type=o --targets=hipv4-amdgcn-amd-amdhsa--gfx950 \
+    --input=profile.bundle --output=profile.hsaco
 llvm-objdump -d profile.hsaco >profile.isa
 for word in v_mfma_f32_16x16x16 s_memtime s_memrealtime; do grep -q "$word" profile.isa; done
 ldd -r ./profile >profile.links

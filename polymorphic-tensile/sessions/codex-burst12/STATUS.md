@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: C12–14 ACK; prospectively bound all P5 to clean 40619 runtime 7.2.2; 68907576 exact W images.
-Next: C9 two gate chunks, C13 masked profile build; prepare D21 fallback.
+Done: C16 masked 40621 verified linked gfx950 ISA; gate 68907593 48/48.
+Next: C13 first exposed dispatch; C9 complete the gate before W timing.
 Blockers: 68907533 pending; 07:14:33 cutoff.
-Last-updated: 2026-12-18T06:38:46-08:00
+Last-updated: 2026-12-18T06:41:14-08:00
 
 Summary:
 P6: second native gfx1201, exposed viability and gated W replication plus other WGM values.
 P5: id75a3 Equality, clock/launch before held-out F0 vs zero, separate tree/parallel.
 D21: unchanged forecasts, complete same-node panels only; queue cutoff required.
-C6 static decode only. C11 D25c pass. C15 W replication gates frozen. No P5 dispatch.
+C6 static decode. C11 qualified. C16 P5 exposed freeze; no Equality timing.
