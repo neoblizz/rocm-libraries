@@ -255,3 +255,64 @@ Jobs and plan agree on 141 repeats. The 1,000 removals and 400 additions
 are separate. `contract` binds the R8 gates, 10,000 draws, seed 12001;
 the signed contribution **already is** the difference vs always-slower,
 so do not subtract the comparator a second time. Await live D27 evidence.
+
+## R17 — exact P1 regression and distinct transfer scope
+
+`tools/review12_snapshot.sh dbfe4977114 tools/model12/cpu.sh replay`
+completed, matching `graph/edits/codex-model12-regression.json` digest
+`7e96413fbc882c8428e973aa3f1c2cbc74b0d7c18d25a29d1d5e0ba853e00895`.
+The 13,595 projections are 13,014 static, 256 L15, 229 GF and 96 W.
+L12 retired. This checks reproduction of legacy arms, not accuracy of
+new transfers. Do not report all 13,595 as P1 default assignments.
+
+## R18 — both SG and ST-F have full live D27 receipts
+
+`python3 -B tools/review12_exposure.py 87211e2be74 SG ST` checks 53
+additional GA2 1→2 bodies in three files, beyond the L cap. The ST
+contract requires 30 packed-A bodies and upper <0; 52 eligible, one
+mixed descriptive only. In a masked snapshot of `b919467d841` with
+`PYTHONPATH=tools:tools/demand`, replayed `python3 -B -m eval12.pool
+audit SG ~/pt-data/codex-eval12/sg-blind1` and the analogous ST command.
+`tools/eval12/pool.py:audit` reproduced gate hashes `5695926513d1`
+(1,400 pairs, 130 batches) and `6e7c2056d179` (53, seven), no missing
+four-pattern check. Device header gfx942, 304 CU, 70226015. The fork
+saw the SG gate at 06:34:42 and ST-F at 06:35:12 PST, before SG freeze.
+
+**SG2 reservation only.** `python3 -B tools/review12_exposure.py b919467d841
+--reserved --sg2` checks its source against the same X1 admission list
+and all earlier exclusions, including the 512 unused scalar rows.
+24,155 leads, 2,441 bodies; 1,000 reserved in 36 files, splits 2/4/8:
+405/365/230. No collisions. This is neither SG backfill nor a live gate.
+
+## R19 — preserve the K2 administrative refusal
+
+`fd4f91f07e1:graph/model12/probe.json` and its ptq entry match
+`f05eba72d34a`. Fork reflog 06:32:49; private first ledger hashes to
+`8abf3c63be6f` as in `bec9cfe8a5e:graph/model12/order.json`. The raw
+pool start 06:32:31.58 precedes that witness. The post-run clock
+brackets suggest roughly 53 seconds of lag, not a direct contemporaneous
+clock measurement. Do not repair the receipt or use first-capture rates.
+`0ab93b95ef1:notes/claude-steer-12.md:D13` authorizes only the identical
+repeat and requires a 60-second buffer after push going forward.
+
+## R20 — SG release arithmetic matches all 1,400 rows
+
+`python3 -B tools/review12_release.py 2da9672b3a6 SG` checks the ptq
+registry, declared input blobs, complete gated roster, incumbent and
+packet identities, every finite positive cycle pair and every unrounded
+`100*(T/S−1)` projection. `graph/eval12/sg-release.json` digest
+`813aacce0a38`; origin reflog 06:38:41 PST, hence 06:39:41 earliest
+local D13 launch. Of 1,000 removals, 22 Fp8 and six F0 gain calls;
+only five GA2 additions change under clipping. At least 15 resolved
+true calls are needed for all-call precision >.51. Even 28 true calls
+cannot exceed .16 recall with ≥175 resolved gains. Not a result.
+
+## R21 — MI355X runtime re-pin is prospective and changes the bus
+
+`5770a4293eb:orchestration/slurm_worker.py:P5_RUNTIME,binding` admits
+two exact runtime pairs, not arbitrary 7.2. `tools/review12_pci.py
+5770a4293eb m12-list` independently verifies 40619, `01af2c2818f8`,
+1002:75a3:00, 256 CU, 1,400 W, SPX/NPS1. `806ae593a58:notes/codex-burst12.md:C12,C13`
+reports 40618 refused, 40619 on another bus on the same node. Keep
+the first **accepted** bus, 7.2.2 / 70253211 and missing board SKU
+explicit. No P5 comparison to a different SDK, bus or machine.

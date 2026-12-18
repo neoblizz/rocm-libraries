@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved | PANEL ...] (no labels)."""
+"""Usage: python3 -B tools/review12_exposure.py EVAL_REV [--reserved [--sg2] | PANEL ...] (no labels)."""
 
 from collections import Counter, defaultdict
 import json
@@ -77,7 +77,7 @@ def audit(revision, *panels):
     remaining()
     for panel in panels:
         if panel == '--reserved':
-            require(len(panels) == 1, 'reservations are not registrations')
+            require(panels[1:] in ((), ('--sg2',)), 'reservations are not registrations')
             frame = artifact('eval12/reservations')
             rows = []
             data = Path.home() / 'pt-data/codex-eval12'
@@ -103,6 +103,23 @@ def audit(revision, *panels):
                     require(len(candidates) == gate['accepted'] == gate['tested'] and
                             gate['endpoints'] == {'11111': 2 * len(candidates)}, 'D27 count')
                 require({row['id']: row for row in candidates if row['id'] in wanted} == wanted, 'source ' + source)
+        elif panel == '--sg2':
+            require(panels == ('--reserved', '--sg2'), 'exclude original reservations first')
+            plan = artifact('eval12/sg2-reserve')
+            require(expand() == plan['closure'] and sha(compact(frame)) == plan['reserve_sha256'], 'SG2 prior')
+            raw = (data / 'reserve-sg2.json').read_bytes()
+            rows = json.loads(raw)
+            require(sha(raw) == plan['sha256'] and len(rows) == plan['n'] == 1000 and
+                    sha(compact([row['id'] for row in rows])) == plan['ordered_ids'], 'SG2 reservation')
+            source = (data / 'x1-eligible.json').read_bytes()
+            require(sha(source) == artifact('eval12/x1-d27', plan['d27'])['eligible_sha256'], 'SG2 input')
+            wanted = {row['id']: row for row in rows}
+            fresh = [row for row in json.loads(source) if row['ga'] == 3 and row['natural'] > 1
+                     and all(value not in ledger[key] for key, value in identities(row).items())]
+            require(len(fresh) == plan['leads'] and len({row['body'] for row in fresh}) == plan['lead_bodies']
+                    and {row['id']: row for row in fresh if row['id'] in wanted} == wanted, 'SG2 support')
+            strata = Counter((row['natural'], row['cell']['MT0'], row['cell']['MT1'], row['out']) for row in rows)
+            print('SG2 source', len(fresh), 'strata by output type', len(strata))
         else:
             frame = artifact('eval12/' + panel.lower() + '-plan')
             rows = frame['rows']
