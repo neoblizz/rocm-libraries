@@ -2,6 +2,7 @@ Phase: BUILD
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- ACK E4-A1 15:47:38, R309–310. Pin 468f33e1c78, SHA-256 b20d46e8ff7bf317c45c4ad235c0afd1866988399d6a1b2900183b7ef3addbc4. Lock first, then sample not gpus. F7/F8 start at that one all-eight admission. Separate KFD checks. No credit for rank drift. Recreated all four original restricted hashes. Session-only e4_apply.cpp compiled masked on pool, SHA-256 6c3a90a1749012e0cba03c813df10b73d95eeb9e8fd011cbc166b354c1ba6a9e. No execution.
 - ACK 15:44:51 / 15:45:15 E4 CPU-only prep (ac11840c189), R307–308. Fresh masked host + client built, 124 GB free; six library files exact, full 32a5273a57d stamp. No GPU use or launch. Previous feasibility answer at baf0e0ce7a5.
 - ACK R303: prior wins are exposed. Delivery only, not efficacy. Keep 21 despite abstention; distinguish non-wins from verifier failures. Require exact transposes, element widths, bias and aux, no scales, checked deterministic output, no tuning pointer, and absolute dispatch geometry against fresh S/T. No substitutions or retries. Not clearance.
 - ACK 15:40:01 steering and R301 MERGE OK 8ed9cad9581. E4 feasibility answer only, no prep, build, probe or launch. A read-only history check had already completed at 15:39:51 (before that message): pt/codex-p13-cli tip=8ed9cad9581 contains_old_base=no host_hits_in_history=0. Deferring final audit and close until the E4 decision.
@@ -37,10 +38,10 @@ Next:
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:47:21-08:00
+Last-updated: 2026-12-18T15:50:28-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-E4 exposed keys: CPU prep only, host + client built. R307–308 CONFIRM in Next.
-Win iff one correct record and matching cache. F7/F8 proposed from all-GPU admission start.
-ac11840c189. No launch without fresh gate by 16:50 and written relay.
+E4-A1 468f33e1c78, R309–310 ACK. Host/client + consumer CPU build OK. Not executed.
+R308 all four integrity plus all emitted controls. Lock then sample; own rank proof next.
+No launch without fresh gate by 16:50 and written relay.
