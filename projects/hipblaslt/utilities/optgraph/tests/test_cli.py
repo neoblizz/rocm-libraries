@@ -139,6 +139,17 @@ def test_duplicate_or_unlinked_data():
         validate_edits(documents(dict(edit(1), kernel_name="other"))[0])
 
 
+def test_inconsistent_or_missing_score():
+    plan, scores = documents(edit(1), edit(2))
+    ids = validate_edits(plan)
+    for rows in ([], scores["scores"][:1]):
+        with pytest.raises(SchemaError, match="coverage"):
+            validate_scores(dict(scores, scores=rows), ids)
+    scores["scores"][0]["predicted_delta_pct"] = -50
+    with pytest.raises(SchemaError, match="endpoints"):
+        validate_scores(scores, ids)
+
+
 @pytest.mark.parametrize(
     "elapsed,bitwise,decision",
     [

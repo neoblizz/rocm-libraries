@@ -101,3 +101,119 @@ per-field report changes and win-only delivery (`tests/test_bench.py`,
 synthetic CSV using the corrected compute-input, auxiliary and scalar formats.
 Reviewer R186 relayed a positive format-only check on all 1,840 archived slots
 with the prior parser. That is not an accuracy result or a freeze approval.
+
+## E1c operator handoff (S59, CPU reproduction)
+
+**Scope.** Steering alone freezes, runs and independently scores E1c. This is
+an exposed sign-reproduction check, not a holdout, a win claim or approval to
+deploy. No GPU work by Track C. Use the *same committed files* for build,
+preflight and execution. `sessions/codex-p13-cli/e1c.py` is the thin protocol
+CLI around the product `optgraph.bench.BenchVerifier.run_pair`; it does not
+implement a second timing parser, statistic or delivery path. It cannot emit a
+cache. Its fixed-pair profile of `optgraph.bench/1` uses a frozen launch witness
+instead of estimating a full delivery key from a shape.
+
+**Offline (no network).** From the repository root, select the actual frozen
+40-digit commit as `VERIFIER` and an empty private directory as `WORK`. The
+only inputs from `pt/codex-sweep12p` are at `ba0e25cf448`.
+
+```sh
+export PYTHONPATH="$PWD/projects/hipblaslt/utilities"
+driver=polymorphic-tensile/sessions/codex-p13-cli/e1c.py
+src=ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p
+git show "$src/e1b-freeze.json" > "$WORK/e1b-freeze.json"
+git show "$src/e1-sample.json" > "$WORK/e1-sample.json"
+python3 -B "$driver" build --verifier-sha "$VERIFIER" --freeze "$WORK/e1b-freeze.json" \
+  --sample "$WORK/e1-sample.json" --output "$WORK/bench.json"
+python3 -B "$driver" verify --dry-run --freeze "$WORK/e1b-freeze.json" \
+  --bench-input "$WORK/bench.json" > "$WORK/argv.jsonl"
+```
+
+`e1c.py:build,commands,load_roster` pin the freeze, reconstruct both commands
+with `optgraph/bench.py:bench_argv`, check exact equality, bind each ordinal to
+its lane modulo eight and include all ten argv. The pinned sample supplies only
+the case, UID, wire, release and image identities absent from E1b's row. The
+label source is recorded by digest only. No labels, strata, PCI addresses or
+local paths in `bench.json`. Do **not** stage the sample on the measurement
+node. Order is `order[]`, not sorted dictionary order. Each dry-run line is one
+JSON argv array. VBIOS and the actual library-manifest digest remain null offline;
+execution requires a separate, pinned preflight to supply both.
+
+**Untimed preflight on the reserved installation (steering).** Stage `driver`,
+the `optgraph` package, `bench.json` and the pinned E1b freeze. Set `PYTHONPATH`,
+`driver` and `WORK` to the staged locations. Run in an empty private output
+directory with no preloads. `--data-root` defaults to the established pool data
+tree. Keep raw metadata outside git.
+
+```sh
+pool="$HOME/pt-pool/ptpool.sh"
+"$pool" meta > "$WORK/before.json"
+"$pool" nogpu python3 -B "$driver" preflight --freeze "$WORK/e1b-freeze.json" \
+  --bench-input "$WORK/bench.json" --meta "$WORK/before.json" --output "$WORK/preflight.json"
+```
+
+`e1c.py:preflight,inventory,linked,environment` check the frozen three binaries,
+actual loader resolution of both library targets, every E1b witness image and
+helper, PCI IDs, ROCm, SKU and cap. The inventory hashes every file-backed
+startup mapping reported by the loader (`ldd`, excluding the non-file vDSO) and
+all `.co`, `.hsaco`, `.so*`, `.dat` and YAML files in the 22 release directories.
+This is an untimed loader and on-disk inventory, **not** observation of later
+runtime `dlopen` activity. E1b did not pin unrelated system dependencies;
+the first inventory pins them for E1c. Record the printed preflight SHA-256
+and bench input digest in the external freeze, along with the verifier commit.
+Pool paths and environment match `tools/sweep12p/e1_pool.py:EXPECTED,environment,links`
+and `tools/eval12/pool.py:BINARIES` at `ba0e25cf448`. The device checks follow
+`tools/sweep12p/e1_time.py:inputs` and `orchestration/ptpool.sh:probe`.
+
+**After authorization and all external pool and publication gates only.** For
+each physical `LANE` from 0 to 7, with the same frozen `PREFLIGHT_SHA` and
+persistent `CHECKPOINT` directory across invocations:
+
+```sh
+"$pool" run "$LANE" python3 -B "$driver" verify --lane "$LANE/8" \
+  --freeze "$WORK/e1b-freeze.json" --bench-input "$WORK/bench.json" \
+  --meta "$WORK/before.json" --preflight "$WORK/preflight.json" \
+  --preflight-sha256 "$PREFLIGHT_SHA" --hold-file "$HOME/pt-locks/pool/HOLD" \
+  --checkpoint-dir "$CHECKPOINT"
+```
+
+`e1c.py:run_lane,record_row` check the inherited lock and recheck the inventory.
+`records/000.json` through `records/271.json` are atomic `optgraph.verify/1`
+row journals. A pending row is saved before the first slot. A resumed pending
+row is a refusal even if interrupted between slots. Completed and refused rows
+are never launched again. Never delete, replace or shard a checkpoint tree on
+resume. `slots/` holds each attempted slot count and observed timings. HOLD
+stops **between rows** (exit 75); exit 4 means at least one terminal refusal,
+2 or 5 means input or consistency failure. Use the saved five `pairs_us` for
+each successful row, not the decision. A zero sign or any refusal disagrees.
+No retries, replacement, sign gate or runtime edits outside the frozen roster.
+
+**CPU evidence.** `sessions/codex-p13-cli/test_e1c.py` checks exact equality of
+all 2,720 argv arrays against `e1b-freeze.json`, eight 34-row lanes, synthetic
+startup mappings and file drift, HOLD and interruptions before and during a
+pair. `projects/hipblaslt/utilities/optgraph/contracts.py:validate_scores` also
+checks endpoint deltas and complete edit coverage per active backend (R192;
+formula `shared/origami/edit_delta/edit_delta.cpp:150`). 54 tests passed, including
+the product suite. Live preflight and measurement remain steering's work.
+
+## R189: protect the delivered setting
+
+**Verified defect and fix.** Before the checksum, a valid-looking GSU could
+replace the verified GSU without changing the proof digest. A verifier digest
+alone is not a consistency check on a CSV projection. `L/TuningCacheStore.cpp:overlayChecksum,parseOverlay,formatTuningRow,loadTuningRows`
+and `projects/hipblaslt/utilities/optgraph/overlay.py:row_checksum,cache_bytes`
+now bind **all** normalized columns via a sorted FNV-1a-64 checksum, including
+the key, index, names, one override, workspace, medians, provenance and proof
+digest. This is a corruption check in the spirit of `L/local_kernel_store.cpp:lineChecksum`,
+not authentication. An absent, malformed or inconsistent checksum drops the
+edit. `us` must also equal the edited median. `L/UserDrivenTuningParser.cpp:currentBuildStamp`
+uses the git tag from `projects/hipblaslt/CMakeLists.txt:rocm_get_git_commit_tag`.
+Require both build stamps to match a prefix of the library SHA of at least
+seven digits. Device matching uses the current full architecture and CU count
+in `L/include/TuningCacheStore.hpp:ProblemOverride::key_tuple`, not a claim of
+checking live VBIOS or package power from the application process.
+
+**CPU evidence.** `projects/hipblaslt/utilities/optgraph/tests/overlay_test.cpp:testStore,testCliRow`
+passed the stale-GSU-13 reproduction, independent column changes, different or
+absent build stamps, round trips and Python handoff. `tests/test_bench.py:test_cli_bench_and_cache`
+also refuses mutated rows before writing. No dispatch enabled in this checkpoint.

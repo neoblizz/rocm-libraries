@@ -188,3 +188,14 @@ def validate_scores(result, edit_ids):
                 )
             else:
                 require(value is None or finite(value), f"invalid score {name}")
+        if score["status"] == "ok":
+            expected = 100 * ((score["edit_us"] - score["base_us"]) / score["base_us"])
+            require(
+                math.isclose(expected, score["predicted_delta_pct"], rel_tol=1e-10, abs_tol=1e-10),
+                "score delta does not match endpoints",
+            )
+    present = {backend for _, backend in seen}
+    require(
+        not edit_ids or (present and len(seen) == len(edit_ids) * len(present)),
+        "incomplete score coverage",
+    )
