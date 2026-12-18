@@ -186,3 +186,8 @@ report counts in history.remaining. Second masked smoke 45/45, 1603 tests.
 
 D18 plan 1bc4bc820049, seed 12104, 2050 in 34 files. Screen 2e62d771efd0: 2050 components, no collisions. Remaining component upper bounds (X2/X4p/t pre-D27): x1 3082, x2g 0, x2i 3, x2v 97, x3f 521, x3s 0, x4m 0, x4p 0, x4t 0.
 Next: P04 blind queued after P03; P05 D18 registration next.
+
+## P03 seal · 07:32:27 PST
+
+Timing d53750ba4e48, canonical label SHA-256 4ff652dca212cbfbb9fe2e8e5ed3d177f0fcf1a07ee95054b90858df93201dfd. No disclosure.
+Next: P04 live gate queued; P05 takes new X4e/p bindings first. F1 acknowledged.
