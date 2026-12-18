@@ -1,0 +1,84 @@
+{
+  "proofs": {
+    "gate": {
+      "cards": {
+        "0": {
+          "compute_mode": null,
+          "mclk_mhz": 96.0,
+          "memory_mode": null,
+          "power_cap_w": 304.0,
+          "sclk_mhz": 19.0,
+          "sku": "G2950200"
+        },
+        "1": {
+          "compute_mode": null,
+          "mclk_mhz": 96.0,
+          "memory_mode": null,
+          "power_cap_w": 304.0,
+          "sclk_mhz": 17.0,
+          "sku": "G2950200"
+        }
+      },
+      "clocks": {
+        "mclk_mhz": {
+          "maximum": 1124,
+          "median": 96.0,
+          "minimum": 96,
+          "n": 28
+        },
+        "samples": 28,
+        "sclk_mhz": {
+          "maximum": 1965,
+          "median": 68.0,
+          "minimum": 5,
+          "n": 28
+        }
+      },
+      "end": "2026-12-18T09:23:28.659539-05:00",
+      "hashes": {
+        "bus": "18a2ae6b803c34eaa3b32aad40e2e71d624119e0939be0939b9d84f5b3dcd59c",
+        "cards": "5eba3caeb27fe757a57674b52281b05b98c402157c8aee7df96787807e1a0519",
+        "clocks-after": "7dd6e3af251aa404709c8cdf35d1fe512bc3a3fe5009ef62feb5be88b0f087c4",
+        "driver": "6acd64feee9c33b4dc3684ea6de5367c21b99c10fb3ffb28c4d25e982bef23c4",
+        "info": "de215177f9f1555e5700b537c63b90c22b86d73ff5cac05caa4f44be15110499",
+        "mode": "66fd1f44ed273ade5e27ce4b94d5763b6edcaf6ddd40624c4cc15c1ea83fa1af",
+        "orchestration/ledger/ledger.jsonl": "95c06d826518a9cb62ae78bf21a738d0298b93011db71ccc6a54846c0740eae5",
+        "pids": "a5ac61b968107f16882a5c854d8eb12d128245dc60b37f76c125a8a1bd6bc115",
+        "preflight.json": "00c660cf75c20ba5e03ff913a7bae0a959abf45ef67f4a6996febc989b681d9a",
+        "receipt.json": "7cd676309cc59eb066a4182f5a2ed1a287e43d0e5148b6e55246027a8345ae15",
+        "use": "8cce98e6896448ccf9d2d97ac9f51e75d8779421d4561308eba70b27b619e868",
+        "use-after": "e3d80dd252d463d07d2120f5433a425215ca3f23db9f072e212630b471ccb3dd"
+      },
+      "job": "68907504",
+      "prior": {
+        "commit": "a89e3dabf89cffe2d9e9ae04a1205c9dde20779b",
+        "prediction": "polymorphic-tensile/graph/burst12/r12-gate.json",
+        "sha256": "bfefd3aa81e81df1d8cdd71b4ad889b760165abf85c541f108593459fde64353"
+      },
+      "processes": {
+        "gate/s000": "3bb8ab00e5303d577590948bdeeb01e6b4dd9e569a6720cf266883ebe441cf60",
+        "gate/s001": "3c85ddd9f1e8fa6147841ae3e93d31cbd0a0a7239cb127ad9b2e9237c095117b",
+        "gate/s002": "0c92775b3dfbdce8dfd9420a48a22cfee8b28a2a8bf6992244eb225d89aa447c",
+        "gate/s003": "e35ad0215b52f73831d9841f7c8784091e257184245529068a00f18a5dc82cda"
+      },
+      "start": "2026-12-18T09:23:19.899810-05:00",
+      "tag": "r12-gate"
+    }
+  },
+  "reader_transcripts": {
+    "gate": {
+      "s000": "9e0f52d97887a0626f82d53a8ca1826576ea018ef7d23477561d19c6f60f7334",
+      "s001": "7e00aae7dffb06877d0c79234f21625463f2e9b5b46ff0e7cc1c7ff302ff7023",
+      "s002": "1b5d1703d5668d1a01711b9a9c4a2a91e27abf850bc663406427ff2e153397f9",
+      "s003": "14d02ed33461c9668faeb10d9d12c654752fa6fa053ab981ffb1be7ada24ae46"
+    }
+  },
+  "transcripts": {
+    "gate": {
+      "s000": "ec1323f2148e58af8f654319e75fdc304c4cf967c6efb823c3d4679b36a8106b",
+      "s001": "c1b9563289ac2011408bca8aa4aab8670ba9c5f13f851747dcb41655b7ebd32e",
+      "s002": "e49fa093905cb4a4b27ffc6bda3ae328b9ee12e40ead6116e9780335b2bad226",
+      "s003": "bd2412abe874a4b1b41f7c10044df4b204dcc2b17b4d6d62f21921d1db9bb420"
+    }
+  }
+}

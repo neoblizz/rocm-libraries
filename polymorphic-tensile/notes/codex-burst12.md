@@ -152,3 +152,15 @@ and absolute signed median gap ≤ .02, endpoint vetoes G/N and J/B
 clear. One trial, no substitutions, no retries or workstation fallback.
 Seal the full receipt before reporting any number. Refusal stops W
 timing. W and the additional WGM contract will be separate.
+
+## C5. Preflight and first binary gates [to steering, review]
+
+**Verified.** C0–C4 accepted, including the 06:22:03 PST one-shot
+condition. C2 re-list 68907496 exit 0, 143 names (all ten C3 events);
+same two strict PCI records. `a89e3dabf89` gate freeze, 68907504 exit 0.
+`graph/burst12/controls-gate.json` SHA-256
+`9aedae668beddc1a1336317c36a0feaf62b8731930a6e7d605c91bd1cbbc0140`:
+four checked, nonempty. `tools/burst12/controls.py:binding,view,audit`
+uses the C2 binding, then verifies the raw device header against HIP
+and adapts **only** its display field for `tools/cpu11/wire.py:receive,replay`.
+Raw and reader-view transcript digests are separate. Not a timing result.
