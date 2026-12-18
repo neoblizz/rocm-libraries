@@ -27,7 +27,7 @@ int field(const nb::dict& source, const char* name, int fallback = 0) {
   return source.contains(name) ? nb::cast<int>(source[name]) : fallback;
 }
 
-data_type_t dtype(int id) {
+data_type_t dtype(int id, bool operand_b = false) {
   switch (id) {
     case 0: return data_type_t::Float;
     case 1: return data_type_t::Double;
@@ -38,12 +38,12 @@ data_type_t dtype(int id) {
     case 10: return data_type_t::XFloat32;
     case 11: return data_type_t::Float8_fnuz;
     case 12: return data_type_t::BFloat8_fnuz;
-    case 13: return data_type_t::Float8BFloat8_fnuz;
-    case 14: return data_type_t::BFloat8Float8_fnuz;
+    case 13: return operand_b ? data_type_t::BFloat8_fnuz : data_type_t::Float8_fnuz;
+    case 14: return operand_b ? data_type_t::Float8_fnuz : data_type_t::BFloat8_fnuz;
     case 15: return data_type_t::Float8;
     case 16: return data_type_t::BFloat8;
-    case 17: return data_type_t::Float8BFloat8;
-    case 18: return data_type_t::BFloat8Float8;
+    case 17: return operand_b ? data_type_t::BFloat8 : data_type_t::Float8;
+    case 18: return operand_b ? data_type_t::Float8 : data_type_t::BFloat8;
     default: return data_type_t::None;
   }
 }
@@ -58,7 +58,7 @@ problem_t make_problem(const nb::dict& shape, const nb::dict& type) {
   const int input     = nb::cast<int>(type["DataType"]);
   const int mac       = field(type, "MacDataTypeA", input);
   problem.a_dtype     = dtype(field(type, "DataTypeA", mac));
-  problem.b_dtype     = dtype(field(type, "DataTypeB", field(type, "MacDataTypeB", input)));
+  problem.b_dtype     = dtype(field(type, "DataTypeB", field(type, "MacDataTypeB", input)), true);
   problem.c_dtype = problem.d_dtype = dtype(field(type, "DestDataType", input));
   problem.mi_dtype                  = dtype(field(type, "F32XdlMathOp") == 10 ? 10 : mac);
   return problem;
@@ -108,6 +108,8 @@ config_t make_config(const nb::dict& solution, const nb::dict& type) {
   params.wave_group_m              = nb::cast<int>(solution["MIWaveGroup"][0]);
   params.wave_group_n              = nb::cast<int>(solution["MIWaveGroup"][1]);
   params.prefetch_global_read      = nb::cast<int>(solution["PrefetchGlobalRead"]);
+  params.buffer_load               = field(solution, "BufferLoad", 1);
+  params.buffer_store              = field(solution, "BufferStore", 1);
   params.math_clocks_unrolled_loop = field(solution, "MathClocksUnrolledLoop");
   params.direct_to_vgpr_a          = field(solution, "DirectToVgprA");
   params.direct_to_vgpr_b          = field(solution, "DirectToVgprB");

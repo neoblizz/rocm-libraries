@@ -122,6 +122,10 @@ namespace TensileLite
         {
             return m_config.writes();
         }
+        bool overlayEnabled() const
+        {
+            return m_config.overlayEnabled;
+        }
 
         /** Re-read the environment. Tests only, like OverrideSingleton::reloadForTest. */
         void reloadForTest()
