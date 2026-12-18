@@ -1,0 +1,170 @@
+{
+  "schema": "e3r.observations/1",
+  "claim": "incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.",
+  "scope": "Separate replication proposed after R290. Original verdict unchanged. No random-missingness assumption, pooled verdict, overlay or application claim.",
+  "graph_edit": {
+    "parameter": "GlobalSplitU",
+    "incumbent": "automatic -1 resolved as g > 1",
+    "override": 1,
+    "derived_changes": ["AutoGSU", "WorkspaceCheck"],
+    "regime": "gfx942, 304 CUs, batch one; no substitution",
+    "prediction": "ln(Formocast edit_us / base_us) on the same incumbent",
+    "observation": "ln(median(T_us) / median(S_us)) for five ST pairs"
+  },
+  "product_git": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+  "verifier_git": "094ce0ee5a736859e0a5bf13235591874e2e4f9c",
+  "controller_git": "e738a2ba4b8f18879f68664143a810d137cddc54",
+  "preregistration_sha256": "ab76de29722cea66ea6b755aa86c34f9bf01c8fe6ac976ce7fecc56be44ada72",
+  "base_protocol_sha256": "e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a",
+  "protocol_sha256": "1dd80e0d16522118dd1c1eaa67624037be648c9ff92cc4bbadff503abc7966b8",
+  "preflight_sha256": "7d27b49410811dad89862792045cbaff029f7f0a04b2aeb396140c91938c6bf2",
+  "prediction_manifest_sha256": "08dd957c02e4c838f0d9d2a73d00ceda284ca606069f89274c7bbb89462684bc",
+  "evidence_manifest_sha256": "1ee48e2f4e2d1249d1ca85cb0f7927bc71fc1c7d9fb34a40964ae8ae0a174edd",
+  "evidence_files": 3430,
+  "start_sha256": "ffcfb475e08b9b5b1baa35a3c9c71ef9bb93c197097cb4abe5131067e6a694ce",
+  "barrier_sha256": "ec78052a9707e2bf3d450a9466a82257da086b6a365321f87a23e7a799a3849f",
+  "stop_sha256": "af6e549f94fd577b6e79784a6fae9171040b08fc503913396ef949ce264da8e3",
+  "relay": "2026-12-18T15:16:56-08:00",
+  "launch_exit": 4,
+  "integrity_ok": true,
+  "last_guard_end_to_first_witness_ns": 174786191,
+  "release_to_first_witness_ns": 161837397,
+  "observed_device_profiles": 3,
+  "geometry_attempts": 150,
+  "geometry_witnesses": 149,
+  "resolver_discrepancies": 0,
+  "timed_slots": 1490,
+  "verified": 149,
+  "attempted_incomplete": 0,
+  "unattempted": 51,
+  "refused": 51,
+  "invalid": 0,
+  "exclusive_ns": 2754302991264,
+  "lane_columns": ["lane", "exit", "verified", "refused", "unattempted", "exclusive_ns"],
+  "lanes": [
+    [3, 0, 50, 0, 0, 1039435417817],
+    [4, 0, 50, 0, 0, 874636079006],
+    [6, 4, 0, 50, 50, 514952720],
+    [7, 4, 49, 1, 1, 839716541721]
+  ],
+  "prebench_refusals": {"GPU not idle": [6]},
+  "untimed_refusals": {"no solution on S or T, no trace": [31]},
+  "timing_win_indices": [292],
+  "positive_forecasts_on_eligible_pairs": 141,
+  "independent_replay": "R300",
+  "analysis_sha256": "ddc89ed68bb96b6fef796ceba430552b140003043fbd62f58a332ac4fe18419e",
+  "analysis": {
+    "claim": "incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.",
+    "original_replay_sha256": "50ed05a17eb995eb8c7e930735e5aa4d452dc617c40387f725b5144bd20831e5",
+    "pooled_descriptive_only": {
+      "coverage": {
+        "formocast": {
+          "ok": 336,
+          "unsupported": 13
+        },
+        "origami-analytical": {
+          "unsupported": 349
+        }
+      },
+      "q1": {
+        "bootstrap_95": [
+          -0.5350643126366407,
+          -0.2899860571031385
+        ],
+        "eligible": 336,
+        "eligible_indices_sha256": "9776aaeb146c549633dce0cadf4c9408fff82254cde88ae7a9fde31dc29d64e1",
+        "median_paired_absolute_log_error_difference": -0.3907568424065562,
+        "paired_differences_sha256": "2b6410ccd9a8e397395c6e95917e8cd84188587b0961910e62fd07d546a86f2f"
+      },
+      "q2": {
+        "exclusive_ns": 6753784638699,
+        "exclusive_seconds_per_win": 1688.44615967475,
+        "losses": 334,
+        "timing_rule_wins": 4,
+        "unresolved": 11,
+        "verified": 349,
+        "wilson_95": [
+          0.004465861339761074,
+          0.029094420550785358
+        ]
+      }
+    },
+    "replication": {
+      "coverage": {
+        "formocast": {
+          "ok": 141,
+          "unsupported": 8
+        },
+        "origami-analytical": {
+          "unsupported": 149
+        }
+      },
+      "descriptives": {
+        "both_zero": 0,
+        "median_f": 0.8386120039814902,
+        "median_y": 0.7378780982584585,
+        "sign_agreement": 139,
+        "spearman": 0.849417138657292,
+        "spearman_bootstrap_95": [
+          0.7904770372937796,
+          0.8909541273032233
+        ],
+        "undefined_replicates": 0,
+        "zero_f": 0,
+        "zero_y": 0
+      },
+      "q1": {
+        "bootstrap_95": [
+          -0.6436966341500806,
+          -0.27609958540781043
+        ],
+        "eligible": 141,
+        "eligible_indices_sha256": "fc72cbc5d3d3131bbe9ab4d48e31794dfc096d95e3e1d5a0b2c3487b62b323e4",
+        "frozen_predicate_met": true,
+        "median_paired_absolute_log_error_difference": -0.4337999255199514,
+        "paired_differences_sha256": "3e7e21ffc1b6b007b30064ecb4a9d8d0c48b12fc3382b1c33deb88bff20cc3c6"
+      },
+      "q2": {
+        "exclusive_ns": 2754302991264,
+        "exclusive_seconds_per_win": 2754.302991264,
+        "losses": 145,
+        "timing_rule_wins": 1,
+        "unresolved": 3,
+        "verified": 149,
+        "wilson_95": [
+          0.0011857126133513272,
+          0.03703336005034936
+        ]
+      },
+      "q3": {
+        "formocast": {
+          "missing": [
+            6,
+            14
+          ],
+          "wins": [
+            1,
+            1
+          ]
+        },
+        "prefixes": [
+          20,
+          40
+        ],
+        "structural": {
+          "missing": [
+            6,
+            11
+          ],
+          "wins": [
+            1,
+            1
+          ]
+        }
+      }
+    },
+    "replication_replay_sha256": "503982e5289b67d924c4e9125972034cd2d8888ab7ed01224953b02552de3aa6",
+    "schema": "e3r.analysis/1",
+    "separate_failed_launch_ns": 12536829566
+  }
+}

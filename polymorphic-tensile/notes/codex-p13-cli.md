@@ -1565,3 +1565,51 @@ sha256sum "$scratch"/*.json
 Replay `503982e5289b67d924c4e9125972034cd2d8888ab7ed01224953b02552de3aa6`
 and analysis `ddc89ed68bb96b6fef796ceba430552b140003043fbd62f58a332ac4fe18419e`
 matched byte for byte across Python 3.10.20, 3.11.15 and 3.12.3.
+
+### E3R result · R300 independent F3, 15:37:17 PST
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**The paired comparison replicated; it did not identify a set of edits
+to deploy.** Review-13 independently replayed the raw evidence before
+comparing with C's analysis. Every reported figure matched, including
+the paired-array digests, all four intervals and the 174,786,191 ns
+between the last guard event and first witness. The release-to-witness
+gap is shorter because the last worker still had to publish its guard
+and the parent had to release the barrier. `sessions/codex-p13-cli/e3r-observations.json`
+binds the gate, costs, observations and full aggregate analysis.
+
+- **Q1R, sole primary.** The 149 verified removals yielded 141 numeric
+  Formocast pairs and 8 unsupported. Stock analytical abstained on all
+  149. Median paired difference in absolute log error was
+  **−0.4337999255199514**, 95% [−0.6436966341500806, −0.27609958540781043].
+  Both the minimum and the strictly negative interval rule hold. On
+  these project-disjoint paired keys, Formocast's absolute error on the
+  log time ratio is smaller than the zero predictor's in the paired
+  median. No claim of accuracy, calibration or generalization.
+- **Q2R.** One timing-rule win (index 292) in 149, 145 losses and 3
+  unresolved. Wilson 95% [0.0011857126133513272, 0.03703336005034936].
+  2754.302991264 summed lane-seconds, hence the same cost per win.
+  No bitwise, emission, apply or application-speed result.
+- **Q3R.** Both queues captured the one verified win by 20 and by 40.
+  Its one-based ranks were 6 structural and 11 Formocast. Missing:
+  6 and 11 structural; 6 and 14 Formocast. The denominators retain lane
+  6 and index 31 in their original restricted positions. A single win
+  does not demonstrate a ranking advantage.
+- **Preregistered descriptives.** Median `y` 0.7378780982584585, median
+  `f` 0.8386120039814902. Spearman 0.849417138657292, bootstrap 95%
+  [0.7904770372937796, 0.8909541273032233]; 20,000 defined resamples.
+  All 141 forecast log ratios were positive; 139 observed were positive,
+  two negative, no zeros on either side. Thus 139/141 sign agreement
+  equals the constant prediction “removal is slower.” It is not evidence
+  that Formocast distinguished the beneficial edit.
+
+**Pooled, descriptive only.** This replication was proposed after R290.
+It neither replaces the original refusals nor changes the original
+result. Missingness is not proven random. Across both measurements,
+336 eligible pairs gave −0.3907568424065562 [−0.5350643126366407,
+−0.2899860571031385]. Of 349 verified removals, 4 were timing wins,
+334 losses and 11 unresolved, Wilson [0.004465861339761074,
+0.029094420550785358]. Cost over 8 + 4 intervals was 6753.784638699 s
+or 1688.44615967475 s/win. The failed launch's 12.536829566 s remains
+separate. **No pooled verdict.**

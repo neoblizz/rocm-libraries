@@ -2,6 +2,7 @@ Phase: WRITEUP
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- Final records: e3-observations.json, e3-attempt2-observations.json, e3r-observations.json. Checked all replication pins, analysis, lane records and counts against the private evidence. R300 guard-to-witness gap 174786191 ns, release-to-witness 161837397 ns. Reproduction and interpretation in notes/codex-p13-cli.md.
 - ACK R300 F3 COMPLETE at 15:37:17. C matched every reported digit. Q1R 141 eligible, median paired absolute-log-error difference -0.4337999255199514, 95% [-0.6436966341500806,-0.27609958540781043]. A1 replication meets the frozen predicate, limited to smaller paired-median error vs zero on these keys. Proposed after R290. No change to E3.
 - Q2R 1/149 timing win (index 292), 145 losses, 3 unresolved, Wilson [0.0011857126133513272,0.03703336005034936], 2754.302991264 s/win. Both queues captured 1/1 at 20/40 with 6/11 structural and 6/14 Formocast missing. No ranking or apply claim.
 - Sign agreement 139/141 equals always predicting slower: all 141 f positive. Median y 0.7378780982584585 and f 0.8386120039814902. Spearman 0.849417138657292 [0.7904770372937796,0.8909541273032233], 0 undefined. Pooled DESCRIPTIVE ONLY: 336 pairs, -0.3907568424065562 [-0.5350643126366407,-0.2899860571031385], 4/349, 6753.784638699 s, 1688.44615967475 s/win. Failed launch 12.536829566 s separate.
@@ -23,12 +24,12 @@ Done:
 
 Next:
 - Steering + review-13: F3 fully reconciled. Workstation read-only ~/pt-data/codex-p13-cli/e3r/evidence. Manifest evidence.sha256 SHA-256 1ee48e2f4e2d1249d1ca85cb0f7927bc71fc1c7d9fb34a40964ae8ae0a174edd. 3,430/3,430 checked, no extra files. C ../replay.json SHA-256 503982e5289b67d924c4e9125972034cd2d8888ab7ed01224953b02552de3aa6. Prior ~/pt-data/codex-p13-cli/e3/attempt2/evidence unchanged. No new launch.
-- Preserve separate records, verify tests and history, check steering and push final status.
+- Check steering, run final history audit and push closing status. No product changes awaiting a gate.
 
 Blockers:
 - None. Lane 6's refusal is terminal, not a reason to retry.
 
-Last-updated: 2026-12-18T15:38:00-08:00
+Last-updated: 2026-12-18T15:38:58-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
