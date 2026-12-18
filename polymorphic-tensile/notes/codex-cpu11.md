@@ -1005,3 +1005,14 @@ body and arm in the `cpu11|` namespace. Please bind the ordered cases
 and digest of the ordered `wire.job` list (`perfwave9.panel:compact`)
 to the registered plan. I'll verify byte identity, including exact
 image, argv and stdin, and each of the six exclusions before pricing.
+
+**W3 binding preflight [CPU, no draw].** `tools/gfx1201_10/cpu.sh -m
+cpu11.registration` at the first commit containing `C/registration.py`.
+`:catalog` recomputes the E22 closure and G1 reservation, checks the 229
+GF entries, then verifies membership and linked images of the 837 keys
+at `642b61c0efa`. Mask SHA-256 `af0787ac0465…`. `:bind,commands` require
+96 independent registered rows with exact JSON types and contents, then
+rebuild the ordered commands from the proofs, not from a file or symbol
+name. `C/test_registration.py:RegistrationTest` covers reordered jobs,
+altered private images, non-launch metadata and each duplicate identity
+on **exposed fixtures only**. Nothing here draws or ranks any cases.
