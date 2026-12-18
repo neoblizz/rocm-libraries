@@ -967,3 +967,23 @@ proposal; `tcov11.reconcile --preview` checks T0, releases and *closed*
 panels separately, no writes. Masked `orchestration/bin/ptgate smoke`
 37 suites, 1,081 tests, 176 s; 32 local tests after adding the final
 plain vector case. All clean. Repeat after the last panel.
+
+## E73–74. L12 open. D26 accepted [pre-price]
+
+E73 `5f78672d6fa` on origin at 00:24:04 PST, December 18. Aim 00:39:04,
+deadline 01:09:04. E72 revision `fc8b425a77e` with full X4m and public
+X4pa. Masked `tools/tcov11/mixed.py:cpu_pack,bind,receipt,command`
+reproduces 252 calls `9ba677305898…` and all 84 registered E74 jobs
+at `03e8b5e4e17`, digest `be6d361db961…`. All eight files, GA2 1→2,
+nine repeats. `admit.py:check_history,check_stratum` verifies the 176
+proof rows and source strata, prior pins and plan `f4ab7b41f5b8…`.
+ID→ST `04b2869a2197…`. No labels or prices. Complete the independent
+joint closure and admission at the gate. D26: after L12 **reveal**, L13
+as T2b.4 with additional secondary F0 − zero. D7 applies to native
+FNUZ, not these mixed Half MACs. No new calibration or coefficients.
+
+At 00:22:20, X4pa staged `bdcdcd8ad38` after three confirmations,
+but `tools/tcov11/gates.py:main` refused the lane before creating the
+worker. Remote directory confirmed absent. Two further preflight
+sequences through 00:25:58 did not confirm ownership. No worker,
+no change to the controls. Defer the staged dispatch through L12.
