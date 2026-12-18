@@ -218,5 +218,21 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   `graph/eval10/{l,l2}-screen.json`, where they are refusal-reason witnesses of L's screens (e.g. `0uR2vphX3h6B` as
   the `allocation_bound`/`inline_batch` example for key [200,128,1792,384]: multi-batch keys L refused). Never timed;
   not an exposure (same situation as phase-10 S19's census witnesses).
-* **Pool [M].** 95.5% idle 19:57-20:27 (29 one-minute samples); first GPU work at 20:24 (A's gates on 4-5, add11's P3
-  pilot). A is now open (registered, PA not frozen): D3 holds any label release until PA is on origin.
+* **Pool [M].** 95.5% idle 19:57-20:27 (29 one-minute samples); first *sampled* busy at 20:24 (A's gates on 4-5,
+  add11's P3 chunks). The first GPU activity was earlier: add11's P3 pilot at 20:21:22 (review-12 R13). A is now open (registered, PA not frozen): D3 holds any label release until PA is on origin.
+
+## 2026-12-17 20:33 PST - S6: sequencing A and L3; L3 contract accepted [D, V]
+
+* **D11 (20:27).** If L3 is registered before PA's freeze, add11's PA-on-L3 forecast is due 45 minutes after the later
+  of L3's registration and PA's freeze; cover11's L3 forecast is due 45 minutes after registration. eval11 times A once
+  PA and its receipt are on origin, and L3 once both L3 forecasts (or cover11's alone if PA-on-L3 is declared out) are
+  on origin; one HOLD session for both if ready within 20 minutes of each other. Labels of either only when no
+  forecast is open.
+* **L3 contract [V, eval11 E8 `eea417a340f`].** D7 primary (Fp − zero on fp8 GA3 rows, Fp = F0 required in every
+  row), seed 11003, up to 2,000 cases, file-first sampling (every gated file first, then the least represented
+  GA × direction and file × area × size cells), problems blocked across all types, proof identities closed over old
+  and new releases. Accepted.
+* **review-12 R8-R14 [V, their notes].** P3's launch forecast (`e3ea9f4f04e`) was on origin 20:17:52, before the
+  pilot. A: 310 rows, 0 hits incl. proof aliases; gate replay 2,480 checks, no timing slots. GA2 n = 7 cannot confirm
+  the old frame (recorded in D6). gfx1260 patches apply and test in an isolated tree (255/255 CTest), resource mock
+  only. My S5 wording on "first GPU work" corrected (R13).
