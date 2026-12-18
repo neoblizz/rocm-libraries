@@ -995,3 +995,61 @@ Masked smoke: 34 suites, 936 tests, 118 s, exit 0 with `PYTHONPATH`
 unset. An earlier run inherited G1-specific imports from A17 and failed
 four suites; no gate or test was weakened. 44 focused tests including
 the new charge, padding and corrupted-bill check; `ruff check tools/add11`.
+
+## A24. L3 fabric attribution [S10 contract; before profiling]
+
+**CLAIM/question.** Exposed diagnostic only, below GF in priority.
+Does paired T−S fabric traffic per padded MFMA FLOP order the signed
+log time residuals of F0 and Fp-reuse? If traffic is a missing cost,
+expect positive rank association with `log(observed T/S) − log(model
+T/S)`. If Fp-reuse absorbs this ordering, expect a smaller association
+for it. Neither implies a price, a cause or a deployment test. No model
+change; no conditioning on magnitude, noise, sign or the A23 subset.
+
+* Use **all 2,000** L3 incumbents at `5ec85535795:graph/eval11/l3-*`.
+  Require exact `7ba41fb4d25` F0 and Fp-reuse vectors as transmitted
+  in `l3-release.json`, bind the ST launch images and preserve the
+  `l3-gate.json` fingerprints. Predict the split direction of increased
+  partial traffic from the existing logical FP32 payload graph, not
+  the cache residency or number of physical bytes. Retain both original
+  deltas unchanged. No new timing labels; original disclosure only.
+* A4/A5's nine counters in **one pass**, same launch and copy controls,
+  same six alternating paired visits, last of five calls. Only change
+  from the exposed FNUZ probe is A4's measurement-loop patch. Apply
+  `tools/add11/reader.py:witness,visits` to both directions. Reject
+  the whole pair on any sampled wave mismatch. Report every refusal;
+  no replacement. Do not interpret profiler duration as label time.
+* Main diagnostic per body: median over the six paired differences
+  in **EA read + write requests**, including a GA2 post on either arm,
+  per million padded FLOPs. Denominator `2*tiles*MT0*MT1*ceil(K/DU)*DU`
+  (`7ba41fb4d25:tools/cover11/price.py:pressure`), same on both arms.
+  Not bytes, not DRAM-only, not address-filtered. Separate main EA
+  read-only, total read/write and TCP→TCC diagnostics. Spearman ranks
+  per GA × direction, **not** mixing additions and removals. Report
+  both correlations and their paired difference (F0 minus Fp-reuse),
+  descriptive percentile 95% intervals from 10,000 paired body draws
+  in sorted ID order, seed 11043 per cell, re-rank within each draw.
+  A tie-only variable gives no correlation. No multiplicity claim.
+
+**COMMAND/DONE.** From this directory with A1 CPU mask. Instrument
+pin = commit adding the forecast under `graph/edits/`. Private build
+under `ptpool.sh nogpu`, scoped to this session. Hash order; one
+initial case per cell then 10 disjoint chunks. Use the assigned lanes
+0–3 only while free, detached controller, `ptq timed` → `ptpool run`
+per GPU, check HOLD before staging and under lock. ≤550 s per worker.
+Validate all releases, controls, gates, transcripts and ledger rows.
+Import through `ptq ledger-add`. Publish replayable per-case counts,
+metadata and a separate result graph by 01:30 PST December 18 if
+capacity permits. Pause the filler for GF; never delay its freeze.
+
+```sh
+bash tools/add11/ea-build.sh prepare "$HOME/pt-data/codex-add11/ea-v1"
+# Transfer the prepared directory; on the pool, from that directory:
+bash "$HOME/pt-pool/ptpool.sh" nogpu bash ea-build.sh build
+# Copy the build receipt back. Masked workstation CPU:
+masked python3 -B -m add11.ea_plan --write
+orchestration/bin/ptq freeze graph/edits/codex-add11-ea-forecast.json
+# Commit, push and check-frozen. Per chunk, with private pool variable:
+bash tools/add11/ea-transfer.sh "$mode" "$run" 0,1,2,3
+masked python3 -B -m add11.ea_score "$EA_PIN" "${runs[@]}" --write
+```
