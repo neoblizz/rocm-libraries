@@ -47,14 +47,25 @@ def closure(group, check):
                     verified(source, tip)
             continue
         directory = 'polymorphic-tensile/graph/' + ref.split('/')[-1]
+        if ref.endswith('codex-cov12'):
+            git('merge-base', '--is-ancestor', '5ca61fe8003', tip)
+            catalog = directory + '/eq-aliases.json'
+            data = subprocess.check_output(['git', 'show', f'{tip}:{catalog}'], cwd=ROOT.parent)
+            require(sha(data) == 'cd85613f0ffe2b541872244ef6325fd09f958eeb0e83e2b5f62e3abea6262e1d', 'C16 catalog drift')
+            entries.extend(parse(data))
+            proof['C16'] = dict(catalog=catalog, sha256=sha(data), controls=0)
         for name in git('ls-tree', '-r', '--name-only', tip, '--', directory).splitlines():
             if not name.endswith('.json') or not any(key in Path(name).name for key in ('plan', 'reserv', 'control', 'proof')):
                 continue
             if check and ROOT.parent / name == path(group, 'plan.json'):
                 continue
             data = subprocess.check_output(['git', 'show', f'{tip}:{name}'], cwd=ROOT.parent)
-            fresh.include(blocked, parse(data)['rows'])
+            rows = parse(data)['rows']
+            if ref.endswith('codex-cov12') and Path(name).name in ('eqf-plan.json', 'eqs-plan.json'):
+                proof['C16']['controls'] += len(rows)
+            fresh.include(blocked, rows)
             proof['plans'][name] = sha(data)
+    require(proof['C16']['controls'] == 7, 'missing C16 controls')
     fresh.close(blocked, entries)
     proof['after'] = history.digest({key: blocked[key] for key in fresh.packets.KEYS})
     return blocked, entries, manifests, proof
