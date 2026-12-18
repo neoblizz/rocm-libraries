@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B polymorphic-tensile/tools/review13_e3.py {--self-test,--frozen,--d37 DIR,--installed DIR,--protocol DIR PIN,--run DIR PIN}.
+"""Usage: python3 -B polymorphic-tensile/tools/review13_e3.py {--self-test,--frozen,--d37 DIR,--installed DIR,--protocol DIR PIN,--run DIR PIN,--posthoc DIR PIN}.
 
 Independent statistics for 1d48cba7d55:E3.md and b505aa932f0:F1–F8.
 No product, scorer or worker imports. Input times are in microseconds.
@@ -525,7 +525,7 @@ def check_protocol(directory, pin):
     return panel, bench, frozen
 
 
-def replay(directory, pin):
+def replay(directory, pin, *, descriptive=False):
     panel, bench, frozen = check_protocol(directory, pin)
     run = directory / 'run'
     start, stop = [json.loads((run / name).read_bytes()) for name in ('start.json', 'stop.json')]
@@ -555,10 +555,49 @@ def replay(directory, pin):
         missing.update(failures)
     require(observations.keys() | missing.keys() == set(range(400)) and not observations.keys() & missing.keys(),
             'incomplete accounting')
+    if descriptive:
+        return posthoc(panel, observations)
     summary = summarize(panel, observations, costs)
     return dict(claim=frozen['claim'], protocol=pin, lane_ns=costs, missing=missing,
                 decisions=dict(Counter(row['decision'] for row in observations.values())),
                 observation_sha256=digest(sorted(observations.items())), **summary)
+
+
+def spearman(pairs):
+    """Pearson on doubled, centered midranks; rerank ties in each resample."""
+    def ranks(values):
+        counts = Counter(values)
+        centered = {}
+        prior = 0
+        for value in sorted(counts):
+            centered[value] = 2 * prior + counts[value] - len(values)
+            prior += counts[value]
+        return [centered[value] for value in values]
+
+    predicted, actual = map(ranks, zip(*pairs))
+    covariance = sum(left * right for left, right in zip(predicted, actual, strict=True))
+    norm = sqrt(sum(rank**2 for rank in predicted) * sum(rank**2 for rank in actual))
+    require(norm > 0, 'undefined rank correlation')
+    return covariance / norm
+
+
+def posthoc(panel, observations):
+    """Steering 15:03:51: descriptive only, never a gate or second primary."""
+    pairs = []
+    for index in sorted(observations):
+        score = panel[index]['formocast']
+        if score['status'] == 'ok':
+            pairs.append((log(score['edit_us'] / score['base_us']), observations[index]['ln_ratio']))
+    require(len(pairs) == 195, 'different E3 eligible set')
+    draw = Random(130304).randrange
+    distribution = sorted(spearman([pairs[draw(len(pairs))] for _ in pairs]) for _ in range(20_000))
+    predicted, actual = zip(*pairs)
+    return dict(scope='post-hoc descriptive only', n=len(pairs),
+                sign_matches=sum(left * right > 0 for left, right in pairs),
+                actual_positive=sum(value > 0 for value in actual),
+                predicted_positive=sum(value > 0 for value in predicted),
+                actual_median=median(actual), predicted_median=median(predicted),
+                rho=spearman(pairs), interval=[distribution[499], distribution[19_499]])
 
 
 def observation(times):
@@ -660,6 +699,7 @@ def summarize(rows, observations, lane_ns):
 
 
 def self_test():
+    require(spearman([(0, 1), (0, 1), (1, 0)]) == -1, 'tied ranks')
     require(observation([100., 99.] * 5)['decision'] == 'unresolved', 'strict floor')
     require(observation([100., 98.] * 4 + [100., 40.])['decision'] == 'unresolved', 'spread')
     require(observation([100., 102.] * 5)['decision'] == 'loss', 'slowdown')
@@ -710,6 +750,7 @@ if __name__ == '__main__':
     mode.add_argument('--installed', type=Path)
     mode.add_argument('--protocol', nargs=2, metavar=('DIR', 'PIN'))
     mode.add_argument('--run', nargs=2, metavar=('DIR', 'PIN'))
+    mode.add_argument('--posthoc', nargs=2, metavar=('DIR', 'PIN'))
     args = parser.parse_args()
     if args.self_test:
         self_test()
@@ -725,5 +766,7 @@ if __name__ == '__main__':
               'commands; no live check')
     elif args.run:
         print(json.dumps(replay(Path(args.run[0]), args.run[1]), indent=2, allow_nan=False))
+    elif args.posthoc:
+        print(json.dumps(replay(Path(args.posthoc[0]), args.posthoc[1], descriptive=True), indent=2))
     else:
         rehearse(args.d37)

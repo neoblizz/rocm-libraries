@@ -4395,3 +4395,24 @@ unattempted, not losses. Missingness is not proven random.
   structural captured 1/3 and 2/3 with 16 and 34 missing; Formocast
   captured 2/3 and 2/3 with 17 and 35 missing. Neither queue compressed.
   Three wins cannot support a broad ranking claim.
+
+## R291 — POST-HOC DESCRIPTIVE ONLY: signs and ranks
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Steering requested these diagnostics at 15:03:51 PST **after** R290.
+They are not preregistered, not an additional primary and not part of
+any verdict. C `b9f60533199:STATUS.md` confirms its Q1–Q3 match R290.
+
+`tools/review13_e3.py --posthoc BUNDLE PIN` replays R290 before taking
+the 195 eligible rows in index order. Both predicted and observed log
+ratios were positive on 192 rows apiece. Sign agreement 193/195 is
+only one more correct than always predicting slower. Median observed
+log ratio 0.579663731525257, median prediction 0.7827232573377915.
+`spearman` uses centered doubled midranks and recomputes ties inside
+each paired bootstrap sample (`posthoc`, seed 130304, 20,000 draws of
+195 rows, one-based endpoints 500 and 19,500). Rank correlation
+0.8866875685675066, percentile interval [0.8423762174927183,
+0.9178802137566155]. Strong ordering of log ratios in this subset does
+not show calibration or reliable identification of the rare wins.
+Relayed independently; compare to B before the steering report.
