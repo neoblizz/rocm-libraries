@@ -27,7 +27,7 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- E2 prereg for review-13: publish SHA on push. Private build and evidence copy ready for read-only review. No GPU until written steering relay.
+- E2 prereg d527b172fe9 (freeze a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8) READY FOR GATE. Steering: please relay to review-13. Read-only private build and inputs in ~/pt-data/codex-p13-cli/e2/evidence. No GPU until your written relay.
 - Separate FNUZ candidate by 15:30: enum/default evidence, CPU parser and native controls, full E1c FNUZ listing replay.
 - Merge candidate c3cec637697: integrated by steering via 32740984a21 (R233). No product changes pending.
 - None for Track C. ACK R237–239: final integration review passed at 04ea93860a3, including identical gfx942 dry runs and no mock delivery.
@@ -35,10 +35,10 @@ Next:
 Blockers:
 - No build blocker. Device steps gated by steering after review-13. Symbols alone cannot distinguish the A1 arms; check real geometry.
 
-Last-updated: 2026-12-18T13:12:12-08:00
+Last-updated: 2026-12-18T13:12:29-08:00
 
 Summary:
-E2 ACK 13:05:14 and R256. A1 prereg freeze a3a22754d1d0.
+E2 GATE REQUEST d527b172fe9, A1 freeze a3a22754d1d0. ACK R256.
 Apply only, not stock delivery. Separate FNUZ candidate next.
 No GPU use until review-13 verdict relayed by steering.
 Merge-only pt/p13-cli; no retuning, substitutions or retries.
