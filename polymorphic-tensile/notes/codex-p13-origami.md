@@ -123,11 +123,13 @@ WGM 4 → 1), 0.012919 ms Formocast (gfx942 GSU 4 → 1). These are CPU costs,
 not GPU predictions. Do not compare accuracy from two different fixtures.
 
 **Build checks.** Release shared with CLI 261/261 CTests; Debug static
-with CLI and OLC off 235/235. The BBS scores were byte-identical, with
+with CLI and OLC off 235/235. At B-4 all 72 plans below gave byte-identical
+outputs across these builds and two hash seeds, with
 `sha256:16be37745d7b…` stock stamp and `sha256:e40310944f5a…` edit stamp.
 Default-off Release passed 253/253 both before and after, with no new
-installed header, command or exported scorer. The opt-in installed header
-compiled and the two functions were exported. UBSan passed all 16 cases in
+installed header, command or exported scorer. C++ only (Release, OLC and
+Python discovery off) passed 234/234; a standalone consumer linked the
+installed API and called both registry and scorer. UBSan passed all 16 B-4 cases in
 `O/tests/test_edit_delta_cli.py:ScoreContract` and the full replay below.
 
 **Coverage, not accuracy.** Replayed the 72 `L/aquavanjaram/gfx942/Equality/`
@@ -164,6 +166,51 @@ Exit 0; four unsupported stock scores, four unvalidated simulation
 predictions, three previews, no verifications or emitted rows
 (`C/ranking.py:rank`, `C/__main__.py:verify`). E1b gave no verdict;
 E1c replaces it (`polymorphic-tensile/phase13/CONTRACT.md:What phase 12 established`).
+
+## Stable edit IDs (21701486f69, R222)
+
+**Verified.** With `source.edit_id_scheme=logic-row-v1`,
+`O/edit_delta/score.py.in:edit_digest,scores` hashes the same six fields as
+`T/tensilelite/OptGraph/enumerate.py:_logical_id` at `e9f0d7c6602`: source
+logic digest, exact ordinal, solution slot, parameter, old value, new value.
+Absent marker means the entire legacy edit except `id`; unknown markers
+are errors even on empty plans. A logical ID is not proof. The adapter
+still checks the exact incumbent and hashes the **complete input bytes**
+into `provenance.input_sha256`. No cache or score reuse by logical ID.
+
+**CPU check.** Ran the BBS planner at `e9f0d7c6602` with and without
+synthetic file bindings under each scheme. First stable removal ID
+`27a7ad49a04bc99de5d7344765eb90de58cb028b4159a2b702af264386a41e5a`
+matches `polymorphic-tensile/notes/codex-p13-tensile.md:A-2` at `9f5a0c346e7`.
+The binding changed all four legacy IDs and no stable IDs; both complete
+input hashes changed. Four plans, 32 scores, identical model results.
+Release 261/261 and static 235/235, byte-identical on all four inputs;
+18 CLI tests passed under UBSan. Independent review R227 accepted the
+reader. This tests A → B, not C's proof validation. No GPU or claim
+about actual code objects.
+
+**Full stable-ID replay.** Regenerated all 72 plans from a clean
+`aa287fee75c` checkout with `edit_id_scheme="logic-row-v1"`. All 8,711 IDs
+were distinct, each joined to the expected two scores. The input digest
+matched every complete request. The status and direction counts above
+were unchanged. SHA-256 of the concatenated score documents in sorted
+filename order: `a742cb4741a691e96bdb7ead34f1a021124af8f45df0af0ae2492d6dadea797c`.
+
+## Integrated CPU dry run (M3)
+
+`30d00df08cd` on `pt/phase13-product` includes B-4 (`polymorphic-tensile/phase13/CONTRACT.md:Merge log`).
+A fresh Release build of that exact Origami tree passed 261/261 masked
+CTests. Two real BBS CLI processes in the clean source archive (same
+command and seeds above, planner revision `30d00df08cd`) returned identical
+report bytes, SHA-256 `53faa06c747ee390fd908bcdbe5d5d7a208ca1a037558576499d7e534162d754`.
+Both exited 0 with four unvalidated simulation estimates, four analytical
+refusals, three previews and zero verified or emitted rows.
+
+Merged that integration at `aa287fee75c` on the B branch with the dual
+reader. All 105 masked A/C tests passed. The two legacy-mode dry runs
+matched per revision (`9465b303da2e2f949ab7a40a05ede14b029035169ae01157b9e1c1119fc19707`),
+with identical candidate contents and queue order to `30d00df08cd`.
+These are preview checks only, independent of the E1c device experiment.
 
 **Scope.** No optional third model. The mechanisms require launch assumptions
 beyond the contract, including resident workers and reduction
