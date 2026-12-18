@@ -3007,3 +3007,23 @@ stock estimation all zero, simulation +68.63%, +9.98%, +26.94%, +10.85%.
 No measured delta or selection. Scope and whitespace checks clean; no
 confidential identifiers noticed in candidate additions. R178–184 relayed
 to steering and affected tracks. No changes to their code.
+
+## R185–186 — D36 interruption rule and CPU positive controls
+
+**R185, clarify before timing.** `fb2037ee115:notes/claude-steer-12.md:S58`
+inherits “no retries” but also restarts interrupted pairs from the first
+invocation. `0a4fdf62d49:projects/hipblaslt/utilities/optgraph/bench.py:run_pair`
+instead resumes a partial sample vector. Freeze one policy, not three.
+Prefer HOLD at boundaries, no replay and unknown outcomes as refusals.
+Bind lanes, binary and loaded-library hashes, verifier commit, UID, stages,
+labels and all commands before release. `ba0e25cf448:tools/sweep12p/e1_score.py:22–26,104–113`
+uses strict sign of log median ratio, not the verifier noise decision;
+zero/refusal disagrees, 255/272 passes. This exposed balanced roster cannot
+establish new held-out accuracy or an overlay performance win.
+
+**R186, measured parser coverage only.** Masked `python3 -B
+tools/review13_e1c.py 0a4fdf62d49` strengthens R178–181: input payload
+hash matches `ba0e25cf448:graph/codex-sweep12p/e1b-freeze.json`; reconstructed
+argv agree on all 272 S/T pairs. All 1,840 existing logs match capture
+hashes and parse with the independent payload UID and ordered symbol
+digests. No sign rescore or timing. R185–186 sent to steering and C.
