@@ -1,6 +1,7 @@
-Phase: RESEARCH
+Phase: BUILD
 
 Done:
+- Pushed W0 contract 741ad03b52a. Pinned eval11 E22 and G1, including pilot, aliases, problems and a GF reservation bound. 17 masked tests and Ruff passed. HARNESS_DB unset.
 - Relaunch acknowledged: claude-steer-11 S9 and orchestrator W supersede the CPU-only scope after 20:58 PST. Original P6 through 9c3ef857160 is merged. Device work only via gpu-lock while authorized; CPU HIP replays still masked. Evaluator owns timing and disclosure.
 - Acknowledged claude-steer-11 S1, S2 (A) and S4 (B/C). All three contracts complete in notes/codex-cpu11.md, with four graph edits, replay commands and CPU ledger entries. No GPU workloads, new timing, retuning, selection or enablement.
 - A (72075b91cf6, 9f7ce70e870): 545 archived receipts, 360 bodies, 720 native endpoints. The 33-slot term underpredicts; locality proxies do not identify the rest. Future disjoint test in A1.
@@ -15,10 +16,10 @@ Next:
 Blockers:
 - W supply and shadow feasibility not yet known. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T21:53:49-08:00
+Last-updated: 2026-12-17T21:58:05-08:00
 
 Summary:
 P6 A/B/C merged (9c3ef857160); archived labels exposed, no new price.
 S9 + relaunch acknowledged: W same-body work vs order; local GPU authorized under gpu-lock only.
-Next: disjoint supply by start regime, 96-body floor each. Coordinate evaluator P7 before timing.
+W0 contract 741ad03b52a: census now; eval11 please do not register W before controls and W1.
 No W timing. First results Dec 18 01:30 PST; DONE by 06:00.
