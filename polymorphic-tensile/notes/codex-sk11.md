@@ -336,3 +336,48 @@ L15 only if effects clear both floors, and only from the unexposed
 pairs before blocking). That guard is structural, stricter than native
 feasibility; no forecast-selected draw. Keep conditional pricing
 (`notes/codex-ga3-10.md` F exception) out of this experiment.
+
+### K4a. Frozen forecast [CPU, before any timing]
+
+K4 ACK received, including within-arm-only language and the zero-A/B-hint
+L15 restriction. `tools/sk11/cpu.sh price --write --ledger`, replay with
+no flags, then `orchestration/bin/ptq freeze graph/sk11/freeze.json`.
+`tools/sk11/price.py:pair,endpoint,rejects_hint` checks both physical
+packets again. Record **both** DBL_MAX values as sentinels with null F0
+iff the ranking rule predicts rejection. For aligned Double K and DU
+(multiples of 16), nonzero A/B hints survive only in the two narrow
+transposition regimes at `aae621c0749:O/src/origami/gemm.cpp:is_config_feasible`
+with default availability bits false. The remaining observed outcomes
+are finite. No incumbent or cache hint is changed.
+
+For the same recipe, bind `graph_origami.backend:arguments,native` to the
+actual budget and the serialized WGM, SU=0, USO1, per-tile capability.
+`graph_origami.extensions:resolved_launch,options` with `fixup` only.
+`aae621c0749:O/src/origami/gemm_extensions.cpp:schedule`: static model
+takes parts=1 **as input** then resolves p from grid/L and region L
+(not slot 5 if parallel). Check reads=writes=L(p−1) tree, Lp parallel;
+read+write bytes = 16·MT0·MT1·L(p−1) tree, 16·M·N·p parallel, 0 on T.
+Record raw stock but score F0 = resolved cost(T) − resolved cost(S),
+with ratio error in natural logs. No pressure clock, service correction,
+fit, conditional price or new constants.
+
+**Double F0 caveat for every value: actual 8-byte inputs and partial
+width; unmodified main split-store charge is four bytes**
+(`aae621c0749:O/src/origami/gemm.cpp:2560–2567`). Positive means slower
+at zero workspace. `graph/sk11/prices.json:supply,exposed`:
+
+| population | native F0 / all | no A/B hint | faster T | median predicted latency change, priced only |
+|---|---:|---:|---:|---:|
+| tree | 585/911 | 343 | 2 | +47.88% |
+| parallel | 1,267/2,182 | 709 | 0 | +633.18% |
+| exposed tree | 19/32 | 12 | 0 | +51.00% |
+| exposed parallel | 15/32 | 7 | 0 | +759.13% |
+
+**Coverage 1,852/3,093 (59.9%); abstain 40.1%.** Zero predicts no
+change on every row. The complete CPU bill is under the session data
+directory (`all-prices.json`, hash in `prices.json:all_sha256`); the
+only registered forecasts here are the 64 exposures. Frozen artifact
+`a806dcc13296…` includes inputs, endpoint costs, abstentions, jobs,
+gate and controller digests. `graph/edits/codex-sk11-workspace.json`
+records the graph edit before measurement. Unchanged main; force neither
+GSU nor selection. 17 focused tests and exact CPU price replay passed.
