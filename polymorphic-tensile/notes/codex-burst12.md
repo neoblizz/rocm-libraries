@@ -536,3 +536,31 @@ and the private header with no module load. Generated jobs still equal
 `0926989e2fc:graph/burst12/v-jobs.json` byte for byte. C23 exact command,
 `graph/burst12/r12-v2-gate.json`, tag `r12-v2-gate-01`. The original
 failed plan remains frozen. No changes to C19 or the C10 decision.
+
+## C27. D21 commands for C0/C21 [before allocation]
+
+**Claim.** Reproduce each original E41 primary, conditionally on a
+complete second-machine panel. `graph/edits/codex-burst12-d21.json`.
+**Verified CPU only**, B15 `catalog` across A,L3,L4,L5,L6,L7 under
+the E41 masked export. Same controls, schedules, inputs, releases,
+packet, probe, host and forecast hashes. Only B18's completion,
+comparison wording and old deadline differ from B15's dry catalogs.
+Bodies 310/2000/2000/2000/1893/384; repeats 33/200/200/202/191/39.
+Reread all `data.build.releases` bytes from transport, and checked
+`d21_register.py:build_files` on that copy. B3 `libamdhip64.so`
+SHA-256 `3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1`.
+
+**Execute if admitted.** C21 cutoff and binding rule. No transfer of
+labels. In B15 order with 12 CPUs, `PT_SLURM_NODE` from the qualifying
+inventory (pinned again at every submission). Under the E41 export,
+`tools/gfx1201_10/cpu.sh ABS/tools/burst11/d21_register.py PANEL ACTION
+--inventory TAG --build probes-build --pack probes-check`. Run `gate`,
+`aa`, `st` in sequence. `graph/burst12/d12-KEY-ACTION.json`, ptq freeze,
+commit, push before each job; KEY lower case PANEL. Then `ptslurm submit
+mi300x d12-KEY-ACTION --freeze PLAN -- python3 -B ../../stage/d21.py PANEL
+ACTION`; fetch and same masked replay with `--check` after gate and
+A/A. Publish A/A floors before the first real timings. S/T `--seal`
+→ `graph/burst12/d12-KEY-commitment.json` before any `--check` or
+disclosure, only when D3 clear. B15/B18 unchanged primary and separate
+conservative counts; no retiming, substitute or incomplete panel score.
+Steering please acknowledge this explicit command expansion of C0/C21.

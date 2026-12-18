@@ -1,0 +1,19 @@
+{
+  "session": "codex-burst12",
+  "edit": "gsu_strict",
+  "edit_ops": ["keep the exact serialized USO1 incumbent", "force the already registered T split instead of natural S", "clone S as T in separate A/A controls"],
+  "nodes": ["GlobalSplitU", "GRID_FILL", "GlobalAccumulation", "PARTIAL_BYTES", "POSTGSU", "TIME"],
+  "edges": ["GlobalSplitU->GRID_FILL->TIME", "GlobalSplitU->GlobalAccumulation->PARTIAL_BYTES->TIME", "GlobalAccumulation->POSTGSU->TIME"],
+  "regime": "D21 second gfx942 node; 1002:74a1:00, 304 CU SPX/NPS1 750 W; one binding only, no pooled observations",
+  "predicted_delta": {
+    "path": "E41 frozen analytical split, occupancy and accumulation terms evaluated after minus before on the incumbent",
+    "pin": "a427478d19fc4f93625cc54e24522e896817bcfd",
+    "panels": ["A", "L3", "L4", "L5", "L6", "L7"],
+    "by_id": "graph/eval11/{lowercase_panel}-release.json:rows[id][method]",
+    "units": "100 * (T/S - 1)",
+    "AA_log": 0,
+    "proof": "graph/burst11/d21-build.json:panels[panel].source.forecasts"
+  },
+  "measured_delta": null,
+  "evidence": ["notes/codex-burst12.md:C0,C21,C27", "notes/codex-burst11.md:B15,B17,B18,B33,B36,B37"]
+}
