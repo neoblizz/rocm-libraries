@@ -1,0 +1,60 @@
+{
+  "census_sha256": "ef229e66330ffd3140add747b40d27a2677150cefc31aed7247a46d9cdac3c5f",
+  "claim": "incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown",
+  "edit": {
+    "measured_delta": null,
+    "param": "GlobalSplitU",
+    "path": [
+      "AutoGSU",
+      "GlobalSplitU",
+      "WorkspaceCheck",
+      "same-incumbent time"
+    ],
+    "prediction": "pending separate integrated plan+score freeze",
+    "raw": -1,
+    "resolved_from": "rows[].split",
+    "to": 1
+  },
+  "exclusions_sha256": "43a0832e292497c58fa779cf655b3bc60bf95b15aee07f654cae3b37b043ca73",
+  "file_cap": 40,
+  "lanes": 8,
+  "product": "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab",
+  "rows_per_lane": 50,
+  "sample_sha256": "0b84e45eb0f9cec084df0064a5f945e1fcf5566bcfb361854b90dc44127f91e4",
+  "schema": "e3/index/1",
+  "seed": "E3-gfx942-304-v1",
+  "shards": [
+    {
+      "path": "e3-lane-0.json",
+      "sha256": "903e20af6f87922dca5efff12bf1061797732408e7c846dfe7ad5736b7c6366b"
+    },
+    {
+      "path": "e3-lane-1.json",
+      "sha256": "5b03b296c65819bc9ff5aada071c850234fbdefa36be2d617518242ed7ef79fe"
+    },
+    {
+      "path": "e3-lane-2.json",
+      "sha256": "07442403a83782965e1ca65f788c8f05ebfc1c593d3bd476d326885b36e2b5d7"
+    },
+    {
+      "path": "e3-lane-3.json",
+      "sha256": "49eea854f0398e76e4b989745cbd72f16659e69667b21a6a811c75578e5e8eae"
+    },
+    {
+      "path": "e3-lane-4.json",
+      "sha256": "b0f80b21545d0fbac411a300ac5fe7de9b4a63abc3b8b9d5c922cd9cd630889e"
+    },
+    {
+      "path": "e3-lane-5.json",
+      "sha256": "a00bb08ffeaac82ac66a6a5dea89d806efe3b23f5fa826bf79a27b2b129ec16b"
+    },
+    {
+      "path": "e3-lane-6.json",
+      "sha256": "adce7a0c11a7c18c9eb9419471f7f2df19d7d841edbc44a2f770281865a9ed19"
+    },
+    {
+      "path": "e3-lane-7.json",
+      "sha256": "d85c54d17817a66f3befab29ed7f9cc0906d60407b10e6f36abcd85056726b5d"
+    }
+  ]
+}

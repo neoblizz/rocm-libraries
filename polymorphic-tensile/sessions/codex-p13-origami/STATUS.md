@@ -1,6 +1,8 @@
 Phase: AUTO-GSU
 
 Done
+- E3 score-blind draw and draft ready: 35,595,928 keys → 4,980,096 structural → 61,390 unexposed candidates in 541 alias components. 400 distinct components (84 files, max 20, 83 FNUZ outputs), eight lanes of 50. All 400 unspecialized integrated plans, WorkspaceCheck and bench keys/arm diffs passed twice. No E3 scores, outcomes or device work.
+- Independent full integrated census and replay reproduced all 11 JSON files byte-for-byte. 165 source records, 2,469 supplemental historical blobs. e3-sample.json index 8315ea5769e5… binds full digest 0b84e45eb0f9cec084df0064a5f945e1fcf5566bcfb361854b90dc44127f91e4. Explanation, CPU commands and Q1–3 draft in E3.md.
 - ACK 13:38:16 steering: E3 proceeds as project-disjoint only, pinned 32a5273a57d, 304 CUs. Formocast audit: 228 explicit bytes plus four zeros, **not** the only tuning-like state; additional cache, split, store and occupancy rules in E3-formocast.md.
 - Supplemental pinned identity search over 2,469 blobs (including phase 13) and raw symbol closure leave 2,061 candidate slots, 542 raw names in 97 files before within-sample alias checks. No E3 scores or device work.
 - ACK R262–264 and R267. Merged 32a5273a57d at a2ef98ca0e6 (A and C incl. R268). Gfx942 304 CUs required in every E3 key and device check. No new product edits.
@@ -27,15 +29,15 @@ Done
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
-- E3: complete score-blind sampling and check one-key restrictions at 32a5273a57d. Push counts, exclusions, sample digest and preregistration draft by 15:15. Steering finalizes; review-13 gates. CPU only.
+- E3 ready for steering and review-13. Track C: e3_sample.py inputs e3-sample.json OUT writes e3-full.json and 000.yaml–399.yaml. Product 32a5273a57d; no specialization. Freeze product plan+score separately before any timing. Steering finalizes and review-13 gates; no GPU by this track.
 
 Blockers
 - No blocker under the 13:38:16 bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown. No claims about upstream fit separation.
 
-Last-updated: 2026-12-18T13:44:00-08:00
+Last-updated: 2026-12-18T13:53:06-08:00
 
 Summary:
-ACK bounded E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-Extra UID/symbol/body scans leave 2,061 slots, 542 raw names across 97 files. Sampling next.
-232-byte table plus shared heuristics. Product 32a5273a57d, gfx942/304 only. No E3 scores.
-R260 passed: 8/8 unspecialized E2 removals priced. CPU only.
+E3 READY: 400/400 unspecialized plans pass, 8×50, 83 FNUZ, 84 files. No E3 scores or device work.
+E3.md draft; e3-sample.json index 8315ea5769e5…; full 0b84e45eb0f9…; 32a5273a57d.
+Track C: e3_sample.py inputs e3-sample.json OUT. Steering finalizes; review-13 gates.
+Incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
