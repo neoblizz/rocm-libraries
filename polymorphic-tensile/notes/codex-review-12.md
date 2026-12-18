@@ -2213,3 +2213,63 @@ error** .1676→.2393 and .3292→.3487. After refill the errors are .1788
 and .2998: opposite net directions versus Fp. R-supported removals have
 no refill change. A correlation reversal is not an accuracy improvement
 or an independently identified physical cause. Exposed only.
+
+## R135 — reviewer correction: count a helper on either side
+
+R132 added a T19 comparison to a shared reader. Its first T27 regression
+failed on `sk11-f526d568326faff7`: my `visit_costs` added Tp to T but
+omitted Sp from S. The published first bill correctly has main +2.83485,
+post −.53097 and full +2.30388 (`32965e049e6:graph/attr11/t27/l15p-c.jsonl:1`).
+Fixed `tools/review11_attr.py:with_helper,visit_costs,traffic_terms` to
+include each arm's own helper before taking a time ratio or subtracting
+request totals. Main-only quantities still exclude helpers. Synthetic
+no-helper, Sp and Tp checks passed, including uncalibrated and refused
+traffic. Masked `python3 -B tools/review11_attr.py 32965e049e6 4217e6083f9
+--t27 --runs` now matches 167 bills, 18 splits, 336 traffic records
+and the R127–128 results. No peer data or verdict correction.
+
+## R136 — main writes also order GA2 addition errors
+
+Masked `python3 -B tools/review11_attr.py 964144259cb 4217e6083f9 --t19
+A L3 L4 L5 L6 L7 L8 L9 L11 L13 L14 L15`. `check_traffic,ranks` use
+the same valid R bodies for every column. Within each fifth-call visit
+take T−S for the indicated main requests, Tp for the helper, and
+T+Tp−S for the full change. Median over six visits, per million padded
+FLOPs, then Spearman vs observed minus F0 log T/S. Full and main reads
+match `graph/attr11/t19/{l7a,l8a,l9a}-ranks.json:primary`, including
+the original paired contrasts and intervals. Other columns **post hoc**.
+
+| GA2 | n | Full | Main reads | Main reads+writes | Main writes | Helper reads+writes |
+|---|---:|---:|---:|---:|---:|---:|
+| L7 | 370 | .577 | −.090 | .543 | .542 | .626 |
+| L8 | 1,510 | .677 | −.056 | .668 | .683 | .665 |
+| L9 | 102 | .313 | .043 | .302 | .291 | .152 |
+
+The registered comparison drops both the helper **and main writes**.
+Keeping main writes but dropping the helper leaves the rank within .034
+of full in all three panels. Do not attribute the contrast to a helper
+alone, or interpret these correlated terms as independent prices.
+
+## R137 — T31 verified on matched bodies
+
+R136 command: all 52 completed ranges and the T20 cutoff reconciled.
+On the 40 traffic ranges `traffic_controls,check_traffic` replayed 320
+lane control sets and **8,622** published records (4,311 each R/W),
+including rejected visits, calibrated sizes, all eight per-stage counts
+and the six R differences. L9G W had 15 wave and one size rejection
+on distinct bodies (1,806/1,822 valid). Separately checked all six
+`964144259cb:graph/attr11/t19/l9g-traffic.jsonl` direction/dtype rows:
+R support digests, request, byte and hit changes against each price's
+log residual, pressure ranks and modeled-zero counts. Used the R sizes
+×512/padded and `l9g-predicted.jsonl:arms.*.pressure` at S, T and T−S;
+alignment of changes −.294 additions vs +.891 removals. Compare T31's
+`tools/attr11/traffic.py:pressure,summary`. Not a measured HBM rate.
+
+**Post hoc intersection**, `tools/review11_attr.py:ga3_ranks`: on the
+same **238 of 269** L9 GA3 removals with joint sizes (14/17 BF16,
+224/252 fp8→BF16), write requests fell, total requests and bytes rose,
+and main hit fraction fell. Likewise 82/118 L8 GA3 removals. For the
+hit comparison use hits/(hits+misses) from the W pass; requests come
+from R. These are matched incumbents across separate passes, not
+simultaneous hardware samples. The write reduction is not evidence of
+a net traffic saving. No new forecast or model change.

@@ -63,7 +63,7 @@ def byte_ranks(revision, panel, plan):
               [spearmanr(list(cases.values()), residual).statistic for residual in residuals])
 
 
-def ranks(revision, panel, plan, rows):
+def ranks(revision, panel, plan, rows, components):
     import numpy as np
     from scipy.stats import rankdata
 
@@ -85,7 +85,8 @@ def ranks(revision, panel, plan, rows):
             continue
         observed = log1p(labels[case]['observed'] / 100)
         values.append([*(row['change'][index] * 1e6 / predicted[case]['padded'] for index in (0, 3)),
-                       *(observed - log1p(prices[case][method] / 100) for method in ('F0', 'F2+GA3'))])
+                       *(observed - log1p(prices[case][method] / 100) for method in ('F0', 'F2+GA3')),
+                       *(value * 1e6 / predicted[case]['padded'] for value in components[case])])
 
     def estimates(sample):
         ranks = rankdata(sample, axis=-2)
@@ -98,11 +99,14 @@ def ranks(revision, panel, plan, rows):
     primary = json.loads(blob(revision, 'graph/attr11/t19/' + panel.lower() + '-ranks.json'))['primary']
     require(primary['n'] == len(values) and primary['draws'] == 10000 and primary['seed'] == 11114, 'design')
     data = np.asarray(values)
+    require(len(components) == len(data), 'GA2 component support')
+    print(panel, 'post hoc F0 ranks full, main read, main R+W, main write, helper R+W',
+          correlate(data[:, [2, 0, 1, 4, 5, 6]]))
     generator = np.random.default_rng(11114)
-    sample = np.concatenate([estimates(data[generator.integers(len(data), size=(100, len(data)))])
+    sample = np.concatenate([estimates(data[generator.integers(len(data), size=(100, len(data))), :4])
                              for _ in range(100)])
     names = ('total_F0', 'main_read_F0', 'total_F2+GA3', 'total_minus_main', 'F0_minus_F2+GA3')
-    for name, point, draws in zip(names, estimates(data), sample.T, strict=True):
+    for name, point, draws in zip(names, estimates(data[:, :4]), sample.T, strict=True):
         report = primary['measures'][name]
         finite = draws[np.isfinite(draws)]
         interval = np.quantile(finite, [.025, .975])
@@ -188,11 +192,15 @@ def clock_sample(item, control):
     return True, flags, None if flags else rate
 
 
+def with_helper(visit, arm, field):
+    return visit[arm][field] + visit.get(arm + 'p', {}).get(field, 0)
+
+
 def visit_costs(visit, samples):
     before, after = (visit[arm]['duration'] for arm in 'ST')
     main = log(after / before)
     work = log(visit['T']['PT_DUTY'] / visit['S']['PT_DUTY'])
-    total = log((after + visit.get('Tp', {}).get('duration', 0)) / before)
+    total = log(with_helper(visit, 'T', 'duration') / with_helper(visit, 'S', 'duration'))
     costs = dict(main=main, work=work, full=total, post=total - main)
     yield 'bill', dict(costs, service=main - work)
     if all(samples[arm][2] is not None for arm in 'ST'):
@@ -311,18 +319,36 @@ def traffic_sizes(visits, kind, errors, calibrated):
         return {arm: median(values) for arm, values in sizes.items()}
 
 
-def ga3_traffic(data, row, job, kind, calibrated):
-    """Check rejection reasons before using any of the six paired visits."""
-    errors = []
-    visits = list(raw_visits(data, row, job, errors))
-    require(all(set(visit) == {'S', 'T'} for visit in visits), 'GA3 post')
-    levels = traffic_sizes(visits, kind, errors, calibrated)
-    require(errors == row['invalid'], 'GA3 refusal: ' + row['case'])
-    if errors:
-        require(not {'change', 'counts', 'sizes'}.intersection(row), 'GA3 refused metrics')
-        return None
-    require(levels == row['sizes'], 'GA3 bytes: ' + row['case'])
-    return visits
+def check_traffic(data, panel, kind, plan, rows, jobs, runs, metrics):
+    """Rebuild the complete record, including the edit-side GA2 conversion if present."""
+    controls = {run['run']: run['controls'] for run in runs if 'controls' in run}
+    stages = {'S', 'T', 'Tp'} if plan['ga'] == 2 else {'S', 'T'}
+    counts = Counter()
+    components = {}
+    for row in rows:
+        case = row['case']
+        lane = controls[row['run']][str(row['gpu'])]
+        errors = []
+        visits = list(raw_visits(data, row, jobs[case], errors))
+        require(all(visit.keys() == stages for visit in visits), 'traffic stages: ' + case)
+        terms = traffic_terms(visits, kind, metrics, errors, lane['bytes_ok'])
+        identity = {key: row[key] for key in ('run', 'gpu', 'case', 'receipt')}
+        require(row == identity | terms, 'traffic record: ' + case)
+        counts['wave'] += any(flag[-1] != 'size' for flag in errors)
+        counts['size'] += any(flag[-1] == 'size' for flag in errors)
+        counts['valid'] += not errors
+        counts['calibrated'] += terms.get('sizes') is not None
+        if not errors and kind == 'R' and plan['ga'] == 2:
+            reads, writes = 'TCC_EA0_RDREQ_sum', 'TCC_EA0_WRREQ_sum'
+            changes = []
+            for visit in visits:
+                main_write = visit['T'][writes] - visit['S'][writes]
+                main = visit['T'][reads] - visit['S'][reads] + main_write
+                helper = visit['Tp'][reads] + visit['Tp'][writes]
+                changes.append((main, main_write, helper))
+            components[case] = tuple(map(median, zip(*changes, strict=True)))
+    print(panel, kind, 'raw', len(rows), dict(counts), flush=True)
+    return components
 
 
 def correlate(values):
@@ -335,7 +361,7 @@ def correlate(values):
     return np.sum(ranks[..., :1] * ranks[..., 1:], axis=-2)
 
 
-def ga3_ranks(data, revision, panel, plan, rows, runs):
+def ga3_ranks(revision, panel, plan, rows):
     """Replay no-helper request changes; intervals are reviewer sensitivities, not new primaries."""
     import numpy as np
     from scipy.stats import spearmanr
@@ -348,35 +374,32 @@ def ga3_ranks(data, revision, panel, plan, rows, runs):
     prices = json.loads(blob(reveal, prefix + 'release.json'))['rows']
     labels = {row['case']: row for row in map(json.loads, blob(reveal, prefix + 'labels.jsonl').splitlines())
               if row['ga'] == 3}
-    jobs = json.loads((data / (panel + '-jobs.json')).read_bytes())['jobs']
-    require(labels.keys() == predictions.keys() == jobs.keys(), 'GA3 coverage')
-    controls = {run['run']: run['controls'] for run in runs if 'controls' in run}
+    require(labels.keys() == predictions.keys() == {row['case'] for row in rows}, 'GA3 coverage')
     path = 'graph/attr11/t19/' + panel.lower()
     writes = {row['case']: row for row in map(json.loads, blob(revision, path + '-w.jsonl').splitlines())}
-    require(writes.keys() == jobs.keys(), 'GA3 write coverage')
+    require(writes.keys() == labels.keys(), 'GA3 write coverage')
     cells, joint = defaultdict(list), defaultdict(list)
+    simultaneous = defaultdict(Counter)
     for row in sorted(rows, key=lambda item: item['case']):
         case = row['case']
         prediction = predictions[case]
         require(all(prices[case][key] == value for key, value in prediction['delta_pct'].items()), 'GA3 refit')
         write = writes[case]
-        visits, other = [ga3_traffic(data, record, jobs[case], kind,
-                                     controls[record['run']][str(record['gpu'])]['bytes_ok'])
-                         for kind, record in [('R', row), ('W', write)]]
-        if visits is None:
+        if row['invalid']:
             continue
-        delta = median(sum(visit['T'][key] - visit['S'][key] for key in ('TCC_EA0_RDREQ_sum', 'TCC_EA0_WRREQ_sum'))
-                       for visit in visits)
-        require(delta == row['change'][0], 'GA3 EA: ' + case)
+        delta = row['change'][0]
         label = labels[case]
         cell = 'GA3/add' if label['natural'] == 1 else 'GA3/remove'
         observed = log1p(label['observed'] / 100)
         cells[cell].append([delta * 1e6 / prediction['padded'],
                             *(observed - log1p(prices[case][method] / 100) for method in ('F0', 'F2+GA3'))])
-        if other is not None and row['sizes'] and write['sizes']:
+        if not write['invalid'] and row['sizes'] and write['sizes']:
             volume = sum((record['sizes']['T'] * 512 / prediction['padded'] -
                           record['sizes']['S'] * 512 / prediction['padded']) for record in (row, write))
             joint[cell].append([volume, *cells[cell][-1]])
+            before, after = [write['counts'][arm][4:6] for arm in 'ST']
+            if volume > 0 and delta > 0 and row['change'][2] < 0 and after[0] * sum(before) < before[0] * sum(after):
+                simultaneous[cell][prediction['dtype']] += 1
 
     reports = {row['cell']: row for row in map(json.loads, blob(revision, path + '-traffic.jsonl').splitlines())
                if row['dtype'] == 'all'}
@@ -399,6 +422,7 @@ def ga3_ranks(data, revision, panel, plan, rows, runs):
                 for key in ('F0', 'F2+GA3')], rtol=0, atol=1e-10), 'GA3 byte rank')
         print(panel, cell, 'joint', len(paired), 'requests', correlate(paired[:, 1:]), 'bytes', byte_rho,
               'request vs byte', spearmanr(*paired[:, :2].T).statistic)
+        print(panel, cell, 'joint bytes and requests up, writes and hit fraction down', dict(simultaneous[cell]))
 
 
 def float_wins(data, revision, plan, runs, clocks):
@@ -489,7 +513,7 @@ def t27_intervals(costs):
         print(group, len(bodies), fields, 'means, 95%', bodies.mean(axis=0), np.quantile(draws, [.025, .975], axis=0))
 
 
-def t27_controls(result, metrics, kind):
+def traffic_controls(result, metrics, kind):
     from add11.attribution import control
 
     controls = {}
@@ -506,7 +530,7 @@ def t27_controls(result, metrics, kind):
     return controls
 
 
-def t27_traffic(visits, kind, metrics, errors, calibrated):
+def traffic_terms(visits, kind, metrics, errors, calibrated):
     sizes = traffic_sizes(visits, kind, errors, calibrated)
     if errors:
         return {'invalid': errors}
@@ -516,7 +540,7 @@ def t27_traffic(visits, kind, metrics, errors, calibrated):
         changes = []
         for visit in visits:
             def difference(key):
-                return visit['T'][key] - visit['S'][key] - visit.get('Sp', {}).get(key, 0)
+                return with_helper(visit, 'T', key) - with_helper(visit, 'S', key)
 
             reads = difference('TCC_EA0_RDREQ_sum')
             writes = difference('TCC_EA0_WRREQ_sum')
@@ -661,7 +685,7 @@ def t27_runs(data, revision, plan, digest, evaluator):
         if kind == 'C':
             controls = {gpu: calibrate(result, gpu) for gpu in start['gpus']}
         else:
-            controls = t27_controls(result, metrics, kind)
+            controls = traffic_controls(result, metrics, kind)
             if folder.name in published:
                 require(calibration[folder.name] == controls, 'T27 traffic controls')
             traffic[panel, kind] = {}
@@ -683,7 +707,7 @@ def t27_runs(data, revision, plan, digest, evaluator):
             visits = list(raw_visits(data, record, jobs[case], errors))
             counts['wave_flagged'] += bool(errors)
             if kind != 'C':
-                computed = t27_traffic(visits, kind, metrics, errors, controls[str(gpu)]['bytes_ok'])
+                computed = traffic_terms(visits, kind, metrics, errors, controls[str(gpu)]['bytes_ok'])
                 traffic[panel, kind][case] = computed
                 counts['size_flagged'] += any(error[-1] == 'size' for error in errors)
                 counts['accepted'] += not errors
@@ -798,7 +822,8 @@ def audit(revision, evaluator, *panels):
         prefix += 't19/'
     forecast = 'graph/edits/codex-attr11-' + ('t19-' if followup else '') + 'forecast.json'
     frozen = blob(revision, forecast)
-    plans = json.loads(frozen)['predicted_delta']
+    experiment = json.loads(frozen)
+    plans = experiment['predicted_delta']
     holds = [span(json.loads(blob(evaluator, 'graph/eval11/' + panel.lower() + '-trace.json')))
              for panel in panels if panel not in ('--t19', '--clocks')]
     runs = list(map(json.loads, blob(revision, prefix + 'runs.jsonl').splitlines()))
@@ -810,6 +835,7 @@ def audit(revision, evaluator, *panels):
         runs = attempts + runs
     claimed = defaultdict(set)
     assignments = {}
+    ga3_reads = {}
     invalid = Counter()
     for row in runs:
         name = row['run']
@@ -843,7 +869,8 @@ def audit(revision, evaluator, *panels):
             order = json.loads((data / (panel + '-jobs.json')).read_bytes())['order']
             assignments[name] = set(order[int(low):int(high)])
             if kind in ('R', 'W'):
-                widths(row['controls'], kind)
+                controls = traffic_controls(raw, experiment['metrics'][kind], kind)
+                require(controls == row['controls'], 'T19 traffic controls: ' + name)
         require(status == '0' and sha((raw / 'use.jsonl').read_bytes()) == row['use_sha256'], name)
         require(start['initial'] == end['codes'] == end['final'] == [0] * len(start['gpus']) and
                 set(map(str, start['gpus'])) == row['controls'].keys(), name)
@@ -868,13 +895,18 @@ def audit(revision, evaluator, *panels):
                     receipt = data / 'runs' / name / 'result' / f"{record['gpu']}-{case}" / 'receipt.json'
                     require(name.startswith(f'{panel}-{kind}-') and case in assignments[name] and
                             sha(receipt.read_bytes()) == record['receipt'], case)
-                if kind == 'R' and plans[panel]['ga'] == 2:
-                    ranks(revision, panel, plans[panel], rows)
+                if kind in ('R', 'W'):
+                    components = check_traffic(data, panel, kind, plans[panel], rows, expected, runs,
+                                               experiment['metrics'][kind])
+                    if kind == 'R' and plans[panel]['ga'] == 2:
+                        ranks(revision, panel, plans[panel], rows, components)
                 if kind == 'C' and clocks:
                     clock_support(data, panel, rows, expected, runs)
                     paired_report(revision, panel, plans[panel], rows)
-                if kind == 'R' and plans[panel]['ga'] == 3 and len(claimed.get((panel, 'W'), ())) == len(indices):
-                    ga3_ranks(data, revision, panel, plans[panel], rows, runs)
+                if kind == 'R' and plans[panel]['ga'] == 3:
+                    ga3_reads[panel] = rows
+                if kind == 'W' and panel in ga3_reads:
+                    ga3_ranks(revision, panel, plans[panel], ga3_reads.pop(panel))
                 if key == ('L8A', 'C'):
                     float_wins(data, revision, plans[panel], runs, rows)
                 if key == ('L8A', 'W') and len(claimed[panel, 'R']) == len(indices):
