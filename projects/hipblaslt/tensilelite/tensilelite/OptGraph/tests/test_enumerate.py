@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from .. import Fingerprint, dumps, enumerate_edits, equivalence_groups
+from .. import Fingerprint, dumps, enumerate_edits, equivalence_groups, solution_fingerprints
 from ..enumerate import _candidates
 
 
@@ -66,7 +66,8 @@ def test_duplicate_declared_index_preserves_exact_table_slot(logic_file):
     path = logic_file.with_name(
         "aquavanjaram_Cijk_Ailk_Bljk_F8NH_HHS_BH_Bias_HAS_SAB_SAV_UserArgs.yaml"
     )
-    rows = enumerate_edits(path)["edits"]
+    plan = enumerate_edits(path)
+    rows = plan["edits"]
     matched = [
         row for row in rows if row["solution_index"] == 53 and row["param"] == "GlobalSplitU"
     ]
@@ -74,6 +75,10 @@ def test_duplicate_declared_index_preserves_exact_table_slot(logic_file):
         (59, "0uR2vpftg41Y", 16),
         (63, "0uR2vpftg41Y", 16),
     ]
+    unresolved = {row["solution_index"]: row["reasons"] for row in plan["unresolved"]}
+    for index in (43, 44):
+        assert "NoReject" in unresolved[index]["incumbent"]
+        assert not any(row["solution_index"] == index for row in rows)
 
 
 def test_runtime_support_and_mapping_policy(incumbents, logic_file):
@@ -115,3 +120,14 @@ def test_equivalence_order_and_optional_dominance():
     assert equivalence_groups(rows) == equivalence_groups(reversed(rows)) == expected
     groups = equivalence_groups(rows, lambda row: None if row.solution_id == "b" else "same")
     assert groups == expected + [{"level": "dominance", "members": ["a", "c"]}]
+
+
+def test_fingerprints_without_exact_logic(logic_file):
+    free = logic_file.parents[1] / "FreeSize/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_UserArgs.yaml"
+    plan = enumerate_edits(free)
+    assert not plan["edits"]
+    fingerprints = list(solution_fingerprints(free))
+    assert len(fingerprints) == 2
+    assert equivalence_groups(fingerprints) == plan["equivalence"]
+    combined = fingerprints + list(solution_fingerprints(logic_file))
+    assert equivalence_groups(combined) == equivalence_groups(reversed(combined))

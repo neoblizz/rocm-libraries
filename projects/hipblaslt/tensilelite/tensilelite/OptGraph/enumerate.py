@@ -5,15 +5,16 @@
 
 import hashlib
 import subprocess
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from ..Common.GlobalParameters import defaultSolution
+from ..LibraryIO import LibraryLogic
 from ..SolutionStructs.Naming import getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
 from .equivalence import Dominance, Fingerprint, equivalence_groups
 from .logic import load_logic
-from .oracle import Oracle, digest
+from .oracle import Oracle, UnsupportedIncumbent, digest
 
 
 def _sha256(path: Path) -> str:
@@ -78,11 +79,7 @@ def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[s
     return requests, unresolved
 
 
-def _plan(solution: Solution, wgm: int | None) -> tuple[str | None, list[dict], dict[str, str]]:
-    try:
-        oracle = Oracle(solution)
-    except ValueError as error:
-        return None, [], {"incumbent": str(error)}
+def _plan(oracle: Oracle, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
     requests, unresolved = _candidates(oracle.base, wgm)
     for request in requests:
         verdict = oracle.evaluate(request["param"], request["to"])
@@ -91,7 +88,36 @@ def _plan(solution: Solution, wgm: int | None) -> tuple[str | None, list[dict], 
             reject_reasons=verdict.reject_reasons,
             derived_changes=verdict.derived_changes,
         )
-    return oracle.active_signature, requests, unresolved
+    return requests, unresolved
+
+
+def _inspect(
+    logic: LibraryLogic, logic_sha256: str, code_objects: Mapping[int, str | Path] | None
+) -> Iterator[tuple[Fingerprint, Oracle | None]]:
+    object_hashes = {}
+    for index, solution in enumerate(logic.solutions):
+        uid = str(solution.get("SolutionUID") or f"{logic_sha256}:{index}")
+        object_hash = None
+        if code_objects and index in code_objects:
+            binary = Path(code_objects[index])
+            if binary not in object_hashes:
+                object_hashes[binary] = _sha256(binary)
+            object_hash = object_hashes[binary]
+        try:
+            oracle = Oracle(solution)
+        except UnsupportedIncumbent as error:
+            yield Fingerprint(uid, None, object_hash, str(error)), None
+        else:
+            yield Fingerprint(uid, oracle.active_signature, object_hash), oracle
+
+
+def solution_fingerprints(
+    logic_file: str | Path, *, code_objects: Mapping[int, str | Path] | None = None
+) -> Iterator[Fingerprint]:
+    """Visit each solution once, even in libraries without an exact table."""
+    path = Path(logic_file)
+    for fingerprint, _ in _inspect(load_logic(path), _sha256(path), code_objects):
+        yield fingerprint
 
 
 def enumerate_edits(
@@ -109,27 +135,27 @@ def enumerate_edits(
     logic = load_logic(path)
     plans = {}
     fingerprints = []
-    object_hashes = {}
-    for index, solution in enumerate(logic.solutions):
-        uid = str(solution.get("SolutionUID") or f"{source['logic_sha256']}:{index}")
-        signature, requests, unresolved = _plan(solution, wgm)
-        object_hash = None
-        if code_objects and index in code_objects:
-            binary = Path(code_objects[index])
-            if binary not in object_hashes:
-                object_hashes[binary] = _sha256(binary)
-            object_hash = object_hashes[binary]
-        fingerprints.append(Fingerprint(uid, signature, object_hash))
+    selected = {selection[0] for _, selection in logic.exactLogic or []}
+    records = _inspect(logic, source["logic_sha256"], code_objects)
+    for index, (fingerprint, oracle) in enumerate(records):
+        fingerprints.append(fingerprint)
+        if index not in selected:
+            continue
+        solution = logic.solutions[index]
+        if oracle is None:
+            requests, unresolved = [], {"incumbent": fingerprint.unsupported_reason}
+        else:
+            requests, unresolved = _plan(oracle, wgm)
         identity = {
-            "solution_id": uid,
+            "solution_id": fingerprint.solution_id,
             "solution_index": index,
             "solution_name": solution.get("SolutionNameMin") or getSolutionNameMin(solution, False),
             "kernel_name": solution.get("KernelNameMin") or getKernelNameMin(solution, False),
-            "active_signature": signature,
-            "code_object_sha256": object_hash,
+            "active_signature": fingerprint.active_signature,
+            "code_object_sha256": fingerprint.code_object_sha256,
         }
-        if object_hash is None:
-            identity["code_object_reason"] = "No compiled code object supplied for this solution"
+        if fingerprint.code_object_reason:
+            identity["code_object_reason"] = fingerprint.code_object_reason
         plans[index] = identity, requests, unresolved
 
     edits = []

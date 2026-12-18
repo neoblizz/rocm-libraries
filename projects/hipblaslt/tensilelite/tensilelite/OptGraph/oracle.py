@@ -62,19 +62,25 @@ class Verdict:
     trace: Trace
 
 
+class UnsupportedIncumbent(ValueError):
+    """A control that cannot establish legality for a same-kernel edit."""
+
+
 class Oracle:
     """Replay the control once, then each edit independently from the same incumbent."""
 
     def __init__(self, solution: Solution):
-        if not solution["Valid"] or solution.get("NoReject"):
-            raise ValueError("Expected a valid incumbent with rejection enabled")
+        if not solution["Valid"]:
+            raise UnsupportedIncumbent("TensileLite marked the incumbent invalid")
+        if solution.get("NoReject"):
+            raise UnsupportedIncumbent("NoReject suppresses the incumbent's legality checks")
         custom = solution.get("CustomKernel") or {}
         if custom.get("name") and not custom.get("generated"):
-            raise ValueError("Handwritten kernels bypass assignDerivedParameters")
+            raise UnsupportedIncumbent("Handwritten kernels bypass assignDerivedParameters")
         self.solution = solution
         self.base, self.trace = _replay(solution, {})
         if not self.base["Valid"]:
-            raise ValueError(f"Incumbent replay failed: {self.trace.reject_reasons}")
+            raise UnsupportedIncumbent(f"Incumbent replay failed: {self.trace.reject_reasons}")
         self.active_signature = _signature(self.base, self.trace)
 
     def evaluate(self, param: str, to: int) -> Verdict:

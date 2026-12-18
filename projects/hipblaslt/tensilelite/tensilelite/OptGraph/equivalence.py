@@ -13,6 +13,13 @@ class Fingerprint:
     solution_id: str
     active_signature: str | None
     code_object_sha256: str | None
+    unsupported_reason: str | None = None
+
+    @property
+    def code_object_reason(self) -> str | None:
+        if self.code_object_sha256 is None:
+            return "No compiled code object supplied for this solution"
+        return None
 
 
 Dominance = Callable[[Fingerprint], str | None]
