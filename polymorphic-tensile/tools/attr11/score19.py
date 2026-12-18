@@ -17,6 +17,7 @@ from perfwave9.score import log_ratio
 
 
 NAMES = ('total_F0', 'main_read_F0', 'total_F2+GA3', 'total_minus_main', 'F0_minus_F2+GA3')
+LADDER = ('F0', 'Fp', 'F2', 'F2+GA3')
 
 
 def contrasts(values):
@@ -49,8 +50,7 @@ def paired(rows):
                 seed=stats.SEED, measures=measures)
 
 
-def price_steps(panel, plan, forecast, labels, rows):
-    """Context only: read the pre-existing launch ladder; F2+GA3 vs F0 is not a refill-only test."""
+def history(panel, plan, forecast, labels):
     evidence = plan['evidence']
     prefix = 'graph/eval11/' + panel.lower() + '-'
     raw = released.read_at(evidence['reveal'], prefix + 'release.json')
@@ -58,20 +58,43 @@ def price_steps(panel, plan, forecast, labels, rows):
     historical = parse(raw)['rows']
     require(all(all(historical[case][key] == value for key, value in price['delta_pct'].items())
                 for case, price in forecast.items()), 'price ladder drift')
-    original = parse(released.read_at(evidence['reveal'], prefix + 'score.json'))['summaries']['GA2']['methods']
+    original = parse(released.read_at(evidence['reveal'], prefix + 'score.json'))['summaries'][f"GA{plan['ga']}"]['methods']
     audit = [dict(label, predicted_pct=historical[case]) for case, label in labels.items()]
-    methods = ['F0', 'Fp', 'F2', 'F2+GA3']
-    valid = [row for row in rows if 'ea_total' in row]
-    result = {}
-    for method in methods:
+    for method in LADDER:
         score = audit_method(audit, method, False)
         require(score['median_abs_log_error'] == original[method]['median_abs_log_error'], 'prior error drift')
+    return historical, original
+
+
+def price_steps(panel, plan, forecast, labels, rows):
+    """Context only: read the pre-existing launch ladder; F2+GA3 vs F0 is not a refill-only test."""
+    historical, original = history(panel, plan, forecast, labels)
+    valid = [row for row in rows if 'ea_total' in row]
+    result = {}
+    for method in LADDER:
         residual = [row['observed'] - log_ratio(historical[row['case']][method]) for row in valid]
-        result[method] = dict(median_error=score['median_abs_log_error'],
+        result[method] = dict(median_error=original[method]['median_abs_log_error'],
                               rho_total_ea=spearman([row['ea_total'] for row in valid], residual))
     changed = {f'{left}->{right}': sum(historical[case][left] != historical[case][right] for case in labels)
-               for left, right in [*zip(methods, methods[1:]), ('F0', 'F2+GA3')]}
+               for left, right in [*zip(LADDER, LADDER[1:]), ('F0', 'F2+GA3')]}
     return dict(scope='Historical context only; F2 intermediate not a T19 primary.', changed=changed, methods=result)
+
+
+def inline_steps(rows, historical):
+    """Post hoc: which already published price step changes the association, on exactly the same R pairs?"""
+    valid = [row for row in rows if 'ea_total' in row]
+    traffic_change = [row['ea_total'] for row in valid]
+    result, previous = {}, None
+    for method in LADDER:
+        costs = [log_ratio(historical[row['case']][method]) for row in valid]
+        residual = [row['observed'] - cost for row, cost in zip(valid, costs, strict=True)]
+        entry = dict(median_error=stats.med(list(map(abs, residual))), rho_total_ea=spearman(traffic_change, residual))
+        if previous is not None:
+            shifts = [cost - prior for cost, prior in zip(costs, previous, strict=True)]
+            entry.update(changed=sum(shift != 0 for shift in shifts), median_shift=stats.med(shifts),
+                         rho_ea_shift=spearman(traffic_change, shifts))
+        result[method], previous = entry, costs
+    return dict(n=len(valid), cases_sha256=stats.support(valid), methods=result)
 
 
 def primary(key, plan, forecast, labels, rows, write):
@@ -102,6 +125,10 @@ def evaluate(key, plan, args):
         traffic.read(row, requests[row['case']])
     if mode == 2:
         primary(key, plan, forecast, labels, rows, args.write)
+    else:
+        historical, _ = history(panel, plan, forecast, labels)
+        steps = [dict(**group, **inline_steps(members, historical)) for group, members in stats.groups(rows)]
+        atlas.save(key.lower() + '-steps.jsonl', steps, args.write, OUT)
     if args.requests:
         return labels, None
     writes = released.counters(key, 'W', forecast)
@@ -125,7 +152,7 @@ def evaluate(key, plan, args):
 
 
 def build(args):
-    require(not args.requests or (args.group and PANELS[args.group][1] == 2), 'R-only requires one GA2 stratum')
+    require(not args.requests or args.group in PANELS, 'R-only requires one stratum')
     raw = verified(FROZEN, released.T19_PIN)
     frozen = parse(raw)
     result, total, cases = {}, Counter(), []
@@ -155,6 +182,6 @@ def build(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--group', choices=list(PANELS))
-    parser.add_argument('--requests', action='store_true', help='publish the primary from a complete R pass')
+    parser.add_argument('--requests', action='store_true', help='publish GA2 ranks or GA3 price context from a complete R pass')
     parser.add_argument('--write', action='store_true')
     build(parser.parse_args())

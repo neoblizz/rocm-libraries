@@ -17,6 +17,8 @@ def artifacts():
                      ('predicted', 'r', 'w', 'c', 'traffic', 'clocks', 'mechanisms'))
         if mode == 2:
             names.append(key.lower() + '-ranks.json')
+        else:
+            names.append(key.lower() + '-steps.jsonl')
     return {str((OUT / name).relative_to(ROOT)): sha((OUT / name).read_bytes()) for name in names}
 
 

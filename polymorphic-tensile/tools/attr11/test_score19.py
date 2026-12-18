@@ -5,6 +5,18 @@ import pytest
 from attr11 import diagnostics, record19, released, score19, suite19
 
 
+def test_inline_steps_keep_one_request_mask_and_order():
+    rows = [dict(case=str(index), observed=0., ea_total=index) for index in range(4)]
+    historical = {row['case']: dict(F0=index, Fp=index, F2=-index, **{'F2+GA3': -index})
+                  for index, row in enumerate(rows)}
+    result = score19.inline_steps([*rows, dict(case='refused')], historical)
+    assert result['n'] == 4 and result['cases_sha256'] == diagnostics.support(rows)
+    steps = result['methods']
+    assert steps['Fp']['rho_total_ea'] == -1 and steps['F2']['rho_total_ea'] == 1
+    assert steps['F2']['rho_ea_shift'] == -1 and steps['F2']['changed'] == 3
+    assert steps['F2+GA3']['changed'] == 0 and steps['F2+GA3']['rho_ea_shift'] is None
+
+
 def test_supplement_cannot_add_panels_or_change_direction():
     with pytest.raises(ValueError, match='outside T19'):
         released.followup('L4')

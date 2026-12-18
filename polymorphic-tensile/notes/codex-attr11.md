@@ -1347,3 +1347,34 @@ the K7a coverage gate and report F0 and the zero baseline; separate tree
 and abstentions. If no fresh eligible panel exists, leave it untested.
 `graph/edits/codex-attr11-t27-observed.json` binds the diagnostics, not
 these unbuilt candidate prices. No activation claim on grid incumbents.
+
+## T30. GA3: the residual ordering changes before refill [post hoc, exposed]
+
+**The same traffic can order errors in opposite directions.** Hold the
+valid R pairs and their original labels fixed. Read the four *existing*
+prices in T21 order. On L8 and L9 additions, total T−S EA requests per
+million padded FLOPs rank the signed residual negatively through Fp and
+positively from F2 on. The sign flips at the **inline reduction-service
+replacement**, not the incremental refill charge. This is context for
+T19, not a new primary, fitted price or measurement.
+
+| GA3 | R / bodies | ρ F0 | ρ Fp | ρ F2 | ρ F2+GA3 | ρ with F2−Fp forecast shift |
+|---|---:|---:|---:|---:|---:|---:|
+| L8 add | 256 / 267 | −.297 | −.297 | +.683 | +.633 | −.798 |
+| L8 remove | 136 / 166 | +.164 | +.164 | −.056 | −.056 | −.085 |
+| L9 add | 1,525 / 1,541 | −.191 | −.190 | +.678 | +.614 | −.556 |
+| L9 remove | 275 / 281 | −.028 | −.017 | −.262 | −.262 | +.268 |
+
+On L9 additions the median F2−Fp shift is **−.691 log T/S**. The
+reversal also occurs within both types: BF16 (212 pairs), −.166 to
++.650; fp8→BF16 (1,313), −.205 to +.684. On neither removal group
+does the refill step change any R-supported price. Subtracting a price
+shift that is itself ordered against traffic changes the residual; the
+rank coefficients are not additive. The positive post-replacement rank
+does not establish a missing per-request tax.
+
+`graph/attr11/t19/l8g-steps.jsonl:1–4`, `l9g-steps.jsonl:1–6`,
+`tools/attr11/score19.py:history,inline_steps` (all-GA3 historical score
+checked before restricting to R). For the inline credit and price order:
+`430f4fb55be:tools/xcov11/price.py:endpoint`, `tools/ga3_10/factorial.py:factorial`,
+`tools/busyrate9/reduction.py:price`, `tools/ga3_10/frontier.py:price`.

@@ -28,6 +28,13 @@ means GA2 additions, suffix G means GA3, split by direction in the atlas.
   the historical F2 intermediate as context only. `cells` gives point
   statistics by exact operand A / operand B / output type, with an `all`
   row first. No pooling across panels.
+* GA3 `*-steps.jsonl` is **post hoc** context, not another primary.
+  Each row holds one R-valid set (`n`, `cases_sha256`) fixed across
+  F0 → Fp → F2 → F2+GA3. `rho_total_ea` uses the signed residual;
+  `rho_ea_shift` instead uses the change in predicted log T/S relative
+  to the preceding price. `changed` counts nonzero shifts. Unlike the
+  GA2 `prior` medians over all cases, `median_error` here uses only
+  this same R support. See `tools/attr11/score19.py:history,inline_steps`.
 * The corresponding `*-traffic.jsonl`, `*-clocks.jsonl` and
   `*-mechanisms.jsonl` share the units and support rules of `../README.md`.
   The atlas indexes their matching 1-based rows. Use `case` to join
@@ -44,14 +51,15 @@ means GA2 additions, suffix G means GA3, split by direction in the atlas.
 ## Replay
 
 From `polymorphic-tensile/`, with the T19 reveal commits and T1 evidence
-available locally. The public reader and scorer need neither the remote
-machine nor private traces. The first two commands use tracked data only:
+available locally. The public checks need neither the remote machine
+nor private traces. The last two commands replay individual R passes:
 
 ```sh
 tools/attr11/cpu.sh python3 -B -m attr11.accounting --t19
 tools/attr11/cpu.sh python3 -B -m attr11.score19
 tools/attr11/cpu.sh python3 -B -m attr11.record19
 tools/attr11/cpu.sh python3 -B -m attr11.score19 --group L8A --requests
+tools/attr11/cpu.sh python3 -B -m attr11.score19 --group L9G --requests
 ```
 
 Private raw replay (no acquisition) additionally requires the pinned input
