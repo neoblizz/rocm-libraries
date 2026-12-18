@@ -1230,3 +1230,47 @@ Do not treat an aggregate on 34 as validation for the zero-hint domain.
 Direct exclusion on R78's five axes alone leaves 967 zero-hint pairs,
 940 distinct bodies and **375 problems at most** before prior closure.
 This checks the structural rule, not yet a frozen F0 implementation.
+
+## R83 — T19 first exposed contrast and K3a separation verified
+
+`python3 -B tools/review11_attr.py 8b41aa86cf0 91274cfb63f --t19 A
+L3 L4 L5 L6 L7 L8 L9 L11 L13 L14` and the same without `--t19`.
+`fa274607159` seen on origin 01:08:46 PST before first pool start
+09:08:38.884 UTC plus ~53 s offset (`graph/eval11/l14-trace.json:windows`).
+`graph/attr11/t19/attempts.jsonl` matches eight failed exits; no case
+measurements read from that attempt. Seven accepted R chunks, 1,567
+unique receipt hashes checked against the assigned ranges. No overlap
+with the eleven pool panels. The last two R chunks ended 09:28:23.762
+and began 09:28:52.773 on the pool clock, around the complete K3a window
+09:28:29.977–45.119 (`92b67d9a08a:graph/sk11/gate.json:start,end`).
+
+Joined `graph/attr11/t19/l8a-r.jsonl:change` to the frozen prices and
+`c295f7eb0b5:graph/eval11/l8-{release.json,labels.jsonl}`. No price drift.
+Exclude 57 invalid pairs; 1,510 valid. Recomputed tied ranks in 10,000
+paired draws (seed 11114). All five estimates and intervals match
+`l8a-ranks.json:primary` within 1e−10, including total minus main-read
+ρ +.73295 [.67166,.79220] and F0 minus F2+GA3 ρ +.37147 [.33872,.40469].
+This uses the published paired counter changes, not differences of stage
+medians. Association only; neither contrast isolates a refill coefficient.
+
+## R84 — S30 census reproduces; do not impose an additions sign law
+
+At `91274cfb63f:graph/eval11/*-labels.jsonl`, union the R83 eleven
+panels (13,014 distinct bodies and problems), keep `resolved`, split by
+`parts > natural`, count `observed < 0`. Gains: 448/3,279 removals,
+24/9,455 additions. Eight of the 24 are in L13 alone. A nonnegative
+clip is a hypothesis for a new registration, not a structural constraint
+or a result on fresh labels. Do not treat sign accuracy as gain precision.
+
+## R85 — K3b forecast freeze verifies before timing review
+
+`359f4dadf66` observed 01:37:29 PST. `python3 -B tools/review11_sk.py
+359f4dadf66 --prices` verified `graph/sk11/freeze.json` `a806dcc13296`,
+all staged hashes, gate, jobs and `prices.json:all_sha256`. Replayed
+identity, hint support, serialized endpoint references, grid, workspace,
+tree and parallel partial traffic, cycle differences and log/percent
+arithmetic over all 3,093 bills. 1,852 finite; exact projection onto
+the original 64, 30 paired abstentions, 64 zero forecasts. No new
+native model evaluation in this check. Keep the Double split-store
+caveat (`shared/origami/src/origami/gemm.cpp:2560–2567`) and R82's
+support distinction. Check the first actual pool timestamp separately.

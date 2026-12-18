@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_sk.py [SK_REV]. Offline GA4 supply and exposure audit."""
+"""Usage: python3 -B tools/review11_sk.py [SK_REV] [--prices]. Offline GA4 supply and exposure audit."""
 
 from collections import Counter
 import json
+from math import isfinite, log
 from pathlib import Path
 from struct import pack
 import sys
@@ -63,7 +64,50 @@ def check(row):
     require(changed <= {3, 16, 21, 22, 23, 28, 30, 32}, 'unrelated main edit')
 
 
-def audit(pin='f254b91fa7c'):
+def prices(pin, rows, chosen, bound):
+    path = 'graph/sk11/freeze.json'
+    raw = blob(pin, path)
+    freeze = json.loads(raw)
+    registry = json.loads(blob(pin, 'orchestration/ledger/frozen.json'))['polymorphic-tensile/' + path]
+    require(sha(raw) == registry['sha256'] and freeze['product'].startswith('aae621c0749'), 'freeze')
+    for name, digest in freeze['staged'].items():
+        require(sha(blob(pin, name)) == digest, name)
+    for name in ('prices', 'gate', 'jobs'):
+        require(sha(blob(pin, f'graph/sk11/{name}.json')) == freeze[name + '_sha256'], name)
+    report = json.loads(blob(pin, 'graph/sk11/prices.json'))
+    data = (Path.home() / 'pt-data/codex-sk11/all-prices.json').read_bytes()
+    bills = json.loads(data)
+    require(sha(data) == report['all_sha256'] and bound == report['bound_sha256'] and
+            bills.keys() == {row['id'] for row in rows} and
+            freeze['predictions'] == {row['id']: bills[row['id']] for row in chosen}, 'population')
+    for row in rows:
+        bill = bills[row['id']]
+        refused = coverage(row) == 'refused'
+        require(bill['body'] == row['body'] and bill['uid'] == row['uid'] and bill['kind'] == row['kind'] and
+                bill['hints'] == [row['recipe']['size']['nonTemporal' + arg] for arg in 'AB'] and
+                bill['zero'] == dict(delta_pct=0, delta_cycles=0, log_ratio=0) and
+                (bill['F0'] is None) == refused, 'identity or support')
+        for arm in ('S', 'T'):
+            item, cost = row['arms'][arm], bill['endpoints'][arm]
+            require(all(item[field] == cost[field] for field in ('grid', 'budget', 'workspace', 'reduction')) and
+                    cost['calls'] == len(item['launches']) and cost['parts'] * row['tiles'] == item['grid'] and
+                    cost['packets'] == [call['sha'] for call in item['launches']], 'unbound price')
+            if refused:
+                require(cost['sentinel'] == 'DBL_MAX' and cost['cycles'] is cost['stock_cycles'] is None, 'sentinel')
+                continue
+            reads = cost['grid'] - (row['tiles'] if cost['calls'] == 1 else 0)
+            height, width = row['shape'][:2] if cost['calls'] == 2 else row['tile'][:2]
+            require(cost['partial_writes'] == reads and cost['partial_bytes'] == reads * height * width * 16 /
+                    (row['tiles'] if cost['calls'] == 2 else 1) and isfinite(cost['cycles']) and cost['cycles'] > 0,
+                    'partial traffic or cost')
+        if not refused:
+            before, after = (bill['endpoints'][arm]['cycles'] for arm in ('S', 'T'))
+            require(bill['F0'] == dict(delta_cycles=after - before, delta_ns_at_model_clock=(after - before) / 2.1,
+                                       delta_pct=100 * (after / before - 1), log_ratio=log(after / before)), 'delta')
+    print('frozen', sha(raw), 'finite', sum(bill['F0'] is not None for bill in bills.values()))
+
+
+def audit(pin='f254b91fa7c', mode=None):
     raw = (Path.home() / 'pt-data/codex-sk11/bound.json').read_bytes()
     binding, exposed, jobs = (blob(pin, f'graph/sk11/{key}.json') for key in ('binding', 'exposed', 'jobs'))
     report, sample, dispatch = map(json.loads, (binding, exposed, jobs))
@@ -101,6 +145,9 @@ def audit(pin='f254b91fa7c'):
     remaining = [row for row in rows if coverage(row) == 'zero-hint' and
                  used.isdisjoint(row[field] for field in FIELDS)]
     print('after exposed only', len(remaining), {field: len({row[field] for row in remaining}) for field in FIELDS})
+    if mode:
+        require(mode == '--prices', 'unknown audit mode')
+        prices(pin, rows, chosen, sha(raw))
 
 
 if __name__ == '__main__':
