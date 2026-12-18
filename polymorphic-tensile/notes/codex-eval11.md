@@ -822,3 +822,28 @@ telemetry unavailable in prior WSL work. Check `rocm-smi --showuse`,
 open device users and lock; report clock properties, not realized
 clocks, if unavailable. E9-equivalent artifacts, graph and decision
 by December 18 06:00 PST. No GF price or local measurement yet.
+
+## E23. Second-wave identity and L4 blind admission [untimed]
+
+E21 registration `21be7868633` pushed **21:27:16 PST**, so cover11's
+window ends 22:12:16. `007d9fce854:notes/codex-add11.md:A19` also
+confirms no PA on this wave. The independent E22 release directory,
+excluded indices and M/N/K hashes match `graph/add11/g1-census.json`
+at that pin. GF not yet registered. `tools/eval11/audit.py:witness_all`
+refused disclosure with an open L4 forecast in a live origin check.
+
+`92290cb5484` jobs and E11 disjointness, `graph/eval11/l6-disjoint.json:hits`
+90 direct intersections all empty. E20 blind commands, L4 attempt 1,
+locked pool 4–5 per E7. `graph/eval11/l4-gate.json:run,batches,rows`
+`1ae0d8a83bb3…`: 147 batches, 2,000 bodies, 16,000 pattern checks,
+no timing slots. For E13 `tools/eval11/release.py:packet_binding`,
+the registered case → arm hashes and expected primaries per GPU are:
+
+| Panel | SHA-256 | First per GPU | Repeat range |
+|---|---|---:|---:|
+| L4 | `875e7aec8e444b55f76811a6ef1b3041f53adf8fab4a8d6aeb4ff14d7e024ff7` | 250 | 18–39 |
+| L5 | `214cfc68ce24e151ecc0dd35c7fada9ce7b39148b5d9999f002b42f72ce0acda` | 250 | 18–34 |
+| L6 | `dcbcdf4307df4f479a39c568d3237cf1ac160aeb7b1057cec9497a74df6ccbf5` | 236–237 | 19–28 |
+
+`tools/perfwave9/worker.py:partition` over `l{4,5,6}-jobs.json`;
+counts are assignments, not observations. E9 embargo in force.
