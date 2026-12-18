@@ -3934,3 +3934,22 @@ saved-report validation. R264's row 2 now accepts 304 and rejects 228.
 88 masked verifier tests passed, including wrong-arch and wrong-CU
 negatives with explicit controls. Reran R267 unchanged. Manifest gap
 closed; E3 still needs an independent live CU check. R265–268 relayed.
+
+## R269 — integrated product after the coverage fixes
+
+**R269 `32a5273a57d` integration PASS.** Checked 3,278 archive blobs
+against Git in R248's three subtrees. All matched. Rebuilt the scorer and
+ran the same device-masked CPU checks: 261 CTests, 159 combined pytest and
+four additional real-logic tests passed. Two separate M3 dry runs (seeds
+13 and 37) were byte-identical, SHA-256
+`2ea6f06f6279120bc35bb0b0f42a92e6948d22c6b1b221790052ea7f0245071d`.
+`tools/review13_coverage.py:main` repeated R267 including 1,130 matching
+argv, 113 Formocast prices, 113 analytical abstentions, 111 default
+removals and opt-in additions 21 and 87. Replayed R264's row 2 directly
+at `projects/hipblaslt/utilities/optgraph/bench.py:check_key`: 304 CUs
+accepted, changing only CUs to 228 refused with the AutoGSU diagnostic.
+
+`phase13/CONTRACT.md` (Automatic split, Precision admission, Coverage
+gap) matches R262, R265, R267 and R268. The coverage result concerns
+one-key inputs and declared hardware, not live device identity or
+delivery. No E3 timing authorization. Relayed to steering and A/B/C.
