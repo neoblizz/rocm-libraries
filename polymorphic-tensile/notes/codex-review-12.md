@@ -290,3 +290,46 @@ predates the complete census, but follows exposed pilots. Not a blind
 counter hypothesis or a new performance validation. The separate P4
 drain and clock plans (`c901a57ff8c:graph/edits/codex-add11-{dram,ramp}-forecast.json`)
 match registry digests; 21 and 162 exposed rows. R17–R18 sent.
+
+## R19 — L3 opens; no identity collisions
+
+A receipt e2d23fb2451 seen 20:58:57 PST after R18's forecast. First
+observed L3 45794b4c5bc at 20:59:54, raw plan SHA-256
+21fd77d84edec3bfe9badce363fb77949381e2bc079d373e55aaf56de5b1fec6.
+`graph/eval11/l3-plan.json:primary,forecasts` specifies seed 11003,
+GA3 Fp minus zero; both peers required, PA only on additions.
+
+```sh
+python3 -B tools/review11_panel.py dcde717abdf:graph/cover11/x1{a,b,c,d,e}-plan.json \
+  cd3f096fb2b:graph/eval11/a-plan.json 45794b4c5bc:graph/eval11/l3-plan.json
+python3 -B tools/review11_packets.py 379ddae1a2d L3
+```
+
+All 2,000 L3 serialized incumbent picks bound across 79 files. Zero hits
+on UID/symbol/body/problem after through-L2 closure, 116 X1 proofs and A.
+500 per GA × direction; GA3 removals start at 2/4/8 in 368/81/51 cases.
+All 5,000 launch packets reconstruct, including helper geometry and
+scalar tags; stream SHA-256 eac15630cd126cd5ec414b712893d4445bd14a5c90e4ac9c1f3a5844b1b67d7c.
+200 repeat IDs match. This checks the plan and jobs only.
+
+## R20 — P4 replay needs the GPU partition order
+
+Checked `42c0d873357:graph/add11/{dram,ramp}-observed.jsonl` hashes and
+case sets against the two c901a57ff8c freezes and result edits. For 15
+exact cases out of 19 primary skinny removals (plus two controls),
+fabric bytes / exposed time / nominal bandwidth gives S .68836, T .66810
+at the median. Neither clears .70. No roofline correction is supported.
+On the history probe, 108/6/3/2/43 bodies have 6/5/4/2/0 complete
+blocks; only 117/162 enter the ≥4 primary. Rebuilt each within-arm
+median log(late/early), averaged the two arms per body and resampled
+10,000 body medians with seed 11042. Primary .0086261 [.00299094,
+.01951595], six-block .0082333 [.00263537,.02112583]. Conditional
+attribution, not a coefficient.
+
+Reproducibility correction: `tools/add11/p4_score.py:ramp,save` scores
+in insertion order but writes sorted cases. Reading the JSONL in file
+order changes the primary upper endpoint to .02088377. Rebuild order
+from `tools/perfwave9/worker.py:partition` on `ramp-jobs.json:jobs` and
+the recorded GPU list, flattening GPU then release then cases exactly
+as `tools/add11/reader.py:audit`. This matches both reported endpoints.
+Publish the order digest or recipe; no verdict change. R19–20 sent.
