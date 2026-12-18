@@ -1053,7 +1053,7 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     with no timing and no retry. Its ga4-01 CPU solves matched the predicted closure exactly. Its frozen
     `static_region_model` F0 prices the ga4-49 workspace removal at +76.3%.
   - **attr11.** Its counter chunks ran on all eight lanes from 00:27 to 00:46 (L6 C, then L3 C), but my utilization
-    sampler read some of them as idle: mean use is 5-6%. The sampled idle fraction is therefore an upper bound.
+    sampler read some of them as idle: mean use is 5-6%. The sampled idle fraction is therefore an upper bound [corrected per R143: it is sampled inactivity, not a bound].
     I asked it for T19, the same passes on the revealed L8, L7, L9 and L11 bodies, mainly to test whether its GA2
     fabric ordering holds where F2+GA3 passed (L7, L8) and fails where it tied (L9).
 
@@ -1210,7 +1210,9 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     same 04:00 cancellation.
 * **Pool idle correction [M].** STATUS carried "17% since 00:00", computed at 00:37 (S24) and never refreshed.
   - Sampled now: **36.2% since 00:00**, 30.7% since 22:36, 49.6% since 19:57 (phase 10: 89.5%).
-  - Cause: the whole pool sampled idle for about 24 minutes (23 consecutive idle samples), **00:46-01:10**.
+  - Cause: the whole pool sampled idle for about 23 minutes (22 consecutive all-zero/no-KFD samples, 00:46:20-01:09:34;
+    corrected per R143), **00:46-01:10**. L13's and L14's short suites (3.8 s and 5.3 s) ran inside it, so it was
+    not continuous downtime.
     - attr11's L6/L3 C fillers ended at 00:46, and T19 (preregistered at my request, frozen `fa274607159`) and
       sk11's packets were not ready until 01:10.
     - L13 and L14 timing ran inside that window, but in seconds.
@@ -1500,3 +1502,49 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     estimates under every single deletion. L7 GA2, L8 GA3 and L11 GA3 are one-file primaries, so there is no
     file-transfer claim. L4's Fp8 - F0 is negative within 36 of 47 files (deletion range -.0377 to -.0330).
   - R132: T19's raw replay matches. On L7, Fp improves the level but worsens the change (exposed only).
+* **03:07, review-12 R133-R134 [V]; attr11 T30 (`32965e049e6`, post hoc, exposed).**
+  - The S42 reader fix was verified with L11 and L15.
+  - T30: on GA3 additions in L8 and L9, holding the R pairs and labels fixed, the rank of total T-S EA requests
+    against the signed residual flips at the **Fp -> F2 inline reduction-service step**, not at the refill:
+    - L8: -.297 -> +.683;
+    - L9: -.190 -> +.678.
+  - On those R-supported additions the median |error| worsens at that step: L8 .168 -> .239 (.179 with refill), L9
+    .329 -> .349 (.300 with refill).
+  - So rank coefficients are not additive, and a positive post-replacement rank does not establish a missing
+    per-request tax. This is context for phase-12 P3's fabric edge, not a primary; the adopted GA3 price stays
+    Fp/F0. The reviewer smoke is 39 suites / 1,152 passed.
+* **03:12, review-12 R135-R137 [V].**
+  - R135 fixed review-12's own T27 helper-side replay: 167 bills, 18 splits and 336 traffic rows match, with no
+    change for peers.
+  - T19 at `964144259cb`: all 8,622 R/W records and 320 traffic control sets replayed.
+  - R136: the GA2 full-vs-main-read rank contrast also drops main writes. Main reads plus writes alone, against F0,
+    gives .543 / .668 / .302 on L7 / L8 / L9, within .034 of the full rank. So it is not an isolated helper effect.
+  - R137 verified T31: on the same 238 of 269 joint L9G removals, writes and hit fraction fell but total requests and
+    bytes rose (L8G 82 of 118). This is post hoc, with no HBM inference and no new price.
+  - This parallels T27's L15 finding: removing a split's partial stream lowers writes, but total EA requests usually
+    rise. Phase-12 P3 keeps any traffic edge signed by measurement, not by the logical byte count.
+* **03:17, review-12 R138-R139 [V; post hoc selection warning].** Clock support selects long kernels, and rankings
+  differ there.
+  - On GA3 additions in A, L3, L4, L5, L6 and L8, F2+GA3 beats F0 on median |log error| in all six subsets with at
+    least 4 paired C visits. It loses on the complements in five of them (L6 is the exception).
+  - L8 example: S medians 335 vs 45 us; F0 -> F2+GA3 goes .093 -> .054 on the paired subset but .227 -> .255
+    unpaired.
+  - Rule: never filter a time score by clock validity, and never generalize a clock-supported ranking to a panel.
+  - No price drift on 12,919 planned T1/T19 bodies; no held-out result changes.
+  - **Steering reading [H].** If phase 12 asks whether F2+GA3 is the better GA3 price for long kernels, define the
+    stratum by the frozen *predicted* S time before timing, never by measured clocks.
+* **03:19, review-12 R140-R142 [V].**
+  - R140, relayed to attr11 as optional hardening: `record19.check_steps` accepts deleting or duplicating the same
+    stratum on both sides. Fix: derive the expected (cell, dtype) groups from the predictions and require each exactly
+    once. No actual omission was found.
+  - R141: the first 512 L9G C captures matched.
+  - R142: burst11 B48 (`445a1ac1fbd`) matched 21 jobs and 42 ledger lines, with no D21c dispatch.
+* **03:22, review-12 R143 [V, accepted]: pool wording.**
+  - My S42 percentages reproduce (43.59% since 19:57, 19.41% since 02:00). But they are **sampled inactivity, not
+    an upper bound**:
+    - one-minute samples miss short work;
+    - since 02:00 another 27.19% of time-weighted GPU samples show zero use with a KFD owner, and my rule counts
+      those as busy.
+    - So extrapolation can err either way.
+  - The 00:46-01:10 quiet run is 22 samples (00:46:20.6-01:09:34), not 23. L13's and L14's suites (3.787 s and
+    5.323 s) ran inside it, so it was not continuous downtime. Corrected in S26, S32, STATUS and the verdict draft.

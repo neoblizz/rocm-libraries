@@ -213,6 +213,12 @@ Phase: RESEARCH
   population (F0 .621 vs zero 1.131, Spearman .971). R131: every multi-file passing primary stays negative under
   delete-one-file; L7 GA2, L8 GA3 and L11 GA3 are one-file primaries (no file-transfer claim).
 
+- S43 (03:22): review-12 R133-R143 accepted. T30/T31 (exposed): the GA3 request-rank flips at Fp -> F2; removing a
+  split lowers writes but total EA usually rises (L15, L9 GA3, L8 GA3). R138: clock support selects long kernels and
+  rankings differ there; never filter a time score by clock validity. R140 relayed (attr11 hardened at 5c3a41f1dad).
+  R143: pool figures are sampled inactivity, not bounds; the 00:46-01:10 quiet run is 22 samples with L13/L14's
+  suites inside. MI300X timed suites total 1,039.5 s over 12 panels.
+
 ## Next
 - attr11: T19 + T27 (L15 attribution) acquisition to 04:39, DONE 05:30.
 - D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for burst11, review-12,
@@ -223,10 +229,10 @@ Phase: RESEARCH
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T03:05:08-08:00
+2026-12-18T03:23:35-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
 Kernels covered phase 11: 13,270 timed held-out MI300X incumbents from 137 files (+96 gfx1201 W bodies); logic files 143/859 cumulative (phase 10: 26).
-Pool idle by 1-min sampling (upper bound) 28% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 27% since 22:36, 44% since 19:57, 19% since 02:00 (phase 10: 89.5%). Disk 82 GB.
+Pool sampled inactivity (1-min samples, not a bound; R143) 28% since 00:00 incl. a 23-min quiet run 00:46-01:10 (L13/L14 suites inside), 27% since 22:36, 44% since 19:57, 19% since 02:00 (phase 10: 89.5%). Disk 82 GB.
 Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; F0 overstates gfx942 GA4 removals (251/256; T27: mostly the unsplit main bill) but understated gfx950's one; FNUZ Equality GA2 untested. Verdict 05:30.
