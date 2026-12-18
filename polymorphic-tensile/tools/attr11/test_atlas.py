@@ -4,7 +4,33 @@ from math import log
 
 import pytest
 
-from attr11 import asymmetry, diagnostics, mechanisms, released, traffic
+from attr11 import accounting, asymmetry, diagnostics, mechanisms, released, traffic
+
+
+def test_utilization_uses_lane_samples_and_unique_ranges():
+    snapshot = dict(sku='M3000100', skus=['M3000100'] * 8, power_cap_w=[750] * 8,
+                    clocks=';'.join(f'GPU[{index}]' for index in range(8)) * 2)
+
+    def chunk(mode, lanes, samples, busy):
+        start = dict(mode=mode, jobs=lanes, started='start', gpus=list(range(lanes)), rocm='7.2.0',
+                     hold=False, initial=[0] * lanes, before=snapshot)
+        end = dict(ended='end', codes=[0] * lanes, final=[0] * lanes, after=snapshot)
+        info = dict(start=start, end=end, elapsed_s=10, usage_samples=samples, mean_use_pct=busy,
+                    zero_use_fraction=float(not busy))
+        return dict(run=mode + '-1', metadata=info, controls={str(key): dict(bytes_ok=True) for key in range(lanes)})
+
+    runs = [chunk('A-R-0000-0001', 1, 2, 0), chunk('A-R-0001-0003', 2, 3, 50)]
+    plan = {'A': dict(bodies=3, passes='R')}
+    result = accounting.coverage(runs, plan, True)['A-R']
+    assert result['mean_use_pct'] == 37.5 and result['zero_use_fraction'] == .25
+    assert result['lane_samples'] == 8 and result['lane_seconds'] == 30
+    with pytest.raises(ValueError, match='missing passes'):
+        accounting.coverage(runs[:1], plan, True)
+    with pytest.raises(ValueError, match='duplicate range'):
+        accounting.coverage(runs + runs, plan, False)
+    runs[1]['metadata']['start']['hold'] = True
+    with pytest.raises(ValueError, match='chunk gates'):
+        accounting.coverage(runs, plan, True)
 
 
 def test_scorecard_denominators():

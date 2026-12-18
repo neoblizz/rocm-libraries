@@ -385,7 +385,7 @@ falls .370→.279 on the active 129. Only two active pairs support GHz:
 no broad clock-change claim. The seven GA2 have six R pairs, with EA Δ
 ρ +.943/+.600; on six clock pairs Fp level error .103 vs F0 .347,
 but Fp predicts a median −.186 clock change vs +.019 measured. Tiny
-cells are descriptive only. Four passes of evidence are not needed:
+cells are descriptive only.
 `graph/attr11/a-{r,w,c}.jsonl:1–310` are distinct R/W/C measurements,
 `a-{traffic,clocks,mechanisms}.jsonl:1–2` summarize by GA and rows 3–9
 by exact types. `graph/attr11/scorecard.json:pressure_active_A` keeps the
