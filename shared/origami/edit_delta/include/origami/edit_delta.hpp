@@ -12,7 +12,7 @@ namespace origami::edit_delta {
 enum class status_t { ok, unsupported, error };
 
 struct result_t {
-  status_t status;
+  status_t status = status_t::unsupported;
   std::string detail;
   double base_us             = 0;
   double edit_us             = 0;
@@ -21,9 +21,9 @@ struct result_t {
 
 struct backend_t {
   std::string kind;
-  double eval_ms_median;
+  double eval_ms_median = 0;
   std::string accuracy_ref;
-  double (*evaluate_us)(const problem_t&, const hardware_t&, config_t);
+  double (*evaluate_us)(const problem_t&, const hardware_t&, config_t) = nullptr;
   std::string detail;
 };
 

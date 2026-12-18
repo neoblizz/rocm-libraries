@@ -93,6 +93,17 @@ TEST_CASE("Edit delta: reject invalid or substituted launches before scoring", "
   SECTION("invalid split") { edited.tensile().global_split_u = 0; }
   SECTION("invalid mapping") { edited.workgroup_mapping = std::numeric_limits<int>::min(); }
   SECTION("invalid wave count") { base.tensile().wave_num = edited.tensile().wave_num = 0; }
+  SECTION("oversized wave group") {
+    base.tensile().wave_group_m = edited.tensile().wave_group_m = 33;
+  }
+  SECTION("oversized local split") {
+    base.tensile().local_split_u = edited.tensile().local_split_u = 32;
+  }
+  SECTION("invalid operand layout") { shape.a_transpose = transpose_t::Count; }
+  SECTION("invalid wavefront") {
+    base.tensile().wavefront_size = edited.tensile().wavefront_size = 1;
+  }
+  SECTION("oversized vector") { base.gwvw_d = edited.gwvw_d = std::numeric_limits<size_t>::max(); }
   SECTION("invalid instruction") { base.mi = edited.mi = {3, 5, 7}; }
   SECTION("unsupported Stream-K kernel") { base.stream_k = edited.stream_k = 3; }
   for (const auto& [name, backend] : backends()) {
@@ -110,6 +121,9 @@ TEST_CASE("Edit delta: filter both backends' finite rejection sentinels", "[edit
   config.cache_hints_a = 0;
   const auto small     = make_problem(8, 512, 1024);
   CHECK(score(small, hardware, config, config, "formocast").status == status_t::unsupported);
+  auto smaller = hardware;
+  smaller.N_CU = 228;
+  CHECK(score(problem, smaller, config, config, "formocast").status == status_t::unsupported);
   config.tensile().workgroup_mapping_xcc = 3;
   CHECK(score(problem, hardware, config, config, "formocast").status == status_t::unsupported);
   CHECK(score(problem, make_hardware(1250), config, config, "formocast").status ==

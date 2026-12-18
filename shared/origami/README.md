@@ -95,6 +95,14 @@ For non-`ok` rows the three numeric fields are `null`, never a predicted tie.
 Exit 2 denotes invalid input or source, 5 a schema mismatch. No score or
 status authorizes applying an edit.
 
+The scorer bounds descriptors before entering either model. It accepts
+positive byte-addressable operands, known matrix instructions, unit clusters,
+32- or 64-lane waves, at most 1024 threads per workgroup and at most 2²²
+workgroups per endpoint. These are scorer limits, not device limits. In
+particular, Formocast allocates scratch arrays proportional to the split grid
+and uses its own full-device CU count. A partial-device budget is unsupported
+by that model.
+
 ## API example
 
 NN mode, `rank_options_t`, and the model loader are C++ only for now; the Python `rank_configs` takes only the analytical `model` argument.
