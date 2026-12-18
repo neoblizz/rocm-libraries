@@ -408,3 +408,8 @@ invocations per stage/arm and exact waves; ambiguous, truncated and
 wrong-wave negatives refused by `sweep12p.test_dispatch`. No kernel names,
 no cross-capture ID joins, no label credit. Clock event definitions:
 `tools/ga3_10/clock_run.py:EVENTS,METRICS` (PT_DUTY = SQ_BUSY_CU_CYCLES).
+
+## P08 seal · 08:00:27 PST
+
+Timing 3e7a9052bc24, canonical label SHA-256 02682a01cce0243e2788764e9c0d982c85badcd65cbd33a9f5ddd188b586d782. No disclosure.
+Next: R66 ACK. F1 yields to P09/P10 gates; then C9 freezes.
