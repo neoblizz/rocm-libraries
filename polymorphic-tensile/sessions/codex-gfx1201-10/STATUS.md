@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done
 - Reviewed S9, prior harnesses, branch guidance and handoffs. Base smoke: 751 tests, 0 failed.
@@ -28,17 +28,19 @@ Done
 - S18 forecast 4e9f0ca677e pushed by 18:25:15 PST. All 96 untimed gates passed in six chunks; 384 output pairs, 18 snapshots, linked paths and serializations verified. Issued 192 jobs, 29 focused tests passed, forecast replay matches. No S18 timing yet.
 - S18 packet release 137ce6b8e71 pushed by 18:27:55 PST, preflight 0/192. Starting issue_run under the local lock.
 - S18 first launch 18:28:15 PST. All 96 primaries completed 18:37:29 PST. Eight chunks, 96 transcripts, 24 device snapshots replayed at the all-primary barrier.
+- S18 all 192 complete by 18:46:16 PST. All postchecks and 768 fill pairs pass. Verified all raw transcripts and 48 snapshots. Independent forecast, labels, hash order, 96 classifications and two bootstraps match to 6.4e-16. Issued measured graph record and ledger score.
+- S18 primary failed: .032895 vs .035468 zero, gap −.002573 [−.006118,+.000645]. Vs flat forecast −.001150 [−.003350,+.000829]. 3/5 signs, rho .200, 3/96 resolved gains, no S9.4 edit. One gain and one loss clear twice.
 
 Next
-- Finish 96 S18 hash repeats, score by 20:45. Refresh smoke, notes and history by 21:30.
+- Finish notes, rerun smoke and CPU replays, finalize history. Check latest steering before DONE by 21:30.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T18:37:30-08:00
+Last-updated: 2026-12-17T18:47:54-08:00
 
 Summary:
 Strict .014692 vs .015069 zero; 22→23 resolutions, 14 clear twice.
 WGM f4bd05ae473: all 353 pass. Error gap +.000444 [−.001322,+.003757].
 WGM 5/12 signs, rho .196; 1/69 predicted gains. No S9.4 edit on either panel.
-S18: 96 primaries passed under 137ce6b8e71; all repeats next.
+S18: 192/192 passed; issue −.002573 [−.006118,+.000645] vs zero. No promotion.

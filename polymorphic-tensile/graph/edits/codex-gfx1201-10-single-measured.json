@@ -1,0 +1,449 @@
+{
+  "edges": [
+    "codegen:WorkGroupMapping->WGM_POSITIVE_VALU",
+    "der:WAVES_PER_WORKGROUP,SIMDS_PER_CU->ISSUE_BATCHES",
+    "perf:WGM_POSITIVE_VALU,ISSUE_BATCHES,NUM_TIMESTEPS->SETUP_ISSUE",
+    "perf:SETUP_ISSUE->TIME"
+  ],
+  "edit_ops": [
+    "set(WorkGroupMapping=1)",
+    "add_perf_edge(WGM_POSITIVE_VALU->SETUP_ISSUE)"
+  ],
+  "enable": false,
+  "evidence": {
+    "chunks": {
+      "path": "graph/gfx1201-10/single/timed/chunks.jsonl",
+      "sha256": "cc66f740f12cc387dfa12a68c634dae1c9194acdd5c2488808c8a0a202917de1"
+    },
+    "forecast_commit": "4e9f0ca677e9bb700e7a7f9e51f5d44c5b20a0eb",
+    "freeze": {
+      "path": "graph/edits/codex-gfx1201-10-single-freeze.json",
+      "sha256": "dbaa76130d892617bf559b8ee1857d09f88ec43b9075f60f27a6eadaa07b3e72"
+    },
+    "gates": [
+      {
+        "path": "graph/gfx1201-10/single/gates/receipts.jsonl",
+        "sha256": "b240e258fd8159bf4d5038f57c01bf5071d6d894261f936027910c28963cdadb"
+      },
+      {
+        "path": "graph/gfx1201-10/single/gates/chunks.jsonl",
+        "sha256": "43b83f30cab26ddf552a05131fab8807f336853a8b60e14990a5c8807941c2be"
+      }
+    ],
+    "graph/edits/codex-gfx1201-10-wgm-freeze.json": "b0abd81fe798a5c0d9b570ecb37027ae99a8aae7a1df93308780a176f537859d",
+    "graph/gfx1201-10/single/inventory.json": "4c94614ed405f87e7d9bc9e72d587929a6600252645f561ee2b08921745adece",
+    "graph/gfx1201-10/single/panel.jsonl": "455d4a39c3dd98d2a4603e712e40c3ac9d5a3eea2cd7a9af73e9eabb55051a33",
+    "graph/gfx1201-10/single/paths.jsonl": "66c7fe3dc479cbc358b695a205a9c44421521f8abf4f8c465c9004bc62edf724",
+    "graph/gfx1201-10/single/predictions.jsonl": "e8193ceed52947149e2c0589ec1c6de3999df6228b2fba6cb5742be272dccefd",
+    "graph/graph-v2.json": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+    "graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8",
+    "graph/origami/constants.json": "d533eebad89dd52d97d168b8b25d2323dd4ac425944c621a2bb7cc75b4fae219",
+    "jobs": {
+      "path": "graph/gfx1201-10/single/jobs.jsonl",
+      "sha256": "4d46cf02c9142024527ad88c0bb82f9a7e6cc26b724fba87ea6414b7fd5da752"
+    },
+    "paths": {
+      "path": "graph/gfx1201-10/single/paths.jsonl",
+      "sha256": "66c7fe3dc479cbc358b695a205a9c44421521f8abf4f8c465c9004bc62edf724"
+    },
+    "probe": {
+      "path": "graph/gfx1201-10/single/probe.json",
+      "sha256": "f55bf28670ec72497cedea1d7e9fc2c7672b6943156c20670c3cdc3d941f145f"
+    },
+    "receipts": {
+      "path": "graph/gfx1201-10/single/timed/receipts.jsonl",
+      "sha256": "fad15838992fa1187336bdb1a35aec07f604e5d1650d7c44d96e8ff683cc8386"
+    },
+    "release": {
+      "path": "graph/gfx1201-10/single/release.json",
+      "sha256": "a5ba0cea10ee30f98473b806be435c2098d4e113df5be79b1466ffa1887efeeb"
+    },
+    "release_commit": "137ce6b8e7195d5a6124e1645b88dbe918cb85ed",
+    "score_code": "tools/gfx1201_10/issue_score.py:score,results",
+    "scores": {
+      "path": "graph/gfx1201-10/single/scores.json",
+      "sha256": "196c62b9ee5383ef1892fccea3f32506c439bc673088f79d72d15477451456d1"
+    },
+    "tools/gfx1201_10/issue.sh": "2ae305db6cd0d3dab04644261d17c4477c30878a5c74fac4676157fcfce426cb",
+    "tools/gfx1201_10/issue/CMakeLists.txt": "90e06aa76a4aba58da7ab847af1211872a3f8d7a3c415104a881b0932941dfa7",
+    "tools/gfx1201_10/issue/estimate.cpp": "864b26a3498ce851406dadfc2b3192f15b250841e29ae869adda4fef0b6c9ac0",
+    "tools/gfx1201_10/issue_decode.py": "7075ff90bb028434210f555c79b0f6a66622e06f2bc29124c4df63b42b396ff0",
+    "tools/gfx1201_10/issue_predict.py": "8c2a9ee578802be10da3dab692ac7be75deb0c3d48c4866cbe7c3fea9ac24f99",
+    "tools/gfx1201_10/single.py": "3c7b87dacc9c7e6bb2c2592b28b6129038b4404005a991bd72d8ad7b1c397225",
+    "tools/gfx1201_10/traversal_predict.py": "32d35ae5284df37f3473b02d63713b570cb457b5e7645fa12b6c4c1a10888859"
+  },
+  "measured_delta": {
+    "attribution": "combined change to setup arithmetic and tile order, not isolated issue",
+    "between": {
+      "floor": 0.017528537034022462,
+      "median_signed_gap": 0.0010523907123569654,
+      "n": 32,
+      "p90_abs_gap": 0.08805425192411806
+    },
+    "confirmation": {
+      "both": 2,
+      "first_alone": 5,
+      "first_clear": 6,
+      "full": 5,
+      "opposite": 0,
+      "second_clear": 17
+    },
+    "cost": "argument-only; same grid, function, buffer sizes and workspace",
+    "device": {
+      "arch": "gfx1201",
+      "clock_khz": 2520000,
+      "driver": 70226015,
+      "gpu": "AMD Radeon RX 9070 XT",
+      "runtime": 70226015,
+      "wgp": 32
+    },
+    "enable": false,
+    "equal_fill_pairs": 768,
+    "field": "join id+uid, deltas[wgm1/on].log_ratio; replicas separate",
+    "primary": {
+      "closer": 73,
+      "contrast": "wgm1/on",
+      "difference_of_medians": -0.002572827425819338,
+      "method": "issue",
+      "n": 96,
+      "paired_gap_ci95": [
+        -0.00611838956024945,
+        0.0006449020740435102
+      ],
+      "passed": false,
+      "reference": "zero",
+      "worse": 23
+    },
+    "rows": {
+      "path": "graph/gfx1201-10/single/measurements.jsonl",
+      "sha256": "a906f0dcbe3f8859a22da8ebc084c5e1c39aed3b9448235e0d04ca459355fe25"
+    },
+    "runs": {
+      "issue_primary": 96,
+      "issue_replica": 96
+    },
+    "single": {
+      "between": 0.017528537034022462,
+      "faster": 3,
+      "magnitude": 1,
+      "median_abs_pct": 3.494443211954639,
+      "median_floor": 0.2209380606344577,
+      "median_log": -0.026667648127723154,
+      "methods": {
+        "flat_issue": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 96,
+            "precision": 0.03125,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 3
+          },
+          "median_abs_log_error": 0.03404476153877745,
+          "median_prediction": -0.005075123074232292,
+          "nonzero": 96,
+          "nonzero_resolved": 5,
+          "sign": 0.6,
+          "sign_hits": 3,
+          "sign_if_moved": 0.6,
+          "spearman": null
+        },
+        "issue": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 96,
+            "precision": 0.03125,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 3
+          },
+          "median_abs_log_error": 0.03289479189276821,
+          "median_prediction": -0.005075123074232292,
+          "nonzero": 96,
+          "nonzero_resolved": 5,
+          "sign": 0.6,
+          "sign_hits": 3,
+          "sign_if_moved": 0.6,
+          "spearman": 0.19964453728934878
+        },
+        "serial_l2": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 33,
+            "precision": 0.030303030303030304,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 1
+          },
+          "median_abs_log_error": 0.034429096830417394,
+          "median_prediction": 0.0,
+          "nonzero": 67,
+          "nonzero_resolved": 3,
+          "sign": 0.4,
+          "sign_hits": 2,
+          "sign_if_moved": 0.6666666666666666,
+          "spearman": 0.1104395362928584
+        },
+        "stock": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.03546761931858755,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        },
+        "traffic": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.03546761931858755,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        },
+        "zero": {
+          "gain": {
+            "above_precision": null,
+            "above_twice_between": 0,
+            "above_wins": 0,
+            "calls": 0,
+            "precision": null,
+            "precision_gate": false,
+            "s94_ids": [],
+            "wins": 0
+          },
+          "median_abs_log_error": 0.03546761931858755,
+          "median_prediction": 0.0,
+          "nonzero": 0,
+          "nonzero_resolved": 0,
+          "sign": 0.0,
+          "sign_hits": 0,
+          "sign_if_moved": null,
+          "spearman": null
+        }
+      },
+      "n": 96,
+      "p90_abs_pct": 9.268921739838966,
+      "resolved": 5,
+      "serial_gap": {
+        "stock": -0.0010385224881701571,
+        "traffic": -0.0010385224881701571,
+        "zero": -0.0010385224881701571
+      },
+      "signed_median_pct": -2.631519712547628,
+      "slower": 2,
+      "small_resolved": 0,
+      "small_unconfirmed": 1
+    },
+    "statuses": {
+      "ok": 192
+    },
+    "units": "ln(wgm1/on) latency, positive is slower",
+    "vs_flat": {
+      "closer": 54,
+      "contrast": "wgm1/on",
+      "difference_of_medians": -0.0011499696460092398,
+      "method": "issue",
+      "n": 96,
+      "paired_gap_ci95": [
+        -0.003349752549675074,
+        0.0008285759195987216
+      ],
+      "reference": "flat_issue",
+      "worse": 37
+    }
+  },
+  "nodes": [
+    "WorkGroupMapping",
+    "WGM_POSITIVE_VALU",
+    "WAVES_PER_WORKGROUP",
+    "SIMDS_PER_CU",
+    "ISSUE_BATCHES",
+    "NUM_TIMESTEPS",
+    "SETUP_ISSUE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "assumptions": "unit vector slots, fully exposed; no scalar, wait or reciprocal latency adjustment; no fit, no serial-L2 in issue, no cache attribution",
+    "formula": "issue = steps * ceil(waves / SIMD_per_CU) * VALU_clocks * positive_slots",
+    "maximum": -0.0030376177182644785,
+    "median": -0.005075123074232292,
+    "minimum": -0.01991155536501031,
+    "native": "43941be1dd518a18b62be68ca57557768a793f8b",
+    "path": "WGM predicate -> positive-path VALU slots -> per-step vector issue -> stock total + issue; edited minus natural on same body",
+    "predictions": "graph/gfx1201-10/single/predictions.jsonl",
+    "units": "cycles and ln(after/before), positive slower"
+  },
+  "primary": {
+    "contrast": "wgm1/on",
+    "draws": 10000,
+    "estimator": "issue",
+    "interval": "paired body resampling with replacement; default_rng integers; percentile 2.5,97.5",
+    "n": 96,
+    "pass_iff": "all 192 planned jobs admitted and upper limit below zero; no retries, no pooling",
+    "population": "All 96 registered single-start primaries",
+    "reference": "zero",
+    "seed": 1217,
+    "statistic": "median |issue - label| minus median |label|; paired log latency WGM1 / WGM8"
+  },
+  "protocol": {
+    "abba": "on, wgm1, on clone; three cycles of six mirrored blocks; median over 18 log ratios",
+    "between": "first 32 in that hash order: median absolute log ratio difference; all 96 confirm",
+    "correctness": "exact, duplicate rows/columns, mixed; two poisons; wgm1 == on on every fill",
+    "enable": "predicted log gain > 2*between AND >=20 negative predictions for this contrast AND precision >=0.8. Never auto-promote from experiment.",
+    "floor": "max(within, between); resolve above floor; <3% absolute change requires same-sign resolution also on replica. Magnitude above twice floor.",
+    "gain": "resolved wins over ALL negative predictions, unresolved not wins",
+    "order": "all 96 primaries in panel order, then all 96 in UID-hash order; no substitutions",
+    "replay": "4 checked warmups then 1 checked timed call per slot; verify all D bytes outside events",
+    "score": "midrank Spearman and median absolute log error on all, signs on resolved, zero not a hit. Primary paired median gap vs zero bootstrap 10000 seed 1217.",
+    "two_run": "same sign above both floors for sub-3% effects; also report both at all sizes",
+    "within": "max(clone sample SD, median absolute clone, each arm median mirror gap)"
+  },
+  "regime": {
+    "GSU": 1,
+    "LSU": 1,
+    "arch": "gfx1201",
+    "batch": 1,
+    "population": "96 fresh single-start bodies; effective stagger zero",
+    "schedule": "v3 WGM 8 -> 1; XCC=1 group=32; natural stagger and other bytes unchanged",
+    "work_assignment": "StaticGrid"
+  },
+  "secondary": {
+    "comparators": [
+      "stock",
+      "traffic",
+      "serial_l2",
+      "flat_issue"
+    ],
+    "flat_issue": -0.005075123074232292,
+    "meaning": "unlabeled forecast median broadcast to every body; compare paired errors to distinguish a common sign from useful body dependence",
+    "stock_exact_zero": [
+      "s000",
+      "s001",
+      "s002",
+      "s003",
+      "s004",
+      "s005",
+      "s006",
+      "s007",
+      "s008",
+      "s009",
+      "s010",
+      "s011",
+      "s012",
+      "s013",
+      "s014",
+      "s015",
+      "s016",
+      "s017",
+      "s018",
+      "s019",
+      "s020",
+      "s021",
+      "s022",
+      "s023",
+      "s024",
+      "s025",
+      "s026",
+      "s027",
+      "s028",
+      "s029",
+      "s030",
+      "s031",
+      "s032",
+      "s033",
+      "s034",
+      "s035",
+      "s036",
+      "s037",
+      "s038",
+      "s039",
+      "s040",
+      "s041",
+      "s042",
+      "s043",
+      "s044",
+      "s045",
+      "s046",
+      "s047",
+      "s048",
+      "s049",
+      "s050",
+      "s051",
+      "s052",
+      "s053",
+      "s054",
+      "s055",
+      "s056",
+      "s057",
+      "s058",
+      "s059",
+      "s060",
+      "s061",
+      "s062",
+      "s063",
+      "s064",
+      "s065",
+      "s066",
+      "s067",
+      "s068",
+      "s069",
+      "s070",
+      "s071",
+      "s072",
+      "s073",
+      "s074",
+      "s075",
+      "s076",
+      "s077",
+      "s078",
+      "s079",
+      "s080",
+      "s081",
+      "s082",
+      "s083",
+      "s084",
+      "s085",
+      "s086",
+      "s087",
+      "s088",
+      "s089",
+      "s090",
+      "s091",
+      "s092",
+      "s093",
+      "s094",
+      "s095"
+    ]
+  },
+  "session": "codex-gfx1201-10"
+}
