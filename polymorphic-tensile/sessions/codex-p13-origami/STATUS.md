@@ -1,6 +1,10 @@
-Phase: DONE
+Phase: AUTO-GSU
 
 Done
+- AUTO-GSU candidate 4539530d2a8 pushed. The new valid addition and removal tests failed before the change, then matched their explicit endpoints exactly. Invalid evidence returns unsupported with null numbers on both backends.
+- Masked Release 261/261, A+C 129/129 and 4/4 real logic; hooks, Black 25.12 and Ruff F passed. No new develop commits in scope. No harness database set. No assembly change.
+- Clean M3 BBS at 4539530d2a8: seeds 13/37 byte-identical per scorer; candidate report cbc21e7b03b4…. Identical candidates including scores vs original (67192784be37…). Across binaries only scorer_source_hash and its two dependent digests differ; never pin a stale source stamp.
+- ACK 13:09:57 relaunch, R237–239 and R246–248. Reopened from 7254033d408 at reviewed integration 04ea93860a3. Only the Track B reader, tests, docs and this track's records are in scope. Merge-only, masked CPU, review-13 gate.
 - Track B reviewed, pushed to pt/p13-origami and integrated via be1bb88d8b0 (R227/R230). Product ed8b45d3883 and this branch have identical shared/origami trees. Usage and evidence: shared/origami/README.md and polymorphic-tensile/notes/codex-p13-origami.md.
 - ACK 11:07, 11:31, 11:40, 11:43 and 11:48 steering: standalone CPU builds, reviewed candidates, merge integration, no rebasing merges. Prior replayed commits retained as instructed. All build/install trees and temporary source archives removed.
 - M1: default-off C++ registry, estimation and Formocast pass-through, deterministic optgraph.edits/1 to optgraph.scores/1. ACK R183/R184/R188/R190/R193/R194/R196: wave geometry, exact positional identity, duplicate and empty inputs covered.
@@ -8,21 +12,21 @@ Done
 - ACK R222/R226/R227: separate logical IDs from full-input proof (21701486f69). 72 live gfx942 Equality plans, 8,711 distinct edit IDs, no errors in 17,422 rows. Stock abstained on all edits. Formocast 5,735 OK and 2,976 unsupported. 175 null-buffer slots include two unreferenced; 173 gave 197 refused additions. No accuracy claim.
 - M3: ACK R228/R229/R230 and 12:16/12:21/12:22 merges. Clean ed8b45d3883 A → B → C mock dry run: identical per-scheme BBS reports across two seeds (legacy 2e838a6db1d2…, logical c35122f0420a…). Full plan digests matched. Four unvalidated forecasts, three previews, zero verifications or emitted rows. Both stale binding variants refused.
 - Masked CPU checks: Release 261/261, static OLC-off 235/235, C++-only 234/234 and installed consumer, default-off 253/253, UBSan 18 CLI cases, 107 A/C pytest cases. Pre-commit, formatting and diff checks passed.
-- ACK 12:18 D37: E1b had no verdict. E1c is steering's separate frozen verifier run at a205a691ac7, last reported running. No pool access, HOLDs, GPU measurements or device claims by this track.
+- ACK 12:18 and 12:30 D37: E1b had no verdict. Steering reports E1c PASS 265/272 at frozen verifier a205a691ac7. No pool access, HOLDs, GPU measurements or device claims by this track.
 - Current origin/polymorphic-tensile e08c461685e is an ancestor. finalize-history.sh codex-p13-origami output (label uses the session name):
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
-- Integrated candidate be1bb88d8b0: opt-in same-incumbent GSU/WGM scorer with independent logical ID and complete input binding. No pending Track B changes.
-- Steering owns E1c and any release decision. No forecast enables an edit.
+- Merge candidate 4539530d2a8: validate AutoGSU + WorkspaceCheck on raw -1 and price from the resolved split on a private incumbent copy. Review-13 gates; steering merges.
+- Reconstruct the eight unspecialized E2 inputs from d527b172fe9. Run the real CLI with Track A's candidate when published. Then audit history and clean up.
 
 Blockers
 - None for Track B.
 
-Last-updated: 2026-12-18T12:24:27-08:00
+Last-updated: 2026-12-18T13:18:39-08:00
 
 Summary:
-Track B integrated and reviewed (be1bb88d8b0, R230). Both readers tested at ed8b45d3883.
-261/261 Origami, 107/107 integration, 253/253 default-off. History clean; builds removed.
-8,711 incumbent edits; 5,735 Formocast estimates. Ignored stock fields return unsupported.
-Both ID schemes deterministic, stale scores rejected. No GPU work or activation by B.
+AUTO-GSU merge candidate 4539530d2a8 pushed for review-13.
+Masked 261 CTests, 129 A+C + 4 real CLI tests; explicit M3 scores identical.
+Full reports stable per binary. Only source and dependent hashes differ across binaries.
+Next: eight stock E2 inputs with Track A's candidate; no GPU work.
