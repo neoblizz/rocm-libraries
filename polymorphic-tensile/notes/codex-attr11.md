@@ -373,3 +373,48 @@ removal: 65/66 profiled wins, but only 44 have a matching sign. Work
 There is no separate helper in those GA3 launch packets. The profiler
 is useful for attribution but not reliable enough to relabel gains.
 `graph/attr11/l4-mechanisms.jsonl:2,4` has counts and sign concordance.
+
+## T8. Panel A and the sign denominator [measured, exposed]
+
+**A is all additions, all resolved losses.** Of 303 GA3, 174 f32×f32
+are controls (no Fp pressure input per `tools/busyrate9/reduction.py:pressure`).
+Of the 129 active GA3, 127 valid R pairs give predicted vs measured
+main read ranks **+.613 S, +.054 T, −.653 T−S**. EA Δ ranks the F0/Fp
+residual **−.385/−.481**. Median absolute latency error nevertheless
+falls .370→.279 on the active 129. Only two active pairs support GHz:
+no broad clock-change claim. The seven GA2 have six R pairs, with EA Δ
+ρ +.943/+.600; on six clock pairs Fp level error .103 vs F0 .347,
+but Fp predicts a median −.186 clock change vs +.019 measured. Tiny
+cells are descriptive only. Four passes of evidence are not needed:
+`graph/attr11/a-{r,w,c}.jsonl:1–310` are distinct R/W/C measurements,
+`a-{traffic,clocks,mechanisms}.jsonl:1–2` summarize by GA and rows 3–9
+by exact types. `graph/attr11/scorecard.json:pressure_active_A` keeps the
+active-only denominators. `runs.jsonl:21–23` used 6, 7, 8 lanes; all
+calibration sets passed. R/W valid 302/307, profile terms 309.
+
+**Correction to S12's sign examples.** The released `resolved` flags
+and `observed` signs do not reproduce the sign counts in the initial
+steering summary. E18/E29 **do** reproduce. L4 GA3 Fp8 is 913/975 vs
+909 always-slower (20/40 predicted gains won), L5 GA3 Fp 1,405/1,466
+vs 1,417 (9/33), L6 GA3 Fp 1,336/1,385 vs 1,345 (11/34). See
+`b05982c6137:graph/eval11/l{4,5,6}-score.json:summaries.GA3.methods`.
+Unresolved calls count against precision but not sign accuracy. This is
+not a redefinition of noise or another comparison on new labels.
+
+Across the exposed first passes, count the E29 GA2 reference F2+GA3
+and GA3 Fp (L4: Fp8). This convention describes the frozen vectors, not
+a proposed selector. The graph loses 29 net sign hits to always-slower
+(7,600 vs 7,629 of 8,064), with **72/193** predicted gains confirmed.
+That hides a +12 sign-hit difference on removals (2,376 vs 2,364 of
+2,796) and −41 on additions (5,224 vs 5,265 of 5,268). **432/435**
+resolved wins are removals. On additions there is just one hit in 48
+negative forecasts; only three actual wins. No generalizable addition
+win mechanism can be established from this census.
+
+`tools/attr11/cpu.sh python3 -B -m attr11.scorecard` computes
+`graph/attr11/scorecard.json:directions,by_mode,totals` from all 8,203,
+not the profiled subset. `tools/attr11/released.py:prices` checks the
+original scorecards (including gain buckets and median error) via
+`tools/eval10/score.py:audit_method,gains`. `tools/attr11/scorecard.py:build`
+checks direction sums and distinct bodies. All other prices remain
+visible in the per-panel traffic tables.

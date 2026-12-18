@@ -1,0 +1,1008 @@
+{
+  "by_mode": {
+    "A/GA2": {
+      "bodies": 7,
+      "gain_losses": 0,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 7,
+      "method": "F2+GA3",
+      "predicted_gains": 0,
+      "resolved": 7,
+      "sign_hits": 7,
+      "wins": 0
+    },
+    "A/GA3": {
+      "bodies": 303,
+      "gain_losses": 2,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 303,
+      "method": "Fp",
+      "predicted_gains": 2,
+      "resolved": 303,
+      "sign_hits": 301,
+      "wins": 0
+    },
+    "L3/GA2": {
+      "bodies": 1000,
+      "gain_losses": 6,
+      "gain_unresolved": 0,
+      "gain_wins": 4,
+      "losses": 875,
+      "method": "F2+GA3",
+      "predicted_gains": 10,
+      "resolved": 973,
+      "sign_hits": 873,
+      "wins": 98
+    },
+    "L3/GA3": {
+      "bodies": 1000,
+      "gain_losses": 13,
+      "gain_unresolved": 9,
+      "gain_wins": 23,
+      "losses": 877,
+      "method": "Fp",
+      "predicted_gains": 45,
+      "resolved": 975,
+      "sign_hits": 887,
+      "wins": 98
+    },
+    "L4/GA2": {
+      "bodies": 1000,
+      "gain_losses": 8,
+      "gain_unresolved": 1,
+      "gain_wins": 5,
+      "losses": 895,
+      "method": "F2+GA3",
+      "predicted_gains": 14,
+      "resolved": 979,
+      "sign_hits": 892,
+      "wins": 84
+    },
+    "L4/GA3": {
+      "bodies": 1000,
+      "gain_losses": 16,
+      "gain_unresolved": 4,
+      "gain_wins": 20,
+      "losses": 909,
+      "method": "Fp8",
+      "predicted_gains": 40,
+      "resolved": 975,
+      "sign_hits": 913,
+      "wins": 66
+    },
+    "L5/GA2": {
+      "bodies": 514,
+      "gain_losses": 8,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 511,
+      "method": "F2+GA3",
+      "predicted_gains": 8,
+      "resolved": 511,
+      "sign_hits": 503,
+      "wins": 0
+    },
+    "L5/GA3": {
+      "bodies": 1486,
+      "gain_losses": 21,
+      "gain_unresolved": 3,
+      "gain_wins": 9,
+      "losses": 1417,
+      "method": "Fp",
+      "predicted_gains": 33,
+      "resolved": 1466,
+      "sign_hits": 1405,
+      "wins": 49
+    },
+    "L6/GA2": {
+      "bodies": 492,
+      "gain_losses": 7,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 490,
+      "method": "F2+GA3",
+      "predicted_gains": 7,
+      "resolved": 490,
+      "sign_hits": 483,
+      "wins": 0
+    },
+    "L6/GA3": {
+      "bodies": 1401,
+      "gain_losses": 20,
+      "gain_unresolved": 3,
+      "gain_wins": 11,
+      "losses": 1345,
+      "method": "Fp",
+      "predicted_gains": 34,
+      "resolved": 1385,
+      "sign_hits": 1336,
+      "wins": 40
+    }
+  },
+  "directions": {
+    "A/GA2/add": {
+      "bodies": 7,
+      "gain_losses": 0,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 7,
+      "method": "F2+GA3",
+      "predicted_gains": 0,
+      "resolved": 7,
+      "sign_hits": 7,
+      "wins": 0
+    },
+    "A/GA3/add": {
+      "bodies": 303,
+      "gain_losses": 2,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 303,
+      "method": "Fp",
+      "predicted_gains": 2,
+      "resolved": 303,
+      "sign_hits": 301,
+      "wins": 0
+    },
+    "L3/GA2/add": {
+      "bodies": 500,
+      "gain_losses": 5,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 500,
+      "method": "F2+GA3",
+      "predicted_gains": 5,
+      "resolved": 500,
+      "sign_hits": 495,
+      "wins": 0
+    },
+    "L3/GA2/remove": {
+      "bodies": 500,
+      "gain_losses": 1,
+      "gain_unresolved": 0,
+      "gain_wins": 4,
+      "losses": 375,
+      "method": "F2+GA3",
+      "predicted_gains": 5,
+      "resolved": 473,
+      "sign_hits": 378,
+      "wins": 98
+    },
+    "L3/GA3/add": {
+      "bodies": 500,
+      "gain_losses": 3,
+      "gain_unresolved": 2,
+      "gain_wins": 0,
+      "losses": 495,
+      "method": "Fp",
+      "predicted_gains": 5,
+      "resolved": 496,
+      "sign_hits": 492,
+      "wins": 1
+    },
+    "L3/GA3/remove": {
+      "bodies": 500,
+      "gain_losses": 10,
+      "gain_unresolved": 7,
+      "gain_wins": 23,
+      "losses": 382,
+      "method": "Fp",
+      "predicted_gains": 40,
+      "resolved": 479,
+      "sign_hits": 395,
+      "wins": 97
+    },
+    "L4/GA2/add": {
+      "bodies": 500,
+      "gain_losses": 8,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 497,
+      "method": "F2+GA3",
+      "predicted_gains": 8,
+      "resolved": 497,
+      "sign_hits": 489,
+      "wins": 0
+    },
+    "L4/GA2/remove": {
+      "bodies": 500,
+      "gain_losses": 0,
+      "gain_unresolved": 1,
+      "gain_wins": 5,
+      "losses": 398,
+      "method": "F2+GA3",
+      "predicted_gains": 6,
+      "resolved": 482,
+      "sign_hits": 403,
+      "wins": 84
+    },
+    "L4/GA3/add": {
+      "bodies": 500,
+      "gain_losses": 1,
+      "gain_unresolved": 1,
+      "gain_wins": 0,
+      "losses": 499,
+      "method": "Fp8",
+      "predicted_gains": 2,
+      "resolved": 499,
+      "sign_hits": 498,
+      "wins": 0
+    },
+    "L4/GA3/remove": {
+      "bodies": 500,
+      "gain_losses": 15,
+      "gain_unresolved": 3,
+      "gain_wins": 20,
+      "losses": 410,
+      "method": "Fp8",
+      "predicted_gains": 38,
+      "resolved": 476,
+      "sign_hits": 415,
+      "wins": 66
+    },
+    "L5/GA2/add": {
+      "bodies": 464,
+      "gain_losses": 8,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 461,
+      "method": "F2+GA3",
+      "predicted_gains": 8,
+      "resolved": 461,
+      "sign_hits": 453,
+      "wins": 0
+    },
+    "L5/GA2/remove": {
+      "bodies": 50,
+      "gain_losses": 0,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 50,
+      "method": "F2+GA3",
+      "predicted_gains": 0,
+      "resolved": 50,
+      "sign_hits": 50,
+      "wins": 0
+    },
+    "L5/GA3/add": {
+      "bodies": 1024,
+      "gain_losses": 4,
+      "gain_unresolved": 0,
+      "gain_wins": 1,
+      "losses": 1020,
+      "method": "Fp",
+      "predicted_gains": 5,
+      "resolved": 1021,
+      "sign_hits": 1017,
+      "wins": 1
+    },
+    "L5/GA3/remove": {
+      "bodies": 462,
+      "gain_losses": 17,
+      "gain_unresolved": 3,
+      "gain_wins": 8,
+      "losses": 397,
+      "method": "Fp",
+      "predicted_gains": 28,
+      "resolved": 445,
+      "sign_hits": 388,
+      "wins": 48
+    },
+    "L6/GA2/add": {
+      "bodies": 456,
+      "gain_losses": 7,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 454,
+      "method": "F2+GA3",
+      "predicted_gains": 7,
+      "resolved": 454,
+      "sign_hits": 447,
+      "wins": 0
+    },
+    "L6/GA2/remove": {
+      "bodies": 36,
+      "gain_losses": 0,
+      "gain_unresolved": 0,
+      "gain_wins": 0,
+      "losses": 36,
+      "method": "F2+GA3",
+      "predicted_gains": 0,
+      "resolved": 36,
+      "sign_hits": 36,
+      "wins": 0
+    },
+    "L6/GA3/add": {
+      "bodies": 1036,
+      "gain_losses": 4,
+      "gain_unresolved": 2,
+      "gain_wins": 0,
+      "losses": 1029,
+      "method": "Fp",
+      "predicted_gains": 6,
+      "resolved": 1030,
+      "sign_hits": 1025,
+      "wins": 1
+    },
+    "L6/GA3/remove": {
+      "bodies": 365,
+      "gain_losses": 16,
+      "gain_unresolved": 1,
+      "gain_wins": 11,
+      "losses": 316,
+      "method": "Fp",
+      "predicted_gains": 28,
+      "resolved": 355,
+      "sign_hits": 311,
+      "wins": 39
+    }
+  },
+  "forecast": "143816c878047b5822f37b16f4aadacd999eb7cb5578ec11b460ec854faa1059",
+  "pressure_active_A": {
+    "GA2": {
+      "clock": {
+        "S": {
+          "duty": 0.718926967763,
+          "methods": {
+            "F0": {
+              "abs_gap": 0.422601435672,
+              "gap": -0.422601435672,
+              "measured": 1.32765888246,
+              "n": 6,
+              "predicted": 2.033933049548,
+              "rho": 0.521793932087
+            },
+            "Fp": {
+              "abs_gap": 0.047767577121,
+              "gap": -0.047767577121,
+              "measured": 1.32765888246,
+              "n": 6,
+              "predicted": 1.422066665371,
+              "rho": 0.257142857143
+            },
+            "nominal": {
+              "abs_gap": 0.45852293174,
+              "gap": -0.45852293174,
+              "measured": 1.32765888246,
+              "n": 6,
+              "predicted": 2.1,
+              "rho": null
+            }
+          },
+          "n": 6
+        },
+        "T": {
+          "duty": 0.736047432792,
+          "methods": {
+            "F0": {
+              "abs_gap": 0.291236804224,
+              "gap": -0.291236804224,
+              "measured": 1.387904497169,
+              "n": 7,
+              "predicted": 1.857129206192,
+              "rho": null
+            },
+            "Fp": {
+              "abs_gap": 0.162029224223,
+              "gap": 0.162029224223,
+              "measured": 1.387904497169,
+              "n": 7,
+              "predicted": 1.175545691012,
+              "rho": -0.964285714286
+            },
+            "nominal": {
+              "abs_gap": 0.414142291086,
+              "gap": -0.414142291086,
+              "measured": 1.387904497169,
+              "n": 7,
+              "predicted": 2.1,
+              "rho": null
+            }
+          },
+          "n": 7
+        },
+        "pair": {
+          "cases_sha256": "71275ea3686642cd9d26375472444e6f4543c18a2a0e617cbb88e4a120f88fbf",
+          "methods": {
+            "F0": {
+              "S": {
+                "abs_gap": 0.422601435672,
+                "gap": -0.422601435672,
+                "measured": 1.32765888246,
+                "n": 6,
+                "predicted": 2.033933049548,
+                "rho": 0.521793932087
+              },
+              "T": {
+                "abs_gap": 0.294917630304,
+                "gap": -0.294917630304,
+                "measured": 1.382814620038,
+                "n": 6,
+                "predicted": 1.857129206192,
+                "rho": null
+              },
+              "both": {
+                "abs_gap": 0.346873934746,
+                "gap": -0.346873934746,
+                "measured": 1.34539885844,
+                "n": 12,
+                "predicted": 1.912438414106,
+                "rho": -0.392677735804
+              },
+              "change": {
+                "abs_gap": 0.107850042166,
+                "gap": 0.107850042166,
+                "hits": 0,
+                "measured": 0.019022137308,
+                "n": 6,
+                "predicted": -0.090939523558,
+                "rho": 0.840668001696,
+                "ties": 0
+              }
+            },
+            "Fp": {
+              "S": {
+                "abs_gap": 0.047767577121,
+                "gap": -0.047767577121,
+                "measured": 1.32765888246,
+                "n": 6,
+                "predicted": 1.422066665371,
+                "rho": 0.257142857143
+              },
+              "T": {
+                "abs_gap": 0.160365084018,
+                "gap": 0.160365084018,
+                "measured": 1.382814620038,
+                "n": 6,
+                "predicted": 1.177921184807,
+                "rho": -0.942857142857
+              },
+              "both": {
+                "abs_gap": 0.102680728116,
+                "gap": 0.046427119854,
+                "measured": 1.34539885844,
+                "n": 12,
+                "predicted": 1.259642990276,
+                "rho": -0.594405594406
+              },
+              "change": {
+                "abs_gap": 0.203794683213,
+                "gap": 0.203794683213,
+                "hits": 0,
+                "measured": 0.019022137308,
+                "n": 6,
+                "predicted": -0.186157760874,
+                "rho": 0.828571428571,
+                "ties": 0
+              }
+            },
+            "nominal": {
+              "S": {
+                "abs_gap": 0.45852293174,
+                "gap": -0.45852293174,
+                "measured": 1.32765888246,
+                "n": 6,
+                "predicted": 2.1,
+                "rho": null
+              },
+              "T": {
+                "abs_gap": 0.417823117167,
+                "gap": -0.417823117167,
+                "measured": 1.382814620038,
+                "n": 6,
+                "predicted": 2.1,
+                "rho": null
+              },
+              "both": {
+                "abs_gap": 0.445263000383,
+                "gap": -0.445263000383,
+                "measured": 1.34539885844,
+                "n": 12,
+                "predicted": 2.1,
+                "rho": null
+              },
+              "change": {
+                "abs_gap": 0.019022137308,
+                "gap": 0.019022137308,
+                "hits": 0,
+                "measured": 0.019022137308,
+                "n": 6,
+                "predicted": 0.0,
+                "rho": null,
+                "ties": 6
+              }
+            }
+          },
+          "n": 6
+        }
+      },
+      "pressure": {
+        "S": {
+          "abs_gap": 0.039247499056,
+          "at_zero": {
+            "median": null,
+            "n": 0,
+            "negative": 0,
+            "positive": 0
+          },
+          "gap": 0.000339506103,
+          "measured": 1.849122640724,
+          "n": 6,
+          "predicted": 1.756746031746,
+          "rho": 0.828571428571
+        },
+        "T": {
+          "abs_gap": 0.012793580863,
+          "at_zero": {
+            "median": null,
+            "n": 0,
+            "negative": 0,
+            "positive": 0
+          },
+          "gap": 0.000232128137,
+          "measured": 1.853198057801,
+          "n": 6,
+          "predicted": 1.760987103175,
+          "rho": 0.828571428571
+        },
+        "change": {
+          "abs_gap": 0.005528580813,
+          "at_zero": {
+            "median": null,
+            "n": 0,
+            "negative": 0,
+            "positive": 0
+          },
+          "gap": -0.000107377966,
+          "measured": 0.004075417077,
+          "n": 6,
+          "predicted": 0.004536290323,
+          "rho": -0.2
+        }
+      },
+      "price": {
+        "always_slower": 7,
+        "methods": {
+          "F0": {
+            "abs_gap": 0.020374532532,
+            "delta_error": 0.0,
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": -0.014998000281,
+            "hits": 7,
+            "measured": 0.134197398358,
+            "n": 7,
+            "predicted": 0.149195398639,
+            "rho": 0.964285714286,
+            "shift": {
+              "median": 0.0,
+              "n": 7,
+              "negative": 0,
+              "positive": 0
+            }
+          },
+          "F2+GA3": {
+            "abs_gap": 0.116615908934,
+            "delta_error": 0.096241376402,
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": -0.116615908934,
+            "hits": 7,
+            "measured": 0.134197398358,
+            "n": 7,
+            "predicted": 0.253492099605,
+            "rho": 0.928571428571,
+            "shift": {
+              "median": 0.10312241798,
+              "n": 7,
+              "negative": 0,
+              "positive": 7
+            }
+          },
+          "Fp": {
+            "abs_gap": 0.083194662315,
+            "delta_error": 0.062820129783,
+            "gains": {
+              "calls": 0,
+              "losses": 0,
+              "precision": null,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": -0.083194662315,
+            "hits": 7,
+            "measured": 0.134197398358,
+            "n": 7,
+            "predicted": 0.214101011545,
+            "rho": 0.642857142857,
+            "shift": {
+              "median": 0.069701171361,
+              "n": 7,
+              "negative": 0,
+              "positive": 7
+            }
+          }
+        },
+        "n": 7,
+        "resolved": 7,
+        "wins": 0
+      },
+      "requests": {
+        "median": 12.060606359093,
+        "n": 6,
+        "negative": 0,
+        "positive": 6,
+        "rho": {
+          "F0": 0.942857142857,
+          "F2+GA3": 0.542857142857,
+          "Fp": 0.6
+        }
+      }
+    },
+    "GA3": {
+      "clock": {
+        "S": {
+          "duty": 0.798749026079,
+          "methods": {
+            "F0": {
+              "abs_gap": 0.328711899412,
+              "gap": -0.328711899412,
+              "measured": 1.407562114298,
+              "n": 2,
+              "predicted": 1.950413944199,
+              "rho": 1.0
+            },
+            "Fp": {
+              "abs_gap": 0.02760077518,
+              "gap": 0.02760077518,
+              "measured": 1.407562114298,
+              "n": 2,
+              "predicted": 1.370186137957,
+              "rho": 1.0
+            },
+            "nominal": {
+              "abs_gap": 0.403696753229,
+              "gap": -0.403696753229,
+              "measured": 1.407562114298,
+              "n": 2,
+              "predicted": 2.1,
+              "rho": null
+            }
+          },
+          "n": 2
+        },
+        "T": {
+          "duty": 0.656077029274,
+          "methods": {
+            "F0": {
+              "abs_gap": 0.135985572075,
+              "gap": -0.135985572075,
+              "measured": 1.621004932773,
+              "n": 53,
+              "predicted": 1.857129206192,
+              "rho": null
+            },
+            "Fp": {
+              "abs_gap": 0.266012538317,
+              "gap": 0.266012538317,
+              "measured": 1.621004932773,
+              "n": 53,
+              "predicted": 1.175776831435,
+              "rho": 0.344547560493
+            },
+            "nominal": {
+              "abs_gap": 0.258891058937,
+              "gap": -0.258891058937,
+              "measured": 1.621004932773,
+              "n": 53,
+              "predicted": 2.1,
+              "rho": null
+            }
+          },
+          "n": 53
+        },
+        "pair": {
+          "cases_sha256": "f65d8916ddb750132a6f25a5222c089fd81a37bf35e04b54e8131b592a15b54f",
+          "methods": {
+            "F0": {
+              "S": {
+                "abs_gap": 0.328711899412,
+                "gap": -0.328711899412,
+                "measured": 1.407562114298,
+                "n": 2,
+                "predicted": 1.950413944199,
+                "rho": 1.0
+              },
+              "T": {
+                "abs_gap": 0.213102675809,
+                "gap": -0.213102675809,
+                "measured": 1.50830074945,
+                "n": 2,
+                "predicted": 1.857129206192,
+                "rho": null
+              },
+              "both": {
+                "abs_gap": 0.302000028276,
+                "gap": -0.302000028276,
+                "measured": 1.442061567652,
+                "n": 4,
+                "predicted": 1.858281481357,
+                "rho": -0.210818510678
+              },
+              "change": {
+                "abs_gap": 0.115609223602,
+                "gap": 0.115609223602,
+                "hits": 0,
+                "measured": 0.067688590558,
+                "n": 2,
+                "predicted": -0.047920633044,
+                "rho": -1.0,
+                "ties": 0
+              }
+            },
+            "Fp": {
+              "S": {
+                "abs_gap": 0.02760077518,
+                "gap": 0.02760077518,
+                "measured": 1.407562114298,
+                "n": 2,
+                "predicted": 1.370186137957,
+                "rho": 1.0
+              },
+              "T": {
+                "abs_gap": 0.210730969754,
+                "gap": 0.210730969754,
+                "measured": 1.50830074945,
+                "n": 2,
+                "predicted": 1.215776073255,
+                "rho": -1.0
+              },
+              "both": {
+                "abs_gap": 0.063125567416,
+                "gap": 0.063125567416,
+                "measured": 1.442061567652,
+                "n": 4,
+                "predicted": 1.241207816596,
+                "rho": -0.4
+              },
+              "change": {
+                "abs_gap": 0.183130194574,
+                "gap": 0.183130194574,
+                "hits": 0,
+                "measured": 0.067688590558,
+                "n": 2,
+                "predicted": -0.115441604016,
+                "rho": -1.0,
+                "ties": 0
+              }
+            },
+            "nominal": {
+              "S": {
+                "abs_gap": 0.403696753229,
+                "gap": -0.403696753229,
+                "measured": 1.407562114298,
+                "n": 2,
+                "predicted": 2.1,
+                "rho": null
+              },
+              "T": {
+                "abs_gap": 0.336008162672,
+                "gap": -0.336008162672,
+                "measured": 1.50830074945,
+                "n": 2,
+                "predicted": 2.1,
+                "rho": null
+              },
+              "both": {
+                "abs_gap": 0.377604957859,
+                "gap": -0.377604957859,
+                "measured": 1.442061567652,
+                "n": 4,
+                "predicted": 2.1,
+                "rho": null
+              },
+              "change": {
+                "abs_gap": 0.067688590558,
+                "gap": 0.067688590558,
+                "hits": 0,
+                "measured": 0.067688590558,
+                "n": 2,
+                "predicted": 0.0,
+                "rho": null,
+                "ties": 2
+              }
+            }
+          },
+          "n": 2
+        }
+      },
+      "pressure": {
+        "S": {
+          "abs_gap": 0.807003205128,
+          "at_zero": {
+            "median": 1.584086604683,
+            "n": 46,
+            "negative": 0,
+            "positive": 46
+          },
+          "gap": 0.088973922902,
+          "measured": 2.098044217687,
+          "n": 127,
+          "predicted": 1.358345358345,
+          "rho": 0.61326939862
+        },
+        "T": {
+          "abs_gap": 1.132144713434,
+          "at_zero": {
+            "median": 5.967207295401,
+            "n": 46,
+            "negative": 0,
+            "positive": 46
+          },
+          "gap": 1.132144713434,
+          "measured": 5.113967765091,
+          "n": 127,
+          "predicted": 1.372053872054,
+          "rho": 0.054336063603
+        },
+        "change": {
+          "abs_gap": 1.072152024872,
+          "at_zero": {
+            "median": 4.097565605148,
+            "n": 64,
+            "negative": 0,
+            "positive": 64
+          },
+          "gap": 1.072152024872,
+          "measured": 1.071978782288,
+          "n": 127,
+          "predicted": 0.0,
+          "rho": -0.653398361486
+        }
+      },
+      "price": {
+        "always_slower": 129,
+        "methods": {
+          "F0": {
+            "abs_gap": 0.369800831467,
+            "delta_error": 0.0,
+            "gains": {
+              "calls": 2,
+              "losses": 2,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": -0.369800831467,
+            "hits": 127,
+            "measured": 0.553191436525,
+            "n": 129,
+            "predicted": 1.026294380706,
+            "rho": 0.892559257603,
+            "shift": {
+              "median": 0.0,
+              "n": 129,
+              "negative": 0,
+              "positive": 0
+            }
+          },
+          "F2+GA3": {
+            "abs_gap": 0.2779772973,
+            "delta_error": -0.091823534167,
+            "gains": {
+              "calls": 5,
+              "losses": 5,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": 0.235353534725,
+            "hits": 124,
+            "measured": 0.553191436525,
+            "n": 129,
+            "predicted": 0.329011131545,
+            "rho": 0.783212209302,
+            "shift": {
+              "median": -0.648843156239,
+              "n": 129,
+              "negative": 124,
+              "positive": 5
+            }
+          },
+          "Fp": {
+            "abs_gap": 0.279092616615,
+            "delta_error": -0.090708214851,
+            "gains": {
+              "calls": 2,
+              "losses": 2,
+              "precision": 0.0,
+              "unresolved": 0,
+              "wins": 0
+            },
+            "gap": -0.279092616615,
+            "hits": 127,
+            "measured": 0.553191436525,
+            "n": 129,
+            "predicted": 0.93196328305,
+            "rho": 0.901436717352,
+            "shift": {
+              "median": -0.016151900432,
+              "n": 129,
+              "negative": 74,
+              "positive": 9
+            }
+          }
+        },
+        "n": 129,
+        "resolved": 129,
+        "wins": 0
+      },
+      "requests": {
+        "median": 96.130944874095,
+        "n": 127,
+        "negative": 0,
+        "positive": 127,
+        "rho": {
+          "F0": -0.385112017248,
+          "F2+GA3": 0.412524606299,
+          "Fp": -0.480801227972
+        }
+      }
+    }
+  },
+  "prior": {
+    "A": "5ec8553579562f15231aded461b031db57b116c9",
+    "L3": "5ec8553579562f15231aded461b031db57b116c9",
+    "L4": "b05982c6137e70973a2b60c4a26848ababe3a61f",
+    "L5": "b05982c6137e70973a2b60c4a26848ababe3a61f",
+    "L6": "b05982c6137e70973a2b60c4a26848ababe3a61f"
+  },
+  "scope": "T1(d): counts only. GA2 F2+GA3; GA3 Fp, except E29 L4 Fp8. No selector.",
+  "totals": {
+    "add": {
+      "bodies": 5290,
+      "gain_losses": 42,
+      "gain_unresolved": 5,
+      "gain_wins": 1,
+      "losses": 5265,
+      "predicted_gains": 48,
+      "resolved": 5268,
+      "sign_hits": 5224,
+      "wins": 3
+    },
+    "all": {
+      "bodies": 8203,
+      "gain_losses": 101,
+      "gain_unresolved": 20,
+      "gain_wins": 72,
+      "losses": 7629,
+      "predicted_gains": 193,
+      "resolved": 8064,
+      "sign_hits": 7600,
+      "wins": 435
+    },
+    "remove": {
+      "bodies": 2913,
+      "gain_losses": 59,
+      "gain_unresolved": 15,
+      "gain_wins": 71,
+      "losses": 2364,
+      "predicted_gains": 145,
+      "resolved": 2796,
+      "sign_hits": 2376,
+      "wins": 432
+    }
+  }
+}
