@@ -59,7 +59,7 @@ def test_all_locks_before_any_dispatch(tmp_path, monkeypatch):
     for gpu in range(1, 7):
         (tmp_path / f'ready{gpu}').touch()
     monkeypatch.setattr(gate.time, 'sleep', lambda delay: (tmp_path / 'abort').touch())
-    with pytest.raises(ValueError, match='not all eight'):
+    with pytest.raises(ValueError, match='not all GPUs'):
         gate.barrier(tmp_path, 0)
 
 
@@ -90,3 +90,29 @@ def test_match_finds_augmenting_path_before_tiebreaks():
     assert strata.match(options) == strata.match(options[::-1]) == options[:0:-1]
     with pytest.raises(ValueError, match='ambiguous symbol'):
         strata.match([*options, dict(options[2], symbol='A')])
+
+
+def test_strided_packet_chain():
+    frame = panel.plan('F')
+    text = (panel.OUT / 'f-packets.tsv').read_text()
+    manifest = gate.files('F')[0]
+    data = gate.read(manifest)
+    assert gate.digest(manifest) == gate.PANELS['F'][0]
+    assert panel.replicas(frame['rows'][::-1], 'F') == data['replicate']
+    assert len(data['replicate']) == 15
+    assert panel.sha(text.encode()) == data['build']['packets_sha256']
+    assert panel.sha(panel.pack_input(frame)) == data['build']['input_sha256']
+    packets = panel.bind(frame, text, resolve=panel.strict)
+    for row in frame['rows']:
+        case = row['id']
+        raw = data['jobs'][case]['command']
+        assert panel.command(row, packets[case], ['ST'], strided=True) == raw
+        assert int(raw.split()[4]) == row['cell']['batch']
+        identity, arms, pairs = decode(raw)
+        assert identity == case and set(arms) == {'S', 'T'} and pairs == ['ST']
+        assert sorted(len(value[2]) for value in arms.values()) == [1, 2]
+    with pytest.raises(ValueError, match='batch count'):
+        list(panel.inputs(frame, resolve=panel.strict))
+    frame['rows'][0]['cell']['batch'] -= 1
+    with pytest.raises(ValueError, match='wrong launch'):
+        panel.bind(frame, text, resolve=panel.strict)

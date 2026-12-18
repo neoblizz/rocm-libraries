@@ -22,8 +22,9 @@ INLINE_DISCOVERY = '6126bfe0f4497883dfaf723a0728dc3d6a314f5a'
 
 
 def decode(command):
-    args = iter(command.split())
-    case, *_, count = islice(args, 8)
+    fields = command.split()
+    args = iter(fields)
+    case, *_, count = islice(args, 9 if fields[4].isdigit() else 8)
     expected = {}
     for _ in range(int(count)):
         arm, mode, parts, wgm, mask, index, uid, space = islice(args, 8)

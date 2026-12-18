@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.gate stage|run|audit NEW_DIR [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.gate stage|run|audit NEW_DIR [--panel E|F] [--write]"""
 
 import argparse
 from collections import Counter
@@ -21,15 +21,20 @@ JOBS = OUT / 'e-jobs.json'
 HASH = 'a54e0dedbfa9f60ebf6b8c978f6d027315e6c13bea77180b70909c42a6ece885'
 GATE = OUT / 'e-gate.json'
 GPUS = list(range(8))
-FILES = [POOL, JOBS, Path(worker.__file__).resolve(), Path(__file__).resolve()]
+PANELS = {'E': (HASH, GPUS, WORK),
+          'F': ('9d553e4dfc5507de51961b3ac40fec889ee3f66c1a783d4747da2e6f6f96785f', [6, 7], WORK / 'f-src')}
 
 
-def stage(folder):
+def files(group):
+    return [OUT / (group.lower() + '-jobs.json'), POOL, Path(worker.__file__).resolve(), Path(__file__).resolve()]
+
+
+def stage(folder, group):
     from perfwave9.stage import snapshot
 
     pin = output('git', 'rev-parse', 'HEAD')
     output('git', 'merge-base', '--is-ancestor', pin, 'origin/pt/codex-eval10')
-    snapshot(folder, pin, FILES)
+    snapshot(folder, pin, files(group))
     print('blind snapshot', pin)
 
 
@@ -37,12 +42,14 @@ def read(path):
     return json.loads(path.read_bytes(), object_pairs_hook=distinct)
 
 
-def admitted():
-    for path in FILES:
+def admitted(group):
+    expected, _, root = PANELS[group]
+    paths = files(group)
+    for path in paths:
         committed(path)
-    require(digest(JOBS) == HASH, 'unregistered jobs')
-    data = read(JOBS)
-    env, binary = worker.runtime(data['build'], WORK)
+    require(digest(paths[0]) == expected, 'unregistered jobs')
+    data = read(paths[0])
+    env, binary = worker.runtime(data['build'], root)
     return data['jobs'], env, binary
 
 
@@ -51,30 +58,31 @@ def metadata():
     return {key: info[key] for key in ('sku', 'skus', 'power_cap_w', 'clocks')}
 
 
-def barrier(folder, gpu):
+def barrier(folder, gpu, gpus=GPUS):
     (folder / f'ready{gpu}').touch(exist_ok=False)
     for attempt in range(900):
-        if all((folder / f'ready{device}').is_file() for device in GPUS):
+        if all((folder / f'ready{device}').is_file() for device in gpus):
             return
         if (folder / 'abort').exists():
             break
         time.sleep(0.1)
-    raise ValueError('not all eight GPUs ready')
+    raise ValueError('not all GPUs ready')
 
 
-def locked(folder):
+def locked(folder, group):
+    _, gpus, _ = PANELS[group]
     gpu = int(os.environ['PT_GPU'])
-    require(gpu in GPUS and os.environ['HIP_VISIBLE_DEVICES'] == str(gpu), 'GPU pin')
-    jobs, env, binary = admitted()
+    require(gpu in gpus and os.environ['HIP_VISIBLE_DEVICES'] == str(gpu), 'GPU pin')
+    jobs, env, binary = admitted(group)
     env.update(PT_GPU=str(gpu), HIP_VISIBLE_DEVICES=str(gpu), PT_PERFWAVE_BUS=worker.buses()[gpu])
     try:
         worker.empty(gpu)
     except Exception:
         (folder / 'abort').touch()
         raise
-    barrier(folder, gpu)
-    shard = partition(jobs, GPUS)[gpu]
-    args = SimpleNamespace(timed=False, lane='e', folder=folder)
+    barrier(folder, gpu, gpus)
+    shard = partition(jobs, gpus)[gpu]
+    args = SimpleNamespace(timed=False, lane=group.lower(), folder=folder)
     index = 0
     for release, cases in sorted(shard.items()):
         for offset in range(0, len(cases), 16):
@@ -85,24 +93,25 @@ def locked(folder):
     write(folder / f'exit{gpu}.json', dict(gpu=gpu, batches=index, kfd_idle=True))
 
 
-def run(folder):
-    admitted()
-    require(sorted(map(int, output(POOL, 'gpus').split())) == GPUS, 'pool not free')
+def run(folder, group):
+    expected, gpus, _ = PANELS[group]
+    admitted(group)
+    require(set(gpus) <= set(map(int, output(POOL, 'gpus').split())), 'requested devices not free')
     folder.mkdir()
-    start = dict(commit=output('git', 'rev-parse', 'HEAD'), jobs_sha256=HASH, before=metadata())
-    tasks = [subprocess.Popen([POOL, 'run', str(gpu), sys.executable, '-B', '-m', 'eval10.gate', 'locked', folder],
-                              cwd=ROOT, env=dict(os.environ, PYTHONPATH='tools')) for gpu in GPUS]
+    start = dict(commit=output('git', 'rev-parse', 'HEAD'), jobs_sha256=expected, before=metadata())
+    tasks = [subprocess.Popen([POOL, 'run', str(gpu), sys.executable, '-B', '-m', 'eval10.gate', 'locked', folder,
+                               '--panel', group], cwd=ROOT, env=dict(os.environ, PYTHONPATH='tools')) for gpu in gpus]
     codes = [task.wait() for task in tasks]
     write(folder / 'run.json', dict(**start, codes=codes, after=metadata()))
     require(not any(codes), 'gate worker failed')
     print('blind workers passed', codes)
 
 
-def transcripts(folder, jobs, selected=(), *, timed=False):
+def transcripts(folder, jobs, selected=(), *, timed=False, gpus=GPUS):
     from graph_origami.evidence import sha
     from perfwave9.trace import validate
 
-    shards = partition(jobs, GPUS)
+    shards = partition(jobs, gpus)
     repeats = {gpu: worker.repeat_shard(shard, set(selected)) for gpu, shard in shards.items()}
     rows, replicas, batches, counts, devices = {}, {}, {}, Counter(), set()
     paths = sorted(folder.glob('gpu*-*.json'))
@@ -112,7 +121,7 @@ def transcripts(folder, jobs, selected=(), *, timed=False):
     for path in paths:
         batch = read(path)
         gpu, cases, repeat = (batch[key] for key in ('gpu', 'cases', 'replicate'))
-        require(isinstance(repeat, bool) and (not repeat or timed) and gpu in GPUS and cases
+        require(isinstance(repeat, bool) and (not repeat or timed) and gpu in gpus and cases
                 and path.stem == f'gpu{gpu}-{counts[gpu]:04}', 'wrong GPU or batch order')
         pending = (repeats if repeat else shards)[gpu][batch['release']]
         require(cases == pending[:len(cases)] == batch['attempted'] == batch['completed']
@@ -139,23 +148,25 @@ def transcripts(folder, jobs, selected=(), *, timed=False):
             target[case] = dict(gpu=gpu, **value)
         require(next(lines, None) is None, 'unplanned output')
     require(len(devices) == 1 and rows.keys() == jobs.keys() and replicas.keys() == set(selected)
-            and all(read(folder / f'exit{gpu}.json')['batches'] == counts[gpu] > 0 for gpu in GPUS),
+            and all(read(folder / f'exit{gpu}.json')['batches'] == counts[gpu] > 0 for gpu in gpus),
             'incomplete device coverage')
     return dict(device=devices.pop(), rows=rows, replicates=replicas, batches=batches), counts
 
 
-def audit(folder):
+def audit(folder, group='E'):
     from graph_origami.evidence import verified
     from perfwave9.trace import metadata as validate_metadata
 
+    expected, gpus, _ = PANELS[group]
+    jobs = files(group)[0]
     run = read(folder / 'run.json')
-    require(not (folder / 'abort').exists() and all((folder / f'ready{gpu}').is_file() for gpu in GPUS),
+    require(not (folder / 'abort').exists() and all((folder / f'ready{gpu}').is_file() for gpu in gpus),
             'missing all-device admission')
     validate_metadata([run['before'], run['after']])
-    require(run['codes'] == [0] * 8 and run['jobs_sha256'] == digest(JOBS) == HASH, 'not E gate')
-    verified(JOBS, run['commit'])
-    result, counts = transcripts(folder, read(JOBS)['jobs'])
-    for gpu in GPUS:
+    require(run['codes'] == [0] * len(gpus) and run['jobs_sha256'] == digest(jobs) == expected, 'wrong gate')
+    verified(jobs, run['commit'])
+    result, counts = transcripts(folder, read(jobs)['jobs'], gpus=gpus)
+    for gpu in gpus:
         require(read(folder / f'exit{gpu}.json') == dict(gpu=gpu, batches=counts[gpu], kfd_idle=True),
                 'worker did not attest idle preflight')
     return dict(schema='eval10/blind/1', run=run, **result)
@@ -165,14 +176,16 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step', choices=['stage', 'run', 'locked', 'audit'])
     parser.add_argument('folder', type=Path)
+    parser.add_argument('--panel', choices=PANELS, default='E')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     os.environ['PATH'] = '/opt/rocm/bin:' + os.environ['PATH']
     if args.step == 'audit':
         from perfwave9.panel import compact, save
 
-        result = audit(args.folder)
-        save(GATE, compact(result), args.write)
-        print(digest(GATE), len(result['rows']), result['device'])
+        result = audit(args.folder, args.panel)
+        dest = OUT / (args.panel.lower() + '-gate.json')
+        save(dest, compact(result), args.write)
+        print(digest(dest), len(result['rows']), result['device'])
     else:
-        {'stage': stage, 'run': run, 'locked': locked}[args.step](args.folder.resolve())
+        {'stage': stage, 'run': run, 'locked': locked}[args.step](args.folder.resolve(), args.panel)

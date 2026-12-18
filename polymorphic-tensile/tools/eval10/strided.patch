@@ -1,0 +1,170 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -21,10 +21,10 @@
+     std::map<std::string, std::shared_ptr<Library>> libraries;
+     AMDGPU device(AMDGPU::Processor::gfx942, 304, "gfx942");
+     std::string id, release, table, layout, dtype, dest, symbol, arm;
+-    unsigned rows, cols, depth, grid, threads, parts, mode, wgm;
++    unsigned rows, cols, depth, batch, grid, threads, parts, mode, wgm;
+     int index;
+     uint64_t uid;
+-    while(std::cin >> id >> release >> table >> rows >> cols >> depth >> layout >> dtype >> dest >> index
++    while(std::cin >> id >> release >> table >> rows >> cols >> depth >> batch >> layout >> dtype >> dest >> index
+                    >> uid >> symbol >> grid >> threads >> arm >> mode >> parts >> wgm)
+     {
+         auto path = std::string(argv[1]) + '/' + release + '/' + table + ".dat.zlib";
+@@ -52,7 +52,7 @@
+                   : dtype == "bf16" ? rocisa::DataType::BFloat16 : rocisa::DataType::Float;
+         auto output = dest == "f32" ? rocisa::DataType::Float : type;
+         bool transA = layout[0] == 'T', transB = layout[1] == 'T';
+-        auto problem = Problem::GEMM_Strides(transA, transB, type, type, output, output, rows, cols, depth, 1,
++        auto problem = Problem::GEMM_Strides(transA, transB, type, type, output, output, rows, cols, depth, batch,
+                                              transA ? depth : rows, rows * depth, transB ? cols : depth,
+                                              cols * depth, rows, rows * cols, rows, rows * cols, 0.0);
+         problem.setComputeInputTypeA(type);
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -115,23 +115,27 @@
+ enum Pattern { EXACT, ROWS, COLS, GENERAL };
+
+ __global__ void generate(void* target, Format type, bool first, bool contiguous, unsigned extent,
+-                         unsigned depth, unsigned exactCount, Pattern pattern)
++                         unsigned depth, unsigned batch, unsigned exactCount, Pattern pattern)
+ {
+     const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
+-    if(pos >= extent * depth)
++    if(pos >= extent * depth * batch)
+         return;
++    const unsigned instance = pos / (extent * depth);
++    const unsigned offset = pos % (extent * depth);
+     const bool repeated = pattern == (first ? ROWS : COLS);
+-    const unsigned tile = contiguous ? pos / depth : pos % extent;
+-    const unsigned inner = contiguous ? pos % depth : pos / extent;
++    const unsigned tile = contiguous ? offset / depth : offset % extent;
++    const unsigned inner = contiguous ? offset % depth : offset / extent;
+     unsigned value;
+     if(pattern == EXACT)
+     {
+         const bool vary = (inner % 101) < 33;
+         const float sign = !first && inner < (depth - exactCount) / 2 ? -1.f : 1.f;
+-        value = encode(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.f, type);
++        const auto factor = first ? (tile + instance) % 7 : (tile + instance / 7) % 5;
++        value = encode(sign * (1 + factor) * (1 + (vary == first)) / 32.f, type);
+     }
+     else
+-        value = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U), type);
++        value = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U)
++                           ^ (instance * 0x9e3779b9U), type);
+     if(type == FLOAT)
+         static_cast<unsigned*>(target)[pos] = value;
+     else
+@@ -144,16 +148,19 @@
+ }
+
+ __global__ void compare(const void* data, const void* previous, unsigned* status, Format type,
+-                        unsigned rows, unsigned cols, unsigned exactCount, Pattern pattern)
++                        unsigned rows, unsigned cols, unsigned batch, unsigned exactCount, Pattern pattern)
+ {
+     const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
+-    if(pos >= rows * cols)
++    if(pos >= rows * cols * batch)
+         return;
+-    const unsigned row = pos % rows, col = pos / rows;
++    const unsigned instance = pos / (rows * cols);
++    const unsigned base = instance * rows * cols;
++    const unsigned row = pos % rows, col = (pos - base) / rows;
+     const auto value = bitsAt(data, type, pos);
+     const unsigned exponent = type == FLOAT ? 0x7f800000u : type == BFLOAT ? 0x7f80u : 0x7c00u;
+-    const auto expected = pattern == EXACT ? encode((1 + row % 7) * (1 + col % 5) * exactCount / 512.f, type)
+-                         : pattern == GENERAL ? value : bitsAt(data, type, pattern == ROWS ? col * rows : row);
++    const auto product = (1 + (row + instance) % 7) * (1 + (col + instance / 7) % 5);
++    const auto expected = pattern == EXACT ? encode(product * exactCount / 512.f, type)
++                         : pattern == GENERAL ? value : bitsAt(data, type, base + (pattern == ROWS ? col * rows : row));
+     if((value & exponent) == exponent)
+         atomicOr(status, 1u);
+     if(value != expected)
+@@ -185,17 +192,18 @@
+
+ struct Problem
+ {
+-    unsigned rows, cols, depth;
++    unsigned rows, cols, depth, batch;
+     bool transA, transB;
+     Format inputType, outputType;
+     Buffer left, right, output, workspace, bias, previous, status;
+     hipStream_t stream{};
+
+-    Problem(unsigned height, unsigned width, unsigned inner, const std::string& layout, Format inType,
++    Problem(unsigned height, unsigned width, unsigned inner, unsigned count, const std::string& layout, Format inType,
+             Format outType, size_t bytes)
+-        : rows(height), cols(width), depth(inner), transA(layout.at(0) == 'T'), transB(layout.at(1) == 'T'),
+-          inputType(inType), outputType(outType), left((inType == FLOAT ? 4ULL : 2ULL) * rows * depth),
+-          right((inType == FLOAT ? 4ULL : 2ULL) * cols * depth), output((outType == FLOAT ? 4ULL : 2ULL) * rows * cols),
++        : rows(height), cols(width), depth(inner), batch(count), transA(layout.at(0) == 'T'), transB(layout.at(1) == 'T'),
++          inputType(inType), outputType(outType), left((inType == FLOAT ? 4ULL : 2ULL) * rows * depth * batch),
++          right((inType == FLOAT ? 4ULL : 2ULL) * cols * depth * batch),
++          output((outType == FLOAT ? 4ULL : 2ULL) * rows * cols * batch),
+           workspace(bytes), bias((outType == FLOAT ? 4ULL : 2ULL) * rows), previous(output.bytes), status(16)
+     {
+         require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
+@@ -212,8 +220,8 @@
+             const auto& target = first ? left : right;
+             const bool contiguous = first ? transA : !transB;
+             const unsigned extent = first ? rows : cols;
+-            hipLaunchKernelGGL(generate, dim3((extent * depth + 255) / 256), dim3(256), 0, stream,
+-                               target.ptr, inputType, first, contiguous, extent, depth, exactCount(), pattern);
++            hipLaunchKernelGGL(generate, dim3((extent * depth * batch + 255) / 256), dim3(256), 0, stream,
++                               target.ptr, inputType, first, contiguous, extent, depth, batch, exactCount(), pattern);
+             check(hipGetLastError());
+         }
+     }
+@@ -339,7 +347,10 @@
+         check(hipblasLtMatrixLayoutCreate(&left, type, lda, problem.transA ? problem.rows : problem.depth, lda));
+         check(hipblasLtMatrixLayoutCreate(&right, type, ldb, problem.transB ? problem.depth : problem.cols, ldb));
+         check(hipblasLtMatrixLayoutCreate(&output, dest, problem.rows, problem.cols, problem.rows));
+-        auto stride = [](hipblasLtMatrixLayout_t matrix, int64_t elements) {
++        auto stride = [&](hipblasLtMatrixLayout_t matrix, int64_t elements) {
++            int32_t batches = problem.batch;
++            check(hipblasLtMatrixLayoutSetAttribute(matrix, HIPBLASLT_MATRIX_LAYOUT_BATCH_COUNT,
++                                                     &batches, sizeof(batches)));
+             check(hipblasLtMatrixLayoutSetAttribute(matrix, HIPBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET,
+                                                      &elements, sizeof(elements)));
+         };
+@@ -433,9 +444,10 @@
+                 if(buffer->bytes)
+                     check(hipMemsetAsync(buffer->ptr, trial ? 0xff : 0x55, buffer->bytes, problem.stream));
+             run();
+-            hipLaunchKernelGGL(compare, dim3((problem.rows * problem.cols + 255) / 256), dim3(256), 0, problem.stream,
++            hipLaunchKernelGGL(compare, dim3((problem.rows * problem.cols * problem.batch + 255) / 256),
++                               dim3(256), 0, problem.stream,
+                                problem.output.ptr, trial ? problem.previous.ptr : nullptr, status + trial * 2,
+-                               problem.outputType, problem.rows, problem.cols, problem.exactCount(), pattern);
++                               problem.outputType, problem.rows, problem.cols, problem.batch, problem.exactCount(), pattern);
+             check(hipGetLastError());
+             if(!trial)
+                 check(hipMemcpyAsync(problem.previous.ptr, problem.output.ptr, problem.output.bytes,
+@@ -522,10 +534,12 @@
+     {
+         std::istringstream input(line);
+         std::string id, layout, dtype, dest, extra;
+-        unsigned rows{}, cols{}, depth{}, count{};
+-        input >> id >> rows >> cols >> depth >> layout >> dtype >> dest >> count;
++        unsigned rows{}, cols{}, depth{}, batch{}, count{};
++        input >> id >> rows >> cols >> depth >> batch >> layout >> dtype >> dest >> count;
+         std::printf("CASE %s\n", id.c_str());
+-        require(input && count >= 2 && count < 12, "case header");
++        require(input && count == 2 && batch && batch <= INT32_MAX && rows && cols && depth && depth <= 65536
++                && uint64_t(std::max(rows, cols)) * depth <= (UINT32_MAX - 255) / batch
++                && uint64_t(rows) * cols <= (UINT32_MAX - 255) / batch, "case header");
+         std::vector<Config> configs(count);
+         size_t space = 0;
+         for(auto& config : configs)
+@@ -541,7 +555,7 @@
+             require(input && config.main.groups && config.uid && config.index >= 0, "arm header");
+             space = std::max(space, config.space);
+         }
+-        Problem problem(rows, cols, depth, layout, format(dtype), format(dest), space);
++        Problem problem(rows, cols, depth, batch, layout, format(dtype), format(dest), space);
+         std::map<char, std::unique_ptr<Arm>> arms;
+         for(auto& config : configs)
+         {

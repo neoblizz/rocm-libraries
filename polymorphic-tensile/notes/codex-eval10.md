@@ -180,3 +180,27 @@ Primary F2 minus F0, E1 procedure with seed **10031**. Fp minus F0 and
 F2 minus Fp secondary. Replicas by E1 with salt `pw10-F-replicate:` per
 stratum × split direction. Report both split cells and all nonempty strata;
 empty cells have no evidence and cannot pass. No repetition pooling.
+
+## E5. Panel F packet proof [CPU, no forecasts or dispatches]
+
+`tools/eval10/build.sh DIR` prepares the P12 harness with the F-only
+`strided.patch`. `Problem::GEMM_Strides`, hipBLASLt batch count and
+offsets, fill, exact reference, axis comparison within each instance,
+and replay now cover the **actual** strided batch. Input seeds vary by
+instance. `tools/perfwave9/protocol.py:inputs,validate` and
+`schedule.py:command` check the count in the main and helper images and
+refuse a batch > 1 on the single-instance wire format. No device-library
+change. Pool CPU build and pack as in E2 (F build in `f-src`, capture six
+digest lines from `bash build.sh build` in `~/pt-data/codex-eval10/f-build.log`;
+use `--panel F` for both `eval10.panel` commands). `graph/eval10/f-jobs.json:build`
+binds packer `5a68587bf31b…`, probe `2a3feae35b1f…` and the same host/runtime.
+264 mains and 132 PostGSU helpers, **396** packets. SHA-256 of
+`graph/eval10/f-packets.tsv` is `62df7d7405d817612b1cb5a022e8941ed6363b319d5bed6ac83c9d779126bf99`.
+Replicas: 2 batch g=1, 10 large g=1, 3 large g>1. E jobs and admission
+still replay byte-for-byte. Focused CPU tests (eval10 + perfwave9): 64
+passed, Ruff clean. No F timing or labels.
+
+**Builder interface update.** Accept the additional Fp arm for E per
+`3dbf6bfcbbd:sessions/codex-ga3-10/STATUS.md`: stock/ext/F0/Fp/F1/F2/F2+GA3/zero.
+F omits F2+GA3. E1 and E4 primaries unchanged. For F use the strided
+version of `protocol.py:bind` in this commit, `resolve=eval10.panel.strict`.

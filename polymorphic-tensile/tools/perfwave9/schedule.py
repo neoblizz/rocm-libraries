@@ -59,9 +59,12 @@ def comparisons(ends, edits):
     return effects, list(pairs.values())
 
 
-def command(row, ends, pairs):
+def command(row, ends, pairs, *, strided=False):
     cell = row['cell']
+    require(strided or cell['batch'] == 1, 'batch count required by probe')
     values = [row['id'], cell['M'], cell['N'], cell['K'], row['layout'], cell['dtype'], row['out'], len(ends)]
+    if strided:
+        values.insert(4, cell['batch'])
     for arm, item in ends.items():
         main = item['launches'][0]
         values.extend([arm, item['mode'], item['force'], item['wgm'], item['mask'], item.get('index', row['index']),

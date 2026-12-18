@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.panel inputs|jobs [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.panel inputs|jobs [--panel E|F] [--write]"""
 
 import argparse
 from collections import Counter, defaultdict
 from math import ceil, prod
+from pathlib import Path
+import re
+import subprocess
+from tempfile import TemporaryDirectory
 
 from graph_origami.evidence import ROOT, parse, require, sha, verified
 from perfwave9.panel import compact, save
 from perfwave9.panel_e import PATH, exact_cell
 from perfwave9.protocol import BLOCKS, HOT, WARM, bind, endpoint, inputs
-from perfwave9.schedule import command, comparisons, receipt
+from perfwave9.schedule import command, comparisons, helpers, receipt
 
 
 OUT = ROOT / 'graph/eval10'
@@ -17,11 +21,15 @@ PIN = '2301a8476b96fe88d551786bb8d5f4279d09affd'
 PLAN = 'c70dd922bd589a06d4fa94303a17cffb2283715837ce602fe11ebce1cbe15cdc'
 PACKETS = OUT / 'e-packets.tsv'
 JOBS = OUT / 'e-jobs.json'
+F_PIN = '26faa6a8a6374dc14383f34d62bf68bf65c41ac6'
+F_PLAN = '4d77ad449ad4261c356f0c9d05ceec95fb43efda1676af2f53f10810edb2a33c'
+REGISTRATIONS = {'E': (PATH, PIN, PLAN), 'F': (OUT / 'f-plan.json', F_PIN, F_PLAN)}
 
 
-def plan():
-    raw = verified(PATH, PIN)
-    require(sha(raw) == PLAN, 'changed E registration')
+def plan(group='E'):
+    path, pin, digest = REGISTRATIONS[group]
+    raw = verified(path, pin)
+    require(sha(raw) == digest, 'changed registration')
     return parse(raw)
 
 
@@ -34,49 +42,78 @@ def strict(row, kernel):
 
 
 def pack_input(frame):
-    return ('\n'.join(inputs(frame, resolve=strict)) + '\n').encode()
+    return ('\n'.join(inputs(frame, resolve=strict, strided=frame['cohort'] == 'F')) + '\n').encode()
 
 
-def replicas(rows):
+def category(row):
+    if row['ga'] == 2 and 'stratum' in row:
+        return row['stratum'] + ('/g1' if row['natural'] == 1 else '/g>1')
+    return exact_cell(row)
+
+
+def replicas(rows, cohort='E'):
     groups = defaultdict(list)
     for row in rows:
-        rank = sha(('pw10-E-replicate:' + row['uid']).encode('ascii'))
-        groups[exact_cell(row)].append((rank, row['id']))
+        rank = sha((f'pw10-{cohort}-replicate:' + row['uid']).encode('ascii'))
+        groups[category(row)].append((rank, row['id']))
     return sorted(case for group in groups.values() for _, case in sorted(group)[:ceil(len(group) / 10)])
 
 
+def strided_build(frame, text, build):
+    log = Path.home() / 'pt-data/codex-eval10/f-build.log'
+    checks = log.read_text().splitlines()
+    require(len(checks) == 6 and all(re.fullmatch('[0-9a-f]{64}', value) for value in checks), 'batch build')
+    with TemporaryDirectory() as scratch:
+        root = Path(scratch) / 'src'
+        subprocess.run([ROOT / 'tools/eval10/build.sh', root], check=True, stdout=subprocess.DEVNULL)
+        require(checks[0] == sha((root / 'pack.cpp').read_bytes()) and checks[3] == sha((root / 'probe.cpp').read_bytes())
+                and checks[2] == build['libraries']['tensilelite/libtensilelite-host.so'] and checks[5] == build['hip'],
+                'batch generator or host drift')
+    build.update(pack_source=checks[0], pack=checks[1], probe_source=checks[3], probe=checks[4],
+                 helpers=helpers(frame, text))
+
+
 def jobs(frame, text):
-    require(sha(compact(frame)) == PLAN, 'wrong registration')
+    group = frame['cohort']
+    _, pin, digest = REGISTRATIONS[group]
+    require(sha(compact(frame)) == digest, 'wrong registration')
+    strided = group == 'F'
     packets = bind(frame, text, resolve=strict)
     images = {row['release']: frame['releases'][row['release']]['images'] for row in frame['rows']}
     build = receipt('', text, images)
+    if strided:
+        strided_build(frame, text, build)
     build['input_sha256'] = sha(pack_input(frame))
     tasks = {}
     for row in frame['rows']:
         case, cell = row['id'], row['cell']
         arms = packets[case]
         _, pairs = comparisons(arms, {'gsu_strict': 'STU'})
-        require(pairs == ['ST'] and row['ga'] == 3 and cell['batch'] == 1
-                and all(len(arm['launches']) == 1 for arm in arms.values()), 'wrong physical contrast')
-        tasks[case] = dict(release=row['release'], weight=prod(cell[field] for field in 'MNK'),
-                           command=command(row, arms, pairs))
-    selected = replicas(frame['rows'])
-    require(len(tasks) == 506 and len(set(selected)) == len(selected) == 52, 'incomplete holdout')
-    return dict(schema='eval10/strict-jobs/1', registration=PIN, plan_sha256=PLAN, build=build,
+        require(pairs == ['ST'] and row['ga'] == (2 if strided else 3)
+                and all(len(arm['launches']) == 1 + int(strided and arm['gsu'] > 1) for arm in arms.values()),
+                'wrong physical contrast')
+        tasks[case] = dict(release=row['release'], weight=prod(cell[field] for field in ('M', 'N', 'K', 'batch')),
+                           command=command(row, arms, pairs, strided=strided))
+    selected = replicas(frame['rows'], group)
+    expected = (132, 15) if strided else (506, 52)
+    require((len(tasks), len(set(selected))) == expected and len(set(selected)) == len(selected), 'incomplete holdout')
+    return dict(schema='eval10/strict-jobs/1', registration=pin, plan_sha256=digest, build=build,
                 blocks=BLOCKS, warm=WARM, hot=HOT, jobs=tasks, replicate=selected)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step', choices=['inputs', 'jobs'])
+    parser.add_argument('--panel', choices=REGISTRATIONS, default='E')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    frame = plan()
+    frame = plan(args.panel)
     if args.step == 'inputs':
         print(pack_input(frame).decode(), end='')
     else:
-        schedule = jobs(frame, PACKETS.read_text())
+        prefix = args.panel.lower()
+        schedule = jobs(frame, (OUT / f'{prefix}-packets.tsv').read_text())
         raw = compact(schedule)
-        save(JOBS, raw, args.write)
-        print(sha(raw), len(schedule['jobs']), Counter(exact_cell(row) for row in frame['rows']
-                                                      if row['id'] in schedule['replicate']))
+        save(OUT / f'{prefix}-jobs.json', raw, args.write)
+        print(sha(raw), len(schedule['jobs']), Counter(category(row) for row in frame['rows']
+                                                     if row['id'] in schedule['replicate']))
