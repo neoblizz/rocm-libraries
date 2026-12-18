@@ -11,19 +11,20 @@ Done
 - All 72 gfx942 Equality plans, 8,711 actual A edits, 17,422 scores, zero errors; identical bytes after R183/R184. Unsupported is not a tie. See notes for coverage, not accuracy.
 - ACK R188/R190 and 11:40 steering: merged A/B. E1b no verdict, E1c replaces it. Merged A BBS row replay 8/8 OK; duplicate-label file 246/252 OK, six simulator refusals.
 - ACK 11:43: the pre-push pull replayed unpublished merged commits. Left duplicates intact and merged 85552ad114e at 7848f6d366c with its exact contract. Verified ancestry; only B differs. From here: direct fast-forward pushes, no rebase. Fresh default-off masked CTest 253/253, no header, CLI or exports.
+- ACK R193/R194/R196 + 11:48: merged c5ebfcae325 at 932a2b5b108 and pushed directly. Integrated A/B/C real BBS mock report a65ed3fd5a60 matched review across two seeds. Static 233/233, UBSan ten CLI tests plus 17,422 scores passed.
 
 Next
-- Merge candidate 7848f6d366c: mixed inputs and UID-bound legacy names, 790 additional OK scores with no previously OK numerical change. Review diff vs 85552ad114e; code commit 0d9379520b3.
+- 7848f6d366c reviewed and integrated. Check two adapter boundaries from secondary CPU probes: list-format logic and unsupported fused A2A.
 - Track C: configure shared/origami with -DORIGAMI_BUILD_EDIT_DELTA_CLI=ON, run <build>/origami-score [--backend all|origami-analytical|formocast] [--repo-root DIR], JSON stdin -> stdout. Requires Python development headers, nanobind and PyYAML.
-- Recheck static and masked sanitizer cases. Pick up C when steering announces its merge and repeat the full dry run.
+- Recheck integrated CLI after any review fixes. Track C owns R189/R192; no real bench work in Track B.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-18T11:45:26-08:00
+Last-updated: 2026-12-18T11:49:43-08:00
 
 Summary:
-Merge candidate 7848f6d366c: review vs 85552ad114e. Legacy UID and mixed FP8 coverage.
-ACK 11:43: merged 85552ad114e, retained duplicates, direct fast-forward pushes only.
-Release 259/259 and fresh default-off 253/253 passed. E1b no verdict, no device work here.
-No blockers. Next: masked sanitizer checks and integrated A/B/C mock run after C lands.
+ACK 11:48 + R193/R194/R196. Merged c5ebfcae325, all tracks integrated.
+Integrated report SHA a65ed3fd5a60: 4 candidates, 8 scores, 3 previews, no emission.
+Release 259/259, static 233/233, default-off 253/253, UBSan 17,422 rows passed.
+No blockers. Next: secondary descriptor boundaries. CPU only.

@@ -230,3 +230,23 @@ and B's notes/status. Use direct fast-forward pushes after every merge.
 Fresh standalone Release with both switches at their defaults passed
 253/253 masked CTests. Neither the installed header, the CLI nor public
 edit-delta symbols were present (`O/CMakeLists.txt:ORIGAMI_ENABLE_EDIT_DELTA`).
+
+## Integrated CPU dry run
+
+**December 18, 2026, 11:49 PST.** R193 accepted `7848f6d366c`;
+`c5ebfcae325` integrates A, B and C (see `polymorphic-tensile/phase13/CONTRACT.md:Merge log`).
+Merged as `932a2b5b108`. Ran the same `optgraph run --logic` command above
+with the exact integration revision as the archived planner's detached
+source pin. Both hash seeds (17 and 82) yielded exit 0, four candidates,
+eight OK scores, three mock previews, zero verifications, zero emitted rows.
+The report SHA-256 `a65ed3fd5a609333e5f724cf14b2e2288eec738c5bea7c5a359a1233a27efda6`
+matches independent review R196. Scores SHA-256:
+`ae94bad706b63d6ef5d551d140554b59a28c6284ba7f08b402ecf1a61c94d68b`.
+This checks the preview path in `projects/hipblaslt/utilities/optgraph/__main__.py:verify`,
+not the device verifier or an overlay activation.
+
+Other checks at the same B source: Debug static passed 233/233 CTests and
+matched the BBS scores; the installed header compiled and both entry points
+were exported in the opt-in shared build. Undefined-behavior instrumentation
+passed all ten CLI cases and the 17,422-row replay. All HIP processes were
+masked. No hardware counter or timing run.
