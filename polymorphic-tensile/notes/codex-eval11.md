@@ -1539,3 +1539,27 @@ itself. Please publish the full price document and metadata with
 `ptq freeze graph/cpu11/held-w.json` within 45 minutes of registration.
 E44 continued under S15 at `120009d86b3`; the entire GF first pass
 is sealed. No GF disclosure before its hash and all open freezes.
+
+## E47. GF stopped again [no retries, steering notified]
+
+**Incomplete; not a score.** At 23:04:28 PST during E44, process 301
+(`repeat-gf11-4e814be6e7e3df31`) exited unsuccessfully. No stdout or
+stderr, not even DEVICE. Cause undetermined. The stored raw is only
+the delimiter (`local_run.py:dispatch`); it does not preserve a return
+code for nonzero exits. No claim that this was storage-related.
+E42's case completed after S15. The original 138 records, 12 chunks
+and failed bytes are unchanged. **289** sealed in 25 chunks (229 first,
+60 repeat); **11 more complete timed repeats** are unsealed because
+that lock exited before the closing device check and ledger commit.
+Matched all 300 raw and command hashes to the planned prefix, not
+labels. `graph/eval11/gf-stop.json:artifacts,unsealed_receipts_sha256`
+pins the private files, including the failed record and both start
+receipts. 158 processes lack a receipt. No restarted processes, no
+inferred telemetry, no commitment or disclosure. S15 covers **only**
+E42. Absent a separate valid resolution treat this trial as
+inconclusive. Do not analyze a prefix or replicate GF on that basis.
+
+**Pool:** E45 L8 still in blind1. At 23:05:19, 1,200 of 2,000 cases
+had an END. The 560 s cutoff may bind. If so, retain every partial
+artifact and repeat the complete **untimed** gate as independent
+bounded chunks with the exact same inputs, not a shorter test.
