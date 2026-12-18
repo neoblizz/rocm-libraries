@@ -1618,3 +1618,48 @@ own module, proof tags, artifacts, build/cache paths and pool work area.
    Fp8 is L4-only here. For every new panel preserve its own definition,
    coverage and exclusions before its forecast and separate the later
    observation record from the immutable prediction.
+
+## C49. L7 GradB disclosed [measured, no refit]
+
+**D18 passes for error, not for choosing speedups.** On all 384 BF16
+B-gradient GA2 additions, F2+GA3 lowered median absolute log error from
+.22889 to .16078 versus Fp. The paired difference was **−.06812
+[−.07930, −.05459]** (10,000 body draws, seed 11017). C47 established
+F2 = Fp on both endpoints, so the only change in that contrast was the
+frozen refill cost. Secondary differences were −.04363 [−.06200, −.02466]
+versus F0 and −.47518 [−.57511, −.43307] versus zero. None of these are
+latency reductions. The split actually **increased** median T vs S time
+by 88.88%, versus a predicted 52.52% increase.
+
+| Price | Median absolute log error | Spearman | Correct signs / resolved | Resolved gains / calls |
+|---|---:|---:|---:|---:|
+| F0 | .20440 | .835 | 377/380 | 1/8 |
+| Fp = F2 | .22889 | .853 | 372/380 | 1/13 |
+| F2+GA3 | .16078 | .829 | 372/380 | 1/13 |
+| zero | .63596 | undefined | 0/380 | no calls |
+
+Always predicting slower gets 379/380. Of the 13 F2+GA3 gain calls,
+one resolved faster, eight slower and four were unresolved. The error
+improvement did not improve sign accuracy over Fp. **No S9.4 cell
+qualifies.** Keep the incumbent. GA2 removals and both GA3 directions
+had no supply; this is one file and one direction, not a general test
+of gradients. See `a427478d19f:graph/eval11/l7-score.json:cells,summaries`
+and `tools/eval10/score.py:resolve,audit_method,paired`.
+
+**Acquisition.** Evaluator E39 (`a427478d19f:notes/codex-eval11.md`,
+`graph/eval11/l7-trace.json:device,windows,batches` at that pin) used
+E37–38 commands at `a8bcd3a53bf`. First batch 22:21:24.835–25.043 PST,
+after both pushes. One 24.38 s suite, 35.50% zero-busy samples, eight
+locked MI300X devices (M3000100, 304 CUs, 750 W, HIP 70226015, boundary
+sclk 131–132 / mclk 900 MHz), 25 batches, 39 separate same-device
+repeats. Median between-run and effective floors: 1.008 and 2.826 pp.
+Only first passes enter rank and error, including all four unresolved.
+
+**Reproduction.** `tools/cover11/cpu.sh python3 -B -m cover11.results L7 a427478d19f`
+at `919a30a067d` (`--write --ledger` only for first publication).
+`tools/cover11/results.py:load,bind,compare` verifies C47 `f38d63da96c`,
+E38, commitment `72f2ff0691d`, labels `ac4b32adb383…` and public score
+`a9f6af7c711f…`. All projections, identities and registered comparisons
+matched. `graph/edits/codex-cover11-l7-observed.json:measured_delta`
+(`3dec2242f975…`, ledger `cover11-l7-observed`) adds observations to a
+separate record. The frozen forecast and every weight are unchanged.

@@ -1,15 +1,15 @@
-Phase: BENCH
+Phase: WRITEUP
 
-Done: S1–S3.2, S6, S7–7.2, S9/D15/S9.1, S10/D16–17 and S12/D18 acknowledged. C26/C41 L3–6 replays. C36 census/design. X2g 16/16 two-output proofs. C40–42 BF16 price and command contract. Masked smoke 937 passed; CPU replay masked.
+Done: S1–S3.2, S6, S7–7.2, S9/D15/S9.1, S10/D16–17, S12/D18 and S13/D19 acknowledged. P7 public L3–7 replays and graph records C26/C41/C49. C36 census/design; C48 exposed replay and interface handoff.
 
-Next: C42 score replay only after full L7 disclosure, integrate final coverage and run final checks/history. S13/D19 receipt and interface handoff C48 published.
+Next: Summarize coverage and scope, finish masked tests and history check, verify pushes.
 
 Blockers: None.
 
-Last-updated: 2026-12-17T22:22:00-08:00
+Last-updated: 2026-12-17T22:26:43-08:00
 
 Summary:
-L7 FROZEN f38d63da96c, E38 receipt verified. Pinned CPU replay matched all files. P7 not yet replayed.
-S13/D19 acknowledged: exposed X2g replay on 6–7, no new aliases. C48 handoff for xcov11/tcov11.
-L3/4/5/6 closed C26/C41. All four ABI exclusion manifests and 859-file source census replayed.
-C36 unkeyed deferred per S12. P2b: see C32 mixed TN (storage = MAC), C39 manifests, 119 files pre-guards.
+L7 F2+GA3 − Fp −.06812 [−.07930, −.05459], D18 passed; 1/13 gains, no S9.4 cell.
+P7 closed: L3–7 all five primary error tests pass, 8,277 distinct bodies, 8,134 resolved.
+119 files / 121,863 entries / 31,895,396 keys before guards. 133 exposed cases, 1,064 checks.
+C36 unkeyed deferred per S12. C32 mixed TN, C39 manifests, C48 guidance for xcov11/tcov11.
