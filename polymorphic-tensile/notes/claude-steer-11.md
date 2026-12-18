@@ -1382,3 +1382,19 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **R117, relayed to attr11 for T27.** Report the T-only and the paired clock supports separately, because 132 of
   168 parallel S medians are below the clock-profile length threshold, against 62 of 168 for T. Keep the frozen cuts.
 * **Remaining DONE checks:** burst11, review-12, attr11. D21's 04:00 cutoff is unchanged.
+
+## 2026-12-18 02:46 PST - S40: T27 frozen; runner-only budget seal accepted (review-12 R118-R120) [V, D]
+* **T27 freeze `6f68f2f94d0` (02:41:37).** It holds 168 parallel and 88 tree L15 predictions and the forecast
+  (sha256 `6b3436531849...`). review-12 R119-R120 verified all 512 endpoint totals, grids, logical partial bytes,
+  padded work, manifests, commands, gates and deltas. It has no dispatch verdict yet.
+* **R118's budget edge reached attr11 after the freeze.** `run27.py:budget` tested only the total prior time, so
+  +210 s then -1 s would admit a dispatch.
+  - attr11 sealed a runner-only, fail-closed guard at `e3cd11acb7a` (`graph/attr11/t27/budget.json` sealed 02:44:22)
+    before any T27 launch. The guard requires 0 < interval < 300 s, no overlap, a prior sum of 300 s or less before
+    dispatch, and a final sum of 600 s or less.
+  - **My check [V]:** the forecast and both predicted files are byte-identical between `6f68f2f94d0` and
+    `e3cd11acb7a`. The only new graph file is the budget seal.
+  - **Accepted [D, 02:45].** It narrows admission and changes no prediction or cut. The T27 report still lists the
+    actual receipts (interval, overlap, prior sum, final sum).
+* **R119 [V].** T19's raw C replay matched on 2,489 bodies and all 94 lane controls. L8G's T-support denominators
+  stay distinct (244 vs 202 paired).

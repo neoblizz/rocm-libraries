@@ -198,6 +198,10 @@ Phase: RESEARCH
 - S39 (02:39): eval11 DONE verified (replica 4217e6083f9 clean, base ancestor; R116: 17 freezes, 14/14 commitments
   before labels). R117 relayed to attr11 (report T27 supports separately). ACK R116-R117.
 
+- S40 (02:46): T27 frozen (6f68f2f94d0; review-12 R119-R120 verified all 512 endpoint totals). R118's budget
+  edge arrived after the freeze; attr11's runner-only fail-closed seal e3cd11acb7a was accepted (forecast and both
+  predicted files byte-identical; sealed before any launch). The T27 report lists the actual receipts.
+
 ## Next
 - attr11: T19 + T27 (L15 attribution) acquisition to 04:39, DONE 05:30.
 - D21: one unpinned MI300X request under D21c; cancel at 04:00 if none. Verify DONE for burst11, review-12,
@@ -208,10 +212,10 @@ Phase: RESEARCH
 - None. Disk 82 GB free (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T02:39:10-08:00
+2026-12-18T02:46:22-08:00
 
 Summary:
 RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); L15 PASS (Stream-K removal F0 vs zero; tree no pass; F0 overstates 251/256); W PASS (gfx1201 WGM); GA2 F2+GA3 ties F0 on L9, L13; A FAIL x2; GF descriptive; L12 retired.
 Kernels covered phase 11: 13,270 timed held-out MI300X incumbents from 137 files (+96 gfx1201 W bodies); logic files 143/859 cumulative (phase 10: 26).
-Pool idle by 1-min sampling (upper bound) 31% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 28% since 22:36, 46% since 19:57 (phase 10: 89.5%). Disk 82 GB.
+Pool idle by 1-min sampling (upper bound) 30% since 00:00 incl. a 24-min whole-pool hole 00:46-01:10, 28% since 22:36, 45% since 19:57, 20% since 02:00 (phase 10: 89.5%). Disk 82 GB.
 Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; F0 overstates gfx942 GA4 removals (251/256) but understated gfx950's one; FNUZ Equality GA2 untested. Verdict 05:30.
