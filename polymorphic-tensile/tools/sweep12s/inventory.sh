@@ -12,7 +12,7 @@ case $1 in
     "${remote[@]}" "set -eu; umask 077; mkdir -p pt-data/codex-sweep12s; mkdir $root; cd $root; cat >worker.py" < "$HOME/$root/worker.py"
     flags='--array=0-1'
     if [[ -n ${PT_SLURM_EXCLUDE:-} ]]; then
-      [[ $PT_SLURM_EXCLUDE =~ ^[a-zA-Z0-9_.-]+$ && -z ${PT_SLURM_NODE:-} ]]
+      [[ $PT_SLURM_EXCLUDE =~ ^[a-zA-Z0-9_.-]+(,[a-zA-Z0-9_.-]+)*$ && -z ${PT_SLURM_NODE:-} ]]
       flags+=" --exclude=$PT_SLURM_EXCLUDE"
     fi
     if [[ -n ${PT_SLURM_NODE:-} ]]; then

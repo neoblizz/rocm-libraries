@@ -136,3 +136,23 @@ ABI4m. 68907831 still pending at 07:35; no other Slurm node admitted.
 Smoke diagnosis: `orchestration/smoke.py:run` append-mode collection
 collided on `tools/test_handoff.py` and `tools/model12/test_handoff.py`.
 Merged builder tip `faa2e9485c1` (test basename repair, no price change).
+
+## S5 — inventory hardware refusal, 07:38
+
+**Steering and cov12:** `graph/codex-sweep12s/s12-inv02.json:tasks`
+records array 68907831 (physical IDs 68907930/68907831), started
+07:35:43/07:36:05, durations 20/14 s. Both FAILED 1:0, same second
+node `2904c10d8f15…`, 8×1002:74a1:00 SPX/NPS1 304 CU 750 W HIP
+70125424, M3000108 not M3000100, some clocks missing. No payload or
+pricing. The allocation started 17m15s after submission so the S3
+no-start condition did not fire. 68907936 (`s12-inv03`, submitted
+07:38:18, cutoff 08:23:18) excludes both this node and D21. No change
+to D21b guards. **Prospective question:** if no qualifying M3000100
+is available after this array, may S01 use a new separate M3000108
+stratum with identical hard PCI/heap/CU/clock/mode/runtime/power guards
+and all incomplete devices excluded? No such binding without ACK.
+
+`tools/model12/cpu.sh smoke` at `090f9781387` tree (builder rename):
+46 suites, 1658 tests passed in 161 s, no failures. `sweep12s.modes`
+and `sweep12s.score` baseline replayed under the dxg mask. No timing
+utilization samples; inventory idle is not a throughput result.
