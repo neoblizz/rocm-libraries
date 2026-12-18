@@ -34,6 +34,9 @@ def contract(group):
         terms['scope'] = 'P1 protected batch-one GSU edits; pool only; 0..7 after S02 handback'
     if group == 'P15':
         terms['scope'] = 'C20 packed X3 Equality, 0..7, GA2 1->2, P1 F0 vs zero, pool only'
+    if group == 'P17':
+        terms.update(scope='B8 GA2 1->2, Half E + ReLU, P1 F0+E vs zero on pool lanes 4–6; S32 handoff',
+                     limitation='Three bodies only; paired interval resamples observed support only')
     if group == 'P18':
         terms.update(scope='D30 exact revoked S07 transfer, 160 X3f GA2 additions on pool lanes 1–5',
                      source='S07 no Slurm dispatch; no D28b, D29b or D19 evidence')
@@ -95,11 +98,16 @@ def check(groups, write):
         source, _ = transfer.intake(proof['tips'][PEER])
         require(groups == ['P18'] and rows == source['rows'] and parse(plans['P18'])['replicate'] == source['replicate'],
                 'P18 must contain only the complete transfer')
-    require(all(row['logic_file'] in files and (group in ('SG2', 'P18') or int(group[1:]) < 11 or owns(row))
+    if 'P17' in plans:
+        from sweep12p.auxiliary import intake
+        offered, source = intake(proof)
+        require(groups == ['P17'] and rows == offered and parse(plans['P17'])['history']['B8'] == source, 'B8 drift')
+    require(all(row['logic_file'] in files and (group in ('SG2', 'P17', 'P18') or int(group[1:]) < 11 or owns(row))
                 for group, raw in plans.items() for row in parse(raw)['rows']),
             'partition drift')
     proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
-                 path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..7 from P11',
+                 path_bytes='UTF-8 census file key unchanged; ' + {'P18': 'D30 exact S07, not a new draw',
+                    'P17': 'B8 incl. digit a via S32'}.get(groups[0], 'sha256 first nibble 0..7 from P11'),
                  ratified={group: sha(raw) for group, raw in plans.items()})
     if write:
         save(pool.path(groups[0], 'd18.json'), compact(proof), True)
@@ -180,6 +188,20 @@ def register(group, write):
     seed = 12100 + int(group[1:])
     blocked, entries, manifests, proof = closure(group)
     base = verified(history.OUT / 'mi300x-coverage.json', 'HEAD')
+    if group == 'P17':
+        from sweep12p.auxiliary import intake
+        selected, proof['B8'] = intake(proof)
+        proof.update(coverage=sha(base), remaining={}, ordered_ids=sha(compact([row['id'] for row in selected])),
+                     rule='Both B8 offers in Half then FNUZ file order; no substitutions')
+        plan.EXTENSIONS[group] = ['b4e']
+        plan.CONTRACTS[group] = contract(group)
+        screen.SEEDS[group] = seed
+        result = plan.register(group, [], write, (blocked, entries, manifests, proof, selected))
+        for suffix, data in result.items():
+            if write:
+                save(pool.path(group, suffix), data, True)
+            print(suffix, len(data), sha(data))
+        return
     if group == 'P18':
         original, record = transfer.intake(proof['tips'][PEER])
         require(record == proof['D30'], 'missing D30 release')

@@ -44,7 +44,12 @@ def graph(record, measured=None):
                 measured_delta=measured, evidence=evidence,
                 recovery=dict(cost='S/T serialized workspace and helper launches; input packing not timed',
                               decision='Forecast test only. Do not tune, suggest a replacement or dispatch.'))
-    if group == 'SG2':
+    if group == 'P17':
+        result['nodes'].append('EPILOGUE')
+        result['edges'].append('perf:EPILOGUE->TIME')
+        result['ops'].append('Charge the B8 Half E + ReLU writer at main S and PostGSU T, once per endpoint.')
+        result['predicted_delta']['extension'] = record['B8']
+    elif group == 'SG2':
         from sweep12p.sign import policy
         edge = policy()
         result.update(ops=edge['edit_ops'], nodes=edge['nodes'], edges=edge['edges'])
@@ -70,6 +75,7 @@ def project(group, row, item, job):
     result = {name: full[name] for name in ('F0', 'F2+GA3', 'zero')}
     if pool.sweep(group):
         require(row['wire'] in ('x1', 'x2v', 'x2i', 'x3f', 'x4e', 'x4p') or
+                (group == 'P17' and row['wire'] == 'b4e' and item['default'] == 'F0+E') or
                 (group == 'P16' and row['wire'] == 'b1' and item['default'] == 'F0') or
                 (group == 'P15' and row['wire'] == 'x3s' and row['release'].startswith('X3Eq')
                  and item['default'] == 'F0'), 'unregistered sweep binding')
@@ -186,6 +192,12 @@ def contract(group):
                                     for case, prices in rows.items() if 'F2+GA3' in prices}
         if int(group[1:]) >= 7:
             paths['P1'] = 'M2 default on serialized arms: X1/X2v GA3 Fp8; X2i GA3 Fp; X3f GA2 1->2 F2+GA3; other GA2 F0'
+        if group == 'P17':
+            from sweep12p.auxiliary import supply
+            offer, source = supply()
+            require(frame['rows'] == offer['rows'] and frame['history']['B8'] == source, 'changed B8 offer')
+            extra['B8'] = source
+            paths['P1'] = 'F0+E: GSU -> main/PostGSU writer -> Half E + ReLU -> TIME, both endpoints'
     return dict(schema='eval12/release/1', panel=group, decision='released', witnesses=witnesses, **extra,
                 inputs={str(file.relative_to(ROOT)): sha(file.read_bytes()) for file in inputs(group)},
                 plan_sha256=config['plan_sha256'], packets_sha256=config['packets_sha256'],

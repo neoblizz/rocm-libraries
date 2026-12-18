@@ -130,6 +130,11 @@ def run_p1(root, env, payload, screen):
         file.write_bytes(raw)
     extension = parse(payload[0]).get('extension')
     prefix = ['tools/model12/cpu.sh', 'pricing']
+    if extension == 'b4e':
+        from sweep12p.auxiliary import route
+        require(not screen and parse(payload[0])['cohort'] == 'P17', 'not the B8 panel')
+        env = env.copy()
+        prefix = route(root, env)
     if extension == 'b1':
         from sweep12p.b1 import route
         env = env.copy()
@@ -177,6 +182,13 @@ def check_price(row, item, job, screen, *, expected_method=None):
         method = 'Fp'
     if expected_method is None and row.get('wire') == 'x3f':
         method = 'F2+GA3'
+    if row.get('wire') == 'b4e':
+        from sweep12p.auxiliary import supply
+        method = 'F0+E'
+        require(expected_method in (None, method) and row in supply()[0]['rows'] and item['base_method'] == 'F0'
+                and item['rate_sha256'] == supply()[1]['rates'] and set(item['e_service']) == {'S', 'T'} and
+                all(costs[arm][method] == costs[arm]['F0'] + item['e_service'][arm]['cycles'] > costs[arm]['F0']
+                    for arm in 'ST'), 'missing or changed E endpoint bill')
     require(item['delta_pct'] == delta and all(isfinite(value) and value > -100 for value in delta.values()) and
             item['default'] == method and item['predicted_delta'] == delta[method] and item['path'],
             'non-reproducing delta or abstention, not zero')

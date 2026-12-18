@@ -97,7 +97,7 @@ def checkpoint(panel, step, queue):
                f"Screen {digest(file('screen'))}: {screen['joint']['components']} components, no collisions.")
         if panel == 'SG2':
             msg += ' Exact reserved order; R134/D29c ACK. D19 ineligible.'
-        else:
+        elif plan['history'].get('remaining'):
             msg += ' Remaining component upper bounds: ' + ', '.join(
                 f"{key} {value['components']} ({value['stage']})" for key, value in plan['history']['remaining'].items()) + '.'
     elif step == 'gate':
@@ -143,7 +143,7 @@ def checkpoint(panel, step, queue):
                f"D19: {report['D19']}. {coverage} {utilization}")
     heading = f'## {panel} {step} · {now:%H:%M:%S} PST'
     status = SESSION / 'STATUS.md'
-    status_lines = ['Phase: BENCH', 'Done: D18/D19, G3/D29/c, no-filler and R134 ACK. ' + panel + ' ' + step + '.',
+    status_lines = ['Phase: BENCH', 'Done: D18/D19, G3/D29/c, D31 ACK. E1b stopped after 16 at 18:03:43.974 pool UTC. ' + panel + ' ' + step + '.',
                     'Next: ' + queue, 'Blockers: Fresh supply and binding limits; no retuning.',
                     'Last-updated: ' + now.isoformat(), 'Summary:', coverage, utilization,
                     f'{now:%H:%M} PST: {panel} {step}; latest revealed {latest}.', queue]

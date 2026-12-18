@@ -1024,3 +1024,28 @@ Next: D32 ACK; E1b resumed at 16 after P18 HOLD cleared. Reveal P18; P17 untimed
 
 Score 349bf0d4a485, 160 first passes, 16 repeats. P1 − zero -0.54240 [-0.60296, -0.33055] (improved); F0 − zero -0.39212. Strict hits 155, precision 0/5, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 18 revealed batches, 16,618 fresh kernels; union 36,989 in 155/859 files. P18 10:11:50.301–10:12:20.966 PST: idle 44.04%, mean busy 29.84% (1510 active lane samples). 15:22:39–18:11:27 pool UTC: timing 18.80%, F1 0.24% wall.
 Next: D32: E1b continuation [16,272) in progress. P17 E gate next, no HOLD.
+
+### P18 accounting and P17 intake
+
+P18 was the exact D30 S07 transfer, **not** a 0–7 redraw. The
+`tools/sweep12p/register.py:check` proof text now distinguishes it.
+Private `p18-blind1.log` SHA-256 9f69b71079fe12efc936d51a703ae30812685ade1f8a318acaed27faf522e207
+records unavailable requested devices. `p18-blind2.log` SHA-256
+e6b738dc40ec54a459161caa7ff74773b47631e4601b39460efeacd60ae7bbf5
+records one GPU not idle, four readiness barrier failures. Both exit
+1 before dispatch (`tools/eval10/gate.py:run_blind,run_shard`); no rows
+replaced, only blind3 admitted. P18 P1 improved magnitude vs zero, **not**
+gain selection: no resolved gains, recall undefined. The printed 0/0 is
+the numerator/denominator, not a rate. The utilization sample includes
+all eight devices, although timing used lanes 1–5. P18 exit 0 and HOLD
+absent by pool 18:11:36 UTC; D32 started 10:12:28 PST.
+
+P17: `tools/sweep12p/auxiliary.py:intake,serialize,route` consumes the
+two B8 tranches and B8a, including S32 digit a, without B6/B7 controls.
+One row per file, exact three, no redraw. Pool lanes 4–6 avoid E1b/H1.
+Recheck both serialized predicates per key, compare local and pool pack,
+then B7 full D/E admission separately for each arm and key. Only then
+use B6a's sealed overlay on P1 and charge EPILOGUE on both endpoints,
+P0 seed 12117; three-body interval cannot establish population coverage.
+Masked preview passed, 65 masked sweep12p/eval12 tests passed. No timing
+or credit yet. P17 timed must wait for E1b under D31/D32.
