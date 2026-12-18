@@ -527,3 +527,12 @@ link checks, identical libraries across builds and traces under mask.
 `projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp:hasHybridAssignment,hasStaticAssignment`
 distinguish the two assignment capabilities; packet evidence will
 determine whether a resolved grid is static. No property override.
+
+## C26. Corrected gate release [no timing]
+
+68907707 exit 0. Hash-pinned `tools/burst12/variant.sh` and
+`tools/burst12/variant.py:artifacts` verified identical `events.cpp`
+and the private header with no module load. Generated jobs still equal
+`0926989e2fc:graph/burst12/v-jobs.json` byte for byte. C23 exact command,
+`graph/burst12/r12-v2-gate.json`, tag `r12-v2-gate-01`. The original
+failed plan remains frozen. No changes to C19 or the C10 decision.
