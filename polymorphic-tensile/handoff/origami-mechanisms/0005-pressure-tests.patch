@@ -1,0 +1,156 @@
+diff --git a/bindings/python/rocm-origami/tests/test_gemm_extensions.py b/bindings/python/rocm-origami/tests/test_gemm_extensions.py
+index 69b4db44853cb960c9784dfe288a78ed974b43dd..a64b84e8a5202da5dfe0dacc55cb688ba6e3d2ce 100644
+--- a/bindings/python/rocm-origami/tests/test_gemm_extensions.py
++++ b/bindings/python/rocm-origami/tests/test_gemm_extensions.py
+@@ -56,3 +56,49 @@ def test_opt_in_estimate():
+         origami.estimate_with_mechanisms(*args, options)
+     options.compute_clocks_ghz = None
+     assert origami.estimate_with_mechanisms(*args, options).compute_clock_ghz == 0
++
++
++def test_pressure_clocks_use_warm_misses_and_keep_native_service():
++    problem = origami.problem_t()
++    problem.size = origami.dim3_t(128, 128, 256)
++    problem.batch = 1
++    problem.a_transpose = origami.transpose_t.T
++    problem.b_transpose = origami.transpose_t.N
++    problem.a_dtype = problem.b_dtype = problem.mi_dtype = origami.data_type_t.Half
++    problem.c_dtype = problem.d_dtype = problem.mi_dtype
++    problem.uniform_summation_order = True
++    config = origami.config_t()
++    config.mt = origami.dim3_t(64, 64, 32)
++    config.mi = origami.dim3_t(16, 16, 16)
++    config.occupancy = 1
++    config.stream_k = 0
++    config.tensile().global_accumulation = 3
++    config.tensile().global_split_u = 2
++    config.tensile().depth_u = 32
++    hardware = origami.get_hardware_for_arch(
++        origami.architecture_t.gfx942, 304, 65536, 512 << 10, 4 << 20, 2100000
++    )
++    options = origami.mechanisms_t()
++    options.reuse = options.warm = options.fixup = True
++    options.mall_bytes = 256 << 20
++    mapping = origami.workgroup_mapping_t()
++    mapping.wgm = 1
++    options.mapping = mapping
++    options.grid = 8
++    options.parts = 2
++    options.reduction = origami.reduction_t.Tree
++    profiles = [[2.0, 1.9, 1.8, 1.7], [1.5] * 4, [1.25] * 4, [1.0] * 4]
++    args = problem, hardware, config, options
++    with pytest.raises(TypeError):
++        origami.estimate_with_pressure_clocks(*args, profiles[:3])
++    result = origami.estimate_with_pressure_clocks(*args, profiles)
++    assert result.l2_miss_bytes == 0
++    assert result.compute_clock_ghz == 2.0
++    assert result.partial_reads == 4
++    assert options.compute_clocks_ghz is None
++    options.compute_clocks_ghz = profiles[0]
++    fixed = origami.estimate_with_mechanisms(*args)
++    assert result.cycles == fixed.cycles
++    assert result.partial_bytes == fixed.partial_bytes
++    with pytest.raises(ValueError, match="no other clock"):
++        origami.estimate_with_pressure_clocks(*args, profiles)
+diff --git a/shared/origami/tests/test_gemm_extensions.cpp b/shared/origami/tests/test_gemm_extensions.cpp
+index 8c594d047fd58c04f5fb46b12a76609f27b27a6a..7a555a7a4728c458d52b6b9935397860b7efb7e5 100644
+--- a/shared/origami/tests/test_gemm_extensions.cpp
++++ b/shared/origami/tests/test_gemm_extensions.cpp
+@@ -103,6 +103,97 @@ TEST_CASE("GEMM: do not extrapolate an invalid clock profile", "[gemm][mechanism
+   }
+ }
+
++TEST_CASE("GEMM: warm pressure interpolates clocks, not the reduction", "[gemm][mechanisms]") {
++  auto hardware                        = make_hardware(942);
++  auto config                          = dense();
++  config.tensile().global_accumulation = 3;
++  config.tensile().global_split_u      = 1;
++  config.tensile().depth_u             = config.mt.k;
++  mechanisms_t options;
++  options.reuse      = true;
++  options.warm       = true;
++  options.fixup      = true;
++  options.mapping    = workgroup_mapping_t{0, 0, 1, 1};
++  options.mall_bytes = 256ULL << 20;
++  options.grid       = 1;
++  pressure_clocks_t profiles{
++      {{1., .75, .5, .25}, {.875, .75, .625, .5}, {.75, .625, .5, .375}, {.25, .25, .25, .25}}};
++  auto problem                    = make_problem(64, 64, 256);
++  problem.uniform_summation_order = true;
++  const auto price                = [&] {
++    return estimate_with_pressure_clocks(problem, hardware, config, options, profiles);
++  };
++
++  SECTION("zero misses and grid interpolation") {
++    problem.size.m  = 114 * 64;
++    options.grid    = 114;
++    const auto warm = price();
++    REQUIRE(warm.l2_miss_bytes == 0);
++    REQUIRE(warm.compute_clock_ghz == .875);
++  }
++  SECTION("partial tiles use padded work and clamp beyond the last profile") {
++    hardware.L2_capacity = 128;
++    const auto clock     = [&](size_t rows, size_t columns) {
++      problem.size.m    = rows;
++      problem.size.n    = columns;
++      const auto result = price();
++      REQUIRE(result.l2_miss_bytes == (rows + columns) * 256 * 2);
++      return result.compute_clock_ghz;
++    };
++    REQUIRE(clock(1, 1) == .9375);
++    REQUIRE(clock(2, 2) == .875);
++    REQUIRE(clock(4, 2) == .8125);
++    REQUIRE(clock(4, 4) == .75);
++    REQUIRE(clock(10, 10) == .5);
++    REQUIRE(clock(64, 64) == .25);
++  }
++  SECTION("same native tree service and cycles as the equivalent static profile") {
++    hardware.L2_capacity            = 128;
++    config.tensile().global_split_u = 2;
++    options.grid = options.parts = 2;
++    options.reduction            = reduction_t::tree;
++    const auto pressure          = price();
++    REQUIRE(pressure.compute_clock_ghz == .25);
++    options.compute_clocks_ghz = profiles.back();
++    const auto fixed           = estimate_with_mechanisms(problem, hardware, config, options);
++    REQUIRE(pressure.stock_cycles == fixed.stock_cycles);
++    REQUIRE(pressure.cycles == fixed.cycles);
++    REQUIRE(pressure.partial_bytes == fixed.partial_bytes);
++    REQUIRE(pressure.partial_reads == 1);
++    REQUIRE(pressure.fixup_cycles == fixed.fixup_cycles);
++    REQUIRE_THROWS_AS(price(), std::invalid_argument);
++  }
++  SECTION("XFloat32 retains the first profile even on misses") {
++    hardware.L2_capacity = 128;
++    problem.a_dtype = problem.b_dtype = data_type_t::Float;
++    problem.c_dtype = problem.d_dtype = data_type_t::Float;
++    problem.mi_dtype                  = data_type_t::XFloat32;
++    config.mi.k                       = 8;
++    const auto fallback               = price();
++    REQUIRE(fallback.l2_miss_bytes > 0);
++    REQUIRE(fallback.compute_clock_ghz == 1.);
++  }
++  SECTION("validate unused rates and require the measured regime") {
++    profiles.back().back() = std::numeric_limits<double>::quiet_NaN();
++    REQUIRE_THROWS_AS(price(), std::invalid_argument);
++    profiles.back().back() = .25;
++    options.warm           = false;
++    REQUIRE_THROWS_AS(price(), std::invalid_argument);
++    options.warm                    = true;
++    problem.uniform_summation_order = false;
++    REQUIRE_THROWS_AS(price(), std::invalid_argument);
++    problem.uniform_summation_order      = true;
++    config.tensile().global_accumulation = 2;
++    REQUIRE_THROWS_AS(price(), std::invalid_argument);
++  }
++  SECTION("preserve a stock refusal") {
++    config.occupancy   = 0;
++    const auto refused = price();
++    REQUIRE(refused.cycles == std::numeric_limits<double>::max());
++    REQUIRE(refused.compute_clock_ghz == 0.);
++  }
++}
++
+ TEST_CASE("GEMM: local L2 misses feed shared MALL", "[gemm][mechanisms]") {
+   const auto problem  = make_problem(128, 128, 128);
+   const auto hardware = make_hardware(950);

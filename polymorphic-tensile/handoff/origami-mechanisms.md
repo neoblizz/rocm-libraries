@@ -2,8 +2,9 @@
 
 **Recommendation: keep stock defaults.** The extensions are useful for
 inspecting work and traffic. They improve split predictions in the tested
-MI300X regime, not arbitrary edits. The clock term helped narrowly on
-one held-out panel; a second panel did not confirm that advantage.
+MI300X regime, not arbitrary edits. The phase-9 fill-only clock did not
+replicate consistently. The phase-10 pressure clock **with native
+reduction** improves magnitude on fresh GA3 panels, not decisions.
 Do not use them to enable a feature, change a kernel, select a substitute,
 or rank recovery options for deployment. No retuning or shipped kernel-logic edits.
 
@@ -60,7 +61,7 @@ existing checkout, point `patches` at this directory and run in the repo:
   scratch=$(mktemp -d) || exit 1
   trap 'rm -f "$scratch/index"; rmdir "$scratch"' EXIT
   export GIT_INDEX_FILE=$scratch/index
-  git read-tree d4a29fdb585 && git apply --cached --whitespace=error-all "$patches"/*.patch &&
+  git read-tree d4a29fdb585 && git apply --cached --whitespace=error-all "$patches"/000[1-3]-*.patch &&
     test "$(git write-tree)" = 125b7bb2d941e32637352d4daa41dc691fc4c6b4
 )
 ```
@@ -131,7 +132,7 @@ change (.662). F0 residual growth has the opposite sign at the median.
 Do not add this charge to F0. See `notes/codex-busyrate9.md:R30b–30d`
 and `graph/edits/codex-busyrate9-inline-p20.json:measured_delta.all.4to8`.
 
-### Phase 10: one resident-refill weight, not an election charge
+### Phase 10: one research-only refill weight, not an election charge
 
 On the real MI300X kernels, 528 exposed curves, g=8 minus 4: median
 main completion +6.225 µs, latest wave entry +11.40 µs, individual
@@ -156,10 +157,11 @@ Automatic splits in these panels fit one cohort by construction. Removing
 them does **not** test a refill. Only 103/506 E and 84/132 F edits change
 the price, all forced 1→2 (`graph/ga3-10/support.json:panels`). Do not
 adjust the native round count, transplant this term onto stock or F0,
-or use the model for dispatch. Keep the product API unchanged pending
-evidence for a bounded extension.
+or use the model for dispatch. On L, adding M improves F2 by .02709
+but **worsens** the better Fp bill by .02128. M is not in the patches.
+`graph/edits/codex-ga3-10-l.json:tests.overall.paired`.
 
-**Incremental cost and compatibility.** Four host rates and one diagnostic;
+**Phase-9 incremental cost and compatibility.** Four host rates and one diagnostic;
 constant-time interpolation per estimate. No new device code, launch,
 workspace or packing. **Rebuild C++ and binding consumers**: on x86-64,
 `sizeof(mechanisms_t)` 200 → 240 and `sizeof(mechanism_estimate_t)`
@@ -170,6 +172,67 @@ did not. Release shared `liborigami.so` OLC on, NN off, AMD clang 22:
 Clean tip 251/251 CTest; `[mechanisms]` 12 cases, 107 assertions;
 isolated OLC-off Python `B/tests/test_gemm_extensions.py` 1/1. Each
 portable patch reproduced its commit tree in a disposable Git index.
+
+## Pressure clock with native post (phase 10)
+
+**Scope.** Local-only continuation of `8ab4e9170f8`: `c4d9ecfd06f`
+native and Python, `826d1c26f39` tests, `aae621c0749` contract. Portable
+`handoff/origami-mechanisms/000[4-6]-*.patch`, verified in series. No
+library selection or shipped logic changes. To reproduce without a
+checkout, use the phase-9 scratch index procedure with base `8ab4e9170f8`,
+pattern `000[4-6]-*.patch`, expected tree
+`b8fe7e64fa0b68fea60aff84bf113d85d0ca96fe`. Alternatively apply all six
+to `d4a29fdb585`. Only the session branch is published by this builder.
+
+`O/include/origami/gemm_extensions.hpp:pressure_clocks_t` and
+`O/src/origami/gemm_extensions.cpp:estimate_with_pressure_clocks`
+expose Fp for **one resolved** warm single-batch static GA3 launch on
+304-CU MI300X. Supply the same four grid-fill rates as F0 for each of
+four pressure knots (0, .5, 1, 4); measured reference input here is
+`graph/busyrate9/array-rates.json:profiles` at 750 W. No built-in rates.
+`pressure_rates` interpolates by 512 × estimated warm L2 miss bytes /
+padded matrix FLOPs, then `compute_clock` interpolates by grid. Only the
+arithmetic term changes before overlap; keep native fixup. Pass resolved
+USO, no stagger, mapping, grid, MALL capacity, reuse/warm/fixup, split
+1/2/4/8, tree for splits. Half/BFloat16 16×16×16; Float using XFloat32
+16×16×8 takes the first row only. Not GA2, Stream-K, batch or RDNA.
+`O/README.md:Offline estimates`, `B/csrc/bindings.cpp:estimate_with_pressure_clocks`.
+
+**Evidence, not enablement.** `notes/codex-ga3-10.md:§§11–18` and
+`graph/edits/codex-ga3-10-{e,f,g,l}.json:tests,qualified`. E and F
+failed their original nested-model primaries. E suggested Fp. G confirmed
+Fp minus F0 on 500 E-like GA3 bodies: −.06138 [−.07274, −.04649]. L
+confirmed on 1,000 mixed bodies: −.03644 [−.04570, −.02673]; the 650 GA3
+adds and 293 removals both improved, 57 GA2 adds tied at the median.
+G and L predicted-gain precision **5/14 and 8/37**; no qualifying cell.
+All 756 G and 1,000 L incumbents passed four bitwise gates per arm,
+including repeats, with no same-arm fingerprint changes. This checks the
+protected launches, not bitwise equality **between** split counts.
+`27330ac1f6a:graph/eval10/g-trace.json` and
+`ed5c4b14b41:graph/eval10/l-trace.json` (`rows,replicates`). The long-G
+counter check favored Fp over nominal GHz but predicted −.98% vs +15.80%
+median observed change (`graph/edits/codex-ga3-10-clock.json:tests`).
+Do not interpret the estimate as a clock reading or a power-control API.
+
+**Cost and replay.** One new function export; no further public struct
+change. The caller supplies 16 doubles (128 bytes here) by reference.
+One existing warm trace, constant interpolation work; no new device
+operation, tensor packing, workspace or clock change. Independent clean
+phase-9 → phase-10 builds (x86-64 Release AMD clang 22, ROCm 7.2, OLC on,
+NN off): `.text` 568552 → 571528 B, `.rodata` 19824 → 20080 B, file
+853008 → 856904 B, 335 → 336 defined dynamic symbols, none removed.
+252/252 CTest, `[mechanisms]` 13 cases/136 assertions, two Python
+tests on an isolated OLC-off build. `tools/ga3_10/handoff.py:parity`
+verified **exact** native F0 and Fp cycles, clocks and miss bytes on all
+3,398 released G/L GA3 endpoints. Post-release equivalence only, not an
+independent validation. `graph/edits/codex-ga3-10-handoff.json:equivalence`.
+
+```sh
+# From polymorphic-tensile/, using a fresh directory in a CPU-only environment.
+tip=$(git rev-parse pt/handoff-origami-mechanisms)
+bash tools/graph_origami/build.sh "$build" "$tip"
+bash tools/ga3_10/handoff.sh "$build" "$tip"
+```
 
 ## Original evidence and limits
 

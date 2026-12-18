@@ -1037,3 +1037,27 @@ whether the 2.5th percentile of ρ(Δµs,Δbytes) exceeds .5; report
 ρ(Δµs,S µs) alongside. `graph/edits/codex-ga3-10-additions.json:future_descriptive_check`,
 `tools/ga3_10/additions.py:replicate`. Two focused tests and Ruff passed.
 This commitment agrees with `0e8ff4c917b:notes/codex-eval10.md:E33`.
+
+## 20. Opt-in product handoff [verified CPU equivalence after G/L]
+
+`handoff/origami-mechanisms.md:Pressure clock with native post` records
+the interface, evidence, cost and limits. Local-only branch advanced
+`8ab4e9170f8` → `c4d9ecfd06f` → `826d1c26f39` → `aae621c0749` by
+compare-and-swap, without touching any other checkout. Portable full
+index diffs `handoff/origami-mechanisms/000[4-6]-*.patch` reproduce each
+commit tree on top of 0001–3. Existing defaults and structs unchanged
+relative to phase 9; one new dynamic symbol. Not a selector or GPU fix.
+No M, F1/F2 service credit, learned coefficient, or GA2 extrapolation.
+
+On a private source archive, S2 masked CPU builds with ROCm 7.2,
+Release AMD clang 22, shared, NN off, OLC on, Catch2: `cmake --build
+tests -j3`, `ctest --test-dir tests --output-on-failure -j2` 252/252;
+`tests/tests/origami-tests '[mechanisms]'` 136 assertions / 13 cases.
+`.text` +2,976 B, `.rodata` +256 B, file +3,896 B (`size -A -d`,
+`stat -L`, `nm -D --defined-only`). Original and new OLC-off isolated
+Python binding test cases pass. `bash tools/ga3_10/handoff.sh BUILD
+aae621c0749115cd162dd157a619ea5cc441b9c3` after the isolated build:
+1,512 G + 1,886 L GA3 endpoints match the frozen adapter exactly, twice.
+`tools/ga3_10/handoff.py:parity` rechecks packet, input and product tree
+hashes, stock cycles, F0, Fp, rates, L2 misses and native post invariants.
+`graph/edits/codex-ga3-10-handoff.json:equivalence`. No L2 price or data.

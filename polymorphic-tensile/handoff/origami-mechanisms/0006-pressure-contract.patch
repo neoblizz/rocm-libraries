@@ -1,0 +1,30 @@
+diff --git a/shared/origami/README.md b/shared/origami/README.md
+index 9b2d4e1d816a22b039223ccecba21c4456bd2642..17eda98b8d91aa2c4cc74bd651c8a3397dd6cde8 100644
+--- a/shared/origami/README.md
++++ b/shared/origami/README.md
+@@ -157,6 +157,25 @@ estimate = origami.estimate_with_mechanisms(problem, hardware, config, options)
+   `global_split_u` must be resolved and equal to `parts`. No profile is
+   built in. Grid fill is a proxy, not measured residency. Leave this unset
+   without independent measurements for the device and power regime.
++* `estimate_with_pressure_clocks(problem, hardware, config, options, clocks_ghz)`
++  is an alternative for a **fixed** static MI300X Tensile launch. It uses
++  the same warm L2 trace, compute scaling and native reduction. Supply four
++  rows of four positive finite GHz values (`pressure_clocks_t`, or nested
++  sequences in Python). Each row uses the grid counts above. Rows correspond
++  to pressure 0, 0.5, 1 and 4, where pressure is 512 times warm L2 miss bytes
++  divided by padded matrix FLOPs (twice the number of output tiles times
++  tile area times K rounded up to a multiple of DepthU). The model interpolates
++  each grid rate linearly in pressure, clamping above 4, then interpolates
++  in grid size. This is an effective rate, not a hardware clock reading.
++  No profile is built in; do not derive one from the launches being compared.
++
++  Use one batch, uniform summation order, no stagger, dense inputs, resolved
++  `grid`, `mapping` and `global_split_u` = `parts` (1, 2, 4 or 8), and
++  `global_accumulation` = 3. Enable `reuse`, `warm` and `fixup`, supply
++  `mall_bytes`, and set tree reduction for splits. Leave `compute_clocks_ghz`
++  unset. Half and BFloat16 use 16×16×16 matrix instructions. Float inputs
++  with 16×16×8 XFloat32 use only the first row. This entry point does not
++  estimate batch or Stream-K effects, change clocks, or select a kernel.
+ * `stealing` models queue rounds and drain probes. For a dynamic queue set
+   `dynamic`, the actual `grid`, `queues` and `work_stealing` state. The
+   `ticket_cycles` price per serialized ticket defaults to zero. Ticket

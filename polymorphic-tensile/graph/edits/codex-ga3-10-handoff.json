@@ -1,0 +1,95 @@
+{
+  "cost": "Caller supplies 16 doubles. Reuse warm trace; no extra kernel, workspace, packing or selection.",
+  "decisions": "graph/edits/codex-ga3-10-{g,l}.json:qualified",
+  "deployment": false,
+  "edges": [
+    "perf:GRID_FILL->TIME",
+    "perf:L2_MISS_BYTES->TIME"
+  ],
+  "equivalence": {
+    "G": {
+      "checked": 1512,
+      "components_sha256": "acaad2827407130520a198b767ac1fd422371351d544b68f2f779304151e9093",
+      "endpoints": {
+        "bf16": 608,
+        "f16": 500,
+        "f32": 404
+      },
+      "matches_sha256": "a21de2e97601177d6aead32a91fed3becac8d7701e15cb9ee1b69628020574a0"
+    },
+    "L": {
+      "checked": 1886,
+      "components_sha256": "97b4641b325e3f5f8a9d3d792ceb2fcd66c72ee25c57e8da7027eb104c5d8013",
+      "endpoints": {
+        "bf16": 804,
+        "f16": 624,
+        "f32": 458
+      },
+      "matches_sha256": "ddc0aedf258f1dbe8d5dad4a44e0a72330c7c08e46541330be8139cd191fa0ed"
+    }
+  },
+  "limitation": "No enablement. Endpoint clock levels do not validate predicted clock changes. No refill.",
+  "measured_delta": {
+    "G": {
+      "forecast": "edb5d0781151b9bc6965523bcb6106be5f191e1f76151d54e713e4288efbf02a",
+      "measured": {
+        "file": "graph/ga3-10/g-observed.jsonl",
+        "key": "observed",
+        "metric": "100*(T/S-1), median block ratio, positive slower; first passes in plan order",
+        "sha256": "873223167db76b4c198508f8b5cba09311c9dd9a9fbca2b0fb880ef59762efd1"
+      },
+      "path": "graph/edits/codex-ga3-10-g.json",
+      "primary": {
+        "difference": -0.061384932357329336,
+        "exercised": true,
+        "improved": 284,
+        "interval95": [
+          -0.07274296994244284,
+          -0.046487591152894026
+        ],
+        "unchanged": 153,
+        "upper_below_zero": true,
+        "worse": 63
+      }
+    },
+    "L": {
+      "forecast": "b5dca6bdab45d14a108027b746854a87c8e91a9b780b857a8b8f15048558d273",
+      "measured": {
+        "file": "graph/ga3-10/l-observed.jsonl",
+        "key": "observed",
+        "metric": "100*(T/S-1), median block ratio, positive slower; first passes in plan order",
+        "sha256": "ab65a4d10c5fc45fe50db9bf46d778c4c279572dd27cf7cae505bde0ca554b28"
+      },
+      "path": "graph/edits/codex-ga3-10-l.json",
+      "primary": {
+        "difference": -0.0364421966320512,
+        "exercised": true,
+        "improved": 293,
+        "interval95": [
+          -0.04570138948565346,
+          -0.026725007075254565
+        ],
+        "unchanged": 597,
+        "upper_below_zero": true,
+        "worse": 110
+      }
+    }
+  },
+  "nodes": [
+    "GRID_FILL",
+    "L2_MISS_BYTES",
+    "TIME"
+  ],
+  "ops": [
+    "replace fill-only compute clock with pressure x grid interpolation, retain native post"
+  ],
+  "predicted_delta": "G and L frozen Fp slots: same incumbent split edit T vs S",
+  "regime": "gfx942 static GA3, warm, USO, batch 1, resolved grid/mapping, 750 W profiles",
+  "schema": "ga3-10/handoff/1",
+  "source_trees": {
+    "bindings/python/rocm-origami": "ef661295b204bbe7fcc3259bff74299af039edbc",
+    "shared/origami": "7088336fa7b57d38489a2f19bf2dbc7f3ee0cbfa"
+  },
+  "status": "Opt-in host-only parity after release; no new forecast",
+  "structural_changes": []
+}

@@ -1,0 +1,225 @@
+diff --git a/bindings/python/rocm-origami/csrc/bindings.cpp b/bindings/python/rocm-origami/csrc/bindings.cpp
+index baa033d3ef8a57c4c6fe6a1620c49c0688622ec2..d740e6cc9eb20933c302746bc194dbf3605b388c 100644
+--- a/bindings/python/rocm-origami/csrc/bindings.cpp
++++ b/bindings/python/rocm-origami/csrc/bindings.cpp
+@@ -526,6 +526,13 @@ NB_MODULE(_pyorigami, m) {
+         "hardware"_a,
+         "config"_a,
+         "options"_a);
++  m.def("estimate_with_pressure_clocks",
++        &origami::gemm::estimate_with_pressure_clocks,
++        "problem"_a,
++        "hardware"_a,
++        "config"_a,
++        "options"_a,
++        "clocks_ghz"_a);
+
+   m.def("compute_total_latency",
+         &origami::gemm::compute_total_latency,
+diff --git a/bindings/python/rocm-origami/src/origami/__init__.py b/bindings/python/rocm-origami/src/origami/__init__.py
+index a182104c7b645dd07d90f94fc35af0c9828a33d6..5cf1e133f246d98a9cd4a0bf8951f8d157234ba4 100644
+--- a/bindings/python/rocm-origami/src/origami/__init__.py
++++ b/bindings/python/rocm-origami/src/origami/__init__.py
+@@ -34,6 +34,7 @@ try:
+         mechanisms_t,
+         mechanism_estimate_t,
+         estimate_with_mechanisms,
++        estimate_with_pressure_clocks,
+         problem_t,
+         hardware_t,
+         context_t,
+@@ -136,6 +137,7 @@ __all__ = [
+     "mechanisms_t",
+     "mechanism_estimate_t",
+     "estimate_with_mechanisms",
++    "estimate_with_pressure_clocks",
+     "problem_t",
+     "hardware_t",
+     "context_t",
+diff --git a/shared/origami/include/origami/gemm_extensions.hpp b/shared/origami/include/origami/gemm_extensions.hpp
+index a0abb7017362069091c5fbe4aa09dac0a7abdad0..997b6169e0feb1564899a6a3951d959e0c65fd3d 100644
+--- a/shared/origami/include/origami/gemm_extensions.hpp
++++ b/shared/origami/include/origami/gemm_extensions.hpp
+@@ -66,4 +66,13 @@ ORIGAMI_EXPORT mechanism_estimate_t estimate_with_mechanisms(const problem_t& pr
+                                                              const hardware_t& hardware,
+                                                              const config_t& config,
+                                                              const mechanisms_t& options);
++
++using pressure_clocks_t = std::array<std::array<double, 4>, 4>;
++
++ORIGAMI_EXPORT mechanism_estimate_t
++estimate_with_pressure_clocks(const problem_t& problem,
++                              const hardware_t& hardware,
++                              const config_t& config,
++                              const mechanisms_t& options,
++                              const pressure_clocks_t& clocks_ghz);
+ }  // namespace origami::gemm
+diff --git a/shared/origami/src/origami/gemm_extensions.cpp b/shared/origami/src/origami/gemm_extensions.cpp
+index a139f102316a8ede2d7d15c88aed9299d9741e41..1b009d228c85a32f0cae777eab9a157acd3b7e02 100644
+--- a/shared/origami/src/origami/gemm_extensions.cpp
++++ b/shared/origami/src/origami/gemm_extensions.cpp
+@@ -441,11 +441,10 @@ size_t schedule(const problem_t& problem,
+   return parts;
+ }
+
+-double compute_clock(const hardware_t& hardware,
+-                     const config_t& config,
+-                     const mechanisms_t& options,
+-                     const context_t& context,
+-                     size_t grid) {
++void check_clock_domain(const hardware_t& hardware,
++                        const config_t& config,
++                        const mechanisms_t& options,
++                        const context_t& context) {
+   if (hardware.arch != hardware_t::architecture_t::gfx942 || hardware.NUM_XCD != 8 ||
+       hardware.N_CU != 304 || context.n_cu != hardware.N_CU || config.stream_k || options.dynamic ||
+       (options.parts > 1 && !options.fixup))
+@@ -455,16 +454,66 @@ double compute_clock(const hardware_t& hardware,
+     if (split <= 0 || static_cast<size_t>(split) != options.parts)
+       throw std::invalid_argument("expected a resolved Tensile split matching parts");
+   }
+-  const auto& clocks = *options.compute_clocks_ghz;
+-  const auto valid   = [](double rate) { return std::isfinite(rate) && rate > 0; };
+-  if (!valid(hardware.compute_clock_ghz) || !std::all_of(clocks.begin(), clocks.end(), valid))
++  if (!std::isfinite(hardware.compute_clock_ghz) || hardware.compute_clock_ghz <= 0)
++    throw std::invalid_argument("expected a positive finite reference clock in GHz");
++}
++
++void check_clocks(const std::array<double, 4>& clocks) {
++  const auto valid = [](double rate) { return std::isfinite(rate) && rate > 0; };
++  if (!std::all_of(clocks.begin(), clocks.end(), valid))
+     throw std::invalid_argument("expected positive finite compute clocks in GHz");
++}
++
++double compute_clock(const hardware_t& hardware, size_t grid, const std::array<double, 4>& clocks) {
+   if (grid >= hardware.N_CU) return clocks.back();
+   const double position = std::max(4.0 * grid / hardware.N_CU, 1.0) - 1.0;
+   const size_t lower    = static_cast<size_t>(position);
+   return clocks[lower] + (position - lower) * (clocks[lower + 1] - clocks[lower]);
+ }
+
++void check_pressure_launch(const problem_t& problem,
++                           const config_t& config,
++                           const mechanisms_t& options) {
++  if (options.compute_clocks_ghz || !options.reuse || !options.warm || !options.fixup ||
++      options.sliding || options.resident_workers || options.strip_a || options.panel_gap_a_bytes ||
++      options.stagger.staggerU || !options.mapping || !options.grid)
++    throw std::invalid_argument("pressure clocks require a resolved warm trace and no other clock");
++  if (problem.batch != 1 || !problem.uniform_summation_order || !config.has_tensile_params() ||
++      config.tensile().global_accumulation != 3 ||
++      (config.tensile().depth_u && config.tensile().depth_u != config.mt.k) ||
++      (options.parts != 1 && options.parts != 2 && options.parts != 4 && options.parts != 8) ||
++      (options.parts > 1 && options.reduction != reduction_t::tree))
++    throw std::invalid_argument("pressure clocks require a single-batch uniform GA3 launch");
++  const auto type = problem.a_dtype;
++  const bool half = (type == data_type_t::Half || type == data_type_t::BFloat16) &&
++                    problem.mi_dtype == type && config.mi.k == 16;
++  const bool fallback =
++      type == data_type_t::Float && problem.mi_dtype == data_type_t::XFloat32 && config.mi.k == 8;
++  if (type != problem.b_dtype || config.mi.m != 16 || config.mi.n != 16 || (!half && !fallback))
++    throw std::invalid_argument("unsupported pressure clock instruction");
++}
++
++std::array<double, 4> pressure_rates(const pressure_clocks_t& profiles,
++                                     const problem_t& problem,
++                                     const config_t& config,
++                                     size_t tiles,
++                                     double miss_bytes) {
++  if (problem.mi_dtype == data_type_t::XFloat32) return profiles.front();
++  const double padded_flops = 2.0 * tiles * config.mt.m * config.mt.n * config.mt.k *
++                              safe_ceil_div(problem.size.k, config.mt.k);
++  const double pressure = 512.0 * miss_bytes / padded_flops;
++  if (!std::isfinite(pressure) || pressure < 0)
++    throw std::invalid_argument("unrepresentable memory pressure");
++  constexpr std::array knots{0., 0.5, 1., 4.};
++  if (pressure >= knots.back()) return profiles.back();
++  const size_t upper = std::upper_bound(knots.begin(), knots.end(), pressure) - knots.begin();
++  const double share = (pressure - knots[upper - 1]) / (knots[upper] - knots[upper - 1]);
++  std::array<double, 4> rates;
++  for (size_t fill = 0; fill < rates.size(); ++fill)
++    rates[fill] = (1 - share) * profiles[upper - 1][fill] + share * profiles[upper][fill];
++  return rates;
++}
++
+ double missing_fixup(const problem_t& problem,
+                      const hardware_t& hardware,
+                      const config_t& config,
+@@ -484,17 +533,17 @@ double missing_fixup(const problem_t& problem,
+       (hardware.has_MALL() ? hardware.mem2_perf_ratio : hardware.mem3_perf_ratio);
+   return result.partial_bytes / context.splitting_factor / bandwidth;
+ }
+-}  // namespace
+
+-mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
+-                                              const hardware_t& hardware,
+-                                              const config_t& config,
+-                                              const mechanisms_t& options) {
++mechanism_estimate_t estimate(const problem_t& problem,
++                              const hardware_t& hardware,
++                              const config_t& config,
++                              const mechanisms_t& options,
++                              const pressure_clocks_t* profiles) {
+   mechanism_estimate_t result;
+   result.stock_cycles = compute_total_latency(problem, hardware, config);
+   result.cycles       = result.stock_cycles;
+   const bool enabled  = options.reuse || options.camping || options.fixup || options.stealing ||
+-                       options.compute_clocks_ghz;
++                       options.compute_clocks_ghz || profiles;
+   if (!enabled || !std::isfinite(result.cycles) || result.cycles <= 0 ||
+       result.cycles == std::numeric_limits<double>::max())
+     return result;
+@@ -515,16 +564,27 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
+       compute_tile_latency(problem, hardware, config, context) * result.rounds;
+   const double stock_post = compute_parallel_reduction_latency(problem, hardware, config, context);
+   const size_t parts      = schedule(problem, hardware, config, options, context, result);
+-  double compute_scale    = 1;
+-  if (options.compute_clocks_ghz) {
+-    result.compute_clock_ghz = compute_clock(hardware, config, options, context, result.grid);
+-    compute_scale            = hardware.compute_clock_ghz / result.compute_clock_ghz;
+-    if (!std::isfinite(compute_scale) || compute_scale <= 0)
+-      throw std::invalid_argument("unrepresentable compute clock ratio");
++  if (options.compute_clocks_ghz || profiles)
++    check_clock_domain(hardware, config, options, context);
++  if (profiles) {
++    check_pressure_launch(problem, config, options);
++    for (const auto& clocks : *profiles) check_clocks(clocks);
+   }
++  if (options.compute_clocks_ghz) check_clocks(*options.compute_clocks_ghz);
+   detail::memory_model_t memory;
+   if (options.reuse || options.camping)
+     memory = trace_panels(problem, hardware, config, context, options, parts, result);
++  double compute_scale = 1;
++  if (options.compute_clocks_ghz || profiles) {
++    const auto clocks =
++        profiles ? pressure_rates(
++                       *profiles, problem, config, context.num_output_tiles, result.l2_miss_bytes)
++                 : *options.compute_clocks_ghz;
++    result.compute_clock_ghz = compute_clock(hardware, result.grid, clocks);
++    compute_scale            = hardware.compute_clock_ghz / result.compute_clock_ghz;
++    if (!std::isfinite(compute_scale) || compute_scale <= 0)
++      throw std::invalid_argument("unrepresentable compute clock ratio");
++  }
+   const auto terms = detail::price_tile(problem, hardware, config, context, memory, compute_scale);
+   result.fixup_cycles = missing_fixup(problem, hardware, config, context, result);
+   const double post   = compute_parallel_reduction_latency(problem, hardware, config, context);
+@@ -534,4 +594,20 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
+     throw std::invalid_argument("invalid extended GEMM latency");
+   return result;
+ }
++}  // namespace
++
++mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
++                                              const hardware_t& hardware,
++                                              const config_t& config,
++                                              const mechanisms_t& options) {
++  return estimate(problem, hardware, config, options, nullptr);
++}
++
++mechanism_estimate_t estimate_with_pressure_clocks(const problem_t& problem,
++                                                   const hardware_t& hardware,
++                                                   const config_t& config,
++                                                   const mechanisms_t& options,
++                                                   const pressure_clocks_t& clocks_ghz) {
++  return estimate(problem, hardware, config, options, &clocks_ghz);
++}
+ }  // namespace origami::gemm
