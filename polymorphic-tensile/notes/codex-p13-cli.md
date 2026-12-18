@@ -1142,3 +1142,28 @@ both helpers, final preregistration, `ptpool.sh`, `sample.json`, `inputs.json`,
 `bench.json`, `protocol.json`. Clean restoration passed. 37/37 masked
 session tests passed on 3.10.20. R282–283 confirmed F4, late HOLD, grid
 and reference pins. No device authority from these checks.
+
+### Masked pool preflight, 14:31 PST [CPU only]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Steering 14:27:05 authorized staging and a masked loader check, **not**
+device execution. Ran under `orchestration/ptpool.sh:nogpu` with Python
+3.10.12, `PYTHONPATH` pointing at a private archive of the 14 runtime
+sources from `094ce0ee5a7`. The transfer manifest (`stage.sha256`, SHA-256
+`9c05d2107d01fbbce0d185f0c73ef28c584a60365636975323ea1f347977d5e1`)
+checked 351/351 files both before and after `e3_run.py prepare` and
+`dry-run`. Free space went from 127 to 126 GiB. No GPU/KFD access,
+lock, HOLD or HIP-linked program execution. No `run/` directory.
+
+`e3_protocol.py:prepare,inventory` and `e1c.py:inventory,linked` reproduced
+the three binary hashes, 21 startup `ldd` mappings and all 318 installed
+files twice. The private `preflight.json` is the canonical serialization
+of `protocol.json:library_manifest`, SHA-256
+`8fc65ed29d5d5a035f0135a249485c322ed956efe3217c42f36a73bef1ed9703`.
+The pool protocol is `644ed96d75eb07f491a715938720081aa4ee02fe638501b9580a78876e832022`.
+The returned inputs, bench, protocol, all 4,000 dry argv and runtime
+files compared byte-identical to the independently gated R283 reference.
+Private workstation copy `~/pt-data/codex-p13-cli/e3/pool-preflight`;
+the installed files are in the sibling `bundle/installed/inputs`.
+Final masked `e3_fixture.py` output also unchanged (`b4faa19424e0c2d00f98b8e762976c48b324023f68ea780ef233ccc2077db963`).
