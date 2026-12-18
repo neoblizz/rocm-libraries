@@ -6,6 +6,7 @@ from pathlib import Path
 
 import e1c
 import e3_guard as guard
+import e3_plans as plans
 from optgraph.bench import bench_argv, check_case, file_sha256
 from optgraph.contracts import (
     decode,
@@ -21,8 +22,8 @@ from optgraph.verify import REPEATS
 ARCH = "gfx942:sramecc+:xnack-"
 LANES = e1c.LANES
 COUNT = 400
-SAMPLE = "0b84e45eb0f9cec084df0064a5f945e1fcf5566bcfb361854b90dc44127f91e4"
-ORDER = "3d8e3d0e813377eddba5318bcc15d5e7d77439b489c5a7ab904a7524edee51ab"
+SAMPLE = plans.SAMPLE
+ORDER = plans.ORDER
 PREFLIGHT = "45dd0e50317a9bac5617223566f65ae39fa4694e5c3438001888fdaef9c80d0e"
 POOL = "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5"
 DATA = Path.home() / "pt-data"
@@ -43,6 +44,7 @@ def sources():
         "e3_run.py",
         "e3_replay.py",
         "e3_protocol.py",
+        "e3_plans.py",
         "e3_device.cpp",
     )
     directory = Path(__file__).resolve().parent
@@ -183,11 +185,14 @@ def bind(directory, libraries=None):
     inputs = read(directory / "inputs.json")
     bench = roster(inputs, original, sources())
     require(file_sha256(directory / "ptpool.sh") == POOL, "different pool guard")
-    match_sample(bench, e1c.pinned(directory / "sample.json", SAMPLE))
-    require(
-        file_sha256(directory / "predictions.json") == inputs["predictions_sha256"],
-        "changed predictions",
-    )
+    sample, bindings = plans.load(directory)
+    match_sample(bench, sample)
+    require(inputs["predictions_sha256"] == plans.FORECAST, "wrong prediction freeze")
+    for case, binding in zip(inputs["rows"], bindings, strict=True):
+        require(
+            encode({key: case[key] for key in binding}) == encode(binding),
+            "edit or source differs from full plan",
+        )
     if libraries is None:
         libraries = e1c.inventory(DATA, bench)
     require(
@@ -210,6 +215,10 @@ def bind(directory, libraries=None):
     require(len(devices) == LANES, "wrong device count")
     protocol = dict(
         schema="e3.protocol/1",
+        claim=plans.CLAIM,
+        plans_sha256=plans.PLANS,
+        prediction_manifest_sha256=plans.FORECAST,
+        preregistration_sha256=plans.PREREG,
         inputs_sha256=file_sha256(directory / "inputs.json"),
         bench_input_sha256=sha256(encode(bench)),
         ptpool_sha256=POOL,

@@ -99,6 +99,8 @@ def timeline(witness, earliest=0, latest=None):
         events.append(witness["before"]["meta"])
     if "device" in witness:
         events.append(witness["device"])
+    if "halt" in witness:
+        events.append(witness["halt"])
     for event in events:
         earliest = interval(event, earliest, latest)
     return earliest
@@ -204,8 +206,39 @@ def check_device(expected, result):
     require(bus.lower() == expected["pci"]["bus"], "wrong visible PCI bus")
 
 
+def check_halt(lane, expected, witness):
+    halt, attempts = witness["halt"], witness["attempts"]
+    require(
+        witness["lane"] == lane
+        and "device" not in witness
+        and halt["reason"] in ("pool on hold", "low disk"),
+        "invalid safety stop",
+    )
+    if halt["step"] == "idle":
+        require(
+            "before" not in witness and len(attempts) < len(BACKOFF),
+            "misplaced idle stop",
+        )
+        if attempts:
+            require(
+                check_attempts(lane, attempts) in UNKNOWN
+                and halt["start_ns"] - attempts[-1]["end_ns"]
+                >= BACKOFF[len(attempts)] * 10**9,
+                "wrong halted retry",
+            )
+    else:
+        require(check_attempts(lane, attempts) is None, "non-idle before halt")
+        if halt["step"] == "metadata":
+            require("before" not in witness, "metadata after halt")
+        else:
+            require(halt["step"] == "device", "wrong stop point")
+            check_metadata(lane, expected, witness["before"])
+    return halt["reason"]
+
+
 def check_guard(lane, expected, guard):
     timeline(guard)
+    require("halt" not in guard, "safety stop")
     require(guard["lane"] == lane, "misplaced lane guard")
     refusal = check_attempts(lane, guard["attempts"])
     if refusal:
@@ -217,10 +250,22 @@ def check_guard(lane, expected, guard):
 
 def guard_lane(lane, expected, pool, helper, output):
     guard = dict(lane=lane, attempts=[])
+
+    def ensure(step):
+        start = time.monotonic_ns()
+        try:
+            ready()
+        except SchemaError as error:
+            guard["halt"] = dict(
+                step=step, start_ns=start, end_ns=time.monotonic_ns(), reason=str(error)
+            )
+            save_record(output, guard)
+            raise
+
     for delay in BACKOFF:
         if delay:
             time.sleep(delay)
-        ready()
+        ensure("idle")
         attempt = capture(["bash", pool, "sample"])
         guard["attempts"].append(attempt)
         save_record(output, guard)
@@ -229,11 +274,11 @@ def guard_lane(lane, expected, pool, helper, output):
     refusal = check_attempts(lane, guard["attempts"])
     if refusal:
         raise SchemaError(refusal)
-    ready()
+    ensure("metadata")
     guard["before"] = observe(pool, expected["pci"]["bus"])
     save_record(output, guard)
     check_metadata(lane, expected, guard["before"])
-    ready()
+    ensure("device")
     guard["device"] = capture([helper, "--locked-lane"])
     save_record(output, guard)
     check_guard(lane, expected, guard)

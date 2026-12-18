@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- ACK R273–276: R270 closed, full redraw confirmed, B e9fafa6d05f prediction gate only. Full product plans regenerated from clean 32a5273a57d; 400/400 match B and ordered 40695a048c53. F8 text bound separately. R276 HOLD gap reproduced then fixed for all four guard boundaries; six targeted tests passed.
 - ACK 13:58:39 F8 at b505aa932f0. 151 masked tests passed, incl. admission, time bounds and full-row cutoff with partial failure. All 23 bias-off keys in the frozen 400; no YAML symbol hash equals its compiled hash. No scoring or device calls.
 - ACK R269 integration PASS, R270, R271–272 and steering 13:56:43 (87f6e2af45a:F1–6), 13:57:57 (82d6a777a24:F7). R270 clock defects reproduced before fixes; 29 masked tests pass. Every event ordered and bounded; corrupt evidence is not a refusal. Q2 counts one interval per lane, including refusals.
 - Reconstructed B 1d48cba7d55 inputs: 400/400 plans admit at integrated product paths (including 23 bias-off), matching 0b84e45eb0f9 full sample and 3d8e3d0e8133 logical IDs. D37 2,720 argv/journals cross-check identical on Python 3.10, 3.11, 3.12. No live work.
@@ -22,15 +23,15 @@ Done:
 
 Next:
 - Found cached main matches for 400/400, 45 duplicated across releases. Checking loaded tables, mapping and image pins for deterministic selection; propose staging these prebuilt releases in C's private data area. Do not infer loaded indices from YAML slots.
-- By 15:00: post E3 protocol candidate for review-13. Add F4 untimed launch geometry and bind full plan digests from B when posted. Need steering assignment for pool staging and written relay before device work.
+- By 15:00: post E3 protocol candidate for review-13. Add F4 untimed launch geometry. Need steering assignment for pool staging and written relay before device work.
 
 Blockers:
 - None. No device work without a preregistration gate and steering relay. E2 lane 1 is final.
 
-Last-updated: 2026-12-18T14:04:13-08:00
+Last-updated: 2026-12-18T14:09:41-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-ACK R269–272 + F1–8. R270 fixed at 45ba63a77ce. 151 masked tests passed.
+ACK R269–276 + F1–8. R276 fixed. All 400 full plans match 40695a048c53.
 400 cached main matches; checking tables, indices and deterministic release choice.
-CPU only. Next: F4 geometry and full-plan pins. Candidate by 15:00.
+CPU only. Next: F4 geometry and installed bindings. Candidate by 15:00.

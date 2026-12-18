@@ -174,7 +174,9 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
     device = frozen["devices"][lane]
     witness = e1c.pinned(folder / "guard.json", status["guard_sha256"])
     previous = guard.timeline(witness, status["start_ns"], status["end_ns"])
-    first_attempt = witness["attempts"][0]["start_ns"]
+    first_attempt = (
+        witness["attempts"][0] if witness["attempts"] else witness["halt"]
+    )["start_ns"]
     exclusive_ns = status["end_ns"] - first_attempt
     spans = status["spans"]
     state = status["state"]
@@ -183,12 +185,18 @@ def audit_lane(run, digest, bench, frozen, entry, end_ns):
             not spans and "after" not in status and status["code"] == 4,
             "not a pre-bench refusal",
         )
-        try:
-            guard.check_guard(lane, device, witness)
-        except SchemaError as error:
-            require(status["reason"] == str(error), "wrong refusal reason")
+        if "halt" in witness:
+            require(
+                status["reason"] == guard.check_halt(lane, device, witness),
+                "wrong safety stop reason",
+            )
         else:
-            raise SchemaError("refused a valid guard")
+            try:
+                guard.check_guard(lane, device, witness)
+            except SchemaError as error:
+                require(status["reason"] == str(error), "wrong refusal reason")
+            else:
+                raise SchemaError("refused a valid guard")
     else:
         guard.check_guard(lane, device, witness)
         guard.check_metadata(lane, device, status["after"])

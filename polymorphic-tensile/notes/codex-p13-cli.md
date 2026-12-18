@@ -1021,3 +1021,27 @@ finished, one failed at slot two, nine were never attempted (including
 the pre-bench refusal). All eight lane intervals counted. Masked suite
 151 passed. This is the F8 amendment at `b505aa932f0`, not an approval
 to measure.
+
+### Gated prediction binding and R276 [CPU]
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`sessions/codex-p13-cli/e3_plans.py:frozen,removal,load` takes the nine
+forecast files at Track B `e9fafa6d05f` (manifest
+`08dd957c02e4c838f0d9d2a73d00ceda284ca606069f89274c7bbb89462684bc`)
+and also requires the final F8 text at `b505aa932f0` (SHA-256
+`d4d7a37f33480ee9e59dda3cd5680c83acc9a2378fbf421c9837273a152d329a`).
+Replayed **plans only** from a clean detached `32a5273a57d` snapshot
+with the exact relative logic paths in the forecast, Python seed 37.
+All 400 full-plan hashes matched and the full ordered array reproduced
+`40695a048c53a5d72dbc344b97ac94ca0f0347fc60cf26eedb0cdee40c44a091`.
+`e3_protocol.py:bind` also requires exact equality of each removal edit
+and source, not just matching logical IDs. No scoring or reordering by C.
+
+`test_e3.py:test_hold_before_idle_retry_metadata_or_device` reproduced
+R276. `e3_guard.py:guard_lane,check_halt` records a terminal, timed HOLD
+or low-space check and validates the preceding idle/metadata prefix.
+`e3_replay.py:audit_lane` charges the first failed ready check itself
+if it precedes all probes, else the full interval from the first probe.
+The masked four-stop test retains the refusals, no slots and all five
+synthetic seconds including backoff. Six targeted R270/R276 tests passed.

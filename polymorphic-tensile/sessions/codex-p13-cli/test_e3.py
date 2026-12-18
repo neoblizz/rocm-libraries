@@ -317,7 +317,7 @@ def test_launch_requires_relay(tmp_path):
         runner.main(["launch", str(tmp_path), "1" * 64])
 
 
-def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False):
+def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False, holds=None):
     binary = tmp_path / e1c.BINARIES["hipblaslt-bench"]
     binary.parent.mkdir(parents=True)
     binary.touch(mode=0o700)
@@ -339,6 +339,8 @@ def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False):
     clock = 0
     lane = None
     calls = [0] * 8
+    checks = [0] * 8
+    holds = holds or {}
     starts = []
     environment = e1c.environment
 
@@ -384,8 +386,15 @@ def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False):
     def locked(actual):
         assert actual == lane
 
+    def ready():
+        if lane in holds:
+            checks[lane] += 1
+            if checks[lane] == holds[lane]:
+                sleep(1)
+                raise SchemaError("pool on hold" if lane % 2 else "low disk")
+
     monkeypatch.setattr(guard, "locked", locked)
-    monkeypatch.setattr(guard, "ready", lambda: None)
+    monkeypatch.setattr(guard, "ready", ready)
     monkeypatch.setattr(guard, "HOLD", tmp_path / "HOLD")
     monkeypatch.setattr(guard, "observe", observe)
     monkeypatch.setattr(guard, "capture", probe)
@@ -404,7 +413,10 @@ def simulate(tmp_path, monkeypatch, fail_slot=False, cutoff=False):
     assert starts[0] == 0 and all(
         right - left >= 2 * 10**9 for left, right in zip(starts, starts[1:])
     )
-    assert calls == [10, 0, 10, 2 if fail_slot else 10, 10, 10, 10, 10]
+    expected = [10, 0, 10, 2 if fail_slot else 10, 10, 10, 10, 10]
+    for held in holds:
+        expected[held] = 0
+    assert calls == expected
     with pytest.raises(FileExistsError):
         runner.launch(tmp_path, digest)
     with pytest.raises(SchemaError, match="no active relay"):
@@ -492,3 +504,19 @@ def test_all_locks_and_no_kfd_required():
     ):
         with pytest.raises(SchemaError):
             guard.check_admission(dict(gpus=available, kfd=kfd), 0, 1)
+
+
+def test_hold_before_idle_retry_metadata_or_device(tmp_path, monkeypatch):
+    args = simulate(tmp_path, monkeypatch, holds={0: 1, 1: 2, 2: 2, 3: 3})
+    report = replay.aggregate(*args)
+    assert report["integrity_ok"] and report["prebench_refusals"] == 4
+    assert report["unattempted"] == 4 and report["verified"] == 4
+    assert report["exclusive_ns"] == 5 * 10**9
+    for lane, step in enumerate(("idle", "idle", "metadata", "device")):
+        witness = protocol.read(args[0] / f"lane-{lane}/guard.json")
+        assert witness["halt"]["step"] == step
+        assert report["rows"][lane]["reason"] == (
+            "pool on hold" if lane % 2 else "low disk"
+        )
+        assert report["lanes"][lane]["exclusive_ns"] > 0
+        assert not (args[0] / f"slots/{lane:03}").exists()
