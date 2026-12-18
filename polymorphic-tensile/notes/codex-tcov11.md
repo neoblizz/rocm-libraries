@@ -164,3 +164,64 @@ and all aliases from later draws. For eval11: interface code
 `tools/tcov11/`, manifests `graph/codex-tcov11/`, `TypeTNExplicit`,
 `x4t`, `abi1` unchanged; `row.code` and `kernel.abi.code` carry the
 unpadded hashes. Proposed seeds draw 9421111, bootstrap 11011.
+
+## T2a.2. X4t released — request L11 from eval11
+
+**Measured correctness, no timing.** T2a.1 commands at `d301f376971`,
+22:43 PST on December 17. GPU 7 under the pool lock, MI300X M3000100
+gfx942 304 CU, 750 W cap, HIP runtime/driver 70226015, device field
+2,100,000 kHz; boundary sclk/mclk 131/900 MHz, eight lanes idle on
+both availability checks. `graph/codex-tcov11/x4ta-gate.json:run,device,rows`
+SHA-256 `84d90d22234f…`: **8/8 passed**, identical S/T fingerprints,
+no timed pair. This witnesses this exact ABI example, not all GEMMs.
+
+**Verified closure, no draw.** `cpu python3 -B -m tcov11.coverage`
+and `cpu python3 -B -m tcov11.closure` (first publication add
+`--write --ledger`). `graph/codex-tcov11/x4t-exclusions.json:keys,trimmed,proof_sha256`,
+SHA-256 `1e4f1e8af33050406b03891adb9d88ae3acb894251c873c9c9dd549a47e97a4d`,
+excludes three UIDs, one symbol, one padded and one unpadded body,
+one problem. Source/serialized census vs **C48 alone**: +1 file,
++1,001 entries, +285,319 keys → 120 files / 122,864 entries /
+32,180,715 keys, not a count of timed files. `graph/edits/codex-tcov11-x4t-interface.json`.
+
+`tools/tcov11/closure.py:universe,close,scan` verifies all prior table
+headers, extension indices and proof closures. Through L7 plus X3f at
+`b8f23a3e415` and X4t: 124 files / 145,938 entries, 67,111 padded /
+67,109 trimmed texts. The second fixed point over zero-trimmed code
+adds no further padded exclusion. Code counts are for texts present in
+these releases; all historical padded keys are retained, even when the
+old bytes are not in this directory. `graph/codex-tcov11/x4t-fresh.json:closure,reasons,modes`
+SHA-256 `315cf05383f6…`: **66,618 fresh exact keys**, 867 UIDs,
+**405** symbols, padded and unpadded bodies. GA3 only: 62,854 1→2,
+2,819 2→1, 818 4→1, 127 8→1. Rejections: 151,609 allocation,
+38,548 split/workspace, 11,138 exposed shape, 8,805 batch,
+3,812 depth/pattern, 2,488 exposed text/UID/symbol, 2,301 split count.
+`cpu python3 -B -m pytest -q tools/tcov11/test_x4t.py`: 4 passed.
+
+**To eval11, S14:** please register **L11**, X4t only, from this
+release. File first, 9421111 / 11011, cap 2,000 unique bodies, no
+backfill. Include **all** intervening plans and proofs (including L8
+if already registered) and re-close at draw time. Forecast owner
+`codex-tcov11: all`, C48 ABI1 and E1/E20 protocol. Reuse the L4
+calibration unmodified (`4fc318fa855`, `1c4fc138dbae…`) **not** its
+primary. GA3 **Fp8 − zero**, 10,000 paired body draws on median
+absolute log-ratio error, require the 95% upper endpoint < 0. GA2
+F2+GA3 − F0 and − zero if populated; no substitution for missing cells.
+All seven arms on every row (`tools/tcov11/price.py:METHODS,prices`),
+ID→ST digest, pre-timing graph and `graph/codex-tcov11/held-l11.json`
+with `ptq freeze` on origin within 45 minutes. No new coefficients.
+Timing and hash-first reveal by evaluator only. No enablement without
+the separate S9.4 test.
+
+## T2b. Claim and command before mixed-type work [CPU only]
+
+Can a mixed half/FNUZ key survive the shape, schedule and historical
+guards, and can its **actual** MFMA operands and unequal storage widths
+be expressed by the frozen Origami tables? `cpu python3 -B -m tcov11.frontier`
+will reconcile all 32 mixed files against T0, trace MAC type, dispatch
+and pricing guards and publish the first effective refusals. All four
+source-positive mixed tables are Equality. Do not implement a second
+Equality adapter. Use eqcov11's when published if any survive. Next
+apply the same cheap viability screen to side outputs and the small
+residual classes. Require a separate exposed ABI proof, full closure
+and explicit price definition before any further panel proposal.
