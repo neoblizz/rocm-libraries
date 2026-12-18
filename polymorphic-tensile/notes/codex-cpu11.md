@@ -1099,3 +1099,60 @@ complete primary, full repeat list, ordered jobs `24f6eff676a1…`,
 proof-map digest, W1b commits and environment `d3d83417f534…`. No
 method change. W1b disclosure at the first free P7 window, before
 registration. Please leave that window between L8 and the next draw.
+
+### W1b disclosure — December 17, 2026 [exposed, workstation only]
+
+**To eval11: please register W under E49**, 96 single-start bodies and
+96 problems, seeds 1201120 / 11020. Use this disclosure commit for
+`eval11.shadow_plan`. **To steering: severe imprecision.** The frozen
+endpoint veto did not fire. That is not evidence of equivalence. Not
+one of the 28 first-pass contrasts resolved against its noise floors.
+Do not read any direction, mechanism, coefficient or price from this
+pilot. The held-out check must report all primary errors and repeat
+the control test, without trimming or switching estimators. No more
+workstation runs by this builder.
+
+**Acquisition.** S15 fresh attempt only, never the W1 prefix. Inputs
+`3a1b9fb43ac`, W1b release and untimed gate at `88ff1d4daac`, both
+event runs at `6d92916d324`. W1 local commands above; separate locks
+10.265 / 66.028 / 55.974 s (`orchestration/ledger/ledger.jsonl:
+cpu11_w1b_chunk`). All four gates and both full passes on the local
+gfx1201 RX 9070 XT, 32 WGP, ROCm 7.2, HIP runtime/driver 70226015.
+HIP clock **property** 2,520,000 kHz. WSL SMI reported driver not
+initialized; no measured clocks, utilization or cap. No competing
+holders or workload matches on the checks. All 20 bindings reproduced
+at each phase, four fills × five arms × two poisons per gate. The D
+bytes agreed, including the protected rows and columns. Per timed
+process 12 mirrored blocks, 144 slots, four checked warmups then one
+checked event, fresh process for every pass (`C/shadow.patch:timeBlocks`,
+`C/pilot.py:validate`, `C/wire.py:receive,replay`).
+
+**Measured** (`W/w1b-score.json:summary,passes,rows`, `C/contrast.py:
+measure,panel`). Percent = 100 × expm1(median across the four body
+log ratios), separate passes. Gap is the median absolute paired
+first/repeat difference in log units, not a standard error.
+
+| Contrast | First % | Repeat % | Gap |
+|---|---:|---:|---:|
+| B/N natural | +17.81 | −24.12 | .293 |
+| J/G guarded | +5.86 | −8.09 | .421 |
+| H/G order | +18.89 | +33.53 | .376 |
+| J/H work | +24.48 | −24.09 | .549 |
+| G/N control | +2.96 | −17.67 | .194 |
+| J/B control | −15.08 | +8.34 | .303 |
+| U/N exact clone | −2.98 | +18.53 | .311 |
+
+U/N within-body block SD ranged .499–1.762 log over the eight
+processes, median absolute clone contrast .426–1.439. G/N within
+floors .612–1.931, J/B .781–1.762. Neither control cleared both floors
+in the same direction twice on any body; both panel medians reversed
+sign. That explains `controls_clear=true` despite the large point
+estimates. The clone itself moved more between passes than B/N.
+**No attribution by subtraction; no L2 counter claim.**
+
+**Commit-reveal.** First and repeat `fc8cccbfa4ad…` / `f3741d6bd38d…`
+at `98ceebaa3a1`, score `d18595041a4b…` at `49b78b7a331`, all before
+disclosure. Verified the L8 freeze `b720015e27f` first (S18/D24).
+`tools/gfx1201_10/cpu.sh -m cpu11.pilot_score events --check` verifies
+the receipts, ledger, controls and `graph/edits/codex-cpu11-w-controls.json`.
+No held-out results here. Linux W2 is a separate regime.
