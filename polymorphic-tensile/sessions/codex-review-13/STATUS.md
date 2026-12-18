@@ -1,10 +1,10 @@
 Phase: RESEARCH
-Done: ACK 10:54 pivot, 11:40/48 integration and 11:51/52/55 audits. R178–216 relayed. Merged c5ebfcae325 into review per steering; fast-forward pushes, never pull --rebase. Integration reruns through aab523ef8db (contract tip f4280703f7c) passed.
-Next: E1c preregistration, preflight, scorer and published record replay. Further candidates/merges, S-V/S-P, final M3 and history check. Masked archive helpers under session data p13: relay, integration FROM TO (merged archive at aab523ef8db), cpu, store. Remove own builds at close.
-Blockers: None for review. No E1c timing approval here.
-Last-updated: 2026-12-18T12:00:50-08:00
+Done: ACK 10:54 pivot, 11:40/48 integration and 11:51/52/55 audits. R178–217 relayed. Merged c5ebfcae325 per steering; plain fast-forward pushes only (no pull --rebase). Merged CPU checks through 53a877e6959 (contract 0862701f84d) green.
+Next: E1c prereg + scorer before timing, review13_receipts.py replay afterward. A identity and B provenance, C product, S-V/S-P, final M3 + history. Session data p13 helpers: relay, integration FROM TO (merged archive at 53a877e6959), cpu, store. Remove own builds at close.
+Blockers: None for review. No timing clearance. E1c roster candidate a205a691ac7 in session data p13/freeze/a205.json.
+Last-updated: 2026-12-18T12:05:25-08:00
 Summary:
-R214 all three merges green. Latest 76 pytest + 260 CTest + native and deterministic dry runs.
-R215 C a205a691ac7 MERGE OK WITH FOLLOW-UPS: 61 tests. R208 closed. Roster fe5e70356a0d.
-R216 B 6cd15ff6f78 MERGE OK WITH FOLLOW-UPS: 261 tests. R201 closed.
-Next: prereg and independent scorer audit before E1c. R202–205, R211–212 remain.
+R217 C 06b47244107 and B 81fe074dc1c MERGE OK WITH FOLLOW-UPS. No regression.
+Latest merge: masked 81 pytest, 261 CTest, native CSV and two identical real BBS CLI reports.
+Independent parser accepted 1,840 archive slots. No sign claim or device work.
+Next: E1c prereg and scorer gate, R202–205 and R211–212 follow-ups.

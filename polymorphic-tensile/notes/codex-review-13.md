@@ -3279,3 +3279,14 @@ closure; `edit_delta.cpp:simulation,validate` refuse split reductions other
 than GA2/GA3 and grid PartialsBuffer. `bindings.cpp:score_edit` labels
 occupancy fallback. Closes R201 conservatively. R202 provenance remains.
 Both verdicts sent to steering and affected tracks.
+
+## R217 — C `06b47244107` and B `81fe074dc1c` MERGE OK WITH FOLLOW-UPS
+
+Product trees unchanged from R215 and R216 respectively. Tested both
+merges separately, using the masked R194 procedure. `38fa314e193`: 81
+pytest, 260 CTest, native CSV and paired CLI `b699e415d319`. `53a877e6959`:
+81 pytest, 261 CTest, native CSV and paired CLI `9f7375369485`. Both
+byte-identical within tip, no emission. `tools/review13_receipts.py:parse`
+passed all 1,840 E1b historical slots with independent UID, stage and
+annotation checks. This is a parser test only. The script's `replay`
+requires the still-future E1c records; no retrospective scoring. Sent to all.
