@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Usage: via tools/sk11/pool.sh only. Stage, build or inspect a single CPU-only release.
+set -euo pipefail
+umask 077
+ulimit -c 0
+root=$HOME/pt-data/codex-sk11
+host=$HOME/pt-data/codex-detaxis/host
+base=$host/build-gfx942
+test "$PWD" = "$root" && test "$HIP_VISIBLE_DEVICES" = -1
+test ! -e "$HOME/pt-locks/pool/HOLD"
+test "$(ps -o ni= -p $$ | xargs)" = 19
+export PATH=$HOME/.local/bin:/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/local/bin:/usr/bin:/bin
+export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 ROCR_VISIBLE_DEVICES=''
+export ROCM_PATH=/opt/rocm ROCM_VERSION=7.2.26015
+df -B1G --output=avail .; free -g | head -2
+(( $(df -B1 --output=avail . | tail -1) >= 12 * 1024**3 ))
+(cd "$base"; sha256sum --status -c - <<'SHA'
+1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b  library/libhipblaslt.so
+8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99  tensilelite/libtensilelite-host.so
+SHA
+)
+family=aquavanjaram/gfx942/GridBased
+logic=projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/$family
+component=projects/hipblaslt/tensilelite
+export TENSILELITE_GENERATOR_PYTHON_ROOT=$root/$component
+export TENSILELITE_GENERATOR_NATIVE_ROOT=$root/native
+export PYTHONPATH=$host/src/$component/scripts/generator-bootstrap:$TENSILELITE_GENERATOR_PYTHON_ROOT:$TENSILELITE_GENERATOR_NATIVE_ROOT
+export LD_LIBRARY_PATH=$root/native/stinkytofu:$base/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib
+case $1 in
+    stage)
+        cp -arn "$host/src/$component/tensilelite" "$component/"
+        python3 - "$logic" <<'PY'
+from pathlib import Path
+import hashlib, json, sys
+sources = json.load(open('polymorphic-tensile/graph/sk11/census.json'))['files']
+files = sorted(Path(sys.argv[1]).glob('*.yaml'))
+assert len(files) == 4
+for path in files:
+    entry = sources['gfx942/GridBased/' + path.name]
+    assert entry['dtype'] == 'f64/f64/f64' and hashlib.sha256(path.read_bytes()).hexdigest() == entry['sha256']
+    print(entry['layout'], entry['sha256'])
+PY
+        cmake --version | head -1; python3 -m nanobind --cmake_dir | wc -l
+        python3 -c 'import importlib.util as util; print({m:bool(util.find_spec(m)) for m in "pandas filelock networkx elftools".split()})'
+        ;;
+    generator)
+        cmake -S "$host/src/$component/rocisa" -B native -DCMAKE_BUILD_TYPE=Release -DGPU_TARGETS=gfx942 \
+            -DROCM_PATH=/opt/rocm -DCMAKE_CXX_COMPILER=/opt/rocm/bin/amdclang++ \
+            -Dnanobind_DIR="$(python3 -m nanobind --cmake_dir)" -DORIGAMI_ENABLE_FETCH=OFF \
+            -DFETCHCONTENT_FULLY_DISCONNECTED=ON -DORIGAMI_ENABLE_NN=OFF >configure.log 2>&1 || { tail -20 configure.log; exit 1; }
+        cmake --build native --target _rocisa --parallel 16 >generator.log 2>&1 || { tail -20 generator.log; exit 1; }
+        sha256sum native/rocisa/_rocisa*.so
+        python3 -m tensilelite create-library --help > generator.help
+        ;;
+    library)
+        [[ $2 =~ ^[NT][NT]$ ]]
+        [[ ${2:0:1} == T ]] && left=Alik || left=Ailk
+        [[ ${2:1:1} == T ]] && right=Bjlk || right=Bljk
+        folder="$root/$2"
+        mkdir -p "$folder/library/$family"
+        test ! -f "$folder/device.sha256"
+        cp "$logic/aquavanjaram_Cijk_${left}_${right}_D_B_UserArgs.yaml" "$folder/library/$family/"
+        cd "$folder"
+        sha256sum library/$family/*.yaml >logic.sha256
+        python3 -m tensilelite create-library --architecture=gfx942 --cxx-compiler=/opt/rocm/bin/amdclang++ \
+            --jobs=16 "--logic-filter=$family/*" --disable-asm-comments "$PWD/library" "$PWD/Tensile" HIP \
+            >build.log 2>&1 || { tail -c 1900 build.log; exit 1; }
+        (cd Tensile/library/gfx942; sha256sum *) >device.sha256
+        du -sh Tensile; cat device.sha256 ;;
+    *) exit 2 ;;
+esac

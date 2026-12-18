@@ -10,6 +10,9 @@ test "$(git rev-parse "$PT_EVAL_CLEAR")" = "$(git rev-parse origin/pt/codex-eval
 test "$(git rev-parse HEAD)" = "$(git rev-parse origin/pt/codex-sk11)"
 git diff --quiet HEAD -- tools/sk11 orchestration/bin/ptpool orchestration/ptpool.sh
 remote=pt-data/codex-sk11
+root=$(git rev-parse --show-toplevel)
+logic=projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased
+src=projects/hipblaslt/tensilelite/tensilelite/Components
 pool() { ssh -o BatchMode=yes -- "$PT_POOL_HOST" "$@"; }
 check='test ! -e ~/pt-locks/pool/HOLD'
 pool "$check" || { echo 'Yield: HOLD or unreachable' >&2; exit 75; }
@@ -30,5 +33,15 @@ python3 -c 'import importlib.util as util; print({m:bool(util.find_spec(m)) for 
 test ! -e "$HOME/pt-locks/pool/HOLD"
 REMOTE
         ;;
+    stage)
+        git -C "$root" diff --quiet 5ecc792883c8 HEAD -- projects/hipblaslt/tensilelite/rocisa shared/stinkytofu \
+            projects/hipblaslt/tensilelite/{src,include} shared/origami/src/origami/streamk.cpp
+        git -C "$root" archive HEAD "$logic"/aquavanjaram_Cijk_{Ailk,Alik}_{Bjlk,Bljk}_D_B_UserArgs.yaml \
+            "$src"/{GSU,StreamK}.py polymorphic-tensile/{tools/sk11,orchestration/{bin/ptpool,ptpool.sh},graph/sk11/census.json} |
+            gzip -1 | pool "$check && umask 077 && mkdir -p '$remote' && cd '$remote' && bash ~/pt-pool/ptpool.sh nogpu nice -n 19 timeout 285 tar -xzf -"
+        pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout 285 bash polymorphic-tensile/tools/sk11/remote.sh stage" ;;
+    generator|library)
+        if [[ $1 == library ]]; then [[ $2 =~ ^[NT][NT]$ ]]; else test $# = 1; fi
+        pool "$check && cd '$remote' && bash polymorphic-tensile/orchestration/bin/ptpool nogpu nice -n 19 timeout -k 5 285 bash -se -- '$1' '${2:-}'" < tools/sk11/remote.sh ;;
     *) echo 'unsupported action' >&2; exit 2 ;;
 esac
