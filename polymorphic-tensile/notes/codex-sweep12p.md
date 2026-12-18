@@ -444,3 +444,22 @@ Next: P09 then P10 timing, P11 C9 next.
 
 Gate 90bad30eb213: 1024 pairs admitted in 160 batches; 8 PCI witnesses. No timed slots.
 Next: P09 and P10 C9 forecasts, P11 X1-F next.
+
+## R69–76 ACK · 08:07 PST
+
+P10 blind attempt 1 refused the not-yet-pushed P09 gate revision at
+`tools/eval12/pool.py:stage`, before any pool dispatch. Attempt 2 at
+`76b76a4e09a` passed. P09/P10 retained their pushed joint draws. S02
+(`8e6b04b3422`, Slurm notes) used 1,200 of the remaining 1,208 C9 8–f
+rows. Accept that handback; as of this checkpoint explicitly return **all**
+unclaimed 8–f rows to Slurm. P11+ draw 0–7 only and reclose against every
+S plan (`tools/sweep12p/register.py:closure,owns`). No cross-node results.
+The alternate node and its authorization are Slurm's receipts, not pool
+admissions. For sign12: R74 warns SG2 is GA3-only; do not treat mixed SG
+as a matched population. Keep both paired P1 and always-slower comparators.
+
+`tools/sweep12p/replication.py:published_at,pin_cut` now use the shared
+origin push event, not committer time. Test cut 08:00:49 selected the
+08:00:31 seal `72559451a4a`, not the reveal pushed at 08:00:58. At 15:00:
+masked `python3 -B -m sweep12p.replication --pin`, publish `d19-cut.json`,
+then `--cut` once with numeric batch ordering. No early cumulative score.

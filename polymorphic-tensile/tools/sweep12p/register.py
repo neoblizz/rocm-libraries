@@ -18,7 +18,7 @@ CONTRACT = dict(scope='P1 protected batch-one GSU edits; pool only; SHA256(logic
 LIMIT, CAP = 2050, 160
 PEER = 'origin/pt/codex-sweep12s'
 RELEASE = 'ce9e73739f5'
-DIGITS = '0123456789abcdef'
+DIGITS = '01234567'
 
 
 def contract(group):
@@ -30,6 +30,8 @@ def contract(group):
                      D19='X1 scalar fp8 GA3 1->2 only, S F0 >=262144 cycles; descriptive at n>=10; R50 at 15:00 PST')
     if int(group[1:]) >= 7:
         terms['scope'] = 'P1 protected batch-one GSU edits; pool only; 0..f per S3/S4/S6, S01 remains excluded'
+    if int(group[1:]) >= 11:
+        terms['scope'] = 'P1 protected batch-one GSU edits; pool only; 0..7 after S02 handback'
     return terms
 
 
@@ -73,10 +75,11 @@ def check(groups, write):
     plans = {group: verified(pool.path(group, 'plan.json'), proof['tips'][pool.branch(group)]) for group in groups}
     rows = [row for raw in plans.values() for row in parse(raw)['rows']]
     files = parse(verified(ROOT / 'graph/eval10/l-census.json', history.BASE))['files']
-    require(all(row['logic_file'] in files and owns(row) for row in rows),
+    require(all(row['logic_file'] in files and (int(group[1:]) < 11 or owns(row))
+                for group, raw in plans.items() for row in parse(raw)['rows']),
             'partition drift')
     proof.update(joint=history.check(rows, blocked, entries), n=len(rows),
-                 path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..f per S6',
+                 path_bytes='UTF-8 census file key unchanged; sha256 first nibble 0..7 from P11',
                  ratified={group: sha(raw) for group, raw in plans.items()})
     if write:
         save(pool.path(groups[0], 'd18.json'), compact(proof), True)
@@ -89,7 +92,7 @@ def cell(row):
 
 def owns(row):
     digit = sha(row['logic_file'].encode())[0]
-    return digit in DIGITS or (digit == 'c' and row.get('wire') == 'x4e')
+    return digit in DIGITS
 
 
 def remaining(blocked, entries, aliases, chosen):
