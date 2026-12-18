@@ -130,7 +130,7 @@ int main(int argc, char** argv) {
                 && device.multiProcessorCount == 304, "unexpected device");
     check(hipRuntimeGetVersion(&runtime));
     check(hipDriverGetVersion(&driver));
-    Chain chain{1u << std::atoi(argv[2]), nullptr, nullptr};
+    Chain chain{1u << (std::strcmp(argv[2], "24") == 0 ? 24 : 22), nullptr, nullptr};
     check(hipMalloc(&chain.output, chain.elements * sizeof(float)));
     check(hipMalloc(&chain.partial, 2 * chain.elements * sizeof(float)));
     std::printf("DEVICE gfx942 304 %d %d %d\n", runtime, driver, device.clockRate);

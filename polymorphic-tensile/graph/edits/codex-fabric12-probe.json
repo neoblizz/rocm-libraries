@@ -34,7 +34,7 @@
     "global_store_dwordx4"
   ],
   "assembly_sha256": "2dabee2705433c5ece81cf290ee9fca495db43bba9df56b9ffae7b3a4709f843",
-  "binary_sha256": "0a1f430250c2c5080594518dff0ff631832ac7357e3870e77357643ea37d651c",
+  "binary_sha256": "80e19ee0abd09ba588f191184cb74ab8b4811049cccc11d6fab6371779cb3e5b",
   "compiler": [
     "/opt/rocm/bin/hipcc",
     "-O3",
@@ -101,7 +101,7 @@
     "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
     "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
     "tools/fabric12/calibrate.py": "d42f8fe8bf032e961378cc7d79a4d8f9e7ad3512378395cefc2c0a547fa08685",
-    "tools/fabric12/chain.cpp": "b76535aaccaf6564c9014cec61fcd4838f20d9b413fbaaea51e12f6504fa9b4d",
+    "tools/fabric12/chain.cpp": "51c092b3a102833ac5435eba62c52843d2cbdeec33bac29f4a16a9b46cbc57f8",
     "tools/fabric12/control.py": "736bd984f4b45dafa6e38c46ed7473ca11b4366b15438f510ac22afc887ba14d",
     "tools/fabric12/edge.py": "997cb878b20c24f691b08759a741a03896d408c5a0f1d1ab0907068fc8c339e2",
     "tools/fabric12/pool.sh": "46c3fb432242607827a196f080aed900276e3a2f6d0617fc9ee35cfbeb1a5726",

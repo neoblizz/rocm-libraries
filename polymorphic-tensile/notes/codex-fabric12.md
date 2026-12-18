@@ -161,3 +161,14 @@ host-key override. Run the Git-only export in the normal namespace with
 HIP hidden by environment (`tools/fabric12/pool.sh:stage`). Neither the
 compiler, replay nor smoke loses the device mask. Re-freeze with only
 the shell digest changed. Same binary, predicted values, guards and queue.
+
+**Loader refusal, before any kernel.** ACK 06:35:36 PST clock rule: wait
+at least 60 s from push, no clock corrections. `3ceb3141e12` pushed at
+06:35:22 PST and staged at 06:36:28. A locked invocation reached the gate
+but the loader rejected `__isoc23_strtol@GLIBC_2.38` before `main`
+(`orchestration/ledger/fabric12-loader-refusal.jsonl:2,4`; private gate
+stderr SHA-256 `9f99d6018654cc0df149ee3d6f2408785c399ecd4ea58cb288c032f9755df422`).
+No output, events or counters. Replace host `atoi` with an exact choice of
+the already validated strings (`tools/fabric12/chain.cpp:main`). Device
+assembly SHA-256 unchanged; `objdump -T` no longer requires that symbol.
+Re-seal the new host binary and source, unchanged priors and queue.
