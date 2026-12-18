@@ -145,8 +145,9 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
     pool (the phase-9 array probe with fp8 MFMA at the same fills, 750 W), frozen before L3's forecast and by 00:30
     at the latest, else dropped. Never fitted to L3.
   * Optional secondary **PA on L3 additions**: add11 prices L3's 1 → 2 rows with PA (frozen at its A freeze, no
-    change), within 45 minutes of L3's registration. With 1-byte operands and 4-byte partials, split traffic is
-    relatively 4x larger than on f16, so this is a sharp test of the additions mechanism.
+    change), within 45 minutes of L3's registration. For a fixed shape and g the FP32 partial bytes are the same as on
+    f16, but their ratio to operand bytes doubles (4 B/1 B vs 4 B/2 B), so this is a sharper test of the additions
+    mechanism. (Corrected per review-12 R4; S2 as first pushed said "4x".)
 * **R2 / D6, GA2c [V via eval11 E2 `c40d280a469`].** The S28 row-4 regime (GA2 1 → 2, batch 1, today's 30 files)
   has no fresh supply under L's unchanged screen; 11 GA2 bodies with nonzero cache hints are outside L's contract.
   GA2c is dropped as a panel; row 4 is reported as exhausted in its regime. Its contrast survives as a declared
