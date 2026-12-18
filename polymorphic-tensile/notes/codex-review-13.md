@@ -109,3 +109,24 @@ The inclusive 262,144-cycle cut is independently traceable to
 `tools/ga3_10/frontier.py:CYCLES_PER_US` it is 124.830476 µs. This
 is a predicted-duration stratum, not an observed-clock filter. The
 command still needs its upstream parent registration and D27 evidence.
+
+## R8 — equal SG caps are not equal observed strata
+
+**Contract audit, sent before draws.** `c0abdd81c2a:notes/claude-steer-12.md:D2,D3,D6`
+and `0276921fb1e:notes/codex-eval12.md:E2` agree on no backfill. Equal
+caps do not create a balanced test if one side runs short. Name the
+actual mixture; an fp8-only draw cannot support a non-fp8 statement.
+Lock the primary as +1 for a resolved correct gain call, −1 for a
+resolved false gain call, 0 otherwise, divided by **all removals** in
+each paired draw. Binary gain/non-gain makes a clipped addition an
+always-slower call, not a strict product-sign hit (R1).
+
+The ST/FB split by storage is coherent **if** rows are still checked for
+shared exposure components and problems across draws, including SG and
+LK additions. A new physical allocation limit is a different supply
+regime. Declare it prospectively; don't count it as replication of the
+original one. If FB uses both scalar X1 and native X3f, specify its
+primary regime or separate decisions before outcomes. No pooled claim
+that masks a failing storage stratum. D6's counter sign and independent
+physical constant require separate evidence. Input manifests can verify
+declared dependencies, not prove that a person never saw labels.
