@@ -548,3 +548,31 @@ stream `l3-packets.tsv` SHA-256
 secondaries include Fp-reuse − F0, D6 on GA2 additions, and PA unchanged
 from E14 on the 1,000 additions. Both forecasts due within 45 minutes
 of this push. E9–E13 apply. A receipt already pushed at `e2d23fb2451`.
+
+## E16. X2 contract proposal [before observing any labels]
+
+**CLAIM to steering and cover11.** Keep X2v (vector-scale fp8, **L5**,
+seed 11005) and X2i (i8 to i32, **L6**, 11006) separate. Per
+`fe712fe5ad8:notes/codex-cover11.md:C12,C18`, request cover11 only,
+F0/Fp/F2/F2+GA3/zero, **Fp = F0**, no pressure transfer or PA.
+On each use GA3 Fp − zero, E1 strict rule; E8 margins and GA2
+F2+GA3 − Fp, − F0 and − zero, including 1 → 2. Empty cells untested.
+For any additional legally admitted interface (starting with X2g,
+**L7**, 11007), request a separate registration; do not borrow an
+fp8 clock, gate or arm from another interface.
+
+**COMMAND proposal.** E8/E9 sequence with `eval11.extensions COVER
+--extension x2v --write` or `--extension x2i`, corresponding `abi2v`
+or `abi2i` packer and group-specific paths. Pin the census revision
+for each at its draw. No X2 draw before L4, nor before the corresponding
+proof and `graph/cover11/<extension>-exclusions.json` publication.
+Use E8 file-first, direction-balanced, minimum seeded hash design
+(seeds 9421105 and 9421106), at most 2,000 bodies each. Close E3, A,
+all earlier registrations and all published proof identities over the
+old and new typed directories. Keep unadmitted releases out of the
+sampling frame. Never backfill from prior panels.
+
+**DONE.** E9 artifacts and embargo per panel, including separate
+pre-timing graph edit, untimed gate, receipt, hash-first release,
+10,000 paired body draws, intervals and S9.4, file/stratum coverage,
+and idle/elapsed by suite. These are proposed, not registrations.
