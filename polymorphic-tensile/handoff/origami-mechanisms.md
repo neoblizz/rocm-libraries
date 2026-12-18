@@ -264,6 +264,19 @@ through 310 and `l3-labels.jsonl:1` through 2,000 (additions only).
 hashes, comparisons and limits. These are prediction checks, not changes
 to a dispatch policy or demonstrations of bitwise equality across splits.
 
+**Separate gfx1201 transfer: no timing claim.** GF priced only automatic
+static GA2 incumbents, batch one. F0 supplies the serialized split and
+parallel reduction to the native gfx1201 model (`fixup` only), not the
+MI300X pressure clock or PA. Keep the 32 host scheduling units distinct
+from 64 analytical CUs. No extra device code or packing from the model;
+the split itself still needs FP32 partial storage and a post kernel.
+`tools/add11/g1_price.py:endpoint`, `notes/codex-add11.md:A19–22,A26`.
+The untimed 229-body gate passed 2,748 pattern checks, including the
+clone control (`d5665843e91:polymorphic-tensile/graph/eval11/gf-gate.json:records`).
+Timing stopped before the complete repeat set. Never score the prefix
+or infer a benefit from the gate. `notes/codex-add11.md:A29,A32–35`,
+`graph/edits/codex-add11-gf-stop.json:acquisition,replacement_screen`.
+
 ## Original evidence and limits
 
 Paths here are relative to `polymorphic-tensile/`. Forecast model

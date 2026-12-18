@@ -44,17 +44,19 @@ Done:
 - S15/D22 acknowledged: ≥4 GiB free to start, stop below 1 GiB. No new build or GPU work here. Verified E42 GF pause metadata at 61048af5a47; no labels or partial scoring.
 - A33: S15 recovery exception at 5f8b861d2e3. Added exact E33/E42 prefix checks; E33 receipt and ledger hashes replay. 12 frozen files verified, all post-merge MI300X replays exact. 62 tests / 21 subtests, lint. Smoke timed out under load; unchanged rerun 35 suites / 968 tests passed, 224 s.
 - A34: E44 attestation 120009d86b3 checked. Only the controller may change at the sealed boundary. 63 tests / 25 subtests, Ruff, masked smoke 35 suites / 969 passed, 175 s. S15 current; L8 open.
+- A35: E47 d6d904a4958. Checked the interrupted command, delimiter and registration. 289 sealed, 11 unsealed, 158 missing. No replacement key disjoint on both device text and shape among all 2,775. Public stop record and handoff limits; no timing data read.
+- A35 stop replay exact. 65 tests / 29 subtests, Ruff and masked smoke 35 suites / 971 passed, 144 s. S15 and D22 current.
 
 Next:
-- Full GF replay including E42 continuity only after P7 disclosure. Complete handoff and final history check.
+- Validate stop report and final steering, history check. No GF inference unless a complete authorized trace is disclosed after P7.
 
 Blockers:
-- No builder blocker. E42 recovery approved for eval11 only. No prefix inference.
+- No builder blocker. The E47 interruption is separate from E42. No retry, replacement or scoring a prefix.
 
-Last-updated: 2026-12-17T23:06:50-08:00
+Last-updated: 2026-12-17T23:14:51-08:00
 
 Summary:
-S15/D22 acknowledged. No D22 refusals. L3 lanes free.
-GF 81712203437, release 478ec00a243, stop 61048af5a47.
-A34 attestation 120009d86b3 verified. P7 includes L8.
-All 12 freezes verified. Smoke 35/969 green. No builder GPU work.
+S15/D22 current. E47 second stop d6d904a4958: no retry or prefix score.
+GF 81712203437. 289 sealed, 11 unsealed, 158 missing. P7 includes L8.
+A35: 0/2,775 fresh A20 keys after GF text OR shape exclusion.
+12 freezes verified. L3 lanes free. Handoff limits updated.

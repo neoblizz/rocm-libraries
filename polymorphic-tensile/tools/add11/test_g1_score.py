@@ -3,7 +3,7 @@
 from math import expm1
 from unittest import TestCase
 
-from add11 import g1_receipts, g1_replay, g1_score
+from add11 import g1_receipts, g1_replay, g1_score, g1_stop
 from graph_origami.evidence import sha
 from perfwave9.panel import compact
 
@@ -54,6 +54,26 @@ class ResolutionTest(TestCase):
 
 
 class ReceiptsTest(TestCase):
+    def test_cover_excludes_either_shared_identity_not_just_exact_pairs(self):
+        panel = [dict(code='used', shape=[1, 2, 1, 4])]
+        supply = panel + [dict(code='used', shape=[1, 3, 1, 4]), dict(code='other', shape=panel[0]['shape'])]
+        self.assertEqual(g1_stop.coverage(panel, supply),
+                         dict(registered=1, candidates=3, code_only=1, shape_only=1, both=1, neither=0))
+        supply.append(dict(code='other', shape=[1, 3, 1, 4]))
+        self.assertEqual(g1_stop.coverage(panel, supply)['neither'], 1)
+
+    def test_stopped_repeats_cannot_be_scored_or_replaced(self):
+        jobs = dict(replicate=['a', 'b'], jobs={'b': dict(command='bound')})
+        permit = dict(start_sha256='start', failed_raw='prior')
+        stop = dict(schema='eval11/gf-stop/1', phase='repeat', case='b', sealed=2, unsealed=1, remaining=1,
+                    commit=g1_replay.RECOVERY, command_sha256=sha(b'bound'), stdout_bytes=0, stderr_bytes=0,
+                    artifacts={'start.json': 'start', 'e42-before-first-gate.raw': 'prior'}, raw_sha256=sha(b'\nSTDERR\n'))
+        self.assertEqual(g1_stop.boundary(stop, jobs, permit),
+                         dict(planned=4, sealed=2, unsealed=1, missing=1, failed_process=4, scored=0))
+        for key, change in [('phase', 'first'), ('remaining', 0), ('unsealed', 0), ('stdout_bytes', 1)]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                g1_stop.boundary(dict(stop, **{key: change}), jobs, permit)
+
     def test_unlogged_or_reordered_replicas(self):
         jobs = dict(replicate=['a'], jobs=dict(a=dict(command='bound')))
         start = dict(commit='pin', freeze='seal', jobs_sha256=sha(compact(jobs)), mode='measure')

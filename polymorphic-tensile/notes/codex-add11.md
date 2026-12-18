@@ -1389,3 +1389,44 @@ passed in 175 s. L8 is part of the P7 check.
 ```sh
 masked python3 -B -c 'from add11.g1_replay import authorization; from graph_origami.evidence import sha; from perfwave9.panel import compact; print(sha(compact(authorization())))'
 ```
+
+## A35. E47 second GF stop [public metadata only; no score]
+
+**Do not use the first pass alone.** The registered A22/E27 question
+needs both passes, including the independent repeat information in
+each case's noise floor. `d6d904a4958:notes/codex-eval11.md:E47` reports
+the second interruption at 23:04:28 PST, December 17. The first 229
+and 60 repeats are sealed across 25 chunks. Another **11 completed
+timed repeats are unsealed**. They cannot be silently promoted or
+timed again. The repeat at position 301 of 458 has no receipt; **158**
+are missing including that process. This is neither a performance
+result nor the E42 storage exception. No labels, prefix analysis,
+replacement or retry here.
+
+**Verified.** `tools/add11/g1_stop.py:boundary,run` matches the case
+and command against the immutable GF order, the original start and
+earlier failure digests against E44, and the empty-stream digest against
+`120009d86b3:tools/eval11/local_run.py:dispatch`'s delimiter alone.
+`d6d904a4958:graph/eval11/gf-stop.json` SHA-256 `cfeee5ba4c59…`.
+The empty streams do not identify the cause or an exit code. These
+are public checks; only the evaluator can check its private transcripts.
+The acquisition status is separate from A26's untouched forecast:
+`graph/edits/codex-add11-gf-stop.json:acquisition` has zero scored
+observations and `measured_delta` stays null. A1 masked replay:
+
+```sh
+masked python3 -B -m add11.g1_stop
+```
+
+**No independent redraw in the A20 frame.** Count intersections with
+the entire GF registration, not with the completed processes. Using
+only the unpadded device text digest and exact `[M,N,batch,K]` as
+exclusions, **2,006** of the 2,775 candidates overlap on code alone,
+**157** on shape alone, **612** on both and **zero** on neither.
+Those are candidate keys, not distinct bodies. The other four exclusions
+can only further restrict supply. This is a direct cover check, not a
+second draw or a proof about other frames. See
+`tools/add11/g1_stop.py:coverage`, `f7406fbec81:graph/add11/g1-supply.jsonl:1–2775`
+and `2c607a49e9f:graph/eval11/gf-plan.json:rows`. Changing the random
+seed or treating a new machine as fresh kernels cannot repair this.
+Stored-1, GA3 and other architectures are not substitutes for this trial.
