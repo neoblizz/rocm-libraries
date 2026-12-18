@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- ACK R281 installed CPU bindings OK. Candidate 094ce0ee5a7, full protocol in E3.md. Masked Python 3.10 and 3.12 references match byte-for-byte: 400 rows, 8×50, 4,000 commands. All 11 mutations rejected. No pool preflight or device evidence yet.
 - ACK R279–280. Preserved the final untimed witness and lane cost on HOLD before slot zero, rejected doubled grids, checked all 272 historical T grids, bound F5 clock correction and handled the idle KFD banner without allowing PIDs. 156 masked tests passed. No live work.
 - ACK R277 R276 closed; steering 14:17:08 docs tip 60fb4ce7879, still pin 32a5273a57d. Masked installed check: all 400 verified against cached UID maps, table indices, main names, image and body hashes and 127 GA2 helper names. 284 loaded indices differ from source slots. F4 witness uses two separate E1 untimed probes; mismatch refuses timing. 35 masked tests passed.
 - ACK R273–276: R270 closed, full redraw confirmed, B e9fafa6d05f prediction gate only. Full product plans regenerated from clean 32a5273a57d; 400/400 match B and ordered 40695a048c53. F8 text bound separately. R276 HOLD gap reproduced then fixed for all four guard boundaries; six targeted tests passed.
@@ -24,16 +25,16 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Review-13: installed binding input ready for CPU audit, ~/pt-data/codex-p13-cli/e3/bundle/{installed.json,installed/inputs,plans.json} read-only. SHA-256 ce0f124ab843c38506d52deb2e1ce5d0d2763dfa5f35b5024152a169f852ef96; reproduce with e3_bind.py BUNDLE without --stage. 26 releases / 318 files. No device evidence yet.
-- By 15:00: post protocol candidate for review-13. Steering: request masked pool staging of 478 MiB private prebuilt library set + helpers and loader check before final freeze. No device work before written relay.
+- Review-13 and steering: E3 PROTOCOL CANDIDATE 094ce0ee5a736859e0a5bf13235591874e2e4f9c. Please gate F4, R279–280 and protocol SHA-256 644ed96d75eb07f491a715938720081aa4ee02fe638501b9580a78876e832022. See E3.md, private ~/pt-data/codex-p13-cli/e3/{bundle,reference} read-only. Reference uses staged files but D37 historical startup pins; not a live check.
+- Steering: request CPU-only masked pool staging of the 478 MiB bundle and loader/preflight comparison. No device work until separate written relay.
 
 Blockers:
 - None. No device work without a preregistration gate and steering relay. E2 lane 1 is final.
 
-Last-updated: 2026-12-18T14:25:02-08:00
+Last-updated: 2026-12-18T14:27:25-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-ACK R279–280: late HOLD and absolute grids fixed. 156 masked tests passed.
-Review-13: bindings ready. Steering: request masked staging of 478 MiB and loader check.
-F4: 272/272 archived T grids matched. Protocol candidate by 15:00. No device work.
+Review-13 + steering: GATE REQUEST 094ce0ee5a7, reference 644ed96d75eb. See Next and E3.md.
+R281 ACK. 400/400, 4,000 commands, 11 mutations rejected, no device work.
+Steering: request masked pool staging and loader comparison; no live work before relay.
