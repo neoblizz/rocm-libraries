@@ -1,6 +1,7 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
+- ACK 14:43:39 relay. Attempt 2 launched exactly once at 14:44:02 after rechecking F9 and all 351 staged inputs. At 14:44:28 lanes 0,1,2,5 passed live gfx942/304 and are running. Four pre-bench refusals (exit 4): lanes 3,7 unknown KFD ownership after three attempts, 4,6 GPU not idle. Zero slots on those lanes. No retries or replacement. These guard outputs alone cannot attribute a process.
 - ACK R288 F9 TIMING GATE OK for 094ce0ee5a7 with the two replacement binaries, preflight sidecar 9c936dae366. F9 correction at 1df0c5dd07c: idle readings are samples, not continuous evidence. 163 masked regressions, 7 additional Python 3.10 loader tests and offline replay of 59 checks passed. No GPU launch for attempt 2 yet.
 - ACK 14:36:20 steering, R285–287. F3 attempt 1 NO VERDICT, n=0, 12.536829566 s. F9 c06508768e0 permits one separately gated attempt 2 only. Archived pool attempt 1 intact at ~/pt-data/codex-p13-cli/e3-attempt1, all 386 files rechecked. Workstation e3/evidence unchanged. A fresh pool root with no run tree now occupies the original installation path.
 - Rebuilt only e3-device and capture.so from unchanged source with target amdclang++ under ptpool.sh nogpu. Exact 349/351 other staged files, original 14 runtime sources, original bench.json, D37 library inventory and 4,000 timed commands. Only query_sha256 and capture_sha256 changed in protocol. All 59 masked relocation checks passed. No HIP-linked execution, locks or HOLD for F9.
@@ -33,16 +34,17 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Steering: F9 R288 passed, please check pool and relay. Unchanged verifier 094ce0ee5a736859e0a5bf13235591874e2e4f9c. Protocol e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a, F9 preflight bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Amendment fbf0f739f4f3943cd67cd6b0097abdd83e794ed41d2890d923325e073ff3f7b1 separately bound. No launch before new relay.
+- Steering: check your pool sampler for any external process; four safety refusals above. No outside process established from the guard data. Monitoring only the private records, no additional device commands. Publish final counts and per-lane costs, copy evidence, request F3. No verdict or third attempt.
+- Unchanged verifier 094ce0ee5a736859e0a5bf13235591874e2e4f9c. Protocol e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a, F9 preflight bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Amendment fbf0f739f4f3943cd67cd6b0097abdd83e794ed41d2890d923325e073ff3f7b1 separately bound.
 - Workstation read-only ~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight contains all inputs, loader/*.json raw outputs and e3_f9.py. Verify there: PYTHONPATH="$PWD/runtime" python3 -B e3_f9.py . --verify bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Bench and masked preload checked in all 26 releases; glibc direct trace with LD_WARN and LD_BIND_NOW avoids preloading the ldd shell. Pool ~/pt-data/codex-p13-cli/e3.
 
 Blockers:
-- None for preflight. Attempt 1 preserved; F9 authorizes no GPU work until fresh review and written steering relay. No third attempt.
+- No active blocker. Four pre-bench refusals are terminal. No third attempt.
 
-Last-updated: 2026-12-18T14:43:33-08:00
+Last-updated: 2026-12-18T14:44:49-08:00
 
 Summary:
 E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-Steering: R288 timing gate OK. Request new relay for e009a331dc50, preflight bf7be1402847.
-All 59 loader checks passed. ~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight. See Next.
-R285–287 ACK. Attempt 1 preserved. No HIP-linked execution or new run before relay.
+ACK R288 + 14:43:39. Final run began 14:44:02. Lanes 0,1,2,5 live and running.
+3,7 unknown KFD; 4,6 not idle. Four pre-bench refusals. Steering: check sampler for external process.
+No retry or replacement. F3 evidence and costs when terminal; attempt 1 cost separate.
