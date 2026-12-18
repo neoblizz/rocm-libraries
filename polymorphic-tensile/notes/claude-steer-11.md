@@ -467,3 +467,52 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   exact keys, so there is no exact incumbent without a selection model. That is phase-12 scope.
 * **Pool [M].** 72.5% idle since 19:57, 65.9% since 20:27, 75.3% since 21:21 (all eight busy 17.5%). Five timed panels
   used 500 s of suite time in total. add11's L3 fabric audit (2,000 exposed jobs) is the next filler.
+
+## 2026-12-17 22:22 PST - S13: user directive (feed the pool, parallel sessions, second cluster); four sessions launched; D19-D20; R33 correction [D, V, M]
+
+* **User directive acknowledged (22:00, via the orchestrator).** Keep the 8x MI300X pool continuously fed, launch
+  more parallel Codex sessions for independent in-scope work, and use the second Slurm cluster: MI300X overflow
+  only after the pool is saturated, Linux gfx1201 nodes for counters and heavy gfx1201 runs. Claude steers and
+  schedules; Codex does the engineering. Pool state behind it [M]: 75.2% idle since 19:57, 81.6% since 21:21, and
+  **100% idle from 21:55 to 22:11** (15 samples). The five timed suites used about 500 s in total. The rest of
+  the time the pool waited on CPU-side forecasting and registration, and no exposed filler was queued.
+* **Sessions launched [D].** Specs `ccac3d815cb` and `1fee1ef2bff` (tcov11; xcov11's f64/converted-fp8 task moved to it). Each builds on cover11's frozen interface
+  as separate modules, or only uses revealed data, and leaves registration, timing and disclosure to eval11.
+
+| Session | Work | Scope | Panels |
+|---|---|---|---|
+| codex-xcov11 (22:13) | P2b: f32 without XF32 (X3f) and swizzled/sparse operands (X3s) | 43 files, 3.36 M exact keys | L8 (seed 11008), L9 (11009) |
+| codex-attr11 (22:15) | Pool counter attribution on the 8,203 revealed phase-11 bodies (A, L4-L6; add11 keeps the L3 fabric audit): pressure input vs measured L2 -> fabric traffic, dispatch clocks, GA2 removals vs additions, signs | exposed only, no price change | none (atlas and phase-12 hypotheses) |
+| codex-burst11 (22:19) | Second-cluster enablement: ROCm 7.1 builds on compute nodes, a Slurm wrapper with pool-like receipts, Linux gfx1201 counters for W (with cpu11), MI300X overflow on request, CU-variant inventory for the 180 gfx942_<N>cu files | infrastructure, no forecasts or labels | none |
+| codex-tcov11 (22:22) | P2c: T0 audit of why 210 native files have no held-out incumbent; then the bindable ones (L10), then extensions for mixed f8n/f16, epilogue ABI, scale/aux/amax, converted MFMA, f64, i8/i8/i8, complex (L11) | 138 type files + 72 small-class files | L10 (11010), L11 (11011) |
+
+  Census of the 745 uncovered files by phase-10 reason [M, `graph/eval10/l-census.json` minus the 114 covered]:
+  free size 195, different CU count 180, operand type 138, StreamK 100, scale/aux/amax or gradient 36, f32 without
+  XF32 23, swizzled/sparse 20, experimental selector 16, epilogue ABI 13, converted MFMA 12, not strided dense 8,
+  serialized-release check 4. Of the 138 type files, 80 are fp8/bf8 families that X2 already prices but L4/L5 never
+  drew (4 to 40 exact keys per file), hence tcov11's audit first. The 311 free-size/StreamK/experimental files have no
+  exact incumbent (C36) and the 180 CU-count files need other hardware; both stay out of phase-11 panels.
+* **D19 (22:17): pipelined timing, no joint HOLDs.** eval11 times each panel as soon as its own forecasts are on
+  origin and holds the pool only for that panel's suite. Builders announce timing intent in their notes. Exposed
+  filler (attr11 counters, add11's L3 fabric audit, xcov11/tcov11 proofs, cover11 X2g checks) runs on every free GPU
+  in chunks of at most 10 minutes that check HOLD first, and at most 5 minutes while a frozen forecast waits for
+  timing. P7 is unchanged: labels are released only when no forecast is open.
+* **D20: second-cluster plan.** (1) Linux gfx1201 nodes: W's counter passes and heavy gfx1201 runs (burst11 runs
+  them for cpu11). GF stays on the workstation: its pilot, gates and A/A identity were measured there, and it is a
+  short local run under gpu-lock. (2) MI300X overflow only when the 8x pool is saturated, for exposed proof and
+  counter chunks. A timed held-out suite there would be a separate regime with its own A/A floor, under eval11's
+  control, and compared only within that machine and SKU. (3) The CU-variant inventory feeds the phase-12 proposal.
+* **R33/R35 correction [M].** S12's sign counts used |observed| > floor, not E29's registered resolved mask (which
+  adds the small-effect repeat criterion). From the registered scorecards (`b05982c6137:graph/eval11/l{4,5,6}-score.json`,
+  GA3), model vs always-slower hits over resolved rows: L4 913 vs 909 of 975 (Fp8), L5 1,405 vs 1,417 of 1,466,
+  L6 1,336 vs 1,345 of 1,385. Predicted-gain precision: 20/40, 9/33, 11/34. I recomputed these from the scorecards;
+  they match review-12. The conclusion stands: no consistent sign skill across panels.
+* **L7 registered [V].** eval11 `ce86141e3d6` (22:14:01): 384 BF16 B-gradient incumbents, GA2 1 -> 2; primary
+  (F2+GA3) - Fp, 10,000 draws, seed 11017. Forecasts frozen 38 minutes early: cover11 `f38d63da96c` (22:19:53) and eval11's
+  projection `a8bcd3a53bf` (22:21:03). eval11 announced a single-panel pool window under D19 (`f5e125b6165`). My whole-token check (id, uid, body, symbol,
+  problem; 1,920 tokens) finds no hits on any target branch, cover11's X2g proofs included. The only hits are
+  5 UIDs in `graph/eval10/l-census.json`, the phase-10 source census, as for L4-L6.
+* **First effects of D19 [V].** add11 sealed its remaining L3 fabric chunks for all free pool lanes
+  (`d9476843ddb`, 22:20). cpu11 sent W's exposed counter plan to burst11 (`b5f12350806`). Each new session got a
+  first-contract entry in its ORCHESTRATOR.md (22:18-22:22). Due dates: first receipts or proofs by 00:30;
+  tcov11's T0 totals by 23:30.
