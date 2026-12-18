@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review12_e1.py [prefix_pairs|freeze|failures|pilot] (read-only; defaults to all 272)."""
+"""Usage: python3 -B tools/review12_e1.py [prefix_pairs|freeze|failures|pilot|timed N] (read-only)."""
 
 from collections import Counter
 from datetime import datetime, timedelta
 import json
+from math import isclose, isfinite
 from pathlib import Path
 import re
 import struct
@@ -231,6 +232,83 @@ def pilot():
     return expected, pushed
 
 
+def client_time(raw, flags, uid):
+    def value(flag):
+        return flags[flags.index(flag) + 1]
+
+    text = raw.decode()
+    for field, expected in [('index', value('--solution_index')), ('UID', uid)]:
+        require(re.findall(rf'^\s*--Solution {field}:\s*(\S+)\s*$', text, re.M) == [expected], field)
+    header, values = [line.strip() for line in text.splitlines() if line.count(',') >= 8]
+    require(header.startswith('[0]:') and text.count('Is supported 1 / Total solutions: 1') == 1,
+            'bench result count')
+    fields = header[4:].split(',')
+    reported = dict(zip(fields, values.split(','), strict=True))
+    require(len(fields) == len(reported), 'duplicate column')
+    expected = {key: value('--' + key) for key in ('transA', 'transB', 'batch_count', 'alpha', 'beta',
+                'a_type', 'b_type', 'c_type', 'd_type', 'compute_type', 'bias_type')}
+    rows, cols, depth = (int(value(flag)) for flag in ('-m', '-n', '-k'))
+    expected.update(m=rows, n=cols, k=depth, lda=rows if expected['transA'] == 'N' else depth,
+                    ldb=depth if expected['transB'] == 'N' else cols, ldc=rows, ldd=rows,
+                    stride_a=rows * depth, stride_b=cols * depth, stride_c=rows * cols, stride_d=rows * cols,
+                    rotating_buffer=0, flush=0, use_gpu_timer=1, bias_vector=1, activation_type='none',
+                    grouped_gemm=0, amaxD=0, swizzle_a=0, swizzle_b=0)
+    for key in ('scaleA', 'scaleB', 'scaleC', 'scaleD'):
+        expected[key] = value('--' + key) if '--' + key in flags else '0'
+    for key, wanted in expected.items():
+        require(reported[key] == str(wanted), 'bench field ' + key)
+    elapsed, rate, bandwidth = (float(reported[key]) for key in ('us', 'hipblaslt-Gflops', 'hipblaslt-GB/s'))
+    require(all(isfinite(number) and number > 0 for number in (elapsed, rate, bandwidth)) and
+            isclose(elapsed * rate * 1000, 2 * rows * cols * depth, rel_tol=.01), 'bench units')
+    return elapsed
+
+
+def timed(count):
+    seal, pushed = pilot()
+    folder = ROOT / 'e1b-timed'
+    lines = (folder / 'time.jsonl').read_bytes().splitlines(keepends=True)
+    require(0 < count <= len(lines) <= 272 and count % 8 == 0, 'need complete E1b windows')
+    sample = json.loads(blob(SECOND, STEM + 'sample.json'))['sample']
+    local = [datetime.fromisoformat(line) for line in (ROOT / 'e1btime.log').read_text().splitlines()
+             if re.fullmatch(r'2026-12-18T\d\d:\d\d:\d\d-08:00', line)]
+    last = pushed + timedelta(seconds=60)
+    require(count // 8 <= len(local) <= 34 and local == sorted(local) and local[0] >= last, 'local D13')
+    logs, pairs = set(), []
+    for index, line in enumerate(lines[:count]):
+        if index % 8 == 0:
+            low, high = window(folder, index)
+            require(high - low <= timedelta(minutes=5), 'long window')
+        record, row = json.loads(line), seal['rows'][index]
+        require(record['case'] == row['case'] == sample[index]['case'] and record['index'] == index and
+                record['admitted'] and 0 < len(record['slots']) <= 10, 'E1b order')
+        start = datetime.fromisoformat(record['start'])
+        require(start >= max(low, last), 'early or overlapping dispatch')
+        last = start
+        times = []
+        for slot, call in enumerate(record['slots']):
+            arm = 'ST'[slot % 2]
+            path = folder / f'{index:03}-{slot}-{arm}.log'
+            logs.add(path)
+            raw = path.read_bytes()
+            begin, end = map(datetime.fromisoformat, (call['start'], call['end']))
+            require(last <= begin <= end and call['arm'] == arm and sha(raw) == call['sha256'], 'slot drift')
+            last = end
+            if call['code']:
+                require(slot + 1 == len(record['slots']), 'retry after failure')
+                break
+            times.append(client_time(raw, row['flags'][arm], sample[index]['uid']))
+        stop = datetime.fromisoformat(record['end'])
+        require(last <= stop < high + timedelta(seconds=1), 'slot outside window')
+        last = stop
+        pairs.append(times if len(times) == 10 else None)
+    require({path for path in folder.glob('*.log') if int(path.name.split('-')[0]) < count} == logs,
+            'extra E1b slot')
+    first = datetime.fromisoformat(json.loads(lines[0])['start'])
+    print('E1b prefix', count, sha(b''.join(lines[:count])), 'slots', len(logs), 'incomplete', pairs.count(None),
+          'first dispatch margins local / pool', (local[0] - pushed).total_seconds(), (first - pushed).total_seconds())
+    return pairs
+
+
 if __name__ == '__main__':
     if sys.argv[1:] == ['freeze']:
         freeze()
@@ -238,5 +316,7 @@ if __name__ == '__main__':
         failures()
     elif sys.argv[1:] == ['pilot']:
         pilot()
+    elif sys.argv[1:2] == ['timed']:
+        timed(int(sys.argv[2]))
     else:
         audit(int(sys.argv[1]) if len(sys.argv) > 1 else 272)

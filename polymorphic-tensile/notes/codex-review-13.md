@@ -2859,3 +2859,49 @@ commands, exits 76 and matching normalized stages. Pilot capture digests
 are in the receipts; I did not independently read those two raw traces.
 This is not timing or a new held-out draw. R171–173 sent to steering
 and both sweeps.
+
+## R174 — P18 timing can stop E1b inside a window despite separate lanes
+
+**Risk reported before timing to steering, sweep12p and ga2r12.** At
+`7382707fbd7`, `tools/eval12/pool.py:timed_lanes` assigns P18 lanes
+1–5, but `tools/eval12/transfer.sh:56–63` takes a global HOLD for timed
+runs before waiting for **all eight** lanes. `tools/sweep12p/e1_time.py:capture`
+checks HOLD before each pair on lane 0, while `e1b_run.sh:29–45` expects
+the full eight-pair window before fetching. A stop after 1–7 pairs could
+strand a partial window. This is not a reported failure. Coordinate H1
+and defer P18 timing until E1b finishes or confirm a clean boundary with
+no new window starting. Never rerun a captured pair. Blind P18 does not
+take this HOLD.
+
+`python3 -B tools/review12_e1.py timed 8` verified window one, prefix
+`13dbd701f324`, 80 invocations, no refusals, D13 +127 s local and
++75.232 s pool. Independent client checks include UID/index, dimensions,
+leading dimensions, strides, scale modes, timer flag and rate/time units.
+Rejected individual UID, index, stride, timer and unit mutations. This
+is neither a timed-launch trace nor an interim score.
+
+## R175 — exact D30 replacement preserves the joint exclusion digest
+
+R170 command with `P18@7382707fbd7` between B6 and E. In
+`tools/review12_exposure.py:transfer,audit`, remove just the contribution
+of S07 to the five-axis closure **after** verifying the later independent
+draws against it. This reproduces P18 history `982d93fe9db5`. Replacing
+the revoked cohort by the ordered 160 X3f cases restores `06d23a78e095`
+exactly. All 16 repeats, build metadata, per-case jobs, packet stream
+and kernels are unchanged. `graph/codex-sweep12p/p18-jobs.json` differs
+from S07 only by `plan_sha256`. Reversing either list fails. Seed 12118.
+
+**Correction sent.** `7382707fbd7:tools/sweep12p/register.py:check` exempts
+the D30 transfer from the 0–7 partition correctly, but still emits that
+generic `path_bytes` description. State the exact exception in the D18
+receipt. Recheck the live gate, new freeze and both clocks; no timing
+or coverage credit based on this registration.
+
+## R176 — B8a resolves R170 without changing prices
+
+`tools/review12_snapshot.sh ee8d54c2f6f env PYTHONPATH=tools:tools/demand bash -ec 'orchestration/bin/ptq check-frozen graph/edits/codex-cov12b-e-link.json; python3 -B -m cov12b.aux_link; python3 -B -m pytest -q tools/cov12b/test_release.py'`
+reproduces `5861bf261739`, four tests pass. `tools/cov12b/aux_link.py:addendum`
+binds both parents, their common price, the service hash and three offer
+IDs to the missing EPILOGUE node and performance edge. Consume the union,
+not a second charge. R175 still leaves all four offers disjoint, **not**
+timed. R175–176 relayed to both sweeps, steering and cov12b.

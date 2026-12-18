@@ -404,6 +404,34 @@ def slurm_draw(frame, ledger, links, covered, source):
     print(group, wire.upper(), 'exact draw', prior['eligible'], '->', len(selected), 'files', len(counts))
 
 
+def transfer(pin, frame, jobs):
+    prior = frame['history']
+    peer = prior['tips']['origin/pt/codex-sweep12s']
+    source = 'graph/codex-sweep12s/s07-'
+    raw = blob('636c5b23592', source + 'revocation.json')
+    record = json.loads(raw)
+    require(blob(peer, source + 'revocation.json') == raw and prior['D30'] == dict(
+        record, pin=subprocess.check_output(['git', 'rev-parse', '636c5b23592'], text=True).strip(),
+        revocation_sha256=sha(raw)), 'D30 revocation')
+    for name in ('plan.json', 'jobs.json', 'kernels.json', 'packets.tsv'):
+        data = blob(peer, source + name)
+        require(data == blob('cf1ed359e10', source + name) and sha(data) == record[name.split('.')[0] + '_sha256'],
+                'D30 source drift')
+    original = json.loads(blob(peer, source + 'plan.json'))
+    for key in ('rows', 'replicate', 'packets_sha256', 'kernels_sha256', 'abi', 'releases', 'forecast', 'edit'):
+        require(frame[key] == original[key], 'D30 changed ' + key)
+    target = 'graph/codex-sweep12p/p18-'
+    screen = json.loads(blob(pin, target + 'screen.json'))
+    manifest = json.loads(blob(peer, source + 'jobs.json'))
+    require(manifest['plan_sha256'] == record['plan_sha256'] and
+            json.loads(blob(pin, target + 'jobs.json')) == dict(manifest, plan_sha256=sha(blob(pin, target + 'plan.json'))),
+            'D30 job manifest changed beyond plan binding')
+    require(frame['cohort'] == 'P18' and len(frame['rows']) == 160 and len(frame['replicate']) == 16 and
+            jobs == manifest['jobs'] and screen['history'] == prior and
+            screen['joint'] == dict(components=160, hits=dict.fromkeys(FIELDS, 0)) and
+            prior['ordered_ids'] == sha(compact([row['id'] for row in frame['rows']])), 'D30 population')
+
+
 def partition(frame, jobs):
     group, prior = frame['cohort'], frame['history']
     if group.startswith('P') and int(group[1:]) >= 5:
@@ -417,8 +445,9 @@ def partition(frame, jobs):
             subprocess.run(['git', 'merge-base', '--is-ancestor', '2bf65682cc2', prior['tips']['origin/pt/codex-sweep12p']],
                            check=True)
             subprocess.run(['git', 'merge-base', '--is-ancestor', '8e6b04b3422', peer], check=True)
+    owner = 'S07' if group == 'P18' else group
     for row in frame['rows']:
-        require(sha(row['logic_file'].encode())[0] in digits(group), 'outside documented partition: ' + row['id'])
+        require(sha(row['logic_file'].encode())[0] in digits(owner), 'outside documented partition: ' + row['id'])
     if group not in ('P05', 'P07'):
         return
     pin = prior['binding']
@@ -518,7 +547,9 @@ def audit(revision, *panels):
                   'bodies', len({row['body'] for row in group}))
 
     remaining()
+    revoked = None
     for panel in panels:
+        replaced = None
         if panel == '--reserved':
             require(panels in (('--reserved',), ('--reserved', '--sg2')) or
                     (panels[:2] == ('--reserved', '--sg2') and all('@' in name for name in panels[2:])),
@@ -631,7 +662,16 @@ def audit(revision, *panels):
             jobs = json.loads(blob(pin, stem + 'jobs.json'))['jobs']
             require(jobs.keys() == {row['id'] for row in rows}, 'jobs')
             partition(current, jobs)
-            if group == 'P16':
+            if group == 'P18':
+                transfer(pin, current, jobs)
+                require(revoked is not None, 'missing S07 or second transfer')
+                replaced = expand()
+                for field in FIELDS:
+                    ledger[field].difference_update(revoked[field])
+                revoked = None
+                require(expand() == current['history']['after'], 'D30 pre-draw closure')
+                print('D30 without S07', current['history']['after'])
+            elif group == 'P16':
                 prior = current['history']
                 builder = prior['B1']
                 require(expand() == prior['after'] and builder.startswith('9d039a876eb'), 'B3 prior')
@@ -687,8 +727,14 @@ def audit(revision, *panels):
         if panel.startswith('AB@'):
             print(panel, 'exclude', rows[0]['id'], 'unregistered', rows[1]['id'])
             rows = rows[:1]
+        if panel.startswith('S07@'):
+            before = {field: values.copy() for field, values in ledger.items()}
         expose(rows)
         digest = expand()
+        if panel.startswith('S07@'):
+            revoked = {field: values - before[field] for field, values in ledger.items()}
+        if replaced is not None:
+            require(digest == replaced, 'D30 changed the joint exclusion set')
         if panel.startswith('EQ@'):
             require(digest == receipt['including_controls'], 'after controls')
         print(panel, len(rows), 'files', len({row['logic_file'] for row in rows}), 'post', digest,
