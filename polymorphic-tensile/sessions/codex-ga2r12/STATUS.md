@@ -8,13 +8,15 @@ Done:
 - H1a preregistered 21 independent synthetic shapes, SHA-256 fa10b6bb7a13…. 25 unit tests and smoke (1,709) green.
 - ACK S38 priority. H1a 47dd051f3e7 pushed 09:21:41 and staged 09:21:55 PST, no acquisition.
 - Exposed limits published: T dominates on gains. Even independent convex bill mixtures could win at most 5/94 pool. 28 tests pass.
+- ACK R144 and R149: H1 push witnessed; measured T vs B S sensitivity 92/193 pool, not a rule.
+- ACK 09:32 queue directive: 10% budget, structural=area. ACK R151–152. H2a test contract, H0 masked replay, 37 tests pass.
 Next:
-- H2: prepare phase-13 joint scoring. H1: check priority at 10:15, run one locked synthetic chunk.
+- Verify prospective pricing interface. H1: check priority at 10:15, one locked synthetic chunk, retain individual dispatches.
 Blockers:
 - No fresh removal test in phase 12. A literal reflection of the selector is a no-op: helper coverage, not direction, gates F2.
-Last-updated: 2026-12-18T09:27:54-08:00
+Last-updated: 2026-12-18T09:35:21-08:00
 Summary:
 H0 exposed: Fp8 pool X1 error .241→.077, but 3/94 gains; Slurm 2/45.
 All gains D8. Even perfect S-only repair cannot flip 92/94 pool; convex ceiling 5/94.
-Top half by P1/B/C gets 94/91/90 of 94 pool gains. Not a zero-shot gate.
-H1a staged. S38: SG2 first. H2 by 13:30. No fresh test.
+10% sweep counts only: random 13.85, queue=area 43, P1 57, B=C 50. No gate.
+H1a staged, S38 slot ~10:15. H2a preregistration prepared. No fresh test.

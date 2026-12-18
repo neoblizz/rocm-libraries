@@ -234,6 +234,39 @@ by S34–37's product question, not a fourth timing model or a cutoff.
 `graph/codex-ga2r12/limits.json:sites` from the pinned H0 rows via
 `tools/ga2r12/bounds.py:arm_limit,envelope,screen`.
 
+**R149 [exposed, rechecked].** The measured-T inequality above is
+sensitivity, not precision. Across **all** rows where `T_median < S_hat`,
+the canonical W/L/U with P1's S are 92/28/20 pool, 40/8/4 Slurm,
+87/51/18 SG. With B's S: **92/80/21** (.477 all-call), **41/32/5**
+(.526), **89/149/19** (.346). Even giving B the measured T would miss
+the precision target in two panels. Measured T is not an available
+input or a precision ceiling. Source: `tools/ga2r12/bounds.py:supplement`,
+`graph/codex-ga2r12/verification.json:sites.*.measured_T_below_predicted_S`.
+
+**09:32 steering [exposed].** Use a **10% pair budget** for the
+descriptive verification comparison. This was one of the H0 cuts, not
+a threshold for pricing or a pass rule. On GA2 removals natural GSU is
+always 2 (`tools/ga2r12/arms.py:geometry`), so the structural queue by
+`(natural, MN, plan position)` equals area **exactly**. For the steering
+cross-check only, count captures in one queue, P batches then S batches
+(815+239, 139 gains); no time or error pooling. Uniform random order
+has expectation `k*gains/n`. `tools/ga2r12/bounds.py:verification`,
+`graph/codex-ga2r12/verification.json:pool_then_slurm_counts_only`.
+
+| Budget | k | Random expected | Structural = area | P1 | B | C |
+|---|---:|---:|---:|---:|---:|---:|
+| 5% |53|6.99|23|37|32|32|
+| **10%** |105|13.85|43|57|50|50|
+| 20% |211|27.83|91|82|82|81|
+| 30% |316|41.67|118|111|111|108|
+| 50% |527|69.50|139|139|130|128|
+
+At 10% on **each** machine, random/queue/P1/B/C: pool 9.46/33/41/38/38,
+Slurm 4.52/15/15/15/15. The separate old SG: 8.94/23/35/35/35.
+Thus on the pool B beats the trivial queue at this budget but loses
+to P1. At 20% even P1 trails the queue on both sweep machines. Neither
+the B clock nor the C combination warrants replacing P1 as a screen.
+
 ## H1a · Independent synthetic service contract, before staging
 
 **Claim to steering.** On S-side payloads where a g=2 R17 rate exists,
@@ -314,3 +347,71 @@ digests, then issue the exact frozen remote command in the original
 snapshot. `tools/ga2r12/control.py:binding,run` and the `ptq timed`
 record still require that original pin. No new stage, build, schedule,
 prediction or attempt. Check priority and HOLD again at release.
+
+**R144 ACK.** `graph/codex-ga2r12/h1-publication.json` is the shared
+origin push witness from `tools/eval10/release.py:origin_push`, verified
+09:29:41 PST. This is Git-only; running a network fetch inside the
+device-mask namespace failed, so I used ordinary Git outside it. No
+timed command or remote capture was attempted by that check.
+
+## H2a · Preregistered evaluation contract, before H1
+
+This fixes the test of whichever **one** structure survives H−1 and
+H1a. Neither method nor test is an authorization to time fresh rows in
+phase 12. `tools/ga2r12/trial.py:draw,join,evaluate` is a CPU adapter
+for an independent phase-13 evaluator, not a timing harness.
+
+1. On the first new stock gfx942 release designated and pinned blind
+   in phase 13, enumerate **all** reachable static X1 scalar FNUZ
+   GA2 natural 2→1 removals (regular + X1-F allocation), batch 1,
+   protected USO1, 304 CUs. No forced splits, additions, substitutions,
+   alternative shapes to fill a quota or exclusions by prediction.
+   One primary pool machine, M3000100 at 750 W. Use the existing D27
+   selector and serialized packet contracts, including the identical
+   incumbent, workspace/GSU closure, and all four untimed gates per arm.
+2. Evaluator seals the full parent, alias catalog and exclusion manifests
+   **before** pricing. Start with `tools/eval12/history.py:history`,
+   union every phase-12 registration, reserve, rejection, gate and
+   exposure through closure (both sweeps, SG, SG2, LK **parent**,
+   ST-F, K2, FB, builder proofs and all other attempts, timed or not),
+   earlier calibration and any intervening exposure. Close across old
+   and new catalog by numeric UID, symbol, padded or stripped main text;
+   exclude problems separately. No leakage even through an unselected
+   alias. Completeness is an independent audit obligation; a nonempty
+   exclusion list alone is not proof. `tools/sk11/fresh.py:include,close`,
+   `tools/eval12/history.py:check`, `tools/eval12/screen.py:components,choose`.
+3. Use SG's file-first, stable hash draw (`removals`, seed **12001**),
+   one fresh problem and alias component each, up to 1,000. Minimum
+   **500** (one L4 direction cell; `notes/codex-cover11.md:D16`),
+   no top-up. Register the whole draw, all D27 gates, then freeze and
+   push all P1 and GA2R prices and launch digests **before** first
+   timing. Keep supported-structure abstentions at P1 in the primary.
+   Same-card fresh-process repeats only per `tools/eval11/registry.py:replicas`
+   (`GA2R13`, one `GA2/g>1` noise cell), not extra observations. Follow
+   `tools/eval12/audit.py:validate,labels,commitment` and reveal discipline.
+4. All firsts in plan order, including unresolved. Canonical
+   `first.observed`, leave-one-out floor and confirmation unchanged
+   (`tools/eval10/score.py:resolve`). Two **jointly required** primaries:
+   10,000 paired body draws, percentile 95%. Upper bound of difference
+   of median absolute ln-ratio errors GA2R−P1 **< 0** (seed **13021**,
+   `tools/eval10/score.py:contrast_test`). SG removals-only sign lower
+   bound **> 0** vs always slower (seed **13022**, `tools/eval12/score.py:sign_test`):
+   +1 per called resolved gain, −1 per called resolved loss, else 0,
+   mean over all. Call iff unrounded percent < 0. Point precision
+   `W/(W+L+U) > .51` **and** recall `W/resolved gains > .16`.
+   Undefined or equality fails. Report the paired net vs P1 (seed
+   **13023**), cells, files and 10% capture vs P1, structural, area
+   and random descriptively; no alternate primary or budget rescue.
+5. Insufficient supply, unverifiable disjointness, a missing price,
+   gate, identity, receipt or incomplete registration means **untested**,
+   not a partial success. Failure of either primary means **decline**.
+   In both cases retain P1, no re-draw or tuning. Even a joint pass is
+   a forecast result, not blanket permission to change kernels.
+
+**CPU checks.** Full masked H0 price replay reproduced all 1,487 rows
+at 09:32. The draw fixture initially expected the same history digest
+with and without aliases; corrected to require **different** closure
+hashes and identical selections. 37 tests passed, including transitive
+aliases, insufficient supply, exact threshold equality, failed sign
+despite better magnitude, label corruption and unresolved calls. No
+phase-13 panel was read or drawn.

@@ -3,6 +3,7 @@
 import argparse
 from statistics import median
 
+from eval10.score import gains as calls
 from ga2r12 import exposed, probe
 from ga3_10.frontier import CYCLES_PER_US
 from graph_origami.evidence import encode, parse, publish, require, sha, verified
@@ -31,7 +32,7 @@ def gain(row):
     return row['resolved'] and row['observed'] < 0
 
 
-def screen(rows, percent):
+def screen(rows, percent, methods=exposed.METHODS):
     size = round(len(rows) * percent / 100)
     require(0 < size <= len(rows), 'empty or invalid budget')
     ordered = sorted(rows, key=lambda row: row['elements'])
@@ -41,9 +42,40 @@ def screen(rows, percent):
     places = size - len(preceding)
     prior, available = sum(map(gain, preceding)), sum(map(gain, tied))
     prices = {method: sum(map(gain, sorted(rows, key=lambda row: row['predicted_pct'][method])[:size]))
-              for method in exposed.METHODS}
+              for method in methods}
     return dict(pairs=size, captures=prices, area=sum(map(gain, ordered[:size])),
                 area_tie_range=[prior + max(0, places - len(tied) + available), prior + min(places, available)])
+
+
+def verification(rows, methods):
+    require(all(row['natural'] == 2 for row in rows), 'not GA2 split two')
+    queue = sorted(rows, key=lambda row: (row['natural'], row['elements']))
+    count = sum(map(gain, rows))
+    budgets = {}
+    for percent in (5, 10, 20, 30, 50):
+        summary = screen(rows, percent, methods)
+        size = summary['pairs']
+        structural = sum(map(gain, queue[:size]))
+        require(structural == summary['area'], 'order drift on fixed split')
+        budgets[str(percent)] = dict(**summary, structural=structural, random_expected=size * count / len(rows))
+    return dict(n=len(rows), gains=count, target_pct=10, budgets=budgets)
+
+
+def supplement():
+    raw = verified(probe.SOURCE, probe.H0)
+    rows = [dict(row, natural=2) for row in map(parse, raw.splitlines())]
+    sites = {}
+    for name in exposed.SOURCES:
+        panel = [row for row in rows if row['site'] == name]
+        sensitive = {method: calls([row for row in panel if row['median_us'][1] < row['cycles'][method][0]
+                                    / CYCLES_PER_US]) for method in ('P1', 'B')}
+        sites[name] = dict(**verification(panel, exposed.METHODS), measured_T_below_predicted_S=sensitive)
+    counts_only = verification([row for row in rows if row['site'] != 'SG'], exposed.METHODS)
+    return dict(schema='ga2r12/exposed-screen/1', source=probe.SOURCE, sha256=sha(raw),
+                structural='All natural GSU=2 per arms.geometry. Sort by (natural, MN, plan position). '
+                           'Area drops natural. Random expectation = k*gains/n. Cost is pairs, not seconds.',
+                sensitivity='W/L/U conditional on measured T median < predicted S; never a model or an upper bound.',
+                sites=sites, pool_then_slurm_counts_only=counts_only)
 
 
 def limits(rows):
@@ -74,4 +106,6 @@ def report():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true')
-    publish(exposed.OUT / 'limits.json', encode(report()), parser.parse_args().write)
+    args = parser.parse_args()
+    publish(exposed.OUT / 'limits.json', encode(report()), args.write and not (exposed.OUT / 'limits.json').exists())
+    publish(exposed.OUT / 'verification.json', encode(supplement()), args.write)

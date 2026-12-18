@@ -92,3 +92,14 @@ def test_no_convex_endpoint_repair_in_exposed_panel():
     assert panels['pool']['max_wins_independent_weights'] == 5
     for site in panels.values():
         assert site['max_wins_independent_weights'] < site['needed_for_recall']
+
+
+def test_verification_counts_are_not_arm_precision():
+    data = bounds.supplement()
+    queue = data['pool_then_slurm_counts_only']['budgets']['10']
+    assert queue['area'] == queue['structural'] == 43 and queue['captures']['B'] == 50
+    assert queue['captures']['P1'] == 57 and queue['random_expected'] == 105 * 139 / 1054
+    pool = data['sites']['pool']['measured_T_below_predicted_S']['B']
+    assert pool['precision'] == 92 / 193 and pool['unresolved'] == 21
+    with pytest.raises(ValueError):
+        bounds.verification([dict(natural=4)], ['P1'])

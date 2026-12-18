@@ -1,0 +1,405 @@
+{
+  "pool_then_slurm_counts_only": {
+    "budgets": {
+      "10": {
+        "area": 43,
+        "area_tie_range": [
+          43,
+          44
+        ],
+        "captures": {
+          "A": 57,
+          "B": 50,
+          "C": 50,
+          "P1": 57
+        },
+        "pairs": 105,
+        "random_expected": 13.847248576850095,
+        "structural": 43
+      },
+      "20": {
+        "area": 91,
+        "area_tie_range": [
+          90,
+          91
+        ],
+        "captures": {
+          "A": 81,
+          "B": 82,
+          "C": 81,
+          "P1": 82
+        },
+        "pairs": 211,
+        "random_expected": 27.826375711574954,
+        "structural": 91
+      },
+      "30": {
+        "area": 118,
+        "area_tie_range": [
+          118,
+          118
+        ],
+        "captures": {
+          "A": 109,
+          "B": 111,
+          "C": 108,
+          "P1": 111
+        },
+        "pairs": 316,
+        "random_expected": 41.673624288425046,
+        "structural": 118
+      },
+      "5": {
+        "area": 23,
+        "area_tie_range": [
+          22,
+          23
+        ],
+        "captures": {
+          "A": 37,
+          "B": 32,
+          "C": 32,
+          "P1": 37
+        },
+        "pairs": 53,
+        "random_expected": 6.989563567362429,
+        "structural": 23
+      },
+      "50": {
+        "area": 139,
+        "area_tie_range": [
+          139,
+          139
+        ],
+        "captures": {
+          "A": 138,
+          "B": 130,
+          "C": 128,
+          "P1": 139
+        },
+        "pairs": 527,
+        "random_expected": 69.5,
+        "structural": 139
+      }
+    },
+    "gains": 139,
+    "n": 1054,
+    "target_pct": 10
+  },
+  "schema": "ga2r12/exposed-screen/1",
+  "sensitivity": "W/L/U conditional on measured T median < predicted S; never a model or an upper bound.",
+  "sha256": "16d8d5918eadc9e9dd407f59c4b2f430ecd66f32ec920d958f076f0009e56292",
+  "sites": {
+    "SG": {
+      "budgets": {
+        "10": {
+          "area": 23,
+          "area_tie_range": [
+            23,
+            24
+          ],
+          "captures": {
+            "A": 35,
+            "B": 35,
+            "C": 35,
+            "P1": 35
+          },
+          "pairs": 43,
+          "random_expected": 8.937644341801386,
+          "structural": 23
+        },
+        "20": {
+          "area": 51,
+          "area_tie_range": [
+            51,
+            51
+          ],
+          "captures": {
+            "A": 62,
+            "B": 57,
+            "C": 57,
+            "P1": 62
+          },
+          "pairs": 87,
+          "random_expected": 18.08314087759815,
+          "structural": 51
+        },
+        "30": {
+          "area": 74,
+          "area_tie_range": [
+            74,
+            75
+          ],
+          "captures": {
+            "A": 75,
+            "B": 73,
+            "C": 73,
+            "P1": 75
+          },
+          "pairs": 130,
+          "random_expected": 27.02078521939954,
+          "structural": 74
+        },
+        "5": {
+          "area": 16,
+          "area_tie_range": [
+            16,
+            16
+          ],
+          "captures": {
+            "A": 21,
+            "B": 19,
+            "C": 19,
+            "P1": 21
+          },
+          "pairs": 22,
+          "random_expected": 4.572748267898383,
+          "structural": 16
+        },
+        "50": {
+          "area": 89,
+          "area_tie_range": [
+            89,
+            89
+          ],
+          "captures": {
+            "A": 89,
+            "B": 83,
+            "C": 81,
+            "P1": 90
+          },
+          "pairs": 216,
+          "random_expected": 44.89607390300231,
+          "structural": 89
+        }
+      },
+      "gains": 90,
+      "measured_T_below_predicted_S": {
+        "B": {
+          "calls": 257,
+          "losses": 149,
+          "precision": 0.3463035019455253,
+          "unresolved": 19,
+          "wins": 89
+        },
+        "P1": {
+          "calls": 156,
+          "losses": 51,
+          "precision": 0.5576923076923077,
+          "unresolved": 18,
+          "wins": 87
+        }
+      },
+      "n": 433,
+      "target_pct": 10
+    },
+    "pool": {
+      "budgets": {
+        "10": {
+          "area": 33,
+          "area_tie_range": [
+            33,
+            33
+          ],
+          "captures": {
+            "A": 41,
+            "B": 38,
+            "C": 38,
+            "P1": 41
+          },
+          "pairs": 82,
+          "random_expected": 9.457668711656442,
+          "structural": 33
+        },
+        "20": {
+          "area": 63,
+          "area_tie_range": [
+            62,
+            63
+          ],
+          "captures": {
+            "A": 58,
+            "B": 60,
+            "C": 59,
+            "P1": 60
+          },
+          "pairs": 163,
+          "random_expected": 18.8,
+          "structural": 63
+        },
+        "30": {
+          "area": 83,
+          "area_tie_range": [
+            83,
+            83
+          ],
+          "captures": {
+            "A": 75,
+            "B": 78,
+            "C": 77,
+            "P1": 76
+          },
+          "pairs": 244,
+          "random_expected": 28.14233128834356,
+          "structural": 83
+        },
+        "5": {
+          "area": 16,
+          "area_tie_range": [
+            16,
+            16
+          ],
+          "captures": {
+            "A": 29,
+            "B": 24,
+            "C": 24,
+            "P1": 29
+          },
+          "pairs": 41,
+          "random_expected": 4.728834355828221,
+          "structural": 16
+        },
+        "50": {
+          "area": 94,
+          "area_tie_range": [
+            94,
+            94
+          ],
+          "captures": {
+            "A": 94,
+            "B": 91,
+            "C": 90,
+            "P1": 94
+          },
+          "pairs": 408,
+          "random_expected": 47.05766871165644,
+          "structural": 94
+        }
+      },
+      "gains": 94,
+      "measured_T_below_predicted_S": {
+        "B": {
+          "calls": 193,
+          "losses": 80,
+          "precision": 0.47668393782383417,
+          "unresolved": 21,
+          "wins": 92
+        },
+        "P1": {
+          "calls": 140,
+          "losses": 28,
+          "precision": 0.6571428571428571,
+          "unresolved": 20,
+          "wins": 92
+        }
+      },
+      "n": 815,
+      "target_pct": 10
+    },
+    "slurm": {
+      "budgets": {
+        "10": {
+          "area": 15,
+          "area_tie_range": [
+            15,
+            15
+          ],
+          "captures": {
+            "A": 15,
+            "B": 15,
+            "C": 15,
+            "P1": 15
+          },
+          "pairs": 24,
+          "random_expected": 4.518828451882845,
+          "structural": 15
+        },
+        "20": {
+          "area": 28,
+          "area_tie_range": [
+            28,
+            28
+          ],
+          "captures": {
+            "A": 21,
+            "B": 21,
+            "C": 21,
+            "P1": 21
+          },
+          "pairs": 48,
+          "random_expected": 9.03765690376569,
+          "structural": 28
+        },
+        "30": {
+          "area": 37,
+          "area_tie_range": [
+            37,
+            37
+          ],
+          "captures": {
+            "A": 35,
+            "B": 33,
+            "C": 32,
+            "P1": 35
+          },
+          "pairs": 72,
+          "random_expected": 13.556485355648535,
+          "structural": 37
+        },
+        "5": {
+          "area": 7,
+          "area_tie_range": [
+            7,
+            7
+          ],
+          "captures": {
+            "A": 10,
+            "B": 7,
+            "C": 7,
+            "P1": 10
+          },
+          "pairs": 12,
+          "random_expected": 2.2594142259414225,
+          "structural": 7
+        },
+        "50": {
+          "area": 45,
+          "area_tie_range": [
+            45,
+            45
+          ],
+          "captures": {
+            "A": 44,
+            "B": 39,
+            "C": 39,
+            "P1": 45
+          },
+          "pairs": 120,
+          "random_expected": 22.594142259414227,
+          "structural": 45
+        }
+      },
+      "gains": 45,
+      "measured_T_below_predicted_S": {
+        "B": {
+          "calls": 78,
+          "losses": 32,
+          "precision": 0.5256410256410257,
+          "unresolved": 5,
+          "wins": 41
+        },
+        "P1": {
+          "calls": 52,
+          "losses": 8,
+          "precision": 0.7692307692307693,
+          "unresolved": 4,
+          "wins": 40
+        }
+      },
+      "n": 239,
+      "target_pct": 10
+    }
+  },
+  "source": "graph/codex-ga2r12/h0-rows.jsonl",
+  "structural": "All natural GSU=2 per arms.geometry. Sort by (natural, MN, plan position). Area drops natural. Random expectation = k*gains/n. Cost is pairs, not seconds."
+}
