@@ -27,10 +27,13 @@ G_PIN = '6f3734fd3325174fcf9c53cae972cee9b16338e6'
 G_PLAN = '0d18144c327e14ece19a30585dc3e2d54aa8bfe58b648c4cb1e60e84cb6bbcb2'
 L_PIN = 'bc6bb46321dd8fc9aaf0a3a2bf502593f9f3a88b'
 L_PLAN = '235a70a8a4e8c5b1511a22d079b28b75eecc1b91519cb2291d486eb82223733d'
+L2_PIN = 'df5e1a39ac83846969d4a48d9759b4e17f923d6a'
+L2_PLAN = '81523268f90701c98f68f8b731122a33fdf1776ddf9636a51d70aa3d2ccec68a'
 L2_KERNELS = OUT / 'l2-kernels.json'
 LIBRARY = ('L', 'L2')
 REGISTRATIONS = {'E': (PATH, PIN, PLAN), 'F': (OUT / 'f-plan.json', F_PIN, F_PLAN),
-                 'G': (OUT / 'g-plan.json', G_PIN, G_PLAN), 'L': (OUT / 'l-plan.json', L_PIN, L_PLAN)}
+                 'G': (OUT / 'g-plan.json', G_PIN, G_PLAN), 'L': (OUT / 'l-plan.json', L_PIN, L_PLAN),
+                 'L2': (OUT / 'l2-plan.json', L2_PIN, L2_PLAN)}
 
 
 def plan(group='E'):
@@ -149,7 +152,7 @@ def jobs(frame, text):
         tasks[case] = dict(release=row['release'], weight=prod(cell[field] for field in ('M', 'N', 'K', 'batch')),
                            command=command(row, arms, pairs, strided=strided))
     selected = replicas(frame['rows'], group)
-    expected = {'E': (506, 52), 'F': (132, 15), 'G': (756, 77), 'L': (1000, 101)}[group]
+    expected = {'E': (506, 52), 'F': (132, 15), 'G': (756, 77), 'L': (1000, 101), 'L2': (2000, 202)}[group]
     require((len(tasks), len(set(selected))) == expected and len(set(selected)) == len(selected), 'incomplete holdout')
     return dict(schema='eval10/strict-jobs/1', registration=pin, plan_sha256=digest, build=build,
                 blocks=BLOCKS, warm=WARM, hot=HOT, jobs=tasks, replicate=selected)

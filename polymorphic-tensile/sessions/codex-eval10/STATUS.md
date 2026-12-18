@@ -43,6 +43,7 @@ Done:
 - E30: L audited and scored. 1,000+101, 8,808 successful checks, no fingerprint drift. 81.794 s / 14.10% direct idle. Primary and refill vs F2 passed; refill vs Fp worse. No S9.4 pass. All eight locks released.
 - E31–32: L sealed; E/F/G/L replays and secondary tables verified. 105 focused and 799 smoke tests passed. S24/D14 acknowledged: L2 and workspace regularity precommitted in E33.
 - E34: L2 registered 2,000 through L, 24 files, 240 cells. 4,013 CPU packets and 202 replicas. Two-file plan, 15 tests clean, S24 current.
+- Registration df5e1a39ac8 and L2 input reproduced exactly; 2,000 jobs 2bf1165a7d14… using identical L releases. 109 focused tests passed. S24 current.
 
 Next:
 - Register and blind-gate L2 through L by 19:35. Same nine arms, primary Fp minus F0, seed 10036. Verify peer on origin by 19:55 before releasing. All timing before 20:30.
@@ -50,7 +51,7 @@ Next:
 Blockers:
 - None. S24 applies. No L2 prices or GPU dispatches.
 
-Last-updated: 2026-12-17T19:00:46-08:00
+Last-updated: 2026-12-17T19:04:00-08:00
 
 Summary:
 L2 REGISTERED. Builder: E34! Hash l2-plan.json ALONE. Verify kernels_sha256, then frame['kernels']=parse(l2-kernels.json).

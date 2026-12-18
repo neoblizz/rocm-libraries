@@ -1256,3 +1256,11 @@ and replication tests: 15 passed, Ruff clean. SHA-256 under `graph/eval10/`:
 | `l2-plan.json` | `81523268f90701c98f68f8b731122a33fdf1776ddf9636a51d70aa3d2ccec68a` |
 | `l2-kernels.json` | `1220f8c61a7171c0112c38507bf6c72f5023ee0e88c78d578b4d7712a8d98231` |
 | `l2-packets.tsv` | `f65e164d1100c4dc208d884792125c8b2df074e783733e505997cd514aafb7f1` |
+
+`df5e1a39ac83846969d4a48d9759b4e17f923d6a` registration replayed
+byte-for-byte. `tools/eval10/panel.py:plan,jobs` (`inputs` and `jobs`
+with `--panel L2`, E22 mask) reproduced the pool packer input and bound
+all 2,000 jobs, four L releases and 202 replicas. `graph/eval10/l2-jobs.json`
+SHA-256 `2bf1165a7d14a96855792cc8d349840fec8b80bf1bbe25e3d5b0b670a19194ad`.
+109 focused tests passed, Ruff clean. Use the identical L probe and
+release directory for gates, not new builds or images.

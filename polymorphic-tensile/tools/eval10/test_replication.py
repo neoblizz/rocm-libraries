@@ -4,7 +4,7 @@ from collections import Counter
 
 import pytest
 
-from eval10 import library, panel, release
+from eval10 import gate, library, panel, release
 from graph_origami.evidence import parse, sha
 from perfwave9.panel import IDENTITY
 from perfwave9.panel_d import token
@@ -17,7 +17,8 @@ def test_l2_registration_is_bound_to_the_kernel_directory_and_disjoint_through_l
     with pytest.raises(ValueError, match='kernel directory drift'):
         panel.attach_kernels(frame, kernels + b' ')
     panel.attach_kernels(frame, kernels)
-    assert panel.plan_digest(frame) == sha(raw)
+    assert panel.plan_digest(frame) == sha(raw) == panel.L2_PLAN
+    assert panel.plan('L2') == frame
     assert frame['history']['sha256']['graph/eval10/l-plan.json'] == panel.L_PLAN
     previous = [row for group in ('E', 'F', 'G', 'L') for row in panel.plan(group)['rows']]
     rows = frame['rows']
@@ -33,6 +34,17 @@ def test_l2_registration_is_bound_to_the_kernel_directory_and_disjoint_through_l
     assert len(panel.bind(frame, packets, resolve=panel.strict)) == len(rows)
     assert not release.stock_refusals(frame)
     assert Counter(release.fallback_reasons(frame, packets).values()) == {'outside_profile': 2}
+
+
+def test_l2_manifest_matches_all_strided_jobs_and_replica_cells():
+    frame = panel.plan('L2')
+    registered = gate.read(gate.files('L2')[0])
+    assert gate.digest(gate.files('L2')[0]) == gate.PANELS['L2'][0]
+    assert registered == panel.jobs(frame, (panel.OUT / 'l2-packets.tsv').read_text())
+    assert registered['build']['probe_inputs'] and registered['registration'] == panel.L2_PIN
+    assert registered['replicate'] == panel.replicas(frame['rows'][::-1], 'L2')
+    assert Counter(panel.category(row) for row in frame['rows'] if row['id'] in registered['replicate']) == {
+        'GA2/g1': 2, 'GA3/g1': 157, 'GA3/g>1': 43}
 
 
 def test_l2_screen_delta_partitions_the_same_keys_with_only_exposure_changes():
