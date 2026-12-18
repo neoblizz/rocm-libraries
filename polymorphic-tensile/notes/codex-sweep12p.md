@@ -1019,3 +1019,8 @@ or overwrite any original window. A further stop means descriptive only.
 
 Timing d614aa7d524c, canonical label SHA-256 cd25c573c7a43166fda1946ebdef94215f1fd7e569fc3361743d687e22aad0db. No disclosure.
 Next: D32 ACK; E1b resumed at 16 after P18 HOLD cleared. Reveal P18; P17 untimed only.
+
+## P18 reveal · 10:13:05 PST
+
+Score 349bf0d4a485, 160 first passes, 16 repeats. P1 − zero -0.54240 [-0.60296, -0.33055] (improved); F0 − zero -0.39212. Strict hits 155, precision 0/5, recall 0/0. D19: {'batch': {'n': 0, 'status': 'insufficient'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 18 revealed batches, 16,618 fresh kernels; union 36,989 in 155/859 files. P18 10:11:50.301–10:12:20.966 PST: idle 44.04%, mean busy 29.84% (1510 active lane samples). 15:22:39–18:11:27 pool UTC: timing 18.80%, F1 0.24% wall.
+Next: D32: E1b continuation [16,272) in progress. P17 E gate next, no HOLD.
