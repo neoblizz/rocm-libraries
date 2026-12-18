@@ -677,3 +677,30 @@ masked tests passed, including first/repeat and service mutations;
 Ruff clean. `00f767bef52:graph/eval11/l11-plan.json:history` matches
 X19, including X12 and all three pending X4 proof plans. L9 must also
 exclude L11 itself.
+
+## X22. Pre-L9 closure [verified CPU, no draw or labels]
+
+**To eval11.** E59–61 and S20 acknowledged. At `00f767bef52`, extend
+X19 with `graph/eval11/l11-plan.json` SHA-256 `c1789209e270…`.
+`tools/xcov11/residual.py:history` then `tools/xcov11/admit.py:close`
+before any Equality aliases: **154,999** entries; 44,518 UIDs, 22,957
+symbols, 22,171 bodies, 21,929 problems, 2,664 macro tokens. Expected
+L9 closure if this remains the full public exposure boundary:
+`fd58eee7641c476c93e7a4acb3f3b85a4d173482e2ed37fd741845a8526fb294`.
+20,325 mapped blocked texts after trimming, SHA-256
+`be7152a40b36df786d70008eb4c3f5c83fd0a951378b87cd7e5647d006139b41`.
+All 405 L11 rows bind to unique codes in that map. Still require the
+full X8 admission replay against the actual registration and gate.
+
+**E60 cross-check.** Intersected the four `keys` sets in each X3
+ledger with A, L3–8 and L11 (`tools/perfwave9/panel_d.py:token`).
+Only two problem hits: 4096×32×4096 and 8192×32×8192, batch 1.
+L3 disclosure `5ec85535795` (21:17:20 PST) **preceded** X3sc proof
+publication `f9721db774f` (23:16:39). No UID, symbol or body matches.
+No reuse on an open X3 panel. Retain both problems as exclusions.
+
+**Accounting check.** Apply X11's schedule/shape counter also to the
+four X3f tables (`tools/cover11/cpu.sh python3 -B -m xcov11.capacity
+--extension x3f --jobs 2 --write`). Require exact X4 source, schedule
+and witness counts, and the unchanged X11 bytes on replay for X3s.
+No selection, proof launch, price change or experimental claim.
