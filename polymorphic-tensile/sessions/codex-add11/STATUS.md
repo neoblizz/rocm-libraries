@@ -23,17 +23,19 @@ Done:
 - A13: 162/162 R captured. Both original forecasts and both measurement records replay exactly. 32 masked tests passed. A receipt confirms 9130e06b68b. L3 plan 45794b4c5bc: 2,000 endpoints match the 1,000 additions' comparators. S8 current.
 - A14: c2e16dd9e70 gates, 16,000/16,000 verified. L3 freeze from A unchanged; all 1,000 PA vectors recompute exactly. No label read.
 - S8 current. A15 independent score join prepared; 35 focused tests and lint passed. Private product tree and G/L 3,398 endpoint replay exact. Both price freezes verified with ptq after commit.
+- S9/S9.1 acknowledged. Both MI300X price receipts bound; L3 replay exact. Pool lanes released. Local gfx1201 available under gpu-lock only, no local counters; HIP CPU work masked.
+- A16: R20 order and digest on record; tracked-only bootstrap replay exact, six P4 tests passed. Exposed padding diagnostic only. A17 GF contract; CPU preflight confirms GA2-only in the 12-table frame.
 
 Next:
-- Verify the transfer receipt. Bind measurements only after P7 disclosure. Product handoff decision and final gate.
+- G1 body census now. Prioritize A/L3 disclosure receipts as soon as published. Handoff decision and final gate.
 
 Blockers:
 - No internal blocker. Evaluation is independent; P7 applies.
 
-Last-updated: 2026-12-17T21:09:53-08:00
+Last-updated: 2026-12-17T21:13:15-08:00
 
 Summary:
-A_FREEZE=9130e06b68b9ca3ba20ae6a87aef1d5620b3dd05 origin; ptq OK.
-L3_FREEZE=9bc3180e86c0180174b4ed80721849c61a7bf757 origin; ptq OK.
-S8 complete. A and L3 on origin (310 + 1,000). All P4 pool work complete.
-P7 embargo until public disclosure. A15 replay and product checks prepared.
+S9/S9.1 acknowledged. A/L3 receipts 9130e06b68b / 9bc3180e86c. P7.
+R20 fixed: 2d90144d5f2d order hash and tracked replay. Pool lanes free.
+G1 active: 24,562 auto + 2 fixed-8 keys, all GA2 before screening.
+Local gfx1201 restored under gpu-lock. CPU masked, no local profiling.

@@ -266,6 +266,26 @@ def ramp(run):
     return record, {'ramp': audit}, rows, stats
 
 
+def replay_export():
+    evidence = parse((ROOT / 'graph/edits/codex-add11-ramp.json').read_bytes())
+    source = evidence['evidence']
+    spec = source['bootstrap']
+    raw = (ROOT / source['rows']).read_bytes()
+    samples = [parse(line) for line in raw.splitlines()]
+    rows = {row['case']: row for row in samples}
+    order = spec['case_order']
+    require(sha(raw) == source['sha256'] and sha(compact(order)) == spec['sha256'] and
+            len(samples) == len(order) == len(rows) and set(order) == rows.keys(), 'bootstrap order or rows')
+    forecast = parse(verified(p4_run.paths('ramp')[0], PIN))
+    result = {}
+    for name, minimum in [('primary', 4), ('sensitivity', 6)]:
+        selection = [rows[case] for case in order if rows[case]['complete'] >= minimum]
+        estimate = effect(selection, forecast['seed'], forecast['draws'])
+        require(estimate == evidence['measured_delta'][name], 'bootstrap drift: ' + name)
+        result[name] = estimate['interval']
+    return result
+
+
 def save(label, result, write):
     record, audits, rows, stats = result
     source, _ = p4_run.paths(label)
@@ -276,6 +296,10 @@ def save(label, result, write):
                   sha256=sha(verified(source, PIN))), measured_delta=stats,
                   evidence=dict(runs=audits, rows=path.relative_to(ROOT).as_posix(), sha256=sha(data),
                                 method='tools/add11/p4_score.py:' + label, contract=record['evidence']))
+    if label == 'ramp':
+        order = list(rows)
+        output['evidence']['bootstrap'] = dict(case_order=order, sha256=sha(compact(order)),
+                                               recipe='tools/add11/p4_score.py:replay_export; filter after ordering')
     require(len(data) < 5_000_000, 'store per-case record privately')
     publish(path, data, write)
     publish(ROOT / f'graph/edits/codex-add11-{label}.json', compact(output), write)

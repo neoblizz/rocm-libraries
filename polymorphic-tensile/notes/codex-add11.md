@@ -669,3 +669,70 @@ tree `b8fe7e64fa0b68fea60aff84bf113d85d0ca96fe`. A clean masked build of
 `aae621c0749` and `tools/ga3_10/handoff.sh` reproduced the published
 3,398 G/L endpoint checks (record SHA-256 `22e0ebf9c2aa8310fc4da594974a7fb839fdd458fe8ea2d5a4d2c7bb4b2e2439`).
 No new evidence of timing quality from this equivalence check.
+
+## A16. Replay addenda [CPU; no new measurements or prices]
+
+* The post-commit A9 L3 replay (omit `--write`) matched both files and
+  the edit exactly. The evaluator's L3 release binds `9bc3180e86c`;
+  A binds `9130e06b68b`. Keep the two original price files immutable.
+* **R20.** The R confidence interval uses the order produced by
+  `tools/perfwave9/worker.py:partition` and `tools/add11/reader.py:audit`,
+  not the alphabetical JSONL export. `graph/edits/codex-add11-ramp.json:evidence.bootstrap`
+  now includes the full order and its compact-JSON SHA-256
+  `2d90144d5f2d596dd3335afd8353208dcaaaf14182f9737fa01bff7292305613`.
+  Filter **after** ordering. The original row bytes, statistics and rule
+  remain unchanged. From the tracked files alone, run
+  `masked python3 -B -c 'from add11.p4_score import replay_export; print(replay_export())'`.
+  Primary log interval `[0.00299094, 0.01951595]`, six-block interval
+  `[0.00263537, 0.02112583]`. Reordering the same bodies changes a
+  finite Monte Carlo draw, not the observed effect.
+* **Exploratory, after seeing A10.** Compare requests to **one padded
+  plane** for GA3, not the entire two-plane allocation. Padded capacity
+  comes from the serialized workspace, verified against tiles × macro
+  area × four × parts in `tools/perfwave9/protocol.py:validate` and
+  `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:requiredWorkspaceSizeGsu,requiredWorkspaceSizeForSplitTiles`.
+  Run `masked python3 -B -m add11.capacity`. In
+  `graph/add11/traffic-capacity.json:groups.GA3`, write request equivalents
+  match this denominator **exactly** on 2,208/2,447 vs 890 for live P,
+  including 269/276 vs 82 in `space0`. Reads within 10%: 1,970 vs 1,570.
+  GA2 does not generalize: both padded planes match writes on 51/179 vs
+  91 for live 2P. This points to `tile coverage → request count` on GA3.
+  It does not prove any out-of-range write, unmasked bytes or dependence
+  of *time* on padding. No alteration to A, L3, Fp, or another price.
+
+## A17. G1 transfer [S9/S9.1; CPU census and GF contract]
+
+**CLAIM.** Does the native static split price transfer to gfx1201? G1
+is a separate regime. Use the same protected USO1 S (automatic) and T
+(one if S split, otherwise two) on the same exact batch-one incumbent.
+The CPU census first reconciles all 12 local HHS/HSS/BBS/BSS GridBased
+tables against the release, closes exposure by release index, UID,
+symbol and padded/unpadded device text, and counts bodies per GA and
+direction. No GPU for the census. Refuse a GA below 96 independent
+bodies; stop if neither qualifies. Require non-atomic reduction, exact
+launch support and native stock gfx1201 support. Do not borrow MI300X
+clock, service or launch constants. No Fp1201 or PA without independently
+published local controls; neither is part of the primary.
+
+**Untimed preflight.** `tools/gfx1201_axis/frame.py:read_table,frame`
+matched all 12 installed tables against the inventory. In its batch-one
+nondegenerate domain, 68,502 keys have stored split 1, 24,562 store −1
+(auto), two store 8. All **GA2**, not GA3. The 24,564 figure denotes
+*stored settings*, not the number of automatic launches that actually
+split. Report the stored-1 population separately; do not silently mix
+it into the auto/split population. Check actual counts after exposure
+closure and packet resolution.
+
+**COMMAND/DONE.** Run `masked python3 -B -m add11.g1 --write` with
+`PYTHONPATH=tools:tools/demand` from this project. Conditional on supply,
+freeze an exposed ≤16-body validation pilot separately before any local
+dispatch; exact launch and reference checks, ≤10 minutes, availability
+check and local lock. No profiling locally. GF belongs to eval11: seed
+11007, up to 240 held-out bodies, GA3 if both qualify, otherwise the
+qualifying GA. Publish the exact commands for packet and pilot handling
+before running them. GF primary `F0 − zero`: paired difference of median
+absolute natural log ratio errors, 10,000 paired body draws, upper 97.5th
+percentile < 0. Report rank correlation, sign beyond noise, gain
+precision, 0.035 log between-run term and S9.4 only, not deployment.
+Freeze within 45 min of GF registration. A and L3 receipts first on
+disclosure; P7 remains binding.

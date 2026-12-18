@@ -7,6 +7,11 @@ from add11 import p4_run, p4_score
 
 
 class P4Test(unittest.TestCase):
+    def test_export_replays_bootstrap_order(self):
+        intervals = p4_score.replay_export()
+        self.assertEqual(intervals['primary'], [0.0029909375332267465, 0.01951595261637416])
+        self.assertGreater(intervals['sensitivity'][0], 0)
+
     def test_amendment_changes_runner_only(self):
         record, _ = p4_score.sources('ramp')
         amended = p4_run.amendment(record)
