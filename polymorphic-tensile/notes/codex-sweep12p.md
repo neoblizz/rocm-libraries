@@ -503,3 +503,8 @@ Next: P10 next; P11–14 gate queue. Fresh supply exhausted.
 
 Timing 810a100bc8d9, canonical label SHA-256 df29141dd55b6815f60359c0062e81b96e945da7a6d9b0f7fbffcef44241affd. No disclosure.
 Next: P11–P14 live gates queued, no filler.
+
+## P10 reveal · 08:17:48 PST
+
+Score 6da37ab2d7fa, 1024 first passes, 104 repeats. P1 − zero -0.04580 [-0.06207, -0.03369] (improved); F0 − zero -0.04162. Strict hits 905, precision 0/30, recall 0/1. D19: {'batch': {'F2+GA3 minus Fp8': {'difference': -0.04094435485502884, 'interval95': [-0.058352630393728636, -0.029834172139616248]}, 'n': 243, 'status': 'descriptive'}, 'decisive': 'once at 15:00 PST, seed 12199, minimum 32'}. 10 revealed batches, 14,147 fresh kernels; union 34,518 in 150/859 files. P10 08:12:52–08:17:11 PST: idle 10.87%, mean busy 59.45% (active window, 2556 samples). 15:22:39–16:16:18 pool UTC: timing 46.35%, F1 0.74% wall.
+Next: P11–P14 live gates queued; X1-F then X3f residuals.

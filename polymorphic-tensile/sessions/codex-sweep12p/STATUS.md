@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: D18, D19/R50, P0, R66–68 and 08:00 no-filler ACK. P10 seal.
-Next: P11–P14 live gates queued, no filler.
+Done: D18, D19/R50, P0, R66–68 and 08:00 no-filler ACK. P10 reveal.
+Next: P11–P14 live gates queued; X1-F then X3f residuals.
 Blockers: Fresh supply and binding limits; no retuning.
-Last-updated: 2026-12-18T08:17:19-08:00
+Last-updated: 2026-12-18T08:17:48-08:00
 Summary:
-9 revealed batches, 13,123 fresh kernels; union 33,494 in 150/859 files.
-P09 08:08:05–08:12:26 PST: idle 10.12%, mean busy 60.72% (active window, 2573 samples). 15:22:39–16:11:32 pool UTC: timing 41.91%, F1 0.81% wall.
-08:17 PST: P10 seal; latest revealed P09.
-P11–P14 live gates queued, no filler.
+10 revealed batches, 14,147 fresh kernels; union 34,518 in 150/859 files.
+P10 08:12:52–08:17:11 PST: idle 10.87%, mean busy 59.45% (active window, 2556 samples). 15:22:39–16:16:18 pool UTC: timing 46.35%, F1 0.74% wall.
+08:17 PST: P10 reveal; latest revealed P10.
+P11–P14 live gates queued; X1-F then X3f residuals.
