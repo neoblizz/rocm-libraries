@@ -763,3 +763,21 @@ except worker SHA and expiry. No reading of B8 event values. Follow B11's
 strict raw join and silent-event refusal, with `tools/burst11/w_counters.py`
 under the masked cpu11 export. If there is no D25c trial by 03:30, retain
 the historical event values under seal pending disclosure clearance.
+
+## B20. Offline D21 integration check [synthetic only]
+
+`tools/burst11/test_d21.py:test_dispatch_to_reader` exercises separate
+A/A and S/T blind batches, both timed waves, two ordinals, releases,
+repeats, main and helper call counts, transcript parsing, gate equality
+and floor calculation. It replaces the subprocess, clocks and telemetry
+with test doubles. It invokes the actual E41 `worker.batch,dispatch`,
+`gate.transcripts` and `report.check_gates`. No GPU or measured labels.
+Initially the synthetic subprocess completed within one millisecond
+and correctly failed the strict duration check (`worker.utc` records
+milliseconds). Use monotone synthetic ticks, not a weaker validator.
+
+**Passed.** 21 tests under the mask in this tree. Also ran the seven
+D21 tests using `tools/gfx1201_10/cpu.sh -m pytest -q -p no:cacheprovider
+ABS_PATH/test_d21.py` from B4's E41 export, all passed. The base and E41
+`tools/eval10/gate.py` files differ around the pool adapters, so the
+second run matters. No MI300X or MI325X device claim from these tests.

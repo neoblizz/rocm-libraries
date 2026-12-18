@@ -1,8 +1,10 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/burst11/test_d21.py (offline)."""
 
 import hashlib
+from itertools import count
 import json
 import math
+from types import SimpleNamespace
 
 import pytest
 
@@ -103,3 +105,75 @@ def test_barrier(tmp_path):
         (tmp_path / 'primary1.json').write_text(json.dumps(dict(finished=moment(invalid))))
         with pytest.raises(ValueError, match='barrier'):
             d21_read.chronology(tmp_path, data, [0, 1], proof, True)
+
+
+def synthetic(command, timed):
+    from perfwave9 import trace
+
+    case, arms, _ = trace.decode(command)
+    yield 'CASE ' + case
+    for arm, (identity, space, _, _) in arms.items():
+        yield 'ARM ' + arm
+        yield 'PICK ' + identity
+        yield 'BIND ' + identity
+        yield f'SPACE {arm} {space}'
+    for pattern in range(4):
+        for arm in sorted(arms):
+            if pattern == 0:
+                yield from arms[arm][2]
+            yield f'GATE {arm} {pattern} 8 1 8 1 1'
+    calls = dict.fromkeys(arms, 9 if timed else 8)
+    if timed:
+        yield 'PAIR ST'
+        for block in range(8):
+            for slot in range(4):
+                changed = int((slot in (1, 2)) != bool(block % 2))
+                arm = 'ST'[changed]
+                calls[arm] += 52
+                helpers = calls[arm] if len(arms[arm][2]) == 2 else 0
+                yield f'SLOT {block} {slot} {changed} 48 {calls[arm]} {helpers} 10 11'
+    for arm in sorted(arms):
+        yield f'CALLS {arm} {calls[arm]} {calls[arm] if len(arms[arm][2]) == 2 else 0}'
+    yield 'END ' + case
+
+
+def test_dispatch_to_reader(tmp_path, monkeypatch):
+    from eval10 import gate, report
+    from perfwave9 import worker
+
+    buses = {0: 'synthetic-b', 1: 'synthetic-a'}
+    jobs = {str(index): example(str(index), index) for index in range(19)}
+    data = dict(jobs=jobs, replicate=['0', '1', '2'])
+    groups = {'aa': d21.controls(data, list(buses)), 'st': data}
+
+    def probe(argv, *, input, env, **kwargs):
+        assert argv[0] == 'fixture' and argv[1] in ('gate', 'measure')
+        assert env['PT_GPU'] == env['HIP_VISIBLE_DEVICES']
+        assert buses[int(env['PT_GPU'])] == env['PT_PERFWAVE_BUS']
+        assert env['HIPBLASLT_TENSILE_LIBPATH'] == 'test/one'
+        lines = ['DEVICE gfx942 304 70125424 70125424 2100000']
+        for row in input.decode().splitlines():
+            lines.extend(synthetic(row, argv[1] == 'measure'))
+        return SimpleNamespace(stdout=('\n'.join(lines) + '\n').encode(), stderr=b'', returncode=0)
+
+    monkeypatch.setattr(worker, 'subprocess', SimpleNamespace(run=probe))
+    ticks = count()
+    monkeypatch.setattr(worker, 'utc', lambda: f'2026-12-18T08:00:00.{next(ticks):03}+00:00')
+    monkeypatch.setattr(d21, 'clock_sample', lambda bus: {'time': worker.utc()})
+    for key, group in groups.items():
+        blind = None
+        for timed in (False, True):
+            folder = tmp_path / f'{key}-{timed}'
+            start = worker.utc()
+            d21.run_set(folder, group, {'PT_PERFWAVE_INPUTS': 'test'}, 'fixture', buses, timed)
+            proof = dict(start=start, end=worker.utc())
+            d21_read.chronology(folder, group, list(buses), proof, timed)
+            evidence, _ = gate.transcripts(folder, group['jobs'], group['replicate'] if timed else (),
+                                           timed=timed, gpus=list(buses))
+            if not timed:
+                blind = evidence
+                continue
+            report.check_gates(dict(evidence, gate_fingerprint_changes=[]), blind)
+            if key == 'aa':
+                assigned = {case: job['forced_gpu'] for case, job in group['jobs'].items()}
+                assert d21_read.floors(evidence, assigned)['count'] == 32
