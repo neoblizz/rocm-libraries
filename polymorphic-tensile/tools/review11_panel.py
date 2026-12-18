@@ -37,7 +37,10 @@ def tables(plan, names, links, rows):
         targets[row['release'], plan['kernels'][row['uid']]['table']].append(row)
     paths = dict(RELEASES, EqBias='codex-eval10/eqbias')
     for name in sorted(names):
-        folder = DATA / paths.get(name, 'codex-cover11/' + name) / 'Tensile/library/gfx942'
+        owner = 'codex-xcov11' if name == 'Single' or name.startswith('Pack') else 'codex-cover11'
+        if name.startswith(('Type', 'Mixed')):
+            owner = 'codex-tcov11'
+        folder = DATA / paths.get(name, owner + '/' + name) / 'Tensile/library/gfx942'
         manifest = plan['releases'][name]['images']
         for filename, digest in manifest.items():
             require(sha((folder / filename).read_bytes()) == digest, filename)
@@ -70,6 +73,10 @@ def registry():
 
 def main(*specs):
     blocked, links = registry()
+    for code, bodies in json.loads(blob('cd2dc2e0738', 'graph/eval11/extent.json'))['collisions'].items():
+        for body in bodies:
+            links[body].add(code)
+            links[code].add(body)
     for spec in specs:
         revision, path = spec.split(':', 1)
         raw = blob(revision, path)
@@ -80,6 +87,13 @@ def main(*specs):
         rows = plan['rows']
         proof = plan['schema'] == 'cover11/proof/1'
         fresh = identities(rows, proof)
+        if any('code' in row for row in rows):
+            codes = {row['code'] for row in rows}
+            require(proof or len(codes) == len(rows), 'trimmed text alias')
+            for row in rows:
+                links[row['body']].add(row['code'])
+                links[row['code']].add(row['body'])
+            fresh.update(codes)
         tables(plan, plan['releases'], links, rows)
         close(blocked, links)
         hits = {field: sum(row[field] in blocked for row in rows) for field in FIELDS}

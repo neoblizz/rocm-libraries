@@ -687,3 +687,30 @@ exposed identities; require capacity checks and a fresh complete,
 predeclared control run before admission. GF also needs a complete
 ledger; do not infer its state from the W failure. Reviewer observed
 under 0.5 GiB free at 22:42 PST; avoiding large temporary archives.
+
+## R42 — S15 takes back the four builder scopes and checks GF boundary
+
+S15 supersedes R39's split. Picked up `7e211958062:notes/codex-review-11b.md:Q7`;
+prioritize L8/9/11, D21 admission, then remaining evidence. D22: check
+4 GiB before builds or launches, stop below 1 GiB. No device activity by
+this reviewer. At 22:54 PST there was 16 GiB free.
+
+`61048af5a47:graph/eval11/gf-pause.json` checked against SHA-256 of
+the first 138 lines of the private `gf-measure/receipts.jsonl` and first
+12 of `ledger/ledger.jsonl` without displaying any outcomes. Hashes
+374e2cb6ec96 and 5ee0ac2330e4, original jobs f85423475312, original
+release 707459253c2c at 1d425e1e136. Index 138 is the first pending case;
+its command hash 8218dd866045 matches. Three BIND, no PACK or later
+records in the public failure counts. E44 approval covers only the
+untimed failure. Require the identical prefix and exactly 320 further
+processes at disclosure, without treating interrupted setup as timing.
+
+## R43 — X3 and X4t admissions, not forecast approvals
+
+`tools/review11_packets.py` on `08d204d6e40 x3fa x3facheck`,
+`08d204d6e40 x3sa x3sacheck`, `73ef6701417 x4ta x4taproof`: matched
+11/4/2 serialized images, 32/16/8 checks, no slots. Packed TN uses
+its own operand and bias tags (`tools/xcov11/swizzle.py:validate_packet`).
+`c86158c113a L8` independently reproduces 5,567 launches and 201 repeat
+IDs. 1,567 GA2 additions, 433 GA3. GA2 removals absent. No timing or
+disclosure inferred. Full release walk and forecast checks follow.

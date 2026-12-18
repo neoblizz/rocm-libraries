@@ -15,7 +15,8 @@ from review10_gate import batch, opening
 
 def blind(revision, prefix, attempt, rows, work, jobs):
     receipt = json.loads(blob(revision, prefix + 'gate.json'))
-    folder = Path.home() / 'pt-data' / ('codex-cover11' if 'cover11' in prefix else 'codex-eval11') / attempt
+    owner = prefix.split('/')[1].removeprefix('codex-')
+    folder = Path.home() / 'pt-data' / ('codex-' + owner) / attempt
     runs = json.loads((folder / 'run.json').read_bytes())
     require(runs == receipt['run'] and not any(runs['codes']) and sha(jobs) == runs['jobs_sha256'] and
             blob(runs['commit'], prefix + 'jobs.json') == jobs, 'wrong jobs or incomplete run')
@@ -47,7 +48,12 @@ def blind(revision, prefix, attempt, rows, work, jobs):
 
 def audit(revision='5a2de7075d4', panel='A', attempt=None):
     proof = panel.startswith('x')
-    prefix = ('graph/cover11/' if proof else 'graph/eval11/') + panel.lower() + '-'
+    group = 'cover11' if proof else 'eval11'
+    if panel.startswith('x3'):
+        group = 'xcov11'
+    if panel.startswith('x4'):
+        group = 'codex-tcov11'
+    prefix = 'graph/' + group + '/' + panel.lower() + '-'
     raw, packets, jobs = [blob(revision, prefix + suffix) for suffix in ('plan.json', 'packets.tsv', 'jobs.json')]
     kernels = None if proof else blob(revision, prefix + 'kernels.json')
     frame, work = unpack_plan(raw, kernels), json.loads(jobs)
@@ -102,8 +108,11 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
                         depth if row['layout'][0] == 'T' else height, height * depth,
                         cols if row['layout'][1] == 'T' else depth, cols * depth, alpha, 0,
                         4 if parts > 1 else 3, 0, 4 if parts > 1 and row['ga'] == 2 else 3, 0)
-            bias = 0 if scales or integer else {'f16': 4, 'bf16': 7, 'f32': 0}[row['out']]
-            expected += stride * 2 + scales + ((0,) * 5 if integer else (0, 0, 5, 0, bias) + (0,) * (1 if gradient else 4))
+            bias = 0 if scales or integer or row.get('swizzle') else {'f16': 4, 'bf16': 7, 'f32': 0}[row['out']]
+            epilogue = (0,) * 5 if integer else (0, 0, 5, 0, bias) + (0,) * (1 if gradient else 4)
+            if row.get('swizzle') and not row['bias']:
+                epilogue = ()
+            expected += stride * 2 + scales + epilogue
             expected += ((3, 0, 6, 0, 0) if row['ga'] == 3 else ()) + (0,) * 8
         require(words == expected and (case, arm, helper) not in images, (case, arm, helper))
         images[case, arm, helper] = [space, groups, width, symbol, sha(binary)]
@@ -112,6 +121,9 @@ def audit(revision='5a2de7075d4', panel='A', attempt=None):
         job = work['jobs'][case]
         tokens = job['command'].split()
         dtype = row['cell']['dtype'] + ('+' + row['cell']['dtypeB'] if row.get('scale_ab') else '')
+        if row.get('swizzle'):
+            scale = {'': 'N', 'Scalar': 'S', 'Vector': 'V'}[row['scale_ab']]
+            dtype = row['cell']['dtype'] + '+' + row['swizzle'] + scale + str(row['bias'])
         require(tokens[:6] == [case, *(str(row['cell'][field]) for field in ('M', 'N', 'K', 'batch')), row['layout']]
                 and tokens[6:9] == [dtype, row['out'], '2'] and job['release'] == row['release'], case)
         command = tokens[:9]
