@@ -7,17 +7,19 @@ Done
 - CPU A/B verified 12 packed transfers. Forecast d19955a9e48 pushed before the untimed gates. All 264 untimed transcripts replayed, 18 chunks.
 - S1: one composition, one primary (strict/on active 240, paired median-error gap vs zero, 10k draws, upper <0). 356 ordered packet/forecast jobs, including replicas after all primaries.
 - R4 / S2: 3 final holder exceptions (1/2/2) admitted only as untimed identities after ledger + transcript review. Two pilot preflights stopped before launch. Timed resume and score require a clean postcheck, ledger and replay for every chunk; 7 negative/positive restart tests pass.
+- Release 9c353c5bb32 pushed 16:36:45 PST, timing started 16:37. First 120 sealed and independently re-decoded. 16 targeted tests passed, including small signs, S9.4, abstention, bootstrap and ISA windows.
+- CPU-only: emitted grouped and fp64, two scheduler-4 rejections. Current host built with device generation OFF. Found partial-K and batch-driver mismatches; do not transfer these paths.
 
 Next
-- Push the release, then locked ABBA. In parallel: CPU-only ISA closure with borrowed 12.5.0 caps. Do not infer support from emitted source.
+- Check ~/pt-data/codex-gfx1201-10/run264.log and existing worker before resuming. Finish 264 primaries, then 92 replicas, score once. Finish ISA report, tests, graph edits and smoke.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T16:36:35-08:00
+Last-updated: 2026-12-17T16:46:56-08:00
 
 Summary:
 Release SHA-256 d0ac946c7dd3c35622324582206e5cc52ab0354bff68f57889a1ca53b7ae3e6e.
-264/264 pilots, 356 ordered packet/forecast jobs. No timing yet.
+264/264 pilots; 120/264 primaries sealed, 92 replicas after barrier.
 143 nonzero strict/on forecasts (55 gains), stock and old traffic flat.
 S1/S2/R4: postcheck required on restart AND scoring. No open dependency.
