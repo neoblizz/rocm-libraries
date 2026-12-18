@@ -423,3 +423,36 @@ c7a432d1b9e 31ce5fd7317 -- tools/ga3_10` adds wrappers/tests, not an
 alteration to the frozen adapter. `confirm.py:compose` adds the same M
 to Fp, checked independently here. No evidence of E-fitted coefficients.
 This does not rederive every Origami base cycle from hardware.
+
+## R18 — independent held-out arithmetic (not a dispatch proposal)
+
+`python3 -B tools/review10_held.py` replays R17 then scores from event
+slots and frozen deltas. Matched individual effects, floors, resolution,
+all reported groups, ranks, gain calls, S9.4 and paired tests against
+`27330ac1f6a:graph/eval10/{e,f,g}-{labels.jsonl,score.json}`. No peer
+scoring import. First passes in registration order; difference of medians
+of absolute log errors, not median of differences. 10,000 paired body
+draws; seeds 10030, 10031, 10032. Negative favors the first model.
+
+| Primary | n | Difference [95% percentile interval] | Resolved signs | Gain precision |
+|---|---:|---|---:|---:|
+| E F2+GA3 − F0 | 506 | +.051852 [+.032726,+.067245] fail | 491/499 | 1/9 |
+| F F2 − F0 | 132 | +.025116 [+.008922,+.046953] fail | 110/118 | 0/10 |
+| G Fp − F0 | 500 | −.061385 [−.072743,−.046488] pass | 477/485 | 5/14 |
+
+Median between-run drift .944%, .843%, .707% (leave own UID out for
+each decision; G drift includes forced repeats). Of 7, 14 and 13 small
+effects respectively, zero clear S9.3. **No exact cell clears S9.4**
+for any method. F has no batch removal observations and one conditional
+stock refusal (`948a98dee79:notes/codex-ga3-10.md`, `graph/ga3-10/held-f.json:stock_refusals`
+at the joint freeze); do not call it 132 strict stock successes.
+
+S7 M on F2: E −.011928 [−.025466,−.006604], F −.004706
+[−.017244,+.010028]. R16 caveat applies to S12: 103 E movers −.075838
+[−.116684,−.003289], 84 F movers −.007360 [−.026029,+.010851].
+Natural split removals never exercise M. G's 113 primary movers gave
+−.004531 [−.007496,+.001059] on F2 but +.009141 [+.003019,+.019623]
+on Fp. Independent forced 4/8 cells likewise favor M on F2 (−.226/−.251)
+and reject it on Fp (+.053/+.061). **Do not compose M universally.**
+G confirms a magnitude benefit of the pressure clock on native GA3 for
+these strata, not a physical explanation or license to change GSU.

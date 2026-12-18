@@ -105,6 +105,8 @@ def comparisons(errors, report, candidate, seed):
     contrasts = {(method, 'F0') for method in errors if method != 'F0'} | {('F2', 'F1')}
     if 'Fp' in errors:
         contrasts.add(('F2', 'Fp'))
+    if 'Fp+M' in errors:
+        contrasts.add(('Fp+M', 'Fp'))
     contrasts.update((name, 'F2') for name in errors if name.startswith('F2+'))
     require(set(report['contrasts']) == {' minus '.join(pair) for pair in contrasts}, 'contrasts')
     for left, right in contrasts:
