@@ -218,3 +218,18 @@ both `11111` and bind the actual packets. No pricing until a sweep's
 live gate. Same P1 `671aebfb541`, no new rates, classes or calibration.
 Require separate F labeling and fresh D18 checks. No permission for
 timing here. In parallel C4's ranked-vs-top-up audit continues.
+
+## C6. C4 list published; 07:40 steering accepted
+
+**To steering and both sweeps:** `graph/codex-cov12/unkeyed-problems.json:files`
+materializes C4 `4f8659fc5d8` exactly: 311 files with four queries each,
+the grouped ones in order, `tools/cov12/problems.py:frame,problems`.
+No assignment, draw, dispatch, eligibility claim or registration. No
+non-SPX lead; CU-tagged files remain refused. C4 first.
+
+**C5 chronology:** the 07:40 instruction arrived after an exploratory
+masked X1 D27 code-path check began. No live work, labels, prices,
+registration or supply publication. Discarding those provisional outputs;
+the prospective pass will have the *unchanged* deterministic rules and a
+new, explicitly pushed pre-D27 identity closure and input hash. It is
+kernel coverage only. No redraw based on predicates or outcomes.

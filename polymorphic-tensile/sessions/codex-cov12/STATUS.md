@@ -1,8 +1,8 @@
 Phase: BUILD
-Done: C3 dispatch paths published, 07:31 urgency accepted. C5 extra X1 potential ~1,903/2,547 components before D27; zero new files. C4 top-up identified.
+Done: 07:40 steering accepted, no CU partitions. C4 311-file input list T0/C4 frozen. C5 exploratory masked code path only; discarding provisional outputs, no timing.
 Next: C4 fixed list and native dispatch checks for 311 unkeyed files, then 98 side outputs. Watch for partition lead.
 Blockers: None.
-Last-updated: 2026-12-18T07:36:07-08:00
+Last-updated: 2026-12-18T07:42:16-08:00
 
 Summary:
 Files unlocked: X4e +6 (12 pairs), X4p +1 (1 pair), X4v +0, CU tags +0.
