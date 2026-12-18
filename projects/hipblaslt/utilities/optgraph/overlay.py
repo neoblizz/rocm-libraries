@@ -8,7 +8,7 @@ import re
 from itertools import zip_longest
 from tempfile import NamedTemporaryFile
 
-from .bench import KEY_COLUMNS, WORKSPACE, bench_argv, check_case
+from .bench import KEY_COLUMNS, WORKSPACE, bench_argv, check_case, uid_number
 from .contracts import document, encode, fields, finite, is_hex, require, sha256
 from .verify import REPEATS, measure, result, validate_provenance
 
@@ -55,7 +55,7 @@ def checked_win(record, edit, report, context):
     device = record["provenance"]
     validate_provenance(device)
     require(sha256(encode(device)) == inputs["device"], "different verification device")
-    check_case(record, report["arch"], edit)
+    check_case(record, report["arch"], edit, report["source"])
     commands = bench_argv(edit, record["key"], solution_index=record["solution_index"])
     require(record["argv"] == commands * REPEATS, "bench command mismatch")
     expected = measure(
@@ -196,6 +196,7 @@ def overlay_rows(report):
                 "required_workspace": WORKSPACE,
                 "us": record["t_median_us"],
                 "overlay_schema": 1,
+                "solution_uid": uid_number(record["solution_uid"]),
                 "gsu": edit["to"] if edit["param"] == "GlobalSplitU" else None,
                 "wgm": edit["to"] if edit["param"] == "WorkGroupMapping" else None,
                 "verify_sha256": sha256(encode(record)),
@@ -229,6 +230,7 @@ def cache_bytes(rows):
         "required_workspace",
         "us",
         "overlay_schema",
+        "solution_uid",
         "gsu",
         "wgm",
         "verify_sha256",

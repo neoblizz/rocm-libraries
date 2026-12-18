@@ -170,3 +170,4 @@ Steering appends one line per merge into `pt/phase13-product`: time, track, merg
 | 12:16 | B origami | `fc5450de7f2` | R219 MERGE OK (code 4440d551631; closes R202 score provenance) |
 | 12:16 | C cli | `9fc7d8c6c69` | R221 MERGE OK (code 5df662a8265; closes R211-R212 for one full lane set). The E1c verifier stays `a205a691ac7`; bench.py and checkpoint.py are unchanged since |
 | 12:21 | B origami | `be1bb88d8b0` | R227 MERGE OK (code 21701486f69: logic-row-v1 edit IDs validated separately from complete request evidence). Open: R204 until C binds full plans |
+| 12:22 | C cli | `6b9a3a1a130` | R228 MERGE OK WITH FOLLOW-UPS (guarded C++ launch handoff 8a105bc0594; CPU-only evidence, default-off per-instance field within the 11:43 allowance) and R229 (logical IDs bound to complete plans 1bd15bf702e; R204 readers ready). Open: R225 echo checks (a96e86b621d under review); device proof of overlay launches |
