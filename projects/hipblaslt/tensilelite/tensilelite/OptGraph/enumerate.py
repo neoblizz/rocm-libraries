@@ -9,6 +9,7 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 
 from ..Common.GlobalParameters import defaultSolution
+from ..Contractions import InternalArgsSupport
 from ..LibraryIO import LibraryLogic
 from ..SolutionStructs.Naming import getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
@@ -38,13 +39,13 @@ def _source(path: Path) -> dict:
 
 def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
     """Bounded policy: at most one GSU and one WGM edit. Never infer an auto value."""
-    support = solution["InternalSupportParams"]
+    support = InternalArgsSupport.FromOriginalState(solution)
     split = solution["GlobalSplitU"]
     mapping = solution["WorkGroupMapping"]
     requests = []
     unresolved = {}
     if split > 0:
-        runtime = support["SupportUserGSU"] and not solution["ProblemType"]["GroupedGemm"]
+        runtime = support.gsu and not solution["ProblemType"]["GroupedGemm"]
         requests.append(
             {
                 "param": "GlobalSplitU",
@@ -59,8 +60,8 @@ def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[s
     else:
         unresolved["GlobalSplitU"] = "No positive grid split on this incumbent"
 
-    if support["SupportCustomWGM"]:
-        if not mapping or support["UseSFC"]:
+    if support.wgm:
+        if not mapping or support.useSFC:
             unresolved["WorkGroupMapping"] = "Automatic or packed mapping, not a fixed WGM"
         else:
             target = wgm
