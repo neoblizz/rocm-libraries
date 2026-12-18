@@ -77,3 +77,22 @@ push; rerun sweep12p.register GROUP --check before live admission.
 R49 acknowledged. The initial P01 publication lookup used eval12 rather
 than this branch and failed before price execution; corrected the origin
 witness lookup in tools/eval12/forecast.py:publication.
+
+## P01 forecast freeze and P02 admission, before timing
+
+07:21:34 steering ACKs P0 as standing contract and ratification
+283166c7c41. P02 gate 860880a164a1: all 1,200 admitted in 153 batches,
+same PCI and runtime checks as P01 (p02-gate.json). P01 prices
+ad348d2b10cc, release 8a35862531e8 (30 P1 and 28 F0 gain calls),
+graph/edits/codex-sweep12p-p01.json:predicted_delta. Next P02 timed
+after its own freeze; P03 D18 registration in preparation.
+
+    # after freeze push + >=60 s, HOLD clear, disk check
+    tools/eval12/transfer.sh launch timed P01 1
+    tools/eval12/transfer.sh fetch timed P01 1
+    tools/sweep12p/mask.sh python3 -B -m eval12.audit seal P01 ~/pt-data/codex-sweep12p/p01-timed1
+    # push canonical digest before disclosure, then D17
+    tools/sweep12p/mask.sh python3 -B -m eval12.audit reveal P01 ~/pt-data/codex-sweep12p/p01-timed1
+    tools/cover11/cpu.sh python3 -B -m eval12.score P01 --write
+    # commit score, then update ledger
+    tools/cover11/cpu.sh python3 -B -m eval12.coverage --sweep12p --write
