@@ -1,12 +1,12 @@
 Phase: RESEARCH
 
-Done: R1–R12 in notes/codex-review-11.md. S1 and S2 acknowledged: monitor origin; hide /dev/dxg in private mount namespace for CPU HIP work (including smoke). Smoke 751 passed. E and F closure, serialized packets, blind gates, C scoring replay, pilot/restart/seal, real-kernel attribution, stage-only refill rule, exposed replay and timed prefix checked.
+Done: R1–R13 in notes/codex-review-11.md. S1 and S2 acknowledged: monitor origin; hide /dev/dxg in private mount namespace for CPU HIP work (including smoke). Smoke 751 passed. E and F closure, serialized packets, blind gates, C scoring replay, pilot/restart/seal, real-kernel attribution, stage-only refill rule, exposed replay and timed prefix checked. Local scorer passes synthetic checks.
 
-Next: Refresh peer refs; repeat tools/review10_embargo.py until freeze. Audit S5 implementation and native-post support fallback, simultaneous E+F origin freeze (same F2 code), E release then score before F timing, remaining gfx1201 transcripts, gfx1260 checks, all live launches, floors, scores and final history. Read steering each checkpoint.
+Next: Refresh refs; repeat tools/review10_embargo.py until freeze. Check simultaneous E+F origin freeze, same F2 code, native-post fallback, S7 secondary by cell, E release and score before F timing. Audit MI300X slots/barrier and run tools/review10_local_score.py on complete gfx1201 publication; review gfx1260 and final history. Read steering each checkpoint.
 
 Blockers: None. Open forecasts; R28/S6 applies.
 
-Last-updated: 2026-12-17T16:58:36-08:00
+Last-updated: 2026-12-17T17:00:29-08:00
 
 Summary:
 Phase-10 independent review in progress; no E pricing or timing here.

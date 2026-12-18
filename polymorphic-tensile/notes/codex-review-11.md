@@ -297,3 +297,19 @@ matching but short multi-batch, 14 otherwise supported multi-batch.
 Require native post on these 50, not extrapolation. No F price evaluated.
 Embargo unchanged at evaluator `95deed8677a`, builder `1d85937ff19`,
 gfx1201 `28dfa5bdbb0`, steering `3f3dd0e4e24`, reviewer `c2de618a74b`.
+
+## R13 — gfx1201 independent scorer prepared; no partial scoring
+
+`python3 -B tools/review10_local_score.py` passes synthetic mirror,
+two-run, strict floor, precision and support boundaries. With `28dfa5bdbb0`
+it rejects the incomplete panel before scoring. Its `reconstruct,classify`
+use `9c353c5bb32:graph/gfx1201-10/release.json:protocol`: active replicas
+only, common median absolute log gap per contrast (also for controls), not
+the UID-excluded percentage floor used for MI300X. Primary is strict/on
+serial minus zero, 240 active bodies, 10,000 paired draws, seed 1217.
+Real score replay remains outstanding.
+
+`915cca16569:notes/claude-steer-10.md:S7` precedes any observed E forecast:
+secondary M−unmodified F2 in each panel, pooled and by cell, same seeds.
+Do not promote that comparison to either primary. Embargo scan at steering
+`8495b828ab7` and reviewer `bf12747ca98`, other tips as R12: unchanged.
