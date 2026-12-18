@@ -1,0 +1,107 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "by_binding": {
+      "complex": {
+        "pairs": 0,
+        "screened": 18,
+        "supplied": 0
+      },
+      "converted": {
+        "pairs": 0,
+        "screened": 12,
+        "supplied": 0
+      },
+      "eqf": {
+        "pairs": 4,
+        "screened": 7,
+        "supplied": 1
+      },
+      "eqs": {
+        "pairs": 24,
+        "screened": 6,
+        "supplied": 6
+      },
+      "experimental": {
+        "pairs": 0,
+        "screened": 16,
+        "supplied": 0
+      },
+      "freesize": {
+        "pairs": 0,
+        "screened": 156,
+        "supplied": 0
+      },
+      "groupabi": {
+        "pairs": 0,
+        "screened": 8,
+        "supplied": 0
+      },
+      "grouped": {
+        "pairs": 0,
+        "screened": 39,
+        "supplied": 0
+      },
+      "indexed": {
+        "pairs": 0,
+        "screened": 18,
+        "supplied": 0
+      },
+      "integer": {
+        "pairs": 0,
+        "screened": 4,
+        "supplied": 0
+      },
+      "streamk": {
+        "pairs": 0,
+        "screened": 100,
+        "supplied": 0
+      },
+      "x4e": {
+        "pairs": 12,
+        "screened": 11,
+        "supplied": 6
+      },
+      "x4p": {
+        "pairs": 1,
+        "screened": 5,
+        "supplied": 1
+      },
+      "x4v": {
+        "pairs": 0,
+        "screened": 1,
+        "supplied": 0
+      }
+    },
+    "counts": {
+      "delegated": 145,
+      "refused": 557,
+      "supplied": 14
+    },
+    "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+    "path": "graph/codex-cov12/summary.json",
+    "pin": "a84d2f33630e8790e43a2b493acdfc499882e85e",
+    "sha256": "923f29e6155322df136f8fd60fa05c01c1a6670d025c26de699641113c0aad22"
+  },
+  "graph_path": "Selected incumbent -> bound split -> original P1 Origami(T) - Origami(S); no new price in this audit",
+  "id": "codex-cov12-summary",
+  "measured_delta": null,
+  "nodes": [
+    "CUCount",
+    "WorkAssignment",
+    "GlobalSplitU",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "ops": [
+    "require one disposition per file",
+    "separate disjoint supply from registration and timing"
+  ],
+  "predicted_delta": null,
+  "regime": "gfx942 304 CU, P1, S17 residual",
+  "schema": "cov12/guard/1",
+  "structural_changes": []
+}

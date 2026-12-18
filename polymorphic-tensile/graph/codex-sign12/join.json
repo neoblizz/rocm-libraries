@@ -1,0 +1,724 @@
+{
+  "deployment": false,
+  "design": {
+    "J": "fixed2 one plane plus retained local; elect4/8 all planes",
+    "W": "g full partial planes f32",
+    "arch": "gfx942",
+    "cells": 120,
+    "cus": 304,
+    "estimator": "Median over 30 visits of (two sums of 8 J minus two sums of 8 W)/16 in us",
+    "guard": "All slots positive finite times; exact workspace, output, per-wave winners, reset, progress, metadata. Per lane all 120 medians >0; median H4-3H2 (40), H8-7H2 (30) each <0.",
+    "hot": 8,
+    "isa": [
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 2,
+        "polls": 1,
+        "read_packets": 1,
+        "sgprs": 30,
+        "spills": 0,
+        "vector": 1,
+        "vgprs": 8,
+        "winner_bytes": 1,
+        "workspace_packet": "dword"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 2,
+        "polls": 1,
+        "read_packets": 1,
+        "sgprs": 30,
+        "spills": 0,
+        "vector": 1,
+        "vgprs": 8,
+        "winner_bytes": 1,
+        "workspace_packet": "dword"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 2,
+        "polls": 1,
+        "read_packets": 1,
+        "sgprs": 30,
+        "spills": 0,
+        "vector": 2,
+        "vgprs": 10,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx2"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 2,
+        "polls": 1,
+        "read_packets": 1,
+        "sgprs": 30,
+        "spills": 0,
+        "vector": 2,
+        "vgprs": 10,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx2"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 2,
+        "polls": 1,
+        "read_packets": 1,
+        "sgprs": 30,
+        "spills": 0,
+        "vector": 4,
+        "vgprs": 14,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx4"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 2,
+        "polls": 1,
+        "read_packets": 1,
+        "sgprs": 30,
+        "spills": 0,
+        "vector": 4,
+        "vgprs": 14,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx4"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 4,
+        "polls": 0,
+        "read_packets": 4,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 1,
+        "vgprs": 14,
+        "winner_bytes": 1,
+        "workspace_packet": "dword"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 4,
+        "polls": 0,
+        "read_packets": 4,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 1,
+        "vgprs": 16,
+        "winner_bytes": 1,
+        "workspace_packet": "dword"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 4,
+        "polls": 0,
+        "read_packets": 4,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 2,
+        "vgprs": 18,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx2"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 4,
+        "polls": 0,
+        "read_packets": 4,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 2,
+        "vgprs": 20,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx2"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 4,
+        "polls": 0,
+        "read_packets": 4,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 4,
+        "vgprs": 28,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx4"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 4,
+        "polls": 0,
+        "read_packets": 4,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 4,
+        "vgprs": 28,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx4"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 8,
+        "polls": 0,
+        "read_packets": 8,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 1,
+        "vgprs": 20,
+        "winner_bytes": 1,
+        "workspace_packet": "dword"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 8,
+        "polls": 0,
+        "read_packets": 8,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 1,
+        "vgprs": 22,
+        "winner_bytes": 1,
+        "workspace_packet": "dword"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 8,
+        "polls": 0,
+        "read_packets": 8,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 2,
+        "vgprs": 28,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx2"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 8,
+        "polls": 0,
+        "read_packets": 8,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 2,
+        "vgprs": 28,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx2"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 2,
+        "parts": 8,
+        "polls": 0,
+        "read_packets": 8,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 4,
+        "vgprs": 44,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx4"
+      },
+      {
+        "decrement": 1,
+        "output_bytes": 4,
+        "parts": 8,
+        "polls": 0,
+        "read_packets": 8,
+        "sgprs": 26,
+        "spills": 0,
+        "vector": 4,
+        "vgprs": 44,
+        "winner_bytes": 1,
+        "workspace_packet": "dwordx4"
+      }
+    ],
+    "order": [
+      "WJJW",
+      "JWWJ"
+    ],
+    "power_cap_w": 750,
+    "program": "probe",
+    "reference_cycles_us": 2100,
+    "sku": "M3000100",
+    "slot": "one per wave and output tile",
+    "threads": 256,
+    "timeout": 240,
+    "visits": 15,
+    "warm": 8,
+    "wavefront": 64,
+    "words": [
+      1,
+      2,
+      4,
+      8,
+      16
+    ],
+    "words_proxy": "u=MT0*MT1/256 including edge padding. Real edge payload may be smaller."
+  },
+  "edges": [
+    "split -> concurrent producers -> whole completion premium -> inline reduction -> time"
+  ],
+  "edit_ops": [
+    "replace g partial writes by one complete join on the same g*n grid"
+  ],
+  "evidence": [
+    "notes/codex-sign12.md:G1b",
+    "tools/sign12/join.cpp:exchange,verify"
+  ],
+  "files": {
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "code.s": "c7a2dfe938d6320bea65eb866d25cb8db4128a8796d8c5576353ecd306dbb52b",
+    "kernel.hsaco": "328ad2d4e745a76b9f21bee8e4eed293d1ae79c37e30d5ad01af318bf8eb4ca5",
+    "meta.txt": "c90a73e256410d3db784def8e8b2ada5b5aa2fb457c9bdf08e98a5b30b44233f",
+    "probe": "85bf353e44e2285dc8659da71580327694a4165f193e860ede0c7f5655446e4f",
+    "probe.cpp": "770c7446e450a8b6ba8f2e07b9395da4c5d56f8e7a2d7d0c9d31f6116f953c10"
+  },
+  "measured_delta": null,
+  "mode": "join",
+  "nodes": [
+    "GlobalSplitU",
+    "LocalSplitU",
+    "WORKSPACE",
+    "INLINE_REDUCTION",
+    "JOIN_PREMIUM",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "bytes_pct": {
+      "2/2": 25.0,
+      "2/4": 50.0,
+      "4/2": 112.5,
+      "4/4": 125.0,
+      "8/2": 106.25,
+      "8/4": 112.5
+    },
+    "path": "payload only: W=4g, J=8*(1 if fixed else g)+D bytes per output; one winner critical path, not g-1 serial completions",
+    "units": "us",
+    "wall": "J-W positive; H4<3H2 and H8<7H2 on median common cells"
+  },
+  "regime": "Independent synthetic one-round suffix. No problem or GEMM data.",
+  "schema": "sign12/join/1",
+  "shards": {
+    "0": [
+      {
+        "argv": [
+          "2",
+          "2",
+          "1"
+        ],
+        "id": "join-2-2-1"
+      },
+      {
+        "argv": [
+          "2",
+          "2",
+          "8"
+        ],
+        "id": "join-2-2-8"
+      },
+      {
+        "argv": [
+          "2",
+          "2",
+          "38"
+        ],
+        "id": "join-2-2-38"
+      },
+      {
+        "argv": [
+          "2",
+          "2",
+          "76"
+        ],
+        "id": "join-2-2-76"
+      },
+      {
+        "argv": [
+          "2",
+          "2",
+          "152"
+        ],
+        "id": "join-2-2-152"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "1"
+        ],
+        "id": "join-2-4-1"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "8"
+        ],
+        "id": "join-2-4-8"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "38"
+        ],
+        "id": "join-2-4-38"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "76"
+        ],
+        "id": "join-2-4-76"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "152"
+        ],
+        "id": "join-2-4-152"
+      },
+      {
+        "argv": [
+          "4",
+          "2",
+          "1"
+        ],
+        "id": "join-4-2-1"
+      },
+      {
+        "argv": [
+          "4",
+          "2",
+          "8"
+        ],
+        "id": "join-4-2-8"
+      },
+      {
+        "argv": [
+          "4",
+          "2",
+          "38"
+        ],
+        "id": "join-4-2-38"
+      },
+      {
+        "argv": [
+          "4",
+          "2",
+          "76"
+        ],
+        "id": "join-4-2-76"
+      },
+      {
+        "argv": [
+          "4",
+          "4",
+          "1"
+        ],
+        "id": "join-4-4-1"
+      },
+      {
+        "argv": [
+          "4",
+          "4",
+          "8"
+        ],
+        "id": "join-4-4-8"
+      },
+      {
+        "argv": [
+          "4",
+          "4",
+          "38"
+        ],
+        "id": "join-4-4-38"
+      },
+      {
+        "argv": [
+          "4",
+          "4",
+          "76"
+        ],
+        "id": "join-4-4-76"
+      },
+      {
+        "argv": [
+          "8",
+          "2",
+          "1"
+        ],
+        "id": "join-8-2-1"
+      },
+      {
+        "argv": [
+          "8",
+          "2",
+          "8"
+        ],
+        "id": "join-8-2-8"
+      },
+      {
+        "argv": [
+          "8",
+          "2",
+          "38"
+        ],
+        "id": "join-8-2-38"
+      },
+      {
+        "argv": [
+          "8",
+          "4",
+          "1"
+        ],
+        "id": "join-8-4-1"
+      },
+      {
+        "argv": [
+          "8",
+          "4",
+          "8"
+        ],
+        "id": "join-8-4-8"
+      },
+      {
+        "argv": [
+          "8",
+          "4",
+          "38"
+        ],
+        "id": "join-8-4-38"
+      }
+    ],
+    "1": [
+      {
+        "argv": [
+          "2",
+          "2",
+          "1"
+        ],
+        "id": "join-2-2-1"
+      },
+      {
+        "argv": [
+          "2",
+          "2",
+          "8"
+        ],
+        "id": "join-2-2-8"
+      },
+      {
+        "argv": [
+          "2",
+          "2",
+          "38"
+        ],
+        "id": "join-2-2-38"
+      },
+      {
+        "argv": [
+          "2",
+          "2",
+          "76"
+        ],
+        "id": "join-2-2-76"
+      },
+      {
+        "argv": [
+          "2",
+          "2",
+          "152"
+        ],
+        "id": "join-2-2-152"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "1"
+        ],
+        "id": "join-2-4-1"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "8"
+        ],
+        "id": "join-2-4-8"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "38"
+        ],
+        "id": "join-2-4-38"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "76"
+        ],
+        "id": "join-2-4-76"
+      },
+      {
+        "argv": [
+          "2",
+          "4",
+          "152"
+        ],
+        "id": "join-2-4-152"
+      },
+      {
+        "argv": [
+          "4",
+          "2",
+          "1"
+        ],
+        "id": "join-4-2-1"
+      },
+      {
+        "argv": [
+          "4",
+          "2",
+          "8"
+        ],
+        "id": "join-4-2-8"
+      },
+      {
+        "argv": [
+          "4",
+          "2",
+          "38"
+        ],
+        "id": "join-4-2-38"
+      },
+      {
+        "argv": [
+          "4",
+          "2",
+          "76"
+        ],
+        "id": "join-4-2-76"
+      },
+      {
+        "argv": [
+          "4",
+          "4",
+          "1"
+        ],
+        "id": "join-4-4-1"
+      },
+      {
+        "argv": [
+          "4",
+          "4",
+          "8"
+        ],
+        "id": "join-4-4-8"
+      },
+      {
+        "argv": [
+          "4",
+          "4",
+          "38"
+        ],
+        "id": "join-4-4-38"
+      },
+      {
+        "argv": [
+          "4",
+          "4",
+          "76"
+        ],
+        "id": "join-4-4-76"
+      },
+      {
+        "argv": [
+          "8",
+          "2",
+          "1"
+        ],
+        "id": "join-8-2-1"
+      },
+      {
+        "argv": [
+          "8",
+          "2",
+          "8"
+        ],
+        "id": "join-8-2-8"
+      },
+      {
+        "argv": [
+          "8",
+          "2",
+          "38"
+        ],
+        "id": "join-8-2-38"
+      },
+      {
+        "argv": [
+          "8",
+          "4",
+          "1"
+        ],
+        "id": "join-8-4-1"
+      },
+      {
+        "argv": [
+          "8",
+          "4",
+          "8"
+        ],
+        "id": "join-8-4-8"
+      },
+      {
+        "argv": [
+          "8",
+          "4",
+          "38"
+        ],
+        "id": "join-8-4-38"
+      }
+    ]
+  },
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/busyrate9/acquire.py": "ada209b9bf125158bb7adc62866db31ce2ab23108a5cb1ce91e50ccc8bc72f38",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/model12/pool.sh": "e63a022e239d48ed67ff351099f9216a65036b22b0f5f7eeb7457ec5f4723717",
+    "tools/sign12/clear.py": "37feddb0cad1cce21182aca729beb35afc3d23e23b259a42eef118a7c38b579e",
+    "tools/sign12/join.cpp": "770c7446e450a8b6ba8f2e07b9395da4c5d56f8e7a2d7d0c9d31f6116f953c10",
+    "tools/sign12/join.py": "63a751e08f5a7ffab2fadd1282c0b20a858188facc1ba18034ac9261a2fd65de",
+    "tools/sign12/join.sh": "aabc6759d5d5adc38eb17cd513195be000e27aa6acea350c4075a19c900ad071",
+    "tools/sign12/rates.py": "c8f909b99690568abe645ddb862af5163a4290b76dea150fb6c629db84122b3f",
+    "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+    "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+    "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  },
+  "structural_changes": []
+}

@@ -1,0 +1,75 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "counts": {
+      "bindable_files": 0,
+      "files": 156,
+      "owners": {
+        "codex-sweep12p": 78,
+        "codex-sweep12s": 78
+      },
+      "queries": 624,
+      "ranked": 624
+    },
+    "inputs": {
+      "builder": "dc021494a985395c9f63c4e0bebca3ea8593a509301c41dc59d979c2961911f0",
+      "default": "9e6c279a29924cbf5e0153045d10ed51e13f36d653a50525656567daa0308951",
+      "guards": {
+        "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_auxiliary.cpp": "25beb43c369921c883766fb14aef59d31ec76a3e5a9e61144d665f989a83120c",
+        "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp": "b32ced22cf2bf9b7ce9811e9280ca86b7c8849afb7eaab98864a91c8fda2ea3c",
+        "projects/hipblaslt/tensilelite/include/Tensile/ExactLogicLibrary.hpp": "7cd930edba07b84bfa16b5781c28eb83ef848500e0daeb9f2ff8fd62383c1202",
+        "projects/hipblaslt/tensilelite/include/Tensile/FreeSizeLibrary.hpp": "db4b1e847e85fda69a530a8d1640c9a6fc87e18ce079f297aafeac4bd1407867",
+        "projects/hipblaslt/tensilelite/include/Tensile/MasterSolutionLibrary.hpp": "785d27f0029a20002a4bfa405d29a8fb68fe6adc4a640a7088631f0240b25b21",
+        "projects/hipblaslt/tensilelite/include/Tensile/MatchingLibrary.hpp": "a0e49e53962e7f0086b33b6635884e77ea72f6158972a5c49f69e8642cdb6f29"
+      },
+      "indices": {
+        "graph/codex-tcov11/mixed-dense.json": "244f678f5cc1bc45e7cb9cdc6fd606af6debc02ec67df8c2d827ddca9a6bc3bb",
+        "graph/cover11/x1-exclusions.json": "3d9a3d8d7ed90c15ab33b05424f136477d65e262b250d2e9109ff5f3ef5ca20c",
+        "graph/eval10/l-plan.json": "235a70a8a4e8c5b1511a22d079b28b75eecc1b91519cb2291d486eb82223733d"
+      },
+      "pin": "8c4c688479343b71a53fd377d560531f8187bdf7",
+      "ranking": "53f047faabd28e79e9d7c207250a818ec39e76fb28b845ec6ecfb4cbbfb0ebdb",
+      "rule": "2d540e37003c19ff1e1138d0c4fd1b04493b2c09d67c942cdc9fb898326954c8",
+      "selector": {
+        "binary": "d8567f56e9f0cb93078aca5f6cb3c4dccbc21fbabc708afb838b44dc41b1e115",
+        "host": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+        "program": "2f77944102a5fdd39405b5b3b1b5a3270f583fdb6c186c783add6a73acb13aeb",
+        "source": "ae0369eeebe30eac62e1063febb19d94b576aea2a9a5fe3cc6fd2bad5480e5b6"
+      }
+    },
+    "sha256": "e65947e0d8211818a11a89ee1fb3b1b968f510eb5c3926b4ca26444b0df83753",
+    "supply": "graph/codex-cov12/supply-freesize-w.json"
+  },
+  "graph_path": "workspace -> selector -> incumbent -> protected GSU -> Origami(T) - Origami(S)",
+  "id": "codex-cov12-freesize-w",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "WORKSPACE",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "ops": [
+    "change only preference workspace from zero to P1 fixed allowance",
+    "require a production FreeSize incumbent and an admissible protected GSU pair"
+  ],
+  "predicted_delta": null,
+  "regime": {
+    "activation": "None",
+    "alpha": 1,
+    "arch": "gfx942",
+    "beta": 0,
+    "cus": 304,
+    "epilogue": "native storage, compute A/B and scale flags; FP32 bias where present; no optional scale-alpha vector; dense strides, C=D, no user args",
+    "requested": 1,
+    "source": "C4 dense FreeSize, all 156 files, same 624 queries",
+    "uso": 1,
+    "workspace_bytes": 268435456
+  },
+  "schema": "cov12/guard/1",
+  "stop": "No eligible declared split or ABI, no top-up slot, not the first supported algorithm, missing launch, nonzero hint, or no legal price: withhold. No timing or registration.",
+  "structural_changes": []
+}

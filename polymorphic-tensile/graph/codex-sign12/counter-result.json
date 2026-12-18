@@ -1,0 +1,18 @@
+{
+  "evidence": {
+    "graph/codex-sign12/counters.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "graph/codex-sign12/windows.json": "5d344a1d261e7ecc08bb339fe1b98de634624d7d63984665f38790b7d7e8fea9",
+    "orchestration/ledger/sign12-f1.jsonl": "eadd2b4f711de6a1f3da66b9bc6bcf41c12b96fc67ce15d30fa8051625f5a930"
+  },
+  "forecast": "31ad6186760946ad7d7e8f207977a6117a4f8d9f4993c678d7ddb6d8c5926f3f",
+  "measured_delta": {
+    "C": {
+      "rejected": "ValueError"
+    },
+    "R": {
+      "rejected": "ValueError"
+    }
+  },
+  "schema": "sign12/counter-result/1",
+  "telemetry": {}
+}

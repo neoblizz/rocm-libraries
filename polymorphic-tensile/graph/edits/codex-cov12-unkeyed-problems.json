@@ -1,0 +1,39 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "inputs": "5493463759825ebd9df7237cc47f0094bec612b2c2918bb17b634c9ea03a9195",
+    "rule": "4f8659fc5d891ab36fbe21012b5b7436270cf751",
+    "source": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500"
+  },
+  "graph_path": "production selector -> attributable incumbent -> protected edit -> Origami(T)-Origami(S)",
+  "id": "codex-cov12-unkeyed-problems",
+  "measured_delta": null,
+  "nodes": [
+    "WorkAssignment",
+    "GlobalSplitU",
+    "GRID_FILL",
+    "TIME"
+  ],
+  "ops": [
+    "query top-1, including production top-up if needed",
+    "require attribution to the same file"
+  ],
+  "predicted_delta": null,
+  "regime": {
+    "activation": "None",
+    "alpha": 1,
+    "arch": "gfx942",
+    "beta": 0,
+    "cus": 304,
+    "experimental": false,
+    "grouped": "ordered quartet as one group",
+    "preference": "default",
+    "requested": 1,
+    "uso": 1
+  },
+  "schema": "cov12/input/1",
+  "structural_changes": []
+}
