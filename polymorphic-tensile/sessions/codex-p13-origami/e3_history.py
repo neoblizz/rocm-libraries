@@ -20,6 +20,7 @@ from e3_population import masked
 
 
 BASE = "e08c461685e"
+PRODUCT = "32a5273a57dfda4d5f5e42f76e9a8b9afa03a5ab"
 PINS = {
     "eval12": ("51fc449bce9", ["sg", "st", "lk", "fb", "k2"]),
     "codex-cov12": ("4b0f1521db4", ["eqf", "eqs"]),
@@ -250,6 +251,86 @@ def aliases(sources, entries):
     )
 
 
+def historical_files():
+    """Include pre-E3 receipts even outside a registered campaign. Read pinned Git blobs only."""
+    prefix = "polymorphic-tensile/"
+    roots = [
+        prefix + name for name in ("graph", "orchestration/ledger", "notes", "sessions")
+    ]
+    scans = [(PRODUCT, roots)]
+    for name, (pin, _) in PINS.items():
+        scans.append((pin, [prefix + "graph/" + name]))
+    scans.append(("56fa9f74a38", [prefix + "graph/claude-steer-12"]))
+    seen = set()
+    with subprocess.Popen(
+        ["git", "cat-file", "--batch"],
+        cwd=ROOT.parent,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    ) as blobs:
+        for pin, paths in scans:
+            listing = git("ls-tree", "-r", pin, "--", *paths)
+            for line in listing.splitlines():
+                info, path = line.split("\t")
+                oid = info.split()[2]
+                if oid in seen or not path.endswith(
+                    (".md", ".json", ".jsonl", ".csv", ".tsv", ".yaml", ".txt")
+                ):
+                    continue
+                seen.add(oid)
+                blobs.stdin.write((oid + "\n").encode())
+                blobs.stdin.flush()
+                identity, kind, size = blobs.stdout.readline().decode().split()
+                require(identity == oid and kind == "blob", "not a pinned Git blob")
+                data = blobs.stdout.read(int(size))
+                require(blobs.stdout.read(1) == b"\n", "broken historical stream")
+                yield revision(pin), path, data
+
+
+def additional_exposures(sources, blocked, entries):
+    """Treat even a supply-only mention of a compiled identity as exposure, not as timing."""
+    universe = {name: set() for name in fresh.ID}
+    for entry in entries:
+        for name, value in zip(fresh.ID, entry, strict=True):
+            universe[name].add(value)
+    tokens = re.compile(rb"\b(?:0u[0-9A-Za-z]{1,11}|[1-9][0-9]{15,19}|[0-9a-f]{64})\b")
+    found = {key: set() for key in fresh.ID}
+    inventory = []
+    for pin, path, raw in historical_files():
+        digest = sha(raw)
+        inventory.append((pin, path, digest))
+        words = {item.decode() for item in tokens.findall(raw)}
+        for word in list(words):
+            if word.startswith("0u"):
+                try:
+                    words.add(str(uid_number(word)))
+                except ValueError:
+                    continue
+        hits = {}
+        for key, domain in universe.items():
+            additional = (domain & words) - blocked[key]
+            if additional:
+                hits[key] = len(additional)
+                found[key].update(additional)
+        if hits:
+            sources.items.append(
+                dict(
+                    ref=pin,
+                    path=path,
+                    sha256=digest,
+                    extra=hits,
+                    role="supplemental identity match, including unused supply",
+                )
+            )
+    for key, values in found.items():
+        blocked[key].update(values)
+    return dict(
+        blobs=len(inventory),
+        inventory_sha256=sha(compact(inventory)),
+        additional={name: len(values) for name, values in found.items()},
+    )
+
+
 def closure():
     sources = Sources()
     blocked, entries, _, _ = history.history()
@@ -258,6 +339,9 @@ def closure():
     replays(sources, pool)
     aliases(sources, entries)
     model_sources(sources, blocked)
+    fresh.close(blocked, entries)
+    registered = {key: len(blocked[key]) for key in fresh.ID}
+    extra = additional_exposures(sources, blocked, entries)
     fresh.close(blocked, entries)
     catalog = defaultdict(set)
     for number, symbol, body, code in entries:
@@ -268,6 +352,8 @@ def closure():
         sources=sources.items,
         calibration_and_controls=registrations,
         reservations=reservations,
+        registered=registered,
+        supplemental=extra,
         compiled_aliases=len(entries),
         counts={key: len(group) for key, group in identities.items()},
         identity_sha256=history.digest(identities),

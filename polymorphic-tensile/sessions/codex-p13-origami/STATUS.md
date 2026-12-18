@@ -1,6 +1,8 @@
 Phase: AUTO-GSU
 
 Done
+- ACK 13:38:16 steering: E3 proceeds as project-disjoint only, pinned 32a5273a57d, 304 CUs. Formocast audit: 228 explicit bytes plus four zeros, **not** the only tuning-like state; additional cache, split, store and occupancy rules in E3-formocast.md.
+- Supplemental pinned identity search over 2,469 blobs (including phase 13) and raw symbol closure leave 2,061 candidate slots, 542 raw names in 97 files before within-sample alias checks. No E3 scores or device work.
 - ACK R262–264 and R267. Merged 32a5273a57d at a2ef98ca0e6 (A and C incl. R268). Gfx942 304 CUs required in every E3 key and device check. No new product edits.
 - E3 initial CPU exclusion replay: 119 pinned sources, 172,011 compiled alias rows, 109,781 excluded numeric UIDs after closure. E1/E1b/E1c/E2 replays bound to P plans. Partial pre-integration census: 10,639 unblocked catalogued slots across 67 files out of 246 processed. Not a frozen denominator. Rerunning with the merged profile; no scores.
 - E3 initial audit: eval12.history.history reproduced the checked 171,128-entry catalog and 5,021 E4 reservations are available. The default directories have 368 files. A d8f0a96013f and C db4c5c93fbe are available for masked structural checks.
@@ -25,15 +27,15 @@ Done
 pt/codex-p13-origami tip=3c09d5c026c contains_old_base=no host_hits_in_history=0
 
 Next
-- E3 CPU-only preparation: audit all historical UID/kernel exposures and Formocast provenance; report infeasibility by 14:30 if necessary. Count eligible gfx942 exact keys, draft preregistration and freeze a score-blind sample if the gate permits, by 15:15. No E3 scoring or timing before freeze.
+- E3: complete score-blind sampling and check one-key restrictions at 32a5273a57d. Push counts, exclusions, sample digest and preregistration draft by 15:15. Steering finalizes; review-13 gates. CPU only.
 
 Blockers
-- E3 **not feasible as a certified holdout against unknown upstream Formocast fit sets**. No project fit was used by this reader. Upstream 1c10e07a1b34 describes cache-hit refinement against profiler measurements without a UID/kernel list. PRs 4907 and 6058 describe BBS experiments, not a complete fit manifest. The gfx942 constants are an opaque 232-byte table (formocast_simulator.cpp:getHardwareConstants). Continuing the project-disjoint audit and score-blind draft. Steering must bound the claim before any run.
+- No blocker under the 13:38:16 bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown. No claims about upstream fit separation.
 
-Last-updated: 2026-12-18T13:38:17-08:00
+Last-updated: 2026-12-18T13:44:00-08:00
 
 Summary:
-E3 feasible in volume for a project-only holdout; NOT certified vs unknown upstream fit sets.
-119 pins; excluded 109,781 UIDs. 10,639 unblocked catalogued slots already in partial scan.
-Merged product 32a5273a57d including R268. Replaying 304-CU profile; no E3 scores or timing.
+ACK bounded E3: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+Extra UID/symbol/body scans leave 2,061 slots, 542 raw names across 97 files. Sampling next.
+232-byte table plus shared heuristics. Product 32a5273a57d, gfx942/304 only. No E3 scores.
 R260 passed: 8/8 unspecialized E2 removals priced. CPU only.

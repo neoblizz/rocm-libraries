@@ -108,6 +108,7 @@ def profile(problem):
         scaleB_format=scalar,
         scaleC=int(problem["UseScaleCD"]),
         scaleD=int(problem["UseScaleCD"]),
+        uniform_summation_order=1,
         gcnArchName=DEVICE,
         CUs=304,
     )
@@ -159,6 +160,7 @@ def scan(path, output):
     digest = sha256(raw).hexdigest()
     head, tail = raw.split(b"\nExactLogic:\n")
     exact, rest = tail.split(b"\nRangeLogic:")
+    exact = exact.split(b"\nIndexOrder:", 1)[0]
     total = exact.count(b"- - [")
     require(
         total > 0 and exact.count(b"\n") + 1 == 2 * total, "unexpected exact encoding"
