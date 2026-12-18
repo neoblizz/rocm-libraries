@@ -144,6 +144,10 @@ def failures(completed):
         if (folder / 'ledger.jsonl').exists():
             record.update(start=parse((folder / 'start.json').read_bytes()), end=parse((folder / 'end.json').read_bytes()),
                           ledger_sha256=digest(folder / 'ledger.jsonl'))
+        elif (folder / 'start.json').exists():
+            require({path.name for path in folder.iterdir()} == {'start.json'} and
+                    b'unknown KFD ownership' in (run.parent / 'worker.log').read_bytes(), 'unknown preflight failure')
+            record.update(start=parse((folder / 'start.json').read_bytes()), refused='initial pool sample')
         failed.append(record)
     return failed
 

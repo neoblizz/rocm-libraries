@@ -37,6 +37,13 @@ fetch() {
             return
         fi
         local directory=$data/runs/$name/result
+        if [[ -s $directory/start.json && -z $(find "$directory" -mindepth 1 ! -name start.json -print -quit) ]] &&
+           grep -Fxq 'unknown KFD ownership' "$data/runs/$name/worker.log" &&
+           grep -Fq "'pool-sample'" "$data/runs/$name/worker.log"; then
+            echo "$(date -Is) initial sample refusal $name; recheck admission"
+            retry=yes
+            return
+        fi
         if [[ -s $directory/end.json && -e $directory/failed && ! -e $directory/release.json ]] &&
            [[ -z $(find "$directory" -mindepth 1 -type d -print -quit) ]] &&
            grep -Fxq -e 'ValueError: GPU not idle' -e 'ValueError: occupied GPU' -e 'ValueError: KFD owner' \

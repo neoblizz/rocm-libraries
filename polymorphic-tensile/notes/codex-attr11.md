@@ -547,3 +547,24 @@ before new local launches, still stop under 1 GiB. Workstation scratch
 remains memory-backed; no disk refusal. `tools/attr11/headroom.sh`,
 `tools/attr11/cpu.sh` (private pinned reader first only on the three
 private replays; public tables use repository code).
+
+## T13. Post-merge check and L6 R [verified, measured]
+
+Merged `18690473d08` at `e8a9ddaac42` without rebasing the freeze.
+Union: 3,262 PTQ events and 80 registry entries at the merge. PTQ
+refused the uncommitted union, as expected; **after commit**, both
+original seals, all five prediction tables and the native endpoint
+proof reproduced. Merged smoke: 1,066 tests in 37 suites, 194 s. No
+change to the acquisition snapshot or clocks. Source pins and exact
+checks: `tools/attr11/plan.py:sources,census`, `tools/attr11/native.py:extract`
+and `orchestration/bin/ptq:prediction`.
+
+L6 R: 1,846/1,893 valid with calibrated bytes, 47 refused. See
+`graph/attr11/l6-r.jsonl:1–1893` and `runs.jsonl:39–43`. One admission
+failure between ranges left only a start snapshot. PTQ refused the
+initial pool sample for unknown ownership **before** spawning any
+worker (`tools/perfwave9/worker.py:pool`). No release, ledger or
+measurements. The queue checked admission again and used a distinct
+attempt ID. Preserve that snapshot in `attempts.jsonl`, not an inferred
+end time or zero duration. See `tools/attr11/queue.sh:fetch` and
+`tools/attr11/read.py:failures`.
