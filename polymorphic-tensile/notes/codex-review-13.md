@@ -3290,3 +3290,19 @@ byte-identical within tip, no emission. `tools/review13_receipts.py:parse`
 passed all 1,840 E1b historical slots with independent UID, stage and
 annotation checks. This is a parser test only. The script's `replay`
 requires the still-future E1c records; no retrospective scoring. Sent to all.
+
+## R218–219 — signature collision and scorer provenance fixes
+
+**R218 A `6d573c3dcfd` MERGE OK.** 36 masked tests. R203's independent
+72-file run now finds just **two** multi-member groups; neither mixes
+stored kernel or solution names, MIWaveTile, MacroTile0/1 or DepthU.
+`projects/hipblaslt/tensilelite/tensilelite/OptGraph/oracle.py:_signature`
+adds compile key, required parameters, observed geometry and stored kernel
+name. Closes the observed collisions, not proof of binary equivalence.
+
+**R219 B `4440d551631` MERGE OK.** 261 masked Release tests. On the BBS
+input, `shared/origami/edit_delta/score.py.in:scores` now supplies the exact
+input digest (matched independently), hardware, logic and source hashes,
+planner SHA and requested backends. Closes R202 for the standalone adapter.
+Check preservation and validation at C's report boundary. Relayed both
+verdicts to steering and affected tracks.
