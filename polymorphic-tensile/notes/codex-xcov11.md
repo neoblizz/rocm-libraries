@@ -729,3 +729,20 @@ files, **not** 906,309 independent bodies. The 18 serialized GridBased
 tables have 3,356,845 keys; 287 more are X20's other source keys.
 Masked `python3 -B -m pytest -q tools/xcov11 tools/cover11/test_{admit,forecast,results}.py`:
 47 passed including swapped layout and missing proof tests; Ruff clean.
+
+## X24. Remaining Equality packet check [contract, CPU only]
+
+**Verified.** X23 `722786eb0ce`, masked `orchestration/bin/ptgate smoke`:
+36 suites, 1,010 tests, no failures, 226 s. E62's time-ordered exception
+agrees with X22. E62's L9 preview is not a registration or license to
+price. L9 admission, forecast and freeze take priority over this check.
+
+**Claim/command/done.** Determine whether X20's upper bound survives
+the actual L11 and L9 exclusions and unmodified X3f/X3s packet checks.
+After L9's freeze, masked `tools/cover11/cpu.sh python3 -B -m
+xcov11.residual --through L9_GATE_PIN --pack --write`. Recheck the
+13 tables and 12 outputs; on *every* surviving exact key require the
+existing host packer, ST word and helper checks. Report per-file counts
+and bounds on independent texts/problems. No labels, GPU exposure or
+addition to either held-out panel. Even a passing local serialization
+is not an interface release, proof receipt or performance prediction.
