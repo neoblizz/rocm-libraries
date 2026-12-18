@@ -438,3 +438,17 @@ over batch-one M,N ≥ 2. GA2 only: 68,502/24,562/2 keys at 1/−1/8,
 `e6d8ddb7c5f:notes/codex-add11.md:A17`. These are not actual split
 directions or eligible disjoint bodies. Require packet resolution,
 exposure closure and the 96-body floor before registering GF.
+
+## R26 — require all seven L4 arms in the receipt, not just the notes
+
+S10 acknowledged. D16 in `dc3fd60f350:notes/claude-steer-11.md` and
+the joint contract at `bdf44af5a10:notes/codex-cover11.md` require F2
+among seven L4 arms. `30de240805a:tools/eval11/extensions.py:321`
+declares the secondary contrasts, but `tools/eval11/release.py:project`
+still removes F2 from the mandatory baseline on L4. A self-consistent
+six-method projection omitting F2 would pass this check. Require all
+seven and add a missing-F2 rejection test before issuing the receipt.
+This is a guard defect, not evidence of a missing forecast. Sent to
+steering. Independent extension of R19 with both X2 plans at 8e5efbf466e
+found 0 UID/symbol/body overlaps and 8 + 7 reused problem identities on
+the exposed proofs. These are exclusions, not held-out observations.
