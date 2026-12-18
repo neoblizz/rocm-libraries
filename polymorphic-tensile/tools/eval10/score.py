@@ -20,10 +20,12 @@ from splitx.score import finite
 METHODS = {'C': nested.METHODS, 'E': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+GA3', 'zero'),
            'F': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+M', 'zero'),
            'G': ('stock', 'ext', 'F0', 'Fp', 'F1', 'F2', 'F2+GA3', 'Fp+M', 'zero')}
-PRIMARY = {'C': ('F2', 9315), 'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032)}
-REFILL = {'E': 'F2+GA3', 'F': 'F2+M', 'G': 'F2+GA3'}
+METHODS['L'] = METHODS['G']
+PRIMARY = {'C': ('F2', 9315), 'E': ('F2+GA3', 10030), 'F': ('F2', 10031), 'G': ('Fp', 10032), 'L': ('Fp', 10034)}
+REFILL = {'E': 'F2+GA3', 'F': 'F2+M', 'G': 'F2+GA3', 'L': 'F2+GA3'}
 F_CELLS = ('batch/g1', 'batch/g>1', 'large/g1', 'large/g>1')
 G_CELLS = {'GA3/g1': 128, 'GA3/g2': 128, 'GA3/g4': 128, 'GA3/g8': 116, 'GA3/forced4': 128, 'GA3/forced8': 128}
+L_CELLS = {'GA2/g1': 57, 'GA2/g>1': 0, 'GA3/g1': 650, 'GA3/g>1': 293}
 
 
 def direction(row):
@@ -174,7 +176,7 @@ def restricted(group, rows):
         prices = row['predicted_pct']
         moved = prices[REFILL[group]] != prices['F2']
         require(not moved or row['natural'] == 1 and prices[REFILL[group]] > prices['F2'], 'wrong refill direction')
-        if group == 'G':
+        if group in ('G', 'L'):
             require((prices['Fp+M'] != prices['Fp']) == moved and prices['Fp+M'] >= prices['Fp'],
                     'inconsistent composition support')
         if moved:
@@ -183,7 +185,7 @@ def restricted(group, rows):
                   status='restricted, defined from predictions before labels' if changed else
                          'M not exercised (0 by construction)' if rows else 'no observations',
                   refill=held_test(changed, group, secondary=True))
-    if group == 'G':
+    if group in ('G', 'L'):
         result['composition'] = contrast_test(changed, 'Fp+M', 'Fp', PRIMARY[group][1])
     return result
 
@@ -201,6 +203,22 @@ def confirmation_population(labels):
     return rows
 
 
+def library_strata(labels):
+    result = {}
+    for field in ('dtype', 'input_output', 'layout', 'size_class', 'macro_class'):
+        levels = sorted({row[field] for row in labels})
+        if field == 'size_class':
+            levels = [size + '/' + depth for size in ('small', 'medium', 'large')
+                      for depth in ('shortK', 'midK', 'longK')]
+        groups = {}
+        for level in levels:
+            subset = [row for row in labels if row[field] == level]
+            groups[level] = dict(**describe(subset, METHODS['L']), primary_contrast=held_test(subset, 'L'))
+        require(sum(item['n'] for item in groups.values()) == len(labels), 'unreported library stratum')
+        result[field] = groups
+    return result
+
+
 def evaluate(group, labels):
     methods = METHODS[group]
     candidate, seed = PRIMARY[group]
@@ -208,14 +226,14 @@ def evaluate(group, labels):
     sample = confirmation_population(labels) if group == 'G' else labels
     comparisons = paired(sample, methods, seed)
     drifts = [row['drift_log'] for row in labels if row['repeat']]
-    cells = sorted({row['cell'] for row in labels}) if group != 'F' else F_CELLS
+    cells = {'F': F_CELLS, 'L': L_CELLS}.get(group, sorted({row['cell'] for row in labels}))
     strata = {}
     for cell in cells:
         subset = [row for row in labels if row['cell'] == cell]
         strata[cell] = describe(subset, methods, eligible=group != 'C', stock_coverage=group == 'F')
         if group != 'C':
             strata[cell]['primary_contrast'] = held_test(subset, group)
-            strata[cell]['key_secondary'] = (restricted(group, subset) if group == 'G'
+            strata[cell]['key_secondary'] = (restricted(group, subset) if group in ('G', 'L')
                                               else held_test(subset, group, secondary=True))
     require(sum(item['n'] for item in strata.values()) == len(labels), 'unreported cell')
     slices = {'primary' if group == 'G' else 'all': sample, 'new_macro': [row for row in sample if row['novel_macro']]}
@@ -235,6 +253,16 @@ def evaluate(group, labels):
         secondary = dict(key_secondary=restricted(group, sample),
                          population='500 E-like rows only; forced4 and forced8 separate; drift from all 77 repeats')
         require(secondary['key_secondary']['changed'] == 113, 'G primary refill support')
+    elif group == 'L':
+        require({cell: item['n'] for cell, item in strata.items()} == L_CELLS and
+                all(row['parts'] == (2 if row['natural'] == 1 else 1) and row['cell'] == direction(row)
+                    for row in labels), 'different L populations')
+        secondary = dict(key_secondary=restricted(group, sample), strata=library_strata(labels),
+                         population='all priced L incumbents; S9.4 only in GA x direction cells; unadjusted secondaries')
+        for family in ('GridBased', 'Equality'):
+            slices[family] = [row for row in labels if row['family'] == family]
+        slices['R17_supported'] = [row for row in labels if row['ga'] == 2 and not row['native_fallback']]
+        slices['native_fallback'] = [row for row in labels if row['native_fallback']]
     elif group != 'C':
         secondary['key_secondary'] = held_test(labels, group, comparisons, secondary=True)
     return dict(schema='eval10/score/1', panel=group, exposed=group == 'C', methods=methods, **secondary,

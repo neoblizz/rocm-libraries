@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.timed stage|run E|F|G NEW_DIR"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.timed stage|run E|F|G|L NEW_DIR"""
 
 import argparse
 from datetime import datetime
@@ -27,6 +27,8 @@ GATES = {'E': 'f7e67f00e5b0f8056808d45412de1d173c26657113980c9c47828a64006dace8'
          'F': 'eef5bd48ea04eeba3a9a85303c321d4598e73f9d883eb8349ed7b22a6cab9462',
          'G': '52362dbc38caa116c08d501bd18d7f31a10fffd76b32db06cbb1f55204b9faa7'}
 CUTOFF = datetime.fromisoformat('2026-12-17T20:30:00-08:00')
+L_FORECAST = datetime.fromisoformat('2026-12-17T19:50:00-08:00')
+CLOCK_MARGIN_S = 120
 
 
 def path(group, item):
@@ -37,6 +39,8 @@ def inputs(group):
     plan = worker.RECORDS / 'e-plan.json' if group == 'E' else path(group, 'plan.json')
     scripts = [ROOT / 'tools/eval10' / (name + '.py') for name in ('timed', 'release', 'score', 'panel', 'audit', 'report')]
     prior = [path('E', 'score.json'), path('E', 'release.json')] if group == 'F' else []
+    if group == 'L':
+        prior = [path(group, item + '.json') for item in ('census', 'screen', 'coverage')]
     return [*gate.files(group), PTQ, plan, path(group, 'packets.tsv'), path(group, 'gate.json'),
             ROOT / 'tools/perfwave9/trace.py', *scripts, *prior]
 
@@ -53,10 +57,35 @@ def blob(revision, name):
 
 
 def forecasts(group):
-    return {key: FORECASTS[key] for key in (('G',) if group == 'G' else ('E', 'F'))}
+    return {key: FORECASTS[key] for key in (('E', 'F') if group in ('E', 'F') else (group,))}
+
+
+def forecast_cutoff(group, peer):
+    if group == 'L':
+        require(datetime.fromisoformat(peer['pushed']) <= L_FORECAST, 'late L forecast')
+
+
+def launch_window(now):
+    require(now + 900 < CUTOFF.timestamp(), 'insufficient L session margin')
+
+
+def clock_bounds(bracket):
+    before, pool, after = bracket
+    launch_window(after)
+    require(-CLOCK_MARGIN_S < before - pool <= after - pool < CLOCK_MARGIN_S, 'pool clock outside L margin')
+    return before - pool, after - pool
+
+
+def completion(bracket, ended):
+    low, high = clock_bounds(bracket)
+    stop = datetime.fromisoformat(ended).timestamp()
+    require(bracket[1] <= stop and stop + high < CUTOFF.timestamp(), 'L suite exceeds cutoff')
+    return [datetime.fromtimestamp(stop + offset, CUTOFF.tzinfo).isoformat(timespec='milliseconds')
+            for offset in (low, high)]
 
 
 def verify_joint(peer, group):
+    forecast_cutoff(group, peer)
     revision = peer['revision']
     require(peer['branch'] == PEER and peer['observed_tip'] == revision and len(revision) == 40, 'joint push')
     output('git', 'merge-base', '--is-ancestor', revision, PEER)
@@ -75,6 +104,7 @@ def verify_joint(peer, group):
 
 
 def ordering(group, receipt, publication):
+    forecast_cutoff(group, receipt['peer'])
     committed_at = datetime.fromisoformat(publication['committed'])
     pushed = datetime.fromisoformat(publication['pushed'])
     require(publication['branch'] == OWN and datetime.fromisoformat(receipt['peer']['verified_at'])
@@ -86,6 +116,8 @@ def ordering(group, receipt, publication):
                 and receipt['peer'] == gate.read(path('E', 'release.json'))['peer'], 'S1.1 prerequisite')
     else:
         require(receipt['e_scored'] is None, 'unexpected prior panel')
+    if group == 'L':
+        launch_window(datetime.fromisoformat(publication['verified_at']).timestamp())
 
 
 def check(group):
@@ -119,6 +151,8 @@ def stage(group, folder):
     from perfwave9.stage import snapshot
 
     require(group not in ARCHIVED and group in GATES, 'already measured or not admitted')
+    if group == 'L':
+        launch_window(datetime.now().timestamp())
     pin = output('git', 'rev-parse', 'HEAD')
     released = publication(OWN, pin)
     receipt = validate(group, pin)
@@ -135,6 +169,9 @@ def stage(group, folder):
 def run(args):
     group = args.mode
     args.timed, args.lane, args.gpus = True, group.lower(), gate.GPUS
+    if group == 'L':
+        launch_window(datetime.now().timestamp() + CLOCK_MARGIN_S)
+        args.batch_deadline = CUTOFF.timestamp() - CLOCK_MARGIN_S
     config, publication, forecast = check(group)
     env, binary = worker.runtime(config['build'], gate.PANELS[group][2])
     freeze = path(group, 'release.json')

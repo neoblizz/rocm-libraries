@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m eval10.audit E|F|G DIR [--write]  # raw pool transcript to evidence"""
+"""Usage: PYTHONPATH=tools python3 -B -m eval10.audit E|F|G|L DIR [--write]  # raw pool transcript to evidence"""
 
 import argparse
 from pathlib import Path
@@ -70,6 +70,8 @@ def collect(group, folder):
     windows = trace.windows(folder, start, end, counts)
     windows['after_barrier_s'] = barriers(folder, proof['batches'], entries)
     windows['first_batch_bracket'] = chronology(publication, windows, proof['batches'])
+    if group == 'L':
+        windows['end_bracket'] = timed.completion(windows['clock_bracket_s'], end['ended'])
     windows['ptq'] = runpy.run_path(str(timed.PTQ))['tranche_summary'](entries)
     require('GPU idle' in windows['ptq'] and 'n/a' not in windows['ptq'], 'missing pool bracket')
     blind = parse(verified(timed.path(group, 'gate.json'), pin))

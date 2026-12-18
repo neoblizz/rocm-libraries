@@ -952,3 +952,29 @@ different helpers (four each at vector widths 1 and 2), four outside
 the size range. Expect **12 native fallbacks**, not 12 drops (E9).
 No nonzero A/B hints. E22 masked pytest on `test_library.py` plus the
 F strided packet test: six passed, including a negative geometry test.
+
+## E28. L score and timing controls [verified before L forecast]
+
+`tools/eval10/score.py:evaluate,library_strata,restricted` implements E23
+and E25. Include every first pass, even for unchanged or fallback prices.
+GA × direction cells only for S9.4. Report Fp vs F0 marginally by input
+type, input/output pair, layout, size and tile area class; the marginal
+tables overlap, are unadjusted and cannot authorize a dispatch. Explicit
+empty GA2 removal and small/longK rows have zero draws and no verdict.
+Show GridBased/Equality and GA2 service scope descriptively. For G's two
+refill compositions also report the prediction-only mover restriction:
+from `graph/eval10/l-plan.json:rows,kernels` and E19's cohort formula,
+**37 GA2 + 437 GA3 additions** change H, no removals
+(`tools/eval10/test_library.py:test_l_full_plan_fixes_all_cells_and_refill_opportunities_before_costs`).
+Not a new primary or a new weight.
+
+`tools/eval10/panel.py:price_coverage` requires one explicit disposition
+per ID, including file and full stratum, and separates native fallbacks
+from unpriced rows. `tools/eval10/timed.py:forecast_cutoff,launch_window,clock_bounds,completion`
+requires an on-origin L push by 19:50 PST, over 15 minutes left to start,
+and a clock offset bounded inside ±120 s. `tools/eval10/transfer.sh` checks
+the bracket before dispatch; `tools/perfwave9/worker.py:batch` caps the L
+probe timeout at the remaining allowance less 120 s on the pool clock.
+`tools/eval10/audit.py:collect` and `report.py:inputs` require even the
+upper bound on completion before 20:30 PST. Prior releases and reports
+replayed identically. E22 focused tests: 102 passed; Ruff and diff clean.

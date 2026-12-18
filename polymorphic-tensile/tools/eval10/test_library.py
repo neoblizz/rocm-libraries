@@ -1,11 +1,14 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/eval10/test_library.py"""
 
 from collections import Counter
+from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
-from eval10 import census, gate, library, panel, release, strata
+from eval10 import census, gate, library, panel, release, score, strata, timed
 from graph_origami.evidence import parse, sha
+from perfwave9 import worker
 from perfwave9.inventory import dense_equality
 
 
@@ -107,3 +110,90 @@ def test_native_post_support_uses_serialized_groups_including_two_element_vector
     fields[6] = str(int(fields[6]) * 2)
     with pytest.raises(ValueError, match='PostGSU geometry'):
         release.fallback_reasons(frame, packets.replace(record, ' '.join(fields)))
+
+
+def test_l_marginals_include_empty_cells_but_cannot_authorize_a_pooled_gain():
+    prices = dict.fromkeys(score.METHODS['L'], 0)
+    prices['Fp'] = -4
+    rows = [dict(case=str(index), resolved=True, between_pp=1, floor_pp=1, observed=-4, predicted_pct=prices,
+                 dtype='f16', input_output='f16/f32', layout='NN', macro_class='small',
+                 size_class='medium/shortK' if index else 'small/shortK') for index in range(20)]
+    groups = score.library_strata(rows)
+    assert len(groups['size_class']) == 9
+    assert groups['size_class']['small/longK']['primary_contrast']['upper_below_zero'] is None
+    for levels in groups.values():
+        assert sum(group['n'] for group in levels.values()) == len(rows)
+        for group in levels.values():
+            test = group['primary_contrast']
+            assert test['seed'] == 10034 and test['contrast'] == 'Fp minus F0'
+            assert not group['methods']['Fp']['s94']['held_out_cell']
+            if group['n']:
+                assert test['draws'] == 10000 and test['upper_below_zero']
+    assert score.audit_method(rows, 'Fp', True)['s94']['passed']
+    assert not groups['dtype']['f16']['methods']['Fp']['s94']['passed']
+    with pytest.raises(ValueError, match='unreported library stratum'):
+        score.library_strata([dict(rows[0], size_class='invalid')])
+
+
+def test_l_full_plan_fixes_all_cells_and_refill_opportunities_before_costs():
+    frame = panel.plan('L')
+    assert score.METHODS['L'] == score.METHODS['G'] and score.PRIMARY['L'] == ('Fp', 10034)
+    assert list(score.L_CELLS.values()) == [57, 0, 650, 293]
+    assert Counter(map(panel.category, frame['rows'])) == +Counter(score.L_CELLS)
+    support = Counter()
+    for row in frame['rows']:
+        capacity = 304 * frame['kernels'][row['uid']]['recipe']['size']['CUOccupancy']
+        before, after = [(row['tiles'] * parts + capacity - 1) // capacity for parts in (row['natural'], row['parts'])]
+        if before != after:
+            assert after > before and row['parts'] == 2
+            support[panel.category(row)] += 1
+    assert support == {'GA2/g1': 37, 'GA3/g1': 437}
+
+
+def test_price_coverage_never_hides_an_unpriced_launch_or_drops_a_fallback():
+    frame = panel.plan('L')
+    packets = (panel.OUT / 'l-packets.tsv').read_text()
+    fallbacks = release.fallback_reasons(frame, packets)
+    missing = next(row for row in frame['rows'] if row['ga'] == 3)
+    priced = {row['id'] for row in frame['rows']} - {missing['id']}
+    for unpriced in ({}, {missing['id']: ''}, {missing['id']: 'reason', next(iter(priced)): 'duplicate'}):
+        with pytest.raises(ValueError, match='pricing disposition'):
+            panel.price_coverage(frame, 'test', priced, fallbacks, unpriced)
+    record = panel.price_coverage(frame, 'test', priced, fallbacks, {missing['id']: 'unsupported'})
+    assert record['summary']['unpriced_reasons'] == {'unsupported': 1}
+    assert record['summary']['priced'] == 999 and record['summary']['sampled_files'] == 26
+    assert record['plan_sha256'] == panel.L_PLAN
+    item = record['rows'][missing['id']]
+    assert not item['priced'] and item['logic_file'] == missing['logic_file']
+    assert item['stratum'] == missing['band'] + '/' + missing['stratum']
+    assert all(record['rows'][case]['priced'] for case in fallbacks)
+
+
+def test_l_origin_deadline_is_inclusive_and_completion_is_strict_on_the_upper_clock_bound():
+    assert timed.forecasts('L').keys() == {'L'}
+    latest = timed.L_FORECAST
+    peer = dict(pushed=latest.isoformat(), verified_at=(latest + timedelta(seconds=1)).isoformat())
+    receipt = dict(peer=peer, e_scored=None)
+    published = (latest + timedelta(minutes=1)).isoformat()
+    publication = dict(committed=published, pushed=published, verified_at=published, branch=timed.OWN)
+    timed.ordering('L', receipt, publication)
+    with pytest.raises(ValueError, match='late L forecast'):
+        timed.ordering('L', dict(receipt, peer=dict(peer, pushed=peer['verified_at'])), publication)
+    start = latest.timestamp() + 100
+    bracket = [start, start - 53, start + 1]
+    assert timed.clock_bounds(bracket) == (53, 54)
+    assert timed.completion(bracket, (timed.CUTOFF - timedelta(seconds=55)).isoformat())
+    with pytest.raises(ValueError, match='exceeds cutoff'):
+        timed.completion(bracket, (timed.CUTOFF - timedelta(seconds=54)).isoformat())
+    with pytest.raises(ValueError, match='clock outside'):
+        timed.clock_bounds([start, start - 119, start + 1])
+    with pytest.raises(ValueError, match='session margin'):
+        timed.launch_window(timed.CUTOFF.timestamp() - 900)
+
+
+def test_expired_batch_cannot_start_a_timed_probe(monkeypatch):
+    monkeypatch.setattr(worker.subprocess, 'run', lambda *args, **kwargs: pytest.fail('late launch'))
+    monkeypatch.setattr(worker.time, 'time', lambda: 10)
+    args = SimpleNamespace(timed=True, batch_deadline=10, lane='l')
+    with pytest.raises(ValueError, match='batch cutoff'):
+        worker.batch(args, {}, 'probe', {'case': {'command': 'test'}}, 0, 'release', ['case'], 0)

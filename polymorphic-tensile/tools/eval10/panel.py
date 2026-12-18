@@ -68,6 +68,28 @@ def replicas(rows, cohort='E'):
     return sorted(case for group in groups.values() for _, case in sorted(group)[:ceil(len(group) / 10)])
 
 
+def price_coverage(frame, forecast_sha256, priced, fallbacks, unpriced):
+    cases = {row['id'] for row in frame['rows']}
+    require(frame['cohort'] == 'L' and len(cases) == len(frame['rows']) and not set(priced).intersection(unpriced)
+            and set(priced).union(unpriced) == cases and fallbacks.keys() <= cases
+            and all(isinstance(reason, str) and reason.strip() for reason in unpriced.values()),
+            'missing or ambiguous pricing disposition')
+    rows = {}
+    for row in frame['rows']:
+        case = row['id']
+        require(row['ga'] == 2 or case not in fallbacks, 'inline native fallback')
+        rows[case] = dict(uid=row['uid'], logic_file=row['logic_file'], cell=category(row),
+                          stratum=row['band'] + '/' + row['stratum'], natural=row['natural'], parts=row['parts'],
+                          priced=case in priced, unpriced_reason=unpriced.get(case), native_fallback=fallbacks.get(case))
+    return dict(schema='eval10/library-coverage/1', plan_sha256=sha(compact(frame)), forecast_sha256=forecast_sha256,
+                census_sha256=frame['census_sha256'], screen_sha256=frame['screen_sha256'],
+                stratum='input/output/layout/macro_class/size_class (maxMN/K)',
+                summary=dict(sampled=len(cases), priced=len(priced), unpriced=len(unpriced),
+                             unpriced_reasons=Counter(unpriced.values()), native_fallback=Counter(fallbacks.values()),
+                             sampled_files=len({row['logic_file'] for row in rows.values()}),
+                             priced_files=len({rows[case]['logic_file'] for case in priced})), rows=rows)
+
+
 def strided_build(frame, text, build):
     log = Path.home() / 'pt-data/codex-eval10/f-build.log'
     checks = log.read_text().splitlines()

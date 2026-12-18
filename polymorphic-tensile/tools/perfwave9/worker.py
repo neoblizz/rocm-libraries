@@ -261,6 +261,9 @@ def batch(args, env, binary, jobs, gpu, release, cases, index, replicate=False, 
     env['HIPBLASLT_TENSILE_LIBPATH'] = str(Path(env.get('PT_PERFWAVE_INPUTS', WORK / 'inputs')) / release)
     before = None if blind else utc()
     timeout = 450
+    if args.timed and hasattr(args, 'batch_deadline'):
+        timeout = min(timeout, args.batch_deadline - time.time())
+        require(timeout > 0, 'timed batch cutoff')
     if args.lane == 'inline':
         timeout = min(timeout, INLINE_DEADLINE.timestamp() - time.time() - 120)
         require(timeout > 0, 'inline cutoff')

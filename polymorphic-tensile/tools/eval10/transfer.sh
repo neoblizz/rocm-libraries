@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Usage: PT_POOL_HOST=... tools/eval10/transfer.sh launch|fetch E|F|G ATTEMPT_NUMBER
+# Usage: PT_POOL_HOST=... tools/eval10/transfer.sh launch|fetch E|F|G|L ATTEMPT_NUMBER
 set -euo pipefail
 : "${PT_POOL_HOST:?set primary pool alias}"
-[[ $# == 3 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(E|F|G)$ && $3 =~ ^[1-9][0-9]*$ ]]
+[[ $# == 3 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(E|F|G|L)$ && $3 =~ ^[1-9][0-9]*$ ]]
 cd "$(dirname "$0")/../.."
 tag="${2,,}-run$3"
 data="pt-data/codex-eval10"
@@ -27,6 +27,10 @@ unshare -mc --keep-caps sh -c 'mount --bind /dev/null /dev/dxg && exec "$@"' sh 
     "${remote[@]}" 'date +%s.%N'
     date +%s.%N
 } >"$work/$tag.clock"
+if [[ $2 == L ]]; then
+    unshare -rm sh -c 'mount --bind /dev/null /dev/dxg && exec "$@"' sh python3 -B -c \
+        'import sys; from eval10.timed import clock_bounds; clock_bounds(list(map(float, sys.stdin)))' <"$work/$tag.clock"
+fi
 "${remote[@]}" bash -s -- "$2" "$tag" <<'REMOTE'
 set -eu
 cd "$HOME/pt-data/codex-eval10/$2-stage/polymorphic-tensile"

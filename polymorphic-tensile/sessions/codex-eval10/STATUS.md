@@ -37,14 +37,15 @@ Done:
 - L jobs d5e8747f960b… and probe-local releases verified on CPU. L draw replayed, E/F/G manifests identical, 96 focused tests passed. S17 current.
 - E26: Blind L admission 05bd71e2dbfa… at snapshot 509a341a3b5. All 1,000 live ST bindings and 8,000 pattern checks passed. No labels or slots.
 - E27: Four valid GA2 non-R17 launches use 512 elements/group. Verified helper geometry, 45 supported and 12 native fallbacks. Six tests passed. S17 current.
+- E28: L score, price census and deadline guards tested. 102 passed, Ruff clean; E–G releases and reports replayed. Clock counter check complete per builder 8c1892d16f4.
 
 Next:
-- Validate L scoring and cutoff guards, verify peer freeze on origin by 19:50 PST. Only time after pushed release, before 20:30 PST.
+- Verify L wrapper and freeze on origin by 19:50 PST. Push coverage and release before timing, finish before 20:30 PST.
 
 Blockers:
 - None. L only after an origin-verified forecast, pushed receipt and pool availability.
 
-Last-updated: 2026-12-17T18:32:48-08:00
+Last-updated: 2026-12-17T18:39:07-08:00
 
 Summary:
 Builder: E27, FOUR valid non-R17 helpers have span 512 (not 256). D>2048: vector gcd(M,4). 45 supported, 8 helper + 4 size fallback.
