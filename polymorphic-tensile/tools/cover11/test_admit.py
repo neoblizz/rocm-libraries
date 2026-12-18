@@ -38,3 +38,10 @@ def test_registration_fixes_primary_and_calibration_eligibility():
                         ('L4', dict(control, profile='graph/cover11/other.json')), ('L4', dict(control, primary='Fp'))]:
         with pytest.raises(ValueError):
             admit.primary(group, case)
+
+
+@pytest.mark.parametrize('group,seed', [('L5', 11005), ('L6', 11006)])
+def test_x2_primaries_have_separate_seeds_and_no_pressure(group, seed):
+    assert admit.primary(group, None) == dict(seed=seed, draws=10000, GA3=['Fp', 'zero'])
+    with pytest.raises(ValueError, match='no pressure calibration'):
+        admit.primary(group, dict(primary='Fp8', profile='graph/cover11/fp8-array-rates.json'))

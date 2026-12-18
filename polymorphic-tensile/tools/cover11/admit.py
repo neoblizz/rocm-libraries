@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/cover11/cpu.sh python3 -m cover11.admit {L3,L4} EVALUATOR_GATE_COMMIT [--write]."""
+"""Usage: tools/cover11/cpu.sh python3 -m cover11.admit {L3,L4,L5,L6} EVALUATOR_GATE_COMMIT [--write]."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -10,7 +10,7 @@ import re
 from cover11 import census, coverage, inventory, proof, wire
 from detaxis.registry import expand
 from eval10 import library
-from eval10.panel import attach_kernels
+from eval10.panel import attach_kernels, category
 from ga3_10.roster import blob
 from graph_origami.evidence import git, parse, require, sha, verified
 from perfwave9 import inventory as previous_inventory
@@ -21,8 +21,10 @@ from perfwave9.trace import metadata
 
 HISTORY = 'c5ca8bf2ddae8acd1c26e46321e298862b2a8b90177fd2e36c2c689f625ef940'
 FIRST = 'f702986ac7c1205d57e185281543be81524d7882e963f7a2cf0476b982a9d5c3'
-EXTENSIONS = {'L3': 'x1', 'L4': 'x1'}
+EXTENSIONS = {'L3': 'x1', 'L4': 'x1', 'L5': 'x2v', 'L6': 'x2i'}
 DEFINITION = 'd711bbb93e656cee7690b894b5cb04f84e202727'
+SECONDARY = 'e5dd3c8d66456fb98c03d527994c800cb6c139de'
+WAVE = '8e5efbf466e9b4bff7621bff256de0ed9e5f4d12'
 FILES = ('plan.json', 'kernels.json', 'screen.json', 'packets.tsv', 'jobs.json', 'gate.json')
 
 
@@ -34,7 +36,37 @@ def replicas(rows, group):
     return sorted(case for cell in strata.values() for _, case in sorted(cell)[:max(2, ceil(len(cell) / 10))])
 
 
-def history(revision, exclusion, frame):
+def exclusions(frame):
+    group = frame['cohort']
+    target = EXTENSIONS[group]
+    revision = frame['cover_revision']
+    git('merge-base', '--is-ancestor', revision, 'origin/pt/codex-cover11')
+    source = sha(verified(census.OUTPUT, revision))
+    signatures, reports, proofs = {}, {}, {}
+    for extension in (['x1'] if group == 'L3' else sorted(set(EXTENSIONS.values()))):
+        raw = verified(census.OUT / (extension + '-exclusions.json'), revision)
+        report = parse(raw)
+        require(report['extension'] == extension and report['source'] == source == frame['census_sha256'],
+                'wrong coverage ledger')
+        manifests, rows, _, checks = coverage.proofs(extension)
+        require(rows == report['proofs'] and set(manifests) == set(report['releases'])
+                and checks == report['proof_sha256'], 'changed proof gate or dispatch')
+        if extension == target:
+            require(manifests == frame['releases'], 'not the exposed release directory')
+        for tag, item in checks.items():
+            size = len(parse((census.OUT / (tag + '-plan.json')).read_bytes())['rows'])
+            proofs[tag] = dict(rows=size, **{name: item[name] for name in ('plan', 'jobs', 'gate')})
+        signatures[extension], reports[extension] = sha(raw), report
+    ledger = frame['history']
+    require(ledger['proof_ledger_sha256'] == signatures[target] and ledger['proofs'] == proofs
+            and ledger['proof_rows'] == sum(len(report['proofs']) for report in reports.values()),
+            'wrong exposure set')
+    if group != 'L3':
+        require(revision == WAVE and ledger['proof_ledgers'] == signatures, 'incomplete joint exclusions')
+    return reports, signatures
+
+
+def history(revision, reports, frame, registration):
     previous = blob('graph/eval11/history.json', revision)
     first = blob('graph/eval11/a-plan.json', revision)
     require(sha(previous) == HISTORY and sha(first) == FIRST, 'earlier exposure registry changed')
@@ -43,25 +75,36 @@ def history(revision, exclusion, frame):
     blocked = defaultdict(set, {field: set(values) for field, values in book['keys'].items()})
     incumbents = parse(first)['rows']
     predecessors = frame['history']['predecessors']
-    require(set(predecessors) == ({'L3'} if frame['cohort'] == 'L4' else set()), 'wrong predecessor panels')
+    require(set(predecessors) == {f'L{index}' for index in range(3, int(frame['cohort'][1:]))},
+            'wrong predecessor panels')
     for group, expected in predecessors.items():
-        audit = parse(verified(census.OUT / (group.lower() + '-admission.json'), 'HEAD'))
-        artifact = {name: blob(f'graph/eval11/{group.lower()}-{name}.json', revision) for name in ('plan', 'gate')}
-        require(expected == {name: sha(raw) for name, raw in artifact.items()}
-                and all(audit['peer_sha256'][name + '.json'] == digest for name, digest in expected.items()),
+        prefix = 'graph/eval11/' + group.lower() + '-'
+        raw = blob(prefix + 'plan.json', registration)
+        earlier = parse(raw)
+        digests = dict(plan=sha(raw))
+        if group == 'L3':
+            digests['gate'] = sha(blob(prefix + 'gate.json', revision))
+            audit = parse(verified(census.OUT / 'l3-admission.json', 'HEAD'))
+            require(all(audit['peer_sha256'][name + '.json'] == digest for name, digest in digests.items()),
+                    'changed L3 exposure')
+        else:
+            require(earlier['cover_revision'] == WAVE
+                    and earlier['history']['proof_ledgers'] == frame['history']['proof_ledgers'], 'mixed proof waves')
+        require(earlier['cohort'] == group and expected == digests and raw == blob(prefix + 'plan.json', revision),
                 'changed predecessor exposure')
-        incumbents.extend(parse(artifact['plan'])['rows'])
+        incumbents.extend(earlier['rows'])
     for field in (*IDENTITY, 'macro'):
         blocked[field].update(token(row, field) for row in incumbents)
-    for field in IDENTITY:
-        blocked[field].update(exclusion['keys'][field])
+    for report in reports.values():
+        for field in IDENTITY:
+            blocked[field].update(report['keys'][field])
     return blocked
 
 
 def primary(group, calibration):
-    if group == 'L3':
-        require(calibration is None, 'no calibration on L3')
-        return dict(seed=11003, draws=10000, GA3=['Fp', 'zero'])
+    if group in ('L3', 'L5', 'L6'):
+        require(calibration is None, 'no pressure calibration on ' + group)
+        return dict(seed=11000 + int(group[1:]), draws=10000, GA3=['Fp', 'zero'])
     require(group == 'L4' and calibration is not None, 'missing L4 calibration decision')
     profile = calibration['profile']
     arm = 'Fp8' if profile is not None else 'Fp-reuse'
@@ -124,12 +167,12 @@ def witness(args):
     return matches, identities(items)
 
 
-def crosswalk(frame, exclusion, blocked, revision):
+def crosswalk(frame, reports, blocked, revision):
     selected = defaultdict(list)
     for row in frame['rows']:
         kernel = frame['kernels'][row['uid']]
         selected[row['release'], kernel['table']].append((row, kernel))
-    releases = exclusion['releases']
+    releases = {name: item for report in reports.values() for name, item in report['releases'].items()}
     work = [(job, releases[job[0]]['tables'][job[2]], selected[job[0], job[2]])
             for job in inventory.tables(sorted(releases))]
     kernels, count = [], 0
@@ -137,7 +180,8 @@ def crosswalk(frame, exclusion, blocked, revision):
         for matches, identities in pool.map(witness, work):
             count += matches
             kernels.extend(identities)
-    require(count == len(frame['rows']) and len(kernels) == exclusion['totals']['solutions'], 'unbound directory')
+    total = sum(report['totals']['solutions'] for report in reports.values())
+    require(count == len(frame['rows']) and len(kernels) == total, 'unbound directory')
     kernels.extend(old_tables(revision))
     expand(kernels, blocked)
     digest = sha(compact({field: sorted(values) for field, values in blocked.items()}))
@@ -156,8 +200,15 @@ def registration(group, peer):
     data = {name: blob(prefix + name, revision) for name in FILES}
     frame = parse(data['plan.json'])
     require(frame['primary'] == primary(group, frame.get('calibration')) and frame['edit'] == 'gsu_strict'
-            and frame['abi'] == 'abi1' and frame['seed'] == {'L3': 9421103, 'L4': 9421104}[group],
-            'not the registered scalar FNUZ contract')
+            and frame['abi'] == wire.abi(frame) and wire.extension(frame) == EXTENSIONS[group]
+            and frame['seed'] == 9421100 + int(group[1:]), 'wrong typed split contract')
+    if group != 'L3':
+        require(frame['extension'] == EXTENSIONS[group] and frame['forecasts'] == {'codex-cover11': 'all'}
+                and frame['cover_revision'] == WAVE and frame['prerequisite']['secondary_definition'] == SECONDARY,
+                'not the joint registration')
+    require(0 < len(frame['rows']) <= frame['limit'] == 2000 and all(
+        row['noise_cell'] == category(row) and row['id'] == 'pw11-' + sha(compact([
+            frame['seed'], row['uid'], row['problem']]))[:16] for row in frame['rows']), 'changed case or stratum')
     require(frame['cohort'] == group and frame['history']['registry_sha256'] == HISTORY
             and frame['screen_sha256'] == sha(data['screen.json']) and frame['replicate'] == replicas(frame['rows'], group),
             'wrong panel, screen, registry or repeat set')
@@ -166,7 +217,7 @@ def registration(group, peer):
     pin = jobs['registration']
     require(re.fullmatch('[0-9a-f]{40}', pin), 'missing registration pin')
     git('merge-base', '--is-ancestor', pin, revision)
-    require(all(data[name] == blob(prefix + name, pin) for name in FILES[:3]), 'registration changed')
+    require(all(data[name] == blob(prefix + name, pin) for name in FILES[:4]), 'registration changed')
     require(jobs['plan_sha256'] == sha(data['plan.json']) and jobs['replicate'] == frame['replicate']
             and (jobs['blocks'], jobs['warm'], jobs['hot']) == (8, 4, 48), 'changed measurement protocol')
     coverage.check_gate(frame['rows'], gate, jobs)
@@ -190,15 +241,14 @@ def registration(group, peer):
 
 def audit(group, peer):
     frame, packets, evidence = registration(group, peer)
-    path = census.OUT / (EXTENSIONS[group] + '-exclusions.json')
-    exclusion = parse(verified(path, 'HEAD'))
-    require(frame['history']['proof_ledger_sha256'] == sha(path.read_bytes())
-            and frame['history']['a_plan_sha256'] == FIRST and frame['census_sha256'] == exclusion['source'],
-            'wrong exposure or source ledger')
-    blocked = history(evidence['peer'], exclusion, frame)
-    checks = crosswalk(frame, exclusion, blocked, evidence['peer'])
+    reports, signatures = exclusions(frame)
+    require(frame['history']['a_plan_sha256'] == FIRST, 'different A panel')
+    blocked = history(evidence['peer'], reports, frame, evidence['registration'])
+    checks = crosswalk(frame, reports, blocked, evidence['peer'])
     rows = frame['rows']
-    checks.update(proofs_sha256=sha(path.read_bytes()), files=len({row['logic_file'] for row in rows}),
+    if group != 'L3':
+        checks.update(proof_ledgers=signatures, predecessors=frame['history']['predecessors'])
+    checks.update(proofs_sha256=signatures[EXTENSIONS[group]], files=len({row['logic_file'] for row in rows}),
                   cells=Counter(f"GA{row['ga']}/{row['natural']}->{row['parts']}" for row in rows),
                   bodies=len(rows), packets=sum(len(item['launches']) for arms in packets.values() for item in arms.values()))
     return dict(schema='cover11/admission/1', **evidence, checks=checks, history=HISTORY, panel_a=FIRST)

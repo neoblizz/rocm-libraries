@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/cover11/cpu.sh python3 -m cover11.forecast --check | {L3,L4} [--write]. No timing labels."""
+"""Usage: tools/cover11/cpu.sh python3 -m cover11.forecast --check | {L3,L4,L5,L6} [--write]. No timing labels."""
 
 import argparse
 from collections import Counter
@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 import subprocess
 
-from cover11 import admit, census, price
+from cover11 import admit, census, price, secondary
 from ga3_10 import forecast, replicate, roster
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.panel import compact, save
@@ -32,9 +32,11 @@ def check():
     return previous, parent, profile
 
 
-def graph_paths(previous, methods):
+def graph_paths(previous, methods, group='L3'):
     paths = {key: previous['graph_paths'][key] for key in (price.EDIT, 'F0', 'F2', 'F2+GA3')}
     paths['Fp'] = 'No FNUZ pressure profile -> frozen F0 base clocks and native reduction -> TIME'
+    if group == 'L6':
+        paths['Fp'] = 'No i8 pressure profile -> frozen F0 base clocks and native reduction -> TIME'
     paths['Fp-reuse'] = 'L2_MISS_BYTES / padded FNUZ FLOPs -> frozen phase-9 profiles -> compute -> overlap -> TIME'
     paths['Fp8'] = 'Same pressure as Fp-reuse -> exposed FP8 array profiles -> compute -> overlap -> TIME'
     paths['zero'] = 'No-change comparator; no clock, traffic or refill claim'
@@ -71,6 +73,9 @@ def material(group, admission):
             'admission mismatch')
     require(admission['checks']['proofs_sha256'] == sha(verified(census.OUT / (admit.EXTENSIONS[group]
             + '-exclusions.json'), 'HEAD')), 'different exposure set')
+    if group != 'L3':
+        require(admission['checks']['proof_ledgers'] == frame['history']['proof_ledgers']
+                and admission['checks']['predecessors'] == frame['history']['predecessors'], 'joint exposure drift')
     return frame, packets, binding
 
 
@@ -104,37 +109,76 @@ def calibration(frame, pin):
     return result['profiles']
 
 
+def project_f2(rows, components, methods):
+    """D16: expose the pre-refill value already calculated by the unchanged C14 endpoint."""
+    offset = methods.index('F2+GA3')
+    require('F2' not in methods and methods[-1] == 'zero', 'wrong C14 projection')
+    seen = set()
+    for line in components.splitlines():
+        entry = parse(line)
+        case = entry['case']
+        require(case in rows and case not in seen and set(entry['arms']) == {'S', 'T'}, 'wrong F2 case')
+        seen.add(case)
+        row = rows[case]
+        for arm, bill in entry['arms'].items():
+            values = row['cycles'][arm]
+            base, refill = bill['f2']['total'], bill['refill']
+            require(len(values) == len(methods) - 1 and 0 < base <= values[offset]
+                    and base + refill['cycles'] == refill['total'] == values[offset]
+                    and bill['f2']['original'] == values[methods.index('Fp')] == values[methods.index('F0')],
+                    'different F2 endpoint or refill')
+            values.insert(offset, base)
+        vector = price.deltas(row['cycles'])
+        output = row['delta_pct'][price.EDIT]
+        require(output['edit'] == vector[:offset] + vector[offset + 1:], 'changed C14 comparator')
+        output['edit'] = vector
+    require(seen == rows.keys() and seen, 'incomplete F2 projection')
+    return [*methods[:offset], 'F2', *methods[offset:]]
+
+
 def document(group, pin, model):
     previous, parent, profile = model
     proof = verified(census.OUT / (group.lower() + '-admission.json'), pin)
     admission = parse(proof)
     frame, packets, binding = material(group, admission)
     wrappers = {name: sha(verified(TOOLS / name, pin)) for name in SOURCES}
+    if group in ('L5', 'L6'):
+        wrappers['secondary.py'] = sha(verified(TOOLS / 'secondary.py', admit.SECONDARY))
+        require(wrappers['secondary.py'] == sha(verified(TOOLS / 'secondary.py', pin)), 'changed E16 definition')
     operations = [operation for operation in previous['ops'] if operation.get('name') != 'Fp+M']
     operations.append(dict(op='bind typed launch to existing graph', name=group, structural_changes=[],
                            edit='USO1 fixed; auto GSU g>1 to 1, else 1 to 2; no substitution'))
-    operations.append(dict(op='rewire pressure eligibility only', name='Fp-reuse', structural_changes=[],
-                           base='F0', profile='busyrate9/array-rates.json', fitted=False))
     rates = calibration(frame, pin)
-    methods = price.methods(group, rates)
-    secondary = ['GA2: F2+GA3 minus F0 and zero', 'Fp-reuse minus F0', 'Spearman', 'resolution', 'direction',
-                 'A/B/D', 'output width', 'layout', 'macro area', 'size']
-    if group == 'L4':
-        binding['calibration'] = frame['calibration']
-        secondary.append('Fp minus zero')
-    if rates is not None:
-        operations.append(dict(op='replace profile only', name='Fp8', structural_changes=[], base='Fp-reuse',
-                               profile=frame['calibration']['profile'], sha256=frame['calibration']['sha256'], fitted=False))
-        secondary.append('Fp8 minus Fp-reuse')
-    rows, components = price.price(frame, packets, parent, profile, rates)
+    comparisons = ['GA2: F2+GA3 minus F0 and zero', 'Spearman', 'resolution', 'direction',
+                   'A/B/D', 'output width', 'layout', 'macro area', 'size']
+    if group in ('L5', 'L6'):
+        methods = secondary.METHODS
+        comparisons.append('GA2 overall and 1->2: F2+GA3 minus Fp, F0 and zero')
+        rows, components = secondary.prices(frame, packets, parent, profile)
+    else:
+        operations.append(dict(op='rewire pressure eligibility only', name='Fp-reuse', structural_changes=[],
+                               base='F0', profile='busyrate9/array-rates.json', fitted=False))
+        comparisons.insert(1, 'Fp-reuse minus F0')
+        methods = price.methods(group, rates)
+        rows, components = price.price(frame, packets, parent, profile, rates)
+        if group == 'L4':
+            require(rates is not None, 'D16 requires measured FP8 profiles')
+            binding['calibration'] = frame['calibration']
+            operations.append(dict(op='replace profile only', name='Fp8', structural_changes=[], base='Fp-reuse',
+                                   profile=frame['calibration']['profile'], sha256=frame['calibration']['sha256'],
+                                   fitted=False))
+            comparisons.extend(['GA3: Fp minus zero', 'GA3: Fp8 minus Fp-reuse',
+                                'GA2 by direction: Fp8 minus F0 and Fp-reuse minus F0'])
+            methods = project_f2(rows, components, methods)
     require(rows.keys() == {row['id'] for row in frame['rows']}, 'unpriced registered row')
     result = dict(schema='cover11/held/1', **binding, parent=PRIOR, tranche=group, methods=methods,
                   primary=dict(frame['primary'], metric='median absolute log-ratio error difference',
                                rule='paired bootstrap over bodies; upper 95% endpoint strictly below zero'),
-                  secondaries=secondary,
+                  secondaries=comparisons,
                   regime='MI300X gfx942 304 CU 750 W; typed GSU, static GA2/GA3, protected ST, same incumbent',
                   units='100 * (T / S - 1), percent. Positive means slower. Cycles exclude the zero comparator.',
-                  ops=operations, graph_paths=graph_paths(previous, methods), **{key: previous[key] for key in INHERIT},
+                  ops=operations, graph_paths=graph_paths(previous, methods, group),
+                  **{key: previous[key] for key in INHERIT},
                   inherited=previous['inherited'], wrapper=wrappers, refill=profile, disjoint_sha256=sha(proof),
                   coverage=admission['checks'], components_sha256=sha(components), rows=rows,
                   fallback=Counter(row['native_fallback'] or 'inline' for row in rows.values()))

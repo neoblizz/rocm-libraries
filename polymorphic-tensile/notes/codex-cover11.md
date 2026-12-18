@@ -965,3 +965,25 @@ No outcome access before P7. After the freeze, size the unkeyed selectors
 on CPU, including the separate experimental directory (S10). X2g is
 not in this draw; the partial gradient pack experiment is kept separately
 in the session data directory until the side-output contract is complete.
+
+## C28. Joint registration and CPU safeguards [before forecast]
+
+**Verified.** E20/E21, `30de240805a` and `21be7868633`: L4 2,000,
+L5 2,000 and L6 1,893 registered at 21:27 PST. Use 22:12 PST as a
+conservative deadline. No completion of the short draw from elsewhere.
+`tools/cover11/admit.py:exclusions,history,crosswalk,registration`
+checks all seven proof gates, their three alias manifests at `8e5efbf466e`,
+L3 plan + gate and all earlier same-wave plans at the joint registration
+commit. Re-expand the union over all 117,185 old and typed entries. Check
+the exact witness only within the registered release; compare the packets
+to both registration and gate. No timing labels used for these checks.
+
+`tools/cover11/forecast.py:calibration,project_f2,document` implements
+C27. Masked CPU rehearsal of C14 with C23 on the **18 exposed X1a**
+rows gives seven methods, rows SHA-256 `99cd2c37a8da…`. Price files
+`price.py` and `secondary.py` unchanged. 44 masked tests and Ruff passed.
+`tools/cover11/cpu.sh python3 -B -m cover11.admit L3 c2e16dd9e70`
+matched the C21 digest. `tools/cover11/cpu.sh tools/cover11/replay.sh L3`
+reproduced the three C22 files byte-for-byte from the first publication's
+Git export (and the immutable local build products). Use the same replay
+command for each subsequent published panel. No model changes to L3.
