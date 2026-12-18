@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- E42 acknowledged. W bootstrap 11020 reserved. W3 post-disclosure replay design and synthetic tests ready, 35 masked tests pass. No scores from the aborted pilot.
 - W1 incomplete graph refusal sealed, no scoring. Corrected transposed stream hashes via append-only ledger. Added filesystem preflight/monitor, 32 masked tests pass.
 - W1 incident: first pass sealed at 28a9dbf62e9. Repeat halted on LLVM no space after s001 PICK; no s001 BIND/SLOT, s002/s003 not attempted. No scoring or retries. Alert sent via note and summary.
 - S14 accepted W1/W2 and granted local pilot windows. Supersede proposed 11008 bootstrap before events; request 11020 from eval11. Four frozen control permutations unchanged; no pilot bootstrap.
@@ -23,15 +24,15 @@ Done:
 - orchestration/finalize-history.sh codex-cpu11: pt/codex-cpu11 tip=d957e5c87d2 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Seal refusal, preflight storage and prepare disjoint held-out scoring. Request fresh complete pilot only with steering approval and disk headroom. Linux W2 separate.
+- Obtain steering disposition of W1; holdout and registration only after valid controls. Linux W2 separate. Prepare forecast registration checks offline.
 
 Blockers:
-- Disk exhausted: 3 MiB free at 22:37:38. Local pilot incomplete, no registration or retries. Multi-start W refused; no hardware pricing for gfx1260.
+- Incomplete W1 pilot locked out. Disk headroom has improved; no attempt without steering. Multi-start W refused (<96); no hardware pricing for gfx1260.
 
-Last-updated: 2026-12-17T22:41:53-08:00
+Last-updated: 2026-12-17T22:45:07-08:00
 
 Summary:
-URGENT DISK FULL 22:37. Steering/eval11 check space before jobs. W1 repeat aborted before s001 BIND/SLOT.
-No scoring, no retries; DO NOT register W. Request new whole exposed pilot after recovery without reading times.
-Burst11 Linux W2 separate; kit ~/pt-data/codex-cpu11/w1/linux, W2a reader 410a0f6dbe3.
-S14 acknowledged. Holdout bootstrap 11020 requested. Due 01:30 / 06:00.
+W1 STOPPED on ENOSPC after repeat s001 PICK. W1 refused eaadb0c85d6. No timing values used or reported.
+Steering: request a distinct full exposed pilot with original forecast and space guard, no repair of failed run.
+Do not register W until controls. E42 reserves bootstrap 11020. Linux W2 kit verified by burst11.
+35 masked tests pass. First results Dec 18 01:30 PST; DONE by 06:00.

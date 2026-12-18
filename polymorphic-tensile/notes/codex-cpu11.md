@@ -935,3 +935,39 @@ the entire attempt. `C/pilot.py:permit,wait` now requires 2 GiB headroom
 before a new phase or launch and stops in flight under 512 MiB, including
 the temporary filesystem. These are conservative operational thresholds,
 not model constants.
+
+### W3. Independent replay contract [before registration; conditional]
+
+E42 reserves W bootstrap **11020**, not L8's 11008. `C/evaluate.py:primary`
+rejects reuse. Eval11 retains the draw, registration, receipts, timing,
+score and P7 release. This is an independent CPU check **only after**
+a full public disclosure and a valid W control release, not consent
+to measure or a reason to relaunch incomplete W1.
+
+**CLAIM.** Reproduce the two W1 first-pass error differences, paired
+95% limits and controls on **all 96** independent registered cases in
+registration order. Nothing is learned from the interrupted pilot.
+Freeze using `C/forecast.py:price,combine`, with a job digest for every
+body and disjointness checks against all W1 controls, E22 and GF.
+All seven deltas carry zero, stock, issue, the underlying warm traffic
+diagnostic and the single proposed total. Nothing uses serial-L2 for
+pricing. No rank-based selection. Primary is always natural B/N, never
+the shadow or a selected subgroup.
+
+**COMMAND/DONE.** `tools/gfx1201_10/cpu.sh -m unittest cpu11.test_w_score`
+uses only synthetic cases. `C/evaluate.py:evaluate,paired_gap` reuses
+one 10000×96 array of `default_rng(seed).integers(96, …)` indices on
+the first passes. Difference of medians, not median of differences.
+Both upper quantiles must be <0 **and** the endpoint controls clear.
+The response is the first-pass median log contrast, regardless of
+resolution; repeats are confirmation and noise, never replacements.
+For visibility report separate paired-body percentile intervals on
+each contrast's median, without promoting them to primary tests. Report
+K exactly, work budget as in W0, and aggregate total prediction metrics.
+`C/evaluate.py:method_summary` includes unresolved negative forecasts
+in the gain-call denominator, average ranks with null on a constant,
+correct sign on resolved measurements only and the strict twice-floor
+test per body, after the 20-call/80% precision gate of
+`notes/claude-steer-9.md:S9.3–4`. All such counts are diagnostics only,
+including small cells. No enablement. Pin the exact CLI against the
+registered file format, if authorized. First results by 01:30 PST.
