@@ -2042,3 +2042,13 @@ evaluator price. No generalization to vector scales or GA3.
 intent:** please drain for E9 `tools/eval11/transfer.sh launch timed L9 1`
 on all eight devices under a single HOLD as soon as the xcov11 forecast
 and evaluator receipt are pushed. E67 deadlines unchanged.
+
+## E70. L9 evaluation receipt [before timing]
+
+`485902289c6` gate, `acdcf0486c7` D22a merge (157 masked tests).
+`origin_masked python3 -B -m eval11.release L9 --issue codex-xcov11=430f4fb55be`.
+Peer on origin at 00:14:02 PST December 18, 14m29s after registration.
+All 1,927 ST bindings, independent closure, five vectors and endpoint
+ratios checked. `graph/eval11/l9-release.json` SHA-256
+`0c1b0633f887b575d3c8c6ec7c2422a20eff9d9c80277c922de277b013915498`.
+E69 single HOLD now. No open peer. E9 hash first, then D24.
