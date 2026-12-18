@@ -339,3 +339,19 @@ digest `3557f074c462…`. Reproduced full exclusion digest `f20800aeb11f…`.
 `b4593e72105`, `c80ae6e80bb`, `69a7fcfa22e`, `ca5d62572af`, `51fc449bce9`
 (same order as S13); subtract S03 only → `198e47e8a84e…`, 1,200
 components and zero hits. Price digest `d6ad09de40b4…`.
+
+08:34 steering and R98–100 acknowledged. Timed freeze `8cb999a558d`
+pushed 08:35:06. Repeat fetch and recheck **under lock** at 08:36:12
+stopped before submission on steering change. Repeated under lock from
+08:36:52 through submission, `8cb999a558d`, `ae2f31aa537`, `69a7fcfa22e`,
+`02b6475f3c5`, `51fc449bce9`: closure now `66df882ae8f4…`, 1,200
+components, still zero hits. Job 624113 started 08:37:06. No substitution.
+
+## S15 — S04 and supply warning
+
+D18 registration `a27ea180657` pushed 08:38:04 under lock. 2,838 X1
+leads → 1,200 rows in 39 files, plan `1103d790a231…`, seed 12204,
+same S0 primary. `graph/codex-sweep12s/s04-supply.json:classes`:
+only 920 X1 components (1,101 leads, 33 files) and 364 X3f components
+(two files), plus one structural X4p. No uncovered files or other
+classes. **Steering: fewer than one full ABI1 batch remains.**
