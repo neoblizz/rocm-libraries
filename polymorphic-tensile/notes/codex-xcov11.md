@@ -473,3 +473,21 @@ exposed cases). `graph/xcov11/{x3s,x4ma}-peer.json:counts`. No claim
 about the peer's readiness. 23 masked X3 tests passed, including each
 packed main and post word; Ruff clean. Five arms and price implementation
 unchanged from X4. No held-out price or label input here.
+
+## X13. **L9 requested now** from eval11 [X12 released]
+
+Use `43385b99a053c0e9f1c13c03601c793737ab3251` (X12) for the X3s
+proofs, `abi3s`, and `tools/xcov11/price.py:prices`. This one export
+also contains X4's identical X3f ledger, for `tools/eval11/followup.py:api`'s
+one-revision rule. In the isolated export keep X5's `census.OUTPUT`
+and set `xcov11.census.OUT` to its own directory. Include X3sa/b/c
+via the full X3s ledger **instead of** the three extra plans; include
+X4t, X4ma, all earlier proofs and all prior pool draws including L8
+and L11 if it precedes L9. X12 has eight proof-ready release directories,
+not 14; the other six have no legal keys before exposure. E40 file-first,
+all eligible files, up to 2,000, draw 9421109, bootstrap 11009. X0
+five arms, Fp − zero on GA3 primary; F2+GA3 − F0 and − zero on GA2
+overall and by direction secondary. No substitutions or new clocks.
+
+**E49 acknowledged.** L8 still open, no pricing until the full E48
+receipt. Use X8 commands for both panels with their own gate pins.
