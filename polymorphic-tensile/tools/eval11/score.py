@@ -110,7 +110,7 @@ def evaluate(frame, labels):
     if group == 'A':
         for key in ('GA2/batch', 'GA2/large', 'GA2/in_profile'):
             restricted.setdefault(key, [])
-    summaries = {key: describe(rows, seed, rank=True) for key, rows in groups.items()}
+    summaries = {key: describe(rows, seed, rank=True, compare_fp8=group == 'L12') for key, rows in groups.items()}
     primary = {}
     for key, contrast in frame['primary'].items():
         if key in ('GA2', 'GA3'):
@@ -127,8 +127,9 @@ def evaluate(frame, labels):
             for band in ('g1', 'g>1'):
                 cells.setdefault(f'{mode}/{band}', [])
     return dict(schema='eval11/scores/1', panel=group, seed=seed, draws=10000, primary=primary,
-                population=describe(labels, seed, rank=True), summaries=summaries,
-                cells={key: describe(rows, seed, exact=True, rank=True, compare_fp8=(group == 'L11' and key == 'GA2/g1'))
+                population=describe(labels, seed, rank=True, compare_fp8=group == 'L12'), summaries=summaries,
+                cells={key: describe(rows, seed, exact=True, rank=True,
+                                     compare_fp8=group in release.CALIBRATED and key == 'GA2/g1')
                        for key, rows in cells.items()},
                 restricted={key: describe(rows, seed) for key, rows in restricted.items()},
                 bodies=len(labels), files=files, repeats=len(frame['replicate']),

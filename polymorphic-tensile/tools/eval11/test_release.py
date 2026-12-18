@@ -153,6 +153,53 @@ def test_followup_declared_methods_precision_and_abi(group, ctype):
         release.project(*args)
 
 
+@pytest.mark.parametrize('group,storage', [('L12', 'fp8'), ('L13', 'fp8'), ('L13', 'f16')])
+def test_ga2_tariff_controls_storage_service_and_method_set(group, storage):
+    frame, samples = sample()
+    owner, extension, abi = release.FOLLOWUP[group]
+    number = int(group[1:])
+    equality = group == 'L12'
+    other = 'bf8' if equality else ('f16' if storage == 'fp8' else 'fp8')
+    frame.update(cohort=group, forecasts={owner: 'all'}, extension=extension, abi=abi, seed=9421100 + number,
+                 primary=dict(GA2=['F2+GA3', 'F0'], seed=11000 + number, draws=10000), history={'trimmed': {'hits': 0}})
+    document = samples[release.COVER]
+    document['cohort'] = group
+    if equality:
+        document['methods'][-1:-1] = ['Fp-reuse', 'Fp8']
+    for row in frame['rows']:
+        row.update(extension=extension, ga=2, natural=1, parts=2, code=row['id'], logic_file='gfx942/Equality/source',
+                   cell=dict(arch='gfx942', batch=1, dtype=storage, dtypeB=other), epilogue='plain', scale_ab='', out='f16')
+        item = document['rows'][row['id']]
+        after = [102, 102, 103, 104, 105, 106] if equality else [102, 103, 103, 104]
+        item.update(ga=2, natural=1, parts=2, native_fallback='different_helper', cycles={'S': [100] * len(after),
+                                                                                       'T': after})
+        item['delta_pct']['gsu_strict']['edit'] = [100 * (value / 100 - 1) for value in after] + [0.]
+    args = frame, 'plan', 'stream', {owner: document}, BINDING
+    vector = release.project(*args)['a']
+    assert (vector['Fp'] == vector['F0']) == equality
+    row['parts'] = 1
+    with pytest.raises(ValueError, match='GA2 addition'):
+        release.project(*args)
+    row['parts'] = 2
+    item['cycles']['T'][1] += 1
+    with pytest.raises(ValueError, match='pressure drift' if equality else 'PostGSU'):
+        release.project(*args)
+    item['cycles']['T'][1] -= 1
+    if equality:
+        row['logic_file'] = 'gfx942/GridBased/source'
+        with pytest.raises(ValueError, match='Equality'):
+            release.project(*args)
+        row['logic_file'] = 'gfx942/Equality/source'
+        document['methods'].remove('Fp8')
+    else:
+        item['native_fallback'] = None
+        with pytest.raises(ValueError, match='PostGSU'):
+            release.project(*args)
+        document['methods'].insert(-1, 'Fp8')
+    with pytest.raises(ValueError, match='extension method'):
+        release.project(*args)
+
+
 @pytest.mark.parametrize('missing', [*release.BASELINE, 'Fp-reuse', 'Fp8'])
 def test_l4_requires_all_seven_methods(missing):
     frame, documents = sample()

@@ -89,19 +89,21 @@ Done:
 - E72 L9 disclosure after 6cbd2a63295. Ten plans checked, 12,919 disjoint MI300X bodies in 122 files. E68 X4m and X4pa added.
 - E72 639ea7559c5 pushed. E73 L12 registered from fc8b425a77e plus X4pa, 84 GA2 1→2, 8 files, 9 repeats, 252 packets.
 - E74 5f78672d6fa pushed 00:24:04. Jobs be6d361db961 and all 35 L12 checks empty. E60 four historical problems unchanged.
+- D26 acknowledged. E75 L12 at 03e8b5e4e17. Blind1 pre-worker refusal. Blind2 18 complete, two top1 mismatches on S, 64 not reached. Zero slots.
 
 Next:
-- L12 blind gate, release and D19. L13 proposed. W only after D25c admission.
+- Investigate L12 top1 mismatch, no partial release. D26 L13 after L12. W only after D25c admission.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
+- E75 L12 EqFnE371b5050b3: live PICK 143 instead of 153 and 173. No timing. Investigating, tcov11 and steering notified via notes.
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-18T00:24:45-08:00
+Last-updated: 2026-12-18T00:31:50-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E74 L12 blind1. S17 tcov11 forecast due 01:09:04 PST. E72 already disclosed.
+E75 L12 identity refusal. No timing or partial forecast. See l12-refusal.json. S17 deadline 01:09:04 PST.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
-E73 L12 unpadded and other identity checks empty, 176 proof exclusions. D22a.
+D26 L13 approved after L12. D22a. 161 masked tests, Ruff clean.

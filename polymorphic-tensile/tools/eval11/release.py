@@ -17,7 +17,10 @@ from perfwave9.worker import PTQ, ROOT, committed, digest, distinct, output, req
 ADD, COVER = 'codex-add11', 'codex-cover11'
 XCOV, TCOV = 'codex-xcov11', 'codex-tcov11'
 BUILDERS = {ADD: 'add11', COVER: 'cover11', XCOV: 'xcov11', TCOV: TCOV}
-FOLLOWUP = {'L8': (XCOV, 'x3f', 'abi3f'), 'L9': (XCOV, 'x3s', 'abi3s'), 'L11': (TCOV, 'x4t', 'abi1')}
+FOLLOWUP = {'L8': (XCOV, 'x3f', 'abi3f'), 'L9': (XCOV, 'x3s', 'abi3s'), 'L11': (TCOV, 'x4t', 'abi1'),
+            'L12': (TCOV, 'x4e', 'abi4m'), 'L13': (TCOV, 'x4m', 'abi4m')}
+TARIFF = {'L12', 'L13'}
+CALIBRATED = {'L11', 'L12'}
 BASELINE = ('F0', 'Fp', 'F2', 'F2+GA3', 'zero')
 METHODS = (*BASELINE[:-1], 'Fp-reuse', 'Fp8', 'PA', 'zero')
 
@@ -90,7 +93,7 @@ def packet_binding(group):
     return sha(canonical({case: sha(canonical(arms)) for case, arms in images.items()}))
 
 
-def check_identity(row, item, methods):
+def check_identity(row, item, methods, *, mixed=False):
     for key in ('uid', 'body', 'symbol', 'problem', 'ga', 'natural', 'parts'):
         require(item.get(key) == row[key], 'different launch: ' + key)
     require(item['comparisons'] == {'gsu_strict': {'edit': 'ST'}}, 'wrong arm order')
@@ -99,7 +102,10 @@ def check_identity(row, item, methods):
     for values in endpoints.values():
         require(isinstance(values, list) and len(values) == len(methods) - 1 and all(
             type(value) in (int, float) and math.isfinite(value) and value > 0 for value in values), 'invalid endpoint')
-        if row['cell']['dtype'] in ('fp8', 'bf8', 'i8', 'f32') and 'Fp' in methods:
+        if mixed:
+            require(item.get('native_fallback') == 'different_helper' and
+                    values[methods.index('Fp')] == values[methods.index('F2')], 'D26: wrong native PostGSU service')
+        elif row['cell']['dtype'] in ('fp8', 'bf8', 'i8', 'f32') and 'Fp' in methods:
             require(values[methods.index('F0')] == values[methods.index('Fp')], 'D7: pressure drift in endpoint')
     vector = item['delta_pct']['gsu_strict']['edit']
     require(isinstance(vector, list) and len(vector) == len(methods) and all(
@@ -114,9 +120,10 @@ def extension_contract(frame, cases, baseline):
     owner, extension, abi = FOLLOWUP[group]
     number = int(group[1:])
     method = 'Fp8' if group == 'L11' else 'Fp'
+    contrast = {'GA2': ['F2+GA3', 'F0']} if group in TARIFF else {'GA3': [method, 'zero']}
     require(frame['forecasts'] == {owner: 'all'} and frame['extension'] == extension and frame['abi'] == abi
-            and frame['primary'] == dict(seed=11000 + number, draws=10000, GA3=[method, 'zero'])
-            and frame['seed'] == 9421100 + number and any(row['ga'] == 3 for row in cases.values()),
+            and frame['primary'] == dict(seed=11000 + number, draws=10000, **contrast)
+            and frame['seed'] == 9421100 + number and any('GA' + str(row['ga']) in contrast for row in cases.values()),
             'wrong extension design')
     require(len({row['code'] for row in cases.values()}) == len(cases) and not frame['history']['trimmed']['hits'],
             'unpadded alias in follow-up')
@@ -128,10 +135,20 @@ def extension_contract(frame, cases, baseline):
         elif group == 'L9':
             require(row['layout'] == 'TN' and row['swizzle'] in ('A', 'B') and cell['dtype'] == cell['dtypeB']
                     and cell['dtype'] in ('bf16', 'f16', 'fp8'), 'not a swizzled operand')
-        else:
+        elif group == 'L11':
             require((cell['dtype'], cell['dtypeB'], row['out'], row['layout']) == ('fp8', 'bf8', 'bf16', 'TN'),
                     'not explicit F8/B8 TN')
-    if group == 'L11':
+        elif group in TARIFF:
+            require(row['extension'] == extension and (row['ga'], row['natural'], row['parts']) == (2, 1, 2),
+                    'not a GA2 addition')
+            if group == 'L12':
+                require(row['logic_file'].startswith('gfx942/Equality/') and cell['dtype'] == 'fp8'
+                        and cell['dtypeB'] in ('fp8', 'bf8') and row['epilogue'] in ('ab', 'bias', 'full', 'plain')
+                        and row['scale_ab'] in ('', 'Scalar'), 'not S17 FNUZ Equality')
+            else:
+                require({cell['dtype'], cell['dtypeB']} == {'f16', 'fp8'} and row['out'] == 'f16'
+                        and row['epilogue'] in ('full', 'plain'), 'not D26 mixed Half MAC')
+    if group in CALIBRATED:
         baseline.update(('Fp-reuse', 'Fp8'))
 
 
@@ -143,6 +160,7 @@ def project(frame, plan_sha, packets_sha, documents, binding):
     packets, endpoints = {}, {}
     local = frame['cohort'] == 'GF'
     gradient = frame['cohort'] == 'L7'
+    mixed = frame['cohort'] == 'L13'
     baseline = {'F0', 'zero'} if local else set(BASELINE)
     if frame['cohort'] in FOLLOWUP:
         extension_contract(frame, cases, baseline)
@@ -181,7 +199,7 @@ def project(frame, plan_sha, packets_sha, documents, binding):
         require(expected == document['rows'].keys() and not document.get('refusals'), 'forecast population')
         for case in expected:
             row, item = cases[case], document['rows'][case]
-            vector = check_identity(row, item, methods)
+            vector = check_identity(row, item, methods, mixed=mixed)
             if gradient:
                 require((row['ga'], row['natural'], row['parts']) == (2, 1, 2) and row['gradient'] == 'B'
                         and row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'bf16'
@@ -196,7 +214,7 @@ def project(frame, plan_sha, packets_sha, documents, binding):
     require(sha(canonical(packets)) == binding, 'forecast does not bind the serialized arm pair')
     for case, values in prices.items():
         require(baseline <= values.keys() and values['zero'] == 0, 'missing comparator or nonzero null')
-        if cases[case]['cell']['dtype'] in ('fp8', 'bf8', 'i8', 'f32'):
+        if not mixed and cases[case]['cell']['dtype'] in ('fp8', 'bf8', 'i8', 'f32'):
             require(values['Fp'] == values['F0'], 'D7: pressure must be inactive outside half and bfloat')
     return prices
 
@@ -222,18 +240,19 @@ def wave_evidence(frame, document, registration):
     require(coverage['joint_sha256'] == history['closure_sha256'] and not any(coverage['hits'].values())
             and coverage['proof_ledgers'] == history['proof_ledgers'] and coverage['predecessors'] == history['predecessors']
             and coverage['bodies'] == len(frame['rows']), 'different independent alias closure')
-    require(document['wrapper']['price.py'] == frame['prerequisite']['price_sha256'] and
+    definition = 'tariff.py' if group in TARIFF else 'price.py'
+    require(document['wrapper'].get(definition) == frame['prerequisite']['price_sha256'] and
             all(document['primary'][key] == value for key, value in frame['primary'].items()), 'changed price or primary')
     if group in FOLLOWUP:
         require(coverage['binding'] == registration['bound_arms_sha256'] and coverage['trimmed'] == history['trimmed']
                 and coverage['proofs_sha256'] == history['proof_ledger_sha256'] and
-                document['wrapper']['price.py'] == registration['price_sha256'] and
+                document['wrapper'][definition] == registration['price_sha256'] and
                 document['secondaries'] == frame['secondary'], 'changed proof, method, contrast or binding')
-        if group == 'L11':
+        if group in CALIBRATED:
             require(document['calibration'] == frame['calibration'] and frame['calibration']['sha256'] ==
                     '1c4fc138dbaee20dcce165438159cd087feb07fade6a2e9b477c4b2e32aa9c4b', 'different L4 clock')
         else:
-            require('calibration' not in document, 'no clock transfer to X3')
+            require('calibration' not in document and 'calibration' not in frame, 'no clock transfer to this extension')
     elif group == 'L4':
         require(document.get('calibration') == frame['calibration'], 'different FP8 calibration')
     else:
@@ -339,7 +358,11 @@ def edit(receipt, measured=None):
     if group in FOLLOWUP:
         record['regime'] += '; ' + {'L8': 'native Float 16x16x4, not XF32',
                                    'L9': 'TN swizzled input; packing excluded from both endpoints',
-                                   'L11': 'TN explicit FNUZ F8/B8 to BF16; unchanged L4 clock'}[group]
+                                   'L11': 'TN explicit FNUZ F8/B8 to BF16; unchanged L4 clock',
+                                   'L12': 'FNUZ Equality, GA2 additions; unchanged L4 clock',
+                                   'L13': 'mixed F8/Half storage, Half MAC, GA2 additions; no FNUZ clock'}[group]
+    if group in TARIFF:
+        record['ops']['gsu_strict'] = 'Force GSU 1 to 2 on the same USO1 incumbent with native PostGSU.'
     return record
 
 
@@ -360,7 +383,8 @@ def issue(group, pairs):
     if group in FOLLOWUP:
         owner = FOLLOWUP[group][0]
         frame = gate.read(path(group, 'plan.json'))
-        definition = f'polymorphic-tensile/tools/{owner.removeprefix("codex-")}/price.py'
+        module = 'tariff' if group in TARIFF else 'price'
+        definition = f'polymorphic-tensile/tools/{owner.removeprefix("codex-")}/{module}.py'
         pin = frame['prerequisite']['price_definition']
         output('git', 'merge-base', '--is-ancestor', pin, peers[owner]['revision'])
         require(pin == frame['cover_revision'] and blob(pin, definition) == blob(peers[owner]['revision'], definition),

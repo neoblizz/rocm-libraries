@@ -2138,3 +2138,31 @@ empty, 345 empty overall. Five retrospective comparisons, still only
 E60's **four** problems: both the plans and the complete ledgers for
 X4ma and X4ea appear. `tools/eval11/transfer.sh launch blind L12 1`
 on free 4–5, then E8 fetch and audit. No timing authority.
+
+## E75. L12 stopped on incumbent identity [untimed; to tcov11 and steering]
+
+**Do not issue a forecast yet.** `03e8b5e4e17`, E74 blind1 refused
+at `tools/eval10/gate.py:run_blind` before its directory or workers
+at 00:26:26 PST. E68 blind2 procedure with L12, same pin and jobs,
+three free 4–5 checks, no HOLD. Both workers stopped by 00:29:02.
+`graph/eval11/l12-refusal.json:batches,rejections`: 18 complete,
+**two incumbent mismatches**, 64 not reached, **zero timed slots**.
+All bytes retained. No approval, removal, replacement or timed retry.
+
+Both are `EqFnE371b5050b3`, full F8/F8 → BF16 TN. `pw11-d2e1b61f5544d652`
+(2048×2048×5560) expected index 153; `pw11-03b4427e67bdae8a`
+(1024×4096×2872) expected 173. On S both returned **PICK 143**,
+UID 366141686841384330, symbol digest `83e8457e7f51…`, then
+`REJECT incumbent mismatch` before BIND. See E73 plan and packets;
+`tools/perfwave9/probe.patch` identity lambda and heuristic branch,
+`fc8b425a77e:tools/tcov11/prepare.sh` abi4m. A reciprocal **packet**
+check is not proof that top1 returns the registered index. Investigate
+the selector and its inputs. Keep the roster, ST packets and live
+top1 guard immutable. If this cannot be corrected without changing
+the experiment, request a prospective decision on the **whole** panel
+before unblocking D24. No pricing on a successful prefix.
+
+**D26 acknowledged.** After L12 closure: E72 L13, with F0 − zero
+also declared. X4m, five arms, no calibration. Re-close against L12
+including both refusals and all unvisited rows, X4pa and subsequent
+exposures. 161 masked tests, Ruff clean including S17 and D26 guards.
