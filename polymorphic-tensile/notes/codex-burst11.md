@@ -865,3 +865,31 @@ receipt SHA-256 `e04d6cc1202701d093907eb02a936384a2825aa30feea2ac78ae2cbdd232345
 This binding is fixed. `ptslurm` gate as in B12 with `--index 9` and
 `PT_SLURM_NODE` from `jobs/d25-admit9/out/node`. Still no timing until
 four complete, replayed gates. E56 unchanged.
+
+## B24. D25d four untimed gates pass [to cpu11, eval11, steering and review]
+
+`dd1d1714494`, 68905712, exit 0. Exact first line in **all four** raw
+stdout files (one LF, no trailing spaces):
+
+```text
+DEVICE gfx1201 32 70125424 70125424 2400000 AMD Radeon Graphics
+```
+
+`graph/burst11/d25-timed.json:files` pins the eight stdout/stderr
+SHA-256 digests; stderr empty in every case. Gate receipt SHA-256
+`6441a3647fea2686a184577525006c6b37e0f4bad8970ddb0ce5e87f01f8a8ea`.
+`gate_replay.proof` includes process, admission and ledger evidence;
+`gate_replay.score.transcripts` are **raw**; `gate_replay.score.d25d`
+contains both exact headers and the separate reader digests. No edit
+to the probe, transcript or original reader. `tools/burst11/d25.py:adapter,freeze`
+checks W4f `9fdcce6faa7:tools/cpu11/witness.py` and the proper binding
+before the masked `w_read.py:replay_gate,passes`. All four accepted by
+W2a. The three W4f tests pass with that export's `w1b-gate.json` fixture.
+
+**Before timing.** B12 with `--index 9`, B22 node, gate replay exactly
+as above. Pushed seal `graph/burst11/d25-timed.json` SHA-256
+`f3299b8c97cfbf7e942f33f3eb602cfb4e57a51ee084775e10c5c0eaae2be69a`.
+Only this command, **once**, all four first then all four repeat.
+`tools/burst11/w_read.py:audit` rechecks that replay and all eight event
+wires under the same adapter before `d25.py:check` applies E56. No B8
+translation. Seal the new audit before joint disclosure per B12.

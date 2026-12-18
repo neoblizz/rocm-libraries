@@ -32,6 +32,10 @@ def gate_files(tag, binding):
     require(record['binding'] == binding, 'wrong gate binding')
     checked = json.loads(subprocess.check_output(['tools/gfx1201_10/cpu.sh', '-m', 'cpu11.w2', 'gate', directory],
                                                  cwd=SNAP))
+    return gate_digests(tag, directory, checked)
+
+
+def gate_digests(tag, directory, checked):
     require(checked['freeze'] == FREEZE and list(checked['transcripts']['gate']) == CASES, 'incomplete gate')
     files = {f'jobs/{tag}/gate/{case}.{suffix}': sha(directory / 'gate' / f'{case}.{suffix}')
              for case in CASES for suffix in ['stdout', 'stderr']}

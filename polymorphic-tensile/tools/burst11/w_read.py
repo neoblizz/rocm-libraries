@@ -1,4 +1,4 @@
-"""Usage: from snap3/cpu11/polymorphic-tensile: tools/gfx1201_10/cpu.sh ABS_PATH/w_read.py w-timed|w-GROUP."""
+"""Usage: from snap3/cpu11/polymorphic-tensile: tools/gfx1201_10/cpu.sh ABS_PATH/w_read.py w-timed|d25-gate."""
 
 from pathlib import Path
 from statistics import median
@@ -51,6 +51,19 @@ def passes(tag, target, callback=None):
     return proof, plan
 
 
+def d25_gate(directory, gate, plan):
+    from cpu11 import witness
+    require(gate['tag'] == 'd25-gate' and plan['kind'] == 'gate' and
+            plan['d25d']['witness'] == witness.D25D, 'wrong D25d gate')
+    return dict(proof=gate, score=witness.read(directory, 'gate', plan['binding']))
+
+
+def replay_gate():
+    with tempfile.TemporaryDirectory(dir=DATA) as temporary:
+        directory = Path(temporary)
+        return d25_gate(directory, *passes('d25-gate', directory))
+
+
 def audit(tag, callback=None, gate_tag='w-gate'):
     with tempfile.TemporaryDirectory(dir=DATA) as temporary:
         directory = Path(temporary)
@@ -63,9 +76,15 @@ def audit(tag, callback=None, gate_tag='w-gate'):
                 name = 'gate/' + key + suffix
                 require(sha((directory / name).read_bytes()) == plan['files'][f'jobs/{gate_tag}/' + name], 'gate digest')
         action = {'timed': 'events', 'counter': 'counters'}[plan['kind']]
-        score = w2.read(directory, action)
+        if 'd25d' in plan:
+            from cpu11 import witness
+            require(tag == 'd25-timed' and action == 'events' and first['d25d'] == plan['d25d']
+                    and d25_gate(directory, gate, first) == plan['gate_replay'], 'changed D25d gate')
+            score = witness.read(directory, action, plan['binding'])
+        else:
+            score = w2.read(directory, action)
     return dict(gate=gate, run=proof, score_sha256=sha(encode(score)), score=score)
 
 
 if __name__ == '__main__':
-    print(encode(audit(sys.argv[1])).decode(), end='')
+    print(encode(replay_gate() if sys.argv[1] == 'd25-gate' else audit(sys.argv[1])).decode(), end='')

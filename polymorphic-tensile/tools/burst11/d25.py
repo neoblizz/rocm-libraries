@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import runpy
+import subprocess
 
 from receipts import DATA, checked_job, git, parse, read, require, sha, stamp
 
@@ -13,6 +14,15 @@ E56 = '5cdc9e092759afb683730560bb3ed26ccd188b22'
 RULE = 'polymorphic-tensile/graph/eval11/w-qualification.json'
 DIGEST = 'dba8f586768233296cc76190af94a9c7ac571d698f8bcf4ac58d614d444540db'
 CRITERION = '2bbb9c1f54fc661171f17705f00e691b175e0d0f'
+WITNESS = '9fdcce6faa7ed760ea7f46978c5cc88d405d2f14'
+
+
+def adapter(snapshot):
+    git('merge-base', '--is-ancestor', WITNESS, 'origin/pt/codex-cpu11')
+    path = 'tools/cpu11/witness.py'
+    raw = (snapshot / path).read_bytes()
+    require(git('show', WITNESS + ':polymorphic-tensile/' + path) == raw, 'D25d witness drift')
+    return dict(pin=WITNESS, sha256=sha(raw), audit_sha256=sha(Path(__file__).with_name('w_read.py').read_bytes()))
 
 
 def rule():
@@ -94,7 +104,7 @@ def amended(old):
 
 
 def freeze(action, index):
-    from w_register import gate_files
+    from w_register import SNAP, gate_digests
     registration = read(ROOT / 'graph/burst11/w-gate.json')
     old = registration['binding']
     command = ['true'] if action == 'admit' else ['python3', '-B', '../../stage/w.py', action]
@@ -115,18 +125,25 @@ def freeze(action, index):
         registration['binding'] = read(directory / 'receipt.json')['binding']
         registration['files'][f'jobs/{discover}/receipt.json'] = evidence['hashes']['receipt.json']
     if action == 'timed':
-        _, gated, _ = checked_job('d25-gate')
-        require(gated == read(ROOT / 'graph/burst11/d25-gate.json'), 'wrong gate')
-        registration.update(kind='timed', groups={'timed': []})
-        registration['files'].update(gate_files('d25-gate', registration['binding']))
+        folder, gated, gate_proof = checked_job('d25-gate')
+        require(gated == read(ROOT / 'graph/burst11/d25-gate.json') and
+                gated['binding'] == registration['binding'] and gated['files'] == registration['files'] and
+                gated['d25d'] == registration['d25d'] and gated['d25'] == registration['d25'], 'wrong gate')
+        registration.update(kind='timed', groups={'timed': []}, adapter=adapter(SNAP))
+        replay = parse(subprocess.check_output(['tools/gfx1201_10/cpu.sh', ROOT / 'tools/burst11/w_read.py', 'd25-gate'],
+                                               cwd=SNAP))
+        require(gate_proof.items() <= replay['proof'].items(), 'D25d gate proof drift')
+        registration['gate_replay'] = replay
+        registration['files'].update(gate_digests('d25-gate', folder, replay['score']))
     return registration
 
 
 def check():
-    from cpu11 import resolution
+    from cpu11 import resolution, witness
     from w_read import audit
     _, registration, evidence = checked_job('d25-timed')
     require(registration == read(ROOT / 'graph/burst11/d25-timed.json') and registration['d25']['rule'] == rule()
+            and registration['adapter'] == adapter(Path(witness.__file__).parents[2])
             and registration['decision_sha256'] == sha(Path(__file__).read_bytes()), 'D25 rule drift')
     require(stamp(evidence['end']) <= stamp(rule()['deadline']), 'D25 expired')
     require(Path(resolution.__file__).read_bytes() == git('show', CRITERION + ':polymorphic-tensile/tools/cpu11/resolution.py')

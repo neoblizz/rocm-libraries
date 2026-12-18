@@ -1,0 +1,260 @@
+{
+  "adapter": {
+    "audit_sha256": "6a1e337fe0e01b104583bc57f931496085df0e2aa838c8bd41c1467076cc7072",
+    "pin": "9fdcce6faa7ed760ea7f46978c5cc88d405d2f14",
+    "sha256": "8620344597fe0dfeddd04fb02a52b0a6ee35d48a473abf888b57903481da4d44"
+  },
+  "binding": {
+    "cu": 64,
+    "device": "gfx1201",
+    "devices": {
+      "0": {
+        "bus_sha256": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+        "compute_mode": null,
+        "driver": 70125424,
+        "memory_mode": null,
+        "power_cap_w": 304.0,
+        "product": "AMD Radeon RX 9070 XT",
+        "product_witness": {
+          "device": "0x7550",
+          "global_pool_kib": 16695296,
+          "revision": "0xc0",
+          "vendor": "0x1002",
+          "vram_bytes": 17095983104
+        },
+        "reported_product": "AMD Radeon Graphics",
+        "runtime": 70125424,
+        "sku": "G2950200",
+        "smi": "1"
+      },
+      "1": {
+        "bus_sha256": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+        "compute_mode": null,
+        "driver": 70125424,
+        "memory_mode": null,
+        "power_cap_w": 304.0,
+        "product": "AMD Radeon RX 9070 XT",
+        "product_witness": {
+          "device": "0x7550",
+          "global_pool_kib": 16695296,
+          "revision": "0xc0",
+          "vendor": "0x1002",
+          "vram_bytes": 17095983104
+        },
+        "reported_product": "AMD Radeon Graphics",
+        "runtime": 70125424,
+        "sku": "G2950200",
+        "smi": "0"
+      }
+    },
+    "driver": "7.1.9.31600000",
+    "hip_sha256": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+    "max_mhz": 2400,
+    "node_sha256": "ff8907d5507ee983d3998309e3af51e8e2ec914a163e4aefc046703344653970",
+    "rocm": "7.1.0"
+  },
+  "cases": [
+    "s000",
+    "s001",
+    "s002",
+    "s003"
+  ],
+  "commands": {
+    "d25-timed": [
+      "python3",
+      "-B",
+      "../../stage/w.py",
+      "timed"
+    ]
+  },
+  "control": "W2a: s000..3 all first, fresh process repeats, cpu11.contrast.panel .035 floor; Linux only",
+  "counters": "760 ordered GEMMs per process; retain 45:760:5; cpu11.w2.shifts, no timestamp labels",
+  "d25": {
+    "attempts": 1,
+    "criterion": "2bbb9c1f54fc661171f17705f00e691b175e0d0f",
+    "pin": "5cdc9e092759afb683730560bb3ed26ccd188b22",
+    "rule": {
+      "absolute_gap_of_signed_panel_medians_at_most": 0.02,
+      "authority": "S19 D25",
+      "contrast": "U/N",
+      "deadline": "2026-12-18T03:30:00-08:00",
+      "design": "complete wire gates, all first then all repeat, fresh processes, unprofiled, 12 mirrored blocks per body per pass, fixed original wire order 11008",
+      "endpoint_controls": "require W1 G/N and J/B veto clear, including both-pass body and panel rules",
+      "jobs": "polymorphic-tensile/graph/cpu11/w-pilot.json",
+      "median_absolute_log_per_pass_at_most": 0.01,
+      "median_absolute_paired_log_gap_at_most": 0.02,
+      "median_within_body_block_sample_sd_per_pass_at_most": 0.02,
+      "method": "03a670a9f5e05483bbc43ce60efb1dc59225b983",
+      "observer": "polymorphic-tensile/tools/cpu11/contrast.py:measure,panel",
+      "owner": "codex-burst11",
+      "pilot": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+      "population": [
+        "s000",
+        "s001",
+        "s002",
+        "s003"
+      ],
+      "prerequisite": "This ptq seal and the exact burst11 ptslurm command freeze must be on origin before the qualification events",
+      "refusal": "if not passed by deadline, no W timing this phase; keep all 96 as fresh supply; no workstation fallback",
+      "rule": "all conditions jointly on all four controls; independent fresh qualification only; no filtering, node shopping, retry or threshold change",
+      "schema": "eval11/w-qualification/1",
+      "units": "natural log of after/before event latency",
+      "venue": "one Q1-admitted native Linux gfx1201 node and device; fixed opaque identity across controls and W"
+    },
+    "sha256": "dba8f586768233296cc76190af94a9c7ac571d698f8bcf4ac58d614d444540db"
+  },
+  "d25d": {
+    "authority": "D25d 00:40 PST, 608ce6f1c4f:notes/codex-burst11.md:B21",
+    "cancelled": {
+      "job": "68905463",
+      "receipt_sha256": "c2c3fb65ad2b4c60c10f7881e3149feba0a8d7f774a5e3ac21062396c1043e41",
+      "tag": "d25-admit8"
+    },
+    "rule": "Exclude only B8. Next allocation, no selection or timed retry. HIP and rocminfo must agree. Only exact generic fallback may use all PCI witnesses and the exact B5 heap. Require whole-MiB sysfs VRAM between B5 usable heap and nominal 16 GiB. No missing fields.",
+    "witness": {
+      "arch": "gfx1201",
+      "cu": 64,
+      "device": "0x7550",
+      "fallback": "AMD Radeon Graphics",
+      "global_pool_kib": 16695296,
+      "ids_sha256": "392124cc7a41fefc6493c598b8b18b2b0e48874f7311a3341e560e02d696ceb0",
+      "power_cap_w": 304,
+      "product": "AMD Radeon RX 9070 XT",
+      "revision": "0xc0",
+      "source": "libdrm-2.4.128/data/amdgpu.ids:591",
+      "vendor": "0x1002",
+      "vram_gib": 16
+    }
+  },
+  "decision_sha256": "8e31667b41148e45450f208996694da1a27c3b7f9a5c44991956c7ef0c456c7b",
+  "files": {
+    "build-gfx1201/library/libhipblaslt.so": "9ae42366009cc5defb563653666e2089f33a6f3d9f05a1390cb56db72084c4b6",
+    "build-gfx1201/tensilelite/libtensilelite-host.so": "5db32e593c174da227b93cccf697321ebc56ff9190f8c2be3ad68a7ea69e1dde",
+    "jobs/d25-admit9/receipt.json": "e04d6cc1202701d093907eb02a936384a2825aa30feea2ac78ae2cbdd2323453",
+    "jobs/d25-gate/gate/s000.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jobs/d25-gate/gate/s000.stdout": "14bed75726a7c278ffc9e929dd74dad8a4e9de1f66c00c7aa37ab3127fb0b39e",
+    "jobs/d25-gate/gate/s001.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jobs/d25-gate/gate/s001.stdout": "e089764006120134fcc0988147c470148dba7a170fc72ee07ebdd27b9d1e0a86",
+    "jobs/d25-gate/gate/s002.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jobs/d25-gate/gate/s002.stdout": "c774dc91f959ed3acfdfc14c16c6b9a64ec75628879ce3316d96ef6c62e16831",
+    "jobs/d25-gate/gate/s003.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jobs/d25-gate/gate/s003.stdout": "d96b899b5e22dcf7bb657e21d243df2034714865b9a16165566e16b270ed1a59",
+    "kit/SHA256SUMS": "21b9d9d319ae9472213427bd5d4ddf8dc86a0fb3e406f61a769f9f3e8ad794f7",
+    "kit/events.cpp": "ac55e4cfc375c57255f43252ab9ca651a2f1970c8cc1908d638e0af8ce8e19a7",
+    "kit/pt9events": "f75fd95fea3843043321158f802af58fc4fa9c1dfaaeecf9f433f6cdd10aa330",
+    "kit/staging.hpp": "f0c53d2cfa005fc9047c9b51d3e88041e38e432cfc001d1a44789c74880c0f66",
+    "sdk/opt/rocm-7.1.0/bin/rocprofv3": "f7152ed52e578819f4418d97d4e7ffc625474a0a0fb728715ecbe25b7cf999d2",
+    "sdk/opt/rocm-7.1.0/lib/librocprofiler-sdk.so": "9af791acde2a7782753a49438f55bf8cf41df84fc6ab34a9b692018b588104e7",
+    "sdk/opt/rocm-7.1.0/share/rocprofiler-sdk/counter_defs.yaml": "24016907f2ae3b3171bdff4f0276ef423ff6353c726e7e155954a88a0c65d0c9",
+    "stage/w.py": "b097f6626278d46418bd3258407f70813b66ce5d16e800b07b59cee6865a0b15"
+  },
+  "forecast": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+  "gate": "five arms; exact PICK/packet/module and all output checks; stop on any failure",
+  "gate_replay": {
+    "proof": {
+      "cards": {
+        "0": {
+          "compute_mode": null,
+          "mclk_mhz": 96.0,
+          "memory_mode": null,
+          "power_cap_w": 304.0,
+          "sclk_mhz": 9.0,
+          "sku": "G2950200"
+        },
+        "1": {
+          "compute_mode": null,
+          "mclk_mhz": 96.0,
+          "memory_mode": null,
+          "power_cap_w": 304.0,
+          "sclk_mhz": 7.0,
+          "sku": "G2950200"
+        }
+      },
+      "clocks": {
+        "mclk_mhz": {
+          "maximum": 772,
+          "median": 96,
+          "minimum": 96,
+          "n": 105
+        },
+        "samples": 105,
+        "sclk_mhz": {
+          "maximum": 1891,
+          "median": 41,
+          "minimum": 0,
+          "n": 105
+        }
+      },
+      "end": "2026-12-18T03:53:24.582825-05:00",
+      "hashes": {
+        "bus": "18a2ae6b803c34eaa3b32aad40e2e71d624119e0939be0939b9d84f5b3dcd59c",
+        "cards": "a5769e125c52d39131809fb192e980568eda48ae0d1189ba70ef67824836db72",
+        "clocks-after": "a890a16cc0a63af7ba229184cdfe21e63f72b0bbb96c5bacbcf4836b2b8e74d6",
+        "driver": "6acd64feee9c33b4dc3684ea6de5367c21b99c10fb3ffb28c4d25e982bef23c4",
+        "info": "3ac29695d77a0ab5f784e501f204fc345b2150224fc0951307fc3e99908f7573",
+        "mode": "66fd1f44ed273ade5e27ce4b94d5763b6edcaf6ddd40624c4cc15c1ea83fa1af",
+        "orchestration/ledger/ledger.jsonl": "502537d15ab4e2f8c9bb6a9e393bf5f54c09cafb9c7734095fa4e3ff2efad339",
+        "pids": "8d787ab90e363394fde99a37014182073d90da7e233ac1015cb380e9f9acfe9f",
+        "preflight.json": "cfc265785531b26e6025e9295c6117e3caab561b9fe8adefd624ebe31b500217",
+        "receipt.json": "6441a3647fea2686a184577525006c6b37e0f4bad8970ddb0ce5e87f01f8a8ea",
+        "use": "8cce98e6896448ccf9d2d97ac9f51e75d8779421d4561308eba70b27b619e868",
+        "use-after": "09cffa71e1818a9da1079767677136291fa2bea79ddb7ea0d391518cd4ca1c3d"
+      },
+      "job": "68905712",
+      "prior": {
+        "commit": "dd1d1714494fe4cbaa6a942337e0ca318fa24306",
+        "prediction": "polymorphic-tensile/graph/burst11/d25-gate.json",
+        "sha256": "4a981f721a70ebd30ed01e90eaf37f08ddec8a277e0bc45b7eceb4958ef90aca"
+      },
+      "processes": {
+        "gate/s000": "88d5ee5d975698d25f7cc28e511d91678aca6c187f0e07bf9f0ed8fe38ab8870",
+        "gate/s001": "4172a168dc49cef004bafb307ca8079b0cb48c027dfb14ddc9a20538fce2facc",
+        "gate/s002": "a30aaf6190c7790f1a06296e7495a7feed7434b069f166adc6386fc978051b83",
+        "gate/s003": "5fff01d6a0170bd97bb52383954fa117afb14886664c7c64e463f35b86b79fc8"
+      },
+      "start": "2026-12-18T03:52:45.313936-05:00",
+      "tag": "d25-gate"
+    },
+    "score": {
+      "d25d": {
+        "binding_sha256": "253dd3d8f1c0317610b2095660abacf90dd0c0c451f02fbe1c870a393f510d22",
+        "reader_header": "DEVICE gfx1201 32 70125424 70125424 2400000 AMD Radeon RX 9070 XT\n",
+        "reader_transcripts": {
+          "gate": {
+            "s000": "9e0f52d97887a0626f82d53a8ca1826576ea018ef7d23477561d19c6f60f7334",
+            "s001": "7e00aae7dffb06877d0c79234f21625463f2e9b5b46ff0e7cc1c7ff302ff7023",
+            "s002": "1b5d1703d5668d1a01711b9a9c4a2a91e27abf850bc663406427ff2e153397f9",
+            "s003": "14d02ed33461c9668faeb10d9d12c654752fa6fa053ab981ffb1be7ada24ae46"
+          }
+        },
+        "reported_header": "DEVICE gfx1201 32 70125424 70125424 2400000 AMD Radeon Graphics\n"
+      },
+      "device": {
+        "arch": "gfx1201",
+        "clock_khz": 2400000,
+        "driver": 70125424,
+        "gpu": "AMD Radeon RX 9070 XT",
+        "runtime": 70125424,
+        "wgp": 32
+      },
+      "freeze": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+      "transcripts": {
+        "gate": {
+          "s000": "ec1323f2148e58af8f654319e75fdc304c4cf967c6efb823c3d4679b36a8106b",
+          "s001": "c1b9563289ac2011408bca8aa4aab8670ba9c5f13f851747dcb41655b7ebd32e",
+          "s002": "e49fa093905cb4a4b27ffc6bda3ae328b9ee12e40ead6116e9780335b2bad226",
+          "s003": "bd2412abe874a4b1b41f7c10044df4b204dcc2b17b4d6d62f21921d1db9bb420"
+        }
+      }
+    }
+  },
+  "groups": {
+    "timed": []
+  },
+  "kind": "timed",
+  "ordinals": [
+    "0"
+  ],
+  "reader": "410a0f6dbe327315df7dbbbc02f4222886d018d9",
+  "worker_sha256": "5a2cdf1138406ef6bf945ef2a3efad9fe58f2b9a0d59bddf603c3f12b021dfdf"
+}
