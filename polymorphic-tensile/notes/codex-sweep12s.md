@@ -668,3 +668,20 @@ resolved slower, no gain calls or gains, D19 n=0. Median predicted
 +35.53% vs observed +82.52%. Eval12 + Slurm 25,183 / 146 files
 (+12/+3); samples 09:39:00.427–03.947 PST, 3.25% busy, 45.31%
 idle over 64 device samples. Not whole-window duty or a speedup.
+
+## S31 — S06 reveal; FB arms admitted in S08 and S09
+
+S06 seal `752a47e810c` published in `458dc16c6bb` before S10 masked
+reveal and score. `s06-score.json` 886 first passes, seed 12206,
+P1 − zero −.34801 [−.37848,−.31812] pass; F0 − zero −.33609.
+Seven P1 gain calls all lost, no resolved gains. D19 n13 −.01397
+[−.06615,+.05313]; D28 n674 −.04935 [−.06063,−.03764], 0/6 gain
+calls each arm. Both descriptive until the 15:00 cut. 26,069 / 146
+files; 09:39:19.834–09:40:35.754 PST, 1,216 device samples, 18.98%
+mean busy and 14.88% idle. Same inv05 binding, no pooling.
+
+S08 and S09 `sweep12s.replay SNN forecast --write` after published
+gates `17c55129595` and `752a47e810c`. Both passed `with_fabric`,
+unchanged P1 endpoints, prices `ca392d70f36b…` and `46de14c688f6…`.
+Freeze each via `sweep12s.transport SNN timed s12-inv05/0 --write`
+and `sweep12s.edit SNN --write`. No timing before push + 60 s.
