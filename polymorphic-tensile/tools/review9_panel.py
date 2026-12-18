@@ -27,17 +27,31 @@ def digest(data):
 
 
 def problem(row):
-    return 'gfx942|{}|{}|{}|1'.format(row['M'], row['N'], row['K'])
+    return 'gfx942|{}|{}|{}|{}'.format(row['M'], row['N'], row['K'], row.get('batch', 1))
 
 
 def prior(plan, data, lane):
     blocked = set()
-    for previous in {'d': ['c'], 'e': ['c', 'd']}.get(lane, []):
+    extra = {}
+    if lane in ('g', 'l', 'l2'):
+        extra['graph/eval10/f-plan.json'] = '26faa6a8a63'
+        if lane in ('l', 'l2'):
+            extra['graph/eval10/g-plan.json'] = '6f3734fd332'
+        if lane == 'l2':
+            extra['graph/eval10/l-plan.json'] = 'bc6bb46321d'
+        for name, pin in extra.items():
+            raw = subprocess.check_output(['git', 'show', pin + ':polymorphic-tensile/' + name])
+            require(digest(raw) == plan['history']['sha256'][name], name)
+            for row in json.loads(raw)['rows']:
+                blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
+        lane = 'f'
+    history_tip = '117f0c31d76' if lane == 'f' else 'ad88035f208'
+    for previous in {'d': ['c'], 'e': ['c', 'd'], 'f': ['c', 'd', 'e']}.get(lane, []):
         frame = json.loads(subprocess.check_output(['git', 'show',
-                           f'ad88035f208:polymorphic-tensile/graph/perfwave9/{previous}-plan.json']))
+                           f'{history_tip}:polymorphic-tensile/graph/perfwave9/{previous}-plan.json']))
         for row in frame['rows']:
             blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
-    if 'including_queue' in plan['history'] or lane in ('c', 'd', 'e'):
+    if 'including_queue' in plan['history'] or lane in ('c', 'd', 'e', 'f'):
         def registered(name):
             return json.loads(subprocess.check_output(['git', 'show',
                               f'0169a6b6bc8:polymorphic-tensile/graph/perfwave9/{name}.json']))
@@ -47,8 +61,10 @@ def prior(plan, data, lane):
             for arm in item['arms'].values():
                 blocked.update((arm['uid'], arm['body'], arm['symbol']))
     for name, expected in plan['history']['sha256'].items():
+        if name in extra:
+            continue
         if name.startswith('graph/perfwave9/'):
-            raw = subprocess.check_output(['git', 'show', 'ad88035f208:polymorphic-tensile/' + name])
+            raw = subprocess.check_output(['git', 'show', history_tip + ':polymorphic-tensile/' + name])
             require(digest(raw) == expected, name)
             continue
         path = (data / 'codex-perfwave9' if name.startswith('smoke') else ROOT) / name
@@ -103,7 +119,8 @@ def inspect_table(folder, table, rows, plan, links):
             links[body].add(key)
     if not rows:
         return
-    wanted = {(row['cell']['M'], row['cell']['N'], 1, row['cell']['K']): row['index'] for row in rows}
+    wanted = {(row['cell']['M'], row['cell']['N'], row['cell'].get('batch', 1), row['cell']['K']): row['index']
+              for row in rows}
     picks = raw['library']['rows'][0]['library']['table']
     require({tuple(pick['key']): pick['index'] for pick in picks if tuple(pick['key']) in wanted} == wanted, table)
     for row in rows:
@@ -120,18 +137,31 @@ def inspect_table(folder, table, rows, plan, links):
         require((structural['gsu'], structural['starts']) == (row['natural'], row['starts']), (uid, structural))
 
 
-def main(path, data=Path.home() / 'pt-data'):
-    plan = json.loads(path.read_bytes())
+def unpack_plan(raw, kernels=None):
+    plan = json.loads(raw)
+    if 'kernels_sha256' in plan:
+        require('kernels' not in plan and kernels is not None and digest(kernels) == plan['kernels_sha256'],
+                'kernel manifest')
+        plan['kernels'] = json.loads(kernels)
+        require(plan['kernels'].keys() == {row['uid'] for row in plan['rows']}, 'kernel coverage')
+    return plan
+
+
+def inspect_plan(raw, lane, data=Path.home() / 'pt-data', kernels=None):
+    plan = unpack_plan(raw, kernels)
     rows = plan['rows']
     for field in ('id', 'uid', 'symbol', 'body', 'problem'):
         require(len({row[field] for row in rows}) == len(rows), field)
-    blocked = prior(plan, data, path.name.split('-')[0])
+    blocked = prior(plan, data, lane)
     targets, links = defaultdict(list), defaultdict(set)
     for row in rows:
         require(row['problem'] == problem(row['cell']), row['id'])
         targets[row['release'], plan['kernels'][row['uid']]['table']].append(row)
     count = 0
-    for release, directory in RELEASES.items():
+    releases = dict(RELEASES)
+    if lane in ('l', 'l2'):
+        releases['EqBias'] = 'codex-eval10/eqbias'
+    for release, directory in releases.items():
         folder = data / directory / 'Tensile/library/gfx942'
         for filename, expected in plan['releases'][release]['images'].items():
             require(digest((folder / filename).read_bytes()) == expected, filename)
@@ -145,11 +175,18 @@ def main(path, data=Path.home() / 'pt-data'):
         pending.extend(unseen)
         blocked.update(unseen)
     hits = [row['id'] for row in rows if blocked.intersection((row['uid'], row['body'], row['symbol'], row['problem']))]
-    print('plan', digest(path.read_bytes()), 'files', count, 'rows', len(rows), 'overlap', hits)
+    print('plan', digest(raw), 'files', count, 'rows', len(rows), 'overlap', hits)
     print('bands', len({row['band'] for row in rows}), 'splits', Counter(row['natural'] for row in rows),
           'multi-start', sum(row['starts'] > 1 for row in rows))
     print('GA, natural > 1', Counter((row['ga'], row['natural'] > 1) for row in rows))
     require(not hits, 'exposed kernels')
+    return blocked
+
+
+def main(path, data=Path.home() / 'pt-data'):
+    lane = path.name.split('-')[0]
+    kernels = path.with_name('l2-kernels.json').read_bytes() if lane == 'l2' else None
+    inspect_plan(path.read_bytes(), lane, data, kernels)
 
 
 if __name__ == '__main__':

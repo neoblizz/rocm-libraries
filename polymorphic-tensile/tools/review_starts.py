@@ -27,7 +27,7 @@ def resolve(row, size):
     width, height, batch = size['macroTile']
     require(batch == 1, row['id'])
     tiles = (-(-row['M'] // width), -(-row['N'] // height))
-    count = prod(tiles)
+    count = prod(tiles) * row.get('batch', 1)
     loops = row['K'] // size['depthU']
     split = size['globalSplitU']
     if split == -1:
