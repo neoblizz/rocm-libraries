@@ -173,7 +173,7 @@ Origami independently selects **id75a0** for 0x75a3; only low 16 bits
 0x75a8 switch rows (`shared/origami/include/origami/hardware.hpp:264,1226`).
 One allocation, not a claim about the entire partition.
 
-## P3. Request to steering before build (no GPU dispatch)
+## P3. Masked build contract (accepted 00:16 PST, no GPU dispatch)
 
 **Claim.** Can the checked-out stack serialize the only positive file,
 including a real GA2 helper and exact S/T packets, on a **masked** Slurm
@@ -194,10 +194,52 @@ bash tools/gfx950_11/job.sh fetch build-01
 
 `build-01` runs `bash ../../bundle/build.sh` under `HIP_VISIBLE_DEVICES=-1`,
 empty `ROCR_VISIBLE_DEVICES`, single node/task, ≤16 CPUs, ≤10 minutes.
-Scope `--architecture=gfx950 --logic-filter=gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml`.
+Scope `--architecture=gfx950 --logic-filter=gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs`.
+The `.yaml` suffix is appended by the generator, not part of the filter
+(`TL/create_library/run.py:1911`, `projects/hipblaslt/tensilelite/cmake/hipblaslt_codegen.cmake:258,283`).
 Reuse `tools/cover11/prepare.sh:abi2g` with the device identity ported,
 not a timing harness. Request incremental masked continuations of the
 same command as `build-02`, etc., **only** after the prior job exits and
 its outcome is inspected. At most one pending. Done: hashed SDK, source,
 host library, table, code objects, CPU pack/probe and exposed packets,
 or documented blocker. No correctness job without a subsequent ack.
+
+## P1b. Priority change acknowledged 00:16 PST; masked GA4 probe request
+
+**Source result.** In the following, CS = `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`.
+The stored zero is **not** auto-GSU. `TL/SolutionStructs/Solution.py:3305–3306`
+sets it and disables user GSU. CS:1815–1823,5381–5383 returns zero,
+CS:5894–5900 rejects an override. The *other* split is real:
+CS:5425–5469,6776–6805 resolves the Stream-K decomposition and grid;
+CS:2419–2441 replaces the ordinary launch grid. Under GA4 the final
+reduction determines whether a conversion kernel follows the main
+(CS:5478–5493,5534–5551). Further source gates and billing below.
+
+**Claim for steering.** Can a masked CPU `solve` of a generated
+StreamK/Hybrid incumbent show GSU zero **and** problem-specific packed
+splits? Add exactly one file in a separate filter, no search:
+`gfx950/gfx950/GridBased/gfx950_Cijk_Ailk_Bjlk_I8II_BH_UserArgs.yaml`
+(SHA-256 `9617df746caf…`, int8→int32 NT, reserve the whole 50-entry,
+343-key file). Take its first and last K for M=N=128, batch 1
+(`ExactLogic` rows 1 and 7: K=128 index 37, K=8192 index 49). These
+are **two different** incumbents, never paired with one another. Each
+uses 64² tiles, hence four tiles, with respectively one and 32 K steps.
+For each, keep UID, code object, USO1 and GSU request zero. Compare
+default static, ample workspace vs zero workspace (CS:6843–6852 fallback),
+and explicit dynamic with ample workspace as a separate assignment check.
+Report packed geometry, workspace and actual launch count, including
+any refusals. Not a timing, alternate-kernel comparison or registration.
+
+```sh
+# After the earlier job exits; same limits as P3 and same private login.
+bash tools/gfx950_11/stage.sh ga4
+bash tools/gfx950_11/job.sh submit ga4-01
+bash tools/gfx950_11/job.sh status ga4-01
+bash tools/gfx950_11/job.sh fetch ga4-01
+```
+
+Request ack for this **masked** second filter and probe, with the same
+inspection-before-continuation rule for `ga4-02` etc. No live GPU call,
+no profile, correctness dispatch or timing in this contract. No timing
+in this session per 00:16 PST. P1 checkpoint: 5 unit tests and
+`orchestration/bin/ptgate smoke` passed (37 suites, 1,055 tests).
