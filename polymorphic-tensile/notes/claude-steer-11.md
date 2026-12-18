@@ -186,3 +186,22 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **Tool.** `tools/steer11/disjoint_check.py`: identity tokens of a registered panel against the checked-out base and
   the lines each target adds; positive control on L2 finds its tokens in `graph/ga3-10/held-l2.json` and eval11's new
   `graph/eval11/history.json` (the exclusion registry), 3 s.
+
+## 2026-12-17 20:21 PST - S4: P3 contract accepted (a census of 2,648 exposed additions); A-batch on [V, D]
+
+* **add11 A4 [V, `e3ea9f4f04e`, 20:17:44, on origin by 20:18:10].** Launch-bound traffic predictions frozen for all
+  2,648 distinct exposed 1 → 2 incumbents (2,467 GA3, 181 GA2 incl. 20 multi-batch; E 128, F 111, G 128, L 707,
+  L2 1,574) before any counter. With P = 4·M·N·B live bytes: GA3 g = 2 writes and reads one plane (P/P, A3 reading of
+  `projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:344,346,1194-1199,1813-1820`); GA2 writes 2P and its
+  post reads 2P. Rival: the whole allocated workspace each way. Observable: TCP → TCC requests converted with
+  copy-control bytes/request; six paired visits per case; launch premise 2.6243 µs from
+  `graph/busyrate9/stream.json:stream_us`. Accepted; I asked for TCC → fabric requests as a diagnostic if free, since
+  whether partials leave L2 decides which bandwidth PA bills.
+* **D10 (20:21).** add11 says its PA freeze will carry a protected multi-batch GA3 adapter with one batch multiplier on
+  partial bytes, so A-batch is registered inside A (denominator reported separately, overlap with the batch-1 pool
+  not double counted). PA on L3's fp8 additions stays conditional on endpoint/packet support within 45 minutes of
+  L3's registration.
+* **A's size [R, eval11 E4 `457c1cfc9e8`].** 287 simultaneous GA3 batch-1 body/problem pairs (of 309 bodies) and 7 GA2
+  problems; identity hits 0/0/0/0.
+* **cpu11 B/C accepted** (gfx1260 entry from a public LLVM target change, refusing on missing performance constants;
+  recovery patterns never a selector).
