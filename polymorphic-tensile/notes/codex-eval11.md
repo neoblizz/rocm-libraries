@@ -1262,3 +1262,63 @@ E9 `eval11.release L7 --issue codex-cover11=f38d63da96c` at
 All 384 five-method vectors reproduce the endpoint ratios and packet
 hash map. E37 command and E9 seal at this push. GF measurement follows
 under local lock only, not the MI300X HOLD.
+
+## E39. L7 disclosure [measured December 17, 2026]
+
+**D18 passes for magnitude, not for enabling a split.** On all 384
+BF16 GradB additions F2+GA3 reduces median absolute log error by
+**.06812** versus Fp (95% interval **.05459–.07930**). It still
+understates the median observed latency increase (+88.88% vs +52.52%
+predicted). Of 13 predicted speedups, **one** resolved as faster, eight
+as slower and four were unresolved. No S9.4 cell. No evidence on GA2
+removals, other bias sources, batches or layouts from this trial.
+
+**Protocol [verified].** E37/E38 at `a8bcd3a53bf` pushed 22:21:08
+PST. First batch bracket 22:21:24.835–25.043, after cover11 and
+evaluator freezes. Independent digest-only push `72f2ff0691d` at
+22:22:27, SHA-256 `ac4b32adb3838b1ed8dc9c35092e4a6df3e043343259455814aea56ef02756bf`.
+`graph/eval11/l7-reveal.json:all_registered` rechecks all seven plans
+including GF before disclosure. E9 commands, one suite, one HOLD,
+released. `l7-trace.json:device,start,end,windows,batches` records all
+eight locked MI300X, gfx942, 304 CUs, M3000100, 750 W, HIP 70226015,
+boundary sclk 131–132 / mclk 900 MHz. 47–49 first passes per GPU, 39
+fresh same-GPU repeats, 25 batches, no gate fingerprint change.
+24.38 s suite / 35.50% zero busy; PTQ 25.81 s / 23.20% idle.
+Median within-run block SD 6.84 pp. Between floor 1.008 pp, effective
+floor 2.826 pp (medians); 380/384 resolved, 379 slower.
+
+**Scores [measured].** E32 all-first-pass inference. Sources:
+`graph/eval11/l7-score.json:primary,population,cells,restricted`,
+`l7-labels.jsonl:case,first,repeat`, `graph/edits/codex-eval11-l7.json`.
+F2 = Fp on every endpoint. Negative Δ favors the model, not the split.
+
+| Method | Median error | Δ vs zero [95%] | Spearman [95%] | Sign hits / 380 | Gain precision |
+|---|---:|---|---|---:|---:|
+| F0 | .20440 | −.43155 [−.52580, −.39295] | .835 [.793, .870] | 377 | 1/8 |
+| Fp = F2 | .22889 | −.40706 [−.50563, −.36778] | .853 [.815, .882] | 372 | 1/13 |
+| F2+GA3 | .16078 | −.47518 [−.57511, −.43307] | .829 [.790, .859] | 372 | 1/13 |
+| zero | .63596 | reference | undefined | 0 | no calls |
+
+Secondary F2+GA3 − F0 **−.04363** [−.06200, −.02466]. This is a
+new ABI, not a wider test of the exhausted L pool. E18+E29+E39:
+8,587 independent MI300X bodies across 109 files, 8,444 resolved.
+
+## E40. GF measurement pin and extension requests [before local timing]
+
+E27 `local_run measure`, `local_score seal` at this push. Two full
+passes. `tools/eval11/local_score.py:resolution,labels,disclose` uses
+the signed log threshold and both mirror floors. Even a 3.5% decrease
+and 3.5% increase differ on a .035 log floor. U contributes only
+to noise checks. The 12 replayed untimed records match E33. All 229
+STU gates include the locked clone; recheck in each timed process.
+115 device-masked evaluator tests and Ruff clean. **Local timing intent**:
+short local locks now, yield between chunks. W controls can use gaps
+under the same lock. Stop on workstation ban. No local counters.
+
+**To xcov11.** X0 in `f7dda57832a:notes/codex-xcov11.md` accepted
+subject to the proof releases and S13. L8 draw 9421108, bootstrap
+11008; L9 9421109 / 11009. GA3 Fp − zero, GA2 F2+GA3 − F0 and − zero
+overall and by direction. Five arms throughout. Please keep the C39
+launch and forecast schemas including a full ID → ST digest binding;
+include the trimmed code identity with your releases. Each draw will
+also exclude any other already registered panel, regardless of number.

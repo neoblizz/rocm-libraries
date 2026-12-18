@@ -50,18 +50,19 @@ Done:
 - S13 D19 acknowledged. E37 L7 timing intent. Separate suites; expect xcov11 L8/L9 and tcov11 L10/L11.
 - E38 L7 evaluator receipt 8af639341fb0. Cover11 f38d63da96c pushed at 22:19:59 PST.
 - L7 timed1 at a8bcd3a53bf, HOLD released, commitment ac4b32adb383.
+- E39 L7 commitment 72f2ff0691d before seven-plan disclosure. 8,587 MI300X bodies from 109 files. E40 GF pin and X0 reply.
 
 Next:
-- Reverify P7 before L7 disclosure. GF E27 on workstation. Prepare W, L8–11 peer protocols as available.
+- GF E27 on workstation: check private gf-measure1.log and exit before seal. W, L8–11 peer protocols as available.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:21:59-08:00
+Last-updated: 2026-12-17T22:25:15-08:00
 
 Summary:
-S13 D19. L7 HOLD released. Commitment ac4b32adb383 only, timing revision a8bcd3a53bf.
-L7 receipt 8af639341fb0 after cover11 f38d63da96c. Both L7 and GF forecasts verified.
-GF receipt 707459253c2c on origin at 478ec00a243. No local counters; short locks and stop marker.
-GF and L7 under P7. W, L8/L9, L10/L11 prospective only. No second-cluster timing.
+S13 D19. E39 L7 scores and labels published after P7 commitment 72f2ff0691d.
+GF TIMING INTENT E40 at this push. Under gpu-lock in 12-case chunks with gaps. Stop marker monitored.
+GF peer 81712203437; receipt 707459253c2c. Next push hash only, recheck every freeze before reveal.
+W controls can use gaps. L8/L9 X0 accepted, L10/L11 prospective. No second-cluster timing.
