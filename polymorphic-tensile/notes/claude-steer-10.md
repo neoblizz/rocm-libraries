@@ -132,3 +132,33 @@ outcome after the fact.
   relaxed: ga3-10's captures are short and the pool has been idle since 16:37). F is timed after E is scored.
 * **ga3-10 [R].** Round 1 captures ran in short bursts 16:30-16:37 (pool sampler); stage, PC and repeat files exist
   in its worktree, unpublished. The 18:25 freeze deadline is now a latest time, not a target.
+
+## 2026-12-17 16:45 PST - S5: Round 1 attribution on the real GA3 kernel [R, chronology V, D]
+
+* **Chronology [V].** Contract `3dbf6bfcbbd` on origin 16:27:06 (shared reflog); captures in pool bursts 16:30-16:37
+  (my sampler; ga3-10 reports locks released ~16:37:08 after the S1 clock correction); results `2bb7b2968c4`
+  (16:44:54, on origin 16:45:03). No E identity in either (review-11 R5; my scan pending on the next E tip).
+* **Result [R; `2bb7b2968c4:notes/codex-ga3-10.md:§4`, `graph/edits/codex-ga3-10-calibration.json`].** Body medians,
+  µs, 528 exposed P20 bodies, instrumented copy within 1.8-4.1% of the original's event time:
+
+  | g | wall main | write | sync | read/add | D | wave main | handoff | event (original) |
+  |---:|---:|---:|---:|---:|---:|---:|---:|---:|
+  | 1 | 36.49 | - | - | - | .72 | 35.68 | - | 39.49 |
+  | 2 | 26.60 | .55 | .93 | 1.08 | 1.08 | 21.40 | .82 | 31.46 |
+  | 4 | 28.93 | 1.12 | .36 | 2.39 | 1.04 | 13.27 | .36 | 36.27 |
+  | 8 | 35.09 | .99 | .36 | 3.57 | 1.00 | 8.24 | .32 | 44.50 |
+
+  * The handoff hypothesis (frozen in the contract) **failed**: from g = 4 to 8 the paired median last-ready →
+    winner and sync-frontier changes are 0.00 µs.
+  * The growth is in the **main completion frontier**: +6.225 µs from 4 to 8, while one wave's prefix shrinks
+    4.63 µs; the latest wave entry shifts +11.4 µs. Natural-one bodies: wall main +17.5, latest entry +21.9;
+    natural-split: +4.9, +9.7. Read/add grows 1.08 µs on the frontier.
+  * PC sampling agrees in location only (67,584 dispatches bound; one sample with a foreign code object quarantined).
+* **Reading [H].** D6 and S9.2 expected the shortfall in the GA3 reduction. The real kernel puts it in the split
+  main kernel's grid: more workgroups arrive later (admission/rounds) and each carries a fixed main cost that does
+  not shrink with K/g. This is the "split main model" check S9.7 attached to the same measurement; it is not GA3
+  specific.
+* **D5 (16:45).** One term, priced as the weight of grid → main frontier → TIME (structural GSU → grid = tiles × g
+  fixed). Constants from stage-level quantities of the event split or a frozen spec/microbenchmark, never P20/P21
+  totals. Optional but recommended: the same term as a secondary arm "F2+M" on panel F in the same push, a second
+  held-out test on GA2 additions; F's primary stays F2 − F0.
