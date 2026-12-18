@@ -146,3 +146,28 @@ before resuming. Original forecast, jobs, experiment and rules unchanged.
 Stage once with `bash tools/attr11/queue.sh stage`, run `pilot` then `all`
 (resumes the same ordered ranges). Raw receipts on the pool under the
 session data directory. No overflow authorized or used.
+
+## T3. First receipts [measured, not a score]
+
+`399a0cace09` passed the original PTQ check and the additional T2
+seal. W attempt 2 lost a lane to another pool worker before getting
+any lock; no dispatch. W attempt 3 and C attempt 1 on the first eight
+L4 bodies both succeeded on lanes 0–7. All eight clock controls passed.
+`graph/attr11/attempts.jsonl` records pre-release failures only. For
+each completed chunk `graph/attr11/runs.jsonl:metadata.start.gpus,started,
+metadata.end.ended` gives lanes and pool UTC intervals, including the
+locks. `metadata.before`/`after` are nested under start/end respectively.
+Boundary clocks are not dispatch clocks. Rows 4–6: three consecutive
+448-case R chunks used all eight lanes for 114.4, 114.9 and 113.5 s;
+25 invalid pairs, not replaced. Zero-use samples 8.2%, 7.7%, 9.0%.
+The pool queue can occupy all lanes without overflow; timed suites
+have priority. Raw data remains on the pool; a private memory-backed
+local mirror avoids filling the shared filesystem.
+
+`tools/attr11/read.py:check_chunk,observe,controls` validates the original
+PTQ receipts, counted launches, calibration and fingerprints before
+reducing. `tools/attr11/physics.py:clock_terms,decompose` keeps short
+helpers in the profiler sum but never assigns them main clock rates.
+`tools/attr11/cpu.sh python3 -B -m attr11.read --partial --write --ledger`
+imports events via PTQ; `--cached` reuses checked private chunks during
+acquisition. Full replay without that switch is the final check.
