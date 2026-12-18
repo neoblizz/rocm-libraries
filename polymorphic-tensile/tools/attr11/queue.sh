@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Usage: PT_POOL_HOST=... bash tools/attr11/queue.sh [stage|pilot|all|fetch RUN]
+set -euo pipefail
+: "${PT_POOL_HOST:?set primary pool privately}"
+data="$HOME/pt-data/codex-attr11"
+remote=pt-data/codex-attr11
+steer=sessions/codex-attr11/ORCHESTRATOR.md
+freeze=graph/edits/codex-attr11-forecast.json
+export PYTHONPATH="tools:$data/v1/peer" HIP_VISIBLE_DEVICES=-1
+pool() { ssh -o BatchMode=yes -- "$PT_POOL_HOST" "$@"; }
+if [[ ${1:-} == stage ]]; then
+    python3 -B -m attr11.run stage "$data/stage2"
+    rsync -az -e 'ssh -o BatchMode=yes' "$data/stage2" "$data"/*-jobs.json "$PT_POOL_HOST:$remote/"
+    pool "cd $remote/stage2/polymorphic-tensile && orchestration/bin/ptq check-frozen $freeze"
+    exit
+fi
+mkdir -p "$data/runs"
+exec 8>"$data/queue.lock"
+flock -n 8 || exit 75
+fetch() {
+    local name=$1 state
+    [[ $name =~ ^(L[3456]|A)-[RWC]-[0-9]+-[0-9]+-[0-9]+$ ]]
+    state=$(pool "cd '$remote/$name' && for attempt in {1..155}; do if test -e status; then cat status; exit; fi; sleep 2; done")
+    [[ $state =~ ^[0-9]+$ ]] || exit 75
+    mkdir -p "$data/runs/$name"
+    pool "cd '$remote/$name' && tar -cf - status worker.log result" | tar -xf - -C "$data/runs/$name"
+    if [[ $state != 0 ]]; then echo "check $name/worker.log"; exit 1; fi
+    echo "$(date -Is) complete $name"
+}
+if [[ ${1:-} == fetch ]]; then fetch "$2"; exit; fi
+[[ ${1:-all} == all || ${1:-} == pilot ]]
+orchestration/bin/ptq check-frozen "$freeze"
+pin=$(git -C "$data/stage2" rev-parse HEAD)
+git merge-base --is-ancestor "$pin" origin/pt/codex-attr11
+before=$(sha256sum "$steer" 2>/dev/null || :)
+touch "$data/complete.tsv"
+admit() {
+    local idle
+    while :; do
+        [[ $(sha256sum "$steer" 2>/dev/null || :) == "$before" && ! -e $data/pause ]] || exit 75
+        idle=$(pool 'set -e; if test -e ~/pt-locks/pool/HOLD; then echo HOLD; else bash ~/pt-pool/ptpool.sh gpus | paste -sd, -; fi')
+        if [[ $idle =~ ^[0-7](,[0-7])*$ ]]; then lanes=$idle; return; fi
+        if [[ $idle != "" && $idle != HOLD ]]; then exit 75; fi
+        sleep 8
+    done
+}
+chunk() {
+    local mode=$1 name count=1
+    while :; do
+        name=$mode-$count
+        if [[ ! -e $data/runs/$name ]]; then break; fi
+        [[ -s $data/runs/$name/status && $(cat "$data/runs/$name/status") != 0 ]] || exit 75
+        (( count+=1 ))
+    done
+    echo "$(date -Is) start $name GPUs $lanes"
+    pool "cd $remote && test ! -e ~/pt-locks/pool/HOLD && bash -s -- $mode $name $lanes $pin" <<'REMOTE'
+set -euo pipefail
+test ! -e "$2"
+test "$(git -C stage2 rev-parse HEAD)" = "$4"
+cp -a stage2 "$2"
+cd "$2"
+setsid -f bash -c '
+    cd polymorphic-tensile || exit 2
+    export PATH=/opt/rocm/bin:$PATH PYTHONPATH=tools:$HOME/pt-data/codex-attr11/v1/peer
+    test ! -e ~/pt-locks/pool/HOLD && python3 -B -m attr11.run "$@"
+    result=$?
+    mkdir -p ../result
+    if test -e orchestration/ledger/ledger.jsonl; then cp orchestration/ledger/ledger.jsonl ../result/; fi
+    echo "$result" > ../status.tmp
+    mv ../status.tmp ../status
+    exit "$result"
+' controller "$1" "$3" </dev/null >worker.log 2>&1
+REMOTE
+    fetch "$name"
+    printf '%s\t%s\n' "$mode" "$name" >> "$data/complete.tsv"
+}
+for panel in L4 A L5 L6 L3; do
+    total=$(wc -l <"graph/attr11/${panel,,}-predicted.jsonl")
+    for kind in R W C; do
+        if [[ $panel == L3 && $kind != C ]]; then continue; fi
+        begin=$(awk -F'[-\t]' -v panel="$panel" -v kind="$kind" '$1==panel && $2==kind {if (last+0 != $3+0) exit 2; last=$4} END {print last+0}' "$data/complete.tsv")
+        if [[ ${1:-} == pilot ]]; then total=8; fi
+        while (( begin < total )); do
+            admit
+            IFS=, read -ra gpu_ids <<< "$lanes"
+            end=$((begin + 56 * ${#gpu_ids[@]}))
+            if (( end > total )); then end=$total; fi
+            if [[ $panel == L4 && $begin == 0 ]]; then end=8; fi
+            chunk "$(printf '%s-%s-%04d-%04d' "$panel" "$kind" "$begin" "$end")"
+            begin=$end
+        done
+    done
+    if [[ ${1:-} == pilot ]]; then break; fi
+done

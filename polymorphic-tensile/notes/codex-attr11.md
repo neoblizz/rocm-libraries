@@ -128,3 +128,21 @@ tools/attr11/cpu.sh python3 -B -m attr11.atlas --write
 First rows by 00:30 PST December 18, finish by 06:00. Publish a graph
 record, mechanism atlas and ranked phase-12 falsifiers (fresh panels,
 arms and primary contrasts), not a new held-out or enablement claim.
+
+## T2. Publication and controller amendment (before W or C collection)
+
+T1 accepted at 22:23:41 PST. Freeze `c5c4bde745e`, SHA-256
+`143816c87804…` on both ends. CPU replay of every forecast byte and
+all 8,203 identities passed. Baseline smoke 906 tests in 34 suites. First
+eight L4 R receipts returned on six available lanes (0–2, 4–6), 9.26 s;
+eight gates and six paired visits per body, no sampled wave mismatch.
+W attempt 1 **never released**. While PTQ workers appended start events,
+the reader saw a partial JSON line. All eight workers exited nonzero;
+no control or case ran. Keep the failed run and start W again at index
+zero under a fresh ID. No R rerun. See `tools/attr11/run.py:locked` and
+`orchestration/bin/ptq:append`. Take a shared lock during that read;
+seal just the runner in `graph/attr11/ledger-read.json` with PTQ and push
+before resuming. Original forecast, jobs, experiment and rules unchanged.
+Stage once with `bash tools/attr11/queue.sh stage`, run `pilot` then `all`
+(resumes the same ordered ranges). Raw receipts on the pool under the
+session data directory. No overflow authorized or used.

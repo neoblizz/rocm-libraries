@@ -192,6 +192,8 @@ def freeze(write=False, draft=False):
     require(len(ids) == len(bodies) == 8203 and resolved == 8064, 'body collision or scorecard drift')
     if draft:
         return
+    staged = common.staged()
+    staged['tools/attr11/run.py'] = sha(blob('c5c4bde745e', 'tools/attr11/run.py'))
     record = dict(schema='attr11/forecast/1', status='exposed counter census only', deployment=False,
                   ops=['keep S USO=1, set T GlobalSplitU to 2 if S=1 else 1'], structural_changes=[],
                   nodes=['GlobalSplitU', 'GRID_FILL', 'REDUCTION_TRAFFIC', 'L2_MISS_BYTES', 'CLOCK', 'BUSY', 'TIME'],
@@ -207,7 +209,7 @@ def freeze(write=False, draft=False):
                                 cuts='T1: six paired last-of-five, no replacement; clock floor 262144 and >=4/6',
                                 priority=list(PANELS), max_cases_per_lane=common.LIMIT, max_seconds=300),
                   predicted_delta=prediction, measured_delta=None, metrics=METRICS, definitions=sha(clock_run.SCHEMA.encode()),
-                  binaries=built, staged=common.staged(), peers=peers, add11=ADD, cover11=COVER)
+                  binaries=built, staged=staged, peers=peers, add11=ADD, cover11=COVER)
     if write:
         OUT.mkdir(exist_ok=True)
     for path, raw in records.items():

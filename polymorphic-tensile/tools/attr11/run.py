@@ -3,6 +3,7 @@
 
 import argparse
 from datetime import datetime
+import fcntl
 import os
 from pathlib import Path
 import time
@@ -17,6 +18,15 @@ from perfwave9.worker import LEDGER, PTQ, digest, output, utc, write
 
 
 RESULT = capture.RESULT
+SEAL = ROOT / 'graph/attr11/ledger-read.json'
+RUNNER = 'tools/attr11/run.py'
+
+
+def validate(plan):
+    output(PTQ, 'check-frozen', SEAL)
+    record = parse(SEAL.read_bytes())
+    require(staged() == {**plan['staged'], RUNNER: record['runner']} and digest(FROZEN) == record['forecast']
+            and record['prior'] == plan['staged'][RUNNER], 'different runner amendment')
 
 
 def stage(target):
@@ -27,12 +37,12 @@ def stage(target):
             [pin, 'refs/heads/pt/codex-attr11'], 'unpublished acquisition pin')
     output(PTQ, 'check-frozen', FROZEN)
     plan = parse(verified(FROZEN, pin))
-    require(staged() == plan['staged'], 'runner changed')
+    validate(plan)
     for panel in PANELS:
         record = plan['predicted_delta'][panel]
         require(sha(verified(record['path'], pin)) == record['sha256']
                 and digest(DATA / f'{panel}-jobs.json') == record['jobs_sha256'], 'changed inputs')
-    snapshot(target, pin, [FROZEN, LEDGER.with_name('frozen.json'), *(ROOT / name for name in staged())])
+    snapshot(target, pin, [FROZEN, SEAL, LEDGER.with_name('frozen.json'), *(ROOT / name for name in staged())])
     print('pushed snapshot', pin, digest(FROZEN))
 
 
@@ -40,7 +50,8 @@ def inputs(mode):
     output(PTQ, 'check-frozen', FROZEN)
     plan = parse(FROZEN.read_bytes())
     panel, kind, *_ = mode.split('-')
-    require(plan['staged'] == staged() and METRICS == plan['metrics']
+    validate(plan)
+    require(METRICS == plan['metrics']
             and sha(clock_run.SCHEMA.encode()) == plan['definitions'], 'counter or runner drift')
     for name in plan['staged']:
         worker.committed(ROOT / name)
@@ -66,8 +77,9 @@ def available(deadline, margin):
 def locked(mode, gpus):
     gpu = int(os.environ['PT_GPU'])
     data, kind, program = inputs(mode)
-    starts = [event for event in map(parse, LEDGER.read_bytes().splitlines()) if
-              event['kind'] == 'timed-start' and event['gpu'] == str(gpu)]
+    with LEDGER.open('rb') as stream:
+        fcntl.flock(stream, fcntl.LOCK_SH)
+        starts = [event for event in map(parse, stream) if event['kind'] == 'timed-start' and event['gpu'] == str(gpu)]
     require(gpu in gpus and os.environ['HIP_VISIBLE_DEVICES'] == str(gpu) and len(starts) == 1
             and starts[0]['commit'] == git('rev-parse', 'HEAD') and starts[0]['sha256'] == digest(FROZEN), 'ptq guard')
     begin = parse((RESULT / 'start.json').read_bytes())['started']
