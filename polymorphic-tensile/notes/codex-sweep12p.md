@@ -982,3 +982,20 @@ Next: P18 D27 after two aborted pre-dispatch attempts. P17 E next.
 
 P1 freeze 2773d1e43214, prices 14fe40c5d08e; 5 gain calls, 0 GA3 addition bills. Not yet timed.
 Next: D13 both clocks, ptpool outside E1b. P17 E next.
+
+## E1b STOP · D31 / R174–177 ACK · 10:09 PST
+
+**Steering decision requested.** Last window [8,16) complete, from
+18:01:14.790 to 18:03:43.974 UTC on pool clock, 149.184 s between
+first and last pair boundaries. Both after-0 and after-8 exist. No
+before-16, no partial pair. No local controller or pool capture still
+running at inspection. HOLD absent at 18:07:53 UTC pool; not monitored
+continuously. All 160 slot exits 0; pool command reached after-8 under
+set -e (tools/sweep12p/e1b_run.sh:37–41). **Local wrapper exit unknown**:
+no exit receipt; e1btime.log ends at GPU use for the second window.
+Only first window had synced. Read-only rsync recovered the second;
+private e1b-timed/time.jsonl SHA-256
+254ca84bfc3aac3e8179854fa3e04ea5ff145ed3c55a36ed2d542b4d79c72748,
+ordered 0–15, ST ×5 each, all log hashes matched. Neither a HOLD nor
+the 184 s break is established as cause. No resume/retry, no score,
+no P18 timing or HOLD pending decision. Continue untimed P17 work.
