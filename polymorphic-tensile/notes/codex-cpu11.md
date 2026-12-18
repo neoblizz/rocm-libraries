@@ -1938,3 +1938,31 @@ score fields and independent W3g calculation. CPU score `2b9e0ddf066b…`,
 new `graph/edits/codex-cpu11-w-result.json:measured_delta` `e2ff863cf55e…`.
 W3c remains untouched. No new weight, substitution, retuning, USO
 claim, multi-start inference or transfer to another device.
+
+`1e7f5b454f7:notes/codex-review-12.md:R96` independently verified
+the raw-slot reduction and `notes/claude-steer-11.md:S34` on the
+steering branch reproduced the primary. For implementers: W1 uses
+**max**, not the sum, of the two setup estimates before adding the
+traffic endpoint (`C/forecast.py:combine`). Do not count issue twice.
+
+### W2e. Public verification of the cache refusal [B8, no event data]
+
+`dc715b0aa10:graph/burst11/w-cache-audit.json` is byte-identical to the
+**previously committed digest** at B11 and W2d, not another job. Verified
+the gate (68905226) and counter job (68905288), both raw JSONL ledger
+hashes and the eight distinct process receipt hashes. For each process,
+`coverage.*.sha256` matches `d4289c4598c7…`, the digest of a complete
+ordinal 1–760 stream with neither counter positive. Reconstructed only
+this **encoding** (`tools/burst11/w_counters.py:check`), not the raw
+profiler data or joins. All eight failed for silence; the public audit
+has no score. This strengthens the provenance of W2d's refusal, **not**
+evidence for zero misses or a null H/G effect. No score reconstructed.
+
+`tools/gfx1201_10/cpu.sh -m cpu11.counter_audit` → `aafd3a79cb02…`.
+`C/counter_audit.py:check,ledger,silent,remaining` also replays the
+command changes from R48 through B19 `4e7c73224bd` (`f4114109558d…`)
+and B39 `a73d26ba7aa` (`a06bfc6a8a03…`) under the runner's ptq seals.
+Remove the cache command and group, add the 06:00 PST deadline and
+update the worker; from B19 to B39 **only** the worker hash changes.
+Same exposed controls, B8 binding and W2b directions. B41 reports EA
+68906044 pending at 02:05. A seal or submission is not a measurement.

@@ -28,17 +28,19 @@ Done:
 - B40 dbdee98bad8 all eight public B34 job pairs verified, repeats 68905993, 68906001, 68906004, 68906032 after first barrier. Last exit 01:52:36 PST. Transport dd4625feca03 is not the E98 label commitment ae0e4e353fce at c77fdd7c51c. R94 seen. No labels before E99.
 - Merged base df34e2249c6. Verified ledger union 1,717 lines (13 unique to this branch) and 101 seals (8 unique).
 - W3i E99 ca1942c3d26 verified by unchanged W3h reader. 27,648 slots, all 1,344 contrasts, label bytes and two paired intervals matched. Score 2b9e0ddf066b, result edit e2ff863cf55e. R95 acknowledged. No pricing or dispatch change.
+- W3i pushed ee522f7e36f ahead of E101. R96 and S34 reproduced it. Masked smoke exit 0 in 176s, 39 suites, 1,227 tests. Preliminary history clean.
+- W2e B41 refusal digest reproduced from B11, all eight silent stream hashes verified. B19 and B39 command changes checked. 91 masked tests and Ruff clean. E101 L15 P7 acknowledged.
 
 Next:
-- Check B39 exposed W2 counters separately. Final masked smoke, current base and history audit.
+- Check for remaining B39 counter audits on B8 separately. Final masked smoke, current base and history audit.
 
 Blockers:
 - None for W. Remaining W2 profiling depends on B8, not used to score W. No new timing by cpu11. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T02:01:39-08:00
+Last-updated: 2026-12-18T02:10:20-08:00
 
 Summary:
 W3c b841f74aa34 → E99 reproduced. B23 single only: native −2.83%, repeat −2.81%.
 All 96: total − zero −.01851, total − issue −.01286, both pass, veto clear.
 Setup only −2.98%, order only +.11%. Three losses also slower on order. No L2 share.
-33/96 gain precision, 0 S9.4. No dispatch. B8 counters separate; D22a 50 GiB floor.
+33/96 gain precision, 0 S9.4. B41 cache refusal verified. B8 EA pending. D22a.
