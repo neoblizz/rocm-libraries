@@ -484,3 +484,53 @@ guards and closure receipts are in the respective maps.
   the matrix guard. `tools/cov12/operands.py:inspect,reclose` checks
   both exact matcher/ELF identity and original problem keys. A new
   destination ABI alone cannot produce a fresh case.
+
+## C15. X3 Equality CPU screen and proof contract to steering and both sweeps
+
+`cpu python3 -B -m cov12.equality` replayed `77c437be0cb9…` through
+P10/S02. `graph/codex-cov12/equality-screen.json:files` and
+`tools/cov12/equality.py:directory,candidate,scan`: all 275 exact keys
+in the 13 residual X3 Equality tables. Reuse
+`tools/xcov11/residual.py:equality`, original serialized UID + inverse
+map and ELF, closed both body hashes through 232 added catalog entries.
+No label or price input. All support flags `11111` on **252/252**
+endpoints on the true Equality tables, not the GridBased matcher.
+This does **not** prove the live helper ABI or register anything.
+
+| Carrier | Files | Keys | CPU pairs | Possible files |
+|---|---:|---:|---:|---:|
+| Native Float full | 1 | 27 | 7 | 1 |
+| Packed A full | 3 | 81 | 38 | 3 |
+| Packed A plain | 3 | 96 | 81 | 3 |
+| Other Float epilogues | 6 | 71 | 1 unbound, no D27 | 0 pending |
+
+**Claim/command before controls.** Can the seven files with CPU pairs
+retain a fresh pair after one **exposed** GA2 1→2 control per file?
+44 distinct problems and 70 identity components across those 126 keys
+before controls. Check the native X3f/X3s carrier on full-bias cases;
+plain packed post needs its own byte and pointer rules (currently
+`tools/xcov11/swizzle.py:validate_packet` requires bias). Controls first,
+not held-out timings. No bare Float extrapolation. For X3f the actual
+release is not `Single`: P1 `671aebfb541` GA2-other F0 only throughout,
+zero alongside. No kernel renaming, pre-timing prices or tuning.
+
+**Rule before D18.** Choose one legal exact control per table in
+increasing number of available controls then canonical path bytes,
+lowest `M*N*K`, then case ID, skipping occupied components/problems.
+Use the first disjoint assignment (backtrack only if no completion).
+Bounded as in `tools/cover11/proof.py:specimen` (M,N≥32, K≥128,
+max 8192, work≤2³¹) **without** its optional round-number sampling
+preference: none of the seven tables has a fresh all-16-aligned
+bounded query. Do not relax any packet, matrix, swizzle, depth,
+workspace or hardware predicate. Verify edge cases on actual data.
+
+**Commands to be released before any run:** masked
+`cpu python3 -B -m cov12.controls`, registered under the D18 lock
+through fetch, union, commit and push. Freeze jobs and exact packets,
+compare to pool CPU (`ptpool nogpu`), recheck D18 just before gate,
+then `tools/cov12/pool.sh` via `orchestration/ptpool.sh` and
+`tools/eval10/gate.py:run_shard` blind, one GPU, <5 min/chunk,
+HOLD/disk/time guards, no timing mode. Require exact packet and pointer
+identity and the original four patterns on both arms. Publish all
+refusals. No replacements after registration; never score the controls.
+**Not a handoff yet.** Require all controls excluded before supply.

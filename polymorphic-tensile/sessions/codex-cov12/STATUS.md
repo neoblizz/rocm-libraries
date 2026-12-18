@@ -1,8 +1,8 @@
 Phase: BUILD
-Done: 08:00 split ACK. C4-W d68c223e5e4; prior C12 CPU census c5db3034205 handed to cov12b (98 outputs and all 47 unreleased exclusively).
-Next: 13 X3 Equality and indexed remainder. No non-SPX pursuit.
+Done: 08:00 split ACK; C14 c397afe5c4d; C15 126/126 prospective X3 Equality CPU D27 passes, 7 possible files. No live exposure.
+Next: Exposed proof plan under D18; plain PostGSU; indexed remainder. 145 cases to cov12b.
 Blockers: None.
-Last-updated: 2026-12-18T08:03:27-08:00
+Last-updated: 2026-12-18T08:07:39-08:00
 
 Summary:
 Files unlocked: X4e +6 (12 pairs), X4p +1 (1 pair), X4v +0, CU tags +0.
