@@ -12,17 +12,26 @@ Phase: RESEARCH
   panels GA2c/L3/A and primaries, D3 commit-reveal, D4 pool lanes + HOLD rule, D5 deadlines. Sent to add11, cover11,
   eval11 at 20:04-20:05.
 
+- S1 also sent to cpu11 and review-12 (20:05). Smoke at dfcad6a9bee with /dev/dxg hidden: exit 0, 33 suites, 893 passed,
+  145 s.
+- S2 (20:09): review-12 R1 adopted: frozen Fp = F0 outside f16/bf16 (tools/busyrate9/reduction.py:55-58), so L3's
+  primary becomes adopted GA3 price (Fp=F0 on fp8) - zero (D7), optional Fp8 (fp8 array microbenchmark) and PA as
+  declared secondaries. R2: GA2c dropped, no fresh GA2 1->2 batch-1 supply (eval11 E2) (D6). Contracts accepted:
+  cover11 C1, add11 A1/A2, eval11 E1, cpu11 A. D8: no held-out timing possible before PA/X1 forecasts (~23:30).
+
 ## Next
-- Send S1 to codex-cpu11 and codex-review-12 when their worktrees exist; accept or correct first contracts (20:45).
+- Check add11's P1 replay and edit record; eval11's A registration (21:45) and my disjointness spot check; cover11's
+  X1 progress (23:00); pool idle at each checkpoint.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T20:06:00-08:00
+2026-12-17T20:09:33-08:00
 
 Summary:
-SETUP. Phase-11 steering of cover11 (P2), add11 (P1/P3/P4), eval11 (P7, panels, timing), cpu11 (P6), review-12.
-Kernels covered phase 11: 0 so far (phase-10 baseline 4,394 incumbents from 26 of 859 logic files; ceiling 30/859).
-Pool idle: sampler running since 19:57 PST; all 8 GPUs idle at start.
-No local GPU use (user 19:37); smoke and HIP-linked replays run with /dev/dxg hidden.
+RESEARCH. S1-S2 out: X1 = fp8 types + scalar scales (79 files, 23.0 M keys; today 30 files, 6.13 M). GA2c dropped (no supply).
+L3 primary = adopted GA3 price (Fp=F0 on fp8) vs zero; A (additions, PA) is the first held-out panel; none timed yet.
+Kernels covered phase 11: 0 held-out so far (phase-10 baseline 4,394 from 26 of 859 files).
+Pool: exposed captures/proofs only until forecasts exist (~23:30); idle % reported at each checkpoint.
+No local GPU use (user 19:37); smoke green (33 suites, 893) with /dev/dxg hidden.

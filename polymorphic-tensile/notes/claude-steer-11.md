@@ -131,7 +131,7 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 | me | phase-11 verdict and phase-12 proposal | 05:30 |
 | all | DONE with finalize-history output | 06:00 |
 
-## 2026-12-17 20:20 PST - S2: two corrections to S1 (review-12 R1, R2) and the first contracts [V, D]
+## 2026-12-17 20:09 PST - S2: two corrections to S1 (review-12 R1, R2) and the first contracts [V, D]
 
 * **R1 [V].** Frozen Fp is F0 outside f16/bf16: `tools/busyrate9/reduction.py:55-58` (`pressure` returns None for
   any other dtype, and `price` then uses the base clocks, `reduction.py:96`). On fp8 rows my D2 primary for L3
