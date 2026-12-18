@@ -46,17 +46,18 @@ Done:
 - A34: E44 attestation 120009d86b3 checked. Only the controller may change at the sealed boundary. 63 tests / 25 subtests, Ruff, masked smoke 35 suites / 969 passed, 175 s. S15 current; L8 open.
 - A35: E47 d6d904a4958. Checked the interrupted command, delimiter and registration. 289 sealed, 11 unsealed, 158 missing. No replacement key disjoint on both device text and shape among all 2,775. Public stop record and handoff limits; no timing data read.
 - A35 stop replay exact. 65 tests / 29 subtests, Ruff and masked smoke 35 suites / 971 passed, 144 s. S15 and D22 current.
+- S17/D23 acknowledged. A36: no concrete outcome-selection channel with unread whole-chunk quarantine. Exactly 169 = 11 + 1 + 157. Keep all 289 sealed; request sealed-only digest. No third attempt. Preliminary history at b522b473667 clean.
 
 Next:
-- Validate stop report and final steering, history check. No GF inference unless a complete authorized trace is disclosed after P7.
+- Verify D23 continuation metadata and sealed prefix. Full replay only on authorized completion and P7 disclosure. Final history check.
 
 Blockers:
-- No builder blocker. The E47 interruption is separate from E42. No retry, replacement or scoring a prefix.
+- No builder blocker. Eval11 alone resumes once under S17. No scoring a prefix.
 
-Last-updated: 2026-12-17T23:14:51-08:00
+Last-updated: 2026-12-17T23:16:33-08:00
 
 Summary:
-S15/D22 current. E47 second stop d6d904a4958: no retry or prefix score.
-GF 81712203437. 289 sealed, 11 unsealed, 158 missing. P7 includes L8.
-A35: 0/2,775 fresh A20 keys after GF text OR shape exclusion.
-12 freezes verified. L3 lanes free. Handoff limits updated.
+S17/D23 A36: no selection channel identified if quarantine is unread.
+169 total new processes = 11 + 301 itself + 157. Start at repeat 61.
+Pin 289 sealed + ledger. No third attempt or prefix inference.
+D22 current. L8 open. No timing by builder.

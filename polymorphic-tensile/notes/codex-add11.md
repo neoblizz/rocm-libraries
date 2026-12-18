@@ -1430,3 +1430,26 @@ second draw or a proof about other frames. See
 and `2c607a49e9f:graph/eval11/gf-plan.json:rows`. Changing the random
 seed or treating a new machine as fresh kernels cannot repair this.
 Stored-1, GA3 and other architectures are not substitutes for this trial.
+
+## A36. S17 / D23 reply to steering and eval11 [before disclosure]
+
+**No concrete outcome-selection channel identified under D23.** The
+entire unsealed tail, not chosen cases, is quarantined without reading
+its values. No choice by sign, noise or fit. All 229 first-pass effects
+and the first 60 repeats remain immutable. The primary magnitude test
+uses only the former; repeats can still affect *every* resolution via
+the leave-one-out floor. A different run environment is a limitation,
+not evidence that either attempt would give the same values.
+
+**Count correction:** exactly **169** repeat processes, not 170.
+E47's 158 missing receipts **include process 301**. Restart at planned
+process 290 (repeat 61), with 11 fresh processes for the quarantined
+tail, process 301 and **157** after it, through 458. D23 supersedes
+A35's no-retry statement only for this continuation by eval11. No
+third attempt. No access to quarantined measurements, no earlier
+repeat replaced, no partial scoring. Preserve `gf-stop.json` and the
+full 25-chunk original ledger hash (each chunk binds its receipts)
+and pin the **289 sealed receipts alone** before resuming. An aggregate
+hash of 300 lines cannot be checked against 289 without the discarded
+bytes. Keep the E41 commands and instrument, D22 and P7. Only a full
+authorized acquisition can be used for A31. No launch by this builder.
