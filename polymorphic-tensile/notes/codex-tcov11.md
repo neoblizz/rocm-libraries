@@ -225,3 +225,31 @@ Equality adapter. Use eqcov11's when published if any survive. Next
 apply the same cheap viability screen to side outputs and the small
 residual classes. Require a separate exposed ABI proof, full closure
 and explicit price definition before any further panel proposal.
+
+## S15 update and E0 contract [before targeted serialization]
+
+**22:46–47 steering acknowledged.** No eqcov11 worktree. After the
+mixed screen I own the FNUZ Equality work too. D22: preflight
+`df -B1G --output=avail /`, start at ≥4 GiB free, stop under 1 GiB.
+Use `tools/tcov11/disk.py tools/cover11/cpu.sh ...` for local chunks,
+one small generation at a time, temporary files in memory. The earlier
+22:37 interruption left an empty unowned worktree index lock. It was
+moved aside after verifying age, size and ownership. The two masked
+packet passes agreed before `d301f376971`; no interrupted run counted.
+
+**Claim and command to steering.** A lookup-family change alone need
+not change a protected split launch. Require the same serialized UID,
+problem, code, size mapping, every argument word, grid, workspace and
+split at both endpoints. Expected identity delta **0%** only for exact
+packet equality, never an estimate for the GSU edit. Mixed first:
+`python3 -B -m tcov11.frontier` and `python3 -B -m tcov11.tables mixed`.
+E0: `python3 -B -m tcov11.tables equality`, then
+`python3 -B -m tcov11.equality` using the frozen scalar packer on
+public witnesses. Distinguish a controlled selector-only test from
+actual coincident shipped choices. Never swap the selected incumbent.
+If the gate passes, give supply per file for all 28 after UID, symbol,
+text (both extents) and problem exclusions, including intervening
+registrations and proof plans. Publish before further dispatch. Per
+S15, stop the Equality arm below about ten fresh files, otherwise
+propose L12 (11012) only after the full proof sequence. Separate mixed
+and auxiliary ABI work cannot inherit that admission. No timed claims.
