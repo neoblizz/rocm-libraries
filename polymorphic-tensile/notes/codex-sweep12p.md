@@ -700,3 +700,8 @@ refusals for a missing repeat, receipt drift and a singleton ordinary panel.
 
 D18 plan 8601d310fabd, seed 12116, 1 in 1 files. Screen af213461f1f6: 1 components, no collisions. Remaining component upper bounds: x1 0 (d27), x1f 0 (d27), x2g 0 (census), x2i 0 (d27), x2v 0 (d27), x3f 0 (d27), x3s 0 (d27), x4m 0 (d27), x4p 0 (census), x4t 0 (census).
 Next: R113–116 ACK. One B3 first and repeat, no inferential score. D27 next.
+
+## P16 gate · 08:55:32 PST
+
+Gate 4311faa8c66a: 1 pairs admitted in 1 batches; 8 PCI witnesses. No timed slots.
+Next: P16 B3 gate; P1 F0 descriptive singleton forecast next.
