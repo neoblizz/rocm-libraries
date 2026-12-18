@@ -83,9 +83,10 @@ Phase: RESEARCH
 - S50 (10:13): Orchestrator check-in 09:57 acknowledged. D31: no HOLD while E1b runs (R174). D32: E1b stopped after 16 complete pairs when its local controller ended without a receipt. The 16 pairs stand; P18 is timed first; E1b then resumes at pair 16 with 4-pair windows and a detached controller, and any further stop ends the run. Directive 2 has no real work to run: S08/S09 already ran on the alternate node, Slurm supply is released, and D21's M3000100 binding excludes that node. The pool idles for lack of supply, not capacity. Q1 (P1 vs the structural queue per machine, exposed, descriptive) pre-specified with its tool before running. S41's pooled pool+Slurm queue table is superseded by per-machine figures.
 - S51 (10:15): Q1 per machine (exposed, descriptive): at a 10% budget P1 - queue is +.008 [-.090, +.079] on pool P01-P16, -.057 [-.189, +.097] on SG2 and -.048 [-.194, +.037] on the alternate Slurm node; at 20% the queue captures more in all three. P1 does not out-rank the no-fit structural queue on GSU removals anywhere. P18 replayed exactly (P1 - zero -.542 [-.603, -.331]; 160 X3f GA2 additions, 0 resolved gains). Kernels 42,889; files 158/859.
 - S52 (10:18): `tools/steer12/final1500.sh` fixes the 15:00 replays (D19 pool and Slurm node, D28, D28b, D29b) in advance; its dry run on current tips matches S44-S49 exactly. Per-machine P1 gain calls through P18/S09: pool 21 wins / 329 calls, Slurm node 17 / 129 (additions 4 of 376).
+- S53 (10:21): H1's frozen probe refused while E1b's bench processes own the GPUs, so H1 gets one attempt when E1b ends and P17 timed waits up to 6 minutes for it. Envelope unions Slurm coverage: 158 covered of 368 in-scope files (491 hold no default MI300X SPX incumbent: FreeSize 195, CU 180, Stream-K 100, Experimental 16). Repeat labels reproduce (pool gains 16/16, non-gains 1,553/1,569; Slurm 3/3, 595/598).
 ## Next
 - SG2: revealed 09:28 and replayed (S41). sign12 writes the product implication; review-13 challenges P1 with the GSU-then-area queue.
-- Pool order (D31/D32): P18 timed now (frozen 10:05:38); then the E1b continuation from pair 16 on GPU 0 (4-pair windows, detached controller; report by 13:30); ga2r12 H1 on GPU 2 or 3 alongside E1b (never HOLD); then P17 (cov12b's E offers). HOLD windows are serialized.
+- Pool order (D31/D32, S53): P18 done (10:12); the E1b continuation from pair 16 runs on GPU 0 (4-pair windows, detached controller; report by 13:30); when it ends, ga2r12's H1 gets one attempt, then P17 (cov12b's E offers) times no earlier than 6 minutes later unless H1 finished or refused. HOLD windows are serialized.
 - Q1: run `tools/steer12/queue_check.py` after this push and record per-machine results (descriptive).
 - Slurm sweeps:
   - S01-S06, S08 and S09 are revealed and replayed. S07 was revoked unstarted (D30, now P18). No Slurm supply remains.
@@ -106,11 +107,11 @@ Phase: RESEARCH
 - Risks: one more E1b stop ends the run without a primary verdict (D32); P17 needs separate D18 and both-output admission carrying EPILOGUE; disk 71 GB (floor 50).
 
 ## Last-updated
-2026-12-18T10:18:41-08:00
+2026-12-18T10:22:11-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. Sweeps P01-P18 and Slurm S01-S09 pass on magnitude (P1 - zero -.019 to -.542), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, but per machine it never out-ranks a no-fit GSU-then-area queue on removals (Q1, exposed). On current publications: D28 replicates (-.049), D19 passes (pool -.053, Slurm -.040), D29b passes (2/1,100) and D28b does not replicate (-.005 [-.021, +.001]). All are final at 15:00.
-Kernels covered: 36,989 pool + 5,900 Slurm = 42,889 distinct held-out MI300X first passes; files 158/859. 704 uncovered files classified by first reason (S42).
+Kernels covered: 36,989 pool + 5,900 Slurm = 42,889 distinct held-out MI300X first passes; files 158/859, which is 158 of the 368 files that hold default MI300X SPX incumbents (S53). The other 491 files hold none: FreeSize 195, CU count 180, Stream-K 100, Experimental 16.
 Pool sampled inactivity 06:07:46-10:08:25: 75.50% (222 samples); since 07:05: 74.03% (168 samples). These are 60 s samples, not bounds. Supply-bound, not capacity-bound; no filler. Order: P18 timed, E1b from pair 16 (GPU 0), H1 (GPU 2/3), P17.
 Owner directives acted on, including the 09:57 check-in (S50): sweeps (pool and Slurm M3000108; Slurm supply exhausted), coverage (cov12 DONE; cov12b E offers), sign (sign12 DONE), GA2 (ga2r12), harness restorations patch; product framing (09:03): runtime-expressible edits, about 0.9 GPU-s per verified pair, E1b tests the library path.
 Next: E1b report 13:30; P18 and E offers; ga2r12 H2 13:30; D19/D28/D28b/D29b final at 15:00; product-framed verdict 15:30; DONE 16:00.

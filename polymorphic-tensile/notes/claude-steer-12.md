@@ -1624,3 +1624,38 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Additions take 376 of the 458 calls and win 4.
   - Removal calls win 19/54 on the pool and 15/28 on the Slurm node.
   - These supersede the earlier pooled "37 of 437".
+
+## 2026-12-18 10:21 PST - S53: H1 waits for E1b's end, then P17; envelope recomputed with Slurm files (158 covered, 368 in scope); repeat labels reproduce [D, V]
+
+* **H1 [V, D].**
+  - ga2r12's frozen `control.py:run` refused at 10:16 with "no idle builder lane". It made no sample, lock or GPU command (`da0d410076c`).
+  - The frozen probe (`orchestration/ptpool.sh:probe idle`) counts a GPU idle only at 0% use with no KFD owner. While E1b's bench processes run, the probe finds no idle lane; the watchdog saw KFD present in 8 of 10 samples between 10:10 and 10:20.
+  - Decision (10:20, to both): H1 makes one attempt when sweep12p posts E1b's end. sweep12p starts P17 timed (HOLD) no earlier than 6 minutes after that, unless H1 has finished or refused sooner.
+  - Neither tool changes, and there is no retry loop.
+* **Envelope [V].** `tools/steer12/envelope.py` now unions sweep12s's `coverage.json:files` (146 files) with sweep12p's (155). The union is 158; 3 files are Slurm-only (S05's Equality files). `--slurm none` reproduces S42's pool-only 155.
+  - **Outside the default MI300X SPX incumbent set: 491 files.**
+    - FreeSize 195: never the exact top-1.
+    - Stream-K 100: skipped by default selection.
+    - Experimental selector 16.
+    - CU count 180.
+  - **In scope: 368 files.** 158 are covered (42.9%). The 210 left are:
+
+    | Reason | Files |
+    |---|---:|
+    | Side outputs | 98 |
+    | Unreleased | 46 |
+    | Other ABI | 42 |
+    | Exhausted | 10 |
+    | Others | 8 |
+    | X3 Equality with no matcher | 6 |
+
+  - Since the census, 15 files have been covered: Equality matcher 7, exhausted 6, multiple key guards 1, no P1 binding 1.
+* **Repeat reproducibility [V; exposed, descriptive].** Some sweep rows carry a second, independent paired measurement ("repeat") from the research harness. Labels with a resolution were counted from P01-P16, P18 and S01-S09.
+
+  | Machine | Gains confirmed | Non-gains confirmed |
+  |---|---|---|
+  | Pool | 16 / 16 | 1,553 / 1,569 |
+  | Slurm node | 3 / 3 | 595 / 598 |
+
+  - Repeat rosters are part of the registered plans (for example P18 kept S07's original 16-repeat roster). I have not checked each batch's selection rule, so read this as descriptive.
+  - So at research precision a measured sign is a stable label, and the sign problem lies in prediction, not measurement. The 19 gain repeats are few; E1b tests the library path.
