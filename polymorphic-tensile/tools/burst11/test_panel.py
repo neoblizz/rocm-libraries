@@ -1,11 +1,37 @@
 """Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/burst11/test_panel.py (offline)."""
 
 import base64
+import json
 
 import pytest
 
+from receipts import sha
 from w_images import WIDTH, digest, overlay
 from w_panel import barrier, chunks
+from w_register import idle_refusal
+
+
+def test_idle_refusal_only_before_dispatch(tmp_path):
+    plan = dict(worker_sha256=sha(b'worker'), binding=dict(node_sha256=sha(b'fixed')))
+    record = dict(id='812', node_sha256=plan['binding']['node_sha256'], worker=plan['worker_sha256'],
+                  idle=False, cpu_only=False, device='gfx1201')
+    for name in ('use', 'pids', 'tools', 'batch.sh', 'freeze.json', 'prior.json', 'orchestration/bin/ptq'):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+    for name, text in [('node', 'fixed\n'), ('worker.py', 'worker'), ('id', '812'), ('started', '812'),
+                       ('result', '1\n'), ('job.log', 'busy, missing telemetry or wrong device\n')]:
+        (tmp_path / name).write_text(text)
+    receipt = tmp_path / 'receipt.json'
+    for change in [dict(command_sha256='probe'), dict(returncode=1), dict(id='813'), dict(idle=True), dict(binding={})]:
+        receipt.write_text(json.dumps(dict(record, **change)))
+        with pytest.raises(ValueError, match='pre-payload'):
+            idle_refusal(tmp_path, plan)
+    receipt.write_text(json.dumps(record))
+    assert idle_refusal(tmp_path, plan) == '812'
+    (tmp_path / 'preflight.json').touch()
+    with pytest.raises(ValueError, match='possible dispatch'):
+        idle_refusal(tmp_path, plan)
 
 
 def test_reconstruct():

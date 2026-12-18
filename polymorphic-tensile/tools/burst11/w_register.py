@@ -1,4 +1,4 @@
-"""Usage: python3 -B tools/burst11/w_register.py BUILD_JOB {gate,timed,counter} [--gate TAG] [--prefix PREFIX] [--after-cache]."""
+"""Usage: python3 -B tools/burst11/w_register.py BUILD_JOB {gate,timed,counter} [--after-cache [--readmit ea|sq|size]]."""
 
 import argparse
 import json
@@ -83,6 +83,47 @@ def remaining(current):
                 deadline='2026-12-18T06:00:00-08:00')
 
 
+def idle_refusal(folder, current):
+    from receipts import read, sha as digest
+
+    expected = {'id', 'started', 'node', 'batch.sh', 'worker.py', 'result', 'job.log', 'use', 'pids', 'tools',
+                'orchestration/bin/ptq', 'freeze.json', 'prior.json', 'receipt.json'}
+    require({str(path.relative_to(folder)) for path in folder.rglob('*') if path.is_file()} == expected,
+            'unexpected files: possible dispatch')
+    record = read(folder / 'receipt.json')
+    require(record['idle'] is False and not record['cpu_only'] and record['device'] == 'gfx1201'
+            and record['id'] == (folder / 'id').read_text().strip() == (folder / 'started').read_text().strip()
+            and record['worker'] == current['worker_sha256'] == sha(folder / 'worker.py')
+            and record['node_sha256'] == current['binding']['node_sha256'] == digest((folder / 'node').read_bytes().strip())
+            and not {'command_sha256', 'binding', 'returncode'} & record.keys()
+            and (folder / 'result').read_text() == '1\n'
+            and (folder / 'job.log').read_text().strip() == 'busy, missing telemetry or wrong device',
+            'not a pre-payload idle refusal')
+    return record['id']
+
+
+def readmit(current, mode):
+    from receipts import git, parse, read
+
+    tag = 'w-' + mode
+    folder = DATA / 'jobs' / tag / 'out'
+    prior = read(folder / 'prior.json')
+    pin, name = prior['commit'], prior['prediction']
+    git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-burst11')
+    registry = parse(git('show', pin + ':polymorphic-tensile/orchestration/ledger/frozen.json'))
+    require(name == 'polymorphic-tensile/graph/burst11/w-counter-d21c.json'
+            and read(folder / 'freeze.json') == current and current['kind'] == 'counter'
+            and (folder / 'freeze.json').read_bytes() == git('show', pin + ':' + name)
+            and sha(folder / 'freeze.json') == prior['sha256'] == registry[name]['sha256'], 'not the B39 command')
+    job = idle_refusal(folder, current)
+    files = current['files'].copy()
+    for filename in ('receipt.json', 'result', 'use', 'pids', 'job.log', 'prior.json', 'freeze.json'):
+        files[f'jobs/{tag}/{filename}'] = sha(folder / filename)
+    proof = dict(job=job, tag=tag, prior=prior, rule='Same node, one more admission only; no dispatch retry.')
+    return dict(current, files=files, commands={tag + '2': current['commands'][tag]},
+                groups={mode: current['groups'][mode]}, idle_refusal=proof)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build')
@@ -90,6 +131,12 @@ if __name__ == '__main__':
     parser.add_argument('--gate', default='w-gate')
     parser.add_argument('--prefix', default='w')
     parser.add_argument('--after-cache', action='store_true')
+    parser.add_argument('--readmit', choices=('ea', 'sq', 'size'))
     args = parser.parse_args()
     current = plan(args)
-    print(json.dumps(remaining(current) if args.after_cache else current, sort_keys=True, indent=2))
+    if args.after_cache:
+        current = remaining(current)
+    if args.readmit:
+        require(args.after_cache, 'readmission requires the B39 plan')
+        current = readmit(current, args.readmit)
+    print(json.dumps(current, sort_keys=True, indent=2))

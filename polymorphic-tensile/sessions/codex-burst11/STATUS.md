@@ -43,17 +43,18 @@ Done:
 - B39: E95 seven jobs verified. Local dirty-registry guard stopped the last submission pre-SSH. W2 remaining plan re-sealed for B37 worker.
 - B40: All 192 W processes on B23 complete. Verified and sealed ordered transport dd4625feca03…; E96 handoff to eval11. No labels read.
 - B41: R95 matched transport. E98 and E99 published by eval11. B11 cache refusal reproduced and linked. B40 smoke 1,082 passed. Base df34e2249c6 merged. NO_RESULT guard, 33 tests passed.
+- B42: EA 68906044 refused at idle check (1% each); no profiler or ptq start. Same-node pre-dispatch readmission sealed. B41 smoke 1,185 passed, 34 targeted tests and 48 D21c mock schedules passed.
 
 Next:
-- D21c first qualifying MI300X, 04:00 allocation cutoff and 05:00 receipts. B39 W2 profiling only on exposed B8 controls.
+- D21c first qualifying MI300X, 04:00 allocation cutoff and 05:00 receipts. B42 EA readmission on B8, then B39 SQ and size if idle.
 
 Blockers:
 - MI300X D21c 68905992 needs a qualifying inventory. No MI325X CU inventory this phase. GF terminal.
 
-Last-updated: 2026-12-18T02:06:30-08:00
+Last-updated: 2026-12-18T02:19:37-08:00
 
 Summary:
 D21c unpinned 68905992 pending. No D21 timing yet.
 MI325X 68905261 failed without a batch receipt. No CU inventory.
 W transport B40 independently matched. Eval11 owns E98/E99.
-04:00 MI allocation stop, receipts due 05:00. W2 EA 68906044 pending.
+04:00 MI allocation stop, receipts due 05:00. EA idle refusal B42, no dispatch.
