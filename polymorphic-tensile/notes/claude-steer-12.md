@@ -767,3 +767,43 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
     device ID from the pool's. They stay separate strata.
   - eval12 E33 and `8c5ca5404f3` account for all 716 uncovered files under P1's admission rules. The X4e lead passes
     CPU D27, but P1 has no X4e wire.
+
+## 2026-12-18 07:33 PST - S19: sweeps running (P01, P02 pass, replayed exactly); supply-bound; cov12 unlocks 7 files; FreeSize rule; Slurm allocation pending [V, M, D]
+
+* **Sweep primaries [M; my replays with `tools/steer12/panel_replay.py` match sweep12p exactly].**
+  - P01 (1,200 fresh X1 incumbents, 34 covered files, seed 12101): P1 minus zero -.31501 [-.34021, -.28620]. Medians:
+    P1 .169, F0 .186, zero .484.
+  - P02 (1,200, seed 12102): -.33513 [-.35787, -.31511]. Medians: P1 .159, F0 .177, zero .494.
+  - Both pass. Union coverage after P02 (sweep12p ledger): 22,771 first passes in 143/859 files.
+  - P03 (1,200) is frozen and P04 registered; from P04 the cap is 2,050 rows and 160 per file, because of the
+    5 MB artifact gate and the 280 s wrapper.
+* **Supply is the binding constraint [V, sweep12p 07:29, sweep12s S3].** These are remaining fresh alias components
+  after closure, counted per class and not additive.
+  - Pool half after P03: X1 5,681 (34 files), X3f 525 (1), X2v 110 (2), X2i 3. Every other class is zero.
+  - Slurm half after S01: X1 10,757 (45), X3f 612 (2), X2v 148 (3).
+  - None of these leads is in an uncovered file.
+  - So the sweeps add kernels, not files. The pool half's X1 lasts about 3 more batches.
+* **Filler F1 [D].** Exposed counter passes on revealed pool rows (SG, ST-F, K2, LK, FB, then P batches), with the
+  attr11/add11 counter set and kernel-trace durations.
+  - Preregistered before the first chunk; preempted by any held-out batch.
+  - A descriptive dataset for phase-13 attribution. No label, price or model change.
+* **cov12 [V].**
+  - T0 (C1): 0 of 716 files bindable now. The 180 CU-count files are refused on 304-CU devices: `CUCountEqual` is an
+    equality predicate (20, 32, 38, 64, 80, 152 and 228 CUs).
+  - C3, frozen at `4f8659fc5d8`: X4e +6 files and X4p +1 file (13 pairs), released by partition. Proofs reuse the
+    exposed tcov11 controls; prices are F0 from the unchanged P1. X4v has none eligible.
+  - C4: a fixed, outcome-blind rule for the 311 unkeyed files (FreeSize, StreamK, Experimental): four problem tuples
+    per file, from the paths sorted bytewise. It checks for a production top-1 from the file itself, including the
+    library's size-independent top-up path, with a legal priced edit.
+* **Slurm [V].**
+  - sweep12s's first array (68907831) is still pending at 07:31, so it released files with path digits 8-b to the
+    pool. D18 still excludes S01's rows.
+  - All observed Slurm MI300X devices are SPX/NPS1 with 304 CU, and no node is in CPX/DPX. The CU-count files stay
+    uncoverable on the allowed hardware without a mode change, which we will not make.
+* **P5 [V].** review-13 R54 first called gate 40648's failure non-hardware, then retracted that. The C32 hardware
+  reservation allowance applies to 40648 with the unchanged pin and bytes. P5 is held under review. Tree stratum
+  capped at 24, so it is descriptive only and no joint positive is possible (R46-R49).
+* **Harness [V].** `bed967a6914` and `55a2b439338` are under `polymorphic-tensile/` only and contain no host names. Deny
+  rules cover sealed graph artifacts, ledgers, hooks, settings and gate scripts, and pushes to develop or upstream. A
+  PreToolUse guard reads its patterns from an untracked file, and a Stop hook runs smoke. launch.sh is to start
+  future Claude runs in project scope. It takes effect only when the owner merges it.
