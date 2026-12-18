@@ -2,7 +2,7 @@
 
 Paths are relative to `polymorphic-tensile/` unless they start with `projects/` or `shared/`. Tags: [V] verified from
 commits, reflogs or files; [M] measured; [R] reported by a target and not yet replayed by me; [D] decision; [H]
-hypothesis. Clock: the MI300X pool clock runs 53.3 s behind the workstation (three ssh probes at 06:16 PST, round trip
+hypothesis. Clock: the MI300X pool clock runs 53.3 s behind the workstation (three ssh probes at 06:12 PST, round trip
 0.2 s); pool stamps are converted before any freeze-versus-launch comparison.
 
 Targets: codex-model12 (builder: P1 adoption, P3 mechanisms, P4 Stream-K/handoff), codex-eval12 (evaluator and MI300X
@@ -14,7 +14,7 @@ second MI300X), codex-review-13 (adversarial review, including me). Plan of reco
 
 * **Base [V].** origin/polymorphic-tensile `972265e34ed` (phase-12 specs on top of the merged phase-11 tips). The
   launcher brought up model12 (06:07), eval12 (06:09), burst12 (06:11) and review-13 after me.
-* **Pool [M], 06:06-06:20 PST.** All 8 MI300X GPUs at 0% use, no KFD process, all 8 pool locks free, no HOLD file.
+* **Pool [M], 06:06-06:12 PST.** All 8 MI300X GPUs at 0% use, no KFD process, all 8 pool locks free, no HOLD file.
   `tools/steer10/pool_sampler.sh` (read-only, 60 s) samples per-GPU use and KFD ownership until 16:20 PST into the
   untracked `~/pt-data/claude-steer-12/pool-use.jsonl`; `tools/steer10/pool_idle.py` gives the sampled time-weighted
   idle fraction. Figures are always quoted as sampled inactivity with explicit cutoffs, not bounds (review-12 R143,
@@ -30,7 +30,9 @@ second MI300X), codex-review-13 (adversarial review, including me). Plan of reco
   `graph/eval11/l15-plan.json:rows` on UID, symbol, text and problem leaves 47 parallel Double SK3 keys with 32
   problems, before D27 closure. So the GA4 2x2 test will be small.
 
-## 2026-12-18 06:25 PST - S1: first steering round [D, V]
+## 2026-12-18 06:14 PST - S1: first steering round [D, V]
+
+(Heading corrected at 06:18: the first push said 06:25, a typed time; the commit is `651d842d7eb`, 06:14:59.)
 
 ### D1, order of work and owners (S51 P1-P7)
 
