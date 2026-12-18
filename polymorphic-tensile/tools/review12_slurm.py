@@ -13,13 +13,20 @@ from sweep12s import replay, stratum, transport
 from sweep12s.register import DATA, OWN, path
 
 
-def publication(branch, revision):
+def publication(branch, revision, *, containing=False):
     require(branch == OWN and re.fullmatch('[0-9a-f]{40}', revision), 'publication ref')
     git('merge-base', '--is-ancestor', revision, 'HEAD')
     git('merge-base', '--is-ancestor', 'HEAD', OWN)
     history = subprocess.check_output(['git', 'reflog', 'show', '--date=iso-strict', '--format=%H %gD %gs', OWN],
                                       cwd=Path(__file__).parent, text=True)
-    matches = re.findall(rf'^{revision} refs/remotes/{OWN}@\{{([^}}]+)\}} update by push$', history, re.M)
+    events = re.findall(rf'^([0-9a-f]{{40}}) refs/remotes/{OWN}@\{{([^}}]+)\}} update by push$', history, re.M)
+    if containing:
+        ancestors = set(git('rev-list', '--ancestry-path', revision + '..' + OWN).splitlines()) | {revision}
+        tip = next(tip for tip, _ in reversed(events) if tip in ancestors)
+        git('merge-base', '--is-ancestor', revision, tip)
+    else:
+        tip = revision
+    matches = [stamp for commit, stamp in events if commit == tip]
     require(len(matches) == 1, 'no unique push event')
     require(datetime.fromisoformat(git('show', '-s', '--format=%cI', revision)) <= datetime.fromisoformat(matches[0]),
             'committed after publication')
@@ -39,7 +46,7 @@ def reveal(group, proof):
     require(first('trace.json') == labels, 'separate trace')
     git('merge-base', '--is-ancestor', proof['revision'], seal + '^')
     git('merge-base', '--is-ancestor', seal, labels + '^')
-    pushed = [publication(OWN, pin)['pushed'] for pin in (seal, labels)]
+    pushed = [publication(OWN, pin, containing=True)['pushed'] for pin in (seal, labels)]
     end, sealed, public = map(datetime.fromisoformat, [proof['end'], *pushed])
     require(end <= sealed < public, 'not sealed before public labels')
     trace = {key: value for key, value in proof.items() if key not in ('rows', 'replicates')}

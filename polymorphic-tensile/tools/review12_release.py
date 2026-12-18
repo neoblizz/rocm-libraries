@@ -96,6 +96,16 @@ def audit(pin, panel):
     require(len(expected) == len(frame['rows']) and expected == prices['rows'].keys() == release['rows'].keys()
             and parents == jobs['jobs'].keys() == gate['rows'].keys(), 'roster')
     totals = Counter()
+    if panel in ('S07', 'S08', 'S09'):
+        call = prices['calls']['D28b']
+        witness, builder = call['witness'], call['builder']
+        revision = witness['revision']
+        require(revision == frame['history']['optional_fabric'] and revision.startswith('7b48310691b') and
+                frame['history']['D28b'].startswith('44482ee7eec') and frame['extensions'] == ['x3f'] and
+                builder['edit'] == 'polymorphic-tensile/graph/edits/codex-fabric12-fabric.json', 'D28b policy')
+        edit = blob(revision, builder['edit'].removeprefix('polymorphic-tensile/'))
+        require(sha(edit) == builder['sha256'] and json.loads(edit)['evidence'] == builder['evidence'] and
+                all(sha(blob(revision, name)) == digest for name, digest in builder['code'].items()), 'D28b archive')
     d19_cycles = {}
     if panel == 'SG2':
         builder = release['witnesses']['builder']['revision']
@@ -134,6 +144,11 @@ def audit(pin, panel):
             method = 'F0'
         require(price['default'] == method and price['predicted_delta'] == deltas[method], 'adoption')
         if slurm:
+            if panel in ('S07', 'S08', 'S09'):
+                require(method == 'F2+GA3' and row['cell']['dtype'] == row['cell']['dtypeB'] == row['out'] == 'f32',
+                        'D28b eligibility')
+                totals['binding', fabric(row, price, before, after)] += 1
+                continue
             if panel == 'S05':
                 require(row['wire'] in ('x3f', 'x3s') and row['release'].startswith('X3Eq') and
                         (row['ga'], row['natural'], row['parts'], method) == (2, 1, 2, 'F0') and
@@ -187,6 +202,8 @@ def audit(pin, panel):
         report = 'not computed' if sweep and int(panel[1:]) < 3 else (
             f'{sum(cycles >= 262144 for cycles in d19_cycles.values())} of {len(d19_cycles)}')
         print(panel, sha(raw), len(expected), 'repeats', len(frame['replicate']), 'D19', report)
+        if slurm and totals:
+            print('D28b', dict(totals))
     else:
         print(panel, sha(raw), len(expected), 'repeats', len(frame['replicate']), 'gain calls by bucket', dict(totals))
 

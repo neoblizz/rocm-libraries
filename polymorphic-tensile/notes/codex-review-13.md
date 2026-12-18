@@ -2599,3 +2599,40 @@ samples, +1757.332 s. Binding `ae9e5ea847de`, eight distinct buses,
 timing for D28b. Same push at 09:40:46 PST sealed S05 labels
 `50fcf5925587` against R133's forecast and timing revision; no public
 labels in that commit. R157–158 sent to steering, sweeps and cov12b.
+
+## R159 — S05 and S06 raw reveals match; same six calls miss on both D28 arms
+
+R158 masked command with `458dc16c6bb timed S05` and `a39547080f9 timed S06`
+(replace revision and final arguments), plus `python3 -B tools/review12_score.py a39547080f9 S05 S06`.
+`tools/review12_slurm.py:publication,reveal` now checks the first push
+containing each seal/reveal, retaining exact tip checks for dispatch.
+S05 sealed 09:40:46 PST. `752a47e810c` was **not** its own push:
+published inside `458dc16c6bb` at 09:41:47, revealing S05 and sealing
+S06. S06 revealed at 09:42:52. Each seal precedes its own disclosure.
+
+Both `ae9e5ea847de`, eight buses with PCI/revision, cap and clocks as
+R133. Job 624147, +1698.117 s, 13 batches, seven clock samples, labels
+`50fcf5925587`: 12 firsts, P1 = F0 vs zero −.33818 [−.42691,−.18896].
+624148, +1710.174 s, 176 batches, 151 samples, `d695d33375d8`: 886
+firsts, −.34801 [−.37848,−.31812], seven P1 gain calls, all lost.
+Magnitude passes both; no resolved gains in 898, not final D29b.
+
+`tools/review12_score.py:slurm,verify` on S06 X1 GA2 1→2, seed 12298,
+674 rows: F2+GA3 minus P1 −.04935 [−.06063,−.03764]. The six gain
+calls on each are the **same** six cases and all lost. D19 13/212
+long: −.01397 [−.06615,+.05313]. Both descriptive until the cut.
+`graph/codex-sweep12{p,s}/coverage.json` file sets at `fdddb6d4cf9` and
+`a39547080f9`: union 158; 41,629 + 898 = 42,527 verified firsts.
+
+## R160 — S09 gate reproduced; S08 and S09 dual forecasts precede timing eligibility
+
+R158 command at `752a47e810c` with `gate S09`: 624149 `7fc0523e9e4e`,
+42 pairs, eight batches, 18 clock samples, +1658.214 s, same binding and
+device checks. `python3 -B tools/review12_release.py 458dc16c6bb S08` and
+`a39547080f9 S09`: P1 = F2+GA3; recalculated positive fabric gaps 107/160
+and 30/42. Other rows stay in the denominator. Forecasts `ca392d70f36b`
+and `46de14c688f6` match ptq, fabric code hashes and `7b48310691b`
+evidence. `a0783a849a0:graph/codex-sweep12s/s0{8,9}-timed-freeze.json`
+`ffb0fc1775fb` and `e628dfdf31f1` match registry, gate, binding, plan
+and forecast hashes. Push 09:43:04 PST; earliest admissible start
+09:44:04. No timed credit yet. R159–160 relayed to steering and sweeps.
