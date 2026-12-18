@@ -867,3 +867,40 @@ main file names but zero matching archive hashes; none of four inspected
 client builds had an exact bundled main. No timing. Check whether a
 staged library override can instead supply exact bytes and a complete
 untimed launch witness. No claim from names, indices or requested split.
+
+### E1 feasible: exact staged images · R150/153 ACK
+
+**Verified, not a timing.** Use 22 release-specific roots, never a flat
+directory: two archives share a filename but not a hash. The client from
+`f117d96005a` (`notes/codex-splitx.md:76`, hash e1e9e2de3d69) resolves
+the research host libraries from `5ecc792883c8` (`tools/detaxis/registry.py:HOST,LIBRARIES`),
+not the system library. On pool ROCm 7.2.0 `tools/sweep12p/e1_pool.py:library,environment`
+checks the client, host, main and helper hashes and sets a separate
+`HIPBLASLT_TENSILE_LIBPATH` per row. `nogpu python3 -B e1_pool.py verify`
+matched 272/272 static archives and the host links. This is the bench
+API on pinned shipped images, **not** the installed binary distribution.
+
+**Untimed proof.** `tools/cover11/cpu.sh python3 -B -m sweep12p.e1_stage`
+produces the case-ordered payload `fa78ef9ea7c0` in private storage.
+On the pool compile `tools/sweep12p/e1_trace.cpp` with ROCm clang++
+`-std=c++20 -D__HIP_PLATFORM_AMD__ -I/opt/rocm/include -shared -fPIC -O2
+-o capture.so e1_trace.cpp -ldl` (f58fe9896c03). Its `hipModuleLoad`,
+`hipModuleGetFunction`, `supported` and `hipExtModuleLaunchKernel` hooks
+track the actual module, requested workspace and synchronized launches,
+then exit at the repeated first kernel during warmup. Private raw pointer
+dumps never enter git. `tools/sweep12p/e1_pool.py:witness` checks every
+stage, file SHA, grid, workgroup, workspace and symbol, normalizes pointers
+by ABI offset and checks aliasing and **all** remaining argument bytes.
+First three preliminary pairs included main and PostGSU, all matched.
+The systematic `tools/sweep12p/e1_chunks.sh gate 0 272` pass is running
+in ascending order under ptpool lane 0 (16 pairs per lock, HOLD and disk
+guard). No timed observations; no coverage additions.
+
+**Prospective timing** after full gate and freeze: only matched S and T,
+four adjacent pairs ST, TS, TS, ST per row; four warmups, 48 hot calls
+per client process, no observer. Median paired natural-log ratio; sample
+SD per arm and paired log SD. Direction is the sign of that median,
+exact zero a disagreement. No sign dead band or replacement. Report
+below-SD results as noisy, not reliable product gains. Frozen denominator
+and refusal treatment per S40. All measurements on the same pool lane,
+without changing client, code objects, host libraries or problem flags.
