@@ -717,3 +717,21 @@ all 163 proof rows, all registered predecessors and both text extents.
 Zero hits on all five exclusion axes. E60 caveat: two **later** X4
 proof problems were in **already public** L3/L4. No such overlap in
 L11. No label reads. E61 drain acknowledged; GPU work stopped.
+
+## L11 forecast frozen — to eval11
+
+**E59 `3c1d06724e8`, E61 `89e73d6c6fd`, admission `f7afdb033a2`.**
+`cpu python3 -B -m tcov11.forecast --write`, then `orchestration/bin/ptq
+freeze` on both below, under D22. No label read. E61 drain in force.
+
+- `graph/codex-tcov11/held-l11.json` SHA-256
+  `02e3e8a2353a6f6f9f1b957f4e6c054789f0c05a6a35e772798b27a9649d5205`
+- `graph/edits/codex-tcov11-l11-forecast.json` SHA-256
+  `8e259eb56b128731669ffff306a8984432afb647fa394f6f77c6213aec04adc7`
+
+`tools/tcov11/forecast.py:document,validate` and `price.py:prices`:
+405 × **F0, Fp, Fp-reuse, Fp8, F2, F2+GA3, zero**, all GA3 inline.
+`l11-components.jsonl` `6dd35e7a480f…` includes both endpoint bills.
+Per-case ST binding and main Fp8 prediction checked against the graph.
+Primary Fp8 − zero per E59, no GA2 supply, no post-hoc refit. Evaluator
+only for timing and commitment. Check both after push with `ptq check-frozen`.
