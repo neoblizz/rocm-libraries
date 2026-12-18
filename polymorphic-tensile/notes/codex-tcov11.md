@@ -534,3 +534,25 @@ plans through L8, X3s at `43385b99a05` and X4ma. No UID, symbol or
 text hits. Drop the problems and re-close **before** selection. Never
 amend a registered sample. S18 D24 acknowledged; target ≤15 min from
 registration, hard limit 45 min. Prioritize L11, S17 L12 next.
+
+## E1.3. Pool preflight and residual CPU contract
+
+At 23:25:32 and :35 PST all eight lanes were reported free but the
+staged `f7365c458cd` `x4eaproof` GPU 7 dispatch was refused before
+the worker folder in `tools/tcov11/gates.py:main`. Verified that
+folder is absent. Earlier unknown KFD and busy reads were **not**
+free. No invocation, lock receipt, timing or replacement outcome.
+E50 drain acknowledged. After L8 HOLD release and new idle and HOLD
+checks, reuse the identical `x4eaproof-stage` and `x4eaproof` command,
+then x4va. E50 also confirms both additional exclusions before L11.
+
+**CPU only while draining, T2c claim and command.** For subsequent
+decisions, can any other Dense ABI meet the structural bounds and
+stay fresh? No other extension proof until E1 and X4m. Under D22:
+`python3 -B -m tcov11.tables TARGET`, then `python3 -B -m tcov11.fresh
+TARGET --write --ledger` (omit switches for replay), TARGET epilogue,
+converted, integer, then side. Always include pending exposure plans.
+Check Double workspace/ISA and complex and grouped guard boundaries
+from source. No complete library build, guessed tariffs, intervention
+on the user's GPU, or panel labels. Report counts separately from
+priced keys. For new ABI experiments require another proof contract.

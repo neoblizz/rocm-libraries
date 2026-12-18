@@ -31,6 +31,15 @@ def declared(cut):
                                if re.fullmatch(r'x3[fs]-exclusions.json', name)})
     proofs = {name.split('-')[0]: blob('graph/xcov11/' + name, extension) for name in sorted(inputs)
               if name.endswith('-plan.json') and name.split('-')[0][:-1] not in ledgers}
+    if 'tcov11' in cut:
+        revision = cut['tcov11']
+        names = sources(revision, 'codex-tcov11')
+        for item in sorted(names):
+            if re.fullmatch(r'x4[emv]-exclusions.json', item):
+                ledgers[item.split('-')[0]] = parse(blob('graph/codex-tcov11/' + item, revision))
+        for item in sorted(names):
+            if re.fullmatch(r'x4[a-z]{2}-plan.json', item) and item[:3] not in ledgers:
+                proofs[item[:4]] = blob('graph/codex-tcov11/' + item, revision)
     return ledgers, extra, proofs
 
 
@@ -97,7 +106,7 @@ def main():
     parser.add_argument('--ledger', action='store_true')
     args = parser.parse_args()
     path = census.OUT / (args.target + '-dense.json')
-    cut = {name: git('rev-parse', 'origin/pt/codex-' + name) for name in ('eval11', 'xcov11')} if args.write else (
+    cut = {name: git('rev-parse', 'origin/pt/codex-' + name) for name in ('eval11', 'xcov11', 'tcov11')} if args.write else (
         parse(path.read_bytes())['cut'])
     result = recount(args.target, cut)
     save(path, compact(result), args.write)

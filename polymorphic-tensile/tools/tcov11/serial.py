@@ -20,7 +20,7 @@ from tcov11 import census, inventory, releases, tables
 
 
 TOKEN = dict(typed.TOKEN, Double='f64')
-MI_K = {'Half': 16, 'BFloat16': 16, 'XFloat32': 8, 'Double': 4, 'Float8_fnuz': 32,
+MI_K = {'Half': 16, 'BFloat16': 16, 'XFloat32': 8, 'Double': 4, 'Int8': 32, 'Float8_fnuz': 32,
         'Float8BFloat8_fnuz': 32, 'BFloat8Float8_fnuz': 32, 'BFloat8_fnuz': 32}
 
 

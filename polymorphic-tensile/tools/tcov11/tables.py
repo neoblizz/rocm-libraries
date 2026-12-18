@@ -14,7 +14,9 @@ from graph_origami.evidence import ROOT, parse, require, sha, verified
 from tcov11 import census, disk, frontier, releases, supply
 
 
-PREFIX = {'mixed': 'Mixed', 'equality': 'EqFn', 'side': 'Aux', 'epilogue': 'Plain', 'double': 'Double'}
+PREFIX = {'mixed': 'Mixed', 'equality': 'EqFn', 'side': 'Aux', 'epilogue': 'Plain', 'double': 'Double',
+          'converted': 'Convert', 'integer': 'IntDest'}
+SMALL = {'converted': 'converted_mfma_type', 'integer': 'int8_dest'}
 
 
 def groups(target):
@@ -22,10 +24,12 @@ def groups(target):
     screen = parse(frontier.TARGET.read_bytes())['files']
     result = defaultdict(dict)
     for path, entry in screen.items():
-        if entry['group'] != target:
+        if target in SMALL and sources[path]['class_name'] != SMALL[target]:
+            continue
+        if entry['group'] != ('other' if target in SMALL else target):
             continue
         item = sources[path]
-        require(item['class_name'] in frontier.FAMILIES[target], 'not in this source class')
+        require(item['class_name'] in frontier.FAMILIES[entry['group']], 'not in this source class')
         family = item['family']
         suffix = Path(path).name.split('_', 4)[4]
         release = PREFIX[target] + family[0] + sha(suffix.encode())[:10]
