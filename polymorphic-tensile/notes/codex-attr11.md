@@ -1221,3 +1221,107 @@ pairs, 158 all-six. **103 T** and **19 S** supported clocks, but only
 which disqualifies that visit; it need not disqualify the whole C pair.
 See `graph/attr11/t27/l15p-c.jsonl:1–168`, `runs.jsonl:1` and
 `tools/attr11/read.py:observe`. No inference from short-launch M/U.
+
+**02:53 steering accepted. No tree acquisition.** The actual T27
+receipts are below (December 18, pool UTC, all GPUs 0–7, one MI300X
+machine M3000100, 750 W, ROCm 7.2.0). `tools/attr11/accounting.py:window`
+checks each interval against the preceding ones, its recorded elapsed
+time, and the reserve; `tools/attr11/budget27.py:spent` also checks
+the final total without waiting for another dispatch. No attempt failed.
+
+| Pass | Start | End | Duration s | Prior s | Overlap | Cumulative s |
+|---|---|---|---:|---:|---|---:|
+| Parallel C | 10:45:27.088 | 10:46:51.833 | 84.745 | 0 | none | 84.745 |
+| Parallel R | 10:47:41.003 | 10:49:06.573 | 85.570 | 84.745 | none | 170.315 |
+| Parallel W | 10:49:12.942 | 10:50:37.893 | 84.951 | 170.315 | none | 255.266 |
+
+All elapsed times in (0,300) s, all prior sums ≤300 s; **255.266 s
+of 600 s** used. 2,042.13 allocated lane-seconds, 19,808 lane samples,
+mean use 3.56%, 39.56% zero. All 24 controls passed; boundary clocks
+and idle checks per lane in `graph/attr11/t27/runs.jsonl:1–3`. 504 jobs,
+183 PTQ events. Before W finished, estimating W by R and scaling C and
+R by 88/168 gave **345.10 s** before the last tree pass, above the
+300 s limit. After W only 44.734 s could be spent on **both** tree C
+and R while still reserving a full last pass. Rather than expect a
+partial study, declined the optional 88 before any tree dispatch. This
+is a scheduling estimate, not a measured violation or a failed tree
+attempt. `graph/attr11/t27/accounting.json:intervals,omitted`;
+`tools/attr11/accounting.py:tree_reserve`. Resumed T19 one second after
+the W receipt (controller 02:51:38 PST).
+
+## T29. Double SK3: where the parallel slowdown is overstated [measured, exposed]
+
+**The main gap is larger. The conversion gap has the same sign.**
+On the same 167/168 profiles, mean signed log residual **−.70817** =
+**−.55764** main, **−.17660** relative post, **+.02607** original minus
+profile. The gaps are relative bills, not isolated instructions or
+time saved. S's helper is a proxy, not the actual launch geometry.
+On the 168 S packets, 153 grids differ from that proxy, changing the
+nominal ceil(groups/304) on 82 (T27). All ratios use the original
+first-pass label except where explicitly marked as a level.
+
+| Term, same C support | Mean | Descriptive 95% interval for mean | Median | Negative / 167 |
+|---|---:|---|---:|---:|
+| Main gap | −.55764 | [−.58849,−.52626] | −.61696 | 166 |
+| Post gap | −.17660 | [−.19219,−.16146] | −.17425 | 167 |
+| Main minus post gap | −.38104 | [−.42349,−.33660] | −.46820 | 142 |
+| Original − full profile | +.02607 | [+.01007,+.04222] | +.03203 | 71 |
+| Original − F0 | −.70817 | [−.73232,−.68280] | −.72759 | 167 |
+
+Both primary upper bounds clear zero in the predicted direction. The
+profile charges **−.53664 work + 2.35288 service = +1.81624 main**,
+versus +2.37388 billed. All 167 save main busy cycles and lose service.
+Post removal contributes −.30184 in the profile vs −.12524 billed by
+F0. Undercharging S *relative to its main* can thus contribute to the
+overstatement; no inference of absolute helper launch cost. All 167
+profiles still lose. The table uses 10,000 paired body draws, seed 11114.
+
+**Unsplit T first.** At model clock, all 168 T bills are high (minimum
+1.355×, median 1.786×); 37 S are high (median .868×). R111 reproduces.
+T's all-cost scale M/U has median 3.751, above 2.31 on all 168. This is
+not a dispatch clock. The analogous already-exposed tree levels are
+1.195× S and 1.553× T; no tree counter evidence. 132 parallel S
+first-pass medians, including conversion, vs 62 T are shorter than
+262,144 / 2.31 ns. That selection matters (T28).
+
+| Mean log terms for T | n | Total / (2.1 U) | Launch | Tile/work | Normalized service | Profile / U |
+|---|---:|---:|---:|---:|---:|---:|
+| Valid T busy | 167 | +.60227 | +.02875 | +.70159 | −.15631 | +.02825 |
+| Valid T clock | 103 | +.60667 | +.00953 | +.66714 | −.06483 | −.00516 |
+
+The T tile/work gap is positive, mean +.70159 [+.65721,+.75138].
+The modeled tile cycles exceed **summed busy cycles per serialized
+group**, not a measured critical path. Median T launch: 18 groups,
+72 waves. Twelve T wave mismatches across nine bodies; require four
+valid visits for a term. 159 T busy and 95 T clocks pass all six.
+The 103 long T clocks have median 2.081 GHz; their mean normalized
+service splits into −.05456 log duty/grid and −.01027 log GHz/2.1.
+On the 18 paired clocks the measured medians are 1.168→2.074 GHz;
+mean clock cost −.55422, duty cost +1.96936. A faster clock cannot
+by itself account for the slowdown or the T gap. Do not extrapolate
+the paired decomposition to every removal.
+
+**Traffic prediction partly fails.** The main reads more, despite
+eliminating the partial stream. Of 163 valid R pairs, 153 increase
+main EA reads, 119 increase all EA reads, *all* reduce EA writes, and
+100 increase total requests. Median total **+96.11** requests per
+million padded FLOPs. The expected positive rank vs signed residual
+does hold: **+.543 [.406,.666]**; main reads alone **+.589 [.464,.696]**;
+paired difference −.046 [−.126,+.029], all draws defined. Main TCC
+hit fraction falls on 150/155 W pairs (median −.390). Neither the
+requests nor the hit fraction identify an operand or a physical HBM read.
+
+On 151 calibrated joint byte pairs, 105 increase total bytes. Median
+paired change **+7,091,200 B** vs logical **−16,777,216 B** (ρ +.031),
+or +15.116 vs −12.500 B per 512 padded operations (ρ −.144). T's
+median is 64.169 B per 512 operations there. The logical quantity is
+only the removed partial stream; it is not a total-EA prediction. F0
+stays unchanged, including the 4 B proxy, and its original abstentions
+stay missing (1,241/3,093 in `e60b0636fd5:graph/eval11/l15-score.json:backend`).
+
+Sources: `graph/attr11/t27/atlas.json:groups.L15P`,
+`l15p-{c,r,w,components}.jsonl:1–168`, `tools/attr11/profile27.py:factor,relative,inspect`,
+`tools/attr11/score27.py:levels,terms,supported,rank_test,fabric`.
+The native check in `tools/attr11/plan27.py:endpoint` recovers exactly
+one modeled timestep per main and 9,900 fixed cycles at the K4 pin
+(`aae621c0749:shared/origami/include/origami/heuristics.hpp:52`).

@@ -54,3 +54,14 @@ def test_replay_checks_every_actual_dispatch_and_unreleased_time():
         accounting.window([*runs, receipt('W', 302, 311)], [])
     with pytest.raises(ValueError, match='order'):
         accounting.window(list(reversed(runs)), [])
+
+
+def test_optional_tree_requires_complete_parallel_and_budget_reason():
+    runs = [dict(run=f'L15P-{kind}-0000-0168-1', metadata=dict(elapsed_s=value))
+            for kind, value in zip('CRW', (84.745, 85.57, 10), strict=True)]
+    assert accounting.tree_reserve(runs, [])['projected_prior_to_last_s'] == pytest.approx(345.097619)
+    with pytest.raises(ValueError, match='incomplete'):
+        accounting.tree_reserve(runs[:2], [])
+    runs[1]['metadata']['elapsed_s'] = 20
+    with pytest.raises(ValueError, match='shortfall'):
+        accounting.tree_reserve(runs, [])

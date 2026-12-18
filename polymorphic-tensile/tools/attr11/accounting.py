@@ -113,6 +113,18 @@ def window(runs, attempts):
     return dict(budget_seconds_used=budget27.spent(intervals), intervals=table)
 
 
+def tree_reserve(runs, attempts):
+    """Scheduling estimate made before W ended, not a measurement on any tree case."""
+    require([run['run'].rsplit('-', 1)[0] for run in runs] ==
+            [f'L15P-{kind}-0000-0168' for kind in 'CRW'] and not attempts, 'incomplete parallel study')
+    clock, read = [run['metadata']['elapsed_s'] for run in runs[:2]]
+    expected = (clock + read) * (1 + 88 / 168) + read
+    require(expected > 300, 'no projected reserve shortfall')
+    return dict(group='L15T', bodies=88, jobs=264, status='not acquired; no counter claim',
+                projected_prior_to_last_s=expected, limit_s=300,
+                rule='parallel W estimated at R duration; tree C and R at 88/168 of parallel C and R')
+
+
 def audit(args):
     if args.t27:
         from attr11.budget27 import FORECAST_PIN
@@ -146,6 +158,10 @@ def audit(args):
                 and cutoffs[0]['end']['codes'] == [1] * 8, 'T19 cutoff history')
     else:
         require(not cutoffs, 'unexpected released failure')
+    omitted = None
+    if args.t27 and not args.partial and len(runs) == 3:
+        omitted = tree_reserve(runs, attempts)
+        plan = {'L15P': plan['L15P']}
     passes = coverage(runs, plan, not args.partial)
     refused = len(attempts) - len(cutoffs)
     result = dict(scope='New successful ranges only for utilization; PTQ includes pre-release failures.',
@@ -153,7 +169,7 @@ def audit(args):
                   total=utilization(runs), by_pass=passes, ptq=ledger(runs, attempts, args.raw, **source))
     if args.t27:
         require(parse(frozen)['contract']['cumulative_seconds'] == 600, 'T27 budget')
-        result.update(window(runs, attempts))
+        result.update(window(runs, attempts), omitted=omitted)
     if cutoffs:
         result.update(scope='Successful ranges only for utilization; PTQ also includes refusals and the failed release.',
                       cutoff_attempts=len(cutoffs), cutoff_lane_seconds=sum(row['lane_seconds'] for row in cutoffs))

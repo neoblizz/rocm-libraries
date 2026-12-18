@@ -26,7 +26,8 @@ def read(row, sample):
     for arm in 'ST':
         row['read_' + arm] = 512 * sizes[arm] / padded
     row['read_change'] = row['read_T'] - row['read_S']
-    row['read_gap'] = row['read_change'] - row['input_change']
+    if 'input_change' in row:
+        row['read_gap'] = row['read_change'] - row['input_change']
     row['post_read_change'] = 512 * (sizes.get('Tp', 0) - sizes.get('Sp', 0)) / padded
 
 
