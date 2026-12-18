@@ -17,17 +17,18 @@ Done:
 - S25 D25d. W4g B22–24: first eligible allocation 68905707 and gate 68905712. All raw and reader hashes reproduced. Trial command seal f3299b8c97cf, not a trial result. E83 noted. 71 focused tests, Ruff.
 - 01:01 steering acknowledged. W3b venue authority bfd0f90171f8, B25 commitment verified before reading B26. 4d432f8fe8e masked smoke 176s, 36 suites, 1108 tests. 72 focused tests. Unchanged three pilot seals replayed. L14 P7 E85/E86.
 - E88 700da730c44 01:07:36, W3c D24 forecast frozen on all 96 × 7 × 5, both ptq seals in this commit. B23 only. No substitutions, label access or launches.
+- E91 fce8dfd0999 confirms b841f74aa34 on origin 151 s after registration, both seals reproduced. W3d forecast shape, W4h joint Linux exposed descriptions 2c1e91175d25. B25 checked first. D25d qualifies B23 only. Ten focused tests, Ruff.
 
 Next:
-- Reproduce both freezes. Publish both exposed Linux descriptions together after P7 clearance. Independent held-out replay only after evaluator disclosure. Final graph disposition and history audit.
+- Verify B28–29 and later command seals, provenance, chronology and barriers. Independent held-out replay only after evaluator disclosure. Final graph disposition and history audit.
 
 Blockers:
 - External dependencies: eval11 timing release and disclosure. No timing by cpu11. Same B23 HIP 0 only; incomplete by 05:00 PST means descriptive only. DONE due 06:00 PST.
 
-Last-updated: 2026-12-18T01:10:09-08:00
+Last-updated: 2026-12-18T01:14:19-08:00
 
 Summary:
-EVAL11: W FROZEN E88 700da730c44. graph/cpu11/held-w.json, 96 × 7 × 5.
-5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef
-Graph 580618afc698. W3c. B23 HIP 0 only. All gates plus evaluator release before timing.
-P7 across W/L14, D24. Complete by 05:00 or descriptive. D22a 50 GiB floor.
+E91 witnessed W3c b841f74aa34 in 151 s; both ptq seals reproduced.
+Exposed only W4h 2c1e91175d25, D25d qualifies the venue, not the gain. B8 descriptive only.
+W requires 96/96 gates and evaluator release, B23 HIP 0 only. B29 untimed.
+No label access. Complete by 05:00 or descriptive. D22a 50 GiB floor.

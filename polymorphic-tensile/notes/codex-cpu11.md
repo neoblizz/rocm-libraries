@@ -15,8 +15,9 @@ two-axis recovery qualified. See B1 and C1.
 
 Paths without `projects/` or `shared/` are relative to `polymorphic-tensile/`.
 S1 (`dfcad6a9bee:notes/claude-steer-11.md`), S28 row 9 and S29
-(`notes/claude-steer-10.md`) specify **CPU only**. No new timing,
-selection, substitution, dispatch or change to the structural graph.
+(`notes/claude-steer-10.md`) specify **CPU only** for A–C. W0 onward
+is the separately authorized shadow experiment. No selection,
+substitution, production dispatch or change to the structural graph.
 
 ## A. Attribution contract — exposed phase-10 data, before the replay
 
@@ -1540,3 +1541,82 @@ prices,run`, `C/venue.py:check` bind the plan, ordered job list, E56,
 B24–26 and B23 HIP 0. No acquisition authorized by this push; require
 all 96 gates and evaluator release first. Commands per W3a with
 `EVAL_REGISTRATION=700da730c446caf9f6449c93e84d422aa229286a`.
+
+### W3d. Forecast shape [no held-out outcomes]
+
+`fce8dfd0999:graph/eval11/w-forecast.json:registration,peers,rows`
+witnesses E88 on origin at 01:07:41 PST and `b841f74aa34` at 01:10:12
+on December 18: **151 s** under D24. The W3a `--check` replay reproduced
+both ptq seals. E91 closed the two W/L14 forecast windows; it did not
+release W timing.
+
+**Prediction.** `graph/cpu11/held-w.json:rows.*.contrasts` contains
+96 × 7 × 5 log ratios. On *every* body, B/N = J/G = J/H for every
+method. Total median −.034578 log (−3.399% latency; range −8.948% to
+−1.746%); issue −.006573 (−.655%); stock, zero and warm traffic alone
+all zero. H/G, G/N, J/B and U/N are identically zero for every method.
+Only 46 total B/N predictions exceed .035 log in magnitude; no issue
+prediction does. This count says nothing about measured resolution.
+
+`C/forecast.py:combine` and `:rows.*.{issue_cycles,dependent_cycles}`:
+the 462-cycle chain × resident cohorts dominates the issue term on all
+96 (462–6,006 **modeled** cycles). The median `delta_work` is −15,576
+VALU instructions on B/N, J/G and J/H. B/N, J/G and H/G change modeled
+L2 miss bytes on just six bodies (three down, three up); all 96 modeled
+DRAM-read deltas are zero. Those six miss changes do not move this
+traffic price. A measured order effect would therefore challenge the
+zero order prediction, **not** identify an L2 coefficient.
+
+### W4h. Joint Linux disclosure [exposed only, December 18]
+
+`tools/gfx1201_10/cpu.sh -m cpu11.exposed --check`, `C/exposed.py:report`
+and `graph/edits/codex-cpu11-w-exposed.json:measured_delta`. I verified
+the B25 seal before reading B8's values. Public scores, job ledger pairs
+and control rules replayed via W3b; not a private event-slot replay.
+`864ddfd758a:graph/burst11/{w-timed-audit,d25-audit}.json:score,run`
+has the per-process summaries and clock records. Percent is
+100 × expm1(median log ratio over s000–s003), positive slower. Gap is
+median absolute paired difference in log units; counts are first-pass
+resolved / resolved in the same direction twice (`C/contrast.py:panel`,
+`tools/gfx1201_10/score.py:classify`). These are two separate devices;
+no pooling, cross-node or workstation timing comparisons.
+
+**Historical B8, descriptive only.** Linux gfx1201 G2950200, HIP 0,
+304 W cap, runtime/driver 70125424. Gate 68905226 at `b88b63c2650`,
+events 68905259 at `2015e2c7d14`, December 17 23:26:54–23:28:52 PST.
+Event job ledger SCLK/MCLK snapshot 13/96 MHz, not sustained clocks.
+Audit `0d99f9cc5d08…`, B11 score commitment `283a4c40868`.
+**Predates E56. No qualification decision.**
+
+| B8 | First % | Repeat % | Gap | Resolved / both |
+|---|---:|---:|---:|---:|
+| B/N | −1.463 | −2.006 | .00346 | 1 / 1 |
+| J/G | −2.066 | −2.033 | .00250 | 2 / 2 |
+| H/G | +.322 | +.389 | .00225 | 1 / 1 |
+| J/H | −4.184 | −3.711 | .00436 | 3 / 2 |
+| G/N | +.076 | +.088 | .00308 | 0 / 0 |
+| J/B | −.087 | +.106 | .00404 | 0 / 0 |
+| U/N | +.022 | +.120 | .00183 | 0 / 0 |
+
+**Prospective D25d, venue only.** W4g B23 HIP 0, gate 68905712,
+events 68905724 at `5976919a17a`, December 18 00:57:38–00:57:58 PST.
+Ledger SCLK/MCLK snapshot 13/96 MHz. Receipt `e3858e01e354…` and audit
+`8933e9cfda26…` sealed at `605b497eeb1`. R73 independently reproduced
+all 1,152 event slots (`c1ad46eab0f:notes/codex-review-12.md:R73`).
+
+| D25d | First % | Repeat % | Gap | Resolved / both |
+|---|---:|---:|---:|---:|
+| B/N | +.473 | +.115 | .00422 | 0 / 0 |
+| J/G | +.365 | +.347 | .00416 | 1 / 0 |
+| H/G | +.114 | +.264 | .00181 | 1 / 1 |
+| J/H | −1.456 | −.919 | .00368 | 0 / 0 |
+| G/N | +.128 | −.066 | .00110 | 0 / 0 |
+| J/B | +.147 | +.221 | .00073 | 0 / 0 |
+| U/N | +.021 | −.091 | .00111 | 0 / 0 |
+
+**E56 passed on that single prospective trial.** U/N median absolute
+log .001300 / .001959, median within-body block SD .015564 / .014406,
+median absolute paired gap .001112, absolute difference of signed
+medians .001112. No G/N or J/B veto. This qualifies exactly one venue,
+not a WGM gain, decomposition, coefficient or price. Neither exposure
+enters the W3 primary. W2d's silent counters stay refused.
