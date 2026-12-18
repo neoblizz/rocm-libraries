@@ -1,5 +1,49 @@
 # P2c — can a held-out split edit reach the residual gfx942 files?
 
+## Final result — December 18, 2026
+
+**Yes for 12 of 210 files. No dispatch change is justified.** The
+initial interface had zero fresh cases. Five ABI extensions brought
+33 new tables into the structural graph. The evaluator timed **500
+independent incumbents** in 12 files. The two positive tests concern
+prediction error, **not speedups**. On both panels the primary arm
+matched the sign accuracy of always predicting slower. No selection,
+retuning, replacement, calibration fit or production enablement.
+
+| Panel | Independent first observations | Primary error difference [95%] | Decision |
+| --- | ---: | --- | --- |
+| L11 explicit F8/B8 → BF16 TN | 405 in 1 file | GA3 Fp8 − zero −.42679 [−.46632, −.36669] | Pass |
+| L12 FNUZ Equality | 0 | None; 84 withdrawals | Untested, not a score |
+| L13 mixed F8/Half | 32 in 5 files | GA2 additions (F2+GA3) − F0 −.00755 [−.02684, +.00454] | Inconclusive |
+| L14 plain Equality | 63 in 6 files | GA3 Fp − zero −.32777 [−.51279, −.23634], n=54 | Pass |
+
+Paired difference of median absolute log-ratio errors; negative favors
+the candidate. `graph/edits/codex-tcov11-l{11,13,14}-observed.json:measured_delta`
+and `codex-tcov11-l12-refused.json:correctness` are the panel records.
+See **T2 structural accounting by T0 class** for the 19-class table.
+The 198 remaining files have no held-out timing from this assignment.
+
+**Machine reconciliation.** `graph/codex-tcov11/residual-census.json`
+`78c80edb85d1…` (T0) → `graph/codex-tcov11/residual-outcomes.json`
+`8d9aed1aed2a…` (`files`, `classes`, `panels`, `evidence`).
+`tools/tcov11/reconcile.py:reconcile,include,measured,withdrawn` keeps
+the 84 L12 registrations in the cross-panel identity checks, separate
+from 459 GA3 and 41 GA2 timed observations. The missing structural
+edge was *exact key → serialized predicates → live top1*, not a cost.
+All 32 X4e bound violations are accounted for. Never recycle a refused
+identity or promote the one remaining key to a population estimate.
+
+**Reproduction.** Run `tools/tcov11/disk.py tools/cover11/cpu.sh
+python3 -B -m tcov11.reconcile` without `--write`. See E89–90 for
+the archived forecast replay. `tcov11.results` at each public reveal
+and `tcov11.admit` at each complete gate reproduced the pinned bytes.
+Freeze delays 401 / 312 / 451 s (L11 / L13 / L14); all 11 `ptq` pins
+and all 37 session ledger entries checked. The 20 records under
+`graph/edits/codex-tcov11-*` retain the existing graph-v2 edit and
+cover11 guard schemas. Final local checks: 38 masked module tests,
+Ruff, shell syntax, `git diff --check`, and masked `orchestration/bin/ptgate
+smoke` (37 suites, 1,088 passed, 153 s).
+
 ## T0. Claim and command to steering and eval11 (before experiments)
 
 **Claim to test, not an admission.** S13's 210-file residual can be
