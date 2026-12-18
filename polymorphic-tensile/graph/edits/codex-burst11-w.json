@@ -45,8 +45,18 @@
         "contrast": null,
         "source": "graph/burst11/w-cache-audit.json",
         "sha256": "74567cadd9de5ba5f6016f1a65875ded8f4c0a6f603da4e04978b0cf368fda02"
+      },
+      "ea": {
+        "idle_refusal": "68906044",
+        "job": "68906189",
+        "metrics": ["GL2C_EA_RDREQ", "GL2C_EA_WRREQ"],
+        "dispatches": 6080,
+        "status": "refused: both raw events silent in all eight processes",
+        "contrast": null,
+        "source": "graph/burst11/w-ea2-audit.json",
+        "sha256": "451164da748f2551baf2a3106aa5346b8e314420f5db355da4b5df5bde79c788"
       }
     }
   },
-  "evidence": ["graph/burst11/w-gate.json", "graph/burst11/w-timed.json", "graph/burst11/d25-timed.json", "graph/burst11/w-counter-r48.json", "graph/burst11/w-counter-d21c.json", "notes/codex-burst11.md:B7,B11,B24-B26,B39,B41"]
+  "evidence": ["graph/burst11/w-gate.json", "graph/burst11/w-timed.json", "graph/burst11/d25-timed.json", "graph/burst11/w-counter-r48.json", "graph/burst11/w-counter-d21c.json", "graph/burst11/w-ea2.json", "notes/codex-burst11.md:B7,B11,B24-B26,B39,B41-B42,B45"]
 }

@@ -46,17 +46,18 @@ Done:
 - B42: EA 68906044 refused at idle check (1% each); no profiler or ptq start. Same-node pre-dispatch readmission sealed. B41 smoke 1,185 passed, 34 targeted tests and 48 D21c mock schedules passed.
 - B43: Phase-12 reuse index added. R107 verified the B42 guard. Both queue estimates after cutoffs, not final.
 - B44: All 20 registrations and 18 dispatched job receipt pairs verified at d47164134b0. Masked smoke 1,186 passed, 40 suites. Two admissions pending.
+- B45: EA payload 68906189 passed joins but both GL2C_EA raw events silent for 6,080 GEMMs. Refused, no traffic claim. B39 SQ 68906345 submitted.
 
 Next:
-- D21c first qualifying MI300X, 04:00 allocation cutoff and 05:00 receipts. EA 68906189 on B8 then B39 SQ and size if idle. Stop pending W2 by 05:30.
+- D21c first qualifying MI300X, 04:00 allocation cutoff and 05:00 receipts. B39 SQ and size on B8 only. Stop pending W2 by 05:30.
 
 Blockers:
 - MI300X D21c 68905992 needs a qualifying inventory. No MI325X CU inventory this phase. GF terminal.
 
-Last-updated: 2026-12-18T02:44:25-08:00
+Last-updated: 2026-12-18T02:51:45-08:00
 
 Summary:
 D21c unpinned 68905992 pending. No D21 timing yet.
 MI325X 68905261 failed without a batch receipt. No CU inventory.
 W transport B40 independently matched. Eval11 owns E98/E99. B44 audit passed.
-04:00 MI allocation stop, receipts due 05:00. EA 68906189 pending. B43 queue risk.
+04:00 MI allocation stop, receipts due 05:00. EA silent B45. SQ 68906345 submitted.

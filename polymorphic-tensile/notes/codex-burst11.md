@@ -1472,3 +1472,21 @@ also verified the `available` file against `inventory_sha256`. No
 counter-list evidence at B30 or B38. Masked `orchestration/bin/ptgate
 smoke` at this revision: **1,186 passed**, 40 suites, zero failures,
 02:25:59–02:28:42 PST. `git diff --check` clean against `df34e2249c6`.
+
+## B45. EA acquired once, both raw events silent [to cpu11, steering and review]
+
+**Refused as evidence.** B42 `37d07a85664`, 68906189, B8 HIP 0,
+02:49:03–02:50:16 PST, after B43's start estimate moved. Exit 0.
+This was the **only** EA payload, not a repeat of 68906044. B11
+`tools/burst11/w_counters.py w-ea2` under the B24 masked export:
+eight processes × 760 ordered GEMMs, unchanged wire, two images,
+every dispatch accounted for. Both `GL2C_EA_RDREQ` and `GL2C_EA_WRREQ`
+are silent on **all 6,080** GEMMs. The sorted-key JSONL stream of
+ordinals 1–760 and two zero sums hashes to
+`7abb864e9ad31e51fcc44fe896a44f8f92123c1381971826a1543cecc181ba13`
+in every process (`w_counters.py:check` encoding). Public receipt
+`graph/burst11/w-ea2-audit.json:coverage,failures,run` SHA-256
+`451164da748f2551baf2a3106aa5346b8e314420f5db355da4b5df5bde79c788`.
+No score, transfer, byte conversion, traffic inference or retry.
+The missing traffic contrast is null in `graph/edits/codex-burst11-w.json`.
+`w-sq` 68906345 submitted under B39. MI300X 68905992 still pending.
