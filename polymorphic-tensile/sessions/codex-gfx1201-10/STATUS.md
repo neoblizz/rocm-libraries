@@ -18,17 +18,19 @@ Done
 - S8: 192/264 fixed-label repeats sealed in 16 batches. WGM forecast 5549aed7a84 is on origin, still no timings. Both follow-up scorers and the packet-release builder are in place. 24 focused tests pass. Results tables and pre-timing WGM design in notes.
 - S8 confirmation completed 17:33:25 PST (264/264, 22 logged chunks, no holder exceptions). All 264 raw and 66 snapshot hashes match. First clear 26, first-only S9.3 22, released 22, full 23 (one more loss), both clear same sign 14. Zero gains out of 55. Ledger, edit and replay match. WGM untimed 48/264 admitted; no timing. Native forecasts and tests replay. Verified three-commit handoff on integrated base.
 - S8 at 29175e025ed: repeat scores and handoff pushed. WGM gates finished 17:39:47 PST. All 264 natural and edited packets verified, only byte 8 differs. All 1,056 fill pairs and 51 snapshots matched. 17 clean chunks, no WGM timings. Sealed the 264 primary + 89 replica packet jobs, forecasts and primary rule. Both draws, closure and 14 TDM checks reproduced.
+- WGM release f4bd05ae473 pushed by 17:40:14 PST before timing. Preflight 0/353. Starting ordered batches under gpu-lock.
+- WGM first timed launch 17:40:31 PST; 96/264 primaries sealed and replayed under S8. Confirmation cross-check matches all 1,428 comparisons. Local-only pt/handoff-origami-serial-l2 contains three verified product patches at 7bf266b35c7.
 
 Next
-- After this push, audit and time all 353 jobs under gpu-lock, score by 19:45. Complete notes, handoff, smoke and history checks by 21:30.
+- Finish WGM primaries then 89 replicas; verify and score by 19:45. Complete notes, handoff, smoke and history checks by 21:30.
 
 Blockers
 - None identified.
 
-Last-updated: 2026-12-17T17:40:08-08:00
+Last-updated: 2026-12-17T17:48:55-08:00
 
 Summary:
 Released 9c353c5bb32; 264 primaries + 92 replicas passed (S1/S2/R4/R10).
 No primary win: .014692 vs .015069 zero, 95% gap includes 0. No S9.4 edit.
 15/21 proposed recoveries inside between-run floor; not two-axis qualification.
-S8 repeat 22→23, 14 clear twice. WGM 264 gated, 353 sealed, no timing.
+S8 repeat 22→23, 14 clear twice. WGM f4bd05ae473: 96 primaries sealed.

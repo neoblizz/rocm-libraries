@@ -171,6 +171,9 @@ one faster (`r246` strip), three slower, five stricter passes (all column). No S
 empty start and end checks. 264 successful exits with the same allowlisted warning; 1,696
 protected-axis checks, 28,256 event slots. Median clone SD .102248 log. All private transcript
 hashes and 66 snapshot hashes match `G/confirm/receipts.jsonl` and `G/confirm/chunks.jsonl`.
+Independently inverting arm positions in the mirrors reproduced all 1,428 first/repeat classification
+comparisons and all 15 diagnostic between terms; maximum absolute numerical discrepancy in the paired
+labels and floors was below 1.3×10⁻¹⁵ (`G/confirm/comparisons.jsonl`, `G/confirm/scores.json`).
 
 **D. New held-out test.** For every fresh body, rewire *only* `WorkGroupMapping` from 8 to 1 on
 the natural launch. This tests the **same** composition and constants on traversal, **not** a recovery
@@ -208,6 +211,13 @@ guaranteed by the draw.** Keep this panel irrespective of signal size. The on pa
 on clone rotate through six mirrored blocks of six slots, three cycles, 108 slots per job. Use the
 median of the 18 paired log changes, not three cycle summaries. Same four checked warmups and one checked
 timing per slot. `G/wgm/probe.json`, `tools/gfx1201_9/receipt.py:schedule`, `T/traversal_score.py:measure`.
+
+**V. Packet release.** All 264 untimed pilots passed, 17:33:31–17:39:46 PST. Independently checked
+the raw v3 words, packet digests, 1,056 fill comparisons, lack of event slots and 51 snapshot hashes
+against `G/wgm/gates/{receipts,chunks}.jsonl` and `G/wgm/jobs.jsonl`. No holder exceptions. Pushed
+`f4bd05ae473bea4f05e617dd271876049458f397` by 17:40:14 PST, `G/wgm/release.json` SHA-256
+`87840b3d5e15ea03d4bf8b7f190abbcd0b9c061d027ca6ec7a9993a3afed5503`. Audited zero timed receipts
+after push. First timed process started at 17:40:31 (`G/wgm/timed/receipts.jsonl:1`).
 
 ## Before timing — gfx1201
 
@@ -424,6 +434,7 @@ unshare -rm bash -ec 'mount --bind /dev/null /dev/dxg
 `tools/gfx1201_9/build.sh DATA_DIR tools/gfx1201_10/checked.patch` and `T/wgm_build.sh`.
 With `PYTHONPATH=tools:tools/demand`, `python3 -B -m gfx1201_10.<module>` invoked the original
 `worker pilot`, `gates`, `release --write`, `worker run` (12-job target batches), and after the first
-result `confirm run --batch 12`, `traversal_gate run --batch 16`. Use the recorded chunk boundaries,
+result `confirm run --batch 12`, `traversal_gate run --batch 16`, `traversal_run seal` and, after push,
+`traversal_run run --batch 12`. Use the recorded chunk boundaries,
 not a presumed fixed size. The workers themselves take `orchestration/gpu-lock.sh`. The two releases
 require distinct prior pushes of the forecasts. Never regenerate over a sealed data directory.

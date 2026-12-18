@@ -13,8 +13,11 @@ The three consecutive **product-only** commits on `pt/codex-gfx1201-10` are `439
 git format-patch -o /tmp/origami-serial-l2 b148bf1764b..c0bd93fe403
 ```
 
-All three applied in order to `117f0c31d76` in a clean temporary index and reproduced the
-two product subtrees exactly. Use that integrated base, **not** the older mechanisms-only
+Local-only `pt/handoff-origami-serial-l2` contains the same three patches as `87340b5dec4`,
+`35420c285a6` and `7bf266b35c7`. Applied in order to `117f0c31d76` in a clean temporary
+index, each reproduced the two product subtrees exactly, with no other changes. Verify with
+`git diff --exit-code c0bd93fe403 7bf266b35c7 -- shared/origami bindings/python/rocm-origami`.
+Use that integrated base, **not** the older mechanisms-only
 handoff at `8ab4e9170f8`: it lacks the demand extension and patch 1 does not apply unchanged.
 No upstream or separate handoff push.
 
