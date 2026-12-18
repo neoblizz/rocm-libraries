@@ -2719,3 +2719,67 @@ events and 27 matching freeze digests. Masked smoke: 41 suites,
 `--files` and `--signs` runs passed after the transcript reader change.
 Committed-only R159 replay also passes. `cbc39abf81b` retains the
 integrated set and adds 20 matching seals and 57 events (1,813 total).
+
+## R163 — kernel-disjoint is not file-disjoint
+
+Extended `python3 -B tools/review11_score.py 4217e6083f9 --files`.
+`graph/eval11/*-plan.json:rows` against the 12 timed MI300X label sets:
+13,270 distinct IDs, UIDs, symbols, bodies **and** problems; no matches
+against the retired L12 set on any of those fields. Of 137 files, 20
+also appear among 26 in `graph/eval10/{l,l2}-coverage.json:rows`.
+Union 143/859 (127 GridBased, 16 Equality; R3). The busiest 20 supply
+8,390/13,270 bodies. No library-weighted performance claim follows.
+
+By first appearance among these panels, A's primaries and all 1,000
+L4 GA3 cases use previously represented files (47 for L4, after L3).
+All remaining MI300X primary cells are in new files on this definition.
+This describes file exposure, not calibration history; it does not
+weaken the disjointness requirement or change any score. R131's
+single-file deletion check remains descriptive.
+
+## R164 — burst11 DONE verified at cd417f5bca9
+
+R160 and R162 stand; `982f77d61bf` ancestor, only notes and status
+after `cbc39abf81b`. Replayed `2d5364bb66e:notes/codex-burst11.md:B51`
+from a masked archive with `PYTHONPATH=tools python3 -B -m pytest -q
+-p no:cacheprovider tools/burst11 orchestration/tests/test_slurm.py`:
+34 passed, Ruff clean. My first reduced archive omitted
+`graph/origami/constants.json` (one fixture failure); restored the
+committed input, no test change. History scan clean through DONE.
+W transport and the silent instruments are separate checks (R95,
+R129); no MI300X performance replication was obtained.
+
+## R165 — qualification needed for “never worse” in S50/S51
+
+`1673eab0c4a:notes/claude-steer-11.md:S50,S51` row 3 needs a regime.
+From `4217e6083f9:graph/eval11/a-{release.json,labels.jsonl,score.json}`,
+the missing **A GA2** row has seven additions, all resolved. Median
+absolute log error: F0 .02037, Fp .08319, **F2+GA3 .11662**, zero
+.13420. F2+GA3 rank .929 [.412,1]. This is a descriptive counterexample
+to an unrestricted point-error claim, not a new primary. The actual
+PA contrast remains +.00103. On L7/L8/L9/L13 the point gaps against
+F0 are negative, but intervals crossing zero do not imply noninferiority.
+
+Likewise, do not adopt a pooled GA2 clock rule from L4:
+`graph/eval11/l4-{release.json,labels.jsonl}`, `ga=2,natural=1`, all
+500 firsts, median |log1p(price/100) − log1p(observed/100)|:
+Fp8 .27095, F0 .25109, F2+GA3 .20299. Label the GA2 Fp8 row a
+comparison, not adoption. Keep L11's Fp8 distinct from Fp, and count
+L15's abstentions explicitly (R82). Direct rounding in S50 from
+`{l6,l9}-score.json:summaries.GA3.methods.Fp.median_abs_log_error`:
+.190493 → .190 and .279457 → .279. Sign denominator 12,734 is A–L14;
+adding L15's 253 resolved slowdowns gives 12,987, still 472 gains.
+
+## R166 — time and machine scope of S50/S51
+
+`python3 -B tools/review11_pool.py 4217e6083f9 2026-12-18T03:55:00-08:00`
+and the same at 04:08:00: sampled inactivity since 19:57 / 22:36 is
+43.53% / 29.41%, then 44.76% / 31.75%. Since 02:00 zero-use with
+an owner is 24.76%, then 22.34%, not the earlier R143 figure. Counter
+series means span 3.27–5.67% including T34 (R158), not 3.6–5.7%.
+`7d55f44caec:notes/claude-steer-11.md:S47` resolves R159.
+
+Say **the final D21c request** never allocated, not that no MI300X
+allocation occurred (B30 was refused after allocation). In P6 distinguish
+the live wave counts from the silent requested contrasts (R129).
+Relayed all corrections; none changes a registered primary verdict.

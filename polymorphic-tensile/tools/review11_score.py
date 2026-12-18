@@ -442,7 +442,13 @@ def check_labels(panel, revision, prefix, frame, labels, resolved, first, repeat
 
 def file_sensitivity(revision):
     """Delete one logic file at a time, not one body; no new pass criterion."""
-    for panel in 'a l3 l4 l5 l6 l7 l8 l9 l11 l13 l14 l15'.split():
+    baseline = {row.get('logic_file') or row['filename'] for panel in ('l', 'l2')
+                for row in json.loads(blob(revision, f'graph/eval10/{panel}-coverage.json'))['rows'].values()}
+    exposure = Counter()
+    retired = json.loads(blob(revision, 'graph/eval11/l12-plan.json'))['rows']
+    excluded = {key: {row[key] for row in retired} for key in ('id', 'uid', 'symbol', 'body', 'problem')}
+    seen = {key: set() for key in excluded}
+    for panel in 'a l3 l4 l5 l6 l7 l8 l11 l9 l13 l14 l15'.split():
         prefix = 'graph/eval11/' + panel + '-'
         labels = blob(revision, prefix + 'labels.jsonl')
         release = blob(revision, prefix + 'release.json')
@@ -450,6 +456,14 @@ def file_sensitivity(revision):
         require(sha(labels) == seal['labels_sha256'] and sha(release) == seal['receipt_sha256'], panel)
         frozen = json.loads(release)
         rows = list(map(json.loads, labels.splitlines()))
+        plan = json.loads(blob(revision, prefix + 'plan.json'))['rows']
+        require(len(rows) == len(plan) and {row['case']: row['logic_file'] for row in rows} ==
+                {row['id']: row['logic_file'] for row in plan}, 'plan/label coverage: ' + panel)
+        for key, prior in seen.items():
+            values = {row[key] for row in plan}
+            require(len(values) == len(plan) and values.isdisjoint(prior) and values.isdisjoint(excluded[key]),
+                    (panel, key, 'duplicate or retired identity'))
+            prior.update(values)
         primary = json.loads(blob(revision, prefix + 'score.json'))['primary']
         require(primary.keys() == {key for key in frozen['primary'] if key.startswith('GA')}, 'primary set')
         for cell, result in primary.items():
@@ -467,9 +481,15 @@ def file_sensitivity(revision):
             names, counts = np.unique(files, return_counts=True)
             individual = [gap(files == name) for name in names]
             omitted = [gap(files != name) for name in names] if len(names) > 1 else []
+            novel = set(names) - baseline - exposure.keys()
             print(panel, cell, len(files), 'largest', max(counts), 'negative within file',
-                  sum(value < 0 for value in individual), '/', len(names), 'pooled', result['difference'],
+                  sum(value < 0 for value in individual), '/', len(names), 'new files', len(novel),
+                  'new-file bodies', sum(name in novel for name in files), 'pooled', result['difference'],
                   'delete one range', (min(omitted), max(omitted)) if omitted else None)
+        exposure.update(row['logic_file'] for row in rows)
+    print('bodies', sum(exposure.values()), 'files', len(exposure), 'baseline', len(baseline),
+          'overlap', len(baseline & exposure.keys()), 'cumulative', len(baseline | exposure.keys()),
+          'top 20 bodies', sum(count for _, count in exposure.most_common(20)))
 
 
 def signs(revision):
