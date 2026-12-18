@@ -135,9 +135,9 @@ session index; `inventory.schedule(kernel, blocked)` and
 `inventory.candidate(shape, kernel, blocked)` return the L first reason
 and `(reason, row)` respectively. Add `logic_file`, `macro_class`,
 `stratum` and evaluator ID as in `tools/eval10/library.py:screen`.
-The latter sets `cell.dtypeB`, `row.scale_ab` and `row.scale_cd` from the
+`inventory.candidate` sets `cell.dtypeB`, `row.scale_ab` and `row.scale_cd` from the
 kernel. Keep `cell.dtype` and `cell.dtypeB` separate (`fp8`, `bf8`), not
-the source's combined enum. `cover11.wire` will expose `pack_input(frame)`,
+the source's combined enum. `cover11.wire` exposes `pack_input(frame)`,
 `bind(frame, text)` and `command(row, ends, pairs)` with L2's packet TSV,
 arm dictionary and token count. One transport token carries both inputs.
 
@@ -197,3 +197,28 @@ capped at 8,192. AB multiplies by two, CD by another ¼ when active.
 The reference uses one final conversion. The other three patterns check
 equal rows, equal columns, nontrivial finite output and repeatability
 after different poisons **within each arm**, not bitwise S == T.
+
+## C5. Exposed receipts and X1b contract
+
+**Measured correctness only.** The X1a gate pinned to `759105375c4`
+passed 144/144 checks: 18 bodies (10 GA2, 8 GA3), 12 logic files, six
+process batches split evenly between pool devices 6 and 7, no timing slots.
+`graph/cover11/x1a-gate.json:{batches,rows,device}` SHA-256
+`92d2ce196d9a321cac502de4654dbd158d979ea048ef4bf3778e17924cd0d5fa`;
+ledger `cover11-x1a-gate`. `tools/cover11/cpu.sh orchestration/bin/ptgate smoke`:
+34 suites, 906 passed. Device hidden. No change to price or kernel.
+
+**Claim / command / done.** Apply C4 unchanged to X1b. Pin by the commit
+introducing `graph/cover11/x1b-jobs.json` (`7a1ca79645be…`); in its five
+commands substitute `x1b`, `--only TypeFBR TypeBBB TypeBBF TypeBBH` and
+`proof2`. 56 packets agree on both hosts. Expect 168 checks on 21 bodies
+(14 GA2, 7 GA3) by 23:00 PST; publish any refusals, never replace them.
+
+**Interface for eval11.** `tools/cover11/wire.py:receipt(frame,text,log)`
+takes the raw packet stream as text and a Path for `log`, the six build
+digests in `~/pt-data/codex-cover11/pool-abi1.log` on the workstation.
+The pool probe/build root is `~/pt-data/codex-cover11/abi1`, with
+`inputs/<release>/` as in L2. Reuse read-only, not the proof run folders.
+Agreed E1 wire: `graph/cover11/held-l3.json`, raw plan and packet hashes,
+`methods` in vector order, `rows[ID].{uid,body,delta_pct.gsu_strict.edit}`
+as percent, not ratio. Price the registered packet, not an inferred split.
