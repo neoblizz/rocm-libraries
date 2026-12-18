@@ -106,3 +106,27 @@ gave +68.6331% and +9.9830% in Formocast. Solution 1
 +10.8513%. Stock projected all four to zero. Two separate CLI processes
 produced identical bytes. No legality, runtime or measured sign claim:
 this checks the B adapter, not A's live oracle or C's verifier.
+
+## Boundary checks
+
+- A negative descriptor test with MIWaveGroup [2147483647, 2] exposed an
+  unbounded walk through the epilogue loops (`O/src/origami/gemm.cpp:2577`).
+  I stopped that probe. In 03e20fb8396, O/edit_delta/edit_delta.cpp:validate
+  rejects nonsensical wave geometry, vectors, and loop fields before calling
+  either model. The grid bound also limits the split-by-axis scratch arrays
+  (O/src/simulator/tensilelite/formocast.cpp:443). Formocast uses its
+  own NumCUs, not a caller's partial budget (formocast_simulator.cpp:623).
+  The same bad wave group now returns unsupported; an 18-input malformed
+  launch check finished under UBSan without a diagnostic. These checks
+  exercise input safety, not optimization effects.
+- CPU Release shared 259/259; Debug static (OLC off) 233/233; identical
+  adapter JSON on the two-row replay. Staged install included the C++ header.
+  Separately, the CLI fixture suite passed with undefined-behavior checks.
+- Cross-track CPU plumbing: an archive of C at 3da94347cfc,
+  projects/hipblaslt/utilities/optgraph/__main__.py:score_edits and
+  ranking.py:rank, accepted B's stdin/stdout using --repo-root and --backend
+  all. Two mock dry runs on the hand-constructed four-edit plan were byte
+  identical (exit 0, four candidates, three queued). This is not the full
+  A → B → C integration run. At that pin C prefers the first OK stock
+  prediction. On gfx942 that is a projection to zero. For the actual
+  simulated GSU/WGM delta, request --backend formocast explicitly.
