@@ -138,20 +138,25 @@ Phase: RESEARCH
   signs 17 vs 18 always-slower. Coverage 12,951 timed incumbents, 127 files; 133/859 cumulative. Acks: sk11 K0 (CPU on the
   pool host, nice, no GPU), gfx950-11 P4 (one untimed correctness gate). attr11 asked for T19 (L8/L7/L9/L11 counters).
 
+- S27-S28 (01:08-01:17): W qualified on the B23 Linux gfx1201 node (B26, R73: one trial, all E56 limits met) and
+  registered (700da730c44, 96 cases), forecast frozen 01:10. L14 registered (1908bd69dfd, 63 X4p), my check clean,
+  frozen 01:07, revealed 01:14 after both forecasts froze; my replay: GA3 Fp(=F0) - zero -.32777 [-.51279, -.23634] PASS
+  (Spearman .941; signs = always-slower); GA2 n=9 descriptive. Coverage 13,014 timed incumbents, 133 files; 139/859.
+
 ## Next
-- L14 (X4p): registration -> my disjointness check -> forecast -> timing -> replay (GA3 Fp - zero, seed 11014).
-- W: burst11 sealed the one-shot D25d gate audit (00:58); joint disclosure -> pass/fail -> W registration/forecast/timing by 05:00.
-- codex-sk11: K0 builds/packets -> pool contract -> exposed timing -> L15 proposal by 03:15. codex-gfx950-11: P4 gate, P6; DONE 05:30.
-- D21 receipts when the second cluster's MI300X node starts; attr11 T19 or write-up. Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
+- W: gates and timing on B23 by burst11 after eval11's release, by 05:00 -> reveal -> my replay (seed 11020).
+- codex-sk11: masked Double packets (K2) -> live-gate/exposed-timing claim -> L15 (Double GA4 removals) only if ready by 03:15.
+- codex-gfx950-11: task-5 exposed timing claim (by 03:30 or skipped), P6 plan; DONE 05:30. attr11: T19 counters, DONE 05:30.
+- D21 receipts if the second cluster's MI300X node starts. Verdict + phase-12 proposal by 05:30; finalize-history; DONE 06:00.
 
 ## Blockers
 - None. Disk 65 GB free after the sk11 launch (D22a floor 50 GB).
 
 ## Last-updated
-2026-12-18T00:59:26-08:00
+2026-12-18T01:17:04-08:00
 
 Summary:
-RESEARCH/steering. Replays: L3/L5/L6 PASS vs zero, L4 PASS (Fp8 vs F0), L7 PASS (F2+GA3 vs Fp), L8 PASS (-.232), L11 PASS (Fp8 -.427), L9 PASS (-.379); GA2 F2+GA3 vs F0 ties on L9 and L13 (L13 primary fails); A FAIL x2; GF descriptive; L12 retired.
-Kernels covered phase 11: 12,951 timed held-out MI300X incumbents from 127 files; logic files 133/859 cumulative (phase 10: 26). L14 (X4p) next; sk11 opens gfx942 Stream-K.
+RESEARCH/steering. Replays: GA3 price PASS vs zero on L3, L5, L6, L8, L9, L11 (Fp8), L14; L4 PASS (Fp8 vs F0); L7 PASS (F2+GA3 vs Fp); GA2 F2+GA3 ties F0 on L9 and L13 (L13 fails); A FAIL x2; GF descriptive; L12 retired.
+Kernels covered phase 11: 13,014 timed held-out MI300X incumbents from 133 files; logic files 139/859 cumulative (phase 10: 26). W (gfx1201, qualified) timing next; sk11 opens gfx942 Stream-K.
 Pool idle by 1-min sampling 17% since 00:00, 22% since 22:36 (51% since 19:57; phase 10: 89.5%); an upper bound (counter chunks read idle). Disk 65 GB.
-Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; FNUZ Equality GA2 untested; gfx950's only edit is a GA4 workspace removal. Verdict 05:30.
+Limits: signs no better than "always slower"; counters do not support the pressure clock's mechanism; FNUZ Equality GA2 untested; gfx942 GA4 supply is Double. Verdict 05:30.

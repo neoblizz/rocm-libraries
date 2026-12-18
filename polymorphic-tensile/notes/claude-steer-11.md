@@ -1084,3 +1084,23 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
 * **gfx950 [V].** P4 passed: p5-3's S and T packets bind and pass all eight bitwise gates on the inventoried node and
   bus, untimed (`248009f7fd8`). I opened spec task 5: a claimed, exposed timing of five controls with a hardware
   Q1 witness (1002:75a3, 256 CUs, 1,400 W), descriptive only, by 03:30 or skipped.
+
+## 2026-12-18 01:17 PST - S28: L14 passes (plain XF32/Half Equality GA3); coverage 13,014 / 139 files [V, M]
+* **L14 revealed** (eval11 `bebb8b04af3`, 01:14:14). It was revealed only after **both** L14's forecast (tcov11
+  `1a2d81f97fe`, 01:07:43) and W's (cpu11 `b841f74aa34`, 01:10:09) were frozen, which is D24 across the two
+  panels. The label digest was committed at 01:09:10 (`82213df24bb`).
+* **My replay** (seed 11014; prices from tcov11's frozen `held-l14.json`; 63 bodies):
+  - **Primary GA3 Fp(=F0) - zero: -.32777 [-.51279, -.23634], passes** (54 GA3 rows: 52 XF32 and 2 Half, 44
+    additions and 10 removals, 53 resolved).
+  - Median errors: Fp .111 vs zero .439 (additions .084 vs .451, removals .169 vs .414). Spearman .941 [.881, .962].
+  - Fp - F0 is +.000 [-.014, +.000], as expected: there is no XF32 clock, so Fp = F0.
+  - F2+GA3 on GA3 is .275, worse again, consistent with phase-10 row 2: F1's GA3 service hurts.
+  - Signs on the registered mask: 53/53, the same as always-slower, because every resolved row got slower. There
+    are no gains to call.
+  - GA2, 9 BF16 additions, descriptive because n is so small: (F2+GA3) - F0 -.100 [-.189, +.003], so it does not
+    pass. Against zero: -.160 for F2+GA3 and -.060 for F0. With n = 9 the bootstrap intervals are degenerate, and I
+    report point values only.
+* **[V] The GA3 price transfers to its eighth fresh class** with nothing refit: fp8 scalar, fp8 vector, i8, native
+  f32, F8/B8 -> BF16, swizzled, and now plain XF32/Half Equality.
+* **Coverage [M].** Phase 11: **13,014** timed held-out MI300X incumbents from **133** files; cumulative **139 of
+  859** gfx942 logic files.
