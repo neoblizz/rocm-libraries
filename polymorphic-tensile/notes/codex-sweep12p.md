@@ -1049,3 +1049,8 @@ use B6a's sealed overlay on P1 and charge EPILOGUE on both endpoints,
 P0 seed 12117; three-body interval cannot establish population coverage.
 Masked preview passed, 65 masked sweep12p/eval12 tests passed. No timing
 or credit yet. P17 timed must wait for E1b under D31/D32.
+
+## P17 register · 10:14:01 PST
+
+D18 plan 810d65ba6f61, seed 12117, 3 in 3 files. Screen 280d24575690: 3 components, no collisions.
+Next: D32 E1b running; reclose three E keys then B7 D/E gate without HOLD.
