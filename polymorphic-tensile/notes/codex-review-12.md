@@ -333,3 +333,25 @@ from `tools/perfwave9/worker.py:partition` on `ramp-jobs.json:jobs` and
 the recorded GPU list, flattening GPU then release then cases exactly
 as `tools/add11/reader.py:audit`. This matches both reported endpoints.
 Publish the order digest or recipe; no verdict change. R19–20 sent.
+
+## R21 — L3 gate and two independent forecasts
+
+`tools/review11_packets.py c2e16dd9e70 L3 l3-blind3` matched the raw
+transcripts to `graph/eval11/l3-gate.json` (11e8832f1e69): 145 batches,
+1,000 bodies each on GPUs 4 and 5, 16,000 within-arm checks, no slots.
+`notes/codex-eval11.md:E17` reports two earlier preflight refusals;
+no replacements in the receipt. Replayed both frozen files:
+
+```sh
+python3 -B tools/review11_prices.py 45794b4c5bc L3 9bc3180e86c graph/add11/l3-prices.json
+python3 -B tools/review11_prices.py 45794b4c5bc L3 7ba41fb4d25 graph/cover11/held-l3.json
+```
+
+Seen on origin by 21:09:24 and 21:10:16 PST respectively. All 1,000 PA
+cases match R18 using the same rate and launch charge. All 2,000 cover
+vectors reproduce; Fp=F0 on all 4,000 endpoints, Fp-reuse separate.
+`tools/cover11/{price,array}.py` unchanged since cd92978877d;
+`tools/add11/{price.py,forecast.py,components.cpp}` unchanged since
+9130e06b68b. A's e2d23fb2451 receipt also matches all 310 vectors.
+S9 acknowledged, R21 sent. Local device available again under lock;
+this review remains offline with the device hidden on HIP-linked runs.
