@@ -1478,3 +1478,30 @@ line 591 is 7550/C0 XT; C2 and C3 on 592–593 are **not** XT.
 generic names, wrong cap, memory, bus, B8, clock, gate-only and two
 synthetic passes on all four W1b headers. The original reader still
 refuses an unadapted generic name. No B8 timing or real trial read.
+
+### W4g. Admission and all four raw gates verified [no timed receipt]
+
+**D25d** as verified in `9c32862ba3e:notes/claude-steer-11.md:S25`.
+Six earlier product refusals, one startup failure, one cancellation
+*while pending* (`608ce6f1c4f:orchestration/ledger/ledger.jsonl:
+burst11_cancelled`, 68905463). B22 `fb0480b4019` reset only to B8
+excluded. The first amended allocation 68905707 was previously index
+6, a pre-payload product refusal. B23 `dd1d1714494:graph/burst11/
+d25-gate.json:binding`: node `ff8907d5507e…`, HIP 0 bus `fd3683f8fd9f…`,
+SMI 1, G2950200, 304 W, 64 CU, gfx1201, 7.1.0. Both cards have
+1002:7550 revision C0 and 17,095,983,104 VRAM bytes, equal to the
+specified HSA pool size. These are runner witnesses; no device access
+here. `C/exposure.py:ledger` checked the public start/exit pairs for
+admission and gate 68905712 at B24, pair digests `961bd871207f…` and
+`db5eca9e9c43…`. Binding SHA-256 `253dd3d8f1c0…` (`encode(binding)`).
+
+**Byte check.** `tools/gfx1201_10/cpu.sh -m cpu11.qualification 5976919a17a`
+checks the complete D25c→d chain. `C/qualification.py:amendment,device,
+gate_transcripts,replay_gate` reproduces the four stdout and four empty
+stderr hashes of `5976919a17a:graph/burst11/d25-timed.json:files`, using
+only W1b's public gate tails and the expected **reported** DEVICE line
+(32, 70125424, 70125424, 2400000, generic). Through W4f `9fdcce6faa7`,
+the raw gate transcript map hashes to `76bce20dcd21…` and the separate
+reader map to `79ce45e6925e…`. Both match `:gate_replay.score` exactly.
+The sole trial command seal is `f3299b8c97cf…`. Neither a valid raw gate
+nor an admission establishes E56 numerical clearance. B8 remains unread.

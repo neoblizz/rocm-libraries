@@ -7,7 +7,9 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cpu11 import qualification
+from cpu11 import pilot_score, qualification, w2_replay, witness
+from cpu11.test_witness import binding
+from graph_origami.evidence import parse, sha, verified
 
 
 class QualificationTest(unittest.TestCase):
@@ -64,6 +66,27 @@ class QualificationTest(unittest.TestCase):
             paths = '\n'.join('polymorphic-tensile/graph/burst11/d25-' + name + '.json' for name in names)
             with patch.object(qualification, 'git', return_value=paths), self.assertRaisesRegex(ValueError, 'plans'):
                 list(qualification.sequence('tip'))
+
+    def test_generic_gate_needs_raw_file_hash_not_canonical(self):
+        venue = binding()
+        selector = dict(self.selector, selector='D25d', witness=witness.D25D, hip_sha256=witness.HIP,
+                        exclude_sha256=witness.B8_NODE)
+        expected = qualification.device(selector, venue)
+        original, canonical = witness.headers(venue)
+        files = {}
+        for row in parse(verified(pilot_score.FILES['gate'], w2_replay.LOCAL_GATE))['records']:
+            prefix = 'jobs/d25-gate/gate/' + row['id']
+            tail = row['header'].split('\n', 1)[1].encode() + b'END\n'
+            files[prefix + '.stdout'] = sha(original + tail)
+            files[prefix + '.stderr'] = sha(b'')
+        raw, views = qualification.gate_transcripts(files, expected, venue)
+        self.assertEqual(list(raw), ['s000', 's001', 's002', 's003'])
+        self.assertNotEqual(raw, views)
+        files[prefix + '.stdout'] = sha(canonical + tail)
+        with self.assertRaisesRegex(ValueError, 'trial gate'):
+            qualification.gate_transcripts(files, expected, venue)
+        with self.assertRaisesRegex(ValueError, 'unapproved alias'):
+            qualification.device(dict(selector, selector='D25c'), venue)
 
     def test_refuse_unzoned_timestamp(self):
         local = qualification.stamp('2026-12-18T03:30:00-08:00')

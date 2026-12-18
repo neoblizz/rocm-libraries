@@ -7,7 +7,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from cpu11 import contrast, exposure, resolution, w2, wire
+from cpu11 import contrast, exposure, resolution, w2, wire, witness
+from cpu11.test_witness import binding
 from graph_origami.evidence import encode, sha
 
 
@@ -70,6 +71,28 @@ class ExposureTest(unittest.TestCase):
                        dict(processes=trial['gate']['processes']), dict(prior=dict(commit='wrong'))):
             with self.assertRaises(ValueError):
                 exposure.audit(dict(trial, run=dict(trial['run'], **change)), commands)
+
+    def test_raw_and_reader_domains_and_ledger(self, _git):
+        trial, commands = packet()
+        venue = binding()
+        venue['devices']['0'].update(smi='1', sku='card')
+        commands.update(d25d={}, binding=venue, gate_proof=trial['gate'])
+        reported, reader = witness.headers(venue)
+        raw = trial['score']['transcripts']
+        views = {phase: {key: sha(value.encode()) for key, value in items.items()} for phase, items in raw.items()}
+        trial['score']['d25d'] = dict(reported_header=reported.decode(), reader_header=reader.decode(),
+                                     binding_sha256=sha(encode(venue)), reader_transcripts=views)
+        trial['score_sha256'] = sha(encode(trial['score']))
+        commands['reader_gate'] = views['gate']
+        with patch.object(exposure, 'ledger', side_effect=[trial['gate'], trial['run']]):
+            self.assertIn('decision', exposure.recorded('pin', trial, commands)[0])
+        with patch.object(exposure, 'ledger', side_effect=[trial['gate'], dict(trial['run'], job='wrong')]):
+            with self.assertRaisesRegex(ValueError, 'public job'):
+                exposure.recorded('pin', trial, commands)
+        views['first']['s000'] = raw['first']['s000']
+        trial['score_sha256'] = sha(encode(trial['score']))
+        with self.assertRaisesRegex(ValueError, 'reader hashes'):
+            exposure.audit(trial, commands)
 
     def test_review_not_just_a_digest(self, _git):
         trial, commands = packet()

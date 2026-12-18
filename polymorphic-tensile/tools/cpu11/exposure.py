@@ -2,7 +2,7 @@
 
 import math
 
-from cpu11 import contrast, forecast, qualification, resolution, supply, w2, w2_replay, wire
+from cpu11 import contrast, forecast, qualification, resolution, supply, w2, w2_replay, wire, witness
 from cpu11.qualification import digest, stamp
 from graph_origami.evidence import encode, git, parse, require, sha, verified
 
@@ -101,6 +101,19 @@ def audit(receipt, commands):
     require(streams.keys() == {'gate', *wire.EVENTS} and streams['gate'] == commands['gate'] and all(
             hashes.keys() == set(resolution.IDS) and all(map(digest, hashes.values())) for hashes in streams.values()),
             'wrong gate, case or transcript')
+    if 'd25d' in commands:
+        require(gate == commands['gate_proof'], 'changed pre-trial gate evidence')
+        original, canonical = witness.headers(commands['binding'])
+        record = score['d25d']
+        views = record['reader_transcripts']
+        require(record['reported_header'] == original.decode() and record['reader_header'] == canonical.decode()
+                and record['binding_sha256'] == sha(encode(commands['binding'])) and views.keys() == streams.keys(),
+                'wrong D25d product or binding')
+        for phase, hashes in streams.items():
+            require(views[phase].keys() == hashes.keys() and all(
+                digest(view) and (view == hashes[key]) == (original == canonical) for key, view in views[phase].items()),
+                'missing or mislabeled reader hashes')
+        require(views['gate'] == commands['reader_gate'], 'different canonical gate')
     result = panel(score)
     if prospective:
         require(end <= stamp(commands['d25']['rule']['deadline']), 'late trial')
@@ -110,3 +123,16 @@ def audit(receipt, commands):
     else:
         require('decision' not in receipt, 'pre-D25 job cannot qualify W')
     return result
+
+
+def recorded(pin, receipt, commands):
+    """Cross-check the runner's two job envelopes against the public ptq pairs at disclosure."""
+    result = audit(receipt, commands)
+    jobs = {}
+    for name, kind in [('gate', 'gate'), ('run', 'timed')]:
+        proof = receipt[name]
+        record = ledger(pin, proof['tag'], proof['prior'], commands['binding'], kind)
+        require(all(record[key] == proof[key] for key in ('job', 'start', 'end', 'cards', 'prior')),
+                'different public job receipt')
+        jobs[name] = record
+    return result, jobs

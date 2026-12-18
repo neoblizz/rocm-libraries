@@ -5,12 +5,17 @@ from datetime import datetime
 from pathlib import Path
 import re
 
-from cpu11 import contrast, pilot_score, resolution, supply, w2, w2_replay, wire
-from graph_origami.evidence import git, parse, require, sha, verified
+from cpu11 import contrast, pilot_score, resolution, supply, w2, w2_replay, wire, witness
+from graph_origami.evidence import encode, git, parse, require, sha, verified
 
 
 D25C = '12082cce7e82d2233cc9142f65bdea89c1c80cea'
 B12 = '275fb104f7e609e2f0c8f87cd50c7e01696bc214'
+B22 = 'fb0480b4019ed860b8b5829f45e98b19d1dd1906'
+B23 = 'dd1d1714494fe4cbaa6a942337e0ca318fa24306'
+B24 = '5976919a17a2a6e92562ed93c14672a335ecb75c'
+S25 = '9c32862ba3e968fb49aa993a8f139a2c7b9ee359'
+ADAPTER = '9fdcce6faa7ed760ea7f46978c5cc88d405d2f14'
 CRITERION = '2bbb9c1f54fc661171f17705f00e691b175e0d0f'
 RULE = 'graph/eval11/w-qualification.json'
 E56_SHA = 'dba8f586768233296cc76190af94a9c7ac571d698f8bcf4ac58d614d444540db'
@@ -70,6 +75,24 @@ def continuation(selector, binding, previous_tag, ledger):
             'unrecorded guard refusal')
 
 
+def amendment(selector, plan, previous_tag, pin):
+    require(pin == B22 and previous_tag == 'd25-admit8', 'not the unique D25d amendment')
+    git('merge-base', '--is-ancestor', witness.B21, pin)
+    git('merge-base', '--is-ancestor', S25, 'origin/pt/claude-steer-11')
+    verified(Path(witness.__file__), ADAPTER)
+    record = plan['d25d']
+    notices = supply.blob(witness.B21, 'orchestration/ledger/ledger.jsonl').splitlines()
+    cancelled, = [parse(line) for line in notices if b'burst11_cancelled' in line and b'68905463' in line]
+    require(cancelled['kind'] == 'burst11_cancelled' and cancelled['job'] == 68905463 and
+            record['cancelled'] == dict(tag=previous_tag, job=str(cancelled['job']),
+                                        receipt_sha256=cancelled['receipt_sha256']), 'unconfirmed cancellation')
+    expected = dict(selector, selector='D25d', witness=witness.D25D)
+    require(len(expected.pop('refused')) == 7 and plan['binding'] == expected and record['witness'] == witness.D25D
+            and plan['worker_sha256'] == sha(supply.blob(witness.B21, 'orchestration/slurm_worker.py')),
+            'different reset, witness or worker')
+    return record
+
+
 def device(selector, binding):
     node = binding['node_sha256']
     require(digest(node) and node != selector['exclude_sha256'] and node not in selector.get('refused', {}),
@@ -77,6 +100,13 @@ def device(selector, binding):
     require(all(selector[key] == binding[key] for key in ('device', 'rocm', 'cu', 'hip_sha256')),
             'Q1 architecture or runtime drift')
     card = binding['devices']['0']
+    if selector.get('selector') == 'D25d':
+        require(selector['witness'] == witness.D25D, 'different PCI witness')
+        witness.headers(binding)
+        for actual in binding['devices'].values():
+            witness.product(actual)
+    else:
+        require('reported_product' not in card and 'product_witness' not in card, 'unapproved alias')
     require(digest(card['bus_sha256']) and card['product'] == 'AMD Radeon RX 9070 XT' and
             card['runtime'] == selector['runtime'] and card['power_cap_w'] == selector['power_cap_w'],
             'Q1 device drift')
@@ -84,18 +114,22 @@ def device(selector, binding):
                 driver=card['driver'], clock_khz=binding['max_mhz'] * 1000)
 
 
-def gate_transcripts(files, expected_device):
+def gate_transcripts(files, expected_device, binding):
     _, cases, proofs = w2.inputs()
     local = parse(verified(pilot_score.FILES['gate'], w2_replay.LOCAL_GATE))['records']
-    hashes = {}
+    original, _ = witness.headers(binding)
+    hashes, views = {}, {}
     for row in local:
         key = row['id']
-        output, hashes[key] = w2_replay.transcript(cases[key], proofs[key], row, expected_device)
+        output, views[key] = w2_replay.transcript(cases[key], proofs[key], row, expected_device)
+        raw = original + row['header'].split('\n', 1)[1].encode() + b'END\n'
+        view, hashes[key], reader = witness.adapt(raw, b'', binding)
+        require(sha(view) == output and reader == views[key], 'changed reader view')
         prefix = 'jobs/d25-gate/gate/' + key
-        require(files[prefix + '.stdout'] == output and files[prefix + '.stderr'] == sha(b''),
+        require(files[prefix + '.stdout'] == sha(raw) and files[prefix + '.stderr'] == sha(b''),
                 'trial gate differs from the frozen bindings')
     require(list(hashes) == list(resolution.IDS), 'incomplete gate')
-    return hashes
+    return hashes, views
 
 
 def sequence(tip):
@@ -109,6 +143,20 @@ def sequence(tip):
     for tag in order:
         path = prefix + tag + '.json'
         yield tag, git('log', '-1', '--format=%H', tip, '--', path)
+
+
+def replay_gate(pin, plan, result):
+    adapter = dict(pin=ADAPTER, sha256=sha(verified(Path(witness.__file__), ADAPTER)),
+                   audit_sha256=sha(supply.blob(pin, 'tools/burst11/w_read.py')))
+    require(pin == B24 and plan['adapter'] == adapter, 'wrong trial or gate reader')
+    binding = result['binding']
+    original, canonical = witness.headers(binding)
+    raw, views = gate_transcripts(plan['files'], result['device'], binding)
+    alias = dict(binding_sha256=sha(encode(binding)), reported_header=original.decode(), reader_header=canonical.decode(),
+                 reader_transcripts=dict(gate=views))
+    score = dict(freeze=w2.FREEZE, device=result['device'], transcripts=dict(gate=raw), d25d=alias)
+    require(score == plan['gate_replay']['score'], 'different public gate')
+    return dict(gate=raw, reader_gate=views, gate_proof=plan['gate_replay']['proof'], adapter=adapter)
 
 
 def commands(revision):
@@ -143,20 +191,24 @@ def commands(revision):
                 and sha(supply.blob(pin, 'orchestration/slurm_worker.py')) == plan['worker_sha256']
                 and sha(supply.blob(pin, 'tools/burst11/w.py')) == files['stage/w.py'], 'different D25c command')
         binding = plan['binding']
+        if 'd25d' in result:
+            require(action != 'admit' and result['d25d'].items() <= plan['d25d'].items(), 'changed D25d amendment')
         if action == 'admit':
-            if previous_tag:
+            if tag == 'd25-admit9':
+                result['d25d'] = amendment(selector, plan, previous_tag, pin)
+            elif previous_tag:
                 continuation(selector, binding, previous_tag, refusals(pin))
             else:
                 require(binding == selector and pin == B12, 'wrong B8 exclusion or allocation rule')
             selector = binding
         elif action == 'gate':
             receipt = files[f'jobs/{previous_tag}/receipt.json']
-            require(digest(receipt), 'missing allocation receipt')
+            require(pin == B23 and previous_pin == B22 and digest(receipt), 'missing allocation receipt')
             result.update(binding=binding, device=device(selector, binding), admission_sha256=receipt)
         else:
             require(binding == result['binding'] and plans['gate']['files'].items() <= files.items(),
                     'node, bus, admission receipt or kit changed after gate')
-            result['gate'] = gate_transcripts(files, result['device'])
+            result.update(replay_gate(pin, plan, result))
         priors[tag] = prior
         plans[action] = plan
         previous_tag, previous_pin = tag, pin
