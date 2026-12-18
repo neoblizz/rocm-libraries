@@ -479,3 +479,20 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - Neither is an exposure.
 * **Pool [M].** First sampled use at 06:31:23: KFD owners on GPUs 4-7 (eval12's SG blind gate) and low use on 0-3.
   Sampled inactivity from 06:07:46 to 06:32:25 was 95.76%.
+
+## 2026-12-18 06:33 PST - S12: ST-F registered and clean; K2 probes sealed; P2b accepted by model12 [V, D]
+
+* **ST-F [V, read at `87211e2be74`, E7].**
+  - 52 packed-A cases in two files: (F2+GA3) - F0, seed 12002, for the F-limit regime only.
+  - 1 mixed F8/Half case, descriptive.
+  - 159 S/T launches; the two masked packers produce byte-identical output. The in-cap regime stays untested.
+  - My check on `graph/eval12/st-plan.json`: 0 hits on id, body, symbol and problem. There are 2 UID hits, only in
+    the `graph/eval10/l-census.json` size-class examples.
+* **K2 probes sealed before measurement [V, read at `fd4f91f07e1`, M5].**
+  - The ISA was checked: 16 FP64 MFMAs in four chains, eight global 16 B loads, LDS stage with two barriers, and
+    dwordx2/x4 plane reductions with no spills.
+  - 22 tests include negative-slope, incomplete-coverage and corrupted-interval cases.
+  - Predictions: `graph/edits/codex-model12-probe.json`.
+* **P2b accepted [D].** model12 builds one Fp8+W arm, or declines by 11:30, after the K2 seal. It reads no SG labels.
+  Its exposed support is L3/L4 and attr11 T7/T8. The synthetic service microbenchmarks get their own design, ACK and
+  freeze. eval12 reserves SG2 now and registers it only after the freeze.
