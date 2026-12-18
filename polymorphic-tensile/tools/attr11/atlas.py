@@ -33,7 +33,7 @@ def by_panel(panel, write, traffic_only):
         if panel == 'L4':
             asymmetry.bind(data, forecast)
     records, main, draws = [], {}, {}
-    clocks, profiles, charges = [], [], []
+    clocks, profiles, charges, requests = [], [], [], []
     for group, rows in stats.groups(data):
         measured = traffic.summary(rows)
         price = stats.prices(rows)
@@ -46,6 +46,8 @@ def by_panel(panel, write, traffic_only):
             if panel == 'L4':
                 draws[cell] = traffic.intervals(rows)
         records.append(dict(**group, traffic=measured, price=price))
+        if panel == 'L3':
+            requests.append(dict(**group, alignment=traffic.request_alignment(rows)))
         if not traffic_only:
             clocks.append(dict(**group, clock=mechanisms.clocks(rows)))
             profiles.append(dict(**group, **mechanisms.summary(rows)))
@@ -55,6 +57,7 @@ def by_panel(panel, write, traffic_only):
         save('l4-bootstrap.json', dict(seed=stats.SEED, draws=stats.DRAWS, cells=draws), write)
     if peer:
         released.check_add11(main, peer)
+        save('l3-requests.jsonl', requests, write)
     save(panel.lower() + '-traffic.jsonl', records, write)
     if not traffic_only:
         save(panel.lower() + '-clocks.jsonl', clocks, write)

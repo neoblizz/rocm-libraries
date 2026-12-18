@@ -3,6 +3,7 @@
 from attr11 import diagnostics as stats
 from attr11 import released
 from graph_origami.evidence import require
+from graph_origami.score import spearman
 
 
 def read(row, sample):
@@ -74,6 +75,19 @@ def pressure(rows):
         measured = [row['read_' + which] for row in rows]
         zeros = [actual for model, actual in zip(predicted, measured, strict=True) if model == 0]
         result[which] = dict(**stats.agreement(predicted, measured), at_zero=stats.directions(zeros))
+    return result
+
+
+def request_alignment(rows):
+    """L3: different units on each axis. Rank without pricing a request or subtracting levels."""
+    valid = [row for row in rows if 'ea_total' in row]
+    result = dict(n=len(valid), cases_sha256=stats.support(valid))
+    for axis, key in [('S', 'main_requests_S'), ('T', 'main_requests_T'), ('change', 'ea_main_read')]:
+        pressure = [row['input_' + axis] for row in valid]
+        requests = [row[key] for row in valid]
+        zeros = [count for value, count in zip(pressure, requests, strict=True) if value == 0]
+        result[axis] = dict(input=stats.med(pressure), requests=stats.med(requests),
+                            rho=spearman(pressure, requests), at_zero=stats.directions(zeros))
     return result
 
 

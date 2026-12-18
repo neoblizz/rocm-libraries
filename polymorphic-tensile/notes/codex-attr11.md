@@ -418,3 +418,33 @@ original scorecards (including gain buckets and median error) via
 `tools/eval10/score.py:audit_method,gains`. `tools/attr11/scorecard.py:build`
 checks direction sums and distinct bodies. All other prices remain
 visible in the per-panel traffic tables.
+
+## T9. L3 request-only read check [measured, exposed]
+
+**All 859 valid T endpoints with zero modeled main miss intensity have
+positive main EA read requests.** The GA3 addition inversion in T5
+also appears here: ρ −.423 at T. A rank in requests cannot resolve a
+byte width, address stream or source level of memory. In particular,
+a modeled zero need not mean a launch was expected to have no output
+or epilogue reads. No extra acquisition or pressure treatment.
+
+| L3 cell | Main n | ρ S / T / change | T zeros | Median requests at those zeros |
+|---|---:|---|---:|---:|
+| GA2 add | 494 | −.030 / −.014 / +.307 | 293 | 28.64 |
+| GA2 remove | 497 | +.178 / +.224 / +.112 | 137 | 99.44 |
+| GA3 add | 487 | −.095 / −.423 / −.067 | 261 | 70.34 |
+| GA3 remove | 495 | +.002 / +.173 / +.229 | 168 | 96.48 |
+
+`graph/attr11/l3-requests.jsonl:1–4`, exact types rows 5–68. Units on
+the measured side: requests per million padded operations. Endpoint
+medians for S/T, median paired difference for change. No subtraction
+between requests and bytes. `tools/attr11/traffic.py:request_alignment`
+uses the same IDs and `8e3d962cbb2:tools/add11/ea_score.py:paired,observe`
+as T5. `tools/attr11/report.py:by_panel` checks the population partitions
+and links each exact dtype cell to the full tables. See
+`graph/attr11/README.md` for units and replay.
+
+**Progress.** The L5 read pass has 1,956 valid pairs, 44 refusals;
+all 40 copy calibrations passed. `graph/attr11/l5-r.jsonl:1–2000` and
+`runs.jsonl:24–28`. The eight-lane queue yielded to HOLD at the fourth
+boundary before the last range. No pressure arm exists for L5 or L6.

@@ -77,6 +77,15 @@ def test_separate_pass_denominators_and_pressure():
     assert 'read_change' not in uncalibrated and 'ea_total' in uncalibrated
 
 
+def test_request_only_rank_uses_paired_changes_without_a_width():
+    rows = [dict(case=str(case), ea_total=0, input_S=0, input_T=case, input_change=case,
+                 main_requests_S=1., main_requests_T=case, ea_main_read=-case) for case in range(4)]
+    result = traffic.request_alignment([*rows, dict(case='invalid')])
+    assert result['n'] == 4 and result['S']['at_zero']['median'] == 1.
+    assert result['S']['rho'] is None and 'gap' not in result['S']
+    assert result['T']['rho'] == pytest.approx(1.) and result['change']['rho'] == pytest.approx(-1.)
+
+
 def test_out_of_scope_or_duplicate():
     with pytest.raises(ValueError, match='outside'):
         released.prices('unknown')
