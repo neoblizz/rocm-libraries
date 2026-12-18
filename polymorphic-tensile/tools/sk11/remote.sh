@@ -88,7 +88,9 @@ PY
         du -sh Tensile; cat device.sha256 ;;
     build)
         cp tools/sk11/pack.cpp .
-        guard bash tools/detaxis/pack.sh "$host/src" "$base" ;;
+        sed 's@-ltensilelite-host @-ltensilelite-host -L"$build/origami" -lorigami @' tools/detaxis/pack.sh > pack.sh
+        sha256sum "$base/origami/liborigami.a" | cut -c1-64
+        guard bash pack.sh "$host/src" "$base" ;;
     packets|controls)
         cmp pack.cpp tools/sk11/pack.cpp
         export PYTHONPATH=$root/tools
