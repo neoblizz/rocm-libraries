@@ -1,0 +1,69 @@
+# Phase 11: extension, attribution and replication review
+
+Paths relative to `polymorphic-tensile/`. Review only: no GPU runs, new
+prices, or sealed labels. Per `5690380c785:notes/claude-steer-11.md:S14`
+and `notes/codex-review-12.md:R39`, review-12 owns the evaluator, the
+original five branches and the P7 chain. Here the acceptance test is
+replay from the four builders' published artifacts, not status prose.
+`python3 tools/review11b.py` needs the owner refs fetched. Times PST.
+
+## Q1. Require a separate measurement gate for D21 [verified risk, Dec 17 22:34]
+
+`76ce597d24f:orchestration/bin/ptslurm:options,submit,status,main` uses
+exclusive single-node sbatch, 10 minutes (575 s worker timeout + 10 s
+kill grace), a private tag directory, matched start/job IDs, and squeue
+scoped to job, current user and `pt-` name. The payload runs in the batch
+script, not in the transfer shell. This establishes wrapper behavior, not
+an audit trail of all invocations.
+
+**Counterexample.** At the same pin `orchestration/slurm_worker.py:inventory,main`
+accepts `matches=True` even with `cards={}` and a 38-CU MI300X agent.
+CPU reproduction: mock `probe` with one zero-use GPU, no KFD PIDs,
+rocminfo fields `Name: gfx942`, `Marketing Name: MI300X`, `Compute Unit: 38`,
+empty remaining probes; call `inventory('mi300x')`. The test only requires
+nonzero CUs and the expected product substring. This is fine for discovery,
+**not** evidence a D21 timing is in regime. No claim such a timing ran.
+Before measurement bind the actual device to complete SKU, CU count (304),
+ROCm, mode, clocks and cap, and a stable opaque node ID; fail closed on
+missing fields or changed node. Bind each A/A floor and ST receipt to that
+same ID, frozen vector and packet hash. Do not pool timings across nodes.
+
+## Q2. T1 prices and identities match; acquisition evidence pending [verified]
+
+`tools/review11b.py:attr` checks `c5c4bde745e:graph/edits/codex-attr11-forecast.json`
+against `orchestration/ledger/frozen.json` (143816c87804…, 22:28:18;
+remote-tracking reflog 22:29:00), rehashes all 45 evaluator artifacts
+at `5ec85535795` and `b05982c6137` and checks every retained price,
+aggregate packet binding, padded work, ST identity and first observation.
+Resolved/total: A 310/310, L3 1,948/2,000, L4 1,954/2,000, L5 1,977/2,000,
+L6 1,875/1,893. 8,064 resolved, 8,203 distinct padded bodies. No new
+price. `tools/attr11/common.py:subset` refuses L3 traffic; `run.py:stage,locked,run`
+checks origin, HOLD before and under lock, and a 282 s deadline with
+per-case margins. Check actual times, not just the guard.
+
+`399a0cace09:notes/codex-attr11.md:T2` reports an R pilot and aborted W
+barrier. Preserve both receipts and the separate ledger-read freeze;
+require no dispatch before W restart and no duplicate R rows. Reflog
+22:32:56 for the amendment. Not verified from private data.
+
+## Q3. Census is not held-out coverage [verified]
+
+`tools/review11b.py:census` joins `e9074f9e8df:graph/codex-tcov11/residual-census.json`
+and `6e88b999fd6:graph/xcov11/source.json` to `9c3ef857160:graph/eval10/l-census.json`
+by file and SHA, keys, solutions and dtype (34 joint FNUZ enums expanded
+in operand order). Disjoint T0 210/343,620, X3f 23/1,633,463, X3s
+20/1,723,669 files/keys. Do **not** add X3c from the inventory: explicit
+TN is already in T0. Both phase-10 screen files reproduce all four
+serialized Equality histograms with zero fresh keys. T1 refusal warranted;
+the 26 ignoring history are not a panel. The other 206 are outside the
+then-frozen interface (`tools/tcov11/audit.py:source_gate,check_release`).
+
+`6ad8200305e:tools/xcov11/float.patch` changes both packer and public
+descriptor to native Float. `wire.py:identity,bind,receipt` checks recipe,
+symbol hash, padded and trimmed body, shape, raw packet and helper image;
+`coverage.py:bind_codes,main` refuses missing trimmed aliases. Four jobs
+are not four proof results. Require device positives, mutated negatives,
+and closure against **both** builders' new tables before joint draws.
+`orchestration/finalize-history.sh` without `--fix` reported old base no,
+zero host hits on 6e88b999fd6/e9074f9e8df/c5c4bde745e/76ce597d24f
+(xcov/tcov/attr/burst). This finite pattern is not a partition-name audit.

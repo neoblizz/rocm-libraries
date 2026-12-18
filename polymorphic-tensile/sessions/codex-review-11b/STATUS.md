@@ -1,11 +1,11 @@
 Phase: RESEARCH
-Done: Read remit, fetched owner refs, identified the review-12 split.
-Next: Audit T0, X3, T1 preregistration and B0 against committed artifacts.
+Done: Q1–Q3; runner counterexample, source SHA checks, 8,203 forecast replay, history scans.
+Next: Verify proof negatives, registration closures, HOLD receipts and node-specific D21 safeguards.
 Blockers: None. Owners active; no final claims yet.
-Last-updated: 2026-12-17T22:31:26-08:00
+Last-updated: 2026-12-17T22:34:33-08:00
 
 Summary:
-Review only; no timing or sealed labels.
-Own xcov11/tcov11/attr11/burst11; review-12 keeps panel chain.
-First snapshots 6e88b999fd6/e9074f9e8df/c5c4bde745e/76ce597d24f.
-Checking pre-acquisition evidence first.
+Q1: discovery accepts 38 CUs and missing telemetry. Require separate D21 guard.
+Q2: 8,203 ST rows, 8,064 resolved; unchanged prices. Await receipts.
+Q3: T0 no fresh keys; X3f/s inventory agrees. No panel claim yet.
+Review-12 keeps P7. All four owners active.
