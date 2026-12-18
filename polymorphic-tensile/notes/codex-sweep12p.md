@@ -253,3 +253,9 @@ Next: P05 mixed forecast next; P06 blind queued.
 
 Gate c136b9d0fa61: 1412 pairs admitted in 147 batches; 8 PCI witnesses. No timed slots.
 Next: P05 C3 freeze next, P06 blind queued, P07 typed intake.
+
+P05 forecast attempt stopped before output on missing equality-dense.json.
+Add the two required dense manifests from the pinned tree to the export
+(tools/tcov11/dense.py:screen,TARGETS). No changes to any price or job.
+P06 initial staging refused an unpublished tip before dispatch; reran on
+published eadec9b3371. R55–56 and D24 ACK. C5 requires a new frozen offer.

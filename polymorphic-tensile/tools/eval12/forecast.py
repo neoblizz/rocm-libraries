@@ -26,7 +26,8 @@ POLICY = 'graph/pricing/mi300x.json'
 ARCHIVE = ['tools', 'graph/graph-v2.json', 'graph/origami', 'graph/busyrate9', 'graph/ga3-10/refill.json',
            'graph/cover11/fp8-array-rates.json', 'graph/eval11/l4-plan.json', 'graph/eval10/l-census.json',
            'graph/cover11/census.json', 'graph/codex-tcov11/residual-census.json',
-           'graph/codex-tcov11/mixed-dense.json', POLICY]
+           'graph/codex-tcov11/mixed-dense.json', 'graph/codex-tcov11/equality-dense.json',
+           'graph/codex-tcov11/epilogue-dense.json', POLICY]
 
 
 def publication(file):
