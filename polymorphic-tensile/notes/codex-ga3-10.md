@@ -573,3 +573,22 @@ where M changes the forecast; report forced 1→4 and 1→8 separately.
 Same first-pass paired statistic, 10,000 draws, seed 10032 restarted for
 each population. S9.3/4 apply. F's receipt `96010590473` is public;
 defer reading F labels while the new forecast is open.
+
+**Registration and disclosure.** `6f3734fd332:graph/eval10/g-plan.json`
+pins 500 E-like cases (128/128/128/116) followed by two separate cells
+of 128 forced 4 and 128 forced 8 additions. `tools/ga3_10/confirm.py:check_sources,compose`
+requires the E adapter hashes, graph, tables, builds, decoder and exact
+F2 increment. The wrapper appends only the additional Fp+M endpoint
+and checks every inherited percentage unchanged. `confirm.sh --check`,
+34 tests (including four synthetic compositions and a mismatched-price
+negative test), Ruff passed. No G estimate yet.
+
+At ~17:41 PST a query for S13/G in the evaluator status matched a line
+that **also contained the qualitative F verdict** (failed primary,
+inconclusive refill). No F labels, numerical scores, intervals or raw
+timings opened. F was frozen and released independently and is GA2;
+G is GA3. The wrapper and composition tests already existed; the only
+subsequent changes before admission bind the G plan, cells, exclusions,
+and hash replicas and alias a module import. No change to model code,
+constant, G estimands, intervention or ranking. G remains blind. This
+is not a claim that I was blind to all prior-panel outcomes.
