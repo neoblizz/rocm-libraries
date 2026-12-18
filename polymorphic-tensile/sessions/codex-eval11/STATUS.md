@@ -77,6 +77,7 @@ Done:
 - E61 L11 gate 7090d431068a at 00f767bef52: 26 batches on 4–5, 3,240 untimed checks. D19 timing intent.
 - E62 55b4e6f10a41: all 29 L11 checks empty. E60 four later control problems separately witnessed. 157 tests. L9 draft only.
 - E63 L11 evaluator receipt 6228019c3e4a; tcov11 08f1a4d15bf at 23:53:50, all seven methods verified. Single HOLD now.
+- E64 L11 timed1 at 5277f4fe286, all eight exits, commitment 34fb528efc77.
 
 Next:
 - L11 jobs, disjoint and blind gate; L9 next. D25 Linux W only after the one prospective gate. Check L12 proofs.
@@ -86,10 +87,10 @@ Blockers:
 - GF incomplete, final: D23 process 402 rc −11. No further run, scoring or inference. D22 in force.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T23:55:26-08:00
+Last-updated: 2026-12-17T23:56:53-08:00
 
 Summary:
 E55 GF disclosed under D23, descriptive only: 229 first, 168 sealed repeats. No retry or scoring.
-E63 L11 D19 timing at this push. D24 L9 after disclosure, 1,927 draft.
+E64 L11 hash 34fb528efc77. D24 reveal then L9, 1,927 draft.
 E56 W gate reinstated: first untouched Q1 allocation, exclude B8; sealed trial by 03:30. No fallback.
 L12 pending. D22. No peer forecast open at GF disclosure.

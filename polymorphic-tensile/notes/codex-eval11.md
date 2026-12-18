@@ -1934,3 +1934,11 @@ seven vectors, L4 clock and both unused S14 contrasts verified.
 `graph/eval11/l11-release.json` SHA-256
 `6228019c3e4a667a77f1594ebeee1b0a5eed57b58ec3d1d98716a97d08a165db`.
 E61 single HOLD command at this push; E9 digest first, then D24.
+
+## E64. L11 commitment [digest only]
+
+`5277f4fe286`, timed1 under the E61 single HOLD, all eight workers
+exited, HOLD released. `masked python3 -B -m eval11.audit seal L11
+"$data/l11-timed1"`, SHA-256
+`34fb528efc771e2e266c5489c7fd1fed62547bb5c9d855fa1d4071241f8bc648`.
+E9 release only after this push and D24 checks on all nine plans.
