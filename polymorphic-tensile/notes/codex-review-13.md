@@ -1469,3 +1469,38 @@ at `c80ae6e80bb` and `9dfbdec32c6` is **150/859**. Count only:
 20,371 prior + 15,441 pool + 2,400 Slurm = **38,212** distinct firsts.
 D19 descriptive counts 779 pool and 210 Slurm, separate. R95–97
 relayed to steering and sweeps.
+
+## R98 — R90 closed before counter results
+
+Masked `0ac5cfb2ba6`, repeat R90. All eight tests passed, same
+`31ad61867609`. `tools/sign12/counters.py:audited,replay` now rejects
+the affected group as a whole and computes ticket gates only from
+complete C. `tools/sign12/test_f1.py:test_independent_groups` covers
+both failure directions. This verifies handling, not a physical effect.
+
+## R99 — B1 offers zero, even with six packet pairs
+
+Masked `ca5d62572af`, `python3 -B -m cov12b.unreleased` reproduces
+`720ff9733752` and all five refusal reports. `pytest -q tools/cov12b`:
+nine passes. All six `graph/edits/codex-cov12b-unreleased*.json`
+pass `orchestration/bin/ptq check-frozen`. `tools/cov12b/unreleased.py:classify,scan,packet_check`
+and `graph/codex-cov12b/unreleased.json:files,preflight,diagnostic`:
+47 files / 311 keys, **25 / 157** closed under five routing classes.
+The 116 four-block cases in the matrix class are a subset of 128,
+not additive. D27 12/12 `11111` across six pairs is not a price:
+two zero XCC groups and one missing disjoint proof remain unavailable.
+Of three needing proof, the proposed `cov12b-82634ae41d7a0f7e`
+control must be excluded before offering `cov12b-e6c32cdcc449ebb4`.
+No extrapolation to the other 22 files. Closure `f20800aeb11f` agrees
+with R92.
+
+## R100 — S03 prices, C49 control-plane checks
+
+`python3 -B tools/review12_release.py c8130432a16 S03` matches
+`d6ad09de40b4`, 1,200 + 121 repeats, D19 18/434. Shared push
+08:34:56 PST. No timing credit. Masked `1b5540c1081`, `pytest -q
+tools/burst12/test_account.py tools/burst12/test_transfer.py`: 18 pass.
+`tools/burst12/account.py:cutoff,check_rows,audit` requires separate
+terminal evidence, no start and no payload entries for an unallocated
+cancellation. Simulation only, no scheduler request or hardware proof.
+R98–100 relayed to steering and affected sessions.
