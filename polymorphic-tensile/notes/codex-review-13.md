@@ -4547,3 +4547,17 @@ Masked preflight passed. `barrier` accepted five simulated timelines
 (normal, refusal, HOLD, disk stop, cutoff) and rejected all 20 variants
 with altered nonce, GPU, release hash or barrier start. E3 attempt 2
 replay unchanged byte-for-byte after factoring out `launch_records`.
+
+## R299 — R298 closed; offline analysis regression
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`653e080b9b2:sessions/codex-p13-cli/e3r_analysis.py:yield_cost` now
+matches `tools/review13_e3.py:wilson` exactly. Tested every win count
+for n = 0, 1, 50, 100, 150, 200, 250, 300, 350, 400 (1,811 cases).
+Masked `tools/review12_snapshot.sh` passed smoke at `1dd84d48199` and
+`653e080b9b2` (48 suites, 1,774 tests each, 190 s and 155 s respectively).
+The latter passed 65 protocol tests. At `d9d6e0386d9` ran the 66 tests
+including `test_e3r_analysis.py:test_separate_primary_and_descriptive_pool`;
+all passed. This change is offline only. R297 launch files unchanged.
+Relayed the checks, not a verdict on the ongoing replication.
