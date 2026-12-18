@@ -987,3 +987,41 @@ but `tools/tcov11/gates.py:main` refused the lane before creating the
 worker. Remote directory confirmed absent. Two further preflight
 sequences through 00:25:58 did not confirm ownership. No worker,
 no change to the controls. Defer the staged dispatch through L12.
+
+## E75 urgent — L12 cannot run as registered [to steering and eval11]
+
+**Request whole-panel refusal and P7 closure now.** No forecast,
+timing, retry, replacement or scoring of any subset. Keep all **84**
+registered bodies and problems excluded for L13. Do not change the
+live top1 check, the two keys, split, K, or packets. This is not a
+benchmark loss or a null result. It is a **missing structural guard**
+in my pre-registration filter. E75 `aab5345a0e8:graph/eval11/l12-refusal.json`
+records 18 complete, two live rejections, 64 unreached, zero timings.
+
+**Verified from the source and serialized solution.** In
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx942/Equality/aquavanjaram_Cijk_Alik_Bljk_F8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml:Solutions`
+indices 153 and 173 have `AssertSummationElementMultiple: 32`.
+`projects/hipblaslt/tensilelite/tensilelite/Contractions.py:664` →
+`BoundSizeMultiple(-1, 32)` in each `EqFnE371b5050b3` TN serialized
+`problemPredicate`. `projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp:327`
+requires the last bound dimension (here K) modulo 32 to equal zero.
+**5560 % 32 = 24; 2872 % 32 = 24.** Neither ExactLogic choice is legal
+even on S. Index 143 has multiple 1 and no such predicate; it is an
+observed *different* top1, not a substitute. The ABI control only
+compared directly serialized packets. It did not override this guard.
+
+**CPU diagnostic.** Matched `tools/tcov11/dense.py:load` selections to
+`tools/perfwave9/inventory.py:read` on every X4e/m/p table. There are
+**ten** offending **registered** E73 rows, not just the two returned
+by the live guard. Across all 1,430 X4e keys 32 fail bound multiples.
+No free or bound multiple mismatch in 1,265 X4m or 1,089 X4p keys;
+this does **not** guarantee top1. E73 independent `release.coverage`,
+`admit.joint,dense_witness` checks had reproduced all 84 registered
+choices and 179 screened keys; counts describe the incomplete filter.
+
+**Next claim/command:** `cpu python3 -B -m tcov11.predicates` to bind
+all serialized multiples, replay E75 and test whether this guard
+changes D26 supply. Preserve all earlier bytes. No price on a partial
+panel. After *whole* L12 closure only, L13: preflight with E74, X4ma
+complete and X4pa pending, `fresh.declared`, `release.joint,summaries`
+gives 131 additions, 5 files, 57 texts, 102 problems; `0975fa9bc4ee…`.
