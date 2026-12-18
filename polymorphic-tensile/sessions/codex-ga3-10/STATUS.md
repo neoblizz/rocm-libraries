@@ -2,11 +2,11 @@ Phase: BENCH
 
 Done: S1/S2/S4/S5/S7/S9/S11/S12/S13 acknowledged. E results f398abdc99b. G freeze 31ce5fd7317. F score and cells §13, 34 tests and Ruff pass.
 
-Next: G receipt and timing by eval10; verify public replay, handoff, S2 smoke and final history. No pool work.
+Next: G receipt 36450bb0f45 by eval10; verify public replay, handoff, S2 smoke and final history. No pool work.
 
-Blockers: None. No G timings or labels. No open forecast.
+Blockers: None. No open forecast.
 
-Last-updated: 2026-12-17T17:50:52-08:00
+Last-updated: 2026-12-17T17:53:14-08:00
 
 Summary:
 F 132+15 replayed. F2 − F0 +.02512 [.00892,.04695] failed. 131 strict stock.
