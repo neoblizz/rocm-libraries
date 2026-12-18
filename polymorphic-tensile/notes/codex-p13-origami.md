@@ -227,6 +227,19 @@ exit 5 (`scores belong to another plan`). The verifier in steering's
 separate E1c experiment is frozen at `a205a691ac7` (D37, S62 in
 `polymorphic-tensile/notes/claude-steer-12.md` at `56fa9f74a38`).
 
+**Both readers integrated.** Repeated the two-seed dry run with the
+clean product archive at `ed8b45d3883`, both without a marker and with
+`--edit-id-scheme logic-row-v1` (`C/__main__.py:plan_edits,score_edits`).
+Each pair matched byte for byte. For both schemes the scorer input hash
+equaled the complete plan and edit hashes in the report. Each run had four
+unvalidated Formocast predictions and three previews, no verification or
+emission. The legacy report SHA-256 was
+`2e838a6db1d275a16ad43692e3f9a22bafac9688973b7c1e279ac99b2e1461a2`;
+the logical-ID report was
+`c35122f0420ae55ad4f5fac29c2751f2bae03a05145d5492f58daf2241912455`.
+The merged B branch at `aa264bae0a8` passed all 107 A/C tests including
+the real-logic handoff. The Origami tree was unchanged from `21701486f69`.
+
 **Scope.** No optional third model. The mechanisms require launch assumptions
 beyond the contract, including resident workers and reduction
 (`O/include/origami/gemm_extensions.hpp:mechanisms_t`). The recommendation

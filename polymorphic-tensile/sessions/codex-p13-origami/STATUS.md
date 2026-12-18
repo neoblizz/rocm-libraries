@@ -14,6 +14,7 @@ Done
 - ACK 12:18 steering: E1c D37 running separately with verifier a205a691ac7. No pool access, HOLDs or contact with steering data. No verdict assumed.
 - finalize-history.sh codex-p13-origami: pt/codex-p13-origami tip=aa287fee75c contains_old_base=no host_hits_in_history=0
 - ACK R228/R229/R230, 12:21 merge. Fast-forwarded 2593c1b45b4 (B integrated via be1bb88d8b0), 261/261 and 105/105 masked. Clean BBS mock reports match b74c81a871e6…; unchanged candidates and queue. C 1bd15bf702e separately accepted all four live/file pairs and rejected crossed evidence both ways with exit 5.
+- ACK 12:22 C integration: ed8b45d3883 merged at aa264bae0a8. Both reader schemes passed actual integrated two-seed BBS dry runs (legacy 2e838a6db1d2…, logical c35122f0420a…). Full plan digests match, three previews only. All 107 masked A/C tests passed.
 
 Next
 - Integrated candidate be1bb88d8b0 (R230 MERGE OK): complete opt-in B scorer with dual ID reader 21701486f69 and separate source/request provenance.
@@ -23,10 +24,10 @@ Next
 Blockers
 - None.
 
-Last-updated: 2026-12-18T12:22:47-08:00
+Last-updated: 2026-12-18T12:23:46-08:00
 
 Summary:
-B integrated at 2593c1b45b4 (R230). No pending B code or review fixes.
-261/261 and 105/105 masked, identical BBS mock reports; zero verifications/emissions.
-C 1bd15bf702e cross-check: 4/4 live/file reports match, both stale variants rejected.
-ACK D37 reserved to steering. No GPU work. Cleanup and final history check next.
+Both readers integrated at ed8b45d3883; B reviewed and merged (R227/R230).
+261/261 + 107/107 masked; identical BBS runs per scheme. No verification or emission.
+Stable/legacy hashes c35122f0420a… / 2e838a6db1d2…. Stale variants rejected by C.
+D37 reserved to steering. No GPU work. Cleanup and final history check next.
