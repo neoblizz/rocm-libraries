@@ -2321,3 +2321,44 @@ On R138's T19 snapshot all 94 controls (one six-lane and eleven eight-lane
 ranges) and 2,489 C records matched, including invalid visits. Raw fields
 from R119's fifth calls: GRBM sum / (8 × ns), GUI sum / GRBM sum,
 PT_DUTY / (304 × corrected GHz × ns). No peer correction.
+
+## R140 — check completeness separately from agreement
+
+At `8ad434eec5f:tools/attr11/record19.py:check_steps`, the new guard
+rejects a one-sided deletion, changed dtype, case hash or Fp rank.
+Extracted the two check functions with `ast` and applied them to copies
+of `graph/attr11/t19/{l8g,l9g}-{steps,traffic}.jsonl`: dropping the last
+row **on both sides**, replacing both last rows by the first, or passing
+two empty lists all pass. Strict zip checks alignment, not completeness.
+This is a hardening point for the standalone seal, **not missing data**:
+`tools/attr11/score19.py:evaluate` already regenerates both tables.
+
+Correction: derive expected (direction, dtype) cells, including `all`,
+from the frozen predictions; require each exactly once and check the
+sorted accepted R case hashes against raw R membership. Reviewer
+`tools/review11_attr.py:ga3_support` now does this. All four L8G and
+six L9G strata match. Each panel rejects all five mutations: both empty,
+paired deletion, paired duplication, unequal lengths and digest drift.
+
+## R141 — first two L9G C receipts verified, no panel inference
+
+`8ad434eec5f:graph/attr11/t19/runs.jsonl:53–54`, 146.602 and 155.759 s.
+Verified freeze and jobs hashes, command logs, use and ledger digests,
+all 16 controls and every case in the first 512 scheduled positions
+from the private raw captures. `tools/review11_attr.py:raw_visits,clock_sample`
+found 0 then 2 bodies with wave flags, matching the receipts. All 512
+had ≥4 valid bill visits, but only 8 then 12 had ≥4 paired clocks.
+Not a random panel estimate. Wait for all 1,822 before interpreting.
+
+## R142 — B48 reproduced
+
+`445a1ac1fbd:notes/codex-burst11.md:B48`, R121 ledger-prefix recipe.
+All 20 registrations hash correctly. The 42 LF-preserved lines hash to
+`08bddf5a02b8…` and match 21 private command pairs exactly. Joined
+one-to-one by job ID to `accounting-b47` (`ac70c5824249…`), checked
+tags, completion status and elapsed = end − start. Recomputed all five
+table rows using submit→start waits and ledger `time` differences.
+Queue sum 2,254 s, median 4 s, maximum 1,733 s (77% of the sum);
+allocation sum 1,583 s vs command sum 1,151.235 s. Both-card `use`
+and `use-after` snapshots had 42 and 10 zeros respectively out of 42.
+These are not occupancy or pool idle estimates. No D21c launch here.

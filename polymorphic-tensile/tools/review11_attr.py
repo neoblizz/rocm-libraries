@@ -420,6 +420,32 @@ def correlate(values):
     return np.sum(ranks[..., :1] * ranks[..., 1:], axis=-2)
 
 
+def ga3_support(plan, predictions, reads, steps, traffic):
+    """Derive the expected strata independently of both published tables."""
+    supported = defaultdict(list)
+    expected = Counter()
+    for case, forecast in sorted(predictions.items()):
+        cell = 'GA3/add' if forecast['natural'] == 1 else 'GA3/remove'
+        for dtype in ('all', forecast['dtype']):
+            expected[cell, dtype] += 1
+            if not reads[case]['invalid']:
+                supported[cell, dtype].append(case)
+    for step, report in zip(steps, traffic, strict=True):
+        key = report['cell'], report['dtype']
+        require(key in expected and step['panel'] == report['panel'] == plan['panel']
+                and (step['cell'], step['dtype']) == key, 'unexpected GA3 stratum')
+        require(step['bodies'] == report['bodies'] == expected.pop(key), 'GA3 stratum population')
+        cases = supported[key]
+        digest = sha((json.dumps(cases, separators=(',', ':')) + '\n').encode())
+        stats = report['traffic']
+        require(step['cases_sha256'] == stats['cases_sha256'] == digest and step['n'] == stats['n'] == len(cases),
+                'GA3 R support')
+        ranks = stats['requests']['ea_total'].get('rho', {})
+        require(all(step['methods'][method]['rho_total_ea'] == ranks.get(method) for method in ('F0', 'Fp', 'F2+GA3')),
+                'GA3 step rank')
+    require(not expected, 'missing GA3 strata')
+
+
 def ga3_ranks(revision, panel, plan, rows):
     """Replay no-helper request changes; intervals are reviewer sensitivities, not new primaries."""
     import numpy as np
@@ -460,8 +486,10 @@ def ga3_ranks(revision, panel, plan, rows):
             if volume > 0 and delta > 0 and row['change'][2] < 0 and after[0] * sum(before) < before[0] * sum(after):
                 simultaneous[cell][prediction['dtype']] += 1
 
-    reports = {row['cell']: row for row in map(json.loads, blob(revision, path + '-traffic.jsonl').splitlines())
-               if row['dtype'] == 'all'}
+    traffic = list(map(json.loads, blob(revision, path + '-traffic.jsonl').splitlines()))
+    steps = map(json.loads, blob(revision, path + '-steps.jsonl').splitlines())
+    ga3_support(plan, predictions, {row['case']: row for row in rows}, steps, traffic)
+    reports = {row['cell']: row for row in traffic if row['dtype'] == 'all'}
     require(cells.keys() == reports.keys() == plan['groups'].keys(), 'GA3 directions')
     for cell, values in cells.items():
         stats = reports[cell]['traffic']['requests']['ea_total']
