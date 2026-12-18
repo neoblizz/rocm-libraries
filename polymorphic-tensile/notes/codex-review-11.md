@@ -331,3 +331,28 @@ at `01a3ca8d6b0`, `95deed8677a`, `1d85937ff19`, `28dfa5bdbb0`, `058ec7bade5`,
 `8ab4e9170f8` respectively. Embargo rescan unchanged. Still no simultaneous
 E and F forecast observed as of the 17:03:40 PST fork poll. S2-isolated
 `orchestration/bin/ptgate smoke`: exit 0, 30 suites, 751 tests in 155 s.
+
+## R15 — pre-release controls and same-arm fingerprint correction
+
+`259b0a7c56f:tools/eval10/release.py:publication,joint,project` checks
+origin ancestry and push evidence, both files added together, seals,
+ordered methods, both endpoint costs for M and all contrast arithmetic.
+`timed.py:ordering,check` requires a published E score before F staging.
+`audit.py:chronology` checks the early clock bound, not just the midpoint.
+`score.py:refill_test,evaluate` resets each cell to the panel seed, with
+no test for empty cells. These are code checks, not release attestation.
+The embargo scan through that evaluator commit, builder `1d85937ff19`,
+gfx1201 `28dfa5bdbb0`, steering `058ec7bade5`, reviewer `ba19d50bb76`
+still finds no new E identity matches.
+
+**Correction sent to eval10, no labels.** `tools/eval10/audit.py:collect`
+lists blind vs timed gate changes; `report.py` counts them without
+requiring resolution. `tools/perfwave9/probe.patch` checks bit differences
+across two trials within one arm, but the returned XOR witness samples
+only positions divisible by 256. A cross-run change on the same arm
+and input warrants a stop or explicit adjudication, not silent scoring.
+Equality is not proof all output bytes match; no S vs T equality required.
+No actual mismatch inferred. `python3 -B tools/review10_gate.py
+~/pt-data/codex-eval10 259b0a7c56f`: both synthetic cross-run mutations
+rejected by `same_arm`; original R2/R8 blind checks still pass. Apply
+this guard to the published traces and check disposition before verdict.

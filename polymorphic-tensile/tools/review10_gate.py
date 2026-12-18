@@ -48,6 +48,29 @@ def batch(path):
     return info, iter(raw.decode().splitlines())
 
 
+def same_arm(blind, timed):
+    for group in ('rows', 'replicates'):
+        for case, record in timed[group].items():
+            require(record['gates'] == blind['rows'][case]['gates'], (group, case, 'cross-run fingerprint drift'))
+    require(not timed['gate_fingerprint_changes'], 'unaccounted fingerprint change')
+
+
+def regression():
+    witness = {'S': [[8, 1]] * 4, 'T': [[8, 2]] * 4}
+    original = {'example': {'gates': witness}}
+    blind = dict(rows=original)
+    same_arm(blind, dict(rows=original, replicates=original, gate_fingerprint_changes=[]))
+    for group in ('rows', 'replicates'):
+        altered = dict(rows=original, replicates=original, gate_fingerprint_changes=[])
+        altered[group] = {'example': {'gates': dict(witness, T=[[8, 3]] * 4)}}
+        try:
+            same_arm(blind, altered)
+        except ValueError as error:
+            require(error.args[0] == (group, 'example', 'cross-run fingerprint drift'), 'unexpected refusal')
+        else:
+            raise ValueError('accepted changed same-arm checksum')
+
+
 def audit(root, lane, pin, gpus, attempts):
     prefix = 'graph/eval10/' + lane.lower()
     release = json.loads(blob(pin, prefix + '-gate.json'))
@@ -91,6 +114,7 @@ def audit(root, lane, pin, gpus, attempts):
 
 
 def main(root=Path.home() / 'pt-data/codex-eval10', f_gate=None):
+    regression()
     audit(root, 'E', '749d0a976ef', range(8), [('blind', 381, [0, 7]), ('blind2', 506, [])])
     if f_gate:
         audit(root, 'F', f_gate, [6, 7], [('f-blind1', 132, [])])
