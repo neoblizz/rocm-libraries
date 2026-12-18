@@ -85,3 +85,25 @@ The rows are the four timing-rule wins in the F3-replayed records (R290, R300). 
 
 - Evidence stays private on the workstation. Only digests, counts and verdicts are tracked. No host names, aliases, users, IPs or internal URLs go in tracked files.
 - Result by 17:30. C is DONE, with a clean history audit, by 18:00.
+
+## Amendment A1 (steering, 2026-12-18 15:47 PST, per review-13 R307-R308; before any candidate or timing)
+
+Where A1 differs from the text above, A1 wins. No other rule changes.
+
+1. **Delivery integrity.** For each key:
+   - A verify win produces exactly one correct overlay row on disk and exactly one emitted record.
+   - A non-win or a refusal produces neither.
+   - Any mismatch is a delivery-integrity failure. Mismatches include a lost win, an extra row, and a row without a record or a record without a row. Each is reported separately and rules out an overall PASS.
+2. **Verdict.** E4 PASSES only if two conditions both hold:
+   - delivery integrity holds on all four keys;
+   - every emitted key passes (a), (b) and (c), with every control present.
+
+   A control that is missing or fails on an emitted key counts as a failure; none may be omitted. If integrity holds and nothing is emitted, E4 reports "no delivery" and gives no apply verdict.
+3. **Fresh witnesses.** Each key gets its own fresh S witness and fresh T witness, taken in E4. Witnesses from E3 or E3R are never reused or substituted. Each witness records both absolute grids, the solution UID and the code module. Checks (a) and (b) compare against these witnesses and require the same UID and module.
+4. **Rank 1.** The frozen candidate pins each key's rank-1 edit from a masked CPU run of the same stock commands. The driver checks the live rank 1 before any verify step. If rank 1 is not the frozen GSU removal to 1, then for that key:
+   - no edit is timed or applied;
+   - the key is reported as "rank 1 differs", a product finding;
+   - it counts toward neither D1 nor integrity.
+5. **First probe (F7, F8).** The lane lock is taken first. The first probe is then the all-GPU idle admission. F7's lane interval and F8's 30-minute cutoff both start when that probe starts.
+6. **(d)** is five descriptive overlay-path calls with no interposer. It is not a timing comparison across paths and supports no speedup claim.
+7. **Verifier.** The stock CLI and its bench verifier come from product `32a5273a57d`. C's `094ce0ee5a7` supplies only session witness and protocol tooling. It never replaces the stock verify step.
