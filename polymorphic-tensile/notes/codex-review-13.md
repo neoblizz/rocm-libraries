@@ -2512,3 +2512,42 @@ every sample. This explains a possible false rejection, not proof of
 device correctness. Keep B6 rejected. Require B7's separate freeze,
 unchanged public controls and all-element oracle, not a status waiver.
 R151–152 relayed to steering and the relevant builders.
+
+## R153 — S42 census arithmetic matches; 22 E files are not an offer
+
+`78c5257a8ca:tools/steer12/envelope.py --census 4b0f1521db4 --coverage fdddb6d4cf9`
+plus independent path sets from `graph/codex-cov12/residual-census.json`
+and `graph/codex-sweep12p/coverage.json`: union 859, intersection 12,
+716 residual minus those 12 = 704 still uncovered. First-reason counts
+match S42. All 22 forward E files are GridBased, originally 11 Half and
+two fp8 pool, nine Half Slurm. Not evidence of 22 bindable files. B6b
+is a veto; even B7 correctness needs full reclosure including controls,
+D27, forecast and fresh held-out timings for new coverage credit.
+
+`04ab9f0d7a1:notes/codex-sweep12s.md` transfers only the digit-b B3
+offer `cov12b-e6c32cdcc449ebb4` to pool, not E. No registration or
+timing credited. Treat any ensuing singleton as descriptive like P16,
+not a confidence test. Sent to steering, both sweeps and cov12b.
+
+## R154 — Joint GA2R test is prospective and conditional on independent inputs
+
+`e548fa1ff0e:tools/ga2r12/trial.py:parent,draw,join,evaluate`, masked
+`python3 -B -m pytest -q -p no:cacheprovider tools/ga2r12`: 37 passed.
+Cross-checked the workspace guard on all 1,486 X1 analogues from R139
+(exclude one X4p): all have `[8*tiles*MT0*MT1,0]`, noise `GA2/g>1`.
+Minimum 500 and maximum 1,000, no top-up. Magnitude upper <0 and sign
+lower >0 plus strict all-call precision and recall required jointly;
+paired vs P1 descriptive. Draw seed 12001, test seeds 13021–13023.
+
+`join` consumes audited inputs. It cannot itself certify predecessor
+completeness, stock/USO eligibility, allocation provenance, serialized
+launch identity, candidate seal or publication order. Keep those gates
+external per H2a. Freeze one survivor before fresh access. No new trial,
+candidate endorsement or supply claim today. Relayed to ga2r12 and steering.
+
+## R155 — sign12 DONE verified
+
+`tools/review12_snapshot.sh 3518f656c8d`: independent masked `ptgate smoke`
+exit 0, 47 suites, 1,730 passed, zero failed, 158 s. Together with R142,
+R145 and R151, the final history and evidence support the DONE claim.
+The deliverable is a tested rejection, not adoption. Sent to steering.
