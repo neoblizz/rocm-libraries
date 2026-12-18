@@ -1014,3 +1014,8 @@ P17 timing waits. **Metadata interface:** `tools/sweep12p/e1_score.py:check_wind
 expects 34 eight-pair windows. Need a lossless, separately checked
 metadata projection for D32 after full capture; do not change scoring
 or overwrite any original window. A further stop means descriptive only.
+
+## P18 seal · 10:12:47 PST
+
+Timing d614aa7d524c, canonical label SHA-256 cd25c573c7a43166fda1946ebdef94215f1fd7e569fc3361743d687e22aad0db. No disclosure.
+Next: D32 ACK; E1b resumed at 16 after P18 HOLD cleared. Reveal P18; P17 untimed only.
