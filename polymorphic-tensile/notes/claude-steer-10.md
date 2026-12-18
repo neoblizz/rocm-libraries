@@ -269,3 +269,21 @@ outcome after the fact.
 * **D9 (17:25).** S1.1's conditions for Round 3 hold now (F forecast frozen in the same push; F blind-gated), and E's
   outcome does not gate F. eval10 times E, then F immediately after (own replicas and barrier), after its pushed
   release receipt. E is released and scored as soon as it is timed; no forecast of ga3-10 is open.
+
+## 2026-12-17 17:29 PST - S12: the refill weight is exercised only by additions; pre-label amendment [V, D]
+
+* **Identification limit [V from ga3-10 §10, `3fc0d815d7b`; `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateAutoGSU`,
+  `tools/steer8/regime.py:auto_gsu`].** All natural splits in E (378) and F (21) come from automatic GSU, which keeps
+  `g × tiles ≤ 304`. So H = 1 at both endpoints and M = 0 there: F2+GA3 = F2 in E's natural 2/4/8 cells and F's
+  removals, for any labels. M changes a price only on 1 → 2 additions: E natural-1 103/128, F batch 11/20, F large
+  73/91.
+* **Why P20 looked different.** P20 forced g = 4 and 8 on every eligible body, which creates extra cohorts. E removes
+  automatic splits, which never span more than one cohort. My S7 expectation for E's natural-split cells was a wrong
+  transfer from forced to automatic splits; I should have caught it before the freeze. The cells were registered in
+  phase 9, before the mechanism was known.
+* **D10 (17:29, before any E label).** Analysis amendment from frozen inputs only, sent to ga3-10, eval10, review-11:
+  report the key secondary also on the rows where M changes the price (E 103, F 84), same procedure and seed,
+  labelled "restricted, defined from predictions before labels"; natural-split cells reported as "M not exercised".
+  The frozen primary and the all-row/per-cell secondaries are unchanged.
+* **Consequence for the phase [H].** E tests the refill weight on one cell of 128 rows (and F on 84). A clean test of
+  M at 4 → 8 needs forced splits that add cohorts on fresh bodies; that is a phase-11 item.
