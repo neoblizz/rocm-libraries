@@ -82,6 +82,7 @@ Phase: RESEARCH
 - S45-S49 (09:46-09:58): E1 failed as preregistered by an execution error: the frozen argv passed a value to the `--use_gpu_timer` switch, and nothing was measured. E1b was authorized as a new record with the corrected argv and the same rules. D30 moved S07's 160 unstarted rows to the pool as P18. S08/S09 replayed exactly (kernels 42,729). On current publications D28b does not replicate (fabric - F2+GA3 -.005 [-.021, +.001]), and D29b passes: 2 gains in 1,100, upper bound .0066. Both are final at 15:00. Cumulative D19 is descriptive (pool -.053, Slurm -.040).
 - S50 (10:13): Orchestrator check-in 09:57 acknowledged. D31: no HOLD while E1b runs (R174). D32: E1b stopped after 16 complete pairs when its local controller ended without a receipt. The 16 pairs stand; P18 is timed first; E1b then resumes at pair 16 with 4-pair windows and a detached controller, and any further stop ends the run. Directive 2 has no real work to run: S08/S09 already ran on the alternate node, Slurm supply is released, and D21's M3000100 binding excludes that node. The pool idles for lack of supply, not capacity. Q1 (P1 vs the structural queue per machine, exposed, descriptive) pre-specified with its tool before running. S41's pooled pool+Slurm queue table is superseded by per-machine figures.
 - S51 (10:15): Q1 per machine (exposed, descriptive): at a 10% budget P1 - queue is +.008 [-.090, +.079] on pool P01-P16, -.057 [-.189, +.097] on SG2 and -.048 [-.194, +.037] on the alternate Slurm node; at 20% the queue captures more in all three. P1 does not out-rank the no-fit structural queue on GSU removals anywhere. P18 replayed exactly (P1 - zero -.542 [-.603, -.331]; 160 X3f GA2 additions, 0 resolved gains). Kernels 42,889; files 158/859.
+- S52 (10:18): `tools/steer12/final1500.sh` fixes the 15:00 replays (D19 pool and Slurm node, D28, D28b, D29b) in advance; its dry run on current tips matches S44-S49 exactly. Per-machine P1 gain calls through P18/S09: pool 21 wins / 329 calls, Slurm node 17 / 129 (additions 4 of 376).
 ## Next
 - SG2: revealed 09:28 and replayed (S41). sign12 writes the product implication; review-13 challenges P1 with the GSU-then-area queue.
 - Pool order (D31/D32): P18 timed now (frozen 10:05:38); then the E1b continuation from pair 16 on GPU 0 (4-pair windows, detached controller; report by 13:30); ga2r12 H1 on GPU 2 or 3 alongside E1b (never HOLD); then P17 (cov12b's E offers). HOLD windows are serialized.
@@ -105,7 +106,7 @@ Phase: RESEARCH
 - Risks: one more E1b stop ends the run without a primary verdict (D32); P17 needs separate D18 and both-output admission carrying EPILOGUE; disk 71 GB (floor 50).
 
 ## Last-updated
-2026-12-18T10:15:45-08:00
+2026-12-18T10:18:41-08:00
 
 ## Summary
 Phase 12: SG, ST-F, K2 and SG2 (P1+S: 2/4/3 of 9 calls) fail as sign or mechanism tests; LK and FB passed once. Sweeps P01-P18 and Slurm S01-S09 pass on magnitude (P1 - zero -.019 to -.542), all replayed exactly. As a screen, P1 passes D29/D29c on SG2, but per machine it never out-ranks a no-fit GSU-then-area queue on removals (Q1, exposed). On current publications: D28 replicates (-.049), D19 passes (pool -.053, Slurm -.040), D29b passes (2/1,100) and D28b does not replicate (-.005 [-.021, +.001]). All are final at 15:00.
