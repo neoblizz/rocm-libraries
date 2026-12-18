@@ -222,3 +222,47 @@ The pool probe/build root is `~/pt-data/codex-cover11/abi1`, with
 Agreed E1 wire: `graph/cover11/held-l3.json`, raw plan and packet hashes,
 `methods` in vector order, `rows[ID].{uid,body,delta_pct.gsu_strict.edit}`
 as percent, not ratio. Price the registered packet, not an inferred split.
+
+## C6. Second exposed gate, exclusion contract and price rehearsal
+
+**Measured correctness only.** X1b `56148676e8a`: 168/168 checks on
+21 bodies, 15 files. `graph/cover11/x1b-gate.json:{rows,batches,run}`,
+SHA-256 `740e1592b2274d8e2502b5a41fe2e2088846124920f9406a7cb65520d996442c`,
+ledger `cover11-x1b-gate`. Two preflight attempts stopped on unknown KFD
+ownership **before** either worker. Retried the identical staged command
+after checking HOLD and no run directory. No bypass, timings or changes
+to the plan. `tools/cover11/coverage.py:scan,close` on X1a+b alone gives
+39 distinct exposed texts and symbols, **70** UIDs, 5 problem signatures.
+This interim closure is **not** the L3 exclusion manifest.
+
+**Claim / command / done.** Before L3, use the C4 command for the remaining
+disjoint groups below. Pin each by the first commit of its jobs JSON.
+For each: verify all normalized words on both hosts, then push the jobs,
+run and fetch on 6–7, report all checks, including refusals. No timing.
+
+| Tag | `--only` | Run name |
+|---|---|---|
+| x1c | TypeBBR TypeBFF TypeBFH TypeBFR | proof3 |
+| x1d | TypeBFS TypeFBB TypeFBF TypeFBH TypeFBS | proof4 |
+| x1e | TypeFFB TypeFFF TypeFFR TypeFFS | proof5 |
+
+At the commit introducing `tools/cover11/coverage.py`, command
+`tools/cover11/cpu.sh python3 -m cover11.coverage --write --ledger` after
+all gates. Publish `graph/cover11/x1-exclusions.json` by 23:00. `keys` is
+the **increment** to eval11's historical exclusion. Union then re-close.
+`tools/detaxis/registry.py:expand` closes UID (decimal string), body and
+symbol in both directions across all releases. Each dispatched shape also
+blocks the same `arch|M|N|K|batch` across **every** layout/type, even a
+different kernel (`tools/eval10/strata.py:candidate`). An unexecuted table
+entry is not exposure of every other problem in its table. The latter
+interpretation would confuse reuse of the tuning problem list with
+executing the kernel. Proof identities include each problem, not only the
+kernel keys. Count mapped keys before shape gates separately from bodies.
+
+**Untimed forecast check.** Rehearse the frozen endpoints on the published
+proofs only. Retain `tools/ga3_10/forecast.py:model,references,protected`,
+`tools/busyrate9/reduction.py:price` for inline and
+`tools/ga3_10/forecast.py:native_post` for unmatched GA2 helpers (verify by
+symbol hash, not estimated vector width). Assert no FP8 pressure and exact
+Fp = F0 in each arm and delta. No new profile or mechanism. L3 publication
+binds the evaluator's plan independently; these proofs never enter L3.
