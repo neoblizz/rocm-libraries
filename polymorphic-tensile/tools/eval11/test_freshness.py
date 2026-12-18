@@ -1,0 +1,44 @@
+"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/eval11/test_freshness.py"""
+
+import pytest
+
+from eval11 import extent, followup, local_history, shadow
+
+
+def test_extent_closure_blocks_all_padding_variants_but_not_a_distinct_code():
+    texts = dict(body_a='code', body_b='code', other='different')
+    assert extent.families(texts) == {'code': ['body_a', 'body_b']}
+    blocked = dict(body={'body_a', 'not_in_release'})
+    assert extent.close(blocked, texts) == 1
+    assert extent.close(blocked, texts) == 0
+    assert blocked['body'] == {'body_a', 'body_b', 'not_in_release'}
+
+
+def test_joint_scan_follows_a_newly_blocked_extent_across_libraries():
+    texts = dict(body_a='shared', body_b='shared', body_c='other')
+    blocked = dict(uid=set(), symbol=set(), body={'body_a'}, problem=set(), macro=set())
+    rows = [dict(abi=dict(body=body), recipe=dict(uid='0u1', symbol_sha256=body, index=index),
+                 release='new', macro='test') for index, body in enumerate(('body_c', 'body_b'))]
+    assert followup.joint(blocked, rows, texts) == {'shared', 'other'}
+    assert 'body_c' in blocked['body']
+
+
+def test_trimmed_selection_rejects_padding_only_reuse_within_and_across_panels():
+    rows = [dict(code='first'), dict(code='second')]
+    assert followup.trimmed_scan(rows, {'third'})['bodies'] == 2
+    with pytest.raises(ValueError, match='unpadded'):
+        followup.trimmed_scan(rows, {'second'})
+    with pytest.raises(ValueError, match='unpadded'):
+        followup.trimmed_scan(rows * 2, set())
+
+
+@pytest.mark.parametrize('axis', local_history.AXES)
+def test_shadow_sampling_is_order_independent_and_disjoint_on_every_axis(axis, monkeypatch):
+    monkeypatch.setattr(shadow, 'SIZE', 3)
+    rows = [dict(id=str(index), **dict.fromkeys(local_history.AXES, index)) for index in range(4)]
+    rows[1][axis] = rows[0][axis]
+    first = shadow.draw(rows)
+    assert first == shadow.draw(rows[::-1])
+    assert len({row[axis] for row in first}) == 3
+    with pytest.raises(ValueError, match='insufficient'):
+        shadow.draw(rows[:3])

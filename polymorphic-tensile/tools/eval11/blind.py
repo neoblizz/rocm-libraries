@@ -14,7 +14,8 @@ GPUS = [4, 5]
 OWN = 'origin/pt/codex-eval11'
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 OUT = ROOT / 'graph/eval11'
-PROBES = {'L3': 'abi1', 'L4': 'abi1', 'L5': 'abi2v', 'L6': 'abi2i', 'L7': 'abi2g'}
+PROBES = {'L3': 'abi1', 'L4': 'abi1', 'L5': 'abi2v', 'L6': 'abi2i', 'L7': 'abi2g', 'L8': 'abi3f', 'L9': 'abi3s'}
+BUILDERS = {'L8': 'codex-xcov11', 'L9': 'codex-xcov11'}
 
 
 def path(group, artifact):
@@ -25,7 +26,7 @@ def binary(group):
     if group == 'A':
         return gate.WORK / 'l-src'
     if group in PROBES:
-        return gate.WORK.parent / 'codex-cover11' / PROBES[group]
+        return gate.WORK.parent / BUILDERS.get(group, 'codex-cover11') / PROBES[group]
     raise ValueError('no typed probe registered')
 
 

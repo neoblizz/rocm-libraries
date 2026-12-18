@@ -1408,3 +1408,51 @@ under E27/E30. No prior timing may be repeated. Otherwise GF remains
 inconclusive, never an analysis of the prefix. This does not hold
 the MI300X queue or open a forecast. S14 L11 GA2 secondaries and the
 L12 builder correction acknowledged. L8 X3f controls next.
+
+## E43. L8 native Float protocol and GF exception [before registration]
+
+**CLAIM, S13 and X5** (`a40b245bfa3:notes/codex-xcov11.md`). E40
+on native FP32, not XF32. All GA3 first passes: median absolute log
+error of Fp minus zero, upper paired 95% endpoint strictly below zero
+for a pass. 10,000 body draws, seed 11008. Fp must equal F0 on both
+endpoints. Also require F2 and F2+GA3. GA2 F2+GA3 − F0 and − zero
+overall and by direction; E8 margins and all arms versus zero. No
+claims about empty cells. No other builder. Freeze the exact ST map at
+`graph/xcov11/held-l8.json` within 45 min of registration. X4's
+`b8f23a3e415:tools/xcov11/price.py:prices` is the price definition.
+
+**Exclusions [verified].** `masked python3 -B -m eval11.extent`:
+independent `tools/eval11/extent.py:sources,inspect,mapping,replay`
+from image hashes and ELF symbol bytes. All 119 tables through X2g,
+58,092 padded, 58,090 after trimming trailing zero bytes; same map
+as `6e88b999fd6:graph/xcov11/prior-texts.json`. Two collisions,
+both already excluded. `graph/eval11/extent.json:rosters,conflicts`
+reports mapped counts, **not** all mixed historical bodies mapped.
+None of the 8,587 through-L7 cases is missing, duplicated or hits
+an earlier mapped code. L8 recomputes the same map for X3f. Include
+**also** the public X4ta proof `d301f376971:graph/codex-tcov11/x4ta-plan.json`
+in the initial blocked sets, even before that interface is ready.
+`history.extra_proofs` is separate from the five complete proof
+ledgers. Close jointly over UID, symbol, padded and unpadded text
+until stable, block all problems. `tools/eval11/followup.py:closure,draw`.
+
+**COMMAND/DONE.** At this push `masked python3 -B -m eval11.followup
+b8f23a3e415 x3f --write`, seed 9421108, E8 file-first rule, at most
+2,000, same L limits. E8 commands substituting L8, `codex-xcov11/abi3f`
+and `l8-` filenames. `tools/eval11/jobs.py:build_receipt` checks the
+helper membership and compares a second, local masked CPU packet stream
+before registration. E11 disjoint through L8. `eval11.release L8
+--issue codex-xcov11="$XCOV_L8"` and E9 after peer freeze. D19 single
+HOLD, no joint timing; retain P7 across builders. E9 artifacts by
+06:00 PST. Masked evaluator suite 124 tests, Ruff clean; `origin_masked
+python3 -B -m eval11.extensions c9ac5a9fdf8 --extension x2g` reproduces
+all three L7 draw artifacts after factoring out `extensions.py:select`.
+
+**Local track.** S15 exception approved solely for E42's failed raw.
+Rechecked all 138 raw hashes, 12 ledger chunks, 320 pending in exact
+order, G1 binaries and E41 start SHA-256 `e4828e99fd98…`. No resume
+yet. D22: 4 GiB before chunks, builds or launches and 1 GiB hard stop
+in flight. L12 now tcov11. `masked python3 -B -m eval11.shadow`:
+W1 CPU preview only (`3a1b9fb43ac`), 96 disjoint single-start cases
+among 837 supported keys; six empty intersections. W awaits a complete
+exposed pilot. No W forecast window.

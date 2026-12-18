@@ -66,9 +66,14 @@ def checks(groups):
             require(ledgers[extension] == current, 'unbound panel proofs')
             for name, expected in ledgers.items():
                 file = f'polymorphic-tensile/graph/cover11/{name}-exclusions.json'
-                raw = blob(frame['cover_revision'], file)
+                source = frame['history'].get('proof_sources', {}).get(name, dict(revision=frame['cover_revision'], path=file))
+                raw = blob(source['revision'], source['path'])
                 require(sha(raw) == expected == sources.setdefault(name, sha(raw)), 'changed proof ledger')
                 rosters[name] = {key: set(values) for key, values in parse(raw)['keys'].items()}
+            for tag, source in frame['history'].get('extra_proofs', {}).items():
+                raw = blob(source['revision'], source['path'])
+                require(sha(raw) == source['sha256'] == sources.setdefault(tag, sha(raw)), 'changed external proof')
+                rosters[tag] = keys(parse(raw)['rows'])
     comparisons = {}
     for group, fresh in panels.items():
         for name, earlier in {**rosters, **panels}.items():

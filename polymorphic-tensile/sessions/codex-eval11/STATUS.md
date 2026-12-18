@@ -56,19 +56,20 @@ Done:
 - W seed steering acknowledged: bootstrap 11020 for W, traversal seed 11008. GF resumed after holder exit and idle checks.
 - L12 steering acknowledged: eqcov11, seed 11012, conditional on fresh supply. Steering pause at GF 138, prefix verified.
 - E42 GF stopped at LLVM ENOSPC before first GATE on case 139. Hashes only, retained entire acquisition. S14 L11 secondaries acknowledged.
+- S15 single-case GF exception and D22 acknowledged. E43 L8 protocol and X4ta exclusion, 119-table trimmed audit, W preview, 124 tests. L12 now tcov11.
 
 Next:
-- L8 X3f proof and launch replay, registration and gate. W only after cpu11's exposed pilot. No L10. L11/L12 conditional.
+- Check L8 draft packets, register and gate. GF E41 prefix-safe continuation under S15. W after pilot.
 - Reuse eval10 CPU serialization and untimed gates; require origin-witnessed predictions before timed work.
 
 Blockers:
-- GF awaiting steering after E42 pre-timing ENOSPC. No retry, seal or partial scoring. Local disk nearly full.
+- GF paused for E42 recovery implementation. D22 4 GiB admission, halt under 1 GiB.
 - GA2 batch > 1 and dimension > 65,536 untested (no supply). Seven disjoint GA2 problems outside L's allocation cap.
 
-Last-updated: 2026-12-17T22:43:34-08:00
+Last-updated: 2026-12-17T22:49:57-08:00
 
 Summary:
-E42 GF STOPPED: ENOSPC before GATE/PAIR on 139. 138 sealed, 320 pending. No GF labels released.
-Steering requested: preserve failed raw, resume identical still-untimed case after space recovery? Never repeat a timing.
-A, L3–L7 revealed. L8 X3f next. L9/L11/L12 conditional. No L10 (T0).
-W seed 11020 after pilot. S14: L11 GA2 removals Fp8 − F0; additions F2+GA3 − Fp8.
+E43 L8 X3f controls. E40 seeds; 2,000 draft, no registration yet. A, L3–L7 revealed.
+S15 GF recovery approved, 138 verified, 320 pending. No prior timing repeat; no partial scoring.
+D22 4 GiB before launch/chunk, stop below 1 GiB. No local GPU without short locks.
+L9, L11 and tcov11 L12 conditional. W seed 11020 after pilot. P7 still applies.

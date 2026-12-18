@@ -290,6 +290,33 @@ def draw(revision, *, preview=False, extension=None):
         require(not git('diff', '--name-only', SECONDARY, revision, '--',
                         'polymorphic-tensile/tools/cover11/secondary.py'), 'changed X2 price definition')
         prerequisite['secondary_definition'] = SECONDARY
+    frame, kernels, screen = select(interface, sets, target, blocked, history, group, seed)
+    if extension:
+        frame.update(extension=extension, abi=interface.wire.abi(frame), prerequisite=prerequisite,
+                     forecasts={'codex-cover11': 'all'})
+        frame['primary']['seed'] = 11000 + int(group[1:])
+        frame['secondary'] = ['all methods vs zero', 'GA2: F2+GA3 minus Fp and F0 overall and on 1->2',
+                              'GA x direction', 'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
+    if group == 'L4':
+        from eval11 import calibration
+
+        registered = registry.path(group, 'plan.json')
+        control = parse(verified(registered, 'HEAD'))['calibration'] if registered.exists() else calibration.decision()
+        frame.update(calibration=control, primary=dict(seed=11004, draws=10000, GA3=[control['primary'], 'F0']))
+        frame['secondary'].extend(['GA3: Fp vs zero', 'GA3: Fp-reuse vs F0', 'GA3: Fp8 vs Fp-reuse',
+                                   'GA2 by direction: Fp8 vs F0 and Fp-reuse vs F0'])
+    if gradient:
+        gradient_contract(frame['rows'])
+        require(frame['abi'] == 'abi2g' and len(screen['files']) == 1, 'unexpected gradient release')
+        frame.update(primary=dict(seed=GRADIENT_SEED, draws=10000, GA2=['F2+GA3', 'Fp']),
+                     secondary=['GA2: F2+GA3 minus F0', 'GA2: F2+GA3 minus zero', 'all methods vs zero',
+                                'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class'],
+                     outputs=['D', 'dBias(B)'], oracle='C37: both outputs mandatory for every pattern and arm')
+    return frame, kernels, screen
+
+
+def select(interface, sets, target, blocked, history, group, seed):
+    revision = interface.revision
     raw = interface.census.OUTPUT.read_bytes()
     population = parse(raw)['files']
     releases = {name: target.manifests[name] for name in sorted(target.ready)}
@@ -336,27 +363,6 @@ def draw(revision, *, preview=False, extension=None):
                  limits=dict(allocation=LIMITS['allocation'], logical=strata.SPACE, padded=strata.PREFERENCE, batch=1),
                  sampling='File-first L; then L2 GA/direction and file x macro x size. Minimum hash per UID/cell/direction.',
                  rows=rows)
-    if extension:
-        frame.update(extension=extension, abi=interface.wire.abi(frame), prerequisite=prerequisite,
-                     forecasts={'codex-cover11': 'all'})
-        frame['primary']['seed'] = 11000 + int(group[1:])
-        frame['secondary'] = ['all methods vs zero', 'GA2: F2+GA3 minus Fp and F0 overall and on 1->2',
-                              'GA x direction', 'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class']
-    if group == 'L4':
-        from eval11 import calibration
-
-        registered = registry.path(group, 'plan.json')
-        control = parse(verified(registered, 'HEAD'))['calibration'] if registered.exists() else calibration.decision()
-        frame.update(calibration=control, primary=dict(seed=11004, draws=10000, GA3=[control['primary'], 'F0']))
-        frame['secondary'].extend(['GA3: Fp vs zero', 'GA3: Fp-reuse vs F0', 'GA3: Fp8 vs Fp-reuse',
-                                   'GA2 by direction: Fp8 vs F0 and Fp-reuse vs F0'])
-    if gradient:
-        gradient_contract(rows)
-        require(frame['abi'] == 'abi2g' and len(files) == 1, 'unexpected gradient release')
-        frame.update(primary=dict(seed=GRADIENT_SEED, draws=10000, GA2=['F2+GA3', 'Fp']),
-                     secondary=['GA2: F2+GA3 minus F0', 'GA2: F2+GA3 minus zero', 'all methods vs zero',
-                                'dtype triple', 'ScaleCD', 'layout', 'size_class', 'macro_class'],
-                     outputs=['D', 'dBias(B)'], oracle='C37: both outputs mandatory for every pattern and arm')
     return frame, kernels, screen
 
 

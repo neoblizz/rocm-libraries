@@ -4,7 +4,11 @@
 import argparse
 from collections import Counter
 from functools import partial
+import os
+from pathlib import Path
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 from eval10 import library, panel, release
 from eval11 import blind, registry
@@ -14,6 +18,14 @@ from perfwave9.panel import compact, save
 
 
 def typed(frame):
+    group = frame['cohort']
+    if group in blind.BUILDERS:
+        from eval11 import followup
+
+        owner = blind.BUILDERS[group]
+        require(frame['forecasts'] == {owner: 'all'} and followup.PANELS[frame['extension']] == group,
+                'unexpected wire owner')
+        return followup.api(owner, frame['cover_revision']).wire
     from eval11.extensions import api
     return api(frame['cover_revision']).wire
 
@@ -46,6 +58,26 @@ def bind(frame, text):
     return tasks, reasons
 
 
+def build_receipt(frame, text):
+    group = frame['cohort']
+    wire = typed(frame)
+    abi = frame['abi']
+    require(group in blind.PROBES and abi == blind.PROBES[group] == wire.abi(frame), 'unknown typed probe')
+    folder = registry.DATA.parent / blind.BUILDERS.get(group, 'codex-cover11')
+    build = wire.receipt(frame, text, folder / f'pool-{abi}.log')
+    if group in blind.BUILDERS:
+        require(Path('/dev/dxg').samefile('/dev/null'), 'mask local device before serialization')
+        source = folder / (frame['extension'] + '-src')
+        require(sha((source / 'pack.cpp').read_bytes()) == build['pack_source'], 'different local packer')
+        env = dict(os.environ, LD_LIBRARY_PATH=f'{wire.releases.GENERATOR}/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib')
+        with TemporaryDirectory() as inputs:
+            for name in frame['releases']:
+                (Path(inputs) / name).symlink_to(wire.releases.folder(name), target_is_directory=True)
+            local = subprocess.check_output([source / 'pack', inputs], input=pack_input(frame), env=env)
+        require(local == text.encode(), 'local and pool packets differ')
+    return build
+
+
 def jobs(group, frame, digest, text, revision):
     tasks, reasons = bind(frame, text)
     images = {row['release']: frame['releases'][row['release']]['images'] for row in frame['rows']}
@@ -53,10 +85,7 @@ def jobs(group, frame, digest, text, revision):
         build = schedule.receipt('', text, images)
         panel.strided_build(frame, text, build, releases=library.RELEASES)
     else:
-        wire = typed(frame)
-        abi = frame['abi']
-        require(group in blind.PROBES and abi == blind.PROBES[group] == wire.abi(frame), 'unknown typed probe')
-        build = wire.receipt(frame, text, registry.DATA.parent / f'codex-cover11/pool-{abi}.log')
+        build = build_receipt(frame, text)
         require(images == build['releases'], 'typed image drift')
     build['input_sha256'] = sha(pack_input(frame))
     return dict(schema='eval11/strict-jobs/1', registration=revision, plan_sha256=digest, build=build,
@@ -90,6 +119,8 @@ def main():
     text = (path.read_bytes() if args.draft else verified(path, revision)).decode()
     if args.action == 'bind':
         tasks, reasons = bind(frame, text)
+        if args.draft and group in blind.BUILDERS:
+            build_receipt(frame, text)
         print(group, len(tasks), sha(text.encode()), Counter(reasons.values()))
         return
     config = jobs(group, frame, digest, text, revision)
