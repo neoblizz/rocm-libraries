@@ -14,7 +14,7 @@ from ..LibraryIO import LibraryLogic
 from ..SolutionStructs.Naming import getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
 from .equivalence import Dominance, Fingerprint, equivalence_groups
-from .logic import load_logic
+from .logic import _load_with_type, load_logic
 from .oracle import Oracle, UnsupportedIncumbent, digest
 
 
@@ -27,14 +27,35 @@ def _sha256(path: Path) -> str:
 
 
 def _source(path: Path) -> dict:
-    root, revision = subprocess.check_output(
-        ["git", "rev-parse", "--show-toplevel", "HEAD"], cwd=Path(__file__).parent, text=True
-    ).splitlines()
+    try:
+        root, revision = subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel", "HEAD"],
+            cwd=Path(__file__).parent,
+            text=True,
+            stderr=subprocess.PIPE,
+        ).splitlines()
+        status = subprocess.check_output(
+            ["git", "--no-optional-locks", "status", "--porcelain", "--untracked-files=normal"],
+            cwd=root,
+            stderr=subprocess.PIPE,
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError("OptGraph requires a Git checkout with a committed HEAD") from error
+    if not path.is_relative_to(root):
+        raise ValueError("Logic file must be inside the TensileLite Git checkout")
     return {
         "logic_file": path.relative_to(root).as_posix(),
         "logic_sha256": _sha256(path),
         "tensilelite_git": revision,
+        "tensilelite_dirty": bool(status),
+        "legality_scope": "generator_only",
     }
+
+
+def _logical_id(logic_sha256: str, row: dict) -> str:
+    """Identify an edit of one exact-table incumbent, independently of its evidence."""
+    fields = ("exact_index", "solution_index", "param", "from", "to")
+    return digest({"logic_sha256": logic_sha256, **{field: row[field] for field in fields}})
 
 
 def _candidates(solution: Solution, wgm: int | None) -> tuple[list[dict], dict[str, str]]:
@@ -127,13 +148,18 @@ def enumerate_edits(
     wgm: int | None = None,
     code_objects: Mapping[int, str | Path] | None = None,
     dominance: Dominance | None = None,
+    edit_id_scheme: str | None = None,
 ) -> dict:
     """Enumerate in file order. Indices and optional object bindings are YAML-local."""
     if wgm is not None and (type(wgm) is not int or not 1 <= wgm <= 255):
         raise ValueError("A bench WGM override must be in 1..255")
     path = Path(logic_file).resolve()
     source = _source(path)
-    logic = load_logic(path)
+    if edit_id_scheme is not None:
+        if edit_id_scheme != "logic-row-v1":
+            raise ValueError("Unknown edit ID scheme")
+        source["edit_id_scheme"] = edit_id_scheme
+    logic, source["library_type"] = _load_with_type(path)
     plans = {}
     fingerprints = []
     selected = {selection[0] for _, selection in logic.exactLogic or []}
@@ -175,7 +201,8 @@ def enumerate_edits(
             gaps.append(dict(entry, reasons=unresolved))
         for request in requests:
             row = {**entry, **request}
-            edits.append({"id": digest(row), **row})
+            edit_id = _logical_id(source["logic_sha256"], row) if edit_id_scheme else digest(row)
+            edits.append({"id": edit_id, **row})
 
     return {
         "schema": "optgraph.edits/1",

@@ -5,6 +5,7 @@
 
 #include "origami/edit_delta.hpp"
 #include "origami/gemm.hpp"
+#include "origami/simulator/tensilelite/formocast_simulator.hpp"
 
 namespace nb = nanobind;
 
@@ -20,6 +21,29 @@ hardware_t profile(const std::string& name) {
   if (name == "gfx1201")
     return hardware_t::get_hardware_for_arch(arch::gfx1201, 64, 131072, 524288, 8388608, 2970000);
   throw nb::value_error("unsupported hardware profile");
+}
+
+nb::dict hardware_profile(const std::string& arch) {
+  const auto hardware  = profile(arch);
+  const auto constants = Formocast{}.getHardwareConstants(hardware.arch);
+  nb::dict simulator;
+  simulator["NumCUs"]          = constants.NumCUs;
+  simulator["NumXCDs"]         = constants.NumXCDs;
+  simulator["L2CacheCapacity"] = constants.L2CacheCapacity;
+  simulator["boost_frequency"] = constants.boost_frequency;
+  simulator["math_frequency"]  = constants.math_frequency;
+  simulator["mem_frequency"]   = constants.mem_frequency;
+  nb::dict result;
+  result["arch"]              = arch;
+  result["N_CU"]              = hardware.N_CU;
+  result["NUM_XCD"]           = hardware.NUM_XCD;
+  result["compute_clock_ghz"] = hardware.compute_clock_ghz;
+  result["lds_capacity"]      = hardware.lds_capacity;
+  result["rf_capacity"]       = hardware.rf_capacity;
+  result["L2_capacity"]       = hardware.L2_capacity;
+  result["wavefront_size"]    = hardware.wavefront_size();
+  result["formocast"]         = simulator;
+  return result;
 }
 
 int field(const nb::dict& source, const char* name, int fallback = 0) {
@@ -177,6 +201,7 @@ nb::dict score_edit(const std::string& name,
 
 NB_MODULE(_origami_edit_delta, module) {
   module.def("score", &score_edit);
+  module.def("hardware_profile", &hardware_profile);
   module.def("backends", [] {
     nb::dict result;
     for (const auto& [name, backend] : origami::edit_delta::backends()) {

@@ -1,13 +1,17 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
+import pickle
 from copy import deepcopy
 
 import pytest
 
 from ...Component import PartialMatch
+from ...SolutionStructs.Naming import getKernelNameMin
 from ...SolutionStructs.Solution import Solution
-from .. import Oracle, Trace, track
+from ...SolutionStructs.Utilities import reject
+from .. import Oracle, Trace, load_logic, track
+from ..oracle import _signature
 
 
 @pytest.mark.parametrize("gsu", [0, 1, 2])
@@ -69,6 +73,48 @@ def test_component_consumption_and_short_circuit(incumbents):
     assert trace.components["tensilelite.Component"] == {"GlobalSplitU"}
 
 
+def test_tracking_does_not_escape_pickling_or_exceptions(incumbents):
+    state = deepcopy(incumbents[0].getAttributes())
+    with pytest.raises(RuntimeError, match="interrupted"):
+        with track(state) as (tracked, _):
+            tracked["WorkGroupMapping"] = 1
+            restored = pickle.loads(pickle.dumps(tracked))
+            raise RuntimeError("interrupted")
+    assert restored == state and state["WorkGroupMapping"] == 1
+    for plain in (restored, state):
+        assert type(plain) is dict
+        assert type(plain["ProblemType"].state) is dict
+        assert type(plain["InternalSupportParams"]) is dict
+
+
+def test_failed_tracker_setup_restores_problem(incumbents):
+    state = deepcopy(incumbents[0].getAttributes())
+    del state["InternalSupportParams"]
+    with pytest.raises(KeyError, match="InternalSupportParams"):
+        with track(state):
+            pytest.fail("unexpected successful setup")
+    assert type(state["ProblemType"].state) is dict
+
+
+def test_retried_depths_do_not_explain_terminal_rejection(incumbents, monkeypatch):
+    incumbent = deepcopy(incumbents[0])
+    incumbent["DepthU"] = -1
+    oracle = Oracle(incumbent)
+    assert oracle.base["Valid"] and oracle.trace.reject_reasons
+    derive = Solution.depthUIteration
+
+    def reject_after_retry(state, *args, **kwargs):
+        derive(state, *args, **kwargs)
+        if state["Valid"]:
+            reject(state, False, "final check")
+
+    monkeypatch.setattr(Solution, "depthUIteration", staticmethod(reject_after_retry))
+    verdict = oracle.evaluate("GlobalSplitU", 1)
+    assert not verdict.legal and verdict.reject_reasons == ["final check"]
+    assert len(verdict.trace.reject_reasons) > 1
+    assert verdict.trace.reject_reasons[-1] == "final check"
+
+
 def test_addition_wgm_and_invalid_requests(incumbents):
     oracle = Oracle(incumbents[1])
     assert oracle.evaluate("GlobalSplitU", 2).derived_changes["WorkspaceCheck"][1][-1] == 2
@@ -86,6 +132,50 @@ def test_signature_ignores_table_identity(incumbents):
     other["SolutionUID"] = "another"
     other["Unused"] = 99
     assert Oracle(other).active_signature == Oracle(incumbents[0]).active_signature
+
+
+def test_signature_retains_unregistered_reads(incumbents):
+    control = Oracle(incumbents[0])
+    assert {"MIWaveTile", "MacroTile0", "NumThreads"} <= control.trace.reads
+    other = deepcopy(control.base)
+    other["NumThreads"] *= 2
+    assert _signature(other, control.trace) != control.active_signature
+
+
+@pytest.mark.parametrize(
+    "param, value",
+    [
+        ("GlobalSplitUWorkGroupMappingRoundRobin", True),
+        ("GlobalSplitUCoalesced", True),
+        ("LocalWritePerMfma", 0.5),
+        ("StoreSyncOpt", 1),
+        ("StaggerUMapping", 1),
+        ("CUCount", 228),
+        ("KernelNameMin", "different_symbol"),
+    ],
+)
+def test_signature_includes_inputs_beyond_derivation(incumbents, param, value):
+    solution = deepcopy(incumbents[0])
+    solution["StaggerU"] = 16
+    control = Oracle(solution)
+    solution[param] = value
+    changed = Oracle(solution)
+    assert control.base[param] != changed.base[param] == value
+    assert control.active_signature != changed.active_signature
+
+
+def test_signature_never_groups_distinct_kernel_names(logic_file):
+    path = logic_file.with_name("aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_UserArgs.yaml")
+    solutions = load_logic(path).solutions
+    signatures = {}
+    names = {}
+    for solution in solutions:
+        control = Oracle(solution)
+        signature = control.active_signature
+        signatures[solution["SolutionUID"]] = signature
+        pair = solution["KernelNameMin"], getKernelNameMin(control.base, False)
+        assert names.setdefault(signature, pair) == pair
+    assert signatures["0uR2vpf1G00T"] != signatures["0uR2vpf1cqXB"]
 
 
 def test_amax_rejection_depends_on_problem_and_split(incumbents):

@@ -140,6 +140,29 @@ class ScoreContract(unittest.TestCase):
         for row in json.loads(self.invoke("--backend", "formocast"))["scores"]:
             self.assertEqual(row["status"], "ok", row)
 
+    def test_provenance_pins_the_request_and_models(self):
+        data = encoded(self.document)
+        result = json.loads(self.invoke("--backend", "formocast", data=data))
+        provenance = result["provenance"]
+        self.assertEqual(provenance["input_sha256"], hashlib.sha256(data).hexdigest())
+        self.assertEqual(provenance["requested_backends"], ["formocast"])
+        for key in ("logic_sha256", "tensilelite_git"):
+            self.assertEqual(provenance[key], self.document["source"][key])
+        for key in ("origami_source_hash", "scorer_source_hash"):
+            self.assertRegex(provenance[key], r"^sha256:[0-9a-f]{64}$")
+        profile = provenance["hardware"]
+        self.assertEqual(profile["arch"], "gfx942")
+        self.assertEqual(profile["N_CU"], 304)
+        self.assertEqual(profile["NUM_XCD"], 8)
+        self.assertEqual(profile["compute_clock_ghz"], 2.1)
+        self.assertEqual(profile["lds_capacity"], 65536)
+        self.assertEqual(profile["L2_capacity"], 4194304)
+        self.assertEqual(profile["rf_capacity"], 524288)
+        self.assertEqual(profile["formocast"]["NumCUs"], 304)
+        self.assertGreater(profile["formocast"]["math_frequency"], 0)
+        self.document["source"]["tensilelite_git"] = "not-a-commit"
+        self.invoke(expected=2)
+
     def test_refusals_are_per_edit(self):
         for invalid in (
             {"legal": False},

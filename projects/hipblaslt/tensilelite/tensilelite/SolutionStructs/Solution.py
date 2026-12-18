@@ -1199,7 +1199,7 @@ class _TrackedState(dict):
     return super().__contains__(key)
 
   def __setitem__(self, key, value):
-    self.trace.write(self.prefix + key, sys._getframe(1))
+    self.trace.write(self.prefix + key, sys._getframe(1), value)
     super().__setitem__(key, value)
 
   def setdefault(self, key, default=None):
@@ -1214,6 +1214,9 @@ class _TrackedState(dict):
 
   def __deepcopy__(self, memo):
     return type(self)(copy.deepcopy(dict(self), memo), self.trace, self.prefix)
+
+  def __reduce__(self):
+    return dict, (dict(self),)
 
 
 class Solution(collections.abc.Mapping):
