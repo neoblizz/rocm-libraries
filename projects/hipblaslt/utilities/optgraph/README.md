@@ -76,6 +76,17 @@ architecture (including feature suffixes) and CU count. See
 and `hip/library_types.h:hipDataType`. Missing identities and ambiguous results
 fail closed.
 
+For `gfx942` with two FNUZ inputs, C and D may also be `f8_fnuz_r` or
+`bf8_fnuz_r`. These are not the OCP formats. `TuningCacheStore.cpp:formatTuningRow`
+writes the HIP `aux_type` of D (E4M3 FNUZ = 1000, E5M2 FNUZ = 1001), not
+the rocisa compute-input codes (11 and 12). The explicit bias vector is
+FP32 (`bias_type=0`); without a bias vector the keyed default for either
+FNUZ output is FP16 (`bias_type=2`). Scalar A/B formats are both 1 when
+either scale is present, otherwise both 0. C/D scale flags are independent.
+See `clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`,
+`clients/common/include/testing_matmul.hpp:derive_unset_aux_type,extMatrixScale`
+and `UserDrivenTuningParser.cpp:tuningDataTypeToString`.
+
 `bench.py:parse_timing` requires a single `[0]:` row, the exact index and
 canonical solution UID. It trims outer whitespace and splits the kernel listing
 on semicolons, preserving internal spaces. The first symbol must exactly match

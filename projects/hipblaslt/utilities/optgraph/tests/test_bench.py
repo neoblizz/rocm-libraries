@@ -321,6 +321,91 @@ def echo(output, **fields):
     return "\n".join(lines) + "\n"
 
 
+@pytest.mark.parametrize("output,aux", [("f8_fnuz_r", 1000), ("bf8_fnuz_r", 1001)])
+@pytest.mark.parametrize("scaled_bias", [True, False])
+def test_fnuz_output_key_and_listing(output, aux, scaled_bias):
+    proposal, manifest = bench_case()
+    case = manifest["cases"][proposal["id"]]
+    key = case["key"]
+    scalar = int(scaled_bias)
+    key.update(
+        b_type="f8_fnuz_r",
+        compute_input_type_b=11,
+        c_type=output,
+        d_type=output,
+        aux_type=aux,
+        bias_vector=scalar,
+        bias_type=0 if scaled_bias else 2,
+        epilogue=4 if scaled_bias else 1,
+        scaleA_format=scalar,
+        scaleB_format=scalar,
+        scaleA=scalar,
+        scaleB=scalar,
+        scaleC=scalar,
+        scaleD=scalar,
+    )
+    check_case(case, "gfx942", proposal)
+    for change in (
+        {"aux_type": 1001 if aux == 1000 else 1000},
+        {"aux_type": 11 if aux == 1000 else 12},
+        {"bias_type": 2 if scaled_bias else 0},
+        {"bias_type": aux},
+        {"scaleA_format": 1 - scalar},
+        {"scaleB_format": 2},
+        {"scaleC": 2},
+        {"compute_input_type_b": 1000},
+        {"c_type": "f16_r"},
+        {"c_type": "f8_r", "d_type": "f8_r", "aux_type": 28},
+        {
+            "a_type": "f16_r",
+            "b_type": "f16_r",
+            "compute_input_type_a": 4,
+            "compute_input_type_b": 4,
+        },
+    ):
+        with pytest.raises(SchemaError):
+            check_case(dict(case, key={**key, **change}), "gfx942", proposal)
+    with pytest.raises(SchemaError):
+        check_case(dict(case, key=dict(key, gcnArchName="gfx950")), "gfx950", proposal)
+
+    stages = [sha256(b"kernel"), sha256(b"reduction helper")]
+    for command in bench_argv(proposal, key):
+        listing = echo(
+            printed(command, 9),
+            b_type="f8_fnuz_r",
+            c_type=output,
+            d_type=output,
+            aux_type=output,
+            bias_vector=scalar,
+            bias_type="f32_r" if scaled_bias else "f16_r",
+            scaleA=scalar,
+            scaleB=scalar,
+            scaleC=scalar,
+            scaleD=scalar,
+        )
+        assert parse_timing(listing, command, "kernel", "0uExample", stage_digests=stages) == 9
+        for field, wrong in (
+            ("aux_type", "f16_r"),
+            ("bias_type", output),
+            ("bias_vector", 1 - scalar),
+            ("scaleA", 1 - scalar),
+            ("scaleB", 1 - scalar),
+            ("scaleC", 1 - scalar),
+            ("scaleD", 1 - scalar),
+            ("amaxD", 1),
+            ("swizzle_a", 1),
+            ("swizzle_b", 1),
+        ):
+            with pytest.raises(SchemaError, match="bench problem mismatch"):
+                parse_timing(
+                    echo(listing, **{field: wrong}),
+                    command,
+                    "kernel",
+                    "0uExample",
+                    stage_digests=stages,
+                )
+
+
 @pytest.mark.parametrize(
     "field",
     [

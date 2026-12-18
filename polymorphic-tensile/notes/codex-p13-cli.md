@@ -705,3 +705,58 @@ device use.
   the seven records (`optgraph/verify.py:measure`). All seven decisions and
   dispersions match, but `overlay.py:checked_win` rejects any inequality.
   Use the frozen interpreter for exact replay. No tolerance introduced.
+
+**Independent closeout.** R258 reproduced the seven deliveries, every
+control and the pre-bench refusal; R259 confirmed `a738b42acd2` including
+the private descriptive summaries and the aggregate abort. Steering
+acknowledged both findings at 13:19 PST. Written predicate met (7/8,
+7/7); no unqualified frozen PASS, no retry and no stock planning claim.
+
+## Product follow-up: FNUZ outputs (R250, R256, separate from E2)
+
+**Source check.** Paths below are relative to `projects/hipblaslt`, with
+`L = library/src/amd_detail/rocblaslt/src`. `utilities/optgraph/bench.py:check_key`
+now admits equal `f8_fnuz_r` or `bf8_fnuz_r` C/D only on gfx942 with
+two FNUZ inputs, under the same dense FP32-compute profile. It does not
+enable OCP formats. The relevant cache fields have different encodings:
+
+* `L/UserDrivenTuningParser.cpp:tuningDataTypeToString` supplies the type
+  names. `L/TuningCacheStore.cpp:formatTuningRow` writes C/D as strings
+  but bias, aux and compute inputs as integers from the problem key.
+  `L/tensile_host.cpp:RocblasltContractionProblem2ProblemOverride` takes
+  `auxType` directly from HIP, and `roc2TensileComputeInputTypeA/B` supply
+  rocisa values. Compiled static assertions against ROCm 7.2
+  `hip/library_types.h:hipDataType` and `tensilelite/rocisa/rocisa/include/enum.hpp:DataType`
+  checked E4M3/E5M2 FNUZ = **1000/1001** vs **11/12**, respectively.
+* `clients/common/src/hipblaslt_arguments.cpp:derive_unset_bias_type`,
+  `clients/common/include/testing_matmul.hpp:derive_unset_aux_type,extMatrixScale,5739-5784`
+  and `L/tensile_host.cpp:290-296,defaultBiasType` agree: aux defaults to D;
+  with neither bias nor E the bias type for FNUZ D is FP16 (2), not D.
+  With a bias vector the verifier explicitly requests FP32 (0). For the
+  supported scalar profile, either scale pointer makes both A/B formats
+  scalar (1); neither makes both zero. C/D presence is independent. See
+  `L/../include/rocblaslt-types.h:ScalingFormat` and `L/tensile_host.cpp:4241-4263`.
+
+**CPU evidence.** With `HIP_VISIBLE_DEVICES=-1`, `PYTHONPATH` including
+`projects/hipblaslt/utilities`, run `python3 -B $session/fnuz_replay.py
+$E1C $evidence/inputs/selection.json`. `fnuz_replay.py:main` checks both
+frozen inventories, then `e2_prepare.py:replay` checks the exact case,
+receipt, slot digests, live listing echoes, UID, ordered stages and parsed
+times. All 93 BF8 and 65 F8 output rows, **1,580/1,580** archived slots,
+passed. The new key check and regenerated commands matched all 158 cases,
+including exactly the previously rejected 81 rule-wins. Ordered digest of
+index, journal, key and command hashes:
+`1010bef0097a602b80725d3d8c5cb4adcbd1e58a2f1798b3951ecaf0c718cf80`.
+Admission alone does not prove planning, delivery or dispatch. Per R256,
+80 removals still need auto-GSU support; addition 87 needs the explicit
+addition flag (`tensilelite/OptGraph/enumerate.py:_candidates`,
+`utilities/optgraph/ranking.py:rank`).
+
+`tests/test_bench.py:test_fnuz_output_key_and_listing` under `utilities/optgraph`
+failed all four positive cases at the old precision check. Both formats now
+pass with and without scaled bias; wrong codes, echo fields, flags and
+out-of-profile formats fail. `tests/overlay_test.cpp:testFnuzOutput` loads
+both native cache keys with the same identity, retaining the edit only with
+opt-in. Masked results: 164 session + A/C tests, 4 real CLI integration tests,
+native overlay including CLI CSV and all 43 existing tuning-store tests passed.
+No library C++ change or new device work. The D37 and E2 bundles stay frozen.

@@ -1,6 +1,8 @@
 Phase: E2
 
 Done:
+- ACK R258–259 and 13:19:14 steering: independent replay agrees with a738b42acd2. Written predicate met (7/8 delivered, 7/7 pass), frozen aggregate aborts on lane 1. No unqualified frozen PASS or retry.
+- FNUZ CPU checks: 158 rows, 1,580 archived listings, all 81 formerly excluded wins admitted. Both opt-in states in native tests, 164 masked + 4 real CLI + 43 existing store tests pass. No library C++ change. R260 noted for later integration.
 - Frozen replay_lane on pinned 3.10.12 accepted all 7 deliveries, 70 slots, 42 controls, 35 descriptive timings, 1,862 dispatches. Only local 3.12.3 difference is index 256 T sd_log (one ULP). No evidence or frozen code edited.
 - E2 STOPPED after one attempt. 7/8 emitted; all seven workers logged six controls and five timings OK. Lane 1 row 137 refused BEFORE verify: ptpool.sh sample reported unknown KFD ownership. No lane directory or retry. Before/after preflight identical. Evidence copied privately.
 - ACK R257 E2 GATE OK and written steering relay 13:14:37. Assignment only for d527b172fe9 and freeze a3a22754d1d0, 8 fixed devices and no retries. Bundle isolated from later CPU-only FNUZ work.
@@ -30,18 +32,16 @@ Done:
 - Final combined CPU suite 136 passed, real integration 4 passed, native handoff and existing 43/43 cache tests passed. Removed own build trees.
 
 Next:
-- Steering + review-13 CPU replay requested for d527b172fe9: private ~/pt-data/codex-p13-cli/e2/evidence; device tree 30690fdac0d8ff934cf7b64a6151f25f456e519bf3a9768426ba2369f93b7926, delivered-only.json 0901b83eeba0ae3fd5486e3257ba61de02d428411d7335a58817e3371470000d. One prelaunch refusal; numerical rule met, aggregate worker guard refused. NO RERUN.
-- Separate FNUZ candidate by 15:30: enum/default evidence, CPU parser and native controls, full E1c FNUZ listing replay.
-- Merge candidate c3cec637697: integrated by steering via 32740984a21 (R233). No product changes pending.
-- None for Track C. ACK R237–239: final integration review passed at 04ea93860a3, including identical gfx942 dry runs and no mock delivery.
+- Separate sd_log reproducibility commit per 13:19:14, CPU replay all E1c/E2 records under Python 3.10/3.12, then name one combined product candidate for review-13 by 15:30.
+- Remove own build copies and rerun history audit at close. Keep private evidence and frozen files unchanged.
 
 Blockers:
-- E2 verdict pending review of one explicit safety refusal. No device work left or allowed.
+- None. Lane 1 pre-bench refusal is final, not a request for more GPU work.
 
-Last-updated: 2026-12-18T13:17:58-08:00
+Last-updated: 2026-12-18T13:22:00-08:00
 
 Summary:
-E2 ABORT lane 1 row 137: unknown KFD ownership BEFORE bench. No retry.
-Pinned replay_lane: 7/7 checked, 1,862 dispatches; aggregate refused.
-Review-13 CPU replay requested. Evidence and counts published by digest.
-No further GPU work. FNUZ candidate separate.
+E2 R258–259 confirmed 7/8 delivered, 7/7 passed. Aggregate aborted.
+Lane 1 row 137 refused before bench. No retry or more GPU work.
+FNUZ change: 1,580/1,580 archived listings pass. Native controls pass.
+Next: version-stable sd_log in separate commit, then combined gate.
