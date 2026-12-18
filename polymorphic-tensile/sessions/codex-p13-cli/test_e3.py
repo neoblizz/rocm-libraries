@@ -1,12 +1,19 @@
 """Usage: PYTHONPATH=projects/hipblaslt/utilities python3 -B -m pytest path/to/test_e3.py"""
 
 from copy import deepcopy
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+import e1c
 import e3_guard as guard
-from optgraph.contracts import SchemaError, decode, encode
+import e3_protocol as protocol
+import e3_replay as replay
+import e3_run as runner
+from optgraph.contracts import SchemaError, decode, edit_id, encode, sha256
+from optgraph.tests.test_bench import bench_case, printed
+from optgraph.tests.test_cli import documents
 
 ARCH = "gfx942:sramecc+:xnack-"
 UNKNOWN = "unknown KFD ownership"
@@ -172,3 +179,197 @@ def test_captures_probe_stderr(monkeypatch):
     captured = guard.capture(["fixture"])
     assert captured["stderr"] == UNKNOWN + "\n"
     assert guard.check_attempts(1, [captured]) == UNKNOWN
+
+
+def fixture_row(index):
+    edit, bench = bench_case()
+    case = bench["cases"][edit["id"]]
+    case["key"]["gcnArchName"] = ARCH
+    source = dict(documents(edit)[0]["source"], edit_id_scheme="logic-row-v1")
+    edit.update(
+        exact_index=index, solution_index=3, derived_changes={"AutoGSU": [-1, 4]}
+    )
+    edit["id"] = edit_id(edit, source)
+    name = f"sample-{index}"
+    identity = dict(
+        case=name,
+        uid=case["solution_uid"],
+        wire="x1",
+        release="example",
+        main="kernel.co",
+        image="1" * 64,
+        helpers={"helper.hsaco": "2" * 64},
+    )
+    stages = [sha256(b"kernel"), sha256(b"reduction helper")]
+    return dict(
+        case,
+        edit=edit,
+        source=source,
+        case=name,
+        identity=identity,
+        stage_digests=dict(S=stages, T=stages),
+    )
+
+
+def panel(count, binary):
+    inputs = dict(
+        schema="e3.inputs/1",
+        verifier_git="a" * 40,
+        sample_sha256="b" * 64,
+        predictions_sha256="c" * 64,
+        rows=[fixture_row(index) for index in range(count)],
+    )
+    return protocol.roster(
+        inputs, dict(client="0" * 40, binaries={"hipblaslt-bench": binary}), {}
+    )
+
+
+def test_fixed_400_row_schedule_uses_installed_index():
+    bench = panel(400, "1" * 64)
+    for lane in range(8):
+        assigned = bench["order"][lane::8]
+        assert len(assigned) == 50
+        for identifier in assigned:
+            case = bench["cases"][identifier]
+            assert case["lane"] == lane and len(case["argv"]) == 10
+            for ordinal, command in enumerate(case["argv"]):
+                assert command[command.index("--solution_index") + 1] == "2219"
+                assert ("--splitk" in command) == bool(ordinal % 2)
+    with pytest.raises(SchemaError, match="invalid E3 panel"):
+        panel(399, "1" * 64)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("uid", "0uDifferent"),
+        ("wire", "missing"),
+        ("release", ".."),
+        ("image", ""),
+        ("main", "../kernel.co"),
+    ],
+)
+def test_unbound_installed_identity(field, value):
+    row = fixture_row(0)
+    row["identity"][field] = value
+    with pytest.raises(SchemaError):
+        protocol.checked_case(row, 0)
+
+
+def test_launch_requires_relay(tmp_path):
+    with pytest.raises(SchemaError, match="relay"):
+        runner.main(["launch", str(tmp_path), "1" * 64])
+
+
+def simulate(tmp_path, monkeypatch, fail_slot=False):
+    binary = tmp_path / e1c.BINARIES["hipblaslt-bench"]
+    binary.parent.mkdir(parents=True)
+    binary.touch(mode=0o700)
+    (tmp_path / "ptpool.sh").touch()
+    (tmp_path / "e3-device").touch()
+    monkeypatch.setattr(protocol, "COUNT", 8)
+    monkeypatch.setattr(protocol, "DATA", tmp_path)
+    monkeypatch.setattr(protocol, "POOL", sha256(b""))
+    bench = panel(8, sha256(b""))
+    frozen = dict(
+        devices=[spec(lane) for lane in range(8)],
+        library_manifest_sha256="9" * 64,
+        query_sha256=sha256(b""),
+    )
+    digest = sha256(encode(frozen))
+    monkeypatch.setattr(protocol, "prepare", lambda *_: (bench, frozen))
+    monkeypatch.setattr(protocol, "load", lambda *_: (bench, frozen))
+    clock = 0
+    lane = None
+    calls = [0] * 8
+    starts = []
+    environment = e1c.environment
+
+    def sleep(seconds):
+        nonlocal clock
+        clock += seconds * 10**9
+
+    def launch(command, **kwargs):
+        nonlocal lane
+        lane = int(command[3])
+        assert command[:3] == ["bash", tmp_path / "ptpool.sh", "run"]
+        assert command[-5:] == ["lane", tmp_path, digest, "--lane", str(lane)]
+        starts.append(clock)
+        code = runner.worker(tmp_path, digest, lane)
+        return SimpleNamespace(wait=lambda: code)
+
+    def probe(command):
+        if command[-1] == "sample":
+            if lane == 1:
+                return event(err=UNKNOWN, code=1, start=clock)
+            return event(f"{lane}\n", start=clock)
+        assert command == [tmp_path / "e3-device", "--locked-lane"] and lane != 1
+        return event(admitted(lane)["device"]["stdout"], start=clock)
+
+    def observe(pool, bus):
+        current = metadata(lane)
+        current["meta"].update(start_ns=clock, end_ns=clock)
+        return current
+
+    def invoke(command, *, stdout, **kwargs):
+        assert Path(command[0]) == binary and lane != 1
+        calls[lane] += 1
+        stdout.write(printed(command, 10 if "--splitk" in command else 12).encode())
+        failed = fail_slot and lane == 3 and calls[lane] == 2
+        return SimpleNamespace(returncode=int(failed), stderr=b"")
+
+    def locked(actual):
+        assert actual == lane
+
+    monkeypatch.setattr(guard, "locked", locked)
+    monkeypatch.setattr(guard, "ready", lambda: None)
+    monkeypatch.setattr(guard, "HOLD", tmp_path / "HOLD")
+    monkeypatch.setattr(guard, "observe", observe)
+    monkeypatch.setattr(guard, "capture", probe)
+    monkeypatch.setattr(runner.time, "monotonic_ns", lambda: clock)
+    monkeypatch.setattr(runner.time, "sleep", sleep)
+    monkeypatch.setattr(
+        e1c,
+        "environment",
+        lambda *args: dict(
+            environment(*args), PT_GPU=str(lane), HIP_VISIBLE_DEVICES=str(lane)
+        ),
+    )
+    monkeypatch.setattr(runner.subprocess, "Popen", launch)
+    monkeypatch.setattr(runner.subprocess, "run", invoke)
+    assert runner.launch(tmp_path, digest) == 4
+    assert starts[0] == 0 and all(
+        right - left >= 2 * 10**9 for left, right in zip(starts, starts[1:])
+    )
+    assert calls == [10, 0, 10, 2 if fail_slot else 10, 10, 10, 10, 10]
+    with pytest.raises(FileExistsError):
+        runner.launch(tmp_path, digest)
+    with pytest.raises(SchemaError, match="no active relay"):
+        runner.worker(tmp_path, digest, lane)
+    return tmp_path / "run", digest, bench, frozen
+
+
+@pytest.mark.parametrize("fail_slot", [False, True])
+def test_frozen_aggregate_counts_prebench_refusal(tmp_path, monkeypatch, fail_slot):
+    args = simulate(tmp_path, monkeypatch, fail_slot)
+    run = args[0]
+    report = replay.aggregate(*args)
+    assert report["integrity_ok"] and report["prebench_refusals"] == 1
+    assert report["refused"] == 1 + int(fail_slot) and report["verified"] == 7 - int(
+        fail_slot
+    )
+    assert (
+        report["rows"][1]["reason"] == UNKNOWN and report["rows"][1]["attempted"] == 0
+    )
+    assert len(protocol.read(run / "lane-1/guard.json")["attempts"]) == 3
+    assert not (run / "records/001.json").exists() and not (run / "slots/001").exists()
+    if fail_slot:
+        assert report["rows"][3]["attempted"] == 2 and not report["rows"][3]["verified"]
+    (run / "slots/000/0-S.log").write_bytes(b"tampered")
+    damaged = replay.aggregate(*args)
+    assert not damaged["integrity_ok"] and damaged["verified"] == report["verified"] - 1
+    assert damaged["rows"][0]["reason"] == "wrong slot or log"
+    (run / "lane-1/status.json").unlink()
+    missing = replay.aggregate(*args)
+    assert not missing["integrity_ok"] and missing["prebench_refusals"] == 0
+    assert not missing["rows"][1]["verified"] and len(missing["rows"]) == 8

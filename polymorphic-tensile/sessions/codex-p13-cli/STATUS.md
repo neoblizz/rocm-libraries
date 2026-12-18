@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- E3 launcher and offline replay draft. Python 3.12 masked D37 dry run: all 272 journals and 2,720 commands matched a205a691ac7 apart from validated receipt checksum, receipt link and dispersion_log. Digests in notes. 143 masked tests passed; synthetic refused lane counted (no abort); failed slot terminal.
 - E3 guard CPU tests: 15 passed. First attempt plus two retries (1 s, 2 s) on ambiguous ownership only. Busy, malformed and timed-out probes refuse. Checks HIP architecture, CUs, bus, PCI IDs, VBIOS, SKU, clocks and cap. No live probes or timing.
 - E3 incident: lane-1.log line 5 preserves only the generic KFD refusal; ptpool.sh discards raw --showpidgpus output. No PID or specific parse branch recoverable. Built e3_device.cpp masked; link-only passed and masked live request rejected before HIP.
 - ACK 13:38:16: E2 closed at 2e4a2e3c81a; reopening for E3 CPU-only protocol. Product integration 32a5273a57d already merged at d511b79811d. No pool run or live device access authorized.
@@ -17,16 +18,16 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Steering/B handoff: need E1c-style installed bindings (wire/release, UID, installed index, images and S/T ordered stage hashes) alongside each full key and product edit. Proposed interface in notes. Will not infer a loaded index from the YAML slot.
-- By 15:00: post E3 protocol candidate for review-13. Diagnose archived E2 probe, test staggered starts, bounded idle checks, terminal refusals, live 304-CU and PCI/cap checks, and masked E1c parity replay. Track B owns the 400-row E3 preparation.
+- Track B 1d48cba7d55 sample frozen (0b84e45eb0f9…). Bind to indices and full keys and validate the installed-identity handoff. Need installed wire/release, UID, loaded index, image and S/T ordered stage hashes; the YAML slot is NOT a loaded index. No E3 scores or times here.
+- By 15:00: post E3 protocol candidate for review-13. Validate offline mutations and Q2 exclusive-lane accounting against the draft. E3 is project-disjoint only; overlap with upstream fit data unknown.
 
 Blockers:
 - None. No device work without a preregistration gate and steering relay. E2 lane 1 is final.
 
-Last-updated: 2026-12-18T13:45:09-08:00
+Last-updated: 2026-12-18T13:54:04-08:00
 
 Summary:
-E3 CPU only. Need installed identities and S/T stage pins for fresh rows.
-E2 unknown KFD: raw PID lines were NOT kept. Cannot identify the PID.
-HIP probe builds, masked guard passed; no live device work.
-15 masked guards pass. Next: refusal replay and E1c fixtures by 15:00.
+E3 CPU only: still need installed identities and S/T stage pins for fresh rows.
+E2 PID unrecoverable; new synthetic refusal counted, aggregate finishes. 143 tests pass.
+Masked D37 dry run: 272 journals and 2,720 argv matched. No live device work.
+Next: bind B sample and validate Q2 accounting; protocol candidate by 15:00.

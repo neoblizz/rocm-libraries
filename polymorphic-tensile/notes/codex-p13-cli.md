@@ -924,3 +924,45 @@ scored plan by digest before timing. `index % 8` assigns lanes. A missing
 installed binding is not permission to guess it from a logic slot. Keep
 the D37 sign journal and its separate product-rule replay distinct. This
 is not a preregistration or an assertion that fresh witnesses exist.
+
+### Masked D37 dry run [CPU]
+
+The new `sessions/codex-p13-cli/e3_run.py:run_rows` calls the unchanged
+`e1c.py:record_row` and integrated `utilities/optgraph/bench.py:BenchVerifier.run_pair`.
+`e3_fixture.py:rebuild,exercise,compare` used the D37 manifest and verifier
+`a205a691ac77e394029e62d8a9ee1f0b69e5e0e5` with the archived stdout streams,
+not a device. Both HIP and ROCR masked; subprocess creation blocked. The
+empty executable stand-in is never executed. Its hash and each lane's **inert**
+environment are supplied to reproduce historical binding bytes. Each call
+must match the argv, environment, timeout, lane, ordinal and output path.
+Only the scratch tree receives writes. This does not test the actual loader.
+
+Python 3.12.3: 272/272 journals and 2,720/2,720 invocations matched. The
+compact JSONL argv SHA-256 is `183ad5600a028240c8e10187829fa14a5752798937305ca1334b554950766fdc`.
+For each row `e3_replay.py:audit_row` recalculated the timing from the raw
+listing, the UID, loaded index, names and ordered stages, the checkpoint
+binding and the decision. The sole added receipt field is
+`checkpoint_sha256` (`checkpoint.py:save_checkpoint`); the journal links
+that new receipt digest and adds `dispersion_log` (`verify.py:measure`).
+After validating those additions, **all other fields**, including both
+`sd_log` values, match byte for byte under `contracts.py:encode`. SHA-256
+of the index-ordered array of matching journal digests:
+`cfb981c55562aacfb05bd8f30588b0ab69eae782b9e75bca4076be29216a8472`.
+Real E3 must also use its own verifier, inputs, identities, library manifest
+and context pins, not D37's historical values.
+
+Masked reproduction: obtain `e1c-preflight.json` from
+`f449f43dc71:polymorphic-tensile/graph/claude-steer-12/e1c-preflight.json`
+and run `HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1
+PYTHONPATH=projects/hipblaslt/utilities python3 -B
+polymorphic-tensile/sessions/codex-p13-cli/e3_fixture.py E1C_ARCHIVE
+E1B_FREEZE E1C_PREFLIGHT SCRATCH`. Use the private D37 archive read-only.
+
+`test_e3.py:test_frozen_aggregate_counts_prebench_refusal` exercises the
+launcher and replay with intercepted calls and a virtual clock. Seven
+workers finish, lane 1 has three unknown-ownership results and no bench
+calls. Its exit 4 counts as a pre-bench refusal, not an aggregate abort.
+A second variant fails a timed slot: it is terminal at that slot, with no
+retry. Tampered logs and missing worker status produce invalid evidence,
+not verified rows. The synthetic panel has one row per lane; the separate
+`test_fixed_400_row_schedule_uses_installed_index` checks all 8 × 50 positions.
