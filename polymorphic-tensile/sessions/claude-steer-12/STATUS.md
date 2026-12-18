@@ -58,7 +58,7 @@ Phase: RESEARCH
 
 - S27 (08:46): S03 (Slurm, -.321, 1 win of 15 gain calls) and P15 (cov12's X3 Equality release, 16 rows, 4 files, -.085) replayed exactly; files 154/859; kernels 35,828 pool + 3,600 Slurm = 39,428; P1 sign failures decomposed over 19,041 revealed sweep rows (additions 330 calls/3 wins; removals .415 precision; GA2 removal gains 139 with 2 calls), descriptive only and relayed to sign12 as diagnosis; outputs ceiling 320 is an upper bound (0 bindable output files today); review-13 R101-R104 acknowledged.
 
-- S28-S29 (08:51-08:55): D28 preregistered (X1 GA2 additions, F2+GA3 vs P1, fresh Slurm rows from S06, seed 12298, decisive at the 15:00 publication if n >= 32) from an exposed pattern (-.045 to -.051 in S01/S03/S04); S04 replayed exactly (-.347, 0/22 gain calls); sign_cells.py fixed to join labels and prices (matches every score file); denominators corrected per review-13 R112.
+- S28-S29 (08:51-08:52): D28 preregistered (X1 GA2 additions, F2+GA3 vs P1, fresh Slurm rows from S06, seed 12298, decisive at the 15:00 publication if n >= 32) from an exposed pattern (-.045 to -.051 in S01/S03/S04); S04 replayed exactly (-.347, 0/22 gain calls); sign_cells.py fixed to join labels and prices (matches every score file); denominators corrected per review-13 R112.
 
 ## Next
 - Sweeps: replay each reveal (pool seed 12100+n; Slurm 12200+n per node); S04 (1,200 X1) then S05 (12 Equality pairs) on the Slurm node; P16 only on new bindings; D19 decisive once at the last published ref <= 15:00 (pool 12199, Slurm node 12299).

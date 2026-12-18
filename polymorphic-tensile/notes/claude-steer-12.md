@@ -1107,3 +1107,19 @@ so it precedes registration, pricing and timing, not the draw. No label existed.
   - It now joins labels (ga, natural, parts) to the frozen P1 price and checks every batch's calls, wins, losses and unresolved against the evaluator's score file. All 19 batches agree.
   - Totals through P15/S04 match R112: 20,257 rows, 19,718 resolved, 437 calls = 37 wins / 341 losses / 59 unresolved, 201 resolved gains. Additions 3/355, removals 34/82 (GA3 removals 33/80, GA2 removals 1/2 with 139 resolved gains).
 * review-13 R111-R113 acknowledged. R113 (a singleton panel needs a declared descriptive exception or real repeats before P16) is sweep12p's to apply. Steering's position: no borrowed floors and no padding, as R113 says.
+
+## 2026-12-18 08:54 PST - S30: D28b (optional) - FB fabric replication on fresh Slurm X3f rows [D]
+
+* **Why [V, H].**
+  - After S04 the Slurm residual includes 364 X3f GA2/g1 components in two files (`s04-supply.json:classes.x3f`). These are the FB population: native f32 GA2 1 -> 2.
+  - FB passed once, on the pool: fabric - F2+GA3 -.01035 [-.01351, -.00550], 1,024 X3f rows, seed 12004. D19 adopts the edge for the next forecaster.
+  - A replication on fresh kernels on the M3000108 node would test the edge on a second machine stratum before phase 13 relies on it.
+* **D28b [D], optional, run only if every condition below holds.** Otherwise it is reported as not run.
+  - **Eligibility.** Slurm X3f rows with ga = 2, natural = 1, parts = 2, f32/f32/f32 and release Single, which is FB's own predicate (`tools/eval12/fabric.py:project`). Only batches whose D18 registration is pushed after this commit.
+  - **Arms.**
+    - The arms are `F2+GA3+fabric` and `F2+GA3`. Both are computed by the frozen fabric12 edit (`graph/edits/codex-fabric12-fabric.json` at the eval12 `plan.FABRIC` pin) and the unchanged P1 parent.
+    - Both arms must sit in the frozen release, under `tools/eval12/fabric.py:provenance,project` checks, before the batch's timing starts.
+    - No new constants and no re-pricing after timing.
+  - **Primary.** FB's contrast, `F2+GA3+fabric` - `F2+GA3`, as the paired difference of median |ln(T/S)| errors: 10,000 paired body draws in plan order, seed 12296, 95% percentile interval, pass iff upper < 0. It is decisive once, at the same last confirmed publication at or before 15:00 used by D19 and D28, if n >= 32; otherwise descriptive.
+  - **Scope.** Never pooled with FB's pool result or across nodes. P1, the S primary, D18, D19, D28 and the draw are unchanged.
+  - **Priority.** Below S06 and D28. Coverage timing is not delayed for it. If the fabric arm cannot be frozen in time, time the X3f batch for coverage alone.
