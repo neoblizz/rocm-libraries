@@ -839,3 +839,12 @@ input hashes, static fixup and stock cycles, packet digests, traffic,
 final grids and registered differences. Second adapter from wire,
 same backend; not a second model or an external review. Original
 budgets, 24+34, zero and F0 only. No timing. Separate GPU plan next.
+
+## C42. P5 admission [no timing]
+
+After `801d464c73b`, `python3 -B -m burst12.transfer_audit gate`
+twice, `graph/burst12/m12-eq-gate.json`. C32 exact GPU command,
+58 processes in first order; C13 binding required unchanged. Gates
+include both fills on each input pattern and the parallel conversion
+where present. A pre-payload hardware refusal is not a launch. No
+attempted case will be rerun; require complete replay before timing.
