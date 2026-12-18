@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- W1 contract 509a089fb0b before controls. Offline verifier checks linked slices, direct targets, register use and death paths; all four exposed bodies pass initial CPU checks. 20 masked tests, Ruff and shell syntax pass. No timing.
 - Acknowledged S12. W0 48baee8a6f5 reproduced twice. W1 contract proposed before controls. GF is reserved in full. No W timing.
 - Pushed W0 contract 741ad03b52a. Pinned eval11 E22 and G1, including pilot, aliases, problems and a GF reservation bound. 17 masked tests and Ruff passed. HARNESS_DB unset.
 - Relaunch acknowledged: claude-steer-11 S9 and orchestrator W supersede the CPU-only scope after 20:58 PST. Original P6 through 9c3ef857160 is merged. Device work only via gpu-lock while authorized; CPU HIP replays still masked. Evaluator owns timing and disclosure.
@@ -17,10 +18,10 @@ Next:
 Blockers:
 - Multi-start W supply refused (<96). Single-start needs path, ABI and control checks. No hardware pricing inputs or verified launch for gfx1260.
 
-Last-updated: 2026-12-17T22:04:56-08:00
+Last-updated: 2026-12-17T22:16:40-08:00
 
 Summary:
 S12 acknowledged. W0: 43 multi, 266 single pairs after reserving all GF support. Refuse multi.
 W1 in notes/codex-cpu11.md for steering and eval11: 96 single only, seed 11008, full repeats, P7.
-Propose 4 exposed controls under gpu-lock after pushed freeze; request gap coordinated with GF.
+Four linked controls pass static checks. Request gap coordinated with eval11 after pushed pilot freeze.
 No W timing or registration yet. First results Dec 18 01:30 PST; DONE by 06:00.
