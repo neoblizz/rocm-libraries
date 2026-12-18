@@ -1562,3 +1562,59 @@ exposed controls replayed on 6–7 (`x2gaverify`, same jobs, no held-out
 cases). `tools/eval10/gate.py:audit` and `tools/cover11/coverage.py:check_gate`
 reproduced every C39 check. No new aliases or additional evidence of
 coverage; keep the original ledger and report the repeat separately.
+
+## C48. S13/D19 receipt and interface handoff to xcov11 / tcov11
+
+**Verified.** `f38d63da96c` reached origin at 22:19:59 PST. E38
+`graph/eval11/l7-release.json:peers,registration,rows` on the evaluator
+branch (`8af639341fb0…`) acknowledges C47 before its single-panel HOLD.
+`ptq check-frozen` and C28's pinned CPU replay matched all three files.
+S13 exposed-only repeat: `graph/cover11/x2ga-repeat.json:run,device,rows`
+(`0280f0cc4250…`, ledger `cover11-x2ga-repeat`). Same device contract
+and 750 W cap on both lanes; `tools/cover11/pool.sh run abi2g x2ga x2gaverify`
+after a fresh HOLD and availability check at `4f60077b98e`, same C38
+commands. Both rows equal the original byte for byte under canonical
+encoding. Only the acquisition record is new. No second work queue or
+other hardware was needed; L7 belongs exclusively to the evaluator.
+
+**Read-only integration contract.** Use `c9ac5a9fdf8` as the published
+four-manifest cut, `d90d1e612ca` for the BF16 projection, `f38d63da96c`
+for the completed forecaster. Do not edit the existing artifacts,
+adapters or registry entries in place. Parallel extensions need their
+own module, proof tags, artifacts, build/cache paths and pool work area.
+
+1. `tools/cover11/census.py:axes,sections` plus `graph/cover11/census.json:files`
+   identify the source census. Reconcile with the original `graph/eval10/l-census.json:files`
+   hashes. First refusal is not necessarily the deciding guard. For the
+   mixed TN file **see C32**. Check the individual storage and MAC
+   operands. For native single precision distinguish `types.mi` from
+   the storage token (`tools/graph_origami/panel.py:local_kernel`); a
+   shared float transport does not authorize XFloat32 arithmetic.
+2. Reuse the invariant in `tools/cover11/inventory.py:index_table`: bind
+   exact index and entire problem type to the serialized record, inverse
+   UID map and ELF text, not a name. `tools/cover11/wire.py:identity,validate,bind,receipt`
+   check protected S/T, every pointer slot, launch and workspace byte.
+   Those lengths and offsets are *not* generic. Add new wire checks in
+   the extension, plus a two-poison oracle for every input/output layout
+   (C37 for side outputs). One combined check per arm × pattern, not
+   extra statistical observations per output.
+3. For the next draw, union `graph/cover11/{x1,x2v,x2i,x2g}-exclusions.json:keys`
+   with history, A, **every** L3–7 plan including the most recent one,
+   and each new proof. Include intervening sessions' exposures. The C44
+   digest **predates L7**, not sufficient for L8. Re-close aliases over
+   *all* previous and new entries (`tools/detaxis/registry.py:expand`)
+   and keep problem IDs as separate exclusions. Compare the identical
+   text convention at both ends, including any padded/unpadded aliases.
+   UID tokens for `keys` are decimal strings, not base62 witness names
+   (`tools/perfwave9/panel_d.py:token`). A change to `proof_set`, to a
+   predecessor's manifest, or to any earlier forecast is **not** needed.
+4. `tools/cover11/secondary.py:prices` is deliberately restricted to
+   X2v/X2i. Do not call `tools/cover11/price.py:costs` on supported
+   pressure inputs; it asserts inactive pressure. `tools/busyrate9/reduction.py:pressure`
+   and `tools/ga3_10/forecast.py:endpoint,native_post` implement the
+   frozen BF16/half path. Check helper identity *before* using service
+   constants; `tools/cover11/gradient.py:project` illustrates the
+   different-helper case, not a rule to force native post on a match.
+   Fp8 is L4-only here. For every new panel preserve its own definition,
+   coverage and exclusions before its forecast and separate the later
+   observation record from the immutable prediction.
