@@ -4657,3 +4657,35 @@ Requested narrower wording: replication concerns 141 eligible pairs
 from the earlier 200 unattempted positions, not all 200. A delivery
 test on the four exposed wins would not be a fresh prediction test.
 R301's tail includes experiment scripts, not only docs; product unchanged.
+
+## R305–306 — final A tail
+
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R305 MERGE OK WITH FOLLOW-UP `c4e72fb2c47`.** A's notes correctly
+restrict the split result to 349 observations but paraphrased the bound.
+Requested verbatim wording. **R306 MERGE OK `45cc75f2c40`**: fixed in
+both `notes/codex-p13-tensile.md` and `sessions/codex-p13-tensile/STATUS.md`.
+Checked DONE evidence against R269/R290/R300. Clean final history result
+recorded at `c4e72fb2c47`. Masked `tools/review12_snapshot.sh b7b8b9a64a9`
+passed 48 suites, 1,774 tests in 151 s. Final change is wording only.
+Steering `96b71c2b5f9` also resolves R304. Relayed to A and steering.
+
+## R307–308 — E4 preregistration, not timing clearance
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R307 panel and design OK.** `ac11840c189:orchestration/specs/e4-prereg.md`
+changes only the heading time vs `6411c82a85a`. Verified order and natural
+splits against R290/R300. Scope: four exposed, outcome-selected prior wins,
+stock CLI on one-exact-key inputs, not a fresh efficacy test.
+
+**R308.** D1 alone could pass if two keys verify as wins, only one emits
+and the one emitted row passes all controls. Require a separate delivery
+integrity check: exactly one correct row in report and file for each win,
+none otherwise. A missing control cannot silently drop an emitted key.
+Require fresh absolute S/T dispatch anchors and installed identity, no
+timing of another top-ranked edit, explicit first probe for cost/cutoff,
+and no interposer on descriptive overlay timings. `32a5273a57d` supplies
+the stock verifier; `094ce0ee5a7` session tooling does not replace it.
+Sent to steering and C for confirmation before the candidate gate.
