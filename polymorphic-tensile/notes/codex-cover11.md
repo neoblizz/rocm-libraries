@@ -1531,3 +1531,16 @@ The individual `cover11-x2ga-gate` receipt is now also in the ledger;
 C39 already recorded the aggregate and the gate hash. No new dispatch.
 `tools/cover11/test_manifest.py` checks all eight such receipts. 74
 masked tests passed and Ruff clean.
+
+## C46. L7 blind admission [before forecast]
+
+`26ffaf9b256:graph/eval11/l7-gate.json` (`7f7172310e19…`) matches
+C42 at `ef0791cf1cb`. 384 bodies on the primary pool, 24 batches
+on 4–5, 3,072/3,072 joint checks of D and dBias, no timings.
+`graph/cover11/l7-admission.json` (`06ac12516c10…`) verifies the C44
+closure and every stratum × reason count plus C45's arm identities;
+zero intersections. `graph/cover11/l7-footprint.json` (`8f66ddb38b69…`,
+ledger `cover11-l7-footprint`) confirms 37,042 eligible keys, all 18
+eligible cells sampled. Use this admission pin with the C40 definition,
+22:59:01 PST conservative cutoff. Independent C28 replays of L3 to L6
+again matched all twelve artifacts. No new labels consulted.
