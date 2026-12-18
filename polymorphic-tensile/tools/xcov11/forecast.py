@@ -15,6 +15,23 @@ TOOLS = ROOT / 'tools/xcov11'
 SOURCES = ('admit.py', 'forecast.py', 'inventory.py', 'price.py', 'proof.py', 'releases.py', 'swizzle.py', 'wire.py')
 
 
+def service_inputs(frame, packets):
+    """Project source MBSK metadata to the phase-10 service ABI; leave the registered kernels untouched."""
+    kernels, modes = {}, Counter()
+    for row in frame['rows']:
+        uid, mode = row['uid'], row['ga']
+        kernel = frame['kernels'][uid]
+        source = kernel['mbsk']
+        require(mode == kernel['recipe']['size']['globalAccumulation'] and mode in (2, 3)
+                and source in ((-1, 0) if mode == 2 else (0,)), 'unbound prefetch mode')
+        for item in packets[row['id']].values():
+            require(len(item['launches']) == 1 + int(mode == 2 and item['gsu'] > 1), 'wrong reduction ABI')
+        service = 0 if mode == 3 else -1
+        modes[f'GA{mode}/{source}->{service}'] += 1
+        kernels[uid] = dict(kernel, mbsk=service)
+    return dict(frame, kernels=kernels), modes
+
+
 def validate(frame, rows, expected):
     require(rows.keys() == {row['id'] for row in frame['rows']} and len(rows) == len(frame['rows']), 'case mismatch')
     fields = ('uid', 'body', 'symbol', 'problem', 'ga', 'natural', 'parts')
@@ -47,7 +64,8 @@ def document(group, pin, model):
     wrappers = {name: sha(verified(TOOLS / name, pin)) for name in SOURCES}
     require(wrappers['price.py'] == frame['prerequisite']['price_sha256']
             and price.METHODS == ['F0', 'Fp', 'F2', 'F2+GA3', 'zero'], 'different price implementation or arms')
-    rows, components = price.prices(frame, packets, parent, profile)
+    inputs, modes = service_inputs(frame, packets)
+    rows, components = price.prices(inputs, packets, parent, profile)
     validate(frame, rows, checks['binding'])
     paths = typed.graph_paths(previous, price.METHODS, group)
     paths['Fp'] = ('Half/BFloat16 pressure only: ' + previous['graph_paths']['Fp'] + '; otherwise Fp = F0')
@@ -63,7 +81,7 @@ def document(group, pin, model):
                   units='100 * (T / S - 1), percent. Positive means slower. Cycles exclude the zero comparator.',
                   ops=operations, graph_paths=paths, **{key: previous[key] for key in typed.INHERIT},
                   inherited=previous['inherited'], wrapper=wrappers, refill=profile, disjoint_sha256=sha(admission),
-                  coverage=checks, components_sha256=sha(components), rows=rows,
+                  coverage=checks, components_sha256=sha(components), rows=rows, source_to_service_mbsk=modes,
                   fallback=Counter(row['native_fallback'] or 'inline' for row in rows.values()))
     return result, components
 

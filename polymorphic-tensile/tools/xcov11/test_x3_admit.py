@@ -59,6 +59,28 @@ def test_registered_price_definition_and_bootstrap_are_not_free_controls():
             admit.contract(dict(frame, **changed), 'L8')
 
 
+def test_static_parallel_post_has_no_inline_prefetch_method():
+    frame = parse((census.OUT / 'x3fa-plan.json').read_bytes())
+    packets = admit.wire.bind(frame, (census.OUT / 'x3fa-packets.tsv').read_text())
+    parallel = next(row for row in frame['rows'] if row['ga'] == 2)
+    inline = next(row for row in frame['rows'] if row['ga'] == 3)
+    uid = parallel['uid']
+    frame['kernels'][uid]['mbsk'] = 0
+    original = deepcopy(frame)
+    model, modes = forecast.service_inputs(frame, packets)
+    assert frame == original and modes['GA2/0->-1'] >= 1 and modes['GA3/0->0'] == 1
+    assert model['kernels'][uid] == dict(frame['kernels'][uid], mbsk=-1)
+    assert model['kernels'][inline['uid']] == frame['kernels'][inline['uid']]
+    for row, value in [(parallel, 1), (inline, -1)]:
+        changed = deepcopy(frame)
+        changed['kernels'][row['uid']]['mbsk'] = value
+        with pytest.raises(ValueError, match='prefetch'):
+            forecast.service_inputs(changed, packets)
+    next(item for item in packets[parallel['id']].values() if item['gsu'] > 1)['launches'].pop()
+    with pytest.raises(ValueError, match='reduction ABI'):
+        forecast.service_inputs(frame, packets)
+
+
 def test_packet_assignment_endpoint_ratios_and_pressure_scope():
     rows = parse((census.OUT / 'x3fa-plan.json').read_bytes())['rows'][:2]
     identity = ('uid', 'body', 'symbol', 'problem', 'ga', 'natural', 'parts')

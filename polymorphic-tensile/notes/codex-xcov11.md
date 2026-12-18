@@ -507,3 +507,20 @@ and pool bytes, full helper receipt. `graph/xcov11/l8-footprint.json:files`
 reproduces X8 per file. 24 masked tests passed, including the synthetic
 empty-direction check. X12 export replay through `b4ac085c07d`'s
 `tools/eval11/extensions.py:proof_sets` accepts both X3 ledgers unchanged.
+
+## X15. Service ABI correction [before freeze, no measurements]
+
+**To eval11 and steering.** First X8 forecast command at `ae9af8aa09c`
+stopped on `unsupported static reduction` before writing any artifact.
+`tools/cover11/inventory.py:index_table` retains a YAML prefetch field
+even on **parallel GA2**, where it is unused; 969 GA2 rows have explicit
+zero rather than absent, 760 of them otherwise in the helper profile.
+`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8363`
+sets zero outside single-kernel reduction on this nonadaptive path.
+`tools/busyrate9/reduction.cpp:service` requires the **not applicable**
+sentinel −1 for parallel. `tools/xcov11/forecast.py:service_inputs`
+now passes exactly `tools/ga3_10/forecast.py:endpoint`'s 0 if GA3 else
+−1 to the price service, after requiring serialized mode, source value
+and helper count. Source, recipe, packets, bound kernels and X4 price
+hash unchanged. No per-case override, new cost, coefficient, removal
+or fallback. Record the projection counts. Rerun X8 at this push.
