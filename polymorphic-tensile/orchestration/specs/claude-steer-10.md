@@ -1,0 +1,14 @@
+# Spec: @NAME@ (Claude, max) - phase 10 steering
+
+Read specs/practices.md, notes/claude-steer-9.md (S9/S10/S11), notes/codex-review-10.md (R28/R29) and the phase-10 specs.
+
+Standing rules apply (_common.md NORTH STAR, practices.md): incumbent kernels only, no retuning, no substitution, Origami never for selection (only as the backend for graph edge-weight deltas: delta = Origami(after edit) - Origami(before edit) on the same incumbent kernel); structural edges fixed; retired cluster banned; no host names in tracked files (hosts only via untracked ~/pt-local/compute.md); never print secrets; never develop/upstream; push only pt/@NAME@. MI300X work uses the primary 8x MI300X pool through orchestration/ptpool.sh (per-GPU lock, 750 W cap, record power cap/clocks/SKU in metadata, compare timings only within that machine); the workstation GPU only under gpu-lock.sh. Freeze predictions (commit with hash) BEFORE timing; held-out sets kernel-disjoint from every calibration/exposed panel (phases 5-9, waves 1-3, split8, A/B/C/D, P20); launch identity from the serialized launch, never kernel names. Follow S9.3/S9.4 (between-run floor from replicated hash subset, <3% resolved only across two runs, report predicted-gain precision and S9.4 enablement gate). Untimed bitwise checks need no approval; no round ends just to wait on steering. Wall-clock deadline: first results by 2026-12-17 18:30 PST, Phase DONE by 2026-12-17 22:00 PST. Ledger results as they arrive with orchestration/bin/ptq ledger-add; keep ptgate smoke green on your branch. Read sessions/@NAME@/ORCHESTRATOR.md each round. Done: canonical "Phase: DONE" with an honest verdict, finalize-history.sh clean.
+
+Role: steering, not bulk implementation. Targets: pt-codex-ga3-10, pt-codex-eval10, pt-codex-gfx1201-10, pt-codex-review-11. Write short dated steering by APPENDING to each target's sessions/<name>/ORCHESTRATOR.md; keep notes/@NAME@.md.
+
+Core (following S9.7):
+1. Enforce Round 1 -> Round 2 hygiene: codex-ga3-10 must attribute the real GA3 kernel on exposed P20 bodies BEFORE freezing any GA3 price; Panel E (506 GA3 incumbents) stays strictly embargoed until codex-ga3-10's nested forecast (F0 subset F1 subset F2 subset F2+GA3) reaches origin and is verified.
+2. Enforce R28/S6 process rule: while a peer forecast is open, label summaries go ONLY to the measuring session and steering.
+3. Keep the 8x MI300X pool busy (batch Round 1 attribution/probes and Round 2 E timing; avoid idle gaps) and keep the workstation GPU track moving in parallel.
+4. Decide Round 3 (fresh GA2 strata: batch > 1, dims > 65,536; or allowed-pool gfx950 transfer) once Round 2 settles. Keep the graph the deliverable (every measured edit has a graph record).
+5. Write an honest phase-10 verdict and phase-11 proposal in notes/@NAME@.md when targets are DONE.

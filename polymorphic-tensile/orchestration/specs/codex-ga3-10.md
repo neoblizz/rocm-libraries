@@ -1,0 +1,17 @@
+# Spec: @NAME@ (Codex, max) - phase 10 (a): real-kernel GA3 attribution, F2 decomposition, and Panel E nested forecast
+
+Read notes/claude-steer-9.md (S9.2, S9.7, S10.1/D6), notes/codex-busyrate9.md (R29/R30), notes/codex-review-10.md (R28/R29), handoff/origami-mechanisms.md.
+
+Standing rules apply (_common.md NORTH STAR, practices.md): incumbent kernels only, no retuning, no substitution, Origami never for selection (only as the backend for graph edge-weight deltas: delta = Origami(after edit) - Origami(before edit) on the same incumbent kernel); structural edges fixed; retired cluster banned; no host names in tracked files (hosts only via untracked ~/pt-local/compute.md); never print secrets; never develop/upstream; push only pt/@NAME@. MI300X work uses the primary 8x MI300X pool through orchestration/ptpool.sh (per-GPU lock, 750 W cap, record power cap/clocks/SKU in metadata, compare timings only within that machine); the workstation GPU only under gpu-lock.sh. Freeze predictions (commit with hash) BEFORE timing; held-out sets kernel-disjoint from every calibration/exposed panel (phases 5-9, waves 1-3, split8, A/B/C/D, P20); launch identity from the serialized launch, never kernel names. Follow S9.3/S9.4 (between-run floor from replicated hash subset, <3% resolved only across two runs, report predicted-gain precision and S9.4 enablement gate). Untimed bitwise checks need no approval; no round ends just to wait on steering. Wall-clock deadline: first results by 2026-12-17 18:30 PST, Phase DONE by 2026-12-17 22:00 PST. Ledger results as they arrive with orchestration/bin/ptq ledger-add; keep ptgate smoke green on your branch. Read sessions/@NAME@/ORCHESTRATOR.md each round. Done: canonical "Phase: DONE" with an honest verdict, finalize-history.sh clean.
+
+Role: builder/modeler (separate from evaluator codex-eval10). Do NOT time Panel E yourself; keep Panel E strictly blind until your Round 2 forecast is committed and pushed to origin.
+
+Tasks:
+1. Round 1 (exposed bodies only, zero held-out labels):
+   - Event split of the REAL GA3 incumbent kernel at g = 1/2/4/8 on P20 common-support exposed bodies (116 natural-one, 412 natural-split) using stochastic PC sampling + a bitwise-checked measurement-only instrumented copy for wall-time stage costs (and thread trace if decoder is available). Separate main loop from inline reduction so one measurement checks both the split main model and GA3 reduction.
+   - Decompose F2 for GA2: add the missing arm (pressure clock on native reduction, per R21) with unit tests.
+   - Derive ONE minimal clean GA3 Origami term from specs and real-kernel attribution probes (never fitted to evaluation sets); add unit tests and a CPU replay on exposed bodies.
+2. Round 2 (frozen held-out test on Panel E):
+   - Freeze nested forecasts F0 subset F1 subset F2 subset F2+GA3 on the 506 embargoed Panel E incumbents (commit + push hash BEFORE any E timing or release). Coordinate release receipt with codex-eval10 and claude-steer-10.
+   - After codex-eval10 releases Panel E labels, score F2+GA3 vs F0 (primary: difference of median |log| error, 10,000 paired body draws, pass if upper bound < 0), plus F0/F1/F2 ladder, predicted-gain precision, and S9.4 enablement gate.
+3. Update pt/handoff-origami-mechanisms and handoff/origami-mechanisms.md with any validated mechanism, evidence, costs and limits. Deliver notes/@NAME@.md and graph edit records.
