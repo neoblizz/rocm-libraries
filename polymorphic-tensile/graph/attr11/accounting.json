@@ -1,0 +1,295 @@
+{
+  "by_pass": {
+    "A-C": {
+      "chunks": 1,
+      "control_sets": 8,
+      "ended": "2026-12-18T07:26:08.129+00:00",
+      "final_zero": 8,
+      "jobs": 310,
+      "lane_samples": 6432,
+      "lane_seconds": 662.847999572754,
+      "lanes": {
+        "8": 1
+      },
+      "max_seconds": 82.855999946594,
+      "mean_use_pct": 5.505752487562,
+      "preflight_zero": 8,
+      "refused_sets": 0,
+      "seconds": 82.855999946594,
+      "started": "2026-12-18T07:24:45.273+00:00",
+      "zero_use_fraction": 0.118470149254
+    },
+    "A-R": {
+      "chunks": 1,
+      "control_sets": 6,
+      "ended": "2026-12-18T07:22:55.121+00:00",
+      "final_zero": 6,
+      "jobs": 310,
+      "lane_samples": 6306,
+      "lane_seconds": 645.179999828339,
+      "lanes": {
+        "6": 1
+      },
+      "max_seconds": 107.52999997139,
+      "mean_use_pct": 6.275610529654,
+      "preflight_zero": 6,
+      "refused_sets": 0,
+      "seconds": 107.52999997139,
+      "started": "2026-12-18T07:21:07.591+00:00",
+      "zero_use_fraction": 0.098636219474
+    },
+    "A-W": {
+      "chunks": 1,
+      "control_sets": 7,
+      "ended": "2026-12-18T07:24:36.079+00:00",
+      "final_zero": 7,
+      "jobs": 310,
+      "lane_samples": 6314,
+      "lane_seconds": 648.444999933243,
+      "lanes": {
+        "7": 1
+      },
+      "max_seconds": 92.634999990463,
+      "mean_use_pct": 6.437598986379,
+      "preflight_zero": 7,
+      "refused_sets": 0,
+      "seconds": 92.634999990463,
+      "started": "2026-12-18T07:23:03.444+00:00",
+      "zero_use_fraction": 0.105955020589
+    },
+    "L3-C": {
+      "chunks": 5,
+      "control_sets": 40,
+      "ended": "2026-12-18T08:44:44.405+00:00",
+      "final_zero": 40,
+      "jobs": 2000,
+      "lane_samples": 39840,
+      "lane_seconds": 4103.351999282837,
+      "lanes": {
+        "8": 5
+      },
+      "max_seconds": 115.391999959946,
+      "mean_use_pct": 4.777434738956,
+      "preflight_zero": 40,
+      "refused_sets": 1,
+      "seconds": 512.918999910355,
+      "started": "2026-12-18T08:35:08.958+00:00",
+      "zero_use_fraction": 0.10921184739
+    },
+    "L4-C": {
+      "chunks": 8,
+      "control_sets": 49,
+      "ended": "2026-12-18T07:20:59.694+00:00",
+      "final_zero": 49,
+      "jobs": 2000,
+      "lane_samples": 38902,
+      "lane_seconds": 3994.195003509521,
+      "lanes": {
+        "4": 1,
+        "5": 1,
+        "6": 4,
+        "8": 2
+      },
+      "max_seconds": 110.873000144958,
+      "mean_use_pct": 4.421417921958,
+      "preflight_zero": 49,
+      "refused_sets": 1,
+      "seconds": 679.142000436783,
+      "started": "2026-12-18T06:33:44.050+00:00",
+      "zero_use_fraction": 0.131561359313
+    },
+    "L4-R": {
+      "chunks": 6,
+      "control_sets": 46,
+      "ended": "2026-12-18T06:44:45.800+00:00",
+      "final_zero": 46,
+      "jobs": 2000,
+      "lane_samples": 40348,
+      "lane_seconds": 4153.329999923706,
+      "lanes": {
+        "6": 1,
+        "8": 5
+      },
+      "max_seconds": 114.883000135422,
+      "mean_use_pct": 6.329607415485,
+      "preflight_zero": 46,
+      "refused_sets": 0,
+      "seconds": 521.480999946594,
+      "started": "2026-12-18T06:30:15.384+00:00",
+      "zero_use_fraction": 0.088926340835
+    },
+    "L4-W": {
+      "chunks": 6,
+      "control_sets": 48,
+      "ended": "2026-12-18T06:55:11.806+00:00",
+      "final_zero": 48,
+      "jobs": 2000,
+      "lane_samples": 40272,
+      "lane_seconds": 4147.239999771118,
+      "lanes": {
+        "8": 6
+      },
+      "max_seconds": 115.710999965668,
+      "mean_use_pct": 6.325834326579,
+      "preflight_zero": 48,
+      "refused_sets": 0,
+      "seconds": 518.40499997139,
+      "started": "2026-12-18T06:33:28.881+00:00",
+      "zero_use_fraction": 0.089516289233
+    },
+    "L5-C": {
+      "chunks": 5,
+      "control_sets": 40,
+      "ended": "2026-12-18T08:03:49.057+00:00",
+      "final_zero": 40,
+      "jobs": 2000,
+      "lane_samples": 42256,
+      "lane_seconds": 4340.680000305176,
+      "lanes": {
+        "8": 5
+      },
+      "max_seconds": 121.799000024796,
+      "mean_use_pct": 4.706905528209,
+      "preflight_zero": 40,
+      "refused_sets": 0,
+      "seconds": 542.585000038147,
+      "started": "2026-12-18T07:52:51.670+00:00",
+      "zero_use_fraction": 0.107913669065
+    },
+    "L5-R": {
+      "chunks": 5,
+      "control_sets": 40,
+      "ended": "2026-12-18T07:42:03.392+00:00",
+      "final_zero": 40,
+      "jobs": 2000,
+      "lane_samples": 43064,
+      "lane_seconds": 4423.751998901367,
+      "lanes": {
+        "8": 5
+      },
+      "max_seconds": 124.036999940872,
+      "mean_use_pct": 6.044213263979,
+      "preflight_zero": 40,
+      "refused_sets": 0,
+      "seconds": 552.968999862671,
+      "started": "2026-12-18T07:26:17.662+00:00",
+      "zero_use_fraction": 0.099479843953
+    },
+    "L5-W": {
+      "chunks": 5,
+      "control_sets": 38,
+      "ended": "2026-12-18T07:52:44.190+00:00",
+      "final_zero": 38,
+      "jobs": 2000,
+      "lane_samples": 42568,
+      "lane_seconds": 4370.688001155853,
+      "lanes": {
+        "6": 1,
+        "8": 4
+      },
+      "max_seconds": 122.794999837875,
+      "mean_use_pct": 6.028307648938,
+      "preflight_zero": 38,
+      "refused_sets": 0,
+      "seconds": 576.218000173569,
+      "started": "2026-12-18T07:42:10.057+00:00",
+      "zero_use_fraction": 0.094906972374
+    },
+    "L6-C": {
+      "chunks": 5,
+      "control_sets": 40,
+      "ended": "2026-12-18T08:34:57.756+00:00",
+      "final_zero": 40,
+      "jobs": 1893,
+      "lane_samples": 36392,
+      "lane_seconds": 3746.271999359131,
+      "lanes": {
+        "8": 5
+      },
+      "max_seconds": 110.726000070572,
+      "mean_use_pct": 5.066333260057,
+      "preflight_zero": 40,
+      "refused_sets": 1,
+      "seconds": 468.283999919891,
+      "started": "2026-12-18T08:26:05.771+00:00",
+      "zero_use_fraction": 0.107578588701
+    },
+    "L6-R": {
+      "chunks": 5,
+      "control_sets": 38,
+      "ended": "2026-12-18T08:15:21.598+00:00",
+      "final_zero": 38,
+      "jobs": 1893,
+      "lane_samples": 36884,
+      "lane_seconds": 3792.54400062561,
+      "lanes": {
+        "6": 1,
+        "8": 4
+      },
+      "max_seconds": 112.196000099182,
+      "mean_use_pct": 6.404619889383,
+      "preflight_zero": 38,
+      "refused_sets": 0,
+      "seconds": 502.045000076294,
+      "started": "2026-12-18T08:03:57.658+00:00",
+      "zero_use_fraction": 0.087544734844
+    },
+    "L6-W": {
+      "chunks": 5,
+      "control_sets": 40,
+      "ended": "2026-12-18T08:25:57.434+00:00",
+      "final_zero": 40,
+      "jobs": 1893,
+      "lane_samples": 37008,
+      "lane_seconds": 3809.359998703003,
+      "lanes": {
+        "8": 5
+      },
+      "max_seconds": 112.201999902725,
+      "mean_use_pct": 6.433581928232,
+      "preflight_zero": 40,
+      "refused_sets": 0,
+      "seconds": 476.169999837875,
+      "started": "2026-12-18T08:17:24.045+00:00",
+      "zero_use_fraction": 0.087251405102
+    }
+  },
+  "power_cap_w": 750,
+  "pre_release_attempts": 30,
+  "ptq": {
+    "completed_lane_exits": 440,
+    "kinds": {
+      "pool-sample": 1432,
+      "timed-exit": 478,
+      "timed-start": 478
+    },
+    "rows": 2388,
+    "sorted_compact_sha256": "56b1cb5394db399f6c6b14c43ef33d5190d09fefc6a8e31c26876fdd95e0ed61"
+  },
+  "rocm": "7.2.0",
+  "scope": "New successful ranges only for utilization; PTQ includes pre-release failures.",
+  "sku": "M3000100",
+  "total": {
+    "chunks": 58,
+    "control_sets": 440,
+    "ended": "2026-12-18T08:44:44.405+00:00",
+    "final_zero": 440,
+    "jobs": 20609,
+    "lane_samples": 416586,
+    "lane_seconds": 42837.88600087166,
+    "lanes": {
+      "4": 1,
+      "5": 1,
+      "6": 8,
+      "7": 1,
+      "8": 47
+    },
+    "max_seconds": 124.036999940872,
+    "mean_use_pct": 5.671342771961,
+    "preflight_zero": 440,
+    "refused_sets": 3,
+    "seconds": 5633.239000082016,
+    "started": "2026-12-18T06:30:15.384+00:00",
+    "zero_use_fraction": 0.100752305646
+  }
+}

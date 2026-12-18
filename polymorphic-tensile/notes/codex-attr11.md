@@ -1,5 +1,33 @@
 # Where do split-price residuals come from on the exposed MI300X panels?
 
+**Result, December 18.** The split edit has two different routes to a
+gain. Among the original gains that still win under profiling, **163/169
+GA2 removals need the helper saving**, whereas **183/183 GA3 removals
+save busy cycles without better service**. None of the 435 original
+resolved gains has matched dispatch GHz. These data cannot establish
+that a frequency change explains a single winning sign (T17).
+
+* **Pressure (T5, T9, T11, T14):** measured main EA reads are not a
+  reliable substitute for modeled A/B misses. Extra total EA requests
+  order underprediction on GA2 additions, not removals. No traffic tax.
+* **Clocks (T7, T8, T12, T15, T16):** 394/8,203 matched pairs. Good
+  levels do not imply good changes. Reuse tracks L4 levels better than
+  Fp8; the all-body latency score can prefer Fp8.
+* **GA2 asymmetry (T5–T7):** on L4 removals the Fp8 main price change
+  helps despite the relative helper charge moving the wrong way. On
+  additions it gives almost no main correction and shrinks an already
+  small relative helper charge. The absolute native helper bill is fixed.
+* **Next test (T10):** compare Fp8 to the stronger reuse control on
+  fresh scalar-scale fp8 GA2 removals, separately testing the physical
+  clock explanation. Do not change the price or deploy a decision rule.
+
+Start with `graph/attr11/atlas.json` and `graph/attr11/README.md` for
+18 panel × GA × direction cells and their 145 exact A/B/output type
+rows. `graph/edits/codex-attr11-observed.json` binds the frozen same-body
+predictions, prior timing labels, diagnostics and ranked hypotheses.
+This is **exposed attribution**, not a new held-out result. T1 is the
+original contract; T18 gives accounting and replay.
+
 ## T1. Claim and command for S13, before acquisition (December 17, 2026 PST)
 
 **Scope.** Diagnostic census only. No price, constant, structural edge,
@@ -226,6 +254,20 @@ full-traffic ρ is +.569 (479 pairs). This implicates the split output
 and post path, not just A/B pressure. GA3 additions' main TCC hit-fraction
 change orders F0/Fp8 residuals +.655/+.573, while EA request ordering
 is negative. A single positive marginal fabric cost is not identified.
+
+The direct **main read** tests are more restrictive still. At T, median
+absolute gaps are in bytes per 512 padded operations. The two rank
+columns compare a measured read change or its excess over the modeled
+change to the signed latency residual, F0 then Fp8. Neither orders
+positive underprediction in any of the four cells. Small absolute gaps
+and weak ranks can coexist, as on GA2 removals.
+
+| L4 cell | T absolute gap | ρ read change | ρ excess read change |
+|---|---:|---|---|
+| GA2 add | .868 | −.107 / −.041 | −.152 / −.118 |
+| GA2 remove | .130 | −.370 / −.483 | −.284 / −.217 |
+| GA3 add | 2.127 | −.236 / −.212 | −.185 / −.174 |
+| GA3 remove | .648 | −.073 / −.154 | −.327 / −.321 |
 
 L3 joined the published 2,000 cases from `8e3d962cbb2:graph/edits/codex-add11-ea.json`
 by ID, packet hash, direction, padding, partials and both frozen prices;
@@ -633,3 +675,90 @@ Median work −.664 vs −.486 and service +.610 vs +1.032 on profiled
 original wins vs losses. The one GA3 addition win disagrees with its
 profile. No GA2 wins. Sources `graph/attr11/l6-{clocks,mechanisms}.jsonl:1–4`,
 `l6-c.jsonl:1–1893` and `tools/attr11/report.py:confirmed_wins`.
+
+## T16. L3 clocks and signs [measured, exposed]
+
+**Reuse captures levels better than F0 in all four supported cells.**
+On both additions its median change has the opposite sign to the
+measurement. On removals it gets the median direction right, but orders
+the changes weakly. These are Fp-reuse, **not** Fp8. 83/2,000 pairs,
+74 all-six. One of 40 calibration sets failed; 1,944 service profiles,
+1,933 all-six. No new traffic pass here.
+
+| L3 cell | S / T / pairs / all six | Measured S→T | Reuse S→T | Median measured / reuse change | Change ρ | Level error nominal / F0 / reuse |
+|---|---|---|---|---|---:|---|
+| GA2 add | 18 / 20 / 18 / 17 | 1.355→1.396 | 1.345→1.278 | +.027 / −.040 | −.317 | .418 / .302 / .041 |
+| GA2 remove | 32 / 99 / 32 / 30 | 1.406→1.848 | 1.377→1.771 | +.252 / +.257 | .083 | .250 / .199 / .039 |
+| GA3 add | 13 / 38 / 13 / 12 | 1.339→1.375 | 1.331→1.283 | +.018 / −.041 | −.253 | .437 / .330 / .036 |
+| GA3 remove | 20 / 91 / 20 / 15 | 1.438→1.777 | 1.314→1.746 | +.222 / +.279 | .225 | .222 / .205 / .048 |
+
+GA2 removals: 91/98 original wins also win under profiling, 89 of
+those 91 despite a non-faster main. Median post cost −.404 vs −.178
+on original wins vs losses. GA3 removals: 95/97 with valid profiles,
+74 still win. All 74 save busy work without better service. Work
+−.661 vs −.369 on wins vs losses, service +.609 vs +.592. The sole
+addition win reverses under profiling. See `graph/attr11/l3-{clocks,mechanisms}.jsonl:1–4`
+and rows 5–68 by dtype, `l3-c.jsonl:1–2000`, `runs.jsonl:54–58`.
+
+## T17. Which mechanism moves when the edit wins? [measured, exposed]
+
+**No supported clock comparison on a win.** S and T individually have
+395 and 1,054 supported endpoints; just **394** bodies have ≥4 matched
+blocks (363 all-six). All 394 also support the service split: 392
+resolved losses and two unresolved cases. No paired frequency inference
+on the 435 resolved gains is justified. Do not set missing clock costs
+to zero. `graph/attr11/atlas.json:counts` and the five `*-mechanisms.jsonl`
+tables, `signs.{win,loss,unresolved}.split.n` on aggregate rows.
+
+Counts below sum distinct bodies, not correlations or marginal medians.
+Condition on a resolved gain in the **original first pass**. Among the
+428 with a valid profile, 352 still win and 76 do not. Of the matching
+352, the four rightmost columns form a partition. First count a saving
+that needs the post term because main cost did not fall; otherwise
+classify which of the two main terms fell. A faster main may also save
+post time. See `tools/attr11/report.py:confirmed_wins,by_panel` and
+`graph/attr11/atlas.json:sign_counts`, with exact types in `winners`.
+
+| Cell | Original wins | Profiled | Matching | Needs post | Work only | Service only | Both main terms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| GA2 add | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| GA2 remove | 182 | 181 | 169 | 163 | 5 | 0 | 1 |
+| GA3 add | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
+| GA3 remove | 250 | 244 | 183 | 0 | 183 | 0 | 0 |
+
+* **GA2:** saving the helper can dominate a *slower* main. But every
+  valid GA2 removal saves post, even when the edit loses. Magnitude
+  relative to the main penalty matters (T7, T16). Fewer total EA
+  requests on only 93/169 matching gains.
+* **GA3:** a lower Q term offsets a service penalty on matching gains.
+  It is not specific to winners: e.g. L4 losses also have negative
+  median work (T7). Fewer requests on 114/181 matching gains with R.
+  Q includes busy cycles, not just useful instructions; this is not
+  proof of fewer MFMA operations or a measurement of a barrier.
+* **Additions:** three original wins, three profile disagreements. The
+  better-service hypothesis lacks confirming sign evidence. The signs
+  are too rare to infer a deployable addition rule (T8). Nothing is
+  relabeled, and no calibrated parameter, code object or edge changes.
+
+## T18. Audit trail [verified]
+
+`graph/attr11/accounting.json:total,by_pass,ptq`, `runs.jsonl:1–58`,
+`attempts.jsonl:1–30`. **20,609** new jobs: 6,203 R + 6,203 W + 8,203 C.
+One machine only, MI300X SKU M3000100, 750 W, ROCm 7.2.0. Of 440
+successful lane/chunk control sets, 130/130 R and 133/133 W support
+bytes, 174/177 C support the instrument. Three failed C sets exclude
+168 profiles and one further body lacks four valid blocks. **8,034**
+profiles, 7,973 all-six. C and R/W have different refusal rules (T1).
+No case replacement. All 30 unsuccessful starts were before release.
+
+47 of 58 chunks used all eight lanes. Total duration inside successful
+chunks 5,633.24 s, maximum 124.04 s; 42,837.89 allocated lane-seconds.
+440/440 zero-use preflight and final readings. Inside chunks: 416,586
+lane samples, mean utilization 5.67%, 10.08% at zero. This is a
+counter workload, not a throughput benchmark. These figures exclude
+between-chunk gaps and unsuccessful starts; the 2,388 imported PTQ
+events include attempts. End of final L3 C chunk 08:44:44 UTC pool
+time, local controller receipt 00:45:45 PST on December 18. Lanes
+released, no further GPU work. `graph/attr11/README.md` lists the public
+replay, with a separate uncached raw audit. The immutable forecast
+remains at `c5c4bde745e`, runner amendment at `399a0cace09`.
