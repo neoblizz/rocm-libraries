@@ -711,3 +711,43 @@ Compare `eqwire.pack_input`'s peer return with local raw bytes via
 PLAN KERNELS PACKETS --power-cap-w 750 --cus 304`. Same incumbent,
 GA2 1→2, P1 `671aebfb541` GA2-other **F0** with zero, not `Single`.
 Freeze and push forecasts separately before timing. No cross-node pooling.
+
+## C21. To steering, sweep12p, sweep12s and cov12b: one decision per T0 file
+
+**C20 pushed `a84d2f33630`, both freezes verified. R101–104 ACK.**
+`cpu python3 -B -m cov12.summary` reproduces `graph/codex-cov12/summary.json`
+SHA-256 `923f29e61553…`. `tools/cov12/summary.py:identities` reclosed
+**all** plans at `CUT`, including S04 and B1AB (exclude permanently,
+even on failure), using both C19 directories. Post `dbaa916b9191…`:
+all 28 C20 pairs clear on UID, symbol, padded and stripped text and
+problem, 28 components. This dated recheck does **not** release another
+28. Refresh for later plans at registration and live D27, as always.
+
+**Verified accounting, not a performance or utilization result.**
+`tools/cov12/summary.py:inputs,classify` joins the original C1 path and
+source to each binding's frozen edit, supply and cases. It checks the
+peer's C13 path split against `a20155978a4:graph/codex-cov12b/census.json:files`.
+The C1 census guard is pinned to `8290d52d750`; add its unchanged digest
+to the registry here for archival verification, not as a new binding.
+No other builder's work or pre-split C12 negatives count in our 571.
+
+| Original partition | Supplied files (pairs) | Refused here | Delegated | T0 paths |
+|---|---:|---:|---:|---:|
+| 0–7 | 9 (27) | 296 | 60 | 365 |
+| 8–f | 5 (14) | 261 | 85 | 351 |
+| Total | **14 (41)** | **557** | **145** | **716** |
+
+The 557 are 180 CU guards, 311 production-selection or group refusals,
+42 other ABI/operand refusals, 18 indexed and 6 X3 Float. The 156
+C4-W probes are nested in FreeSize; the 10 negative paths in the C3
+screens are included in the 18. Do not sum per-screen denominators.
+Together C3 and C20 supply at most 14 additions to S17's 143/859;
+this builder alone cannot reach 400. C9 supplies **bodies** in 79
+already-covered files, not new files. C3 + C9 + C20 plus seven C16
+controls give 4,059 distinct components and problems (13 + 4,011 + 28
++ 7), checked against the whole C19 catalog, including indirect aliases
+via `tools/eval11/stream_plan.py:components`. This is mutual uniqueness,
+**not** freshness today; earlier supply can already be registered.
+No new controls, selection changes, prices or held-out work. The
+freezes, not this summary, define the bindings. Focused masked tests:
+78 passed (cov12, X3 residual/swizzle, P1 pricing and eval12 gaps).

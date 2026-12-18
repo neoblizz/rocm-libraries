@@ -359,9 +359,17 @@
     "sha256": "b1f1726bead1c98f9326f11f4f61c70ef695c75684b8d04d899f2ecba566664f",
     "time": "2026-12-18T08:03:28.164025-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-cov12-residual.json": {
+    "sha256": "44075cab80dc9c5b1d13202d5335f077d867b3cd2586ac5b9bbd2ef9c4ed8dc9",
+    "time": "2026-12-18T08:43:13.763237-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-cov12-streamk.json": {
     "sha256": "ae69606ab2c27071a1edf87074f962c9f9acab2574228e9ae49bba6fabbc5bc5",
     "time": "2026-12-18T07:47:06.148890-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12-summary.json": {
+    "sha256": "9e81b5b74600d0daf7db9aba63fcfc6bceb54c402ee5c9fcc4eaee4de1f04bd0",
+    "time": "2026-12-18T08:43:13.825708-08:00"
   },
   "polymorphic-tensile/graph/edits/codex-cov12-unkeyed-problems.json": {
     "sha256": "a1d5503abeaa0918c288cea081951d66f6c45019994fd223edea6a1790c8a53f",
