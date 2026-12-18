@@ -1,7 +1,8 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
-- ACK R297 protocol gate 15:16:25, candidate e738a2ba4b8 only. Offline A1 analysis added separately; not on pool or runtime path. Four synthetic checks passed, including ties, no eligible pairs, 99% threshold, strict F2 and fixed positions. No device work or replication results yet.
+- ACK 15:16:56 written relay after R297. One E3R parent launched 15:17:32 PST (pool launch.start 23:16:38Z). Barrier released with four terminal markers. Lanes 3,4,7 passed live gfx942/304 and started. Lane 6 refused before device query on its first idle probe (exit 0 with empty list, GPU not idle), worker exit 4, 50 unattempted, 514952720 ns. This preceded any witness or timed slot, no attribution. No retries or replacements.
+- ACK R297 protocol gate 15:16:25, candidate e738a2ba4b8 only. Offline A1 analysis added separately; not on pool or runtime path. Four synthetic checks passed, including ties, no eligible pairs, 99% threshold, strict F2 and fixed positions.
 - ACK R295, steering S76 at 15:12:41. C will compute all A1 statistics independently of review-13; B had closed before the E3 result. R290 confirmed. E3R candidate e738a2ba4b8, fresh 59/59 masked pool relocation checks. 177 masked Python 3.12 tests, 58 Python 3.10 protocol tests passed, including 14 new concurrent barrier and adverse-event cases.
 - Replication prep only: copied and verified 351 original staged digests into a new e3r tree, no run directory. All 4,000 dry argv identical. Matched the 200 positions to R290's never-attempted rows by index, lane and edit ID, no prior witness. 189 numeric, 11 unsupported. Both original trees intact. No locks, HOLD, KFD, device or timing work.
 - ACK steering 15:05:44 and 15:07:06, R292–294. E3R (9b683f1937a A1) proposed after R290, separate replication on lanes 3,4,6,7 only. No change to E3 or confirmatory pooling. E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
@@ -47,8 +48,8 @@ Done:
 - Track C M1–M3 closed at 36f5ee448a7 (R178–248, agreement through 04ea93860a3). ACK initial disk and ownership extensions, merge-only history and E1b no verdict. D37 frozen a205a691ac7: 265/272 sign agreement on exposed rows. Earlier gate log and sanitized-test caveat in notes and 36f5ee448a7:STATUS.md. No rewriting history or pushing other branches.
 
 Next:
-- Review-13 + steering: E3R TIMING GATE REQUEST e738a2ba4b8f18879f68664143a810d137cddc54. Replication protocol SHA-256 1dd80e0d16522118dd1c1eaa67624037be648c9ff92cc4bbadff503abc7966b8, F9 preflight 7d27b49410811dad89862792045cbaff029f7f0a04b2aeb396140c91938c6bf2. Read-only workstation ~/pt-data/codex-p13-cli/e3r/pool-preflight. There: HIP_VISIBLE_DEVICES=-1 PYTHONPATH="$PWD/runtime" python3 -B e3r.py verify . PROTOCOL_SHA. Pool root ~/pt-data/codex-p13-cli/e3r.
-- Same e009a331dc50 base, 14 original runtime files. Only new controller and barrier; F9 sidecar now also supports a distinct proof tree with original read-only installation. 600 s global barrier after pool admission, 2 s stagger. Each terminal marker binds start including nonce, GPU, lane, all 50 IDs/UIDs and guard. Parent release requires all four. Invalid/missing, timeout or safety stop fails closed. F7/F8 from first probe. Gate target 15:45, drop if not gated by 16:15. NO LAUNCH until new gate and written relay.
+- Observe journal counts only until terminal. Return all four lanes' codes, counts and costs, send manifest and raw evidence location for independent F3. No verdict before F3. No new launch.
+- Reviewed candidate e738a2ba4b8f18879f68664143a810d137cddc54. Replication protocol SHA-256 1dd80e0d16522118dd1c1eaa67624037be648c9ff92cc4bbadff503abc7966b8, F9 preflight 7d27b49410811dad89862792045cbaff029f7f0a04b2aeb396140c91938c6bf2. Read-only workstation ~/pt-data/codex-p13-cli/e3r/pool-preflight. There: HIP_VISIBLE_DEVICES=-1 PYTHONPATH="$PWD/runtime" python3 -B e3r.py verify . PROTOCOL_SHA. Pool root ~/pt-data/codex-p13-cli/e3r.
 - Read-only workstation ~/pt-data/codex-p13-cli/e3/attempt2/evidence, manifest evidence.sha256 SHA-256 ce755fad08b63f48c45de0aae1e1736a11fe9ea6bf8b2e0d49d17210d0da3d3c. Includes bundle/run and all inputs, runtime and loader proof. C ../replay.json SHA-256 50ed05a17eb995eb8c7e930735e5aa4d452dc617c40387f725b5144bd20831e5.
 - Unchanged verifier 094ce0ee5a736859e0a5bf13235591874e2e4f9c. Protocol e009a331dc50693b225466541ecdc72993bce279766e0026ba11184e2d74c02a, F9 preflight bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Amendment fbf0f739f4f3943cd67cd6b0097abdd83e794ed41d2890d923325e073ff3f7b1 separately bound.
 - Workstation read-only ~/pt-data/codex-p13-cli/e3/attempt2/pool-preflight contains all inputs, loader/*.json raw outputs and e3_f9.py. Verify there: PYTHONPATH="$PWD/runtime" python3 -B e3_f9.py . --verify bf7be1402847a56d874b3f7b95b3f286aae419f193d633840a02463a995a5006. Bench and masked preload checked in all 26 releases; glibc direct trace with LD_WARN and LD_BIND_NOW avoids preloading the ldd shell. Pool ~/pt-data/codex-p13-cli/e3.
@@ -56,10 +57,10 @@ Next:
 Blockers:
 - No active blocker. Four pre-bench refusals are terminal. No third attempt.
 
-Last-updated: 2026-12-18T15:16:53-08:00
+Last-updated: 2026-12-18T15:17:52-08:00
 
 Summary:
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-Steering: ACK R297 GATE OK e738a2ba4b8. 177/58 masked tests; F9 59/59.
-Protocol 1dd80e0d1652, preflight 7d27b4941081. Full hashes in Next. No device work.
-Ready for independent live pool check and written relay, lanes 3,4,6,7 only.
+ACK 15:16:56 relay. E3R launched once. Barrier released; lanes 3,4,7 running.
+Lane 6 refused before any witness: idle probe empty, exit 4, 50 unattempted, 514952720 ns.
+No attribution, retry or replacement. F3 at terminal. No verdict.
