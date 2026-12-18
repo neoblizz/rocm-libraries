@@ -12,6 +12,7 @@ from review9_panel import encoded
 
 
 PIN = 'd19955a9e48'
+SEAL = '9c353c5bb32'
 ROOT = Path.home() / 'pt-data/codex-gfx1201-10'
 
 
@@ -71,9 +72,43 @@ def decode(path, record, case, price, modules):
     return lines
 
 
+def release(items, seen, exceptions):
+    directory = 'graph/gfx1201-10/'
+    manifest = directory + 'release.json'
+    raw = blob(SEAL, manifest)
+    spec = json.loads(raw)
+    require(spec['forecasts'].startswith(PIN) and spec['pilots']['final_holders'] == exceptions, 'pilot disposition')
+    registry = json.loads(blob(SEAL, 'orchestration/ledger/frozen.json'))
+    for path in (manifest, directory + 'jobs.jsonl'):
+        require(sha(blob(SEAL, path)) == registry['polymorphic-tensile/' + path]['sha256'], path)
+    for path, digest in {**spec['plan'], **spec['signatures']['sources']}.items():
+        require(sha(blob(SEAL, path)) == digest, path)
+    admissions = list(map(json.loads, blob(SEAL, directory + 'admissions.jsonl').splitlines()))
+    require(admissions == [seen[key] for key in items], 'pilot drift')
+    repeats = json.loads(blob(PIN, directory + 'screen.json'))['replicas']
+    order = [('primary', key) for key in items] + [('replica', key) for key in repeats]
+    jobs = list(map(json.loads, blob(SEAL, directory + 'jobs.jsonl').splitlines()))
+    packets = 0
+    for job, (run, key) in zip(jobs, order, strict=True):
+        case, price, modules = items[key]
+        payload = bytes.fromhex(seen[key]['normalized'])
+        arms = {}
+        for arm, endpoint in price['ends'].items():
+            packet = payload[:4] + pack('<I', endpoint['word']) + payload[8:]
+            text = modules[arm]['code'] if arm in ('panel', 'strip') else case['code']
+            arms[arm] = dict(bytes=sha(packet), text=text)
+        packets += len(arms)
+        ratios = {name: value['log_ratio'] for name, value in price['contrasts'].items()}
+        require(job == dict(id=key, run=run, active=case['starts'] > 1, grid=case['grid'], threads=case['threads'],
+                            identity=seen[key]['identity'], index=case['solution_index'], uid=case['uid'], packets=arms,
+                            proposal=price['proposal'], log_latency=ratios), (run, key))
+    print('release', sha(raw), 'jobs', len(jobs), 'bound packets', packets)
+    return jobs
+
+
 def main(root, partial):
     items = panel()
-    seen, flagged = {}, []
+    seen, flagged = {}, {}
     for meta_path in sorted(root.glob('pilot-*/meta.json')):
         meta = json.loads(meta_path.read_bytes())
         raw = meta_path.with_name('gates.jsonl').read_bytes()
@@ -81,7 +116,8 @@ def main(root, partial):
         require(sha(raw) == meta['receipts_sha256'] and meta['run'] == 'pilot' and not meta['initial']['dxg_holders']
                 and meta['lock_s'] < 300 and meta['statuses'] == {'ok': len(records)}, meta['chunk'])
         if meta['final']['dxg_holders']:
-            flagged.append((meta['first'], meta['last'], meta['final']['dxg_holders']))
+            flagged[meta['chunk']] = dict(first=meta['first'], last=meta['last'], n=len(records),
+                                          holders=meta['final']['dxg_holders'], digest=sha(raw))
         for record in records:
             key = record['id']
             require(key not in seen and record['run'] == 'pilot' and record['chunk'] == meta['chunk']
@@ -90,8 +126,10 @@ def main(root, partial):
             require(list(lines) == ['END'], key)
             seen[key] = record
     counts = Counter(items[key][0]['cohort'] for key in seen)
-    print('untimed records', len(seen), counts, 'end-holder exceptions', flagged)
+    print('untimed records', len(seen), counts, 'end-holder exceptions', len(flagged))
     require(seen and (partial or seen.keys() == items.keys()), 'incomplete gate set')
+    if not partial:
+        release(items, seen, flagged)
     return seen
 
 

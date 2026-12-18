@@ -128,3 +128,45 @@ attribution or transfer. No E identifiers in the added artifacts.
 S2 acknowledged: hide the workstation GPU via private mount namespace for
 all further HIP-loading CPU work, including smoke. Pilot holder counts in
 R4 alone cannot identify contention or its source.
+
+## R6 — F historical closure and scoring boundaries
+
+`python3 -B tools/review10_f.py` on `26faa6a8a63:graph/eval10/f-plan.json`
+(`4d77ad449ad4261c356f0c9d05ceec95fb43efda1676af2f53f10810edb2a33c`):
+78 image hashes checked. `tools/review9_panel.py:prior,inspect_plan` and
+`tools/review_starts.py:resolve` now include batch in the grid pick, problem
+and tile count. Historical closure through E reproduces 13,275 UIDs and
+7,034 problem signatures **across architectures** (5,696 gfx942, 1,303
+gfx1201 and 35 gfx950). No intersection by UID, symbol, body or problem.
+132 GA2 bodies, 10 bands, 43 multi-start. Batch: 20 additions and no
+removals; large: 91 additions and 21 removals. No evidence possible for
+batch removals; 36 singletons give a vacuous test along one axis. This
+checks registration, not availability of actual split launches or helpers.
+
+`python3 -B tools/review10_score.py` passes synthetic boundaries for
+`26faa6a8a63:notes/codex-eval10.md:E1,E4`: mirrored orientation, UID-excluded
+drift, strict floor, small effects, gain denominator including unresolved
+calls, exact cell vs pooled, minimum support and paired interval direction.
+No evaluator results inferred. `tools/review10_embargo.py` at that tip,
+builder `3dbf6bfcbbd`, gfx1201 `9c353c5bb32`, steering `2b3f82c6499` and
+reviewer `748ebc3ab3a`: no additional E matches.
+
+## R7 — gfx1201 release; R4 addressed in acquisition
+
+`python3 -B tools/review10_pilots.py` replayed all 264 raw transcripts and
+matched `9c353c5bb32:graph/gfx1201-10/admissions.jsonl` exactly. All three
+R4 exceptions are declared with receipt hashes and restricted to untimed
+identity. Regenerated 356 ordered jobs (1,480 packet/text bindings plus
+contrasts, fingerprints and proposals) from original `d19955a9e48` inputs.
+Both ptq seals, plan and source digests match. Release SHA-256
+`d0ac946c7dd3c35622324582206e5cc52ab0354bff68f57889a1ca53b7ae3e6e`.
+Commit 16:36:35 PST, origin tracking reflog 16:36:45. The first local
+transcript file was written 16:37:16; this is **not** the launch timestamp.
+Check first t0 from the published receipts, not file time.
+
+`9c353c5bb32:tools/gfx1201_10/worker.py:checked_snapshot,locked,run`
+now checks the final snapshot before sealing timed metadata and requires
+`tools/gfx1201_10/audit.py:prefix,cover,chunk` to accept the full prefix on
+restart. Unsealed receipts, missing ledger coverage, unresolved holders and
+packet drift fail closed. Verify that scoring actually uses this audit when
+published. No timing conclusion from the pilots.

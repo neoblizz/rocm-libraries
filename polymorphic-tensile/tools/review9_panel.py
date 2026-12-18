@@ -27,17 +27,18 @@ def digest(data):
 
 
 def problem(row):
-    return 'gfx942|{}|{}|{}|1'.format(row['M'], row['N'], row['K'])
+    return 'gfx942|{}|{}|{}|{}'.format(row['M'], row['N'], row['K'], row.get('batch', 1))
 
 
 def prior(plan, data, lane):
     blocked = set()
-    for previous in {'d': ['c'], 'e': ['c', 'd']}.get(lane, []):
+    history_tip = '117f0c31d76' if lane == 'f' else 'ad88035f208'
+    for previous in {'d': ['c'], 'e': ['c', 'd'], 'f': ['c', 'd', 'e']}.get(lane, []):
         frame = json.loads(subprocess.check_output(['git', 'show',
-                           f'ad88035f208:polymorphic-tensile/graph/perfwave9/{previous}-plan.json']))
+                           f'{history_tip}:polymorphic-tensile/graph/perfwave9/{previous}-plan.json']))
         for row in frame['rows']:
             blocked.update((row['uid'], row['body'], row['symbol'], row['problem']))
-    if 'including_queue' in plan['history'] or lane in ('c', 'd', 'e'):
+    if 'including_queue' in plan['history'] or lane in ('c', 'd', 'e', 'f'):
         def registered(name):
             return json.loads(subprocess.check_output(['git', 'show',
                               f'0169a6b6bc8:polymorphic-tensile/graph/perfwave9/{name}.json']))
@@ -48,7 +49,7 @@ def prior(plan, data, lane):
                 blocked.update((arm['uid'], arm['body'], arm['symbol']))
     for name, expected in plan['history']['sha256'].items():
         if name.startswith('graph/perfwave9/'):
-            raw = subprocess.check_output(['git', 'show', 'ad88035f208:polymorphic-tensile/' + name])
+            raw = subprocess.check_output(['git', 'show', history_tip + ':polymorphic-tensile/' + name])
             require(digest(raw) == expected, name)
             continue
         path = (data / 'codex-perfwave9' if name.startswith('smoke') else ROOT) / name
@@ -103,7 +104,8 @@ def inspect_table(folder, table, rows, plan, links):
             links[body].add(key)
     if not rows:
         return
-    wanted = {(row['cell']['M'], row['cell']['N'], 1, row['cell']['K']): row['index'] for row in rows}
+    wanted = {(row['cell']['M'], row['cell']['N'], row['cell'].get('batch', 1), row['cell']['K']): row['index']
+              for row in rows}
     picks = raw['library']['rows'][0]['library']['table']
     require({tuple(pick['key']): pick['index'] for pick in picks if tuple(pick['key']) in wanted} == wanted, table)
     for row in rows:
@@ -120,12 +122,12 @@ def inspect_table(folder, table, rows, plan, links):
         require((structural['gsu'], structural['starts']) == (row['natural'], row['starts']), (uid, structural))
 
 
-def main(path, data=Path.home() / 'pt-data'):
-    plan = json.loads(path.read_bytes())
+def inspect_plan(raw, lane, data=Path.home() / 'pt-data'):
+    plan = json.loads(raw)
     rows = plan['rows']
     for field in ('id', 'uid', 'symbol', 'body', 'problem'):
         require(len({row[field] for row in rows}) == len(rows), field)
-    blocked = prior(plan, data, path.name.split('-')[0])
+    blocked = prior(plan, data, lane)
     targets, links = defaultdict(list), defaultdict(set)
     for row in rows:
         require(row['problem'] == problem(row['cell']), row['id'])
@@ -145,11 +147,16 @@ def main(path, data=Path.home() / 'pt-data'):
         pending.extend(unseen)
         blocked.update(unseen)
     hits = [row['id'] for row in rows if blocked.intersection((row['uid'], row['body'], row['symbol'], row['problem']))]
-    print('plan', digest(path.read_bytes()), 'files', count, 'rows', len(rows), 'overlap', hits)
+    print('plan', digest(raw), 'files', count, 'rows', len(rows), 'overlap', hits)
     print('bands', len({row['band'] for row in rows}), 'splits', Counter(row['natural'] for row in rows),
           'multi-start', sum(row['starts'] > 1 for row in rows))
     print('GA, natural > 1', Counter((row['ga'], row['natural'] > 1) for row in rows))
     require(not hits, 'exposed kernels')
+    return blocked
+
+
+def main(path, data=Path.home() / 'pt-data'):
+    inspect_plan(path.read_bytes(), path.name.split('-')[0], data)
 
 
 if __name__ == '__main__':
