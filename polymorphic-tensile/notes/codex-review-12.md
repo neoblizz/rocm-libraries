@@ -2273,3 +2273,51 @@ hit comparison use hits/(hits+misses) from the W pass; requests come
 from R. These are matched incumbents across separate passes, not
 simultaneous hardware samples. The write reduction is not evidence of
 a net traffic saving. No new forecast or model change.
+
+## R138 — paired clock support changes the apparent time ranking
+
+**Post hoc, exposed.** Compare the same two frozen *time* forecasts
+on GA3 additions, split by whether at least four of six C visits had
+both main clocks accepted. This is not the registered primary or a new
+decision rule. Errors are medians of absolute log T/S errors vs the
+original eval11 observations, not the profiled durations. S is median
+first-pass incumbent time in µs. P = paired; U = remaining bodies.
+
+| Panel | P / U | S µs P / U | P: F0 → F2+GA3 | U: F0 → F2+GA3 |
+|---|---:|---:|---:|---:|
+| A | 17 / 286 | 269.66 / 62.41 | .16366 → .11464 | .32858 → .35769 |
+| L3 | 13 / 487 | 285.43 / 18.04 | .16277 → .02532 | .18186 → .21210 |
+| L4 | 18 / 482 | 347.02 / 19.58 | .16387 → .03244 | .17183 → .19310 |
+| L5 | 51 / 973 | 267.65 / 20.03 | .16714 → .03091 | .17645 → .20503 |
+| L6 | 48 / 988 | 264.58 / 22.31 | .21563 → .03936 | .22292 → .21394 |
+| L8 | 90 / 177 | 335.11 / 44.91 | .09257 → .05437 | .22747 → .25531 |
+
+F2+GA3 beats F0 on the paired subset in **six of six** panels but
+loses on its complement in **five** (exception L6). Clock-supported
+bodies have much longer incumbent times. Do not infer a whole-panel
+time ranking from them or use clock validity to filter held-out scores.
+This does not identify which price component explains the differences.
+
+Masked `python3 -B tools/review11_attr.py 964144259cb 4217e6083f9
+--clocks A L3 L4 L5 L6 L7 L8 L9 L11 L13 L14 L15` for T1; insert
+`--t19` before `--clocks` for the follow-up. `paired_report,clock_selection`
+check the sealed label and release hashes in the corresponding
+`graph/edits/codex-attr11-{,t19-}forecast.json`, directions, case sets,
+paired ID digests and published `first_us` and clock errors by dtype
+and direction against `graph/attr11/{,t19/}*-{c,clocks,predicted}.jsonl`.
+8,203 T1 + 2,489 complete T19 bodies matched. Separately checked
+every `delta_pct` field against the original releases for all 12,919
+planned bodies, including the two unfinished groups. No price drift.
+
+## R139 — endpoint and calibration replay
+
+Extended the T19 `--clocks` replay to check raw GHz, corrected GHz,
+GUI fraction and CU duty medians for every supported stage, including
+Tp, and absence of these fields otherwise. `tools/review11_attr.py:clock_controls`
+now repeats the R119 calibration check in the same audit. First reviewer
+comparison included the unexported `records` array; compare the receipt
+digest and exported summary, per `964144259cb:tools/attr11/read.py:controls`.
+On R138's T19 snapshot all 94 controls (one six-lane and eleven eight-lane
+ranges) and 2,489 C records matched, including invalid visits. Raw fields
+from R119's fifth calls: GRBM sum / (8 × ns), GUI sum / GRBM sum,
+PT_DUTY / (304 × corrected GHz × ns). No peer correction.
