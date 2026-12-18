@@ -945,3 +945,40 @@ Next: exposed P1 feasibility on this row only, then independent full
 D and dBias proof. Do not run the original BF16 X2g probe or substitute
 an even K. Zero-tail exact fixture only; retain nontrivial final samples
 in the other fixtures. Freeze both bills and probe before launch.
+
+## B9c · Public TN prediction and full proof contract before dispatch
+
+**Only** registration `b7e6d19763a`, service `ed29bd021ea`. The odd
+constructor is usable: `cpu python3 -B -m cov12b.odd_live` reproduces
+`graph/edits/codex-cov12b-b9g.json` (`c4d3608693dd…`), including both
+endpoint bills from a clean P1 `671aebfb541` archive plus exactly
+`odd.py` and `odd_price.py`. `eval12/forecast.py:check_price` passes.
+S main bias +2,123.947 clocks, T main and helper bias +1,150.300.
+Predicted control delta **−25.394696% F0+B** vs −24.537390% F0 and
+0 zero. Not a measurement, not a forecast of the NN candidate. No
+tuning and no timing. `tools/cov12b/odd-live.sh prepare` built with
+`ptpool.sh nogpu` and verified the public control serialization against
+the masked CPU: `b9dc3c475555…`; jobs `a8bfa0d1cae7…`.
+
+**Precommitted numerical test.** `tools/cov12b/odd-live.patch:generate`
+uses q = 2^floor(log2 K), a = 1 + row mod 7, b = 1 + col mod 5.
+For the K−1 prefix, `(A,B)=(a,2b)/32` except `(2a,b)/32` on the
+last q/2 prefix positions; negate B on the first (K−1−q)/2. Store
+explicit zeros only on the last exact pair. Thus D=abq/512 and
+dBias=3bq/64 are dyadic and checked bitwise everywhere. No padding,
+odd strides unchanged. ROWS, COLS and GENERAL keep the random tail.
+`reference,contains` independently sum stored Half inputs in FP64
+serial K order for every D and bias element on all fixtures and both
+poisons. Radius = mass of possibly flushed input products (or B values)
++ (2K+8)·2⁻²³·absolute mass, endpoints rounded via Float to Half.
+Preserve finite, nonzero, poison-repeat identity and row/column bitwise
+checks, including repeated bias columns. Neither sampled digests nor a
+control pass replaces any live held-out check. Nine tests passed.
+
+**Commands after push.** `tools/cov12b/odd-live.sh stage GPU`, then
+`run GPU`, `fetch GPU` once on a free pool lane. D13, D18, HOLD, disk,
+priority and snapshot guards; `odd_gate.py:main` → `eval10/gate.py:run_blind`
+→ `ptpool.sh run`, ≤260 s, no measure mode. Require both native and
+live top1/BIND, workspace, exact pointer and packet identities, and
+8/8 complete gates, no pairs. Any veto stays excluded. No new file
+until proof and a separate supply freeze.

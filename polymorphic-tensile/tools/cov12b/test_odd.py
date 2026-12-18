@@ -4,8 +4,9 @@ from copy import deepcopy
 
 import pytest
 
-from cov12b import odd, odd_price, odd_scan, odd_service
-from graph_origami.evidence import parse
+from cov12b import odd, odd_control as control, odd_live, odd_price, odd_scan, odd_service
+from eval12 import forecast
+from graph_origami.evidence import parse, sha
 
 
 @pytest.fixture(scope='module')
@@ -51,3 +52,41 @@ def test_reject_wrong_bias_or_split(diagnostic):
             odd.validate(row, kernel, 'T', arm, *arm['launches'])
     with pytest.raises(ValueError, match='wrong gradient allocation'):
         odd.validate(row, kernel, 'T', arm, arm['launches'][0], None)
+
+
+@pytest.mark.parametrize('depth', [511, 1023])
+def test_exact_odd_fixture_identity(depth):
+    prefix, count = depth - 1, 1 << (depth.bit_length() - 1)
+    for left in range(1, 8):
+        for right in range(1, 6):
+            dot, bias = 0, 0
+            for inner in range(depth):
+                vary = inner >= prefix - count // 2
+                sign = -1 if inner < (prefix - count) // 2 else 1
+                first = left * (1 + vary) if inner != prefix else 0
+                second = right * sign * (2 - vary) if inner != prefix else 0
+                dot += first * second
+                bias += second
+            assert dot == 2 * left * right * count and bias * 2 == 3 * right * count
+
+
+def test_frozen_tn_only_forecast_and_receipt():
+    frame, digest = control.registered(odd_live.REGISTRATION)
+    row, = frame['rows']
+    assert row['uid'] == odd.CONTROL and row['cell']['K'] == 511 and frame['preflight']['d27']['flags'] == {'11111': 2}
+    edit = parse(control.EDIT.read_bytes())
+    assert edit['measured_delta'] is None and edit['evidence']['plan'] == digest
+    assert 'EPILOGUE' in edit['nodes'] and 'perf:EPILOGUE->TIME' in edit['edges']
+    assert edit['evidence']['jobs'] == sha(control.JOBS.read_bytes())
+    packet, build, jobs = odd_live.serialize(frame, frame['preflight'])
+    assert build == parse(control.JOBS.read_bytes())['build'] and packet == control.PACKETS.read_bytes()
+    assert edit['evidence']['packets'] == sha(packet)
+    item, = edit['predicted_delta'].values()
+    forecast.check_price(row, item, jobs[row['id']], False, expected_method=odd_price.METHOD)
+    bound = odd.bind(frame, packet.decode('ascii'))[row['id']]
+    for arm, longest, main, helper in (('S', 512, 512, 0), ('T', 256, 2048, 98304)):
+        bill = odd_price.endpoint(row, frame['kernels'][row['uid']], bound[arm])
+        assert bill == item['b_service'][arm] and bill['cycles'] > 0 and all(cost > 0 for cost in bill['terms'].values())
+        assert bill['longest_issued_k'] == longest and bill['main_store_bytes'] == main
+        assert bill['helper_sector_bytes'] == helper
+        assert item['cycles'][arm]['F0+B'] == item['cycles'][arm]['F0'] + bill['cycles']

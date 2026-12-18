@@ -18,7 +18,8 @@ def test_complete_frozen_cut():
     parents = {key for key in original if key.startswith('polymorphic-tensile/graph/edits/codex-cov12b-')}
     assert len(parents) == 23 and all(original[key] == registry[key] for key in parents)
     assert {path.relative_to(ROOT.parent).as_posix() for path in edits} == parents | {
-        'polymorphic-tensile/graph/edits/codex-cov12b-b9-service.json'}
+        'polymorphic-tensile/graph/edits/codex-cov12b-b9-service.json',
+        'polymorphic-tensile/graph/edits/codex-cov12b-b9g.json'}
     for path in edits:
         assert registry[path.relative_to(ROOT.parent).as_posix()]['sha256'] == sha(path.read_bytes())
     supplies = {path.stem.removeprefix('supply-'): path for path in census.OUT.glob('supply-*.json')}

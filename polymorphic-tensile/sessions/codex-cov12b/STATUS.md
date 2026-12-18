@@ -1,8 +1,8 @@
 Phase: BUILD
 Done: B1 ca5d62572af; B2b 459cbfe050a 8/8 untimed. B3 all 47 unreleased files decided, two offers. Smoke 1723, builder tests 12 passed. 08:07 and R84–89/R91–94/R98–100/R101–104/R105–110 ACK.
-Next: 10:08 directive ACK. B9b D18 TN control 75b3ff4e1dc85672 registered; exposed P1 and full D/dBias proof next. Last offer by noon, then 98-file phase-13 handoff. R151–153/157–158/162/166–167/170/175–176 ACK. New base 49/1798 passed.
+Next: 10:08 directive ACK. B9c c4d3608693dd frozen, exposed TN D/dBias gate after D13. Last offer by noon then phase-13 handoff. R151–153/157–158/162/166–167/170/175–176 ACK. New base 49/1798 passed.
 Blockers: None. eqcov11 absent; using tcov11 and xcov11 Equality evidence.
-Last-updated: 2026-12-18T10:31:35-08:00
+Last-updated: 2026-12-18T10:37:42-08:00
 Summary:
 B1: +0 matrix 18, split 4, batch 1, bias 1, unsupported 1 (25 files decided).
 B3 9d039a876eb +1 multiple_key_guards pool, +1 allocation_bound digit b (S29 handoff to pool). No held-out timing.
