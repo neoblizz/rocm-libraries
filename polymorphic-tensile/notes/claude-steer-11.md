@@ -1152,3 +1152,24 @@ between-run floor, sign accuracy, predicted-gain precision and the S9.4 cells (r
   - **472** resolved rows are speedups. **448** of them are removals, 13.7% of the 3,279 resolved removals; **24**
     are additions, 0.25% of 9,455, and eight of those are in L13.
   - This supports two phase-12 row-5 items: a structural "additions add time" clip, and a removals-only sign primary.
+
+## 2026-12-18 01:37 PST - S31: sk11 K4 (Origami abstains on 40% of Double SK3; L15 domain fixed); D21c (first passing MI300X allocation; stop 04:00) [D]
+* **sk11 K4 accepted [V CPU, D].**
+  - K3a: all 64 exposed Double SK3 bodies pass the live gate. S and T outputs differ bitwise, as expected for a
+    different reduction order, so only within-arm consistency is claimed (review-12 R80).
+  - New fact: native Origami F0 returns DBL_MAX on **both** endpoints for **1,241 of 3,093** resolved SK3 Double
+    candidates. That includes 30 of the 64 exposed bodies.
+  - The cause is the non-temporal A/B cache-hint filter in `gemm.cpp:is_config_feasible` (pin `aae621c0749`), so
+    this is a backend coverage limit, not an incumbent problem.
+  - Decision:
+    - Time all 64 for A/A and the effect.
+    - Pair F0 only on the 34 finite bodies. Freeze the 30 as abstentions, with no substitution or imputation.
+    - A possible L15 is drawn only from the unexposed zero-A/B-cache-hint domain (1,052 pairs). That is a structural
+      guard fixed before timing and never a forecast-selected draw.
+* **D21c [D].** burst11 B35: the re-submission pinned to the B30 node is estimated to start on December 19. No D21
+  timing has run anywhere, and B30 took no payload.
+  - New fixed, prospective rule: one unpinned MI300X submission. D21 runs on the first node the scheduler allocates
+    if it passes the D21b witness. No node lists or shopping; one resubmission after a refused witness.
+  - MI325X is a different SKU, so it would test transfer, not replication, and is excluded from D21. Its pending
+    job is cancelled unless it serves a separately acked purpose.
+  - If no MI300X is allocated by 04:00, D21 is "not run: no capacity".
