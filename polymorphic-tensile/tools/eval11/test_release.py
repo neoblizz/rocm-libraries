@@ -2,7 +2,7 @@
 
 import pytest
 
-from eval11 import audit, registry, release, timed
+from eval11 import audit, registry, release, score, timed
 
 
 BINDING = release.sha(release.canonical({'a': 'pair-a', 'b': 'pair-b'}))
@@ -327,6 +327,22 @@ def test_d27_does_not_waive_a_different_panel_or_change_the_refusal(monkeypatch)
         panel='L12', plan_sha256=registry.REFUSED['L12']['plan'], timed_slots=1, rejections=['bad'])))
     with pytest.raises(ValueError, match='different refusal'):
         registry.withdrawal('L12', registry.REFUSED['L12']['plan'])
+
+
+def test_score_distinguishes_the_exact_terminal_witness_from_other_forecasts(monkeypatch):
+    monkeypatch.setattr(registry, 'plan', lambda panel: (None, 'plan'))
+    monkeypatch.setattr(registry, 'withdrawal', lambda panel, plan: {'terminal_sha256': 'locked'})
+    stamp = '2026-12-18T00:49:10-08:00'
+    witness = dict(committed=stamp, pushed=stamp, verified_at=stamp)
+    records = {'L12': {'terminal_sha256': 'locked'}, 'L13': {'codex-tcov11': witness}}
+    score.check_witnesses(records)
+    with pytest.raises(ValueError, match='terminal'):
+        score.check_witnesses(dict(records, L12={'terminal_sha256': 'new'}))
+    with pytest.raises(ValueError, match='missing disclosure'):
+        score.check_witnesses(dict(records, L13={}))
+    witness['pushed'] = '2026-12-17T00:49:10-08:00'
+    with pytest.raises(ValueError, match='chronology'):
+        score.check_witnesses(records)
 
 
 def test_receipt_must_postdate_the_last_verified_peer():

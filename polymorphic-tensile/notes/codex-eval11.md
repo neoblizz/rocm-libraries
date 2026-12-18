@@ -2304,3 +2304,64 @@ L13 without waiting for X4p.
 `masked python3 -B -m eval11.audit seal L13 "$data/l13-timed1"`, SHA-256
 `5396efb60bb551cce7eeeed834a32bab1ce9a5f5d9d193ddaf287c09ecc2b812`.
 E9 reveal after this push, E77 terminal witness and all peer checks.
+
+## E83. L13 mixed storage, Half MAC [measured December 18, 2026]
+
+**No improvement established.** On 32 GA2 1→2 incumbents, the D26
+primary (F2+GA3) − F0 is **−.00755 [−.02684, +.00454]** at 11013,
+10,000 paired body draws. Versus Fp −.00755 [−.03038, .00000], also
+not strictly below zero. Both zero contrasts are below. Median measured
+delta +9.18%, 26/32 resolved (81.25%). Among those 18 slower versus 17
+sign hits per non-null arm. Each such arm calls 21 gains: seven wins,
+eight losses and six unresolved. No S9.4 cell. `graph/eval11/l13-score.json:primary,population,cells`,
+`l13-labels.jsonl:first,repeat`, `graph/edits/codex-eval11-l13.json`.
+
+| Method | Median error | Δ vs zero [95%] | Spearman [95%] | Sign hits / 26 | Gain precision |
+|---|---:|---|---|---:|---:|
+| F0 | .15259 | −.01704 [−.09994, +.05950] | .840 [.587, .977] | 17 | 7/21 |
+| Fp = F2 | .15259 | −.01704 [−.09906, +.06192] | .820 [.565, .956] | 17 | 7/21 |
+| F2+GA3 | .14504 | −.02460 [−.10971, +.05897] | .846 [.614, .963] | 17 | 7/21 |
+| zero | .16963 | reference | undefined | 0 | no calls |
+
+**Protocol.** `d4589cf8c94` on origin 00:50:18 PST. E9 single HOLD,
+8 locked MI300X, 304 CUs, M3000100, 750 W, HIP 70226015, 131–132/900
+MHz at boundaries, first batch 00:50:32.762–32.962 PST. 1–5 bodies
+per GPU, four same-GPU repeats, 23 batches, no gate fingerprint change.
+`l13-trace.json:windows,device,batches,start,end`: **3.787 s, 10.81%
+zero busy** (mean busy 12.76%, `tools/perfwave9/trace.py`). The PTQ
+sample bracket reports **5.31 s / 100% idle**, not evidence the GPUs
+were unused: `orchestration/bin/ptq` integrates the previous idle list
+until the next poll; the short run has live batches on all eight.
+Keep both readings; do not pool them. Median block SD 8.056 pp,
+between floor .202 pp, effective 1.560 pp. Ten MI300X panels, **12,951**
+disjoint bodies in **127** files. L12 not counted.
+
+**Disclosure audit.** E82 `0ed18c998ea` pushed 00:51:31 before E9
+reveal. Twelve registrations: eleven priced, one frozen withdrawal.
+The first `score.load` stopped before evaluation: it treated E77's
+terminal witness as a peer list. `tools/eval11/score.py:check_witnesses`
+now requires the exact terminal object on L12 and the usual chronology
+everywhere else. No acquisition, disclosure bytes or estimator changed.
+`masked python3 -B -m eval11.score L13 --write`; executing `evaluate`
+from `d4589cf8c94:tools/eval11/score.py` on those verified rows reproduces
+**the entire score file** `f39f4f675a43…` byte for byte. 66 focused tests,
+Ruff clean. S25 acknowledged, no L15 without a separate steering decision.
+
+## E84. D27a plain ABI contract [before registration]
+
+**L14 replaces E77's cancelled X4e attempt.** Plain BF16/Half/XF32,
+five native arms, no calibration. `8836fa884a0:tools/tcov11/plain.py:paths,endpoint`
+SHA-256 `45f937ce30b0…`: Fp = F0 on XF32; retain the original Half/BF16
+pressure only on their native MACs. No XF32 pressure-clock secondary.
+GA3 Fp − zero primary, pass iff upper < 0 with ≥20 independent bodies,
+otherwise descriptive only. GA2 secondaries (F2+GA3) − F0 and − zero.
+File first, 9421114; 10,000 paired draws at 11014.
+
+**Command and done.** Once tcov11 publishes X4pa, all predicate and
+closure evidence, `masked python3 -B -m eval11.followup "$X4P" x4p
+--write` at that revision, then E77 commands with L14, `abi4p`, X4p
+full ledger instead of pending X4pa, and E79 disjoint list plus L14.
+No live refusal permitted; require 100% of PICK/BIND and all bitwise
+checks before tcov11's all-row forecast. E9 `eval11.release L14 --issue
+codex-tcov11="$TCOV_L14"`, D19 then D3. Report all methods, directions,
+rank, gains and resolution. L12 remains closed and fully excluded.

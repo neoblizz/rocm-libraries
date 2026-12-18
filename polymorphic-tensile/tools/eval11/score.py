@@ -138,6 +138,17 @@ def evaluate(frame, labels):
                 guard='S9.4 only within cells; every negative prediction is in the gain precision denominator.')
 
 
+def check_witnesses(records):
+    for panel, witnesses in records.items():
+        if panel in registry.REFUSED:
+            expected = registry.withdrawal(panel, registry.plan(panel)[1])
+            require(witnesses == expected, 'different terminal disclosure witness')
+        else:
+            require(witnesses, 'missing disclosure witness')
+            for witness in witnesses.values():
+                release.chronology(witness)
+
+
 def load(group):
     disclosure = parse(path(group, 'reveal.json').read_bytes())
     commitment = parse(path(group, 'commitment.json').read_bytes())
@@ -145,9 +156,7 @@ def load(group):
     require(group in disclosure['all_registered'] and committed['branch'] == release.OWN and
             release.blob(committed['revision'], path(group, 'commitment.json').relative_to(release.ROOT.parent))
             == compact(commitment), 'missing prior hash publication')
-    for witnesses in disclosure['all_registered'].values():
-        for witness in witnesses.values():
-            release.chronology(witness)
+    check_witnesses(disclosure['all_registered'])
     raw = path(group, 'trace.json').read_bytes()
     evidence = parse(raw)
     receipt = audit.validate(group, evidence)
