@@ -1554,3 +1554,36 @@ files (+14 to +23). But L3 and L4 together contribute +30 (52 wins,
 22 losses, 11 unresolved); all others together −13 (21, 34, 4).
 Describe the pooled result, not a transferable gain rule. Preserve the
 file and panel breakdown for any prospective phase-12 comparison.
+
+## R101 — T23–24 match; the seventh gain does not replicate under profiling
+
+`python3 -B tools/review11_attr.py 98a8256e97e ca1942c3d26 --t19 L13 L14`
+under the device mask verified 23 completed ranges and the refused T20
+attempt, including ledger and receipt hashes, five-minute limits and
+separation from L13, L14 and both K3 runs. This snapshot precedes L15.
+
+From `graph/eval11/l8-labels.jsonl` take **all seven** resolved GA2
+gains, before filtering on profile outcomes. `raw_visits,float_wins`
+replay `graph/attr11/t19/l8a-{r,c}.jsonl` against 14 raw `pmc.gz` and
+stdout digests. Check serialized bindings, gate fingerprints, grids and
+wave counts. Use the fifth dispatch group in each of six alternating
+visits (`tools/add11/reader.py:visits`). Recompute paired EA request
+changes with the T helper; separately decompose the profiled log time
+using the measured busy counts and per-lane offsets from `runs.jsonl`.
+This accepts the published clock support mask and calibration, not a
+new calibration or a conversion of requests to HBM bytes.
+
+Six profiles keep the sign. All six increase EA requests, pay for a
+helper and save busy work (median log −.11238); two also save service
+cost. On five with clock support, clock cost rises on all five and duty
+cost falls on four. The seventh first-pass gain (`pw11-0779ac0f0a3a2b82`)
+has profile log +.0040: main −.3541, helper +.3581, busy work +.2433.
+Do not describe busy savings as common to every held-out gain.
+
+`graph/attr11/t19/l7a-ranks.json:primary`: 370/384 usable. All five
+paired estimates and intervals match at seed 11114. Total requests vs
+F0 residual +.577 [.494,.649], vs F2+GA3 +.452 [.358,.536]; difference
++.125 [.079,.171]. Association on already exposed observations only.
+`tools/review9_history.sh` at S35, E103, K10, T24, B41, CPU `e94663710ef`
+and reviewer `20151fd4e8c`: no old base; broad match counts respectively
+10, 0, 7, 10, 13, 10, 10 (see R88/R96). Repeat at final pins.

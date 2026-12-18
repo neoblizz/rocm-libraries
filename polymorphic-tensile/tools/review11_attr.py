@@ -2,10 +2,13 @@
 """Usage: python3 -B tools/review11_attr.py ATTR_REV EVAL_REV [--t19] [REVEALED_PANEL ...]."""
 
 from collections import Counter, defaultdict
+import csv
 from datetime import datetime
+import gzip
 import json
-from math import log1p
+from math import isclose, log, log1p
 from pathlib import Path
+from statistics import mean, median
 import sys
 
 from review9_clock import blob, require, sha
@@ -108,6 +111,93 @@ def ranks(revision, panel, plan, rows):
         print(panel, len(values), name, point, interval)
 
 
+def raw_visits(data, record, job):
+    from review10_gate import opening
+
+    case = record['case']
+    folder = data / 'runs' / record['run'] / 'result' / f"{record['gpu']}-{case}"
+    raw = (folder / 'receipt.json').read_bytes()
+    receipt = json.loads(raw)
+    require(sha(raw) == record['receipt'] and receipt['case'] == case and receipt['status'] == 0 and
+            receipt['input_sha256'] == sha((job['command'] + '\n').encode()), 'counter input')
+    for name in ('pmc.gz', 'stdout'):
+        require(sha((folder / name).read_bytes()) == receipt['hashes'][name], 'counter digest')
+    lines = iter((folder / 'stdout').read_text().splitlines())
+    require(next(lines).startswith('DEVICE gfx942 304 ') and opening(lines, case, job) == job['gates'] and
+            next(lines) == 'PAIR ST', 'profile launch')
+    packets = [line.split() for line in (folder / 'stdout').read_text().splitlines() if line.startswith('PACK ')]
+    grids = {packet[1] + 'p' * int(packet[2]): tuple(map(int, packet[-2:])) for packet in packets}
+    dispatch = defaultdict(dict)
+    with gzip.open(folder / 'pmc.gz', 'rt') as source:
+        for row in csv.DictReader(source):
+            item = dispatch[int(row['Dispatch_Id'])]
+            duration = int(row['End_Timestamp']) - int(row['Start_Timestamp'])
+            geometry = int(row['Grid_Size']), int(row['Workgroup_Size'])
+            require(item.setdefault('duration', duration) == duration > 0 and
+                    item.setdefault('geometry', geometry) == geometry and row['Counter_Name'] not in item, 'dispatch')
+            item[row['Counter_Name']] = float(row['Counter_Value'])
+    tail = iter(dispatch[index] for index in sorted(dispatch)[-90:])
+    for block in range(6):
+        visit = {}
+        for slot, arm in enumerate('TS' if block % 2 else 'ST'):
+            calls = 13 + 5 * block
+            require(next(lines) == f'COUNT {block} {slot} {int(arm == "T")} {calls} {calls if arm == "T" else 0}', case)
+            for trial in range(5):
+                for stage in (['T', 'Tp'] if arm == 'T' else ['S']):
+                    item = next(tail)
+                    groups, width = grids[stage]
+                    require(item['geometry'] == (groups * width, width), 'counter grid')
+                    if trial == 4:
+                        waves = item['SQ_WAVES_sum'] if 'SQ_WAVES_sum' in item else sum(item[f'PT_W_{index}'] for index in range(8))
+                        require(waves * 64 == groups * width, 'wave count')
+                        visit[stage] = item
+        yield visit
+    require(list(lines) == ['CALLS S 38 0', 'CALLS T 38 38', 'END ' + case], 'counter tail')
+
+
+def float_wins(data, revision, plan, runs, clocks):
+    labels = map(json.loads, blob(plan['evidence']['reveal'], 'graph/eval11/l8-labels.jsonl').splitlines())
+    wins = {row['case'] for row in labels if row['ga'] == 2 and row['resolved'] and row['observed'] < 0}
+    jobs = json.loads((data / 'L8A-jobs.json').read_bytes())['jobs']
+    requests = {row['case']: row for row in map(json.loads, blob(revision, 'graph/attr11/t19/l8a-r.jsonl').splitlines())}
+    controls = {row['run']: row['controls'] for row in runs if 'controls' in row}
+    require(wins <= jobs.keys() and wins <= {row['case'] for row in clocks}, 'missing L8 gain')
+    counts, savings = Counter(), []
+    for record in clocks:
+        case = record['case']
+        if case not in wins:
+            continue
+        require(record['valid'] == 6 and record['both'] in (0, 6), 'changed L8 win support')
+        control = controls[record['run']][str(record['gpu'])]
+        terms = defaultdict(list)
+        for visit in raw_visits(data, record, jobs[case]):
+            before, after, post = (visit[stage] for stage in ('S', 'T', 'Tp'))
+            terms['full'].append(log((after['duration'] + post['duration']) / before['duration']))
+            terms['work'].append(log(after['PT_DUTY'] / before['PT_DUTY']))
+            terms['main'].append(log(after['duration'] / before['duration']))
+            terms['post'].append(terms['full'][-1] - terms['main'][-1])
+            terms['service'].append(terms['main'][-1] - terms['work'][-1])
+            if record['both']:
+                rates = [mean(item[f'PT_G_{index}'] - offset for index, offset in enumerate(control['offsets'])) /
+                         item['duration'] for item in (before, after)]
+                terms['clock'].append(log(rates[0] / rates[1]))
+                terms['duty'].append(terms['service'][-1] - terms['clock'][-1])
+        for field, values in terms.items():
+            key = 'split' if field in ('clock', 'duty') else 'bill'
+            require(isclose(mean(values), record[key][field], abs_tol=1e-12), field)
+        changes = [sum(sign * visit[stage][metric] for stage, sign in [('S', -1), ('T', 1), ('Tp', 1)]
+                       for metric in ('TCC_EA0_RDREQ_sum', 'TCC_EA0_WRREQ_sum'))
+                   for visit in raw_visits(data, requests[case], jobs[case])]
+        require(median(changes) == requests[case]['change'][0], 'EA total')
+        if mean(terms['full']) < 0:
+            savings.append(mean(terms['work']))
+            counts.update(ea_up=int(median(changes) > 0), work_down=int(mean(terms['work']) < 0),
+                          service_down=int(mean(terms['service']) < 0), post_up=int(mean(terms['post']) > 0))
+            if record['both']:
+                counts.update(supported=1, clock_cost_up=int(mean(terms['clock']) > 0), duty_cost_down=int(mean(terms['duty']) < 0))
+    print('L8 GA2 gains', len(wins), 'matching', len(savings), 'median work', median(savings), dict(counts))
+
+
 def audit(revision, evaluator, *panels):
     data = Path.home() / 'pt-data/codex-attr11'
     followup = '--t19' in panels
@@ -189,6 +279,8 @@ def audit(revision, evaluator, *panels):
                             sha(receipt.read_bytes()) == record['receipt'], case)
                 if kind == 'R' and plans[panel]['ga'] == 2:
                     ranks(revision, panel, plans[panel], rows)
+                if key == ('L8A', 'C'):
+                    float_wins(data, revision, plans[panel], runs, rows)
                 if key == ('L8A', 'W') and len(claimed[panel, 'R']) == len(indices):
                     byte_ranks(revision, panel, plans[panel])
             if kind == 'C':
