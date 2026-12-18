@@ -132,3 +132,34 @@ count: the MX auto fixture under Equality declares `GridBased` at line 759.
   --logic ... --output ... --json` at `8339d7a3cb0` emitted a native plan identical
   by `cmp` to `python -m tensilelite.OptGraph ...` on the BBS fixture at `77ff5041a0b`.
   This used an archive of the published CLI, not an integration merge or verifier.
+
+## Cross-track CPU preflight and packed mapping
+
+**Preflight only.** With A `240275a7029`, B `8608a3ec478` and C `8339d7a3cb0`,
+ran `python -m optgraph run --logic "$logic" --scorer "$scorer" --dry-run --json`
+on the two-row BBS fixture. B and C came from archives of the published tracks.
+Built only `_origami_edit_delta` with the CLI option in `shared/origami/README.md`
+and copied the original YAML into C's archive at its repository-relative path.
+Devices were masked. This does not substitute for M3 on the integration branch.
+
+- The two reports (`PYTHONHASHSEED=145,307`) were byte-identical, SHA-256
+  `7608223651fc5f5473aae536f3171fb66d8bdd6ef9a82e98270617a51862b23b`.
+  Four edits, eight OK scores, three mock records, addition excluded. No cache
+  was installed. The mock wins are fixture values, **not** device evidence.
+- In edit order (split, mapping for each row), stock predicted zero and Formocast
+  predicted +68.6331%, +9.9830%, +26.9448%, +10.8513% latency. These are model
+  outputs, not measurements. See `shared/origami/edit_delta/score.py.in:scores`
+  and `projects/hipblaslt/utilities/optgraph/__main__.py:score_edits,verify`.
+- With `--include-additions --backend formocast`, the duplicate-label fixture
+  retained slot 53 for both exact rows (ordinal 59 OK, 63 unsupported). The
+  MX auto fixture returned three unsupported mapping scores, no queued tests
+  and exit 3. The BBS fixture queued four.
+
+**Packed mapping guard (`c0443443c4b`).** `tensilelite/Contractions.py:1214-1231`
+and `src/msgpack/SolutionState.cpp:1759-1779` treat nonempty `SpaceFillingAlgo`
+as packed workgroup mapping even if `UseSFC` is false. A constructed control
+with `[1]` and that false flag exposed an unsafe scalar proposal. The new
+`tensilelite/OptGraph/tests/test_enumerate.py:test_packed_wgm_is_not_a_scalar_override`
+failed before the change. `tensilelite/OptGraph/enumerate.py:_candidates` now
+calls `InternalArgsSupport.FromOriginalState` directly. Both flag cases and all
+20 OptGraph tests pass. This does not change fingerprinting or generator code.
