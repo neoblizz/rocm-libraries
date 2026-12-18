@@ -1,0 +1,41 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Load gfx942 incumbents without selecting, compiling or launching a kernel."""
+
+from pathlib import Path
+
+from .. import LibraryIO
+from ..Common.Architectures import gfxToIsa
+from ..Common.Capabilities import makeIsaInfoMap
+from ..Common.GlobalParameters import globalParameters
+from ..Toolchain.Component import Assembler
+from ..Toolchain.Validators import ToolchainDefaults, validateToolchain
+
+
+def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
+    """Use TensileLite's library creation path, including per-library defaults."""
+    filename = str(logic_file)
+    data = LibraryIO.read(filename, customizedLoader=True)
+    if isinstance(data, list):
+        data = LibraryIO.parseLibraryLogicList(data, filename)
+    if data["ArchitectureName"] != "gfx942":
+        raise ValueError("OptGraph expects gfx942 library logic")
+    if data.get("ExactLogic") and data.get("IndexOrder") != [2, 3, 0, 1]:
+        raise ValueError("Expected M, N, batch, K exact logic (IndexOrder [2, 3, 0, 1])")
+    compiler = validateToolchain(ToolchainDefaults.CXX_COMPILER)
+    assembler = Assembler(Path(compiler), globalParameters["CodeObjectVersion"])
+    capabilities = makeIsaInfoMap([gfxToIsa("gfx942")], compiler)
+    logic = LibraryIO.parseLibraryLogicData(
+        data,
+        filename,
+        assembler,
+        splitGSU=False,
+        printSolutionRejectionReason=False,
+        printIndexAssignmentInfo=False,
+        isaInfoMap=capabilities,
+        lazyLibraryLoading=False,
+    )
+    if len(logic.solutions) != len(data["Solutions"]):
+        raise ValueError("LibraryIO skipped a solution; exact row positions are no longer safe")
+    return logic

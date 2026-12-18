@@ -1,0 +1,81 @@
+# OptGraph: incumbent analysis on CPU
+
+Use a TensileLite development environment with rocisa and `amdclang++` available.
+The compiler probes gfx942 capabilities; no GPU or client build is required.
+From `projects/hipblaslt/tensilelite` in a source checkout:
+
+```sh
+HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 python -m pytest -q tensilelite/OptGraph/tests
+```
+
+## Produce a plan
+
+```sh
+logic=../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942
+python -m tensilelite.OptGraph "$logic/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml"
+```
+
+The Python entry point is `tensilelite.OptGraph.enumerate_edits(logic_file) -> dict`.
+`dumps(plan)` returns sorted, two-space JSON with a final LF. Run from an in-tree
+Git checkout: `source` records the relative path, YAML SHA-256 and checkout HEAD.
+An edit ID hashes that row without `id`, encoded by `dumps` as UTF-8.
+`exact_index` is the zero-based file row; `solution_index` is the **YAML-local**
+slot referenced by that row. As in `MatchingLibrary.FromOriginalState`, this is
+positional: a duplicated `SolutionIndex` label cannot overwrite another slot.
+Stored names are preferred, with TensileLite naming as a fallback.
+An installed library can renumber solutions and regenerate names. Confirm the
+installed index and symbol before verification; never launch on a file index alone.
+
+For each exact row, a fixed positive split goes to 1 (removal) or from 1 to 2
+(addition). `GlobalSplitU=-1` needs the runtime's `calculateAutoGSU` and 0 is
+not a grid split. Neither becomes a GSU edit. `unresolved` explains these rows.
+Only custom-WGM-capable kernels get a WGM change: remove mapping (1) or, from 1,
+restore the generator default. `--wgm N` or `wgm=N` requests a single alternative
+instead; an unchanged, automatic or packed mapping is not a candidate. A positive
+runtime-support flag does not replace the separate `legal` or device checks.
+
+`equivalence` groups solution IDs, not edit IDs. `active_signature` on the plan
+identifies the **incumbent**. `code_objects={index: path}` supplies explicit
+file-local bindings. The hash covers the whole file, which may contain several
+kernels. Missing hashes have a reason and never form a group. An optional
+`dominance(fingerprint)` callback can return an external group key or `None`;
+no scorer, comparison or kernel choice runs by default.
+
+To deduplicate across files without materializing edit plans for all shapes,
+pass a stream of `solution_fingerprints` to `equivalence_groups`:
+
+```python
+from tensilelite.OptGraph import equivalence_groups, solution_fingerprints
+
+groups = equivalence_groups(
+    fingerprint for path in logic_files for fingerprint in solution_fingerprints(path)
+)
+```
+
+This visits unreferenced solutions and non-exact libraries too. Look at
+`fingerprint.unsupported_reason` for incumbents that cannot be replayed, e.g.
+handwritten code or `NoReject`. These have no active-signature group. The
+solution ID is the stored UID or, if absent, the YAML digest and slot.
+
+## Inspect the graph
+
+`load_logic(path)` uses `LibraryIO` to construct live gfx942 solutions.
+`Oracle(solution).evaluate("GlobalSplitU", 1)` replays the control and edit on
+separate copies of the incumbent. It resets both assignment flags. The verdict
+contains generator legality, rejection reasons, derived changes (excluding the
+requested edit), the edited signature and the trace. Failed derivations have no
+completed closure. The incumbent and generator defaults are never edited.
+
+Only an explicit `with track(state) as (tracked, trace)` uses the dict proxy;
+pass `tracked` to the derivation. `enabled=False` passes the input dict through.
+There is no global switch, monkey-patch or change to normal solution construction.
+The proxy observes named lookups, not bulk copies or iteration. It attributes
+reads since the previous write to the next write or the generator's `reject`
+call and records keys looked up by `Component` and `Components` helpers. These
+are observed edges, not proof of causality or a trace of unexecuted assembly
+generation. Legality comes from TensileLite itself, not from those edges.
+
+The active signature hashes consumed registered parameters plus the complete
+problem and internal argument support records. It intentionally ignores library
+indices and names. Matching signatures do **not** establish identical machine
+code or performance. Generator legality alone never authorizes a runtime change.
