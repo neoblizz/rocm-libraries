@@ -151,3 +151,13 @@ commit); retry from published 27a1c5edd44, no veto or changed job.
 1→2 only, inclusive 262144 S F0 cycles, both frozen arms required.
 Descriptive batch interval only at n ≥ 10. Single 15:00 PST pool test
 in batch then plan order, seed 12199, descriptive below 32. P03 onward.
+
+## P02 reveal · 07:28:34 PST
+
+Score 764278dbf52a, 1200 first passes, 122 repeats. P1 − zero -0.33513 [-0.35787, -0.31511] (improved); F0 − zero -0.31633. Strict hits 1132, precision 7/32, recall 7/37. D19: {'status': 'not computed: F2+GA3 not in frozen release'}. 2 revealed batches, 2,400 fresh kernels; union 22,771 in 143/859 files. P02 07:25:18–07:26:43 PST: idle 13.39%, mean busy 24.91% (active window, 860 samples).
+Next: P03 admission; P04 queued for D18 draw.
+
+## P03 gate · 07:28:34 PST
+
+Gate 703ed12e906b: 1200 pairs admitted in 152 batches; 8 PCI witnesses. No timed slots.
+Next: P03 freeze next; P04 queued for D18 draw.

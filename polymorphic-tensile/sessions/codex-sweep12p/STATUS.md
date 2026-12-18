@@ -1,10 +1,10 @@
 Phase: BENCH
-Done: P01 revealed and ledger updated. D18/R49, P0, D19 and follow-up ACK.
-Next: P02 reveal; P03 blind and forecast; P04 locked registration. R50 ACK.
-Blockers: No new-file binding yet.
-Last-updated: 2026-12-18T07:27:47-08:00
+Done: D18, D19/R50 and P0 ACK. P03 gate.
+Next: P03 freeze next; P04 queued for D18 draw.
+Blockers: Fresh supply and binding limits; no retuning.
+Last-updated: 2026-12-18T07:28:34-08:00
 Summary:
-07:26 PST: 1 revealed batch, 1,200 new kernels, union 21,571 in 143/859 files.
-P01 07:23:35–07:24:56 PST idle 8.58%, busy 25.81% (below target).
-P1 − zero −0.3150 [−0.3402, −0.2862]; sign net −7.
-P02 sealed, P03 gate in progress; no new-file binding yet.
+2 revealed batches, 2,400 fresh kernels; union 22,771 in 143/859 files.
+P02 07:25:18–07:26:43 PST: idle 13.39%, mean busy 24.91% (active window, 860 samples).
+07:28 PST: P03 gate; latest revealed P02.
+P03 freeze next; P04 queued for D18 draw.
