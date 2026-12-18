@@ -1514,3 +1514,43 @@ checks measurement integrity only, not evidence for a locality edge.
 `74c9ca3fe6f:tools/eval11/blind.py:checked,stream_gate` pins the E101
 jobs digest and requires all 256 gated pairs and no timed observations.
 Still need the actual gate and K9 projection. No L15 labels inspected.
+
+## R99 — E103 admission and K10 projection verified, not timing
+
+`python3 -B tools/review11_sk.py --gate 08307130c5a 64281460328`
+(device hidden) replays `graph/eval11/l15-gate.json` and the raw
+`l15-blind2/gpu*-*` transcripts. The blind1 log reports unknown KFD
+ownership and there is no local blind1 run directory. That is consistent
+with E103's pre-dispatch refusal; not proof of remote process absence.
+For blind2, `74c9ca3fe6f` snapshot digests match. GPU 4/5: 127/129
+bodies, 20 batches, 2,048 pattern/arm checks, no slots or repeats.
+Rebuilt PICK/BIND/SPACE/PACK expectations from E101 commands. Eight
+helper calls on S parallel only. Exact-pattern checksums agree across
+arms; the other three patterns test **within**-arm reproducibility,
+not bitwise invariance to a change of reduction order.
+
+E103 observed on origin by 02:10:59 PST; K10 by 02:11:38. All 256
+`graph/sk11/held-l15.json:rows` match K4 bill digests, endpoints,
+F0 and zero vectors, serialized launch identities and original caveat
+(Double payload, model uses 4 B for split stores). `parts` is the
+source count here; use `target_parts=1` for the edit. Digest
+`e05cc3d7c6a8…` matches ptq and the prediction-only edit. D24 closed;
+this is **not** the evaluator release or evidence of a timed launch.
+
+## R100 — S33 arithmetic holds, but the sign advantage varies by panel
+
+`python3 -B tools/review11_score.py ca1942c3d26 --signs` on the
+previously disclosed `graph/eval11/*-{labels.jsonl,release.json}`
+checks the respective commitments. Exclude A for the common price
+comparison. Fp and F0 make identical removal calls. On 3,402 removals,
+3,279 resolved: 73 wins, 56 losses, 15 unresolved out of 144 calls,
+so precision 73/144, recall 73/448 and +17 resolved sign hits versus
+always slower. Addition net hits: GA3 Fp −41, GA2 F0 −354, GA2 F2+GA3
+−280. No W, GF, L12 or L15 rows in this comparison.
+
+**Post hoc sensitivity, not a new primary.** Removal net stays positive
+when leaving out any one of eight panels (+1 to +26) or any one of 100
+files (+14 to +23). But L3 and L4 together contribute +30 (52 wins,
+22 losses, 11 unresolved); all others together −13 (21, 34, 4).
+Describe the pooled result, not a transferable gain rule. Preserve the
+file and panel breakdown for any prospective phase-12 comparison.

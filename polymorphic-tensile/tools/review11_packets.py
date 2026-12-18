@@ -50,7 +50,11 @@ def verify(folder, rows, work, jobs, revision, prefix, receipt):
             require(case not in gates and info['release'] == rows[case]['release'], case)
             evidence = opening(lines, case, work['jobs'][case])
             for arm, field in [('S', 'natural'), ('T', 'parts')]:
-                helper = 8 if rows[case]['ga'] == 2 and rows[case][field] > 1 else 0
+                row = rows[case]
+                if row['ga'] == 4:
+                    helper = 8 if arm == 'S' and row['kind'] == 'parallel' else 0
+                else:
+                    helper = 8 if row['ga'] == 2 and row[field] > 1 else 0
                 require(next(lines) == f'CALLS {arm} 8 {helper}', case)
             require(next(lines) == 'END ' + case, case)
             gates[case] = dict(gates=evidence, gpu=info['gpu'], failed=[], pairs={})

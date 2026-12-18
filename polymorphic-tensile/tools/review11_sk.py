@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review11_sk.py [SK_REV] [--prices | --offer [EVAL_REV]]. Offline GA4 audit."""
+"""Usage: python3 -B tools/review11_sk.py [SK_REV [--prices | --offer [EVAL_REV]] | --gate EVAL_REV [SK_REV]]."""
 
 from collections import Counter, defaultdict
 import gzip
@@ -12,7 +12,7 @@ import sys
 import msgpack
 
 from detaxis.packet import uid_number
-from review9_clock import blob, require, sha
+from review9_clock import blob, git, require, sha
 
 
 FIELDS = ('uid', 'symbol', 'body', 'code', 'problem')
@@ -278,6 +278,56 @@ def registration(revision, supply, draw, rows):
     print('registered', {key: sha(value) for key, value in raw.items()}, 'repeats', len(repeats))
 
 
+def admission(pin, forecast=None):
+    from review11_packets import blind
+
+    prefix = 'graph/eval11/l15-'
+    raw = {key: blob(pin, prefix + key + '.json') for key in ('plan', 'jobs', 'packets', 'screen', 'gate')}
+    plan, jobs, gate = (json.loads(raw[key]) for key in ('plan', 'jobs', 'gate'))
+    run = gate['run']
+    git('merge-base', '--is-ancestor', 'f647b5253a4', run['commit'])
+    git('merge-base', '--is-ancestor', run['commit'], pin)
+    for key in ('plan', 'jobs', 'packets', 'screen'):
+        path = prefix + key + '.json'
+        require(raw[key] == blob('f647b5253a4', path) and sha(raw[key]) == gate['snapshot'][path], path)
+    for path, digest in gate['snapshot'].items():
+        require(sha(blob(run['commit'], path)) == digest, path)
+    rows = {row['id']: dict(row, ga=4, release=row['layout']) for row in plan['rows']}
+    require(len(rows) == 256 and run['codes'] == [0, 0] and {entry['gpu'] for entry in gate['rows'].values()} == {4, 5}
+            and all(entry['gates']['S'][0] == entry['gates']['T'][0] for entry in gate['rows'].values()), 'admission')
+    blind(pin, prefix, 'l15-blind2', rows, jobs, raw['jobs'])
+    print('gate', sha(raw['gate']))
+    if not forecast:
+        return
+    path = 'graph/sk11/held-l15.json'
+    data = blob(forecast, path)
+    document = json.loads(data)
+    registry = json.loads(blob(forecast, 'orchestration/ledger/frozen.json'))
+    require(sha(data) == registry['polymorphic-tensile/' + path]['sha256'] and
+            document['gate_commit'] == git('rev-parse', pin).decode().strip() and
+            all(document[key + '_sha256'] == sha(value) for key, value in raw.items()) and
+            all(document[key] == plan[key] for key in ('primary', 'price_revision', 'freeze_sha256', 'caveat', 'all_sha256'))
+            and document['ordered_ids_sha256'] == plan['ids_sha256'] and document['rows'].keys() == rows.keys() and
+            document['methods'] == ['F0', 'zero'], 'projection envelope')
+    bills = (Path.home() / 'pt-data/codex-sk11/all-prices.json').read_bytes()
+    require(sha(bills) == plan['all_sha256'] == json.loads(blob('359f4dadf66', 'graph/sk11/prices.json'))['all_sha256'],
+            'bill drift')
+    saved = json.loads(bills)
+    for case, row in rows.items():
+        item, bill = document['rows'][case], saved[case]
+        require(all(item[key] == row[key] for key in (*FIELDS, 'kind', 'code_object', 'command_sha256', 'row_sha256'))
+                and item['packets_sha256'] == jobs['jobs'][case]['packets_sha256'] and
+                item['natural'] == item['parts'] == row['parts'] > item['target_parts'] == 1 and item['ga'] == 4,
+                'wrong launch ' + case)
+        require(item['bill_sha256'] == sha(compact(bill)) and bill['hints'] == [0, 0] and
+                item['cycles'] == {arm: [bill['endpoints'][arm]['cycles']] for arm in 'ST'} and
+                item['F0'] == bill['F0'] and item['zero'] == bill['zero'] and item['caveat'] == plan['caveat'] and
+                item['delta_pct'] == {'gsu_strict': {'edit': [bill['F0']['delta_pct'], 0]}}, 'price drift ' + case)
+    edit = json.loads(blob(forecast, 'graph/edits/codex-sk11-l15.json'))
+    require(edit['predicted_delta']['sha256'] == sha(data) and edit['measured_delta'] is None, 'edit')
+    print('projection', len(rows), sha(data))
+
+
 def audit(pin='f254b91fa7c', mode=None, evaluator=None):
     require(not evaluator or mode == '--offer', 'evaluator requires --offer')
     raw = (Path.home() / 'pt-data/codex-sk11/bound.json').read_bytes()
@@ -328,4 +378,7 @@ def audit(pin='f254b91fa7c', mode=None, evaluator=None):
 
 
 if __name__ == '__main__':
-    audit(*sys.argv[1:])
+    if sys.argv[1:2] == ['--gate']:
+        admission(*sys.argv[2:])
+    else:
+        audit(*sys.argv[1:])
