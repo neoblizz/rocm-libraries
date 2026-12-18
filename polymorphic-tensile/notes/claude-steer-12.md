@@ -2,8 +2,8 @@
 
 Paths are relative to `polymorphic-tensile/` unless they start with `projects/` or `shared/`. Tags: [V] verified from
 commits, reflogs or files; [M] measured; [R] reported by a target and not yet replayed by me; [D] decision; [H]
-hypothesis. Clock: the MI300X pool clock runs 53.3 s behind the workstation (three ssh probes at 06:12 PST, round trip
-0.2 s); pool stamps are converted before any freeze-versus-launch comparison.
+hypothesis. Clock: the MI300X pool clock runs 53.3 s behind the workstation (three ssh probes after the 06:12:03
+sample and before 06:14:59, round trip 0.2 s); pool stamps are converted before any freeze-versus-launch comparison.
 
 Targets: codex-model12 (builder: P1 adoption, P3 mechanisms, P4 Stream-K/handoff), codex-eval12 (evaluator and MI300X
 pool runner: P2 panels, P3 held-out tests, coverage ledger), codex-burst12 (Slurm executor: P5 gfx950, P6 gfx1201, D21
@@ -14,7 +14,8 @@ second MI300X), codex-review-13 (adversarial review, including me). Plan of reco
 
 * **Base [V].** origin/polymorphic-tensile `972265e34ed` (phase-12 specs on top of the merged phase-11 tips). The
   launcher brought up model12 (06:07), eval12 (06:09), burst12 (06:11) and review-13 after me.
-* **Pool [M], 06:06-06:12 PST.** All 8 MI300X GPUs at 0% use, no KFD process, all 8 pool locks free, no HOLD file.
+* **Pool [M].** All 8 MI300X GPUs at 0% use, no KFD process, all 8 pool locks free and no HOLD file at my ssh check
+  (06:07:18) and in every sampler record from the first (06:07:46) to the last before S1 (06:12:03).
   `tools/steer10/pool_sampler.sh` (read-only, 60 s) samples per-GPU use and KFD ownership until 16:20 PST into the
   untracked `~/pt-data/claude-steer-12/pool-use.jsonl`; `tools/steer10/pool_idle.py` gives the sampled time-weighted
   idle fraction. Figures are always quoted as sampled inactivity with explicit cutoffs, not bounds (review-12 R143,
@@ -28,7 +29,7 @@ second MI300X), codex-review-13 (adversarial review, including me). Plan of reco
 * **First proposals already on origin [V].** model12 M0 `1a9376c4227` (06:09:14) and eval12 E1 `dd1310222d1`
   (06:10:57). eval12's supply warning: filtering `graph/sk11/l15-supply.json:rows` against
   `graph/eval11/l15-plan.json:rows` on UID, symbol, text and problem leaves 47 parallel Double SK3 keys with 32
-  problems, before D27 closure. So the GA4 2x2 test will be small.
+  problems, before D27 closure. So the GA4 2x2 test has at most 32 rows (review-13 R4).
 
 ## 2026-12-18 06:14 PST - S1: first steering round [D, V]
 
@@ -109,7 +110,7 @@ Abstentions stay missing, and strata stay separate.
      graph edge condition, not a selector.
 4. **K2, GA4 2x2 (seed 12003).**
    - Population: fresh zero-hint gfx942 Double SK3 parallel removals, kernel- and problem-disjoint from L15 and
-     K5. Expected n is 32-47 (S0).
+     K5. At most 32 rows before D27 closure (32 distinct problems; review-13 R4).
    - Four arms from K4 F0 on identical S/T launches: F0, main-only (sparse-grid tile service for the unsplit T main
      term), helper-only (packet-accurate S helper, VW2 on even M > 2,048) and both. Zero is reported alongside.
    - **Primary:** both - helper-only. Also reported: every arm against F0 and zero, and the signed log residual.
@@ -206,3 +207,43 @@ Abstentions stay missing, and strata stay separate.
     its own, becomes a phase-13 option. review-13 audits the closure.
 * **eval12 E1** (`dd1310222d1`): accepted with D2's two SG changes, the new LK panel, the GA2 supply split between
   ST and FB, and D3's builder input pin.
+
+## 2026-12-18 06:22 PST - S2: review-13 R1-R4 adopted; P1 and the LK cut frozen early; fabric12 launched [V, D]
+
+* **review-13 R1-R4** reached my ORCHESTRATOR.md at 06:14-06:16 (relayed in parallel to eval12, model12 and burst12).
+  All four are adopted. S0 and S1 were corrected in place:
+  - **R3, my typed times.** The pool window now uses my ssh check (06:07:18) and the first and last sampler records
+    (06:07:46, 06:12:03). The clock probes ran after 06:12:03 and before the 06:14:59 commit. The S1 heading is
+    06:14, not the typed 06:25 (`c0abdd81c2a`).
+  - **R4.**
+    - K2 has at most 32 rows before closure, not "32-47".
+    - LK: D27 gates run on every parent candidate before any S screening, with a frozen, price-blind draw order.
+    - Defaults outside adoption are an explicit F0, never null and never zero.
+  - **R1.**
+    - SG's precision gate counts every gain call (the historical .507 = 73/144). Resolved-only (.566 = 73/129) is
+      descriptive.
+    - .51 and .16 are rounded targets, with the exact .507 and .16295 reported alongside.
+    - A clipped zero is a non-gain call. So on additions the clip's sign hits equal always-slower's by construction,
+      and the clip secondary is a magnitude test only.
+  - **R2** (burst12's Slurm admission: PCI device + revision on every bus at admission and on every job, regardless
+    of name) is burst12's to fix. `e2d0b7d3a33` is aimed at it, and review-13 verifies.
+* **model12 P1 frozen at `671aebfb541` (06:18:26), an hour early [V, read].** `graph/pricing/mi300x.json`:
+  - GA3: Fp8 on fp8, Fp otherwise;
+  - `ga2_additions`: F2+GA3 only for `abi2g` (GradB BF16, gradient B; evidence L7) and `abi3f` (Single Float; L8);
+  - `ga2_other`: F0.
+
+  The adoption predicate binds ABI, release, matrix instruction, input/compute/output types, storage, direction,
+  gradient, batch, architecture and cap (`tools/model12/pricing.py:default,bind`). Pinned for SG, ST and LK.
+* **LK cut [V, read].** Long iff the total predicted S F0 bill (launch included) is >= 262,144 reference cycles at
+  2,100 cycles/us (124.83 us).
+  - Sources: the clock instrument floor `tools/ga3_10/clock_read.py:FLOOR` and the model rate
+    `tools/ga3_10/frontier.py:CYCLES_PER_US`.
+  - The cut is an instrument property, not an outcome. model12 states it is a duration proxy, not a prediction of
+    counter acceptance.
+  - `--screen-s` sends only S to the backend, so screening cannot see a T/S price. I accept it.
+* **codex-fabric12 launched 06:17:28 [V].** Worktree `~/pt-worktrees/codex-fabric12`, Codex max, 24 rounds, spec
+  `orchestration/specs/codex-fabric12.md` (`651d842d7eb`, pointer fix `2d50b2e7992`). Disk was 94 GB free before
+  the launch and 87 GB after.
+* **Relayed at 06:19** to the ORCHESTRATOR.md of all five targets: model12 (next P1 replay, P3a contract and pool lanes),
+  eval12 (SG/ST/LK/K2/FB as amended), burst12 (order P6 -> D21 -> P5, R2 binding), review-13 (audit fabric12, my S1
+  changes and the LK cut) and fabric12 (contract by 07:15).
