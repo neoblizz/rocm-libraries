@@ -24,9 +24,13 @@ def partition(frame, jobs):
         require(prior['release'].startswith('ce9e73739f5'), 'unknown transfer')
         subprocess.run(['git', 'merge-base', '--is-ancestor', prior['release'], peer], check=True)
         digits += '89ab'
+        if int(group[1:]) >= 7:
+            require(prior['S6'].startswith('c5ddf39cd5f'), 'missing final handoff')
+            subprocess.run(['git', 'merge-base', '--is-ancestor', prior['S6'], peer], check=True)
+            digits += 'cdef'
     for row in frame['rows']:
         require(sha(row['logic_file'].encode())[0] in digits, 'outside documented partition: ' + row['id'])
-    if group != 'P05':
+    if group not in ('P05', 'P07'):
         return
     pin = prior['binding']
     require(pin.startswith('4f8659fc5d8'), 'wrong C3 pin')
@@ -43,16 +47,22 @@ def partition(frame, jobs):
         for name, digest in supply['inputs']['p1'].items():
             require(sha(blob('671aebfb541', name)) == digest, 'P1 drift')
         for row in supply['rows']:
-            if sha(row['logic_file'].encode())[0] in digits:
+            if (sha(row['logic_file'].encode())[0] in '0123456789ab') == (group == 'P05'):
                 case = row['id']
                 require(jobs[case]['packets_sha256'] == supply['packet_hashes'][case], 'C3 packet drift')
                 expected.append(row)
     rows = frame['rows']
-    require(len(expected) == prior['equality'] == 12 and len(rows) == 12 + prior['x1_cap']
-            and all(row['wire'] == 'x1' for row in rows[12:]), 'P05 count')
-    for planned, original in zip(rows[:12], expected, strict=True):
+    if group == 'P05':
+        require(len(expected) == prior['equality'] == 12 and len(rows) == 12 + prior['x1_cap']
+                and all(row['wire'] == 'x1' for row in rows[12:]), 'P05 count')
+    else:
+        counts = Counter(row['wire'] for row in rows)
+        require(len(expected) == 1 and counts == prior['by_wire'] and counts['x4e'] == 1 and
+                counts['x1'] == prior['x1_cap'] == 980 and max(counts[key] for key in ('x2i', 'x2v', 'x3f')) <= 160,
+                'P07 count')
+    for planned, original in zip(rows[:len(expected)], expected, strict=True):
         require(planned == dict(original, stratum=planned['stratum'], allocation=original['stratum']), 'C3 draw')
-    print('P05 C3', len(expected), 'files', len({row['logic_file'] for row in expected}))
+    print(group, 'C3', len(expected), 'files', len({row['logic_file'] for row in expected}))
 
 
 def audit(revision, *panels):

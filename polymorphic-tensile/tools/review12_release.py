@@ -96,14 +96,23 @@ def audit(pin, panel):
         deltas = {key: 100 * (after[key] / source - 1) for key, source in before.items()}
         deltas['zero'] = 0
         require(price['delta_pct'] == deltas, 'endpoint arithmetic')
-        method = 'F2+GA3' if panel == 'FB' else ('Fp8' if row['ga'] == 3 else 'F0')
+        if row['ga'] == 3:
+            method = 'Fp8' if {row['cell']['dtype'], row['cell']['dtypeB']} <= {'fp8', 'bf8'} else 'Fp'
+        elif panel == 'FB' or (sweep and (row['wire'], row['natural'], row['parts']) == ('x3f', 1, 2)):
+            method = 'F2+GA3'
+        else:
+            method = 'F0'
         require(price['default'] == method and price['predicted_delta'] == deltas[method], 'adoption')
         projection = {key: deltas[key] for key in ('F0', 'F2+GA3', 'zero')}
         if sweep:
-            require((row['wire'] == 'x1' and row['ga'] in (2, 3)) or
-                    (panel == 'P05' and row['wire'] in ('x4e', 'x4p') and row['ga'] == 2), 'unknown P1 binding')
+            allowed = {'x1'}
+            if panel == 'P05':
+                allowed.update(('x4e', 'x4p'))
+            if int(panel[1:]) >= 7:
+                allowed.update(('x4e', 'x2i', 'x2v', 'x3f'))
+            require(row['wire'] in allowed and row['ga'] in (2, 3), 'unknown P1 binding')
             projection = dict(P1=deltas[method], F0=deltas['F0'], zero=0)
-            if int(panel[1:]) >= 3 and (row['ga'], row['natural'], row['parts']) == (3, 1, 2):
+            if int(panel[1:]) >= 3 and (row['wire'], row['ga'], row['natural'], row['parts']) == ('x1', 3, 1, 2):
                 require(price['long_ga3'] is (before['F0'] >= 262144), 'changed D19 eligibility')
                 d19_cycles[case] = before['F0']
                 projection.update({key: deltas[key] for key in ('F2+GA3', 'Fp8')})

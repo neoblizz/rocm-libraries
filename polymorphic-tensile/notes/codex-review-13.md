@@ -878,3 +878,22 @@ C5 CPU work; require the prospective closure pin before its rerun.
 
 Reviewer smoke `tools/review12_snapshot.sh 1adaa044981`: 43 suites,
 1,543 tests, zero failed, 114 s. This does not attest later session tips.
+
+## R60 — first verified file gain and S6 handoff
+
+`tools/review12_raw.sh 5e5ff481220 P05` reproduces `6e44b69b113d`,
+1,412 firsts, 144 repeats, margin 85.096 s. P1 minus zero −.348145
+[−.368711, −.326821], F0 minus zero −.334427 [−.354162, −.311891].
+Strict hits 1,369 vs 1,383, 2/20 gain calls correct. D19 n=25
+−.094635 [−.139921, −.004087] descriptive. Unioning `logic_file` in
+`graph/codex-sweep12p/p0{1..5}-labels.jsonl` with the 143 keys of
+`graph/eval12/mi300x-coverage.json:files` adds 0/0/0/0/**6** files,
+149/859. No seventh new file in these firsts.
+
+Append `P07@b243918709e` to R56's closure replay. All **11,616**
+registrations joint-clean, post `b3e2fdabc6d2`. The 1,304 new rows
+are 980 X1, 3 X2i, 160 X2v, 160 X3f and the c-digit X4e from C3
+(packet exact). The peer pin includes S6. P07 is a plan, not evidence
+of coverage. `671aebfb541:tools/model12/pricing.py:default` routes by
+type and binding; keep X2i GA3 on Fp and exclude both X2 wires from
+the X1-only D19 contrast. No retrospectively priced rows.
