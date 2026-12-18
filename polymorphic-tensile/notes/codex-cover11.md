@@ -1112,3 +1112,14 @@ The E21 `release.py:project` check with E23 binding passed on all
 2,000 rows. Fp = F0 on 4,000 endpoints. Median predicted GA3 Fp
 +75.3504% (33/1,486 gains), GA2 F2+GA3 +65.2505% (8/514 gains,
 514 distinct-from-profile helper cases). No pressure transfer.
+
+## C34. L6 blind admission [before forecast]
+
+E26 `fa66efe7cc9:graph/eval11/l6-gate.json` (`f80e0255b753…`):
+15,144 checks, no timing slots. C17/C19 at `ad7bc3c4f4a` match 4,278
+launches, no alias intersections. `graph/cover11/l6-admission.json`
+(`8e9b786cab9f…`) and `graph/cover11/l6-footprint.json` (`ee5e13e8cb29…`,
+ledger `cover11-l6-footprint`): 252,239 of 1,164,578 eligible keys,
+84/84 eligible cells sampled in four files. GA2 456 additions and 36
+removals, GA3 1,036 and 365. Price all 1,893 with E16 at this commit.
+E26 also issued L5 receipt `5e5b7bd1100f…`; C28 replay matched L5.
