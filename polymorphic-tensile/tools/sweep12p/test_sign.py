@@ -2,7 +2,8 @@
 
 import pytest
 
-from eval12 import pool, score, sg2
+from eval12 import pool, release, score, sg2
+from graph_origami.evidence import parse
 from sweep12p import sign
 
 
@@ -11,6 +12,22 @@ def test_sg2_route():
     assert sg2.OUT.parent.name == 'eval12' and sg2.OUT.name == 'sg2-reserve.json'
     assert pool.branch('SG2') == 'origin/pt/codex-sweep12p'
     assert pool.branch('SG') == 'origin/pt/codex-eval12'
+
+
+def test_four_columns(monkeypatch):
+    frozen = parse(pool.path('SG2', 'release.json').read_bytes())
+    sealed = parse(pool.path('SG2', 'prices.json').read_bytes())
+    assert release.contract('SG2') == frozen
+    assert frozen['rows'].keys() == sealed['rows'].keys() == sealed['reference'].keys()
+    for case, item in sealed['rows'].items():
+        assert set(item['delta_pct']) == {'P1+S', 'P1', 'zero'}
+        assert dict(item['delta_pct'], F0=sealed['reference'][case]['delta']) == frozen['rows'][case]
+    original = release.parse
+    prices = pool.path('SG2', 'prices.json').read_bytes()
+    monkeypatch.setattr(release, 'parse', lambda raw: sealed if raw == prices else original(raw))
+    sealed['reference'][case]['delta'] += 1
+    with pytest.raises(ValueError, match='F0 drift'):
+        release.contract('SG2')
 
 
 def test_pair():
