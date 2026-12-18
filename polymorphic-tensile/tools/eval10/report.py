@@ -10,6 +10,19 @@ from perfwave9.panel import compact, save
 from perfwave9.trace import decode, metadata
 
 
+def check_gates(evidence, blind):
+    require(not evidence['gate_fingerprint_changes'], 'quarantined fingerprint change')
+    for run in ('rows', 'replicates'):
+        for case, observation in evidence[run].items():
+            batch = evidence['batches'][observation['batch']]
+            require(batch['replicate'] == (run == 'replicates') and not observation['failed']
+                    and set(observation['gates']) == {'S', 'T'} and all(len(gates) == 4 and
+                        all(len(check) == 2 and check[0] == 8 for check in gates) for gates in observation['gates'].values()),
+                    'unverified gates')
+            require(observation['gates'] == blind['rows'][case]['gates'] == evidence['rows'][case]['gates'],
+                    f'quarantined {run} fingerprint change: {case}')
+
+
 def inputs(group):
     raw = timed.path(group, 'trace.json').read_bytes()
     evidence = parse(raw)
@@ -28,14 +41,9 @@ def inputs(group):
     commands = verified(timed.path(group, 'jobs.json'), pin)
     require(sha(commands) == gate.PANELS[group][0] == start['jobs_sha256'], 'job drift')
     jobs = parse(commands)['jobs']
-    blind = parse(verified(timed.path(group, 'gate.json'), pin))
-    for run in ('rows', 'replicates'):
-        for case, observation in evidence[run].items():
-            batch = evidence['batches'][observation['batch']]
-            require(batch['replicate'] == (run == 'replicates') and not observation['failed']
-                    and set(observation['gates']) == {'S', 'T'} and all(len(gates) == 4 and
-                        all(len(check) == 2 and check[0] == 8 for check in gates) for gates in observation['gates'].values())
-                    and case in blind['rows'], 'unverified gates')
+    blind = verified(timed.path(group, 'gate.json'), pin)
+    require(sha(blind) == timed.GATES[group], 'wrong blind fingerprints')
+    check_gates(evidence, parse(blind))
     labels = score.observations(frame, evidence, receipt['rows'])
     for row, label in zip(frame['rows'], labels):
         case = row['id']

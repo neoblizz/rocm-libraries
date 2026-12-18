@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from eval10 import audit, gate, panel, release, score, strata, timed
+from eval10 import audit, gate, panel, release, report, score, strata, timed
 from perfwave9 import worker
-from perfwave9.trace import decode
+from perfwave9.trace import decode, validate_gate
 
 
 def test_frame_and_replicas():
@@ -243,3 +243,21 @@ def test_replica_must_wait_even_for_non_replicating_gpu(tmp_path):
     batches['gpu0-0001']['started'] = instant(12)
     with pytest.raises(ValueError, match='before all primary'):
         audit.barriers(tmp_path, batches, entries)
+
+
+def test_reproducible_fingerprint_drift_quarantines_entire_panel():
+    def result(batch, checksum):
+        gates = {'S': [[8, 1]] * 4, 'T': [[8, 2]] * 3}
+        gates['T'].append(validate_gate(f'GATE T 3 8 {checksum} 8 {checksum} 1', 'T', 3, 3))
+        return dict(gates=gates, batch=batch, failed=[])
+
+    blind = dict(rows={'case': result('blind', 7)})
+    run = dict(rows={'case': result('first', 7)}, replicates={'case': result('second', 7)},
+               batches=dict(first=dict(replicate=False), second=dict(replicate=True)), gate_fingerprint_changes=[])
+    report.check_gates(run, blind)
+    run['replicates']['case'] = result('second', 8)
+    with pytest.raises(ValueError, match='replicates fingerprint'):
+        report.check_gates(run, blind)
+    run['rows']['case'] = result('first', 8)
+    with pytest.raises(ValueError, match='rows fingerprint'):
+        report.check_gates(run, blind)

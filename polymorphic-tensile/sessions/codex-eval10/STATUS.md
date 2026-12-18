@@ -16,6 +16,7 @@ Done:
 - S7 acknowledged: key secondary vs F2 for the new refill arm, full and per exact cell. Original primaries, order and seeds unchanged.
 - E9: publication and timing guards, transcript audit, public scorer. Refused 1d85937ff19 as a release. 74 tests pass; Ruff clean.
 - S2 smoke 31 suites, 768 passed in 123 s. Independently verified 82/132 F helpers in R17, 50 native fallbacks. 17 focused tests passed.
+- R15 acknowledged: scoring now quarantines the whole panel on same-arm fingerprint drift across blind, primary and repeated gates. Negative test passed, 18 focused tests.
 
 Next:
 - Confirm builder schema and joint release on origin. Publish E receipt before timing and F only after E scoring. Use tools/eval10/transfer.sh.
@@ -23,10 +24,10 @@ Next:
 Blockers:
 - None for Round 1. No E timing or labels until the builder freeze is verified on origin and receipt recorded.
 
-Last-updated: 2026-12-17T17:07:06-08:00
+Last-updated: 2026-12-17T17:08:32-08:00
 
 Summary:
-E gates 506/506, F 132/132. C CPU rehearsal passed. No held-out timing or labels.
+E gates 506/506, F 132/132. C rehearsal, R15 drift guard pass. No held-out timing or labels.
 S1/S2/S4/S7: E F2+GA3−F0 (10030); F F2−F0 (10031). Key secondary refill vs F2 by cell too.
 Require both held-e.json and held-f.json frozen in one push, then release on origin.
 Next: publication checks, E timing + scoring, then F per S1.1.

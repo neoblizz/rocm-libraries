@@ -301,3 +301,13 @@ fallback tests: 17/17 focused tests, Ruff and transfer shell syntax clean.
 `tools/eval10/transfer.sh` stages the attested commit in a new directory,
 brackets the pool clock, detaches the controller and retrieves finished
 logs separately. No GPU needed to stage or score.
+
+**R15 (17:07 PST), prior to release.** Retain every case but quarantine
+the whole panel before scoring if any arm's four pattern records change
+from blind to primary or repeat. Check raw records even if the audit
+summary claims zero changes. `tools/eval10/report.py:check_gates`, tested
+by `tools/eval10/test_eval10.py:test_reproducible_fingerprint_drift_quarantines_entire_panel`
+with matching within-run checksum trials but a changed fingerprint across
+runs. No S-vs-T comparison required. Cross-run fingerprints sample every
+256th element (`tools/perfwave9/probe.patch:compare`), not a full-output
+hash, distinct from the within-run bitwise replay. 18 focused tests passed.
