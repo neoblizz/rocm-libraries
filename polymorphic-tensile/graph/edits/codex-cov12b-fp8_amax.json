@@ -1,0 +1,117 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "closure": "7151913731709f3ccd41d324268ea506f2ff2fb22a4751cacc22ad3f02746a2d",
+    "counts": {
+      "files": 33,
+      "files_by_owner": {},
+      "keys": 326,
+      "pairs": 0,
+      "reasons": {
+        "AmaxDCheck_requires_GSU1": 326
+      },
+      "unlocked": 0
+    },
+    "inputs": {
+      "backend": {
+        "blobs": {
+          "shared/origami/include/origami/hardware.hpp": "17a904aa6be793488f7b90504cc10caa5b9c0aff",
+          "shared/origami/include/origami/heuristics.hpp": "f219c3edd7e354091d7c1119094c7088c10636e2",
+          "shared/origami/include/origami/types.hpp": "3c11ada1d5d72a2d8d47b8091ea0b6f14f9c07ae",
+          "shared/origami/src/origami/gemm.cpp": "ba07879fde5b781428bd5abec4ba2df1252d7642",
+          "shared/origami/src/origami/gemm_extensions.cpp": "fc5cee39eacc8c9b16dc34c98b0610787d481e8d"
+        },
+        "epilogue_partial_bytes": 4,
+        "revision": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+        "separate_fixup_uses_config_width": true,
+        "types": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "mi"
+        ]
+      },
+      "base": "38d2d1c45b27668600bcb3f6f9b8d62717528642",
+      "builder": {
+        "census.py": "c935cde17b3d976879f95fdacbcc8f8d7e051b35ebcdd22898c6bfe8bd2827ed",
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "directory.py": "a6ae46a676a4d915ac4a38cfdfea09f22b3e774733fb49eefb0c6a95270f49ff",
+        "outputs.py": "858cdfc6d6b64d5e37935a390ceb726f98ebb4335ef74d8fae9ca64b18490a0d",
+        "side-selector.patch": "0c26484e5899b1369442d0860946aebf439285a15fb4c27bbcaa9f298b86ff56",
+        "side.patch": "7de4cc8561eae39b762942206393f742499426feb87d809a902394016da8515f",
+        "side.py": "b7a94c3099ddb13f0324a086d5e32619a4dd97b7b3aaf373939a95ae6507e0bb",
+        "side.sh": "2130239406a5fa11d15d4683f9af1b7a92aa45b3c134959a6faa3f710543a482"
+      },
+      "catalog": "8778d52f570a58d4b84c3499959252f900b6be1c2f9dce602be92fce77ad2696",
+      "census": "9b65747c33e8834bfb070e72d2770f213309f7bd530b06fb8b29b4c590cdb4b5",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "pinned": {
+        "graph/codex-tcov11/epilogue-dense.json": "5046c5a5ff07b73aeddeeb62da534a78d2b61dd77f1a07487df764f05f0c702d",
+        "graph/codex-tcov11/equality-dense.json": "a4361cf624850f279fe539e655e33afd368523150405f888fa279012b4d3c7fb",
+        "graph/codex-tcov11/frontier.json": "c08ed91c30310694b12e9a47c53297f082fda7ba557bacf9cb49ba0075813ab8",
+        "graph/codex-tcov11/mixed-dense.json": "244f678f5cc1bc45e7cb9cdc6fd606af6debc02ec67df8c2d827ddca9a6bc3bb",
+        "graph/codex-tcov11/side-dense.json": "363e0453db7a5bdb2eab6370ce4ee2033fc5e7aaf6ecb53b7295fb1ac2b449d1",
+        "graph/eval12/history.json": "f7f8f26486e9141e566eaa63353789ae4c01f4fdf97aeee30b54899618574c3d",
+        "tools/cov12/history.py": "c52449cd0d6995a0ec1120d58a61f6b4b10fbe7ed57963b18e12784b2335c01f",
+        "tools/cover11/scalar.patch": "4335d4f8035fe199cee3860176bf0deac78e23e7101a371c3a7fd06b348de534",
+        "tools/eval10/library.py": "a3b96affbcb5ef32032d87aafebbb05b01404d370267c7d34c92575954f7d6bd",
+        "tools/eval10/strata.py": "82cafa50e5ef0c769429382b2eb328e599e12df4fd6da0710f363bd96ee4f674",
+        "tools/eval10/strided.patch": "127e0feb16e26e3ba5c2ae8a08e76f799abfe0280e6a573bc6c1251c4aa6c410",
+        "tools/eval12/gaps.py": "23eb287360b2a487050b24bdc7d01561de6ea036d86d1732f2f2ce6bf93ff19b",
+        "tools/eval12/history.py": "a67518935761a691acfc481a18a107f16683fbf57ce12b6428f8899439b6f0ab",
+        "tools/eval12/preflight.py": "14abc9a643e0ff2b7c655dd17a7eddc2caa2232ba35768514086bb5771b1b900",
+        "tools/perfwave9/inline.py": "96cc950141585c0ffa24012e4cc7644c5d3db9af2a9d57b98ec832f325b16cb6",
+        "tools/sk11/fresh.py": "0deefee5f3513d843b9fd0c72f1bb37d98d75224892a9f3bace9d9c55289d171",
+        "tools/steer8/build_libs.sh": "c1641d4864909d72dec7e78f88482a8d599b1dea5924432a0446db8ab0a2e523",
+        "tools/tcov11/limits.py": "2f7a0bf0ccaeabc5304dfc5a3bcd85b0a30a000bfb6fce67c5ad78ef721e87bc",
+        "tools/tcov11/mixed.patch": "73137016ef672ab877d66eda7f7b2326758ff786d6688f8b74e510c176b970cd",
+        "tools/tcov11/prepare.sh": "ca538ac690da1ab4ae666c7f5a63b93d717464688a97aeb415dad81f72b50e0c",
+        "tools/tcov11/selector.patch": "7bdd65a7334dbc43f630739e546d85df46ce81fc6219f8b3496f62ed03509ed2",
+        "tools/tcov11/serial.py": "ff1f590963f5cbb59fa9dc69e331e50a3fa2fa60de7a480f831496872313e157",
+        "tools/tcov11/tables.py": "fa9e438f479eeb90bbaf37c523870d84218c1a39ce0956fb92e51abdeaf707cc",
+        "tools/xcov11/inventory.py": "45830073ad1c0c8c6beb70839cffc427297b0f8ffa406a00a04e8c98282619e7"
+      },
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "residual": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500",
+      "screen": "ac90830bf06c20d64162952852b835e52e018bce4ae0a6742a4befd91f921983",
+      "source_contract": {
+        "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp": "b32ced22cf2bf9b7ce9811e9280ca86b7c8849afb7eaab98864a91c8fda2ea3c",
+        "projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp": "c5c1079548d25a6f67eff1a32faa39361121795238d7c15aacdb25ee6b5b7194",
+        "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp": "5a0fe5bbae991a21b6af1824d74dfbead9d5e7f692827af9ee21dbbd27702b80",
+        "projects/hipblaslt/tensilelite/tensilelite/KernelWriterConversion.py": "30663436b7752cf7dde889ecf2a9e981b36857dbdd69d5f0d31c4a3f20728a58",
+        "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py": "aad1099a68b64f4ef8bdc7f346410387636a02c2a1cac699be839dc099ffff97",
+        "shared/origami/include/origami/hardware.hpp": "4217f126497d1eef69d3cdad8f81a2e9fdf40380a44d62ca230283d8cee9f0db"
+      },
+      "source_tree": "0fcb214f3758e4fe1e584658e7d6e1fac0dae742",
+      "sweep_inputs": "identity plans only",
+      "t0": "d68c223e5e43a0f66f8ec6ad7a91c6512ce4c5ea"
+    },
+    "sha256": "dbd1376c11a14612f143b2a497054f8b442f5923782af105ce67afa8ec8c93b7",
+    "supply": "graph/codex-cov12b/supply-fp8_amax.json"
+  },
+  "graph_path": "incumbent -> D18 + packet + D27 + service gates -> GSU -> grid and reduction -> TIME",
+  "id": "codex-cov12b-fp8_amax",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "guard auxiliary or reduction ABI",
+    "refuse unsupported split or side service"
+  ],
+  "predicted_delta": null,
+  "regime": "MI300X gfx942, 304 CU, 750 W, batch=1, USO=1, fp8_amax",
+  "schema": "cov12b/binding/1",
+  "structural_changes": []
+}

@@ -331,9 +331,37 @@
     "sha256": "c38669b5b40c609e9e9d708ea4f78db10a43894e6f55cfda01993b7786404b8f",
     "time": "2026-12-18T07:30:09.408008-08:00"
   },
+  "polymorphic-tensile/graph/edits/codex-cov12b-X3_additional_output.json": {
+    "sha256": "1aa24d65c52bbbd656ead39643e11f8e8efa079bf58f94a7209377b8a7aa97fc",
+    "time": "2026-12-18T09:04:59.865149-08:00"
+  },
   "polymorphic-tensile/graph/edits/codex-cov12b-ab.json": {
     "sha256": "6095d09bfd80a7868c3089f69d5aaf4662df4e26522eb0793597c6fe0547bf5b",
     "time": "2026-12-18T08:40:06.750498-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12b-fp8_amax.json": {
+    "sha256": "219029090c108a2a6f0a195de11f772a6b5836da55b8a8a2128f10a45b46347f",
+    "time": "2026-12-18T09:05:00.005807-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12b-fp8_gradient_B.json": {
+    "sha256": "1e60bc1511cbac7f2a69e0904b2c466fa0d58caad03ceebfce83a8d2c3f48aaf",
+    "time": "2026-12-18T09:05:00.120554-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12b-gradient_A.json": {
+    "sha256": "f17c3ff7a99f39b8ece933189738d5dd1e9bf1c60823458206aa6faca715ae77",
+    "time": "2026-12-18T09:05:00.227122-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12b-gradient_B.json": {
+    "sha256": "6e94e1378dcecce42134ff62ea4fdf0390647e22539bdf506d41714e2b4e79fc",
+    "time": "2026-12-18T09:05:00.331452-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12b-gradient_D.json": {
+    "sha256": "b8c9068bfa17844154e135e47e9cc57cc219ad0213a9742813ab628b7210aa69",
+    "time": "2026-12-18T09:05:00.441208-08:00"
+  },
+  "polymorphic-tensile/graph/edits/codex-cov12b-outputs.json": {
+    "sha256": "d52c8aa87743fc113f5826f52793674380ab179dd793b90995afa2ada0a40bf7",
+    "time": "2026-12-18T09:04:59.780803-08:00"
   },
   "polymorphic-tensile/graph/edits/codex-cov12b-unreleased.json": {
     "sha256": "8c9c438bebb5a0e9c9372a4270405aa142d67ebbdb10dca1993c87ba7210989d",

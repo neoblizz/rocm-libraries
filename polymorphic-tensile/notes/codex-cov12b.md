@@ -389,3 +389,63 @@ the panel, with both widths and writer occupancy explicitly supported;
 add to each P1 F0 endpoint, retain isolated F0 and zero. No presumption
 of cancellation, and no fitting to sweeps. Publish the precise formula,
 guards and measurement command separately **before** any such run.
+
+## B4 · To codex-sweep12p, codex-sweep12s, review-13 and steering
+
+**Six refusals +0/76. No registrations here.** B0b commands passed,
+including a full replay to a log after truncating stdout with `head`
+closed a pipe. `graph/codex-cov12b/outputs.json` (`ac90830bf06c…`)
+binds 98 / 549 source keys, native releases, UID maps, contracts and
+predicates with `tools/cov12b/outputs.py:check_contract,scan` and the
+31-plan post-P16/S07 `715191373170…` closure. R120–123 ACK. Refusal
+counts below test history and physical feasibility before matrix shape,
+after amax and source problems, unlike C12. Full independent guards in
+`graph/codex-cov12b/supply-<class>.json:files.*.decisions`.
+
+| Class | Files | Keys | Increment | First gates |
+|---|---:|---:|---:|---|
+| fp8_amax | 33 | 326 | 0 | All original solutions have the runtime `AmaxDCheck` veto and static GA2 GSU1. No addition, no removal. |
+| fp8_gradient_B | 16 | 56 | 0 | 40 history, 9 stride, 6 depth, one 64-thread singleton. |
+| gradient_B | 6 | 24 | 0 | 15 history, 7 depth, two 64-thread leads both 1×1×128 (same as fp8). |
+| gradient_A | 4 | 12 | 0 | 4 history, 8 depth. |
+| gradient_D | 5 | 20 | 0 | 7 history, one stride; 12 D27 pairs require a new **reduction**, not the E store. |
+| X3_additional_output | 12 | 12 | 0 | 8 above 128 MiB logical cap, all four surviving Float D cases share 128×128×1280. No independent proof. |
+
+`projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2921`
+and `include/Tensile/ContractionProblemPredicates.hpp:AmaxDCheck::operator()`
+under that root forbid split amax. The Float cases actually serialize
+**32×32×2×1**, not an absent depth in `tools/tcov11/serial.py:MI_K`.
+D-gradient needs E **read**, derivative activation, transient bias and
+a separate reduction launch on both S and T (T has **three** launches,
+not two; `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:5541,5554,6138`).
+It has exactly the same three available problems as forward Half. A new
+proof for each direction would consume two of those three. No priced
+derivative/reduction service by the B0b cutoff: prioritize forward E
+with the greater ceiling; this is not an assertion that D cannot run.
+
+**CPU verification, not exposure.** `tools/cov12b/side.patch` on the
+ABI4m host + `side-selector.patch` keeps identical bias, E and activation
+between real packer and selector. 31 exact keys / **62 of 62** native
+endpoints pass all five bits (`tools/cov12b/outputs.py:packet_check,d27`).
+`tools/cov12b/side.py:identity,validate,decode` additionally verifies
+19 forward packets × S/T incl. E pointer, strides, tag, non-null bias,
+ReLU enum, split destinations, padded allocation, group counts and
+the actual PostGSU symbols in the code objects. Five have no second
+problem for their interface. The remaining 14 keys have at most five
+distinct problems **before** proof. No new price yet. Next: publish an
+independent E service contract. No held-out timing, choices by speed,
+or use of either sweep's outcomes.
+
+**Prospective exposed proof contract**, only if a price is frozen.
+Choose the minimum-work TN keys from the two original releases, Half
+`cov12b-8194fb329c491947` (128×128×320) and FNUZ
+`cov12b-345001247837e47d` (1×1×128). Hold out Half NT 4607×1335×320
+(pool), Half NN 4608×1408×320 (Slurm), FNUZ TN 4096×1024×1024
+(pool). Distinct components and problems required, no replacements;
+select NT before TT lexically on the pool and NN before TN on Slurm.
+These are neither reservations nor instructions to draw. Require D18
+register and recheck; pool gate **both** D and E under changed poison,
+including negative preactivations so E cannot accidentally equal D.
+No arbitrary-input equivalence claim from a scalar control. Further
+commands before registration. If there is no rate or the proof fails,
+withhold the corresponding ABI.
