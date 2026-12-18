@@ -1,15 +1,15 @@
-Phase: SETUP
+Phase: BUILD
 
-Done: Identified the phase-10 baseline 117f0c31d76 and builder/evaluator split. No timing or label access.
+Done: Bound all 2,112 exposed P20 launches. Replayed GA2 clock-only Fp on C and D; four CPU tests and Ruff pass. See notes/codex-ga3-10.md §§1–2.
 
-Next: Audit P20 packet identity and real GA3 boundaries; freeze attribution contract on exposed bodies.
+Next: Audit ELF and region coverage, prepare measurement copies; commit the graph predictions and attribution contract before any profiling/timing.
 
-Blockers: None yet. Only this session branch can be pushed; stage any validated handoff as portable patches here.
+Blockers: None. SSH alias works; ATT decoder not found. No ORCHESTRATOR.md at this checkpoint.
 
-Last-updated: 2026-12-17T16:06:32-08:00
+Last-updated: 2026-12-17T16:14:29-08:00
 
 Summary:
-Round 1: exposed P20 only, 528 bodies x four split counts.
-Panel E stays embargoed; evaluator must verify a pushed nested forecast.
-No GPU usage or forecast yet; steering file not present at setup.
-Next: profiling preflight and CPU copy checks.
+GA2 exposed Fp vs F0: C .19222 vs .33205; D .20657 vs .29953. No enablement.
+GA3 exposed: 528 distinct bodies x four split counts; CPU copy audit under way.
+E embargo active, no timing or labels. Evaluator: please publish serialized packets and schema before freeze.
+Proposed E artifact graph/ga3-10/held-e.json; methods stock/ext/F0/F1/F2/F2+GA3/zero; strict ST; seed 10030.

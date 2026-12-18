@@ -1,0 +1,502 @@
+{
+  "edges": [
+    "perf:L2_MISS_BYTES->TIME",
+    "perf:GRID_FILL->TIME",
+    "perf:POSTGSU->TIME"
+  ],
+  "evidence": {
+    "pairs": "1135c18e4a68d16462ba499f93eef15b2db287b6dbeeedccf38544be0b010a87",
+    "sources": {
+      "C": {
+        "c-components.jsonl": "e4de2c07466f053efb5be849ac3d1a3b120f95ac799f4c4ad9b5108e14616a2c",
+        "c-pairs.jsonl": "f7db132279c1f1ae95a13fbd60e65a08a8b007b34114fc112b4d65953557f563",
+        "c-replicas.jsonl": "2479fea746723abfa8b5c1ba8912b48ca9c2519d55cfd7935ede2bd3ba3394a3",
+        "held-c.json": "6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a"
+      },
+      "D": {
+        "d-components.jsonl": "c2b7f68e91d533a4eb28922cb6462f2635730df94e61247a5e271eed097f5786",
+        "d-pairs.jsonl": "bdad83af290cadd5d80328e03dce91bfe36081411171db976b575958a0a7f472",
+        "d-replicas.jsonl": "577d20e6f27db0f4653b494164c1a23b6b64f68bb913b5aab0224cf1988674d5",
+        "held-d.json": "76cafca3c638a0765694da91b0630cd5658994866d70917b01f267882dcb4eda"
+      }
+    }
+  },
+  "measured_delta": "pressure.jsonl:observed; positive is slower",
+  "method": "Difference of median |log ratio error|, 10000 paired draws. Exploratory only.",
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalAccumulation",
+    "GRID_FILL",
+    "L2_MISS_BYTES",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "cross native vs replaced GA2 reduction with fill vs pressure clock; no kernel change"
+  ],
+  "paths": {
+    "F0": "fill -> compute -> overlap + native post",
+    "F1": "fill -> compute -> overlap + service",
+    "F2": "pressure -> compute -> overlap + service",
+    "Fp": "pressure -> compute -> overlap + native post"
+  },
+  "predicted_delta": "pressure.jsonl:delta_pct; 100*(Origami(T)-Origami(S))/Origami(S)",
+  "regime": "exposed phase 9 GA2 C and D; strict ST, 750 W gfx942",
+  "resolution": "Other-UID median GSU drift and mirror; <3 pp requires signed repeat. Unresolved calls miss.",
+  "results": {
+    "C": {
+      "methods": {
+        "F0": {
+          "enable": false,
+          "gain_calls": 2,
+          "gain_hits": 0,
+          "median_abs_log": 0.3320534513137808,
+          "precision": 0.0,
+          "sign_hits": 254
+        },
+        "F1": {
+          "enable": false,
+          "gain_calls": 1,
+          "gain_hits": 0,
+          "median_abs_log": 0.23211360552310215,
+          "precision": 0.0,
+          "sign_hits": 255
+        },
+        "F2": {
+          "enable": false,
+          "gain_calls": 2,
+          "gain_hits": 0,
+          "median_abs_log": 0.12231226611597348,
+          "precision": 0.0,
+          "sign_hits": 254
+        },
+        "Fp": {
+          "enable": false,
+          "gain_calls": 3,
+          "gain_hits": 0,
+          "median_abs_log": 0.1922210306376954,
+          "precision": 0.0,
+          "sign_hits": 253
+        }
+      },
+      "n": 256,
+      "paired": {
+        "F1-F0": {
+          "ci95": [
+            -0.13934255169725132,
+            -0.07268743136952682
+          ],
+          "point": -0.09993984579067863
+        },
+        "F2-F0": {
+          "ci95": [
+            -0.25431435011724796,
+            -0.17668540907477892
+          ],
+          "point": -0.2097411851978073
+        },
+        "F2-F1": {
+          "ci95": [
+            -0.13720505456794402,
+            -0.08033924870816142
+          ],
+          "point": -0.10980133940712866
+        },
+        "F2-Fp": {
+          "ci95": [
+            -0.10210874618666599,
+            -0.048819941633534314
+          ],
+          "point": -0.06990876452172193
+        },
+        "Fp-F0": {
+          "ci95": [
+            -0.1757013986270175,
+            -0.10503938251190044
+          ],
+          "point": -0.13983242067608537
+        }
+      },
+      "resolved": 256
+    },
+    "C_add": {
+      "methods": {
+        "F0": {
+          "enable": false,
+          "gain_calls": 2,
+          "gain_hits": 0,
+          "median_abs_log": 0.1597280329213771,
+          "precision": 0.0,
+          "sign_hits": 126
+        },
+        "F1": {
+          "enable": false,
+          "gain_calls": 1,
+          "gain_hits": 0,
+          "median_abs_log": 0.08677431247847045,
+          "precision": 0.0,
+          "sign_hits": 127
+        },
+        "F2": {
+          "enable": false,
+          "gain_calls": 2,
+          "gain_hits": 0,
+          "median_abs_log": 0.07663502073209343,
+          "precision": 0.0,
+          "sign_hits": 126
+        },
+        "Fp": {
+          "enable": false,
+          "gain_calls": 3,
+          "gain_hits": 0,
+          "median_abs_log": 0.16059292181254559,
+          "precision": 0.0,
+          "sign_hits": 125
+        }
+      },
+      "n": 128,
+      "paired": {
+        "F1-F0": {
+          "ci95": [
+            -0.1285576650714817,
+            -0.030337761940568336
+          ],
+          "point": -0.07295372044290666
+        },
+        "F2-F0": {
+          "ci95": [
+            -0.1322246261382428,
+            -0.04171851005530555
+          ],
+          "point": -0.08309301218928368
+        },
+        "F2-F1": {
+          "ci95": [
+            -0.035267216604056704,
+            0.019288416969682178
+          ],
+          "point": -0.010139291746377024
+        },
+        "F2-Fp": {
+          "ci95": [
+            -0.12610223093913034,
+            -0.04004518920859707
+          ],
+          "point": -0.08395790108045216
+        },
+        "Fp-F0": {
+          "ci95": [
+            -0.022865588501323586,
+            0.01737571304470727
+          ],
+          "point": 0.0008648888911684804
+        }
+      },
+      "resolved": 128
+    },
+    "C_remove": {
+      "methods": {
+        "F0": {
+          "enable": false,
+          "gain_calls": 0,
+          "gain_hits": 0,
+          "median_abs_log": 0.4826570936407184,
+          "precision": null,
+          "sign_hits": 128
+        },
+        "F1": {
+          "enable": false,
+          "gain_calls": 0,
+          "gain_hits": 0,
+          "median_abs_log": 0.3798900126418815,
+          "precision": null,
+          "sign_hits": 128
+        },
+        "F2": {
+          "enable": false,
+          "gain_calls": 0,
+          "gain_hits": 0,
+          "median_abs_log": 0.15612848006924757,
+          "precision": null,
+          "sign_hits": 128
+        },
+        "Fp": {
+          "enable": false,
+          "gain_calls": 0,
+          "gain_hits": 0,
+          "median_abs_log": 0.22159089167778093,
+          "precision": null,
+          "sign_hits": 128
+        }
+      },
+      "n": 128,
+      "paired": {
+        "F1-F0": {
+          "ci95": [
+            -0.12276939703048195,
+            -0.06334470364565267
+          ],
+          "point": -0.10276708099883691
+        },
+        "F2-F0": {
+          "ci95": [
+            -0.35642641918642115,
+            -0.2918410982116503
+          ],
+          "point": -0.32652861357147084
+        },
+        "F2-F1": {
+          "ci95": [
+            -0.28055859886088574,
+            -0.20440509725681938
+          ],
+          "point": -0.22376153257263393
+        },
+        "F2-Fp": {
+          "ci95": [
+            -0.08675953591655472,
+            -0.046254086968307656
+          ],
+          "point": -0.06546241160853336
+        },
+        "Fp-F0": {
+          "ci95": [
+            -0.2958042701479606,
+            -0.22246269880529645
+          ],
+          "point": -0.2610662019629375
+        }
+      },
+      "resolved": 128
+    },
+    "D": {
+      "methods": {
+        "F0": {
+          "enable": false,
+          "gain_calls": 3,
+          "gain_hits": 0,
+          "median_abs_log": 0.29952966680383586,
+          "precision": 0.0,
+          "sign_hits": 183
+        },
+        "F1": {
+          "enable": false,
+          "gain_calls": 2,
+          "gain_hits": 0,
+          "median_abs_log": 0.2933665465243691,
+          "precision": 0.0,
+          "sign_hits": 184
+        },
+        "F2": {
+          "enable": false,
+          "gain_calls": 2,
+          "gain_hits": 0,
+          "median_abs_log": 0.18010697996490738,
+          "precision": 0.0,
+          "sign_hits": 184
+        },
+        "Fp": {
+          "enable": false,
+          "gain_calls": 5,
+          "gain_hits": 0,
+          "median_abs_log": 0.20657276393950386,
+          "precision": 0.0,
+          "sign_hits": 181
+        }
+      },
+      "n": 186,
+      "paired": {
+        "F1-F0": {
+          "ci95": [
+            -0.06955630157498474,
+            0.0747802046059009
+          ],
+          "point": -0.0061631202794667495
+        },
+        "F2-F0": {
+          "ci95": [
+            -0.19124583466075432,
+            -0.028833403387579892
+          ],
+          "point": -0.11942268683892848
+        },
+        "F2-F1": {
+          "ci95": [
+            -0.14701798362599405,
+            -0.07320191369148608
+          ],
+          "point": -0.11325956655946173
+        },
+        "F2-Fp": {
+          "ci95": [
+            -0.056765213725975754,
+            0.009205820452801619
+          ],
+          "point": -0.02646578397459648
+        },
+        "Fp-F0": {
+          "ci95": [
+            -0.15961060761852353,
+            -0.01766650905111167
+          ],
+          "point": -0.092956902864332
+        }
+      },
+      "resolved": 186
+    },
+    "D_add": {
+      "methods": {
+        "F0": {
+          "enable": false,
+          "gain_calls": 3,
+          "gain_hits": 0,
+          "median_abs_log": 0.15845678373079897,
+          "precision": 0.0,
+          "sign_hits": 102
+        },
+        "F1": {
+          "enable": false,
+          "gain_calls": 2,
+          "gain_hits": 0,
+          "median_abs_log": 0.13027765496146876,
+          "precision": 0.0,
+          "sign_hits": 103
+        },
+        "F2": {
+          "enable": false,
+          "gain_calls": 2,
+          "gain_hits": 0,
+          "median_abs_log": 0.12415650406581938,
+          "precision": 0.0,
+          "sign_hits": 103
+        },
+        "Fp": {
+          "enable": false,
+          "gain_calls": 5,
+          "gain_hits": 0,
+          "median_abs_log": 0.14874022047220575,
+          "precision": 0.0,
+          "sign_hits": 100
+        }
+      },
+      "n": 105,
+      "paired": {
+        "F1-F0": {
+          "ci95": [
+            -0.07186795758131775,
+            0.04976449669922933
+          ],
+          "point": -0.02817912876933021
+        },
+        "F2-F0": {
+          "ci95": [
+            -0.07097386860906962,
+            0.060129079100209024
+          ],
+          "point": -0.03430027966497959
+        },
+        "F2-F1": {
+          "ci95": [
+            -0.03127094255305923,
+            0.03144628285887785
+          ],
+          "point": -0.00612115089564938
+        },
+        "F2-Fp": {
+          "ci95": [
+            -0.07507950157918952,
+            0.06731746513446502
+          ],
+          "point": -0.024583716406386374
+        },
+        "Fp-F0": {
+          "ci95": [
+            -0.021606101681303974,
+            0.01430107169149214
+          ],
+          "point": -0.009716563258593214
+        }
+      },
+      "resolved": 105
+    },
+    "D_remove": {
+      "methods": {
+        "F0": {
+          "enable": false,
+          "gain_calls": 0,
+          "gain_hits": 0,
+          "median_abs_log": 0.5317660784535543,
+          "precision": null,
+          "sign_hits": 81
+        },
+        "F1": {
+          "enable": false,
+          "gain_calls": 0,
+          "gain_hits": 0,
+          "median_abs_log": 0.46062904636734675,
+          "precision": null,
+          "sign_hits": 81
+        },
+        "F2": {
+          "enable": false,
+          "gain_calls": 0,
+          "gain_hits": 0,
+          "median_abs_log": 0.19606789304545424,
+          "precision": null,
+          "sign_hits": 81
+        },
+        "Fp": {
+          "enable": false,
+          "gain_calls": 0,
+          "gain_hits": 0,
+          "median_abs_log": 0.24142720006430918,
+          "precision": null,
+          "sign_hits": 81
+        }
+      },
+      "n": 81,
+      "paired": {
+        "F1-F0": {
+          "ci95": [
+            -0.090081661801939,
+            -0.04659997291643059
+          ],
+          "point": -0.07113703208620753
+        },
+        "F2-F0": {
+          "ci95": [
+            -0.35443381511304217,
+            -0.3096035748134789
+          ],
+          "point": -0.33569818540810004
+        },
+        "F2-F1": {
+          "ci95": [
+            -0.28934966557465813,
+            -0.2378699864208752
+          ],
+          "point": -0.2645611533218925
+        },
+        "F2-Fp": {
+          "ci95": [
+            -0.06074784651051757,
+            -0.034069359073623406
+          ],
+          "point": -0.04535930701885493
+        },
+        "Fp-F0": {
+          "ci95": [
+            -0.30936013666246054,
+            -0.2645907539102452
+          ],
+          "point": -0.2903388783892451
+        }
+      },
+      "resolved": 81
+    }
+  },
+  "schema": "ga3-10/factorial/1",
+  "seed": 10021,
+  "status": "post hoc decomposition, not a new test or an enablement rule",
+  "structural_changes": []
+}
