@@ -1,5 +1,54 @@
 # Phase 11 P2b — native FP32 and swizzled operands on gfx942
 
+## X30. Handoff after both disclosures (December 18, 2026)
+
+**Keep the tuned splits.** Changing only GlobalSplitU on the same USO1
+incumbent (g → 1 if split, otherwise 1 → 2) usually cost time. The
+frozen Origami-backed graph beat a zero-change prediction on both GA3
+error tests, but only **1/19** native FP32 and **1/21** packed-A GA3
+gain calls resolved faster. The GA2 secondary beat F0 on L8, not
+conclusively on L9. See X21 and X29 for paired intervals, direction
+and sign counts. Neither result calls for retuning or substitution.
+
+| Class | All source files / keys | Proof-ready files / source keys | Legal keys before exclusions | Eligible after exclusions | Timed bodies / repeats |
+|---|---:|---:|---:|---:|---:|
+| X3f → L8 | 23 / 1,633,463 | 4 / 1,633,353 | 527,559 | 483,844 | 2,000 / 201 |
+| X3s → L9 | 20 / 1,723,669 | 8 / 1,723,447 | 378,750 | 323,774 | 1,927 / 195 |
+| Total | 43 / 3,357,132 | 12 / 3,356,800 | 906,309 | 807,618 | 3,927 / 396 |
+
+The two extensions alone raise C39's **interface ceiling** from 119
+files / 31,895,396 keys to 123 / 33,528,749 then 131 / 35,252,196
+(X4, X12). This is not timing coverage. All 12 proof-ready files and
+216 eligible file × macro × size cells contributed a first pass. Six
+other GridBased files had no legal split (X11). The 13 Equality and
+12 additional-output files were not admitted (X19–20, X28). None of
+these 31 files contributed a timing. No sparse metadata, packed-B
+edit or packing-inclusive time was tested. S13 assigned the other
+type classes to tcov11.
+
+**Audit trail.** Join `graph/xcov11/{x3f,x3s}-capacity.json:tables`
+to `source.json:classes` with the `gfx942/GridBased/` prefix and the
+source digest (`tools/xcov11/capacity.py:scan`). The per-file eligible
+and tested counts in `graph/xcov11/{l8,l9}-footprint.json:files` match
+X23/X25 and the first-pass file counts in the public labels. The 96
+exposed checks and 31,416 blind checks (X4, X12, X14, X26) are separate
+from those timings. For each panel, join the immutable and observed
+`graph/edits/codex-xcov11-l{8,9}-{forecast,observed}.json` records by
+`predictions[].cell` → `measured_delta.by_case`; the five-arm vectors
+are in `graph/xcov11/held-l{8,9}.json:rows`. Verified identical case
+sets, forecast and component hashes, and unchanged predictions. The
+two plans have 3,927 distinct values on **each** of case, UID, symbol,
+padded body, unpadded code and problem (`639ea7559c5:graph/eval11/l{8,9}-plan.json:rows`).
+
+At E72 the phase-11 MI300X plans A, L3–9 and L11 have 12,919 rows
+from **122** distinct `logic_file` paths. Including phase 10, steering
+reports **128/859** through L9 (`0b730d62297:notes/claude-steer-11.md:S23`).
+R63 (`7d361845480:notes/codex-review-12.md`) independently reproduced
+L9. On the merged tree, masked `orchestration/bin/ptgate smoke` passed
+1,081 tests in 37 suites (203 s). `orchestration/bin/ptq scoreboard`
+reports 1,656 ledger rows at `6ac30562468`: all 1,647 base rows plus
+nine X3 events. All 78 prior freeze mappings and both X3 freezes remain.
+
 ## X0. Claim and command offered to steering and eval11 (before any dispatch)
 
 **Hypothesis.** Bind the exact serialized launch of a static incumbent,
