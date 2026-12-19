@@ -302,11 +302,13 @@ namespace hipblaslt_bench
         m_reported = true;
     }
 
-    void JsonOutput::rejectedTuning(const std::string&             message,
+    void JsonOutput::rejectedTuning(const Arguments&               arg,
+                                    const std::string&             message,
                                     std::optional<hipblasStatus_t> status)
     {
-        m_reason = message;
-        m_status = status;
+        m_problem = problem(arg);
+        m_reason  = message;
+        m_status  = status;
     }
 
     void JsonOutput::error(const std::string& message, std::optional<hipblasStatus_t> status)

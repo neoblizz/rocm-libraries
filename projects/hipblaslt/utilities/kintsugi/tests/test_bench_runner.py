@@ -386,10 +386,13 @@ def test_bench_errors_keep_real_diagnostics(bench, plan, monkeypatch, failure):
 
 
 def refuse(bench, stage, **changes):
+    """Replay a refused tuning at the test dimensions, preserving its echoed type defaults."""
     refusal = capture(bench, "support")
     launch = capture(bench, stage)
-    for field in ("problem", "requested", "device"):
-        refusal[field] = launch[field]
+    for field, value in launch["problem"].items():
+        if field in ("m", "n", "k") or field.startswith(("ld", "stride_")):
+            refusal["problem"][field] = value
+    refusal["requested"] = launch["requested"]
     refusal.update(changes)
     (bench / f"{stage}.json").write_bytes(encode(refusal))
     return refusal
