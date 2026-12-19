@@ -302,7 +302,8 @@ namespace hipblaslt_bench
         m_reported = true;
     }
 
-    void JsonOutput::rejected(const std::string& message, std::optional<hipblasStatus_t> status)
+    void JsonOutput::rejectedTuning(const std::string&             message,
+                                    std::optional<hipblasStatus_t> status)
     {
         m_reason = message;
         m_status = status;
@@ -310,9 +311,16 @@ namespace hipblaslt_bench
 
     void JsonOutput::error(const std::string& message, std::optional<hipblasStatus_t> status)
     {
+        writeFailure("error", message, status);
+    }
+
+    void JsonOutput::writeFailure(const char*                    outcome,
+                                  const std::string&             message,
+                                  std::optional<hipblasStatus_t> status)
+    {
         Object row;
         row.add("schema", "hipblaslt-bench/1");
-        row.add("status", "error");
+        row.add("status", outcome);
         row.add("message", message);
         if(status)
             row.add("hipblas_status", hipblas_status_to_string(*status));
@@ -328,7 +336,13 @@ namespace hipblaslt_bench
     void JsonOutput::finish()
     {
         if(!m_reported)
-            error(m_reason.empty() ? "no solution was measured" : m_reason, m_status);
+        {
+            const bool unsupported = m_status == HIPBLAS_STATUS_INVALID_VALUE
+                                     || m_status == HIPBLAS_STATUS_NOT_SUPPORTED;
+            writeFailure(unsupported ? "rejected" : "error",
+                         m_reason.empty() ? "no solution was measured" : m_reason,
+                         m_status);
+        }
         if(!m_output)
             throw std::runtime_error("Failed to write benchmark JSON output");
     }
