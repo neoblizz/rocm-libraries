@@ -1,0 +1,164 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Predict the latency change of each edit, without choosing a different solution."""
+
+import math
+import subprocess
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from .schema import decode, encode, fields, finite, is_hex, require, sha256
+
+# These are origami-score's existing stdin and stdout formats, not Kintsugi file formats.
+ORIGAMI_INPUT = "optgraph.edits/1"
+ORIGAMI_OUTPUT = "optgraph.scores/1"
+
+
+class Scorer(Protocol):
+    def predict(self, plan: dict) -> dict:
+        """Return a kintsugi.predictions/1 document for this candidate plan."""
+        ...
+
+
+def _request(plan):
+    return encode(dict(plan, schema=ORIGAMI_INPUT))
+
+
+@dataclass(frozen=True)
+class OrigamiScorer:
+    """Translate only at the executable boundary. Origami hashes the bytes it receives."""
+
+    executable: str = "origami-score"
+    backend: str = "all"
+    repo_root: Path = Path(__file__).resolve().parents[4]
+
+    def predict(self, plan):
+        command = [self.executable, "--backend", self.backend, "--repo-root", str(self.repo_root)]
+        process = subprocess.run(command, input=_request(plan), capture_output=True)
+        if process.returncode:
+            detail = process.stderr.decode("utf-8", errors="replace").strip()
+            raise ValueError(f"{self.executable} exited with status {process.returncode}: {detail}")
+
+        response = decode(process.stdout)
+        fields(response, "schema backends scores provenance")
+        require(response["schema"] == ORIGAMI_OUTPUT, "unexpected origami-score response schema")
+        result = {
+            "schema": "kintsugi.predictions/1",
+            "plan_sha256": sha256(encode(plan)),
+            "backends": response["backends"],
+            "provenance": response["provenance"],
+            "predictions": response["scores"],
+        }
+        mismatch = _validate_response(result, plan)
+        if mismatch:
+            for row in result["predictions"]:
+                if row["status"] == "ok":
+                    row.update(
+                        status="unsupported",
+                        detail=mismatch,
+                        base_us=None,
+                        edit_us=None,
+                        predicted_delta_pct=None,
+                    )
+        expected = set(result["backends"]) if self.backend == "all" else {self.backend}
+        require(
+            set(result["provenance"]["requested_backends"]) == expected, "different scorer backend"
+        )
+        return result
+
+
+def _check_source(provenance, plan):
+    fields(
+        provenance,
+        "input_sha256 logic_sha256 tensilelite_git edit_id_scheme hardware requested_backends "
+        "origami_source_hash scorer_source_hash",
+    )
+    require(provenance["input_sha256"] == sha256(_request(plan)), "scorer input hash mismatch")
+    for name in ("logic_sha256", "tensilelite_git", "edit_id_scheme"):
+        require(provenance[name] == plan["source"][name], f"scorer {name} mismatch")
+    for name in ("origami_source_hash", "scorer_source_hash"):
+        stamp = provenance[name]
+        require(
+            isinstance(stamp, str) and stamp.startswith("sha256:") and is_hex(stamp[7:]),
+            f"invalid {name}",
+        )
+    fields(provenance["hardware"], "arch")
+    require(provenance["hardware"]["arch"] == plan["arch"], "scorer architecture mismatch")
+
+
+def _check_prediction(prediction):
+    fields(prediction, "edit_id backend status detail base_us edit_us predicted_delta_pct")
+    status = prediction["status"]
+    require(status in ("ok", "unsupported", "error"), "invalid prediction status")
+    require(isinstance(prediction["detail"], str), "invalid prediction detail")
+    baseline, edited = prediction["base_us"], prediction["edit_us"]
+    delta = prediction["predicted_delta_pct"]
+    if status != "ok":
+        for value in (baseline, edited, delta):
+            require(value is None or finite(value), "invalid prediction value")
+        return
+    require(finite(baseline) and baseline > 0, "invalid prediction base_us")
+    require(finite(edited) and edited > 0, "invalid prediction edit_us")
+    expected = 100 * ((edited - baseline) / baseline)
+    require(
+        finite(delta) and math.isclose(expected, delta, rel_tol=1e-10, abs_tol=1e-10),
+        "prediction delta does not match endpoints",
+    )
+
+
+def _check_backends(backends, requested):
+    require(isinstance(backends, dict), "invalid prediction backends")
+    for metadata in backends.values():
+        fields(metadata, "kind eval_ms_median accuracy_ref")
+        require(metadata["kind"] in ("analytical", "simulation"), "invalid backend kind")
+        latency = metadata["eval_ms_median"]
+        require(finite(latency) and latency >= 0, "invalid backend latency")
+        require(isinstance(metadata["accuracy_ref"], str), "invalid backend accuracy reference")
+    require(
+        isinstance(requested, list)
+        and requested
+        and all(isinstance(name, str) and name and name in backends for name in requested)
+        and len(requested) == len(set(requested)),
+        "invalid requested backends",
+    )
+
+
+def _validate_response(result, plan):
+    """Validate the documents and report any mismatch in the device modeled by the scorer."""
+    fields(result, "schema plan_sha256 provenance backends predictions")
+    require(result["schema"] == "kintsugi.predictions/1", "expected kintsugi.predictions/1")
+    require(result["plan_sha256"] == sha256(encode(plan)), "predictions belong to another plan")
+    _check_source(result["provenance"], plan)
+    requested = result["provenance"]["requested_backends"]
+    _check_backends(result["backends"], requested)
+    edit_ids = {edit["id"] for edit in plan["edits"]}
+    require(isinstance(result["predictions"], list), "expected predictions array")
+    seen = set()
+    for prediction in result["predictions"]:
+        _check_prediction(prediction)
+        identifier, backend = prediction["edit_id"], prediction["backend"]
+        require(
+            isinstance(identifier, str) and identifier in edit_ids, "unknown prediction edit ID"
+        )
+        require(backend in requested, "unexpected prediction backend")
+        require((identifier, backend) not in seen, "duplicate backend prediction")
+        seen.add((identifier, backend))
+    require(len(seen) == len(edit_ids) * len(requested), "incomplete prediction coverage")
+
+    hardware = result["provenance"]["hardware"]
+    if hardware.get("supported") is False:
+        return f"The scorer has no hardware model for {plan['arch']}"
+    expected = plan["compute_units"]
+    modeled = hardware.get("N_CU")
+    if expected is not None and (type(modeled) is not int or modeled <= 0 or modeled != expected):
+        return f"Scorer CU count {modeled!r} does not match the plan's {expected} compute units"
+    return None
+
+
+def validate_predictions(result, plan):
+    """Do not accept a saved forecast for a different device, even with matching edit IDs."""
+    mismatch = _validate_response(result, plan)
+    if mismatch:
+        require(all(row["status"] != "ok" for row in result["predictions"]), mismatch)
