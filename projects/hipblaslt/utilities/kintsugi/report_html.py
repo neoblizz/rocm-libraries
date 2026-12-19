@@ -449,7 +449,8 @@ def _scatter(results, reason, preview):
         tips = [point.tooltip(axis) for point in points]
         body = f"""<div class="legend">{_legend()}<span class="identity">y = x</span></div>
           {_plot(points, axis)}
-          <p>Negative is faster. Bars show the minimum and maximum paired time changes.</p>
+          <p>Negative is faster. Bars show the minimum and maximum paired time changes.
+             <span class="hint">Use ← and → to inspect overlapping points.</span></p>
           <script type="application/json">{_json_data(tips)}</script>"""
     return f"""<section class="card scatter">
       <h3>Predicted vs. {axis.lower()} time</h3>{body}
@@ -500,7 +501,7 @@ def _plot(points, axis):
         low, high = map(up, point.spread)
         decision = point.record["decision"]
         marks.append(
-            f'<g class="point {decision}" transform="translate({column} 0)" tabindex="0" '
+            f'<g class="point {decision}" transform="translate({column} 0)" tabindex="{0 if index == 0 else -1}" '
             f'data-tip="{index}" role="img" aria-label="{decision}, {axis} {_percent(point.delta)}">'
             f'<path d="M-4 {low}h8 M0 {low}V{high} M-4 {high}h8"/>'
             f'<circle cy="{row}" r="5"/></g>'
@@ -711,7 +712,7 @@ select { background: var(--paper); border: 1px solid var(--line); border-radius:
          padding: 6px; color: var(--ink); max-width: 100%; }
 .explorer { display: grid; grid-template-columns: minmax(0, 1fr) 31%; align-items: center;
             gap: 18px; margin: 16px 0; }
-.drawing { overflow-x: auto; }
+.drawing { overflow-x: auto; align-self: start; }
 .drawing svg { display: block; min-width: 560px; width: 100%; }
 .drawing text { text-anchor: middle; fill: var(--ink); font-weight: 600; }
 .columns text { fill: var(--muted); font-size: 12px; }
@@ -788,30 +789,50 @@ thead th { position: sticky; top: 0; background: var(--bg); color: var(--muted);
 .results .detail { white-space: pre-wrap; min-width: 16em; max-width: 32em; }
 th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { content: ' ↑'; }
 [aria-sort=descending] button::after { content: ' ↓'; }
-@media (max-width: 1150px) {
+@media screen and (max-width: 1150px) {
   .metrics dl div { padding-left: 8px; }
   .metrics dt { font-size: 12px; }
   th, td { padding: 8px 6px; }
 }
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
   .metrics { grid-template-columns: 1fr; gap: 8px; }
   .metrics dl { grid-template-columns: repeat(4, 1fr); row-gap: 10px; }
   .card { padding: 16px; }
 }
-@media (max-width: 985px) { .explorer, .charts { grid-template-columns: minmax(0, 1fr); } }
+@media screen and (max-width: 985px) { .explorer, .charts { grid-template-columns: minmax(0, 1fr); } }
 @media print {
-  :root { color-scheme: light; }
-  #print, #tooltip, header span { display: none; }
-  body { background: white; }
+  :root { color-scheme: light; print-color-adjust: exact; }
+  #print, #tooltip, .hint, .graph > p, details:not([open]):not(:has(.tag)) { display: none; }
+  body { background: white; font-size: 10pt; }
+  header .bar { height: 44px; }
+  .page-title { margin: 12px 0; }
+  h1 { font-size: 18pt; }
+  h2, h3 { font-size: 12pt; }
+  p, label, dt, .bar span { font-size: 9pt; }
   .wrap { width: 100%; }
   article, .analysis { display: block; }
   article + article { break-before: page; }
-  .card { padding: 12px; margin: 8px 0; break-inside: avoid; }
-  .results { break-inside: auto; }
-  .scroll { overflow: visible; max-height: none; }
+  .card { padding: 10px; margin: 8px 0; break-inside: avoid; }
+  .overview .bar { padding-bottom: 8px; }
+  .metrics { grid-template-columns: 50px 1fr; padding: 8px 0; }
+  .metrics dl div { padding-left: 6px; }
+  .metrics dt { font-size: 8pt; }
+  .metrics dd { font-size: 14pt; }
+  summary { padding: 6px 0; }
+  select { appearance: none; border: none; padding: 0; font-weight: 600; }
+  .explorer { grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 6px 0 0; }
+  .drawing svg { min-width: 0; }
+  aside, aside dl { display: flex; gap: 6px 12px; align-items: baseline; flex-wrap: wrap; }
+  aside { min-height: 0; padding: 8px; }
+  aside p, aside dl { margin: 0; }
   .charts { display: block; }
-  .tile { print-color-adjust: exact; }
+  .plot { max-width: 460px; }
+  .legend { margin: 6px 0; }
+  .map-scroll, .scroll { overflow: visible; max-height: none; }
+  .results { break-inside: auto; }
+  .results h3, .results summary, .notice { break-after: avoid; }
   th, td, .results th { padding: 4px 2px; font-size: 8pt; white-space: normal; }
+  thead th { position: static; }
   tr { break-inside: avoid; }
   th button::after { display: none; }
 }
@@ -871,9 +892,22 @@ for (const plot of document.querySelectorAll(".scatter")) {
     const data = plot.querySelector("script");
     if (!data) continue;
     const tips = JSON.parse(data.textContent);
-    for (const point of plot.querySelectorAll("[data-tip]")) {
-        bindTip(point, tips[point.dataset.tip]);
+    const points = plot.querySelectorAll("[data-tip]");
+    for (const point of points) {
+        const description = tips[point.dataset.tip];
+        point.setAttribute("aria-label", description);
+        bindTip(point, description);
     }
+    plot.onkeydown = event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const step = event.key === "ArrowLeft" ? -1 : 1;
+        const current = Number(event.target.dataset.tip);
+        const next = points[(current + step + points.length) % points.length];
+        plot.querySelector('[tabindex="0"]').tabIndex = -1;
+        next.tabIndex = 0;
+        next.focus();
+    };
 }
 window.addEventListener("scroll", positionTip, true);
 window.addEventListener("keydown", event => { if (event.key === "Escape") hideTip(); });
