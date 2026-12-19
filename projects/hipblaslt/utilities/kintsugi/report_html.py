@@ -1,0 +1,555 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Render Kintsugi run reports for offline inspection in a browser."""
+
+from __future__ import annotations
+
+import json
+import math
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
+from html import escape
+
+from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameters
+
+from .schema import require
+
+_OUTCOMES = {
+    "win": "Wins",
+    "loss": "Losses",
+    "unresolved": "Unresolved",
+    "error": "Errors",
+}
+
+
+def render_html(reports: Sequence[dict], *, title: str | None = None) -> str:
+    """Return one self-contained document, preserving the order of the logic files."""
+    require(reports, "expected at least one Kintsugi report")
+    heading = escape(title or "Kernel edit report")
+    articles = "\n".join(_article(report) for report in reports)
+    files = "logic file" if len(reports) == 1 else "logic files"
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{heading} · Kintsugi</title>
+<style>{_STYLE}</style>
+</head>
+<body>
+<header><div class="wrap bar">
+  <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+    <rect width="34" height="34" rx="9" fill="#104843"/>
+    <path d="M12 6v22m0-10 8-4 4-8m-7 10 3 7 6 5" fill="none" stroke="#f3cb82" stroke-width="2.5"/>
+  </svg>
+  <b>Kintsugi</b><span>hipBLASLt</span>
+  <button type="button" id="print">Print report</button>
+</div></header>
+<main class="wrap">
+  <div class="bar page-title"><h1>{heading}</h1><span>{len(reports):,} {files}</span></div>
+  {articles}
+</main>
+<div id="tooltip" role="tooltip" hidden></div>
+<script>{_SCRIPT}</script>
+</body>
+</html>
+"""
+
+
+def _json_data(data) -> str:
+    """Keep JSON in script data, even when a string contains an HTML end tag."""
+    text = json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":"))
+    return text.translate(
+        str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"})
+    )
+
+
+def _text(value) -> str:
+    return escape(str(value))
+
+
+def _percent(value) -> str:
+    return "—" if value is None else f"{value:+.2f}%"
+
+
+def _change(edit) -> str:
+    label = tunable_parameter(edit["param"]).label
+    return f"{label} {edit['from']} → {edit['to']}"
+
+
+def _shape(problem) -> str:
+    return (
+        f"{problem['m']} × {problem['n']} × {problem['k']} · batch {problem['batch']}"
+    )
+
+
+def _delta(baseline, edited) -> float:
+    require(
+        all(type(value) in (int, float) and value > 0 for value in (baseline, edited)),
+        "expected positive timings",
+    )
+    delta = 100 * ((edited - baseline) / baseline)
+    require(math.isfinite(delta), "invalid timing delta")
+    return delta
+
+
+@dataclass(frozen=True)
+class _Result:
+    candidate: dict
+    record: dict
+
+    @property
+    def predicted(self):
+        return self.candidate.get("expected_delta_pct")
+
+    @property
+    def delta(self):
+        return _delta(
+            self.record["baseline_median_us"], self.record["edited_median_us"]
+        )
+
+    @property
+    def spread(self):
+        pairs = self.record["pairs_us"]
+        require(pairs, "expected paired timings")
+        values = [_delta(pair["baseline"], pair["edited"]) for pair in pairs]
+        return min(values), max(values)
+
+    def tooltip(self, axis):
+        edit = self.candidate["edit"]
+        low, high = self.spread
+        return (
+            f"Solution #{edit['solution_index']} · {_change(edit)}\n{_shape(edit['problem'])}\n"
+            f"Predicted {_percent(self.predicted)} · {self.candidate['expected_backend']}\n"
+            f"{axis} {_percent(self.delta)} · {self.record['decision']}\n"
+            f"Pair range {_percent(low)} to {_percent(high)}"
+        )
+
+
+def _results(report):
+    """Join by edit ID, never by queue position or by problem size."""
+    candidates = {row["edit"]["id"]: row for row in report["candidates"]}
+    require(len(candidates) == len(report["candidates"]), "duplicate candidate ID")
+    groups = {"bench": [], "fixture": []}
+    for record in report["measurements"]:
+        require(record["verifier"] in groups, "unknown measurement verifier")
+        require(record["decision"] in _OUTCOMES, "unknown measurement decision")
+        candidate = candidates.pop(record["edit_id"], None)
+        require(candidate is not None, "unknown or duplicate measurement edit ID")
+        groups[record["verifier"]].append(_Result(candidate, record))
+    return groups["bench"], groups["fixture"]
+
+
+def _article(report):
+    require(report.get("schema") == "kintsugi.report/1", "expected kintsugi.report/1")
+    measured, previews = _results(report)
+    sections = [_overview(report, measured)]
+    if measured or not previews:
+        sections.append(_analysis(report, measured, preview=False))
+    if previews:
+        sections.append(_analysis(report, previews, preview=True))
+    return "<article>" + "\n".join(sections) + "</article>"
+
+
+def _overview(report, measured):
+    path = report["source"]["logic_file"]
+    units = report["compute_units"]
+    hardware = f"{units} CUs" if units is not None else "CU count not specified"
+    candidates = report["candidates"]
+    legal = sum(row["edit"]["legal"] for row in candidates)
+    predicted = sum(row.get("expected_delta_pct") is not None for row in candidates)
+    counts = Counter(row.record["decision"] for row in measured)
+    planning = {
+        "Candidates": len(candidates),
+        "Legal": legal,
+        "Illegal": len(candidates) - legal,
+        "Unresolved rows": len(report["unresolved"]),
+        "Predicted": predicted,
+        "Queued": len(report["queue"]),
+    }
+    outcomes = {
+        "Measured": len(measured) - counts["error"],
+        **{label: counts[key] for key, label in _OUTCOMES.items()},
+        "Exported": len(report["exported"]),
+    }
+    return f"""<section class="card overview">
+      <div class="bar"><h2 title="{escape(path)}">{escape(path.rsplit('/', 1)[-1])}</h2>
+        <span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
+      </div>
+      {_counts('Plan', planning)}{_counts('Bench', outcomes)}
+      {_parameters(candidates, path)}{_unresolved(report['unresolved'])}
+    </section>"""
+
+
+def _counts(name, counts):
+    items = "".join(
+        f"<div><dt>{label}</dt><dd>{count:,}</dd></div>"
+        for label, count in counts.items()
+    )
+    return f'<div class="metrics"><b>{name}</b><dl>{items}</dl></div>'
+
+
+def _parameters(candidates, path):
+    counts = Counter(row["edit"]["param"] for row in candidates)
+    tags, rows = [], []
+    for param in tunable_parameters().values():
+        tags.append(
+            f'<span class="tag">{escape(param.label)} · {counts[param.name]:,}</span>'
+        )
+        rows.append(
+            f"<tr><th>{escape(param.name)} ({escape(param.label)})</th>"
+            f"<td>{param.minimum}–{param.maximum}</td><td>{param.neutral}</td>"
+            f"<td>{escape(param.description)}</td></tr>"
+        )
+    return f"""<details><summary>Tunable parameters {''.join(tags)}</summary>
+      <div class="scroll"><table><thead><tr><th>Parameter</th><th>Range</th>
+      <th>Neutral</th><th>Description</th></tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+      <p>Logic file: <code>{escape(path)}</code></p></details>"""
+
+
+def _unresolved(rows):
+    if not rows:
+        return ""
+    items = []
+    for row in rows:
+        reasons = "; ".join(
+            f"{key}: {value}" for key, value in sorted(row["reasons"].items())
+        )
+        items.append(f"<li>Row {_text(row['exact_index'])} · {escape(reasons)}</li>")
+    return f"<details><summary>Unresolved rows</summary><ul>{''.join(items)}</ul></details>"
+
+
+def _analysis(report, results, *, preview):
+    notice = ""
+    if preview:
+        notice = (
+            '<p class="notice"><strong>Fixture preview, not a measurement.</strong> '
+            "These timings do not count toward bench results or exports.</p>"
+        )
+    reason = ""
+    if not report["candidates"]:
+        reason = "No edit candidates in this logic file."
+    elif not results:
+        reason = "No benchmark results in this report."
+    return f"""<section class="analysis">
+      {notice}
+      {_scatter(results, reason, preview)}
+      {_tables(results, reason, preview)}
+    </section>"""
+
+
+def _empty(reason):
+    return f'<p class="empty">{reason}</p>'
+
+
+def _legend():
+    return "".join(
+        f'<span class="{key}">{label}</span>'
+        for key, label in _OUTCOMES.items()
+        if key != "error"
+    )
+
+
+def _scatter(results, reason, preview):
+    axis = "Preview" if preview else "Measured"
+    points = [
+        row
+        for row in results
+        if row.record["decision"] != "error" and row.predicted is not None
+    ]
+    if not points:
+        body = _empty(reason or "No completed timings with a corresponding prediction.")
+    else:
+        tips = [point.tooltip(axis) for point in points]
+        body = f"""<div class="legend">{_legend()}<span class="identity">y = x</span></div>
+          {_plot(points, axis)}
+          <p>Negative is faster. Bars show the minimum and maximum paired time changes.</p>
+          <script type="application/json">{_json_data(tips)}</script>"""
+    return f"""<section class="card scatter">
+      <h3>Predicted vs. {axis.lower()} time</h3>{body}
+    </section>"""
+
+
+def _ticks(points):
+    """Choose one scale for both axes, including zero and all the whiskers."""
+    values = [0]
+    for point in points:
+        values.extend((point.predicted, point.delta, *point.spread))
+    low, high = min(values), max(values)
+    if low == high:
+        return [-2, -1, 0, 1, 2]
+    target = (high - low) / 5
+    unit = 10 ** math.floor(math.log10(target))
+    step = next(mult * unit for mult in (1, 2, 5, 10) if mult * unit >= target)
+    return [
+        tick * step
+        for tick in range(math.floor(low / step), math.ceil(high / step) + 1)
+    ]
+
+
+def _plot(points, axis):
+    ticks = _ticks(points)
+
+    def fraction(value):
+        return (value - ticks[0]) / (ticks[-1] - ticks[0])
+
+    def across(value):
+        return f"{78 + 444 * fraction(value):.2f}"
+
+    def up(value):
+        return f"{264 - 240 * fraction(value):.2f}"
+
+    lines = []
+    for tick in ticks:
+        column, row = across(tick), up(tick)
+        style = "grid" if tick else "zero"
+        lines.append(
+            f'<path class="{style}" d="M{column} 12V276 M66 {row}H534"/>'
+            f'<text x="{column}" y="294">{tick:g}</text>'
+            f'<text class="left" x="58" y="{row}" dy=".35em">{tick:g}</text>'
+        )
+    marks = []
+    for index, point in enumerate(points):
+        column, row = across(point.predicted), up(point.delta)
+        low, high = map(up, point.spread)
+        decision = point.record["decision"]
+        marks.append(
+            f'<g class="point {decision}" transform="translate({column} 0)" tabindex="0" '
+            f'data-tip="{index}" role="img" aria-label="{decision}, {axis} {_percent(point.delta)}">'
+            f'<path d="M-4 {low}h8 M0 {low}V{high} M-4 {high}h8"/>'
+            f'<circle cy="{row}" r="5"/></g>'
+        )
+    return f"""<svg class="plot" viewBox="0 0 548 334" role="group" aria-label="Time changes in percent">
+      {''.join(lines)}<path class="diagonal" d="M78 264L522 24"/>
+      <text x="300" y="323">Predicted time change (%)</text>
+      <text transform="translate(15 144) rotate(-90)">{axis} time change (%)</text>
+      {''.join(marks)}
+    </svg>"""
+
+
+def _tables(results, reason, preview):
+    title = "Fixture preview" if preview else "Benchmark results"
+    groups = []
+    for decision, label in _OUTCOMES.items():
+        rows = [row for row in results if row.record["decision"] == decision]
+        if rows:
+            groups.append(
+                f'<details open><summary><span class="{decision}">{label}</span> · {len(rows):,}'
+                f"</summary>{_table(rows, label, decision, preview)}</details>"
+            )
+    body = "".join(groups) or _empty(reason)
+    return f'<section class="card results"><h3>{title}</h3>{body}</section>'
+
+
+def _table(rows, label, decision, preview):
+    columns = ["Solution", "M", "N", "K", "Batch", "Edit", "Predicted (%)"]
+    if decision == "error":
+        columns.append("Error detail")
+    else:
+        columns.extend(
+            [
+                "Baseline (µs)",
+                "Edited (µs)",
+                "Preview (%)" if preview else "Measured (%)",
+                "Bitwise",
+            ]
+        )
+    headings = "".join(
+        f'<th scope="col"><button>{name}</button></th>' for name in columns
+    )
+    body = "".join(_table_row(row) for row in rows)
+    return f"""<div class="scroll"><table aria-label="{label}">
+      <thead><tr>{headings}</tr></thead><tbody>{body}</tbody></table></div>"""
+
+
+def _number(value, text):
+    return f'<td data-value="{_text(value) if value is not None else ""}">{text}</td>'
+
+
+def _table_row(row):
+    edit, record = row.candidate["edit"], row.record
+    cells = [f"<td>#{_text(edit['solution_index'])}</td>"]
+    cells.extend(
+        f"<td>{_text(edit['problem'][key])}</td>" for key in ("m", "n", "k", "batch")
+    )
+    cells.append(f"<td>{escape(_change(edit))}</td>")
+    cells.append(_number(row.predicted, _percent(row.predicted)))
+    if record["decision"] == "error":
+        cells.append(f'<td class="detail">{_text(record["detail"])}</td>')
+    else:
+        bitwise = {True: "Pass", False: "Fail", None: "—"}[record.get("bitwise_ok")]
+        for field in ("baseline_median_us", "edited_median_us"):
+            cells.append(_number(record[field], f"{record[field]:.4g}"))
+        cells.append(_number(row.delta, _percent(row.delta)))
+        cells.append(f"<td>{bitwise}</td>")
+    return "<tr>" + "".join(cells) + "</tr>"
+
+
+_STYLE = """
+:root {
+  color-scheme: light dark;
+  --paper: #fff; --bg: #f4f6f6; --ink: #152c32; --muted: #52666e; --line: #dce4e5;
+  --accent: #105f5a; --tint: #e8f5f1; --gold: #91610f; --sand: #fdf4dd;
+  --win: #00765f; --loss: #bb394b; --error: #88478b;
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root {
+    --paper: #182427; --bg: #10191c; --ink: #f0f6f6; --muted: #abbfc5; --line: #34484d;
+    --accent: #82dcca; --tint: #203f3e; --gold: #efbf74; --sand: #382e1d;
+    --win: #6fdaba; --loss: #ff94a0; --error: #eb9de9;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, sans-serif;
+       font-variant-numeric: tabular-nums; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1, h2, code, .detail { overflow-wrap: anywhere; }
+h1 { font-size: 29px; letter-spacing: -.04em; line-height: 1.2; }
+h2 { font-size: 18px; letter-spacing: -.02em; margin-right: auto; }
+h3 { font-size: 17px; letter-spacing: -.015em; }
+p, dt, .bar span { color: var(--muted); font-size: 13px; }
+button, summary { cursor: pointer; color: inherit; font: inherit; }
+button { background: transparent; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { width: min(1200px, 94%); margin: auto; }
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header { background: var(--paper); border-bottom: 1px solid var(--line); }
+header .bar { height: 64px; gap: 10px; }
+header b { font-size: 20px; letter-spacing: -.04em; }
+header span { padding-left: 10px; border-left: 1px solid var(--line); }
+#print { margin-left: auto; border: 1px solid var(--line); border-radius: 7px; padding: 6px 14px;
+         font-size: 13px; color: var(--accent); font-weight: 600; }
+#print:hover, tbody tr:hover { background: var(--tint); }
+.page-title { margin: 30px 0 20px; justify-content: space-between; }
+article, .analysis { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+article { margin-bottom: 40px; }
+.card { padding: 20px 24px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
+.bar .tag, .tag { color: var(--accent); background: var(--tint); padding: 3px 9px;
+                  border-radius: 6px; font-size: 12px; font-weight: 600; }
+.overview .bar { padding-bottom: 16px; }
+.metrics { display: grid; grid-template-columns: 80px 1fr; align-items: center;
+           border-top: 1px solid var(--line); padding: 12px 0; }
+.metrics b { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
+dl { display: grid; grid-template-columns: repeat(6, 1fr); }
+dl div { padding-left: 16px; border-left: 1px solid var(--line); }
+dd { font-size: 23px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; }
+details { border-top: 1px solid var(--line); font-size: 13px; }
+summary { padding: 14px 0; font-weight: 600; }
+summary .tag { margin-left: 6px; }
+details:last-child:not([open]) summary { padding-bottom: 0; }
+details p { padding-top: 12px; }
+.notice { padding: 12px 18px; border-radius: 8px; background: var(--sand); color: var(--gold); }
+.empty { background: var(--bg); padding: 24px; text-align: center; border-radius: 8px; margin-top: 14px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 14px 0; font-size: 12px; font-weight: 600; }
+.legend span::before { content: ''; display: inline-block; background: currentColor;
+                       width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.legend .identity::before { width: 17px; height: 3px; border-top: 2px dashed var(--muted);
+                            border-radius: 0; background: none; }
+.win { color: var(--win); } .loss { color: var(--loss); }
+.unresolved { color: var(--gold); } .error { color: var(--error); }
+.plot { display: block; width: 100%; max-width: 620px; margin: 0 auto 12px; }
+.plot text { fill: var(--muted); font-size: 13px; text-anchor: middle; }
+.plot .left { text-anchor: end; }
+.grid { stroke: var(--line); } .zero, .diagonal { stroke: var(--muted); stroke-opacity: .55; }
+.diagonal { stroke-dasharray: 5 5; stroke-width: 1.5; }
+.point { cursor: help; }
+.point path { fill: none; stroke: currentColor; stroke-width: 1.5; }
+.point circle { fill: currentColor; stroke: var(--paper); stroke-width: 1.5; }
+.point:is(:hover, :focus) circle { stroke: var(--ink); r: 7px; }
+#tooltip { position: fixed; pointer-events: none; width: max-content; max-width: min(340px, 96vw);
+           background: var(--ink);
+           color: var(--paper); padding: 12px 16px; border-radius: 9px; white-space: pre-line;
+           font-size: 13px; overflow-wrap: anywhere; z-index: 2; }
+.results h3 { padding-bottom: 16px; }
+.scroll { overflow: auto; max-height: 360px; }
+table { width: 100%; border-spacing: 0; text-align: left; }
+th, td { border-bottom: 1px solid var(--line); padding: 9px 10px; }
+thead th { position: sticky; top: 0; background: var(--bg); color: var(--muted); }
+.results table { white-space: nowrap; text-align: right; }
+.results th { font-size: 12px; font-weight: 600; }
+.results tr > :is(:first-child, :last-child) { text-align: left; }
+.results .detail { white-space: pre-wrap; min-width: 16em; max-width: 32em; }
+th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { content: ' ↑'; }
+[aria-sort=descending] button::after { content: ' ↓'; }
+@media (max-width: 820px) {
+  .metrics { grid-template-columns: 1fr; gap: 8px; }
+  dl { grid-template-columns: repeat(3, 1fr); row-gap: 10px; }
+  dl div { padding-left: 8px; }
+  .card { padding: 16px; }
+}
+@media print {
+  :root { color-scheme: light; }
+  #print, #tooltip, header span { display: none; }
+  body { background: white; }
+  .wrap { width: 100%; }
+  article, .analysis { display: block; }
+  article + article { break-before: page; }
+  .card { padding: 12px; margin: 8px 0; break-inside: avoid; }
+  .results { break-inside: auto; }
+  .scroll { overflow: visible; max-height: none; }
+  th, td, .results th { padding: 4px 2px; font-size: 8pt; white-space: normal; }
+  tr { break-inside: avoid; }
+  th button::after { display: none; }
+}
+"""
+
+_SCRIPT = """
+"use strict";
+document.getElementById("print").onclick = () => window.print();
+
+const collator = new Intl.Collator("en", {numeric: true});
+function sortTable(button) {
+    const table = button.closest("table");
+    const heading = button.closest("th");
+    const ascending = heading.getAttribute("aria-sort") !== "ascending";
+    table.querySelectorAll("th").forEach(cell => cell.removeAttribute("aria-sort"));
+    heading.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+    const body = table.tBodies[0];
+    const rows = Array.from(body.rows, row => {
+        const cell = row.cells[heading.cellIndex];
+        return {row, value: cell.dataset.value ?? cell.textContent};
+    });
+    rows.sort(({value: left}, {value: right}) => {
+        if (!left || !right) return Number(!left) - Number(!right);
+        const order = Number(left) - Number(right);
+        return (ascending ? 1 : -1) * (Number.isNaN(order) ? collator.compare(left, right) : order);
+    });
+    body.replaceChildren(...rows.map(item => item.row));
+}
+for (const button of document.querySelectorAll("th button")) {
+    button.onclick = () => sortTable(button);
+}
+
+const tooltip = document.getElementById("tooltip");
+let anchor;
+function hideTip() {
+    anchor = null;
+    tooltip.hidden = true;
+}
+function showTip(target, message) {
+    anchor = target;
+    tooltip.textContent = message;
+    tooltip.hidden = false;
+    positionTip();
+}
+function positionTip() {
+    if (!anchor) return;
+    const box = anchor.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > innerHeight) return hideTip();
+    tooltip.style.left = Math.min(box.right + 12, innerWidth - tooltip.offsetWidth - 8) + "px";
+    tooltip.style.top = Math.max(8, Math.min(box.top, innerHeight - tooltip.offsetHeight - 8)) + "px";
+}
+for (const plot of document.querySelectorAll(".scatter")) {
+    const data = plot.querySelector("script");
+    if (!data) continue;
+    const tips = JSON.parse(data.textContent);
+    for (const point of plot.querySelectorAll("[data-tip]")) {
+        point.onfocus = point.onmouseenter = () => showTip(point, tips[point.dataset.tip]);
+        point.onblur = point.onmouseleave = hideTip;
+    }
+}
+window.addEventListener("scroll", positionTip, true);
+window.addEventListener("keydown", event => { if (event.key === "Escape") hideTip(); });
+"""

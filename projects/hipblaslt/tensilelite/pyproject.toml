@@ -157,7 +157,7 @@ py-modules = ["_tensilelite_client_binding", "tensilelite_configure_client"]
 
 [tool.setuptools.packages.find]
 include = ["tensilelite*"]
-exclude = ["tensilelite.Tests*", "tensilelite.Utilities.archive*"]
+exclude = ["tensilelite.Tests*", "tensilelite.Kintsugi.tests*", "tensilelite.Utilities.archive*"]
 
 [tool.setuptools.package-data]
 tensilelite = [
@@ -168,6 +168,7 @@ tensilelite = [
     "Source/ReductionTemplate.h",
     "Source/memory_gfx.h",
     "CustomKernels/**/*.s",
+    "Kintsugi/tunable_parameters.json",
     "logic/known_bugs.yaml",
     "ductile/config/defaults.yaml",
 ]
