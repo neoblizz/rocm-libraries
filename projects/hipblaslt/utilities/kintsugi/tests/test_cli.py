@@ -1,13 +1,15 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
+import re
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from .. import bench_runner
-from ..cli import main
+from ..cli import _report_summary, main
 from ..queue import prioritize
 from ..schema import decode, encode, report_digest
 from ..scoring import OrigamiScorer
@@ -47,12 +49,14 @@ def logic(tmp_path, monkeypatch):
     return path
 
 
-def test_help(capsys):
+def test_readme_covers_command_help(capsys):
     with pytest.raises(SystemExit) as done:
         run("--help")
     assert done.value.code == 0
     text = capsys.readouterr().out
     assert "hipblaslt-kintsugi" in text
+    option = re.compile(r"--[a-z][a-z0-9-]*")
+    options = set()
     for command in (
         "candidates",
         "predict",
@@ -63,6 +67,14 @@ def test_help(capsys):
         "run",
     ):
         assert command in text
+        with pytest.raises(SystemExit) as done:
+            run(command, "--help")
+        assert done.value.code == 0
+        options.update(option.findall(capsys.readouterr().out))
+    guide = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    tables = "\n".join(line for line in guide.splitlines() if line.startswith("|"))
+    assert set(option.findall(guide)) == options
+    assert set(option.findall(tables)) == options - {"--help"}
 
 
 def test_stages_and_one_command_produce_the_same_bytes(tmp_path, logic, capsys):
@@ -211,7 +223,10 @@ def test_completed_benchmark_reports_individual_failures(tmp_path, monkeypatch, 
                 decision="error",
                 detail="probe failed to open its cache",
                 noise_floor_pct=1.0,
+                max_spread_pct=5.0,
+                timing_status=dict(converged=0, stable=0, noisy=0),
                 repeats=5,
+                relaunches=0,
                 bitwise_ok=None,
             )
         ], None
@@ -226,6 +241,24 @@ def test_completed_benchmark_reports_individual_failures(tmp_path, monkeypatch, 
     overlay = tmp_path / "empty.csv"
     assert run("export", "--report", report, "--overlay", overlay) == 3
     assert not overlay.exists()
+
+
+def test_summary_distinguishes_unstable_timings_from_close_results():
+    plan = candidates(*(edit(index) for index in range(4)))
+    report = prioritize(plan, predictions(plan))
+    report["measurements"] = [
+        dict(decision="unresolved", detail=None),
+        dict(decision="unresolved", detail="Timing did not converge", relaunches=1),
+        dict(decision="unresolved", detail="Baseline spread exceeded the limit"),
+        dict(decision="skipped", detail="Override unsupported"),
+    ]
+    assert _report_summary(report) == (
+        "4 candidates, 4 queued; measured 4: 0 wins, 0 losses, 3 unresolved (2 unstable), "
+        "1 skipped, 0 errors; 0 overlay rows; 1 relaunch"
+    )
+    for record in report["measurements"][:3]:
+        record["detail"] = None
+    assert "3 unresolved, 1 skipped" in _report_summary(report)
 
 
 @pytest.mark.parametrize(
@@ -251,8 +284,8 @@ def test_missing_fixture_is_an_input_error(tmp_path):
     "option",
     [
         "--repeats=1",
-        "--cold-iters=-1",
-        "--iters=0",
+        "--max-spread-pct=0",
+        "--max-spread-pct=inf",
         "--timeout=0",
         "--max-workers=0",
         "--workspace=-1",
@@ -267,6 +300,17 @@ def test_invalid_measurement_controls_are_input_errors(tmp_path, capsys, option)
     assert run("benchmark", "--report", queue, "--bench", missing, option, "--json") == 2
     response = decode(capsys.readouterr().out.encode())
     assert response["exit_code"] == 2 and response["error"]
+
+
+def test_preview_replays_the_selected_spread_limit(tmp_path, capsys):
+    queue = queued(tmp_path, edit())
+    output = tmp_path / "preview.json"
+    args = ["benchmark", "--report", queue, "--dry-run", "--output", output]
+    assert run(*args, "--max-spread-pct", 0.1) == 0
+    assert "1 unresolved (1 unstable)" in capsys.readouterr().out
+    record = decode(output.read_bytes())["measurements"][0]
+    assert record["max_spread_pct"] == 0.1 and record["detail"]
+    assert run("export", "--report", output) == 3
 
 
 @pytest.mark.parametrize("preview", [False, True])

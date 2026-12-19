@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from .. import bench_runner
+from .. import bench_runner, decision
 from ..cache_export import cache_bytes, prepare_export, row_checksum, write_overlay
 from ..cli import main
 from ..queue import prioritize, validate_report
@@ -45,7 +45,7 @@ def measured(parameter=DIRECTIONAL):
     ).split()
     probe_options = "--api_method c --algo_method heuristic --requested_solution 1 -j 0 -i 1"
     timing_options = (
-        "--api_method cpp --algo_method index --solution_index 10710 -j 4 -i 48 --use_gpu_timer"
+        "--api_method cpp --algo_method index --solution_index 10710 --adaptive --use_gpu_timer"
     )
     baseline = common + timing_options.split()
     record = dict(
@@ -61,8 +61,11 @@ def measured(parameter=DIRECTIONAL):
         sd_log=dict(baseline=0.0, edited=0.0),
         dispersion_log=0.0,
         noise_floor_pct=1.0,
+        max_spread_pct=5.0,
+        timing_status=dict(converged=10, stable=0, noisy=0),
         bitwise_ok=None,
         repeats=5,
+        relaunches=0,
         device=device,
         incumbent=incumbent,
         commands=dict(
@@ -104,7 +107,11 @@ def untimed(outcome):
         "dispersion_log",
     ):
         del record[name]
-    record.update(decision=outcome, detail="edit unavailable")
+    record.update(
+        decision=outcome,
+        detail="edit unavailable",
+        timing_status=dict(converged=0, stable=0, noisy=0),
+    )
     report["report_sha256"] = report_digest(report)
     return report
 
@@ -208,7 +215,15 @@ def test_cannot_replay_a_different_incumbent(field):
 
 @pytest.mark.parametrize(
     "fault",
-    ["smaller problem", "wrong API", "wrong index", "override", "extra override", "no probe"],
+    [
+        "smaller problem",
+        "wrong API",
+        "wrong index",
+        "override",
+        "extra override",
+        "no adaptive timing",
+        "no probe",
+    ],
 )
 def test_rechecksummed_measurement_must_replay_the_same_workload(fault):
     report = measured()
@@ -224,6 +239,9 @@ def test_rechecksummed_measurement_must_replay_the_same_workload(fault):
         edited[-1] = "13"
     elif fault == "extra override":
         commands["baseline"].append(f"{DIRECTIONAL.bench_option}=2")
+    elif fault == "no adaptive timing":
+        commands["baseline"].remove("--adaptive")
+        edited.remove("--adaptive")
     else:
         commands["probe"] = ["--help"]
     report["report_sha256"] = report_digest(report)
@@ -320,6 +338,86 @@ def test_replay_does_not_trust_derived_metrics():
     report["report_sha256"] = report_digest(report)
     with pytest.raises(SchemaError, match="timing pairs"):
         prepare_export([report])
+
+
+@pytest.mark.parametrize(
+    "field,invalid",
+    [
+        ("max_spread_pct", None),
+        ("max_spread_pct", False),
+        ("max_spread_pct", 0),
+        ("max_spread_pct", -1),
+        ("timing_status", None),
+        ("timing_status", {"converged": 10}),
+        ("timing_status", dict(converged=9, stable=True, noisy=0)),
+        ("timing_status", dict(converged=11, stable=-1, noisy=0)),
+        ("timing_status", dict(converged=5, stable=0, noisy=0)),
+        ("timing_status", dict(converged=10, stable=1, noisy=0)),
+        ("timing_status", dict(converged=10, stable=0, noisy=0, unknown=1)),
+        ("timing_status", dict(converged=9, stable=0, noisy=1)),
+    ],
+)
+def test_win_requires_complete_stability_evidence(tmp_path, field, invalid):
+    report = measured()
+    record = report["measurements"][0]
+    if invalid is None:
+        del record[field]
+    else:
+        record[field] = invalid
+    report["report_sha256"] = report_digest(report)
+    source, overlay = tmp_path / "report.json", tmp_path / "overlay.csv"
+    source.write_bytes(encode(report))
+    assert main(["export", "--report", str(source), "--overlay", str(overlay)]) == 5
+    assert not overlay.exists()
+
+
+@pytest.mark.parametrize("series", ["baseline", "edited"])
+def test_export_replays_the_recorded_spread_limit(series):
+    report = measured()
+    record = report["measurements"][0]
+    record["timing_status"] = dict(converged=7, stable=3, noisy=0)
+    pairs = record["pairs_us"]
+    pairs[0][series] += 0.2
+    record.update(decision.decide(pairs, record["noise_floor_pct"]))
+    assert prepare_export([report]) == 0
+    report["exported"] = []
+    record["max_spread_pct"] = 0.5
+    with pytest.raises(SchemaError):
+        prepare_export([report])
+    record.update(decision.decide(pairs, record["noise_floor_pct"], max_spread_pct=0.5))
+    assert record["decision"] == "unresolved" and record["detail"]
+    assert prepare_export([report]) == 3 and not report["exported"]
+    record["detail"] = "Incorrect reason"
+    with pytest.raises(SchemaError):
+        prepare_export([report])
+
+
+@pytest.mark.parametrize("reason", ["noisy launch", "bimodal series"])
+@pytest.mark.parametrize("separate", [True, False], ids=["two reports", "one queue"])
+def test_unstable_edit_does_not_hide_an_independent_win(tmp_path, capsys, reason, separate):
+    unstable = measured(NON_DIRECTIONAL)
+    record = unstable["measurements"][0]
+    if reason == "noisy launch":
+        record["timing_status"] = dict(converged=9, stable=0, noisy=1)
+    else:
+        pairs = record["pairs_us"]
+        for pair, baseline in zip(pairs, (20, 10, 20, 10, 20), strict=True):
+            pair["baseline"] = baseline
+    record.update(decision.replay(record))
+    assert abs(record["ln_ratio"]) > record["dispersion_log"]
+    assert record["decision"] == "unresolved" and record["detail"]
+    reports = [measured(), unstable] if separate else [together(measured(), unstable)]
+    overlay = tmp_path / "overlay.csv"
+    command = ["export", "--overlay", str(overlay)]
+    for index, report in enumerate(reports):
+        report["report_sha256"] = report_digest(report)
+        source = tmp_path / f"report-{index}.json"
+        source.write_bytes(encode(report))
+        command.extend(["--report", str(source)])
+    assert main(command) == 0
+    output = capsys.readouterr().out
+    assert "1 win, 0 losses" in output and "1 unresolved (1 unstable)" in output
+    assert overlay.read_bytes() == cache_bytes([format_row(measured())])
 
 
 @pytest.mark.parametrize(
