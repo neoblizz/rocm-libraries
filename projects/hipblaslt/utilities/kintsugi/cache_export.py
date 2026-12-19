@@ -15,9 +15,9 @@ from .schema import (
     encode,
     fields,
     finite,
-    is_hex,
     require,
     sha256,
+    validate_environment,
 )
 
 IDENTITY = ["solution_index", "kernel_name", "solution_name", "required_workspace"]
@@ -64,20 +64,9 @@ def _probe(record, environment):
     require(columns[stop : stop + len(IDENTITY)] == IDENTITY, "invalid incumbent identity columns")
     key = {name: row[name] for name in columns[2:stop]}
     fields(key, "gcnArchName CUs")
-    fields(record, "device")
-    fields(environment, "bench_sha256 hipblaslt_build gcn_arch_name compute_units devices")
-    require(is_hex(environment["bench_sha256"]), "invalid benchmark digest")
     require(environment["hipblaslt_build"] == row["git_version"], "hipBLASLt build mismatch")
-    devices = environment["devices"]
-    fields(record["device"], "id name")
-    require(
-        isinstance(devices, list) and record["device"] in devices, "measurement device mismatch"
-    )
     require(key["gcnArchName"] == environment["gcn_arch_name"], "device architecture mismatch")
-    units = environment["compute_units"]
-    require(
-        type(units) is int and units > 0 and key["CUs"] == str(units), "device CU count mismatch"
-    )
+    require(key["CUs"] == str(environment["compute_units"]), "device CU count mismatch")
     return row, key
 
 
@@ -99,7 +88,12 @@ def _replay(record, edit, report):
         require(
             isinstance(record["detail"], str) and record["detail"], "missing measurement detail"
         )
+        require(
+            record.get("incumbent") is None or isinstance(record["incumbent"], dict),
+            "invalid incumbent",
+        )
         return
+    require(record["detail"] is None, "unexpected detail for a timed measurement")
     fields(record, "pairs_us baseline_median_us edited_median_us ln_ratio sd_log dispersion_log")
     pairs = record["pairs_us"]
     require(
@@ -116,20 +110,29 @@ def _replay(record, edit, report):
 
 
 def checked_measurements(report):
-    """Replay every decision, including non-winners, before publishing any rows."""
+    """Replay every decision before rendering or publishing any rows."""
     fields(report, "verifier noise_floor_pct")
     require(report["verifier"] in ("fixture", "bench"), "unknown measurement verifier")
     floor = report["noise_floor_pct"]
     require(finite(floor) and 0 < floor < 100, "invalid measurement noise floor")
+    environment = report["environment"]
+    if environment is not None:
+        require(report["verifier"] == "bench", "fixture previews have no benchmark environment")
+        validate_environment(environment)
     edits = queued_edits(report)
     records = report["measurements"]
     require(isinstance(records, list) and len(records) == len(edits), "incomplete measurements")
     plan = candidate_plan(report)
-    for edit, record in zip(edits, records):
+    measurements = list(zip(edits, records))
+    for edit, record in measurements:
         _replay(record, edit, report)
         if record["verifier"] == "bench" and record["decision"] not in ("skipped", "error"):
+            require(
+                environment is not None and record.get("device") in environment["devices"],
+                "measurement device mismatch",
+            )
             bench_runner.validate_record(record, edit, plan)
-        yield edit, record
+    return measurements
 
 
 def _overlay_row(edit, record, probe, key):

@@ -171,10 +171,8 @@ def _benchmark(args, report, plan):
         report["measurements"], report["environment"] = bench_runner.run(args, queue, plan=plan)
     if args.command == "run" and not args.fixture:
         return cache_export.prepare_export([report])
-    failed = False
-    for _, record in cache_export.checked_measurements(report):
-        failed |= record["decision"] == "error"
-    return 4 if failed else 0
+    measurements = cache_export.checked_measurements(report)
+    return 4 if any(record["decision"] == "error" for _, record in measurements) else 0
 
 
 def _reports(paths):
@@ -214,7 +212,11 @@ def _check_options(args):
 def execute(args):
     _check_options(args)
     if args.command == "visualize":
-        _render(_reports(args.report), args.output, args.title)
+        reports = _reports(args.report)
+        for report in reports:
+            if report["measurements"]:
+                cache_export.checked_measurements(report)
+        _render(reports, args.output, args.title)
         return None, 0
     if args.command == "candidates":
         return _plan(args), 0

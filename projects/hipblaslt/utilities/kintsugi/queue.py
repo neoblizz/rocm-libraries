@@ -122,8 +122,12 @@ def validate_report(report):
         "backends include_additions limit candidates queue measurements environment exported exit_code report_sha256",
     )
     require(report["report_sha256"] == report_digest(report), "report checksum mismatch")
+    code = report["exit_code"]
+    require(type(code) is int and code in (0, 2, 3, 4, 5), "invalid report exit code")
     for name in ("candidates", "queue", "measurements", "exported"):
         require(isinstance(report[name], list), f"expected {name} array")
+    if not report["measurements"]:
+        require(report["environment"] is None, "unexpected environment before measurement")
     rows = []
     for candidate in report["candidates"]:
         fields(candidate, "edit predictions")

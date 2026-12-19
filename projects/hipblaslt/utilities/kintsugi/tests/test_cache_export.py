@@ -248,6 +248,27 @@ def test_replay_does_not_trust_derived_metrics():
         prepare_export([report])
 
 
+@pytest.mark.parametrize("fault", ["record", "pair", "median", "device", "exit code"])
+def test_visualize_checks_measurement_evidence_before_rendering(tmp_path, fault):
+    report = measured()
+    record = report["measurements"][0]
+    if fault == "record":
+        report["measurements"] = [None]
+    elif fault == "pair":
+        record["pairs_us"][0] = []
+    elif fault == "median":
+        record["edited_median_us"] = 1
+    elif fault == "device":
+        report["environment"]["devices"] = [None]
+    else:
+        report["exit_code"] = False
+    report["report_sha256"] = report_digest(report)
+    source, destination = tmp_path / "report.json", tmp_path / "report.html"
+    source.write_bytes(encode(report))
+    assert main(["visualize", "--report", str(source), "--output", str(destination)]) == 5
+    assert not destination.exists()
+
+
 def test_cli_benchmark_then_export_replays_the_golden(tmp_path, monkeypatch):
     expected = measured()
     proposal = expected["candidates"][0]["edit"]

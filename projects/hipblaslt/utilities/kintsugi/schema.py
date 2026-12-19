@@ -193,6 +193,12 @@ def validate_candidates(plan):
         _validate_edit(edit, plan["source"])
         require(edit["id"] not in seen, "duplicate edit ID")
         seen.add(edit["id"])
+    for row in plan["unresolved"]:
+        fields(row, "exact_index reasons")
+        require(
+            type(row["exact_index"]) is int and row["exact_index"] >= 0, "invalid unresolved row"
+        )
+        require(isinstance(row["reasons"], dict), "invalid unresolved reasons")
     for group in plan["equivalence"]:
         fields(group, "level members")
         require(
@@ -200,6 +206,21 @@ def validate_candidates(plan):
             "invalid equivalence level",
         )
         require(isinstance(group["members"], list), "invalid equivalence members")
+
+
+def validate_environment(environment):
+    """Device models and CU counts can differ across workers in the same run."""
+    fields(environment, "bench_sha256 hipblaslt_build gcn_arch_name compute_units devices")
+    require(is_hex(environment["bench_sha256"]), "invalid benchmark digest")
+    for name in ("hipblaslt_build", "gcn_arch_name"):
+        require(environment[name] is None or isinstance(environment[name], str), f"invalid {name}")
+    units = environment["compute_units"]
+    require(units is None or (type(units) is int and units > 0), "invalid device CU count")
+    require(isinstance(environment["devices"], list), "invalid device list")
+    for device in environment["devices"]:
+        fields(device, "id name")
+        require(isinstance(device["id"], str) and device["id"], "invalid device ID")
+        require(device["name"] is None or isinstance(device["name"], str), "invalid device name")
 
 
 def report_digest(report):
