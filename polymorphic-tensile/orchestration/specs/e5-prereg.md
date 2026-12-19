@@ -13,7 +13,7 @@ The controls must not change. A default run, a changed-cell row and a foreign-st
 ## Population and rows
 
 - **Population: the 80 exposed removals.**
-  - E2's `selection.json:refused` lists 81 E1c timing-rule wins that E2 refused because their outputs are FNUZ. They are identified by E1c case index (0-112).
+  - E2's `selection.json:refused` lists 81 E1c timing-rule wins that E2 refused because their outputs are FNUZ. They are identified by original E1c case index (0-271), not by ordinal among the 113 wins; the refused indices run from 2 to 270. (Corrected per R321 at 16:26; the first text said 0-112.)
   - Index 87 is an addition: S/T stage counts 1/2, target split 2. It is excluded.
   - Each of the other 80 has S/T stage counts 2/1 and target split 1. Source: C, `1b1f361f9ee`, which joins `refused` to E1c's `bench.json` cases, stage digests and argv, as in `fnuz_replay.py:main`.
   - Review-13 confirms the count of 80 at the gate.
