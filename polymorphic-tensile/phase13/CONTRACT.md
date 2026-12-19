@@ -48,8 +48,21 @@ Source: steering notes S41-S55 in `polymorphic-tensile/notes/claude-steer-12.md`
     - All 20 fallback controls launched the natural split. There are five per key: the unpatched and the patched library with neither cache nor opt-in, the cache without opt-in, a changed cell, and a foreign stamp.
     - The planner's resolved splits (3, 2, 2 and 2) equal E3's device witnesses and the fresh ones.
   - Scope: single-stage, non-FNUZ keys on gfx942 with 304 CUs, through the C++ ext API without a tuning object.
-  - Not device-tested: GA2 two-kernel delivery, FNUZ delivery, and delivery on fresh keys.
+  - Not device-tested in E4: GA2 two-kernel delivery and FNUZ delivery (both in E5, below), and delivery on fresh keys.
   - First-call overlay times are not steady state (R318). No speedup claim.
+- **E5: stock delivery on the GA2 and FNUZ paths** (added 16:49; steering notes S82-S83). Selection bound: exposed keys. Phase 12's E1c timed all 80, and E2's reclassification of those timings (1% floor plus dispersion) calls each a win. E5 checks the delivery path only.
+  - The panel is four of the 80 exposed GA2 FNUZ removals: E1c cases 252, 138, 141 and 146. A seeded hash fixed before any pick was computed chose them. Each launches the main kernel plus a PostGSU helper at its natural split 2.
+  - Preregistration: `orchestration/specs/e5-prereg.md` on `pt/claude-steer-12`, with wording corrections per R321 and R322. Review-13 gates: R322 (design) and R325 (timing).
+  - One serial run on one GPU of the primary MI300X pool, 16:40-16:42, on the same stock CLI path as E4.
+  - Pick 146 shares its main symbol with two other table rows, so the witnesses bind the actual initialized algorithm index to the pinned UID (R326).
+  - Review-13's replay (R328) matches exactly, and Track C reconciled. D1 PASSES:
+    - 4 verify wins gave exactly 4 emitted records and 4 correct overlay rows.
+    - With `HIPBLASLT_TUNING_OVERLAY=1`, each row launched the same incumbent at GSU 1 as the main kernel alone, with no PostGSU helper.
+    - All 20 fallback controls launched main plus PostGSU at split 2, with the fresh witnesses' modules, order and absolute grids.
+    - Every FNUZ output check passed. The planner, E1c and fresh splits are all 2.
+  - Scope: unit scales only, so non-unit scale math is untested. gfx942 with 304 CUs, through the C++ ext API without a tuning object.
+  - Not device-tested: delivery on fresh, non-selected keys.
+  - First-call overlay times are not steady state (R329). No speedup claim.
 
 ## Branches
 
@@ -209,3 +222,4 @@ Steering appends one line per merge into `pt/phase13-product`: time, track, merg
 | 14:16 | B origami | `48d0a38e718` | R271 sample and R275 forecast gates; R278 MERGE OK (E3 frozen sample, forecasts and records; session and notes paths only; masked smoke 48 suites, 1,774 tests) |
 | 15:49 | A tensile | `45cc75f2c40` | R302, R305 and R306 MERGE OK (final notes and STATUS, DONE; 349/349 observed device splits recorded; product unchanged) |
 | 16:26 | C cli | `45c0d2a8cd9` | R301, R319 and R320 MERGE OK (E3, E3R and E4 records, final notes and STATUS; DONE tip through E4; session and notes paths only, with experiment code; product unchanged) |
+| 16:49 | C cli | `d636e455a9f` | R330 and R331 MERGE OK (E5 records, final notes and STATUS, DONE; session and notes paths only, with experiment code; product unchanged) |
