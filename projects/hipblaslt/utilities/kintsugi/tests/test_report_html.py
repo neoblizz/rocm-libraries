@@ -42,6 +42,7 @@ def _record(edit, verifier, edited, decision):
         detail="launch failed: no workspace" if decision == "error" else None,
         bitwise_ok=True if pairs else None,
         noise_floor_pct=1,
+        relaunches=0,
         repeats=5,
     )
     if pairs:
@@ -225,6 +226,19 @@ def test_highlight_exported_rows_not_all_wins():
     assert "<dt>Exported</dt><dd>1" in page and "1 overlay row exported" in page
     report["exported"].append({"verifier": "bench"})
     assert "2 overlay rows exported" in render_html([report])
+
+
+def test_relaunches_are_not_extra_measurements():
+    report = _report()
+    assert "Relaunches" not in render_html([report])
+    report["measurements"][0]["relaunches"] = 2
+    report["measurements"][3].pop("relaunches")
+    report["measurements"][-1]["relaunches"] = 1
+    page = render_html([report])
+    assert "3 bench relaunches" in page
+    assert page.count("<button>Relaunches</button>") == 2
+    assert "<dt>Measured</dt><dd>4" in page and "<dt>Errors</dt><dd>1" in page
+    assert len(_scripts(page)[0]) == 4
 
 
 def test_summary_keeps_device_and_plan_metadata_distinct():
@@ -419,7 +433,9 @@ def test_chromium_offline():
             lambda message: (errors.append(message.text) if message.type == "error" else None),
         )
         page.on("request", lambda request: errors.append(request.url))
-        page.set_content(render_html([_report(), _gfx942_preview(), _many_sizes()]))
+        run = _report()
+        run["measurements"][0]["relaunches"] = 2
+        page.set_content(render_html([run, _gfx942_preview(), _many_sizes()]))
         bench, preview, large = page.locator("article").all()
         graph = bench.locator(".graph")
         panel = graph.locator("aside")
@@ -441,6 +457,8 @@ def test_chromium_offline():
         assert "-12.00%" in wins.locator("tbody tr").first.inner_text()
         heading.click()
         assert "-8.00%" in wins.locator("tbody tr").first.inner_text()
+        wins.get_by_role("button", name="Relaunches").click()
+        assert "-12.00%" in wins.locator("tbody tr").first.inner_text()
         heatmap = bench.locator(".heatmap")
         assert heatmap.locator(".tile").count() == 2
         heatmap.locator(".parameter").select_option(index=1)

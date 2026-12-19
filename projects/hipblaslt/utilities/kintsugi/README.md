@@ -1,36 +1,50 @@
 # hipBLASLt Kintsugi
 
-Kintsugi proposes small runtime edits to the kernel a tuned hipBLASLt library already selects, predicts their effect with Origami, and measures each edit against the unchanged kernel.
-It exports only measured wins to an optional tuning-cache overlay; hipBLASLt keeps the incumbent kernel and falls back to its original settings on a mismatch.
+Kintsugi proposes one runtime parameter change at a time on the kernel hipBLASLt
+already selects, predicts the effect with Origami and measures it against the
+unchanged kernel. It exports only measured wins to an optional tuning-cache
+overlay; hipBLASLt keeps the same kernel and uses its original settings on a mismatch.
 
 ```text
-logic YAML -> candidates -> predictions -> queue -> benchmark -> export -> overlay CSV
-             TensileLite     Origami               hipblaslt-bench        |
-                                            |                             v
-                                            +-> report -> visualize   hipBLASLt runtime
+logic YAML -> candidates -> predictions -> queue -> benchmark -> export
+              TensileLite    Origami                  |           |
+                                                      v           v
+                                                 report JSON   overlay CSV
+                                                      |           |
+                                                  visualize    hipBLASLt runtime
+                                                      |
+                                                      v
+                                                     HTML
 ```
 
 ## Quick start
 
-Use Python 3.10 or later. The benchmarks package installs `hipblaslt-kintsugi` as
-an alternative to `python3 -m kintsugi`. Only `candidates` (including that step of
-`run`) needs the full TensileLite Python package, `rocisa` and the ROCm compiler.
-For `predict` or `run`, put `origami-score` on `PATH` or set `KINTSUGI_SCORER` to
-the executable built with `ORIGAMI_BUILD_EDIT_DELTA_CLI=ON` in `shared/origami`.
-Run `predict` inside the checkout containing the original logic YAML.
-
-From the repository root, preview a shipped logic file on the CPU:
+With Python 3.10 or later, try the bundled report from the repository root.
+This first step needs no GPU, compiler or installed Python packages:
 
 ```sh
 cd projects/hipblaslt/utilities
 export PYTHONPATH="$PWD/../tensilelite${PYTHONPATH:+:$PYTHONPATH}"
+python3 -m kintsugi visualize --report kintsugi/tests/fixtures/viz/example.json --output example.html
+```
+
+Open `example.html` to inspect the predictions and fixture previews. The benchmarks
+package also installs `hipblaslt-kintsugi` as an alternative to `python3 -m kintsugi`.
+
+To make a fresh report on the CPU, stay in the same directory:
+
+- `candidates` needs the [TensileLite planner](../../tensilelite/tensilelite/Kintsugi/README.md), `rocisa` and the ROCm compiler.
+- `predict` needs [origami-score](../../../../shared/origami/README.md#json-adapter) on `PATH` or set via `KINTSUGI_SCORER`. Run it inside the checkout containing the logic YAML.
+- `run` includes both steps. The other commands need neither the generator nor the scorer.
+
+```sh
 root=../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full
 logic=$root/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml
 python3 -m kintsugi run --logic "$logic" --dry-run --output preview.json --html preview.html
 ```
 
-Open `preview.html`. The predictions are for the planned edits, but the timings are
-examples from the bundled `mock_timings.json`. **A preview cannot produce an overlay.**
+`preview.html` shows predictions for the planned edits and example timings from
+`mock_timings.json`. **A preview cannot produce an overlay.**
 
 For a real measurement, use an available GPU matching the logic file and a
 `hipblaslt-bench` build with structured output. Start with two edits:
@@ -41,8 +55,9 @@ python3 -m kintsugi run --logic "$logic" --devices 0 --limit 2 --receipts receip
 ```
 
 The benchmark probes hipBLASLt for the installed kernel, build stamp and full cache
-key. A different solution ID or a rejected override skips that edit. `wins.csv`
-contains measured wins even if another edit fails. Existing overlays are never replaced.
+key. A different solution ID or a rejected override skips that edit. The command
+creates `wins.csv` only if an edit wins, even if another edit fails. It never
+overwrites an existing overlay.
 
 ## Commands
 
@@ -65,8 +80,8 @@ two individually measured edits are never combined.
 
 | Option | Effect |
 | --- | --- |
-| `--compute-units N` | Resolve automatic splits for this device size. A conflicting scorer profile cannot supply a forecast. |
-| `--target NAME=VALUE` | Request one override per named tunable parameter. Repeat for different parameters. |
+| `--compute-units N` | Supply the CU count for automatic splits if the file has no `CUCount`. A conflicting scorer profile cannot supply a forecast. |
+| `--target NAME=VALUE` | Replace one parameter's default target without filtering out other parameters. Repeat for different names. |
 | `--scorer PATH`, `--backend NAME` | Choose the Origami executable and prediction backend (default: all). |
 | `--include-additions`, `--limit N` | Queue additions last; measure only the first N eligible edits. |
 | `--dry-run`, `--fixture FILE` | Preview bundled or custom timing pairs without invoking a benchmark. |
@@ -75,10 +90,13 @@ two individually measured edits are never combined.
 
 ### Scheduling and resuming
 
-Use `--devices 0,2` to select devices and `--max-workers N` to bound parallel work.
-Each worker uses one GPU. Repeat a command with `--receipts DIR` to reuse completed
-edits. Use `--retry-interrupted` for unfinished edits or `--retry-errors` for saved
-errors. Both restart the edit from its probe without mixing samples across attempts.
+By default, one worker per visible GPU takes the next queued edit, skipping GPUs
+that appear busy. `--devices 0,2` or `--devices all` explicitly permits busy GPUs.
+Use `--max-workers N` to limit parallel work. Results stay in queue order.
+
+Repeat a command with `--receipts DIR` to reuse completed edits. Use
+`--retry-interrupted` for unfinished edits or `--retry-errors` for saved errors.
+Both restart the edit from its probe without mixing samples across attempts.
 
 If a signal kills a benchmark process before it writes a result, `--launch-retries N`
 allows up to N relaunches per invocation (default: 2). Timeouts and reported errors
@@ -122,8 +140,10 @@ export HIPBLASLT_TUNING_OVERLAY=1
 
 The overlay is off by default. Each CSV entry carries the original problem key,
 installed identity and workspace, one override, the measurement digest, latency
-statistics and a checksum. Only supported single-GEMM C++ heuristic launches can
-apply it. Explicit tuning takes priority. A different build, key, solution, or
-insufficient workspace cannot activate an edit.
+statistics and a checksum. Only single GEMMs selected by the C++ extension's
+`algoGetHeuristic` can apply an edit. Explicit tuning takes priority, so
+`hipblaslt-bench` itself never applies an overlay. See the
+[runtime guide](../../docs/how-to/how-to-use-hipblaslt-offline-tuning.rst#using-a-kintsugi-overlay)
+for workspace requirements and fallback checks.
 
 Run the CPU tests with `python3 -m pytest -q kintsugi/tests`.

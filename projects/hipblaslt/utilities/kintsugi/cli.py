@@ -19,7 +19,6 @@ from .schema import (
     atomic_write,
     decode,
     encode,
-    finite,
     report_digest,
     require,
     sha256,
@@ -62,7 +61,10 @@ def _targets(requests):
 def _planning_options(parser):
     parser.add_argument("--logic", type=Path, required=True, help="logic YAML to plan")
     parser.add_argument(
-        "--compute-units", type=_positive, metavar="N", help="CU count for automatic splits"
+        "--compute-units",
+        type=_positive,
+        metavar="N",
+        help="CU count for automatic splits when the logic file has no CUCount",
     )
     parser.add_argument(
         "--target",
@@ -127,8 +129,8 @@ def arguments(argv):
     run.add_argument("--html", type=Path, help="also write an HTML page")
     visualize.add_argument("--output", type=Path, required=True, help="HTML file to write")
     visualize.add_argument("--title", help="page title")
-    if argv and argv[0] in ("benchmark", "run"):
-        _measurement_options(benchmark if argv[0] == "benchmark" else run)
+    for stage in (benchmark, run):
+        _measurement_options(stage)
     args = parser.parse_args(argv)
     if args.command in ("benchmark", "run") and args.dry_run and args.fixture is None:
         args.fixture = Path(__file__).parent / "fixtures" / "mock_timings.json"
@@ -213,10 +215,6 @@ def _check_options(args):
         for path in source if isinstance(source, list) else [source]:
             if path is not None and path.resolve() in paths:
                 raise ValueError(f"cannot overwrite --{name.replace('_', '-')} input {path}")
-    if args.command not in ("benchmark", "run"):
-        return
-    if not finite(args.noise_floor_pct) or not 0 < args.noise_floor_pct < 100:
-        raise ValueError("--noise-floor-pct must be in (0, 100)")
 
 
 def execute(args):

@@ -18,6 +18,7 @@
       "bench_option": "--splitk",
       "runtime": {
         "tuning_field": "gsu",
+        "extension_setter": "setSplitK",
         "problem_setter": "setGSU",
         "support_field": "gsu"
       }
@@ -37,6 +38,7 @@
       "bench_option": "--wgm",
       "runtime": {
         "tuning_field": "wgm",
+        "extension_setter": "setWgm",
         "problem_setter": "setWgm",
         "support_field": "wgm"
       }
