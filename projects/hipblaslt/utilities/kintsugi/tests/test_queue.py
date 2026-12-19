@@ -100,3 +100,39 @@ def test_replay_checks_more_than_the_report_checksum():
     report["report_sha256"] = report_digest(report)
     with pytest.raises(SchemaError, match="another plan"):
         validate_report(report)
+
+
+def test_selection_replaces_the_default_queue():
+    removal, addition, change = (
+        edit(1),
+        edit(2, before=1, after=2),
+        edit(3, parameter=NON_DIRECTIONAL),
+    )
+    names = [f"2:{DIRECTIONAL.name}", f"3:{NON_DIRECTIONAL.name}"]
+    report = ordered(removal, addition, change, selection=names)
+    assert report["selection"] == names
+    assert queued_edits(report) == [change, addition]
+    assert [row["excluded"] for row in report["candidates"]] == ["not selected", None, None]
+    assert ordered(removal, addition, change, selection=names, limit=1)["queue"] == [change["id"]]
+    assert "selection" not in ordered(removal, addition, change)
+    report["report_sha256"] = report_digest(report)
+    validate_report(report)
+    report["selection"] = names[:1]
+    report["report_sha256"] = report_digest(report)
+    with pytest.raises(SchemaError, match="inconsistent"):
+        validate_report(report)
+    for selection, reason in (
+        ([], "sorted list"),
+        (list(reversed(names)), "sorted list"),
+        ([names[0], names[0]], "sorted list"),
+        ([f"9:{DIRECTIONAL.name}"], "no planned edit matches"),
+        ([f"4:{DIRECTIONAL.name}"], "cannot be measured: illegal"),
+        ([f"5:{DIRECTIONAL.name}"], "cannot be measured: not a runtime bench edit"),
+    ):
+        with pytest.raises(SchemaError, match=reason):
+            ordered(
+                removal,
+                edit(4, legal=False),
+                edit(5, runtime_expressible=False),
+                selection=selection,
+            )

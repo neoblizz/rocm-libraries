@@ -11,7 +11,7 @@ import pytest
 from .. import bench_runner
 from ..cli import _report_summary, main
 from ..queue import prioritize
-from ..schema import decode, encode, report_digest
+from ..schema import decode, encode, report_digest, sha256
 from ..scoring import OrigamiScorer
 from .cases import DIRECTIONAL, LOGIC, candidates, edit, predictions
 
@@ -63,6 +63,7 @@ def test_readme_covers_command_help(capsys):
         "prioritize",
         "benchmark",
         "export",
+        "graph",
         "visualize",
         "run",
     ):
@@ -329,19 +330,34 @@ def test_visualize_cannot_display_exports_for_an_unmeasured_queue_or_preview(tmp
     assert not html.exists()
 
 
-def test_visualize_many_and_run_with_html(tmp_path, monkeypatch, logic):
+def test_visualize_many_and_run_with_html(tmp_path, monkeypatch, logic, capsys):
     first, second = tmp_path / "first.json", tmp_path / "second.json"
-    html = tmp_path / "report.html"
+    html, data = tmp_path / "graph.html", tmp_path / "graph.json"
+    seen = []
 
-    def render_html(reports, *, title=None):
-        assert all(report["schema"] == "kintsugi.report/1" for report in reports)
-        return f"<html>{title}: {len(reports)}</html>"
+    def render_html(graphs):
+        seen.append(graphs)
+        return "<html></html>"
+
+    def read_logic(path):
+        assert path == logic
+        return dict(
+            sha256=sha256(LOGIC), compute_units=None, perf_metric=None, solutions=[{}] * 3, exact=[]
+        )
 
     monkeypatch.setitem(
-        sys.modules, "kintsugi.report_html", SimpleNamespace(render_html=render_html)
+        sys.modules, "kintsugi.graph_html", SimpleNamespace(render_html=render_html)
     )
-    assert run("run", "--logic", logic, "--dry-run", "--output", first, "--html", html) == 0
-    assert html.read_text() == "<html>None: 1</html>"
+    monkeypatch.setattr("kintsugi.graph.read_logic", read_logic)
+    options = ["run", "--logic", logic, "--dry-run", "--output", first]
+    assert run(*options, "--html", html, "--graph-json", data) == 0
+    assert html.read_text() == "<html></html>"
+    graph = decode(data.read_bytes())
+    assert seen == [graph] and graph["schema"] == "kintsugi.graph/1"
+    assert graph["source"]["report_path"] == str(first)
+    assert graph["source"]["logic"]["solutions"] == 3
+    assert graph["source"]["report_sha256"] == decode(first.read_bytes())["report_sha256"]
+    assert graph["summary_index"]["counts"]["edits"] == dict(illegal=1, preview=2)
     second.write_bytes(first.read_bytes())
     assert (
         run(
@@ -349,4 +365,49 @@ def test_visualize_many_and_run_with_html(tmp_path, monkeypatch, logic):
         )
         == 0
     )
-    assert html.read_text() == "<html>Tests: 2</html>"
+    assert [item["title"] for item in seen[-1]] == ["Tests", "Tests"]
+    capsys.readouterr()
+
+    def broken(path):
+        raise ValueError("unreadable logic")
+
+    monkeypatch.setattr("kintsugi.graph.read_logic", broken)
+    first.unlink()
+    assert run(*options, "--html", html) == 2
+    assert "unreadable logic" in capsys.readouterr().err
+    assert decode(first.read_bytes())["schema"] == "kintsugi.report/1"
+
+
+def test_select_edits_by_row_and_parameter(tmp_path, logic, capsys):
+    plan = candidates(edit(0), edit(1, before=1, after=2), edit(2, legal=False))
+    saved, forecasts = tmp_path / "plan.json", tmp_path / "forecasts.json"
+    save(saved, plan)
+    save(forecasts, predictions(plan))
+    queue = tmp_path / "queue.json"
+    addition = f"1:{DIRECTIONAL.name}"
+    options = ["prioritize", "--candidates", saved, "--predictions", forecasts, "--output", queue]
+    assert run(*options, "--edit", addition) == 0
+    report = decode(queue.read_bytes())
+    assert report["selection"] == [addition] and report["queue"] == [plan["edits"][1]["id"]]
+    assert [row["excluded"] for row in report["candidates"]] == ["not selected", None, "illegal"]
+    assert not report["include_additions"]
+    assert run("benchmark", "--report", queue, "--dry-run") == 0
+    assert run(*options) == 0
+    assert "selection" not in decode(queue.read_bytes())
+    for request, reason in (
+        (f"7:{DIRECTIONAL.name}", "no planned edit matches"),
+        ("0:Unknown", "no planned edit matches"),
+        (f"2:{DIRECTIONAL.name}", "cannot be measured: illegal"),
+        ("first", "expects ROW:NAME"),
+        (f":{DIRECTIONAL.name}", "expects ROW:NAME"),
+    ):
+        capsys.readouterr()
+        assert run(*options, "--edit", request) == 2
+        assert reason in capsys.readouterr().err
+    assert run(*options, "--edit", addition, "--edit", addition) == 2
+    capsys.readouterr()
+    both = ["--edit", addition, "--edit", f"0:{DIRECTIONAL.name}"]
+    assert run("run", "--logic", logic, "--dry-run", *both, "--limit", 1, "--json") == 0
+    result = decode(capsys.readouterr().out.encode())
+    assert result["selection"] == sorted(both[1::2]) and len(result["queue"]) == 1
+    assert result["measurements"][0]["edit_id"] == result["queue"][0]

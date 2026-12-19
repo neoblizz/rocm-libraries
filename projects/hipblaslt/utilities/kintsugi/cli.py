@@ -13,7 +13,9 @@ from pathlib import Path
 from tensilelite.Kintsugi.parameters import tunable_parameter
 
 from . import bench_runner, cache_export, scoring
-from .queue import prioritize, queued_edits, validate_report
+from .graph import SCHEMA as GRAPH_SCHEMA
+from .graph import summary_lines
+from .queue import check_selection, prioritize, queued_edits, validate_report
 from .schema import (
     SchemaError,
     atomic_write,
@@ -58,6 +60,24 @@ def _targets(requests):
     return targets
 
 
+def _selection(requests, plan):
+    """Name measurable edits before a typo can leave the queue empty."""
+    if not requests:
+        return None
+    for request in requests:
+        row, _, name = request.partition(":")
+        if not row.isdecimal() or not name:
+            raise ValueError("--edit expects ROW:NAME, for example 12:GlobalSplitU")
+    if len(set(requests)) != len(requests):
+        raise ValueError("duplicate --edit")
+    selection = sorted(requests)
+    try:
+        check_selection(selection, plan["edits"])
+    except SchemaError as error:
+        raise ValueError(f"--edit: {error}") from None
+    return selection
+
+
 def _planning_options(parser):
     parser.add_argument("--logic", type=Path, required=True, help="logic YAML to plan")
     parser.add_argument(
@@ -100,10 +120,11 @@ def arguments(argv):
     priority = command("prioritize", "Build the measurement queue.")
     benchmark = command("benchmark", "Measure the queue or preview fixture timings.")
     export = command("export", "Replay measurements and export measured wins.")
-    visualize = command("visualize", "Render a self-contained HTML page.")
+    graph = command("graph", "Build the optimization graph of saved reports as JSON.")
+    visualize = command("visualize", "Render the optimization graph as self-contained HTML.")
     run = command("run", "Plan, predict, prioritize, benchmark and export.")
 
-    for stage in (candidates, predict, priority, benchmark, export, run):
+    for stage in (candidates, predict, priority, benchmark, export, graph, run):
         stage.add_argument("--output", type=Path, help="write the JSON document to this file")
         stage.add_argument("--json", action="store_true", help="print the JSON document to stdout")
     for stage in (candidates, run):
@@ -114,21 +135,39 @@ def arguments(argv):
         scoring.add_arguments(stage)
     for stage in (priority, run):
         stage.add_argument("--include-additions", action="store_true", help="queue additions last")
+        stage.add_argument(
+            "--edit",
+            action="append",
+            default=[],
+            metavar="ROW:NAME",
+            help="queue only this exact row's edit of one parameter (repeatable)",
+        )
     for stage in (priority, benchmark, run):
         stage.add_argument(
             "--limit", type=_positive, metavar="N", help="take the first N queued edits"
         )
-    for stage in (export, visualize):
+    for stage in (export, graph, visualize):
         stage.add_argument(
             "--report", action="append", type=Path, required=True, help="report JSON (repeatable)"
         )
+    for stage in (graph, visualize):
+        stage.add_argument(
+            "--logic",
+            action="append",
+            default=[],
+            type=Path,
+            help="logic YAML of a report, to add its stored kernel state (repeatable)",
+        )
+    for stage in (visualize, run):
+        stage.add_argument("--graph-json", type=Path, help="also write the graph as JSON")
     for stage in (export, run):
         stage.add_argument("--overlay", type=Path, help="write measured wins to a new cache CSV")
     priority.add_argument("--predictions", type=Path, required=True, help="predictions JSON")
     benchmark.add_argument("--report", required=True, type=Path, help="report from prioritize")
-    run.add_argument("--html", type=Path, help="also write an HTML page")
+    run.add_argument("--html", type=Path, help="also write the optimization graph as HTML")
     visualize.add_argument("--output", type=Path, required=True, help="HTML file to write")
-    visualize.add_argument("--title", help="page title")
+    for stage in (graph, visualize):
+        stage.add_argument("--title", help="graph title")
     for stage in (benchmark, run):
         _measurement_options(stage)
     args = parser.parse_args(argv)
@@ -187,29 +226,53 @@ def _benchmark(args, report, plan):
     return 0
 
 
-def _reports(paths):
+def _reports(paths, sources=None):
+    """Read reports in order. ``sources`` receives the file each one came from."""
     reports = []
     for path in paths:
         data = _read(path)
         for report in data if isinstance(data, list) else [data]:
             validate_report(report)
             reports.append(report)
+            if sources is not None:
+                sources.append(path)
     require(reports, "expected a report")
     return reports
 
 
-def _render(reports, path, title=None):
-    from .report_html import render_html
+def _checked_reports(paths):
+    """Replay saved measurements before drawing any conclusion from them."""
+    sources = []
+    reports = _reports(paths, sources)
+    for report in reports:
+        if report["exported"]:
+            cache_export.verified_rows(report)
+        elif report["measurements"]:
+            cache_export.checked_measurements(report)
+    return reports, sources
 
-    html = render_html(reports, title=title)
-    atomic_write(path, html.encode("utf-8"), overwrite=True)
+
+def _graphs(reports, sources, logic_files, title=None):
+    from .graph import build_graphs
+
+    graphs = build_graphs(reports, logic_files=logic_files, report_paths=sources, title=title)
+    return graphs[0] if len(graphs) == 1 else graphs
+
+
+def _render(graphs, html, graph_json):
+    if graph_json is not None:
+        atomic_write(graph_json, encode(graphs), overwrite=True)
+    if html is not None:
+        from .graph_html import render_html
+
+        atomic_write(html, render_html(graphs).encode("utf-8"), overwrite=True)
 
 
 def _check_options(args):
-    outputs = [getattr(args, name, None) for name in ("output", "overlay", "html")]
+    outputs = [getattr(args, name, None) for name in ("output", "overlay", "html", "graph_json")]
     paths = [path.resolve() for path in outputs if path is not None]
     if len(paths) != len(set(paths)):
-        raise ValueError("output, overlay and HTML destinations must be different")
+        raise ValueError("output, overlay, HTML and graph destinations must be different")
     for name in ("logic", "candidates", "predictions", "report", "fixture"):
         source = getattr(args, name, None)
         for path in source if isinstance(source, list) else [source]:
@@ -219,14 +282,12 @@ def _check_options(args):
 
 def execute(args):
     _check_options(args)
-    if args.command == "visualize":
-        reports = _reports(args.report)
-        for report in reports:
-            if report["exported"]:
-                cache_export.verified_rows(report)
-            elif report["measurements"]:
-                cache_export.checked_measurements(report)
-        _render(reports, args.output, args.title)
+    if args.command in ("graph", "visualize"):
+        reports, sources = _checked_reports(args.report)
+        graphs = _graphs(reports, sources, args.logic, args.title)
+        if args.command == "graph":
+            return graphs, 0
+        _render(graphs, args.output, args.graph_json)
         return None, 0
     if args.command == "candidates":
         return _plan(args), 0
@@ -248,15 +309,17 @@ def execute(args):
             scoring.scorer(args).predict(plan) if args.command == "run" else _read(args.predictions)
         )
         report = prioritize(
-            plan, predictions, include_additions=args.include_additions, limit=args.limit
+            plan,
+            predictions,
+            include_additions=args.include_additions,
+            limit=args.limit,
+            selection=_selection(args.edit, plan),
         )
         reports = [report]
         code = _benchmark(args, report, plan) if args.command == "run" else 0
     for report in reports:
         report["exit_code"] = code
         report["report_sha256"] = report_digest(report)
-    if args.command == "run" and args.html:
-        _render(reports, args.html)
     return reports[0] if len(reports) == 1 else reports, code
 
 
@@ -289,7 +352,9 @@ def _report_summary(report):
 
 def _summary(payload):
     for document in payload if isinstance(payload, list) else [payload]:
-        if "edits" in document:
+        if document.get("schema") == GRAPH_SCHEMA:
+            print("\n".join(summary_lines(document)))
+        elif "edits" in document:
             print(
                 f"{_count(len(document['edits']), 'candidate')}, {len(document['unresolved'])} unresolved"
             )
@@ -314,6 +379,10 @@ def main(argv=None):
             if code == 0 and getattr(args, "overlay", None):
                 reports = payload if isinstance(payload, list) else [payload]
                 cache_export.write_overlay(args.overlay, reports)
+            if args.command == "run" and (args.html or args.graph_json):
+                # Draw the graph last: a saved report never depends on rendering it.
+                graphs = _graphs([payload], [args.output], [args.logic])
+                _render(graphs, args.html, args.graph_json)
             if args.json:
                 sys.stdout.buffer.write(data)
             else:

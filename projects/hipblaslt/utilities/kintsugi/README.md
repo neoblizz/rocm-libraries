@@ -11,10 +11,10 @@ logic YAML -> candidates -> predictions -> queue -> benchmark -> export
                                                       v           v
                                                  report JSON   overlay CSV
                                                       |           |
-                                                  visualize    hipBLASLt runtime
+                                              graph, visualize  hipBLASLt runtime
                                                       |
                                                       v
-                                                     HTML
+                                            graph JSON and HTML
 ```
 
 ## Quick start
@@ -26,10 +26,12 @@ This first step needs no GPU, compiler or installed Python packages:
 cd projects/hipblaslt/utilities
 export PYTHONPATH="$PWD/../tensilelite${PYTHONPATH:+:$PYTHONPATH}"
 python3 -m kintsugi visualize --report kintsugi/tests/fixtures/viz/example.json --output example.html
+python3 -m kintsugi graph --report kintsugi/tests/fixtures/viz/example.json --output example.json
 ```
 
-Open `example.html` to inspect the predictions and fixture previews. The benchmarks
-package also installs `hipblaslt-kintsugi` as an alternative to `python3 -m kintsugi`.
+Open `example.html` to explore the [optimization graph](#optimization-graph) of the
+example, or read the same graph from `example.json`. The benchmarks package also
+installs `hipblaslt-kintsugi` as an alternative to `python3 -m kintsugi`.
 
 To make a fresh report on the CPU, stay in the same directory:
 
@@ -43,8 +45,8 @@ logic=$root/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias
 python3 -m kintsugi run --logic "$logic" --dry-run --output preview.json --html preview.html
 ```
 
-`preview.html` shows predictions for the planned edits and example timings from
-`mock_timings.json`. **A preview cannot produce an overlay.**
+`preview.html` shows the graph of the planned edits with their predictions and example
+timings from `mock_timings.json`. **A preview cannot produce an overlay.**
 
 For a real measurement, choose an idle GPU matching the logic file. Point `--bench`
 at a build of `hipblaslt-bench` with structured output and start with two edits:
@@ -63,6 +65,66 @@ Example summary (illustrative):
 
 `wins.csv` is created only if an edit wins. An error on another edit does not
 discard that win. Kintsugi never replaces an existing overlay.
+
+## Optimization graph
+
+`graph` and `visualize` turn a report into one graph that shows why each edit was
+proposed, what stopped it and what it did. Both read only the report, so they
+need no GPU, compiler or scorer.
+
+| Node | Meaning |
+| --- | --- |
+| `problem` | An exact row: M, N, K, batch, with its tile grid, workgroups and grid occupancy |
+| `solution` | The kernel hipBLASLt selects for that row, with its tile and workgroup configuration |
+| `parameter` | One launch parameter of that kernel: stored value, launch value per row, range and support flag |
+| `derived`, `constraint` | A quantity an edit changes (workgroups, split workspace, generator state) or a guard it must pass |
+| `edit` | One proposed change, legal or not, with its guard trace, forecast and measurement |
+| `outcome` | Win, loss, unresolved, skipped, error, blocked, illegal, queued, not queued or preview |
+
+Edges are typed: `selects` (problem to kernel), `configures` (kernel to parameter),
+`couples_to` and `constrains` (parameter to quantity or guard), `proposes` (parameter
+to edit), `perturbs` (edit to quantity), `satisfies` and `blocked_by` (edit to guard,
+with the reason) and `outcome` (edit to result, with predicted and measured change).
+
+The guards follow the order of a run: planning (range, generator legality, runtime
+support flag), queueing, binding, timing and the decision. One guard is computed
+rather than observed: hipBLASLt drops a solution whose split workspace exceeds
+128 MiB, so the graph marks such an edit as blocked before it is measured.
+
+### In a browser
+
+`visualize` writes one offline HTML file. Its page loads nothing from the network.
+
+- Columns run from problems to outcomes. Drag to pan, scroll to move, hold Ctrl and scroll to zoom.
+- Search by size (`4096x1536x64`), kernel, parameter or edit ID. Filter by outcome and parameter.
+- Select a node to highlight what it depends on and what it affects. Double-click, or press Focus, to lay out only that neighborhood.
+- The Structure tab lists where edits stop, lose or win, by guard and by grid occupancy.
+- The Inspector shows an edit's parameter change, the quantities it moves, each guard with its observed value and limit, and forecast against measurement.
+- Add edits to the batch, or type another target value, to get the exact commands that preview or measure them, an edit spec and the subgraph as JSON.
+
+### For scripts and agents
+
+`graph` prints a structural summary, or writes `kintsugi.graph/1` JSON:
+
+| Field | Contents |
+| --- | --- |
+| `nodes`, `edges` | The typed graph. Nodes of one exact row share that row in `rows` |
+| `parameter_domains` | Range, neutral, alternative and automatic value of each parameter, with observed values |
+| `constraints` | Every guard with pass and fail counts and reasons, and every derived quantity with its formula |
+| `edits` | Per edit: selector, parameter change, derived changes, ordered guard trace, forecasts, measurement, commands |
+| `runnable_commands` | Commands to replan, preview or measure the queue or one edit; `requires_gpu` marks those that need a device |
+| `summary_index` | Edits by status, parameter, problem and kernel; wins, regressions, blockers, regimes, bottlenecks, untested edits |
+
+To test one edit, pass its exact row and parameter. The preview needs no GPU:
+
+```sh
+python3 -m kintsugi run --logic "$logic" --edit 12:GlobalSplitU --dry-run --output edit.json
+python3 -m kintsugi run --logic "$logic" --edit 12:GlobalSplitU --target GlobalSplitU=4 \
+  --bench ../build/release/clients/hipblaslt-bench --receipts receipts --output edit.json
+```
+
+A selection replaces the default queue, so it also measures an addition without
+`--include-additions`. Naming an edit that was not planned, or is illegal, is an error.
 
 ## How a measurement works
 
@@ -83,19 +145,23 @@ Use `python3 -m kintsugi COMMAND --help` for details.
 | `prioritize` | `--candidates FILE --predictions FILE` | Report with ordered queue |
 | `benchmark` | `--report FILE` from `prioritize` | Report with one measurement per queued edit |
 | `export` | `--report FILE` from `benchmark` or `run` | Report with exported rows; `--overlay NEW.csv` writes them |
-| `visualize` | `--report FILE` | `--output FILE` writes self-contained HTML; optional `--title TEXT` |
-| `run` | `--logic FILE` | Report through export, optional `--overlay NEW.csv` and `--html FILE` |
+| `graph` | `--report FILE` | Optimization graph JSON; optional `--logic FILE` and `--title TEXT` |
+| `visualize` | `--report FILE` | `--output FILE` writes the graph as self-contained HTML; optional `--graph-json FILE` |
+| `run` | `--logic FILE` | Report through export, optional `--overlay NEW.csv`, `--html FILE` and `--graph-json FILE` |
 
-Repeat `--report` for `export` or `visualize`. Multiple runs retain separate reports
-in a JSON array. The queue takes legal runtime removals first, then changes.
+Repeat `--report` for `export`, `graph` or `visualize`. Multiple runs retain separate
+reports and graphs in a JSON array. The queue takes legal runtime removals first, then changes.
+For `graph` and `visualize`, `--logic FILE` adds the kernel state stored in a report's own
+logic file: every exact row, stored parameter values and support flags.
 
 | Option | Effect |
 | --- | --- |
-| `--output FILE`, `--json` | Save a stage's document or print JSON instead of a summary. `visualize` writes only HTML. |
+| `--output FILE`, `--json` | Save a stage's document or print JSON instead of a summary. For `visualize`, the output is the HTML file. |
 | `--compute-units N` | Supply the CU count for automatic splits if the file has no `CUCount`. A conflicting scorer profile cannot supply a forecast. |
 | `--target NAME=VALUE` | Replace one parameter's default target without filtering out other parameters. Repeat for different names. |
 | `--scorer PATH`, `--backend NAME` | Choose the Origami executable and prediction backend (default: all). |
 | `--include-additions`, `--limit N` | Queue additions last; measure only the first N eligible edits. |
+| `--edit ROW:NAME` | Queue only the named edit of an exact row, for `prioritize` and `run`. Repeat for more edits. |
 | `--dry-run`, `--fixture FILE` | Preview bundled or custom timing pairs without invoking a benchmark. |
 | `--bench PATH`, `--bench-args STR` | Select the bench executable and append the same extra options to the probe and timed calls. |
 | `--devices LIST`, `--max-workers N` | Choose GPU indices (for example `0,2` or `all`) and cap parallel work. |
@@ -133,6 +199,7 @@ bitwise failure prevents export; `null` means bitwise equality was not checked.
 | `kintsugi.fixture/1` | `cases` keyed by edit ID, optional `default`; each has `pairs_us` of `baseline` and `edited`, optional `bitwise_ok` |
 | `kintsugi.measurement/1` | Verifier, decision, detail, timings and spread limit; real runs also record launch statuses, probe, commands, device and relaunch count |
 | `kintsugi.report/1` | Candidates with predictions, queue, measurements, environment, exported rows and exit code |
+| `kintsugi.graph/1` | Typed nodes and edges, parameter domains, constraints, edits, runnable commands and a summary index |
 
 Kintsugi checks the logic and plan digests, the report checksum and the queue.
 These checks detect corruption, not forgery; use only trusted files.

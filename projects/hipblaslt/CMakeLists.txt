@@ -830,6 +830,7 @@ if(HIPBLASLT_ENABLE_CLIENT)
         DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt"
         COMPONENT benchmarks
         FILES_MATCHING PATTERN "*.py" PATTERN "mock_timings.json"
+        PATTERN "graph.js" PATTERN "graph.css"
         PATTERN "tests" EXCLUDE
         PATTERN "__pycache__" EXCLUDE
     )

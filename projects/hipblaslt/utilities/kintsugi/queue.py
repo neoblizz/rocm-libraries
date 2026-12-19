@@ -19,12 +19,19 @@ def _priority(edit):
     return order[edit["direction"]], setting, shape["m"] * shape["n"], edit["id"]
 
 
-def _exclusion(edit, include_additions):
+def selector(edit):
+    """Name an edit by its exact row and parameter, which a plan proposes at most once."""
+    return f"{edit['exact_index']}:{edit['param']}"
+
+
+def _exclusion(edit, include_additions, selection=None):
     if not edit["legal"] or edit["reject_reasons"]:
         return "illegal"
     parameter = tunable_parameter(edit["param"])
     if not edit["runtime_expressible"] or not parameter.accepts(edit["to"]):
         return "not a runtime bench edit"
+    if selection is not None:
+        return None if selector(edit) in selection else "not selected"
     if edit["direction"] == "addition" and not include_additions:
         return "addition excluded by default"
     return None
@@ -42,7 +49,7 @@ def _forecast(predictions):
     return None, None
 
 
-def _order(edits, predictions, include_additions=False):
+def _order(edits, predictions, include_additions=False, selection=None):
     """Annotate every edit, including those that will not be measured."""
     by_edit = defaultdict(list)
     for row in predictions:
@@ -55,7 +62,7 @@ def _order(edits, predictions, include_additions=False):
         identifier = edit["id"]
         forecasts = sorted(by_edit[identifier], key=lambda row: row["backend"])
         backend, delta = _forecast(forecasts)
-        reason = _exclusion(edit, include_additions)
+        reason = _exclusion(edit, include_additions, selection)
         if reason is None:
             queue.append(edit)
         candidates.append(
@@ -70,14 +77,39 @@ def _order(edits, predictions, include_additions=False):
     return candidates, [edit["id"] for edit in sorted(queue, key=_priority)]
 
 
-def prioritize(plan, predictions, *, include_additions=False, limit=None):
-    """Build the first cumulative report. Only the queue is limited, never the candidate list."""
+def check_selection(selection, edits):
+    """A selection names measurable edits only, so a typo cannot silently empty the queue."""
+    require(
+        isinstance(selection, list)
+        and selection
+        and all(isinstance(name, str) for name in selection)
+        and selection == sorted(set(selection)),
+        "expected a sorted list of unique ROW:NAME edit selectors",
+    )
+    planned = {selector(edit): edit for edit in edits}
+    for name in selection:
+        require(name in planned, f"no planned edit matches {name}")
+        reason = _exclusion(planned[name], True)
+        require(reason is None, f"edit {name} cannot be measured: {reason}")
+
+
+def prioritize(plan, predictions, *, include_additions=False, limit=None, selection=None):
+    """Build the first cumulative report. Only the queue is limited, never the candidate list.
+
+    A selection replaces the default queue with the named edits, additions included.
+    """
     validate_candidates(plan)
     validate_predictions(predictions, plan)
     require(type(include_additions) is bool, "invalid include_additions")
     require(limit is None or (type(limit) is int and limit > 0), "invalid limit")
-    candidates, queue = _order(plan["edits"], predictions["predictions"], include_additions)
+    if selection is not None:
+        check_selection(selection, plan["edits"])
+    candidates, queue = _order(
+        plan["edits"], predictions["predictions"], include_additions, selection
+    )
+    chosen = {} if selection is None else {"selection": selection}
     return dict(
+        **chosen,
         schema="kintsugi.report/1",
         arch=plan["arch"],
         compute_units=plan["compute_units"],
@@ -150,7 +182,11 @@ def validate_report(report):
         predictions=rows,
     )
     expected = prioritize(
-        plan, predictions, include_additions=report["include_additions"], limit=report["limit"]
+        plan,
+        predictions,
+        include_additions=report["include_additions"],
+        limit=report["limit"],
+        selection=report.get("selection"),
     )
     require(report["candidates"] == expected["candidates"], "inconsistent candidates")
     require(report["queue"] == expected["queue"], "inconsistent measurement queue")
