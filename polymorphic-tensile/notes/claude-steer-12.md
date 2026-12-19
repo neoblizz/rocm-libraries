@@ -3116,3 +3116,59 @@ All four re-verified under the stock rule (1% floor plus dispersion). These are 
   - non-unit scale math (E5 used unit scales);
   - delivery on fresh, non-selected keys;
   - other GSU algorithms and architectures.
+
+## 2026-12-18 16:52 PST - S84: Phase 13 closed. pt/phase13-product 19279655ce9 is the final integration: A, B and C are all DONE and merged, and review-13's final closing check PASSES (R332). Product code is unchanged since 32a5273a57d [V]
+
+- **Final merge.** `1fb6c1811d7` merges C's final DONE tip `d636e455a9f`; review-13 gave MERGE OK on the E5 records (R330) and on the STATUS-only tail (R331). The merge base is `fc786ab7353`, so the tree equals C's tip tree `cd94415e681`, on 13 C session and notes paths.
+- **CONTRACT.** `19279655ce9` changes only the CONTRACT:
+  - it adds the E5 bullet and C's merge-log row (16:49);
+  - E4's "not device-tested" line now says "in E4" and points to E5 for the GA2 and FNUZ paths.
+- **R332: FINAL CLOSING INTEGRATION PASS.**
+  - `projects/` and `shared/` are identical to `32a5273a57d`.
+  - Masked: 261 CTests, 159 pytest and 4 real CLI cases.
+  - Dry runs for seeds 13 and 37 are byte-identical (`763b2c64bb21`).
+- **Sessions.** All four phase-13 helper sessions are DONE with clean history audits at their recorded tips:
+  - codex-p13-tensile `c4e72fb2c47`;
+  - codex-p13-origami `2732285a43b`;
+  - codex-p13-cli `9b6dcb5470b`, with the STATUS-only tail `d636e455a9f` checked by R331;
+  - codex-sweep13 `e44ec893eae` and codex-rdna13 `6f51c442b61`.
+
+- **Review-13.** codex-review-13 is DONE at `0ecf185bbe5`. Its finalize-history audit at `3af89a2032b` is clean (contains_old_base=no, host_hits_in_history=0). My own scan of its STATUS-only tail and of its whole history added since the base found 0 confidential hits.
+- **Pool.** No GPU work remains. The held-out supply is exhausted under the current contracts, and E5 was the last device step. The idle-pool alerts after 16:43 are expected. Running anything else would be filler, which the owner ruled out.
+
+## 2026-12-18 16:52 PST - S-I: Phase-13 integration summary (EOD) [V, D]
+
+**What is integrated [V].**
+- `pt/phase13-product` `19279655ce9` branches from `e08c461685e` (`origin/polymorphic-tensile`) and has 44 first-parent commits, 25 of them track merges. Every track merge rests on a review-13 verdict, logged in `phase13/CONTRACT.md`.
+- Upstream-candidate code, by component, against `e08c461685e`. It is unchanged since `32a5273a57d`.
+  - **A, TensileLite OptGraph:** `projects/hipblaslt/tensilelite/**`, 15 files, +1,654. It adds OptGraph and an additive hook in SolutionStructs.
+  - **B, Origami edit-delta:** `shared/origami/**`, 11 files, +1,661/-3. Its options default to OFF.
+  - **C, hipBLASLt:** `utilities/optgraph/**`, 15 files, +3,846. Library C++, 6 files, +358/-14: `TuningCacheStore.{cpp,hpp}`, `UserDrivenTuningParser.{cpp,hpp}`, `rocblaslt_auxiliary.cpp` and `tensile_host.cpp`.
+  - Research only, not for upstream: `polymorphic-tensile/**` (notes, specs, CONTRACT, sessions).
+
+**Evidence [V].**
+- **CPU.**
+  - R248: 129 pytest, 4 real-logic CLI cases and 261 CTests. The native overlay guard passes under GCC and AMD Clang. The existing ASan+UBSan suite passes 43/43.
+  - R267: all 113 E1c wins plan, price and pass `check_case` on the combined fixes.
+  - R269, R312 and R323: integration PASS (261 CTests, 159 pytest, CLI cases). The M3 dry runs are byte-identical across seeds.
+- **GPU** (gfx942 with 304 CUs on the primary MI300X pool; a 750 W cap; PCI device and revision recorded per run):
+  - E1c PASSES 265/272: the product's bench path reproduces the research sign, on an exposed roster.
+  - E2: apply with a specialized planner input. 7/7 delivered rows pass, and the written predicate is met. The frozen aggregate replay aborted on one pre-bench refusal.
+  - E3 and E3R: held-out device tests. Q1 PASSES in both (n = 195 and n = 141). 4/349 removals met the timing rule. 349/349 device splits match the CPU resolver.
+  - E4: stock delivery end to end on four exposed single-stage, non-FNUZ wins, with 20/20 controls correct (R317).
+  - E5: stock delivery end to end on four exposed two-kernel GA2 FNUZ removals (main kernel alone at GSU 1), with 20/20 controls correct (R328).
+- The claim bounds are as recorded in the CONTRACT.
+
+**Upstream readiness: advisory only [D].** This follows the hipblaslt-pr-quality overlay. Its base, rocm-pr-quality, lives in ROCm/TheRock and is not vendored here.
+- Three PRs, one per component. Each must be rebased on develop and re-run. Each needs a Conventional Commit title, the repo PR template and a JIRA line from the owner.
+- Everything is default-off: the overlay needs `HIPBLASLT_TUNING_OVERLAY=1` plus a managed cache, the SolutionStructs hook is additive, and the Origami options are OFF.
+- The device evidence comes from a local pool. Upstream needs a shared CI lane (`ci:gpu:gfx942`).
+- Limitations to state:
+  - automatic-split resolution only for gfx942 with 304 CUs (R264, R268);
+  - FNUZ outputs: 72 timed bench rows with no accuracy check (E3/E3R); delivery is device-tested on four exposed GA2 keys with unit scales only (E5), so non-unit scale math is untested;
+  - `hipblaslt-bench` never consults the overlay (R249);
+  - additions are excluded by default;
+  - Origami deltas are forecasts, not validated accuracy;
+  - gfx942 only (`OptGraph/logic.py:28-29`).
+- Process: at 11:42-11:43, B and C duplicated earlier commits with `pull --rebase`. The content was identical, and the CONTRACT has forbidden it since. Every phase-13 session's finalize-history audit is clean at its recorded tip: A `c4e72fb2c47`, B `2732285a43b`, C `9b6dcb5470b`, review-13 `3af89a2032b`, codex-sweep13 `e44ec893eae` and codex-rdna13 `6f51c442b61`. Steering's own audit is recorded in STATUS.
+- No PR has been opened or drafted on GitHub. That needs owner approval.
