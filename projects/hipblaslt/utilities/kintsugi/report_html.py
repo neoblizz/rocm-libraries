@@ -409,16 +409,20 @@ def _analysis(report, results, *, preview):
             '<p class="notice"><strong>Fixture preview, not a measurement.</strong> '
             "These timings do not count toward bench results or exports.</p>"
         )
+    timed = [row for row in results if row.record["decision"] in _TIMED]
     reason = ""
     if not report["candidates"]:
         reason = "No edit candidates in this logic file."
     elif not results:
         reason = "No benchmark results in this report."
-    elif not any(row.record["decision"] in _TIMED for row in results):
+    elif not timed:
         reason = "No timing pairs. See the skip reasons or errors below."
     return f"""<section class="analysis">
       {notice}
-      {_scatter(results, reason, preview)}
+      <div class="charts">
+        {_scatter(timed, reason, preview)}
+        {_heatmap(timed, reason, preview)}
+      </div>
       {_tables(results, reason, preview)}
     </section>"""
 
@@ -427,19 +431,18 @@ def _empty(reason):
     return f'<p class="empty">{reason}</p>'
 
 
-def _legend():
-    return "".join(
-        f'<span class="{key}">{label}</span>' for key, label in _TIMED.items()
-    )
+def _legend(counts=None):
+    labels = []
+    for key, label in _TIMED.items():
+        if counts is not None:
+            label += f" · {counts[key]:,}"
+        labels.append(f'<span class="{key}">{label}</span>')
+    return "".join(labels)
 
 
 def _scatter(results, reason, preview):
     axis = "Preview" if preview else "Measured"
-    points = [
-        row
-        for row in results
-        if row.record["decision"] in _TIMED and row.predicted is not None
-    ]
+    points = [row for row in results if row.predicted is not None]
     if not points:
         body = _empty(reason or "No completed timings with a corresponding prediction.")
     else:
@@ -463,7 +466,7 @@ def _ticks(points):
         return [-2, -1, 0, 1, 2]
     target = (high - low) / 5
     unit = 10 ** math.floor(math.log10(target))
-    step = next(mult * unit for mult in (1, 2, 5, 10) if mult * unit >= target)
+    step = next(mult * unit for mult in (1, 2, 2.5, 5, 10) if mult * unit >= target)
     return [
         tick * step
         for tick in range(math.floor(low / step), math.ceil(high / step) + 1)
@@ -508,6 +511,79 @@ def _plot(points, axis):
       <text transform="translate(15 144) rotate(-90)">{axis} time change (%)</text>
       {''.join(marks)}
     </svg>"""
+
+
+def _heatmap(results, reason, preview):
+    title = "Shape heatmap · preview" if preview else "Shape heatmap"
+    if not results:
+        return f'<section class="card"><h3>{title}</h3>{_empty(reason)}</section>'
+
+    groups = defaultdict(list)
+    for result in results:
+        edit = result.candidate["edit"]
+        groups[edit["solution_index"], edit["param"]].append(result)
+    maps = []
+    for (slot, name), rows in sorted(groups.items()):
+        parameter = tunable_parameter(name)
+        maps.append(
+            f'<template data-slot="{_text(slot)}" data-param="{escape(parameter.label)}">'
+            f"{_matrix(rows)}</template>"
+        )
+    return f"""<section class="card heatmap">
+      <h3>{title}</h3>
+      <div class="bar">
+        <label>Solution (file slot) <select class="slot"></select></label>
+        <label>Parameter <select class="parameter"></select></label>
+      </div>
+      <div class="map"></div>
+      <p>Cells count edits across K and batch. Colors show the share of each outcome.
+         Blank positions have no timings.</p>
+      {''.join(maps)}
+    </section>"""
+
+
+def _matrix(rows):
+    """Only emit occupied cells, not the Cartesian product of the two axes."""
+    cells = defaultdict(Counter)
+    for row in rows:
+        shape = row.candidate["edit"]["problem"]
+        cells[shape["m"], shape["n"]][row.record["decision"]] += 1
+    heights = sorted({height for height, _ in cells})
+    widths = sorted({width for _, width in cells})
+    positions = {height: index for index, height in enumerate(heights, 2)}
+    columns = {width: index for index, width in enumerate(widths, 2)}
+    parts = ['<b class="corner">M ↓ N →</b>']
+    for height, position in positions.items():
+        parts.append(
+            f'<b class="side" style="grid-area:{position}/1">{_text(height)}</b>'
+        )
+    for width, column in columns.items():
+        parts.append(f'<b class="top" style="grid-area:1/{column}">{_text(width)}</b>')
+    for (height, width), counts in sorted(cells.items()):
+        position = f"{positions[height]}/{columns[width]}"
+        parts.append(_tile(height, width, position, counts))
+    totals = Counter(row.record["decision"] for row in rows)
+    layout = "matrix dense" if len(widths) > 8 else "matrix"
+    return f"""<div class="legend">{_legend(totals)}</div>
+      <div class="map-scroll"><div class="{layout}" style="--columns:{len(widths)};--rows:{len(heights)}">
+        {''.join(parts)}
+      </div></div>"""
+
+
+def _tile(height, width, position, counts):
+    description = " · ".join(f"{label}: {counts[key]}" for key, label in _TIMED.items())
+    bars = "".join(
+        f'<i class="{key}" style="flex:{counts[key]}"></i>'
+        for key in _TIMED
+        if counts[key]
+    )
+    total = sum(counts.values())
+    label = next(iter(counts)) if total == 1 else "edits"
+    return (
+        f'<div class="tile" role="img" tabindex="0" style="grid-area:{position}" '
+        f'aria-label="M {_text(height)} × N {_text(width)} · {description}">'
+        f"{bars}<strong>{total:,}<span> {label}</span></strong></div>"
+    )
 
 
 def _tables(results, reason, preview):
@@ -654,6 +730,30 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
 .graph code { display: block; white-space: pre-wrap; }
 .notice { padding: 12px 18px; border-radius: 8px; background: var(--sand); color: var(--gold); }
 .empty { background: var(--bg); padding: 24px; text-align: center; border-radius: 8px; margin-top: 14px; }
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.charts .card { display: flex; flex-direction: column; }
+.charts p:not(.empty) { margin-top: auto; }
+.heatmap .bar { margin-top: 12px; }
+.map { display: flex; flex-direction: column; flex: 1; margin-bottom: 14px; }
+.map-scroll { display: grid; flex: 1; min-height: 128px; max-height: 300px; overflow: auto;
+              background: var(--bg); border-radius: 9px; padding: 8px; }
+.matrix { display: grid; place-content: center; gap: 4px; font-size: 12px;
+          grid-template-columns: max-content repeat(var(--columns), minmax(44px, 180px));
+          grid-template-rows: 28px; grid-auto-rows: clamp(26px, 216px / var(--rows), 56px); }
+.matrix.dense { grid-template-columns: max-content repeat(var(--columns), minmax(24px, 44px));
+                grid-template-rows: max-content; gap: 3px; }
+.dense .top { writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px; }
+.matrix b { align-content: center; text-align: center; background: var(--bg); position: sticky;
+            font-weight: 600; color: var(--muted); z-index: 1; }
+.matrix .top, .corner { top: 0; }
+.matrix .side, .corner { left: 0; padding-right: 6px; }
+.matrix .corner { z-index: 2; grid-area: 1/1; }
+.tile { display: flex; cursor: help; position: relative; border-radius: 5px;
+        overflow: hidden; container-type: inline-size; }
+.tile i { background: color-mix(in srgb, currentColor 18%, var(--paper)); border-bottom: 4px solid; }
+.tile strong { display: block; position: absolute; inset: 0 0 4px; align-content: center; text-align: center; }
+@container (width < 106px) { .tile strong span { display: none; } }
+.tile:hover { outline: 2px solid var(--ink); outline-offset: 1px; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 14px 0; font-size: 12px; font-weight: 600; }
 .legend span::before { content: ''; display: inline-block; background: currentColor;
                        width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
@@ -670,6 +770,8 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
 .point { cursor: help; }
 .point path { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .point circle { fill: currentColor; stroke: var(--paper); stroke-width: 1.5; }
+.plot:has(.point:nth-of-type(100)) .point:not(:hover, :focus) { opacity: .65; }
+.plot:has(.point:nth-of-type(100)) .point:not(:hover, :focus) circle { r: 3px; stroke-width: .5; }
 .point:is(:hover, :focus) circle { stroke: var(--ink); r: 7px; }
 #tooltip { position: fixed; pointer-events: none; width: max-content; max-width: min(340px, 96vw);
            background: var(--ink);
@@ -696,7 +798,7 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
   .metrics dl { grid-template-columns: repeat(4, 1fr); row-gap: 10px; }
   .card { padding: 16px; }
 }
-@media (max-width: 985px) { .explorer { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 985px) { .explorer, .charts { grid-template-columns: minmax(0, 1fr); } }
 @media print {
   :root { color-scheme: light; }
   #print, #tooltip, header span { display: none; }
@@ -707,6 +809,8 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
   .card { padding: 12px; margin: 8px 0; break-inside: avoid; }
   .results { break-inside: auto; }
   .scroll { overflow: visible; max-height: none; }
+  .charts { display: block; }
+  .tile { print-color-adjust: exact; }
   th, td, .results th { padding: 4px 2px; font-size: 8pt; white-space: normal; }
   tr { break-inside: avoid; }
   th button::after { display: none; }
@@ -759,17 +863,48 @@ function positionTip() {
     tooltip.style.left = Math.min(box.right + 12, innerWidth - tooltip.offsetWidth - 8) + "px";
     tooltip.style.top = Math.max(8, Math.min(box.top, innerHeight - tooltip.offsetHeight - 8)) + "px";
 }
+function bindTip(target, message) {
+    target.onfocus = target.onmouseenter = () => showTip(target, message);
+    target.onblur = target.onmouseleave = hideTip;
+}
 for (const plot of document.querySelectorAll(".scatter")) {
     const data = plot.querySelector("script");
     if (!data) continue;
     const tips = JSON.parse(data.textContent);
     for (const point of plot.querySelectorAll("[data-tip]")) {
-        point.onfocus = point.onmouseenter = () => showTip(point, tips[point.dataset.tip]);
-        point.onblur = point.onmouseleave = hideTip;
+        bindTip(point, tips[point.dataset.tip]);
     }
 }
 window.addEventListener("scroll", positionTip, true);
 window.addEventListener("keydown", event => { if (event.key === "Escape") hideTip(); });
+
+for (const chart of document.querySelectorAll(".heatmap")) {
+    const slot = chart.querySelector(".slot");
+    const parameter = chart.querySelector(".parameter");
+    const map = chart.querySelector(".map");
+    const groups = new Map();
+    for (const template of chart.querySelectorAll("template")) {
+        const index = template.dataset.slot;
+        if (!groups.has(index)) {
+            slot.add(new Option("#" + index, index));
+            groups.set(index, []);
+        }
+        groups.get(index).push(template);
+    }
+    slot.onchange = () => {
+        const maps = groups.get(slot.value);
+        parameter.replaceChildren(...maps.map(item => new Option(item.dataset.param)));
+        parameter.onchange = () => {
+            const template = maps[parameter.selectedIndex];
+            map.replaceChildren(template.content.cloneNode(true));
+            for (const cell of map.querySelectorAll(".tile")) {
+                bindTip(cell, cell.getAttribute("aria-label"));
+            }
+        };
+        parameter.onchange();
+    };
+    slot.onchange();
+}
 
 function inspect(graph, edit) {
     const panel = graph.querySelector("aside");
