@@ -59,9 +59,7 @@ def render_html(reports: Sequence[dict], *, title: str | None = None) -> str:
 def _json_data(data) -> str:
     """Keep JSON in script data, even when a string contains an HTML end tag."""
     text = json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":"))
-    return text.translate(
-        str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"})
-    )
+    return text.translate(str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"}))
 
 
 def _text(value) -> str:
@@ -78,9 +76,7 @@ def _change(edit) -> str:
 
 
 def _shape(problem) -> str:
-    return (
-        f"{problem['m']} × {problem['n']} × {problem['k']} · batch {problem['batch']}"
-    )
+    return f"{problem['m']} × {problem['n']} × {problem['k']} · batch {problem['batch']}"
 
 
 def _delta(baseline, edited) -> float:
@@ -111,9 +107,7 @@ class _Result:
 
     @property
     def delta(self):
-        return _delta(
-            self.record["baseline_median_us"], self.record["edited_median_us"]
-        )
+        return _delta(self.record["baseline_median_us"], self.record["edited_median_us"])
 
     @property
     def spread(self):
@@ -197,8 +191,7 @@ def _overview(report, bench):
 
 def _counts(name, counts):
     items = "".join(
-        f"<div><dt>{label}</dt><dd>{count:,}</dd></div>"
-        for label, count in counts.items()
+        f"<div><dt>{label}</dt><dd>{count:,}</dd></div>" for label, count in counts.items()
     )
     return f'<div class="metrics"><b>{name}</b><dl>{items}</dl></div>'
 
@@ -244,9 +237,7 @@ def _parameters(candidates, path):
     counts = Counter(row["edit"]["param"] for row in candidates)
     tags, rows = [], []
     for param in tunable_parameters().values():
-        tags.append(
-            f'<span class="tag">{escape(param.label)} · {counts[param.name]:,}</span>'
-        )
+        tags.append(f'<span class="tag">{escape(param.label)} · {counts[param.name]:,}</span>')
         rows.append(
             f"<tr><th>{escape(param.name)} ({escape(param.label)})</th>"
             f"<td>{param.minimum}–{param.maximum}</td><td>{param.neutral}</td>"
@@ -263,9 +254,7 @@ def _unresolved(rows):
         return ""
     items = []
     for row in rows:
-        reasons = "; ".join(
-            f"{key}: {value}" for key, value in sorted(row["reasons"].items())
-        )
+        reasons = "; ".join(f"{key}: {value}" for key, value in sorted(row["reasons"].items()))
         items.append(f"<li>Row {_text(row['exact_index'])} · {escape(reasons)}</li>")
     return f"<details><summary>Unresolved rows</summary><ul>{''.join(items)}</ul></details>"
 
@@ -279,7 +268,9 @@ def _graph(report):
         rows.setdefault(edit["exact_index"], []).append(candidate)
     heading = "<h3>Parameter graph</h3>"
     if not by_solution:
-        return f'<section class="card">{heading}{_empty("No candidate edits to inspect.")}</section>'
+        return (
+            f'<section class="card">{heading}{_empty("No candidate edits to inspect.")}</section>'
+        )
 
     queue = {identifier: rank for rank, identifier in enumerate(report["queue"], 1)}
     diagrams = {}
@@ -347,8 +338,7 @@ def _edit_details(candidate, queue):
         fields.append((prediction["backend"], text))
     for name, (before, after) in sorted(edit["derived_changes"].items()):
         values = [
-            json.dumps(value, sort_keys=True, ensure_ascii=False)
-            for value in (before, after)
+            json.dumps(value, sort_keys=True, ensure_ascii=False) for value in (before, after)
         ]
         fields.append((name, " → ".join(values)))
     return dict(
@@ -399,9 +389,7 @@ def _diagram(edits):
             parts.extend(
                 [
                     _wire(308, center, 358, middle),
-                    _node(
-                        358, middle, 196, name if len(name) <= 21 else name[:20] + "…"
-                    ),
+                    _node(358, middle, 196, name if len(name) <= 21 else name[:20] + "…"),
                     _wire(554, middle, 600, center),
                 ]
             )
@@ -479,10 +467,7 @@ def _ticks(points):
     target = (high - low) / 5
     unit = 10 ** math.floor(math.log10(target))
     step = next(mult * unit for mult in (1, 2, 2.5, 5, 10) if mult * unit >= target)
-    return [
-        tick * step
-        for tick in range(math.floor(low / step), math.ceil(high / step) + 1)
-    ]
+    return [tick * step for tick in range(math.floor(low / step), math.ceil(high / step) + 1)]
 
 
 def _plot(points, axis):
@@ -540,10 +525,7 @@ def _heatmap(results, reason, preview):
         combined[edit["param"]].append(result)
         solutions[edit["solution_index"], edit["param"]].append(result)
     maps = [_map_template("all", name, rows) for name, rows in sorted(combined.items())]
-    maps.extend(
-        _map_template(slot, name, rows)
-        for (slot, name), rows in sorted(solutions.items())
-    )
+    maps.extend(_map_template(slot, name, rows) for (slot, name), rows in sorted(solutions.items()))
     wide = len(heights) > 8 or len(widths) > 13
     return f"""<section class="card heatmap{' wide' if wide else ''}">
       <div class="bar"><h3>{title}</h3>
@@ -593,13 +575,9 @@ def _matrix(cells, *, grouped=False):
     columns = {width: index for index, width in enumerate(widths, 2)}
     parts = ['<b class="corner">M ↓ N →</b>']
     for height, position in positions.items():
-        parts.append(
-            f'<b class="side" style="grid-area:{position}/1">{_text(label(height))}</b>'
-        )
+        parts.append(f'<b class="side" style="grid-area:{position}/1">{_text(label(height))}</b>')
     for width, column in columns.items():
-        parts.append(
-            f'<b class="top" style="grid-area:1/{column}">{_text(label(width))}</b>'
-        )
+        parts.append(f'<b class="top" style="grid-area:1/{column}">{_text(label(width))}</b>')
     for (height, width), counts in sorted(cells.items()):
         position = f"{positions[height]}/{columns[width]}"
         parts.append(_tile(label(height), label(width), position, counts))
@@ -613,9 +591,7 @@ def _matrix(cells, *, grouped=False):
 def _tile(height, width, position, counts):
     description = " · ".join(f"{label}: {counts[key]}" for key, label in _TIMED.items())
     bars = "".join(
-        f'<i class="{key}" style="flex:{counts[key]}"></i>'
-        for key in _TIMED
-        if counts[key]
+        f'<i class="{key}" style="flex:{counts[key]}"></i>' for key in _TIMED if counts[key]
     )
     total = sum(counts.values())
     label = next(iter(counts)) if total == 1 else "edits"
@@ -656,9 +632,7 @@ def _table(rows, label, decision, preview):
                 "Bitwise",
             ]
         )
-    headings = "".join(
-        f'<th scope="col"><button>{name}</button></th>' for name in columns
-    )
+    headings = "".join(f'<th scope="col"><button>{name}</button></th>' for name in columns)
     body = "".join(_table_row(row) for row in rows)
     return f"""<div class="scroll"><table aria-label="{label}">
       <thead><tr>{headings}</tr></thead><tbody>{body}</tbody></table></div>"""
@@ -674,9 +648,7 @@ def _table_row(row):
     if record["verifier"] == "bench":
         index = row.installed_index
         cells.append(_number(index, "—" if index is None else f"#{_text(index)}"))
-    cells.extend(
-        f"<td>{_text(edit['problem'][key])}</td>" for key in ("m", "n", "k", "batch")
-    )
+    cells.extend(f"<td>{_text(edit['problem'][key])}</td>" for key in ("m", "n", "k", "batch"))
     cells.append(f"<td>{escape(_change(edit))}</td>")
     cells.append(_number(row.predicted, _percent(row.predicted)))
     if record["decision"] not in _TIMED:

@@ -33,10 +33,7 @@ def _candidate(edit, predicted):
 def _record(edit, verifier, edited, decision):
     pairs = []
     if edited is not None:
-        pairs = [
-            dict(baseline=100, edited=edited + offset)
-            for offset in (-0.2, -0.1, 0, 0.1, 0.2)
-        ]
+        pairs = [dict(baseline=100, edited=edited + offset) for offset in (-0.2, -0.1, 0, 0.1, 0.2)]
     record = dict(
         schema="kintsugi.measurement/1",
         edit_id=edit["id"],
@@ -161,9 +158,7 @@ def test_reports_are_self_contained_and_repeatable():
     for param in tunable_parameters().values():
         assert escape(param.description) in page
     assert "<dt>Legal</dt><dd>5" in page and "<dt>Illegal</dt><dd>1" in page
-    assert (
-        "<dt>Unresolved rows</dt><dd>1" in page and "incumbent: not supported" in page
-    )
+    assert "<dt>Unresolved rows</dt><dd>1" in page and "incumbent: not supported" in page
     assert "<dt>Measured</dt><dd>4" in page and "<dt>Wins</dt><dd>2" in page
     assert "launch failed: no workspace" in page
     for name in ("Wins", "Losses", "Unresolved", "Errors"):
@@ -402,9 +397,7 @@ def test_chromium_offline():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on(
             "console",
-            lambda message: (
-                errors.append(message.text) if message.type == "error" else None
-            ),
+            lambda message: (errors.append(message.text) if message.type == "error" else None),
         )
         page.on("request", lambda request: errors.append(request.url))
         page.set_content(render_html([_report(), _gfx942_preview(), _many_sizes()]))
@@ -454,10 +447,7 @@ def test_chromium_offline():
         assert "[4, 0, 2] → [4, 0, 1]" in preview.locator("aside").inner_text()
         preview.locator(".solution").select_option(index=1)
         preview.get_by_text("Solution and kernel names").click()
-        assert (
-            gfx942.EDITS[-1]["kernel_name"]
-            in preview.locator(".graph code").inner_text()
-        )
+        assert gfx942.EDITS[-1]["kernel_name"] in preview.locator(".graph code").inner_text()
         _check_large_heatmap(page, large)
         assert not errors
         browser.close()
