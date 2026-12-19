@@ -537,6 +537,8 @@ def _ticks(points):
 
 
 def _plot(points, axis, ticks, logarithmic):
+    """Scale horizontal positions with the card, not the text or marker sizes."""
+
     def position(value):
         if logarithmic and abs(value) > 1:
             return math.copysign(1 + math.log10(abs(value)), value)
@@ -548,7 +550,7 @@ def _plot(points, axis, ticks, logarithmic):
         return (position(value) - start) / (end - start)
 
     def across(value):
-        return f"{78 + 444 * fraction(value):.2f}"
+        return f"{fraction(value):.4%}"
 
     def up(value):
         return f"{264 - _PLOT_HEIGHT * fraction(value):.2f}"
@@ -559,9 +561,10 @@ def _plot(points, axis, ticks, logarithmic):
         style = "grid" if tick else "zero"
         label = f"{tick // 1000}k" if abs(tick) >= 1000 else f"{tick:g}"
         lines.append(
-            f'<path class="{style}" d="M{column} 12V276 M66 {row}H534"/>'
+            f'<line class="{style}" x1="{column}" x2="{column}" y1="12" y2="276"/>'
+            f'<line class="{style}" y1="{row}" y2="{row}" x2="100%"/>'
             f'<text x="{column}" y="294">{label}</text>'
-            f'<text class="left" x="58" y="{row}" dy=".35em">{label}</text>'
+            f'<text class="left" x="-14" y="{row}" dy=".35em">{label}</text>'
         )
     marks = []
     for point in points:
@@ -569,15 +572,15 @@ def _plot(points, axis, ticks, logarithmic):
         low, high = map(up, point.spread)
         decision = point.record["decision"]
         marks.append(
-            f'<g class="point {decision}" transform="translate({column} 0)" '
+            f'<g class="point {decision}" style="transform: translateX({column})" '
             f'role="img" aria-label="{decision}, {axis} {_percent(point.delta)}">'
             f'<path d="M-4 {low}h8 M0 {low}V{high} M-4 {high}h8"/>'
             f'<circle cy="{row}" r="5"/></g>'
         )
-    return f"""<svg class="plot" viewBox="0 0 548 334" role="group" aria-label="Time changes in percent">
-      {''.join(lines)}<path class="diagonal" d="M78 264L522 24"/>
-      <text x="300" y="323">Predicted time change (%)</text>
-      <text transform="translate(15 144) rotate(-90)">{axis} time change (%)</text>
+    return f"""<svg class="plot" height="334" role="group" aria-label="Time changes in percent">
+      {''.join(lines)}<line class="diagonal" y1="264" x2="100%" y2="24"/>
+      <text x="50%" y="323">Predicted time change (%)</text>
+      <text transform="translate(-58 144) rotate(-90)">{axis} time change (%)</text>
       {''.join(marks)}
     </svg>"""
 
@@ -866,7 +869,6 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .charts .card { display: flex; flex-direction: column; }
 .charts p:not(.empty) { margin-top: auto; }
-.heatmap:not(.wide) h3 { width: 100%; }
 .map { display: flex; flex-direction: column; flex: 1; margin-bottom: 14px; }
 .legend label { margin-left: auto; cursor: pointer; font-weight: 400; }
 .legend input { accent-color: var(--accent); vertical-align: middle; }
@@ -898,7 +900,7 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
 .win { color: var(--win); } .loss { color: var(--loss); }
 .unresolved { color: var(--gold); } .error { color: var(--error); }
 .skipped { color: var(--muted); }
-.plot { display: block; width: 100%; max-width: 620px; margin: 0 auto 12px; }
+.plot { display: block; width: calc(100% - 96px); overflow: visible; margin: 0 24px 12px 72px; }
 .plot text { fill: var(--muted); font-size: 13px; text-anchor: middle; }
 .plot .left { text-anchor: end; }
 .grid { stroke: var(--line); } .zero, .diagonal { stroke: var(--muted); stroke-opacity: .55; }
@@ -942,23 +944,17 @@ th button::after { content: '\\a0↕'; } [aria-sort=ascending] button::after { c
 }
 @media screen and (max-width: 985px) { .explorer, .charts { grid-template-columns: minmax(0, 1fr); } }
 @media screen {
-  .charts:has(.wide) { grid-template-columns: minmax(0, 1fr); }
+  .charts:has(.wide, .plot) { grid-template-columns: minmax(0, 1fr); }
   .map:has(:checked) .exact, .map:not(:has(:checked)) .grouped { display: none; }
-}
-@media screen and (min-width: 986px) {
-  .charts:has(.wide) .scatter:has(.plot) {
-    display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: 1fr auto 1fr; column-gap: 24px;
-  }
-  .charts:has(.wide) .scatter:has(.plot) h3 { align-self: end; }
-  .charts:has(.wide) .plot { grid-area: 1/2/4; margin: auto; }
-  .charts:has(.wide) .scatter p:not(.empty) { margin: 0; }
 }
 @media print {
   :root { color-scheme: light; print-color-adjust: exact; }
   #print, #tooltip, .hint, .graph > p, .card > details:not([open]):not(:has(.tag)) { display: none; }
   body { background: white; font-size: 10pt; }
   header .bar { height: 44px; }
-  .page-title { margin: 12px 0; }
+  .page-title { margin: 8px 0; }
+  .guide { font-size: 9pt; margin-bottom: 8px; }
+  .notice { padding: 6px 10px; }
   h1 { font-size: 18pt; }
   h2, h3 { font-size: 12pt; }
   p, label, dt, .bar span { font-size: 9pt; }
@@ -979,7 +975,7 @@ th button::after { content: '\\a0↕'; } [aria-sort=ascending] button::after { c
   aside { min-height: 0; padding: 8px; }
   aside p, aside dl { margin: 0; }
   .charts { display: block; }
-  .plot { max-width: 460px; }
+  .plot { margin-bottom: 0; }
   .legend { margin: 6px 0; }
   .legend label, .grouped + .exact { display: none; }
   .map:has(.grouped) .legend::after { content: 'Sizes grouped by powers of two'; margin-left: auto; }
@@ -988,7 +984,7 @@ th button::after { content: '\\a0↕'; } [aria-sort=ascending] button::after { c
   .results h3, .results summary, .notice { break-after: avoid; }
   th, td, .results th { padding: 4px 2px; font-size: 8pt; white-space: normal; }
   .results small, .results td summary, .results td p { font-size: 8pt; }
-  thead th { position: static; }
+  thead th, .matrix b { position: static; }
   tr { break-inside: avoid; }
   th button::after { display: none; }
 }
