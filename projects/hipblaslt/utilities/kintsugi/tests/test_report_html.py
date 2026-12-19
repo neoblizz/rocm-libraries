@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
-from ..decision import decide
+from ..decision import DEFAULT_MAX_SPREAD_PCT, replay
 from ..report_html import render_html
 from .fixtures.viz import gfx942
 
@@ -43,15 +43,24 @@ def _record(edit, verifier, edited, decision):
         detail="launch failed: no workspace" if decision == "error" else None,
         bitwise_ok=True if pairs else None,
         noise_floor_pct=1,
+        max_spread_pct=DEFAULT_MAX_SPREAD_PCT,
+        timing_status=dict(converged=0, stable=0, noisy=0),
         relaunches=0,
         repeats=5,
     )
-    if pairs:
-        record.update(decide(pairs, 1, True), pairs_us=pairs, max_spread_pct=5)
     if verifier == "bench" and pairs:
         record["incumbent"] = dict(solution_index=20 + edit["solution_index"])
-        record["timing_status"] = dict(converged=10, stable=0, noisy=0)
+        record["timing_status"]["converged"] = 2 * len(pairs)
+    if pairs:
+        record["pairs_us"] = pairs
+        record.update(replay(record))
     return record
+
+
+def _noisy_launch(record):
+    record["timing_status"] = dict(converged=7, stable=2, noisy=1)
+    record.update(replay(record))
+    return record["detail"]
 
 
 def _gfx942_preview():
@@ -283,10 +292,9 @@ def test_series_spreads_and_the_recorded_limit_explain_unresolved_results(series
 
 def test_noisy_launch_can_be_unstable_even_with_small_spreads():
     report = _report()
-    result = report["measurements"][2]
-    result.update(timing_status=dict(converged=7, stable=2, noisy=1), detail="A noisy launch")
+    detail = _noisy_launch(report["measurements"][2])
     page = render_html([report])
-    assert "<summary>Unstable</summary>" in page and "A noisy launch" in page
+    assert "<summary>Unstable</summary>" in page and detail in page
     assert "Within noise" not in page
 
 
@@ -364,6 +372,10 @@ def test_quick_start_example_is_only_a_preview(tmp_path):
     assert page == render_html([report])
     assert "Fixture preview, not a measurement" in page
     assert "<dt>Measured</dt><dd>0" in page and "<dt>Exported</dt><dd>0" in page
+    limit = report["measurements"][0]["max_spread_pct"]
+    assert f"Spread limit: {limit:g}%" in page and "<td>Within noise</td>" in page
+    assert page.count("<small>") == 2 * len(report["queue"])
+    assert "bench relaunch" not in page and "no recorded spread limit" not in page
     assert "Shape heatmap" in page and "Predicted vs. preview" in page
     assert len(_scripts(page)[0]) == len(report["queue"])
     for outcome in ("Wins", "Losses", "Unresolved"):
@@ -513,9 +525,7 @@ def test_chromium_offline():
         page.on("request", lambda request: errors.append(request.url))
         run = _report()
         run["measurements"][0]["relaunches"] = 2
-        run["measurements"][2].update(
-            timing_status=dict(converged=8, stable=1, noisy=1), detail="One noisy launch"
-        )
+        detail = _noisy_launch(run["measurements"][2])
         page.set_content(render_html([run, _gfx942_preview(), _many_sizes()]))
         bench, preview, large = page.locator("article").all()
         graph = bench.locator(".graph")
@@ -546,7 +556,7 @@ def test_chromium_offline():
         edited.click()
         assert "-8.00%" in wins.locator("tbody tr").first.inner_text()
         bench.get_by_text("Unstable", exact=True).click()
-        assert bench.get_by_text("One noisy launch").is_visible()
+        assert bench.get_by_text(detail).is_visible()
         heatmap = bench.locator(".heatmap")
         assert heatmap.locator(".tile").count() == 2
         heatmap.locator(".parameter").select_option(index=1)
