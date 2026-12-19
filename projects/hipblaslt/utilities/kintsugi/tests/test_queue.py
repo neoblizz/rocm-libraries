@@ -4,7 +4,6 @@
 from dataclasses import replace
 
 import pytest
-
 from tensilelite.Kintsugi import parameters
 
 from .. import schema
