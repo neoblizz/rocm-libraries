@@ -8,13 +8,23 @@ from statistics import median, variance
 
 from .schema import require
 
+DEFAULT_MAX_SPREAD_PCT = 5.0
 
-def decide(pairs_us, noise_floor_pct, bitwise_ok=None):
-    """Compare the median change with both a fixed margin and observed noise.
+
+def check_spread_limit(limit):
+    require(
+        type(limit) in (int, float) and 0 < limit < math.inf,
+        "--max-spread-pct must be positive and finite",
+    )
+
+
+def decide(pairs_us, noise_floor_pct, bitwise_ok=None, *, max_spread_pct=DEFAULT_MAX_SPREAD_PCT):
+    """Compare stable timing series against a fixed margin and observed noise.
 
     Compute sample variance before taking the square root so saved measurements
     replay with the same rounding across Python versions.
     """
+    check_spread_limit(max_spread_pct)
     require(
         type(noise_floor_pct) in (int, float) and 0 < noise_floor_pct < 100,
         "noise_floor_pct must be between 0 and 100",
@@ -48,7 +58,13 @@ def decide(pairs_us, noise_floor_pct, bitwise_ok=None):
     }
     dispersion = math.hypot(sd_log["baseline"], sd_log["edited"])
     decision = "unresolved"
-    if bitwise_ok is False:
+    detail = None
+    if 100 * max(sd_log.values()) > max_spread_pct:
+        detail = (
+            f"timings too unstable to compare: baseline spread {sd_log['baseline']:.2%}, "
+            f"edited {sd_log['edited']:.2%}, limit {max_spread_pct:g}%"
+        )
+    elif bitwise_ok is False:
         decision = "loss"
     elif abs(ln_ratio) > dispersion and 100 * abs(edited - baseline) > noise_floor_pct * baseline:
         decision = "win" if edited < baseline else "loss"
@@ -59,4 +75,5 @@ def decide(pairs_us, noise_floor_pct, bitwise_ok=None):
         "sd_log": sd_log,
         "dispersion_log": dispersion,
         "decision": decision,
+        "detail": detail,
     }
