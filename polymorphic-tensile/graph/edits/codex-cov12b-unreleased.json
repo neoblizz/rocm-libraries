@@ -1,0 +1,104 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "closure": "f20800aeb11ff6ab8da7d1f4ed04e51ee9c933269c876d80c8dbffe5afd7f472",
+    "counts": {
+      "files": 47,
+      "files_by_owner": {},
+      "keys": 311,
+      "pairs": 0,
+      "reasons": {
+        "ab_proof_required": 2,
+        "batch": 1,
+        "bias_type": 5,
+        "exact_pattern_or_split_depth": 5,
+        "exposed": 39,
+        "fixed_GA2_not_two": 7,
+        "four_block_mixed_MAC": 128,
+        "full_proof_required": 1,
+        "mixed_GA3_no_P1": 31,
+        "no_disjoint_plain_control": 1,
+        "other_mbsk_schedule": 2,
+        "outside_zero_hint_contract": 15,
+        "split_or_logical_workspace": 52,
+        "swizzle_padding": 20,
+        "zero_XCC_group_unpriced": 2
+      },
+      "unlocked": 0
+    },
+    "inputs": {
+      "base": "38d2d1c45b27668600bcb3f6f9b8d62717528642",
+      "builder": {
+        "census.py": "c935cde17b3d976879f95fdacbcc8f8d7e051b35ebcdd22898c6bfe8bd2827ed",
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "directory.py": "a6ae46a676a4d915ac4a38cfdfea09f22b3e774733fb49eefb0c6a95270f49ff",
+        "fnuz.patch": "219bd86496120caf4b9684f8e531adce7709ed61467fd705fbe21e82cda28bdd",
+        "fnuz.py": "48f267ac14639080f59c174707ef63ec94ad498c5a61146be98fa0e86857ebf1",
+        "prepare.sh": "02896cf81f6c100361241b2b58f2a8c070ba08ed38cfe699b2acb20506cca258",
+        "unreleased.py": "d7a1e062034e13c858e2dc32fa63bcf4e26e39ce113aa25cafeb4fd2cccef95a"
+      },
+      "catalog": "8778d52f570a58d4b84c3499959252f900b6be1c2f9dce602be92fce77ad2696",
+      "census": "9b65747c33e8834bfb070e72d2770f213309f7bd530b06fb8b29b4c590cdb4b5",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "pinned": {
+        "graph/codex-tcov11/epilogue-dense.json": "5046c5a5ff07b73aeddeeb62da534a78d2b61dd77f1a07487df764f05f0c702d",
+        "graph/codex-tcov11/equality-dense.json": "a4361cf624850f279fe539e655e33afd368523150405f888fa279012b4d3c7fb",
+        "graph/codex-tcov11/frontier.json": "c08ed91c30310694b12e9a47c53297f082fda7ba557bacf9cb49ba0075813ab8",
+        "graph/codex-tcov11/mixed-dense.json": "244f678f5cc1bc45e7cb9cdc6fd606af6debc02ec67df8c2d827ddca9a6bc3bb",
+        "graph/codex-tcov11/side-dense.json": "363e0453db7a5bdb2eab6370ce4ee2033fc5e7aaf6ecb53b7295fb1ac2b449d1",
+        "graph/eval12/history.json": "f7f8f26486e9141e566eaa63353789ae4c01f4fdf97aeee30b54899618574c3d",
+        "tools/cov12/history.py": "c52449cd0d6995a0ec1120d58a61f6b4b10fbe7ed57963b18e12784b2335c01f",
+        "tools/eval10/library.py": "a3b96affbcb5ef32032d87aafebbb05b01404d370267c7d34c92575954f7d6bd",
+        "tools/eval10/strata.py": "82cafa50e5ef0c769429382b2eb328e599e12df4fd6da0710f363bd96ee4f674",
+        "tools/eval12/gaps.py": "23eb287360b2a487050b24bdc7d01561de6ea036d86d1732f2f2ce6bf93ff19b",
+        "tools/eval12/history.py": "a67518935761a691acfc481a18a107f16683fbf57ce12b6428f8899439b6f0ab",
+        "tools/eval12/preflight.py": "14abc9a643e0ff2b7c655dd17a7eddc2caa2232ba35768514086bb5771b1b900",
+        "tools/perfwave9/inline.py": "96cc950141585c0ffa24012e4cc7644c5d3db9af2a9d57b98ec832f325b16cb6",
+        "tools/sk11/fresh.py": "0deefee5f3513d843b9fd0c72f1bb37d98d75224892a9f3bace9d9c55289d171",
+        "tools/steer8/build_libs.sh": "c1641d4864909d72dec7e78f88482a8d599b1dea5924432a0446db8ab0a2e523",
+        "tools/tcov11/serial.py": "ff1f590963f5cbb59fa9dc69e331e50a3fa2fa60de7a480f831496872313e157",
+        "tools/tcov11/tables.py": "fa9e438f479eeb90bbaf37c523870d84218c1a39ce0956fb92e51abdeaf707cc",
+        "tools/xcov11/inventory.py": "45830073ad1c0c8c6beb70839cffc427297b0f8ffa406a00a04e8c98282619e7"
+      },
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "residual": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500",
+      "source_tree": "0fcb214f3758e4fe1e584658e7d6e1fac0dae742",
+      "sweep_inputs": "identity plans only",
+      "t0": "d68c223e5e43a0f66f8ec6ad7a91c6512ce4c5ea"
+    },
+    "screen": "720ff97337526e06c0362ebe0d94cf10ccb8adbebb09560bf70c3e7e549b6766",
+    "selector": {
+      "examples": [],
+      "flags": {
+        "11111": 12
+      },
+      "inputs": "a10b3525323b52321bb8ceaec6b55ace9750b1b6f40e5a0a071dbb017c47277d",
+      "output": "50436131bfcd1cd0c80924ca0166908d7fe4820aa26d62a5378e38d3a3648ccf",
+      "refusals": 0,
+      "refused_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    }
+  },
+  "graph_path": "exact incumbent -> split and ABI reachability -> Origami(T) - Origami(S) if released",
+  "id": "codex-cov12b-unreleased",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "TIME"
+  ],
+  "ops": [
+    "bind serialized fixed split, MI blocks and XCC group",
+    "gate by D18 and both predicates"
+  ],
+  "predicted_delta": null,
+  "regime": "gfx942 304 CU 750 W USO1",
+  "schema": "cov12b/screen/1",
+  "structural_changes": []
+}

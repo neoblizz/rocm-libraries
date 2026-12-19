@@ -1,0 +1,14 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -146,11 +146,2 @@
+         problem.setParams().setUniformSummationOrder(mode);
+-        problem.setHighPrecisionAccumulate(left != Data::Float);
+-        problem.setUseDeviceUserArguments(false);
+-        problem.setStridedBatched(true);
+-        problem.setCEqualsD(true);
+-        problem.setActivationType(ActivationType::None);
+-        problem.setActivationComputeType(Data::Float);
+-        problem.setUseScaleAlphaVec(0);
+-        problem.setScaleAlphaVec(Data::Float, rows);
+-        problem.setUseGradient(false);
+         const bool hardware = (*solution->hardwarePredicate)(device);

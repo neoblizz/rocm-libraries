@@ -1,0 +1,27 @@
+{
+  "bound": "D13 guard in auxpool.sh precedes remote execution. Workstation stdout/stderr were opened before dispatch. Subsequent workstation/pool/workstation samples are diagnostic only.",
+  "commit": "6806f237f6a2e854d58d11fd6ac3cf305aef93ef",
+  "pushed": 1797613959,
+  "subsequent_ssh_brackets": [
+    [
+      1797614083.5798793,
+      1797614029.6490116,
+      1797614083.7701256
+    ],
+    [
+      1797614083.771755,
+      1797614029.8493977,
+      1797614083.958056
+    ],
+    [
+      1797614083.9596972,
+      1797614030.0615983,
+      1797614084.1626282
+    ]
+  ],
+  "workstation_file_creation": {
+    "aux-run.err": 1797614033,
+    "aux-run.log": 1797614033,
+    "ewriter.jsonl": 1797614049
+  }
+}

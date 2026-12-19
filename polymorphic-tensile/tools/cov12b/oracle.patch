@@ -1,0 +1,71 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -166,2 +166,45 @@
+
++__device__ static double decoded(unsigned bits, Format type)
++{
++    if(type == FP8)
++        return double(fp8Units(bits)) * 0x1p-10;
++    return double(__builtin_bit_cast(_Float16, static_cast<uint16_t>(bits)));
++}
++
++__device__ static bool contained(unsigned bits, Format type, double lower, double upper)
++{
++    const double first = decoded(encode(float(lower), type), type);
++    const double last = decoded(encode(float(upper), type), type);
++    const double value = decoded(bits, type);
++    return first <= value && value <= last;
++}
++
++__global__ void reference(const void* left, const void* right, const void* output, const void* auxiliary,
++                          unsigned* status, Format type, unsigned rows, unsigned cols, unsigned depth,
++                          bool transA, bool transB)
++{
++    const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
++    if(pos >= rows * cols)
++        return;
++    const unsigned row = pos % rows, col = pos / rows;
++    const double scale = type == FP8 ? 2.0 : 1.0;
++    double total = 0., magnitude = 0., tiny = 0.;
++    for(unsigned inner = 0; inner < depth; ++inner)
++    {
++        const auto lhs = decoded(bitsAt(left, type, transA ? row * depth + inner : inner * rows + row), type);
++        const auto rhs = decoded(bitsAt(right, type, transB ? inner * cols + col : col * depth + inner), type);
++        const double product = lhs * rhs;
++        total += product;
++        magnitude += fabs(product);
++        if(type == HALF && (fabs(lhs) < 0x1p-14 || fabs(rhs) < 0x1p-14))
++            tiny += fabs(product);
++    }
++    const double pre = scale * total - 3. / 64;
++    const double radius = scale * tiny + (2 * depth + 8) * 0x1p-23 * (scale * magnitude + 3. / 64);
++    const double lower = pre - radius, upper = pre + radius;
++    if(!contained(bitsAt(auxiliary, HALF, pos), HALF, lower, upper)
++       || !contained(bitsAt(output, type, pos), type, fmax(0., lower), fmax(0., upper)))
++        atomicOr(status, 16u);
++}
++
+ __global__ void compare(const void* data, const void* previous, unsigned* status, Format type, bool auxiliary,
+@@ -199,8 +242,7 @@
+         atomicOr(status, 4u);
++    const auto present = __ballot((value & (narrow(type) ? 0x7fu : 0x7fffu)) != 0);
++    if(present && !(threadIdx.x % warpSize))
++        atomicOr(status + 2, auxiliary ? 2u : 1u);
+     if((pos & 255) == 0)
+-    {
+-        if(value & (narrow(type) ? 0x7fu : 0x7fffu))
+-            atomicOr(status + 2, auxiliary ? 2u : 1u);
+         atomicXor(status + 1, ((auxiliary ? value << 16 : value) ^ pos) * (pos + 1));
+-    }
+ }
+@@ -503,2 +545,10 @@
+             run();
++            if(!trial && pattern != EXACT)
++            {
++                hipLaunchKernelGGL(reference, dim3((problem.rows * problem.cols + 255) / 256), dim3(256), 0,
++                                   problem.stream, problem.left.ptr, problem.right.ptr, problem.output.ptr,
++                                   problem.auxiliary.ptr, status, problem.inputType, problem.rows, problem.cols,
++                                   problem.depth, problem.transA, problem.transB);
++                check(hipGetLastError());
++            }
+             for(bool auxiliary : {false, true})

@@ -1,0 +1,72 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME"
+  ],
+  "evidence": {
+    "closure": "f20800aeb11ff6ab8da7d1f4ed04e51ee9c933269c876d80c8dbffe5afd7f472",
+    "inputs": {
+      "modules": {
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "control.py": "895004b3bfee060a1492f581e9995a3e0c809c63a3be1111c664cc14152e65df",
+        "fnuz.py": "48f267ac14639080f59c174707ef63ec94ad498c5a61146be98fa0e86857ebf1",
+        "pool.sh": "5dddd7201f81f539d04d5eb60432f73bbad7a92393ba881c578c91ae9d3cb6db",
+        "route.py": "e44a6c8e3a2f33080e2a49ab88dd23c0bf28739cc7e56f268fb37518dc55f76b"
+      },
+      "pin": "ca5d62572af0276ca98d26cc8cd48715bb20cd7e",
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "screen": "720ff97337526e06c0362ebe0d94cf10ccb8adbebb09560bf70c3e7e549b6766"
+    },
+    "jobs": "6f1e161d1568fcceb926e658fdc6bdeab258b26c930bef85c16f6ac8e5311f52",
+    "packets": "1eb26d76216e12068b69045ef8f9d2977d0b30b6c673f92d2557694c3a0e8ec3",
+    "plan": "404665af41f0f4020658cd684ff716ea6a83cfba9a80e5273ccd95d4431d83c4",
+    "runner": "afac58385f15104edabf922e9ac303515b40ff45904a081c7889c2ba572410ce",
+    "selector": {
+      "build": {
+        "binary": "9ece2aac27e2652607d6c63f481273a102181c05efc6bb4c6332b1504e4b45f0",
+        "library": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+        "source": "933cea79a60eefb7160ea8d3d589301da31dc880b8149d64cc5ed71ef1de6269"
+      },
+      "examples": [],
+      "flags": {
+        "11111": 2
+      },
+      "inputs": "71bdbfbb4b5dea6230918e2cf87b794359770fa395f40509403d95876f07b208",
+      "output": "1d67363ea4992373cc8a2cecfa7c99c5cd883348da3197a91972eba31252a55f",
+      "refusals": 0,
+      "refused_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    }
+  },
+  "graph_path": "GlobalSplitU -> GRID_FILL + warm reuse -> fill-only compute rate + native reduction -> TIME",
+  "id": "codex-cov12b-ab",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "USO1 both ends",
+    "same exact incumbent GA2 GSU 1->2"
+  ],
+  "predicted_delta": {
+    "case": "cov12b-82634ae41d7a0f7e",
+    "cycles": {
+      "S": 2658249.973249385,
+      "T": 2935759.076093981
+    },
+    "delta_cycles": 277509.1028445959,
+    "delta_pct": 10.439541263509344,
+    "method": "F0",
+    "zero": 0
+  },
+  "regime": "gfx942 304 CU 750 W, AB-only F, batch=1",
+  "schema": "cov12b/exposed/1",
+  "scope": "Public ABI control; correctness only",
+  "structural_changes": []
+}

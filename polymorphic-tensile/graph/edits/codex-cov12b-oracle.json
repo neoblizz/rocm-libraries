@@ -1,0 +1,309 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:EPILOGUE->TIME"
+  ],
+  "evidence": {
+    "archive": {
+      "inputs": [
+        "89cd70f540d5b30d66faeada8bd4879ca1109591d0a1ea06e4bbf926eff4582d",
+        "3be85f05de2ef9f88f9bc335543d8a85618c5fd491c8b86189a1abe8ff14d149",
+        "59dfe473fa92bb958d1ca52b098b172bba4e126a2c42dd85de59aa1c1458a91f"
+      ],
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "output_sha256": "fc891e96757fe0197ee215fc22630b4a5974b7700d1f7f377437f958c9292954",
+      "overlay": [
+        "tools/cov12b/side.py",
+        "tools/cov12b/charge.py",
+        "tools/cov12b/aux_price.py",
+        "graph/codex-cov12b/ewriter-rates.json"
+      ],
+      "pin": "a8956aa50d411a523eadfdf176d53e39ffbc7de6"
+    },
+    "build": {
+      "helpers": {
+        "AuxG6a7282fa11": [
+          "Cijk_SH_BiasS_AuxH_HAS_ScaleAlphaVec_PostGSU2_VW4"
+        ],
+        "AuxGfc933dd833": [
+          "Cijk_SF8N_BiasH_AuxH_HAS_ScaleAB_PostGSU2_VW1"
+        ]
+      },
+      "hip": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+      "host": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "input_sha256": "4f50d5fdbe7c277d40a6e4c4d265bb920c5fc9dcf973aec664d6778b8327cc7a",
+      "libraries": {
+        "library/libhipblaslt.so": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+        "tensilelite/libtensilelite-host.so": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99"
+      },
+      "pack": "3baadde94858e65a7e86138cff8b797b7921c649bcace095399549b8ff7e7992",
+      "pack_source": "238452e3e3a8c564bd6f0c9e5cc0abbc9cc590147561a3a5861d0dda6fd1eefb",
+      "packets_sha256": "59dfe473fa92bb958d1ca52b098b172bba4e126a2c42dd85de59aa1c1458a91f",
+      "probe": "7fb7ffdeabb8d414bb40dabb7d92913d1dfceca267591b976db5d4b4c2664c90",
+      "probe_inputs": true,
+      "probe_source": "9285d5cb1b34864dab3cbf41a2045c981396cacbccc93b45316cd55fad6caf1f",
+      "releases": {
+        "AuxG6a7282fa11": {
+          "Kernels.so-000-gfx942.hsaco": "bebf8187fd6ab719a907157a394a38d507aff377d8bb239cd787f24425a91bc0",
+          "TensileLibrary_HH_HH_HA_Bias_Aux_SAV_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "94b5bde84a48d88a3ecce2bf500ef57f73d360783aba65e7b3385a96864bc316",
+          "TensileLibrary_HH_HH_HA_Bias_Aux_SAV_Type_HH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "18332f6cb2135a35961ab8b30f23adfd7c52fc653149225a87c4eaebc73d8b16",
+          "TensileLibrary_HH_HH_HA_Bias_Aux_SAV_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "70b0b4fd2eb36deb4d21b4a668982e89082d8d8f75f81f374a2fd4a320a30c3c",
+          "TensileLibrary_HH_HH_HA_Bias_Aux_SAV_Type_HH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.dat.zlib": "22779d8fb623811ca580885a58827ff0f44938543f33ab559a2f8d763f937c3d",
+          "TensileLibrary_HH_HH_HA_Bias_Aux_SAV_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "a7bda646a5d3f09dadec1fde7c3bfa001e1ad4d5f4a5c0d2306094f036058d6f",
+          "TensileLibrary_HH_HH_HA_Bias_Aux_SAV_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.dat.zlib": "aa2eccc95238d542720d223ec3c99d8a45d0dd98b1c9c43b37f92e86b6377b3f",
+          "TensileLibrary_HH_HH_HA_Bias_Aux_SAV_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "25ac3a707bde5a444e2a8528ad3616a4c039258f363cad6c1475e12489227380",
+          "TensileLibrary_HH_HH_HA_Bias_Aux_SAV_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "5d07c2b1010b7d3e69560f22ec52c736d6b65e0dc0503cdec0cdc331cf363985",
+          "TensileLibrary_lazy_gfx942.dat.zlib": "e50184e85b5362bbd9e69bf106ad273e7d6df4a446d1af53c711259b02c05323",
+          "TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "62575dc3f2b6d7d12ebb0258b660e96d4b1f79b0f7039c10908d4762b53463ac",
+          "TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "a74c981da172ae2319482e7d65644707b7cb01fd56d24089b9bbf40b12fe137f"
+        },
+        "AuxGfc933dd833": {
+          "Kernels.so-000-gfx942.hsaco": "8dcba11ebb2af13c9b72f22e6a5648dad05159f0ab424a2c56c8d94c7b00e5df",
+          "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_Aux_SAB_UA_Type_F8NF8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "2b92b197d60caf100f24d7b3b24712808860cf15fcd1236848d54b5fc889ed93",
+          "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_Aux_SAB_UA_Type_F8NF8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.dat.zlib": "ad7003f116290ed4706b529267cc332cf7f4cadb202ef17448707d71911b703b",
+          "TensileLibrary_lazy_gfx942.dat.zlib": "d8d80f94b9645691f8dd2031691d9bc6fc151945bed86bf33196c1683c116e49",
+          "TensileLiteLibrary_lazy_gfx942_Mapping.dat.zlib": "27c2f30d282eea57f21ad1ca19fa338f9e1d98f053d316d181ce32771cd4928e",
+          "TensileLiteLibrary_lazy_gfx942_UidMapping.dat.zlib": "00388d1195ab3135f75c2016766364990266b8745493b4d137d9fc432f2788ff"
+        }
+      }
+    },
+    "closure": "ad7cd06a0b1f3be8b240926a046509eae6cf2950819fe86ff0c6a246a7c83591",
+    "inputs": {
+      "method": "F0+E",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "modules": {
+        "aux-live.patch": "bb5acc35b8eac7b854b79bb539787ef8889a2c19b8c64abc926301b6d840e5e7",
+        "aux-live.sh": "ab8baeb3dbc5ab77f803f7df2394d626541839d2efced3cf887f1daea7d26685",
+        "aux_control.py": "9720fc614aba0cdd7dca91c5e6392c68be2f844008509d6f94fd806dc51503b4",
+        "aux_gate.py": "d0505005fd74c92a5f02e138d71e00a26eb708b1bb2edad7fd5b9d375195fc8b",
+        "aux_probe.py": "babff3fb1578ed02144ac64b0ce8f1193a7df344997d0dddc2d9af1eb3b4c91c",
+        "aux_wire.py": "e8bc7efae5d2fd464ca4239d122c041d79f51acf9096360719e2aad515a5b295",
+        "charge.py": "cacdd40ed6e4cc0f2b2012650bf12d432b7a65ee8aac0faed9e98224206511d0",
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "outputs.py": "858cdfc6d6b64d5e37935a390ceb726f98ebb4335ef74d8fae9ca64b18490a0d",
+        "route.py": "e44a6c8e3a2f33080e2a49ab88dd23c0bf28739cc7e56f268fb37518dc55f76b",
+        "side.patch": "7de4cc8561eae39b762942206393f742499426feb87d809a902394016da8515f",
+        "side.py": "b7a94c3099ddb13f0324a086d5e32619a4dd97b7b3aaf373939a95ae6507e0bb"
+      },
+      "pin": "71957c733316910d054c3b554c0feeab27cc2da0",
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "rates": "f47e1a95e1d53e294773416b06146704d77a9e62df4622994531e56f7f799884",
+      "screen": "ac90830bf06c20d64162952852b835e52e018bce4ae0a6742a4befd91f921983",
+      "service": "2c3954bfe769a2af9202c599d0551596d21ffd17"
+    },
+    "jobs": "93e952d09c98a9aa60a4d7cdfa6eedeb1337001a0965d3e6f6e53aadd133fe9e",
+    "oracle_modules": {
+      "aux_archive.py": "4300cad62c9d94de8364c8eedca7d34ef178eddaa943b065c3465d3a433a8565",
+      "aux_veto.py": "60450babf17d3ba2580a3356a36593e1c1c23a5198b33c1d4c958a73e6c94d33",
+      "oracle.patch": "40edb7fdcf83d712d4e167ca277a1586bf79434f5599a58df7694ee750f2f6ef",
+      "oracle.py": "3a61900d4034d59c64507747c127a17cdf7e5f42564d1b74abd844e62e8c7449",
+      "oracle.sh": "18ad0bab4f6279bb7bb36339cd10d02a4a435938f7b705d959de9672dba41227",
+      "oracle_gate.py": "6015fe782327eacbd7bd9ab002dd4c76bfc29e04301ae1dc4e26232ce1bb94df"
+    },
+    "packets": "59dfe473fa92bb958d1ca52b098b172bba4e126a2c42dd85de59aa1c1458a91f",
+    "plan": "8fb709cd5577ac8f238d925d3d9709ba98fdd13be3034e6936ed0986e6d505ee",
+    "previous": "a8956aa50d411a523eadfdf176d53e39ffbc7de6",
+    "price": "4825e2eefc1ebfe3d51f141e2c8770bdcab160a56c5db473b644f56452577058",
+    "selector": {
+      "build": {
+        "binary": "b78dd3da6fec02d13ae3426ef700c7ddf14bb0f1436f7b47f7fef5a71fb71ed9",
+        "host": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+        "source": "6ea79ee4e931fe02945d9148d43d7bf8e5980f72ae69b46a2e59b5cc46ce3933"
+      },
+      "examples": [],
+      "flags": {
+        "11111": 4
+      },
+      "inputs": "4f50d5fdbe7c277d40a6e4c4d265bb920c5fc9dcf973aec664d6778b8327cc7a",
+      "output": "0f6d4bd37aa8cfd85ccb86e733f71b38b7e02adf44d025ed1d8cbe567169f529",
+      "refusals": 0,
+      "refused_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "veto": "b79b3546111a79ba14a94dca7c668003d51884701a179f5bdb2a15f676841e36",
+    "veto_pin": "4f640f1164f10f0d5d27ef028f671fc8097bc91f"
+  },
+  "graph_path": "GlobalSplitU -> GRID_FILL + warm reuse -> fill-only compute rate + native reduction -> TIME; add GlobalSplitU -> main/PostGSU writer -> Half E + ReLU -> TIME per arm",
+  "id": "codex-cov12b-oracle",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "EPILOGUE",
+    "TIME"
+  ],
+  "ops": [
+    "USO1 both ends",
+    "same exact incumbent GA2 GSU 1->2",
+    "charge E at actual final writer"
+  ],
+  "predicted_delta": {
+    "cov12b-345001247837e47d": {
+      "base_method": "F0",
+      "body": "2d9a77fa93cefbd469d16d392c1938cebbb622b948e4e6471d770382df80dfcc",
+      "cycles": {
+        "S": {
+          "F0": 810491.7811008381,
+          "F0+E": 810500.1391862737,
+          "F1": 810491.7811008381,
+          "F2": 810491.7811008381,
+          "F2+GA3": 810491.7811008381,
+          "Fp": 810491.7811008381,
+          "Fp-reuse": 810491.7811008381,
+          "Fp8": 823971.9040893173
+        },
+        "T": {
+          "F0": 813107.5289538252,
+          "F0+E": 813111.7401704072,
+          "F1": 813107.5289538252,
+          "F2": 813107.5289538252,
+          "F2+GA3": 813107.5289538252,
+          "Fp": 813107.5289538252,
+          "Fp-reuse": 813107.5289538252,
+          "Fp8": 826585.9537649822
+        }
+      },
+      "default": "F0+E",
+      "delta_pct": {
+        "F0": 0.3227358887506915,
+        "F0+E": 0.32222091741471726,
+        "F1": 0.3227358887506915,
+        "F2": 0.3227358887506915,
+        "F2+GA3": 0.3227358887506915,
+        "Fp": 0.3227358887506915,
+        "Fp-reuse": 0.3227358887506915,
+        "Fp8": 0.31724985557051166,
+        "zero": 0.0
+      },
+      "e_service": {
+        "S": {
+          "active": 1,
+          "billed": 64,
+          "bracket": [
+            1,
+            1
+          ],
+          "cycles": 8.35808543554687,
+          "d_bytes": 1,
+          "e_bytes": 2,
+          "elements_per_us": 16080.237637724767,
+          "groups": 1,
+          "threads": 128,
+          "writer": "main"
+        },
+        "T": {
+          "active": 1,
+          "billed": 64,
+          "bracket": [
+            1,
+            1
+          ],
+          "cycles": 4.211216581933595,
+          "d_bytes": 1,
+          "e_bytes": 2,
+          "elements_per_us": 31914.76795009431,
+          "groups": 1,
+          "threads": 256,
+          "writer": "post"
+        }
+      },
+      "ga": 2,
+      "long_ga3": null,
+      "native_fallback": "unprofiled_output",
+      "natural": 1,
+      "packets_sha256": "789b80218b4679dbedde5b24d51a91d6e3ec1eb873a7fb7bd986e87dc9e8ad0f",
+      "parts": 2,
+      "path": "GlobalSplitU -> GRID_FILL + warm reuse -> fill-only compute rate + native reduction -> TIME; add GlobalSplitU -> main/PostGSU writer -> Half E + ReLU -> TIME per arm",
+      "predicted_delta": 0.32222091741471726,
+      "problem": "gfx942|1|1|128|1",
+      "rate_sha256": "f47e1a95e1d53e294773416b06146704d77a9e62df4622994531e56f7f799884",
+      "s_f0_us": 385.9484671908753,
+      "uid": "0uR2w9PdWc61"
+    },
+    "cov12b-8194fb329c491947": {
+      "base_method": "F0",
+      "body": "ddd7cf3129f4d64ccdeb45c6966c411e5cd70a87f111d68618b80fe9e80505e5",
+      "cycles": {
+        "S": {
+          "F0": 51774.28865936691,
+          "F0+E": 53345.66290594191,
+          "F1": 51774.28865936691,
+          "F2": 51774.28865936691,
+          "F2+GA3": 51774.28865936691,
+          "Fp": 51774.28865936691
+        },
+        "T": {
+          "F0": 36233.6818574011,
+          "F0+E": 36341.1427956886,
+          "F1": 36233.6818574011,
+          "F2": 36233.6818574011,
+          "F2+GA3": 36233.6818574011,
+          "Fp": 36233.6818574011
+        }
+      },
+      "default": "F0+E",
+      "delta_pct": {
+        "F0": -30.016070146729547,
+        "F0+E": -31.87610610488686,
+        "F1": -30.016070146729547,
+        "F2": -30.016070146729547,
+        "F2+GA3": -30.016070146729547,
+        "Fp": -30.016070146729547,
+        "zero": 0.0
+      },
+      "e_service": {
+        "S": {
+          "active": 1,
+          "billed": 16384,
+          "bracket": [
+            1,
+            1
+          ],
+          "cycles": 1571.3742465749983,
+          "d_bytes": 2,
+          "e_bytes": 32768,
+          "elements_per_us": 21895.73876178316,
+          "groups": 1,
+          "threads": 256,
+          "writer": "main"
+        },
+        "T": {
+          "active": 16,
+          "billed": 16384,
+          "bracket": [
+            16,
+            16
+          ],
+          "cycles": 107.46093828750001,
+          "d_bytes": 2,
+          "e_bytes": 32768,
+          "elements_per_us": 320175.87551626837,
+          "groups": 16,
+          "threads": 256,
+          "writer": "post"
+        }
+      },
+      "ga": 2,
+      "long_ga3": null,
+      "native_fallback": "different_helper",
+      "natural": 1,
+      "packets_sha256": "875e959e9d2a240fb9c800a08bd2ac617b06d674e8ab96d64c803b8638ec0dae",
+      "parts": 2,
+      "path": "GlobalSplitU -> GRID_FILL + warm reuse -> fill-only compute rate + native reduction -> TIME; add GlobalSplitU -> main/PostGSU writer -> Half E + ReLU -> TIME per arm",
+      "predicted_delta": -31.87610610488686,
+      "problem": "gfx942|128|128|320|1",
+      "rate_sha256": "f47e1a95e1d53e294773416b06146704d77a9e62df4622994531e56f7f799884",
+      "s_f0_us": 24.6544231711271,
+      "uid": "0uTnqKZCHKLv"
+    }
+  },
+  "regime": "gfx942 304 CU 750 W, Half E, ReLU + bias, batch=1",
+  "schema": "cov12b/exposed/1",
+  "scope": "B7 all-element proof only. B6 excluded. No panel or timing.",
+  "structural_changes": []
+}

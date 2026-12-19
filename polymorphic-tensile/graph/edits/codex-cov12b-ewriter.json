@@ -1,0 +1,133 @@
+{
+  "design": {
+    "A": "register accumulator -> D",
+    "B": "same -> preactivation Half E, ReLU -> D; no GEMM inputs",
+    "charge": "2100 * (64 * ceil(M*N / 64)) / rate cycles, additive only at main S or PostGSU T. Keep independent F0 and zero; no claim of exact overlap or vectorization.",
+    "elements_per_group": 32768,
+    "gate": "Each used rate: at least 12/15 paired increments positive, median >0, MAD <= median/2.",
+    "gpu": "MI300X gfx942 304 CU 750 W",
+    "grid": [
+      1,
+      16,
+      128,
+      256,
+      304
+    ],
+    "hot": 32,
+    "isa": {
+      "1-0": {
+        "byte_stores": 1,
+        "relu": 0,
+        "short_stores": 0,
+        "spills": 0,
+        "vgprs": 5
+      },
+      "1-1": {
+        "byte_stores": 1,
+        "relu": 1,
+        "short_stores": 1,
+        "spills": 0,
+        "vgprs": 8
+      },
+      "2-0": {
+        "byte_stores": 0,
+        "relu": 0,
+        "short_stores": 1,
+        "spills": 0,
+        "vgprs": 6
+      },
+      "2-1": {
+        "byte_stores": 0,
+        "relu": 1,
+        "short_stores": 2,
+        "spills": 0,
+        "vgprs": 8
+      }
+    },
+    "order": "rotate group counts by visit; alternate ABBA and BAAB",
+    "program": "probe",
+    "rate": "groups*32768 / median(B_us - A_us) after mirror means, by D bytes and threads. Linear interpolation of elements/us at min(final writer groups,304). Invalid neighbour vetoes.",
+    "validation": "All elements vs independent bit patterns, before and after. E untouched at A.",
+    "visits": 15,
+    "warm": 8
+  },
+  "edges": [
+    "perf:EPILOGUE->TIME"
+  ],
+  "evidence": [
+    "tools/cov12b/aux_probe.cpp:writer",
+    "tools/cov12b/charge.py:summarize"
+  ],
+  "files": {
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "code.s": "d20fb2e83a62e32093b230ce549b1213a2097fec34d59d9a1ddcc7ec94327796",
+    "kernel.hsaco": "d3179c41f8caf3e00ed31baf160f0da4f98d8bb464d15ffbb8fc210840d6c9e5",
+    "meta.txt": "9df324333d42cbe735bda22d8f2020f06ebf99cabb70dac733492e0953c5e6e1",
+    "probe": "b1c2d99bcbe3fa289727034384de7268da4086a8680e636d03793b28397a3328",
+    "probe.cpp": "f2ccdb1c312767c6c392a2637dcecdbda2e47d4b6ecf0c81dcc36941c5581e4d"
+  },
+  "id": "codex-cov12b-ewriter",
+  "measured_delta": null,
+  "mode": "auxiliary-writer",
+  "nodes": [
+    "EPILOGUE",
+    "POSTGSU",
+    "TIME"
+  ],
+  "ops": [
+    "insert Half E preactivation store and ReLU before D conversion"
+  ],
+  "predicted_delta": {
+    "path": "increase D bytes by two per element at fixed service rate; no acceptance gate",
+    "traffic_only_pct": {
+      "f16": 100,
+      "fp8": 200
+    }
+  },
+  "regime": "Independent, fixed MI300X writer traffic only. No evaluation data, GEMMs or dispatch choices.",
+  "schema": "cov12b/calibration/1",
+  "shards": {
+    "7": [
+      {
+        "argv": [
+          "1",
+          "128"
+        ],
+        "id": "write-1-128"
+      },
+      {
+        "argv": [
+          "1",
+          "256"
+        ],
+        "id": "write-1-256"
+      },
+      {
+        "argv": [
+          "2",
+          "256"
+        ],
+        "id": "write-2-256"
+      }
+    ]
+  },
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/busyrate9/acquire.py": "ada209b9bf125158bb7adc62866db31ce2ab23108a5cb1ce91e50ccc8bc72f38",
+    "tools/cov12b/aux_probe.cpp": "f2ccdb1c312767c6c392a2637dcecdbda2e47d4b6ecf0c81dcc36941c5581e4d",
+    "tools/cov12b/aux_probe.py": "babff3fb1578ed02144ac64b0ce8f1193a7df344997d0dddc2d9af1eb3b4c91c",
+    "tools/cov12b/auxpool.sh": "5569351897721d154b2d009ae66113862f7a4e0949df40408d9e8bf796d70870",
+    "tools/cov12b/charge.py": "cacdd40ed6e4cc0f2b2012650bf12d432b7a65ee8aac0faed9e98224206511d0",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/model12/pool.sh": "e63a022e239d48ed67ff351099f9216a65036b22b0f5f7eeb7457ec5f4723717",
+    "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+    "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+    "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  },
+  "structural_changes": []
+}

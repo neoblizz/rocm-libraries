@@ -1,0 +1,213 @@
+{
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:EPILOGUE->TIME"
+  ],
+  "evidence": {
+    "archive": {
+      "inputs": [
+        "d91906f18ecfdf2f5c1d4a2c853956d33278d6c4460099d1c8d4fe66dbd63579",
+        "789b168f795ccef632bcf67fbdfaec27a4a99257e9a707ec4da34ce59f87d65b",
+        "b9dc3c475555d7199c90e0f804ebd0fc207a24bdf9a5c10f31191bd361d1a6fa"
+      ],
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "output_sha256": "dacb743a87b060f2a598730718a01ffd543f87ebe0ffca3a06135cb2a9e3fdd8",
+      "overlay": [
+        "tools/cov12b/odd.py",
+        "tools/cov12b/odd_price.py"
+      ],
+      "pin": "ed29bd021eafedf052070ce0259de204a207fc9c"
+    },
+    "closure": "a883d509fa218a27f5e9982ce89727898922b74b49fb6aa75ceef82765076f39",
+    "inherited": {
+      "cover11/coverage.py": "a82e54eb06d51db5f71bd7284b3885769366d04ec10e82217cf9c73f2c7cc67e",
+      "eval10/gate.py": "e49035e6e5afe41fd1fed9dfc86752c083006c8c8e74e8ab4fd36da4c7ccfe44",
+      "eval12/forecast.py": "f677e4371bd29ebd78b02466f8e9364a18c8332d422602797045a2bf39a6c019",
+      "eval12/plan.py": "5e67c863af1569be2bb735117b4deb316af0b3f99eb8659426cda60736f19bc5",
+      "perfwave9/panel.py": "292ee6294fa376f99ea362d755d16601fce404bd585d362c7451850843556452",
+      "perfwave9/stage.py": "efe4978d736e5f1f0e3c0b19373b4edcad0bbdbf0bf4592f7b76c615fd06e0db",
+      "perfwave9/trace.py": "f133a30ef1eee84faf871db0ded2d75fb1ccc81f4b8dc5153f9cc65685bbf556",
+      "perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+    },
+    "inputs": {
+      "control": "0751edee2905978ae78691a60d722fa5edb2a3f21850f407d8d6ffae8860deea",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "pin": "ed29bd021eafedf052070ce0259de204a207fc9c",
+      "screen": "4945a4d2caada34cc226c8a45b7662a2ae19dbd4cfe5ee0ee0d783fa01ad1557",
+      "service": "872691c91c8586065bf1dad0e125e6e431487f6e7571445437612a83279f2c12"
+    },
+    "jobs": "a8bfa0d1cae7a5c931ae17cf94fd7fd87ed813b06f1b2a1cd8fb4a59419b5db0",
+    "modules": {
+      "aux_probe.py": "babff3fb1578ed02144ac64b0ce8f1193a7df344997d0dddc2d9af1eb3b4c91c",
+      "aux_veto.py": "60450babf17d3ba2580a3356a36593e1c1c23a5198b33c1d4c958a73e6c94d33",
+      "odd-live.patch": "95482725f799e557fa350ec3a4d2ceaca02a8a7dd455481ce879ef2354c891c5",
+      "odd-live.sh": "b7d69619f19d5b042528d5181988d9560f4cefd24c5e4299186b4abdb6ade48b",
+      "odd_gate.py": "e64597129f96c48848693894911f63563206750f97965c1b5013fc2f92aad845",
+      "odd_live.py": "1861117a4c216283613e21e83e96a9050dce8275267f1f1fa9b6ae243da15d95"
+    },
+    "packets": "b9dc3c475555d7199c90e0f804ebd0fc207a24bdf9a5c10f31191bd361d1a6fa",
+    "plan": "75b3ff4e1dc856721b515b48ee8a16f24e29d37967e5eff20611ad0999a9d1ad",
+    "preflight": {
+      "constructors": {
+        "cov12b-97bd4a8561144462": {
+          "S": "7ae2b4a0b53da8d04f534671e8cf280a8299623ee23506136cf49995dce053dd",
+          "T": "315799aed1b240cc21cb5538161fb55598ab42adac887812cd1fe614e54e2fc4"
+        }
+      },
+      "d27": {
+        "examples": [],
+        "flags": {
+          "11111": 2
+        },
+        "inputs": "e02f6776ea8e681e56abcfc552376d926b34f4c16d33b34a328f45b571e1c703",
+        "output": "1c8cfb8bbed332fdfdddd3c83b205e49a5eeb9352c7c34debb91e3d5069044ab",
+        "refusals": 0,
+        "refused_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+      },
+      "helpers": {
+        "AuxG58739fa6cc": [
+          "Cijk_SH_DBiasH_BiasSrcB_ScaleAlphaVec_PostGSU2_VW4"
+        ]
+      },
+      "interface": {
+        "helper": {
+          "args_sha256": "709ed74346f9c987410feb18a3e4bf3fb0ba82eecc213b613725f0df59684cf7",
+          "explicit_bytes": 120,
+          "segment": 376
+        },
+        "main": {
+          "args_sha256": "d2303a03bd3a644312f8f6ed02c1f6578719f5d112a9e9c869e58d232ece049f",
+          "packed": 160,
+          "segment": 160
+        }
+      },
+      "pack": {
+        "binary": "d29e327f25ed727d75272f5cdd939807771b93e03f22026caba64cf61567cc3e",
+        "host": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+        "source": "eb39780a31a8a5b227d06ca5a93816be0588ce8cf8b85f1d55321515643251a5"
+      },
+      "packet_hashes": {
+        "cov12b-97bd4a8561144462": "e5eaee2ce78ac1cf5bc706bd56c9e6204eb0b8ca8c7adcc177c72731925e7fb2"
+      },
+      "packets": "b9dc3c475555d7199c90e0f804ebd0fc207a24bdf9a5c10f31191bd361d1a6fa",
+      "selector": {
+        "binary": "c0305cf6ba6c9a36545a5d50b79ad64e84d901319d348a941043a5dbbad90b2c",
+        "host": "50cd00f7a49509bca09b746a3f5503fae7cf00988fa7c2c82682376781ca33c7",
+        "source": "44d893edf73c7803d12017740a1c7c410cc6c21907b1e621e3ffcedc1686b1ec"
+      }
+    },
+    "registration": "b7e6d19763a67d6f4df788ccea0c5f22e3a5eb6b"
+  },
+  "graph_path": "GlobalSplitU -> GRID_FILL + warm reuse -> fill-only compute rate + native reduction -> TIME; GlobalSplitU -> longest K -> dot2 + LDS -> bias writer + PostGSU -> EPILOGUE -> TIME",
+  "id": "codex-cov12b-b9g",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "EPILOGUE",
+    "TIME"
+  ],
+  "ops": [
+    "USO1; incumbent GA2 GSU 1->2",
+    "price dot2, LDS, FP32 partials and final Half bias writer"
+  ],
+  "predicted_delta": {
+    "cov12b-97bd4a8561144462": {
+      "b_service": {
+        "S": {
+          "cycles": 2123.9466666666667,
+          "dot2_per_wave": 512,
+          "helper_sector_bytes": 0,
+          "lds_bytes_per_owner": 4096,
+          "longest_issued_k": 512,
+          "main_store_bytes": 512,
+          "main_vector": 2,
+          "terms": {
+            "dot2": 2048,
+            "fold": 16,
+            "lds": 32.0,
+            "reset": 16,
+            "write": 11.946666666666667
+          }
+        },
+        "T": {
+          "cycles": 1150.2997333333333,
+          "dot2_per_wave": 256,
+          "helper_sector_bytes": 98304,
+          "lds_bytes_per_owner": 4096,
+          "longest_issued_k": 256,
+          "main_store_bytes": 2048,
+          "main_vector": 2,
+          "terms": {
+            "dot2": 1024,
+            "fold": 8,
+            "helper_fold": 12,
+            "helper_transfer": 34.406400000000005,
+            "lds": 32.0,
+            "reset": 16,
+            "write": 23.893333333333334
+          }
+        }
+      },
+      "base_method": "F0",
+      "body": "cef2af3005bd33d82fe69caad1431b1c00334f5fecff5130c8b534c92d7fe15c",
+      "cycles": {
+        "S": {
+          "F0": 50655.996788188175,
+          "F0+B": 52779.943454854845,
+          "F1": 50655.996788188175,
+          "F2": 50655.996788188175,
+          "F2+GA3": 50655.996788188175,
+          "Fp": 50655.996788188175
+        },
+        "T": {
+          "F0": 38226.33727864827,
+          "F0+B": 39376.637011981606,
+          "F1": 38226.33727864827,
+          "F2": 38226.33727864827,
+          "F2+GA3": 38226.33727864827,
+          "Fp": 38226.33727864827
+        }
+      },
+      "default": "F0+B",
+      "delta_pct": {
+        "F0": -24.537390037971207,
+        "F0+B": -25.39469648037368,
+        "F1": -24.537390037971207,
+        "F2": -24.537390037971207,
+        "F2+GA3": -24.537390037971207,
+        "Fp": -24.537390037971207,
+        "zero": 0.0
+      },
+      "ga": 2,
+      "long_ga3": null,
+      "native_fallback": "different_helper",
+      "natural": 1,
+      "packets_sha256": "e5eaee2ce78ac1cf5bc706bd56c9e6204eb0b8ca8c7adcc177c72731925e7fb2",
+      "parts": 2,
+      "path": "GlobalSplitU -> GRID_FILL + warm reuse -> fill-only compute rate + native reduction -> TIME; GlobalSplitU -> longest K -> dot2 + LDS -> bias writer + PostGSU -> EPILOGUE -> TIME",
+      "predicted_delta": -25.39469648037368,
+      "problem": "gfx942|512|256|511|1",
+      "profile": {
+        "cus": 304,
+        "fraction_per_wg": 0.015,
+        "lanes": 16,
+        "lds_bytes_per_clock": 128,
+        "mem3_bytes_per_clock": 2857.142857142857,
+        "native": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+        "sector_bytes": 128,
+        "simds": 4,
+        "wave": 64
+      },
+      "s_f0_us": 24.121903232470558,
+      "uid": "0uTnqKZDpVNI"
+    }
+  },
+  "regime": "gfx942 304 CU 750 W, Half B-gradient TN K511",
+  "schema": "cov12b/exposed/1",
+  "scope": "One registered public control; correctness only. No held-out forecast.",
+  "structural_changes": []
+}

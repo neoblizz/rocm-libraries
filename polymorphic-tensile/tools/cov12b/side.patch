@@ -1,0 +1,94 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -63,16 +63,18 @@
+         const auto& abi = solution->problemType;
+-        const auto left = format(dtype.substr(0, 3));
+-        const auto right = format(dtype.substr(4, 3));
+-        const auto epilogue = dtype.substr(8);
+-        const bool scaled = epilogue != "plain";
+-        const bool bias = epilogue == "full" || epilogue == "bias";
+-        const bool mixed = left == Data::Half || right == Data::Half;
++        const auto first = dtype.find(':');
++        const auto last = dtype.rfind(':');
++        const auto left = format(dtype.substr(0, first));
++        const auto right = left;
++        const auto auxiliary = format(dtype.substr(first + 1, last - first - 1));
++        const auto epilogue = dtype.substr(last + 1);
++        const bool gradient = epilogue == "drelu";
++        const bool scaled = left == Data::Float8_fnuz;
++        const auto biasType = scaled ? Data::Half : Data::Float;
+         const auto output = format(dest);
+-        const bool cd = dest == "fp8" || dest == "bf8";
+-        if(dtype.at(3) != '+' || dtype.at(7) != ':' || (!bias && scaled && epilogue != "ab")
++        if(first >= last || (!gradient && epilogue != "relu") || mode != 1 || batch != 1
+            || left != abi.aType || right != abi.bType || output != abi.cType || output != abi.dType
+-           || abi.useScaleAB != (scaled ? "Scalar" : "") || abi.useScaleCD != cd
+-           || abi.useBias != int(bias) || abi.useScaleAlphaVec != int(epilogue == "full")
+-           || abi.computeInputTypeA != (mixed ? Data::Half : left)
+-           || abi.computeInputTypeB != (mixed ? Data::Half : right))
++           || !abi.useE || abi.eType != auxiliary || abi.useGradient != gradient
++           || abi.useScaleAB != (scaled ? "Scalar" : "") || abi.useScaleCD || abi.useBias != 1
++           || abi.useScaleAlphaVec != int(!scaled) || abi.computeType != Data::Float
++           || abi.computeInputTypeA != left || abi.computeInputTypeB != right)
+             throw std::runtime_error("wrong serialized storage, MAC or epilogue");
+@@ -86,21 +88,23 @@
+         problem.setBetaType(Data::Float);
+-        problem.setHighPrecisionAccumulate(true);
++        problem.setHighPrecisionAccumulate(left != Data::Float);
++        problem.setUseDeviceUserArguments(false);
++        problem.setStridedBatched(true);
++        problem.setCEqualsD(true);
++        problem.setUseE(true);
++        problem.setE(auxiliary, {rows, cols, 1}, {1, rows, rows * cols}, !gradient);
++        problem.setUseBias(1);
++        problem.setBias(biasType, rows, 0, gradient, Problem::TENSOR::D);
++        problem.setActivationType(ActivationType::Hipblaslt_all);
++        problem.setActivationComputeType(Data::Float);
++        problem.setParams().setActivationEnum(gradient ? ActivationType::DRelu : ActivationType::Relu);
++        problem.setUseGradient(gradient);
+         problem.setUseScaleAB(abi.useScaleAB);
+-        problem.setUseScaleCD(cd);
+-        if(scaled)
+-        {
+-            problem.setScaleA(Data::Float, 1);
+-            problem.setScaleB(Data::Float, 1);
+-        }
+-        if(cd)
+-        {
+-            problem.setScaleC(Data::Float);
+-            problem.setScaleD(Data::Float);
+-        }
++        problem.setUseScaleCD(false);
++        problem.setUseScaleAlphaVec(0);
++        problem.setScaleAlphaVec(Data::Float, rows);
++        problem.setScaleA(Data::Float, 1);
++        problem.setScaleB(Data::Float, 1);
++        problem.setScaleC(Data::Float);
++        problem.setScaleD(Data::Float);
+         problem.setWorkspaceSize(256ULL << 20);
+-        if(bias)
+-        {
+-            problem.setUseBias(1);
+-            problem.setBias(Data::Float, rows, 0);
+-        }
+         ContractionInputs inputs{};
+@@ -111,4 +115,4 @@
+         inputs.ws = reinterpret_cast<void*>(4);
+-        if(bias)
+-            inputs.bias = reinterpret_cast<void*>(5);
++        inputs.bias = reinterpret_cast<void*>(5);
++        inputs.e = reinterpret_cast<void*>(11);
+         inputs.Synchronizer = reinterpret_cast<void*>(6);
+@@ -119,7 +123,2 @@
+         }
+-        if(cd)
+-        {
+-            inputs.scaleC = reinterpret_cast<void*>(9);
+-            inputs.scaleD = reinterpret_cast<void*>(10);
+-        }
+         inputs.beta = 0.0f;
+@@ -132,2 +131,4 @@
+         auto launch = solution->resolvePersistentSettings(problem, device);
++        if(gradient)
++            throw std::runtime_error("D-gradient requires an additional reduction; selector only");
+         GSUSettings settings{problem.getAccumulation(device, solution->sizeMapping, gsu)};
