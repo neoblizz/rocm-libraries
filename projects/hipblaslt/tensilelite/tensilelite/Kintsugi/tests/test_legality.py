@@ -164,18 +164,13 @@ def test_signature_includes_inputs_beyond_derivation(incumbents, param, value):
     assert control.active_signature != changed.active_signature
 
 
-def test_signature_never_groups_distinct_kernel_names(logic_file):
-    path = logic_file.with_name("aquavanjaram_Cijk_Ailk_Bjlk_S_MX_B_UserArgs.yaml")
-    solutions = load_logic(path).solutions
-    signatures = {}
-    names = {}
-    for solution in solutions:
-        control = Oracle(solution)
-        signature = control.active_signature
-        signatures[solution["SolutionUID"]] = signature
-        pair = solution["KernelNameMin"], getKernelNameMin(control.base, False)
-        assert names.setdefault(signature, pair) == pair
-    assert signatures["0uR2vpf1G00T"] != signatures["0uR2vpf1cqXB"]
+def test_signature_never_groups_distinct_kernel_names(logic_file, logic_data):
+    first, second = logic_data["Solutions"]
+    logic_data["Solutions"][1] = dict(first, KernelNameMin=second["KernelNameMin"])
+    left, right = map(Oracle, load_logic(logic_file).solutions)
+    assert left.base["KernelNameMin"] != right.base["KernelNameMin"]
+    assert getKernelNameMin(left.base, False) == getKernelNameMin(right.base, False)
+    assert left.active_signature != right.active_signature
 
 
 def test_amax_rejection_depends_on_problem_and_split(incumbents):
