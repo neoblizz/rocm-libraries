@@ -11,7 +11,6 @@ from pathlib import Path
 
 import pytest
 
-from ... import LibraryIO
 from .. import (
     Fingerprint,
     dumps,
@@ -67,47 +66,40 @@ def test_exact_edits_contract(logic_file, incumbents):
     assert all(group["level"] == "active_signature" for group in plan["equivalence"])
 
 
-def test_auto_gsu_requires_matching_hardware(logic_file, monkeypatch):
-    auto = logic_file.with_name("aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml")
-    data = LibraryIO.read(str(auto), customizedLoader=True)
-    data["CUCount"] = 228
-    monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: data)
-    plan = enumerate_edits(auto)
+def test_auto_gsu_requires_matching_hardware(logic_file, auto_logic):
+    auto_logic["CUCount"] = 228
+    plan = enumerate_edits(logic_file)
     assert plan["source"]["library_type"] == "GridBased"
-    assert [row["solution_index"] for row in plan["unresolved"]] == [0, 2, 1]
+    assert [row["solution_index"] for row in plan["unresolved"]] == [0, 1, 0]
     for entry in plan["unresolved"]:
         assert "calculateAutoGSU" in entry["reasons"]["GlobalSplitU"]
     assert [row["param"] for row in plan["edits"]] == ["WorkGroupMapping"] * 3
 
 
-def test_auto_gsu_is_resolved_on_each_exact_key(logic_file):
-    auto = logic_file.with_name("aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml")
-    plan = enumerate_edits(auto)
+def test_auto_gsu_is_resolved_on_each_exact_key(logic_file, auto_logic):
+    plan = enumerate_edits(logic_file)
     assert not plan["unresolved"]
     assert [row["param"] for row in plan["edits"]] == ["GlobalSplitU", "WorkGroupMapping"] * 3
     splits = plan["edits"][::2]
     assert [(row["solution_index"], row["from"], row["to"]) for row in splits] == [
         (0, 1, 2),
-        (2, 304, 1),
-        (1, 1, 2),
+        (1, 304, 1),
+        (0, 1, 2),
     ]
     for split, mapping in zip(splits, plan["edits"][1::2], strict=True):
         assert split["active_signature"] == mapping["active_signature"]
         assert "AutoGSU" not in mapping["derived_changes"]
         assert split["derived_changes"]["AutoGSU"] == [-1, split["from"]]
         assert split["id"] == _logical_id(plan["source"]["logic_sha256"], split)
-    assert dumps(plan) == dumps(enumerate_edits(auto))
+    assert dumps(plan) == dumps(enumerate_edits(logic_file))
 
 
-def test_one_auto_slot_can_add_and_remove_without_rebinding(logic_file, monkeypatch):
-    auto = logic_file.with_name("aquavanjaram_Cijk_Alik_Bjlk_S_MX_B_UserArgs.yaml")
-    data = LibraryIO.read(str(auto), customizedLoader=True)
-    data["ExactLogic"] = [
-        [[16, 32, batch, depth], [2, 1.0]]
+def test_one_auto_slot_can_add_and_remove_without_rebinding(logic_file, auto_logic):
+    auto_logic["ExactLogic"] = [
+        [[16, 32, batch, depth], [1, 1.0]]
         for batch, depth in [(1, 383), (1, 384), (2, 960), (1, 384), (0, 384)]
     ]
-    monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: deepcopy(data))
-    plan = enumerate_edits(auto)
+    plan = enumerate_edits(logic_file)
     splits = [row for row in plan["edits"] if row["param"] == "GlobalSplitU"]
     assert [(row["from"], row["to"], row["direction"]) for row in splits] == [
         (1, 2, "addition"),
@@ -125,7 +117,7 @@ def test_one_auto_slot_can_add_and_remove_without_rebinding(logic_file, monkeypa
         }
     (gap,) = plan["unresolved"]
     assert gap["exact_index"] == 4 and "positive" in gap["reasons"]["problem"]
-    legacy = enumerate_edits(auto, edit_id_scheme=None)
+    legacy = enumerate_edits(logic_file, edit_id_scheme=None)
     for row in legacy["edits"]:
         expected = dumps({name: value for name, value in row.items() if name != "id"})
         assert hashlib.sha256(expected.encode()).hexdigest() == row["id"]
@@ -157,10 +149,8 @@ def test_cli_outside_git_fails_with_input_error(logic_file, tmp_path, capsys, mo
     assert "Traceback" not in output.err and str(tmp_path) not in output.err
 
 
-def test_zero_extent_preserves_row_without_an_edit(logic_file, monkeypatch):
-    data = LibraryIO.read(str(logic_file), customizedLoader=True)
-    data["ExactLogic"][0][0] = [0, 0, 1, 32]
-    monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: data)
+def test_zero_extent_preserves_row_without_an_edit(logic_file, logic_data):
+    logic_data["ExactLogic"][0][0] = [0, 0, 1, 32]
     plan = enumerate_edits(logic_file)
     assert [row["exact_index"] for row in plan["edits"]] == [1, 1]
     (gap,) = plan["unresolved"]
@@ -170,10 +160,8 @@ def test_zero_extent_preserves_row_without_an_edit(logic_file, monkeypatch):
 
 
 @pytest.mark.parametrize("slot", [True, -1, 2])
-def test_invalid_slot_cannot_alias_an_incumbent(logic_file, monkeypatch, slot):
-    data = LibraryIO.read(str(logic_file), customizedLoader=True)
-    data["ExactLogic"][0][1][0] = slot
-    monkeypatch.setattr(LibraryIO, "read", lambda *args, **kwargs: data)
+def test_invalid_slot_cannot_alias_an_incumbent(logic_file, logic_data, slot):
+    logic_data["ExactLogic"][0][1][0] = slot
     with pytest.raises(ValueError, match=r"ExactLogic\[0\].*slot"):
         enumerate_edits(logic_file)
 
@@ -189,31 +177,30 @@ def test_invalid_exact_dimensions(tmp_path, sizes):
         load_logic(path)
 
 
-def test_duplicate_declared_index_preserves_exact_table_slot(logic_file):
-    path = logic_file.with_name(
-        "aquavanjaram_Cijk_Ailk_Bljk_F8NH_HHS_BH_Bias_HAS_SAB_SAV_UserArgs.yaml"
-    )
-    plan = enumerate_edits(path)
-    rows = plan["edits"]
-    matched = [
-        row for row in rows if row["solution_index"] == 53 and row["param"] == "GlobalSplitU"
+def test_duplicate_declared_index_preserves_exact_table_slot(logic_file, logic_data):
+    first, second = logic_data["Solutions"]
+    second["SolutionIndex"] = first["SolutionIndex"]
+    logic_data["ExactLogic"].append([[32, 64, 1, 128], [1, 1.0]])
+    rows = enumerate_edits(logic_file)["edits"]
+    splits = [row for row in rows if row["param"] == "GlobalSplitU"]
+    assert [(row["exact_index"], row["solution_id"], row["from"]) for row in splits] == [
+        (0, first["SolutionUID"], 2),
+        (1, second["SolutionUID"], 1),
+        (2, second["SolutionUID"], 1),
     ]
-    assert [(row["exact_index"], row["solution_id"], row["from"]) for row in matched] == [
-        (59, "0uR2vpftg41Y", 16),
-        (63, "0uR2vpftg41Y", 16),
-    ]
-    unresolved = {row["solution_index"]: row["reasons"] for row in plan["unresolved"]}
-    for index in (43, 44):
-        assert "NoReject" in unresolved[index]["incumbent"]
-        assert not any(row["solution_index"] == index for row in rows)
 
 
-def test_missing_kernel_symbol_uses_library_naming(logic_file):
-    path = (
-        logic_file.parents[1]
-        / "GridBased/aquavanjaram_Cijk_Ailk_Bjlk_SB_Bias_BiasSrcD_Grad_HA_SAV_UserArgs.yaml"
-    )
-    logic = load_logic(path)
+def test_no_reject_incumbent_cannot_be_checked(logic_file, logic_data):
+    logic_data["Solutions"][0]["NoReject"] = True
+    plan = enumerate_edits(logic_file)
+    (gap,) = plan["unresolved"]
+    assert gap["solution_index"] == 0 and "NoReject" in gap["reasons"]["incumbent"]
+    assert {row["solution_index"] for row in plan["edits"]} == {1}
+
+
+def test_missing_kernel_symbol_uses_library_naming(logic_file, logic_data):
+    del logic_data["Solutions"][0]["KernelNameMin"]
+    logic = load_logic(logic_file)
     solution = logic.solutions[0]
     assert not solution.get("KernelNameMin")
     original = deepcopy(solution.getAttributes())
@@ -222,7 +209,7 @@ def test_missing_kernel_symbol_uses_library_naming(logic_file):
     logic.library.applyNaming(False)
     expected = logic.library.solutions[0].kernelName
     assert name == original["SolutionNameMin"] and symbol == expected
-    plan = enumerate_edits(path)
+    plan = enumerate_edits(logic_file)
     rows = [row for row in plan["edits"] if row["solution_index"] == 0]
     assert rows and {row["kernel_name"] for row in rows} == {expected}
     assert {row["solution_name"] for row in rows} == {solution["SolutionNameMin"]}
@@ -335,14 +322,15 @@ def test_equivalence_order_and_optional_dominance():
     assert groups == expected + [{"level": "dominance", "members": ["a", "c"]}]
 
 
-def test_fingerprints_without_exact_logic(logic_file):
-    free = logic_file.parents[1] / "FreeSize/aquavanjaram_Cijk_Ailk_Bljk_HHS_BH_Bias_UserArgs.yaml"
-    plan = enumerate_edits(free)
+def test_fingerprints_without_exact_logic(logic_file, logic_data):
+    original = list(solution_fingerprints(logic_file))
+    logic_data.update(LibraryType="FreeSize", ExactLogic=None)
+    plan = enumerate_edits(logic_file)
     assert not plan["edits"]
-    fingerprints = list(solution_fingerprints(free))
+    fingerprints = list(solution_fingerprints(logic_file))
     assert len(fingerprints) == 2
     assert equivalence_groups(fingerprints) == plan["equivalence"]
-    combined = fingerprints + list(solution_fingerprints(logic_file))
+    combined = fingerprints + original
     assert equivalence_groups(combined) == equivalence_groups(reversed(combined))
 
 
