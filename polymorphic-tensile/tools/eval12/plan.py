@@ -97,7 +97,7 @@ def materials(group, previous, selection=None):
             releases.update(offer['releases'])
             kernels.update(offer['kernels'])
             continue
-        if proof.get('C20'):
+        if group != 'S05' and proof.get('C20'):
             from sweep12p.x3eq import supply
             offer, digest = supply()
             require(extension == 'x3s' and proof['supply'] == digest, 'wrong C20 carrier')
