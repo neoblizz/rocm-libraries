@@ -16,7 +16,9 @@ from ..scheduler import Device, detect_devices, run_tasks
 def isolated_devices(monkeypatch, tmp_path):
     monkeypatch.delenv("HIP_VISIBLE_DEVICES", raising=False)
     monkeypatch.delenv("ROCR_VISIBLE_DEVICES", raising=False)
+    monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
     monkeypatch.setattr(scheduler, "_KFD", tmp_path)
+    monkeypatch.setattr(scheduler, "_LOCK_ROOT", tmp_path)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
 
 
@@ -96,6 +98,29 @@ def test_hip_selects_from_rocr_order(smi, monkeypatch):
         detect_devices("3")
 
 
+def test_cuda_mask_applies_after_rocr_only_when_hip_is_unset(smi, monkeypatch):
+    smi["amd-smi", "static", "--asic", "--json"] = [
+        {"gpu": index, "asic": {"market_name": f"Physical {index}"}} for index in range(3)
+    ]
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "2")
+    assert detect_devices() == [Device("2", "Physical 2")]
+    with pytest.raises(ValueError, match="valid IDs: 2"):
+        detect_devices("0")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "-1")
+    assert not detect_devices("all")
+    monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "2,0")
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "1")
+    assert detect_devices("all") == [Device("1", "Physical 0")]
+    monkeypatch.setenv("HIP_VISIBLE_DEVICES", "0")
+    assert detect_devices() == [Device("0", "Physical 2")]
+
+
+@pytest.mark.parametrize("variable", ["ROCR_VISIBLE_DEVICES", "HIP_VISIBLE_DEVICES"])
+def test_numeric_aliases_never_duplicate_devices(smi, monkeypatch, variable):
+    monkeypatch.setenv(variable, "00,0")
+    assert detect_devices("all") == [Device("0")]
+
+
 def test_sysfs_skips_cpu_nodes_and_resolves_rocr_uuid(smi, monkeypatch, tmp_path):
     for node, gpu_id, unique_id in [(0, 0, 0), (2, 42, 10), (10, 13, 11)]:
         path = tmp_path / "topology/nodes" / str(node)
@@ -161,6 +186,45 @@ def test_same_physical_device_cannot_be_locked_through_a_different_mask(monkeypa
             run_tasks([task], lambda *_: None, [Device("0")])
 
     run_tasks([1], other_run, [Device("2")])
+
+
+def test_default_lock_survives_changes_to_job_environment(monkeypatch, tmp_path):
+    def other_run(task, device):
+        monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "job"))
+        monkeypatch.setenv("TMPDIR", str(tmp_path / "scratch"))
+        monkeypatch.setenv("ROCR_VISIBLE_DEVICES", "01")
+        with pytest.raises(ValueError, match="no available GPUs"):
+            run_tasks([task], lambda *_: None, [Device("0")])
+
+    run_tasks([1], other_run, [Device("1")])
+
+
+def test_default_lock_directory_must_be_private(tmp_path):
+    directory = tmp_path / f"hipblaslt-kintsugi-{os.getuid()}"
+    directory.mkdir()
+    directory.chmod(0o777)
+    with pytest.raises(PermissionError, match="private GPU lock directory"):
+        run_tasks([1], lambda *_: None, [Device("0")])
+
+
+def test_interruption_before_pool_startup_does_not_launch_tasks(monkeypatch):
+    submitted = Event()
+    calls = []
+    submit = scheduler.ThreadPoolExecutor.submit
+
+    def interrupt(pool, worker, device):
+        def first_worker():
+            submitted.set()
+            return worker(device)
+
+        submit(pool, first_worker)
+        assert submitted.wait(timeout=5)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(scheduler.ThreadPoolExecutor, "submit", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        run_tasks(range(3), lambda task, _: calls.append(task), [Device("0"), Device("1")])
+    assert not calls
 
 
 def test_ctrl_c_stops_dispatch_before_draining_running_calls(monkeypatch):

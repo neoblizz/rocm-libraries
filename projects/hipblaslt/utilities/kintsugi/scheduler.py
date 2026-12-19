@@ -9,17 +9,18 @@ in the benchmark subprocess, leaving ROCR_VISIBLE_DEVICES unchanged.
 
 import json
 import os
+import stat
 import subprocess
 import sys
-import tempfile
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from threading import Lock
+from threading import Event, Lock
 
 _KFD = Path("/sys/class/kfd/kfd")
+_LOCK_ROOT = Path("/tmp")
 
 
 @dataclass(frozen=True)
@@ -66,7 +67,7 @@ def _busy_reason(activity, processes=()):
 
 def _amd_smi():
     """Join static information, activity and process lists by GPU, not row order."""
-    rows = {}
+    rows: dict[str, dict] = {}
     for args in (("static", "--asic"), ("metric", "--usage"), ("process",)):
         data = _probe("amd-smi", *args)
         if isinstance(data, dict):
@@ -154,7 +155,14 @@ def _mask(variable):
             if len(matches) != 1:
                 break
             token = matches[0]
-        if not token.isascii() or not token.isdecimal() or token in indices:
+        if not token.isascii() or not token.isdecimal():
+            break
+        base = 8 if variable == "ROCR_VISIBLE_DEVICES" and token.startswith("0") else 10
+        try:
+            token = str(int(token, base))
+        except ValueError:
+            break
+        if token in indices:
             break
         indices.append(token)
     return indices
@@ -172,6 +180,8 @@ def _visible_gpus():
         if gpu and not gpu.busy and gpu_id in processes:
             physical[str(index)] = _GPU(gpu.name, processes[gpu_id])
     rocr, hip = _mask("ROCR_VISIBLE_DEVICES"), _mask("HIP_VISIBLE_DEVICES")
+    if hip is None:
+        hip = _mask("CUDA_VISIBLE_DEVICES")
     if not physical:
         known = rocr if rocr is not None else hip
         physical = dict.fromkeys(known if known is not None else ["0"], _GPU())
@@ -213,16 +223,26 @@ def detect_devices(requested: str | None = None) -> list[Device]:
     return selected
 
 
+def _default_lock_dir():
+    """Use the same private directory across jobs with different runtime and temp paths."""
+    directory = _LOCK_ROOT / f"hipblaslt-kintsugi-{os.getuid()}"
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = directory.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise PermissionError(f"expected a private GPU lock directory: {directory}")
+    return directory
+
+
 @contextmanager
 def _reserve_devices(devices, limit, lock_dir):
     """Lock physical ordinals so distinct ROCr masks cannot reserve the same GPU."""
     import fcntl
 
     if lock_dir is None:
-        root = os.environ.get("XDG_RUNTIME_DIR") or tempfile.gettempdir()
-        lock_dir = Path(root) / f"hipblaslt-kintsugi-{os.getuid()}"
-    directory = Path(lock_dir)
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        directory = _default_lock_dir()
+    else:
+        directory = Path(lock_dir)
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     rocr = _mask("ROCR_VISIBLE_DEVICES")
     reserved = []
     with ExitStack() as locks:
@@ -251,19 +271,24 @@ def run_tasks(tasks, run, devices, *, max_workers=None, lock_dir=None) -> list:
     On failure or Ctrl-C, stop dispatching before joining the other workers.
     Keep every reservation until all in-flight calls have returned.
     """
-    if max_workers is not None and (type(max_workers) is not int or max_workers < 1):
+    if max_workers is not None and (
+        not isinstance(max_workers, int) or isinstance(max_workers, bool) or max_workers < 1
+    ):
         raise ValueError("--max-workers must be a positive integer")
     pending = deque(enumerate(tasks))
     if not pending:
         return []
     results = [None] * len(pending)
     dispatch = Lock()
+    ready = Event()
 
     def stop():
         with dispatch:
             pending.clear()
 
     def worker(device):
+        """Wait until the pool owns every thread, including during startup interruption."""
+        ready.wait()
         while True:
             with dispatch:
                 if not pending:
@@ -286,8 +311,10 @@ def run_tasks(tasks, run, devices, *, max_workers=None, lock_dir=None) -> list:
         with ThreadPoolExecutor(max_workers=len(reserved)) as pool:
             try:
                 futures = [pool.submit(worker, device) for device in reserved]
+                ready.set()
                 for future in as_completed(futures):
                     future.result()
             finally:
                 stop()
+                ready.set()
     return results
