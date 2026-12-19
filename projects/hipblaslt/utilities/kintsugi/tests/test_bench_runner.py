@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameters
 
-from .. import bench_runner, scheduler
+from .. import bench_runner, binding, launch, scheduler
 from ..decision import decide
 from ..schema import SchemaError, decode, edit_id, encode, sha256
 from . import cases
@@ -145,7 +145,7 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
         assert option(call["argv"], "--batch_count") == "1"
     tuning = launches[0]["tuning"]
     assert not Path(tuning.pop("HIPBLASLT_TUNING_CACHE_PATH")).exists()
-    assert tuning == bench_runner.PROBE_ENV
+    assert tuning == binding.PROBE_ENV
     assert all(not call["tuning"] for call in launches[1:])
     commands = record["commands"]
     assert option(commands["probe"], "--api_method") == "c"
@@ -232,7 +232,7 @@ def test_automatic_splits_require_plan_compute_units(bench, plan, units):
 )
 def test_fp8_formats_and_transposes(plan, before, after):
     problem_type = dict(plan["problem_type"], DataTypeA=before, DataTypeB=before, TransposeA=True)
-    problem = bench_runner._problem(problem_type, plan["edits"][0]["problem"])
+    problem = launch.problem(problem_type, plan["edits"][0]["problem"])
     assert problem["a_type"] == problem["b_type"] == after
     assert problem["transA"] == "T" and problem["transB"] == "N"
 
@@ -798,7 +798,7 @@ def test_resume_a_launch_failure_does_not_repeat_it(bench, plan, tmp_path, monke
 
 def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, monkeypatch):
     flags = ["--receipts", str(tmp_path / "receipts")]
-    original = bench_runner._elapsed
+    original = binding._elapsed
 
     def interrupt_after_baseline(result, *args):
         if any(result["applied"].values()):
@@ -806,7 +806,7 @@ def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, mo
         return original(result, *args)
 
     with monkeypatch.context() as patch:
-        patch.setattr(bench_runner, "_elapsed", interrupt_after_baseline)
+        patch.setattr(binding, "_elapsed", interrupt_after_baseline)
         with pytest.raises(KeyboardInterrupt):
             one(bench, plan, *flags)
     stopped = one(bench, plan, *flags)
