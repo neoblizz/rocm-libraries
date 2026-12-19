@@ -76,6 +76,9 @@ def _replay(record, edit, report):
     )
     require(record["edit_id"] == edit["id"], "measurement does not match the queue")
     require(record["verifier"] == report["verifier"], "unexpected measurement verifier")
+    relaunches = record.get("relaunches", 0)
+    require(type(relaunches) is int and relaunches >= 0, "invalid relaunch count")
+    require(not relaunches or record["verifier"] == "bench", "fixture previews cannot relaunch")
     require(
         record["bitwise_ok"] is None or type(record["bitwise_ok"]) is bool, "invalid bitwise result"
     )
