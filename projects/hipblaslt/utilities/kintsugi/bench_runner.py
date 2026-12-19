@@ -43,28 +43,20 @@ PROBE_ENV = {
     "HIPBLASLT_TUNING_FLUSH_ICACHE": "0",
 }
 OUTPUT = "result.jsonl"
-PROBE_OPTIONS = (
-    "--api_method c --algo_method heuristic --requested_solution 1 -j 0 -i 1".split()
-)
+PROBE_OPTIONS = "--api_method c --algo_method heuristic --requested_solution 1 -j 0 -i 1".split()
 
 
 def add_arguments(parser):
     """Options shared by the benchmark and run commands."""
     group = parser.add_argument_group("measurement")
-    group.add_argument(
-        "--bench", default="hipblaslt-bench", help="path to hipblaslt-bench"
-    )
-    group.add_argument(
-        "--bench-args", default="", help="extra problem options for every launch"
-    )
+    group.add_argument("--bench", default="hipblaslt-bench", help="path to hipblaslt-bench")
+    group.add_argument("--bench-args", default="", help="extra problem options for every launch")
     group.add_argument(
         "--fixture",
         type=Path,
         help="replay recorded timings instead of launching hipblaslt-bench; previews can never be exported",
     )
-    group.add_argument(
-        "--receipts", type=Path, help="resume measurements from this directory"
-    )
+    group.add_argument("--receipts", type=Path, help="resume measurements from this directory")
     group.add_argument(
         "--retry-interrupted",
         action="store_true",
@@ -135,9 +127,7 @@ class _LaunchOptions:
 
 def _options(args):
     require(args.repeats >= 2, "--repeats must be at least 2")
-    require(
-        0 < args.noise_floor_pct < 100, "--noise-floor-pct must be between 0 and 100"
-    )
+    require(0 < args.noise_floor_pct < 100, "--noise-floor-pct must be between 0 and 100")
     require(0 < args.timeout < math.inf, "--timeout must be positive and finite")
     require(
         args.max_workers is None or args.max_workers > 0,
@@ -160,9 +150,7 @@ def _check_extra(extra):
         "--algo_method --solution_index --requested_solution --data --yaml --output_json "
         "--workspace --adaptive --use_gpu_timer -i -j --iters --cold_iters".split()
     )
-    reserved.update(
-        parameter.bench_option for parameter in tunable_parameters().values()
-    )
+    reserved.update(parameter.bench_option for parameter in tunable_parameters().values())
     for token in extra:
         require(
             token.partition("=")[0] not in reserved,
@@ -242,9 +230,7 @@ def _tail(stderr):
         line
         for line in lines
         if line.strip()
-        and not line.lstrip().startswith(
-            "Warning: Resource leak detected by SharedSignalPool,"
-        )
+        and not line.lstrip().startswith("Warning: Resource leak detected by SharedSignalPool,")
     )[-2048:]
 
 
@@ -252,27 +238,19 @@ def _check_validation(checks, command):
     """A check can fail without changing the bench exit status."""
     require(isinstance(checks, dict), "missing validation results")
     relaunch = "--post_bench_verify_iters"
-    check_relaunch = (
-        relaunch in command and int(command[command.index(relaunch) + 1]) > 0
-    )
-    if check_relaunch or {"--verify", "-v", "--verify_strict", "--ulp"}.intersection(
-        command
-    ):
+    check_relaunch = relaunch in command and int(command[command.index(relaunch) + 1]) > 0
+    if check_relaunch or {"--verify", "-v", "--verify_strict", "--ulp"}.intersection(command):
         require(
             {"atol", "rtol", "norm_error"} <= checks.keys(),
             "missing CPU validation results",
         )
     if "--ulp" in command:
-        require(
-            {"max_ulp_error", "avg_ulp_error"} <= checks.keys(), "missing ULP results"
-        )
+        require({"max_ulp_error", "avg_ulp_error"} <= checks.keys(), "missing ULP results")
     if "--uniform_check" in command:
         mode = command[command.index("--uniform_check") + 1].lower()
         field = {"row": "row_uniform", "column": "col_uniform"}.get(mode)
         require(not field or field in checks, f"missing {field} result")
-    require(
-        type(checks["failures"]) is int and checks["failures"] == 0, "validation failed"
-    )
+    require(type(checks["failures"]) is int and checks["failures"] == 0, "validation failed")
     if check_relaunch or "relaunches_match" in checks:
         require(checks["relaunches_match"] == 1, "validation failed: relaunches_match")
     for field in ("row_uniform", "col_uniform"):
@@ -323,9 +301,7 @@ def _launch(executable, command, env, directory, stage, timeout):
             stderr=subprocess.PIPE,
         )
     except subprocess.TimeoutExpired as error:
-        raise ValueError(
-            f"{stage} timed out after {timeout:g}s: {_tail(error.stderr)}"
-        ) from None
+        raise ValueError(f"{stage} timed out after {timeout:g}s: {_tail(error.stderr)}") from None
     try:
         require(path.is_file(), "no structured bench result")
         result = decode(path.read_bytes())
@@ -395,13 +371,9 @@ def _check_overrides(result, overrides):
         for entry in tunable_parameters().values()
     }
     requested = {name: [value] for name, value in expected.items()}
-    require(
-        encode(result["requested"]) == encode(requested), "requested tuning mismatch"
-    )
+    require(encode(result["requested"]) == encode(requested), "requested tuning mismatch")
     if result["status"] == "ok":
-        require(
-            encode(result["applied"]) == encode(expected), "applied tuning mismatch"
-        )
+        require(encode(result["applied"]) == encode(expected), "applied tuning mismatch")
 
 
 def _incumbent(row, probe, problem, workspace):
@@ -439,14 +411,10 @@ def _incumbent(row, probe, problem, workspace):
 
 def _check_incumbent(incumbent, row, problem, workspace):
     require(row["gcnArchName"].strip(), "missing device architecture")
-    require(
-        decode_solution_uid(incumbent["solution_uid"]) != 0, "probe has no solution UID"
-    )
+    require(decode_solution_uid(incumbent["solution_uid"]) != 0, "probe has no solution UID")
     index = incumbent["solution_index"]
     require(
-        type(index) is int
-        and 0 <= index < 2**31
-        and str(index) == row["solution_index"],
+        type(index) is int and 0 <= index < 2**31 and str(index) == row["solution_index"],
         "cache and probe disagree on the solution index",
     )
     name = incumbent["solution_name"]
@@ -503,14 +471,9 @@ def _elapsed(result, probe, args, launches):
         "kernel launch sequence changed between repeats",
     )
     timing = result["timing"]
-    options = dict(
-        iters=args.iters, cold_iters=args.cold_iters, use_gpu_timer=int(args.gpu_timer)
-    )
+    options = dict(iters=args.iters, cold_iters=args.cold_iters, use_gpu_timer=int(args.gpu_timer))
     require(
-        all(
-            type(timing[key]) is int and timing[key] == value
-            for key, value in options.items()
-        ),
+        all(type(timing[key]) is int and timing[key] == value for key, value in options.items()),
         "bench timing options mismatch",
     )
     elapsed = timing["us"]
@@ -520,9 +483,7 @@ def _elapsed(result, probe, args, launches):
     )
     problem = result["problem"]
     if problem["activation_type"] == "none":
-        operations = 2 * math.prod(
-            problem[key] for key in ("m", "n", "k", "batch_count")
-        )
+        operations = 2 * math.prod(problem[key] for key in ("m", "n", "k", "batch_count"))
         require(
             math.isclose(timing["gflops"], operations / (elapsed * 1000), rel_tol=0.01),
             "inconsistent throughput",
@@ -549,9 +510,7 @@ def _binding_issue(plan, edit, row, uid):
         return f"planned UID {edit['solution_id']}, selected UID {uid}"
     if row["gcnArchName"].partition(":")[0] != plan["arch"].partition(":")[0]:
         return f"planned architecture {plan['arch']}, device {row['gcnArchName']}"
-    if "AutoGSU" in edit["derived_changes"] and plan["compute_units"] != int(
-        row["CUs"]
-    ):
+    if "AutoGSU" in edit["derived_changes"] and plan["compute_units"] != int(row["CUs"]):
         return f"AutoGSU used {plan['compute_units']} CUs, device has {row['CUs']}"
     return None
 
@@ -572,8 +531,7 @@ def _parameter(edit):
 def _saved_options(commands, problem):
     """Read only operator-controlled settings. Regenerate every argument before use."""
     require(
-        isinstance(commands, dict)
-        and commands.keys() == {"probe", "baseline", "edited"},
+        isinstance(commands, dict) and commands.keys() == {"probe", "baseline", "edited"},
         "expected three benchmark commands",
     )
     for command in commands.values():
@@ -602,8 +560,7 @@ def validate_record(record, edit, plan):
     """Rebuild the exact launch sequence for export without accessing the GPU."""
     try:
         require(
-            record["schema"] == "kintsugi.measurement/1"
-            and record["verifier"] == "bench",
+            record["schema"] == "kintsugi.measurement/1" and record["verifier"] == "bench",
             "expected a benchmark measurement",
         )
         require(
@@ -661,9 +618,7 @@ def _measure(record, edit, plan, executable, args, options, directory):
         return dict(record, decision="skipped", detail=mismatch)
 
     commands.update(
-        _timed_commands(
-            common, incumbent["solution_index"], parameter, edit["to"], options
-        )
+        _timed_commands(common, incumbent["solution_index"], parameter, edit["to"], options)
     )
     pairs, launches = [], {}
     for _ in range(args.repeats):
@@ -701,9 +656,7 @@ def _fixtures(args, edits):
             pairs = case["pairs_us"]
             bitwise_ok = case.get("bitwise_ok")
             fields = decide(pairs, args.noise_floor_pct, bitwise_ok)
-            record.update(
-                fields, pairs_us=pairs, bitwise_ok=bitwise_ok, repeats=len(pairs)
-            )
+            record.update(fields, pairs_us=pairs, bitwise_ok=bitwise_ok, repeats=len(pairs))
         except (ValueError, KeyError, TypeError, OverflowError) as error:
             record["detail"] = str(error)
         results.append(record)
@@ -762,9 +715,7 @@ def _inputs_hash(plan, binary_hash, args, options):
 def _attempt(record, edit, plan, executable, args, options):
     try:
         with TemporaryDirectory() as directory:
-            return _measure(
-                record, edit, plan, executable, args, options, Path(directory)
-            )
+            return _measure(record, edit, plan, executable, args, options, Path(directory))
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
         return dict(record, detail=str(error))
 
@@ -806,9 +757,7 @@ def _check_receipt(record, edit, plan, args, options):
     require(record["bitwise_ok"] is None, "unexpected cross-edit bitwise result")
     if record["decision"] in ("skipped", "error"):
         detail = record["detail"]
-        require(
-            isinstance(detail, str) and detail.strip(), "missing measurement detail"
-        )
+        require(isinstance(detail, str) and detail.strip(), "missing measurement detail")
         require(
             not {
                 "pairs_us",
@@ -866,9 +815,7 @@ def run(args, edits, *, plan):
 
     def measure(edit, device):
         record = _record(edit, args, "bench")
-        record.update(
-            device=dict(id=device.id, name=device.name), commands={}, incumbent=None
-        )
+        record.update(device=dict(id=device.id, name=device.name), commands={}, incumbent=None)
         try:
             require(edit["id"] == edit_id(edit, plan["source"]), "noncanonical edit ID")
             with receipts.claim(
@@ -884,9 +831,7 @@ def run(args, edits, *, plan):
                         AttributeError,
                         OverflowError,
                     ) as error:
-                        return dict(
-                            record, detail=f"invalid completed receipt: {error}"
-                        )
+                        return dict(record, detail=f"invalid completed receipt: {error}")
                     return receipt.record
                 if receipt.status == "interrupted" and not args.retry_interrupted:
                     return dict(

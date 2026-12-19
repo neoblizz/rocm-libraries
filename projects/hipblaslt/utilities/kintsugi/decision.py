@@ -33,10 +33,7 @@ def decide(pairs_us, noise_floor_pct, bitwise_ok=None):
             "expected a baseline and edited time in each pair",
         )
         require(
-            all(
-                type(time) in (int, float) and 0 < time < math.inf
-                for time in pair.values()
-            ),
+            all(type(time) in (int, float) and 0 < time < math.inf for time in pair.values()),
             "expected positive finite timings",
         )
 
@@ -53,10 +50,7 @@ def decide(pairs_us, noise_floor_pct, bitwise_ok=None):
     decision = "unresolved"
     if bitwise_ok is False:
         decision = "loss"
-    elif (
-        abs(ln_ratio) > dispersion
-        and 100 * abs(edited - baseline) > noise_floor_pct * baseline
-    ):
+    elif abs(ln_ratio) > dispersion and 100 * abs(edited - baseline) > noise_floor_pct * baseline:
         decision = "win" if edited < baseline else "loss"
     return {
         "baseline_median_us": baseline,

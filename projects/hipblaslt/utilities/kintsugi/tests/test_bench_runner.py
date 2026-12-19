@@ -25,9 +25,7 @@ CAPTURES = Path(__file__).parent / "fixtures" / "bench"
 def bench(tmp_path, monkeypatch):
     folder = shutil.copytree(CAPTURES, tmp_path / "bench")
     monkeypatch.delenv("ROCR_VISIBLE_DEVICES", raising=False)
-    monkeypatch.setattr(
-        scheduler, "detect_devices", lambda requested: [scheduler.Device("3")]
-    )
+    monkeypatch.setattr(scheduler, "detect_devices", lambda requested: [scheduler.Device("3")])
     monkeypatch.setattr(
         scheduler,
         "run_tasks",
@@ -106,9 +104,7 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
     assert record["decision"] == "loss"
     assert record["noise_floor_pct"] == 1
     assert record["repeats"] == 5
-    pair = {
-        stage: capture(bench, stage)["timing"]["us"] for stage in ("baseline", "edited")
-    }
+    pair = {stage: capture(bench, stage)["timing"]["us"] for stage in ("baseline", "edited")}
     assert record["pairs_us"] == [pair] * 5
     for name, value in decide([pair] * 5, 1).items():
         assert record[name] == value
@@ -166,9 +162,7 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
     assert commands["edited"] == baseline + [parameter.bench_option, str(edit["to"])]
 
 
-@pytest.mark.parametrize(
-    "parameter", tunable_parameters().values(), ids=lambda item: item.label
-)
+@pytest.mark.parametrize("parameter", tunable_parameters().values(), ids=lambda item: item.label)
 def test_apply_one_table_option_and_forward_extra_arguments(bench, plan, parameter):
     edit = plan["edits"][0]
     edit.update(
@@ -180,9 +174,7 @@ def test_apply_one_table_option_and_forward_extra_arguments(bench, plan, paramet
     edit["id"] = edit_id(edit, plan["source"])
     applied = capture(bench, "baseline")["applied"]
     applied[parameter.bench_option.removeprefix("--")] = edit["to"]
-    replace(
-        bench, "edited", "requested", **{key: [value] for key, value in applied.items()}
-    )
+    replace(bench, "edited", "requested", **{key: [value] for key, value in applied.items()})
     replace(bench, "edited", "applied", **applied)
     for stage in ("probe", "baseline", "edited"):
         replace(bench, stage, "problem", workspace=4096)
@@ -239,9 +231,7 @@ def test_automatic_splits_require_plan_compute_units(bench, plan, units):
     [("F8", "f8_r"), ("B8", "bf8_r"), ("F8N", "f8_fnuz_r"), ("B8N", "bf8_fnuz_r")],
 )
 def test_fp8_formats_and_transposes(plan, before, after):
-    problem_type = dict(
-        plan["problem_type"], DataTypeA=before, DataTypeB=before, TransposeA=True
-    )
+    problem_type = dict(plan["problem_type"], DataTypeA=before, DataTypeB=before, TransposeA=True)
     problem = bench_runner._problem(problem_type, plan["edits"][0]["problem"])
     assert problem["a_type"] == problem["b_type"] == after
     assert problem["transA"] == "T" and problem["transB"] == "N"
@@ -313,15 +303,11 @@ def test_refuse_unbound_cache_rows(bench, plan, change, message):
         ("edited", "validation", dict(row_uniform="FAIL"), "row_uniform"),
     ],
 )
-def test_bad_result_refuses_the_entire_edit(
-    bench, plan, stage, section, change, message
-):
+def test_bad_result_refuses_the_entire_edit(bench, plan, stage, section, change, message):
     replace(bench, stage, section, **change)
     record = one(bench, plan)
     assert record["decision"] == "error", record["detail"]
-    assert (
-        message in record["detail"] and f"diagnostic from {stage}" in record["detail"]
-    )
+    assert message in record["detail"] and f"diagnostic from {stage}" in record["detail"]
     assert "pairs_us" not in record
     assert calls(bench)[-1]["stage"] == stage
 
@@ -361,16 +347,12 @@ def test_reference_and_repeat_checks_do_not_claim_cross_edit_equality(bench, pla
             rtol=0.01,
             relaunches_match=1,
         )
-    record = one(
-        bench, plan, "--bench-args=--verify_strict --post_bench_verify_iters 2"
-    )
+    record = one(bench, plan, "--bench-args=--verify_strict --post_bench_verify_iters 2")
     assert record["detail"] is None
     assert record["bitwise_ok"] is None
 
 
-@pytest.mark.parametrize(
-    "failure", ["status", "nonzero", "missing", "duplicate", "timeout"]
-)
+@pytest.mark.parametrize("failure", ["status", "nonzero", "missing", "duplicate", "timeout"])
 def test_bench_errors_keep_real_diagnostics(bench, plan, monkeypatch, failure):
     result = bench / "edited.json"
     flags = []
@@ -492,9 +474,7 @@ def test_bad_controls_fail_before_launch(bench, plan, flag, value):
 def test_refuse_an_illegal_edit_without_affecting_the_next(bench, plan):
     plan["edits"].insert(0, cases.edit(1, legal=False))
     records, environment = run(bench, plan, "--repeats", "2")
-    assert [item["edit_id"] for item in records] == [
-        edit["id"] for edit in plan["edits"]
-    ]
+    assert [item["edit_id"] for item in records] == [edit["id"] for edit in plan["edits"]]
     assert [item["decision"] for item in records] == ["error", "loss"]
     assert "not a legal runtime edit" in records[0]["detail"]
     assert len(calls(bench)) == 5
@@ -626,9 +606,7 @@ def test_malformed_probe_name_cannot_enter_the_report(bench, plan):
     assert [call["stage"] for call in calls(bench)] == ["probe"]
 
 
-def test_receipt_error_cannot_replace_the_measured_device_name(
-    bench, plan, monkeypatch, tmp_path
-):
+def test_receipt_error_cannot_replace_the_measured_device_name(bench, plan, monkeypatch, tmp_path):
     monkeypatch.setattr(
         scheduler,
         "detect_devices",
@@ -640,12 +618,8 @@ def test_receipt_error_cannot_replace_the_measured_device_name(
     directory = tmp_path / "receipts"
     directory.mkdir()
     (directory / f"{other['id']}.json").write_bytes(b"{}")
-    (timed, failed), environment = run(
-        bench, plan, "--repeats", "2", "--receipts", str(directory)
-    )
-    assert (
-        failed["decision"] == "error" and failed["device"]["name"] == "Discovery name"
-    )
+    (timed, failed), environment = run(bench, plan, "--repeats", "2", "--receipts", str(directory))
+    assert failed["decision"] == "error" and failed["device"]["name"] == "Discovery name"
     assert timed["decision"] == "loss"
     assert timed["device"]["name"] == capture(bench, "probe")["device"]["name"]
     assert environment["devices"] == [timed["device"]]
@@ -687,9 +661,7 @@ def test_fixture_is_always_a_preview(tmp_path, plan):
     path = tmp_path / "timings.json"
     pairs = [dict(baseline=10, edited=8)] * 2
     path.write_bytes(
-        encode(
-            dict(schema="kintsugi.fixture/1", cases={}, default=dict(pairs_us=pairs))
-        )
+        encode(dict(schema="kintsugi.fixture/1", cases={}, default=dict(pairs_us=pairs)))
     )
     args = arguments("--fixture", str(path))
     (record,), environment = bench_runner.run(args, plan["edits"], plan=plan)
@@ -704,9 +676,7 @@ def test_fixture_errors_are_local_to_the_edit(tmp_path, plan):
     second = cases.edit(1)
     plan["edits"].append(second)
     case = dict(pairs_us=[dict(baseline=10, edited=8)] * 2, bitwise_ok=False)
-    path.write_bytes(
-        encode(dict(schema="kintsugi.fixture/1", cases={second["id"]: case}))
-    )
+    path.write_bytes(encode(dict(schema="kintsugi.fixture/1", cases={second["id"]: case})))
     args = arguments("--fixture", str(path))
     records, _ = bench_runner.run(args, plan["edits"], plan=plan)
     assert [record["decision"] for record in records] == ["error", "loss"]
@@ -826,9 +796,7 @@ def test_resume_a_launch_failure_does_not_repeat_it(bench, plan, tmp_path, monke
     assert len(calls(bench)) == 3
 
 
-def test_interrupted_attempt_restarts_with_a_new_probe(
-    bench, plan, tmp_path, monkeypatch
-):
+def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, monkeypatch):
     flags = ["--receipts", str(tmp_path / "receipts")]
     original = bench_runner._elapsed
 
