@@ -71,6 +71,10 @@ indices. An edit ID is SHA-256 over the canonical UTF-8 object containing `logic
 `exact_index`, `solution_index`, `param`, `from` and `to`. It identifies the proposal, not a
 measurement.
 
+`tensilelite_dirty` covers tracked and non-ignored untracked changes in the generator and
+native sources and their build definitions. Writing reports or receipts under the utility
+directory does not change it. The logic file is always hashed separately.
+
 ## Adding a tunable parameter
 
 For a launch argument already supported by the generator, bench and runtime, add one entry

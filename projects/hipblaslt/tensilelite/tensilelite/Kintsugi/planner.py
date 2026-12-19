@@ -35,6 +35,8 @@ def _sha256(path: Path) -> str:
 
 
 def _source(path: Path) -> dict:
+    """Track generator inputs, not reports and receipts created by the run itself."""
+    inputs = ("tensilelite", "rocisa", "include", "src", "CMakeLists.txt", "pyproject.toml")
     try:
         root, revision = subprocess.check_output(
             ["git", "rev-parse", "--show-toplevel", "HEAD"],
@@ -43,7 +45,15 @@ def _source(path: Path) -> dict:
             stderr=subprocess.PIPE,
         ).splitlines()
         status = subprocess.check_output(
-            ["git", "--no-optional-locks", "status", "--porcelain", "--untracked-files=normal"],
+            [
+                "git",
+                "--no-optional-locks",
+                "status",
+                "--porcelain",
+                "--untracked-files=normal",
+                "--",
+                *(f"projects/hipblaslt/tensilelite/{name}" for name in inputs),
+            ],
             cwd=root,
             stderr=subprocess.PIPE,
         )

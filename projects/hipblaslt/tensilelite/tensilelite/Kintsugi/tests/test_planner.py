@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -177,6 +178,51 @@ def test_source_records_dirty_flag_not_file_names(logic_file, monkeypatch, statu
     source = _source(logic_file)
     assert source["tensilelite_dirty"] is bool(status)
     assert ".py" not in canonical_json(source)
+
+
+def test_receipts_do_not_change_generator_provenance(logic_file, tmp_path, monkeypatch):
+    project = tmp_path / "projects/hipblaslt"
+    module = project / "tensilelite/tensilelite/Kintsugi/planner.py"
+    module.parent.mkdir(parents=True)
+    module.write_text("pass\n")
+    logic = project / "logic.yaml"
+    logic.write_bytes(logic_file.read_bytes())
+    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True)
+
+    git("init", "-q")
+    git("add", "projects")
+    git("-c", "user.name=Kintsugi", "-c", "user.email=fixture", "commit", "-qm", "Add fixture")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
+    original = _source(logic)
+    assert not original["tensilelite_dirty"]
+
+    for name in (
+        "utilities/receipts/attempt.json",
+        "utilities/overlay.csv",
+        "tensilelite/report.json",
+    ):
+        output = project / name
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text("{}\n")
+        assert _source(logic) == original
+
+    extra = project / "tensilelite/include/Tensile/AutoGSU.hpp"
+    extra.parent.mkdir(parents=True)
+    extra.write_text("pass\n")
+    assert _source(logic) == dict(original, tensilelite_dirty=True)
+    extra.unlink()
+    module.write_text("changed = True\n")
+    assert _source(logic) == dict(original, tensilelite_dirty=True)
+    git("add", module)
+    assert _source(logic) == dict(original, tensilelite_dirty=True)
+    logic.write_bytes(logic.read_bytes() + b"\n")
+    assert _source(logic)["logic_sha256"] != original["logic_sha256"]
 
 
 def test_cli_outside_git_fails_with_input_error(logic_file, tmp_path, capsys, monkeypatch):
