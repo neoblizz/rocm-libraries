@@ -1613,3 +1613,82 @@ result. Missingness is not proven random. Across both measurements,
 0.029094420550785358]. Cost over 8 + 4 intervals was 6753.784638699 s
 or 1688.44615967475 s/win. The failed launch's 12.536829566 s remains
 separate. **No pooled verdict.**
+
+## E4-A1 · December 18, 2026 · pre-device checks
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+All four are now **exposed** and were selected on the outcome. E4 is a
+stock delivery test, not a new accuracy, efficacy or speedup experiment.
+See `468f33e1c78:polymorphic-tensile/orchestration/specs/e4-prereg.md`
+and `sessions/codex-p13-cli/E4.md` for the A1 rules, digests, scope,
+ordered commands and offline replay. R309 approved the design only.
+Candidate `3f4104bd138`, requested at `05d9e5e0ede`.
+
+**Graph operation and pins.** The original automatic split stays `-1` in
+the solution. The planner resolves `g` on the declared gfx942/304 profile,
+removes excess splits (`g → 1`) and propagates `WorkspaceCheck` on that
+same incumbent. This is not E2's specialized input. See
+`tensilelite/OptGraph/enumerate.py:_candidates` and
+`sessions/codex-p13-cli/e3_protocol.py:checked_case,match_sample`.
+The one-exact-key restriction rebases the exact reference only; I used
+`sessions/codex-p13-origami/e3_sample.py:restrictions` and checked every
+binding against the sample before writing each ignored input. No saved
+plan or score is passed to `run`.
+
+**Measured on masked CPU.** All four fresh full plan and full score
+hashes, and all four first edit IDs, equal the original `e3_plans.py:frozen`
+records, including the unsupported forecast at 21. `proof/INDEX/logs`
+contains the actual plan, score and pre-verification rank. Previews with
+and without the parent observer matched byte for byte. Columns below
+are SHA-256 prefixes, not a new selection rule. The absolute X counts
+are **expected**, calculated from `e3_geometry.py:resolve` (256 threads,
+one batch, flat dispatch), not observations of new launches.
+
+| Index | ID | Plan | Scores | Expected S/T global X |
+|---:|---|---|---|---:|
+| 21 | `f54c142694ec` | `38b6d269d688` | `04263692a4d2` | 55296 / 18432 |
+| 184 | `977b5082dfd5` | `8f1c68f5c576` | `07df3d1aee11` | 1536 / 768 |
+| 234 | `b5a354502fad` | `1685dcd6eb0c` | `fb3a69cb4fbe` | 65536 / 32768 |
+| 292 | `fb471a6d5af0` | `668b7a7c9d16` | `5eb8953d2012` | 73728 / 36864 |
+
+**CPU build on the primary MI300X pool.** Used `ptpool.sh nogpu` and
+checked free space (125 GiB initially, 124 GiB after builds). Used the
+same host source, ROCm CMake source, options and six SHA-256 pre/post
+comparisons as E2, in a fresh `e4` directory. The original cache SHA-256
+is `64c47933d63b86e079cd49124be9f8b243d1f059e4e44ec2b923c65571a2af5c`.
+The library diff against `e08c461685e` is identical for `04ea93860a3`
+and `32a5273a57d`. Used the full latter stamp, confirmed in the generated
+version header. `cmake --build build --target hipblaslt hipblaslt-bench
+--parallel 40` passed. This is a stamped host patch on the E1c archive,
+not a new device library. `e4_freeze.py:source_pins,inventory` binds
+52 files across three read-only original releases. The assembly A/B
+flow does not apply. Cross-checked six patched files against Git and
+eight build artifacts against the proof. Private copy under
+`~/pt-data/codex-p13-cli/e4/provenance` on the workstation.
+
+For the planner/scorer I used a clean detached sparse snapshot of
+`32a5273a57d`. All 1,030 Python and logic file digests match the local
+snapshot. With Ninja, Release, ROCm's `amdclang++`, Python 3.10.12,
+`-DORIGAMI_ENABLE_NN=OFF -DORIGAMI_BUILD_TESTING=OFF`, configured the
+standalone `projects/hipblaslt/tensilelite/rocisa` with the pool's
+nanobind CMake path and `-DBUILD_SHARED_LIBS=OFF`. Built `_rocisa` at
+`-j 40`. For `shared/origami` used `-DORIGAMI_BUILD_EDIT_DELTA_CLI=ON`.
+`edit_delta/cli.cmake` configures `origami-score` as a Python script;
+the build target is `_origami_edit_delta`, **not** `origami-score`.
+The first shared adapter linked the HIP runtime. It was not executed.
+Built the selected adapter at `-j 18` with
+`-DORIGAMI_BUILD_SHARED_LIBS=OFF`, function/data sections and linker
+`--as-needed,--gc-sections`. Neither selected extension requires a HIP
+runtime. `e4_freeze.py:load_checks,masked` checked all 30 loader contexts
+and all four previews. No product or previously gated tool was edited.
+
+**Verification.** From the repo root on the workstation with the same
+masked environment as E3R, `python3 -B -m pytest -p no:cacheprovider -q
+"$session"/test_e*.py "$package"/tests` passed 209 tests under 3.12.3.
+`uv run --offline --python 3.10 --no-project --with pytest python -B -m
+pytest -p no:cacheprovider -q "$session"/test_e{3*,4}.py` passed 90.
+`test_e4.py:stock` exercises the real CLI on a synthetic fixture with
+scripted pipes, not a GPU. `test_replay_and_no_retry` exercises ordered
+replay, HOLD, foreign ownership, no witness, cutoff and failed opt-in.
+No inference from those simulations about delivery on the panel.

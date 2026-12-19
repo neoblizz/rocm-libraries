@@ -2,6 +2,7 @@ Phase: BUILD
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- E4 masked cross-check: full plans, scores and first IDs all exact vs the E3 prediction freeze, including 21. Matched all 1,030 Python/logic pins against the clean snapshot, all six patch files against Git, eight build artifacts against preflight and 52 installed files across three releases. Evidence and commands in notes; no runtime changes.
 - E4-A1 candidate 3f4104bd1389753fe0c40d06d2ab927125a7a6ab. 209 masked tests on Python 3.12.3; 90 protocol tests on 3.10.20. Verified all staged runtime bytes on the workstation. Product unchanged. Pool masked only; no device process, lock, HOLD probe or launch.
 - E4 interim masked proof only. All 4 dry-run plans byte-match E3, all 4 first edits match. E4 copies of rocisa and origami-score built with no HIP runtime linkage; 30/30 F9 contexts passed including both adapters with Python. Parent observer does not change dry-run stdout on any key, records scorer pipes, rank immediately before verify and bench stdout. Early proof excludes live driver; NOT a gate candidate.
 - ACK E4-A1 15:47:38, R309–310. Pin 468f33e1c78, SHA-256 b20d46e8ff7bf317c45c4ad235c0afd1866988399d6a1b2900183b7ef3addbc4. Lock first, then sample not gpus. F7/F8 start at that one all-eight admission. Separate KFD checks. No credit for rank drift. Recreated all four original restricted hashes. Session-only e4_apply.cpp compiled masked on pool, SHA-256 6c3a90a1749012e0cba03c813df10b73d95eeb9e8fd011cbc166b354c1ba6a9e. No execution.
@@ -36,7 +37,7 @@ Next:
 Blockers:
 - None. Gate and written relay are required prerequisites, not implied permissions.
 
-Last-updated: 2026-12-18T16:05:59-08:00
+Last-updated: 2026-12-18T16:07:08-08:00
 
 Summary:
 Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
