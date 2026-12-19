@@ -322,7 +322,6 @@ namespace TensileLite
                    && *value <= std::numeric_limits<int32_t>::max();
         }
 
-        // FNV-1a over sorted name/value pairs, each string including its terminating NUL.
         bool exactCsvCells(std::string_view line, const std::vector<std::string>& cells)
         {
             // splitCsv trims cells and drops a trailing comma. Neither change may
@@ -335,6 +334,7 @@ namespace TensileLite
             return line.size() == bytes && line.find('\0') == std::string_view::npos;
         }
 
+        // FNV-1a over sorted name/value pairs, each string including its terminating NUL.
         std::string overlayChecksum(const std::map<std::string, std::string>& row)
         {
             uint64_t   checksum = 0xcbf29ce484222325ULL;

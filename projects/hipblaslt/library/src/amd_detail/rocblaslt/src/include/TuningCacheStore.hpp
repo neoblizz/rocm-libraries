@@ -433,8 +433,8 @@ namespace TensileLite
         std::string         measurementSha256;
         double              baselineMedianUs = 0;
         double              editedMedianUs   = 0;
-        double              noiseFloorPct = 0;
-        double              dispersionLog = -1;
+        double              noiseFloorPct    = 0;
+        double              dispersionLog    = -1;
         std::optional<bool> bitwiseOk;
 
         bool valid() const;

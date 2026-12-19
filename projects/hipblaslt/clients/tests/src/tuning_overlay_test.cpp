@@ -22,7 +22,7 @@ namespace
 {
     const TuningRowTypes kHalfTypes{"f16_r", "f16_r", "f16_r", "f16_r", "f32_r"};
     const std::string    kStamp = "test-build";
-    constexpr uint64_t   kUid = std::numeric_limits<uint64_t>::max();
+    constexpr uint64_t   kUid   = std::numeric_limits<uint64_t>::max();
 
     ProblemOverride problem()
     {
@@ -448,6 +448,28 @@ namespace
         EXPECT_TRUE(copy);
         EXPECT_FALSE(copy.bind(problem(), readRow(writeRow(), false), kUid, 0, 16, 16));
         EXPECT_FALSE(copy);
+    }
+
+    TEST(OverlayTuningStore, MatchesTheMeasuredDeviceRatherThanOneFixedArchitecture)
+    {
+        auto key               = problem();
+        key.archName           = "gfx1201";
+        key.cuCount            = 64;
+        const auto       csv   = formatTuningRow(key, kHalfTypes, cacheEntry(), kStamp);
+        const auto       entry = readRow(csv, true, kStamp, key);
+        ValidatedOverlay approval;
+        ASSERT_EQ(approval.bind(key, entry, kUid, 0, 0, 0), 0u);
+        TuningSupport support{};
+        support.fill(true);
+        const auto matches = [&] {
+            return approval.forLaunch(key, 17, "original", kUid, kUid, support, 0) != nullptr;
+        };
+        EXPECT_TRUE(matches());
+        --key.cuCount;
+        EXPECT_FALSE(matches());
+        ++key.cuCount;
+        key.archName = "gfx1200";
+        EXPECT_FALSE(matches());
     }
 
     TEST(OverlayTuningStore, ReservesWorkspaceForBothTheIncumbentAndTheEdit)
