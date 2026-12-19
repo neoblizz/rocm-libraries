@@ -5057,3 +5057,18 @@ base ancestry and no host hits in C's added history through the final tip.
 No runtime changes since R325 (245 masked tests, R327 smoke). Reviewer
 `tools/review12_snapshot.sh 8be677ed286` also passed all 48 suites and
 1,774 tests in 159 s. Relayed both findings to C and steering at 16:48:20.
+
+## R332 — Final phase 13 integration PASS `19279655ce9`
+
+`git merge-base fc786ab7353 d636e455a9f` is `fc786ab7353`, not C's
+earlier E4 tip. The patch from that base to `1fb6c1811d7` is identical
+to C's (13 paths, notes and session only). Both trees are `cd94415e681`.
+Only `phase13/CONTRACT.md` changes next: E4's untested-path qualifier,
+the E5 delivery and limitations bullet, and C's 16:49 merge-log row
+agree with R328–331. `git diff --quiet 32a5273a57d 19279655ce9 -- projects shared`
+passed. Merged the product tip normally, no rebase.
+
+Masked `check-e2.sh 19279655ce9` on the private archive as in R323:
+261 Origami CTests, 159 combined pytest and four extra real CLI tests
+passed. M3 dry seeds 13/37 were byte-identical (`763b2c64bb21`).
+Relayed to steering at 16:50:37. No additional measurement or claim.
