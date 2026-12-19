@@ -16,6 +16,7 @@
 #include "TuningCacheStore.hpp"
 #include "client_process.hpp"
 #include "device_vector.hpp"
+#include "tuning_overlay_test.hpp"
 #include <gtest/gtest.h>
 #include <hip/hip_runtime.h>
 #include <hipblaslt/hipblaslt-ext.hpp>
@@ -823,7 +824,7 @@ namespace
             useCache(m_path);
         }
 
-        void checkExtension(bool expectEdit)
+        void checkExtension(bool allowEdit)
         {
             hipblasLtHandle_t handle = nullptr;
             ASSERT_EQ(hipblasLtCreate(&handle), HIPBLAS_STATUS_SUCCESS);
@@ -841,10 +842,18 @@ namespace
                 hipMemcpy(right, ones.data(), kK * kN * sizeof(uint16_t), hipMemcpyHostToDevice),
                 hipSuccess);
 
-            const float         alpha = 1, beta = 0;
-            const auto          type = HIP_R_16F;
-            hipblaslt_ext::Gemm gemm(
-                handle, HIPBLAS_OP_N, HIPBLAS_OP_N, type, type, type, type, HIPBLAS_COMPUTE_32F);
+            const float alpha = 1, beta = 0;
+            const auto  makeGemm = [&] {
+                const auto type = HIP_R_16F;
+                return hipblaslt_ext::Gemm(handle,
+                                           HIPBLAS_OP_N,
+                                           HIPBLAS_OP_N,
+                                           type,
+                                           type,
+                                           type,
+                                           type,
+                                           HIPBLAS_COMPUTE_32F);
+            };
             hipblaslt_ext::GemmInputs inputs;
             inputs.setA(left);
             inputs.setB(right);
@@ -853,6 +862,7 @@ namespace
             inputs.setAlpha(&alpha);
             inputs.setBeta(&beta);
             hipblaslt_ext::GemmEpilogue epilogue;
+            auto                        gemm = makeGemm();
             ASSERT_EQ(gemm.setProblem(kM, kN, kK, 1, epilogue, inputs), HIPBLAS_STATUS_SUCCESS);
             hipblaslt_ext::GemmPreference pref;
             pref.setMaxWorkspaceBytes(kWorkspaceBytes);
@@ -860,6 +870,25 @@ namespace
             ASSERT_EQ(gemm.algoGetHeuristic(1, pref, results), HIPBLAS_STATUS_SUCCESS);
             ASSERT_EQ(results.size(), 1u);
             ASSERT_EQ(hipblaslt_ext::getIndexFromAlgo(results.front().algo), m_entry.solutionIndex);
+
+            bool expectEdit = false;
+            if(allowEdit)
+            {
+                // The support query can modify both objects. Keep it independent of replay.
+                auto probe = makeGemm();
+                auto algo  = results.front().algo;
+                ASSERT_EQ(probe.setProblem(kM, kN, kK, 1, epilogue, inputs),
+                          HIPBLAS_STATUS_SUCCESS);
+                hipblaslt_ext::GemmTuning requested;
+                setExplicitTuning(requested, m_edit.setting.parameter, m_edit.setting.value);
+                size_t     required = 0;
+                const auto status   = probe.isAlgoSupported(algo, requested, required);
+                ASSERT_TRUE(status == HIPBLAS_STATUS_SUCCESS
+                            || status == HIPBLAS_STATUS_INVALID_VALUE)
+                    << status;
+                expectEdit = status == HIPBLAS_STATUS_SUCCESS && required <= kWorkspaceBytes;
+                m_hasSupportedEdit |= expectEdit;
+            }
             checkLaunches(gemm, results.front(), output, expectEdit);
         }
 
@@ -906,6 +935,7 @@ namespace
         TensileLite::ProblemOverride m_key;
         TensileLite::TunedEntry      m_entry;
         TensileLite::TuningOverlay   m_edit;
+        bool                         m_hasSupportedEdit = false;
     };
 
     TEST_F(OverlayTuningCache_pre_checkin, AppliesOnlyWithoutExplicitTuning)
@@ -920,6 +950,8 @@ namespace
             EXPECT_EQ(counters().overlaysLoaded, 1u);
             EXPECT_EQ(counters().hits, 1u);
         }
+        if(!m_hasSupportedEdit && !HasFailure())
+            GTEST_SKIP() << "The incumbent supports no overrides; only fallback was exercised";
     }
 
     TEST_F(OverlayTuningCache_pre_checkin, UnsetOverlayReplaysOnlyTheIncumbent)
