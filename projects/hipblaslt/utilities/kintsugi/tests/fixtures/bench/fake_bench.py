@@ -46,6 +46,10 @@ def main():
         time.sleep(60)
     print("unstructured output, not a result; error handling enabled")
     print("diagnostic from " + stage, file=sys.stderr)
+    print(
+        "Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.",
+        file=sys.stderr,
+    )
     result = folder / (stage + ".json")
     if result.exists():
         shutil.copyfile(result, option("--output_json"))

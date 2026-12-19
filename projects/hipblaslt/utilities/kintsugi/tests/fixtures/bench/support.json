@@ -1,0 +1,61 @@
+{
+  "device": {
+    "CUs": 32,
+    "gcnArchName": "gfx1201",
+    "name": "AMD Radeon RX 9070 XT"
+  },
+  "hipblas_status": "HIPBLAS_STATUS_INVALID_VALUE",
+  "message": "isAlgoSupported rejected the solution or tuning",
+  "problem": {
+    "a_type": "f16_r",
+    "activation_type": "none",
+    "alpha": 1,
+    "amaxD": 0,
+    "aux_type": "f16_r",
+    "b_type": "f16_r",
+    "batch_count": 1,
+    "beta": 0,
+    "bias_type": "non-supported type",
+    "bias_vector": 0,
+    "c_equal_d": 1,
+    "c_type": "f16_r",
+    "compute_type": "f32_r",
+    "d_type": "f16_r",
+    "flush": 0,
+    "function": "matmul",
+    "grouped_gemm": 0,
+    "icache_rotate": 0,
+    "k": 512,
+    "lda": 1536,
+    "ldb": 16384,
+    "ldc": 1536,
+    "ldd": 1536,
+    "m": 1536,
+    "n": 16384,
+    "rotating_buffer": 0,
+    "scaleA": 0,
+    "scaleB": 0,
+    "scaleC": 0,
+    "scaleD": 0,
+    "stride_a": 786432,
+    "stride_b": 8388608,
+    "stride_c": 25165824,
+    "stride_d": 25165824,
+    "swizzle_a": 0,
+    "swizzle_b": 0,
+    "transA": "N",
+    "transB": "T",
+    "uniform_summation_order": -1,
+    "workspace": 268435456
+  },
+  "requested": {
+    "splitk": [
+      2
+    ],
+    "wgm": [
+      0
+    ]
+  },
+  "schema": "hipblaslt-bench/1",
+  "status": "rejected"
+}

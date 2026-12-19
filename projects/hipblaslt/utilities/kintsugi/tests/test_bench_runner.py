@@ -399,7 +399,54 @@ def test_bench_errors_keep_real_diagnostics(bench, plan, monkeypatch, failure):
     record = one(bench, plan, *flags)
     assert record["decision"] == "error"
     assert all(part in record["detail"] for part in expected), record["detail"]
+    assert "SharedSignalPool" not in record["detail"]
     assert [call["stage"] for call in calls(bench)] == ["probe", "baseline", "edited"]
+
+
+def refuse(bench, stage, **changes):
+    refusal = capture(bench, "support")
+    launch = capture(bench, stage)
+    for field in ("problem", "requested", "device"):
+        refusal[field] = launch[field]
+    refusal.update(changes)
+    (bench / f"{stage}.json").write_bytes(encode(refusal))
+    return refusal
+
+
+@pytest.mark.parametrize("stage", ["probe", "baseline", "edited"])
+def test_only_an_edited_support_refusal_is_skipped(bench, plan, stage):
+    refusal = refuse(bench, stage)
+    result = one(bench, plan)
+    assert result["decision"] == ("skipped" if stage == "edited" else "error")
+    assert refusal["hipblas_status"] in result["detail"]
+    assert refusal["message"] in result["detail"]
+    assert "SharedSignalPool" not in result["detail"]
+    assert "pairs_us" not in result
+    assert calls(bench)[-1]["stage"] == stage
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        dict(status="error"),
+        dict(hipblas_status="HIPBLAS_STATUS_INTERNAL_ERROR"),
+        dict(message=""),
+        dict(timing={}),
+        dict(requested={}),
+        dict(problem={}),
+        dict(device={}),
+    ],
+)
+def test_malformed_refusal_is_an_error(bench, plan, change):
+    refuse(bench, "edited", **change)
+    assert one(bench, plan)["decision"] == "error"
+
+
+def test_process_failure_wins_over_a_rejection(bench, plan, monkeypatch):
+    refuse(bench, "edited")
+    monkeypatch.setenv("FAKE_NONZERO", "edited")
+    result = one(bench, plan)
+    assert result["decision"] == "error" and "exited 23" in result["detail"]
 
 
 @pytest.mark.parametrize(
@@ -670,6 +717,37 @@ def test_fixture_errors_are_local_to_the_edit(tmp_path, plan):
 def save_receipt(path, saved):
     saved.pop("receipt_sha256")
     path.write_bytes(encode(dict(saved, receipt_sha256=sha256(encode(saved)))))
+
+
+def test_resume_a_refused_edit_checks_commands_and_identity(bench, plan, tmp_path):
+    directory = tmp_path / "receipts"
+    flags = ["--receipts", str(directory)]
+    refusal = refuse(
+        bench,
+        "edited",
+        hipblas_status="HIPBLAS_STATUS_NOT_SUPPORTED",
+        message="not available",
+    )
+    skipped = one(bench, plan, *flags)
+    assert skipped["decision"] == "skipped"
+    assert refusal["hipblas_status"] in skipped["detail"]
+    assert refusal["message"] in skipped["detail"]
+    assert set(skipped["commands"]) == {"probe", "baseline", "edited"}
+    assert one(bench, plan, *flags) == skipped
+    path = directory / f"{skipped['edit_id']}.json"
+    saved = decode(path.read_bytes())
+    for damage in (
+        lambda record: record["commands"].pop("edited"),
+        lambda record: record["commands"]["edited"].pop(),
+        lambda record: record["incumbent"].update(solution_uid="0uOther"),
+        lambda record: record.update(pairs_us=[]),
+    ):
+        damaged = deepcopy(saved)
+        damage(damaged["record"])
+        save_receipt(path, damaged)
+        result = one(bench, plan, *flags)
+        assert result["decision"] == "error" and "receipt" in result["detail"]
+    assert [call["stage"] for call in calls(bench)] == ["probe", "baseline", "edited"]
 
 
 def test_corrupt_payload_is_local_even_with_a_valid_checksum(bench, plan, tmp_path):
