@@ -53,10 +53,10 @@ namespace
         TuningOverlay edit;
         edit.solutionUid   = 0xf0123456789abcdeULL;
         edit.setting       = {0, kTunableParameters.front().minimum};
-        edit.verifySha256  = std::string(64, 'a');
+        edit.measurementSha256 = std::string(64, 'a');
         edit.gitSha        = std::string(40, 'b');
-        edit.baselineUs    = 10;
-        edit.editedUs      = 9.123456789012345;
+        edit.baselineMedianUs  = 10;
+        edit.editedMedianUs    = 9.123456789012345;
         edit.noiseFloorPct = 1;
         edit.dispersionLog = 0.02;
         edit.gpuSku        = "TEST";
@@ -106,21 +106,25 @@ namespace
         noisy.dispersionLog = 1.2;
         check(!noisy.valid(), "measured noise exceeds gain");
         auto entry         = incumbent();
-        entry.winnerTimeUs = winner().editedUs;
+        entry.winnerTimeUs = winner().editedMedianUs;
         const auto bare    = formatTuningRow(problem(), types, entry, build);
         check(bare.find("overlay_schema") == std::string::npos, "default writer changed");
         check(!readRow(bare, true).overlay, "bare cache row became an edit");
         entry.overlay  = std::make_shared<TuningOverlay>(winner());
+        check(formatTuningRow(problem(), types, entry, build) == bare, "search became an edit");
+        entry.search.reset();
         const auto csv = formatTuningRow(problem(), types, entry, build);
         const auto off = readRow(csv, false);
-        check(!off.overlay && off.sameIdentity(incumbent())
-                  && formatTuningRow(problem(), types, off, build) == bare,
+        check(!off.overlay && off.sameIdentity(incumbent()) && !off.search
+                  && off.winnerTimeUs == entry.winnerTimeUs,
               "disabled reader did not retain the unmodified incumbent");
+        check(csv.find("search_workspace") == std::string::npos, "invented a tuning search");
         const auto parsed = readRow(csv, true);
         check(parsed.overlay && parsed.overlay->setting.parameter == 0
                   && parsed.overlay->setting.value == winner().setting.value
                   && parsed.overlay->solutionUid == winner().solutionUid
-                  && !parsed.overlay->bitwiseOk && parsed.overlay->editedUs == winner().editedUs,
+                  && !parsed.overlay->bitwiseOk
+                  && parsed.overlay->editedMedianUs == winner().editedMedianUs,
               "override round trip");
         check(formatTuningRow(problem(), types, parsed, build) == csv, "unstable row format");
         check(!readRow(csv, true, "").overlay, "unknown build");
@@ -131,15 +135,15 @@ namespace
             std::map<std::string, std::string>{{"overlay_schema", "2"},
                                                {kTunableParameters.front().cacheColumn, "65537"},
                                                {kTunableParameters.back().cacheColumn, "4"},
-                                               {"verify_sha256", ""},
+                                               {"measurement_sha256", ""},
                                                {"git_sha", "x"},
                                                {"gpu_sku", ""},
                                                {"pci_device", ""},
                                                {"pci_revision", ""},
                                                {"power_cap_w", "-1"},
                                                {"vbios", ""},
-                                               {"s_median_us", "nan"},
-                                               {"t_median_us", "9.9"},
+                                               {"baseline_median_us", "nan"},
+                                               {"edited_median_us", "9.9"},
                                                {"noise_floor_pct", "1junk"},
                                                {"bitwise_ok", "0"},
                                                {"verifier", "mock"}})
@@ -153,13 +157,13 @@ namespace
                                                {"solution_name", "new"},
                                                {"required_workspace", "64"},
                                                {"us", "9"},
-                                               {"verify_sha256", std::string(64, 'd')},
+                                               {"measurement_sha256", std::string(64, 'd')},
                                                {"git_sha", std::string(40, 'a')},
                                                {"gpu_sku", "OTHER"},
                                                {"pci_device", "0x74a0"},
                                                {"pci_revision", "0x01"},
                                                {"power_cap_w", "600"},
-                                               {"s_median_us", "11"},
+                                               {"baseline_median_us", "11"},
                                                {"noise_floor_pct", "2"},
                                                {"dispersion_log", "0"},
                                                {"bitwise_ok", "1"},
@@ -222,7 +226,6 @@ namespace
 
         auto edit      = winner();
         edit.bitwiseOk = true;
-        entry.search.reset();
         for(size_t index = 0; index < kTunableParameters.size(); ++index)
         {
             const auto& param = kTunableParameters[index];
@@ -269,7 +272,7 @@ namespace
         key.uniformSummationOrder           = 1;
         auto entry                          = incumbent();
         entry.search.reset();
-        entry.winnerTimeUs = winner().editedUs;
+        entry.winnerTimeUs = winner().editedMedianUs;
         entry.overlay      = std::make_shared<TuningOverlay>(winner());
         const TuningRowTypes formats{"bf8_fnuz_r", "f8_fnuz_r", name, name, "f32_r"};
         const auto           csv = formatTuningRow(key, formats, entry, build);
@@ -329,7 +332,7 @@ namespace
                   && found.front().overlay->solutionUid == 849798722102ULL
                   && found.front().overlay->setting.parameter == 0
                   && found.front().overlay->setting.value == winner().setting.value
-                  && found.front().overlay->editedUs == 9,
+                  && found.front().overlay->editedMedianUs == 9,
               "CLI key or runtime edit mismatch");
     }
 }

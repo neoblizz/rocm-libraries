@@ -44,16 +44,13 @@ namespace TensileLite
     const char*               tuningModeName(TuningMode mode);
     std::optional<TuningMode> tuningModeFromName(const std::string& name);
 
-    /**
-     * HIPBLASLT_TUNING_MODE and HIPBLASLT_TUNING_CACHE_PATH as the environment
-     * sets them.
-     */
+    /** Runtime tuning settings, including the separate opt-in for cache overlays. */
     struct TuningModeConfig
     {
         TuningMode  mode = TuningMode::Off;
         std::string cachePath;
 
-        // A process in a secure execution context ignores both variables and
+        // A process in a secure execution context ignores these variables and
         // stays off: they choose a file for it to write and minutes of GPU work
         // for it to spend, which an inherited environment must not be able to
         // impose on it. Set when that is why the mode is off, so the caller can
@@ -426,15 +423,16 @@ namespace TensileLite
         }
     };
 
+    // A measured change to the named kernel, not a replacement cache entry.
     struct TuningOverlay
     {
         static constexpr int schema = 1;
 
         uint64_t            solutionUid = 0;
         TuningOverride      setting;
-        std::string         verifySha256;
-        double              baselineUs    = 0;
-        double              editedUs      = 0;
+        std::string         measurementSha256;
+        double              baselineMedianUs = 0;
+        double              editedMedianUs   = 0;
         double              noiseFloorPct = 0;
         double              dispersionLog = -1;
         std::optional<bool> bitwiseOk;
@@ -447,6 +445,9 @@ namespace TensileLite
         std::string         rocmVersion;
 
         bool valid() const;
+
+    private:
+        bool measuredWin() const;
     };
 
     class ValidatedOverlay
@@ -493,8 +494,7 @@ namespace TensileLite
 
     /** One row, zipped from its header and value lines, as a key and an entry. */
     std::optional<std::pair<ProblemOverride, TunedEntry>>
-        problemFromEntries(const std::map<std::string, std::string>& row,
-                           bool                                      readOverlays = false);
+        problemFromEntries(const std::map<std::string, std::string>& row);
 
     /**
      * The type columns in the spelling the parser reads back. The key cannot
@@ -790,6 +790,9 @@ namespace TensileLite
      * A row without a kernel or solution name has nothing to validate it at
      * replay, so it is kept only when its build stamp, or the file's, matches
      * currentBuildStamp. An empty currentBuildStamp matches nothing.
+     *
+     * With readOverlays, a version 1 row may also carry one measured edit.
+     * Rejecting the edit leaves the ordinary cache lookup unchanged.
      */
     TuningRowsLoaded loadTuningRows(std::istream&      in,
                                     OverrideMap&       map,
