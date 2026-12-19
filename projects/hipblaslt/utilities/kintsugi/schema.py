@@ -12,6 +12,8 @@ import sys
 from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile
 
+from tensilelite.Kintsugi.parameters import tunable_parameters
+
 
 class SchemaError(ValueError):
     """A well-formed JSON document doesn't satisfy its versioned contract."""
@@ -155,7 +157,9 @@ def validate_edits(plan):
         fields(shape, "m n k batch")
         for dim in ("m", "n", "k", "batch"):
             require(type(shape[dim]) is int and 0 < shape[dim] < 2**63, f"invalid problem.{dim}")
-        require(edit["param"] in ("GlobalSplitU", "WorkGroupMapping"), "invalid edit parameter")
+        name = edit["param"]
+        require(isinstance(name, str) and name in tunable_parameters(), "invalid edit parameter")
+        parameter = tunable_parameters()[name]
         require(
             type(edit["legal"]) is bool and type(edit["runtime_expressible"]) is bool,
             "invalid legality",
@@ -164,13 +168,9 @@ def validate_edits(plan):
         require(
             type(before) is int and type(after) is int and before != after, "invalid edit values"
         )
-        direction = "change"
-        if edit["param"] == "GlobalSplitU":
-            if before > 1 and after == 1:
-                direction = "removal"
-            elif before == 1 and after > 1:
-                direction = "addition"
-        require(edit["direction"] == direction, "inconsistent edit direction")
+        require(
+            edit["direction"] == parameter.direction(before, after), "inconsistent edit direction"
+        )
         reasons = edit["reject_reasons"]
         require(
             isinstance(reasons, list) and all(isinstance(reason, str) for reason in reasons),
