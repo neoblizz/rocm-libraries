@@ -1,0 +1,33 @@
+{
+  "bench_logs": 70,
+  "build_git": "04ea93860a35e57605fb60f92697ee9f7d7e639f",
+  "consumer_invocations": 77,
+  "control_invocations": 42,
+  "delivered": 7,
+  "delivered_only_sha256": "0901b83eeba0ae3fd5486e3257ba61de02d428411d7335a58817e3371470000d",
+  "device_evidence_sha256": "30690fdac0d8ff934cf7b64a6151f25f456e519bf3a9768426ba2369f93b7926",
+  "dispatches_checked": 1862,
+  "freeze_sha256": "a3a22754d1d02d1b20562c466b274798e00e8cf560124e0b7eb912d3340183d8",
+  "frozen_aggregate_replay": "incomplete workers",
+  "lanes": [
+    {"index": 256, "lane": 0, "outcome": "delivered: all checks passed", "tree_sha256": "c3af09fac47ce65a3e212e93e023919040ce9791cd1a493fa1776ba1ddd86491"},
+    {"index": 137, "lane": 1, "log_sha256": "0dbe2eb864abf49b52b01fcc52b4ea0aab4d2c4b139911c6a97dd955e62b24f0", "outcome": "refused before verify: unknown KFD ownership"},
+    {"index": 218, "lane": 2, "outcome": "delivered: all checks passed", "tree_sha256": "83a939acf63f702100eb0a209bf430c157c463d9d72b72f4d164d2d6c09d6fcf"},
+    {"index": 155, "lane": 3, "outcome": "delivered: all checks passed", "tree_sha256": "6f95c0578c60a63bdddfc7b1690aa03603634b0e81a240cebd3569b5b58fda7c"},
+    {"index": 124, "lane": 4, "outcome": "delivered: all checks passed", "tree_sha256": "f7d9f2fb0eb5f7e499714bed43ef454d55d9a2b248ce31c873d832fd158bc8d1"},
+    {"index": 181, "lane": 5, "outcome": "delivered: all checks passed", "tree_sha256": "609839386707ca95f6590a9f62e275202d6c101a4a4518a21359c0ce56560d73"},
+    {"index": 214, "lane": 6, "outcome": "delivered: all checks passed", "tree_sha256": "5ba645f79113e319aa46c6b4d690011ecdc61b1b2ed88f59845ae9dbeb6a3a76"},
+    {"index": 95, "lane": 7, "outcome": "delivered: all checks passed", "tree_sha256": "465a0fa0284d2694d425baa49088e0eb4c162e77ca7ac7068f1f8a0460313736"}
+  ],
+  "metadata_after_sha256": "f2a2747b543e5ad54e3ba58213ec236dce09a492452f8c0d5567997f78c0ee62",
+  "metadata_before_sha256": "1b94b9332b8064c0442f777dc0186ece2105ce90fab4e6558c8bba457edf0232",
+  "passed_all_controls": 7,
+  "preflight_and_postflight_sha256": "61daa2e0699911eec066f02c670459051822bc91f005b0ee0628af825de0ced5",
+  "refused_before_verify": 1,
+  "replacements": 0,
+  "retries": 0,
+  "roster_size": 8,
+  "schema": "e2.observations/1",
+  "scope": "C++ device apply only; planner input specialized auto -> 2; installed auto unchanged",
+  "timing_invocations_descriptive_only": 35
+}

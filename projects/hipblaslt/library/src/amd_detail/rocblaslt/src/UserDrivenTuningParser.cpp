@@ -597,7 +597,8 @@ namespace TensileLite
         }
         else
         {
-            const auto loaded = loadTuningRows(file, map, currentBuildStamp());
+            const auto loaded = loadTuningRows(
+                file, map, currentBuildStamp(), managed && tuning.overlayEnabled());
             TuningCounters::instance().entriesLoaded += loaded.accepted;
 
             if(loaded.skippedUnnamed > 0)

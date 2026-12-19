@@ -36,6 +36,11 @@
 #include <cstdint>
 #include <string>
 
+void setGemmTuningOverlay(rocblaslt_handle                   handle,
+                          const std::shared_ptr<void>&       gemmData,
+                          const TensileLite::TunedEntry*     entry    = nullptr,
+                          rocblaslt_matmul_heuristic_result* selected = nullptr);
+
 class OverrideSingleton
 {
 public:
@@ -121,6 +126,10 @@ namespace TensileLite
         bool writes() const
         {
             return m_config.writes();
+        }
+        bool overlayEnabled() const
+        {
+            return m_config.overlayEnabled;
         }
 
         /** Re-read the environment. Tests only, like OverrideSingleton::reloadForTest. */
