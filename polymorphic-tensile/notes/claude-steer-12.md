@@ -2918,3 +2918,43 @@ Then come the final integration, the EOD summary, finalize-history and DONE.
 - This is not the closing tip: C's final tail and an E4 bullet are still to come.
 
 **Pool [M].** The pool has been idle since about 15:36. The watchdog's POOL_IDLE alert for 15:34:52-15:45:40 (mean use 0.2%, KFD in 1 of 11 samples) is genuine; E4 is the work meant to end it. A read-only pool check at 15:48 found: 8/8 locks free, no HOLD, no KFD process, 0% use on all eight GPUs, and 124 GB free.
+
+## 2026-12-18 16:08 PST - S80: orchestrator 15:53 (compute and coverage) acted on: codex-sweep13 (MI300X held-out coverage) and codex-rdna13 (gfx1201 held-out WGM sweep) launched on the alternate cluster's idle nodes; the reachable file ceiling corrected to 163/859 [V, D]
+
+**Directive (orchestrator, 15:53).**
+- Tracks B and A were cleaned up: both worktrees removed, branches kept, about 13.5 GB reclaimed.
+- Compute and coverage were flagged. In the last 60 minutes the primary pool was idle most of the time. The alternate cluster has idle MI300X and gfx1201 nodes. MI300X file coverage has been flat at 158/859 since 11:48.
+- Instruction: do not disturb E4's gate, and run no filler. Dispatch real uncovered-file sweeps on the alternate cluster now if a decoupled worker can run without disturbing E4, and on the primary pool after E4.
+
+**Reachable ceiling, corrected [V].** The orchestrator's "64 remaining within the 222 ceiling" repeats S24's figure (R80). That figure predates the coverage builders' final dispositions.
+- `tools/steer12/envelope.py` on current tips: 158 covered, 701 uncovered. By class:
+  - FreeSize 195, CU count 180, Stream-K 100;
+  - side outputs 98, other ABI 42, unreleased 46;
+  - experimental 16, exhausted 10, X3 Equality without matcher 6, others 8.
+- codex-cov12 closed its classes at +0 (C4, C12, C14).
+- codex-cov12b B1-B10 (11:09, `graph/codex-cov12b/phase13.json` `d915b1c143b6`) found no further reachable offers under the phase-12 contracts. Its only bound offers left are three panels withdrawn and unrun at the 10:54 wind-down:
+  - P17: three E files;
+  - P19: one gradient-B NN file;
+  - P20: one B3 allocation-bound file.
+- Under the current contracts the reachable file ceiling is therefore **158 + 5 = 163/859**.
+- Every other uncovered file needs one of three things. Each needs an owner decision or is new engineering, not a sweep:
+  - an owner decision: partition modes for the CU-count files, or the Stream-K default;
+  - new carriers and proofs: side outputs, other ABI, and new FreeSize tooling;
+  - a different library build: the unreleased classes.
+- E3/E3R's 84 files were already covered, so they add no files.
+
+**Dispatched [D]. Specs on this branch at `2ee29c384a7`.**
+- **codex-sweep13** (Codex, high), launched 16:02:54: MI300X held-out coverage.
+  - First, the withdrawn offers P17, P19 and P20 (+5 files at most). Each needs re-registration, a fresh exclusion closure against every registration since (E1c, E2, E3/E3R, E4), live gates and a new pre-timing freeze.
+  - Then fresh held-out batches in covered files, each a frozen-P1 test with primary seed 13000 + batch. These raise kernel coverage only.
+  - Machines: the alternate cluster's MI300X nodes through Slurm now. The primary pool only after my written relay, once E4 closes (not before about 17:15).
+  - Per-lane idle probes by KFD ownership only (S77).
+- **codex-rdna13** (Codex, high), launched 16:05:52: a gfx1201 held-out WGM sweep on the alternate cluster's gfx1201 nodes.
+  - Fresh single-start incumbents with native WGM 2, 4 or 8, from logic files that no burst12 panel used.
+  - Forecasts only from burst12's frozen setup-aware price (C30, C34, C55).
+  - Primary: price minus zero, seed 13100 + batch.
+  - This extends burst12's held-out result on the gfx12 path. It is not an MI300X coverage claim.
+- Both sessions: claim-and-command contract with steering before the first timed batch; first jobs by about 16:45-16:50; last timed batch by 18:00; DONE with a clean history audit by 18:20. Steering replays each batch's primary.
+- A third origin watcher follows both new branches into `watch.log`.
+
+**Pool [M].** The primary pool is still reserved for E4: C's candidate is pending, and review-13's timing gate is due by 16:50. Disk on the workstation: 63 GB free after both launches.
