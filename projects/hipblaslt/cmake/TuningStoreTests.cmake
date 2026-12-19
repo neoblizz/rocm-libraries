@@ -1,0 +1,36 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+add_executable(hipblaslt-test-tuning-store
+    "${PROJECT_SOURCE_DIR}/clients/tests/src/tuning_store_test.cpp"
+    "${PROJECT_SOURCE_DIR}/clients/tests/src/tuning_overlay_test.cpp")
+target_include_directories(hipblaslt-test-tuning-store PRIVATE "${PROJECT_SOURCE_DIR}/clients/common/include")
+target_link_libraries(hipblaslt-test-tuning-store PRIVATE hipblaslt-tuning-store GTest::gtest_main)
+
+# Model the three runtime interfaces without linking the HIP runtime. The test
+# checks each binding against the table independently of the generated adapters.
+block()
+    file(READ "${PROJECT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/tunable_parameters.json" table)
+    string(JSON count LENGTH "${table}" parameters)
+    math(EXPR last "${count} - 1")
+    set(members "")
+    set(flags "")
+    set(bindings "")
+    foreach(index RANGE ${last})
+        string(JSON runtime GET "${table}" parameters ${index} runtime)
+        string(JSON field GET "${runtime}" tuning_field)
+        string(JSON setter GET "${runtime}" problem_setter)
+        string(JSON flag GET "${runtime}" support_field)
+        string(APPEND members "        int64_t ${field} = -1;\n"
+                              "        void ${setter}(int64_t value) { ${field} = value; }\n")
+        string(APPEND flags "        bool ${flag} = false;\n")
+        string(APPEND bindings "        {&TestTuning::${field}, &TestSupport::${flag}},\n")
+    endforeach()
+    configure_file("${PROJECT_SOURCE_DIR}/clients/tests/src/tuning_overlay_test.hpp.in"
+                   "tuning_store/tuning_overlay_test.hpp" @ONLY)
+    foreach(target hipblaslt-test-tuning-store hipblaslt-test)
+        if(TARGET ${target})
+            target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/tuning_store")
+        endif()
+    endforeach()
+endblock()

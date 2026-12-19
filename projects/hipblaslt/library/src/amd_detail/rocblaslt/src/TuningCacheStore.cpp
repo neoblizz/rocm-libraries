@@ -16,7 +16,6 @@
 #include <limits>
 #include <locale>
 #include <sstream>
-#include <string_view>
 
 namespace TensileLite
 {
@@ -87,19 +86,9 @@ namespace TensileLite
 
     bool TuningOverlay::valid() const
     {
-        const auto hex = [](std::string_view text, size_t digits) {
-            return text.size() == digits
-                   && text.find_first_not_of("0123456789abcdefABCDEF") == std::string_view::npos;
-        };
-        const auto pci = [&](std::string_view value, size_t digits) {
-            return value.substr(0, 2) == "0x" && hex(value.substr(2), digits);
-        };
-        const auto text = [](const std::string& value) {
-            return !value.empty() && value.find_first_of(",\r\n\0", 0, 4) == std::string::npos;
-        };
-        return solutionUid && setting.valid() && measuredWin() && hex(measurementSha256, 64)
-               && hex(gitSha, 40) && text(gpuSku) && pci(pciDevice, 4) && pci(pciRevision, 2)
-               && std::isfinite(powerCapW) && powerCapW > 0 && text(vbios) && text(rocmVersion);
+        return solutionUid && setting.valid() && measurementSha256.size() == 64
+               && measurementSha256.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos
+               && measuredWin();
     }
 
     bool ValidatedOverlay::set(const ProblemOverride& key,
@@ -344,11 +333,6 @@ namespace TensileLite
             return text.str();
         }
 
-        bool sameOverlayBuild(const std::string& gitSha, const std::string& stamp)
-        {
-            return stamp.size() >= 7 && gitSha.compare(0, stamp.size(), stamp) == 0;
-        }
-
         std::optional<TuningOverride> parseSetting(const std::map<std::string, std::string>& row)
         {
             std::optional<TuningOverride> setting;
@@ -371,8 +355,7 @@ namespace TensileLite
         }
 
         std::shared_ptr<const TuningOverlay>
-            parseOverlay(const std::map<std::string, std::string>& row,
-                         const std::string&                        currentBuildStamp)
+            parseOverlay(const std::map<std::string, std::string>& row)
         {
             if(exactNum(row, "overlay_schema") != TuningOverlay::schema
                || str(row, "verifier") != "bench"
@@ -382,11 +365,6 @@ namespace TensileLite
             // Older cache files may omit peerD. A measured edit requires the full key.
             const auto peer = exactNum(row, "peerD");
             if(!peer || (*peer != 0 && *peer != 1))
-                return {};
-
-            const auto gitSha = str(row, "git_sha");
-            if(!sameOverlayBuild(gitSha, str(row, "git_version"))
-               || !sameOverlayBuild(gitSha, currentBuildStamp))
                 return {};
 
             const auto setting = parseSetting(row);
@@ -415,13 +393,6 @@ namespace TensileLite
                 edit->bitwiseOk = true;
             else if(str(row, "bitwise_ok") != "null")
                 return {};
-            edit->gitSha      = gitSha;
-            edit->gpuSku      = str(row, "gpu_sku");
-            edit->pciDevice   = str(row, "pci_device");
-            edit->pciRevision = str(row, "pci_revision");
-            edit->powerCapW   = number("power_cap_w");
-            edit->vbios       = str(row, "vbios");
-            edit->rocmVersion = str(row, "rocm_version");
             return edit->valid() && number("us") == edit->editedMedianUs ? edit : nullptr;
         }
 
@@ -840,13 +811,6 @@ namespace TensileLite
             column("noise_floor_pct", edit->noiseFloorPct);
             column("dispersion_log", edit->dispersionLog);
             column("bitwise_ok", edit->bitwiseOk ? "1" : "null");
-            column("git_sha", edit->gitSha);
-            column("gpu_sku", edit->gpuSku);
-            column("pci_device", edit->pciDevice);
-            column("pci_revision", edit->pciRevision);
-            column("power_cap_w", edit->powerCapW);
-            column("vbios", edit->vbios);
-            column("rocm_version", edit->rocmVersion);
             column("overlay_checksum",
                    overlayChecksum(zipRow(splitCsv(names.str()), splitCsv(values.str()))));
         }
@@ -963,15 +927,16 @@ namespace TensileLite
 
             auto& [key, entry] = *parsed;
 
+            // Require the measured row's own build stamp, never a file-wide default.
+            // Duplicate or empty column names make the checksum ambiguous.
+            if(readOverlays && entry.schemaVersion == TuningSchemaVersion::V1 && entry.kernelName
+               && !currentBuildStamp.empty() && entry.buildStamp == currentBuildStamp
+               && has(row, "solution_name") && row.size() == names.size()
+               && header.find('\0') == std::string::npos && value.find('\0') == std::string::npos)
+                entry.overlay = parseOverlay(row);
+
             if(entry.buildStamp.empty())
                 entry.buildStamp = fileBuildStamp;
-
-            // Duplicate or empty column names make the checksum ambiguous. A bad
-            // overlay must never discard or change the incumbent cache entry.
-            if(readOverlays && entry.schemaVersion == TuningSchemaVersion::V1 && entry.kernelName
-               && entry.solutionName && row.size() == names.size()
-               && header.find('\0') == std::string::npos && value.find('\0') == std::string::npos)
-                entry.overlay = parseOverlay(row, currentBuildStamp);
 
             // A row that records a name is checked at replay, where its index is
             // resolved in the running library and the name must still match. A
