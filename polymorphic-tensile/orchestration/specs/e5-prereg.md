@@ -1,6 +1,6 @@
 # E5 preregistration: stock delivery-path check on four exposed GA2 FNUZ removals (steering, 2026-12-18 16:24 PST)
 
-**Selection bound (E5's own; E3's claim-bound text does not apply here):** exposed keys. Phase 12's E1c measured all 80 and called each a timing-rule win. E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
+**Selection bound (E5's own; E3's claim-bound text does not apply here):** exposed keys. Phase 12's E1c timed all 80, and E2's reclassification of those timings (1% floor plus dispersion) calls each a win. E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
 
 ## Question
 
@@ -13,7 +13,7 @@ The controls must not change. A default run, a changed-cell row and a foreign-st
 ## Population and rows
 
 - **Population: the 80 exposed removals.**
-  - E2's `selection.json:refused` lists 81 E1c timing-rule wins that E2 refused because their outputs are FNUZ. They are identified by original E1c case index (0-271), not by ordinal among the 113 wins; the refused indices run from 2 to 270. (Corrected per R321 at 16:26; the first text said 0-112.)
+  - E2's `selection.json:refused` lists 81 of the 113 wins from E2's 1%-plus-dispersion reclassification of E1c's timings (not E1c's original zero-floor sign wins). E2 refused these 81 because their outputs are FNUZ. They are identified by original E1c case index (0-271), not by ordinal among the 113; the refused indices run from 2 to 270. (Wording corrections: at 16:26 per R321, the index range, which first said 0-112; at 16:28 per R322, the description of the 113.)
   - Index 87 is an addition: S/T stage counts 1/2, target split 2. It is excluded.
   - Each of the other 80 has S/T stage counts 2/1 and target split 1. Source: C, `1b1f361f9ee`, which joins `refused` to E1c's `bench.json` cases, stage digests and argv, as in `fnuz_replay.py:main`.
   - Review-13 confirms the count of 80 at the gate.
