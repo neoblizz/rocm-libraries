@@ -7,6 +7,8 @@
 
 namespace
 {
+    constexpr char kOverlayCsv[] = R"csv(@overlay_csv@)csv";
+
     // A sentinel distinguishes clearing an unedited setting from leaving it untouched.
     struct TestTuning
     {

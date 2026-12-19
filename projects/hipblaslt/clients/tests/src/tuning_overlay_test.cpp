@@ -120,6 +120,40 @@ namespace
         return header.str() + '\n' + values.str() + '\n';
     }
 
+    TEST(OverlayTuningStore, ReadsTheKintsugiExport)
+    {
+        auto key = problem();
+        key.m = key.n = key.k = 2048;
+        key.colStrideA = key.colStrideB = key.colStrideC = key.colStrideD = 2048;
+        key.computeInputTypeA = key.computeInputTypeB = static_cast<int32_t>(key.inputTypeA);
+        key.epilogue                                  = 1;
+        key.biasType = key.auxType = 2;
+        key.archName               = "gfx1201";
+        key.cuCount                = 32;
+
+        const auto row   = cellsOf(kOverlayCsv);
+        const auto entry = readRow(kOverlayCsv, true, "fixture-build", key);
+        ASSERT_TRUE(entry.overlay);
+        EXPECT_EQ(entry.schemaVersion, TuningSchemaVersion::V1);
+        EXPECT_EQ(entry.solutionIndex, 10710);
+        EXPECT_EQ(entry.kernelName, row.at("kernel_name"));
+        EXPECT_FALSE(entry.solutionName);
+        EXPECT_EQ(entry.requiredWorkspaceBytes, 0u);
+
+        const auto& edit = *entry.overlay;
+        EXPECT_EQ(edit.solutionUid, 849798722102ULL);
+        EXPECT_EQ(edit.baselineMedianUs, 10.0);
+        EXPECT_EQ(edit.editedMedianUs, 9.0);
+        EXPECT_EQ(edit.noiseFloorPct, 1.0);
+        EXPECT_EQ(edit.dispersionLog, 0.0);
+        EXPECT_EQ(edit.measurementSha256, row.at("measurement_sha256"));
+        EXPECT_FALSE(edit.bitwiseOk.has_value());
+        ASSERT_LT(edit.setting.parameter, kTunableParameters.size());
+        EXPECT_EQ(row.at(kTunableParameters[edit.setting.parameter].cacheColumn), "1");
+        EXPECT_EQ(edit.setting.value, 1);
+        EXPECT_FALSE(readRow(kOverlayCsv, false, "fixture-build", key).overlay);
+    }
+
     TEST(OverlayTuningStore, RequiresExplicitOptInToReadOnlyCache)
     {
         using hipblaslt_clients::ScopedEnv;
