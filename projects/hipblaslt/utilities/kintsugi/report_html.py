@@ -498,13 +498,13 @@ def _plot(points, axis):
             f'<text class="left" x="58" y="{row}" dy=".35em">{tick:g}</text>'
         )
     marks = []
-    for index, point in enumerate(points):
+    for point in points:
         column, row = across(point.predicted), up(point.delta)
         low, high = map(up, point.spread)
         decision = point.record["decision"]
         marks.append(
-            f'<g class="point {decision}" transform="translate({column} 0)" tabindex="{0 if index == 0 else -1}" '
-            f'data-tip="{index}" role="img" aria-label="{decision}, {axis} {_percent(point.delta)}">'
+            f'<g class="point {decision}" transform="translate({column} 0)" '
+            f'role="img" aria-label="{decision}, {axis} {_percent(point.delta)}">'
             f'<path d="M-4 {low}h8 M0 {low}V{high} M-4 {high}h8"/>'
             f'<circle cy="{row}" r="5"/></g>'
         )
@@ -543,7 +543,7 @@ def _heatmap(results, reason, preview):
       </div>
       <div class="map"></div>
       <p>Cells count edits across K and batch. Colors show the share of each outcome.
-         Blank positions have no timings.</p>
+         Blank positions have no timings. <span class="hint">Use ← and → to move between cells.</span></p>
       {''.join(maps)}
     </section>"""
 
@@ -611,7 +611,7 @@ def _tile(height, width, position, counts):
     total = sum(counts.values())
     label = next(iter(counts)) if total == 1 else "edits"
     return (
-        f'<div class="tile" role="img" tabindex="0" style="grid-area:{position}" '
+        f'<div class="tile" role="img" style="grid-area:{position}" '
         f'aria-label="M {_text(height)} × N {_text(width)} · {description}">'
         f"{bars}<strong>{total:,}<span> {label}</span></strong></div>"
     )
@@ -769,7 +769,6 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
 .map { display: flex; flex-direction: column; flex: 1; margin-bottom: 14px; }
 .legend label { margin-left: auto; cursor: pointer; font-weight: 400; }
 .legend input { accent-color: var(--accent); vertical-align: middle; }
-.map:has(:checked) .exact, .map:not(:has(:checked)) .grouped { display: none; }
 .map-scroll { display: grid; flex: 1; min-height: 128px; max-height: 300px; overflow: auto;
               background: var(--bg); border-radius: 9px; }
 .wide .map-scroll { max-height: 660px; }
@@ -837,6 +836,7 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
 @media screen and (max-width: 985px) { .explorer, .charts { grid-template-columns: minmax(0, 1fr); } }
 @media screen {
   .charts:has(.wide) { grid-template-columns: minmax(0, 1fr); }
+  .map:has(:checked) .exact, .map:not(:has(:checked)) .grouped { display: none; }
 }
 @media screen and (min-width: 986px) {
   .charts:has(.wide) .scatter:has(.plot) {
@@ -874,6 +874,8 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
   .charts { display: block; }
   .plot { max-width: 460px; }
   .legend { margin: 6px 0; }
+  .legend label, .grouped + .exact { display: none; }
+  .map:has(.grouped) .legend::after { content: 'Sizes grouped by powers of two'; margin-left: auto; }
   .map-scroll, .wide .map-scroll, .scroll { overflow: visible; max-height: none; }
   .results { break-inside: auto; }
   .results h3, .results summary, .notice { break-after: avoid; }
@@ -930,30 +932,31 @@ function positionTip() {
     tooltip.style.left = Math.min(box.right + 12, innerWidth - tooltip.offsetWidth - 8) + "px";
     tooltip.style.top = Math.max(8, Math.min(box.top, innerHeight - tooltip.offsetHeight - 8)) + "px";
 }
-function bindTip(target, message) {
-    target.onfocus = target.onmouseenter = () => showTip(target, message);
-    target.onblur = target.onmouseleave = hideTip;
-}
-for (const plot of document.querySelectorAll(".scatter")) {
-    const data = plot.querySelector("script");
-    if (!data) continue;
-    const tips = JSON.parse(data.textContent);
-    const points = plot.querySelectorAll("[data-tip]");
-    for (const point of points) {
-        const description = tips[point.dataset.tip];
-        point.setAttribute("aria-label", description);
-        bindTip(point, description);
+function bindMarks(chart, selector, tips) {
+    const marks = chart.querySelectorAll(selector);
+    let current = 0;
+    for (const [index, mark] of marks.entries()) {
+        if (tips) mark.setAttribute("aria-label", tips[index]);
+        mark.tabIndex = index === 0 ? 0 : -1;
+        mark.onmouseenter = () => showTip(mark, mark.getAttribute("aria-label"));
+        mark.onfocus = () => {
+            marks[current].tabIndex = -1;
+            current = index;
+            mark.tabIndex = 0;
+            showTip(mark, mark.getAttribute("aria-label"));
+        };
+        mark.onblur = mark.onmouseleave = hideTip;
     }
-    plot.onkeydown = event => {
+    chart.onkeydown = event => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         const step = event.key === "ArrowLeft" ? -1 : 1;
-        const current = Number(event.target.dataset.tip);
-        const next = points[(current + step + points.length) % points.length];
-        plot.querySelector('[tabindex="0"]').tabIndex = -1;
-        next.tabIndex = 0;
-        next.focus();
+        marks[(current + step + marks.length) % marks.length].focus();
     };
+}
+for (const plot of document.querySelectorAll(".scatter")) {
+    const data = plot.querySelector("script");
+    if (data) bindMarks(plot, ".point", JSON.parse(data.textContent));
 }
 window.addEventListener("scroll", positionTip, true);
 window.addEventListener("keydown", event => { if (event.key === "Escape") hideTip(); });
@@ -981,8 +984,8 @@ for (const chart of document.querySelectorAll(".heatmap")) {
         parameter.onchange = () => {
             const template = maps[parameter.selectedIndex];
             map.replaceChildren(template.content.cloneNode(true));
-            for (const cell of map.querySelectorAll(".tile")) {
-                bindTip(cell, cell.getAttribute("aria-label"));
+            for (const matrix of map.querySelectorAll(".matrix")) {
+                bindMarks(matrix, ".tile");
             }
         };
         parameter.onchange();
