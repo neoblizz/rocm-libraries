@@ -9,7 +9,6 @@ import subprocess
 import sys
 from copy import deepcopy
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
@@ -41,7 +40,9 @@ def test_exact_edits_contract(logic_file, incumbents):
     assert problem["TransposeA"] is False and problem["TransposeB"] is False
     assert not plan["unresolved"]
     source = plan["source"]
-    root = Path(__file__).resolve().parents[6]
+    root = subprocess.check_output(
+        ["git", "rev-parse", "--show-toplevel"], cwd=logic_file.parent, text=True
+    ).strip()
     assert source["logic_file"] == logic_file.relative_to(root).as_posix()
     assert source["logic_sha256"] == hashlib.sha256(logic_file.read_bytes()).hexdigest()
     assert re.fullmatch("[0-9a-f]{40}", source["tensilelite_git"])
@@ -194,8 +195,11 @@ def test_source_records_dirty_flag_not_file_names(logic_file, monkeypatch, statu
     assert ".py" not in canonical_json(source)
 
 
-def test_receipts_do_not_change_generator_provenance(logic_file, tmp_path, monkeypatch):
-    project = tmp_path / "projects/hipblaslt"
+@pytest.mark.parametrize("layout", ["projects/hipblaslt", ".", "vendor/hip library [local]"])
+def test_receipts_do_not_change_generator_provenance(logic_file, tmp_path, monkeypatch, layout):
+    from .. import planner
+
+    project = tmp_path / layout
     module = project / "tensilelite/tensilelite/Kintsugi/planner.py"
     module.parent.mkdir(parents=True)
     module.write_text("pass\n")
@@ -209,12 +213,12 @@ def test_receipts_do_not_change_generator_provenance(logic_file, tmp_path, monke
         subprocess.run(["git", *args], cwd=tmp_path, check=True)
 
     git("init", "-q")
-    git("add", "projects")
+    git("add", ".")
     git("-c", "user.name=Kintsugi", "-c", "user.email=fixture", "commit", "-qm", "Add fixture")
-    monkeypatch.setenv("GIT_DIR", str(tmp_path / ".git"))
-    monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))
+    monkeypatch.setattr(planner, "__file__", str(module))
     original = _source(logic)
     assert not original["tensilelite_dirty"]
+    assert original["logic_file"] == logic.relative_to(tmp_path).as_posix()
 
     for name in (
         "utilities/receipts/attempt.json",
