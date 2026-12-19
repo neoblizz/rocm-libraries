@@ -3940,6 +3940,8 @@ struct TensileDataGemm
     TensileLite::ContractionProblemGemm        problem;
     TensileLite::ContractionInputs             inputs;
     std::vector<TensileLite::KernelInvocation> kernels;
+    // A heuristic query can change the next edit without changing prepared kernels.
+    bool                                       kernelsUseOverlay = false;
     int                                        algoIndex = std::numeric_limits<int>::max();
     // Written with problem, from the same RocblasltContractionProblem.
     rocblaslt_mx_scale_need mxScaleNeed = rocblaslt_mx_scale_need::Any;
@@ -7889,6 +7891,7 @@ rocblaslt_status makeArgument(rocblaslt_handle             handle,
             }
             data->kernels
                 = solution->solve(edited ? *edited : data->problem, data->inputs, *hardware);
+            data->kernelsUseOverlay = bool(edited);
         }
         else if(gemmType == rocblaslt::RocGemmType::ROCBLASLT_GROUPED_GEMM)
         {
@@ -8169,6 +8172,10 @@ rocblaslt_status runKernelFromInvocation(rocblaslt_handle       handle,
 
             if(status == rocblaslt_status_success)
             {
+                if(data->kernelsUseOverlay)
+                    TensileLite::TuningCounters::instance().overlayLaunches.fetch_add(
+                        1, std::memory_order_relaxed);
+
                 auto st = check_numerics_post_launch(
                     handle, stream, [&](uint32_t /*cid*/, auto visit) {
                         visit(data->problem, data->inputs);

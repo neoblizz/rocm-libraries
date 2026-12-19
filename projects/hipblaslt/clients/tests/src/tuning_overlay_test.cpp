@@ -160,6 +160,29 @@ namespace
         EXPECT_FALSE(readRow(bare).overlay);
     }
 
+    TEST(OverlayTuningStore, LoadedCountReflectsTheLastRowForEachIncumbent)
+    {
+        const auto edited = writeRow();
+        auto       plain  = cacheEntry();
+        plain.overlay.reset();
+        OverrideMap map;
+        const auto  load = [&](const std::string& csv, bool enabled = true) {
+            std::istringstream input(csv);
+            loadTuningRows(input, map, kStamp, enabled);
+            return map.overlayCount();
+        };
+        EXPECT_EQ(load(edited, false), 0u);
+        EXPECT_EQ(load(edited + edited), 1u);
+        auto other          = cacheEntry();
+        other.solutionIndex = 42;
+        EXPECT_EQ(load(writeRow(other)), 2u);
+        EXPECT_EQ(load(writeRow(plain)), 1u);
+        auto invalid             = cellsOf(writeRow(other));
+        invalid.at("bitwise_ok") = "0";
+        EXPECT_EQ(load(csvOf(invalid, true)), 0u);
+        EXPECT_EQ(map.size(), 2u);
+    }
+
     TEST(OverlayTuningStore, RoundTripsOnlyOneParameterAtBothLimits)
     {
         for(size_t index = 0; index < kTunableParameters.size(); ++index)

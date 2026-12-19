@@ -570,6 +570,15 @@ namespace TensileLite
             return m_override.size() + m_legacy.size();
         }
 
+        // Count after loading: a later row can replace or clear an earlier edit.
+        size_t overlayCount() const
+        {
+            std::shared_lock<std::shared_timed_mutex> lock(m_mutex);
+            return std::count_if(m_override.begin(), m_override.end(), [](const auto& row) {
+                return row.second.overlay != nullptr;
+            });
+        }
+
         /**
          * Copy out every current-schema entry for a key, best first. Copies, so
          * no caller walks the multimap outside the lock.

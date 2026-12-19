@@ -93,10 +93,10 @@ private:
 namespace TensileLite
 {
     /**
-     * HIPBLASLT_TUNING_MODE and HIPBLASLT_TUNING_CACHE_PATH, read on first use.
+     * Runtime tuning mode, cache path and overlay opt-in, read on first use.
      *
      * Read once rather than per call, so the hot path costs nothing and a
-     * process cannot change mode halfway through a run. Setting either variable
+     * process cannot change mode halfway through a run. Setting a variable
      * after the first hipBLASLt call has no effect.
      */
     class TuningModeSingleton
@@ -159,6 +159,8 @@ namespace TensileLite
         }
 
         std::atomic<uint64_t> entriesLoaded{0};
+        std::atomic<uint64_t> overlaysLoaded{0};
+        std::atomic<uint64_t> overlayLaunches{0};
         std::atomic<uint64_t> hits{0};
         std::atomic<uint64_t> misses{0};
         std::atomic<uint64_t> invalidated{0};

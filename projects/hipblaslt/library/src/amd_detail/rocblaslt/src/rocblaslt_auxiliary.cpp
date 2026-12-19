@@ -4388,6 +4388,8 @@ extern "C" HIPBLASLT_EXPORT void hipblaslt_tuning_reset_for_test()
 
     auto& counters         = TensileLite::TuningCounters::instance();
     counters.entriesLoaded = 0;
+    counters.overlaysLoaded  = 0;
+    counters.overlayLaunches = 0;
     counters.hits          = 0;
     counters.misses        = 0;
     counters.invalidated   = 0;
