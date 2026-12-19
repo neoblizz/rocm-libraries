@@ -6,8 +6,10 @@
 import argparse
 import csv
 import shutil
+import signal
 from copy import deepcopy
 from functools import partial
+from itertools import count
 from pathlib import Path
 
 import pytest
@@ -104,6 +106,7 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
     assert record["decision"] == "loss"
     assert record["noise_floor_pct"] == 1
     assert record["repeats"] == 5
+    assert record["relaunches"] == 0
     pair = {stage: capture(bench, stage)["timing"]["us"] for stage in ("baseline", "edited")}
     assert record["pairs_us"] == [pair] * 5
     for name, value in decide([pair] * 5, 1).items():
@@ -380,9 +383,79 @@ def test_bench_errors_keep_real_diagnostics(bench, plan, monkeypatch, failure):
         expected.append("diagnostic from edited")
     record = one(bench, plan, *flags)
     assert record["decision"] == "error"
+    assert record["relaunches"] == 0
     assert all(part in record["detail"] for part in expected), record["detail"]
     assert "SharedSignalPool" not in record["detail"]
     assert [call["stage"] for call in calls(bench)] == ["probe", "baseline", "edited"]
+
+
+def signal_exits(monkeypatch, deaths, *, output="empty"):
+    """Reproduce observed subprocess results without sending signals or dumping core."""
+    run_process = launch.subprocess.run
+    launches = count(1)
+
+    def interrupted(command, **kwargs):
+        result = kwargs["cwd"] / launch.OUTPUT
+        assert not result.exists()
+        cache = kwargs["env"].get("HIPBLASLT_TUNING_CACHE_PATH")
+        assert not cache or not Path(cache).exists()
+        process = run_process(command, **kwargs)
+        if cause := deaths.get(next(launches)):
+            process.returncode = -cause
+            process.stderr = (
+                b"terminate called after throwing an instance of 'rocr::AMD::hsa_exception'\n"
+                if cause == signal.SIGABRT
+                else b""
+            )
+            if output == "missing":
+                result.unlink()
+            elif output != "reported":
+                result.write_bytes(b"{" if output == "partial" else b"")
+        return process
+
+    monkeypatch.setattr(launch.subprocess, "run", interrupted)
+
+
+@pytest.mark.parametrize("output", ["empty", "missing"])
+def test_relaunch_only_the_failed_process(bench, plan, monkeypatch, tmp_path, output):
+    deaths = {1: signal.SIGABRT, 2: signal.SIGABRT, 4: signal.SIGSEGV, 6: signal.SIGSEGV}
+    signal_exits(monkeypatch, deaths, output=output)
+    flags = ["--receipts", str(tmp_path / "receipts")]
+    record = one(bench, plan, *flags)
+    assert record["decision"] == "loss" and record["relaunches"] == 4
+    assert len(record["pairs_us"]) == 2
+    assert one(bench, plan, *flags) == record
+    stages = [call["stage"] for call in calls(bench)]
+    assert stages == ["probe"] * 3 + ["baseline"] * 2 + ["edited"] * 2 + ["baseline", "edited"]
+
+
+@pytest.mark.parametrize("limit", [None, 0, 1])
+@pytest.mark.parametrize("cause", [signal.SIGABRT, signal.SIGSEGV])
+def test_signal_exhaustion_discards_all_pairs(bench, plan, monkeypatch, limit, cause):
+    signal_exits(monkeypatch, {4: cause, 5: cause, 6: cause})
+    flags = [] if limit is None else ["--launch-retries", str(limit)]
+    record = one(bench, plan, *flags)
+    assert record["decision"] == "error" and "pairs_us" not in record
+    assert f"baseline launch died from {cause.name} before writing a result" in record["detail"]
+    if cause == signal.SIGABRT:
+        assert "hsa_exception" in record["detail"]
+    assert record["relaunches"] == (2 if limit is None else limit)
+    assert len(calls(bench)) == 4 + record["relaunches"]
+
+
+@pytest.mark.parametrize("output", ["partial", "reported"])
+def test_never_relaunch_after_output(bench, plan, monkeypatch, output):
+    signal_exits(monkeypatch, {3: signal.SIGABRT}, output=output)
+    record = one(bench, plan)
+    assert record["decision"] == "error" and record["relaunches"] == 0
+    assert "SIGABRT" in record["detail"] and len(calls(bench)) == 3
+
+
+def test_ctrl_c_does_not_relaunch(bench, plan, monkeypatch):
+    signal_exits(monkeypatch, {1: signal.SIGINT})
+    with pytest.raises(KeyboardInterrupt):
+        one(bench, plan)
+    assert len(calls(bench)) == 1
 
 
 def refuse(bench, stage, **changes):
@@ -468,6 +541,7 @@ def test_missing_bench_is_a_setup_error(bench, plan):
         ("--iters", "0"),
         ("--timeout", "0"),
         ("--timeout", "inf"),
+        ("--launch-retries", "-1"),
         ("--workspace", "-1"),
         ("--max-workers", "0"),
     ],
@@ -767,6 +841,8 @@ def test_corrupt_payload_is_local_even_with_a_valid_checksum(bench, plan, tmp_pa
         (lambda row: row.pop("device"), "device"),
         (lambda row: row["device"].update(id=[]), "device"),
         (lambda row: row.update(repeats=3), "controls"),
+        (lambda row: row.update(relaunches=True), "relaunches"),
+        (lambda row: row.update(relaunches=-1), "relaunches"),
         (lambda row: row.update(noise_floor_pct=True), "controls"),
         (lambda row: row.update(bitwise_ok="true"), "bitwise"),
         (lambda row: row.update(decision="win"), "decision"),

@@ -73,6 +73,12 @@ def add_arguments(parser):
         help="workspace bytes (default: 268435456)",
     )
     control("--timeout", type=float, default=10, help="seconds per bench process (default: 10)")
+    control(
+        "--launch-retries",
+        type=int,
+        default=2,
+        help="retries per launch killed by a signal before writing a result (default: 2)",
+    )
 
 
 def _record(edit, args, verifier):
@@ -84,6 +90,7 @@ def _record(edit, args, verifier):
         detail=None,
         noise_floor_pct=args.noise_floor_pct,
         repeats=args.repeats,
+        relaunches=0,
         bitwise_ok=None,
     )
 
@@ -199,6 +206,10 @@ def _check_receipt(record, edit, plan, args, options):
         "measurement controls changed",
     )
     require(record["bitwise_ok"] is None, "unexpected cross-edit bitwise result")
+    require(
+        type(record["relaunches"]) is int and record["relaunches"] >= 0,
+        "invalid number of relaunches",
+    )
     if record["decision"] in ("skipped", "error"):
         detail = record["detail"]
         require(isinstance(detail, str) and detail.strip(), "missing measurement detail")

@@ -9,9 +9,11 @@ The same builders reconstruct saved commands without starting a process.
 import csv
 import math
 import shlex
+import signal
 import subprocess
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
@@ -54,6 +56,10 @@ def options(args):
     require(args.repeats >= 2, "--repeats must be at least 2")
     require(0 < args.noise_floor_pct < 100, "--noise-floor-pct must be between 0 and 100")
     require(0 < args.timeout < math.inf, "--timeout must be positive and finite")
+    require(
+        type(args.launch_retries) is int and args.launch_retries >= 0,
+        "--launch-retries must be a nonnegative integer",
+    )
     require(
         args.max_workers is None or args.max_workers > 0,
         "--max-workers must be positive",
@@ -148,15 +154,16 @@ def timed_commands(common, index, parameter, target, options):
     }
 
 
-def _tail(stderr):
+def _diagnostics(stderr):
     """Keep diagnostics, excluding the HIP shutdown warning also seen on success."""
     lines = (stderr or b"").decode("utf-8", errors="replace").splitlines()
-    return "\n".join(
+    tail = "\n".join(
         line
         for line in lines
         if line.strip()
         and not line.lstrip().startswith("Warning: Resource leak detected by SharedSignalPool,")
     )[-2048:]
+    return f"; stderr: {tail}" if tail else ""
 
 
 def _check_validation(checks, command):
@@ -211,39 +218,58 @@ def _check_result(result, stage, command, returncode):
         _check_validation(result["validation"], command)
 
 
-@contextmanager
-def invoke(executable, command, env, directory, stage, timeout):
-    """Keep process diagnostics attached to both parsing and identity failures."""
-    path = directory / OUTPUT
-    path.unlink(missing_ok=True)
+def _exit_reason(code):
+    if code >= 0:
+        return f"exited {code}"
     try:
-        process = subprocess.run(
-            [executable, *command],
-            env=env,
-            cwd=directory,
-            timeout=timeout,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-        )
-    except subprocess.TimeoutExpired as error:
-        raise ValueError(f"{stage} timed out after {timeout:g}s: {_tail(error.stderr)}") from None
+        cause = signal.Signals(-code).name
+    except ValueError:
+        cause = f"signal {-code}"
+    return f"launch died from {cause}"
+
+
+def _run(executable, record, env, directory, stage, args):
+    """Retry only a signal death with no output, never even a partial result."""
+    path = directory / OUTPUT
+    for attempt in range(args.launch_retries + 1):
+        path.unlink(missing_ok=True)
+        if attempt:
+            if stage == "probe":
+                Path(env["HIPBLASLT_TUNING_CACHE_PATH"]).unlink(missing_ok=True)
+            record["relaunches"] += 1
+        try:
+            process = subprocess.run(
+                [executable, *record["commands"][stage]],
+                env=env,
+                cwd=directory,
+                timeout=args.timeout,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+            )
+        except subprocess.TimeoutExpired as error:
+            detail = f"{stage} timed out after {args.timeout:g}s"
+            raise ValueError(detail + _diagnostics(error.stderr)) from None
+        if process.returncode == -signal.SIGINT:
+            raise KeyboardInterrupt
+        if process.returncode >= 0 or (path.is_file() and path.stat().st_size):
+            return process
+    detail = f"{stage} {_exit_reason(process.returncode)} before writing a result"
+    raise ValueError(detail + _diagnostics(process.stderr))
+
+
+@contextmanager
+def invoke(executable, record, env, directory, stage, args):
+    """Keep process diagnostics attached to both parsing and identity failures."""
+    process = _run(executable, record, env, directory, stage, args)
+    path = directory / OUTPUT
     try:
         require(path.is_file(), "no structured bench result")
         result = decode(path.read_bytes())
-        _check_result(result, stage, command, process.returncode)
+        _check_result(result, stage, record["commands"][stage], process.returncode)
         yield result
-    except (
-        ValueError,
-        LookupError,
-        TypeError,
-        OSError,
-        csv.Error,
-        OverflowError,
-    ) as error:
-        detail = f"{stage} exited {process.returncode}: {error}"
-        if tail := _tail(process.stderr):
-            detail += f"; stderr: {tail}"
-        raise ValueError(detail) from None
+    except (ValueError, LookupError, TypeError, OSError, csv.Error, OverflowError) as error:
+        detail = f"{stage} {_exit_reason(process.returncode)}: {error}"
+        raise ValueError(detail + _diagnostics(process.stderr)) from None
 
 
 def saved_options(commands, problem):

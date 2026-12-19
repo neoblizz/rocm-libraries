@@ -255,9 +255,7 @@ def _measure(record, edit, plan, executable, args, options, directory):
     env["HIP_VISIBLE_DEVICES"] = record["device"]["id"]
     cache = directory / "incumbent.csv"
     probe_env = dict(env, **PROBE_ENV, HIPBLASLT_TUNING_CACHE_PATH=str(cache))
-    with launch.invoke(
-        executable, commands["probe"], probe_env, directory, "probe", args.timeout
-    ) as probe:
+    with launch.invoke(executable, record, probe_env, directory, "probe", args) as probe:
         name = probe["device"]["name"]
         require(name is None or isinstance(name, str), "invalid probe device name")
         if name:
@@ -277,9 +275,7 @@ def _measure(record, edit, plan, executable, args, options, directory):
         pair = {}
         for stage in ("baseline", "edited"):
             overrides = {parameter.name: edit["to"]} if stage == "edited" else {}
-            with launch.invoke(
-                executable, commands[stage], env, directory, stage, args.timeout
-            ) as result:
+            with launch.invoke(executable, record, env, directory, stage, args) as result:
                 _check_request(result, probe, overrides)
                 if result["status"] == "rejected":
                     reason = f"{result['hipblas_status']}: {result['message']}"
