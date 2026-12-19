@@ -86,7 +86,8 @@ namespace TensileLite
             {
                 uint32_t const usage
                     = *kernel.synchronizerSizePerWG * countSynchronizerTiles() * problem.batch;
-                if(problem.grouped && problem.groupSize > SynchronizerGroupedSlots)
+                if(problem.grouped
+                   && static_cast<uint32_t>(problem.groupSize) > SynchronizerGroupedSlots)
                     return 1;
                 auto const slots = problem.grouped ? 1u : SynchronizerGroupedSlots;
                 if(usage > GsuSynchronizerElements * slots)
