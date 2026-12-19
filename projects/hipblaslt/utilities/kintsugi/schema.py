@@ -1,14 +1,18 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The JSON boundary shared by the planner, scorer and verifier."""
+"""Canonical documents shared by planning, scoring and measurement."""
 
 import hashlib
 import json
 import math
+import os
 import re
 import sys
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
+from tempfile import NamedTemporaryFile
+
+from tensilelite.Kintsugi.parameters import tunable_parameters
 
 
 class SchemaError(ValueError):
@@ -21,14 +25,17 @@ def require(condition, message):
 
 
 def _unique(pairs):
-    result = dict(pairs)
-    require(len(result) == len(pairs), "duplicate JSON field")
+    result = {}
+    for name, value in pairs:
+        require(name not in result, f"duplicate JSON field {name!r}")
+        result[name] = value
     return result
 
 
 def decode(data):
+    """Read UTF-8 JSON without accepting duplicate fields or non-finite numbers."""
     return json.loads(
-        data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_invalid, parse_float=_float
+        data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_float, parse_float=_float
     )
 
 
@@ -38,17 +45,38 @@ def _float(text):
     return value
 
 
-def _invalid(value):
-    raise SchemaError("non-finite number")
-
-
 def encode(value):
+    """Use the same canonical bytes as TensileLite, including the final newline."""
     text = json.dumps(value, allow_nan=False, ensure_ascii=False, sort_keys=True, indent=2)
     return (text + "\n").encode("utf-8")
 
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def atomic_write(path, data, *, overwrite):
+    """Flush before publishing. Link new files so competing writers cannot overwrite them."""
+    path = Path(path)
+    output = NamedTemporaryFile(dir=path.parent, delete=False)
+    temporary = Path(output.name)
+    try:
+        with output:
+            output.write(data)
+            output.flush()
+            os.fsync(output.fileno())
+        if overwrite:
+            os.replace(temporary, path)
+        else:
+            os.link(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    if hasattr(os, "O_DIRECTORY"):
+        directory = os.open(path.parent, os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
 
 
 def edit_id(edit, source=None):
@@ -129,7 +157,9 @@ def validate_edits(plan):
         fields(shape, "m n k batch")
         for dim in ("m", "n", "k", "batch"):
             require(type(shape[dim]) is int and 0 < shape[dim] < 2**63, f"invalid problem.{dim}")
-        require(edit["param"] in ("GlobalSplitU", "WorkGroupMapping"), "invalid edit parameter")
+        name = edit["param"]
+        require(isinstance(name, str) and name in tunable_parameters(), "invalid edit parameter")
+        parameter = tunable_parameters()[name]
         require(
             type(edit["legal"]) is bool and type(edit["runtime_expressible"]) is bool,
             "invalid legality",
@@ -138,13 +168,9 @@ def validate_edits(plan):
         require(
             type(before) is int and type(after) is int and before != after, "invalid edit values"
         )
-        direction = "change"
-        if edit["param"] == "GlobalSplitU":
-            if before > 1 and after == 1:
-                direction = "removal"
-            elif before == 1 and after > 1:
-                direction = "addition"
-        require(edit["direction"] == direction, "inconsistent edit direction")
+        require(
+            edit["direction"] == parameter.direction(before, after), "inconsistent edit direction"
+        )
         reasons = edit["reject_reasons"]
         require(
             isinstance(reasons, list) and all(isinstance(reason, str) for reason in reasons),

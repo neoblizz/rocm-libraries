@@ -19,10 +19,9 @@ from ..auto_gsu import AutoGSU
         ((256, 32, 128, None), (74240, 1, 1, 2048), 74240, 148480, 2),
         ((32, 16, 256, 8), (2944, 8, 1, 2048), 47104, 23552, 1),
     ],
-    ids=["row0", "row2", "row21", "row94", "row99", "row256"],
 )
-def test_e1b_main_launches(geometry, sizes, control_x, edited_x, target):
-    """ba0e25cf448:polymorphic-tensile/graph/codex-sweep12p/e1b-freeze.json, main stage only."""
+def test_split_scales_the_main_launch(geometry, sizes, control_x, edited_x, target):
+    """Changing the split scales the main launch's work item count proportionally."""
     mt0, mt1, depth, sync = geometry
     split = AutoGSU(mt0, mt1, depth, 256, 304, sync).resolve(*sizes)
     assert split * edited_x == target * control_x

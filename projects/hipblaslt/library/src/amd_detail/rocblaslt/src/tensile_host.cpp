@@ -4312,7 +4312,7 @@ void setGemmTuningOverlay(rocblaslt_handle                   handle,
         return;
     auto                         probe = std::make_shared<TensileDataGemm>(data);
     auto                         algo  = selected->algo;
-    const rocblaslt::RocTuningV2 tuning{entry->overlay->gsu, entry->overlay->wgm};
+    const auto tuning                  = entry->overlay->setting.asTuning<rocblaslt::RocTuningV2>();
     size_t                       editedBytes = 0;
     if(isSolutionSupported(
            handle, rocblaslt::RocGemmType::ROCBLASLT_GEMM, probe, algo, &tuning, editedBytes)
@@ -7869,19 +7869,18 @@ rocblaslt_status makeArgument(rocblaslt_handle             handle,
                    data->problem.getParams().deviceScalarAlpha(),
                    data->problem.cEqualsD()))
             {
-                const auto* edit = data->tuningOverlay.forLaunch(data->tuningKey,
-                                                                 solutionIndex,
-                                                                 solution->kernelName,
-                                                                 rocblaslt::algo::uid(algo),
-                                                                 solution->solutionUid,
-                                                                 solution->internalArgsSupport.gsu,
-                                                                 solution->internalArgsSupport.wgm,
-                                                                 workspaceSizeInBytes);
+                const auto* edit = data->tuningOverlay.forLaunch(
+                    data->tuningKey,
+                    solutionIndex,
+                    solution->kernelName,
+                    rocblaslt::algo::uid(algo),
+                    solution->solutionUid,
+                    TensileLite::tuningSupport(solution->internalArgsSupport),
+                    workspaceSizeInBytes);
                 if(edit)
                 {
                     edited = std::make_unique<TensileLite::ContractionProblemGemm>(data->problem);
-                    edited->setParams().setGSU(edit->gsu);
-                    edited->setParams().setWgm(edit->wgm);
+                    edit->setting.applyTo(edited->setParams());
                     if(solution->requiredWorkspaceSize(*edited, *hardware) > workspaceSizeInBytes
                        || checkHandwrittenKernelPredicates(__func__, *edited, *solution)
                               != rocblaslt_status_success)
