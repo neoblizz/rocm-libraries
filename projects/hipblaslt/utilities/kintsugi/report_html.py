@@ -116,16 +116,34 @@ class _Result:
         values = [_delta(pair["baseline"], pair["edited"]) for pair in pairs]
         return min(values), max(values)
 
+    @property
+    def unresolved_reason(self):
+        """Explain an unresolved result without changing the recorded decision."""
+        if self.record["decision"] != "unresolved":
+            return ""
+        status = self.record.get("timing_status") or {}
+        if status.get("noisy"):
+            return "Unstable"
+        limit = self.record.get("max_spread_pct")
+        if limit is None:
+            return "Not reported"
+        if 100 * max(self.record["sd_log"].values()) > limit:
+            return "Unstable"
+        return "Within noise"
+
     def tooltip(self, axis):
         edit = self.candidate["edit"]
         low, high = self.spread
         identity = f"File slot #{edit['solution_index']}"
         if self.installed_index is not None:
             identity += f" · Installed index #{self.installed_index}"
+        outcome = self.record["decision"]
+        if reason := self.unresolved_reason:
+            outcome += f" ({reason})"
         return (
             f"{identity}\n{_change(edit)} · {_shape(edit['problem'])}\n"
             f"Predicted {_percent(self.predicted)} · {self.candidate['expected_backend']}\n"
-            f"{axis} {_percent(self.delta)} · {self.record['decision']}\n"
+            f"{axis} {_percent(self.delta)} · {outcome}\n"
             f"Pair range {_percent(low)} to {_percent(high)}"
         )
 
@@ -184,6 +202,7 @@ def _overview(report, bench, preview_count):
       </div>
       {_counts('Plan', planning)}{_counts('Bench', outcomes)}
       {_overlay(report)}
+      {_stability_notice(bench)}
       {_environment(report.get('environment'))}
       {_parameters(candidates, path)}{_problem_type(report.get('problem_type'))}
       {_unresolved(report['unresolved'])}
@@ -215,6 +234,16 @@ def _overlay(report):
         return ""
     unit = "row" if count == 1 else "rows"
     return f'<p class="overlay"><strong>{count:,} overlay {unit} exported</strong></p>'
+
+
+def _stability_notice(bench):
+    timed = (row.record for row in bench if row.record["decision"] in _TIMED)
+    if any(record.get("max_spread_pct") is None for record in timed):
+        return (
+            '<p class="notice">Some timings have no recorded spread limit. '
+            "Recheck those edits before relying on the results.</p>"
+        )
+    return ""
 
 
 def _environment(environment):
@@ -636,7 +665,22 @@ def _tables(results, reason, preview):
                 f"</summary>{_table(rows, label, decision, preview)}</details>"
             )
     body = "".join(groups) or _empty(reason)
-    return f'<section class="card results"><h3>{title}</h3>{body}</section>'
+    return f'<section class="card results"><h3>{title}</h3>{_timing_guide(results)}{body}</section>'
+
+
+def _timing_guide(results):
+    limits = {
+        row.record.get("max_spread_pct") for row in results if row.record["decision"] in _TIMED
+    }
+    if not limits:
+        return ""
+    guide = (
+        "Baseline and edited times are medians. The percentage below each is the spread "
+        "(sample standard deviation of log times × 100)."
+    )
+    if len(limits) == 1 and None not in limits:
+        guide += f" Spread limit: {limits.pop():g}%."
+    return f"<p>{guide}</p>"
 
 
 def _table(rows, label, decision, preview):
@@ -658,6 +702,8 @@ def _table(rows, label, decision, preview):
                 "Bitwise",
             ]
         )
+        if decision == "unresolved":
+            columns.append("Reason")
     headings = "".join(f'<th scope="col"><button>{name}</button></th>' for name in columns)
     body = "".join(_table_row(row, show_relaunches) for row in rows)
     return f"""<div class="scroll"><table aria-label="{label}">
@@ -666,6 +712,24 @@ def _table(rows, label, decision, preview):
 
 def _number(value, text):
     return f'<td data-value="{_text(value) if value is not None else ""}">{text}</td>'
+
+
+def _timing(record, series):
+    median = record[f"{series}_median_us"]
+    spread = record["sd_log"][series]
+    time = f"{median:,.0f}" if median >= 1000 else f"{median:.4g}"
+    return _number(median, f"{time}<small>{spread:.2%}</small>")
+
+
+def _reason(row):
+    reason = row.unresolved_reason
+    detail = row.record.get("detail")
+    if not detail:
+        return f"<td>{reason}</td>"
+    return (
+        f'<td data-value="{reason}"><details><summary>{reason}</summary>'
+        f'<p class="detail">{_text(detail)}</p></details></td>'
+    )
 
 
 def _table_row(row, show_relaunches):
@@ -683,10 +747,11 @@ def _table_row(row, show_relaunches):
         cells.append(f'<td class="detail">{_text(record["detail"])}</td>')
     else:
         bitwise = {True: "Pass", False: "Fail", None: "—"}[record.get("bitwise_ok")]
-        for field in ("baseline_median_us", "edited_median_us"):
-            cells.append(_number(record[field], f"{record[field]:.4g}"))
+        cells.extend(_timing(record, series) for series in ("baseline", "edited"))
         cells.append(_number(row.delta, _percent(row.delta)))
         cells.append(f"<td>{bitwise}</td>")
+        if record["decision"] == "unresolved":
+            cells.append(_reason(row))
     return "<tr>" + "".join(cells) + "</tr>"
 
 
@@ -776,6 +841,7 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
 .graph details { margin-top: 14px; }
 .graph code { display: block; white-space: pre-wrap; }
 .notice { padding: 12px 18px; border-radius: 8px; background: var(--sand); color: var(--gold); }
+.overview .notice { margin-bottom: 12px; }
 .empty { background: var(--bg); padding: 24px; text-align: center; border-radius: 8px; margin-top: 14px; }
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .charts .card { display: flex; flex-direction: column; }
@@ -827,7 +893,7 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
            background: var(--ink);
            color: var(--paper); padding: 12px 16px; border-radius: 9px; white-space: pre-line;
            font-size: 13px; overflow-wrap: anywhere; z-index: 2; }
-.results h3 { padding-bottom: 16px; }
+.results h3, .results > p:not(.empty) { padding-bottom: 12px; }
 .scroll { overflow: auto; max-height: 360px; }
 table { width: 100%; border-spacing: 0; text-align: left; }
 th, td { border-bottom: 1px solid var(--line); padding: 9px 10px; }
@@ -836,13 +902,18 @@ thead th { position: sticky; top: 0; background: var(--bg); color: var(--muted);
 .results th { font-size: 12px; font-weight: 600; }
 .results th button { white-space: normal; line-height: 1.3; text-align: inherit; }
 .results tr > :is(:first-child, :last-child) { text-align: left; }
-.results .detail { white-space: pre-wrap; min-width: 16em; max-width: 32em; }
+.results .detail { white-space: pre-wrap; max-width: 32em; }
+.results td.detail { min-width: 16em; }
+.results small { display: block; font-size: 12px; color: var(--muted); }
+.results td details { border: none; }
+.results td summary { padding: 0; color: var(--gold); }
+.results td p { padding: 4px 0; }
 th button::after { content: '\\a0↕'; } [aria-sort=ascending] button::after { content: '\\a0↑'; }
 [aria-sort=descending] button::after { content: '\\a0↓'; }
 @media screen and (max-width: 1150px) {
   .metrics dl div { padding-left: 8px; }
   .metrics dt { font-size: 12px; }
-  th, td { padding: 8px 6px; }
+  th, td { padding: 8px 5px; }
 }
 @media screen and (max-width: 900px) {
   .metrics { grid-template-columns: 1fr; gap: 8px; }
@@ -864,7 +935,7 @@ th button::after { content: '\\a0↕'; } [aria-sort=ascending] button::after { c
 }
 @media print {
   :root { color-scheme: light; print-color-adjust: exact; }
-  #print, #tooltip, .hint, .graph > p, details:not([open]):not(:has(.tag)) { display: none; }
+  #print, #tooltip, .hint, .graph > p, .card > details:not([open]):not(:has(.tag)) { display: none; }
   body { background: white; font-size: 10pt; }
   header .bar { height: 44px; }
   .page-title { margin: 12px 0; }
@@ -896,6 +967,7 @@ th button::after { content: '\\a0↕'; } [aria-sort=ascending] button::after { c
   .results { break-inside: auto; }
   .results h3, .results summary, .notice { break-after: avoid; }
   th, td, .results th { padding: 4px 2px; font-size: 8pt; white-space: normal; }
+  .results small, .results td summary, .results td p { font-size: 8pt; }
   thead th { position: static; }
   tr { break-inside: avoid; }
   th button::after { display: none; }

@@ -63,7 +63,7 @@ Import these names from `tensilelite.Kintsugi`.
 | `canonical_json(document)` | Sorted, two-space JSON with a final newline. Non-finite numbers are errors. |
 | `load_logic(path)` | Live library and solutions with file defaults applied. |
 | `LegalityChecker(solution).evaluate(name, value)` | `LegalityVerdict` with reasons, derived changes, signature and trace. Construction raises `UnsupportedIncumbent` if the original solution cannot be checked. |
-| `trace_derivation(state)` | Context manager yielding a tracked state and `DerivationTrace`. Normal solution construction is unchanged. |
+| `trace_derivation(state)` | Context manager yielding a tracked state and `DerivationTrace`. Kintsugi wraps the state only during replay, without hooks in the generator. |
 | `solution_fingerprints(path, *, code_objects=None)` | One `Fingerprint` per solution. Optional code object paths are keyed by file-local slot. |
 | `fingerprint_groups(records)` | Groups of solution IDs with matching signatures or code object digests. |
 | `tunable_parameters()`, `tunable_parameter(name)` | The parameter table or a single `TunableParameter`, without loading the generator. |

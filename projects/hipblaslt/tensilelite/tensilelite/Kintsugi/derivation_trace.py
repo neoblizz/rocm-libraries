@@ -3,12 +3,13 @@
 
 """Observe explicit state reads during a single TensileLite derivation."""
 
+import copy
+import sys
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import FrameType
 from typing import Iterator
 
-from ..SolutionStructs.Solution import _TrackedState
 from ..SolutionStructs.Utilities import reject
 
 
@@ -46,6 +47,50 @@ class DerivationTrace:
         else:
             self.derivations.update((source, key) for source in self._pending)
         self._pending.clear()
+
+
+class _TrackedState(dict):
+    """Report named reads and writes only during an explicit derivation trace.
+
+    Copies within a replay share its trace. Pickling yields a plain dictionary,
+    so observers never follow the solution to a worker process.
+    """
+
+    def __init__(self, state, trace, prefix=""):
+        super().__init__(state)
+        self.trace, self.prefix = trace, prefix
+
+    def __getitem__(self, key):
+        self.trace.read(self.prefix + key, sys._getframe(1))
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        self.trace.read(self.prefix + key, sys._getframe(1))
+        return super().get(key, default)
+
+    def __contains__(self, key):
+        self.trace.read(self.prefix + key, sys._getframe(1))
+        return super().__contains__(key)
+
+    def __setitem__(self, key, value):
+        self.trace.write(self.prefix + key, sys._getframe(1), value)
+        super().__setitem__(key, value)
+
+    def setdefault(self, key, default=None):
+        if key not in self:
+            self[key] = default
+        return self[key]
+
+    def pop(self, key, *default):
+        if key in self:
+            self.trace.write(self.prefix + key, sys._getframe(1))
+        return super().pop(key, *default)
+
+    def __deepcopy__(self, memo):
+        return type(self)(copy.deepcopy(dict(self), memo), self.trace, self.prefix)
+
+    def __reduce__(self):
+        return dict, (dict(self),)
 
 
 @contextmanager
