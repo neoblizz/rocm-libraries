@@ -1,270 +1,218 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Bind a verification to a full, versioned TuningCacheStore key, never just M/N/K."""
+"""Replay measurements and copy each winner's full cache key from hipBLASLt."""
 
-import os
-import re
-from itertools import zip_longest
-from tempfile import NamedTemporaryFile
+from tensilelite.Kintsugi.parameters import tunable_parameters
+from tensilelite.SolutionIdGen import decode_solution_uid
 
-from .bench_runner import KEY_COLUMNS, WORKSPACE, bench_argv, check_case, uid_number
-from .decision import REPEATS, measure, result, validate_provenance
-from .schema import document, encode, fields, finite, is_hex, require, sha256
+from . import bench_runner, decision
+from .queue import candidate_plan, queued_edits
+from .schema import (
+    SchemaError,
+    atomic_write,
+    document,
+    encode,
+    fields,
+    finite,
+    require,
+    sha256,
+    validate_environment,
+)
 
-
-def context_digest(report):
-    """Bind receipts to the precise scored plan, input hashes and queue partition."""
-    outputs = {"verification", "previews", "proof_sha256", "emitted", "exit_code"}
-    return sha256(encode({key: value for key, value in report.items() if key not in outputs}))
-
-
-def proof_digest(report, context):
-    return sha256(encode([context, report["verification"], report["previews"]]))
-
-
-def checked_win(record, edit, report, context):
-    """Recheck the decision and both commands before accepting a persisted report."""
-    document(
-        record,
-        "verify",
-        "edit_id verifier provenance repeats argv bitwise_ok decision noise_floor_pct s_median_us t_median_us ln_ratio",
-    )
-    require(
-        record["edit_id"] == edit["id"] and record["repeats"] == REPEATS,
-        "wrong verification identity",
-    )
-    require(record["verifier"] in ("bench", "compile-bench"), "preview cannot verify an edit")
-    if record["decision"] == "error":
-        return False
-    fields(
-        record,
-        "pairs_us sd_log dispersion_log binary_sha256 manifest_sha256 library_manifest_sha256 context_sha256",
-    )
-    require(record["verifier"] == "bench", "unsupported verifier")
-    inputs = report["inputs"]
-    fields(inputs, "bench bench_binary manifest library_manifest device")
-    require(
-        record["context_sha256"] == context
-        and record["noise_floor_pct"] == report["noise_floor_pct"]
-        and record["binary_sha256"] == inputs["bench_binary"]
-        and record["library_manifest_sha256"] == inputs["library_manifest"]
-        and record["manifest_sha256"] == inputs["manifest"],
-        "verification inputs changed",
-    )
-    device = record["provenance"]
-    validate_provenance(device)
-    require(sha256(encode(device)) == inputs["device"], "different verification device")
-    check_case(record, report["arch"], edit, report["source"])
-    commands = bench_argv(edit, record["key"], solution_index=record["solution_index"])
-    require(record["argv"] == commands * REPEATS, "bench command mismatch")
-    expected = measure(
-        result(edit, record["verifier"], device, record["noise_floor_pct"], record["argv"]),
-        record["pairs_us"],
-        record["bitwise_ok"],
-    )
-    require(
-        all(record[name] == value for name, value in expected.items()),
-        "inconsistent verification result",
-    )
-    return expected["decision"] == "win"
+IDENTITY = ["solution_index", "kernel_name", "solution_name", "required_workspace"]
+METRICS = (
+    "baseline_median_us",
+    "edited_median_us",
+    "noise_floor_pct",
+    "dispersion_log",
+    "bitwise_ok",
+)
 
 
-def cell(name, value):
+def _cell(name, value):
     if name == "bitwise_ok":
-        return {None: "null", True: "1", False: "0"}[value]
+        require(value is None or value is True, "a bitwise failure cannot be exported")
+        return "null" if value is None else "1"
     return "" if value is None else str(value)
 
 
 def row_checksum(row):
-    """FNV-1a-64 over sorted NUL-terminated name/value pairs, as in TuningCacheStore."""
+    """Match TuningCacheStore's FNV-1a-64 over sorted, NUL-terminated name/value pairs."""
     checksum = 0xCBF29CE484222325
     for name in sorted(row.keys() - {"overlay_checksum"}):
-        for byte in f"{name}\0{cell(name, row[name])}\0".encode("utf-8"):
+        for byte in f"{name}\0{_cell(name, row[name])}\0".encode("utf-8"):
             checksum = ((checksum ^ byte) * 0x100000001B3) & 0xFFFFFFFFFFFFFFFF
     return f"{checksum:016x}"
 
 
-def merge_reports(reports):
-    """Interleave complete partitions without rewriting any verification record."""
-    if len(reports) == 1:
-        lane = reports[0]["lane"]
-        require(lane["count"] == 1 or "proofs" in lane, "missing lane reports")
-        return reports[0]
-    count = len(reports)
-    ordered = [None] * count
-    common = context_digest(dict(reports[0], lane=None))
-    for report in reports:
-        lane = report["lane"]
-        fields(lane, "index count")
-        index = lane["index"]
-        require(
-            type(index) is int
-            and 0 <= index < count
-            and lane["count"] == count
-            and ordered[index] is None,
-            "duplicate or missing lane",
-        )
-        require(context_digest(dict(report, lane=None)) == common, "incompatible reports")
-        ordered[index] = report
-    proofs = [part["proof_sha256"] for part in ordered]
-    merged = dict(ordered[0], lane=dict(count=count, proofs=proofs))
-    for field in ("verification", "previews"):
-        stripes = zip_longest(*(part[field] for part in ordered), fillvalue=...)
-        merged[field] = [row for stripe in stripes for row in stripe if row is not ...]
-    merged["proof_sha256"] = proof_digest(merged, context_digest(merged))
-    return merged
-
-
-def verified_wins(report, edits):
-    """Check the original per-lane evidence, including on replay of a merged report."""
-    fields(report, "previews proof_sha256 noise_floor_pct lane")
-    floor = report["noise_floor_pct"]
-    require(finite(floor) and 0 < floor < 100, "invalid delivery noise floor")
-    fields(report["inputs"], "logic edits scores plan")
-    require(all(is_hex(value) for value in report["inputs"].values()), "invalid input digest")
-    require(report["inputs"]["logic"] == report["source"]["logic_sha256"], "source mismatch")
-    context = context_digest(report)
-    require(report["proof_sha256"] == proof_digest(report, context), "verification proof changed")
-    records = report["verification"]
-    previews = report["previews"]
-    require(
-        isinstance(records, list) and isinstance(previews, list) and not (records and previews),
-        "invalid verification list",
+def _valid_cell(value):
+    return (
+        isinstance(value, str)
+        and value == value.strip()
+        and not any(char in value for char in ",\0\r\n")
     )
-    lane = report["lane"]
-    fields(lane, "count")
-    count = lane["count"]
-    require(type(count) is int and count > 0, "invalid lane count")
-    if "proofs" in lane:
-        proofs = lane["proofs"]
+
+
+def _probe(record, environment):
+    """Copy the validated key in order, not the probe's search settings."""
+    incumbent = record["incumbent"]
+    columns, values = incumbent["columns"], incumbent["values"]
+    require(all(map(_valid_cell, columns + values)), "invalid incumbent cache row")
+    row = dict(zip(columns, values, strict=True))
+    stop = columns.index("solution_index")
+    require(columns[stop : stop + len(IDENTITY)] == IDENTITY, "invalid incumbent identity columns")
+    key = {name: row[name] for name in columns[2:stop]}
+    fields(key, "gcnArchName CUs")
+    require(environment["hipblaslt_build"] == row["git_version"], "hipBLASLt build mismatch")
+    require(key["gcnArchName"] == environment["gcn_arch_name"], "device architecture mismatch")
+    require(key["CUs"] == str(environment["compute_units"]), "device CU count mismatch")
+    return row, key
+
+
+def _replay(record, edit, report):
+    document(
+        record, "measurement", "edit_id verifier decision detail noise_floor_pct repeats bitwise_ok"
+    )
+    require(record["edit_id"] == edit["id"], "measurement does not match the queue")
+    require(record["verifier"] == report["verifier"], "unexpected measurement verifier")
+    require(
+        record["bitwise_ok"] is None or type(record["bitwise_ok"]) is bool, "invalid bitwise result"
+    )
+    floor = report["noise_floor_pct"]
+    require(
+        finite(record["noise_floor_pct"]) and record["noise_floor_pct"] == floor,
+        "measurement noise floor changed",
+    )
+    if record["decision"] in ("error", "skipped"):
         require(
-            lane.keys() == {"count", "proofs"}
-            and isinstance(proofs, list)
-            and len(proofs) == count > 1,
-            "invalid lane proofs",
+            isinstance(record["detail"], str) and record["detail"], "missing measurement detail"
         )
-        for index, proof in enumerate(proofs):
-            part = dict(
-                report,
-                lane=dict(index=index, count=count),
-                proof_sha256=proof,
-                verification=records[index::count],
-                previews=previews[index::count],
-            )
-            yield from verified_wins(part, edits)
+        require(
+            record.get("incumbent") is None or isinstance(record["incumbent"], dict),
+            "invalid incumbent",
+        )
         return
-    index = lane.get("index")
-    require(type(index) is int and 0 <= index < count, "invalid lane")
-    limit = report.get("limit")
-    require(limit is None or (type(limit) is int and limit > 0), "invalid limit")
-    queue = report["ranking"][:limit][index::count]
-    require(len(records or previews) == len(queue), "invalid verification list")
-    for identifier, preview in zip(queue, previews):
-        document(preview, "verify", "verifier edit_id decision")
-        require(
-            preview["verifier"] == "mock" and preview["edit_id"] == identifier, "invalid preview"
-        )
-    for identifier, record in zip(queue, records):
-        if checked_win(record, edits[identifier], report, context):
-            yield identifier, record
+    require(record["detail"] is None, "unexpected detail for a timed measurement")
+    fields(record, "pairs_us baseline_median_us edited_median_us ln_ratio sd_log dispersion_log")
+    pairs = record["pairs_us"]
+    require(
+        isinstance(pairs, list)
+        and type(record["repeats"]) is int
+        and len(pairs) == record["repeats"],
+        "incomplete timing pairs",
+    )
+    expected = decision.decide(pairs, floor, record["bitwise_ok"])
+    require(
+        encode({name: record.get(name) for name in expected}) == encode(expected),
+        "measurement does not match the recorded timing pairs",
+    )
 
 
-def overlay_rows(report):
-    """First verified win per full key. Never compose two independently measured edits."""
-    edits = {candidate["edit"]["id"]: candidate["edit"] for candidate in report["candidates"]}
-    wins = dict(verified_wins(report, edits))
-    rows, served = [], set()
-    for identifier in report["ranking"]:
-        if identifier not in wins:
+def checked_measurements(report):
+    """Replay every decision before rendering or publishing any rows."""
+    fields(report, "verifier noise_floor_pct")
+    require(report["verifier"] in ("fixture", "bench"), "unknown measurement verifier")
+    floor = report["noise_floor_pct"]
+    require(finite(floor) and 0 < floor < 100, "invalid measurement noise floor")
+    environment = report["environment"]
+    if environment is not None:
+        require(report["verifier"] == "bench", "fixture previews have no benchmark environment")
+        validate_environment(environment)
+    edits = queued_edits(report)
+    records = report["measurements"]
+    require(isinstance(records, list) and len(records) == len(edits), "incomplete measurements")
+    plan = candidate_plan(report)
+    measurements = list(zip(edits, records))
+    for edit, record in measurements:
+        _replay(record, edit, report)
+        if record["verifier"] == "bench" and record["decision"] not in ("skipped", "error"):
+            require(
+                environment is not None and record.get("device") in environment["devices"],
+                "measurement device mismatch",
+            )
+            bench_runner.validate_record(record, edit, plan)
+    return measurements
+
+
+def _overlay_row(edit, record, probe, key):
+    """Use the loaded identity, not the logic file's local solution index or names."""
+    require(record["verifier"] == "bench" and record["decision"] == "win", "not a measured win")
+    try:
+        uid = decode_solution_uid(record["incumbent"]["solution_uid"])
+    except (TypeError, ValueError) as error:
+        raise SchemaError(str(error)) from error
+    require(uid > 0, "missing incumbent UID")
+    parameters = tunable_parameters()
+    parameter = parameters[edit["param"]]
+    require(parameter.accepts(edit["to"]), "invalid runtime override")
+    overrides = {item.cache_column: None for item in parameters.values()}
+    overrides[parameter.cache_column] = edit["to"]
+    overlay = {
+        "overlay_schema": 1,
+        "solution_uid": uid,
+        **overrides,
+        "measurement_sha256": sha256(encode(record)),
+        "verifier": record["verifier"],
+        **{name: record[name] for name in METRICS},
+    }
+    require(not key.keys() & (overlay.keys() | {"overlay_checksum", "us"}), "reserved key column")
+    row = {
+        "schema_version": 1,
+        "git_version": probe["git_version"],
+        **key,
+        **{name: probe[name] for name in IDENTITY},
+        "us": record["edited_median_us"],
+        **overlay,
+    }
+    row["overlay_checksum"] = row_checksum(row)
+    return row
+
+
+def verified_rows(report):
+    """Rebuild the first win per key. A previous export may have used just a subset."""
+    winners = {}
+    for edit, record in checked_measurements(report):
+        if record["verifier"] != "bench" or record["decision"] != "win":
             continue
-        edit = edits[identifier]
-        record = wins[identifier]
-        key = {name: record["key"][name] for name in KEY_COLUMNS}
-        identity = tuple(key.values())
-        if identity in served:
-            continue
-        served.add(identity)
-        rows.append(
-            {
-                "schema_version": 1,
-                "git_version": record["provenance"]["git_sha"],
-                **key,
-                "solution_index": record["solution_index"],
-                "kernel_name": record["kernel_name"],
-                "solution_name": record["solution_name"],
-                "required_workspace": WORKSPACE,
-                "us": record["t_median_us"],
-                "overlay_schema": 1,
-                "solution_uid": uid_number(record["solution_uid"]),
-                "gsu": edit["to"] if edit["param"] == "GlobalSplitU" else None,
-                "wgm": edit["to"] if edit["param"] == "WorkGroupMapping" else None,
-                "verify_sha256": sha256(encode(record)),
-                "verifier": record["verifier"],
-                **{
-                    name: record[name]
-                    for name in (
-                        "s_median_us",
-                        "t_median_us",
-                        "noise_floor_pct",
-                        "dispersion_log",
-                        "bitwise_ok",
-                    )
-                },
-                **record["provenance"],
-            }
-        )
-        rows[-1]["overlay_checksum"] = row_checksum(rows[-1])
-    return rows
+        probe, key = _probe(record, report["environment"])
+        identity = tuple(sorted(key.items()))
+        if identity not in winners:
+            winners[identity] = _overlay_row(edit, record, probe, key)
+
+    if report["exported"]:
+        available = {encode(row) for row in winners.values()}
+        for row in report["exported"]:
+            saved = encode(row)
+            require(saved in available, "duplicate or unverified exported row")
+            available.remove(saved)
+    return winners
+
+
+def prepare_export(reports):
+    """Keep the first win in report and queue order. Never combine independent edits."""
+    winners = [verified_rows(report) for report in reports]
+    seen = set()
+    for report, rows in zip(reports, winners):
+        report["exported"] = [row for key, row in rows.items() if key not in seen]
+        seen.update(rows)
+    return 0 if seen else 3
+
+
+def write_overlay(path, reports):
+    """Publish a new overlay only after saving the requested reports."""
+    rows = [row for report in reports for row in report["exported"]]
+    if rows:
+        atomic_write(path, cache_bytes(rows), overwrite=False)
 
 
 def cache_bytes(rows):
-    """One header per value line, as in TuningCacheStore.cpp:formatTuningRow."""
-    columns = [
-        "schema_version",
-        "git_version",
-        *KEY_COLUMNS,
-        "solution_index",
-        "kernel_name",
-        "solution_name",
-        "required_workspace",
-        "us",
-        "overlay_schema",
-        "solution_uid",
-        "gsu",
-        "wgm",
-        "verify_sha256",
-        "verifier",
-        "s_median_us",
-        "t_median_us",
-        "noise_floor_pct",
-        "dispersion_log",
-        "bitwise_ok",
-        "git_sha",
-        "gpu_sku",
-        "pci_device",
-        "pci_revision",
-        "power_cap_w",
-        "vbios",
-        "rocm_version",
-        "overlay_checksum",
-    ]
+    """Write a header before each value line, preserving the probe column order."""
     lines = []
     for row in rows:
-        require(set(row) == set(columns), "incomplete cache row")
-        require(row["verifier"] == "bench", "mock results cannot be deployed")
+        require(row["verifier"] == "bench", "fixture timings cannot be exported")
         require(row["overlay_checksum"] == row_checksum(row), "changed cache row")
-        cells = [cell(name, row[name]) for name in columns]
-        require(not any(re.search(r"[,\0\r\n]", value) for value in cells), "invalid cache cell")
-        lines.extend(("    " + ",".join(columns), ",".join(cells)))
+        cells = [_cell(name, value) for name, value in row.items()]
+        require(all(_valid_cell(cell) for cell in cells), "invalid cache cell")
+        lines.extend(("    " + ",".join(row), ",".join(cells)))
     return "".join(line + "\n" for line in lines).encode("utf-8")
-
-
-def write_overlay(path, rows):
-    """Publish one complete new file atomically, never replacing an existing cache."""
-    data = cache_bytes(rows)
-    with NamedTemporaryFile(dir=path.parent) as output:
-        output.write(data)
-        output.flush()
-        os.fsync(output.fileno())
-        os.link(output.name, path)

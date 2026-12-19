@@ -33,6 +33,8 @@ class TunableParameter:
     ``neutral`` turns the mechanism off (a split of one, a mapping of one).
     ``alternative`` is the value proposed when the incumbent is at ``neutral``.
     ``automatic`` is the stored value that the runtime resolves per launch, if any.
+    ``automatic_resolver`` names an offline resolver for that value, if available.
+    A true flag in ``blocked_by`` rules out the override even on a supported kernel.
     For a ``directional`` parameter an edit to ``neutral`` is a removal and an edit
     from ``neutral`` is an addition; every other edit is a change.
     """
@@ -50,6 +52,8 @@ class TunableParameter:
     cache_column: str
     bench_option: str
     runtime: Mapping[str, str] = field(hash=False)
+    automatic_resolver: str | None = None
+    blocked_by: Mapping[str, tuple[str, ...]] = field(default_factory=dict, hash=False)
 
     def accepts(self, value: object) -> bool:
         """Whether ``value`` is a valid launch override for this parameter."""
@@ -66,9 +70,22 @@ class TunableParameter:
         return "change"
 
 
+def _blocked_by(groups: object) -> Mapping[str, tuple[str, ...]]:
+    if not isinstance(groups, dict) or groups.keys() - {"problem_type", "internal_support"}:
+        raise ValueError("blocked_by accepts only problem_type and internal_support flags")
+    for key, flags in groups.items():
+        if not isinstance(flags, list) or not all(
+            isinstance(flag, str) and flag.isidentifier() and not flag.startswith("_")
+            for flag in flags
+        ):
+            raise ValueError(f"blocked_by.{key} must be a list of flag names")
+    return MappingProxyType({key: tuple(flags) for key, flags in groups.items()})
+
+
 def _parameter(entry: object) -> TunableParameter:
     if not isinstance(entry, dict):
         raise ValueError("Each tunable parameter must be a JSON object")
+    blocked_by = _blocked_by(entry.get("blocked_by", {}))
     try:
         low, high = entry["range"]
         runtime = {field: entry["runtime"][field] for field in _RUNTIME_FIELDS}
@@ -86,6 +103,8 @@ def _parameter(entry: object) -> TunableParameter:
             cache_column=entry["cache_column"],
             bench_option=entry["bench_option"],
             runtime=MappingProxyType(runtime),
+            automatic_resolver=entry.get("automatic_resolver"),
+            blocked_by=blocked_by,
         )
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError(f"Incomplete tunable parameter entry: {error}") from None
@@ -94,7 +113,9 @@ def _parameter(entry: object) -> TunableParameter:
     texts += [parameter.cache_column, parameter.bench_option, *runtime.values()]
     if not all(isinstance(text, str) and text for text in texts):
         raise ValueError(f"{parameter.name}: names and descriptions must be non-empty strings")
-    if not all(type(value) is int for value in (low, high, parameter.neutral, parameter.alternative)):
+    if not all(
+        type(value) is int for value in (low, high, parameter.neutral, parameter.alternative)
+    ):
         raise ValueError(f"{parameter.name}: range and values must be integers")
     if not 0 < low <= high or not parameter.accepts(parameter.neutral):
         raise ValueError(f"{parameter.name}: invalid override range")
@@ -106,6 +127,12 @@ def _parameter(entry: object) -> TunableParameter:
         raise ValueError(f"{parameter.name}: the automatic value must not be a valid override")
     if type(parameter.directional) is not bool:
         raise ValueError(f"{parameter.name}: directional must be true or false")
+    resolver = parameter.automatic_resolver
+    if resolver is not None:
+        if not isinstance(resolver, str) or not resolver:
+            raise ValueError(f"{parameter.name}: automatic_resolver must be a non-empty string")
+        if parameter.automatic is None:
+            raise ValueError(f"{parameter.name}: automatic_resolver requires an automatic value")
     return parameter
 
 
@@ -118,10 +145,10 @@ def tunable_parameters(table: Path = TABLE) -> Mapping[str, TunableParameter]:
     entries = [_parameter(entry) for entry in document.get("parameters") or []]
     if not entries:
         raise ValueError(f"{table} lists no parameters")
-    for field in ("name", "label", "cache_column", "bench_option"):
-        values = [getattr(entry, field) for entry in entries]
+    for key in ("name", "label", "cache_column", "bench_option"):
+        values = [getattr(entry, key) for entry in entries]
         if len(set(values)) != len(values):
-            raise ValueError(f"{table}: duplicate {field}")
+            raise ValueError(f"{table}: duplicate {key}")
     return MappingProxyType({entry.name: entry for entry in entries})
 
 

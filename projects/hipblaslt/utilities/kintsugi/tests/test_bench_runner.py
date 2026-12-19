@@ -1,925 +1,823 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-import math
-import subprocess
-import sys
+"""Exercise the complete bind-and-measure protocol without loading HIP."""
+
+import argparse
+import csv
+import shutil
 from copy import deepcopy
+from functools import partial
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
+from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameters
 
-from ..__main__ import main
-from ..bench_runner import KEY_COLUMNS, BenchVerifier, bench_argv, check_case, parse_timing
-from ..cache_export import cache_bytes, context_digest, overlay_rows, proof_digest
-from ..decision import result
-from ..receipts import Paused
-from ..schema import SchemaError, decode, encode, sha256
-from .test_cli import canonical, documents, edit, inputs, logical_documents
+from .. import bench_runner, scheduler
+from ..decision import decide
+from ..schema import SchemaError, decode, edit_id, encode, sha256
+from . import cases
 
-
-def bench_case():
-    proposal = edit(2219, 4)
-    proposal["problem"].update(m=2, n=5888, k=32768)
-    proposal = canonical(dict(proposal, solution_id="0uExample"))
-    key = dict.fromkeys(KEY_COLUMNS, 0)
-    key.update(
-        m=2,
-        n=5888,
-        k=32768,
-        batch_count=1,
-        a_type="bf8_fnuz_r",
-        b_type="bf8_fnuz_r",
-        c_type="f16_r",
-        d_type="f16_r",
-        compute_type="f32_r",
-        compute_input_type_a=12,
-        compute_input_type_b=12,
-        aux_type=2,
-        transA="N",
-        transB="N",
-        lda=2,
-        ldb=32768,
-        ldc=2,
-        ldd=2,
-        epilogue=4,
-        bias_vector=1,
-        scaleA=1,
-        scaleB=1,
-        scaleA_format=1,
-        scaleB_format=1,
-        CUs=304,
-        gcnArchName="gfx942",
-        uniform_summation_order=1,
-    )
-    device = dict(
-        git_sha="a" * 40,
-        gpu_sku="TEST",
-        pci_device="0x74a9",
-        pci_revision="0x00",
-        power_cap_w=750,
-        vbios="TEST-1",
-        rocm_version="7.2.0",
-    )
-    case = dict(
-        key=key,
-        solution_uid="0uExample",
-        solution_index=2219,
-        kernel_name="kernel",
-        solution_name="incumbent with spaces",
-    )
-    return proposal, dict(
-        schema="optgraph.bench/1",
-        provenance=device,
-        cases={proposal["id"]: case},
-        library_manifest_sha256="b" * 64,
-        plan_sha256=sha256(encode(documents(proposal)[0])),
-    )
+CAPTURES = Path(__file__).parent / "fixtures" / "bench"
 
 
-def printed(command, elapsed):
-    row = dict(
-        transA="N",
-        transB="N",
-        m=2,
-        n=5888,
-        k=32768,
-        batch_count=1,
-        a_type="bf8_fnuz_r",
-        b_type="bf8_fnuz_r",
-        c_type="f16_r",
-        d_type="f16_r",
-        compute_type="f32_r",
-        alpha=1,
-        beta=0,
-        use_gpu_timer=1,
-        flush=0,
-        rotating_buffer=0,
-        grouped_gemm=0,
-        activation_type="none",
-        scaleA=1,
-        scaleB=1,
-        scaleC=0,
-        scaleD=0,
-        amaxD=0,
-        swizzle_a=0,
-        swizzle_b=0,
-        bias_vector=1,
-        bias_type="f32_r",
-        aux_type="f16_r",
-        us=elapsed,
+@pytest.fixture
+def bench(tmp_path, monkeypatch):
+    folder = shutil.copytree(CAPTURES, tmp_path / "bench")
+    monkeypatch.delenv("ROCR_VISIBLE_DEVICES", raising=False)
+    monkeypatch.setattr(scheduler, "detect_devices", lambda requested: [scheduler.Device("3")])
+    monkeypatch.setattr(
+        scheduler,
+        "run_tasks",
+        partial(scheduler.run_tasks, lock_dir=tmp_path / "locks"),
     )
-    row["hipblaslt-Gflops"] = 2 * 2 * 5888 * 32768 / (elapsed * 1000)
-    row.update(
-        lda=2,
-        ldb=32768,
-        ldc=2,
-        ldd=2,
-        stride_a=65536,
-        stride_b=192937984,
-        stride_c=11776,
-        stride_d=11776,
+    return folder
+
+
+def arguments(*flags):
+    parser = argparse.ArgumentParser()
+    bench_runner.add_arguments(parser)
+    return parser.parse_args(flags)
+
+
+def capture(folder, stage):
+    return decode((folder / f"{stage}.json").read_bytes())
+
+
+def replace(folder, stage, section, **fields):
+    document = capture(folder, stage)
+    document[section].update(fields)
+    (folder / f"{stage}.json").write_bytes(encode(document))
+
+
+def calls(folder):
+    return [decode(line) for line in (folder / "calls").read_bytes().splitlines()]
+
+
+def option(command, name):
+    return command[command.index(name) + 1]
+
+
+@pytest.fixture
+def plan():
+    probe = capture(CAPTURES, "probe")
+    edit = cases.edit(
+        parameter=cases.NON_DIRECTIONAL,
+        solution_index=13,
+        solution_id=probe["solution"]["uid"],
+        problem=dict(m=768, n=77, k=768, batch=1),
     )
-    annotation = ""
-    if "--splitk" in command:
-        row["splitK"] = command[command.index("--splitk") + 1]
-        annotation = f" (Custom tuning: GSU: {row['splitK']})"
-    if "--wgm" in command:
-        row["wgm"] = command[command.index("--wgm") + 1]
-        annotation = f" (Custom tuning: WGM: {row['wgm']})"
-    return (
-        "[0]:"
-        + ",".join(row)
-        + "\n    "
-        + ",".join(map(str, row.values()))
-        + "\n    --Solution index: 2219\n    --Solution UID: 0uExample\n"
-        f"    --Solution name:  incumbent with spaces{annotation}\n"
-        "    --kernel name: kernel; reduction helper\n"
+    return dict(
+        cases.candidates(edit),
+        compute_units=32,
+        problem_type=dict(
+            DataTypeA="H",
+            DataTypeB="H",
+            DestDataType="H",
+            ComputeDataType="S",
+            TransposeA=False,
+            TransposeB=False,
+        ),
     )
 
 
-def test_frozen_e1b_pilot_and_wgm():
-    proposal, manifest = bench_case()
-    key = manifest["cases"][proposal["id"]]["key"]
-    base = (
-        "hipblaslt-bench -m 2 -n 5888 -k 32768 --batch_count 1 --transA N --transB N "
-        "--a_type bf8_fnuz_r --b_type bf8_fnuz_r --c_type f16_r --d_type f16_r --compute_type f32_r "
-        "--alpha 1 --beta 0 --c_equal_d --api_method cpp --algo_method index --solution_index 2219 "
-        "--print_kernel_info --uniform_summation_order 1 --workspace 268435456 --bias_vector "
-        "--bias_type f32_r --scaleA 1 --scaleB 1"
-    ).split()
-    timing = "-j 4 -i 48 --use_gpu_timer".split()
-    assert bench_argv(proposal, key) == [base + timing, base + ["--splitk", "1"] + timing]
-    proposal.update(param="WorkGroupMapping", direction="change", to=2)
-    assert bench_argv(proposal, key) == [
-        base + timing,
-        base + ["--splitk", "0", "--wgm", "2"] + timing,
-    ]
+def run(bench, plan, *flags):
+    args = arguments("--bench", str(bench / "fake_bench.py"), "--devices", "3", *flags)
+    return bench_runner.run(args, plan["edits"], plan=plan)
 
 
-def test_fresh_pairs_median_identity_and_no_path(monkeypatch):
-    proposal, manifest = bench_case()
-    times = iter([10, 9, 12, 11, 8, 7, 10, 8, 500, 100])
-    calls = []
+def one(bench, plan, *flags):
+    (record,), _ = run(bench, plan, "--repeats", "2", *flags)
+    return record
 
-    def run(command, **kwargs):
-        assert (
-            kwargs["timeout"] == 10
-            and kwargs["check"]
-            and "HIPBLASLT_TUNING_FILE" not in kwargs["env"]
-        )
-        calls.append(command)
-        return SimpleNamespace(stdout=printed(command, next(times)))
 
-    monkeypatch.setenv("HIPBLASLT_TUNING_FILE", "not-allowed")
-    monkeypatch.setattr(subprocess, "run", run)
-    record = BenchVerifier(manifest, executable=sys.executable).verify(proposal)
-    assert len(calls) == 10 and ["--splitk" in call for call in calls] == [False, True] * 5
-    assert [call[1:] for call in calls] == [call[1:] for call in record["argv"]]
-    assert record["decision"] == "unresolved" and record["bitwise_ok"] is None
-    assert record["dispersion_log"] == math.hypot(*record["sd_log"].values())
-    assert record["ln_ratio"] == math.log(9 / 10) and record["s_median_us"] == 10
-    assert sys.executable.encode() not in encode(record)
-    assert record["binary_sha256"] == sha256(Path(sys.executable).read_bytes())
+def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
+    monkeypatch.setenv("HIPBLASLT_TUNING_MODE", "cache")
+    monkeypatch.setenv("HIPBLASLT_TUNING_OVERLAY", "1")
+    (record,), environment = run(bench, plan)
+    edit = plan["edits"][0]
+    assert bench_runner.validate_record(record, edit, plan) is None
+    assert record["schema"] == "kintsugi.measurement/1"
+    assert record["edit_id"] == edit["id"]
+    assert record["verifier"] == "bench"
+    assert record["detail"] is record["bitwise_ok"] is None
+    assert record["decision"] == "loss"
+    assert record["noise_floor_pct"] == 1
+    assert record["repeats"] == 5
+    pair = {stage: capture(bench, stage)["timing"]["us"] for stage in ("baseline", "edited")}
+    assert record["pairs_us"] == [pair] * 5
+    for name, value in decide([pair] * 5, 1).items():
+        assert record[name] == value
+
+    probe = capture(bench, "probe")
+    with (bench / "probe.csv").open(newline="") as stream:
+        _, columns, values = csv.reader(stream)
+    columns[0] = columns[0].lstrip()
+    assert record["incumbent"] == dict(
+        columns=columns,
+        values=values,
+        solution_uid=edit["solution_id"],
+        solution_index=26,
+        solution_name=probe["solution"]["name"],
+        kernel_names=probe["solution"]["kernel_names"],
+    )
+    assert environment == dict(
+        bench_sha256=sha256((bench / "fake_bench.py").read_bytes()),
+        hipblaslt_build="fixture-build",
+        gcn_arch_name="gfx1201",
+        compute_units=32,
+        devices=[dict(id="3", name=probe["device"]["name"])],
+    )
+    assert record["device"] == environment["devices"][0]
+
+    launches = calls(bench)
+    assert [call["stage"] for call in launches] == ["probe"] + [
+        "baseline",
+        "edited",
+    ] * 5
+    for call in launches:
+        assert call["device"] == "3"
+        assert call["argv"] == record["commands"][call["stage"]]
+        assert option(call["argv"], "--workspace") == "268435456"
+        assert "--c_equal_d" in call["argv"]
+        assert option(call["argv"], "--alpha") == "1"
+        assert option(call["argv"], "--beta") == "0"
+        assert option(call["argv"], "--batch_count") == "1"
+    tuning = launches[0]["tuning"]
+    assert not Path(tuning.pop("HIPBLASLT_TUNING_CACHE_PATH")).exists()
+    assert tuning == bench_runner.PROBE_ENV
+    assert all(not call["tuning"] for call in launches[1:])
+    commands = record["commands"]
+    assert option(commands["probe"], "--api_method") == "c"
+    assert option(commands["probe"], "--requested_solution") == "1"
+    assert "--solution_index" not in commands["probe"]
+    baseline = commands["baseline"]
+    assert option(baseline, "--api_method") == "cpp"
+    assert option(baseline, "--algo_method") == "index"
+    assert option(baseline, "--solution_index") == "26"
+    assert edit["solution_index"] != 26
+    assert option(baseline, "-i") == "48" and option(baseline, "-j") == "4"
+    assert "--use_gpu_timer" in baseline
+    parameter = tunable_parameter(edit["param"])
+    assert commands["edited"] == baseline + [parameter.bench_option, str(edit["to"])]
+
+
+@pytest.mark.parametrize("parameter", tunable_parameters().values(), ids=lambda item: item.label)
+def test_apply_one_table_option_and_forward_extra_arguments(bench, plan, parameter):
+    edit = plan["edits"][0]
+    edit.update(
+        param=parameter.name,
+        to=parameter.neutral,
+        direction=parameter.direction(parameter.alternative, parameter.neutral),
+    )
+    edit["from"] = parameter.alternative
+    edit["id"] = edit_id(edit, plan["source"])
+    applied = capture(bench, "baseline")["applied"]
+    applied[parameter.bench_option.removeprefix("--")] = edit["to"]
+    replace(bench, "edited", "requested", **{key: [value] for key, value in applied.items()})
+    replace(bench, "edited", "applied", **applied)
+    for stage in ("probe", "baseline", "edited"):
+        replace(bench, stage, "problem", workspace=4096)
+        if stage != "probe":
+            replace(bench, stage, "timing", iters=7, cold_iters=1, use_gpu_timer=0)
+    timing = capture(bench, "baseline")["timing"]
+    replace(bench, "edited", "timing", us=timing["us"] / 2, gflops=timing["gflops"] * 2)
+    record = one(
+        bench,
+        plan,
+        "--bench-args=--initialization 'rand_int'",
+        "--iters",
+        "7",
+        "--cold-iters",
+        "1",
+        "--no-gpu-timer",
+        "--workspace",
+        "4096",
+    )
+    assert record["decision"] == "win", record["detail"]
+    bench_runner.validate_record(record, edit, plan)
+    for call in calls(bench):
+        command = call["argv"]
+        assert command[-2:] == ["--initialization", "rand_int"]
+        assert option(command, "--workspace") == "4096"
+        assert "--use_gpu_timer" not in command
+        assert (parameter.bench_option in command) == (call["stage"] == "edited")
+
+
+def test_different_incumbent_skips_before_timing(bench, plan):
+    edit = plan["edits"][0]
+    replace(bench, "probe", "solution", uid="0uDifferent")
+    record = one(bench, plan)
+    assert record["decision"] == "skipped"
+    assert edit["solution_id"] in record["detail"] and "0uDifferent" in record["detail"]
+    assert [call["stage"] for call in calls(bench)] == ["probe"]
+
+
+@pytest.mark.parametrize("units", [None, 64, 32])
+def test_automatic_splits_require_plan_compute_units(bench, plan, units):
+    plan["edits"][0]["derived_changes"] = {"AutoGSU": [-1, 2]}
+    plan["compute_units"] = units
+    record = one(bench, plan)
+    if units == 32:
+        assert record["decision"] == "loss"
+    else:
+        assert record["decision"] == "skipped"
+        assert "32" in record["detail"] and str(units) in record["detail"]
+        assert len(calls(bench)) == 1
 
 
 @pytest.mark.parametrize(
-    "bad",
+    "before, after",
+    [("F8", "f8_r"), ("B8", "bf8_r"), ("F8N", "f8_fnuz_r"), ("B8N", "bf8_fnuz_r")],
+)
+def test_fp8_formats_and_transposes(plan, before, after):
+    problem_type = dict(plan["problem_type"], DataTypeA=before, DataTypeB=before, TransposeA=True)
+    problem = bench_runner._problem(problem_type, plan["edits"][0]["problem"])
+    assert problem["a_type"] == problem["b_type"] == after
+    assert problem["transA"] == "T" and problem["transB"] == "N"
+
+
+def test_unsupported_type_is_an_edit_error(bench, plan):
+    plan["problem_type"]["DataTypeA"] = "unknown"
+    record = one(bench, plan)
+    assert record["decision"] == "error"
+    assert "DataTypeA" in record["detail"] and "unknown" in record["detail"]
+    assert not (bench / "calls").exists()
+
+
+@pytest.mark.parametrize(
+    "change, message",
     [
-        "wrong-kernel",
-        "wrong-solution",
-        "wrong-uid",
-        "no-override",
-        "unsupported",
-        "ambiguous",
-        "failed",
+        ("missing", "did not write"),
+        ("duplicate", "exactly one"),
+        ("index", "solution index"),
+        ("shape", "cache problem"),
+        ("search", "one-candidate"),
+        ("stamp", "build stamp"),
     ],
 )
-def test_bad_slot_refuses_the_whole_row_without_retries(monkeypatch, bad):
-    proposal, manifest = bench_case()
-    calls = []
-
-    def run(command, **kwargs):
-        calls.append(command)
-        text = printed(command, 9)
-        if len(calls) == 2:
-            if bad == "failed":
-                raise subprocess.TimeoutExpired(command, 10)
-            text = {
-                "wrong-kernel": text.replace("name: kernel", "name: other"),
-                "wrong-solution": text.replace("incumbent with spaces", "other"),
-                "wrong-uid": text.replace("0uExample", "0uOther"),
-                "ambiguous": text + text,
-                "unsupported": text + "not supported\n",
-                "no-override": printed([], 9),
-            }[bad]
-        return SimpleNamespace(stdout=text)
-
-    monkeypatch.setattr(subprocess, "run", run)
-    record = BenchVerifier(manifest, executable=sys.executable).verify(proposal)
-    assert record["decision"] == "error" and record["ln_ratio"] is None
-    assert len(calls) == 2
-
-
-def test_provenance_is_an_allowlist():
-    _, manifest = bench_case()
-    manifest["provenance"]["extra"] = "reject"
-    with pytest.raises(SchemaError):
-        BenchVerifier(manifest)
+def test_refuse_unbound_cache_rows(bench, plan, change, message):
+    path = bench / "probe.csv"
+    with path.open(newline="") as stream:
+        rows = list(csv.reader(stream))
+    if change == "missing":
+        path.unlink()
+    else:
+        if change == "duplicate":
+            rows.append(rows[-1])
+        else:
+            field = dict(
+                index="solution_index",
+                shape="m",
+                search="search_max_candidates",
+                stamp="git_version",
+            )[change]
+            rows[-1][rows[1].index(field)] = "99"
+        with path.open("w", newline="") as stream:
+            csv.writer(stream).writerows(rows)
+    record = one(bench, plan)
+    assert record["decision"] == "error"
+    assert message in record["detail"] and "diagnostic from probe" in record["detail"]
+    assert len(calls(bench)) == 1
 
 
 @pytest.mark.parametrize(
-    "field,value",
+    "stage, section, change, message",
     [
-        ("compute_input_type_a", 999),
-        ("compute_input_type_b", 11),
-        ("aux_type", 42),
-        ("scaleB_format", 0),
-        ("bias_type", 1),
+        ("probe", "solution", dict(uid="0u0"), "UID"),
+        ("probe", "problem", dict(alpha=True), "problem"),
+        ("probe", "problem", dict(workspace=0), "problem"),
+        ("baseline", "solution", dict(name="other"), "name"),
+        ("baseline", "solution", dict(index=42), "index"),
+        ("baseline", "device", dict(CUs=1), "device"),
+        ("edited", "solution", dict(uid="0uOther"), "uid"),
+        ("edited", "solution", dict(kernel_names=["other"]), "kernel"),
+        ("edited", "solution", dict(kernel_name="other"), "kernel"),
+        ("edited", "problem", dict(stride_a=12), "problem"),
+        ("edited", "timing", dict(iters=2), "timing"),
+        ("edited", "timing", dict(us=0), "per-call"),
+        ("edited", "timing", dict(gflops=1), "throughput"),
+        ("edited", "validation", dict(failures=1), "validation"),
+        ("edited", "validation", dict(relaunches_match=0), "relaunches_match"),
+        ("edited", "validation", dict(norm_error=None), "norm_error"),
+        ("edited", "validation", dict(row_uniform="FAIL"), "row_uniform"),
+    ],
+)
+def test_bad_result_refuses_the_entire_edit(bench, plan, stage, section, change, message):
+    replace(bench, stage, section, **change)
+    record = one(bench, plan)
+    assert record["decision"] == "error", record["detail"]
+    assert message in record["detail"] and f"diagnostic from {stage}" in record["detail"]
+    assert "pairs_us" not in record
+    assert calls(bench)[-1]["stage"] == stage
+
+
+@pytest.mark.parametrize("section", ["requested", "applied"])
+def test_edited_launch_must_apply_its_override(bench, plan, section):
+    replace(bench, "edited", section, **capture(bench, "baseline")[section])
+    record = one(bench, plan)
+    assert record["decision"] == "error" and section in record["detail"]
+
+
+@pytest.mark.parametrize(
+    "extra, expected",
+    [
+        ("--verify_strict", "CPU validation"),
+        ("--ulp", "ULP results"),
+        ("--post_bench_verify_iters 2", "relaunches_match"),
+        ("--uniform_check column", "col_uniform"),
+    ],
+)
+def test_missing_requested_checks_are_not_a_pass(bench, plan, extra, expected):
+    if extra != "--verify_strict":
+        replace(bench, "probe", "validation", norm_error=0, atol=1e-6, rtol=1e-6)
+    record = one(bench, plan, "--bench-args=" + extra)
+    assert record["decision"] == "error" and expected in record["detail"]
+    assert [call["stage"] for call in calls(bench)] == ["probe"]
+
+
+def test_reference_and_repeat_checks_do_not_claim_cross_edit_equality(bench, plan):
+    for stage in ("probe", "baseline", "edited"):
+        replace(
+            bench,
+            stage,
+            "validation",
+            norm_error=0.00002,
+            atol=1e-6,
+            rtol=0.01,
+            relaunches_match=1,
+        )
+    record = one(bench, plan, "--bench-args=--verify_strict --post_bench_verify_iters 2")
+    assert record["detail"] is None
+    assert record["bitwise_ok"] is None
+
+
+@pytest.mark.parametrize("failure", ["status", "nonzero", "missing", "duplicate", "timeout"])
+def test_bench_errors_keep_real_diagnostics(bench, plan, monkeypatch, failure):
+    result = bench / "edited.json"
+    flags = []
+    if failure == "status":
+        shutil.copyfile(bench / "rejected.json", result)
+        expected = [
+            "exited 0",
+            "HIPBLAS_STATUS_INVALID_VALUE",
+            "getAlgosFromIndex rejected",
+        ]
+    elif failure == "nonzero":
+        monkeypatch.setenv("FAKE_NONZERO", "edited")
+        expected = ["exited 23"]
+    elif failure == "missing":
+        result.unlink()
+        expected = ["no structured"]
+    elif failure == "duplicate":
+        result.write_bytes(result.read_bytes() * 2)
+        expected = ["Extra data"]
+    else:
+        monkeypatch.setenv("FAKE_TIMEOUT", "edited")
+        flags = ["--timeout", "1"]
+        expected = ["timed out", "waiting for launch"]
+    if failure != "timeout":
+        expected.append("diagnostic from edited")
+    record = one(bench, plan, *flags)
+    assert record["decision"] == "error"
+    assert all(part in record["detail"] for part in expected), record["detail"]
+    assert "SharedSignalPool" not in record["detail"]
+    assert [call["stage"] for call in calls(bench)] == ["probe", "baseline", "edited"]
+
+
+def refuse(bench, stage, **changes):
+    refusal = capture(bench, "support")
+    launch = capture(bench, stage)
+    for field in ("problem", "requested", "device"):
+        refusal[field] = launch[field]
+    refusal.update(changes)
+    (bench / f"{stage}.json").write_bytes(encode(refusal))
+    return refusal
+
+
+@pytest.mark.parametrize("stage", ["probe", "baseline", "edited"])
+def test_only_an_edited_support_refusal_is_skipped(bench, plan, stage):
+    refusal = refuse(bench, stage)
+    result = one(bench, plan)
+    assert result["decision"] == ("skipped" if stage == "edited" else "error")
+    assert refusal["hipblas_status"] in result["detail"]
+    assert refusal["message"] in result["detail"]
+    assert "SharedSignalPool" not in result["detail"]
+    assert "pairs_us" not in result
+    assert calls(bench)[-1]["stage"] == stage
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        dict(status="error"),
+        dict(hipblas_status="HIPBLAS_STATUS_INTERNAL_ERROR"),
+        dict(message=""),
+        dict(timing={}),
+        dict(requested={}),
+        dict(problem={}),
+        dict(device={}),
+    ],
+)
+def test_malformed_refusal_is_an_error(bench, plan, change):
+    refuse(bench, "edited", **change)
+    assert one(bench, plan)["decision"] == "error"
+
+
+def test_process_failure_wins_over_a_rejection(bench, plan, monkeypatch):
+    refuse(bench, "edited")
+    monkeypatch.setenv("FAKE_NONZERO", "edited")
+    result = one(bench, plan)
+    assert result["decision"] == "error" and "exited 23" in result["detail"]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        "--solution_index=4",
+        "-i 2",
+        "--device 2",
+        "--output_json path",
+        *[item.bench_option + " 1" for item in tunable_parameters().values()],
+    ],
+)
+def test_extras_cannot_change_controlled_options(bench, plan, extra):
+    with pytest.raises(SchemaError, match="--bench-args"):
+        run(bench, plan, "--bench-args=" + extra)
+    assert not (bench / "calls").exists()
+
+
+def test_missing_bench_is_a_setup_error(bench, plan):
+    (bench / "fake_bench.py").unlink()
+    with pytest.raises(FileNotFoundError, match="fake_bench"):
+        run(bench, plan)
+
+
+@pytest.mark.parametrize(
+    "flag, value",
+    [
+        ("--repeats", "1"),
+        ("--noise-floor-pct", "0"),
+        ("--cold-iters", "-1"),
+        ("--iters", "0"),
+        ("--timeout", "inf"),
+        ("--workspace", "-1"),
+        ("--max-workers", "0"),
+    ],
+)
+def test_bad_controls_fail_before_launch(bench, plan, flag, value):
+    with pytest.raises(SchemaError, match=flag):
+        run(bench, plan, flag, value)
+    assert not (bench / "calls").exists()
+
+
+def test_refuse_an_illegal_edit_without_affecting_the_next(bench, plan):
+    plan["edits"].insert(0, cases.edit(1, legal=False))
+    records, environment = run(bench, plan, "--repeats", "2")
+    assert [item["edit_id"] for item in records] == [edit["id"] for edit in plan["edits"]]
+    assert [item["decision"] for item in records] == ["error", "loss"]
+    assert "not a legal runtime edit" in records[0]["detail"]
+    assert len(calls(bench)) == 5
+    assert environment["devices"] == [records[1]["device"]]
+
+
+def test_columns_added_by_the_runtime_survive_without_a_python_schema(bench, plan):
+    path = bench / "probe.csv"
+    with path.open(newline="") as stream:
+        stamp, columns, values = csv.reader(stream)
+    position = columns.index("solution_index")
+    columns.insert(position, "extra_device_option")
+    values.insert(position, "001")
+    with path.open("w", newline="") as stream:
+        csv.writer(stream).writerows([stamp, columns, values])
+    record = one(bench, plan)
+    assert record["incumbent"]["columns"][position] == "extra_device_option"
+    assert record["incumbent"]["values"] == values
+    bench_runner.validate_record(record, plan["edits"][0], plan)
+
+
+def test_replay_rejects_mismatched_launches_without_running_the_bench(bench, plan):
+    record = one(bench, plan, "--bench-args=--initialization rand_int")
+    edit = plan["edits"][0]
+    (bench / "fake_bench.py").unlink()
+    bench_runner.validate_record(record, edit, plan)
+    for stage, flag, replacement in [
+        ("probe", "--api_method", "cpp"),
+        ("probe", "--requested_solution", "2"),
+        ("baseline", "--algo_method", "heuristic"),
+        ("baseline", "--api_method", "c"),
+        ("baseline", "--initialization", "trig_float"),
+        ("edited", "-m", "32"),
+        ("edited", "--solution_index", str(edit["solution_index"])),
+        ("edited", "--api_method", "mix"),
+        ("edited", "--algo_method", "all"),
+        ("edited", "-i", "1"),
+        ("edited", "--transA", "T"),
+        ("edited", "--beta", "1"),
+    ]:
+        changed = deepcopy(record)
+        command = changed["commands"][stage]
+        command[command.index(flag) + 1] = replacement
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(changed, edit, plan)
+    assert len(calls(bench)) == 5
+
+
+def test_replay_requires_exactly_one_edited_override(bench, plan):
+    record = one(bench, plan)
+    edit = plan["edits"][0]
+    option = tunable_parameter(edit["param"]).bench_option
+    target = str(edit["to"])
+    baseline = record["commands"]["baseline"]
+    for suffix in ([], [f"{option}={target}"], [option, target, option, target]):
+        changed = deepcopy(record)
+        changed["commands"]["edited"] = baseline + suffix
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(changed, edit, plan)
+    for parameter in tunable_parameters().values():
+        flag = parameter.bench_option
+        for suffix in ([flag, target], [f"{flag}={target}"]):
+            changed = deepcopy(record)
+            for command in changed["commands"].values():
+                command.extend(suffix)
+            with pytest.raises(SchemaError):
+                bench_runner.validate_record(changed, edit, plan)
+
+
+def test_replay_checks_the_row_not_just_consistent_commands(bench, plan):
+    record = one(bench, plan)
+    edit = plan["edits"][0]
+    for field, value in [
+        ("solution_uid", "0uOther"),
+        ("solution_name", ""),
+        ("solution_index", edit["solution_index"]),
+        ("kernel_names", ["other"]),
+        ("columns", None),
+        ("values", []),
+    ]:
+        changed = deepcopy(record)
+        changed["incumbent"][field] = value
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(changed, edit, plan)
+    for column, value in [
+        ("m", "32"),
+        ("b_type", "f32_r"),
         ("gcnArchName", "gfx950"),
-        ("bias_stride", 1),
-        ("stride_d", 8),
-        ("sm_count_target", 1),
-        ("scaleE", 1),
-    ],
-)
-def test_reject_keys_the_argv_cannot_represent(field, value):
-    proposal, manifest = bench_case()
-    case = manifest["cases"][proposal["id"]]
-    case["key"][field] = value
-    with pytest.raises(SchemaError):
-        check_case(case, "gfx942", proposal)
-
-
-@pytest.mark.parametrize("arch,units", [("gfx942", 228), ("gfx950", 304)])
-def test_auto_gsu_requires_the_planner_device_profile(arch, units):
-    explicit, manifest = bench_case()
-    case = manifest["cases"][explicit["id"]]
-    changes = {
-        "AutoGSU": [-1, explicit["from"]],
-        "WorkspaceCheck": [[4, 0, explicit["from"]], [4, 0, explicit["to"]]],
-    }
-    automatic = canonical(dict(explicit, derived_changes=changes))
-    case["key"]["gcnArchName"] = "gfx942:sramecc+:xnack-"
-    check_case(case, "gfx942", automatic)
-    case["key"].update(gcnArchName=arch, CUs=units)
-    check_case(case, arch, explicit)
+        ("CUs", "0"),
+        ("solution_index", "7"),
+        ("solution_name", "other"),
+        ("kernel_name", "other"),
+        ("git_version", ""),
+        ("complete", "0"),
+        ("required_workspace", "999999999"),
+    ]:
+        changed = deepcopy(record)
+        incumbent = changed["incumbent"]
+        incumbent["values"][incumbent["columns"].index(column)] = value
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(changed, edit, plan)
+    for field, value in [
+        ("commands", {}),
+        ("incumbent", None),
+        ("verifier", "fixture"),
+        ("edit_id", "other"),
+    ]:
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record({**record, field: value}, edit, plan)
+    automatic = dict(edit, derived_changes={"AutoGSU": [-1, 2]})
     with pytest.raises(SchemaError, match="AutoGSU"):
-        check_case(case, arch, automatic)
+        bench_runner.validate_record(record, automatic, dict(plan, compute_units=64))
 
 
-def test_no_bias_defaults_and_loaded_identity():
-    proposal, manifest = bench_case()
-    case = manifest["cases"][proposal["id"]]
-    case["key"].update(gcnArchName="gfx942:sramecc+:xnack-", bias_vector=0, epilogue=1, bias_type=2)
-    check_case(case, "gfx942", proposal)
-    for uid in ("0uOther", "0u0Example", "0uzzzzzzzzzzz", None):
-        with pytest.raises(SchemaError):
-            check_case(dict(case, solution_uid=uid), "gfx942", proposal)
-    case["key"]["bias_type"] = 0
-    with pytest.raises(SchemaError):
-        check_case(case, "gfx942", proposal)
+def test_device_architecture_must_match_the_plan(bench, plan):
+    plan["arch"] = "gfx950"
+    record = one(bench, plan)
+    assert record["decision"] == "skipped"
+    assert "gfx950" in record["detail"] and "gfx1201" in record["detail"]
+    assert len(calls(bench)) == 1
 
 
-def test_complete_listing_normalizes_suffix_but_not_a_different_symbol():
-    proposal, manifest = bench_case()
-    baseline, changed = bench_argv(proposal, manifest["cases"][proposal["id"]]["key"])
-    output = printed(changed, 9)
-    assert (
-        parse_timing(output, changed, "", "0uExample", solution_name="incumbent with spaces") == 9
+def test_malformed_probe_name_cannot_enter_the_report(bench, plan):
+    replace(bench, "probe", "device", name=["other"])
+    (failed,), environment = run(bench, plan)
+    assert failed["decision"] == "error" and "device name" in failed["detail"]
+    assert failed["device"] == dict(id="3", name=None)
+    assert environment["devices"] == [failed["device"]]
+    assert [call["stage"] for call in calls(bench)] == ["probe"]
+
+
+def test_receipt_error_cannot_replace_the_measured_device_name(bench, plan, monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        scheduler,
+        "detect_devices",
+        lambda requested: [scheduler.Device("3", "Discovery name")],
     )
-    assert (
-        parse_timing(
-            output,
-            changed,
-            "",
-            "0uExample",
-            stage_digests=[sha256(b"kernel"), sha256(b"reduction helper")],
-        )
-        == 9
+    other = dict(plan["edits"][0], exact_index=1)
+    other["id"] = edit_id(other, plan["source"])
+    plan["edits"].append(other)
+    directory = tmp_path / "receipts"
+    directory.mkdir()
+    (directory / f"{other['id']}.json").write_bytes(b"{}")
+    (timed, failed), environment = run(bench, plan, "--repeats", "2", "--receipts", str(directory))
+    assert failed["decision"] == "error" and failed["device"]["name"] == "Discovery name"
+    assert timed["decision"] == "loss"
+    assert timed["device"]["name"] == capture(bench, "probe")["device"]["name"]
+    assert environment["devices"] == [timed["device"]]
+
+
+def test_only_timed_launches_determine_the_shared_build_and_device(bench, plan):
+    timing = capture(bench, "baseline")["timing"]
+    replace(bench, "edited", "timing", us=timing["us"] / 2, gflops=timing["gflops"] * 2)
+    winner = one(bench, plan)
+    assert winner["decision"] == "win"
+    plan["edits"][0]["solution_id"] = "0uDifferent"
+    declined = one(bench, plan)
+    assert declined["decision"] == "skipped"
+    declined["device"] = dict(id="4", name="Other GPU")
+    incumbent = declined["incumbent"]
+    for field, value in {
+        "gcnArchName": "gfx950",
+        "CUs": "38",
+        "git_version": "other-build",
+    }.items():
+        incumbent["values"][incumbent["columns"].index(field)] = value
+
+    for outcome in ("skipped", "error"):
+        other = dict(declined, decision=outcome)
+        summary = bench_runner._environment([other, winner], "digest")
+        assert summary["devices"] == [other["device"], winner["device"]]
+        assert summary["hipblaslt_build"] == "fixture-build"
+        assert summary["gcn_arch_name"] == "gfx1201"
+        assert summary["compute_units"] == 32
+
+    other_timing = dict(winner, device=declined["device"], incumbent=incumbent)
+    mixed = bench_runner._environment([winner, other_timing], "digest")
+    assert mixed["hipblaslt_build"] is None
+    assert mixed["gcn_arch_name"] is None
+    assert mixed["compute_units"] is None
+
+
+def test_fixture_is_always_a_preview(tmp_path, plan):
+    path = tmp_path / "timings.json"
+    pairs = [dict(baseline=10, edited=8)] * 2
+    path.write_bytes(
+        encode(dict(schema="kintsugi.fixture/1", cases={}, default=dict(pairs_us=pairs)))
     )
-    for malformed in (
-        output.replace("GSU: 1", "GSU: 2"),
-        output.replace(" (Custom tuning: GSU: 1)", ""),
-        output.replace("2219", "2218"),
-        output.replace("kernel;", "other;"),
-        output.replace("; reduction", "; ; reduction"),
-        output + "    --Solution index: 2219\n",
-        output.replace("GSU:", "GSU?"),
+    args = arguments("--fixture", str(path))
+    (record,), environment = bench_runner.run(args, plan["edits"], plan=plan)
+    assert environment is None
+    assert record["verifier"] == "fixture" and record["decision"] == "win"
+    assert record["repeats"] == 2 and record["pairs_us"] == pairs
+    assert "incumbent" not in record and "device" not in record
+
+
+def test_fixture_errors_are_local_to_the_edit(tmp_path, plan):
+    path = tmp_path / "timings.json"
+    second = cases.edit(1)
+    plan["edits"].append(second)
+    case = dict(pairs_us=[dict(baseline=10, edited=8)] * 2, bitwise_ok=False)
+    path.write_bytes(encode(dict(schema="kintsugi.fixture/1", cases={second["id"]: case})))
+    args = arguments("--fixture", str(path))
+    records, _ = bench_runner.run(args, plan["edits"], plan=plan)
+    assert [record["decision"] for record in records] == ["error", "loss"]
+    assert "no fixture timings" in records[0]["detail"]
+    assert records[1]["bitwise_ok"] is False
+
+
+def save_receipt(path, saved):
+    saved.pop("receipt_sha256")
+    path.write_bytes(encode(dict(saved, receipt_sha256=sha256(encode(saved)))))
+
+
+def test_resume_a_refused_edit_checks_commands_and_identity(bench, plan, tmp_path):
+    directory = tmp_path / "receipts"
+    flags = ["--receipts", str(directory)]
+    refusal = refuse(
+        bench,
+        "edited",
+        hipblas_status="HIPBLAS_STATUS_NOT_SUPPORTED",
+        message="not available",
+    )
+    skipped = one(bench, plan, *flags)
+    assert skipped["decision"] == "skipped"
+    assert refusal["hipblas_status"] in skipped["detail"]
+    assert refusal["message"] in skipped["detail"]
+    assert set(skipped["commands"]) == {"probe", "baseline", "edited"}
+    assert one(bench, plan, *flags) == skipped
+    path = directory / f"{skipped['edit_id']}.json"
+    saved = decode(path.read_bytes())
+    for damage in (
+        lambda record: record["commands"].pop("edited"),
+        lambda record: record["commands"]["edited"].pop(),
+        lambda record: record["incumbent"].update(solution_uid="0uOther"),
+        lambda record: record.update(pairs_us=[]),
     ):
-        with pytest.raises(SchemaError):
-            parse_timing(malformed, changed, "kernel", "0uExample")
-    with pytest.raises(SchemaError):
-        parse_timing(output, baseline, "kernel", "0uExample")
-    wgm = dict(proposal, param="WorkGroupMapping", to=2)
-    command = bench_argv(wgm, manifest["cases"][proposal["id"]]["key"])[1]
-    listing = printed(command, 9)
-    assert parse_timing(listing, command, "kernel", "0uExample") == 9
-    with pytest.raises(SchemaError, match="custom tuning"):
-        parse_timing(
-            listing.replace(" (Custom tuning: WGM: 2)", ""), command, "kernel", "0uExample"
-        )
-    assert (
-        parse_timing(
-            printed(baseline, 10).replace("; reduction helper", ""), baseline, "kernel", "0uExample"
-        )
-        == 10
-    )
+        damaged = deepcopy(saved)
+        damage(damaged["record"])
+        save_receipt(path, damaged)
+        result = one(bench, plan, *flags)
+        assert result["decision"] == "error" and "receipt" in result["detail"]
+    assert [call["stage"] for call in calls(bench)] == ["probe", "baseline", "edited"]
 
 
-def echo(output, **fields):
-    lines = output.splitlines()
-    names = lines[0][4:].split(",")
-    values = lines[1].strip().split(",")
-    for name, value in fields.items():
-        values[names.index(name)] = str(value)
-    lines[1] = "    " + ",".join(values)
-    return "\n".join(lines) + "\n"
+def test_corrupt_payload_is_local_even_with_a_valid_checksum(bench, plan, tmp_path):
+    directory = tmp_path / "receipts"
+    flags = ["--repeats", "2", "--receipts", str(directory)]
+    first = plan["edits"][0]
+    second = dict(first, exact_index=1)
+    second["id"] = edit_id(second, plan["source"])
+    plan["edits"].append(second)
+    original, environment = run(bench, plan, *flags)
+    assert [item["decision"] for item in original] == ["loss", "loss"]
+    assert run(bench, plan, *flags) == (original, environment)
+    path = directory / f"{first['id']}.json"
+    good = decode(path.read_bytes())
+
+    def wrong_problem(record):
+        edited = record["commands"]["edited"]
+        edited[edited.index("-m") + 1] = "32"
+
+    def wrong_controls(record):
+        for stage in ("baseline", "edited"):
+            command = record["commands"][stage]
+            command[command.index("-i") + 1] = "99"
+
+    for damage, reason in [
+        (lambda row: row.pop("device"), "device"),
+        (lambda row: row["device"].update(id=[]), "device"),
+        (lambda row: row.update(repeats=3), "controls"),
+        (lambda row: row.update(noise_floor_pct=True), "controls"),
+        (lambda row: row.update(bitwise_ok="true"), "bitwise"),
+        (lambda row: row.update(decision="win"), "decision"),
+        (lambda row: row.update(edited_median_us=1), "decision"),
+        (lambda row: row["pairs_us"].pop(), "pairs"),
+        (lambda row: row["incumbent"].update(solution_uid="0uOther"), "UID"),
+        (lambda row: row["incumbent"].update(columns=[]), "cache"),
+        (wrong_problem, "commands"),
+        (wrong_controls, "controls"),
+    ]:
+        damaged = deepcopy(good)
+        damage(damaged["record"])
+        save_receipt(path, damaged)
+        before = path.read_bytes()
+        (failed, healthy), resumed_environment = run(bench, plan, *flags)
+        assert failed["decision"] == "error" and reason in failed["detail"], failed
+        assert healthy == original[1] and resumed_environment == environment
+        assert path.read_bytes() == before
+    assert len(calls(bench)) == 10
 
 
-@pytest.mark.parametrize("output,aux", [("f8_fnuz_r", 1000), ("bf8_fnuz_r", 1001)])
-@pytest.mark.parametrize("scaled_bias", [True, False])
-def test_fnuz_output_key_and_listing(output, aux, scaled_bias):
-    proposal, manifest = bench_case()
-    case = manifest["cases"][proposal["id"]]
-    key = case["key"]
-    scalar = int(scaled_bias)
-    key.update(
-        b_type="f8_fnuz_r",
-        compute_input_type_b=11,
-        c_type=output,
-        d_type=output,
-        aux_type=aux,
-        bias_vector=scalar,
-        bias_type=0 if scaled_bias else 2,
-        epilogue=4 if scaled_bias else 1,
-        scaleA_format=scalar,
-        scaleB_format=scalar,
-        scaleA=scalar,
-        scaleB=scalar,
-        scaleC=scalar,
-        scaleD=scalar,
-    )
-    check_case(case, "gfx942", proposal)
-    for change in (
-        {"aux_type": 1001 if aux == 1000 else 1000},
-        {"aux_type": 11 if aux == 1000 else 12},
-        {"bias_type": 2 if scaled_bias else 0},
-        {"bias_type": aux},
-        {"scaleA_format": 1 - scalar},
-        {"scaleB_format": 2},
-        {"scaleC": 2},
-        {"compute_input_type_b": 1000},
-        {"c_type": "f16_r"},
-        {"c_type": "f8_r", "d_type": "f8_r", "aux_type": 28},
-        {
-            "a_type": "f16_r",
-            "b_type": "f16_r",
-            "compute_input_type_a": 4,
-            "compute_input_type_b": 4,
-        },
-    ):
-        with pytest.raises(SchemaError):
-            check_case(dict(case, key={**key, **change}), "gfx942", proposal)
-    with pytest.raises(SchemaError):
-        check_case(dict(case, key=dict(key, gcnArchName="gfx950")), "gfx950", proposal)
-
-    stages = [sha256(b"kernel"), sha256(b"reduction helper")]
-    for command in bench_argv(proposal, key):
-        listing = echo(
-            printed(command, 9),
-            b_type="f8_fnuz_r",
-            c_type=output,
-            d_type=output,
-            aux_type=output,
-            bias_vector=scalar,
-            bias_type="f32_r" if scaled_bias else "f16_r",
-            scaleA=scalar,
-            scaleB=scalar,
-            scaleC=scalar,
-            scaleD=scalar,
-        )
-        assert parse_timing(listing, command, "kernel", "0uExample", stage_digests=stages) == 9
-        for field, wrong in (
-            ("aux_type", "f16_r"),
-            ("bias_type", output),
-            ("bias_vector", 1 - scalar),
-            ("scaleA", 1 - scalar),
-            ("scaleB", 1 - scalar),
-            ("scaleC", 1 - scalar),
-            ("scaleD", 1 - scalar),
-            ("amaxD", 1),
-            ("swizzle_a", 1),
-            ("swizzle_b", 1),
-        ):
-            with pytest.raises(SchemaError, match="bench problem mismatch"):
-                parse_timing(
-                    echo(listing, **{field: wrong}),
-                    command,
-                    "kernel",
-                    "0uExample",
-                    stage_digests=stages,
-                )
+def test_resume_declined_and_failed_records_without_pairs(bench, plan, tmp_path):
+    first = plan["edits"][0]
+    first["solution_id"] = "0uDifferent"
+    plan["edits"].append(cases.edit(1, legal=False))
+    directory = tmp_path / "receipts"
+    flags = ["--receipts", str(directory)]
+    records, environment = run(bench, plan, *flags)
+    assert [record["decision"] for record in records] == ["skipped", "error"]
+    assert run(bench, plan, *flags) == (records, environment)
+    path = directory / f"{first['id']}.json"
+    saved = decode(path.read_bytes())
+    saved["record"]["incumbent"]["values"].clear()
+    save_receipt(path, saved)
+    (failed, other), _ = run(bench, plan, *flags)
+    assert failed["decision"] == "error" and "receipt" in failed["detail"]
+    assert other == records[1]
+    assert len(calls(bench)) == 1
 
 
-@pytest.mark.parametrize(
-    "field",
-    [
-        "lda",
-        "ldb",
-        "ldc",
-        "ldd",
-        "stride_a",
-        "stride_b",
-        "stride_c",
-        "stride_d",
-        "bias_vector",
-        "bias_type",
-        "aux_type",
-        "scaleA",
-        "scaleB",
-        "scaleC",
-        "scaleD",
-        "swizzle_a",
-        "swizzle_b",
-        "amaxD",
-    ],
-)
-def test_wrong_echo_rejected_even_with_correct_identity_and_stages(field):
-    proposal, manifest = bench_case()
-    key = manifest["cases"][proposal["id"]]["key"]
-    stages = [sha256(b"kernel"), sha256(b"reduction helper")]
-    for command in bench_argv(proposal, key):
-        valid = printed(command, 10)
-        wrong = (
-            "bf16_r"
-            if field.endswith("_type")
-            else int(field in ("scaleC", "scaleD", "swizzle_a", "swizzle_b", "amaxD"))
-        )
-        changed = echo(valid, **{field: wrong})
-        assert changed != valid
-        with pytest.raises(SchemaError, match="bench problem mismatch"):
-            parse_timing(changed, command, "kernel", "0uExample", stage_digests=stages)
+def test_resume_a_launch_failure_does_not_repeat_it(bench, plan, tmp_path, monkeypatch):
+    flags = ["--receipts", str(tmp_path / "receipts")]
+    monkeypatch.setenv("FAKE_NONZERO", "edited")
+    failed = one(bench, plan, *flags)
+    assert failed["decision"] == "error" and "exited 23" in failed["detail"]
+    monkeypatch.delenv("FAKE_NONZERO")
+    assert one(bench, plan, *flags, "--retry-interrupted") == failed
+    assert len(calls(bench)) == 3
 
 
-def test_transposed_dense_echo_without_bias():
-    proposal, manifest = bench_case()
-    key = manifest["cases"][proposal["id"]]["key"]
-    key.update(
-        transA="T",
-        transB="T",
-        lda=32768,
-        ldb=5888,
-        bias_vector=0,
-        epilogue=1,
-        bias_type=2,
-        scaleA=0,
-        scaleB=0,
-        scaleA_format=0,
-        scaleB_format=0,
-    )
-    check_case(manifest["cases"][proposal["id"]], "gfx942", proposal)
-    command = bench_argv(proposal, key)[0]
-    output = echo(
-        printed(command, 10),
-        transA="T",
-        transB="T",
-        lda=32768,
-        ldb=5888,
-        bias_vector=0,
-        bias_type="f16_r",
-        scaleA=0,
-        scaleB=0,
-    )
-    assert key["stride_c"] == 0
-    assert parse_timing(output, command, "kernel", "0uExample") == 10
-    with pytest.raises(SchemaError, match="bench problem mismatch"):
-        parse_timing(echo(output, stride_c=0), command, "kernel", "0uExample")
+def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, monkeypatch):
+    flags = ["--receipts", str(tmp_path / "receipts")]
+    original = bench_runner._elapsed
 
-
-def test_resume_preserves_slots_and_rejects_changed_inputs(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    calls = []
-    hold = tmp_path / "hold"
-
-    def run(command, **kwargs):
-        calls.append(command)
-        if len(calls) == 3:
-            hold.touch()
-        return SimpleNamespace(stdout=printed(command, 9 if "--splitk" in command else 10))
-
-    monkeypatch.setattr(subprocess, "run", run)
-    verifier = BenchVerifier(
-        manifest, executable=sys.executable, checkpoint_dir=tmp_path, hold_file=hold
-    )
-    with pytest.raises(Paused):
-        verifier.verify(proposal)
-    assert len(calls) == 3
-    hold.unlink()
-    complete = BenchVerifier(manifest, executable=sys.executable, checkpoint_dir=tmp_path).verify(
-        proposal
-    )
-    assert complete["decision"] == "win" and [call[1:] for call in calls] == [
-        call[1:] for call in complete["argv"]
-    ]
-    assert verifier.verify(proposal) == complete and len(calls) == 10
-    with pytest.raises(SchemaError):
-        verifier.verify(dict(proposal, to=3))
-    assert len(calls) == 10
-
-
-def test_failed_slot_is_terminal_on_resume(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    calls = []
-
-    def fail(command, **kwargs):
-        calls.append(command)
-        raise subprocess.CalledProcessError(1, command)
-
-    monkeypatch.setattr(subprocess, "run", fail)
-    verifier = BenchVerifier(manifest, executable=sys.executable, checkpoint_dir=tmp_path)
-    first = verifier.verify(proposal)
-    assert first["decision"] == "error" and verifier.verify(proposal) == first
-    assert len(calls) == 1
-
-
-def test_missing_binary_does_not_start_or_poison_an_edit(tmp_path):
-    proposal, manifest = bench_case()
-    executable = tmp_path / "absent"
-    receipts = tmp_path / "slots"
-    with pytest.raises(FileNotFoundError):
-        BenchVerifier(manifest, executable=str(executable), checkpoint_dir=receipts)
-    assert not receipts.exists()
-
-
-def test_manifest_bound_to_entire_plan_before_any_launch(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    config = tmp_path / "bench.json"
-    config.write_bytes(encode(manifest))
-    args = inputs(tmp_path, proposal)
-    plan = decode(Path(args[1]).read_bytes())
-    plan["equivalence"] = [dict(level="active_signature", members=["first", "second"])]
-    Path(args[1]).write_bytes(encode(plan))
-    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: pytest.fail("launched"))
-    assert (
-        main(
-            [
-                "run",
-                *args,
-                "--verifier",
-                "bench",
-                "--bench-input",
-                str(config),
-                "--bench",
-                sys.executable,
-                "--checkpoint-dir",
-                str(tmp_path / "slots"),
-            ]
-        )
-        == 5
-    )
-    assert not (tmp_path / "slots").exists()
-
-
-def test_interrupted_slot_refuses_without_retry(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    calls = []
-
-    def interrupt(command, **kwargs):
-        calls.append(command)
-        receipt = decode((tmp_path / (proposal["id"] + ".json")).read_bytes())
-        assert receipt["pending"] == len(calls) - 1
-        if len(calls) == 2:
+    def interrupt_after_baseline(result, *args):
+        if any(result["applied"].values()):
             raise KeyboardInterrupt
-        return SimpleNamespace(stdout=printed(command, 10))
+        return original(result, *args)
 
-    monkeypatch.setattr(subprocess, "run", interrupt)
-    verifier = BenchVerifier(manifest, executable=sys.executable, checkpoint_dir=tmp_path)
-    with pytest.raises(KeyboardInterrupt):
-        verifier.verify(proposal)
-    refused = verifier.verify(proposal)
-    assert refused["decision"] == "error" and "unknown outcome" in refused["detail"]
-    assert verifier.verify(proposal) == refused and len(calls) == len(refused["argv"]) == 2
-
-
-def test_witness_lane_and_ungated_sign(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    case = manifest["cases"][proposal["id"]]
-    commands = bench_argv(proposal, case["key"])
-    stages = {arm: [sha256(b"kernel"), sha256(b"reduction helper")] for arm in "ST"}
-    verifier = BenchVerifier(manifest, executable=sys.executable, checkpoint_dir=tmp_path)
-    record = dict(result(proposal, "bench", verifier.device, 1), solution_uid=case["solution_uid"])
-
-    def run(command, **kwargs):
-        return SimpleNamespace(stdout=printed(command, 9.99 if "--splitk" in command else 10))
-
-    monkeypatch.setattr(subprocess, "run", run)
-    checked = verifier.run_pair(record, commands, lane=3, stage_digests=stages)
-    assert checked["lane"] == 3 and checked["stage_digests"] == stages
-    assert checked["decision"] == "unresolved" and checked["ln_ratio"] < 0
-    assert checked["argv"] == commands * 5
-    with pytest.raises(SchemaError, match="inputs changed"):
-        verifier.run_pair(record, commands, lane=4, stage_digests=stages)
-
-
-def test_resume_binds_binary_and_manifest(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    executable = tmp_path / "bench"
-    executable.write_bytes(b"first")
-    executable.chmod(0o700)
-    calls = []
-
-    def run(command, **kwargs):
-        calls.append(command)
-        return SimpleNamespace(stdout=printed(command, 10))
-
-    monkeypatch.setattr(subprocess, "run", run)
-
-    def resume(config):
-        return BenchVerifier(config, executable=str(executable), checkpoint_dir=tmp_path).verify(
-            proposal
-        )
-
-    assert resume(manifest)["decision"] == "unresolved"
-    with pytest.raises(SchemaError, match="inputs changed"):
-        resume(dict(manifest, library_manifest_sha256="a" * 64))
-    executable.write_bytes(b"second")
-    with pytest.raises(SchemaError, match="inputs changed"):
-        resume(manifest)
-    assert len(calls) == 10
-
-
-def test_damaged_samples_cannot_turn_a_loss_into_a_win(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    calls = []
-
-    def run(command, **kwargs):
-        calls.append(command)
-        return SimpleNamespace(stdout=printed(command, 11 if "--splitk" in command else 10))
-
-    monkeypatch.setattr(subprocess, "run", run)
-    verifier = BenchVerifier(manifest, executable=sys.executable, checkpoint_dir=tmp_path)
-    assert verifier.verify(proposal)["decision"] == "loss"
-    path = tmp_path / (proposal["id"] + ".json")
-    receipt = decode(path.read_bytes())
-    receipt["samples"][1::2] = [9] * 5
-    path.write_bytes(encode(receipt))
-    with pytest.raises(SchemaError, match="checkpoint checksum"):
-        verifier.verify(proposal)
-    assert len(calls) == 10
-
-
-@pytest.mark.parametrize(
-    "elapsed,exit_code", [(9, 0), (10, 3), (11, 3), (None, 4), ([9.8, 30, 2, 9.8, 9.8], 3)]
-)
-def test_only_measured_winners_ship(tmp_path, monkeypatch, elapsed, exit_code):
-    proposal, manifest = bench_case()
-    config = tmp_path / "bench.json"
-    config.write_bytes(encode(manifest))
-    overlay = tmp_path / "overlay.csv"
-    edited = iter(elapsed if isinstance(elapsed, list) else [elapsed] * 5)
-
-    def run(command, **kwargs):
-        if elapsed is None:
-            raise subprocess.TimeoutExpired(command, 10)
-        return SimpleNamespace(
-            stdout=printed(command, next(edited) if "--splitk" in command else 10)
-        )
-
-    monkeypatch.setattr(subprocess, "run", run)
-    assert (
-        main(
-            [
-                "run",
-                *inputs(tmp_path, proposal),
-                "--verifier",
-                "bench",
-                "--bench-input",
-                str(config),
-                "--bench",
-                sys.executable,
-                "--checkpoint-dir",
-                str(tmp_path / "slots"),
-                "--overlay",
-                str(overlay),
-            ]
-        )
-        == exit_code
-    )
-    assert overlay.exists() == (exit_code == 0)
-
-
-def test_cli_bench_and_cache(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    loaded = manifest["cases"].pop(proposal["id"])
-    proposal = canonical(dict(proposal, solution_index=17, kernel_name="file_name"))
-    manifest["cases"][proposal["id"]] = loaded
-    manifest["plan_sha256"] = sha256(encode(documents(proposal)[0]))
-    config = tmp_path / "bench.json"
-    config.write_bytes(encode(manifest))
-    report_path = tmp_path / "report.json"
-    overlay = tmp_path / "synthetic.csv"
-
-    def run(command, **kwargs):
-        return SimpleNamespace(stdout=printed(command, 9 if "--splitk" in command else 10))
-
-    monkeypatch.setattr(subprocess, "run", run)
-    assert (
-        main(
-            [
-                "run",
-                *inputs(tmp_path, proposal),
-                "--verifier",
-                "bench",
-                "--bench-input",
-                str(config),
-                "--bench",
-                sys.executable,
-                "--checkpoint-dir",
-                str(tmp_path / "slots"),
-                "--output",
-                str(report_path),
-                "--overlay",
-                str(overlay),
-            ]
-        )
-        == 0
-    )
-    report = decode(report_path.read_bytes())
-    assert report["candidates"][0]["edit"]["solution_index"] == 17
-    assert report["emitted"][0]["solution_index"] == 2219
-    assert report["emitted"][0]["solution_uid"] == 849798722102
-    assert report["emitted"][0]["kernel_name"] == "kernel"
-    assert report["emitted"][0]["solution_name"] == "incumbent with spaces"
-    assert report["emitted"][0]["verify_sha256"] == sha256(encode(report["verification"][0]))
-    assert cache_bytes(report["emitted"]) == overlay.read_bytes()
-    with pytest.raises(SchemaError, match="changed cache row"):
-        cache_bytes([dict(report["emitted"][0], gsu=13)])
-    replay = tmp_path / "again.csv"
-    assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 0
-    assert replay.read_bytes() == overlay.read_bytes()
-    assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 2
-    assert replay.read_bytes() == overlay.read_bytes()
-    replay.unlink()
-    assert main(["emit", "--dry-run", "--report", str(report_path), "--overlay", str(replay)]) == 0
-    assert not replay.exists()
-    changed = deepcopy(report)
-    deviations = changed["verification"][0]["sd_log"]
-    deviations["T"] = math.nextafter(deviations["T"], math.inf)
-    changed["proof_sha256"] = proof_digest(changed, context_digest(changed))
-    with pytest.raises(SchemaError, match="inconsistent verification result"):
-        overlay_rows(changed)
-    for path, value in (
-        (("candidates", 0, "edit", "kernel_name"), "different"),
-        (("source", "logic_file"), "different.yaml"),
-        (("inputs", "scores"), "c" * 64),
-        (("verification", 0, "provenance", "power_cap_w"), 600),
-        (("verification", 0, "key", "CUs"), 2),
-        (("verification", 0, "solution_uid"), "0uOther"),
-        (("verification", 0, "solution_name"), "another"),
-        (("verification", 0, "t_median_us"), 2),
-        (("verification", 0, "dispersion_log"), 0.5),
-        (("noise_floor_pct",), 0),
-    ):
-        changed = deepcopy(report)
-        parent = changed
-        for key in path[:-1]:
-            parent = parent[key]
-        parent[path[-1]] = value
-        report_path.write_bytes(encode(changed))
-        assert main(["emit", "--report", str(report_path), "--overlay", str(replay)]) == 5
-        assert not replay.exists()
-
-
-def test_complete_lane_delivery_and_replay(tmp_path, monkeypatch):
-    removal, manifest = bench_case()
-    mapping = canonical(dict(removal, param="WorkGroupMapping", direction="change", to=2))
-    manifest["cases"][mapping["id"]] = manifest["cases"][removal["id"]]
-    manifest["plan_sha256"] = sha256(encode(documents(mapping, removal)[0]))
-    config = tmp_path / "bench.json"
-    config.write_bytes(encode(manifest))
-    args = [
-        "run",
-        *inputs(tmp_path, mapping, removal),
-        "--verifier",
-        "bench",
-        "--bench-input",
-        str(config),
-        "--bench",
-        sys.executable,
-        "--checkpoint-dir",
-        str(tmp_path / "slots"),
+    with monkeypatch.context() as patch:
+        patch.setattr(bench_runner, "_elapsed", interrupt_after_baseline)
+        with pytest.raises(KeyboardInterrupt):
+            one(bench, plan, *flags)
+    stopped = one(bench, plan, *flags)
+    assert stopped["decision"] == "error" and "--retry-interrupted" in stopped["detail"]
+    assert len(calls(bench)) == 3
+    fresh = one(bench, plan, *flags, "--retry-interrupted")
+    assert fresh["decision"] == "loss" and len(fresh["pairs_us"]) == 2
+    assert [call["stage"] for call in calls(bench)[3:]] == [
+        "probe",
+        "baseline",
+        "edited",
+        "baseline",
+        "edited",
     ]
-    paths = [tmp_path / f"worker{idx}.json" for idx in range(3)]
-    overlay = tmp_path / "cache.csv"
-    merged = tmp_path / "merged.json"
-    calls = []
-
-    def run(command, **kwargs):
-        calls.append(command)
-        elapsed = 8 if "--wgm" in command else (9 if "--splitk" in command else 10)
-        return SimpleNamespace(stdout=printed(command, elapsed))
-
-    monkeypatch.setattr(subprocess, "run", run)
-    assert main([*args, "--lane", "0/3", "--overlay", str(overlay)]) == 2
-    assert not calls and not overlay.exists()
-    for index, path in enumerate(paths):
-        expected = 3 if index == 2 else 0
-        assert main([*args, "--lane", f"{index}/3", "--output", str(path)]) == expected
-        assert not decode(path.read_bytes())["emitted"]
-
-    def emit(*reports):
-        sources = [item for path in reports for item in ("--report", str(path))]
-        return main(["emit", *sources, "--output", str(merged), "--overlay", str(overlay)])
-
-    for selection in (paths[:1], paths[:2], [paths[0], paths[1], paths[0]]):
-        assert emit(*selection) == 5 and not overlay.exists()
-    assert emit(*reversed(paths)) == 0
-    original = merged.read_bytes()
-    cache = overlay.read_bytes()
-    report = decode(original)
-    assert [item["edit_id"] for item in report["verification"]] == report["ranking"]
-    assert len(report["emitted"]) == 1
-    winner = report["emitted"][0]
-    assert winner["gsu"] == 1 and winner["wgm"] is None and winner["us"] == 9
-    for selection in (paths, [merged]):
-        overlay.unlink()
-        assert emit(*selection) == 0
-        assert merged.read_bytes() == original and overlay.read_bytes() == cache
-    assert len(calls) == 20
-
-    overlay.unlink()
-    second = decode(paths[1].read_bytes())
-    changed = deepcopy(second)
-    changed["noise_floor_pct"] = 2
-    paths[1].write_bytes(encode(changed))
-    assert emit(*paths) == 5 and not overlay.exists()
-    second["verification"][0]["solution_uid"] = "0uOther"
-    paths[1].write_bytes(encode(second))
-    assert emit(*paths) == 5 and not overlay.exists()
-
-
-def test_atomic_cache_failure_leaves_no_destination(tmp_path, monkeypatch):
-    from ..cache_export import write_overlay
-
-    destination = tmp_path / "new.csv"
-
-    def fail(_):
-        assert not destination.exists()
-        raise OSError("write failure")
-
-    monkeypatch.setattr("os.fsync", fail)
-    with pytest.raises(OSError, match="write failure"):
-        write_overlay(destination, [])
-    assert not list(tmp_path.iterdir())
-
-
-def test_logical_id_cannot_reuse_proof_after_evidence_change(tmp_path, monkeypatch):
-    proposal, manifest = bench_case()
-    loaded = manifest["cases"].pop(proposal["id"])
-    plan, scores = logical_documents(proposal)
-    manifest["cases"][proposal["id"]] = loaded
-    manifest["plan_sha256"] = sha256(encode(plan))
-    paths = [tmp_path / name for name in ("plan", "scores", "bench", "report")]
-    for path, payload in zip(paths, [plan, scores, manifest]):
-        path.write_bytes(encode(payload))
-    calls = []
-
-    def run(command, **kwargs):
-        calls.append(command)
-        return SimpleNamespace(stdout=printed(command, 9 if "--splitk" in command else 10))
-
-    monkeypatch.setattr(subprocess, "run", run)
-    args = [
-        "verify",
-        "--edits",
-        str(paths[0]),
-        "--scores",
-        str(paths[1]),
-        "--bench-input",
-        str(paths[2]),
-        "--bench",
-        sys.executable,
-        "--checkpoint-dir",
-        str(tmp_path / "slots"),
-        "--verifier",
-        "bench",
-        "--output",
-        str(paths[3]),
-    ]
-    assert main(args) == 0
-    assert main(["emit", "--report", str(paths[3])]) == 0
-    report = decode(paths[3].read_bytes())
-    report["candidates"][0]["edit"]["active_signature"] = "f" * 64
-    paths[3].write_bytes(encode(report))
-    assert main(["emit", "--report", str(paths[3])]) == 5
-    proposal["active_signature"] = "f" * 64
-    scores["provenance"]["input_sha256"] = sha256(encode(plan))
-    paths[0].write_bytes(encode(plan))
-    paths[1].write_bytes(encode(scores))
-    assert main(args) == 5
-    manifest["plan_sha256"] = sha256(encode(plan))
-    paths[2].write_bytes(encode(manifest))
-    assert main(args) == 5
-    assert len(calls) == 10

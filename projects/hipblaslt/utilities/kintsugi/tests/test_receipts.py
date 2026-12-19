@@ -126,6 +126,42 @@ def test_malformed_files_are_not_retried(tmp_path, data):
     assert path.read_bytes() == data
 
 
+def test_truncated_receipt_without_final_newline_is_not_canonical(tmp_path):
+    receipts = Receipts(tmp_path)
+    with receipts.claim(EDIT, INPUTS) as receipt:
+        receipt.begin()
+    path = tmp_path / f"{EDIT}.json"
+    path.write_bytes(path.read_bytes()[:-1])
+    with pytest.raises(ReceiptError, match=rf"{EDIT}\.json: .*canonical"):
+        with receipts.claim(EDIT, INPUTS, retry_interrupted=True):
+            pytest.fail("truncated marker was accepted")
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"attempts": True},
+        {"status": "in_progress"},
+        {"record": {"edit_id": EDIT}},
+        {"record": dict(RECORD, verifier="fixture")},
+    ],
+)
+def test_checksum_alone_does_not_make_a_completed_measurement(tmp_path, changed):
+    receipts = Receipts(tmp_path)
+    with receipts.claim(EDIT, INPUTS) as receipt:
+        receipt.begin()
+        receipt.finish(RECORD)
+    path = tmp_path / f"{EDIT}.json"
+    saved = decode(path.read_bytes())
+    del saved["receipt_sha256"]
+    saved.update(changed)
+    saved["receipt_sha256"] = sha256(encode(saved))
+    path.write_bytes(encode(saved))
+    with pytest.raises(ReceiptError, match=rf"{EDIT}\.json: .+"):
+        with receipts.claim(EDIT, INPUTS):
+            pytest.fail("invalid receipt was accepted")
+
+
 def test_mismatched_inputs_or_damaged_record_cannot_be_reused(tmp_path):
     receipts = Receipts(tmp_path)
     with receipts.claim(EDIT, INPUTS) as receipt:

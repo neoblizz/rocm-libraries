@@ -12,8 +12,7 @@ import re
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
-from .decision import REPEATS
-from .schema import atomic_write, decode, document, encode, finite, is_hex, require, sha256
+from .schema import atomic_write, decode, encode, require, sha256
 
 _SCHEMA = "kintsugi.receipt/1"
 _DIGEST = re.compile("[0-9a-f]{64}")
@@ -37,6 +36,8 @@ class Receipt:
         self._closed = False
 
     def _resume(self, retry_interrupted: bool) -> None:
+        if self._path is None:
+            return
         try:
             data = self._path.read_bytes()
         except FileNotFoundError:
@@ -49,11 +50,15 @@ class Receipt:
         require(isinstance(saved, dict), "expected a receipt object")
         checksum = saved.pop("receipt_sha256", None)
         require(checksum == sha256(encode(saved)), "missing or invalid receipt checksum")
+        require(data == encode(dict(saved, receipt_sha256=checksum)), "noncanonical receipt JSON")
         require(saved.get("schema") == _SCHEMA, "unsupported receipt schema")
         require(saved.get("edit_id") == self._edit_id, "receipt belongs to a different edit")
         require(saved.get("inputs_sha256") == self._inputs_sha256, "inputs digest mismatch")
         attempts = saved.get("attempts")
-        require(type(attempts) is int and attempts > 0, "invalid attempt count")
+        require(
+            isinstance(attempts, int) and not isinstance(attempts, bool) and attempts > 0,
+            "invalid attempt count",
+        )
         self._attempts = attempts
         record = saved.get("record")
         if saved.get("status") == "complete":
@@ -68,7 +73,15 @@ class Receipt:
                 self.status = "interrupted"
 
     def _check_record(self, record):
-        if not isinstance(record, dict) or record.get("edit_id") != self._edit_id:
+        """Check the measurement header. The runner checks its commands and incumbent."""
+        required = {"decision", "detail", "noise_floor_pct", "repeats", "bitwise_ok"}
+        if (
+            not isinstance(record, dict)
+            or record.get("schema") != "kintsugi.measurement/1"
+            or record.get("verifier") != "bench"
+            or record.get("edit_id") != self._edit_id
+            or not required.issubset(record)
+        ):
             raise ReceiptError(f"{self._path}: expected a measurement for edit {self._edit_id}")
 
     def _write(self, attempts, record):
@@ -123,99 +136,19 @@ class Receipts:
             raise ReceiptError(f"{path}: invalid inputs digest")
         receipt = Receipt(path, edit_id, inputs_sha256)
         with ExitStack() as locks:
-            if path is not None:
-                import fcntl
+            try:
+                if path is not None:
+                    import fcntl
 
-                try:
                     path.parent.mkdir(parents=True, exist_ok=True)
                     lock = locks.enter_context(path.with_suffix(".lock").open("a"))
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    receipt._resume(retry_interrupted)
-                except BlockingIOError as error:
-                    raise ReceiptError(f"{path}: locked by another run") from error
-                except (OSError, ValueError, RecursionError) as error:
-                    raise ReceiptError(f"{path}: {error}") from error
+                receipt._resume(retry_interrupted)
+            except BlockingIOError as error:
+                raise ReceiptError(f"{path}: locked by another run") from error
+            except (OSError, ValueError, RecursionError) as error:
+                raise ReceiptError(f"{path}: {error}") from error
             try:
                 yield receipt
             finally:
                 receipt._closed = True
-
-
-class Paused(RuntimeError):
-    """The operator has stopped new benchmark invocations."""
-
-
-def save_checkpoint(path, state):
-    saved = dict(state, checkpoint_sha256=sha256(encode(state)))
-    atomic_write(path, encode(saved), overwrite=True)
-
-
-@contextmanager
-def checkpoint(directory, identifier, binding, *, whole_pair=False):
-    """One writer per edit, even if two processes request the same lane."""
-    state = dict(
-        schema="optgraph.checkpoint/1",
-        binding_sha256=sha256(encode(binding)),
-        samples=[],
-        attempted=0,
-        pending=None,
-        failure=None,
-    )
-    if directory is None:
-        yield state, lambda: None
-        return
-
-    import fcntl
-
-    require(is_hex(identifier), "invalid checkpoint id")
-    folder = Path(directory)
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{identifier}.json"
-    with path.with_suffix(".lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if path.exists():
-            saved = decode(path.read_bytes())
-            document(saved, "checkpoint", "binding_sha256 samples attempted pending failure")
-            checksum = saved.pop("checkpoint_sha256", None)
-            require(checksum == sha256(encode(saved)), "missing or invalid checkpoint checksum")
-            require(saved["binding_sha256"] == state["binding_sha256"], "checkpoint inputs changed")
-            samples = saved["samples"]
-            require(
-                isinstance(samples, list)
-                and len(samples) <= 2 * REPEATS
-                and all(finite(value) and value > 0 for value in samples),
-                "invalid checkpoint samples",
-            )
-            require(
-                saved["failure"] is None
-                or (
-                    isinstance(saved["failure"], str)
-                    and saved["failure"]
-                    and len(samples) < 2 * REPEATS
-                ),
-                "invalid checkpoint failure",
-            )
-            attempted = saved["attempted"]
-            require(
-                type(attempted) is int
-                and len(samples) <= attempted <= min(2 * REPEATS, len(samples) + 1),
-                "invalid attempted count",
-            )
-            if saved["pending"] is not None:
-                require(
-                    type(saved["pending"]) is int
-                    and saved["pending"] == len(samples)
-                    and attempted == len(samples) + 1
-                    and len(samples) < 2 * REPEATS
-                    and saved["failure"] is None,
-                    "invalid pending slot",
-                )
-                saved.update(pending=None, failure="interrupted slot: unknown outcome; no retry")
-                save_checkpoint(path, saved)
-            elif saved["failure"] is None:
-                require(attempted == len(samples), "missing slot outcome")
-                if whole_pair and len(samples) < 2 * REPEATS:
-                    saved["failure"] = "interrupted pair: no retry"
-                    save_checkpoint(path, saved)
-            state = saved
-        yield state, lambda: save_checkpoint(path, state)

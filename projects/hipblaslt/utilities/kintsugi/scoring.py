@@ -4,12 +4,13 @@
 """Predict the latency change of each edit, without choosing a different solution."""
 
 import math
+import os
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
-from .schema import decode, encode, fields, finite, is_hex, require, sha256
+from .schema import decode, document, encode, fields, finite, is_hex, require, sha256
 
 # These are origami-score's existing stdin and stdout formats, not Kintsugi file formats.
 ORIGAMI_INPUT = "optgraph.edits/1"
@@ -22,6 +23,28 @@ class Scorer(Protocol):
         ...
 
 
+def add_arguments(parser):
+    parser.add_argument(
+        "--scorer",
+        default=os.environ.get("KINTSUGI_SCORER", "origami-score"),
+        help="origami-score executable",
+    )
+    parser.add_argument("--backend", default="all", help="Origami backend (default: all)")
+
+
+def scorer(args) -> Scorer:
+    directory = args.logic.resolve().parent if hasattr(args, "logic") else Path.cwd()
+    return OrigamiScorer(args.scorer, args.backend, _checkout(directory))
+
+
+def _checkout(directory):
+    """Origami reopens the repository-relative YAML, even for an installed launcher."""
+    for root in (directory, *directory.parents):
+        if (root / ".git").exists():
+            return root
+    return directory
+
+
 def _request(plan):
     return encode(dict(plan, schema=ORIGAMI_INPUT))
 
@@ -32,7 +55,7 @@ class OrigamiScorer:
 
     executable: str = "origami-score"
     backend: str = "all"
-    repo_root: Path = Path(__file__).resolve().parents[4]
+    repo_root: Path = field(default_factory=lambda: _checkout(Path.cwd()))
 
     def predict(self, plan):
         command = [self.executable, "--backend", self.backend, "--repo-root", str(self.repo_root)]
@@ -66,6 +89,9 @@ class OrigamiScorer:
         require(
             set(result["provenance"]["requested_backends"]) == expected, "different scorer backend"
         )
+        result["backends"] = {
+            name: {"kind": metadata["kind"]} for name, metadata in result["backends"].items()
+        }
         return result
 
 
@@ -111,11 +137,8 @@ def _check_prediction(prediction):
 def _check_backends(backends, requested):
     require(isinstance(backends, dict), "invalid prediction backends")
     for metadata in backends.values():
-        fields(metadata, "kind eval_ms_median accuracy_ref")
+        fields(metadata, "kind")
         require(metadata["kind"] in ("analytical", "simulation"), "invalid backend kind")
-        latency = metadata["eval_ms_median"]
-        require(finite(latency) and latency >= 0, "invalid backend latency")
-        require(isinstance(metadata["accuracy_ref"], str), "invalid backend accuracy reference")
     require(
         isinstance(requested, list)
         and requested
@@ -127,8 +150,7 @@ def _check_backends(backends, requested):
 
 def _validate_response(result, plan):
     """Validate the documents and report any mismatch in the device modeled by the scorer."""
-    fields(result, "schema plan_sha256 provenance backends predictions")
-    require(result["schema"] == "kintsugi.predictions/1", "expected kintsugi.predictions/1")
+    document(result, "predictions", "plan_sha256 provenance backends predictions")
     require(result["plan_sha256"] == sha256(encode(plan)), "predictions belong to another plan")
     _check_source(result["provenance"], plan)
     requested = result["provenance"]["requested_backends"]

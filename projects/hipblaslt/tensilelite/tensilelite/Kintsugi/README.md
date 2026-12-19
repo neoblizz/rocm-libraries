@@ -1,134 +1,99 @@
-# OptGraph: incumbent analysis on CPU
+# Kintsugi candidate planner
 
-Use a TensileLite development environment with rocisa and `amdclang++` available.
-The compiler probes gfx942 capabilities; no GPU or client build is required.
-From `projects/hipblaslt/tensilelite` in a source checkout:
+Kintsugi proposes small launch-parameter changes to the kernel already chosen for each exact
+problem in a tuned hipBLASLt library. The `hipblaslt-kintsugi` utility scores proposals with
+Origami, measures them against that same kernel and exports only measured wins to an optional
+tuning-cache overlay; the runtime keeps the incumbent on any mismatch.
+
+```text
+logic YAML -> LibraryIO + target ISA -> live legality replay -> planner -> candidates JSON
+                                             |                    ^
+                                       derivation trace     parameter table
+                                                            + native split helper
+```
+
+## Quick start
+
+Use a TensileLite development checkout with Python, rocisa and `amdclang++` available.
+The planner runs on the CPU and probes the architecture **in the file**, not the local GPU.
+From `projects/hipblaslt/tensilelite`, try the small example for a 304-CU gfx942 device:
 
 ```sh
-HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 python -m pytest -q tensilelite/OptGraph/tests
+logic=tensilelite/Kintsugi/tests/fixtures/gfx942.yaml
+python -m tensilelite.Kintsugi "$logic" --compute-units 304 --target WorkGroupMapping=4
+python -m pytest -q tensilelite/Kintsugi/tests
 ```
 
-## Produce a plan
+| Argument | Meaning |
+| --- | --- |
+| `LOGIC.yaml` | Logic file inside this Git checkout. |
+| `--compute-units N` | Supply the device CU count when the file has no `CUCount`. A file value wins. |
+| `--target NAME=VALUE` | Replace the proposed target for one parameter. Repeat for different names. |
+| `-o FILE`, `--output FILE` | Write UTF-8 JSON to a file instead of stdout. |
+
+The native helper ships with rocisa so the TensileLite Python wheel stays platform independent.
+With an older rocisa, build just the helper using CMake, a C++17 compiler and nanobind:
 
 ```sh
-logic=../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942
-python -m tensilelite.Kintsugi "$logic/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml"
+build=$(mktemp -d)
+cmake -S tensilelite/Kintsugi/native -B "$build" -DPython_EXECUTABLE="$(command -v python)"
+cmake --build "$build"
+cmake --install "$build" --prefix "$build/install"
+export PYTHONPATH="$build/install${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
-The Python entry point is `tensilelite.OptGraph.enumerate_edits(logic_file) -> dict`.
-`dumps(plan)` returns sorted, two-space JSON with a final LF. Run from an in-tree
-Git checkout: `source` records the relative path, YAML SHA-256 and checkout HEAD.
-`source.tensilelite_dirty` is true for staged, unstaged or non-ignored untracked
-changes in that checkout. Only the flag is recorded, not the changed paths.
-Keep generated plans outside the tree for reproducible clean-checkout reports.
-Missing Git provenance is an input error (CLI exit 2).
-By default, `source.edit_id_scheme` is `logic-row-v1`. Each `id` is SHA-256
-over a JSON object with exactly `logic_sha256` (from `source`), `exact_index`, `solution_index`,
-`param`, `from` and `to`, encoded by `dumps` as UTF-8. It identifies a logical
-edit, **not** the evidence for it. Bind the full plan separately before reusing
-scores or verification. For older readers, `enumerate_edits(..., edit_id_scheme=None)`
-emits an unmarked legacy plan using the complete row excluding `id`.
-`exact_index` is the zero-based file row; `solution_index` is the **YAML-local**
-slot referenced by that row. As in `MatchingLibrary.FromOriginalState`, this is
-positional: a duplicated `SolutionIndex` label cannot overwrite another slot.
-Invalid slots and non-integer dimensions are input errors. An exact row with
-a zero or negative extent retains its identity in `unresolved`, without an edit.
-`source.library_type` preserves the declared matching mode, not the directory
-name. A `GridBased` table row is an anchor, not proof that the runtime will
-dispatch that slot for the given shape.
-Stored names are preferred. For missing names, the planner prepares a private
-kernel copy via `getKernels()` before naming it, just as library creation does.
-An installed library can renumber solutions and regenerate names. Confirm the
-installed index and symbol before verification; never launch on a file index alone.
+## Python API
 
-For each exact row, a positive split goes to 1 (removal) or from 1 to 2
-(addition). For `GlobalSplitU=-1`, the planner now resolves the natural split
-**per exact key** before proposing the same edits. It models the unoverridden
-launch on the scorer's offline gfx942 profile (304 CUs), not a detected GPU.
-A null `CUCount` imposes no restriction. A conflicting count, unbound mapping,
-grouped GEMM, persistent execution (including Stream-K), fused all-to-all, or
-missing exact dimensions cannot supply an automatic split. GSU 0 is not a grid
-split. `unresolved` explains skipped edits; WGM remains independent.
+Import these names from `tensilelite.Kintsugi`.
 
-In `optgraph.edits/1`, `from` is the resolved integer. Only automatic GSU
-edits carry `derived_changes.AutoGSU: [-1, from]`. For example, a split of 2
-produces `from: 2`, `to: 1`, `direction: removal`, `AutoGSU: [-1, 2]` and,
-where applicable, `WorkspaceCheck: [[4, 0, 2], [4, 0, 1]]`. The last element
-of each workspace descriptor is the effective split. The original YAML, UID,
-active signature and logic digest still identify the automatic incumbent.
-Rewriting the YAML to force 2 changes its digest and therefore the edit ID.
-Neither resolution nor a score authorizes delivery. The verification queue
-excludes additions by default, and only a measured, verified win may ship.
+| Name | Result |
+| --- | --- |
+| `plan_candidates(path, *, compute_units=None, targets=None)` | Candidate document. `targets` maps names to integer overrides. |
+| `canonical_json(document)` | Sorted, two-space JSON with a final newline. Non-finite numbers are errors. |
+| `load_logic(path)` | Live library and solutions with file defaults applied. |
+| `LegalityChecker(solution).evaluate(name, value)` | `LegalityVerdict` with legality, rejection reasons, changed derived values, signature and trace. An unchecked control raises `UnsupportedIncumbent`. |
+| `trace_derivation(state)` | Context manager yielding a tracked state and `DerivationTrace`. Normal solution construction is unchanged. |
+| `solution_fingerprints(path, *, code_objects=None)` | One `Fingerprint` per solution. Optional code object paths are keyed by file-local slot. |
+| `fingerprint_groups(records)` | Groups of solution IDs with matching signatures or code object digests. |
 
-`auto_gsu.py:AutoGSU` uses `Contractions.py:SizeMapping.FromOriginalState`
-for tile, workgroup and synchronizer geometry. It implements
-`src/ContractionSolution.cpp:1430-1462,1815-1892` for an ordinary GEMM with
-one free dimension per operand, one batch dimension and one K dimension.
-Each exact table slot is replayed once per distinct resolved split, not once
-per shape. GridBased anchors still do not prove runtime selection.
+## Candidate document: `kintsugi.candidates/1`
 
-Only custom-WGM-capable kernels get a WGM change: remove mapping (1) or, from 1,
-restore the generator default. `--wgm N` or `wgm=N` requests a single alternative
-instead; an unchanged, automatic or packed mapping is not a candidate. A positive
-runtime-support flag does not replace the separate `legal` or device checks.
-`source.legality_scope` is `generator_only`: `legal` means the edited solution
-passed derivation without normalizing the requested value. The limits used to
-resolve the **incumbent** do not validate the **edited** launch against runtime
-predicates such as `GlobalSplitUCheckMinK` or `WorkspaceCheck`.
+| Field | Meaning |
+| --- | --- |
+| `arch`, `compute_units`, `problem_type` | File architecture, CU count or null, and serialized problem with TensileLite data type characters. |
+| `source` | Repository-relative logic path, SHA-256, Git revision and dirty flag, library type, `generator_only` legality scope and `logic-row-v1` ID scheme. |
+| `edits` | Independent changes in exact-row and table order. Each records the problem, incumbent UID and names, parameter, `from`, `to`, direction, runtime support, legality, reasons and derived changes. |
+| `unresolved` | Rows with a reason for each proposal that could not be reconstructed. Other parameters remain independent. |
+| `equivalence` | Groups for inspection, **not** proof of interchangeable kernels or performance. |
 
-`equivalence` groups solution IDs, not edit IDs. `active_signature` on the plan
-identifies the **incumbent**. `code_objects={index: path}` supplies explicit
-file-local bindings. The hash covers the whole file, which may contain several
-kernels. Missing hashes have a reason and never form a group. An optional
-`dominance(fingerprint)` callback can return an external group key or `None`;
-no scorer, comparison or kernel choice runs by default.
+`exact_index` and `solution_index` are zero-based positions in the logic file, not installed
+indices. An edit ID is SHA-256 over the canonical UTF-8 object containing `logic_sha256`,
+`exact_index`, `solution_index`, `param`, `from` and `to`. It identifies the proposal, not a
+measurement.
 
-To deduplicate across files without materializing edit plans for all shapes,
-pass a stream of `solution_fingerprints` to `equivalence_groups`:
+`tensilelite_dirty` covers tracked and non-ignored untracked changes in the generator and
+native sources and their build definitions. Writing reports or receipts under the utility
+directory does not change it. The logic file is always hashed separately.
 
-```python
-from tensilelite.Kintsugi import equivalence_groups, solution_fingerprints
+## Adding a tunable parameter
 
-groups = equivalence_groups(
-    fingerprint for path in logic_files for fingerprint in solution_fingerprints(path)
-)
-```
+For a launch argument already supported by the generator, bench and runtime, add one entry
+to [tunable_parameters.json](tunable_parameters.json). Specify its range, neutral value,
+alternative, automatic sentinel (or null), direction policy, support flag, label, bench option,
+cache column and runtime field names. List incompatible problem or internal argument flags under
+`blocked_by`. Set `automatic_resolver` only if a registered resolver can recover the unedited
+launch value. Otherwise automatic incumbents stay unresolved.
 
-This visits unreferenced solutions and non-exact libraries too. Look at
-`fingerprint.unsupported_reason` for incumbents that cannot be replayed, e.g.
-handwritten code or `NoReject`. These have no active-signature group. The
-solution ID is the stored UID or, if absent, the YAML digest and slot.
+The planner targets the neutral value unless the incumbent is already neutral, in which case
+it proposes the alternative. Unchanged values are omitted.
+Run the planner tests and check that an unsupported incumbent cannot be queued.
 
-## Inspect the graph
+## Limits
 
-`load_logic(path)` uses `LibraryIO` to construct live gfx942 solutions.
-`Oracle(solution).evaluate("GlobalSplitU", 1)` replays the control and edit on
-separate copies of the incumbent. It resets both assignment flags. The verdict
-contains generator legality, rejection reasons, derived changes (excluding the
-requested edit), the edited signature and the trace. Failed derivations have no
-completed closure. The incumbent and generator defaults are never edited.
-`verdict.reject_reasons` excludes earlier DepthU attempts that the generator
-retried by resetting `Valid`. `verdict.trace.reject_reasons` retains the full
-history for inspection, even if a later attempt succeeded.
-
-Only an explicit `with track(state) as (tracked, trace)` uses the dict proxy;
-pass `tracked` to the derivation. `enabled=False` passes the input dict through.
-Exiting the scope or pickling the state leaves plain dictionaries, not a live trace.
-There is no global switch, monkey-patch or change to normal solution construction.
-The proxy observes named lookups, not bulk copies or iteration. It attributes
-reads since the previous write to the next write or the generator's `reject`
-call and records keys looked up by `Component` and `Components` helpers. These
-are observed edges, not proof of causality or a trace of unexecuted assembly
-generation. Legality comes from TensileLite itself, not from those edges.
-
-The active signature conservatively hashes replayed values for all observed
-reads (including unregistered geometry), the full and minimal parameter sets
-and solution defaults. This covers codegen inputs that derivation never reads.
-It includes the complete problem and argument support records, CU count, device
-names, code object version, stored kernel name and compile key on the replayed
-state. That key is a grouping guard, not the emitted symbol: preparing a kernel
-can add a `K1` token.
-Solution indices, UIDs, solution labels and assignment flags are not inputs.
-This may separate equivalent solutions; matching signatures do **not** establish
-identical machine code, performance or launch eligibility. Never substitute
-kernels or reuse predictions on this basis.
+- Legality means TensileLite re-derived the edited solution without rejecting or normalizing
+  the request. It does not establish runtime dispatch, workspace availability or a speedup.
+- Automatic `GlobalSplitU` uses the same C++ calculation as `ContractionSolution::calculateAutoGSU`.
+  `from` is the effective split and `derived_changes.AutoGSU` is `[-1, from]`. Missing CU counts,
+  missing native support and unsupported launch layouts are reported rather than guessed.
+- Only exact rows produce candidates. Grid anchors still need a runtime identity check. A trace
+  describes observed reads and writes, not every path through the code generator.

@@ -820,6 +820,34 @@ if(HIPBLASLT_ENABLE_CLIENT)
         COMPONENT benchmarks
     )
 
+    rocm_install(
+        PROGRAMS "${CMAKE_CURRENT_SOURCE_DIR}/utilities/kintsugi/hipblaslt-kintsugi"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        COMPONENT benchmarks
+    )
+    rocm_install(
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/utilities/kintsugi"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt"
+        COMPONENT benchmarks
+        FILES_MATCHING PATTERN "*.py" PATTERN "mock_timings.json"
+        PATTERN "tests" EXCLUDE
+        PATTERN "__pycache__" EXCLUDE
+    )
+    # The table loader and UID codec let every stage except candidates run without
+    # the generator. Omit package initializers so a full TensileLite takes precedence.
+    rocm_install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/SolutionIdGen.py"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite"
+        COMPONENT benchmarks
+    )
+    rocm_install(
+        FILES
+            "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/parameters.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/tunable_parameters.json"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite/Kintsugi"
+        COMPONENT benchmarks
+    )
+
     # Race check run under CPU rocjitsu by TheRock's hipblaslt-rocjitsu-race
     # test; it locates the ROCm installation from this install location.
     # rocjitsu is Linux-only.
@@ -991,6 +1019,10 @@ if(HIPBLASLT_INSTALL_TENSILELITE_TEST_ARTIFACTS AND NOT WIN32)
     install(TARGETS _rocisa
         LIBRARY DESTINATION "${_tensilelite_install_dest}/rocisa" COMPONENT tests
         RUNTIME DESTINATION "${_tensilelite_install_dest}/rocisa" COMPONENT tests
+    )
+    install(TARGETS _tensilelite_gsu
+        LIBRARY DESTINATION "${_tensilelite_install_dest}" COMPONENT tests
+        RUNTIME DESTINATION "${_tensilelite_install_dest}" COMPONENT tests
     )
     if(TARGET stinkytofu::stinkytofu)
         get_target_property(_hipblaslt_stinkytofu_type stinkytofu::stinkytofu TYPE)
@@ -1298,8 +1330,8 @@ if(HIPBLASLT_VALIDATE_INSTALL)
 endif()
 
 # Every DLL/EXE target defined here needs hipblaslt_add_version_resource (above) unless it
-# is not installed to bin/: samples go to libexec/, the Python extension installs under
-# lib/hipblaslt/rocisa, the TensileLite client and test tools are not shipped there,
+# is not installed to bin/: samples go to libexec/, the Python extensions install under
+# lib/hipblaslt, the TensileLite client and test tools are not shipped there,
 # the JIT tests stay in the build tree, and hipblaslt-c-headers-check and
 # origami-olc-library-check (run by the build) are only built.
 rocm_libraries_check_version_resources(
@@ -1307,5 +1339,5 @@ rocm_libraries_check_version_resources(
     EXCLUDE_DIRECTORIES
         "${CMAKE_CURRENT_SOURCE_DIR}/clients/samples"
         "${CMAKE_CURRENT_SOURCE_DIR}/clients/tests/jit"
-    EXCLUDE _rocisa tensilelite-client cpu-gemm-driver tensilelite-tests hipblaslt-c-headers-check
-            origami-olc-library-check)
+    EXCLUDE _rocisa _tensilelite_gsu tensilelite-client cpu-gemm-driver tensilelite-tests
+            hipblaslt-c-headers-check origami-olc-library-check)

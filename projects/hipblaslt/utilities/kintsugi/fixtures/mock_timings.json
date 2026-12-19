@@ -4,26 +4,26 @@
     "bitwise_ok": null,
     "pairs_us": [
       {
-        "S": 10.0,
-        "T": 9.5
+        "baseline": 10.0,
+        "edited": 9.5
       },
       {
-        "S": 10.1,
-        "T": 9.4
+        "baseline": 10.1,
+        "edited": 9.4
       },
       {
-        "S": 9.9,
-        "T": 9.6
+        "baseline": 9.9,
+        "edited": 9.6
       },
       {
-        "S": 10.0,
-        "T": 9.5
+        "baseline": 10.0,
+        "edited": 9.5
       },
       {
-        "S": 10.2,
-        "T": 9.6
+        "baseline": 10.2,
+        "edited": 9.6
       }
     ]
   },
-  "schema": "optgraph.mock/1"
+  "schema": "kintsugi.fixture/1"
 }
