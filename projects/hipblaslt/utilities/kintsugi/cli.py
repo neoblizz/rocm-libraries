@@ -202,7 +202,7 @@ def _benchmark(args, report, plan):
         )
     report["measurements"] = records
     if args.command == "run" and not args.dry_run:
-        return cache_export.export([report], args.overlay)
+        return cache_export.prepare_export([report])
     failed = False
     for _, record in cache_export.checked_measurements(report):
         failed |= record["decision"] == "error"
@@ -258,7 +258,7 @@ def execute(args):
         return scoring.scorer(args).predict(plan), 0
     if args.command == "export":
         reports = _reports(args.report)
-        code = cache_export.export(reports, args.overlay)
+        code = cache_export.prepare_export(reports)
     elif args.command == "benchmark":
         report = _read(args.report)
         plan = validate_report(report)
@@ -309,6 +309,9 @@ def main(argv=None):
             data = encode(payload)
             if args.output:
                 atomic_write(args.output, data, overwrite=True)
+            if code == 0 and getattr(args, "overlay", None):
+                reports = payload if isinstance(payload, list) else [payload]
+                cache_export.write_overlay(args.overlay, reports)
             if args.json:
                 sys.stdout.buffer.write(data)
             else:

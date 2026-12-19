@@ -8,7 +8,16 @@ from pathlib import Path
 
 import pytest
 
-from ..cache_export import _check_binding, _overlay_row, cache_bytes, export, row_checksum
+from .. import bench_runner
+from ..cache_export import (
+    _check_binding,
+    _overlay_row,
+    cache_bytes,
+    prepare_export,
+    row_checksum,
+    write_overlay,
+)
+from ..cli import main
 from ..queue import prioritize
 from ..schema import SchemaError, decode, encode, report_digest, sha256
 from .cases import DIRECTIONAL, NON_DIRECTIONAL, candidates, edit, predictions
@@ -189,7 +198,8 @@ def test_unmeasured_edit_cannot_export(tmp_path, outcome, code):
     report = measured()
     report["measurements"][0].update(decision=outcome, detail="unavailable on this device")
     destination = tmp_path / "empty.csv"
-    assert export([report], destination) == code
+    assert prepare_export([report]) == code
+    write_overlay(destination, [report])
     assert not report["exported"] and not destination.exists()
 
 
@@ -198,7 +208,8 @@ def test_measurement_error_prevents_partial_delivery(tmp_path):
     failed["measurements"][0].update(decision="error", detail="timing failed")
     reports = [measured(), failed]
     destination = tmp_path / "partial.csv"
-    assert export(reports, destination) == 4
+    assert prepare_export(reports) == 4
+    write_overlay(destination, reports)
     assert not any(report["exported"] for report in reports)
     assert not destination.exists()
 
@@ -206,21 +217,68 @@ def test_measurement_error_prevents_partial_delivery(tmp_path):
 def test_replay_and_publish_only_one_win_per_full_key(tmp_path):
     reports = [measured(), measured(NON_DIRECTIONAL)]
     destination = tmp_path / "winners.csv"
-    assert export(reports, destination) == 0
+    assert prepare_export(reports) == 0
+    write_overlay(destination, reports)
     assert destination.read_bytes() == GOLDEN.read_bytes()
     assert len(reports[0]["exported"]) == 1 and not reports[1]["exported"]
     with pytest.raises(FileExistsError):
-        export(reports, destination)
+        write_overlay(destination, reports)
     again = tmp_path / "again.csv"
-    assert export(decode(encode(reports)), again) == 0
+    replayed = decode(encode(reports))
+    assert prepare_export(replayed) == 0
+    write_overlay(again, replayed)
     assert again.read_bytes() == destination.read_bytes()
 
 
-def test_replay_does_not_trust_derived_metrics(tmp_path):
+def test_replay_does_not_trust_derived_metrics():
     report = measured()
     report["measurements"][0]["sd_log"]["edited"] = math.nextafter(0.0, 1.0)
     report["report_sha256"] = report_digest(report)
-    destination = tmp_path / "forged.csv"
     with pytest.raises(SchemaError, match="timing pairs"):
-        export([report], destination)
-    assert not destination.exists()
+        prepare_export([report])
+
+
+def test_cli_benchmark_then_export_replays_the_golden(tmp_path, monkeypatch):
+    expected = measured()
+    proposal = expected["candidates"][0]["edit"]
+    plan = candidates(proposal)
+    queue = prioritize(plan, predictions(plan))
+    queue["report_sha256"] = report_digest(queue)
+    queued = tmp_path / "queue.json"
+    queued.write_bytes(encode(queue))
+    report = tmp_path / "report.json"
+    overlay = tmp_path / "cache.csv"
+
+    def measure(args, edits, *, plan):
+        assert plan == candidates(proposal) and edits == [proposal]
+        return expected["measurements"], expected["environment"]
+
+    monkeypatch.setattr(bench_runner, "run", measure)
+    assert main(["benchmark", "--report", str(queued), "--output", str(report)]) == 0
+    assert report.read_bytes() == encode(expected)
+    command = ["export", "--report", str(report), "--overlay", str(overlay)]
+    assert main(command) == 0 and overlay.read_bytes() == GOLDEN.read_bytes()
+    assert main(command) == 2 and overlay.read_bytes() == GOLDEN.read_bytes()
+
+
+def test_cli_does_not_publish_if_the_report_cannot_be_saved(tmp_path):
+    source = tmp_path / "measured.json"
+    source.write_bytes(encode(measured()))
+    destination = tmp_path / "overlay.csv"
+    args = ["export", "--report", str(source), "--overlay", str(destination), "--output"]
+    assert main([*args, str(tmp_path / "missing" / "output.json")]) == 2
+    assert main([*args, str(source)]) == 2
+    assert not destination.exists() and source.read_bytes() == encode(measured())
+
+
+def test_multiple_reports_remain_replayable(tmp_path):
+    first, second = tmp_path / "one.json", tmp_path / "two.json"
+    first.write_bytes(encode(measured()))
+    second.write_bytes(encode(measured(NON_DIRECTIONAL)))
+    bundle = tmp_path / "both.json"
+    args = ["export", "--report", str(first), "--report", str(second), "--output", str(bundle)]
+    assert main(args) == 0
+    assert [len(report["exported"]) for report in decode(bundle.read_bytes())] == [1, 0]
+    cache = tmp_path / "cache.csv"
+    assert main(["export", "--report", str(bundle), "--overlay", str(cache)]) == 0
+    assert cache.read_bytes() == GOLDEN.read_bytes()

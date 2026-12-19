@@ -242,7 +242,7 @@ def _overlay_row(edit, record, probe, key):
     return row
 
 
-def export(reports, path=None):
+def prepare_export(reports):
     """Keep the first win in report and queue order. Never combine independent edits."""
     winners, seen = [], set()
     failed = False
@@ -261,11 +261,16 @@ def export(reports, path=None):
         return 4
     if not winners:
         return 3
-    if path is not None:
-        atomic_write(path, cache_bytes([row for _, row in winners]), overwrite=False)
     for report, row in winners:
         report["exported"].append(row)
     return 0
+
+
+def write_overlay(path, reports):
+    """Publish a new overlay only after saving the requested reports."""
+    rows = [row for report in reports for row in report["exported"]]
+    if rows:
+        atomic_write(path, cache_bytes(rows), overwrite=False)
 
 
 def cache_bytes(rows):
