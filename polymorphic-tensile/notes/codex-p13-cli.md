@@ -1692,3 +1692,75 @@ pytest -p no:cacheprovider -q "$session"/test_e{3*,4}.py` passed 90.
 scripted pipes, not a GPU. `test_replay_and_no_retry` exercises ordered
 replay, HOLD, foreign ownership, no witness, cutoff and failed opt-in.
 No inference from those simulations about delivery on the panel.
+
+### E4-A1 result · December 18, 2026 · R317 exact reconciliation
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**D1 PASS for these four exposed, outcome-selected keys only.** On the
+same incumbent, the stock CLI planned, scored, ranked, verified and
+emitted the automatic-split removal on all four keys. The public C++
+consumer applied GSU 1 on all four opt-ins. All 20 fallback controls kept
+the natural split. This is a delivery-path result, **not** new evidence
+of predictive accuracy, efficacy, application performance or speedup.
+
+**Correction before launch.** R313 found a hidden CLI-parent environment
+change in `3f4104bd138`. The pool's joblib 1.5.2 `__init__.py:163` sets
+`KMP_INIT_AT_FORK=FALSE` if absent. Four masked stock `--logic` rehearsals
+using `/usr/bin/false` instead of bench reproduced that single extra
+variable. The only runtime change in `f55ffe43bb4` pins it explicitly in
+`e4_protocol.py:schedule`. Four further masked rehearsals matched all
+19 environment fields, returned the expected verifier errors with no
+cache, and passed `e4_check.py:verification`. Omitting the key from the
+expected environment alone rejected all four. No relaxed comparison,
+no product change. The 209 and 90 masked tests passed again. All 30
+loader targets and mappings, all four plans, scores and dry previews and
+the three installed releases matched the first candidate. **Only the
+second candidate ran on the device.**
+
+**One authorized launch.** R315, then the written relay at 16:11:57 PST.
+`sessions/codex-p13-cli/E4.md` gives the exact dispatch command and
+protocol. `LANE=0` in both places; primary MI300X pool, one lock and one
+worker. Start 16:12:12 PST, end 16:13:55 PST; pool clock about 53 s
+behind. `run/journal.json` records one all-eight admission, 14 KFD-only
+samples (snapshots, not continuous evidence), and before/after metadata:
+gfx942, 304 CUs, PCI 1002:74a9 rev 00, SKU M3000100, VBIOS 113-M3000100-102,
+750 W, ROCm 7.2.0, 16 clock fields each. F7 from first sample through
+terminal: **100,945,314,477 ns**. Exit 0. No refusal, replacement or retry.
+
+**D2 and D3, descriptive.** Each row had ten fresh bench slots and a
+single correct record and disk row. The planner's `g` matched both the
+prior witness and the new S/T geometry. Each applied grid matched its
+fresh T grid, and each of the five controls matched S over every launch
+dimension, on the original UID and module. S/T columns are per-call
+medians in **microseconds**. The prior medians are from the two separate
+sealed F3 replays; no prior witness or timing was used by the live path.
+
+| Index | Prior | Prior S / T (µs) | E4 S / T (µs) | g | Verified / emitted | Opt-in | Natural controls |
+|---:|---|---:|---:|---:|---|---|---:|
+| 21 | E3 | 5.63035 / 5.0891 | 6.134 / 5.15008 | 3 | win / 1 | T | 5/5 |
+| 184 | E3 | 7.89056 / 7.23154 | 7.79869 / 7.42281 | 2 | win / 1 | T | 5/5 |
+| 234 | E3 | 8.22127 / 6.00371 | 8.12773 / 6.00288 | 2 | win / 1 | T | 5/5 |
+| 292 | E3R | 232.945 / 230.111 | 230.621 / 226.578 | 2 | win / 1 | T | 5/5 |
+
+**R318 · unusually large first-call times, not steady state.** The five
+separate opt-in processes per key in (d) had no interposer. The medians
+were **92464.6224976 µs** (21), **652315.185547 µs** (184),
+**52481.1248779 µs** (234) and **504919.250488 µs** (292). These are
+microseconds, not nanoseconds. `e4_apply.cpp:run` records events around
+the **first** GEMM, with no warm-up. The verifier instead uses four
+warm-ups and 48 iterations (`optgraph/bench.py:TIMING`). These windows
+are not comparable. The data do not isolate a cause or overlay overhead.
+Checking all elements of a constant-input result is a smoke check, not
+a bitwise guarantee.
+
+**Reconciliation.** The read-only workstation archive is
+`~/pt-data/codex-p13-cli/e4/evidence`. `evidence.sha256` covers 356 files
+and matched both machines. R317 independently replayed the raw evidence.
+I matched the exact lane interval, counts, 8 witnesses, 24 control results,
+all prior and current S/T medians and all four R318 medians. The journal,
+terminal and evidence hashes are in `sessions/codex-p13-cli/e4-observations.json`.
+Replaying on Python 3.10.20, 3.11.15 and 3.12.3 produced identical bytes,
+SHA-256 `2f7266537323455e93778fade039f271121f77fef35445273735f00b36b8b69f`.
+The private `../comparison.json` joins the prior replay rows by edit ID
+and index and keeps the three timing windows distinct.
