@@ -1767,7 +1767,7 @@ and index and keeps the three timing windows distinct.
 
 ## E5 · separate exposed GA2 / FNUZ delivery check (December 18, 2026)
 
-exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
+**Selection bound, R322 / `0b40ad065cd`:** exposed keys. Phase 12's E1c timed all 80, and E2's reclassification of those timings (1% floor plus dispersion) calls each a win. E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
 
 **Selection.** Here a win is a reclassification of E1c timings at 1% plus
 dispersion, **not** its original zero-floor sign. Steering fixed the seed
@@ -1829,3 +1829,55 @@ On 3.10.20, the 126 E3/E3R/E4/E5 tests passed with the workstation
 for `0a11034375b` only, runtime `892de534147`. Gate digests, dispatch
 command and offline replay are in `$session/E5.md`. This is not launch
 permission without steering's separate written relay.
+
+### E5 result · R328 and R329, independently reconciled
+
+**D1 PASS for the four exposed GA2 FNUZ removals only.** Steering gave the
+written relay at 16:40:15 PST. One launch, primary MI300X pool, physical
+lane 0. Start 16:40:35 PST, terminal 16:42:32 PST, exit 0, pool clock about
+54 seconds behind. In the clean environment in `$session/E5.md`, the
+command was `bash bin/ptpool.sh run 0 /usr/bin/python3 -B runtime/e5_run.py
+launch "$PWD" "$pin" 0` from the private E5 root. One lock, one all-eight
+sample, then 14 KFD-only checks (snapshots, not continuous evidence), 80
+journal events. F7 from first sample to terminal **113,284,679,547 ns**.
+F5 before/after: gfx942, 304 CUs, PCI 1002:74a9 rev 00, SKU M3000100,
+VBIOS 113-M3000100-102, 750 W, ROCm 7.2.0. No retries or replacements.
+
+All four stock verifier wins had one correct emitted record and one
+matching overlay row on disk. Four opt-ins dispatched the same UID at
+GSU 1, main only. Each of original bare, patched bare, cache without
+opt-in, changed cell and valid-checksum foreign stamp dispatched the
+same UID at automatic GSU 2 with PostGSU2: all **20/20** controls. All
+eight S/T witnesses recorded one successful initialization with the
+expected index and UID. Both 146 witnesses bound **3216**, not either
+alias. The 24 instrumented control/opt-in calls and all 20 uninstrumented
+calls validated every output byte. Unit-scale smoke check only.
+
+**D2/D3, descriptive.** All 40 slots and receipts checked. Prior medians
+are from E1c, re-read through `e2_prepare.py:replay` only for comparison.
+For each row, plan, prior geometry and fresh geometry give natural split
+2. The applied main equals the T witness; fallback main and helper equal
+the S witness in absolute geometry, modules, symbols and order.
+
+| E1c index | E1c S / T (µs) | E5 S / T (µs) | S global X (main, helper) | T global X |
+|---:|---|---|---|---:|
+| 252 | 8.80515 / 7.06031 | 9.19771 / 7.20983 | 45056, 11264 | 22528 |
+| 138 | 8.79598 / 6.94673 | 9.18435 / 6.9484 | 58368, 7424 | 29184 |
+| 141 | 12.831 / 11.6366 | 13.4625 / 11.7494 | 59904, 29952 | 29952 |
+| 146 | 8.58462 / 7.84715 | 8.90788 / 7.85462 | 61440, 1024 | 30720 |
+
+**(d) separate first calls, R329.** The medians in the same order were
+**367573.699951 / 375190.887451 / 374496.704102 / 316106.628418 µs**.
+Five fresh processes per key with neither interposer nor warm-up.
+`e5_apply.cpp:run` brackets the first GEMM only. These are not steady-state
+timings and support no relative timing comparison or cost attribution.
+
+**Evidence.** `~/pt-data/codex-p13-cli/e5/evidence` on the workstation
+matched all 430 files on the pool, no extras. R328's independent F3 and
+C's raw replays under Python 3.10.20, 3.11.15 and 3.12.3 exactly matched
+the terminal, SHA-256 `1e10953dd1621be52ab025461b9a045ee1d20b9f6395f91ed82b5a8230bfcbab`.
+`$session/e5-observations.json` contains the manifest, journal and
+private `../comparison.json` digests. All reported timing values and
+counts match R328/R329. Checked both archives and the 29-file private
+build provenance before deleting only our temporary E5 pool build and
+snapshot copies; rechecked the sealed 430 files there after cleanup.
