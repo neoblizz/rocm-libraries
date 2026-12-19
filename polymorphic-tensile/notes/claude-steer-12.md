@@ -3070,3 +3070,49 @@ All four re-verified under the stock rule (1% floor plus dispersion). These are 
 - Sampled inactivity 06:07:46-16:19:26: 82.36% (573 samples). Since 07:05: 82.60% (519). These are 60 s samples, not bounds.
 - The watchdog now alerts on the pool only. No Slurm coverage job can run, because no admitted supply remains.
 - S81's heading time is corrected to 16:18, its commit time.
+
+## 2026-12-18 16:45 PST - S83: E5 PASSES (D1, R328): the stock product delivered all four exposed GA2 FNUZ removals end to end on a device. The edited launch is the main kernel alone at GSU 1, and all 20 fallback controls launch main plus PostGSU [V, M, D]
+
+**Selection bound:** exposed keys. Phase 12's E1c timed all 80, and E2's reclassification of those timings (1% floor plus dispersion) calls each a win. E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
+
+**Gate, relay and run [V, M].**
+- R325: TIMING GATE OK for candidate `0a11034375b` only (runtime `892de534147`, product `32a5273a57d`). Protocol `2ef3b1f1171e`, preflight `0b253e1ebe6a`.
+- R326 kept pick 146, but its witnesses must carry the tuned initialize index plus UID: never infer 3216 from the symbol it shares with 3218 and 3219.
+- My read-only pool check at 16:40:05 found 8/8 locks free, no HOLD, no KFD, 0% use, no `e5/run` and 126 GB free.
+- Written relay at 16:40:15 for one serial launch on GPU 0. The pool sampler saw a KFD process on GPU 0 only at 16:41:20, and none by 16:43:29.
+- Lane interval (F7): 113.28 s, ending 16:42:32 with exit 0.
+- F5, before and after: MI300X gfx942 with 304 CUs, PCI device/revision 0x74a9/0x00 (SKU M3000100), 750 W cap, ROCm 7.2.0. That is the primary pool's device ID; the alternate-cluster node is 0x74a1. No timing is compared across SKUs.
+
+**F3 [V].** Review-13 replayed the sealed evidence independently and matched C's terminal and replay exactly (R328):
+- manifest `46cf80efae77`, 430 files;
+- journal `1f1a665e6d4e`, 80 events;
+- terminal and replay `1e10953dd162`.
+
+**Result: D1 PASSES, for these four exposed keys only [V].**
+- Delivery integrity holds both ways: 4 stock verify wins, and exactly one correct record and one correct disk row for each.
+- (a): all 4 opted-in launches are the main kernel alone at GSU 1, with no PostGSU helper.
+- (b) and (c): all 20 fallback controls launch main plus PostGSU at split 2.
+- Modules, kernel order and absolute grids match the fresh witnesses, and every FNUZ output check passes.
+- Each of the 8 S/T witnesses has exactly one successful initialized index plus UID. For 146 that is 3216, not 3218 or 3219.
+- D3: planner, prior and fresh splits are 2 on every key.
+
+**D2, descriptive (R329).** Stock verify S/T medians. These are outcome-selected rows, so this is not a replication rate.
+
+| E1c case | E5 S -> T (us) | E5 ln(T/S) | E1c ln(T/S) |
+|---|---|---|---|
+| 252 | 9.198 -> 7.210 | -0.244 | -0.221 |
+| 138 | 9.184 -> 6.948 | -0.279 | -0.236 |
+| 141 | 13.463 -> 11.749 | -0.136 | -0.098 |
+| 146 | 8.908 -> 7.855 | -0.126 | -0.090 |
+
+**(d), descriptive, disclosed per R329.** The first-call medians on the overlay path are 367,573.7, 375,190.9, 374,496.7 and 316,106.6 us, in panel order. They are cold first calls and not steady state. They support no relative-timing or cost inference.
+
+**What E4 and E5 together show [D].**
+- The stock product delivers end to end on a device on two GSU paths, each on four exposed keys:
+  - single-stage, non-FNUZ (E4);
+  - two-kernel GA2 with FNUZ outputs, where the edit removes the PostGSU helper (E5).
+- Each path runs through auto-GSU planning, scoring, ranking, bench verify, overlay emission and library apply, with every fallback control correct.
+- Still untested on a device:
+  - non-unit scale math (E5 used unit scales);
+  - delivery on fresh, non-selected keys;
+  - other GSU algorithms and architectures.
