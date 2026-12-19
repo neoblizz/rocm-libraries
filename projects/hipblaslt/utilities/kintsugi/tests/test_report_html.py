@@ -255,6 +255,18 @@ def test_graph_retains_all_paths_and_exclusions_without_timings():
     assert page.count(': Legal"') == 5 and page.count(': Illegal"') == 1
 
 
+def test_unresolved_rows_group_repeated_reasons_without_losing_indices():
+    report = _report()
+    report["unresolved"].extend(
+        dict(exact_index=index, reasons={"problem": "missing <size>"}) for index in (7, 11, 13)
+    )
+    page = render_html([report])
+    assert "<dt>Unresolved rows</dt><dd>4" in page
+    assert "Row 4 · incumbent: not supported" in page
+    assert page.count("problem: missing &lt;size&gt;") == 1
+    assert "Exact rows: 7, 11, 13" in page
+
+
 def test_gfx942_plan_with_example_timings():
     page = render_html([_gfx942_preview()])
     assert "gfx942" in page and gfx942.LOGIC_FILE in page
@@ -264,12 +276,17 @@ def test_gfx942_plan_with_example_timings():
     assert "http" not in page.lower()
 
 
-def test_quick_start_example_is_only_a_preview():
+def test_quick_start_example_is_only_a_preview(tmp_path):
+    from ..cli import main
+
     fixture = Path(__file__).parent / "fixtures" / "viz" / "example.json"
+    output = tmp_path / "preview.html"
+    assert main(["visualize", "--report", str(fixture), "--output", str(output)]) == 0
     report = json.loads(fixture.read_text(encoding="utf-8"))
     assert not report["exported"]
     assert {row["verifier"] for row in report["measurements"]} == {"fixture"}
-    page = render_html([report])
+    page = output.read_text(encoding="utf-8")
+    assert page == render_html([report])
     assert "Fixture preview, not a measurement" in page
     assert "<dt>Measured</dt><dd>0" in page and "<dt>Exported</dt><dd>0" in page
     assert "Shape heatmap" in page and "Predicted vs. preview" in page
@@ -310,11 +327,13 @@ def test_preview_is_separate_from_bench_results():
     report = _report("fixture")
     page = render_html([report])
     assert "Fixture preview, not a measurement" in page
+    assert "5 fixture previews" in page
     assert "Predicted vs. preview" in page and "Predicted vs. measured" not in page
     for field in ("Measured", "Wins", "Losses", "Errors", "Exported"):
         assert f"<dt>{field}</dt><dd>0" in page
     report["measurements"][0]["verifier"] = "bench"
     mixed = render_html([report])
+    assert "4 fixture previews" in mixed
     assert "<dt>Measured</dt><dd>1" in mixed
     assert "<dt>Wins</dt><dd>1" in mixed
     assert "Predicted vs. preview" in mixed and "Predicted vs. measured" in mixed
