@@ -358,6 +358,13 @@ def test_chromium_offline():
         preview.locator(".heatmap .slot").select_option(index=1)
         preview_cell = preview.locator(".heatmap .tile")
         assert "M 6144 × N 1024" in preview_cell.get_attribute("aria-label")
+        preview.locator(".point").first.focus()
+        page.keyboard.press("ArrowLeft")
+        assert "File slot #1" in page.get_by_role("tooltip").inner_text()
+        page.keyboard.press("ArrowRight")
+        assert "File slot #0" in page.get_by_role("tooltip").inner_text()
+        page.keyboard.press("Escape")
+        assert page.get_by_role("tooltip").count() == 0
         assert "[4, 0, 2] → [4, 0, 1]" in preview.locator("aside").inner_text()
         preview.locator(".solution").select_option(index=1)
         preview.get_by_text("Solution and kernel names").click()
