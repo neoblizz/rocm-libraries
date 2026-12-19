@@ -6,7 +6,7 @@
 supported grid tables (`graph/gfx1201-10/single/inventory.json:tables`),
 the W, V and qualification rosters (`graph/eval11/w-plan.json:rows`,
 `graph/burst12/v-roster.json:rows`, `graph/cpu11/w-pilot.json:cases`)
-leave just Alik/B ljk HHS (TN). All 778 solutions in that release store
+leave just Alik/Bljk HHS (TN). All 778 solutions in that release store
 WGM **8**. V's 2 and 4 were runtime edits, not stored starting values
 (`tools/burst12/variant.py:WGM,receive`). No synthetic 2 or 4 stratum.
 Preliminary `tools/cpu11/supply.py:classification,budget,capacity`:
@@ -50,3 +50,37 @@ admission. C1 SDK, private login. `ptslurm submit gfx1201 g13-inventory`
 68912663 started, exit 1, VRAM pool or cap refusal (33,406,976 KiB pool;
 private `jobs/g13-inventory/out/receipt.json:agents`). No payload.
 Pinned C2 node `ptslurm submit gfx1201 g13-admit` 68912678 pending.
+
+## R3. No fresh supply — steering, before any draw
+
+ACK 16:12:23 PST: stored 8→1 B/N only, this TN file only. Exclude any
+prior timing, **label**, plan, calibration input or reservation across
+phases; untimed CPU inventory alone is not exposure. No fallback.
+
+**Observed, not a timing claim.** E22's `graph/gfx1201-9/archive.json`
+aggregates seven historical groups. `tools/gfx1201_9/screen.py:archived,find_indices`
+mixes LIST and ALGO_REFUSED with ALGO, index fields and identity matches.
+So an index in that file alone would not show a prior label. But eight
+actual uso-fp8 logs (f16/f16→f16 TN wide, M=K=4096, N=16/32/64/128,
+USO=0/1) each pass `tools/uso_predictor.py:read_log` with one repeat,
+782 successful solution blocks. **All 778/778 solutions in the remaining
+grid table have ALGO distinct-output counts, first differences and output
+hashes** (index plus exact release symbol, not a LIST hit). These are
+prior correctness labels, not WGM timings. The kernel-level veto applies
+even on other shapes. No new launch identity inferred from names.
+No other exclusion can restore a body. No draw, forecast, freeze, GPU
+payload, score or confidence interval. No change to C55's evidence.
+
+## R4. Accounting, 16:13:46 PST
+
+`sacct -XnP` restricted to own pt-g13 jobs, timestamps converted to PST.
+68912663 submitted 16:07:54, started 16:07:56, failed 16:08:10 (1:0).
+One extra accounting row for the same ID has no start. ROCm 7.1.0,
+four 64-CU devices, 300 W, idle SCLK 6/6/62/66 MHz, MCLK 96 MHz,
+PCI0 1002:7551:c0, not the required C2 device. Receipt SHA-256
+`3c297524c1f27cf75d7c23508d94f4de588738d85d781ef601b33b85c1826373`.
+68912678 submitted 16:09:30, cancelled pending 16:12:01 (projected
+start after deadline); short partition g13-short rejected at submission
+(node not in partition, no ID). `ptslurm submit gfx1201 g13-pair` on
+an idle two-device candidate, 68912722 submitted 16:12:25, cancelled
+pending 16:13:39 after R3. No accepted binding; no outstanding requests.
