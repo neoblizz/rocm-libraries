@@ -45,6 +45,8 @@ def render_html(reports: Sequence[dict], *, title: str | None = None) -> str:
 </div></header>
 <main class="wrap">
   <div class="bar page-title"><h1>{heading}</h1><span>{len(reports):,} {files}</span></div>
+  <p class="guide">An edit changes a runtime setting on the same kernel; negative time changes are faster,
+     and only measured wins are exported.</p>
   {articles}
 </main>
 <div id="tooltip" role="tooltip" hidden></div>
@@ -57,9 +59,7 @@ def render_html(reports: Sequence[dict], *, title: str | None = None) -> str:
 def _json_data(data) -> str:
     """Keep JSON in script data, even when a string contains an HTML end tag."""
     text = json.dumps(data, sort_keys=True, allow_nan=False, separators=(",", ":"))
-    return text.translate(
-        str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"})
-    )
+    return text.translate(str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"}))
 
 
 def _text(value) -> str:
@@ -76,9 +76,7 @@ def _change(edit) -> str:
 
 
 def _shape(problem) -> str:
-    return (
-        f"{problem['m']} × {problem['n']} × {problem['k']} · batch {problem['batch']}"
-    )
+    return f"{problem['m']} × {problem['n']} × {problem['k']} · batch {problem['batch']}"
 
 
 def _delta(baseline, edited) -> float:
@@ -109,9 +107,7 @@ class _Result:
 
     @property
     def delta(self):
-        return _delta(
-            self.record["baseline_median_us"], self.record["edited_median_us"]
-        )
+        return _delta(self.record["baseline_median_us"], self.record["edited_median_us"])
 
     @property
     def spread(self):
@@ -186,6 +182,7 @@ def _overview(report, bench):
         <span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
       </div>
       {_counts('Plan', planning)}{_counts('Bench', outcomes)}
+      {_overlay(report)}
       {_environment(report.get('environment'))}
       {_parameters(candidates, path)}{_problem_type(report.get('problem_type'))}
       {_unresolved(report['unresolved'])}
@@ -194,10 +191,17 @@ def _overview(report, bench):
 
 def _counts(name, counts):
     items = "".join(
-        f"<div><dt>{label}</dt><dd>{count:,}</dd></div>"
-        for label, count in counts.items()
+        f"<div><dt>{label}</dt><dd>{count:,}</dd></div>" for label, count in counts.items()
     )
     return f'<div class="metrics"><b>{name}</b><dl>{items}</dl></div>'
+
+
+def _overlay(report):
+    count = len(report["exported"])
+    if not count:
+        return ""
+    unit = "row" if count == 1 else "rows"
+    return f'<p class="overlay"><strong>{count:,} overlay {unit} exported</strong></p>'
 
 
 def _environment(environment):
@@ -233,9 +237,7 @@ def _parameters(candidates, path):
     counts = Counter(row["edit"]["param"] for row in candidates)
     tags, rows = [], []
     for param in tunable_parameters().values():
-        tags.append(
-            f'<span class="tag">{escape(param.label)} · {counts[param.name]:,}</span>'
-        )
+        tags.append(f'<span class="tag">{escape(param.label)} · {counts[param.name]:,}</span>')
         rows.append(
             f"<tr><th>{escape(param.name)} ({escape(param.label)})</th>"
             f"<td>{param.minimum}–{param.maximum}</td><td>{param.neutral}</td>"
@@ -252,9 +254,7 @@ def _unresolved(rows):
         return ""
     items = []
     for row in rows:
-        reasons = "; ".join(
-            f"{key}: {value}" for key, value in sorted(row["reasons"].items())
-        )
+        reasons = "; ".join(f"{key}: {value}" for key, value in sorted(row["reasons"].items()))
         items.append(f"<li>Row {_text(row['exact_index'])} · {escape(reasons)}</li>")
     return f"<details><summary>Unresolved rows</summary><ul>{''.join(items)}</ul></details>"
 
@@ -268,7 +268,9 @@ def _graph(report):
         rows.setdefault(edit["exact_index"], []).append(candidate)
     heading = "<h3>Parameter graph</h3>"
     if not by_solution:
-        return f'<section class="card">{heading}{_empty("No candidate edits to inspect.")}</section>'
+        return (
+            f'<section class="card">{heading}{_empty("No candidate edits to inspect.")}</section>'
+        )
 
     queue = {identifier: rank for rank, identifier in enumerate(report["queue"], 1)}
     diagrams = {}
@@ -336,8 +338,7 @@ def _edit_details(candidate, queue):
         fields.append((prediction["backend"], text))
     for name, (before, after) in sorted(edit["derived_changes"].items()):
         values = [
-            json.dumps(value, sort_keys=True, ensure_ascii=False)
-            for value in (before, after)
+            json.dumps(value, sort_keys=True, ensure_ascii=False) for value in (before, after)
         ]
         fields.append((name, " → ".join(values)))
     return dict(
@@ -388,9 +389,7 @@ def _diagram(edits):
             parts.extend(
                 [
                     _wire(308, center, 358, middle),
-                    _node(
-                        358, middle, 196, name if len(name) <= 21 else name[:20] + "…"
-                    ),
+                    _node(358, middle, 196, name if len(name) <= 21 else name[:20] + "…"),
                     _wire(554, middle, 600, center),
                 ]
             )
@@ -468,10 +467,7 @@ def _ticks(points):
     target = (high - low) / 5
     unit = 10 ** math.floor(math.log10(target))
     step = next(mult * unit for mult in (1, 2, 2.5, 5, 10) if mult * unit >= target)
-    return [
-        tick * step
-        for tick in range(math.floor(low / step), math.ceil(high / step) + 1)
-    ]
+    return [tick * step for tick in range(math.floor(low / step), math.ceil(high / step) + 1)]
 
 
 def _plot(points, axis):
@@ -496,13 +492,13 @@ def _plot(points, axis):
             f'<text class="left" x="58" y="{row}" dy=".35em">{tick:g}</text>'
         )
     marks = []
-    for index, point in enumerate(points):
+    for point in points:
         column, row = across(point.predicted), up(point.delta)
         low, high = map(up, point.spread)
         decision = point.record["decision"]
         marks.append(
-            f'<g class="point {decision}" transform="translate({column} 0)" tabindex="{0 if index == 0 else -1}" '
-            f'data-tip="{index}" role="img" aria-label="{decision}, {axis} {_percent(point.delta)}">'
+            f'<g class="point {decision}" transform="translate({column} 0)" '
+            f'role="img" aria-label="{decision}, {axis} {_percent(point.delta)}">'
             f'<path d="M-4 {low}h8 M0 {low}V{high} M-4 {high}h8"/>'
             f'<circle cy="{row}" r="5"/></g>'
         )
@@ -519,54 +515,75 @@ def _heatmap(results, reason, preview):
     if not results:
         return f'<section class="card"><h3>{title}</h3>{_empty(reason)}</section>'
 
-    groups = defaultdict(list)
+    combined = defaultdict(list)
+    solutions = defaultdict(list)
+    heights, widths = set(), set()
     for result in results:
         edit = result.candidate["edit"]
-        groups[edit["solution_index"], edit["param"]].append(result)
-    maps = []
-    for (slot, name), rows in sorted(groups.items()):
-        parameter = tunable_parameter(name)
-        maps.append(
-            f'<template data-slot="{_text(slot)}" data-param="{escape(parameter.label)}">'
-            f"{_matrix(rows)}</template>"
-        )
-    return f"""<section class="card heatmap">
-      <h3>{title}</h3>
-      <div class="bar">
+        heights.add(edit["problem"]["m"])
+        widths.add(edit["problem"]["n"])
+        combined[edit["param"]].append(result)
+        solutions[edit["solution_index"], edit["param"]].append(result)
+    maps = [_map_template("all", name, rows) for name, rows in sorted(combined.items())]
+    maps.extend(_map_template(slot, name, rows) for (slot, name), rows in sorted(solutions.items()))
+    wide = len(heights) > 8 or len(widths) > 13
+    return f"""<section class="card heatmap{' wide' if wide else ''}">
+      <div class="bar"><h3>{title}</h3>
         <label>Solution (file slot) <select class="slot"></select></label>
         <label>Parameter <select class="parameter"></select></label>
       </div>
       <div class="map"></div>
       <p>Cells count edits across K and batch. Colors show the share of each outcome.
-         Blank positions have no timings.</p>
+         Blank positions have no timings. <span class="hint">Use ← and → to move between cells.</span></p>
       {''.join(maps)}
     </section>"""
 
 
-def _matrix(rows):
-    """Only emit occupied cells, not the Cartesian product of the two axes."""
+def _map_template(slot, name, rows):
+    """Keep exact cells available even when the initial view groups large axes."""
     cells = defaultdict(Counter)
     for row in rows:
         shape = row.candidate["edit"]["problem"]
         cells[shape["m"], shape["n"]][row.record["decision"]] += 1
+    totals = Counter(row.record["decision"] for row in rows)
+    parameter = tunable_parameter(name)
+    heights = {height for height, _ in cells}
+    widths = {width for _, width in cells}
+    toggle = overview = ""
+    if len(heights) > 16 or len(widths) > 24:
+        bins = defaultdict(Counter)
+        for (height, width), counts in cells.items():
+            bins[height.bit_length(), width.bit_length()].update(counts)
+        toggle = '<label><input type="checkbox" checked> Group sizes by powers of two</label>'
+        overview = _matrix(bins, grouped=True)
+    return f"""<template data-slot="{_text(slot)}" data-param="{escape(parameter.label)}">
+      <div class="legend">{_legend(totals)}{toggle}</div>
+      {overview}{_matrix(cells)}</template>"""
+
+
+def _matrix(cells, *, grouped=False):
+    """Only emit occupied cells, not the Cartesian product of the two axes."""
+
+    def label(dimension):
+        if grouped and dimension > 1:
+            return f"{2 ** (dimension - 1)}–{2**dimension - 1}"
+        return dimension
+
     heights = sorted({height for height, _ in cells})
     widths = sorted({width for _, width in cells})
     positions = {height: index for index, height in enumerate(heights, 2)}
     columns = {width: index for index, width in enumerate(widths, 2)}
     parts = ['<b class="corner">M ↓ N →</b>']
     for height, position in positions.items():
-        parts.append(
-            f'<b class="side" style="grid-area:{position}/1">{_text(height)}</b>'
-        )
+        parts.append(f'<b class="side" style="grid-area:{position}/1">{_text(label(height))}</b>')
     for width, column in columns.items():
-        parts.append(f'<b class="top" style="grid-area:1/{column}">{_text(width)}</b>')
+        parts.append(f'<b class="top" style="grid-area:1/{column}">{_text(label(width))}</b>')
     for (height, width), counts in sorted(cells.items()):
         position = f"{positions[height]}/{columns[width]}"
-        parts.append(_tile(height, width, position, counts))
-    totals = Counter(row.record["decision"] for row in rows)
+        parts.append(_tile(label(height), label(width), position, counts))
     layout = "matrix dense" if len(widths) > 8 else "matrix"
-    return f"""<div class="legend">{_legend(totals)}</div>
-      <div class="map-scroll"><div class="{layout}" style="--columns:{len(widths)};--rows:{len(heights)}">
+    return f"""<div class="map-scroll {'grouped' if grouped else 'exact'}">
+      <div class="{layout}" style="--columns:{len(widths)};--rows:{len(heights)}">
         {''.join(parts)}
       </div></div>"""
 
@@ -574,14 +591,12 @@ def _matrix(rows):
 def _tile(height, width, position, counts):
     description = " · ".join(f"{label}: {counts[key]}" for key, label in _TIMED.items())
     bars = "".join(
-        f'<i class="{key}" style="flex:{counts[key]}"></i>'
-        for key in _TIMED
-        if counts[key]
+        f'<i class="{key}" style="flex:{counts[key]}"></i>' for key in _TIMED if counts[key]
     )
     total = sum(counts.values())
     label = next(iter(counts)) if total == 1 else "edits"
     return (
-        f'<div class="tile" role="img" tabindex="0" style="grid-area:{position}" '
+        f'<div class="tile" role="img" style="grid-area:{position}" '
         f'aria-label="M {_text(height)} × N {_text(width)} · {description}">'
         f"{bars}<strong>{total:,}<span> {label}</span></strong></div>"
     )
@@ -617,9 +632,7 @@ def _table(rows, label, decision, preview):
                 "Bitwise",
             ]
         )
-    headings = "".join(
-        f'<th scope="col"><button>{name}</button></th>' for name in columns
-    )
+    headings = "".join(f'<th scope="col"><button>{name}</button></th>' for name in columns)
     body = "".join(_table_row(row) for row in rows)
     return f"""<div class="scroll"><table aria-label="{label}">
       <thead><tr>{headings}</tr></thead><tbody>{body}</tbody></table></div>"""
@@ -635,9 +648,7 @@ def _table_row(row):
     if record["verifier"] == "bench":
         index = row.installed_index
         cells.append(_number(index, "—" if index is None else f"#{_text(index)}"))
-    cells.extend(
-        f"<td>{_text(edit['problem'][key])}</td>" for key in ("m", "n", "k", "batch")
-    )
+    cells.extend(f"<td>{_text(edit['problem'][key])}</td>" for key in ("m", "n", "k", "batch"))
     cells.append(f"<td>{escape(_change(edit))}</td>")
     cells.append(_number(row.predicted, _percent(row.predicted)))
     if record["decision"] not in _TIMED:
@@ -686,7 +697,8 @@ header span { padding-left: 10px; border-left: 1px solid var(--line); }
 #print { margin-left: auto; border: 1px solid var(--line); border-radius: 7px; padding: 6px 14px;
          font-size: 13px; color: var(--accent); font-weight: 600; }
 #print:hover, tbody tr:hover { background: var(--tint); }
-.page-title { margin: 30px 0 20px; justify-content: space-between; }
+.page-title { margin: 30px 0 8px; justify-content: space-between; }
+.guide { margin-bottom: 20px; font-size: 14px; }
 article, .analysis { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
 article { margin-bottom: 40px; }
 .card { padding: 20px 24px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
@@ -699,6 +711,8 @@ article { margin-bottom: 40px; }
 .metrics dl { display: grid; grid-template-columns: repeat(7, 1fr); }
 .metrics dl div { padding-left: 16px; border-left: 1px solid var(--line); }
 .metrics dd { font-size: 23px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; }
+.overlay { background: var(--tint); color: var(--accent); border-radius: 8px;
+           margin: 0 0 12px; padding: 10px 16px; font-size: 14px; }
 details { border-top: 1px solid var(--line); font-size: 13px; }
 summary { padding: 14px 0; font-weight: 600; }
 summary .tag { margin-left: 6px; }
@@ -734,18 +748,21 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .charts .card { display: flex; flex-direction: column; }
 .charts p:not(.empty) { margin-top: auto; }
-.heatmap .bar { margin-top: 12px; }
+.heatmap:not(.wide) h3 { width: 100%; }
 .map { display: flex; flex-direction: column; flex: 1; margin-bottom: 14px; }
+.legend label { margin-left: auto; cursor: pointer; font-weight: 400; }
+.legend input { accent-color: var(--accent); vertical-align: middle; }
 .map-scroll { display: grid; flex: 1; min-height: 128px; max-height: 300px; overflow: auto;
-              background: var(--bg); border-radius: 9px; padding: 8px; }
-.matrix { display: grid; place-content: center; gap: 4px; font-size: 12px;
+              background: var(--bg); border-radius: 9px; }
+.wide .map-scroll { max-height: 660px; }
+.matrix { display: grid; place-content: center; gap: 4px; font-size: 12px; padding: 8px;
           grid-template-columns: max-content repeat(var(--columns), minmax(44px, 180px));
           grid-template-rows: 28px; grid-auto-rows: clamp(26px, 216px / var(--rows), 56px); }
 .matrix.dense { grid-template-columns: max-content repeat(var(--columns), minmax(24px, 44px));
                 grid-template-rows: max-content; gap: 3px; }
 .dense .top { writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px; }
 .matrix b { align-content: center; text-align: center; background: var(--bg); position: sticky;
-            font-weight: 600; color: var(--muted); z-index: 1; }
+            box-shadow: 0 0 0 3px var(--bg); font-weight: 600; color: var(--muted); z-index: 1; }
 .matrix .top, .corner { top: 0; }
 .matrix .side, .corner { left: 0; padding-right: 6px; }
 .matrix .corner { z-index: 2; grid-area: 1/1; }
@@ -800,6 +817,18 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
   .card { padding: 16px; }
 }
 @media screen and (max-width: 985px) { .explorer, .charts { grid-template-columns: minmax(0, 1fr); } }
+@media screen {
+  .charts:has(.wide) { grid-template-columns: minmax(0, 1fr); }
+  .map:has(:checked) .exact, .map:not(:has(:checked)) .grouped { display: none; }
+}
+@media screen and (min-width: 986px) {
+  .charts:has(.wide) .scatter:has(.plot) {
+    display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: 1fr auto 1fr; column-gap: 24px;
+  }
+  .charts:has(.wide) .scatter h3 { align-self: end; }
+  .charts:has(.wide) .plot { grid-area: 1/2/4; margin: auto; }
+  .charts:has(.wide) .scatter p:not(.empty) { margin: 0; }
+}
 @media print {
   :root { color-scheme: light; print-color-adjust: exact; }
   #print, #tooltip, .hint, .graph > p, details:not([open]):not(:has(.tag)) { display: none; }
@@ -828,7 +857,9 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
   .charts { display: block; }
   .plot { max-width: 460px; }
   .legend { margin: 6px 0; }
-  .map-scroll, .scroll { overflow: visible; max-height: none; }
+  .legend label, .grouped + .exact { display: none; }
+  .map:has(.grouped) .legend::after { content: 'Sizes grouped by powers of two'; margin-left: auto; }
+  .map-scroll, .wide .map-scroll, .scroll { overflow: visible; max-height: none; }
   .results { break-inside: auto; }
   .results h3, .results summary, .notice { break-after: avoid; }
   th, td, .results th { padding: 4px 2px; font-size: 8pt; white-space: normal; }
@@ -884,30 +915,31 @@ function positionTip() {
     tooltip.style.left = Math.min(box.right + 12, innerWidth - tooltip.offsetWidth - 8) + "px";
     tooltip.style.top = Math.max(8, Math.min(box.top, innerHeight - tooltip.offsetHeight - 8)) + "px";
 }
-function bindTip(target, message) {
-    target.onfocus = target.onmouseenter = () => showTip(target, message);
-    target.onblur = target.onmouseleave = hideTip;
-}
-for (const plot of document.querySelectorAll(".scatter")) {
-    const data = plot.querySelector("script");
-    if (!data) continue;
-    const tips = JSON.parse(data.textContent);
-    const points = plot.querySelectorAll("[data-tip]");
-    for (const point of points) {
-        const description = tips[point.dataset.tip];
-        point.setAttribute("aria-label", description);
-        bindTip(point, description);
+function bindMarks(chart, selector, tips) {
+    const marks = chart.querySelectorAll(selector);
+    let current = 0;
+    for (const [index, mark] of marks.entries()) {
+        if (tips) mark.setAttribute("aria-label", tips[index]);
+        mark.tabIndex = index === 0 ? 0 : -1;
+        mark.onmouseenter = () => showTip(mark, mark.getAttribute("aria-label"));
+        mark.onfocus = () => {
+            marks[current].tabIndex = -1;
+            current = index;
+            mark.tabIndex = 0;
+            showTip(mark, mark.getAttribute("aria-label"));
+        };
+        mark.onblur = mark.onmouseleave = hideTip;
     }
-    plot.onkeydown = event => {
+    chart.onkeydown = event => {
         if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
         event.preventDefault();
         const step = event.key === "ArrowLeft" ? -1 : 1;
-        const current = Number(event.target.dataset.tip);
-        const next = points[(current + step + points.length) % points.length];
-        plot.querySelector('[tabindex="0"]').tabIndex = -1;
-        next.tabIndex = 0;
-        next.focus();
+        marks[(current + step + marks.length) % marks.length].focus();
     };
+}
+for (const plot of document.querySelectorAll(".scatter")) {
+    const data = plot.querySelector("script");
+    if (data) bindMarks(plot, ".point", JSON.parse(data.textContent));
 }
 window.addEventListener("scroll", positionTip, true);
 window.addEventListener("keydown", event => { if (event.key === "Escape") hideTip(); });
@@ -920,19 +952,23 @@ for (const chart of document.querySelectorAll(".heatmap")) {
     for (const template of chart.querySelectorAll("template")) {
         const index = template.dataset.slot;
         if (!groups.has(index)) {
-            slot.add(new Option("#" + index, index));
+            slot.add(new Option(index === "all" ? "All solutions" : "#" + index, index));
             groups.set(index, []);
         }
         groups.get(index).push(template);
     }
     slot.onchange = () => {
         const maps = groups.get(slot.value);
-        parameter.replaceChildren(...maps.map(item => new Option(item.dataset.param)));
+        const previous = parameter.value;
+        parameter.replaceChildren(...maps.map(item => {
+            const name = item.dataset.param;
+            return new Option(name, name, false, name === previous);
+        }));
         parameter.onchange = () => {
             const template = maps[parameter.selectedIndex];
             map.replaceChildren(template.content.cloneNode(true));
-            for (const cell of map.querySelectorAll(".tile")) {
-                bindTip(cell, cell.getAttribute("aria-label"));
+            for (const matrix of map.querySelectorAll(".matrix")) {
+                bindMarks(matrix, ".tile");
             }
         };
         parameter.onchange();
