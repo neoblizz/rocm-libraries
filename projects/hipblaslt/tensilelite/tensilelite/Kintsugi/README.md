@@ -1,28 +1,32 @@
 # Kintsugi candidate planner
 
-Kintsugi proposes small launch-parameter changes to the kernel already chosen for each exact
-problem in a tuned hipBLASLt library. The `hipblaslt-kintsugi` utility scores proposals with
-Origami, measures them against that same kernel and exports only measured wins to an optional
-tuning-cache overlay; the runtime keeps the incumbent on any mismatch.
+The planner proposes one launch-parameter change at a time for the kernel a tuned hipBLASLt
+library already selects. The [hipBLASLt Kintsugi utility](../../../utilities/kintsugi/README.md)
+scores each change with Origami, measures it against the unchanged kernel and exports only
+measured wins to an optional tuning-cache overlay.
 
 ```text
-logic YAML -> LibraryIO + target ISA -> live legality replay -> planner -> candidates JSON
-                                             |                    ^
-                                       derivation trace     parameter table
-                                                            + native split helper
+logic YAML -> loader -> TensileLite legality checks -> planner -> candidates JSON
+                             |                          ^
+                       derivation trace           parameter table
+                                                  native split helper
 ```
 
 ## Quick start
 
-Use a TensileLite development checkout with Python, rocisa and `amdclang++` available.
-The planner runs on the CPU and probes the architecture **in the file**, not the local GPU.
-From `projects/hipblaslt/tensilelite`, try the small example for a 304-CU gfx942 device:
+Use a TensileLite development environment with Python 3.10 or later, rocisa and `amdclang++`.
+The planner runs on the CPU. It asks the compiler about the logic file's `ArchitectureName`,
+so you don't need a matching GPU. From the repository root, try the small gfx942 example:
 
 ```sh
+cd projects/hipblaslt/tensilelite
 logic=tensilelite/Kintsugi/tests/fixtures/gfx942.yaml
-python -m tensilelite.Kintsugi "$logic" --compute-units 304 --target WorkGroupMapping=4
-python -m pytest -q tensilelite/Kintsugi/tests
+python3 -m tensilelite.Kintsugi "$logic" --compute-units 304 --target WorkGroupMapping=4
 ```
+
+The JSON contains four independent edits for two problem sizes. For the first size, the
+planner proposes changing `GlobalSplitU` from 2 to 1 **or** `WorkGroupMapping` from 8 to 4.
+`--target` replaces one default proposal without filtering out the other parameters.
 
 | Argument | Meaning |
 | --- | --- |
@@ -31,12 +35,19 @@ python -m pytest -q tensilelite/Kintsugi/tests
 | `--target NAME=VALUE` | Replace the proposed target for one parameter. Repeat for different names. |
 | `-o FILE`, `--output FILE` | Write UTF-8 JSON to a file instead of stdout. |
 
-The native helper ships with rocisa so the TensileLite Python wheel stays platform independent.
-With an older rocisa, build just the helper using CMake, a C++17 compiler and nanobind:
+### Automatic splits
+
+For `GlobalSplitU: -1`, the planner calls the same C++ calculation as
+`ContractionSolution::calculateAutoGSU`. It records the effective split in `from` and
+`[-1, from]` in `derived_changes.AutoGSU`. Without a CU count or the native helper, the
+planner reports the split in `unresolved` rather than guessing.
+
+The helper ships with rocisa. With an older rocisa, build just the helper from the same
+directory using CMake 3.25 or later, a C++17 compiler, Python development headers and nanobind:
 
 ```sh
 build=$(mktemp -d)
-cmake -S tensilelite/Kintsugi/native -B "$build" -DPython_EXECUTABLE="$(command -v python)"
+cmake -S tensilelite/Kintsugi/native -B "$build" -DPython_EXECUTABLE="$(command -v python3)"
 cmake --build "$build"
 cmake --install "$build" --prefix "$build/install"
 export PYTHONPATH="$build/install${PYTHONPATH:+:$PYTHONPATH}"
@@ -51,10 +62,11 @@ Import these names from `tensilelite.Kintsugi`.
 | `plan_candidates(path, *, compute_units=None, targets=None)` | Candidate document. `targets` maps names to integer overrides. |
 | `canonical_json(document)` | Sorted, two-space JSON with a final newline. Non-finite numbers are errors. |
 | `load_logic(path)` | Live library and solutions with file defaults applied. |
-| `LegalityChecker(solution).evaluate(name, value)` | `LegalityVerdict` with legality, rejection reasons, changed derived values, signature and trace. An unchecked control raises `UnsupportedIncumbent`. |
+| `LegalityChecker(solution).evaluate(name, value)` | `LegalityVerdict` with reasons, derived changes, signature and trace. Construction raises `UnsupportedIncumbent` if the original solution cannot be checked. |
 | `trace_derivation(state)` | Context manager yielding a tracked state and `DerivationTrace`. Normal solution construction is unchanged. |
 | `solution_fingerprints(path, *, code_objects=None)` | One `Fingerprint` per solution. Optional code object paths are keyed by file-local slot. |
 | `fingerprint_groups(records)` | Groups of solution IDs with matching signatures or code object digests. |
+| `tunable_parameters()`, `tunable_parameter(name)` | The parameter table or a single `TunableParameter`, without loading the generator. |
 
 ## Candidate document: `kintsugi.candidates/1`
 
@@ -86,14 +98,15 @@ launch value. Otherwise automatic incumbents stay unresolved.
 
 The planner targets the neutral value unless the incumbent is already neutral, in which case
 it proposes the alternative. Unchanged values are omitted.
-Run the planner tests and check that an unsupported incumbent cannot be queued.
+Run `python3 -m pytest -q tensilelite/Kintsugi/tests` and check that an unsupported
+incumbent cannot be queued.
 
 ## Limits
 
-- Legality means TensileLite re-derived the edited solution without rejecting or normalizing
-  the request. It does not establish runtime dispatch, workspace availability or a speedup.
-- Automatic `GlobalSplitU` uses the same C++ calculation as `ContractionSolution::calculateAutoGSU`.
-  `from` is the effective split and `derived_changes.AutoGSU` is `[-1, from]`. Missing CU counts,
-  missing native support and unsupported launch layouts are reported rather than guessed.
-- Only exact rows produce candidates. Grid anchors still need a runtime identity check. A trace
-  describes observed reads and writes, not every path through the code generator.
+- `legal` means TensileLite accepted the requested value without changing it.
+  `runtime_expressible` means the solution advertises support for the override.
+  Neither proves that the launch will succeed or run faster.
+- Only `ExactLogic` rows produce candidates. A trace records the reads and writes observed
+  during derivation, not every possible path through the generator.
+- The runtime keeps the original settings if the overlay does not match the selected kernel,
+  problem or device.
