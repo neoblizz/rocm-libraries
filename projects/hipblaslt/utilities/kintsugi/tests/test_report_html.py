@@ -1,0 +1,230 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Set KINTSUGI_CHROMIUM to a Chromium executable to run the offline browser test."""
+
+import json
+import os
+import re
+from copy import deepcopy
+from html import escape
+
+import pytest
+from tensilelite.Kintsugi.parameters import tunable_parameters
+
+from ..report_html import render_html
+
+
+def _report(verifier="bench"):
+    parameters = list(tunable_parameters().values())
+    report = dict(
+        schema="kintsugi.report/1",
+        arch="example",
+        compute_units=64,
+        source={"logic_file": "Equality/matrix.yaml"},
+        candidates=[],
+        measurements=[],
+        unresolved=[{"exact_index": 4, "reasons": {"incumbent": "not supported"}}],
+        queue=[],
+        exported=[],
+        exit_code=4,
+    )
+    for index, (predicted, edited, decision) in enumerate(
+        [
+            (0, 92, "win"),
+            (4, 106, "loss"),
+            (-1, 100.5, "unresolved"),
+            (-14, 88, "win"),
+            (3, None, "error"),
+            (None, None, None),
+        ]
+    ):
+        param = parameters[index % 2]
+        row = index // 2
+        edit = {
+            "id": str(index),
+            "solution_index": row // 2,
+            "exact_index": row,
+            "kernel_name": f"Kernel_{row // 2}",
+            "solution_name": f"Solution_{row // 2}",
+            "problem": dict(m=256 << row, n=512, batch=1, k=4096),
+            "param": param.name,
+            "from": param.alternative,
+            "to": param.neutral,
+            "legal": decision is not None,
+            "reject_reasons": [] if decision else ["insufficient workspace"],
+            "derived_changes": {"Workspace": [[4, 2], [4, 1]]} if index == 0 else {},
+            "runtime_expressible": True,
+        }
+        report["candidates"].append(
+            dict(
+                edit=edit,
+                expected_delta_pct=predicted,
+                expected_backend="model" if decision else None,
+                predictions=(
+                    [dict(backend="model", status="ok", predicted_delta_pct=predicted)]
+                    if decision
+                    else []
+                ),
+                excluded=None if decision else "illegal",
+            )
+        )
+        if decision:
+            report["queue"].append(edit["id"])
+            report["measurements"].append(
+                dict(
+                    schema="kintsugi.measurement/1",
+                    edit_id=edit["id"],
+                    verifier=verifier,
+                    decision=decision,
+                    detail="launch failed: no workspace" if edited is None else "",
+                    baseline_median_us=100 if edited is not None else None,
+                    edited_median_us=edited,
+                    bitwise_ok=True if edited is not None else None,
+                    pairs_us=(
+                        [
+                            dict(baseline=100, edited=edited + offset)
+                            for offset in (-0.2, -0.1, 0, 0.1, 0.2)
+                        ]
+                        if edited is not None
+                        else []
+                    ),
+                )
+            )
+    return report
+
+
+def _scripts(page):
+    return [
+        json.loads(text)
+        for text in re.findall(r'<script type="application/json">(.*?)</script>', page)
+    ]
+
+
+def test_reports_are_self_contained_and_repeatable():
+    reports = [_report(), _report("fixture")]
+    original = deepcopy(reports)
+    page = render_html(reports, title="Two runs")
+    assert reports == original
+    assert page == render_html(original, title="Two runs")
+    assert page.count("<!doctype html>") == 1 and page.count("<article>") == 2
+    assert "http" not in page.lower()
+    assert not re.search(r"\b(?:src|href)\s*=|@import|url\(", page, re.I)
+    assert "Two runs" in page and "64 CUs" in page and "Equality/matrix.yaml" in page
+    for param in tunable_parameters().values():
+        assert escape(param.description) in page
+    assert "<dt>Legal</dt><dd>5" in page and "<dt>Illegal</dt><dd>1" in page
+    assert (
+        "<dt>Unresolved rows</dt><dd>1" in page and "incumbent: not supported" in page
+    )
+    assert "<dt>Measured</dt><dd>4" in page and "<dt>Wins</dt><dd>2" in page
+    assert "launch failed: no workspace" in page
+    for name in ("Wins", "Losses", "Unresolved", "Errors"):
+        assert f'<table aria-label="{name}">' in page
+
+
+def test_plot_joins_edit_ids_and_uses_medians_and_paired_extremes():
+    report = _report()
+    report["candidates"].reverse()
+    report["measurements"][0]["pairs_us"] = [
+        dict(baseline=base, edited=edited)
+        for base, edited in [(100, 90), (101, 92), (99, 93), (98, 91), (102, 94)]
+    ]
+    page = render_html([report])
+    (tips,) = _scripts(page)
+    assert len(tips) == 4
+    assert "Predicted +0.00% · model" in tips[0]
+    assert "Measured -8.00% · win" in tips[0]
+    assert "Pair range -10.00% to -6.06%" in tips[0]
+    assert "Measured +6.00% · loss" in tips[1]
+    assert "y = x" in page and "Negative is faster" in page
+
+
+def test_preview_is_separate_from_bench_results():
+    report = _report("fixture")
+    page = render_html([report])
+    assert "Fixture preview, not a measurement" in page
+    assert "Predicted vs. preview" in page and "Predicted vs. measured" not in page
+    for field in ("Measured", "Wins", "Losses", "Errors", "Exported"):
+        assert f"<dt>{field}</dt><dd>0" in page
+    report["measurements"][0]["verifier"] = "bench"
+    mixed = render_html([report])
+    assert "<dt>Measured</dt><dd>1" in mixed
+    assert "<dt>Wins</dt><dd>1" in mixed
+    assert "Predicted vs. preview" in mixed and "Predicted vs. measured" in mixed
+
+
+def test_reports_without_timings_or_candidates():
+    report = _report()
+    report.update(compute_units=None, measurements=[], queue=[])
+    predicted = render_html([report])
+    assert "No benchmark results" in predicted and "CU count not specified" in predicted
+    assert "<dt>Predicted</dt><dd>5" in predicted
+    for candidate in report["candidates"]:
+        candidate.update(predictions=[], expected_backend=None, expected_delta_pct=None)
+    assert "<dt>Predicted</dt><dd>0" in render_html([report])
+    report["candidates"] = []
+    assert "No edit candidates" in render_html([report])
+
+
+def test_hostile_text_cannot_end_a_script_or_create_elements():
+    report = _report()
+    attack = '</script><img src="x" onerror="alert(1)">&\u2028'
+    report["source"]["logic_file"] = attack
+    report["candidates"][0]["expected_backend"] = attack
+    report["candidates"][0]["edit"]["kernel_name"] = attack
+    report["unresolved"][0]["reasons"]["incumbent"] = attack
+    report["measurements"][-1]["detail"] = attack
+    page = render_html([report], title=attack)
+    assert "<img" not in page and escape(attack) in page
+    assert attack in _scripts(page)[0][0]
+
+
+def test_reject_ambiguous_or_invalid_input():
+    with pytest.raises(ValueError, match="at least one"):
+        render_html([])
+    with pytest.raises(ValueError, match="kintsugi.report"):
+        render_html([{}])
+    report = _report()
+    record = report["measurements"][0]
+    record["baseline_median_us"] = 0
+    with pytest.raises(ValueError, match="positive"):
+        render_html([report])
+    record["edit_id"] = "missing"
+    with pytest.raises(ValueError, match="edit ID"):
+        render_html([report])
+    record["verifier"] = "unknown"
+    with pytest.raises(ValueError, match="verifier"):
+        render_html([report])
+
+
+@pytest.mark.skipif(not os.getenv("KINTSUGI_CHROMIUM"), reason="optional browser test")
+def test_chromium_offline():
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            executable_path=os.environ["KINTSUGI_CHROMIUM"], args=["--disable-gpu"]
+        )
+        page = browser.new_page(offline=True)
+        page.set_default_timeout(5000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.on(
+            "console",
+            lambda message: (
+                errors.append(message.text) if message.type == "error" else None
+            ),
+        )
+        page.on("request", lambda request: errors.append(request.url))
+        page.set_content(render_html([_report()]))
+        page.locator(".point").first.hover()
+        assert "Measured -8.00%" in page.get_by_role("tooltip").inner_text()
+        wins = page.get_by_role("table", name="Wins")
+        heading = wins.get_by_role("button", name="Measured (%)")
+        heading.click()
+        assert "-12.00%" in wins.locator("tbody tr").first.inner_text()
+        heading.click()
+        assert "-8.00%" in wins.locator("tbody tr").first.inner_text()
+        assert not errors
+        browser.close()
