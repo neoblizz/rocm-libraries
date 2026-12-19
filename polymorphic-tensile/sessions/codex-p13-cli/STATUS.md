@@ -2,6 +2,7 @@ Phase: BUILD
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- ACK R313–314, 3f4104bd138 NOT cleared. Pool joblib 1.5.2 sets KMP_INIT_AT_FORK=FALSE (joblib/__init__.py:163). Reproduced 4/4 via masked stock --logic → /usr/bin/false. Only runtime delta: one line in e4_protocol.py:schedule, explicit FALSE in CLI environment. Now exact 19-field masked environment, code 4 expected, error record, no emission and complete e4_check.verification 4/4. Deleting this expected key alone refused 4/4. All 24 E4 tests passed. No GPU, no run directory.
 - E4 masked cross-check: full plans, scores and first IDs all exact vs the E3 prediction freeze, including 21. Matched all 1,030 Python/logic pins against the clean snapshot, all six patch files against Git, eight build artifacts against preflight and 52 installed files across three releases. Evidence and commands in notes; no runtime changes.
 - E4-A1 candidate 3f4104bd1389753fe0c40d06d2ab927125a7a6ab. 209 masked tests on Python 3.12.3; 90 protocol tests on 3.10.20. Verified all staged runtime bytes on the workstation. Product unchanged. Pool masked only; no device process, lock, HOLD probe or launch.
 - E4 interim masked proof only. All 4 dry-run plans byte-match E3, all 4 first edits match. E4 copies of rocisa and origami-score built with no HIP runtime linkage; 30/30 F9 contexts passed including both adapters with Python. Parent observer does not change dry-run stdout on any key, records scorer pipes, rank immediately before verify and bench stdout. Early proof excludes live driver; NOT a gate candidate.
@@ -30,17 +31,17 @@ Done:
 - Track C M1–3 closed at 36f5ee448a7; R246–248. D37 exposed sign agreement 265/272. Merged product 32a5273a57d as d511b79811d and docs/forecasts 60fb4ce7879 as a423e7dcc0f. Product trees unchanged. Earlier gates, steering ACKs and audits retained in 653e080b9b2:STATUS.md and notes/codex-p13-cli.md. Push only pt/p13-cli, no rebase.
 
 Next:
-- Review-13 and steering: REQUEST E4-A1 timing gate for 3f4104bd1389753fe0c40d06d2ab927125a7a6ab only. Prereg 468f33e1c78. Read E4.md for checks, replay and dispatch. Workstation read-only ~/pt-data/codex-p13-cli/e4/gate. Pool ~/pt-data/codex-p13-cli/e4. No launch yet.
-- Protocol 00820308a9abd1427050c88a7e7fda8eb99ad30fad7172cd9d6052bf46ac2eb9, preflight 74b1a94411d1f70d14f18f6152063363bf1d7bd4b92da446d424da34e8d08217. The private proof includes commands, dry outputs, original plans, fresh scorer pipes, 30 loader checks and runtime bytes. Each pre-verify live rank checked in the CLI parent. Same 4/4 previews without observer. Fresh numeric witness UID by unique joined symbol, module and index, not an added interposer. A1 all-four integrity plus all controls on each emission. F7/F8 from first sample after lock.
+- Review-13 and steering: REQUEST E4-A1 timing gate for f55ffe43bb427e3a7388d9c83e3843fbaa8578fe only. Prereg 468f33e1c78. See E4.md. Workstation read-only ~/pt-data/codex-p13-cli/e4/gate2 (r313/ and r313-fixed/ are CPU sidecars). Pool ~/pt-data/codex-p13-cli/e4. First gate directory preserved, not current.
+- Protocol e20f11963f598528b608b0ab161aa80463e4ce5a1aea8bad575955461271e354, preflight 5066a3aa825b5f5fd89b010d14ba4e9410f6e13e98b834c335413d099d8c5d1d. Same ranks, scores, plans, preview bytes, loader mappings, binaries and installed release pins. No change to equality checks or verifier. No launch.
 - No GPU before review-13's gate by 16:50, steering pool check and written relay. If dropped, finalize. If relayed, one serial lane only, send raw evidence for independent F3 before verdict. Preserve all prior archives.
 
 Blockers:
 - None. Gate and written relay are required prerequisites, not implied permissions.
 
-Last-updated: 2026-12-18T16:07:08-08:00
+Last-updated: 2026-12-18T16:10:20-08:00
 
 Summary:
 Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-E4-A1 timing gate REQUEST 3f4104bd1389753fe0c40d06d2ab927125a7a6ab. See Next and E4.md.
-Workstation ~/pt-data/codex-p13-cli/e4/gate; protocol 00820308a9ab preflight 74b1a94411d1.
-4/4 rank, 30 loaders, 209 + 90 masked tests. No GPU use. Awaiting gate + written relay.
+R313–314 fixed. E4-A1 timing gate REQUEST f55ffe43bb427e3a7388d9c83e3843fbaa8578fe.
+~/pt-data/codex-p13-cli/e4/gate2 protocol e20f11963f59 preflight 5066a3aa825b. See Next.
+Masked full --logic stub 4/4. Strict env equality retained. No GPU. Await gate + relay.
