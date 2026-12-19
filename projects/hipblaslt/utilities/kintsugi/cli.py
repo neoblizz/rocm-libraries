@@ -61,7 +61,10 @@ def _targets(requests):
 def _planning_options(parser):
     parser.add_argument("--logic", type=Path, required=True, help="logic YAML to plan")
     parser.add_argument(
-        "--compute-units", type=_positive, metavar="N", help="CU count for automatic splits"
+        "--compute-units",
+        type=_positive,
+        metavar="N",
+        help="CU count for automatic splits when the logic file has no CUCount",
     )
     parser.add_argument(
         "--target",
