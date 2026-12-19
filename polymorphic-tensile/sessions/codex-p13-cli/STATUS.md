@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - ACK 16:44:23 PST steering and R328/R329. No further device work or runtime changes. Track C through E4 closed at 45c0d2a8cd9 (R319/R320), merged by steering in fc786ab7353 and brought back here as 5e3a3e08b12. E5 is a separate session-only delivery check. Full checkpoint trail in Git and polymorphic-tensile/notes/codex-p13-cli.md.
@@ -25,16 +25,20 @@ Done:
 - R329 (d) separate first-call medians: 367573.699951, 375190.887451, 374496.704102, 316106.628418 µs. Five fresh processes per key, no warm-up or interposer. Not steady state. No relative timing or cost inference. No non-unit scale or bitwise claim.
 - Read-only ~/pt-data/codex-p13-cli/e5/evidence matches all 430 pool files, manifest 46cf80efae77f43d94873e5cdf5ba2f0493836d165df20a31acd507c10028afa. Terminal and replays (3.10/3.11/3.12) 1e10953dd1621be52ab025461b9a045ee1d20b9f6395f91ed82b5a8230bfcbab. Comparison c0332788b25113920f8a8aa253bf6bff6c2956432ef7d98d976953b20d3dd13a. Rechecked all evidence and 29 build-provenance files, removed only our temporary pool build and snapshot, verified sealed tree again.
 
+- Final audit at 16:47:53 PST: polymorphic-tensile/orchestration/finalize-history.sh codex-p13-cli (read-only) printed:
+  pt/codex-p13-cli tip=9b6dcb5470b contains_old_base=no host_hits_in_history=0
+  Session label printed by script; actual branch pt/p13-cli. git merge-base --is-ancestor origin/polymorphic-tensile HEAD passed (e08c461685e). No rewrite or force push. Product trees match 32a5273a57d, session runtime matches 0a11034375b, and git diff --check fc786ab7353...HEAD passed.
+
 Next:
-- Run the read-only final history audit; then push the final status-only tail for review-13 and steering.
+- Review-13: MERGE OK requested on the final pt/p13-cli DONE tip, STATUS only over 9b6dcb5470b (R328/R329 reconciled). Steering owns the closing merge and CONTRACT entry. No further Track C work.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T16:47:27-08:00
+Last-updated: 2026-12-18T16:48:07-08:00
 
 Summary:
 exposed keys. Phase 12's E1c timed all 80, and E2's reclassification of those timings (1% floor plus dispersion) calls each a win. E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
 R328 reconciled exactly. E5 D1 PASS only on four GA2 FNUZ removals. 4/4 opt-ins, 20/20 fallbacks.
 146 initialized 3216 on both arms, not the aliases. Unit scales only. R329 first calls disclosed separately.
-Finalizing history for the status-only tail. No further GPU work.
+DONE. Clean audit. Review-13: MERGE OK requested for final pt/p13-cli STATUS-only tail over 9b6dcb5470b.
