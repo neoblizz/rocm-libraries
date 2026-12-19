@@ -1,14 +1,16 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""The JSON boundary shared by the planner, scorer and verifier."""
+"""Canonical documents shared by planning, scoring and measurement."""
 
 import hashlib
 import json
 import math
+import os
 import re
 import sys
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
+from tempfile import NamedTemporaryFile
 
 
 class SchemaError(ValueError):
@@ -21,14 +23,17 @@ def require(condition, message):
 
 
 def _unique(pairs):
-    result = dict(pairs)
-    require(len(result) == len(pairs), "duplicate JSON field")
+    result = {}
+    for name, value in pairs:
+        require(name not in result, f"duplicate JSON field {name!r}")
+        result[name] = value
     return result
 
 
 def decode(data):
+    """Read UTF-8 JSON without accepting duplicate fields or non-finite numbers."""
     return json.loads(
-        data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_invalid, parse_float=_float
+        data.decode("utf-8"), object_pairs_hook=_unique, parse_constant=_float, parse_float=_float
     )
 
 
@@ -38,17 +43,38 @@ def _float(text):
     return value
 
 
-def _invalid(value):
-    raise SchemaError("non-finite number")
-
-
 def encode(value):
+    """Use the same canonical bytes as TensileLite, including the final newline."""
     text = json.dumps(value, allow_nan=False, ensure_ascii=False, sort_keys=True, indent=2)
     return (text + "\n").encode("utf-8")
 
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def atomic_write(path, data, *, overwrite):
+    """Flush before publishing. Link new files so competing writers cannot overwrite them."""
+    path = Path(path)
+    output = NamedTemporaryFile(dir=path.parent, delete=False)
+    temporary = Path(output.name)
+    try:
+        with output:
+            output.write(data)
+            output.flush()
+            os.fsync(output.fileno())
+        if overwrite:
+            os.replace(temporary, path)
+        else:
+            os.link(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    if hasattr(os, "O_DIRECTORY"):
+        directory = os.open(path.parent, os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
 
 
 def edit_id(edit, source=None):
