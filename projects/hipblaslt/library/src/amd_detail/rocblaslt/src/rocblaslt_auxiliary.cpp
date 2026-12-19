@@ -4534,6 +4534,8 @@ extern "C" HIPBLASLT_EXPORT int hipblaslt_tuning_last_launch_for_test()
 //       lines are bounded per shape, so they cannot show a retry.
 //   10 tuned shapes
 //       Distinct shapes this process tuned, as the summary line counts them.
+//   11 overlays loaded, 12 overlay launches
+//       Entries with a valid edit and successful submissions that applied one.
 //
 // Fills up to count values in that order and returns how many there are, so a
 // test expecting a different list notices instead of misreading it. New values
@@ -4554,7 +4556,9 @@ extern "C" HIPBLASLT_EXPORT size_t hipblaslt_tuning_stats_for_test(uint64_t* val
                             c.tuned.load(),
                             c.skipped.load(),
                             c.attempts.load(),
-                            tunedShapes};
+                            tunedShapes,
+                            c.overlaysLoaded.load(),
+                            c.overlayLaunches.load()};
 
     constexpr size_t known = sizeof(all) / sizeof(all[0]);
     for(size_t i = 0; values && i < count && i < known; i++)
