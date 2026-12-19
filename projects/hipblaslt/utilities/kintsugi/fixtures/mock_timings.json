@@ -25,5 +25,5 @@
       }
     ]
   },
-  "schema": "kintsugi.timings/1"
+  "schema": "kintsugi.fixture/1"
 }

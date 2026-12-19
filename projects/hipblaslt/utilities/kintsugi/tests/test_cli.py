@@ -137,9 +137,9 @@ def test_invalid_options(logic, floor):
 
 
 def test_require_explicit_preview_and_distinct_outputs(tmp_path, logic):
-    assert run("run", "--logic", logic, "--fixture-timings", "cases.json") == 2
     assert run("run", "--logic", logic, "--dry-run", "--limit", 0) == 2
     path = tmp_path / "output"
+    assert run("run", "--logic", logic, "--fixture", path, "--output", path) == 2
     assert run("run", "--logic", logic, "--dry-run", "--output", path, "--overlay", path) == 2
     assert not path.exists()
 
@@ -162,8 +162,8 @@ def test_preview_decisions_are_never_exportable(tmp_path, capsys):
         )
         for row, elapsed, ok in zip(edits, [95, 120, 100, 80], [None, True, None, False])
     }
-    timings = save(tmp_path / "timings.json", dict(schema="kintsugi.timings/1", cases=cases))
-    args = ["benchmark", "--report", queue, "--fixture-timings", timings, "--dry-run", "--json"]
+    timings = save(tmp_path / "timings.json", dict(schema="kintsugi.fixture/1", cases=cases))
+    args = ["benchmark", "--report", queue, "--fixture", timings, "--json"]
     assert run(*args) == 0
     report = decode(capsys.readouterr().out.encode())
     assert {record["edit_id"]: record["decision"] for record in report["measurements"]} == {
@@ -172,11 +172,27 @@ def test_preview_decisions_are_never_exportable(tmp_path, capsys):
     report["measurements"][0]["verifier"] = "bench"
     report["report_sha256"] = report_digest(report)
     assert run("export", "--report", save(tmp_path / "changed.json", report)) == 5
-    save(timings, dict(schema="kintsugi.timings/1", cases={}))
+    save(timings, dict(schema="kintsugi.fixture/1", cases={}))
     capsys.readouterr()
     assert run(*args) == 4
     missing = decode(capsys.readouterr().out.encode())["measurements"]
     assert all(row["decision"] == "error" and row["detail"] for row in missing)
+
+
+@pytest.mark.parametrize("flags", [[], ["--dry-run"]])
+def test_custom_fixture_never_launches_or_exports(tmp_path, logic, capsys, flags):
+    case = dict(pairs_us=[dict(baseline=100, edited=80)] * 2)
+    fixture = save(
+        tmp_path / "demo.json", dict(schema="kintsugi.fixture/1", cases={}, default=case)
+    )
+    overlay = tmp_path / "never.csv"
+    args = ["run", "--logic", logic, "--fixture", fixture, "--overlay", overlay, "--limit", 1]
+    assert run(*args, "--bench", "no-such-executable", "--json", *flags) == 0
+    report = decode(capsys.readouterr().out.encode())
+    (preview,) = report["measurements"]
+    assert preview["verifier"] == "fixture" and preview["decision"] == "win"
+    assert preview["pairs_us"] == case["pairs_us"]
+    assert report["environment"] is None and not report["exported"] and not overlay.exists()
 
 
 def test_empty_queue_and_measurement_failure(tmp_path, monkeypatch, capsys):

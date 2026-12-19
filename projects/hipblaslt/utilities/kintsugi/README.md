@@ -30,7 +30,7 @@ python3 -m kintsugi run --logic "$logic" --dry-run --output preview.json --html 
 ```
 
 Open `preview.html`. The predictions are for the planned edits, but the timings are
-examples from the bundled `timings.json`. **A preview cannot produce an overlay.**
+examples from the bundled `mock_timings.json`. **A preview cannot produce an overlay.**
 
 For a real measurement, use an available GPU matching the logic file and a
 `hipblaslt-bench` build with structured output. Start with two edits:
@@ -69,7 +69,7 @@ two individually measured edits are never combined.
 | `--target NAME=VALUE` | Request one override per named tunable parameter. Repeat for different parameters. |
 | `--scorer PATH`, `--backend NAME` | Choose the Origami executable and prediction backend (default: all). |
 | `--include-additions`, `--limit N` | Queue additions last; measure only the first N eligible edits. |
-| `--dry-run`, `--fixture-timings FILE` | Preview bundled or custom timing pairs without invoking a benchmark. |
+| `--dry-run`, `--fixture FILE` | Preview bundled or custom timing pairs without invoking a benchmark. |
 | `--bench PATH`, `--bench-args STR` | Select the bench executable and append the same extra options to the probe and timed calls. |
 | `--repeats N`, `--noise-floor-pct PCT` | Set the number of paired samples and the minimum median gain. |
 
@@ -92,7 +92,7 @@ failure is a loss; `null` means bitwise equality was not checked.
 | --- | --- |
 | `kintsugi.candidates/1` | Architecture, CU count, problem type, source, edits, unresolved rows and equivalence groups |
 | `kintsugi.predictions/1` | Plan digest, scorer provenance and predictions keyed by edit ID and backend |
-| `kintsugi.timings/1` | `cases` keyed by edit ID, optional `default`; each has `pairs_us` of `baseline` and `edited`, optional `bitwise_ok` |
+| `kintsugi.fixture/1` | `cases` keyed by edit ID, optional `default`; each has `pairs_us` of `baseline` and `edited`, optional `bitwise_ok` |
 | `kintsugi.measurement/1` | Verifier, decision, detail and timing statistics; real runs also record the probe, commands and device |
 | `kintsugi.report/1` | Candidates with predictions, queue, measurements, environment, exported rows and exit code |
 

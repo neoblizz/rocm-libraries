@@ -11,15 +11,13 @@ from pathlib import Path
 
 from tensilelite.Kintsugi.parameters import tunable_parameter
 
-from . import bench_runner, cache_export, decision, scoring
+from . import bench_runner, cache_export, scoring
 from .queue import prioritize, queued_edits, validate_report
 from .schema import (
     SchemaError,
     atomic_write,
     decode,
-    document,
     encode,
-    fields,
     finite,
     report_digest,
     require,
@@ -76,7 +74,6 @@ def _measurement_options(parser):
         action="store_true",
         help="preview timings without running the bench or writing an overlay",
     )
-    parser.add_argument("--fixture-timings", type=Path, help="replace the bundled dry-run timings")
     bench_runner.add_arguments(parser)
 
 
@@ -127,7 +124,10 @@ def arguments(argv):
     visualize.add_argument("--title", help="page title")
     if argv and argv[0] in ("benchmark", "run"):
         _measurement_options(benchmark if argv[0] == "benchmark" else run)
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.command in ("benchmark", "run") and args.dry_run and args.fixture is None:
+        args.fixture = Path(__file__).parent / "fixtures" / "mock_timings.json"
+    return args
 
 
 def _read(path):
@@ -159,30 +159,6 @@ def _plan(args):
     return plan
 
 
-def _preview(edit, fixture, floor):
-    case = fixture["cases"].get(edit["id"], fixture.get("default"))
-    record = dict(
-        schema="kintsugi.measurement/1",
-        edit_id=edit["id"],
-        verifier="fixture",
-        noise_floor_pct=floor,
-        detail=None,
-    )
-    if case is None:
-        return dict(
-            record,
-            decision="error",
-            detail="no timing fixture for this edit",
-            repeats=0,
-            bitwise_ok=None,
-        )
-    fields(case, "pairs_us")
-    pairs, bitwise = case["pairs_us"], case.get("bitwise_ok")
-    record.update(decision.decide(pairs, floor, bitwise))
-    record.update(pairs_us=pairs, repeats=len(pairs), bitwise_ok=bitwise)
-    return record
-
-
 def _benchmark(args, report, plan):
     require(not report["measurements"] and not report["exported"], "expected an unmeasured queue")
     if args.limit is not None:
@@ -190,20 +166,10 @@ def _benchmark(args, report, plan):
         report["queue"] = report["queue"][: args.limit]
     queue = queued_edits(report)
     report["noise_floor_pct"] = args.noise_floor_pct
-    if args.dry_run:
-        path = args.fixture_timings or Path(__file__).parent / "fixtures" / "timings.json"
-        fixture = _read(path)
-        document(fixture, "timings", "cases")
-        require(isinstance(fixture["cases"], dict), "invalid timing cases")
-        report["verifier"] = "fixture"
-        records = [_preview(edit, fixture, args.noise_floor_pct) for edit in queue]
-    else:
-        report["verifier"] = "bench"
-        records, report["environment"] = (
-            bench_runner.run(args, queue, plan=plan) if queue else ([], None)
-        )
-    report["measurements"] = records
-    if args.command == "run" and not args.dry_run:
+    report["verifier"] = "fixture" if args.fixture else "bench"
+    if queue or args.fixture:
+        report["measurements"], report["environment"] = bench_runner.run(args, queue, plan=plan)
+    if args.command == "run" and not args.fixture:
         return cache_export.prepare_export([report])
     failed = False
     for _, record in cache_export.checked_measurements(report):
@@ -234,7 +200,7 @@ def _check_options(args):
     paths = [path.resolve() for path in outputs if path is not None]
     if len(paths) != len(set(paths)):
         raise ValueError("output, overlay and HTML destinations must be different")
-    for name in ("logic", "candidates", "predictions", "report", "fixture_timings"):
+    for name in ("logic", "candidates", "predictions", "report", "fixture"):
         source = getattr(args, name, None)
         for path in source if isinstance(source, list) else [source]:
             if path is not None and path.resolve() in paths:
@@ -243,8 +209,6 @@ def _check_options(args):
         return
     if not finite(args.noise_floor_pct) or not 0 < args.noise_floor_pct < 100:
         raise ValueError("--noise-floor-pct must be in (0, 100)")
-    if args.fixture_timings and not args.dry_run:
-        raise ValueError("--fixture-timings requires --dry-run")
 
 
 def execute(args):
