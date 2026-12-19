@@ -67,3 +67,31 @@ K01 is the entire fresh X1-F residual across both halves, not 1,200
 available bodies. The ten-class `history.remaining` screen after the
 offers found no other D27 leads; one X4p census lead is not admission.
 No files or kernels credited for any of the above yet.
+
+## 2 · Before timing, forecasts and admitted node
+
+16:17:05 steering released the primary pool after E4. **All four panels
+stay on the alternate Slurm node**, pinned by `dd1c1084165` before that
+message. No pool GPU use. No cross-machine effects. Use the caller-preserving
+`tools/sweep12p/mask.sh python3 -B -m` prefix below (the root-mapped mask
+refused SSH before staging, no dispatch). `sweep13.slurm gate stage`, then
+`gate freeze` (`ptq freeze`, commit, push), `gate submit` (live reclosure)
+and `gate fetch`. `sweep13.replay gate --write` pushed `6219267b5e2`.
+`tools/sweep13/slurm.py:inputs,inventory` binds source, pack input, outputs,
+images and executable hashes. B10 probe and pack match the builder binaries;
+K01 uses the sweep12s ABI1 D21 binaries from matching sources, not the
+pool binaries. All compare every packet again on the compute node
+(`tools/sweep12s/dispatch.py:main`); the gate runs the original B7 and B9
+probe oracles per arm (`notes/codex-cov12b.md` B7b and B9d). No new price.
+
+| Panel | live gate job | PST | gate SHA prefix | frozen P1 method | price SHA prefix |
+|---|---:|---|---|---|---|
+| P17 | 625712 | 16:17:33–50 | 2aeb89c52d56 | F0+E | ad471d306b29 |
+| P19 | 625713 | 16:17:51–16:18:07 | 335b9b007740 | F0+B | 2a668279fda8 |
+| P20 | 625714 | 16:18:09–25 | a8b170a734e4 | F0 | 3b2c2be4591b |
+| K01 | 625715 | 16:18:26–46 | 9be0b18f4540 | P1 per row | 3fa34747c86a |
+
+All COMPLETED 0:0. `sweep13.replay forecast --write` after gate publication,
+`sweep13.edit --write` for per-case predicted percent changes. Then
+`sweep13.slurm timed freeze`, publish and wait at least 60 s before
+`timed submit`. All live worker deadlines fixed at 18:00 PST.
