@@ -18,6 +18,7 @@ from .schema import require
 
 _TIMED = {"win": "Wins", "loss": "Losses", "unresolved": "Unresolved"}
 _OUTCOMES = {**_TIMED, "skipped": "Skipped", "error": "Errors"}
+_PLOT_HEIGHT = 240
 
 
 def render_html(reports: Sequence[dict], *, title: str | None = None) -> str:
@@ -498,9 +499,11 @@ def _scatter(results, reason, preview):
         body = _empty(reason or "No completed timings with a corresponding prediction.")
     else:
         tips = [point.tooltip(axis) for point in points]
+        ticks, logarithmic = _ticks(points)
+        spacing = "Both axes use log spacing beyond ±1%. " if logarithmic else ""
         body = f"""<div class="legend">{_legend()}<span class="identity">y = x</span></div>
-          {_plot(points, axis)}
-          <p>Negative is faster. Bars show the minimum and maximum paired time changes.
+          {_plot(points, axis, ticks, logarithmic)}
+          <p>{spacing}Negative is faster. Bars show the minimum and maximum paired time changes.
              <span class="hint">Use ← and → to inspect overlapping points.</span></p>
           <script type="application/json">{_json_data(tips)}</script>"""
     return f"""<section class="card scatter">
@@ -508,40 +511,57 @@ def _scatter(results, reason, preview):
     </section>"""
 
 
+def _decades(limit):
+    if limit <= 0:
+        return []
+    last = max(0, math.ceil(math.log10(limit)))
+    return [10**power for power in range(last + 1)]
+
+
 def _ticks(points):
-    """Choose one scale for both axes, including zero and all the whiskers."""
+    """Keep a percentage point visible when outliers would shrink it below one pixel."""
     values = [0]
     for point in points:
         values.extend((point.predicted, point.delta, *point.spread))
     low, high = min(values), max(values)
+    if high - low > _PLOT_HEIGHT:
+        negative = [-tick for tick in reversed(_decades(-low))]
+        return negative + [0] + _decades(high), True
     if low == high:
-        return [-2, -1, 0, 1, 2]
+        return [-2, -1, 0, 1, 2], False
     target = (high - low) / 5
     unit = 10 ** math.floor(math.log10(target))
     step = next(mult * unit for mult in (1, 2, 2.5, 5, 10) if mult * unit >= target)
-    return [tick * step for tick in range(math.floor(low / step), math.ceil(high / step) + 1)]
+    ticks = range(math.floor(low / step), math.ceil(high / step) + 1)
+    return [tick * step for tick in ticks], False
 
 
-def _plot(points, axis):
-    ticks = _ticks(points)
+def _plot(points, axis, ticks, logarithmic):
+    def position(value):
+        if logarithmic and abs(value) > 1:
+            return math.copysign(1 + math.log10(abs(value)), value)
+        return value
+
+    start, end = position(ticks[0]), position(ticks[-1])
 
     def fraction(value):
-        return (value - ticks[0]) / (ticks[-1] - ticks[0])
+        return (position(value) - start) / (end - start)
 
     def across(value):
         return f"{78 + 444 * fraction(value):.2f}"
 
     def up(value):
-        return f"{264 - 240 * fraction(value):.2f}"
+        return f"{264 - _PLOT_HEIGHT * fraction(value):.2f}"
 
     lines = []
     for tick in ticks:
         column, row = across(tick), up(tick)
         style = "grid" if tick else "zero"
+        label = f"{tick // 1000}k" if abs(tick) >= 1000 else f"{tick:g}"
         lines.append(
             f'<path class="{style}" d="M{column} 12V276 M66 {row}H534"/>'
-            f'<text x="{column}" y="294">{tick:g}</text>'
-            f'<text class="left" x="58" y="{row}" dy=".35em">{tick:g}</text>'
+            f'<text x="{column}" y="294">{label}</text>'
+            f'<text class="left" x="58" y="{row}" dy=".35em">{label}</text>'
         )
     marks = []
     for point in points:
