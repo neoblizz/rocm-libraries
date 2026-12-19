@@ -4,12 +4,13 @@
 """Predict the latency change of each edit, without choosing a different solution."""
 
 import math
+import os
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from .schema import decode, encode, fields, finite, is_hex, require, sha256
+from .schema import decode, document, encode, fields, finite, is_hex, require, sha256
 
 # These are origami-score's existing stdin and stdout formats, not Kintsugi file formats.
 ORIGAMI_INPUT = "optgraph.edits/1"
@@ -20,6 +21,19 @@ class Scorer(Protocol):
     def predict(self, plan: dict) -> dict:
         """Return a kintsugi.predictions/1 document for this candidate plan."""
         ...
+
+
+def add_arguments(parser):
+    parser.add_argument(
+        "--scorer",
+        default=os.environ.get("KINTSUGI_SCORER", "origami-score"),
+        help="origami-score executable",
+    )
+    parser.add_argument("--backend", default="all", help="Origami backend (default: all)")
+
+
+def scorer(args) -> Scorer:
+    return OrigamiScorer(args.scorer, args.backend)
 
 
 def _request(plan):
@@ -127,8 +141,7 @@ def _check_backends(backends, requested):
 
 def _validate_response(result, plan):
     """Validate the documents and report any mismatch in the device modeled by the scorer."""
-    fields(result, "schema plan_sha256 provenance backends predictions")
-    require(result["schema"] == "kintsugi.predictions/1", "expected kintsugi.predictions/1")
+    document(result, "predictions", "plan_sha256 provenance backends predictions")
     require(result["plan_sha256"] == sha256(encode(plan)), "predictions belong to another plan")
     _check_source(result["provenance"], plan)
     requested = result["provenance"]["requested_backends"]

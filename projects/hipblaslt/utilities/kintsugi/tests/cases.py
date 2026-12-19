@@ -54,6 +54,9 @@ def candidates(*edits):
         schema="kintsugi.candidates/1",
         arch="gfx1201",
         compute_units=None,
+        problem_type=dict(
+            DataType="H", DestDataType="H", ComputeDataType="S", TransposeA=False, TransposeB=False
+        ),
         source=source(),
         edits=list(edits),
         unresolved=[],

@@ -7,6 +7,9 @@ from collections import defaultdict
 
 from tensilelite.Kintsugi.parameters import tunable_parameter
 
+from .schema import document, fields, report_digest, require, validate_candidates
+from .scoring import validate_predictions
+
 
 def _priority(edit):
     """Measure removals first, starting with the smallest incumbent setting."""
@@ -39,28 +42,108 @@ def _forecast(predictions):
     return None, None
 
 
-def rank(edits, scores, include_additions=False):
-    """Return every candidate with its scores, and the eligible edit IDs in queue order."""
+def _order(edits, predictions, include_additions=False):
+    """Annotate every edit, including those that will not be measured."""
     by_edit = defaultdict(list)
-    for score in scores:
-        by_edit[score["edit_id"]].append(score)
+    for row in predictions:
+        by_edit[row["edit_id"]].append(
+            {key: value for key, value in row.items() if key != "edit_id"}
+        )
 
     candidates, queue = [], []
     for edit in edits:
         identifier = edit["id"]
-        predictions = sorted(by_edit[identifier], key=lambda row: row["backend"])
-        backend, delta = _forecast(predictions)
+        forecasts = sorted(by_edit[identifier], key=lambda row: row["backend"])
+        backend, delta = _forecast(forecasts)
         reason = _exclusion(edit, include_additions)
         if reason is None:
             queue.append(edit)
         candidates.append(
             dict(
                 edit=edit,
-                scores=predictions,
+                predictions=forecasts,
                 expected_delta_pct=delta,
                 expected_backend=backend,
-                expected_validation="unvalidated" if backend else "unavailable",
                 excluded=reason,
             )
         )
     return candidates, [edit["id"] for edit in sorted(queue, key=_priority)]
+
+
+def prioritize(plan, predictions, *, include_additions=False, limit=None):
+    """Build the first cumulative report. Only the queue is limited, never the candidate list."""
+    validate_candidates(plan)
+    validate_predictions(predictions, plan)
+    require(type(include_additions) is bool, "invalid include_additions")
+    require(limit is None or (type(limit) is int and limit > 0), "invalid limit")
+    candidates, queue = _order(plan["edits"], predictions["predictions"], include_additions)
+    return dict(
+        schema="kintsugi.report/1",
+        arch=plan["arch"],
+        compute_units=plan["compute_units"],
+        problem_type=plan["problem_type"],
+        source=plan["source"],
+        unresolved=plan["unresolved"],
+        equivalence=plan["equivalence"],
+        plan_sha256=predictions["plan_sha256"],
+        prediction_provenance=predictions["provenance"],
+        backends=predictions["backends"],
+        include_additions=include_additions,
+        limit=limit,
+        candidates=candidates,
+        queue=queue[:limit],
+        measurements=[],
+        environment=None,
+        exported=[],
+        exit_code=0,
+    )
+
+
+def validate_report(report):
+    """Reconstruct both inputs and check the queue before measuring or exporting a saved run."""
+    document(
+        report,
+        "report",
+        "arch compute_units problem_type source unresolved equivalence plan_sha256 prediction_provenance "
+        "backends include_additions limit candidates queue measurements environment exported exit_code report_sha256",
+    )
+    require(report["report_sha256"] == report_digest(report), "report checksum mismatch")
+    for name in ("candidates", "queue", "measurements", "exported"):
+        require(isinstance(report[name], list), f"expected {name} array")
+    edits, rows = [], []
+    for candidate in report["candidates"]:
+        fields(candidate, "edit predictions")
+        fields(candidate["edit"], "id")
+        edits.append(candidate["edit"])
+        require(isinstance(candidate["predictions"], list), "invalid candidate predictions")
+        for row in candidate["predictions"]:
+            fields(row, "backend")
+            rows.append(dict(row, edit_id=candidate["edit"]["id"]))
+    plan = dict(
+        schema="kintsugi.candidates/1",
+        arch=report["arch"],
+        compute_units=report["compute_units"],
+        problem_type=report["problem_type"],
+        source=report["source"],
+        unresolved=report["unresolved"],
+        equivalence=report["equivalence"],
+        edits=edits,
+    )
+    predictions = dict(
+        schema="kintsugi.predictions/1",
+        plan_sha256=report["plan_sha256"],
+        provenance=report["prediction_provenance"],
+        backends=report["backends"],
+        predictions=rows,
+    )
+    expected = prioritize(
+        plan, predictions, include_additions=report["include_additions"], limit=report["limit"]
+    )
+    require(report["candidates"] == expected["candidates"], "inconsistent candidates")
+    require(report["queue"] == expected["queue"], "inconsistent measurement queue")
+    return plan
+
+
+def queued_edits(report):
+    edits = {row["edit"]["id"]: row["edit"] for row in report["candidates"]}
+    return [edits[identifier] for identifier in report["queue"]]
