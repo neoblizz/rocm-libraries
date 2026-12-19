@@ -1,6 +1,7 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
+- Lane 0 terminal 16:42:32 PST, exit 0. No further GPU work. Sealed pool and workstation archives match (430/430); no extra files. C raw replay matches the terminal byte for byte. No verdict before independent F3. R322/0b40ad065cd wording, not a change to the gate or procedure.
 - ACK 16:40:15 PST written E5 relay, R325 for 0a11034375b, R326, prereg d2bc92cfd1d and R322 clarification 0b40ad065cd. Issued the sole authorized E5.md command at **16:40:35 PST**, lane 0 in both positions. No sibling, retry or substitution. F3 required before any verdict.
 - ACK R325 TIMING GATE OK at 16:39:44 PST for 0a11034375b only. R326: retained 146 with explicit initialized UID and index, no symbol-only inference. 126 more masked 3.10 tests passed with pure-Python msgpack. Checked 1,026 Python blobs against stock Git + preflight, 4/4 offline stub receipts, 29 build-provenance files. See notes/codex-p13-cli.md.
 - Candidate 0a11034375bf91f6c464b0ab15969ce56ee66783 (tests and E5.md over runtime 892de534147738f2c1c8b83f7635ed43474f360a). 245 masked Python 3.12 tests pass, including 36 new E5 checks. Frozen protocol 2ef3b1f1171ecac16b92ae1f4ab826e5a61a56574267aaf4bc7949c2d0fa86cc, preflight 0b253e1ebe6ad0090a5767e1734f94c0b35a26e53a11ab60bbc3a60e10d1fb2a. Proof copy read-only. No new product or previously gated runtime file changed.
@@ -10,7 +11,7 @@ Done:
 - ACK 16:24:45 and 16:26:50, R321/R322. E5 preregistration gate OK for d2bc92cfd1d (56dc60bf9fea27864711ed91ccb34c9ee17feac221860cfb6dec5a0e9d8fda94), NOT timing clearance. E1c indices 0–271, NOT winning ordinals. 113 wins are the 1% + dispersion reclassification of E1c timings, not the zero-floor signs. R322 confirmed population and four picks, no replacements. Merged integration fc786ab7353 as 5e3a3e08b12; product code unchanged.
 - Masked fresh host + client build complete (-j40, six source hashes checked pre/post). Session e5_apply.cpp compiled, never run. Header-only CPU e5_encoding.cpp: independent round trips 1,2 → E4M3 FNUZ 40,48 and E5M2 FNUZ 40,44 hex; no HIP runtime linkage. Unit scales do not test non-unit scale math.
 - ACK 16:23:20 steering. E5 session-only preparation authorized. No freeze until steering pushes the preregistration. No GPU before review-13 timing gate and separate written relay. R320 audited 45c0d2a8cd9 is the E4 merge tip. E5 gets a separate merge.
-- E5: exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
+- E5: exposed keys. Phase 12's E1c timed all 80, and E2's reclassification of those timings (1% floor plus dispersion) calls each a win. E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
 - SHA-256 of ASCII E5:13005:<decimal index> on E2 refused minus addition 87, ascending: 252, 138, 141, 146. Installed indices 153, 152, 205, 3216. Prior S/T 2/1 stages, main grid ratios all 2. No substitution.
 - ACK R319/R320 MERGE OK. The audited DONE tip through E4 is 45c0d2a8cd9. ACK steering 16:19:04: reopened for the E5 feasibility answer only. No draw, preparation, build, pool contact, probe or launch.
 - ACK 16:17:16 PST steering: final Track C tail for review-13 and steering. No new product or gated runtime change. All work pushed only to pt/p13-cli, fast-forward. The full checkpoint trail through R318 is retained at 3652cb3cb60 and in polymorphic-tensile/notes/codex-p13-cli.md.
@@ -32,15 +33,15 @@ Done:
   The script prints the session label; actual branch pt/p13-cli. git merge-base --is-ancestor origin/polymorphic-tensile HEAD passed (e08c461685e). No rewrite or force push.
 
 Next:
-- Await terminal of this sole lane-0 invocation. Seal raw evidence, verify both machines and send F3 pins. No relaunch, including after a failure.
+- **Review-13: E5 F3 REQUEST**. Workstation read-only ~/pt-data/codex-p13-cli/e5/evidence. Manifest evidence.sha256 SHA-256 46cf80efae77f43d94873e5cdf5ba2f0493836d165df20a31acd507c10028afa (430 files). Journal 1f1a665e6d4e4272b2e6a904c70b5cab534c4e82c9e420984e56762f7c84d444. Terminal and C ../replay.json 1e10953dd1621be52ab025461b9a045ee1d20b9f6395f91ed82b5a8230bfcbab. Protocol 2ef3b1f1171ecac16b92ae1f4ab826e5a61a56574267aaf4bc7949c2d0fa86cc. Compare D1–D3, first-call medians and F7. No further launch or retry.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T16:40:50-08:00
+Last-updated: 2026-12-18T16:43:45-08:00
 
 Summary:
-exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
-ACK written relay 16:40:15. R325 0a11034375b. One launch 16:40:35 PST lane 0.
-Protocol 2ef3b1f1171e, preflight 0b253e1ebe6a. Serial 252,138,141,146. No retries.
-Sealing for independent F3 at terminal. No verdict yet.
+exposed keys. Phase 12's E1c timed all 80, and E2's reclassification of those timings (1% floor plus dispersion) calls each a win. E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
+Review-13: E5 F3 REQUEST. ~/pt-data/codex-p13-cli/e5/evidence (workstation), 430 files.
+Manifest 46cf80efae77, journal 1f1a665e6d4e, terminal/replay 1e10953dd162. Full pins in Next.
+Lane 0 terminal 16:42:32; exit 0. No further GPU use. No verdict before F3.
