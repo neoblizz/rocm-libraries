@@ -1764,3 +1764,68 @@ Replaying on Python 3.10.20, 3.11.15 and 3.12.3 produced identical bytes,
 SHA-256 `2f7266537323455e93778fade039f271121f77fef35445273735f00b36b8b69f`.
 The private `../comparison.json` joins the prior replay rows by edit ID
 and index and keeps the three timing windows distinct.
+
+## E5 · separate exposed GA2 / FNUZ delivery check (December 18, 2026)
+
+exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
+
+**Selection.** Here a win is a reclassification of E1c timings at 1% plus
+dispersion, **not** its original zero-floor sign. Steering fixed the seed
+before computing the order. The R321 wording correction in preregistration
+`d2bc92cfd1d:polymorphic-tensile/orchestration/specs/e5-prereg.md` refers
+to original E1c indices 0–271, not ordinals among the 113 wins. From the
+repo root, under all three GPU masks at `-1`, with the product utilities on
+`PYTHONPATH`, `python3 -B $session/e5_inputs.py E1C E2_SELECTION STAGE`
+replayed all 2,720 slots and matched the pinned journals. Here and below
+`$session` means `polymorphic-tensile/sessions/codex-p13-cli`. R322 and C
+agree: 113 wins, 130 losses, 29 unresolved. Of 81 FNUZ wins, 87 alone is
+an addition. `e5_protocol.py:draw` hashes ASCII `E5:13005:<decimal index>`
+on the 80 removals, selecting 252, 138, 141, 146 in that order. No margin
+filter and no substitutions. `e5_inputs.py:restrict` keeps those exact
+incumbents' solution blocks intact; the only exact-row pointer is rebound
+to local slot zero. No split specialization. `e5_assemble.py:main` checks
+all four masked `logic-row-v1` plans; the rank-1 edit on each is the same
+incumbent's automatic GSU 2→1 removal. IDs match R324, recorded in `E5.md`.
+
+**Identity finding.** A symbol alone would not identify row 146. Its
+TypeBBF installed lazy table has three indices with one main symbol:
+3216, 3218 and 3219 (original slots 892, 894, 895). Only 3216 has the
+required UID and solution name. R326 and steering retained the pick.
+`e5_protocol.py:table_entry,binding` checks each table, the unique
+index/UID join, the slot, names and complete alias set. For all four,
+`e5_init.cpp:GemmInstance::initialize` forwards the bench's tuned call
+and records actual algorithm index, UID and return status in the untimed
+witness only. It links with the unchanged E1 capture, separately from
+the consumer preload. `e5_protocol.py:witness` additionally checks the
+PostGSU helper's symbol, module, order and absolute grid. See `E5.md` for
+the eight-component checks, header references, and control and replay
+contracts. The unit-scale, one-term FNUZ result is a smoke check, not a
+test of non-unit scale math or bitwise correctness in general.
+
+**CPU pins and reproducibility.** Same pool and host procedure as E4,
+separate private `e5` root, `ptpool.sh nogpu` and all three masks. Built
+`hipblaslt hipblaslt-bench` with `--parallel 40` after six pre/post library
+hash checks, explicit `32a5273a57d` stamp. No product change. The private
+29-file provenance manifest SHA-256 is
+`c7a8b2d1452cecb5f697abe914e5ca7e6fd18b2f3f935e2c0f33ecfc198f44a6`.
+The sparse snapshot initially reported an unavailable blob outside the
+checkout (`.dvc/.gitignore`). Final `git status --porcelain` stdout and
+stderr were empty. Independently compared all 1,026 stock Python files
+in the verifier and planner to the Git blobs at `32a5273a57d` and preflight
+SHA-256 values; all matched. Compiled `e5_apply.cpp` and the separate
+witness with `amdclang++ -O2 -std=c++17 -Wall -Wextra -Werror`. The
+header-only CPU `e5_encoding.cpp` (no HIP runtime linkage) round-tripped
+1 and 2, raw bytes 40/48 (E4M3 FNUZ) and 40/44 (E5M2 FNUZ), in hex.
+
+`python3 -B runtime/e5_freeze.py prepare` pinned four dry previews and
+four full masked handoffs to `/usr/bin/false`, 31 F9 loader contexts,
+three 12-file inventories, 32 lane-specific schedules and manifests,
+154 files. C rechecked the four stub receipts offline. Under the masks
+`python3 -B -m pytest -q -p no:cacheprovider "$session"/test_*.py
+"$package/tests"` passed 245 tests (3.12.3), including 36 new E5 tests.
+On 3.10.20, the 126 E3/E3R/E4/E5 tests passed with the workstation
+`msgpack` pure-Python implementation (no cached 3.10 wheel). R325 at
+16:39:44 PST independently checked the pins and tests and cleared timing
+for `0a11034375b` only, runtime `892de534147`. Gate digests, dispatch
+command and offline replay are in `$session/E5.md`. This is not launch
+permission without steering's separate written relay.

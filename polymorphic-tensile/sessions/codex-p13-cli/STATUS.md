@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- ACK R325 TIMING GATE OK at 16:39:44 PST for 0a11034375b only. R326: retained 146 with explicit initialized UID and index, no symbol-only inference. 126 more masked 3.10 tests passed with pure-Python msgpack. Checked 1,026 Python blobs against stock Git + preflight, 4/4 offline stub receipts, 29 build-provenance files. See notes/codex-p13-cli.md.
 - Candidate 0a11034375bf91f6c464b0ab15969ce56ee66783 (tests and E5.md over runtime 892de534147738f2c1c8b83f7635ed43474f360a). 245 masked Python 3.12 tests pass, including 36 new E5 checks. Frozen protocol 2ef3b1f1171ecac16b92ae1f4ab826e5a61a56574267aaf4bc7949c2d0fa86cc, preflight 0b253e1ebe6ad0090a5767e1734f94c0b35a26e53a11ab60bbc3a60e10d1fb2a. Proof copy read-only. No new product or previously gated runtime file changed.
 - ACK R324 and 16:31:29 steering. Kept 146. Exact solution and plan IDs match review. All four untimed S/T pairs now require the actual initialized index AND numeric UID, via e5_init.cpp:GemmInstance::initialize forwarding the original tuned call and logging its result, plus e5_protocol.py:table_entry,witness. Consumer checks both directly. No interposition in ten verifier slots or five descriptive first calls. New witness linked separately; E4's capture untouched.
 - Local masked revalidation of 154 preflight files passed. Four full masked dry ranks, four full --logic handoffs to /usr/bin/false fail closed (first slot, strict env), 31 loader contexts, three installed inventories (12 files each). No device probe, benchmark or consumer run. Candidate under test, not launch clearance.
@@ -30,21 +31,15 @@ Done:
   The script prints the session label; actual branch pt/p13-cli. git merge-base --is-ancestor origin/polymorphic-tensile HEAD passed (e08c461685e). No rewrite or force push.
 
 Next:
-- **Review-13: E5 timing gate requested on 0a11034375bf91f6c464b0ab15969ce56ee66783** (d2bc92cfd1d prereg). Procedure and offline replay in E5.md, copy ~/pt-data/codex-p13-cli/e5/gate on workstation. All four actual index/UID pairs required for both fresh witnesses; 146 shares the main symbol. No probe, device run or substitution. See Done for full pins. Steering: sole prospective pool launch directory ~/pt-data/codex-p13-cli/e5/run must be absent. Gate by 17:15 or drop; no launch before written steering relay naming lane and pins. Original issue and resolution below.
-- Review-13 + steering: **146 symbol collision, no substitution**. In TypeBBF's loaded lazy table, 3216 (slot 892), 3218 (894), 3219 (895) share one kernel symbol; only 3216 has the pinned UID and solution name. Other three rows have unique symbols. E4's symbol-only inference would be insufficient here. Plan: new E5 witness-only interposer records the actual tuned GemmInstance::initialize algorithm index before launch. Bind that index uniquely to UID/name in the table and check S/T symbols/geometry/modules. Timed listing already supplies index + UID, and the consumer checks getIndexFromAlgo and getUidFromAlgo before initialize. No timed interposition, no change to gated capture, no reliance on the symbol alone. Please flag any objection before gate. Keeping all four R322 picks.
-- Complete session-only E5 bindings, GA2 checks, masked preflight, tests and gate. Pool path ~/pt-data/codex-p13-cli/e5, exclusive launch directory run/ must not exist. Drop absent review-13 timing gate by 17:15; result by 17:45, DONE by 18:10. No product or previously gated runtime file changes. Original feasibility notes follow.
-- Denominator correction: of 81 exposed FNUZ wins, 80 have S/T stage counts 2/1 and target 1; index 87 has 1/2 and target 2 (addition, not eligible). Read-only E2 inputs/selection.json:refused joined to E1c bench.json:cases,stage_digests,argv; see fnuz_replay.py:main. Suggest four by preregistered seeded hash over the 80 removals, no margin filter, substitution or backfill. Pin the original exact solutions (new FNUZ family bindings, no e2_prepare.py:specialize), automatic GSU untouched. No claim beyond this exposed panel.
-- Consumer delta vs e4_apply.cpp:run: exact possibly mixed FNUZ A/B and equal C/D, transpose, FP32 compute, USO 1. All 81 request scalar A/B and C/D plus FP32 bias, aux type D (clients/common/include/testing_matmul.hpp:extMatrixScale,5761–5784; utilities/optgraph/bench.py:check_key). Explicit device unit scales, bias 1, beta 0, C=D. Avoid all-ones overflow: one nonzero K term per dot, exact 1 + 1; check every output byte against independently checked FNUZ 2. Keep one heuristic, index/UID checked before initialize without tuning. Scale key match, heuristic and output not proven on device; this pattern does not test non-unit scale math.
-- Witness delta: fresh S main + PostGSU vs T same main only. Bind E1c release/table, modules, ordered symbols and absolute launch shapes including helper (e3_geometry.py:resolve plus ContractionSolution.cpp:generateOutputConversionCall). Require E1_LIMIT=2/1 and repeated-main exit 76 after validation, also check ordered timed listings; stock bench.py:parse_timing alone checks only the first symbol without stage digests. Helper name/grid and exact scale-dependent dispatch must be checked, never inferred from success. All E4 controls on every emission, five separate uninstrumented first calls descriptive only.
-- Preflight: fresh stamped host/client build, E1c read-only inventory and new consumer pins, masked F9 loader checks, rocisa/scorer, dry ranks and full --logic stub handoffs with exact env. Stock 32a5273a57d CLI/verifier, live pre-verify rank guard, win iff one record AND one correct disk row (none for non-win/refusal). No all-panel PASS on mismatch, zero emissions no apply verdict. Separate written lane relay required; one serial launch, lock then sample, KFD, F5/F7/F8, HOLD, no retry. Independent F3 before verdict.
+- Steering: ready for the separate written pool relay; ~/pt-data/codex-p13-cli/e5/run must be absent. No launch until the lane is assigned. One serial launch only, no retry. Independent F3 before any verdict. E5.md has the run and replay contract.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T16:37:58-08:00
+Last-updated: 2026-12-18T16:40:15-08:00
 
 Summary:
 exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
-Review-13: E5 TIMING GATE REQUEST 0a11034375b. Runtime 892de534147. 245 CPU tests passed.
-~/pt-data/codex-p13-cli/e5/gate workstation. Protocol 2ef3b1f1171e, preflight 0b253e1ebe6a. See E5.md.
-Steering: pool ~/pt-data/codex-p13-cli/e5/run must be absent. No launch without gate + written relay.
+ACK R325 gate OK 0a11034375b; R326 explicit identity on all four. No timed preload.
+Protocol 2ef3b1f1171e, preflight 0b253e1ebe6a. Masked CPU tests 245 (3.12), 126 (3.10).
+Steering: pool ~/pt-data/codex-p13-cli/e5/run must be absent. Waiting for written relay.
