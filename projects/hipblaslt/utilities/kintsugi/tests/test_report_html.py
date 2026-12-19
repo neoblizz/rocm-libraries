@@ -183,6 +183,21 @@ def test_plot_joins_edit_ids_and_uses_medians_and_paired_extremes():
     assert "Pair range -10.00% to -6.06%" in tips[0]
     assert "Measured +6.00% · loss" in tips[1]
     assert "y = x" in page and "Negative is faster" in page
+    assert "log spacing" not in page
+
+
+def test_wide_scatter_keeps_both_axes_and_paired_extremes_on_one_scale():
+    report = _report()
+    report["candidates"][1]["expected_delta_pct"] = 3123.75
+    report["measurements"][0]["pairs_us"][-1]["edited"] = 20100
+    page = render_html([report])
+    assert "Both axes use log spacing beyond ±1%" in page
+    for tick in ("-100", "-1", "0", "1", "1k", "10k", "100k"):
+        assert page.count(f">{tick}</text>") == 2
+    (tips,) = _scripts(page)
+    assert len(tips) == page.count('class="point ') == 4
+    assert "Pair range -8.20% to +20000.00%" in tips[0]
+    assert "Predicted +3123.75%" in tips[1]
 
 
 def test_file_slots_are_not_installed_indices():
