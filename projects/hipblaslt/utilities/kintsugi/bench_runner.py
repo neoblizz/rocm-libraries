@@ -1,555 +1,632 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Zero-compile indexed verification. See README.md for the E1b freeze and sources."""
+"""Bind each edit to hipBLASLt's incumbent before timing the same index twice."""
 
-import hashlib
+import argparse
+import csv
 import math
 import os
-import re
+import shlex
 import shutil
 import subprocess
+from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from .decision import REPEATS, measure, result, validate_provenance
-from .receipts import Paused, checkpoint
-from .schema import SchemaError, document, edit_id, encode, fields, is_hex, require, sha256
+from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameters
+from tensilelite.SolutionIdGen import decode_solution_uid
 
-WORKSPACE = 256 * 1024 * 1024
-TIMING = ["-j", "4", "-i", "48", "--use_gpu_timer"]
-TYPES = ("a_type", "b_type", "c_type", "d_type", "compute_type")
-SCALES = ("scaleA", "scaleB", "scaleC", "scaleD")
-COMPUTE_INPUT = {"f32_r": 0, "f16_r": 4, "bf16_r": 7, "f8_fnuz_r": 11, "bf8_fnuz_r": 12}
-HIP_TYPE = {"f32_r": 0, "f16_r": 2, "bf16_r": 14, "f8_fnuz_r": 1000, "bf8_fnuz_r": 1001}
-FNUZ = {"f8_fnuz_r", "bf8_fnuz_r"}
+from .decision import decide
+from .schema import decode, edit_id, encode, require, sha256
 
-KEY_COLUMNS = """transA transB m n k batch_count a_type b_type c_type d_type compute_type
-compute_input_type_a compute_input_type_b lda ldb ldc ldd stride_a stride_b stride_c stride_d
-lde stride_e batch_mode epilogue gradient bias_type bias_stride bias_vector aux_type scaleA_format
-scaleB_format scaleA scaleB scaleC scaleD scaleE scaleAlphaVec amaxD peerD swizzle_a swizzle_b
-streamk_tile_scheduling sm_count_target uniform_summation_order gcnArchName CUs""".split()
+BENCH_TYPES = {
+    "S": "f32_r",
+    "D": "f64_r",
+    "H": "f16_r",
+    "B": "bf16_r",
+    "I": "i32_r",
+    "I8": "i8_r",
+    "F8N": "f8_fnuz_r",
+    "B8N": "bf8_fnuz_r",
+    "F8": "f8_r",
+    "B8": "bf8_r",
+}
+PROBE_ENV = {
+    "HIPBLASLT_TUNING_MODE": "tune",
+    "HIPBLASLT_TUNING_ALL_KERNELS": "0",
+    "HIPBLASLT_TUNING_MAX_CANDIDATES": "1",
+    "HIPBLASLT_TUNING_COLD_ITERS": "0",
+    "HIPBLASLT_TUNING_HOT_ITERS": "1",
+    "HIPBLASLT_TUNING_ROTATING_MB": "0",
+    "HIPBLASLT_TUNING_FLUSH_ICACHE": "0",
+}
+OUTPUT = "result.jsonl"
+PROBE_OPTIONS = (
+    "--api_method c --algo_method heuristic --requested_solution 1 -j 0 -i 1".split()
+)
 
 
-def dense_layout(rows, cols, depth, trans_a, trans_b):
+def add_arguments(parser):
+    """Options shared by the benchmark and run commands."""
+    group = parser.add_argument_group("measurement")
+    group.add_argument(
+        "--bench", default="hipblaslt-bench", help="path to hipblaslt-bench"
+    )
+    group.add_argument(
+        "--bench-args", default="", help="extra problem options for every launch"
+    )
+    group.add_argument(
+        "--fixture", type=Path, help="preview timing pairs without using a GPU"
+    )
+    group.add_argument(
+        "--receipts", type=Path, help="resume measurements from this directory"
+    )
+    group.add_argument(
+        "--retry-interrupted",
+        action="store_true",
+        help="restart interrupted edits from the probe",
+    )
+    group.add_argument(
+        "--devices",
+        help="visible GPU indices, comma-separated (default: all idle GPUs)",
+    )
+    group.add_argument("--max-workers", type=int, help="maximum number of GPU workers")
+    group.add_argument(
+        "--repeats",
+        type=int,
+        default=5,
+        help="timing pairs per edit (default: 5, minimum: 2)",
+    )
+    group.add_argument(
+        "--noise-floor-pct",
+        type=float,
+        default=1.0,
+        help="minimum median change in percent (default: 1)",
+    )
+    group.add_argument(
+        "--cold-iters",
+        type=int,
+        default=4,
+        help="warmup launches per sample (default: 4)",
+    )
+    group.add_argument(
+        "--iters", type=int, default=48, help="timed launches per sample (default: 48)"
+    )
+    group.add_argument(
+        "--gpu-timer",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="use HIP event timing (default: enabled)",
+    )
+    group.add_argument(
+        "--workspace",
+        type=int,
+        default=256 * 1024 * 1024,
+        help="workspace bytes (default: 268435456)",
+    )
+    group.add_argument(
+        "--timeout",
+        type=float,
+        default=10,
+        help="seconds per bench process (default: 10)",
+    )
+
+
+def _options(args):
+    require(args.repeats >= 2, "--repeats must be at least 2")
+    require(
+        0 < args.noise_floor_pct < 100, "--noise-floor-pct must be between 0 and 100"
+    )
+    require(
+        args.cold_iters >= 0 and args.iters > 0,
+        "expected --cold-iters >= 0 and --iters > 0",
+    )
+    require(0 < args.timeout < math.inf, "--timeout must be positive and finite")
+    require(args.workspace >= 0, "--workspace must be nonnegative")
+    require(
+        args.max_workers is None or args.max_workers > 0,
+        "--max-workers must be positive",
+    )
+    extra = shlex.split(args.bench_args)
+    reserved = set(
+        "-m -n -k --sizem --sizen --sizek --batch --batch_count --transA --transB "
+        "-f --function -r --precision --a_type --b_type --c_type --d_type --compute_type "
+        "--alpha --beta --c_equal_d --device --partitions --grouped_gemm --api_method "
+        "--algo_method --solution_index --requested_solution --data --yaml --output_json "
+        "--workspace --adaptive --use_gpu_timer -i -j --iters --cold_iters".split()
+    )
+    reserved.update(
+        parameter.bench_option for parameter in tunable_parameters().values()
+    )
+    for token in extra:
+        require(
+            token.partition("=")[0] not in reserved,
+            f"--bench-args cannot override {token}",
+        )
+    return extra
+
+
+def _problem(problem_type, shape):
+    """Only describe the plain GEMM; hipBLASLt resolves the full cache key."""
+
+    def data_type(name):
+        code = problem_type.get(name, problem_type.get("DataType"))
+        require(code in BENCH_TYPES, f"unsupported TensileLite {name}: {code!r}")
+        return BENCH_TYPES[code]
+
+    return {
+        "m": shape["m"],
+        "n": shape["n"],
+        "k": shape["k"],
+        "batch_count": shape["batch"],
+        "transA": "T" if problem_type["TransposeA"] else "N",
+        "transB": "T" if problem_type["TransposeB"] else "N",
+        "a_type": data_type("DataTypeA"),
+        "b_type": data_type("DataTypeB"),
+        "c_type": data_type("DestDataType"),
+        "d_type": data_type("DestDataType"),
+        "compute_type": data_type("ComputeDataType"),
+        "alpha": 1,
+        "beta": 0,
+    }
+
+
+def _common(problem, workspace):
+    command = []
+    for name, value in problem.items():
+        command.extend([("-" if len(name) == 1 else "--") + name, str(value)])
+    return [
+        *command,
+        "--c_equal_d",
+        "--workspace",
+        str(workspace),
+        "--output_json",
+        OUTPUT,
+    ]
+
+
+def _timed_commands(common, index, parameter, target, args, extra):
+    command = [
+        *common,
+        "--api_method",
+        "cpp",
+        "--algo_method",
+        "index",
+        "--solution_index",
+        str(index),
+        "-j",
+        str(args.cold_iters),
+        "-i",
+        str(args.iters),
+    ]
+    if args.gpu_timer:
+        command.append("--use_gpu_timer")
+    return {
+        "baseline": [*command, *extra],
+        "edited": [*command, parameter.bench_option, str(target), *extra],
+    }
+
+
+def _tail(stderr):
+    return (stderr or b"")[-2048:].decode("utf-8", errors="replace").strip()
+
+
+def _check_validation(checks):
+    """A check can fail without changing the bench exit status."""
+    require(
+        type(checks["failures"]) is int and checks["failures"] == 0, "validation failed"
+    )
+    if "relaunches_match" in checks:
+        require(checks["relaunches_match"] == 1, "validation failed: relaunches_match")
+    for field in ("row_uniform", "col_uniform"):
+        if field in checks:
+            require(checks[field] == "pass", f"validation {field}: {checks[field]}")
+    for field in ("norm_error", "atol", "rtol", "max_ulp_error", "avg_ulp_error"):
+        if field in checks:
+            value = checks[field]
+            require(
+                type(value) in (int, float) and value >= 0,
+                f"validation failed: {field}",
+            )
+
+
+@contextmanager
+def _launch(executable, command, env, directory, stage, timeout):
+    """Keep process diagnostics attached to both parsing and identity failures."""
+    path = directory / OUTPUT
+    path.unlink(missing_ok=True)
+    try:
+        process = subprocess.run(
+            [executable, *command],
+            env=env,
+            cwd=directory,
+            timeout=timeout,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise ValueError(
+            f"{stage} timed out after {timeout:g}s: {_tail(error.stderr)}"
+        ) from None
+    tail = _tail(process.stderr)
+    try:
+        require(path.is_file(), "no structured bench result")
+        result = decode(path.read_bytes())
+        require(
+            isinstance(result, dict) and result.get("schema") == "hipblaslt-bench/1",
+            "expected one hipblaslt-bench/1 result",
+        )
+        status = result.get("hipblas_status")
+        require(
+            process.returncode == 0
+            and result.get("status") == "ok"
+            and status == "HIPBLAS_STATUS_SUCCESS",
+            f"{result.get('status')}: {status}: {result.get('message')}",
+        )
+        _check_validation(result["validation"])
+        yield result
+    except (
+        ValueError,
+        KeyError,
+        TypeError,
+        OSError,
+        csv.Error,
+        OverflowError,
+    ) as error:
+        raise ValueError(
+            f"{stage} exited {process.returncode}: {error}; stderr: {tail}"
+        ) from None
+
+
+def _cache_row(path):
+    """Preserve the probe's own header order and values, including unknown columns."""
+    require(path.is_file(), "hipBLASLt did not write an incumbent cache row")
+    with path.open(encoding="utf-8", newline="") as stream:
+        rows = list(csv.reader(stream, strict=True))
+    stamp = None
+    if rows and len(rows[0]) == 1 and rows[0][0].startswith("Git Version:"):
+        stamp = rows.pop(0)[0].partition(":")[2].strip()
+    require(len(rows) == 2, "expected exactly one incumbent cache row and header")
+    columns, values = rows
+    require(columns and len(columns) == len(values), "incomplete incumbent cache row")
+    columns[0] = columns[0].lstrip()
+    require(
+        all(columns) and len(set(columns)) == len(columns), "ambiguous cache header"
+    )
+    row = dict(zip(columns, values))
+    require(
+        row["git_version"] and stamp in (None, row["git_version"]),
+        "inconsistent build stamp",
+    )
+    require(
+        row["schema_version"] == "2"
+        and row["complete"] == "1"
+        and row["tuning_mode"] == "tune"
+        and row["search_all_kernels"] == "0"
+        and row["search_max_candidates"] == "1",
+        "expected a complete one-candidate tune probe",
+    )
+    return row
+
+
+def _check_overrides(result, overrides):
+    expected = {
+        entry.bench_option.removeprefix("--"): overrides.get(entry.name, 0)
+        for entry in tunable_parameters().values()
+    }
+    requested = {name: [value] for name, value in expected.items()}
+    require(
+        encode(result["requested"]) == encode(requested), "requested tuning mismatch"
+    )
+    require(encode(result["applied"]) == encode(expected), "applied tuning mismatch")
+
+
+def _incumbent(row, probe, problem, workspace):
+    solution = probe["solution"]
+    device = probe["device"]
+    require(
+        type(device["CUs"]) is int
+        and device["CUs"] > 0
+        and row["gcnArchName"]
+        and row["gcnArchName"] == device["gcnArchName"]
+        and str(device["CUs"]) == row["CUs"],
+        "cache and probe disagree on the device",
+    )
+    require(decode_solution_uid(solution["uid"]) != 0, "probe has no solution UID")
+    require(
+        type(solution["index"]) is int
+        and 0 <= solution["index"] < 2**31
+        and str(solution["index"]) == row["solution_index"],
+        "cache and probe disagree on the solution index",
+    )
+    require(
+        row["kernel_name"]
+        and row["kernel_name"] == solution["kernel_name"]
+        and solution["kernel_names"] == [row["kernel_name"]],
+        "cache and probe disagree on the kernel",
+    )
+    require(
+        isinstance(solution["name"], str)
+        and solution["name"].strip()
+        and row["solution_name"] in ("", solution["name"]),
+        "cache and probe disagree on the solution name",
+    )
+    expected = dict(problem, c_equal_d=1, workspace=workspace)
+    observed = {name: probe["problem"][name] for name in expected}
+    require(encode(observed) == encode(expected), "probe problem mismatch")
+    require(
+        all(
+            row[name] == str(value)
+            for name, value in problem.items()
+            if name not in ("alpha", "beta")
+        ),
+        "cache problem mismatch",
+    )
+    _check_overrides(probe, {})
+    return {
+        "columns": list(row),
+        "values": list(row.values()),
+        "solution_uid": solution["uid"],
+        "solution_index": solution["index"],
+        "solution_name": solution["name"],
+        "kernel_names": solution["kernel_names"],
+    }
+
+
+def _elapsed(result, probe, overrides, args, launches):
+    for name in ("device", "problem"):
+        require(
+            encode(result[name]) == encode(probe[name]),
+            f"bench {name} changed after binding",
+        )
+    solution = result["solution"]
+    for name in ("index", "uid", "name", "kernel_name"):
+        require(
+            encode(solution[name]) == encode(probe["solution"][name]),
+            f"solution {name} mismatch",
+        )
+    names = solution["kernel_names"]
+    require(
+        isinstance(names, list)
+        and solution["kernel_name"] in names
+        and all(isinstance(name, str) and name.strip() for name in names),
+        "kernel launch mismatch",
+    )
+    require(
+        launches is None or names == launches,
+        "kernel launch sequence changed between repeats",
+    )
+    _check_overrides(result, overrides)
+    timing = result["timing"]
+    options = dict(
+        iters=args.iters, cold_iters=args.cold_iters, use_gpu_timer=int(args.gpu_timer)
+    )
+    require(
+        all(
+            type(timing[key]) is int and timing[key] == value
+            for key, value in options.items()
+        ),
+        "bench timing options mismatch",
+    )
+    elapsed = timing["us"]
+    require(
+        type(elapsed) in (int, float) and 0 < elapsed < math.inf,
+        "invalid per-call time",
+    )
+    problem = result["problem"]
+    if problem["activation_type"] == "none":
+        operations = 2 * math.prod(
+            problem[key] for key in ("m", "n", "k", "batch_count")
+        )
+        require(
+            math.isclose(timing["gflops"], operations / (elapsed * 1000), rel_tol=0.01),
+            "inconsistent throughput",
+        )
+    return elapsed
+
+
+def _record(edit, args, verifier):
     return dict(
-        lda=rows if trans_a == "N" else depth,
-        ldb=depth if trans_b == "N" else cols,
-        ldc=rows,
-        ldd=rows,
-        stride_a=rows * depth,
-        stride_b=depth * cols,
-        stride_c=rows * cols,
-        stride_d=rows * cols,
+        schema="kintsugi.measurement/1",
+        edit_id=edit["id"],
+        verifier=verifier,
+        decision="error",
+        detail=None,
+        noise_floor_pct=args.noise_floor_pct,
+        repeats=args.repeats,
+        bitwise_ok=None,
     )
 
 
-def default_bias(input_type, output_type):
-    if input_type in FNUZ:
-        return "bf16_r" if output_type in ("f32_r", "bf16_r") else "f16_r"
-    return output_type
-
-
-def check_key(key, arch, edit):
-    """Only admit keys expressible by the dense, strided E1b call profile."""
-    require(
-        isinstance(key, dict) and set(key) == set(KEY_COLUMNS), "expected the full tuning cache key"
-    )
-    for name in set(KEY_COLUMNS) - {"transA", "transB", *TYPES, "gcnArchName"}:
-        require(type(key[name]) is int, "non-integer tuning cache field")
-    shape = edit["problem"]
-    device = key["gcnArchName"]
-    require(
-        isinstance(device, str)
-        and re.fullmatch(r"gfx[0-9a-f]+(?::sramecc[+-])?(?::xnack[+-])?", device)
-        and device.split(":")[0] == arch
-        and 0 < key["CUs"] < 2**31,
-        "device mismatch",
-    )
-    if "AutoGSU" in edit.get("derived_changes", {}):
-        require(arch == "gfx942" and key["CUs"] == 304, "AutoGSU requires gfx942 with 304 CUs")
-    require(
-        all(key[name] == shape[name] for name in ("m", "n", "k"))
-        and key["batch_count"] == shape["batch"],
-        "shape mismatch",
-    )
-    require(key["transA"] in ("N", "T") and key["transB"] in ("N", "T"), "unsupported transpose")
-    layout = dense_layout(key["m"], key["n"], key["k"], key["transA"], key["transB"])
-    for name, value in layout.items():
-        if shape["batch"] == 1 and name.startswith("stride_"):
-            value = 0
-        require(key[name] == value, "unsupported layout")
-    require(
-        all(isinstance(key[name], str) and key[name] in COMPUTE_INPUT for name in TYPES)
-        and (key["a_type"] == key["b_type"] or {key["a_type"], key["b_type"]} == FNUZ)
-        and key["c_type"] == key["d_type"]
-        and key["d_type"] in HIP_TYPE
-        and (
-            key["d_type"] not in FNUZ
-            or (arch == "gfx942" and key["a_type"] in FNUZ and key["b_type"] in FNUZ)
-        )
-        and key["compute_type"] == "f32_r",
-        "unsupported precision",
-    )
-    for tensor in ("a", "b"):
-        require(
-            key["compute_input_type_" + tensor] == COMPUTE_INPUT[key[tensor + "_type"]],
-            "unsupported compute input type",
-        )
-    output = HIP_TYPE[key["d_type"]]
-    require(key["aux_type"] == output, "unsupported aux type")
-    bias = HIP_TYPE[default_bias(key["a_type"], key["d_type"])]
-    require(key["uniform_summation_order"] in (0, 1, 2), "invalid summation order")
-    require(all(key[name] in (0, 1) for name in SCALES), "unsupported scale")
-    scalar = int(bool(key["scaleA"] or key["scaleB"]))
-    require(key["scaleA_format"] == key["scaleB_format"] == scalar, "unsupported scale format")
-    require(
-        (key["bias_vector"] == 1 and key["bias_type"] == 0 and key["epilogue"] == 4)
-        or (key["bias_vector"] == 0 and key["bias_type"] == bias and key["epilogue"] == 1),
-        "unsupported epilogue",
-    )
-    for name in (
-        "batch_mode",
-        "bias_stride",
-        "gradient",
-        "lde",
-        "stride_e",
-        "scaleE",
-        "scaleAlphaVec",
-        "amaxD",
-        "peerD",
-        "swizzle_a",
-        "swizzle_b",
-        "streamk_tile_scheduling",
-        "sm_count_target",
+def _binding_issue(plan, edit, row, uid):
+    """A selected solution can be valid for this device but not for this edit."""
+    if uid != edit["solution_id"]:
+        return f"planned UID {edit['solution_id']}, selected UID {uid}"
+    if row["gcnArchName"].partition(":")[0] != plan["arch"].partition(":")[0]:
+        return f"planned architecture {plan['arch']}, device {row['gcnArchName']}"
+    if "AutoGSU" in edit["derived_changes"] and plan["compute_units"] != int(
+        row["CUs"]
     ):
-        require(key[name] == 0, f"unsupported {name}")
+        return f"AutoGSU used {plan['compute_units']} CUs, device has {row['CUs']}"
+    return None
 
 
-def check_case(case, arch, edit, source=None):
-    """A loaded identity is not the file-local solution index or a guessed symbol."""
-    fields(case, "key solution_uid solution_index kernel_name solution_name")
-    require(edit["id"] == edit_id(edit, source), "noncanonical edit")
-    require(valid_uid(case["solution_uid"]), "invalid loaded solution UID")
-    index = case["solution_index"]
-    require(type(index) is int and 0 <= index < 2**31, "invalid loaded solution index")
-    for field in ("kernel_name", "solution_name"):
-        name = case[field]
-        require(
-            isinstance(name, str)
-            and name == name.strip()
-            and re.fullmatch(r"[A-Za-z0-9_.+ -]+", name),
-            f"invalid loaded {field}",
-        )
-    if "solution_id" in edit:
-        require(edit["solution_id"] == case["solution_uid"], "incumbent UID mismatch")
-    else:
-        require(
-            all(case[field] == edit[field] for field in ("kernel_name", "solution_name")),
-            "unbound incumbent identity",
-        )
-    check_key(case["key"], arch, edit)
-
-
-def bench_argv(edit, key, *, solution_index=None):
-    """Two arms. S uses the solution defaults; T changes exactly one argument."""
-    shape = edit["problem"]
+def _measure(record, edit, plan, executable, args, extra, directory):
     require(
         edit["legal"] and edit["runtime_expressible"] and not edit["reject_reasons"],
         "not a legal runtime edit",
     )
-    require(1 <= edit["to"] <= 255, "override outside bench range")
-    base = [
-        "hipblaslt-bench",
-        "-m",
-        str(shape["m"]),
-        "-n",
-        str(shape["n"]),
-        "-k",
-        str(shape["k"]),
-        "--batch_count",
-        str(shape["batch"]),
-    ]
-    for name in ("transA", "transB", *TYPES):
-        base.extend(["--" + name, key[name]])
-    base.extend(
-        [
-            "--alpha",
-            "1",
-            "--beta",
-            "0",
-            "--c_equal_d",
-            "--api_method",
-            "cpp",
-            "--algo_method",
-            "index",
-            "--solution_index",
-            str(edit["solution_index"] if solution_index is None else solution_index),
-            "--print_kernel_info",
-            "--uniform_summation_order",
-            str(key["uniform_summation_order"]),
-            "--workspace",
-            str(WORKSPACE),
-        ]
+    parameter = tunable_parameter(edit["param"])
+    require(
+        parameter.accepts(edit["to"]) and edit["from"] != edit["to"],
+        f"invalid {parameter.name} edit",
     )
-    if key["bias_vector"]:
-        base.extend(["--bias_vector", "--bias_type", "f32_r"])
-    for name in SCALES:
-        if key[name]:
-            base.extend(["--" + name, "1"])
-    override = (
-        ["--splitk", str(edit["to"])]
-        if edit["param"] == "GlobalSplitU"
-        else ["--splitk", "0", "--wgm", str(edit["to"])]
-    )
-    return [base + TIMING, base + override + TIMING]
+    problem = _problem(plan["problem_type"], edit["problem"])
+    common = _common(problem, args.workspace)
+    commands = record["commands"]
+    commands["probe"] = [*common, *PROBE_OPTIONS, *extra]
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith("HIPBLASLT_TUNING_")
+    }
+    env["HIP_VISIBLE_DEVICES"] = record["device"]["id"]
+    cache = directory / "incumbent.csv"
+    probe_env = dict(env, **PROBE_ENV, HIPBLASLT_TUNING_CACHE_PATH=str(cache))
+    with _launch(
+        executable, commands["probe"], probe_env, directory, "probe", args.timeout
+    ) as probe:
+        record["device"]["name"] = probe["device"]["name"]
+        row = _cache_row(cache)
+        record["incumbent"] = _incumbent(row, probe, problem, args.workspace)
+    incumbent = record["incumbent"]
+    mismatch = _binding_issue(plan, edit, row, incumbent["solution_uid"])
+    if mismatch:
+        return dict(record, decision="skipped", detail=mismatch)
 
-
-def uid_number(uid):
-    if not isinstance(uid, str) or not re.fullmatch(r"0u[1-9A-Za-z][0-9A-Za-z]{0,10}", uid):
-        return 0
-    alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-    number = 0
-    for digit in uid[2:]:
-        number = number * 62 + alphabet.index(digit)
-    return number if number < 2**64 else 0
-
-
-def valid_uid(uid):
-    return uid_number(uid) != 0
-
-
-def solution_identity(listing, splitk, wgm):
-    """Remove only getSolutionNameFromData's terminal, argument-consistent annotation."""
-    name, marker, suffix = listing.partition(" (Custom tuning: ")
-    expected = []
-    if splitk != "0":
-        expected.append(f"GSU: {splitk}")
-    if wgm != "0":
-        expected.append(f"WGM: {wgm}")
-    require(bool(marker) == bool(expected), "missing or unexpected custom tuning")
-    if marker:
-        require(suffix == ", ".join(expected) + ")", "custom tuning mismatch")
-    require(name.strip() and "Custom tuning:" not in name, "invalid solution name")
-    return name.strip()
-
-
-def parse_timing(output, command, kernel_name, uid, *, solution_name="", stage_digests=None):
-    """Reject ambiguous, failed, wrong-kernel and wrong-problem output, even at exit 0."""
-
-    def option(flag, default=None):
-        return command[command.index(flag) + 1] if flag in command else default
-
-    lines = output.splitlines()
-    headers = [index for index, line in enumerate(lines) if re.match(r"\s*\[\d+\]:", line)]
-    require(len(headers) == 1 and headers[0] + 1 < len(lines), "ambiguous result")
-    index = headers[0]
-    header = lines[index].strip()
-    require(header.startswith("[0]:"), "unexpected result ordinal")
-    names = [name.strip() for name in header[4:].split(",")]
-    values = [value.strip() for value in lines[index + 1].split(",")]
-    require(len(set(names)) == len(names) == len(values), "invalid result columns")
-    row = dict(zip(names, values))
-    identities = {}
-    for position, line in enumerate(lines):
-        if position in (index, index + 1):
-            continue
-        match = re.fullmatch(
-            r"\s*--(Solution index|Solution UID|Solution name|kernel name):\s*(\S.*?)\s*", line
+    commands.update(
+        _timed_commands(
+            common, incumbent["solution_index"], parameter, edit["to"], args, extra
         )
-        if match:
-            name, value = match.groups()
-            require(name not in identities, "duplicate solution identity")
-            identities[name] = value
-        else:
-            require(
-                line.count(",") < 8
-                and not re.search(
-                    r"--\s*(?:solution|kernel)\b|\b(?:fail\w*|error\w*|exception\w*|abort\w*|invalid|unsupported|not supported|nan)\b",
-                    line,
-                    re.I,
-                ),
-                "failed or ambiguous bench output",
-            )
+    )
+    pairs, launches = [], {}
+    for _ in range(args.repeats):
+        pair = {}
+        for stage in ("baseline", "edited"):
+            overrides = {parameter.name: edit["to"]} if stage == "edited" else {}
+            with _launch(
+                executable, commands[stage], env, directory, stage, args.timeout
+            ) as result:
+                pair[stage] = _elapsed(
+                    result, probe, overrides, args, launches.get(stage)
+                )
+                launches[stage] = result["solution"]["kernel_names"]
+        pairs.append(pair)
+    incumbent["kernel_names"] = launches["baseline"]
+    return dict(record, pairs_us=pairs, **decide(pairs, args.noise_floor_pct))
+
+
+def _fixtures(args, edits):
+    fixture = decode(args.fixture.read_bytes())
     require(
-        identities.get("Solution index") == option("--solution_index")
-        and valid_uid(uid)
-        and identities.get("Solution UID") == uid
-        and "Solution name" in identities
-        and "kernel name" in identities,
-        "solution identity mismatch",
+        isinstance(fixture, dict)
+        and fixture.get("schema") == "kintsugi.fixture/1"
+        and isinstance(fixture.get("cases"), dict),
+        "expected a kintsugi.fixture/1 document",
     )
-    name = solution_identity(
-        identities["Solution name"], option("--splitk", "0"), option("--wgm", "0")
-    )
-    stages = [stage.strip() for stage in identities["kernel name"].split(";")]
-    require(all(stages), "invalid kernel listing")
-    require(stage_digests or kernel_name or solution_name, "missing launch identity")
-    if stage_digests is not None:
-        require(
-            [sha256(stage.encode()) for stage in stages] == stage_digests, "launch symbol mismatch"
-        )
-    if kernel_name:
-        require(stages[0] == kernel_name, "kernel name mismatch")
-    if solution_name:
-        require(name == solution_name, "solution name mismatch")
-    expected = {name: option("--" + name) for name in ("transA", "transB", "batch_count", *TYPES)}
-    expected.update({name: option("-" + name) for name in ("m", "n", "k")})
-    layout = dense_layout(
-        int(expected["m"]),
-        int(expected["n"]),
-        int(expected["k"]),
-        expected["transA"],
-        expected["transB"],
-    )
-    expected.update({name: str(value) for name, value in layout.items()})
-    expected.update({name: option("--" + name, "0") for name in SCALES})
-    expected.update(
-        grouped_gemm="0",
-        activation_type="none",
-        use_gpu_timer="1",
-        rotating_buffer="0",
-        flush="0",
-        bias_vector="1" if "--bias_vector" in command else "0",
-        bias_type=option("--bias_type", default_bias(expected["a_type"], expected["d_type"])),
-        aux_type=expected["d_type"],
-        amaxD="0",
-        swizzle_a="0",
-        swizzle_b="0",
-    )
-    require(
-        all(row.get(name) == value for name, value in expected.items()), "bench problem mismatch"
-    )
-    require(
-        row.get("splitK", "0") == option("--splitk", "0")
-        and row.get("wgm", "0") == option("--wgm", "0"),
-        "runtime override mismatch",
-    )
-    require(float(row["alpha"]) == 1 and float(row["beta"]) == 0, "scalar mismatch")
-    elapsed = float(row["us"])
-    require(0 < elapsed < math.inf, "invalid time")
-    rate = (
-        2 * math.prod(int(row[name]) for name in ("m", "n", "k", "batch_count")) / (elapsed * 1000)
-    )
-    require(math.isclose(float(row["hipblaslt-Gflops"]), rate, rel_tol=0.01), "inconsistent rate")
-    return elapsed
-
-
-def file_sha256(path):
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def capture_slot(argv, env, directory, evidence):
-    """Keep exact stdout only for a private fixed-pair audit, never in a public record."""
-    path = directory / f"{evidence['slot']}-{evidence['arm']}.log"
-    with path.open("xb") as stream:
+    results = []
+    for edit in edits:
+        record = _record(edit, args, "fixture")
+        case = fixture["cases"].get(edit["id"], fixture.get("default"))
         try:
-            process = subprocess.run(
-                argv, env=env, timeout=10, stdout=stream, stderr=subprocess.PIPE
+            require(isinstance(case, dict), "no fixture timings for this edit")
+            pairs = case["pairs_us"]
+            bitwise_ok = case.get("bitwise_ok")
+            fields = decide(pairs, args.noise_floor_pct, bitwise_ok)
+            record.update(
+                fields, pairs_us=pairs, bitwise_ok=bitwise_ok, repeats=len(pairs)
             )
-            evidence["code"] = process.returncode
-        finally:
-            stream.flush()
-            os.fsync(stream.fileno())
-            raw = path.read_bytes()
-            evidence["sha256"] = sha256(raw)
-    require(process.returncode == 0, "bench call failed")
-    require(
-        not re.search(
-            rb"\b(error|failed|exception|abort|unsupported|invalid)\b", process.stderr, re.I
-        ),
-        "bench stderr failure",
+        except (ValueError, KeyError, TypeError, OverflowError) as error:
+            record["detail"] = str(error)
+        results.append(record)
+    return results
+
+
+def _environment(records, binary_hash):
+    devices = {}
+    for record in records:
+        device = record["device"]
+        if device["name"] or device["id"] not in devices:
+            devices[device["id"]] = device
+    rows = [
+        dict(zip(incumbent["columns"], incumbent["values"]))
+        for record in records
+        if (incumbent := record.get("incumbent"))
+    ]
+
+    def shared(name):
+        values = {row[name] for row in rows}
+        return values.pop() if len(values) == 1 else None
+
+    units = shared("CUs")
+    return dict(
+        bench_sha256=binary_hash,
+        hipblaslt_build=shared("git_version"),
+        gcn_arch_name=shared("gcnArchName"),
+        compute_units=int(units) if units else None,
+        devices=list(devices.values()),
     )
-    return raw.decode("utf-8")
 
 
-class BenchVerifier:
-    def __init__(
-        self,
-        manifest,
-        noise_floor_pct=1.0,
-        executable="hipblaslt-bench",
-        *,
-        arch=None,
-        source=None,
-        context_sha256=None,
-        checkpoint_dir=None,
-        hold_file=None,
-    ):
-        document(manifest, "bench", "provenance cases library_manifest_sha256")
-        validate_provenance(manifest["provenance"])
-        self.library_sha256 = manifest["library_manifest_sha256"]
-        require(is_hex(self.library_sha256), "invalid loaded-library manifest digest")
-        self.device = manifest["provenance"]
-        self.cases = manifest["cases"]
-        require(isinstance(self.cases, dict), "invalid bench cases")
-        self.arch = arch
-        self.source = source
-        self.context_sha256 = context_sha256
-        self.manifest_sha256 = sha256(encode(manifest))
-        self.floor = noise_floor_pct
-        resolved = shutil.which(executable)
-        if not resolved:
-            raise FileNotFoundError("missing bench executable")
-        self.executable = str(Path(resolved).resolve(strict=True))
-        self.binary_sha256 = file_sha256(self.executable)
-        self.checkpoint_dir = checkpoint_dir
-        self.hold_file = hold_file
+def _inputs_hash(plan, binary_hash, args, extra):
+    """Changing the plan, executable or measurement controls invalidates receipts."""
+    settings = dict(
+        plan=sha256(encode(plan)),
+        bench=binary_hash,
+        extra=extra,
+        repeats=args.repeats,
+        floor=args.noise_floor_pct,
+        iters=args.iters,
+        cold_iters=args.cold_iters,
+        gpu_timer=args.gpu_timer,
+        workspace=args.workspace,
+        timeout=args.timeout,
+    )
+    return sha256(encode(settings))
 
-    def check(self, edit):
-        case = self.cases.get(edit["id"])
-        if case is not None:
-            fields(case, "key")
-            fields(case["key"], "gcnArchName")
-            arch = self.arch or str(case["key"]["gcnArchName"]).partition(":")[0]
-            check_case(case, arch, edit, self.source)
-        return case
 
-    def verify(self, edit):
-        record = result(edit, "bench", self.device, self.floor)
-        case = self.check(edit)
-        if case is None:
-            return dict(record, detail="no bench case for edit")
-        commands = bench_argv(edit, case["key"], solution_index=case["solution_index"])
-        record.update(
-            {
-                name: case[name]
-                for name in (
-                    "key",
-                    "solution_uid",
-                    "solution_index",
-                    "kernel_name",
-                    "solution_name",
-                )
-            }
-        )
-        return self.run_pair(
-            record, commands, kernel_name=case["kernel_name"], solution_name=case["solution_name"]
-        )
-
-    def run_pair(
-        self,
-        record,
-        commands,
-        *,
-        kernel_name="",
-        solution_name="",
-        stage_digests=None,
-        lane=None,
-        environment=None,
-        log_dir=None,
-    ):
-        """Run a fixed pair, optionally checking every symbol against untimed launch witnesses."""
-        require(
-            len(commands) == 2 and valid_uid(record["solution_uid"]), "invalid paired benchmark"
-        )
-        require(kernel_name or stage_digests, "missing launch identity")
-        if not os.access(self.executable, os.X_OK):
-            raise FileNotFoundError("missing bench executable")
-        if stage_digests is not None:
-            require(self.checkpoint_dir is not None, "frozen pairs require a checkpoint directory")
-            require(type(lane) is int and lane >= 0, "missing witness lane")
-            fields(stage_digests, "S T")
-            for arm in "ST":
-                stages = stage_digests[arm]
-                require(
-                    isinstance(stages, list) and stages and all(is_hex(stage) for stage in stages),
-                    "invalid launch witness",
-                )
-            record = dict(record, lane=lane, stage_digests=stage_digests)
-        record = dict(
-            record,
-            binary_sha256=self.binary_sha256,
-            manifest_sha256=self.manifest_sha256,
-            library_manifest_sha256=self.library_sha256,
-        )
-        if self.context_sha256 is not None:
-            record["context_sha256"] = self.context_sha256
-        binding = dict(
-            record=record,
-            commands=commands,
-            kernel_name=kernel_name,
-            solution_name=solution_name,
-            stages=stage_digests,
-            retain_stdout=log_dir is not None,
-        )
-        env = {
-            name: value
-            for name, value in (os.environ if environment is None else environment).items()
-            if not name.startswith("HIPBLASLT_TUNING_")
-        }
-        whole_pair = stage_digests is not None
-        with checkpoint(self.checkpoint_dir, record["edit_id"], binding, whole_pair=whole_pair) as (
-            state,
-            save,
-        ):
-            samples = state["samples"]
-            if log_dir is not None:
-                require(whole_pair, "private audit logs require a launch witness")
-                log_dir.mkdir(parents=True, exist_ok=True)
-                record["slots"] = state.setdefault("slots", [])
-            for slot in range(len(samples), 2 * REPEATS):
-                if state["failure"]:
-                    break
-                if (
-                    (not whole_pair or slot == 0)
-                    and self.hold_file is not None
-                    and self.hold_file.exists()
-                ):
-                    raise Paused("benchmark on hold")
-                command = commands[slot % 2]
-                argv = [self.executable, *command[1:]]
-                if log_dir is not None:
-                    evidence = dict(slot=slot, arm="ST"[slot % 2], code=None, sha256=None, us=None)
-                    record["slots"].append(evidence)
-                state.update(pending=slot, attempted=slot + 1)
-                save()
-                try:
-                    if log_dir is not None:
-                        output = capture_slot(argv, env, log_dir, evidence)
-                    else:
-                        output = subprocess.run(
-                            argv,
-                            env=env,
-                            check=True,
-                            timeout=10,
-                            stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT,
-                            text=True,
-                        ).stdout
-                    samples.append(
-                        parse_timing(
-                            output,
-                            command,
-                            kernel_name,
-                            record["solution_uid"],
-                            solution_name=solution_name,
-                            stage_digests=(
-                                None if stage_digests is None else stage_digests["ST"[slot % 2]]
-                            ),
-                        )
-                    )
-                    if log_dir is not None:
-                        evidence["us"] = samples[-1]
-                except (
-                    OSError,
-                    subprocess.SubprocessError,
-                    ValueError,
-                    KeyError,
-                    OverflowError,
-                ) as error:
-                    state["failure"] = (
-                        str(error) if isinstance(error, SchemaError) else "bench call failed"
-                    )
-                state["pending"] = None
-                save()
-            record = dict(record, argv=(commands * REPEATS)[: state["attempted"]])
-            if state["failure"]:
-                return dict(record, detail=state["failure"], completed_us=samples)
-            return measure(
-                record,
-                [dict(S=base, T=edited) for base, edited in zip(samples[::2], samples[1::2])],
+def _attempt(record, edit, plan, executable, args, extra):
+    try:
+        with TemporaryDirectory() as directory:
+            return _measure(
+                record, edit, plan, executable, args, extra, Path(directory)
             )
+    except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
+        return dict(record, detail=str(error))
+
+
+def run(args, edits, *, plan):
+    """Measure queued edits in order. Only setup failures abort the whole run."""
+    extra = _options(args)
+    if args.fixture:
+        return _fixtures(args, edits), None
+
+    from . import scheduler
+    from .receipts import ReceiptError, Receipts
+
+    resolved = shutil.which(args.bench)
+    if not resolved:
+        raise FileNotFoundError(f"bench executable not found: {args.bench}")
+    executable = Path(resolved).resolve(strict=True)
+    binary_hash = sha256(executable.read_bytes())
+    inputs = _inputs_hash(plan, binary_hash, args, extra)
+    devices = scheduler.detect_devices(args.devices)
+    receipts = Receipts(args.receipts)
+
+    def measure(edit, device):
+        record = _record(edit, args, "bench")
+        record.update(
+            device=dict(id=device.id, name=device.name), commands={}, incumbent=None
+        )
+        try:
+            require(edit["id"] == edit_id(edit, plan["source"]), "noncanonical edit ID")
+            with receipts.claim(
+                edit["id"], inputs, retry_interrupted=args.retry_interrupted
+            ) as receipt:
+                if receipt.status == "complete":
+                    return receipt.record
+                if receipt.status == "interrupted" and not args.retry_interrupted:
+                    return dict(
+                        record,
+                        detail="interrupted edit; use --retry-interrupted to restart",
+                    )
+                receipt.begin()
+                result = _attempt(record, edit, plan, executable, args, extra)
+                receipt.finish(result)
+                return result
+        except (ReceiptError, OSError, ValueError) as error:
+            return dict(record, detail=str(error))
+
+    results = scheduler.run_tasks(edits, measure, devices, max_workers=args.max_workers)
+    return results, _environment(results, binary_hash)
