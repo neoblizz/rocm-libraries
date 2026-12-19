@@ -8,6 +8,7 @@ Replay completed receipts and check saved launches before export without using a
 
 import argparse
 import shutil
+from functools import partial
 from pathlib import Path
 
 from . import binding, launch
@@ -15,11 +16,25 @@ from .decision import decide
 from .schema import SchemaError, decode, edit_id, encode, require, sha256
 
 
+class _Control(argparse.Action):
+    """Apply the launch policy at parse time, before reserving a GPU or reading a report."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        setattr(namespace, self.dest, values)
+        try:
+            launch.options(namespace)
+        except SchemaError as error:
+            raise argparse.ArgumentError(None, str(error)) from None
+        except ValueError as error:
+            raise argparse.ArgumentError(self, str(error)) from None
+
+
 def add_arguments(parser):
     """Options shared by the benchmark and run commands."""
     group = parser.add_argument_group("measurement")
+    control = partial(group.add_argument, action=_Control)
     group.add_argument("--bench", default="hipblaslt-bench", help="path to hipblaslt-bench")
-    group.add_argument("--bench-args", default="", help="extra problem options for every launch")
+    control("--bench-args", default="", help="extra problem options for every launch")
     group.add_argument(
         "--fixture",
         type=Path,
@@ -35,46 +50,29 @@ def add_arguments(parser):
         "--devices",
         help="visible GPU indices, comma-separated (default: all idle GPUs)",
     )
-    group.add_argument("--max-workers", type=int, help="maximum number of GPU workers")
-    group.add_argument(
-        "--repeats",
-        type=int,
-        default=5,
-        help="timing pairs per edit (default: 5, minimum: 2)",
-    )
-    group.add_argument(
+    control("--max-workers", type=int, help="maximum number of GPU workers")
+    control("--repeats", type=int, default=5, help="timing pairs per edit (default: 5, minimum: 2)")
+    control(
         "--noise-floor-pct",
         type=float,
         default=1.0,
         help="minimum median change in percent (default: 1)",
     )
-    group.add_argument(
-        "--cold-iters",
-        type=int,
-        default=4,
-        help="warmup launches per sample (default: 4)",
-    )
-    group.add_argument(
-        "--iters", type=int, default=48, help="timed launches per sample (default: 48)"
-    )
+    control("--cold-iters", type=int, default=4, help="warmup launches per sample (default: 4)")
+    control("--iters", type=int, default=48, help="timed launches per sample (default: 48)")
     group.add_argument(
         "--gpu-timer",
         action=argparse.BooleanOptionalAction,
         default=True,
         help="use HIP event timing (default: enabled)",
     )
-    group.add_argument(
+    control(
         "--workspace",
         type=int,
         default=256 * 1024 * 1024,
         help="workspace bytes (default: 268435456)",
     )
-    group.add_argument(
-        "--timeout",
-        type=float,
-        default=10,
-        help="seconds per bench process (default: 10)",
-    )
+    control("--timeout", type=float, default=10, help="seconds per bench process (default: 10)")
 
 
 def _record(edit, args, verifier):

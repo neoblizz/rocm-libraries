@@ -438,12 +438,15 @@ def test_process_failure_wins_over_a_rejection(bench, plan, monkeypatch):
         "-i 2",
         "--device 2",
         "--output_json path",
+        "--initialization 'unclosed",
         *[item.bench_option + " 1" for item in tunable_parameters().values()],
     ],
 )
-def test_extras_cannot_change_controlled_options(bench, plan, extra):
-    with pytest.raises(SchemaError, match="--bench-args"):
+def test_invalid_extra_arguments_are_input_errors(bench, plan, extra, capsys):
+    with pytest.raises(SystemExit) as caught:
         run(bench, plan, "--bench-args=" + extra)
+    assert caught.value.code == 2
+    assert "--bench-args" in capsys.readouterr().err
     assert not (bench / "calls").exists()
 
 
@@ -460,14 +463,29 @@ def test_missing_bench_is_a_setup_error(bench, plan):
         ("--noise-floor-pct", "0"),
         ("--cold-iters", "-1"),
         ("--iters", "0"),
+        ("--timeout", "0"),
         ("--timeout", "inf"),
         ("--workspace", "-1"),
         ("--max-workers", "0"),
     ],
 )
-def test_bad_controls_fail_before_launch(bench, plan, flag, value):
-    with pytest.raises(SchemaError, match=flag):
+def test_bad_controls_fail_before_launch(bench, plan, flag, value, capsys):
+    with pytest.raises(SystemExit) as caught:
         run(bench, plan, flag, value)
+    assert caught.value.code == 2
+    assert flag in capsys.readouterr().err
+    assert not (bench / "calls").exists()
+
+
+def test_programmatic_controls_still_use_the_launch_policy(bench, plan):
+    args = arguments("--bench", str(bench / "fake_bench.py"))
+    args.repeats = 1
+    with pytest.raises(SchemaError, match="--repeats"):
+        bench_runner.run(args, plan["edits"], plan=plan)
+    args.repeats = 2
+    args.bench_args = "--device 8"
+    with pytest.raises(SchemaError, match="--bench-args"):
+        bench_runner.run(args, plan["edits"], plan=plan)
     assert not (bench / "calls").exists()
 
 
