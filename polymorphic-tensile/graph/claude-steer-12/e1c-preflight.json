@@ -1,0 +1,263 @@
+{
+  "bench_input_sha256": "fe5e70356a0ddb2265400043fe3a2db4bc9d19614df1e2d3f26b158a2999444e",
+  "devices": [
+    {
+      "git_sha": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "gpu_sku": "M3000100",
+      "pci_device": "0x74a9",
+      "pci_revision": "0x00",
+      "power_cap_w": 750.0,
+      "rocm_version": "7.2.0",
+      "vbios": "113-M3000100-102"
+    },
+    {
+      "git_sha": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "gpu_sku": "M3000100",
+      "pci_device": "0x74a9",
+      "pci_revision": "0x00",
+      "power_cap_w": 750.0,
+      "rocm_version": "7.2.0",
+      "vbios": "113-M3000100-102"
+    },
+    {
+      "git_sha": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "gpu_sku": "M3000100",
+      "pci_device": "0x74a9",
+      "pci_revision": "0x00",
+      "power_cap_w": 750.0,
+      "rocm_version": "7.2.0",
+      "vbios": "113-M3000100-102"
+    },
+    {
+      "git_sha": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "gpu_sku": "M3000100",
+      "pci_device": "0x74a9",
+      "pci_revision": "0x00",
+      "power_cap_w": 750.0,
+      "rocm_version": "7.2.0",
+      "vbios": "113-M3000100-102"
+    },
+    {
+      "git_sha": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "gpu_sku": "M3000100",
+      "pci_device": "0x74a9",
+      "pci_revision": "0x00",
+      "power_cap_w": 750.0,
+      "rocm_version": "7.2.0",
+      "vbios": "113-M3000100-102"
+    },
+    {
+      "git_sha": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "gpu_sku": "M3000100",
+      "pci_device": "0x74a9",
+      "pci_revision": "0x00",
+      "power_cap_w": 750.0,
+      "rocm_version": "7.2.0",
+      "vbios": "113-M3000100-102"
+    },
+    {
+      "git_sha": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "gpu_sku": "M3000100",
+      "pci_device": "0x74a9",
+      "pci_revision": "0x00",
+      "power_cap_w": 750.0,
+      "rocm_version": "7.2.0",
+      "vbios": "113-M3000100-102"
+    },
+    {
+      "git_sha": "5ecc792883c8a818715620243f2b4195dc23917e",
+      "gpu_sku": "M3000100",
+      "pci_device": "0x74a9",
+      "pci_revision": "0x00",
+      "power_cap_w": 750.0,
+      "rocm_version": "7.2.0",
+      "vbios": "113-M3000100-102"
+    }
+  ],
+  "library_manifest": {
+    "binaries": {
+      "hipblaslt-bench": "e1e9e2de3d699477ebfa947088b7e94cfbe57130fe0550a2413514ef7a76ff16",
+      "libhipblaslt.so": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+      "libtensilelite-host.so": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99"
+    },
+    "mapped": {
+      "ld-linux-x86-64.so.2": "f2e3050a5df4f9888b4140f6031712250b4d5650a3374fa31029a3150cff50a7",
+      "libamd_smi.so.26": "9cad365cdcaee800cadb58619d7b92d2f2cc164fb7a048a418a57e2d5df86693",
+      "libamdhip64.so.7": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+      "libblas.so.3": "bd8a282c845e100cbb28dd31f9cf19757d508bf7a07a7f62bbe8c04cafb81646",
+      "libc.so.6": "fd9f181227edf8dbfa188b23bb67266f54af7682955073d019144609f41a6536",
+      "libdrm.so.2": "a62a569bb500ea968652aa2540cb0ef75b22968357d9cd61cd3127e89528ab68",
+      "libdrm_amdgpu.so.1": "92dd2bdf54696a00cd8ccdc099cc58c23384e9d3aca3345dd39d1d33dea05015",
+      "libelf.so.1": "5f3e97757ff258c6c66fe3037604503aa9169811bd8e973bc45922f6b3d7ee30",
+      "libgcc_s.so.1": "fc9d43b2f6c20e53b009238f767c5b949d202389e20de9e202ea684b4ba3729a",
+      "libgfortran.so.5": "f7379c9331de9d66c03b439a070e8056b7419fc4213320d647952b998d026b30",
+      "libhipblaslt.so.1": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+      "libhsa-runtime64.so.1": "c534feb1ca81db4e4363aa3de20c7aa0f9a0717609c7ba8b4e12dbf13feec964",
+      "liblapack.so.3": "86b2c20720e2aafb6b84d20d252cd39c5b22a6f7452f8bb920a06d8c8439124c",
+      "libm.so.6": "5bbeccf498b31c0713a88328f042c34edc2a0f4763d9641d577c97ce7a5c969c",
+      "libnuma.so.1": "3582bce922d99959ee3eb6b7d686c0b99e14c2135616ad4d9d608b2118a7e78c",
+      "libomp.so": "b1a9f67ae61ddfeca39c09c9ed2cd3ca1165f3f39bd7e24d13049097c5d52e15",
+      "libquadmath.so.0": "a962d0383ce4c2a39a81017ffd9e5b51f32fd314e411c09ddd6da21593079a8c",
+      "librocprofiler-register.so.0": "8faae1b02f834857d75b1f318bf826d371ff9eb30b3af5b2d26a279f4525a953",
+      "libstdc++.so.6": "ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128",
+      "libtensilelite-host.so.1": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99",
+      "libz.so.1": "64c206f0146cc58bbddc4f22054436f4ff278f5a554aa3ce6921ddf7e9133370"
+    },
+    "objects": {
+      "x1/TypeBBB": {
+        "Kernels.so-000-gfx942.hsaco": "7002a4f6c737cf5838cc395229a9c89ffab33b326b1264ad760b2fbb709f1c1a",
+        "TensileLibrary_B8NB8N_B8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NB8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "14f9b2fa3195227d3fe2a4fcae598d49b9265b3b34d560018afb96abfccb962f",
+        "TensileLibrary_B8NB8N_B8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NB8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "be00a01b304d28dc365fc4b2fe75497047272b2cb0159eba3067536c59acad4b",
+        "TensileLibrary_B8NB8N_B8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NB8N_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "2668951f7e03132b2966a830f9fa0a8d01895a8d63e3e877d8c3c9cfdae881a0",
+        "TensileLibrary_B8NB8N_B8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NB8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "359fa5d44fa1bf3ccfd31e6076e1a79ac28d0b95132e8caa419514116ceeb8ed"
+      },
+      "x1/TypeBBF": {
+        "Kernels.so-000-gfx942.hsaco": "ba5326867605aaad6b46864f1b2c2e590ce6373f81e9d01f905caea2138c4e48",
+        "TensileLibrary_B8NB8N_F8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NF8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "948ea43a9424c400e0867234adae0276e4f35e33a9224a0da382697d3e649b13",
+        "TensileLibrary_B8NB8N_F8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NF8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "d785c8ac3553765b4947a41f0a7cf8b29c41cd0b76fc2c177608dae88d4e475b",
+        "TensileLibrary_B8NB8N_F8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NF8N_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "dd5b9e44acc1dd940c00987d7b0806733bf4abcc1f3118c847b754a1fc036286",
+        "TensileLibrary_B8NB8N_F8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NF8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "3617b54da81c44fa0530e8db47fc14bdf32c2a695da9892339531faf5a3ac8ed"
+      },
+      "x1/TypeBBH": {
+        "Kernels.so-000-gfx942.hsaco": "e0b78a770e39f313abf5bde2d156d7d24d1ced049ece51ca3d910ca744c86e79",
+        "TensileLibrary_B8NB8N_HB8N_HA_Bias_SAB_SAV_UA_Type_B8NH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "34dc6b44ff80f36cc010fc1bea5d1f8ec518503676811206135ec8b034a5ba30",
+        "TensileLibrary_B8NB8N_HB8N_HA_Bias_SAB_SAV_UA_Type_B8NH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "6292a6f17e7918b8b1c1a66a44cfaa4db86f1077704d650c025750c5b4cd6e51",
+        "TensileLibrary_B8NB8N_HB8N_HA_Bias_SAB_SAV_UA_Type_B8NH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "cbb3edc7d577c64812f557ac7d2e9c0ea201d50a8ab4a208a6c37379ffb5462b",
+        "TensileLibrary_B8NB8N_HB8N_HA_Bias_SAB_SAV_UA_Type_B8NH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "b7135c3ac483057ce978ffeda8d7d2f23b89e5742355b845a26a71c2d8f41bc8"
+      },
+      "x1/TypeBBR": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "2512c95c17456f0e9c1b34a553695681706f43efe15dfbb75cbdf9d72d9a384f",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "e5bc4692aac2af85cbc10614edca1e4485d388edf5692f6b366051e0a1ffcf02",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "9d75ec2ab34d6e4e92bf649e2e539228960332c7a98d05e0a104cab89883b379",
+        "TensileLibrary_B8NB8N_BB8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "b4339b44c1300f67a4ef903559e108c0cb0874964ae543635764cf1787e20a0a"
+      },
+      "x1/TypeBBS": {
+        "Kernels.so-000-gfx942.hsaco": "258a41a8d1ba0971924b16b4a34bb0bdd375e478f924717f3cd0333ed150dd4e",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "71f31dce9fe3ebd780369a31a7de8765a3d60403ed08c2c7194499d70afd63d2",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "126092e4c3ca803e4daae49548d468984a25ac7f3ad7761c0f0f68081251613c",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "0a17e8de82a75cff0503caea6dc391a7fac72781e19275c1bd45e27c471375da",
+        "TensileLibrary_B8NB8N_SB8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "dbcd90540509acceb7c333c99c365e6ebb9942184b362c3e917bd53f4b27d67f"
+      },
+      "x1/TypeBFB": {
+        "Kernels.so-000-gfx942.hsaco": "7002a4f6c737cf5838cc395229a9c89ffab33b326b1264ad760b2fbb709f1c1a",
+        "TensileLibrary_B8NF8N_B8NB8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NB8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "96f4a42c294e35e6770f38a99193699518be966006e8e301da395ba95b9556ee",
+        "TensileLibrary_B8NF8N_B8NB8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NB8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "d72ee6f1933c71810c9eff0b8f4ae62c0a03f627a0bddb0e137112ab63f285c9",
+        "TensileLibrary_B8NF8N_B8NB8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NB8N_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "0bbd490a18d1f856043373569589b8522c9a76a24f9e539095e40b81ecebdad8",
+        "TensileLibrary_B8NF8N_B8NB8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NB8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "bd6d42d99ecb4ba3fb02b92d15ea0fe9c9e4807248e8f4e801d43840ced8695b"
+      },
+      "x1/TypeBFF": {
+        "Kernels.so-000-gfx942.hsaco": "ba5326867605aaad6b46864f1b2c2e590ce6373f81e9d01f905caea2138c4e48",
+        "TensileLibrary_B8NF8N_F8NB8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NF8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "b3496fce6a1a567cb19586761e9bf2cbbfd72ffaf2a39f95baf9935fb5e7385d",
+        "TensileLibrary_B8NF8N_F8NB8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NF8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "7fdd6550b6497eadfd8a506014b53c63be85858b68d006e2c520c9852a56dbc5",
+        "TensileLibrary_B8NF8N_F8NB8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NF8N_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "04b2f948a17dc4ee97c0f8e213f762dfd9b7a634cae1e07b968d893071736a86",
+        "TensileLibrary_B8NF8N_F8NB8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_B8NF8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "e989d1e1e8e3ecaa029df8b329f0c75317e55f9386a61c9125f27c85be3dd9ab"
+      },
+      "x1/TypeBFH": {
+        "Kernels.so-000-gfx942.hsaco": "e0b78a770e39f313abf5bde2d156d7d24d1ced049ece51ca3d910ca744c86e79",
+        "TensileLibrary_B8NF8N_HB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "c1c357534206b36610405062ca7cc38572f7d781724c686302fa2ade9e7f9cc8",
+        "TensileLibrary_B8NF8N_HB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "75dbf9556e549e0f9a822cfe59201bec90fc0dafafaefc3895a397e0d70f3bb9",
+        "TensileLibrary_B8NF8N_HB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "7d770ec799dd9e407e9960c903765968558408ba792b7c11e58a5f2227b3c24a",
+        "TensileLibrary_B8NF8N_HB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "6420534a060f1f1ad20d97a7822d735767ee3f980a83c8d13ef2a9d04a6c52e8"
+      },
+      "x1/TypeBFR": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_B8NF8N_BB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "37c3a2f65520e0660df88a56fede4330a5c1547e09f32fda7b48839f6d5a5d0b",
+        "TensileLibrary_B8NF8N_BB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "7fc5c95f66d5733ed2a7bf45b7384904c871d0c62e1ba9792e12d2fba1d14036",
+        "TensileLibrary_B8NF8N_BB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "d90e51f87659dbfa4234e9b70d6487872ea380a233009c98dcc5dbc1b8a819b8",
+        "TensileLibrary_B8NF8N_BB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "bb68c38e8d370b58489b8649a3da6d698c9f3a4b5bd628b3cd95fa93abf99254"
+      },
+      "x1/TypeBFS": {
+        "Kernels.so-000-gfx942.hsaco": "258a41a8d1ba0971924b16b4a34bb0bdd375e478f924717f3cd0333ed150dd4e",
+        "TensileLibrary_B8NF8N_SB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "4353c8695120088bbe43927deed6830ca844a8a00e18a7f3d283a5710980ac79",
+        "TensileLibrary_B8NF8N_SB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "4b99608517d1de33b5f544aee6209ae673963f3220009d74cd16263c93108b20",
+        "TensileLibrary_B8NF8N_SB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "37dec666ac26120f1d00baf43a180899da654f5a41f0c4c4cba5edc502e0f5b8",
+        "TensileLibrary_B8NF8N_SB8NF8N_HA_Bias_SAB_SAV_UA_Type_B8NS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "b1b4e7f423bad09d9e2f0a70ae81baf34bef3fc4e189448957466e6893efb6b0"
+      },
+      "x1/TypeFBB": {
+        "Kernels.so-000-gfx942.hsaco": "7002a4f6c737cf5838cc395229a9c89ffab33b326b1264ad760b2fbb709f1c1a",
+        "TensileLibrary_F8NB8N_B8NF8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NB8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "b709cb971d31041bbc913188c51ef1bc60ab63fda11bd5a396ea2d504442e797",
+        "TensileLibrary_F8NB8N_B8NF8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NB8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "fa549e35ec9c3b4cb694cb49794f460ee08796caf67d4d5fe20a36b227ab5512",
+        "TensileLibrary_F8NB8N_B8NF8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NB8N_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "fc310c63486cf4bca50a4f7e95c0f270175ac5cad58400c412f8a0b2685969fa",
+        "TensileLibrary_F8NB8N_B8NF8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NB8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "19ce97cbda791bda256cadc9bdc0478dec1f82371256d18bca4da95071d20ffb"
+      },
+      "x1/TypeFBF": {
+        "Kernels.so-000-gfx942.hsaco": "ba5326867605aaad6b46864f1b2c2e590ce6373f81e9d01f905caea2138c4e48",
+        "TensileLibrary_F8NB8N_F8NF8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "ebb2c03319d9a03397c65c896317782a2046a7a67c569f5f166e514d2c65779e",
+        "TensileLibrary_F8NB8N_F8NF8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "1e39bd45dff0a86754081e79cbcfc2e1023f6b28fe00668633f72c55f26977aa",
+        "TensileLibrary_F8NB8N_F8NF8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "8f48adaf5befd0ac2f2fe69b843062a929b495f0b9927450164ac3869c220812",
+        "TensileLibrary_F8NB8N_F8NF8NB8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "8e2e871a6e193d8863017e7c4d68d61b43f2c87d81d8a0151317b77ef20bf61f"
+      },
+      "x1/TypeFBH": {
+        "Kernels.so-000-gfx942.hsaco": "e0b78a770e39f313abf5bde2d156d7d24d1ced049ece51ca3d910ca744c86e79",
+        "TensileLibrary_F8NB8N_HF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "5c3a430b227cc8a7ea29490480d41daf29f849a17df130ad6cad942f930fef5b",
+        "TensileLibrary_F8NB8N_HF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "75c66a79086c525d0eba6cc62cd73d207676d2f7ba434290b1534d32135ef6d2",
+        "TensileLibrary_F8NB8N_HF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "6bdccf6d9058328d908dd01764ad7afc7728840eec38d7a7a98fea453e9a668c",
+        "TensileLibrary_F8NB8N_HF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "3e5ae693c5b85be3deaec1bc24ec89651c44523b779f4f4d901c263ef647381b"
+      },
+      "x1/TypeFBR": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_F8NB8N_BF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "65cef74be6d1715277a7bfc34c2b85ffc9e64f4c61c2c1ded1ae7c230b3f9b84",
+        "TensileLibrary_F8NB8N_BF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "cc4a43f1e91d7671ad0822172e3805233f3c8c1377d984154833df2cdfcecfa2",
+        "TensileLibrary_F8NB8N_BF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "c8dbdcad94efa8e6297ed8eca23035fb549300716600016266f57be8d06e0ff6"
+      },
+      "x1/TypeFBS": {
+        "Kernels.so-000-gfx942.hsaco": "258a41a8d1ba0971924b16b4a34bb0bdd375e478f924717f3cd0333ed150dd4e",
+        "TensileLibrary_F8NB8N_SF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "f33ec1f49f5b9d0e20806daf3a5823124c37334a772f1c15c3f246e54e17fa61",
+        "TensileLibrary_F8NB8N_SF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "3ca97333c0334d60292376faae10da16a5f26477c8f6c8757fcf73e4caf95677",
+        "TensileLibrary_F8NB8N_SF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "a88b05e1e3e15544eca69f6b21148fbdfecce80bd71eaf0518c3281880b5c5a9",
+        "TensileLibrary_F8NB8N_SF8NB8N_HA_Bias_SAB_SAV_UA_Type_F8NS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "cef9ddc8a2aad63f78628861530453ee0d7d53a3ccb35e2bccde4b651adc9dcb"
+      },
+      "x1/TypeFFB": {
+        "Kernels.so-000-gfx942.hsaco": "7002a4f6c737cf5838cc395229a9c89ffab33b326b1264ad760b2fbb709f1c1a",
+        "TensileLibrary_F8NF8N_B8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NB8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "fdabfc76d5353ebb3ccc727d4add14cf02a5e9c2d5f245eb2703f2586ce81a17",
+        "TensileLibrary_F8NF8N_B8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NB8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "d246baa042573f02f58ef6307dbfe60a19842f893170f22c1d0094405ba0fa55",
+        "TensileLibrary_F8NF8N_B8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NB8N_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "66fe8e40a0296c529295063907d1d2cdf4409e2165db7b0edd6b36bfd19900a3",
+        "TensileLibrary_F8NF8N_B8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NB8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "0bc12a3ce3e2ac1d68275eb44c43994e8603947e17816466b442fa1a1dec5d00"
+      },
+      "x1/TypeFFF": {
+        "Kernels.so-000-gfx942.hsaco": "ba5326867605aaad6b46864f1b2c2e590ce6373f81e9d01f905caea2138c4e48",
+        "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "608f1d5ffd8c7cf0a39d3df92af9b8d818e7cae7dd88e3cb775377a463cf3c54",
+        "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "55195e25c243ed38c31d128ae41457f7fb550318d80ebde3dbc8e63e702c9863",
+        "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "af271723d5963ab08f31e6213168885578ab05c53763ef5d8a92a023bec8119d",
+        "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "643873a717ac8138322ac3c5905fe7fd168810a293e88b74f03ababf9f810f48"
+      },
+      "x1/TypeFFR": {
+        "Kernels.so-000-gfx942.hsaco": "cfe6c3bd276c84a7c869c5dad94a24c42466dfe98c8ea84c5779713dc3b6e8c7",
+        "TensileLibrary_F8NF8N_BF8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "8f320d9117e89912887d37243a42355c2632e7cf59c8184e7960366eca4f1907",
+        "TensileLibrary_F8NF8N_BF8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "e973a9f2690ade77b5f57877645a0b425d86a51cdc7406b9e03e342c9b84a728",
+        "TensileLibrary_F8NF8N_BF8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "c879d9a1ea6145968ecea7e35dc4f041df9a285ac193239888fa25588fc86e86",
+        "TensileLibrary_F8NF8N_BF8N_HA_Bias_SAB_SAV_UA_Type_F8NB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "e76b3435447b4a94ebb0d1f8c345026e57c7af80846d59c7bc61f85f80a72fe7"
+      },
+      "x1/TypeFFS": {
+        "Kernels.so-000-gfx942.hsaco": "258a41a8d1ba0971924b16b4a34bb0bdd375e478f924717f3cd0333ed150dd4e",
+        "TensileLibrary_F8NF8N_SF8N_HA_Bias_SAB_SAV_UA_Type_F8NS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "1fe0b7d0673a5b0d08706bd6c9fea23dbfb7355d795da89c8a0c6cb762370447",
+        "TensileLibrary_F8NF8N_SF8N_HA_Bias_SAB_SAV_UA_Type_F8NS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "dd07be1813318ba10ea6cc6215a0543e6d6e4dfdfb1d72fff091116e48fd4576",
+        "TensileLibrary_F8NF8N_SF8N_HA_Bias_SAB_SAV_UA_Type_F8NS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "4366da30596825730a0a8f946de1534112b45c692371c9ab87c0fef42d561ada",
+        "TensileLibrary_F8NF8N_SF8N_HA_Bias_SAB_SAV_UA_Type_F8NS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "5755e576ec192356b4c6dae4e63c742be6ef874bdcd0e83ea61188f46b5fc698"
+      },
+      "x1/TypeH": {
+        "Kernels.so-000-gfx942.hsaco": "e0b78a770e39f313abf5bde2d156d7d24d1ced049ece51ca3d910ca744c86e79",
+        "TensileLibrary_F8NF8N_HF8N_HA_Bias_SAB_SAV_UA_Type_F8NH_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "ccbff84cf13dc3b5bccaf450270da67cede94d54a2113da41098ece171958490",
+        "TensileLibrary_F8NF8N_HF8N_HA_Bias_SAB_SAV_UA_Type_F8NH_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "888f11fb7d7db956efc93696aed9d822549df414439d139c95489de81e940b42",
+        "TensileLibrary_F8NF8N_HF8N_HA_Bias_SAB_SAV_UA_Type_F8NH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "846bedf85c93dbbc45262de6a0890e64606973a1e18dbc41772300ace594aa80",
+        "TensileLibrary_F8NF8N_HF8N_HA_Bias_SAB_SAV_UA_Type_F8NH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "b2b55dec04cbff9d59b521911050817ca9cea1ed86329c02db0e6523b1ab09a7"
+      },
+      "x3f/Single": {
+        "Kernels.so-000-gfx942.hsaco": "53130fd8ceeb22daa183992cede134fca7323832f5f922309e90b3937420a4a0",
+        "TensileLibrary_SS_SS_HA_Bias_SAV_UA_Type_SS_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "15976f73dc8f8ccad9ca1c5f17998a32ead6441d9bdd8cf32b3edd60f379272d",
+        "TensileLibrary_SS_SS_HA_Bias_SAV_UA_Type_SS_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "3d2ed0bdffc563cefa1c585187d72662940c6be623a044e9c4e8f2d5b6a3d5b0",
+        "TensileLibrary_SS_SS_HA_Bias_SAV_UA_Type_SS_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx942.co": "aec1e79938bcff8432b3dc718d918f9cfb83612f763cea2c3cf6d93725ebf160",
+        "TensileLibrary_SS_SS_HA_Bias_SAV_UA_Type_SS_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "074a37c97286726229623636d705acfd3f425ec89ae174eeadae0f55ff3ba864"
+      },
+      "x4e/EqFnE36e4dbd529": {
+        "Kernels.so-000-gfx942.hsaco": "ba5326867605aaad6b46864f1b2c2e590ce6373f81e9d01f905caea2138c4e48",
+        "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx942.co": "79db6c6249e85e45dc6ae7389b87134840280ced057659e7a236640a1939f09e",
+        "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx942.co": "1f6f1dfb049a9ee5f68a1ca539f9d38ce0235910597f93aea727ec39d65125ab",
+        "TensileLibrary_F8NF8N_F8NF8N_HA_Bias_SAB_SCD_SAV_UA_Type_F8NF8N_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx942.co": "0409afec292c67510e2776c6a304a3478df87bfd0b8f946fc46a8e253be5405c"
+      }
+    }
+  },
+  "library_manifest_sha256": "e6bcf699ab279ed6c986ab3b231d7bd822ca3b2f5ed3a44ca63aa88d01c559bc",
+  "schema": "optgraph.preflight/1"
+}

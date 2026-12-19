@@ -77,9 +77,9 @@ def main():
         print('  '.join(out))
         if a.floor:
             for m in methods:
-                res = [r for r in rs if abs(r[a.obs]) > r[a.floor]]
+                res = [r for r in rs if m in r[a.prices] and abs(r[a.obs]) > r[a.floor]]
                 hits = sum(1 for r in res if r[a.prices][m] != 0 and (r[a.prices][m] > 0) == (r[a.obs] > 0))
-                calls = [r for r in rs if r[a.prices][m] < 0]
+                calls = [r for r in rs if m in r[a.prices] and r[a.prices][m] < 0]
                 wins = sum(1 for r in calls if r[a.obs] < -r[a.floor])
                 print(f'    {m}: sign hits {hits}/{len(res)} resolved; gain precision {wins}/{len(calls)}')
 

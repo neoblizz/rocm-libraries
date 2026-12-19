@@ -1,0 +1,82 @@
+{
+  "argv_count": 2720,
+  "argv_sha256": "183ad5600a028240c8e10187829fa14a5752798937305ca1334b554950766fdc",
+  "binaries": {
+    "hipblaslt-bench": "e1e9e2de3d699477ebfa947088b7e94cfbe57130fe0550a2413514ef7a76ff16",
+    "libhipblaslt.so": "1d7e95282c5f766d8d5491594f7683902d4d73bb428496ef4730de174a16e78b",
+    "libtensilelite-host.so": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99"
+  },
+  "descriptive": [
+    "agreement on the 136 research gains and the 136 research losses",
+    "agreement per cell (remove2 188, remove3 70, add3 8, add2 6)",
+    "median |ln_bench - ln_research| over counted rows",
+    "E1b's post hoc agreement on its complete rows, computed only after this file is pushed"
+  ],
+  "device": {
+    "count": 8,
+    "pci": "1002:74a9 rev 0x00",
+    "power_cap_w": 750.0,
+    "rocm": "7.2.0",
+    "sku": "M3000100",
+    "vbios": "113-M3000100-102"
+  },
+  "fixture": {
+    "path": "polymorphic-tensile/tools/steer12/e1c_fixture.py",
+    "result": "C's record_row on E1b's archived raw logs: 184 complete rows counted parse-only, 88 unrun; 20 single-row negative controls each add exactly their refusal; forged-time sign path 182/184 (one tie, one flip). No E1b sign computed.",
+    "sha256": "559d09196bba45f620b9004161be873539728e387dc942b946bfbcb1a7f00464"
+  },
+  "freeze_sha256": "5a4023d3e994ab6e321b895ed6e994237e86f41995c1503fdd382c711b3b1e56",
+  "frozen_at": "2026-12-18T12:14:22-08:00",
+  "integration_commit": "0862701f84d81de6c6215b6efdb55480f29f12dc",
+  "label_source_sha256": "bfb71f5245a02389d1e0d3d0d79f90af93bd533cf012c6773fcf7640c73ed465",
+  "lane_script": {
+    "path": "polymorphic-tensile/tools/steer12/e1c_lane.sh",
+    "sha256": "d361b48c0e22f4b9fc69d7c42c8dfd2fd66611d432b230a64034bde19ac4fc7b"
+  },
+  "library_manifest_sha256": "e6bcf699ab279ed6c986ab3b231d7bd822ca3b2f5ed3a44ca63aa88d01c559bc",
+  "limits": [
+    "The roster was exposed in E1 and E1b, so E1c cannot establish fresh accuracy or overlay speedup.",
+    "Same SKU, host and binaries as E1b; rows run on eight GPUs (E1b used one), and both arms of a row share one GPU."
+  ],
+  "meta_probe": "tracked polymorphic-tensile/orchestration/ptpool.sh meta (the pool's deployed copy writes raw tabs that strict JSON rejects)",
+  "meta_sha256": "45b16dcf5b68f34dc5e434fa09d53ab6ed068d0d29ea38707377e767153ad15b",
+  "operator": [
+    "Deploy: git archive verifier_git verifier_paths, bench.json, the E1b freeze and e1c_lane.sh into the pool's ~/pt-data/claude-steer-12/e1c; check digests.",
+    "Untimed preflight (done before this file): tracked ptpool.sh meta > before.json; ptpool.sh nogpu e1c.py preflight -> preflight.json (preflight_sha256).",
+    "Launch: no HOLD, eight idle GPUs; tracked ptpool.sh meta > meta-launch.json; orchestration/bin/ptpool launch e1c-laneN N bash ../pt-data/claude-steer-12/e1c/e1c_lane.sh N for N = 0..7.",
+    "After: meta > after.json; copy run/ back; score with --prereg-ref at the commit that adds this file; publish digests and counts, never host names."
+  ],
+  "pass_at": 255,
+  "pending_gate": "review-13 audits this file, the scorer and the fixture before any timing",
+  "preflight_sha256": "45dd0e50317a9bac5617223566f65ae39fa4694e5c3438001888fdaef9c80d0e",
+  "purpose": "E1c: GPU-verified bench path of the phase-13 product verifier (Track C) on E1b's frozen 272-row roster. Measures whether the product's fixed-pair timing reproduces the research sign of each edit; it is not fresh accuracy and not an overlay speedup.",
+  "roster_sha256": "fe5e70356a0ddb2265400043fe3a2db4bc9d19614df1e2d3f26b158a2999444e",
+  "rows": 272,
+  "rows_ref": "ba0e25cf448",
+  "rule": "agree iff sign(ln(median5 T / median5 S)) == sign(log1p(observed / 100)); exact ties, refusals and unrun rows disagree; scored only by the scorer below under its evidence rules",
+  "schedule": {
+    "environment": "OMP_NUM_THREADS=1, E1b library paths, no LD_PRELOAD or LD_AUDIT",
+    "flags": [
+      "-j",
+      "4",
+      "-i",
+      "48",
+      "--use_gpu_timer"
+    ],
+    "hold": "row boundary only",
+    "lane_of_row": "index mod 8, pinned by the roster",
+    "lanes": 8,
+    "order": "S,T x5 within each row on one GPU",
+    "retries": "none: a pending journal is persisted before launch; an interrupted or unknown row is a refusal"
+  },
+  "schema": "steer12.e1c-prereg/1",
+  "scorer": {
+    "path": "polymorphic-tensile/tools/steer12/e1c_score.py",
+    "sha256": "102c6c233acaa06099f9c416f422ad53087c4e25ee1258be80c24f52a8098b62"
+  },
+  "verifier_git": "a205a691ac77e394029e62d8a9ee1f0b69e5e0e5",
+  "verifier_paths": [
+    "polymorphic-tensile/sessions/codex-p13-cli/e1c.py",
+    "projects/hipblaslt/utilities/optgraph/"
+  ]
+}
