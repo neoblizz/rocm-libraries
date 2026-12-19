@@ -268,6 +268,10 @@ def _count(number, noun, plural=None):
 def _report_summary(report):
     records = report["measurements"]
     counts = Counter(record["decision"] for record in records)
+    unstable = sum(1 for row in records if row["decision"] == "unresolved" and row["detail"])
+    unresolved = f"{counts['unresolved']} unresolved"
+    if unstable:
+        unresolved += f" ({unstable} unstable)"
     relaunches = sum(record.get("relaunches", 0) for record in records)
     retries = f"; {_count(relaunches, 'relaunch', 'relaunches')}" if relaunches else ""
     stage = (
@@ -278,7 +282,7 @@ def _report_summary(report):
     return (
         f"{_count(len(report['candidates']), 'candidate')}, {len(report['queue'])} queued; {stage}: "
         f"{_count(counts['win'], 'win')}, {_count(counts['loss'], 'loss', 'losses')}, "
-        f"{counts['unresolved']} unresolved, {counts['skipped']} skipped, "
+        f"{unresolved}, {counts['skipped']} skipped, "
         f"{_count(counts['error'], 'error')}; {_count(len(report['exported']), 'overlay row')}{retries}"
     )
 

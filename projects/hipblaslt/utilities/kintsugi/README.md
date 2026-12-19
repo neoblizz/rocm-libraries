@@ -86,7 +86,10 @@ two individually measured edits are never combined.
 | `--include-additions`, `--limit N` | Queue additions last; measure only the first N eligible edits. |
 | `--dry-run`, `--fixture FILE` | Preview bundled or custom timing pairs without invoking a benchmark. |
 | `--bench PATH`, `--bench-args STR` | Select the bench executable and append the same extra options to the probe and timed calls. |
-| `--repeats N`, `--noise-floor-pct PCT` | Set the number of paired samples and the minimum median gain. |
+| `--repeats N`, `--noise-floor-pct PCT` | Set the number of timing pairs (default: 5) and the minimum median gain (default: 1%). |
+| `--max-spread-pct PCT` | Limit the spread of either timing series (default: 5%). |
+| `--launch-retries N` | Allow up to N relaunches per benchmark process killed by a signal before writing a result (default: 2). |
+| `--retry-errors` | Rerun edits with saved errors in `--receipts DIR`. |
 
 ### Scheduling and resuming
 
@@ -98,24 +101,32 @@ Repeat a command with `--receipts DIR` to reuse completed edits. Use
 `--retry-interrupted` for unfinished edits or `--retry-errors` for saved errors.
 Both restart the edit from its probe without mixing samples across attempts.
 
-If a signal kills a benchmark process before it writes a result, `--launch-retries N`
-allows up to N relaunches per invocation (default: 2). Timeouts and reported errors
-are not relaunched. The summary shows the total number of relaunches when nonzero.
+### Measuring well
+
+Use a quiet GPU and run only one Kintsugi job per GPU. `hipblaslt-bench` adapts
+warm-up and timing to each problem. In the summary, `relaunches` counts processes
+restarted after a signal, not timeouts or reported errors. `16 unresolved (12
+unstable)` means that 12 of the 16 edits failed the stability checks. Check the
+report's `detail` before repeating them on an idle device.
 
 ## Decisions and files
 
 The queue takes legal runtime removals first, then changes. Predicted speedups,
-slowdowns and missing forecasts never decide eligibility. A win requires the
-median latency reduction to exceed the noise floor **and** the log speedup to
-exceed the combined variation of the two log timing series. A known bitwise
-failure is a loss; `null` means bitwise equality was not checked.
+slowdowns and missing forecasts never decide eligibility.
+
+Unstable timings stay unresolved and never produce an overlay row. Every timed
+launch must report `converged` or `stable`, and neither series may exceed the
+spread limit (100 times the sample standard deviation of log times). A win
+requires the median latency reduction to exceed the noise floor **and** the log
+speedup to exceed the combined variation of the two log timing series. A known
+bitwise failure is a loss; `null` means bitwise equality was not checked.
 
 | JSON schema | Contents |
 | --- | --- |
 | `kintsugi.candidates/1` | Architecture, CU count, problem type, source, edits, unresolved rows and equivalence groups |
 | `kintsugi.predictions/1` | Plan digest, scorer provenance and predictions keyed by edit ID and backend |
 | `kintsugi.fixture/1` | `cases` keyed by edit ID, optional `default`; each has `pairs_us` of `baseline` and `edited`, optional `bitwise_ok` |
-| `kintsugi.measurement/1` | Verifier, decision, detail and timing statistics; real runs also record the probe, commands, device and relaunch count |
+| `kintsugi.measurement/1` | Verifier, decision, detail, timings and spread limit; real runs also record launch statuses, probe, commands, device and relaunch count |
 | `kintsugi.report/1` | Candidates with predictions, queue, measurements, environment, exported rows and exit code |
 
 Kintsugi checks the logic and plan digests, the saved report checksum and the

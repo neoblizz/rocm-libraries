@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from .. import bench_runner
-from ..cli import main
+from ..cli import _report_summary, main
 from ..queue import prioritize
 from ..schema import decode, encode, report_digest
 from ..scoring import OrigamiScorer
@@ -226,6 +226,24 @@ def test_completed_benchmark_reports_individual_failures(tmp_path, monkeypatch, 
     overlay = tmp_path / "empty.csv"
     assert run("export", "--report", report, "--overlay", overlay) == 3
     assert not overlay.exists()
+
+
+def test_summary_distinguishes_unstable_timings_from_close_results():
+    plan = candidates(*(edit(index) for index in range(4)))
+    report = prioritize(plan, predictions(plan))
+    report["measurements"] = [
+        dict(decision="unresolved", detail=None),
+        dict(decision="unresolved", detail="Timing did not converge", relaunches=1),
+        dict(decision="unresolved", detail="Baseline spread exceeded the limit"),
+        dict(decision="skipped", detail="Override unsupported"),
+    ]
+    assert _report_summary(report) == (
+        "4 candidates, 4 queued; measured 4: 0 wins, 0 losses, 3 unresolved (2 unstable), "
+        "1 skipped, 0 errors; 0 overlay rows; 1 relaunch"
+    )
+    for record in report["measurements"][:3]:
+        record["detail"] = None
+    assert "3 unresolved, 1 skipped" in _report_summary(report)
 
 
 @pytest.mark.parametrize(
