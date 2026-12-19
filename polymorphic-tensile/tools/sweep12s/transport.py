@@ -167,22 +167,23 @@ def prepare(group, kind, spec, tag):
     return node, plan
 
 
-def submit(group, tag, host, node, plan, file):
+def submit(group, tag, host, node, plan, file, *, campaign=None):
+    own, data, remote_root = (campaign.OWN, campaign.DATA, campaign.REMOTE) if campaign else (OWN, DATA, REMOTE)
     require(shutil.disk_usage('/').free >= 50 * 2**30, 'disk headroom')
     require(plan['binding']['node_sha256'] != '2124a8df25ec948bb2873391f6bf41334f0eb71683df3636f890a67671cad1ca', 'D21 priority')
     subprocess.run([PTQ, 'check-frozen', file], check=True)
-    if plan['kind'] == 'gate':
+    if plan['kind'] == 'gate' and not campaign:
         register(group, False, True)
-    tip = git('rev-parse', OWN)
+    tip = git('rev-parse', own)
     require(git('rev-parse', 'HEAD') == tip and verified(file, tip) == compact(plan), 'push first')
-    directory = DATA / 'jobs' / tag
+    directory = data / 'jobs' / tag
     directory.mkdir(parents=True)
     prior = dict(prediction=str(file.relative_to(ROOT.parent)), sha256=sha(compact(plan)), commit=tip)
     (directory / 'prior.json').write_bytes(compact(prior))
     (directory / 'freeze.json').write_bytes(compact(plan))
-    alternate = plan['binding']['node_sha256'] == stratum.SECOND
+    alternate = campaign is not None or plan['binding']['node_sha256'] == stratum.SECOND
     profile = 'pt-data/codex-sweep12s/sdk' if alternate else 'pt-data/codex-burst11/sdk/opt/rocm-7.1.0'
-    worker = stratum.variant(source('orchestration/slurm_worker.py'), plan['binding']['d21b']['sku'], True, plan['binding']['node_sha256'])
+    worker = campaign.worker() if campaign else stratum.variant(source('orchestration/slurm_worker.py'), plan['binding']['d21b']['sku'], True, plan['binding']['node_sha256'])
     require(sha(worker) == plan['worker_sha256'], 'unregistered worker')
     (directory / 'worker.py').write_bytes(worker)
     (directory / 'orchestration/bin').mkdir(parents=True)
@@ -202,11 +203,11 @@ export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib${{LD_LIBRARY_PATH:+:$
 timeout -k 10s 575s python3 -B worker.py mi300x {tag} {command}
 ''')
     if plan['kind'] == 'timed':
-        pushed = int(git('reflog', 'show', '-1', '--date=unix', '--format=%gd', OWN).split('@{')[1].split('}')[0])
+        pushed = int(git('reflog', 'show', '-1', '--date=unix', '--format=%gd', own).split('@{')[1].split('}')[0])
         require(time.time() >= pushed + 60, 'D13: wait 60 seconds after push')
-    remote = f'{REMOTE}/jobs/{tag}'
+    remote = f'{remote_root}/jobs/{tag}'
     subprocess.run([*SSH, host, f'umask 077; mkdir {remote}'], check=True)
-    for folder, target in [(directory, remote), (DATA / 'stage' / group, f'{REMOTE}/stage/{group}')]:
+    for folder, target in [(directory, remote), (data / 'stage' / group, f'{remote_root}/stage/{group}')]:
         subprocess.run(['rsync', '-a', '-e', shlex.join(SSH), str(folder) + '/', f'{host}:{target}/'], check=True)
     call = f'cd {remote} && sbatch --parsable --exclusive --array=0 --nodes=1 --nodelist={node} --ntasks=1 --no-requeue --time=00:10:00 --mem=0 --output=job.log --job-name=pt-{tag} --cpus-per-task=12 --gres=gpu:gfx942-mi300x:8 batch.sh'
     if alternate:
@@ -217,14 +218,14 @@ timeout -k 10s 575s python3 -B worker.py mi300x {tag} {command}
     print(tag, job)
 
 
-def fetch(tag, host):
-    folder = DATA / 'jobs' / tag
+def fetch(tag, host, *, data=DATA, remote=REMOTE):
+    folder = data / 'jobs' / tag
     job = (folder / 'id').read_text().strip()
     require(job.isdigit(), 'missing submission')
     status = subprocess.check_output([*SSH, host, f"squeue --me -h -r -j {job} -o '%i %j %t %M'; sacct -D -X -nP -j {job} -o JobID,JobName,State,ExitCode,Elapsed,Start,End"], text=True)
     print(status)
     (folder / 'accounting').write_text(status)
-    subprocess.run(['rsync', '-a', '-e', shlex.join(SSH), f'{host}:{REMOTE}/jobs/{tag}/', str(folder / 'out') + '/'], check=True)
+    subprocess.run(['rsync', '-a', '-e', shlex.join(SSH), f'{host}:{remote}/jobs/{tag}/', str(folder / 'out') + '/'], check=True)
 
 
 if __name__ == '__main__':

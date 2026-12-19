@@ -38,6 +38,10 @@ def main(group, action):
     abis = {'x3f': 'abi3f', 'x3s': 'abi3s'} if equality else {'x1': 'abi1'}
     if int(group[1:]) >= 7:
         abis = {'x3f': 'abi3f'}
+    if plan['schema'] == 'sweep13/job/1':
+        wire, abi = {'P17': ('b4e', 'abi4aux'), 'P19': ('b9g', 'abi9grad'),
+                     'P20': ('b1', 'abi4m'), 'K01': ('x1', 'abi1')}[group]
+        abis = {wire: abi}
     require(data['builds'].keys() == abis.keys(), 'wrong probe set')
     if equality:
         require(set(buses) == set(range(8)) and {job['forced_gpu'] for job in data['jobs'].values()} == set(buses)
@@ -66,7 +70,8 @@ def main(group, action):
     monitor = threading.Thread(target=sample, args=(buses, stop))
     monitor.start()
     try:
-        d21.run_set(Path('st'), data, env, binary, buses, timed)
+        assigned = {gpu: buses[gpu] for gpu in plan.get('lanes', buses)}
+        d21.run_set(Path('st'), data, env, binary, assigned, timed)
     finally:
         stop.set()
         monitor.join()
