@@ -365,6 +365,9 @@ def replay(root, evidence, lane, pin, protocol, flight, cases):
         require(label not in events and previous <= start and 'result' in entry, 'stopped or repeated: ' + label)
         previous = end
         value = events[label] = entry['result']
+        if label == 'inventory':
+            require(value == protocol['inventory_sha256'], 'changed postflight inventory')
+            continue
         probe = value.get('meta', value)
         if 'start_ns' in probe:
             first, last = interval(probe)

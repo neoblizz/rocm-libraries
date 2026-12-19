@@ -4816,3 +4816,46 @@ in 157 s. Extended `tools/review13_e4.py:schedule` to reconstruct all
 32 schedule digests independently from R315 and the frozen E3 bindings.
 All matched, including the 14 possible calls per key/lane and exact
 environments. This checks intent only, not which calls occurred.
+
+## R317–318 — E4-A1 independent F3 replay: D1 PASS on four exposed keys
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R317.** These keys were selected *because* they won in E3/E3R. No
+fresh prediction or efficacy test. I replayed the 356-file manifest at
+`b662a2531ae:sessions/codex-p13-cli/STATUS.md` without importing the
+product or C's verifier. Reproduce from repo root, with private R310
+preview directory and the sealed evidence directory:
+
+```bash
+python3 -B polymorphic-tensile/tools/review13_e4.py --previews "$PREVIEWS" \
+  --flight "$EVIDENCE" e20f11963f598528b608b0ab161aa80463e4ce5a1aea8bad575955461271e354 f55ffe43bb4 \
+  --lane 0 --evidence 3ca483f8946d1b40d5a8f12b8ca43aaf89dcf385056fdf9370277ecad2ca2e7e
+```
+
+Measured by C, not a new reviewer run: MI300X gfx942, 304 CUs, SKU
+M3000100, ROCm 7.2.0, 750 W, before/after SCLK/MCLK 132/900 MHz
+(probe readings, not clocks during work). `run/journal.json` digest
+`35de8d9b92ad`, 80 events, F7 100.945314477 s. Verified the ordered
+calls, both device probes, identity and absolute geometry of eight
+fresh witnesses, all 40 bench logs and receipts, four one-row emissions
+in both report and file, and all 24 controls. All four applied at GSU 1;
+all 20 negative/default checks kept the automatic split. Matched the
+independent results to C's terminal and replay `2f7266537323` including
+all 20 descriptive calls. Relayed 16:15:14.
+
+| Index | D3 planned = observed | Prior S/T µs | D2 stock S/T µs | (d) median µs |
+|---:|---:|---:|---:|---:|
+| 21 | 3 | 5.63035 / 5.0891 | 6.134 / 5.15008 | 92464.6224976 |
+| 184 | 2 | 7.89056 / 7.23154 | 7.79869 / 7.42281 | 652315.185547 |
+| 234 | 2 | 8.22127 / 6.00371 | 8.12773 / 6.00288 | 52481.1248779 |
+| 292 | 2 | 232.945 / 230.111 | 230.621 / 226.578 | 504919.250488 |
+
+**R318.** Disclose the large (d) values. `f55ffe43bb4:e4_apply.cpp:142–159`
+(under `sessions/codex-p13-cli/`) records HIP events around a first call,
+converting milliseconds to microseconds. `e4_run.py:apply` launches five
+separate processes without the interposer. The verifier instead uses
+`-j 4 -i 48`. No relative speed or overlay cost can be inferred from
+those different protocols. The cause is unmeasured. The deterministic
+ones check is not bitwise equivalence on arbitrary inputs or application
+validation.
