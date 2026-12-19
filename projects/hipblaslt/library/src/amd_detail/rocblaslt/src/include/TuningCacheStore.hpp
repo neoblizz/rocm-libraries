@@ -8,6 +8,8 @@
 // here touches a device, the solution library or the logger, so the same code
 // builds into hipBLASLt and into a host-only test.
 
+#include "TuningParameters.hpp"
+
 #include <algorithm>
 #include <atomic>
 #include <cstddef>
@@ -429,8 +431,7 @@ namespace TensileLite
         static constexpr int schema = 1;
 
         uint64_t            solutionUid = 0;
-        uint16_t            gsu = 0;
-        int16_t             wgm = 0;
+        TuningOverride      setting;
         std::string         verifySha256;
         double              baselineUs    = 0;
         double              editedUs      = 0;
@@ -477,8 +478,7 @@ namespace TensileLite
                                        const std::string&     kernel,
                                        uint64_t               algoUid,
                                        uint64_t               resolvedUid,
-                                       bool                   supportsGsu,
-                                       bool                   supportsWgm,
+                                       const TuningSupport&   support,
                                        size_t                 workspace) const;
 
     private:

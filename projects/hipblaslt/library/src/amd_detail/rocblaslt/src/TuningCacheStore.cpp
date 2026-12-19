@@ -80,15 +80,14 @@ namespace TensileLite
         const auto text = [](const std::string& value) {
             return !value.empty() && value.find_first_of(",\r\n") == std::string::npos;
         };
-        return solutionUid && (gsu != 0) != (wgm != 0) && gsu <= 255 && wgm >= 0 && wgm <= 255
-               && hex(verifySha256, 64) && hex(gitSha, 40) && text(gpuSku) && text(vbios)
-               && text(rocmVersion) && pciDevice.rfind("0x", 0) == 0 && hex(pciDevice.substr(2), 4)
-               && pciRevision.rfind("0x", 0) == 0 && hex(pciRevision.substr(2), 2)
-               && std::isfinite(powerCapW) && powerCapW > 0 && bitwiseOk.value_or(true)
-               && std::isfinite(baselineUs) && baselineUs > 0 && std::isfinite(editedUs)
-               && editedUs > 0 && noiseFloorPct > 0 && noiseFloorPct < 100
-               && std::isfinite(dispersionLog) && dispersionLog >= 0 && editedUs / baselineUs > 0
-               && -std::log(editedUs / baselineUs) > dispersionLog
+        return solutionUid && setting.valid() && hex(verifySha256, 64) && hex(gitSha, 40)
+               && text(gpuSku) && text(vbios) && text(rocmVersion) && pciDevice.rfind("0x", 0) == 0
+               && hex(pciDevice.substr(2), 4) && pciRevision.rfind("0x", 0) == 0
+               && hex(pciRevision.substr(2), 2) && std::isfinite(powerCapW) && powerCapW > 0
+               && bitwiseOk.value_or(true) && std::isfinite(baselineUs) && baselineUs > 0
+               && std::isfinite(editedUs) && editedUs > 0 && noiseFloorPct > 0
+               && noiseFloorPct < 100 && std::isfinite(dispersionLog) && dispersionLog >= 0
+               && editedUs / baselineUs > 0 && -std::log(editedUs / baselineUs) > dispersionLog
                && 100 * (baselineUs - editedUs) > noiseFloorPct * baselineUs;
     }
 
@@ -112,8 +111,7 @@ namespace TensileLite
                                                      const std::string&     kernel,
                                                      uint64_t               algoUid,
                                                      uint64_t               resolvedUid,
-                                                     bool                   supportsGsu,
-                                                     bool                   supportsWgm,
+                                                     const TuningSupport&   support,
                                                      size_t                 workspace) const
     {
         if(!m_binding)
@@ -122,8 +120,7 @@ namespace TensileLite
         const auto* edit = entry.overlay.get();
         if(algoUid != edit->solutionUid || resolvedUid != algoUid || *entry.kernelName != kernel
            || entry.solutionIndex != index || m_binding->key.key_tuple() != current.key_tuple()
-           || m_binding->requiredWorkspace > workspace || (edit->gsu && !supportsGsu)
-           || (edit->wgm && !supportsWgm))
+           || m_binding->requiredWorkspace > workspace || !support[edit->setting.parameter])
             return nullptr;
         return edit;
     }
@@ -340,6 +337,27 @@ namespace TensileLite
             return stamp.size() >= 7 && gitSha.compare(0, stamp.size(), stamp) == 0;
         }
 
+        std::optional<TuningOverride> parseSetting(const std::map<std::string, std::string>& row)
+        {
+            std::optional<TuningOverride> setting;
+            for(size_t index = 0; index < kTunableParameters.size(); ++index)
+            {
+                const auto* column = kTunableParameters[index].cacheColumn;
+                const auto  cell   = row.find(column);
+                if(cell == row.end())
+                    return std::nullopt;
+                if(cell->second.empty())
+                    continue;
+
+                // Combining separately measured settings is not a measured win.
+                const auto value = exactNum(row, column);
+                if(setting || !value)
+                    return std::nullopt;
+                setting = TuningOverride{index, *value};
+            }
+            return setting;
+        }
+
         std::shared_ptr<const TuningOverlay>
             parseOverlay(const std::map<std::string, std::string>& row)
         {
@@ -349,12 +367,8 @@ namespace TensileLite
                || !sameOverlayBuild(str(row, "git_sha"), str(row, "git_version")))
                 return {};
 
-            const auto setting = [&](const char* name) {
-                return str(row, name).empty() ? 0 : exactNum(row, name).value_or(-1);
-            };
-            const auto gsu = setting("gsu");
-            const auto wgm = setting("wgm");
-            if(gsu < 0 || gsu > 255 || wgm < 0 || wgm > 255)
+            const auto setting = parseSetting(row);
+            if(!setting)
                 return {};
 
             const auto number = [&](const char* name) {
@@ -369,8 +383,7 @@ namespace TensileLite
                 = std::from_chars(uid.data(), uid.data() + uid.size(), edit->solutionUid);
             if(parsed.ec != std::errc{} || parsed.ptr != uid.data() + uid.size())
                 return {};
-            edit->gsu           = static_cast<uint16_t>(gsu);
-            edit->wgm           = static_cast<int16_t>(wgm);
+            edit->setting       = *setting;
             edit->verifySha256  = str(row, "verify_sha256");
             edit->baselineUs    = number("s_median_us");
             edit->editedUs      = number("t_median_us");
@@ -793,8 +806,9 @@ namespace TensileLite
         {
             column("overlay_schema", TuningOverlay::schema);
             column("solution_uid", edit->solutionUid);
-            column("gsu", edit->gsu ? std::to_string(edit->gsu) : "");
-            column("wgm", edit->wgm ? std::to_string(edit->wgm) : "");
+            for(size_t index = 0; index < kTunableParameters.size(); ++index)
+                column(kTunableParameters[index].cacheColumn,
+                       edit->setting.parameter == index ? std::to_string(edit->setting.value) : "");
             column("verify_sha256", edit->verifySha256);
             column("verifier", "bench");
             column("s_median_us", edit->baselineUs);
