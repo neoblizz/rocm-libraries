@@ -416,6 +416,7 @@ def _incumbent(row, probe, problem, workspace):
 
 
 def _check_incumbent(incumbent, row, problem, workspace):
+    require(row["gcnArchName"].strip(), "missing device architecture")
     require(
         decode_solution_uid(incumbent["solution_uid"]) != 0, "probe has no solution UID"
     )
@@ -728,6 +729,81 @@ def _attempt(record, edit, plan, executable, args, options):
         return dict(record, detail=str(error))
 
 
+def _check_probe_only(record, edit, plan, options):
+    """Errors may precede binding; skips require a real, mismatched incumbent."""
+    skipped = record["decision"] == "skipped"
+    commands = record["commands"]
+    if not skipped and commands == {}:
+        return
+    problem = _problem(plan["problem_type"], edit["problem"])
+    probe = _probe_command(_common(problem, options.workspace), options.extra)
+    require(commands == {"probe": probe}, "probe commands do not match the edit")
+    if skipped:
+        incumbent = record["incumbent"]
+        row = _probe_row(incumbent["columns"], incumbent["values"])
+        _check_incumbent(incumbent, row, problem, options.workspace)
+        reason = _binding_issue(plan, edit, row, incumbent["solution_uid"])
+        require(reason and reason == record["detail"], "inconsistent skip reason")
+
+
+def _check_receipt(record, edit, plan, args, options):
+    """Check the payload under the edit lock, before any shared report state uses it."""
+    device = record["device"]
+    require(
+        isinstance(device, dict)
+        and isinstance(device.get("id"), str)
+        and device["id"].isdecimal()
+        and (device["name"] is None or isinstance(device["name"], str)),
+        "invalid device",
+    )
+    require(
+        type(record["repeats"]) is int
+        and record["repeats"] == args.repeats
+        and type(record["noise_floor_pct"]) in (int, float)
+        and record["noise_floor_pct"] == args.noise_floor_pct,
+        "measurement controls changed",
+    )
+    require(record["bitwise_ok"] is None, "unexpected cross-edit bitwise result")
+    if record["decision"] in ("skipped", "error"):
+        detail = record["detail"]
+        require(
+            isinstance(detail, str) and detail.strip(), "missing measurement detail"
+        )
+        require(
+            not {
+                "pairs_us",
+                "baseline_median_us",
+                "edited_median_us",
+                "ln_ratio",
+                "sd_log",
+                "dispersion_log",
+            }.intersection(record),
+            "unexpected timings on an untimed edit",
+        )
+        if record["incumbent"] is None or record["decision"] == "skipped":
+            _check_probe_only(record, edit, plan, options)
+            return
+    else:
+        require(record["detail"] is None, "unexpected measurement detail")
+        pairs = record["pairs_us"]
+        require(
+            isinstance(pairs, list) and len(pairs) == args.repeats,
+            "incomplete timing pairs",
+        )
+        replay = decide(pairs, args.noise_floor_pct, record["bitwise_ok"])
+        require(
+            encode({key: record[key] for key in replay}) == encode(replay),
+            "decision does not match timing pairs",
+        )
+
+    validate_record(record, edit, plan)
+    problem = _problem(plan["problem_type"], edit["problem"])
+    require(
+        _saved_options(record["commands"], problem) == options,
+        "launch controls changed",
+    )
+
+
 def run(args, edits, *, plan):
     """Measure queued edits in order. Only setup failures abort the whole run."""
     options = _options(args)
@@ -757,6 +833,18 @@ def run(args, edits, *, plan):
                 edit["id"], inputs, retry_interrupted=args.retry_interrupted
             ) as receipt:
                 if receipt.status == "complete":
+                    try:
+                        _check_receipt(receipt.record, edit, plan, args, options)
+                    except (
+                        LookupError,
+                        ValueError,
+                        TypeError,
+                        AttributeError,
+                        OverflowError,
+                    ) as error:
+                        return dict(
+                            record, detail=f"invalid completed receipt: {error}"
+                        )
                     return receipt.record
                 if receipt.status == "interrupted" and not args.retry_interrupted:
                     return dict(

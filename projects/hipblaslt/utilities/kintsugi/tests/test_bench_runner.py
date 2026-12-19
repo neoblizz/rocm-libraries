@@ -6,16 +6,14 @@
 import argparse
 import csv
 import shutil
-import sys
-from contextlib import nullcontext
 from copy import deepcopy
+from functools import partial
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameters
 
-from .. import bench_runner
+from .. import bench_runner, scheduler
 from ..decision import decide
 from ..schema import SchemaError, decode, edit_id, encode, sha256
 from . import cases
@@ -26,21 +24,15 @@ CAPTURES = Path(__file__).parent / "fixtures" / "bench"
 @pytest.fixture
 def bench(tmp_path, monkeypatch):
     folder = shutil.copytree(CAPTURES, tmp_path / "bench")
-    device = SimpleNamespace(id="3", name=None)
-    scheduler = SimpleNamespace(
-        detect_devices=lambda requested: [device],
-        run_tasks=lambda tasks, run, devices, **kwargs: [
-            run(task, devices[0]) for task in tasks
-        ],
+    monkeypatch.delenv("ROCR_VISIBLE_DEVICES", raising=False)
+    monkeypatch.setattr(
+        scheduler, "detect_devices", lambda requested: [scheduler.Device("3")]
     )
-    receipt = SimpleNamespace(
-        status="new", begin=lambda: None, finish=lambda record: None
+    monkeypatch.setattr(
+        scheduler,
+        "run_tasks",
+        partial(scheduler.run_tasks, lock_dir=tmp_path / "locks"),
     )
-    store = SimpleNamespace(claim=lambda *args, **kwargs: nullcontext(receipt))
-    receipts = SimpleNamespace(Receipts=lambda path: store, ReceiptError=RuntimeError)
-    package = bench_runner.__package__
-    monkeypatch.setattr(sys.modules[package], "scheduler", scheduler, raising=False)
-    monkeypatch.setitem(sys.modules, package + ".receipts", receipts)
     return folder
 
 
@@ -607,3 +599,113 @@ def test_fixture_errors_are_local_to_the_edit(tmp_path, plan):
     assert [record["decision"] for record in records] == ["error", "loss"]
     assert "no fixture timings" in records[0]["detail"]
     assert records[1]["bitwise_ok"] is False
+
+
+def save_receipt(path, saved):
+    saved.pop("receipt_sha256")
+    path.write_bytes(encode(dict(saved, receipt_sha256=sha256(encode(saved)))))
+
+
+def test_corrupt_payload_is_local_even_with_a_valid_checksum(bench, plan, tmp_path):
+    directory = tmp_path / "receipts"
+    flags = ["--repeats", "2", "--receipts", str(directory)]
+    first = plan["edits"][0]
+    second = dict(first, exact_index=1)
+    second["id"] = edit_id(second, plan["source"])
+    plan["edits"].append(second)
+    original, environment = run(bench, plan, *flags)
+    assert [item["decision"] for item in original] == ["loss", "loss"]
+    assert run(bench, plan, *flags) == (original, environment)
+    path = directory / f"{first['id']}.json"
+    good = decode(path.read_bytes())
+
+    def wrong_problem(record):
+        edited = record["commands"]["edited"]
+        edited[edited.index("-m") + 1] = "32"
+
+    def wrong_controls(record):
+        for stage in ("baseline", "edited"):
+            command = record["commands"][stage]
+            command[command.index("-i") + 1] = "99"
+
+    for damage, reason in [
+        (lambda row: row.pop("device"), "device"),
+        (lambda row: row["device"].update(id=[]), "device"),
+        (lambda row: row.update(repeats=3), "controls"),
+        (lambda row: row.update(noise_floor_pct=True), "controls"),
+        (lambda row: row.update(bitwise_ok="true"), "bitwise"),
+        (lambda row: row.update(decision="win"), "decision"),
+        (lambda row: row.update(edited_median_us=1), "decision"),
+        (lambda row: row["pairs_us"].pop(), "pairs"),
+        (lambda row: row["incumbent"].update(solution_uid="0uOther"), "UID"),
+        (lambda row: row["incumbent"].update(columns=[]), "cache"),
+        (wrong_problem, "commands"),
+        (wrong_controls, "controls"),
+    ]:
+        damaged = deepcopy(good)
+        damage(damaged["record"])
+        save_receipt(path, damaged)
+        before = path.read_bytes()
+        (failed, healthy), resumed_environment = run(bench, plan, *flags)
+        assert failed["decision"] == "error" and reason in failed["detail"], failed
+        assert healthy == original[1] and resumed_environment == environment
+        assert path.read_bytes() == before
+    assert len(calls(bench)) == 10
+
+
+def test_resume_declined_and_failed_records_without_pairs(bench, plan, tmp_path):
+    first = plan["edits"][0]
+    first["solution_id"] = "0uDifferent"
+    plan["edits"].append(cases.edit(1, legal=False))
+    directory = tmp_path / "receipts"
+    flags = ["--receipts", str(directory)]
+    records, environment = run(bench, plan, *flags)
+    assert [record["decision"] for record in records] == ["skipped", "error"]
+    assert run(bench, plan, *flags) == (records, environment)
+    path = directory / f"{first['id']}.json"
+    saved = decode(path.read_bytes())
+    saved["record"]["incumbent"]["values"].clear()
+    save_receipt(path, saved)
+    (failed, other), _ = run(bench, plan, *flags)
+    assert failed["decision"] == "error" and "receipt" in failed["detail"]
+    assert other == records[1]
+    assert len(calls(bench)) == 1
+
+
+def test_resume_a_launch_failure_does_not_repeat_it(bench, plan, tmp_path, monkeypatch):
+    flags = ["--receipts", str(tmp_path / "receipts")]
+    monkeypatch.setenv("FAKE_NONZERO", "edited")
+    failed = one(bench, plan, *flags)
+    assert failed["decision"] == "error" and "exited 23" in failed["detail"]
+    monkeypatch.delenv("FAKE_NONZERO")
+    assert one(bench, plan, *flags, "--retry-interrupted") == failed
+    assert len(calls(bench)) == 3
+
+
+def test_interrupted_attempt_restarts_with_a_new_probe(
+    bench, plan, tmp_path, monkeypatch
+):
+    flags = ["--receipts", str(tmp_path / "receipts")]
+    original = bench_runner._elapsed
+
+    def interrupt_after_baseline(result, *args):
+        if any(result["applied"].values()):
+            raise KeyboardInterrupt
+        return original(result, *args)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(bench_runner, "_elapsed", interrupt_after_baseline)
+        with pytest.raises(KeyboardInterrupt):
+            one(bench, plan, *flags)
+    stopped = one(bench, plan, *flags)
+    assert stopped["decision"] == "error" and "--retry-interrupted" in stopped["detail"]
+    assert len(calls(bench)) == 3
+    fresh = one(bench, plan, *flags, "--retry-interrupted")
+    assert fresh["decision"] == "loss" and len(fresh["pairs_us"]) == 2
+    assert [call["stage"] for call in calls(bench)[3:]] == [
+        "probe",
+        "baseline",
+        "edited",
+        "baseline",
+        "edited",
+    ]
