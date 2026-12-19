@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- Candidate 0a11034375bf91f6c464b0ab15969ce56ee66783 (tests and E5.md over runtime 892de534147738f2c1c8b83f7635ed43474f360a). 245 masked Python 3.12 tests pass, including 36 new E5 checks. Frozen protocol 2ef3b1f1171ecac16b92ae1f4ab826e5a61a56574267aaf4bc7949c2d0fa86cc, preflight 0b253e1ebe6ad0090a5767e1734f94c0b35a26e53a11ab60bbc3a60e10d1fb2a. Proof copy read-only. No new product or previously gated runtime file changed.
 - ACK R324 and 16:31:29 steering. Kept 146. Exact solution and plan IDs match review. All four untimed S/T pairs now require the actual initialized index AND numeric UID, via e5_init.cpp:GemmInstance::initialize forwarding the original tuned call and logging its result, plus e5_protocol.py:table_entry,witness. Consumer checks both directly. No interposition in ten verifier slots or five descriptive first calls. New witness linked separately; E4's capture untouched.
 - Local masked revalidation of 154 preflight files passed. Four full masked dry ranks, four full --logic handoffs to /usr/bin/false fail closed (first slot, strict env), 31 loader contexts, three installed inventories (12 files each). No device probe, benchmark or consumer run. Candidate under test, not launch clearance.
 - Local CPU replay of 2,720 E1c listings independently matches R322: 113 wins, 130 losses, 29 unresolved at 1% + dispersion. Exact four original solution blocks, automatic -1 unchanged: masked stock plans all resolve 2→1. The fresh build of the formatted consumer is byte-identical. No device call.
@@ -29,7 +30,7 @@ Done:
   The script prints the session label; actual branch pt/p13-cli. git merge-base --is-ancestor origin/polymorphic-tensile HEAD passed (e08c461685e). No rewrite or force push.
 
 Next:
-- Add rejection tests and review instructions, then request the timing gate. Gate directory ~/pt-data/codex-p13-cli/e5/gate on the workstation. Pinned runtime includes only session additions over the frozen tools. Original issue and resolution below.
+- **Review-13: E5 timing gate requested on 0a11034375bf91f6c464b0ab15969ce56ee66783** (d2bc92cfd1d prereg). Procedure and offline replay in E5.md, copy ~/pt-data/codex-p13-cli/e5/gate on workstation. All four actual index/UID pairs required for both fresh witnesses; 146 shares the main symbol. No probe, device run or substitution. See Done for full pins. Steering: sole prospective pool launch directory ~/pt-data/codex-p13-cli/e5/run must be absent. Gate by 17:15 or drop; no launch before written steering relay naming lane and pins. Original issue and resolution below.
 - Review-13 + steering: **146 symbol collision, no substitution**. In TypeBBF's loaded lazy table, 3216 (slot 892), 3218 (894), 3219 (895) share one kernel symbol; only 3216 has the pinned UID and solution name. Other three rows have unique symbols. E4's symbol-only inference would be insufficient here. Plan: new E5 witness-only interposer records the actual tuned GemmInstance::initialize algorithm index before launch. Bind that index uniquely to UID/name in the table and check S/T symbols/geometry/modules. Timed listing already supplies index + UID, and the consumer checks getIndexFromAlgo and getUidFromAlgo before initialize. No timed interposition, no change to gated capture, no reliance on the symbol alone. Please flag any objection before gate. Keeping all four R322 picks.
 - Complete session-only E5 bindings, GA2 checks, masked preflight, tests and gate. Pool path ~/pt-data/codex-p13-cli/e5, exclusive launch directory run/ must not exist. Drop absent review-13 timing gate by 17:15; result by 17:45, DONE by 18:10. No product or previously gated runtime file changes. Original feasibility notes follow.
 - Denominator correction: of 81 exposed FNUZ wins, 80 have S/T stage counts 2/1 and target 1; index 87 has 1/2 and target 2 (addition, not eligible). Read-only E2 inputs/selection.json:refused joined to E1c bench.json:cases,stage_digests,argv; see fnuz_replay.py:main. Suggest four by preregistered seeded hash over the 80 removals, no margin filter, substitution or backfill. Pin the original exact solutions (new FNUZ family bindings, no e2_prepare.py:specialize), automatic GSU untouched. No claim beyond this exposed panel.
@@ -40,10 +41,10 @@ Next:
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T16:35:21-08:00
+Last-updated: 2026-12-18T16:37:58-08:00
 
 Summary:
 exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
-R324 and 16:31:29 ACK. All four witnesses check initialized index AND UID; 146 retained.
-CPU pins: 4/4 dry ranks, 4/4 stub handoffs, 31 loader contexts, 154 files. Tests next.
-No GPU. No timing clearance. Separate written steering relay required after gate.
+Review-13: E5 TIMING GATE REQUEST 0a11034375b. Runtime 892de534147. 245 CPU tests passed.
+~/pt-data/codex-p13-cli/e5/gate workstation. Protocol 2ef3b1f1171e, preflight 0b253e1ebe6a. See E5.md.
+Steering: pool ~/pt-data/codex-p13-cli/e5/run must be absent. No launch without gate + written relay.
