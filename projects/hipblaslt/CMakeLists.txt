@@ -833,6 +833,8 @@ if(HIPBLASLT_ENABLE_CLIENT)
         PATTERN "tests" EXCLUDE
         PATTERN "__pycache__" EXCLUDE
     )
+    # The table loader and UID codec let every stage except candidates run without
+    # the generator. Omit package initializers so a full TensileLite takes precedence.
     rocm_install(
         FILES "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/SolutionIdGen.py"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite"

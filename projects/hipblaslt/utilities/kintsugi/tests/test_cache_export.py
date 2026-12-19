@@ -92,6 +92,23 @@ def format_row(report):
     return report["exported"][0]
 
 
+def untimed(outcome):
+    report = measured(NON_DIRECTIONAL)
+    record = report["measurements"][0]
+    for name in (
+        "pairs_us",
+        "baseline_median_us",
+        "edited_median_us",
+        "ln_ratio",
+        "sd_log",
+        "dispersion_log",
+    ):
+        del record[name]
+    record.update(decision=outcome, detail="edit unavailable")
+    report["report_sha256"] = report_digest(report)
+    return report
+
+
 def test_golden_cache_handoff():
     report = measured()
     record = report["measurements"][0]
@@ -203,25 +220,57 @@ def test_rechecksummed_measurement_must_replay_the_same_workload(fault):
     assert not report["exported"]
 
 
-@pytest.mark.parametrize("outcome,code", [("error", 4), ("skipped", 3)])
-def test_unmeasured_edit_cannot_export(tmp_path, outcome, code):
-    report = measured()
-    report["measurements"][0].update(decision=outcome, detail="unavailable on this device")
+@pytest.mark.parametrize("outcome", ["error", "skipped"])
+def test_unmeasured_edit_cannot_export(tmp_path, outcome):
+    report = untimed(outcome)
     destination = tmp_path / "empty.csv"
-    assert prepare_export([report]) == code
+    assert prepare_export([report]) == 3
     write_overlay(destination, [report])
     assert not report["exported"] and not destination.exists()
 
 
-def test_measurement_error_prevents_partial_delivery(tmp_path):
-    failed = measured(NON_DIRECTIONAL)
-    failed["measurements"][0].update(decision="error", detail="timing failed")
-    reports = [measured(), failed]
-    destination = tmp_path / "partial.csv"
-    assert prepare_export(reports) == 4
-    write_overlay(destination, reports)
-    assert not any(report["exported"] for report in reports)
-    assert not destination.exists()
+def test_measurement_error_does_not_discard_another_reports_win(tmp_path):
+    failed, success = tmp_path / "failed.json", tmp_path / "success.json"
+    failed.write_bytes(encode(untimed("error")))
+    success.write_bytes(encode(measured()))
+    destination = tmp_path / "winners.csv"
+    args = [
+        "export",
+        "--report",
+        str(failed),
+        "--report",
+        str(success),
+        "--overlay",
+        str(destination),
+    ]
+    assert main(args) == 0
+    assert destination.read_bytes() == GOLDEN.read_bytes()
+
+
+@pytest.mark.parametrize("outcome", ["error", "skipped"])
+def test_export_keeps_an_independent_win_in_the_same_queue(tmp_path, capsys, outcome):
+    winner = measured()
+    other = untimed(outcome)
+    plan = candidates(*(report["candidates"][0]["edit"] for report in (winner, other)))
+    report = prioritize(plan, predictions(plan))
+    report.update(
+        verifier="bench",
+        noise_floor_pct=1.0,
+        measurements=winner["measurements"] + other["measurements"],
+        environment=winner["environment"],
+    )
+    report["report_sha256"] = report_digest(report)
+    source, overlay = tmp_path / "measurements.json", tmp_path / "winners.csv"
+    source.write_bytes(encode(report))
+    assert main(["export", "--report", str(source), "--overlay", str(overlay)]) == 0
+    assert overlay.read_bytes() == GOLDEN.read_bytes()
+    output = capsys.readouterr()
+    suffix = "1 skipped, 0 errors" if outcome == "skipped" else "0 skipped, 1 error"
+    assert output.out.strip() == (
+        "2 candidates, 2 queued; measured 2: 1 win, 0 losses, 0 unresolved, "
+        f"{suffix}; 1 overlay row"
+    )
+    assert ("edit unavailable" in output.err) == (outcome == "error")
 
 
 def test_replay_and_publish_only_one_win_per_full_key(tmp_path):

@@ -7,6 +7,7 @@ import argparse
 import contextlib
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 from tensilelite.Kintsugi.parameters import tunable_parameter
@@ -24,6 +25,10 @@ from .schema import (
     sha256,
     validate_candidates,
 )
+
+
+class MeasurementUnavailable(RuntimeError):
+    """The benchmark could not start, rather than failing on an individual edit."""
 
 
 class Parser(argparse.ArgumentParser):
@@ -168,11 +173,16 @@ def _benchmark(args, report, plan):
     report["noise_floor_pct"] = args.noise_floor_pct
     report["verifier"] = "fixture" if args.fixture else "bench"
     if queue or args.fixture:
-        report["measurements"], report["environment"] = bench_runner.run(args, queue, plan=plan)
+        try:
+            report["measurements"], report["environment"] = bench_runner.run(args, queue, plan=plan)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+            if args.fixture or isinstance(error, SchemaError):
+                raise
+            raise MeasurementUnavailable(str(error)) from error
     if args.command == "run" and not args.fixture:
         return cache_export.prepare_export([report])
-    measurements = cache_export.checked_measurements(report)
-    return 4 if any(record["decision"] == "error" for _, record in measurements) else 0
+    cache_export.checked_measurements(report)
+    return 0
 
 
 def _reports(paths):
@@ -250,20 +260,38 @@ def execute(args):
     return reports[0] if len(reports) == 1 else reports, code
 
 
+def _count(number, noun, plural=None):
+    label = noun if number == 1 else plural or noun + "s"
+    return f"{number} {label}"
+
+
+def _report_summary(report):
+    records = report["measurements"]
+    counts = Counter(record["decision"] for record in records)
+    stage = (
+        _count(len(records), "fixture preview")
+        if report.get("verifier") == "fixture"
+        else f"measured {len(records)}"
+    )
+    return (
+        f"{_count(len(report['candidates']), 'candidate')}, {len(report['queue'])} queued; {stage}: "
+        f"{_count(counts['win'], 'win')}, {_count(counts['loss'], 'loss', 'losses')}, "
+        f"{counts['unresolved']} unresolved, {counts['skipped']} skipped, "
+        f"{_count(counts['error'], 'error')}; {_count(len(report['exported']), 'overlay row')}"
+    )
+
+
 def _summary(payload):
     for document in payload if isinstance(payload, list) else [payload]:
         if "edits" in document:
-            print(f"{len(document['edits'])} candidates, {len(document['unresolved'])} unresolved")
-        elif "predictions" in document:
-            print(f"{len(document['predictions'])} predictions")
-        else:
-            records = document["measurements"]
-            label = "fixture previews" if document.get("verifier") == "fixture" else "measurements"
             print(
-                f"{len(document['candidates'])} candidates, {len(document['queue'])} queued, "
-                f"{len(records)} {label}, {len(document['exported'])} overlay rows"
+                f"{_count(len(document['edits']), 'candidate')}, {len(document['unresolved'])} unresolved"
             )
-            for record in records:
+        elif "predictions" in document:
+            print(_count(len(document["predictions"]), "prediction"))
+        else:
+            print(_report_summary(document))
+            for record in document["measurements"]:
                 if record["decision"] == "error":
                     print(f"{record['edit_id']}: {record['detail']}", file=sys.stderr)
 
@@ -286,7 +314,12 @@ def main(argv=None):
                 _summary(payload)
         return code
     except (ValueError, OSError, ImportError, RuntimeError, subprocess.SubprocessError) as error:
-        code = 5 if isinstance(error, SchemaError) else 2
+        if isinstance(error, SchemaError):
+            code = 5
+        elif isinstance(error, MeasurementUnavailable):
+            code = 4
+        else:
+            code = 2
         if "--json" in argv:
             sys.stdout.buffer.write(
                 encode(dict(schema="kintsugi.report/1", exit_code=code, error=str(error)))

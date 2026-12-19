@@ -174,7 +174,7 @@ def test_preview_decisions_are_never_exportable(tmp_path, capsys):
     assert run("export", "--report", save(tmp_path / "changed.json", report)) == 5
     save(timings, dict(schema="kintsugi.fixture/1", cases={}))
     capsys.readouterr()
-    assert run(*args) == 4
+    assert run(*args) == 0
     missing = decode(capsys.readouterr().out.encode())["measurements"]
     assert all(row["decision"] == "error" and row["detail"] for row in missing)
 
@@ -195,7 +195,7 @@ def test_custom_fixture_never_launches_or_exports(tmp_path, logic, capsys, flags
     assert report["environment"] is None and not report["exported"] and not overlay.exists()
 
 
-def test_empty_queue_and_measurement_failure(tmp_path, monkeypatch, capsys):
+def test_completed_benchmark_reports_individual_failures(tmp_path, monkeypatch, capsys):
     assert run("benchmark", "--report", queued(tmp_path), "--dry-run") == 0
     item = edit()
     queue = queued(tmp_path, item)
@@ -217,8 +217,34 @@ def test_empty_queue_and_measurement_failure(tmp_path, monkeypatch, capsys):
         ], None
 
     monkeypatch.setattr(bench_runner, "run", fail)
-    assert run("benchmark", "--report", queue) == 4
-    assert "probe failed to open its cache" in capsys.readouterr().err
+    report = tmp_path / "measured.json"
+    assert run("benchmark", "--report", queue, "--output", report) == 0
+    output = capsys.readouterr()
+    assert "0 wins, 0 losses, 0 unresolved, 0 skipped, 1 error" in output.out
+    assert "probe failed to open its cache" in output.err
+    assert decode(report.read_bytes())["exit_code"] == 0
+    overlay = tmp_path / "empty.csv"
+    assert run("export", "--report", report, "--overlay", overlay) == 3
+    assert not overlay.exists()
+
+
+@pytest.mark.parametrize(
+    "failure", [FileNotFoundError("missing bench"), ValueError("no usable GPU")]
+)
+def test_cannot_start_measurement_stage(tmp_path, monkeypatch, capsys, failure):
+    def fail(args, edits, *, plan):
+        raise failure
+
+    monkeypatch.setattr(bench_runner, "run", fail)
+    queue = queued(tmp_path, edit())
+    assert run("benchmark", "--report", queue, "--json") == 4
+    response = decode(capsys.readouterr().out.encode())
+    assert response["exit_code"] == 4 and response["error"] == str(failure)
+
+
+def test_missing_fixture_is_an_input_error(tmp_path):
+    queue = queued(tmp_path, edit())
+    assert run("benchmark", "--report", queue, "--fixture", tmp_path / "missing.json") == 2
 
 
 def test_visualize_many_and_run_with_html(tmp_path, monkeypatch, logic):

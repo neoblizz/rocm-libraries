@@ -172,11 +172,9 @@ def _overlay_row(edit, record, probe, key):
 def prepare_export(reports):
     """Keep the first win in report and queue order. Never combine independent edits."""
     winners, seen = [], set()
-    failed = False
     for report in reports:
         report["exported"] = []
         for edit, record in checked_measurements(report):
-            failed |= record["decision"] == "error"
             if record["verifier"] != "bench" or record["decision"] != "win":
                 continue
             probe, key = _probe(record, report["environment"])
@@ -184,13 +182,9 @@ def prepare_export(reports):
             if identity not in seen:
                 seen.add(identity)
                 winners.append((report, _overlay_row(edit, record, probe, key)))
-    if failed:
-        return 4
-    if not winners:
-        return 3
     for report, row in winners:
         report["exported"].append(row)
-    return 0
+    return 0 if winners else 3
 
 
 def write_overlay(path, reports):

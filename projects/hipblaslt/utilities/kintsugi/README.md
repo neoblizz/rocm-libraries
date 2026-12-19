@@ -41,8 +41,8 @@ python3 -m kintsugi run --logic "$logic" --devices 0 --limit 2 --receipts receip
 ```
 
 The benchmark probes hipBLASLt for the installed kernel, build stamp and full cache
-key. A different solution ID skips that edit. A new `wins.csv` appears only if a
-measured edit wins and no measurement fails. Existing overlays are never replaced.
+key. A different solution ID or a rejected override skips that edit. `wins.csv`
+contains measured wins even if another edit fails. Existing overlays are never replaced.
 
 ## Commands
 
@@ -100,8 +100,11 @@ Kintsugi checks the logic and plan digests, the saved report checksum and the
 measurement queue. Export replays decisions from the timing pairs. These checks
 detect corruption, not forgery; use only trusted files.
 
-Exit codes: `0` success, `2` input or setup error, `3` nothing to export,
-`4` measurement error, `5` schema or consistency error.
+Exit codes describe the stage, not individual edits. A completed benchmark or
+preview returns `0`; check the summary or report for skipped and failed edits.
+`export` and a real `run` return `0` with at least one overlay row, otherwise `3`.
+Other codes: `2` invalid input, `4` benchmark unavailable (no executable or usable
+device), `5` schema or consistency error.
 
 ## Enable a measured overlay
 
