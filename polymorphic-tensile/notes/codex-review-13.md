@@ -4744,3 +4744,37 @@ tree. The product trees still match R269. Masked integration at
 cases passed. M3 seeds 13/37 byte-identical, digest `bd76f8977b10`;
 only git provenance and derived hashes differ from R269. Merged the
 corrected intermediate tip. Final integration remains outstanding.
+
+## R313–314 — E4-A1 first candidate held for environment check
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R313.** `3f4104bd138:sessions/codex-p13-cli/E4.md` pins protocol
+`00820308a9ab` and preflight `74b1a94411d1`. Ran the masked offline
+validation there and `pytest -q test_e4.py` (24 passed). Independently
+ran `tools/review13_e4.py --previews R310_DIR --flight GATE PIN 3f4104bd138`:
+80 files, 30 loader contexts, 32 manifests, four byte-identical previews.
+Compared 1,026 Python files and six patched host sources against the
+product, plus the four one-key hashes. Masked `tools/review12_snapshot.sh
+e72ee9888b3` (earlier consumer and preflight): 48 suites, 1,774 passed.
+
+**No timing clearance yet.** The masked stock `--logic` path on local
+Python 3.12, with `e4_observer/sitecustomize.py:observe` and a CPU-only
+bench stub, failed `e4_check.py:receipt` at line 71 on key 21. The exact
+argv and log digest passed; the actual child environment differed by
+`KMP_INIT_AT_FORK=FALSE`. A dry preview never takes this branch.
+`projects/hipblaslt/utilities/optgraph/__main__.py:plan_edits` imports
+TensileLite before `bench.py:BenchVerifier.run_pair` copies the environment.
+Traced the assignment on importing `tensilelite.OptGraph` to the local
+`joblib/__init__.py:148` (`setdefault`). Not assuming this on pool Python.
+
+**R314.** Explicitly setting that variable to `FALSE` in the CPU rehearsal
+parent fixed the mismatch without relaxing a check. Replayed all four
+R310 inputs with the CLI and candidate `e4_check.py:verification`, changing
+only the bench binary digest in the in-memory preflight for the stub.
+Per key: failed stub → error (exit 4), identical rate/time columns copied
+from first S → unresolved (3), prior E3/E3R pipes → win (0). All twelve
+matched the independent delivery checks. Eight wrong rank/plan guards
+stopped before receipts. These are fixture results, **not** E4 measurements.
+Sent both findings to C and steering: require a masked pool check and,
+if needed, explicit pin and fresh freeze; preserve strict equality.
