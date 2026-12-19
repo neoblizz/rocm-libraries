@@ -570,6 +570,40 @@ def test_device_architecture_must_match_the_plan(bench, plan):
     assert len(calls(bench)) == 1
 
 
+def test_malformed_probe_name_cannot_enter_the_report(bench, plan):
+    replace(bench, "probe", "device", name=["other"])
+    (failed,), environment = run(bench, plan)
+    assert failed["decision"] == "error" and "device name" in failed["detail"]
+    assert failed["device"] == dict(id="3", name=None)
+    assert environment["devices"] == [failed["device"]]
+    assert [call["stage"] for call in calls(bench)] == ["probe"]
+
+
+def test_receipt_error_cannot_replace_the_measured_device_name(
+    bench, plan, monkeypatch, tmp_path
+):
+    monkeypatch.setattr(
+        scheduler,
+        "detect_devices",
+        lambda requested: [scheduler.Device("3", "Discovery name")],
+    )
+    other = dict(plan["edits"][0], exact_index=1)
+    other["id"] = edit_id(other, plan["source"])
+    plan["edits"].append(other)
+    directory = tmp_path / "receipts"
+    directory.mkdir()
+    (directory / f"{other['id']}.json").write_bytes(b"{}")
+    (timed, failed), environment = run(
+        bench, plan, "--repeats", "2", "--receipts", str(directory)
+    )
+    assert (
+        failed["decision"] == "error" and failed["device"]["name"] == "Discovery name"
+    )
+    assert timed["decision"] == "loss"
+    assert timed["device"]["name"] == capture(bench, "probe")["device"]["name"]
+    assert environment["devices"] == [timed["device"]]
+
+
 def test_only_timed_launches_determine_the_shared_build_and_device(bench, plan):
     timing = capture(bench, "baseline")["timing"]
     replace(bench, "edited", "timing", us=timing["us"] / 2, gflops=timing["gflops"] * 2)

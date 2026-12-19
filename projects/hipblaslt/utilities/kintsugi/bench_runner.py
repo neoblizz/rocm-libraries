@@ -624,7 +624,10 @@ def _measure(record, edit, plan, executable, args, options, directory):
     with _launch(
         executable, commands["probe"], probe_env, directory, "probe", args.timeout
     ) as probe:
-        record["device"]["name"] = probe["device"]["name"]
+        name = probe["device"]["name"]
+        require(name is None or isinstance(name, str), "invalid probe device name")
+        if name:
+            record["device"]["name"] = name
         row = _cache_row(cache)
         record["incumbent"] = _incumbent(row, probe, problem, options.workspace)
     incumbent = record["incumbent"]
@@ -683,19 +686,19 @@ def _fixtures(args, edits):
 def _environment(records, binary_hash):
     """List all devices, but use timed launches for the shared export identity.
 
-    A skipped probe can belong to a different GPU. Conflicting timed values
-    remain unset so that the exporter cannot certify either as shared.
+    A skipped probe can belong to a different GPU. A pre-launch error can
+    carry a discovery name different from HIP's name for the same GPU.
+    Conflicting timed values remain unset for the exporter.
     """
     devices = {}
+    timed = []
     for record in records:
         device = record["device"]
-        if device["name"] or device["id"] not in devices:
+        if record["decision"] in ("win", "loss", "unresolved"):
+            timed.append(record)
             devices[device["id"]] = device
-    timed = [
-        record
-        for record in records
-        if record["decision"] in ("win", "loss", "unresolved")
-    ]
+        else:
+            devices.setdefault(device["id"], device)
     rows = [
         dict(zip(incumbent["columns"], incumbent["values"]))
         for record in timed or records
