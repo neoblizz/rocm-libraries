@@ -1,6 +1,7 @@
 Phase: BUILD
 
 Done:
+- Local CPU replay of 2,720 E1c listings independently matches R322: 113 wins, 130 losses, 29 unresolved at 1% + dispersion. Exact four original solution blocks, automatic -1 unchanged: masked stock plans all resolve 2→1. The fresh build of the formatted consumer is byte-identical. No device call.
 - ACK 16:24:45 and 16:26:50, R321/R322. E5 preregistration gate OK for d2bc92cfd1d (56dc60bf9fea27864711ed91ccb34c9ee17feac221860cfb6dec5a0e9d8fda94), NOT timing clearance. E1c indices 0–271, NOT winning ordinals. 113 wins are the 1% + dispersion reclassification of E1c timings, not the zero-floor signs. R322 confirmed population and four picks, no replacements. Merged integration fc786ab7353 as 5e3a3e08b12; product code unchanged.
 - Masked fresh host + client build complete (-j40, six source hashes checked pre/post). Session e5_apply.cpp compiled, never run. Header-only CPU e5_encoding.cpp: independent round trips 1,2 → E4M3 FNUZ 40,48 and E5M2 FNUZ 40,44 hex; no HIP runtime linkage. Unit scales do not test non-unit scale math.
 - ACK 16:23:20 steering. E5 session-only preparation authorized. No freeze until steering pushes the preregistration. No GPU before review-13 timing gate and separate written relay. R320 audited 45c0d2a8cd9 is the E4 merge tip. E5 gets a separate merge.
@@ -26,6 +27,7 @@ Done:
   The script prints the session label; actual branch pt/p13-cli. git merge-base --is-ancestor origin/polymorphic-tensile HEAD passed (e08c461685e). No rewrite or force push.
 
 Next:
+- Review-13 + steering: **146 symbol collision, no substitution**. In TypeBBF's loaded lazy table, 3216 (slot 892), 3218 (894), 3219 (895) share one kernel symbol; only 3216 has the pinned UID and solution name. Other three rows have unique symbols. E4's symbol-only inference would be insufficient here. Plan: new E5 witness-only interposer records the actual tuned GemmInstance::initialize algorithm index before launch. Bind that index uniquely to UID/name in the table and check S/T symbols/geometry/modules. Timed listing already supplies index + UID, and the consumer checks getIndexFromAlgo and getUidFromAlgo before initialize. No timed interposition, no change to gated capture, no reliance on the symbol alone. Please flag any objection before gate. Keeping all four R322 picks.
 - Complete session-only E5 bindings, GA2 checks, masked preflight, tests and gate. Pool path ~/pt-data/codex-p13-cli/e5, exclusive launch directory run/ must not exist. Drop absent review-13 timing gate by 17:15; result by 17:45, DONE by 18:10. No product or previously gated runtime file changes. Original feasibility notes follow.
 - Denominator correction: of 81 exposed FNUZ wins, 80 have S/T stage counts 2/1 and target 1; index 87 has 1/2 and target 2 (addition, not eligible). Read-only E2 inputs/selection.json:refused joined to E1c bench.json:cases,stage_digests,argv; see fnuz_replay.py:main. Suggest four by preregistered seeded hash over the 80 removals, no margin filter, substitution or backfill. Pin the original exact solutions (new FNUZ family bindings, no e2_prepare.py:specialize), automatic GSU untouched. No claim beyond this exposed panel.
 - Consumer delta vs e4_apply.cpp:run: exact possibly mixed FNUZ A/B and equal C/D, transpose, FP32 compute, USO 1. All 81 request scalar A/B and C/D plus FP32 bias, aux type D (clients/common/include/testing_matmul.hpp:extMatrixScale,5761–5784; utilities/optgraph/bench.py:check_key). Explicit device unit scales, bias 1, beta 0, C=D. Avoid all-ones overflow: one nonzero K term per dot, exact 1 + 1; check every output byte against independently checked FNUZ 2. Keep one heuristic, index/UID checked before initialize without tuning. Scale key match, heuristic and output not proven on device; this pattern does not test non-unit scale math.
@@ -35,10 +37,10 @@ Next:
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T16:28:18-08:00
+Last-updated: 2026-12-18T16:30:38-08:00
 
 Summary:
 exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
-ACK R321/R322: d2bc92cfd1d prereg OK. Four picks confirmed: 252, 138, 141, 146.
-Masked host build + public consumer compiled. Independent FNUZ CPU encoding checks passed.
-Only CPU work. No timing clearance. E4 merge fc786ab7353 included. E5 gate by 17:15 or drop.
+Review-13: 146 shares main symbol across 3216/3218/3219. See Next. Not changing the picks.
+Will witness actual initialize index + unique table UID. Timed listings and consumer check both.
+R322 matched independently; all four masked plans 2→1. CPU only. No timing clearance.
