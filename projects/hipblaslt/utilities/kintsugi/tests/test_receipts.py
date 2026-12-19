@@ -62,6 +62,48 @@ def test_no_directory_does_not_persist_or_share_records(tmp_path, monkeypatch):
     assert not list(tmp_path.iterdir())
 
 
+@pytest.mark.parametrize("decision", ["skipped", "unresolved", "loss", "win"])
+def test_retry_errors_never_replaces_other_decisions(tmp_path, decision):
+    receipts = Receipts(tmp_path)
+    with receipts.claim(EDIT, INPUTS) as receipt:
+        receipt.begin()
+        receipt.finish(dict(RECORD, decision=decision))
+    path = tmp_path / f"{EDIT}.json"
+    original = path.read_bytes()
+    with receipts.claim(EDIT, INPUTS) as receipt:
+        with pytest.raises(ReceiptError, match="begin"):
+            receipt.begin(retry_errors=True)
+    assert path.read_bytes() == original
+
+
+def test_error_retry_persists_a_new_attempt_before_replacing_the_record(tmp_path):
+    receipts = Receipts(tmp_path)
+    failed = dict(RECORD, decision="error", detail="launch failed")
+    with receipts.claim(EDIT, INPUTS) as receipt:
+        receipt.begin()
+        receipt.finish(failed)
+    path = tmp_path / f"{EDIT}.json"
+    with receipts.claim(EDIT, INPUTS, retry_interrupted=True) as retry:
+        assert retry.status == "complete" and retry.record == failed
+        with pytest.raises(ReceiptError, match="begin"):
+            retry.begin()
+        retry.begin(retry_errors=True)
+        marker = decode(path.read_bytes())
+        assert marker["attempts"] == 2 and marker["status"] == "in_progress"
+        assert retry.record is marker["record"] is None
+        with pytest.raises(ReceiptError, match="begin"):
+            retry.begin(retry_errors=True)
+    with receipts.claim(EDIT, INPUTS) as interrupted:
+        assert interrupted.status == "interrupted"
+        with pytest.raises(ReceiptError, match="begin"):
+            interrupted.begin(retry_errors=True)
+    with receipts.claim(EDIT, INPUTS, retry_interrupted=True) as retry:
+        retry.begin()
+        retry.finish(RECORD)
+    saved = decode(path.read_bytes())
+    assert saved["attempts"] == 3 and saved["record"] == RECORD
+
+
 def _crash_after_begin(directory, started, crash):
     with Receipts(directory).claim(EDIT, INPUTS) as receipt:
         receipt.begin()

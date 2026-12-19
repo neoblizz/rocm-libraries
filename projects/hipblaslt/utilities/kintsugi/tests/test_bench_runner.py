@@ -103,8 +103,10 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
     assert record["edit_id"] == edit["id"]
     assert record["verifier"] == "bench"
     assert record["detail"] is record["bitwise_ok"] is None
-    assert record["decision"] == "loss"
+    assert record["decision"] == "win"
     assert record["noise_floor_pct"] == 1
+    assert record["max_spread_pct"] == 5
+    assert record["timing_status"] == dict(converged=10, stable=0, noisy=0)
     assert record["repeats"] == 5
     assert record["relaunches"] == 0
     pair = {stage: capture(bench, stage)["timing"]["us"] for stage in ("baseline", "edited")}
@@ -154,13 +156,16 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
     assert option(commands["probe"], "--api_method") == "c"
     assert option(commands["probe"], "--requested_solution") == "1"
     assert "--solution_index" not in commands["probe"]
+    assert "--adaptive" not in commands["probe"]
+    assert commands["probe"][-4:] == ["-j", "0", "-i", "1"]
     baseline = commands["baseline"]
     assert option(baseline, "--api_method") == "cpp"
     assert option(baseline, "--algo_method") == "index"
     assert option(baseline, "--solution_index") == "26"
     assert edit["solution_index"] != 26
-    assert option(baseline, "-i") == "48" and option(baseline, "-j") == "4"
-    assert "--use_gpu_timer" in baseline
+    assert "-i" not in baseline and "-j" not in baseline
+    assert baseline[-2:] == ["--adaptive", "--use_gpu_timer"]
+    assert arguments().timeout == 60
     parameter = tunable_parameter(edit["param"])
     assert commands["edited"] == baseline + [parameter.bench_option, str(edit["to"])]
 
@@ -181,29 +186,27 @@ def test_apply_one_table_option_and_forward_extra_arguments(bench, plan, paramet
     replace(bench, "edited", "applied", **applied)
     for stage in ("probe", "baseline", "edited"):
         replace(bench, stage, "problem", workspace=4096)
-        if stage != "probe":
-            replace(bench, stage, "timing", iters=7, cold_iters=1, use_gpu_timer=0)
+    replace(bench, "baseline", "timing", status="stable")
     timing = capture(bench, "baseline")["timing"]
     replace(bench, "edited", "timing", us=timing["us"] / 2, gflops=timing["gflops"] * 2)
     record = one(
         bench,
         plan,
         "--bench-args=--initialization 'rand_int'",
-        "--iters",
-        "7",
-        "--cold-iters",
-        "1",
-        "--no-gpu-timer",
+        "--max-spread-pct",
+        "2.5",
         "--workspace",
         "4096",
     )
     assert record["decision"] == "win", record["detail"]
+    assert record["timing_status"] == dict(converged=2, stable=2, noisy=0)
+    assert record["max_spread_pct"] == 2.5
     bench_runner.validate_record(record, edit, plan)
     for call in calls(bench):
         command = call["argv"]
         assert command[-2:] == ["--initialization", "rand_int"]
         assert option(command, "--workspace") == "4096"
-        assert "--use_gpu_timer" not in command
+        assert ("--use_gpu_timer" in command) == (call["stage"] != "probe")
         assert (parameter.bench_option in command) == (call["stage"] == "edited")
 
 
@@ -216,13 +219,85 @@ def test_different_incumbent_skips_before_timing(bench, plan):
     assert [call["stage"] for call in calls(bench)] == ["probe"]
 
 
+@pytest.mark.parametrize("status", ["noisy", "-"])
+def test_nonconverging_launch_is_retained_but_cannot_decide(bench, plan, tmp_path, status):
+    replace(bench, "edited", "timing", status=status)
+    flags = ["--receipts", str(tmp_path / "receipts")]
+    record = one(bench, plan, *flags)
+    assert record["decision"] == "unresolved" and "2 of 4" in record["detail"]
+    assert record["timing_status"] == dict(converged=2, stable=0, noisy=2)
+    assert len(record["pairs_us"]) == 2 and record["relaunches"] == 0
+    assert one(bench, plan, *flags) == record
+    assert len(calls(bench)) == 5
+    bench_runner.validate_record(record, plan["edits"][0], plan)
+    with pytest.raises(SchemaError):
+        bench_runner.validate_record(
+            dict(record, decision="win", detail=None), plan["edits"][0], plan
+        )
+
+
+def test_spread_gate_uses_the_recorded_limit_on_replay(bench, plan, tmp_path, monkeypatch):
+    samples = iter([100, 90, 104, 90])
+    monkeypatch.setattr(binding, "_elapsed", lambda *args: next(samples))
+    flags = ["--receipts", str(tmp_path / "receipts"), "--max-spread-pct", "2"]
+    record = one(bench, plan, *flags)
+    assert record["decision"] == "unresolved" and "limit 2%" in record["detail"]
+    assert record["max_spread_pct"] == 2
+    assert one(bench, plan, *flags) == record
+    assert len(calls(bench)) == 5
+    bench_runner.validate_record(record, plan["edits"][0], plan)
+    with pytest.raises(SchemaError):
+        bench_runner.validate_record(dict(record, max_spread_pct=5), plan["edits"][0], plan)
+
+
+def test_unstable_receipt_resumes_next_to_a_win(bench, plan, tmp_path, monkeypatch):
+    second = dict(plan["edits"][0], exact_index=1)
+    second["id"] = edit_id(second, plan["source"])
+    plan["edits"].append(second)
+    samples = iter([100, 90, 100, 90, 100, 90, 180, 90])
+    monkeypatch.setattr(binding, "_elapsed", lambda *args: next(samples))
+    flags = ["--receipts", str(tmp_path / "receipts"), "--repeats", "2"]
+    records, environment = run(bench, plan, *flags)
+    assert [record["decision"] for record in records] == ["win", "unresolved"]
+    assert "baseline spread" in records[1]["detail"]
+    assert run(bench, plan, *flags, "--retry-errors") == (records, environment)
+    assert len(calls(bench)) == 10
+
+
+def test_replay_requires_adaptive_timing_evidence(bench, plan):
+    record = one(bench, plan)
+    for corrupt in (
+        lambda row: row.pop("max_spread_pct"),
+        lambda row: row.update(max_spread_pct=True),
+        lambda row: row.pop("timing_status"),
+        lambda row: row["timing_status"].update(noisy=True),
+        lambda row: row["timing_status"].update(converged=3),
+        lambda row: row["timing_status"].update(converged=5, stable=-1),
+        lambda row: row["timing_status"].update(noisy=1, converged=3),
+        lambda row: row["timing_status"].update(unknown=0),
+        lambda row: row["commands"]["baseline"].remove("--adaptive"),
+        lambda row: row["commands"]["edited"].remove("--use_gpu_timer"),
+    ):
+        damaged = deepcopy(record)
+        corrupt(damaged)
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(damaged, plan["edits"][0], plan)
+
+
+@pytest.mark.parametrize("flag", ["--gpu-timer", "--no-gpu-timer", "--cold-iters=4", "--iters=48"])
+def test_fixed_timing_options_are_not_accepted(flag):
+    with pytest.raises(SystemExit) as caught:
+        arguments(flag)
+    assert caught.value.code == 2
+
+
 @pytest.mark.parametrize("units", [None, 64, 32])
 def test_automatic_splits_require_plan_compute_units(bench, plan, units):
     plan["edits"][0]["derived_changes"] = {"AutoGSU": [-1, 2]}
     plan["compute_units"] = units
     record = one(bench, plan)
     if units == 32:
-        assert record["decision"] == "loss"
+        assert record["decision"] == "win"
     else:
         assert record["decision"] == "skipped"
         assert "32" in record["detail"] and str(units) in record["detail"]
@@ -297,7 +372,9 @@ def test_refuse_unbound_cache_rows(bench, plan, change, message):
         ("edited", "solution", dict(kernel_names=["other"]), "kernel"),
         ("edited", "solution", dict(kernel_name="other"), "kernel"),
         ("edited", "problem", dict(stride_a=12), "problem"),
-        ("edited", "timing", dict(iters=2), "timing"),
+        ("edited", "timing", dict(iters=0), "timing"),
+        ("edited", "timing", dict(use_gpu_timer=0), "timing"),
+        ("edited", "timing", dict(status=None), "timing"),
         ("edited", "timing", dict(us=0), "per-call"),
         ("edited", "timing", dict(gflops=1), "throughput"),
         ("edited", "validation", dict(failures=1), "validation"),
@@ -422,7 +499,8 @@ def test_relaunch_only_the_failed_process(bench, plan, monkeypatch, tmp_path, ou
     signal_exits(monkeypatch, deaths, output=output)
     flags = ["--receipts", str(tmp_path / "receipts")]
     record = one(bench, plan, *flags)
-    assert record["decision"] == "loss" and record["relaunches"] == 4
+    assert record["decision"] == "win" and record["relaunches"] == 4
+    assert record["timing_status"] == dict(converged=4, stable=0, noisy=0)
     assert len(record["pairs_us"]) == 2
     assert one(bench, plan, *flags) == record
     stages = [call["stage"] for call in calls(bench)]
@@ -514,6 +592,7 @@ def test_process_failure_wins_over_a_rejection(bench, plan, monkeypatch):
         "-i 2",
         "--device 2",
         "--output_json path",
+        "--adaptive_noise_threshold 0",
         "--initialization 'unclosed",
         *[item.bench_option + " 1" for item in tunable_parameters().values()],
     ],
@@ -537,6 +616,8 @@ def test_missing_bench_is_a_setup_error(bench, plan):
     [
         ("--repeats", "1"),
         ("--noise-floor-pct", "0"),
+        ("--max-spread-pct", "0"),
+        ("--max-spread-pct", "inf"),
         ("--cold-iters", "-1"),
         ("--iters", "0"),
         ("--timeout", "0"),
@@ -570,7 +651,7 @@ def test_refuse_an_illegal_edit_without_affecting_the_next(bench, plan):
     plan["edits"].insert(0, cases.edit(1, legal=False))
     records, environment = run(bench, plan, "--repeats", "2")
     assert [item["edit_id"] for item in records] == [edit["id"] for edit in plan["edits"]]
-    assert [item["decision"] for item in records] == ["error", "loss"]
+    assert [item["decision"] for item in records] == ["error", "win"]
     assert "not a legal runtime edit" in records[0]["detail"]
     assert len(calls(bench)) == 5
     assert environment["devices"] == [records[1]["device"]]
@@ -606,7 +687,7 @@ def test_replay_rejects_mismatched_launches_without_running_the_bench(bench, pla
         ("edited", "--solution_index", str(edit["solution_index"])),
         ("edited", "--api_method", "mix"),
         ("edited", "--algo_method", "all"),
-        ("edited", "-i", "1"),
+        ("edited", "--adaptive", "-i"),
         ("edited", "--transA", "T"),
         ("edited", "--beta", "1"),
     ]:
@@ -715,7 +796,7 @@ def test_receipt_error_cannot_replace_the_measured_device_name(bench, plan, monk
     (directory / f"{other['id']}.json").write_bytes(b"{}")
     (timed, failed), environment = run(bench, plan, "--repeats", "2", "--receipts", str(directory))
     assert failed["decision"] == "error" and failed["device"]["name"] == "Discovery name"
-    assert timed["decision"] == "loss"
+    assert timed["decision"] == "win"
     assert timed["device"]["name"] == capture(bench, "probe")["device"]["name"]
     assert environment["devices"] == [timed["device"]]
 
@@ -762,6 +843,8 @@ def test_fixture_is_always_a_preview(tmp_path, plan):
     (record,), environment = bench_runner.run(args, plan["edits"], plan=plan)
     assert environment is None
     assert record["verifier"] == "fixture" and record["decision"] == "win"
+    assert record["timing_status"] == dict(converged=0, stable=0, noisy=0)
+    assert record["relaunches"] == 0
     assert record["repeats"] == 2 and record["pairs_us"] == pairs
     assert "incumbent" not in record and "device" not in record
 
@@ -799,6 +882,7 @@ def test_resume_a_refused_edit_checks_commands_and_identity(bench, plan, tmp_pat
     assert refusal["message"] in skipped["detail"]
     assert set(skipped["commands"]) == {"probe", "baseline", "edited"}
     assert one(bench, plan, *flags) == skipped
+    assert one(bench, plan, *flags, "--retry-errors") == skipped
     path = directory / f"{skipped['edit_id']}.json"
     saved = decode(path.read_bytes())
     for damage in (
@@ -823,7 +907,7 @@ def test_corrupt_payload_is_local_even_with_a_valid_checksum(bench, plan, tmp_pa
     second["id"] = edit_id(second, plan["source"])
     plan["edits"].append(second)
     original, environment = run(bench, plan, *flags)
-    assert [item["decision"] for item in original] == ["loss", "loss"]
+    assert [item["decision"] for item in original] == ["win", "win"]
     assert run(bench, plan, *flags) == (original, environment)
     path = directory / f"{first['id']}.json"
     good = decode(path.read_bytes())
@@ -833,9 +917,8 @@ def test_corrupt_payload_is_local_even_with_a_valid_checksum(bench, plan, tmp_pa
         edited[edited.index("-m") + 1] = "32"
 
     def wrong_controls(record):
-        for stage in ("baseline", "edited"):
-            command = record["commands"][stage]
-            command[command.index("-i") + 1] = "99"
+        for command in record["commands"].values():
+            command[command.index("--workspace") + 1] = "536870912"
 
     for damage, reason in [
         (lambda row: row.pop("device"), "device"),
@@ -844,8 +927,11 @@ def test_corrupt_payload_is_local_even_with_a_valid_checksum(bench, plan, tmp_pa
         (lambda row: row.update(relaunches=True), "relaunches"),
         (lambda row: row.update(relaunches=-1), "relaunches"),
         (lambda row: row.update(noise_floor_pct=True), "controls"),
+        (lambda row: row.update(max_spread_pct=6), "controls"),
+        (lambda row: row["timing_status"].update(stable=1), "timing"),
+        (lambda row: row["timing_status"].update(noisy=True), "timing"),
         (lambda row: row.update(bitwise_ok="true"), "bitwise"),
-        (lambda row: row.update(decision="win"), "decision"),
+        (lambda row: row.update(decision="loss"), "decision"),
         (lambda row: row.update(edited_median_us=1), "decision"),
         (lambda row: row["pairs_us"].pop(), "pairs"),
         (lambda row: row["incumbent"].update(solution_uid="0uOther"), "UID"),
@@ -893,6 +979,44 @@ def test_resume_a_launch_failure_does_not_repeat_it(bench, plan, tmp_path, monke
     assert len(calls(bench)) == 3
 
 
+def test_retry_errors_restarts_from_the_probe(bench, plan, tmp_path, monkeypatch):
+    directory = tmp_path / "receipts"
+    flags = ["--receipts", str(directory)]
+    signal_exits(monkeypatch, {4: signal.SIGSEGV, 5: signal.SIGSEGV, 6: signal.SIGSEGV})
+    failed = one(bench, plan, *flags)
+    assert failed["decision"] == "error" and failed["relaunches"] == 2
+    assert one(bench, plan, *flags) == failed
+    fresh = one(bench, plan, *flags, "--retry-errors")
+    assert fresh["decision"] == "win" and fresh["relaunches"] == 0
+    assert len(fresh["pairs_us"]) == 2
+    assert one(bench, plan, *flags, "--retry-errors") == fresh
+    assert [call["stage"] for call in calls(bench)[6:]] == [
+        "probe",
+        "baseline",
+        "edited",
+        "baseline",
+        "edited",
+    ]
+    saved = decode((directory / f"{fresh['edit_id']}.json").read_bytes())
+    assert saved["attempts"] == 2 and saved["record"] == fresh
+
+
+def test_retry_errors_does_not_overwrite_a_corrupt_failure(bench, plan, tmp_path, monkeypatch):
+    directory = tmp_path / "receipts"
+    flags = ["--receipts", str(directory)]
+    monkeypatch.setenv("FAKE_NONZERO", "edited")
+    failed = one(bench, plan, *flags)
+    assert failed["decision"] == "error"
+    path = directory / f"{failed['edit_id']}.json"
+    saved = decode(path.read_bytes())
+    saved["record"]["commands"]["edited"].pop()
+    save_receipt(path, saved)
+    corrupt = path.read_bytes()
+    result = one(bench, plan, *flags, "--retry-errors")
+    assert result["decision"] == "error" and "receipt" in result["detail"]
+    assert path.read_bytes() == corrupt and len(calls(bench)) == 3
+
+
 def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, monkeypatch):
     flags = ["--receipts", str(tmp_path / "receipts")]
     original = binding._elapsed
@@ -908,9 +1032,10 @@ def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, mo
             one(bench, plan, *flags)
     stopped = one(bench, plan, *flags)
     assert stopped["decision"] == "error" and "--retry-interrupted" in stopped["detail"]
+    assert one(bench, plan, *flags, "--retry-errors") == stopped
     assert len(calls(bench)) == 3
     fresh = one(bench, plan, *flags, "--retry-interrupted")
-    assert fresh["decision"] == "loss" and len(fresh["pairs_us"]) == 2
+    assert fresh["decision"] == "win" and len(fresh["pairs_us"]) == 2
     assert [call["stage"] for call in calls(bench)[3:]] == [
         "probe",
         "baseline",

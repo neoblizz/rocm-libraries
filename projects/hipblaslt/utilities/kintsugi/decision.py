@@ -18,6 +18,46 @@ def check_spread_limit(limit):
     )
 
 
+def check_timing_status(record):
+    """Count only timed launches, never the probe, a relaunch or a preview."""
+    check_spread_limit(record.get("max_spread_pct"))
+    counts = record.get("timing_status")
+    require(
+        isinstance(counts, dict)
+        and counts.keys() == {"converged", "stable", "noisy"}
+        and all(type(value) is int and value >= 0 for value in counts.values()),
+        "invalid timing status counts",
+    )
+    repeats = record["repeats"]
+    require(type(repeats) is int and repeats >= 2, "invalid number of timing pairs")
+    expected = 2 * repeats if record["verifier"] == "bench" else 0
+    observed = sum(counts.values())
+    require(
+        observed == expected if "pairs_us" in record else observed <= expected,
+        "timing status counts do not match the launches",
+    )
+
+
+def replay(record):
+    """Recompute a timed verdict without discarding nonconverging samples."""
+    check_timing_status(record)
+    pairs = record["pairs_us"]
+    require(isinstance(pairs, list) and len(pairs) == record["repeats"], "incomplete timing pairs")
+    fields = decide(
+        pairs,
+        record["noise_floor_pct"],
+        record["bitwise_ok"],
+        max_spread_pct=record["max_spread_pct"],
+    )
+    noisy = record["timing_status"]["noisy"]
+    if noisy:
+        detail = f"{noisy} of {2 * len(pairs)} timed launches did not converge"
+        if fields["detail"]:
+            detail += "; " + fields["detail"]
+        fields.update(decision="unresolved", detail=detail)
+    return fields
+
+
 def decide(pairs_us, noise_floor_pct, bitwise_ok=None, *, max_spread_pct=DEFAULT_MAX_SPREAD_PCT):
     """Compare stable timing series against a fixed margin and observed noise.
 
