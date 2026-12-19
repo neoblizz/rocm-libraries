@@ -290,6 +290,36 @@ by hand.
 Benchmarking never writes to your buffers. Candidates run against memory the library allocates for
 the purpose, and only the winner runs on the real output.
 
+.. _kintsugi-overlay:
+
+Using a Kintsugi overlay
+------------------------
+
+Kintsugi proposes changes to one runtime parameter at a time on the kernel hipBLASLt already
+selects. It uses Origami to predict the effect, measures each change against the unedited kernel,
+and exports only measured wins to a cache file.
+
+To replay a file exported by ``hipblaslt-kintsugi``, set all three variables before the first
+hipBLASLt call:
+
+.. code-block:: bash
+
+   export HIPBLASLT_TUNING_MODE=cache
+   export HIPBLASLT_TUNING_CACHE_PATH=overlay.csv
+   export HIPBLASLT_TUNING_OVERLAY=1
+   ./your_application
+
+Only single GEMMs using the C++ extension's ``algoGetHeuristic`` can apply an edit. Allocate
+the returned ``workspaceSize``, set it with ``setMaxWorkspaceBytes``, and pass the algorithm
+and workspace to ``initialize`` on the same instance. This covers both the edited and original
+kernel. Explicit ``GemmTuning`` takes precedence. The C API and grouped GEMM do not apply edits.
+
+The problem key, build stamp, solution index, kernel name, and solution UID must match the
+measurement. The measured inputs use host FP32 scalars ``alpha = 1`` and ``beta = 0``, with
+``C`` and ``D`` sharing a buffer. If any check fails, including the checksum, measured gain,
+parameter support, or available workspace, ordinary cache replay continues without the edit.
+Unset ``HIPBLASLT_TUNING_OVERLAY`` to use the same file without parameter changes.
+
 Reading the tuning output
 -------------------------
 
@@ -309,6 +339,13 @@ Replaying that cache prints only the first and last lines, since a cache hit say
 
    tuning-cache: mode=cache path=tuning.txt load=ok loaded=1
    tuning-cache: summary shapes=1 matched=1 fellback=0 tuned=0 invalidated=0
+
+With the overlay enabled, both lines also report ``overlay_loaded``, the number of distinct
+cache entries with a valid edit. The summary adds ``overlay_launches``, the number of successful
+GEMM submissions that used an edit. Repeated launches count separately; a cache hit alone does
+not count as an edited launch. To confirm that an edit ran, check ``overlay_launches`` in your
+application's summary. ``hipblaslt-bench`` passes explicit tuning even when all settings are zero,
+so it never applies an overlay.
 
 ``load`` is ``ok``, ``not-found``, ``read-error`` or ``no-path``, the last meaning
 ``HIPBLASLT_TUNING_CACHE_PATH`` is unset and tuning does nothing.

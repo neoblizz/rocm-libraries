@@ -36,6 +36,12 @@
 #include <cstdint>
 #include <string>
 
+void clearGemmTuningOverlay(const std::shared_ptr<void>& gemmData);
+void setGemmTuningOverlay(rocblaslt_handle                   handle,
+                          const std::shared_ptr<void>&       gemmData,
+                          const TensileLite::TunedEntry&     entry,
+                          rocblaslt_matmul_heuristic_result& selected);
+
 class OverrideSingleton
 {
 public:
@@ -88,10 +94,10 @@ private:
 namespace TensileLite
 {
     /**
-     * HIPBLASLT_TUNING_MODE and HIPBLASLT_TUNING_CACHE_PATH, read on first use.
+     * Runtime tuning mode, cache path and overlay opt-in, read on first use.
      *
      * Read once rather than per call, so the hot path costs nothing and a
-     * process cannot change mode halfway through a run. Setting either variable
+     * process cannot change mode halfway through a run. Setting a variable
      * after the first hipBLASLt call has no effect.
      */
     class TuningModeSingleton
@@ -122,6 +128,10 @@ namespace TensileLite
         {
             return m_config.writes();
         }
+        bool overlayEnabled() const
+        {
+            return m_config.overlayEnabled;
+        }
 
         /** Re-read the environment. Tests only, like OverrideSingleton::reloadForTest. */
         void reloadForTest()
@@ -150,6 +160,8 @@ namespace TensileLite
         }
 
         std::atomic<uint64_t> entriesLoaded{0};
+        std::atomic<uint64_t> overlaysLoaded{0};
+        std::atomic<uint64_t> overlayLaunches{0};
         std::atomic<uint64_t> hits{0};
         std::atomic<uint64_t> misses{0};
         std::atomic<uint64_t> invalidated{0};

@@ -494,7 +494,8 @@ bool problem_override_from_file_cpp(
     std::shared_ptr<void>                           gemmData,
     std::vector<rocblaslt_matmul_heuristic_result>& heuristicResultsArray,
     const std::string&                              file_path,
-    size_t                                          max_workspace_bytes)
+    size_t                                          max_workspace_bytes,
+    std::optional<TensileLite::TunedEntry>&         overlayEntry)
 {
     // Rows describe single GEMMs, and TensileDataGemm2ProblemOverride reads
     // gemmData as a TensileDataGemm.
@@ -556,6 +557,8 @@ bool problem_override_from_file_cpp(
                                           required_workspace_size))
                 {
                     success = true;
+                    if(entry.overlay)
+                        overlayEntry = entry;
                 }
                 else
                 { // there is no solution for xfloat32, fallback comput_type to fp32
@@ -3902,6 +3905,10 @@ rocblaslt_status
                                      const int              requestedAlgoCount,
                                      std::vector<rocblaslt_matmul_heuristic_result>& results)
 {
+    // Even a failed query or a cache miss supersedes the previous approval.
+    if(gemmType == rocblaslt::RocGemmType::ROCBLASLT_GEMM
+       && TensileLite::TuningModeSingleton::getInstance().overlayEnabled())
+        clearGemmTuningOverlay(gemmData);
     if(requestedAlgoCount < 1)
     {
         log_error(__func__, "invalid requested count", requestedAlgoCount);
@@ -3931,6 +3938,7 @@ rocblaslt_status
         const auto                                     tuningFile = TensileLite::selectTuningFile();
         bool                                           override_success = false;
         std::vector<rocblaslt_matmul_heuristic_result> override_result;
+        std::optional<TensileLite::TunedEntry>         overlayEntry;
 
 #ifndef HIPBLASLT_USE_ROCROLLER
         const bool routedToRocRoller = gemmType == rocblaslt::RocGemmType::ROCBLASLT_GEMM
@@ -3940,8 +3948,13 @@ rocblaslt_status
 #endif
         if(tuningFile.active && !routedToRocRoller)
         {
-            override_success = problem_override_from_file_cpp(
-                handle, gemmType, gemmData, override_result, tuningFile.path, workspaceLimit);
+            override_success = problem_override_from_file_cpp(handle,
+                                                              gemmType,
+                                                              gemmData,
+                                                              override_result,
+                                                              tuningFile.path,
+                                                              workspaceLimit,
+                                                              overlayEntry);
 
             log_api(__func__, "OverrideAlgoCount", override_success ? 1 : 0);
         }
@@ -4025,6 +4038,8 @@ rocblaslt_status
         {
             throw status;
         }
+        if(overlayEntry)
+            setGemmTuningOverlay(handle, gemmData, *overlayEntry, results.front());
     }
     catch(const rocblaslt_status& status)
     {
@@ -4375,6 +4390,8 @@ extern "C" HIPBLASLT_EXPORT void hipblaslt_tuning_reset_for_test()
 
     auto& counters         = TensileLite::TuningCounters::instance();
     counters.entriesLoaded = 0;
+    counters.overlaysLoaded  = 0;
+    counters.overlayLaunches = 0;
     counters.hits          = 0;
     counters.misses        = 0;
     counters.invalidated   = 0;
@@ -4517,6 +4534,8 @@ extern "C" HIPBLASLT_EXPORT int hipblaslt_tuning_last_launch_for_test()
 //       lines are bounded per shape, so they cannot show a retry.
 //   10 tuned shapes
 //       Distinct shapes this process tuned, as the summary line counts them.
+//   11 overlays loaded, 12 overlay launches
+//       Entries with a valid edit and successful submissions that applied one.
 //
 // Fills up to count values in that order and returns how many there are, so a
 // test expecting a different list notices instead of misreading it. New values
@@ -4537,7 +4556,9 @@ extern "C" HIPBLASLT_EXPORT size_t hipblaslt_tuning_stats_for_test(uint64_t* val
                             c.tuned.load(),
                             c.skipped.load(),
                             c.attempts.load(),
-                            tunedShapes};
+                            tunedShapes,
+                            c.overlaysLoaded.load(),
+                            c.overlayLaunches.load()};
 
     constexpr size_t known = sizeof(all) / sizeof(all[0]);
     for(size_t i = 0; values && i < count && i < known; i++)
