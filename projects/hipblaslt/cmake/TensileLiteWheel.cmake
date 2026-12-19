@@ -28,9 +28,10 @@ function(hipblaslt_add_tensilelite_release_wheel source_root)
         "${source_root}/tensilelite/ductile/config/*.yaml"
         "${source_root}/packaging_backend/*.py")
     # pyproject.toml excludes these packages from the wheel.
-    list(FILTER _sources EXCLUDE REGEX "^tensilelite/(Tests|Utilities/archive)/")
+    list(FILTER _sources EXCLUDE REGEX "^tensilelite/(Tests|Kintsugi/tests|Utilities/archive)/")
     list(TRANSFORM _sources PREPEND "${source_root}/")
     set(_inputs ${_sources}
+        "${source_root}/tensilelite/Kintsugi/tunable_parameters.json"
         "${source_root}/_tensilelite_client_binding.py"
         "${source_root}/tensilelite_configure_client.py"
         "${source_root}/VERSION" "${source_root}/LICENSE.md" "${source_root}/pyproject.toml"
