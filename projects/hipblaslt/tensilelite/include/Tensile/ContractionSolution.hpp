@@ -43,6 +43,7 @@
 #include <Tensile/Tensile.hpp>
 
 #include <Tensile/Activation.hpp>
+#include <Tensile/AutoGSU.hpp>
 #include <Tensile/CachingLibrary.hpp>
 #include <Tensile/ContractionProblem_fwd.hpp>
 #include <Tensile/DataTypes.hpp>
@@ -94,24 +95,6 @@ namespace TensileLite
         int unroll = 0;
     };
   
-    // Elements in one slot of the GSU (MBSK) reduction buffer. Usage there is
-    // synchronizerSizePerWG * numTiles * batch, tens of thousands on the shapes
-    // MBSK is selected for. A grouped GEMM is handed the slot at its problem
-    // index and bounded by it; a non-grouped GEMM is handed the base and bounded
-    // by the whole buffer (this * SynchronizerGroupedSlots). A solution over its
-    // bound is not selected (SynchronizerSizeCheck, both in ContractionSolution
-    // and in the predicate of the same name).
-    //
-    // Must stay in sync with _rocblaslt_handle::c_syncGsuSlotElements.
-    constexpr uint32_t GsuSynchronizerElements = 409600;
-
-    // Slots in the GSU buffer, and so the problems a grouped GEMM can be given
-    // private regions for. A wider group cannot be isolated per problem, so no
-    // solution that uses these flags may be selected for it.
-    //
-    // Must stay in sync with _rocblaslt_handle::c_syncGsuSlots.
-    constexpr uint32_t SynchronizerGroupedSlots = 16;
-
     // Elements in one Stream-K flag region: one flag per Stream-K workgroup,
     // indexed by workgroup id on the static path and by partial-tile index on
     // the dynamic-queue ones, which spend the leading elements on the per-XCD
