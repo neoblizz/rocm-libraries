@@ -108,6 +108,10 @@ def publish(write):
         if not path(group, 'labels.jsonl').exists():
             continue
         result, firsts = evaluate(group)
+        raw = verified(path(group, 'prices.json'), OWN)
+        projection = {case: dict(P1=item['predicted_delta'], F0=item['delta_pct']['F0'], zero=item['delta_pct']['zero'])
+                      for case, item in parse(raw)['rows'].items()}
+        output(path(group, 'release.json'), dict(schema='sweep13/replay/1', prices_sha256=sha(raw), rows=projection))
         output(path(group, 'score.json'), result)
         output(edit.destination(group), edit.record(group))
         seen.extend(firsts)
