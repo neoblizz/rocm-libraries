@@ -255,6 +255,11 @@ if(HIPBLASLT_ENABLE_DEVICE OR HIPBLASLT_PREPARE_TENSILELITE_GENERATOR
     set(_st_lib_dir "$<TARGET_FILE_DIR:stinkytofu::stinkytofu>")
     _rocisa_set_python_package_output_directory(
         _rocisa "${CMAKE_CURRENT_BINARY_DIR}/rocisa")
+    # Keep the Python wheel platform independent. Its native launch helper
+    # travels with rocisa, on the same import path but with no HIP dependency.
+    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../tensilelite/Kintsugi/native" kintsugi)
+    _rocisa_set_python_package_output_directory(_tensilelite_gsu "${CMAKE_CURRENT_BINARY_DIR}")
+    add_dependencies(_rocisa _tensilelite_gsu)
     set_target_properties(_rocisa PROPERTIES
         BUILD_RPATH "${_st_lib_dir}"
     )

@@ -10,6 +10,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class Fingerprint:
+    """An incumbent's identity and the available evidence for grouping it."""
+
     solution_id: str
     active_signature: str | None
     code_object_sha256: str | None
@@ -25,10 +27,10 @@ class Fingerprint:
 Dominance = Callable[[Fingerprint], str | None]
 
 
-def equivalence_groups(
+def fingerprint_groups(
     solutions: Iterable[Fingerprint], dominance: Dominance | None = None
 ) -> list[dict]:
-    """An optional external scorer supplies a group key or abstains with None."""
+    """Group matching evidence independently; absent signatures never form a group."""
     groups = defaultdict(set)
     for solution in solutions:
         levels = {

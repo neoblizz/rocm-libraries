@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from ..auto_gsu import AutoGSU
+from ..automatic import AutomaticSplit, UnresolvedSplit
 
 
 @pytest.mark.parametrize(
@@ -20,15 +20,15 @@ from ..auto_gsu import AutoGSU
         ((32, 16, 256, 8), (2944, 8, 1, 2048), 47104, 23552, 1),
     ],
 )
-def test_split_scales_the_main_launch(geometry, sizes, control_x, edited_x, target):
+def test_split_scales_the_main_launch(native_split, geometry, sizes, control_x, edited_x, target):
     """Changing the split scales the main launch's work item count proportionally."""
     mt0, mt1, depth, sync = geometry
-    split = AutoGSU(mt0, mt1, depth, 256, 304, sync).resolve(*sizes)
+    split = AutomaticSplit(mt0, mt1, depth, 256, 304, sync).resolve(*sizes)
     assert split * edited_x == target * control_x
 
 
-def test_workgroups_batch_and_transpose():
-    launch = AutoGSU(16, 32, 64, 256, 304)
+def test_workgroups_batch_and_transpose(native_split):
+    launch = AutomaticSplit(16, 32, 64, 256, 304)
     assert launch.resolve(0, 32, 1, 4096) == 1
     assert launch.resolve(16, 32, 0, 4096) == 1
     assert launch.resolve(16 * 65536, 32 * 65536, 1, 4096) == 1
@@ -37,8 +37,8 @@ def test_workgroups_batch_and_transpose():
     assert launch.resolve(65, 1, 5, 65536) == 12
 
 
-def test_k_limit_uses_float_then_floor():
-    launch = AutoGSU(16, 32, 64, 256, 304)
+def test_k_limit_uses_float_then_floor(native_split):
+    launch = AutomaticSplit(16, 32, 64, 256, 304)
     assert launch.resolve(16, 32, 1, 1) == 1
     assert launch.resolve(16, 32, 1, 383) == 1
     assert launch.resolve(16, 32, 1, 384) == 2
@@ -48,36 +48,43 @@ def test_k_limit_uses_float_then_floor():
     assert replace(launch, depth_u=depth).resolve(16, 32, 1, almost) == 86
 
 
-def test_mbsk_sync_capacity_counts_batch_once():
-    launch = AutoGSU(16, 16, 64, 256, 304, synchronizer_per_wg=65536)
+def test_mbsk_sync_capacity_counts_batch_once(native_split):
+    launch = AutomaticSplit(16, 16, 64, 256, 304, synchronizer=65536)
     assert launch.resolve(400, 32, 2, 4096) == 3
     assert launch.resolve(401, 32, 2, 4096) == 1
-    assert replace(launch, synchronizer_per_wg=None).resolve(401, 32, 2, 4096) == 2
+    assert replace(launch, synchronizer=None).resolve(401, 32, 2, 4096) == 2
 
 
-def test_workgroup_and_launch_limits_are_distinct():
+def test_workgroup_and_launch_limits_are_distinct(native_split):
     """Use a synthetic CU budget large enough for each later limit to bind."""
-    launch = AutoGSU(1, 1, 16, 64, 1 << 30)
+    launch = AutomaticSplit(1, 1, 16, 64, 1 << 30)
     assert launch.resolve(1024, 512, 2, 65536) == 16
     assert replace(launch, threads=1024).resolve(1024, 512, 2, 65536) == 3
     assert replace(launch, threads=1024).resolve(2048, 2048, 1, 65536) == 1
-    assert launch.resolve(1 << 32, 1, 1, 65536) is None
-    assert replace(launch, mt0=2).resolve((1 << 32) - 1, 1, 1, 65536) is None
+    with pytest.raises(UnresolvedSplit):
+        launch.resolve(1 << 32, 1, 1, 65536)
+    with pytest.raises(UnresolvedSplit, match="Rounded tile extent"):
+        replace(launch, tile_rows=2).resolve((1 << 32) - 1, 1, 1, 65536)
+
+
+@pytest.mark.parametrize(
+    "field", ["tile_rows", "tile_columns", "depth_u", "threads", "compute_units"]
+)
+def test_native_helper_rejects_zero_divisors(native_split, field):
+    launch = AutomaticSplit(16, 32, 64, 256, 304)
+    with pytest.raises(UnresolvedSplit, match="must be positive"):
+        replace(launch, **{field: 0}).resolve(16, 32, 1, 4096)
 
 
 def test_binding_uses_serializer_and_never_changes_solution(incumbents):
     solution = deepcopy(incumbents[0])
-    assert AutoGSU.bind(solution, "gfx942") is None
     solution["GlobalSplitU"] = -1
     solution["_GlobalAccumulation"] = "MultipleBufferSingleKernel"
     original = deepcopy(solution.getAttributes())
-    assert AutoGSU.bind(solution, "gfx942") == AutoGSU(256, 128, 64, 256, 304, 1024)
+    assert AutomaticSplit.bind(solution, 304) == AutomaticSplit(256, 128, 64, 256, 304, 1024)
     assert solution.getAttributes() == original
-    assert AutoGSU.bind(solution, "unknown") is None
-    solution["CUCount"] = 304
-    assert AutoGSU.bind(solution, "gfx942").compute_units == 304
-    solution["CUCount"] = 0
-    assert AutoGSU.bind(solution, "gfx942") is None
+    with pytest.raises(UnresolvedSplit, match="pass --compute-units N"):
+        AutomaticSplit.bind(solution, None)
 
 
 @pytest.mark.parametrize(
@@ -93,7 +100,8 @@ def test_incomplete_exact_problem_is_not_resolved(incumbents, change):
     solution = deepcopy(incumbents[0])
     solution["GlobalSplitU"] = -1
     solution["ProblemType"].getAttributes().update(change)
-    assert AutoGSU.bind(solution, "gfx942") is None
+    with pytest.raises(UnresolvedSplit, match="ordinary GEMM"):
+        AutomaticSplit.bind(solution, 304)
 
 
 @pytest.mark.parametrize(
@@ -103,6 +111,9 @@ def test_incomplete_exact_problem_is_not_resolved(incumbents, change):
         {"TileProcessingStrategy": "DataParallel"},
         {"DepthU": 0},
         {"WorkGroup": [16, 0, 1]},
+        {"WorkGroup": None},
+        {"WorkGroup": [16, 16]},
+        {"WorkGroup": [65536, 65536, 1]},
         {"WavefrontSize": 0},
         {"NumElementsPerThread": 0, "_GlobalAccumulation": "MultipleBufferSingleKernel"},
     ],
@@ -110,4 +121,5 @@ def test_incomplete_exact_problem_is_not_resolved(incumbents, change):
 def test_unbound_or_persistent_mapping_is_not_resolved(incumbents, change):
     solution = deepcopy(incumbents[0])
     solution.getAttributes().update(change, GlobalSplitU=-1)
-    assert AutoGSU.bind(solution, "gfx942") is None
+    with pytest.raises(UnresolvedSplit):
+        AutomaticSplit.bind(solution, 304)

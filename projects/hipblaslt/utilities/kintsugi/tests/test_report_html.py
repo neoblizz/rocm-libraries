@@ -8,6 +8,7 @@ import os
 import re
 from copy import deepcopy
 from html import escape
+from pathlib import Path
 
 import pytest
 from tensilelite.Kintsugi.parameters import tunable_parameters
@@ -32,10 +33,7 @@ def _candidate(edit, predicted):
 def _record(edit, verifier, edited, decision):
     pairs = []
     if edited is not None:
-        pairs = [
-            dict(baseline=100, edited=edited + offset)
-            for offset in (-0.2, -0.1, 0, 0.1, 0.2)
-        ]
+        pairs = [dict(baseline=100, edited=edited + offset) for offset in (-0.2, -0.1, 0, 0.1, 0.2)]
     record = dict(
         schema="kintsugi.measurement/1",
         edit_id=edit["id"],
@@ -70,6 +68,25 @@ def _gfx942_preview():
     )
 
 
+def _many_sizes():
+    report = _report("fixture")
+    prototype = report["candidates"][0]["edit"]
+    report.update(candidates=[], queue=[], measurements=[], unresolved=[], exit_code=0)
+    for index in range(17):
+        edit = dict(
+            prototype,
+            id=str(index),
+            exact_index=index,
+            solution_index=index,
+            problem=dict(m=16 + index, n=1, batch=1, k=1024),
+        )
+        report["candidates"].append(_candidate(edit, -3))
+        report["queue"].append(edit["id"])
+        timing, decision = (103, "loss") if index % 2 else (97, "win")
+        report["measurements"].append(_record(edit, "fixture", timing, decision))
+    return report
+
+
 def _report(verifier="bench"):
     parameters = list(tunable_parameters().values())
     report = dict(
@@ -84,7 +101,7 @@ def _report(verifier="bench"):
         unresolved=[{"exact_index": 4, "reasons": {"incumbent": "not supported"}}],
         queue=[],
         exported=[],
-        exit_code=4,
+        exit_code=0,
     )
     for index, (predicted, edited, decision) in enumerate(
         [
@@ -137,12 +154,11 @@ def test_reports_are_self_contained_and_repeatable():
     assert "http" not in page.lower()
     assert not re.search(r"\b(?:src|href)\s*=|@import|url\(", page, re.I)
     assert "Two runs" in page and "64 CUs" in page and "Equality/matrix.yaml" in page
+    assert "same kernel" in page and "only measured wins are exported" in page
     for param in tunable_parameters().values():
         assert escape(param.description) in page
     assert "<dt>Legal</dt><dd>5" in page and "<dt>Illegal</dt><dd>1" in page
-    assert (
-        "<dt>Unresolved rows</dt><dd>1" in page and "incumbent: not supported" in page
-    )
+    assert "<dt>Unresolved rows</dt><dd>1" in page and "incumbent: not supported" in page
     assert "<dt>Measured</dt><dd>4" in page and "<dt>Wins</dt><dd>2" in page
     assert "launch failed: no workspace" in page
     for name in ("Wins", "Losses", "Unresolved", "Errors"):
@@ -176,10 +192,16 @@ def test_file_slots_are_not_installed_indices():
     assert "#2219" not in render_html([report])
 
 
-def test_skipped_is_not_a_measurement_loss_or_error():
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "Expected UID <planned>, selected <other>",
+        "HIPBLAS_STATUS_NOT_SUPPORTED: rejected <edited> launch",
+    ],
+)
+def test_skipped_is_not_a_measurement_loss_or_error(reason):
     report = _report()
     first = report["measurements"][0]
-    reason = "Expected UID <planned>, selected <other>"
     skipped = _record(report["candidates"][0]["edit"], "bench", None, "skipped")
     skipped.update(incumbent={"solution_index": 0}, detail=reason)
     report["measurements"][0] = skipped
@@ -192,6 +214,17 @@ def test_skipped_is_not_a_measurement_loss_or_error():
     page = render_html([report])
     assert "No timing pairs" in page and "Skip reason" in page
     assert "<dt>Measured</dt><dd>0" in page and not _scripts(page)
+
+
+def test_highlight_exported_rows_not_all_wins():
+    report = _report()
+    assert '<p class="overlay">' not in render_html([report])
+    report["exported"] = [{"verifier": "bench"}]
+    page = render_html([report])
+    assert "<dt>Wins</dt><dd>2" in page and "<dt>Errors</dt><dd>1" in page
+    assert "<dt>Exported</dt><dd>1" in page and "1 overlay row exported" in page
+    report["exported"].append({"verifier": "bench"})
+    assert "2 overlay rows exported" in render_html([report])
 
 
 def test_summary_keeps_device_and_plan_metadata_distinct():
@@ -231,6 +264,20 @@ def test_gfx942_plan_with_example_timings():
     assert "http" not in page.lower()
 
 
+def test_quick_start_example_is_only_a_preview():
+    fixture = Path(__file__).parent / "fixtures" / "viz" / "example.json"
+    report = json.loads(fixture.read_text(encoding="utf-8"))
+    assert not report["exported"]
+    assert {row["verifier"] for row in report["measurements"]} == {"fixture"}
+    page = render_html([report])
+    assert "Fixture preview, not a measurement" in page
+    assert "<dt>Measured</dt><dd>0" in page and "<dt>Exported</dt><dd>0" in page
+    assert "Shape heatmap" in page and "Predicted vs. preview" in page
+    assert len(_scripts(page)[0]) == len(report["queue"])
+    for outcome in ("Wins", "Losses", "Unresolved"):
+        assert f'<table aria-label="{outcome}">' in page
+
+
 def test_heatmap_counts_same_shape_across_k_without_hiding_mixed_outcomes():
     report = _report()
     edit = report["candidates"][2]["edit"]
@@ -240,6 +287,14 @@ def test_heatmap_counts_same_shape_across_k_without_hiding_mixed_outcomes():
     assert "M 256 × N 512 · Wins: 1 · Losses: 0 · Unresolved: 1" in page
     assert "M 256 × N 512 · Wins: 0 · Losses: 1 · Unresolved: 0" in page
     assert "M 1024 × N 512" not in page
+
+
+def test_heatmap_combines_solutions_without_losing_the_exact_shapes():
+    page = render_html([_many_sizes()])
+    assert 'data-slot="all"' in page and 'data-slot="16"' in page
+    assert "M 16–31 × N 1 · Wins: 8 · Losses: 8" in page
+    assert "M 32–63 × N 1 · Wins: 1" in page
+    assert "M 31 × N 1 · Wins: 0 · Losses: 1" in page
 
 
 def test_heatmap_does_not_need_predictions():
@@ -309,6 +364,25 @@ def test_reject_ambiguous_or_invalid_input():
         render_html([report])
 
 
+def _check_large_heatmap(page, article):
+    tiles = article.locator(".heatmap .tile:visible")
+    assert tiles.count() == 2
+    article.get_by_role("checkbox", name="Group sizes by powers of two").uncheck()
+    assert tiles.count() == 17
+    assert article.locator('.tile[tabindex="0"]:visible').count() == 1
+    tiles.first.focus()
+    page.keyboard.press("ArrowLeft")
+    assert "M 32 × N 1" in page.get_by_role("tooltip").inner_text()
+    page.keyboard.press("ArrowRight")
+    assert "M 16 × N 1" in page.get_by_role("tooltip").inner_text()
+    page.emulate_media(media="print")
+    assert tiles.count() == 2 and not article.get_by_role("checkbox").count()
+    page.emulate_media(media="screen")
+    assert tiles.count() == 17
+    article.locator(".heatmap .slot").select_option(label="#12")
+    assert tiles.count() == 1 and "M 28 × N 1" in tiles.get_attribute("aria-label")
+
+
 @pytest.mark.skipif(not os.getenv("KINTSUGI_CHROMIUM"), reason="optional browser test")
 def test_chromium_offline():
     from playwright.sync_api import sync_playwright
@@ -323,13 +397,11 @@ def test_chromium_offline():
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.on(
             "console",
-            lambda message: (
-                errors.append(message.text) if message.type == "error" else None
-            ),
+            lambda message: (errors.append(message.text) if message.type == "error" else None),
         )
         page.on("request", lambda request: errors.append(request.url))
-        page.set_content(render_html([_report(), _gfx942_preview()]))
-        bench, preview = page.locator("article").all()
+        page.set_content(render_html([_report(), _gfx942_preview(), _many_sizes()]))
+        bench, preview, large = page.locator("article").all()
         graph = bench.locator(".graph")
         panel = graph.locator("aside")
         assert "Workspace" in panel.inner_text()
@@ -355,8 +427,15 @@ def test_chromium_offline():
         heatmap.locator(".parameter").select_option(index=1)
         heatmap.locator(".tile").first.focus()
         assert "Losses: 1" in page.get_by_role("tooltip").inner_text()
-        preview.locator(".heatmap .slot").select_option(index=1)
+        slots = preview.locator(".heatmap .slot")
+        assert slots.locator("option:checked").inner_text() == "All solutions"
         preview_cell = preview.locator(".heatmap .tile")
+        assert preview_cell.count() == 2
+        parameter = preview.locator(".heatmap .parameter")
+        parameter.select_option(index=1)
+        previous = parameter.input_value()
+        slots.select_option(label="#1")
+        assert parameter.input_value() == previous and preview_cell.count() == 1
         assert "M 6144 × N 1024" in preview_cell.get_attribute("aria-label")
         preview.locator(".point").first.focus()
         page.keyboard.press("ArrowLeft")
@@ -368,9 +447,7 @@ def test_chromium_offline():
         assert "[4, 0, 2] → [4, 0, 1]" in preview.locator("aside").inner_text()
         preview.locator(".solution").select_option(index=1)
         preview.get_by_text("Solution and kernel names").click()
-        assert (
-            gfx942.EDITS[-1]["kernel_name"]
-            in preview.locator(".graph code").inner_text()
-        )
+        assert gfx942.EDITS[-1]["kernel_name"] in preview.locator(".graph code").inner_text()
+        _check_large_heatmap(page, large)
         assert not errors
         browser.close()

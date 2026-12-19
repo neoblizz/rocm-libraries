@@ -6079,7 +6079,7 @@ void testing_matmul_with_bias(const Arguments& arg,
                           EXPECT_HIPBLAS_STATUS(status, HIPBLAS_STATUS_SUCCESS);
                       }
                       else if(hipblaslt_bench::json_output && status != HIPBLAS_STATUS_SUCCESS)
-                          hipblaslt_bench::json_output->rejected(
+                          hipblaslt_bench::json_output->error(
                               "getAlgosFromIndex rejected solution index "
                                   + std::to_string(arg.solution_index),
                               status);
@@ -6100,14 +6100,14 @@ void testing_matmul_with_bias(const Arguments& arg,
                             if(status != HIPBLAS_STATUS_SUCCESS)
                             {
                                 if(hipblaslt_bench::json_output)
-                                    hipblaslt_bench::json_output->rejected(
+                                    hipblaslt_bench::json_output->rejectedTuning(
                                         "isAlgoSupported rejected the solution or tuning", status);
                                 continue;
                             }
                             if(tmpWorkspaceSize > max_workspace_size)
                             {
                                 if(hipblaslt_bench::json_output)
-                                    hipblaslt_bench::json_output->rejected(
+                                    hipblaslt_bench::json_output->rejectedTuning(
                                         "Required workspace " + std::to_string(tmpWorkspaceSize)
                                         + " exceeds limit " + std::to_string(max_workspace_size));
                                 continue;

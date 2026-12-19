@@ -5,7 +5,8 @@ import os
 
 import pytest
 
-from ..schema import SchemaError, atomic_write, decode, edit_id, encode
+from ..schema import SchemaError, atomic_write, decode, edit_id, encode, validate_candidates
+from .cases import candidates, edit
 
 
 def test_canonical_bytes():
@@ -28,6 +29,62 @@ def test_edit_id_matches_tensilelite():
     expected = "f128c247ff848f52ea4f36a0d37294175ccf66db7488b4d62be22b0af586e031"
     assert edit_id(edit, source) == expected
     assert edit_id(dict(edit, kernel_name="not part of the ID"), source) == expected
+
+
+@pytest.mark.parametrize("scheme", [None, "", "logic-row-v2"])
+def test_only_marked_logical_ids(scheme):
+    plan = candidates(edit())
+    plan["source"]["edit_id_scheme"] = scheme
+    with pytest.raises(SchemaError, match="edit ID scheme"):
+        validate_candidates(plan)
+    del plan["source"]["edit_id_scheme"]
+    with pytest.raises(SchemaError, match="missing field edit_id_scheme"):
+        validate_candidates(plan)
+
+
+@pytest.mark.parametrize(
+    "key,value",
+    [
+        ("solution_index", True),
+        ("solution_id", ""),
+        ("exact_index", -1),
+        ("direction", "addition"),
+        ("legal", 1),
+        ("runtime_expressible", None),
+        ("param", "unknown"),
+        ("to", True),
+        ("derived_changes", {"problem": [2]}),
+        ("reject_reasons", "invalid"),
+        ("active_signature", "invalid"),
+    ],
+)
+def test_invalid_edit_even_with_matching_id(key, value):
+    plan = candidates(edit(**{key: value}))
+    with pytest.raises(SchemaError):
+        validate_candidates(plan)
+
+
+def test_check_logical_identity_and_uniqueness():
+    plan = candidates(edit(), edit())
+    with pytest.raises(SchemaError, match="duplicate"):
+        validate_candidates(plan)
+    plan["edits"][0]["exact_index"] += 1
+    with pytest.raises(SchemaError, match="canonical edit"):
+        validate_candidates(plan)
+
+
+@pytest.mark.parametrize("units", [False, 0, -2, 38.0])
+def test_invalid_compute_units(units):
+    with pytest.raises(SchemaError, match="compute_units"):
+        validate_candidates(dict(candidates(), compute_units=units))
+
+
+@pytest.mark.parametrize("path", ["../logic.yaml", "/logic.yaml", "C:\\logic.yaml", "logic.txt"])
+def test_invalid_logic_path(path):
+    plan = candidates()
+    plan["source"]["logic_file"] = path
+    with pytest.raises(SchemaError, match="repository-relative"):
+        validate_candidates(plan)
 
 
 def test_atomic_write_respects_existing_destination(tmp_path):
