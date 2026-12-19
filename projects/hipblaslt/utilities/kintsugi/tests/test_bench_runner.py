@@ -220,7 +220,7 @@ def test_apply_one_table_option_and_forward_extra_arguments(bench, plan, paramet
         assert (parameter.bench_option in command) == (call["stage"] == "edited")
 
 
-def test_different_incumbent_skips_even_when_indices_match(bench, plan):
+def test_different_incumbent_skips_before_timing(bench, plan):
     edit = plan["edits"][0]
     replace(bench, "probe", "solution", uid="0uDifferent")
     record = one(bench, plan)
@@ -339,6 +339,41 @@ def test_edited_launch_must_apply_its_override(bench, plan, section):
     replace(bench, "edited", section, **capture(bench, "baseline")[section])
     record = one(bench, plan)
     assert record["decision"] == "error" and section in record["detail"]
+
+
+@pytest.mark.parametrize(
+    "extra, expected",
+    [
+        ("--verify_strict", "CPU validation"),
+        ("--ulp", "ULP results"),
+        ("--post_bench_verify_iters 2", "relaunches_match"),
+        ("--uniform_check column", "col_uniform"),
+    ],
+)
+def test_missing_requested_checks_are_not_a_pass(bench, plan, extra, expected):
+    if extra != "--verify_strict":
+        replace(bench, "probe", "validation", norm_error=0, atol=1e-6, rtol=1e-6)
+    record = one(bench, plan, "--bench-args=" + extra)
+    assert record["decision"] == "error" and expected in record["detail"]
+    assert [call["stage"] for call in calls(bench)] == ["probe"]
+
+
+def test_reference_and_repeat_checks_do_not_claim_cross_edit_equality(bench, plan):
+    for stage in ("probe", "baseline", "edited"):
+        replace(
+            bench,
+            stage,
+            "validation",
+            norm_error=0.00002,
+            atol=1e-6,
+            rtol=0.01,
+            relaunches_match=1,
+        )
+    record = one(
+        bench, plan, "--bench-args=--verify_strict --post_bench_verify_iters 2"
+    )
+    assert record["detail"] is None
+    assert record["bitwise_ok"] is None
 
 
 @pytest.mark.parametrize(
