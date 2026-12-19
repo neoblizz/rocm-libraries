@@ -29,7 +29,10 @@ def test_scorer_translates_only_the_wire_documents(monkeypatch, tmp_path):
     def score(command, *, input, capture_output):
         assert command == ["test-scorer", "--backend", "all", "--repo-root", str(tmp_path)]
         assert capture_output and input == encode(dict(plan, schema=ORIGAMI_INPUT))
-        return subprocess.CompletedProcess(command, 0, stdout=response_bytes(expected))
+        raw = {"origami-analytical": dict(kind="analytical", accuracy_ref="unused")}
+        return subprocess.CompletedProcess(
+            command, 0, stdout=response_bytes(dict(expected, backends=raw))
+        )
 
     monkeypatch.setattr(subprocess, "run", score)
     assert OrigamiScorer("test-scorer", repo_root=tmp_path).predict(plan) == expected

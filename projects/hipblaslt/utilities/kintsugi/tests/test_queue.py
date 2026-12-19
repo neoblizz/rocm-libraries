@@ -67,7 +67,7 @@ def test_prediction_sign_and_missing_forecasts_are_not_gates():
     result = predictions(plan)
     projection = result["predictions"][0]
     projection.update(edit_us=10, predicted_delta_pct=0)
-    result["backends"]["formocast"] = dict(kind="simulation", eval_ms_median=1, accuracy_ref="test")
+    result["backends"]["formocast"] = dict(kind="simulation")
     result["provenance"]["requested_backends"].append("formocast")
     simulation = dict(
         projection, backend="formocast", status="unsupported", predicted_delta_pct=None

@@ -80,6 +80,9 @@ class OrigamiScorer:
         require(
             set(result["provenance"]["requested_backends"]) == expected, "different scorer backend"
         )
+        result["backends"] = {
+            name: {"kind": metadata["kind"]} for name, metadata in result["backends"].items()
+        }
         return result
 
 
@@ -125,11 +128,8 @@ def _check_prediction(prediction):
 def _check_backends(backends, requested):
     require(isinstance(backends, dict), "invalid prediction backends")
     for metadata in backends.values():
-        fields(metadata, "kind eval_ms_median accuracy_ref")
+        fields(metadata, "kind")
         require(metadata["kind"] in ("analytical", "simulation"), "invalid backend kind")
-        latency = metadata["eval_ms_median"]
-        require(finite(latency) and latency >= 0, "invalid backend latency")
-        require(isinstance(metadata["accuracy_ref"], str), "invalid backend accuracy reference")
     require(
         isinstance(requested, list)
         and requested

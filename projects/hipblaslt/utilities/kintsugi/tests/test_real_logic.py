@@ -51,11 +51,24 @@ def cli(*args, seed="13"):
 def test_gfx942_planner_scorer_and_cli(tmp_path):
     cache = tmp_path / "never.csv"
     saved = tmp_path / "report.json"
-    args = ["run", "--logic", LOGIC, "--dry-run", "--output", saved, "--overlay", cache]
+    html = tmp_path / "report.html"
+    args = [
+        "run",
+        "--logic",
+        LOGIC,
+        "--dry-run",
+        "--output",
+        saved,
+        "--overlay",
+        cache,
+        "--html",
+        html,
+    ]
     first, second = (cli(*args, seed=seed) for seed in ("13", "37"))
     assert first.returncode == second.returncode == 0, (first.stdout, first.stderr)
     report = decode(first.stdout)
     assert first.stdout == second.stdout == saved.read_bytes() == encode(report)
+    assert html.read_text(encoding="utf-8").lower().startswith("<!doctype html>")
     provenance = report["prediction_provenance"]
     assert (
         report["source"]["logic_sha256"] == provenance["logic_sha256"] == sha256(LOGIC.read_bytes())

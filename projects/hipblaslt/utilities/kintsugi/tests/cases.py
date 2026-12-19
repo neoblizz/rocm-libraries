@@ -79,7 +79,7 @@ def predictions(plan):
             origami_source_hash="sha256:" + "a" * 64,
             scorer_source_hash="sha256:" + "b" * 64,
         ),
-        backends={backend: dict(kind="analytical", eval_ms_median=0.01, accuracy_ref="fixture")},
+        backends={backend: dict(kind="analytical")},
         predictions=[
             dict(
                 edit_id=proposal["id"],
