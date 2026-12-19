@@ -10,6 +10,17 @@ from ..scoring import ORIGAMI_INPUT, ORIGAMI_OUTPUT, OrigamiScorer, validate_pre
 from .cases import candidates, edit, predictions
 
 
+def response_bytes(result):
+    return encode(
+        dict(
+            schema=ORIGAMI_OUTPUT,
+            scores=result["predictions"],
+            backends=result["backends"],
+            provenance=result["provenance"],
+        )
+    )
+
+
 def test_scorer_translates_only_the_wire_documents(monkeypatch, tmp_path):
     plan = candidates(edit())
     original = encode(plan)
@@ -18,18 +29,52 @@ def test_scorer_translates_only_the_wire_documents(monkeypatch, tmp_path):
     def score(command, *, input, capture_output):
         assert command == ["test-scorer", "--backend", "all", "--repo-root", str(tmp_path)]
         assert capture_output and input == encode(dict(plan, schema=ORIGAMI_INPUT))
-        response = dict(
-            schema=ORIGAMI_OUTPUT,
-            scores=expected["predictions"],
-            backends=expected["backends"],
-            provenance=expected["provenance"],
-        )
-        return subprocess.CompletedProcess(command, 0, stdout=encode(response))
+        return subprocess.CompletedProcess(command, 0, stdout=response_bytes(expected))
 
     monkeypatch.setattr(subprocess, "run", score)
     assert OrigamiScorer("test-scorer", repo_root=tmp_path).predict(plan) == expected
     assert encode(plan) == original
     assert expected["plan_sha256"] != expected["provenance"]["input_sha256"]
+
+
+@pytest.mark.parametrize("modeled", [None, 0, -1, 38.0, True, "38", 304, 38])
+def test_only_predict_for_the_planned_cu_count(monkeypatch, modeled):
+    plan = dict(candidates(edit()), compute_units=38)
+    result = predictions(plan)
+    if modeled is not None:
+        result["provenance"]["hardware"]["N_CU"] = modeled
+
+    def score(command, **kwargs):
+        return subprocess.CompletedProcess(command, 0, stdout=response_bytes(result))
+
+    monkeypatch.setattr(subprocess, "run", score)
+    fresh = OrigamiScorer().predict(plan)
+    validate_predictions(fresh, plan)
+    if type(modeled) is int and modeled == 38:
+        assert fresh == result
+    else:
+        row = fresh["predictions"][0]
+        assert row["status"] == "unsupported" and "CU count" in row["detail"]
+        assert row["base_us"] is row["edit_us"] is row["predicted_delta_pct"] is None
+        with pytest.raises(SchemaError, match="CU count"):
+            validate_predictions(result, plan)
+
+
+def test_preserve_scorer_explanation_for_unknown_device(monkeypatch):
+    plan = dict(candidates(edit()), compute_units=38)
+    result = predictions(plan)
+    result["provenance"]["hardware"]["supported"] = False
+    result["predictions"][0].update(
+        status="unsupported",
+        detail="no device model",
+        base_us=None,
+        edit_us=None,
+        predicted_delta_pct=None,
+    )
+    response = subprocess.CompletedProcess([], 0, stdout=response_bytes(result))
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: response)
+    assert OrigamiScorer().predict(plan) == result
+    validate_predictions(result, plan)
 
 
 def test_scorer_preserves_stderr(monkeypatch):
