@@ -100,8 +100,8 @@ option(HIPBLASLT_INSTALL_TENSILELITE_TEST_ARTIFACTS
        "Install TensileLite Python packages and test tools into the test artifact tree."
        OFF)
 
+option(HIPBLASLT_BUILD_TESTING "Build hipBLASLt tests (tuning store only without clients)." ${HIPBLASLT_ENABLE_CLIENT})
 if(HIPBLASLT_ENABLE_CLIENT)
-    option(HIPBLASLT_BUILD_TESTING "Build hipblaslt client tests." ON)
     option(HIPBLASLT_ENABLE_SAMPLES "Build client samples." ON)
     # amd-smi is not presently available on Windows so we do not require it.
     cmake_dependent_option(HIPBLASLT_ENABLE_AMD_SMI "Require amd_smi." ON "NOT WIN32" OFF)
@@ -639,6 +639,14 @@ endif()
 
 if(HIPBLASLT_ENABLE_CLIENT)
     add_subdirectory(clients)
+elseif(HIPBLASLT_ENABLE_HOST AND HIPBLASLT_BUILD_TESTING)
+    find_package(GTest CONFIG REQUIRED)
+    include(cmake/TuningStoreTests.cmake)
+    enable_testing()
+    add_test(NAME hipblaslt.tuning-store
+        COMMAND hipblaslt-test-tuning-store --gtest_filter=TuningStore.*)
+    add_test(NAME hipblaslt.tuning-overlay
+        COMMAND hipblaslt-test-tuning-store --gtest_filter=OverlayTuningStore.*)
 endif()
 
 if(HIPBLASLT_ENABLE_HOST)

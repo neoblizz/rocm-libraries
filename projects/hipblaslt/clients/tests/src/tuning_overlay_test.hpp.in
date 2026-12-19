@@ -1,0 +1,27 @@
+// Copyright Advanced Micro Devices, Inc., or its affiliates.
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <cstdint>
+
+namespace
+{
+    // A sentinel distinguishes clearing an unedited setting from leaving it untouched.
+    struct TestTuning
+    {
+@members@    };
+
+    struct TestSupport
+    {
+@flags@    };
+
+    struct TestBinding
+    {
+        int64_t TestTuning::*value;
+        bool TestSupport::*enabled;
+    };
+
+    constexpr TestBinding kBindings[] = {
+@bindings@    };
+} // namespace
