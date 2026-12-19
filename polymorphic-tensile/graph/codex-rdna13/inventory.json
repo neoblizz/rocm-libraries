@@ -1,0 +1,117 @@
+{
+  "after_burst12": {
+    "codes": 181,
+    "keys": 1896,
+    "matched": 181,
+    "pairs_sha256": "c13d26ebb7766df82185fe51445c7427608f08ce3c888a75db667b57b0782243",
+    "problems": 1896
+  },
+  "base": "53e50b616d0a41302879c57b2919d69c9ba50994",
+  "budget_keys": 2021,
+  "classification": {
+    "batch_or_degenerate": 1827,
+    "identity": 1937,
+    "multi": 3138,
+    "not_stored_static_one": 764,
+    "single": 2033
+  },
+  "disposition": "no fresh supply",
+  "fresh": 0,
+  "identities": "ee8b37e474a527a51e5d971daf1d16b731a6aea97b2e24b2e7f3497975eaf094",
+  "measured": 0,
+  "prior": {
+    "burst12/v-roster": {
+      "n": 48,
+      "sha256": "00cfbf84b666a8efa300126034e5bb89df7191bb52bbd42e583fcc82af86f7ec"
+    },
+    "cpu11/w-pilot": {
+      "n": 4,
+      "sha256": "0574c716fa2429a241b05f63e874e6aa2a6efdcdc807cd616b66519779354de9"
+    },
+    "eval11/w-plan": {
+      "n": 96,
+      "sha256": "637714872acbf7ec098f66c3fcf6a9b06316f74f9d83ed56fe465ee8b955c29d"
+    }
+  },
+  "prior_files": {
+    "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 23,
+    "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 17,
+    "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 12,
+    "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 10,
+    "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 5,
+    "gfx1201_Cijk_Alik_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 17,
+    "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 7,
+    "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 19,
+    "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 21,
+    "gfx1201_Cijk_Alik_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 6,
+    "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": 11
+  },
+  "prior_output_labels": {
+    "file_set": "22b91fc0b35bbea244a2ac016efe8985f16e0149a64e87549622191ce77c4616",
+    "files": 104,
+    "logs": {
+      "thr_f16_f16_f16_wide_N128_uso0_TN_4096x4096.txt": {
+        "matched": 778,
+        "sha256": "46c033cd8ea21a5d511082e23bee73e70a3d44fc444952fe50915f0a0a2cf9b2",
+        "successful": 782
+      },
+      "thr_f16_f16_f16_wide_N128_uso1_TN_4096x4096.txt": {
+        "matched": 778,
+        "sha256": "3206886cc6bdc61de7fe9e6ac62ebaf3aa9ccf15b2e6621f827451fdad36d3ac",
+        "successful": 782
+      },
+      "thr_f16_f16_f16_wide_N16_uso0_TN_4096x4096.txt": {
+        "matched": 778,
+        "sha256": "e06a744eb083613cfba8a0ff420999c4600bc891911596716fe31e7b92fe70b8",
+        "successful": 782
+      },
+      "thr_f16_f16_f16_wide_N16_uso1_TN_4096x4096.txt": {
+        "matched": 778,
+        "sha256": "cc54b772305222119e028061e4488af0f0eb8c466421cbc1c60338c44d7b1924",
+        "successful": 782
+      },
+      "thr_f16_f16_f16_wide_N32_uso0_TN_4096x4096.txt": {
+        "matched": 778,
+        "sha256": "5121d44bed151df9e8545a7cb52400652654b10ed624b9c15545ccebdb5f7f0c",
+        "successful": 782
+      },
+      "thr_f16_f16_f16_wide_N32_uso1_TN_4096x4096.txt": {
+        "matched": 778,
+        "sha256": "3371e9daeda99d236369ef85172f7008f751cb5688bbb212ee1363bd1804e3c2",
+        "successful": 782
+      },
+      "thr_f16_f16_f16_wide_N64_uso0_TN_4096x4096.txt": {
+        "matched": 778,
+        "sha256": "d6ed9a1bfdb65e6e638b384e6c66597ada37072f423cd8a5c50feecf7e6b7e65",
+        "successful": 782
+      },
+      "thr_f16_f16_f16_wide_N64_uso1_TN_4096x4096.txt": {
+        "matched": 778,
+        "sha256": "d9bbad2d6cf9a8582eaf28a317da34b2af4a3e07c8a0ebba87d37826584d2db9",
+        "successful": 782
+      }
+    }
+  },
+  "registered": 0,
+  "release": {
+    "co_sha256": "a286063879b591c1c37663c1fc8cc9b3df67226da1cd3cd58cb5ce98b967d435",
+    "keys": 9699,
+    "release": "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+    "release_sha256": "7593553bb5c5bb531f8ee070618b51bc84565165f3e5b5b265fd3e6ee9a06dbb",
+    "solutions": 778,
+    "yaml_sha256": "ff728ec946a030bc168d2a067d95a31a7a41883aa03ed9dae9fa34701d08b3ea"
+  },
+  "stored_wgm": {
+    "2": 0,
+    "4": 0,
+    "8": 778
+  },
+  "table": "gfx1201_Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml",
+  "vetoed_keys_by_axis": {
+    "body": 1896,
+    "code": 1896,
+    "index": 1896,
+    "symbol": 1896,
+    "uid": 1896
+  }
+}

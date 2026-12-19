@@ -1,0 +1,88 @@
+{
+  "binding": {
+    "cu": 256,
+    "device": "mi355x",
+    "devices": {
+      "0": {
+        "bus_sha256": "cacfd68bf20e07a6ec120c547857b5c3ed08b8f86d047999a0c0d4d4b573cbb9",
+        "compute_mode": "SPX",
+        "driver": 70253211,
+        "memory_mode": "NPS1",
+        "pci": {
+          "device": "0x75a3",
+          "global_pool_kib": 301973504,
+          "revision": "0x00",
+          "vendor": "0x1002",
+          "vram_bytes": 309220868096
+        },
+        "power_cap_w": 1400.0,
+        "runtime": 70253211,
+        "sku": "N/A",
+        "smi": "0"
+      }
+    },
+    "driver": "6.16.13",
+    "hip_sha256": "8d76bcfb348efec115de2d7c665687c3066326d028dbc6c2b0f3fd4141d62247",
+    "max_mhz": 2400,
+    "node_sha256": "d2575926552adf1dbe8e12a350d5050ddca9b283760be9a581f447d54054aef8",
+    "rocm": "7.2.2"
+  },
+  "commands": {
+    "m12-profile": [
+      "python3",
+      "-B",
+      "../../stage/profile.py",
+      "run"
+    ],
+    "m12-profile-b": [
+      "python3",
+      "-B",
+      "../../stage/profile.py",
+      "run"
+    ],
+    "m12-profile-c": [
+      "python3",
+      "-B",
+      "../../stage/profile.py",
+      "run"
+    ]
+  },
+  "deadline": "2026-12-18T15:00:00-08:00",
+  "duplicates": 2,
+  "exposed": true,
+  "files": {
+    "jobs/m12-list/receipt.json": "01af2c2818f834563ced17e2189f45c9d6c7570bf612c56c1c9db1436508a275",
+    "jobs/m12-profile-build2/exposed.hpp": "1c80ec1c28383489f78ea9bd04bc5d68f14221e88138383fdbb50342964faa13",
+    "jobs/m12-profile-build2/profile": "c9e7a9ace295318ec1392bc8438c70791a982ae1a4f2dd6bf52b9b1060d856e0",
+    "jobs/m12-profile-build2/profile.hsaco": "31f250d6b80d6ef74e4e2138a2b63e93f6f275bbe5cd46a7119d8c0c5ff10272",
+    "jobs/m12-profile-build2/profile.isa": "78df6ecacf233f4e8f552582903aeb1739fe6abd8337cdd8837d550bb004f75e",
+    "stage/profile.cpp": "0050fd0976378f22870e1791c8cc4a27ae45b58b8e50cde9c188154390e9f72c",
+    "stage/profile.py": "a1a19f1865fb699c0319d90a94ce732ed205f69d72f2fd8647f5b75b5e784ad2",
+    "stage/profile.sh": "4736b14b0e33fcd5826fd94f46735643047cccff06c03db7909dac8797baec95"
+  },
+  "kind": "timed",
+  "launch": {
+    "groups": 1,
+    "hot": 48,
+    "warm": 8
+  },
+  "matrix": {
+    "groups": [
+      16,
+      64,
+      128,
+      256
+    ],
+    "loops": 1024,
+    "threads": 256,
+    "warm": 32
+  },
+  "ordinals": [
+    "0"
+  ],
+  "predicted_AA_log": 0,
+  "protocol": "C13, C15: first actual dispatch only; b/c only on pre-payload hardware or idle refusal",
+  "rotated_blocks": 9,
+  "tariff": false,
+  "worker_sha256": "bd34a85ca0be8e3b11c390b37f661d0c14db293e7fc9454d178f946616fd3b56"
+}

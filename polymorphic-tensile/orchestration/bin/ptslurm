@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Usage: PT_SLURM_HOST=... ptslurm submit {gfx1201,mi300x,mi325x} TAG [--nogpu|--freeze JSON] [-- CMD ...]
+"""Usage: PT_SLURM_HOST=... ptslurm submit {gfx1201,mi300x,mi325x,mi355x} TAG [--nogpu|--freeze JSON] [-- CMD ...]
        PT_SLURM_HOST=... ptslurm {status,fetch} TAG
 
 Optional PT_SLURM_PARTITION, PT_SLURM_NODE or PT_SLURM_EXCLUDE, PT_SLURM_CPUS and PT_SLURM_GPUS.
 PT_SLURM_ROCM optionally selects a private ROCm directory relative to $HOME.
+Set PT_SLURM_CAMPAIGN=codex-burst12 for a fresh job root, PCI-only admission and r12-/d12-/m12- tags.
+Set PT_SLURM_CAMPAIGN=codex-rdna13 for PCI-only gfx1201 jobs with g13- tags.
 One private directory per tag. No command = inventory. Use --nogpu for
 CPU-only bootstrapping and builds. Every GPU command requires --freeze with a pushed ptq registration
 with binding, ordinals, files, worker_sha256 and commands[TAG]. No login-node execution of CMD.
@@ -23,8 +25,18 @@ import subprocess
 import sys
 
 
-ROOT = Path('pt-data/codex-burst11/jobs')
+CAMPAIGN = os.environ.get('PT_SLURM_CAMPAIGN', 'codex-burst11')
+if CAMPAIGN not in ('codex-burst11', 'codex-burst12', 'codex-rdna13'):
+    raise ValueError('unknown campaign')
+PCI_ONLY = CAMPAIGN != 'codex-burst11'
+ROOT = Path('pt-data') / CAMPAIGN / 'jobs'
 TYPES = {'gfx1201': 'gfx1201', 'mi300x': 'gfx942-mi300x', 'mi325x': 'gfx942-mi325x'}
+PREFIX = {'gfx1201': 'r12-', 'mi300x': 'd12-', 'mi355x': 'm12-'}
+if CAMPAIGN == 'codex-rdna13':
+    TYPES = {'gfx1201': 'gfx1201'}
+    PREFIX = {'gfx1201': 'g13-'}
+elif PCI_ONLY:
+    TYPES = {**{key: TYPES[key] for key in ('gfx1201', 'mi300x')}, 'mi355x': 'mi355x'}
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15']
 WORKER = Path(__file__).resolve().parents[1] / 'slurm_worker.py'
 PTQ = WORKER.parent / 'bin/ptq'
@@ -44,12 +56,28 @@ def options(device, tag):
     gpus = int(os.environ.get('PT_SLURM_GPUS', '1'))
     cpus = int(os.environ.get('PT_SLURM_CPUS', '1'))
     check(1 <= gpus <= 8 and 1 <= cpus <= 64, 'invalid allocation size')
+    resource = TYPES[device]
+    if PCI_ONLY:
+        check(tag.startswith(PREFIX[device]), 'campaign tag/device mismatch')
+        if device == 'mi300x' and os.getenv('PT_SLURM_PARTITION'):
+            check(os.environ['PT_SLURM_PARTITION'] == 'mi300x', 'unregistered D21 partition')
+            resource = 'mi300'
+        if tag == 'd12-alt-inventory':
+            check(resource == 'mi300' and gpus == 1 and not os.getenv('PT_SLURM_NODE')
+                  and not os.getenv('PT_SLURM_EXCLUDE'), 'alternate unpinned MI300X request required')
+        if tag in ('d12-inventory', 'd12-inventory2'):
+            check(gpus == 1 and not any(os.getenv('PT_SLURM_' + key) for key in ('NODE', 'EXCLUDE', 'PARTITION')),
+                  'first unpinned MI300X request required')
     if tag in ('inventory-300c', 'inventory-300c2'):
         check(device == 'mi300x' and gpus == 1 and not any(os.environ.get('PT_SLURM_' + key)
               for key in ('NODE', 'EXCLUDE', 'PARTITION')), 'D21c requires unpinned default MI300X')
-    flags = ['sbatch', '--parsable', '--exclusive', '--nodes=1', '--ntasks=1', '--no-requeue',
-             '--time=00:10:00', '--mem=0', '--output=job.log', f'--job-name=pt-{tag}',
-             f'--cpus-per-task={cpus}', f'--gres=gpu:{TYPES[device]}:{gpus}']
+    allocation = ['--exclusive', '--mem=0']
+    if device == 'mi355x':
+        check(gpus == 1 and cpus <= 16, 'one reserved gfx950 device')
+        allocation = ['--mem=56G' if cpus > 2 else '--mem=6G']
+    flags = ['sbatch', '--parsable', *allocation, '--nodes=1', '--ntasks=1', '--no-requeue',
+             '--time=00:10:00', '--output=job.log', f'--job-name=pt-{tag}',
+             f'--cpus-per-task={cpus}', f'--gres=gpu:{resource}:{gpus}']
     check(not (os.getenv('PT_SLURM_NODE') and os.getenv('PT_SLURM_EXCLUDE')), 'pin or exclude, not both')
     for name, flag in [('PARTITION', 'partition'), ('NODE', 'nodelist'), ('EXCLUDE', 'exclude')]:
         value = os.environ.get('PT_SLURM_' + name)
@@ -78,10 +106,16 @@ def registration(path, tag, device, command, worker):
 
     subprocess.run([PTQ, 'check-frozen', path], check=True)
     commit = git('rev-parse', 'HEAD')
-    check(commit == git('rev-parse', 'origin/pt/codex-burst11'), 'push this commit first')
+    check(commit == git('rev-parse', 'origin/pt/' + CAMPAIGN), 'push this commit first')
     relative = path.resolve().relative_to(git('rev-parse', '--show-toplevel')).as_posix()
     text = path.read_text()
     plan = json.loads(text)
+    if PCI_ONLY:
+        node = os.getenv('PT_SLURM_NODE', '')
+        check(node and hashlib.sha256(node.encode()).hexdigest() == plan['binding']['node_sha256'],
+              'pin this payload to the registered node')
+        registry = json.loads(git('show', commit + ':polymorphic-tensile/orchestration/ledger/frozen.json'))
+        check(registry[relative]['sha256'] == hashlib.sha256(text.encode()).hexdigest(), 'unpushed plan')
     check(plan['binding']['device'] == device and plan['commands'].get(tag) == command and command,
           'unregistered job or command')
     if plan['binding'].get('selector'):
@@ -116,6 +150,13 @@ def submit(args, command):
     check(not frozen or (command and not args.nogpu), 'freeze only for a GPU command')
     worker = worker_source(args.device, args.tag)
     prelude = registration(frozen, args.tag, args.device, command, worker) if frozen else ''
+    launch = 'python3 -B worker.py "$@"'
+    if args.device == 'mi355x' and not args.nogpu:
+        prelude += 'printf %s ' + shlex.quote((WORKER.parent / 'gpu-lock.sh').read_text()) + ' > gpu-lock.sh\n'
+        launch = '''if [[ -z ${ROCR_VISIBLE_DEVICES:-}${HIP_VISIBLE_DEVICES:-} ]]; then export ROCR_VISIBLE_DEVICES=$SLURM_JOB_GPUS; fi
+timeout -k 10s 575s bash gpu-lock.sh -w 2 ''' + launch
+    else:
+        launch = 'timeout -k 10s 575s ' + launch
     argv = shlex.join([*flags, 'batch.sh', args.device, args.tag, *command])
     return f'''set -eu
 umask 077
@@ -134,12 +175,16 @@ printf '%s\\n' "$SLURM_JOB_ID" > started
 trap 'printf "%s\\n" "$?" > result.tmp; mv result.tmp result' EXIT
 printf '%s\\n' "$SLURMD_NODENAME" > node
 export PT_CPU_ONLY={int(args.nogpu)} LC_ALL=C
+export PT_SLURM_CAMPAIGN={CAMPAIGN}
 export ROCM_PATH={('"$HOME"/' + profile) if profile else '/opt/rocm'}
 test -d "$ROCM_PATH"
 export PATH="$ROCM_PATH/bin:$ROCM_PATH/llvm/bin:$PATH"
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
+if [[ $PT_SLURM_CAMPAIGN != codex-burst11 && $1 == gfx1201 ]]; then
+    export LD_LIBRARY_PATH="$HOME/pt-data/codex-burst12/aql/opt/rocm-7.1.0/lib:$LD_LIBRARY_PATH"
+fi
 if [[ $PT_CPU_ONLY == 1 ]]; then export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=''; fi
-timeout -k 10s 575s python3 -B worker.py "$@"
+{launch}
 PT_BATCH_END
 job=$({argv})
 printf '%s\\n' "${{job%%;*}}" | tee id

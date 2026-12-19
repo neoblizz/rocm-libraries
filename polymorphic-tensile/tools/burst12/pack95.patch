@@ -1,0 +1,47 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -66,2 +66 @@
+-    const bool wide = compute == Data::Double;
+-    if(input != abi.bType || input != output || output != abi.cType || abi.useGradient || abi.useE
++    if(input != abi.bType || output != abi.cType || abi.useGradient || abi.useE
+@@ -69,2 +68,2 @@
+-       || (wide && (input != Data::Double || abi.useBias || abi.useScaleAlphaVec))
+-       || (!wide && (compute != Data::Float || (input != Data::BFloat16 && input != Data::Float))))
++       || compute != Data::Float || (input != Data::BFloat16 && input != Data::Half)
++       || (output != input && output != Data::Float))
+@@ -80 +79 @@
+-    problem.setHighPrecisionAccumulate(input == Data::BFloat16);
++    problem.setHighPrecisionAccumulate(true);
+@@ -124,12 +123,3 @@
+-    if(wide)
+-    {
+-        inputs.alpha = 1.0;
+-        inputs.beta = 0.0;
+-        inputs.activationArgs = {0.0, 0.0};
+-    }
+-    else
+-    {
+-        inputs.alpha = 1.0f;
+-        inputs.beta = 0.0f;
+-        inputs.activationArgs = {0.0f, 0.0f};
+-    }
++    inputs.alpha = 1.0f;
++    inputs.beta = 0.0f;
++    inputs.activationArgs = {0.0f, 0.0f};
+@@ -163,3 +153,3 @@
+-    static_cast<AMDGPU&>(device) = AMDGPU(AMDGPU::Processor::gfx942, 304, "gfx942");
+-    std::snprintf(device.properties.gcnArchName, sizeof(device.properties.gcnArchName), "gfx942");
+-    device.properties.multiProcessorCount = 304;
++    static_cast<AMDGPU&>(device) = AMDGPU(AMDGPU::Processor::gfx950, 256, "gfx950", 0x75a3);
++    std::snprintf(device.properties.gcnArchName, sizeof(device.properties.gcnArchName), "gfx950");
++    device.properties.multiProcessorCount = 256;
+@@ -167,2 +157,3 @@
+-        Row::architecture_t::gfx942, 304, 65536, 524288, 4194304, 2100000));
+-    if(device.deviceId != -1 || device.analyticalHardware->N_CU != 304 || device.analyticalHardware->NUM_XCD != 8
++        Row::architecture_t::gfx950, 256, 163840, 524288, 4194304, 2400000, 0x75a3));
++    if(device.deviceId != -1 || device.pciChipId() != 0x75a3 || device.analyticalHardware->N_CU != 256
++       || device.analyticalHardware->NUM_XCD != 8
+@@ -182 +173,2 @@
+-           || digest(solution->kernelName) != symbol || !solution->sizeMapping.hasStaticAssignment()
++           || digest(solution->kernelName) != symbol
++           || !(solution->sizeMapping.hasStaticAssignment() || solution->sizeMapping.hasHybridAssignment())

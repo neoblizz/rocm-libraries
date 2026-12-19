@@ -1,0 +1,24 @@
+{
+  "session": "codex-burst12",
+  "edit_ops": ["set(WorkGroupMapping=1) on each unchanged WGM=8 launch"],
+  "nodes": ["WorkGroupMapping", "TileOrder", "Trajectory", "WGM_POSITIVE_VALU", "SETUP_WORK", "Time"],
+  "edges": ["WorkGroupMapping->TileOrder->Trajectory->Time", "WorkGroupMapping->WGM_POSITIVE_VALU->SETUP_WORK->Time"],
+  "regime": "C9 original E88 W 96 kernels on second native gfx1201 1002:7550:c0 node, 64 CU, 304 W; node replication only",
+  "predicted_delta": {
+    "path": "W1 Origami plus setup, B/N = 1 vs 8 on the same code and packet except for WGM; setup removed and trajectory recomputed",
+    "prices": "b841f74aa34:polymorphic-tensile/graph/cpu11/held-w.json",
+    "sha256": "5c5eb788ff86798909bb305b78073cd34e6ebc1ae4d0b3659ea3bbe0fe3f85ef",
+    "control_U_N_log": 0
+  },
+  "measured_delta": {
+    "median_B_N_log_first_repeat": [-0.03861626574990418, -0.037866232395414756],
+    "median_absolute_log_error_gap_vs_zero": -0.0292227162878235,
+    "gap_95_vs_zero": [-0.03521193489289761, -0.022536952807148004],
+    "median_absolute_log_error_gap_vs_issue": -0.023189940322845413,
+    "gap_95_vs_issue": [-0.02845058960787275, -0.016812216245267127],
+    "controls_clear": true,
+    "replication_only": true,
+    "by_id": "graph/burst12/w-labels.jsonl"
+  },
+  "evidence": ["graph/burst12/r12-w-timed.json", "graph/burst12/w-commitment.json", "graph/burst12/w-score.json", "notes/codex-burst12.md:C9,C30"]
+}

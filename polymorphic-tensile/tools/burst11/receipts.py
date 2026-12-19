@@ -44,12 +44,13 @@ def stamp(text):
 
 
 def checked_job(tag):
-    directory = DATA / 'jobs' / tag / 'out'
+    campaign = 'codex-burst12' if tag.startswith(('r12-', 'd12-', 'm12-')) else 'codex-burst11'
+    directory = DATA.with_name(campaign) / 'jobs' / tag / 'out'
     record = read(directory / 'receipt.json')
     prior = read(directory / 'prior.json')
     plan = read(directory / 'freeze.json')
     commit = prior['commit']
-    git('merge-base', '--is-ancestor', commit, 'origin/pt/codex-burst11')
+    git('merge-base', '--is-ancestor', commit, 'origin/pt/' + campaign)
     prediction = prior['prediction']
     registry = parse(git('show', commit + ':polymorphic-tensile/orchestration/ledger/frozen.json'))
     require(git('show', commit + ':' + prediction) == (directory / 'freeze.json').read_bytes()

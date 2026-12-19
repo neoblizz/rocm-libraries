@@ -66,6 +66,30 @@ def test_bus_map(tmp_path):
         d21.bus_map(plan, tmp_path)
 
 
+def test_phase12_bus_requires_d21b_revision_and_board(tmp_path):
+    address = '0000:80:00.0'
+    identity = dict(bus=address, runtime=70125424, driver=70125424)
+    (tmp_path / 'hip0').write_text(json.dumps(identity))
+    witness = dict(vendor='0x1002', device='0x74a1', revision='0x00', vram_bytes=206141652992)
+    pci_path = tmp_path / 'pci0.json'
+    pci_path.write_text(json.dumps(witness))
+    card = dict(smi='0', bus_sha256=hashlib.sha256(address.encode()).hexdigest(), sku='M3000100',
+                pci=dict(witness, global_pool_kib=201310208), runtime=70125424, driver=70125424,
+                power_cap_w=750, compute_mode='SPX', memory_mode='NPS1')
+    binding = dict(device='mi300x', cu=304, rocm='7.1.0', node_sha256='opaque', devices={'0': card},
+                   d21b=dict(witness, node_sha256='opaque', smi0_bus_sha256=None))
+    plan = dict(binding=binding, ordinals=['0'])
+    assert d21.bus_map(plan, tmp_path) == {0: address}
+    for value in ('0x01', None):
+        pci_path.write_text(json.dumps(dict(witness, revision=value)))
+        with pytest.raises(ValueError, match='PCI'):
+            d21.bus_map(plan, tmp_path)
+    pci_path.write_text(json.dumps(witness))
+    card['sku'] = 'M3000108'
+    with pytest.raises(ValueError, match='PCI'):
+        d21.bus_map(plan, tmp_path)
+
+
 def test_aa_floor():
     assert d21_read.p90(range(1, 17)) == 15
     for invalid in ([], [1, float('inf')], [float('nan')], [-.1]):

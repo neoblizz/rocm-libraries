@@ -1,0 +1,53 @@
+{
+  "allocated_bus": "ca68a4e272b07a22620b9d88131b6136190abb9929841d29aface8379af587d8",
+  "case_attempts": 0,
+  "command": "c849118f4142014a0e3d4017797bea42f9e2edccddbcbfdc235b4d854d1c16a7",
+  "expected_bus": "cacfd68bf20e07a6ec120c547857b5c3ed08b8f86d047999a0c0d4d4b573cbb9",
+  "hashes": {
+    "hip0": "33ec0c275e73dd1dff318f5a3e5d2221c2908174efe461bd291947578fb2ef0c",
+    "job.log": "81f5c6af745881994c762d705de72e7e0923cc7a1fdaf7a36c0783fbf671d513",
+    "pci0.json": "a3e30b9e9ae243180f403367f9b9eb067f3c72be342bf608893210b10894532f",
+    "preflight.json": "94b067c4d21757bdeb13e45fec5c2cbec4c1a6f926aefd010e79dddaec21751e"
+  },
+  "job": "40648",
+  "markers": {
+    "batches": false,
+    "links": false,
+    "orchestration/ledger/ledger.jsonl": false
+  },
+  "offline_subprocess_calls": 0,
+  "pci": {
+    "device": "0x75a3",
+    "global_pool_kib": 301973504,
+    "revision": "0x00",
+    "vendor": "0x1002",
+    "vram_bytes": 309220868096
+  },
+  "prior": {
+    "commit": "a8ca02977a5b6d756fb76d402c25f4fa0fed2afe",
+    "prediction": "polymorphic-tensile/graph/burst12/m12-eq-gate.json",
+    "sha256": "21875d582bc30f3393843ab8c2769cc5ee5dcd157a0788ba43c0e4d7ac3f821b"
+  },
+  "reason": "different_bus",
+  "receipt": "4f57601dc718ddbbdf2c88d89328fb2e3a25e3d5a04c488d4954c4114f931e42",
+  "stack": [
+    [
+      "411",
+      "<module>"
+    ],
+    [
+      "398",
+      "main"
+    ],
+    [
+      "308",
+      "execute"
+    ],
+    [
+      "277",
+      "check_freeze"
+    ]
+  ],
+  "timing_attempts": 0,
+  "worker": "bd34a85ca0be8e3b11c390b37f661d0c14db293e7fc9454d178f946616fd3b56"
+}

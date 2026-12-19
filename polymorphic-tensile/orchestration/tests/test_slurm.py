@@ -146,6 +146,84 @@ def test_d25d_sysfs(tmp_path):
         WORKER['pci_fields']('../other', tmp_path)
 
 
+@pytest.mark.parametrize('device,key,runtime', [('gfx1201', 'D25D', 70125424), ('mi300x', 'D21B', 70125424),
+                                                ('mi355x', 'P5', 70226015)])
+def test_pci_only_admission_even_when_named(device, key, runtime):
+    rule = WORKER[key]
+    product = rule.get('product', 'Named Accelerator')
+    info = f'''Agent 2
+    Name: {rule['arch']}
+    Marketing Name: {product}
+    Compute Unit: {rule['cu']}
+    Max Clock Freq. (MHz): 2400
+    Segment: GLOBAL; FLAGS: COARSE GRAINED
+    Size: {rule['global_pool_kib']}(0xfec000) KB'''
+    agents, _ = WORKER['devices'](info, '', '', pci_only=True)
+    card = dict(sku=rule.get('sku', 'N/A' if key == 'P5' else 'G2950200'), power_cap_w=rule['power_cap_w'],
+                sclk_mhz=134, mclk_mhz=2000, compute_mode=rule.get('compute_mode'), memory_mode=rule.get('memory_mode'))
+    record = dict(agents=agents, cards={'0': card}, gpus='0', idle=True, matches=True, pci_only=True,
+                  rocm='7.2.0' if key == 'P5' else '7.1.0', device=device, node_sha256='b' * 64, d21c=key == 'D21B')
+    pci = {name: rule[name] for name in ('vendor', 'device', 'revision')}
+    pci.update(vram_bytes=rule['vram_gib'] << 30)
+    identity = dict(product=product, bus='0000:10:00.0', runtime=runtime, driver=runtime, pci=pci)
+
+    def bind(gpu):
+        return WORKER['binding'](record, 'GPU[0] : PCI Bus: 0000:10:00.0\n', 'Driver version: 6.16.13', [gpu])
+
+    actual = bind(identity)
+    assert actual['devices']['0']['pci'] == dict(pci, global_pool_kib=rule['global_pool_kib'])
+    assert product not in json.dumps(actual)
+    for bad in ({}, dict(pci, revision='0xff'), dict(pci, device='0x0000'), dict(pci, vendor='0x0000'),
+                {name: value for name, value in pci.items() if name != 'revision'}):
+        with pytest.raises(ValueError, match='witness'):
+            bind(dict(identity, pci=bad))
+    with pytest.raises(ValueError, match='mapping'):
+        bind(dict(identity, bus='0000:11:00.0'))
+    if key == 'D21B':
+        record['d21c'] = False
+        with pytest.raises(ValueError, match='D21b mandatory'):
+            bind(identity)
+    if key == 'P5':
+        record['rocm'] = '7.2.2'
+        with pytest.raises(ValueError, match='P5 runtime pair'):
+            bind(identity)
+        updated = bind(dict(identity, runtime=70253211, driver=70253211))
+        assert updated != actual and updated['devices']['0']['pci'] == actual['devices']['0']['pci']
+
+
+def test_alternate_partition(monkeypatch):
+    monkeypatch.setenv('PT_SLURM_CAMPAIGN', 'codex-burst12')
+    options = runpy.run_path(str(ROOT / 'bin/ptslurm'))['options']
+    with pytest.raises(ValueError, match='alternate unpinned'):
+        options('mi300x', 'd12-alt-inventory')
+    monkeypatch.setenv('PT_SLURM_PARTITION', 'mi300x')
+    with pytest.raises(ValueError, match='first unpinned'):
+        options('mi300x', 'd12-inventory')
+    result = options('mi300x', 'd12-alt-inventory')
+    assert {'--gres=gpu:mi300:1', '--partition=mi300x', '--exclusive'} <= set(result)
+    monkeypatch.setenv('PT_SLURM_NODE', 'node')
+    with pytest.raises(ValueError, match='alternate unpinned'):
+        options('mi300x', 'd12-alt-inventory')
+    monkeypatch.setenv('PT_SLURM_PARTITION', 'other')
+    with pytest.raises(ValueError, match='unregistered'):
+        options('mi300x', 'd12-a-gate')
+
+
+def test_new_campaign(monkeypatch):
+    monkeypatch.setenv('PT_SLURM_CAMPAIGN', 'codex-burst12')
+    runner = runpy.run_path(str(ROOT / 'bin/ptslurm'))
+    assert runner['ROOT'] != CLI['ROOT']
+    assert '--exclusive' in runner['options']('mi300x', 'd12-inventory')
+    command = runner['submit'](argparse.Namespace(tag='m12-inventory', device='mi355x', nogpu=False), [])
+    subprocess.run(['bash', '-n'], input=command, text=True, check=True)
+    assert '--gres=gpu:mi355x:1' in command and '--exclusive' not in command and 'gpu-lock.sh -w 2' in command
+    with pytest.raises(ValueError, match='mismatch'):
+        runner['options']('gfx1201', 'wh-gate-01')
+    monkeypatch.setenv('PT_SLURM_NODE', 'node')
+    with pytest.raises(ValueError, match='unpinned'):
+        runner['options']('mi300x', 'd12-inventory')
+
+
 def test_d25d_only_generic():
     info = '''Agent 2
     Name: gfx1201

@@ -1,0 +1,168 @@
+{
+  "binding": {
+    "cu": 64,
+    "device": "gfx1201",
+    "devices": {
+      "0": {
+        "bus_sha256": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+        "compute_mode": null,
+        "driver": 70125424,
+        "memory_mode": null,
+        "pci": {
+          "device": "0x7550",
+          "global_pool_kib": 16695296,
+          "revision": "0xc0",
+          "vendor": "0x1002",
+          "vram_bytes": 17095983104
+        },
+        "power_cap_w": 304.0,
+        "runtime": 70125424,
+        "sku": "G2950200",
+        "smi": "1"
+      },
+      "1": {
+        "bus_sha256": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+        "compute_mode": null,
+        "driver": 70125424,
+        "memory_mode": null,
+        "pci": {
+          "device": "0x7550",
+          "global_pool_kib": 16695296,
+          "revision": "0xc0",
+          "vendor": "0x1002",
+          "vram_bytes": 17095983104
+        },
+        "power_cap_w": 304.0,
+        "runtime": 70125424,
+        "sku": "G2950200",
+        "smi": "0"
+      }
+    },
+    "driver": "7.1.9.31600000",
+    "hip_sha256": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+    "max_mhz": 2400,
+    "node_sha256": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+    "rocm": "7.1.0"
+  },
+  "cases": [
+    "w11-bd3cae8f0d9966ef",
+    "w11-d429b09162cf4191",
+    "w11-b7f06c634a16ea1d",
+    "w11-526fe8e58c5b94d8",
+    "w11-bd8e0473c41ef28e",
+    "w11-653c51e558a82d15",
+    "w11-97ffa4424b065fcd",
+    "w11-04ea22bc26be2ff9",
+    "w11-a3dbb9c7b8ac3b84",
+    "w11-68e6792e666b3a70",
+    "w11-f9f797eef9825d81",
+    "w11-9f17b242b4d46ce4",
+    "w11-5f9999abf0039f1b",
+    "w11-deca1588b85df4f5",
+    "w11-a2299050c90fd00b",
+    "w11-2835f2129d87cb80",
+    "w11-b4447d0b9563db7f",
+    "w11-11c500dc4c7bac75",
+    "w11-03b66a8c945f8127",
+    "w11-56634835066dec90",
+    "w11-262fbbba3ee978dd",
+    "w11-fd18a93a4e80d5eb",
+    "w11-d628dfbb61821fb1",
+    "w11-da5ff1c13a483a55",
+    "w11-f2af9bbed1f79060",
+    "w11-7930a2f8914f4d7f",
+    "w11-0ae1f41078c956bb",
+    "w11-c80c325fa0945764",
+    "w11-1c27e76d2f022f19",
+    "w11-16815f83bb9317da",
+    "w11-e3d7bbb72a1219c1",
+    "w11-2e3ba9114c2b13e7",
+    "w11-cd69103c86512ba7",
+    "w11-d11eb8f882809a52",
+    "w11-3b8eb1d618575f3b",
+    "w11-beb9d2ed70f12f68",
+    "w11-e65f7cfcd2774e01",
+    "w11-34845e96a3b5c879",
+    "w11-74594a34acbdd5f7",
+    "w11-871e1cfd4ec0b466",
+    "w11-d060c3d10fc57f47",
+    "w11-76e5b1f21aa84b10",
+    "w11-68b64695cec95c09",
+    "w11-858aa878c91b47d9",
+    "w11-eb9e6b7dc3b98d6c",
+    "w11-56ca91ca98bd8ea0",
+    "w11-ce41e2ceaff28710",
+    "w11-f99edff1e47fe925"
+  ],
+  "commands": {
+    "r12-v2-gate-01": [
+      "python3",
+      "-B",
+      "../../stage/v_panel.py",
+      "gate",
+      "01"
+    ]
+  },
+  "deadline": "2026-12-18T13:00:00-08:00",
+  "files": {
+    "aql/opt/rocm-7.1.0/lib/libhsa-amd-aqlprofile64.so.1": "3cf37e7976c8b41fb9b4407c9a4888f1d08fe695bb27a0cbe0b657c4a320b587",
+    "build-gfx1201/library/libhipblaslt.so": "9ae42366009cc5defb563653666e2089f33a6f3d9f05a1390cb56db72084c4b6",
+    "build-gfx1201/tensilelite/libtensilelite-host.so": "5db32e593c174da227b93cccf697321ebc56ff9190f8c2be3ad68a7ea69e1dde",
+    "jobs/r12-gate/gate/s000.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jobs/r12-gate/gate/s000.stdout": "14bed75726a7c278ffc9e929dd74dad8a4e9de1f66c00c7aa37ab3127fb0b39e",
+    "jobs/r12-gate/gate/s001.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jobs/r12-gate/gate/s001.stdout": "e089764006120134fcc0988147c470148dba7a170fc72ee07ebdd27b9d1e0a86",
+    "jobs/r12-gate/gate/s002.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jobs/r12-gate/gate/s002.stdout": "c774dc91f959ed3acfdfc14c16c6b9a64ec75628879ce3316d96ef6c62e16831",
+    "jobs/r12-gate/gate/s003.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "jobs/r12-gate/gate/s003.stdout": "d96b899b5e22dcf7bb657e21d243df2034714865b9a16165566e16b270ed1a59",
+    "jobs/r12-inventory/receipt.json": "59b05038e1d81e004231f527ce3d854e5728b946fa88c07ac176524a8c4d3e39",
+    "jobs/r12-list/receipt.json": "0b8211ebe6d54af0fa63208d60fe49bc7c554b2a55467aa389fcb19ba54fbd40",
+    "jobs/r12-probe/receipt.json": "55d7c3470bed3c8ceb31af2c923fb20500fbdb443a1fc926ee9dca6f8848135d",
+    "jobs/r12-stage/receipt.json": "7671b6143dc36c1da8ac86b5cfa6cadfdaa935b6b251162a5abcee0878a7a015",
+    "jobs/r12-timed/receipt.json": "2f687d066181ee6c95cee6dd20eb217085b52f020d58343ad808259b290a2770",
+    "jobs/r12-variant2/receipt.json": "3299a8a8ea2b931dc5cc37404e74e6cc4c142371f4f7e53ec10eb8427a681f75",
+    "kit/SHA256SUMS": "21b9d9d319ae9472213427bd5d4ddf8dc86a0fb3e406f61a769f9f3e8ad794f7",
+    "kit/events.cpp": "ac55e4cfc375c57255f43252ab9ca651a2f1970c8cc1908d638e0af8ce8e19a7",
+    "kit/pt9events": "f75fd95fea3843043321158f802af58fc4fa9c1dfaaeecf9f433f6cdd10aa330",
+    "kit/staging.hpp": "f0c53d2cfa005fc9047c9b51d3e88041e38e432cfc001d1a44789c74880c0f66",
+    "stage/stage.sh": "b05fb444962f2af020def57f90aabcec337ab23af758989573d61d9aa3e46256",
+    "stage/v-jobs.json": "1b8a341d780aa240d56d2ca819fb0ac50edafe4f87e5d8ab3c78dfb3c479b7a0",
+    "stage/v_panel.py": "aa0e12c851568d86441fe6331cf7380ccb0996eee8d3ec0d40fbff33b3f9dc79",
+    "stage/variant2.sh": "a72cb78769d52c0c7f9928543dec022d42958eb39540276303014dd4ca981736",
+    "stage/w.py": "b097f6626278d46418bd3258407f70813b66ce5d16e800b07b59cee6865a0b15",
+    "variant2/events.cpp": "cd6acd1ea067497801789185ce92a7adacc1c48aaf5e96b489f9256757fb3d4e",
+    "variant2/pt9events": "a0ccb85b1fa7f7a36aef764aea2577673ce781f64f8ef8a3a257a2a4280da490",
+    "variant2/staging.hpp": "268e8c579d1c48ccb42b5b88dc91b81c3097791c78df66b967cf241f736f888f"
+  },
+  "jobs_sha256": "1b8a341d780aa240d56d2ca819fb0ac50edafe4f87e5d8ab3c78dfb3c479b7a0",
+  "kind": "gate",
+  "ordinals": [
+    "0"
+  ],
+  "primary": {
+    "controls": [
+      "U/N",
+      "J/B"
+    ],
+    "criterion": "C10 all four paired 95% upper bounds < 0 and nulls clear",
+    "draws": 10000,
+    "methods": [
+      "total"
+    ],
+    "minimum": 32,
+    "pairs": [
+      "J/G",
+      "J/H"
+    ],
+    "references": [
+      "zero",
+      "issue"
+    ],
+    "seed": 1201202
+  },
+  "qualification": "c8f916f24fe5d5df0c758d63499bd21a4d48f558bab3938c860ba6fd98bb7531",
+  "reader_sha256": "c0af8caff826a0ca842f019b3b8084060ceb4cceaa8e95fa9c7893b1b9a29fe6",
+  "replication": "v2",
+  "worker_sha256": "bd34a85ca0be8e3b11c390b37f661d0c14db293e7fc9454d178f946616fd3b56"
+}

@@ -1,0 +1,72 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -199 +199 @@
+-          workspace(bytes), bias((outType == FLOAT ? 4ULL : 2ULL) * rows), previous(output.bytes), status(16)
++          workspace(256ULL << 20), bias(0), previous(output.bytes), status(16)
+@@ -202 +202 @@
+-        check(hipMemset(bias.ptr, 0, bias.bytes));
++        require(bytes && depth <= 65536 && inputType != FLOAT, "unsupported problem");
+@@ -245 +245 @@
+-        require(post ? bytes == 128 : (bytes == 172 || bytes == 192), "packet length");
++        require(bytes % 4 == 0 && bytes <= 256 && bytes >= (post ? 80 : 144), "packet length");
+@@ -256 +255,0 @@
+-        address(post ? 24 : 112, problem.bias, 5);
+@@ -267,3 +266 @@
+-            address(72, config.space ? problem.workspace : problem.output, config.space ? 4 : 3);
+-            address(80, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+-            if(bytes == 192)
++            if(!config.helper.groups)
+@@ -271,4 +268,3 @@
+-                address(140, problem.output, 3);
+-                require(raw[37] || raw[38], "missing synchronizer");
+-                packet[37] = 6;
+-                packet[38] = 0;
++                require(raw[16] || raw[17], "missing synchronizer");
++                packet[16] = 6;
++                packet[17] = 0;
+@@ -275,0 +272,4 @@
++            if(config.space)
++                address(104, problem.workspace, 4);
++            address(112, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
++            address(120, config.helper.groups ? problem.workspace : problem.output, config.helper.groups ? 4 : 3);
+@@ -365 +365,3 @@
+-        uint64_t budget = 256ULL << 20;
++        require((config.arm == 'S' || config.arm == 'T') && config.mode == 1
++                    && config.mask == 3 && !config.parts && !config.mapping && !problem.bias.ptr, "not USO1");
++        uint64_t budget = config.arm == 'T' ? 0 : problem.workspace.bytes;
+@@ -382,17 +384,6 @@
+-        if(config.arm == 'Q' || config.arm == 'W')
+-        {
+-            std::vector<int> indices{config.index};
+-            std::vector<hipblasLtMatmulHeuristicResult_t> replies;
+-            check(hipblaslt_ext::getAlgosFromIndex(handle, indices, replies));
+-            require(replies.size() == 1, "derived variant");
+-            result = replies.front();
+-            identity("EDIT");
+-        }
+-        else
+-        {
+-            int returned = 0;
+-            check(hipblasLtMatmulAlgoGetHeuristic(handle, desc, left, right, output, output, pref, 1, &result, &returned));
+-            require(returned == 1, "no top1");
+-            check(result.state);
+-            identity("PICK");
+-        }
++        int returned = 0;
++        check(hipblasLtMatmulAlgoGetHeuristic(handle, desc, left, right, output, output, pref, 1, &result, &returned));
++        require(returned == 1, "no top1");
++        check(result.state);
++        identity("PICK");
++        require(result.workspaceSize == config.space && config.space <= budget, "heuristic workspace");
+@@ -405,0 +397 @@
++        instance->setMaxWorkspaceBytes(budget);
+@@ -409,2 +401 @@
+-        require(bytes == config.space && bytes <= problem.workspace.bytes, "workspace");
+-        instance->setMaxWorkspaceBytes(bytes);
++        require(bytes == config.space && bytes <= budget && instance->getMaxWorkspaceBytes() == budget, "workspace");
+@@ -506 +497 @@
+-    const std::string arch = "gfx942";
++    const std::string arch = "gfx950";
+@@ -517 +508 @@
+-                && properties.multiProcessorCount == 304, "device");
++                && properties.multiProcessorCount == 256 && runtime == 70253211 && driver == runtime, "device");

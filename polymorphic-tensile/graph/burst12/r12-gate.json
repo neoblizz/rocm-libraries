@@ -1,0 +1,116 @@
+{
+  "binding": {
+    "cu": 64,
+    "device": "gfx1201",
+    "devices": {
+      "0": {
+        "bus_sha256": "fd3683f8fd9f95e67b88d7d0eaf2a602f977d2fab04658cac8ba699c9c1afdab",
+        "compute_mode": null,
+        "driver": 70125424,
+        "memory_mode": null,
+        "pci": {
+          "device": "0x7550",
+          "global_pool_kib": 16695296,
+          "revision": "0xc0",
+          "vendor": "0x1002",
+          "vram_bytes": 17095983104
+        },
+        "power_cap_w": 304.0,
+        "runtime": 70125424,
+        "sku": "G2950200",
+        "smi": "1"
+      },
+      "1": {
+        "bus_sha256": "97cffebac0e82dfeb6eeab9cea4bc0866984f4a2b2ea96dbd0d75edf18dc855c",
+        "compute_mode": null,
+        "driver": 70125424,
+        "memory_mode": null,
+        "pci": {
+          "device": "0x7550",
+          "global_pool_kib": 16695296,
+          "revision": "0xc0",
+          "vendor": "0x1002",
+          "vram_bytes": 17095983104
+        },
+        "power_cap_w": 304.0,
+        "runtime": 70125424,
+        "sku": "G2950200",
+        "smi": "0"
+      }
+    },
+    "driver": "7.1.9.31600000",
+    "hip_sha256": "3c3bfc27c40f43ba2692bebcc2cea65fe3809e7eeef1e94682fa85d16dc0c2c1",
+    "max_mhz": 2400,
+    "node_sha256": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5",
+    "rocm": "7.1.0"
+  },
+  "cases": [
+    "s000",
+    "s001",
+    "s002",
+    "s003"
+  ],
+  "commands": {
+    "r12-gate": [
+      "python3",
+      "-B",
+      "../../stage/w.py",
+      "gate"
+    ]
+  },
+  "deadline": "2026-12-18T10:30:00-08:00",
+  "decision": {
+    "absolute_gap_of_signed_panel_medians_at_most": 0.02,
+    "authority": "C4",
+    "contrast": "U/N",
+    "deadline": "2026-12-18T10:30:00-08:00",
+    "design": "complete wire gates, all first then all repeat, fresh processes, unprofiled, 12 mirrored blocks per body per pass, fixed original wire order 11008",
+    "endpoint_controls": "require W1 G/N and J/B veto clear, including both-pass body and panel rules",
+    "jobs": "polymorphic-tensile/graph/cpu11/w-pilot.json",
+    "median_absolute_log_per_pass_at_most": 0.01,
+    "median_absolute_paired_log_gap_at_most": 0.02,
+    "median_within_body_block_sample_sd_per_pass_at_most": 0.02,
+    "method": "03a670a9f5e05483bbc43ce60efb1dc59225b983",
+    "observer": "polymorphic-tensile/tools/cpu11/contrast.py:measure,panel",
+    "owner": "codex-burst12",
+    "pilot": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+    "population": [
+      "s000",
+      "s001",
+      "s002",
+      "s003"
+    ],
+    "prerequisite": "This ptq seal and the exact burst11 ptslurm command freeze must be on origin before the qualification events",
+    "refusal": "if not passed by deadline, no W timing this phase; keep all 96 as fresh supply; no workstation fallback",
+    "rule": "all conditions jointly on all four controls; independent fresh qualification only; no filtering, node shopping, retry or threshold change",
+    "schema": "eval11/w-qualification/1",
+    "units": "natural log of after/before event latency",
+    "venue": "a6e3a273ba35bb0fb694bf3f14b3ba977c667b8b26110c20f69131723c0687f5"
+  },
+  "files": {
+    "aql/opt/rocm-7.1.0/lib/libhsa-amd-aqlprofile64.so.1": "3cf37e7976c8b41fb9b4407c9a4888f1d08fe695bb27a0cbe0b657c4a320b587",
+    "build-gfx1201/library/libhipblaslt.so": "9ae42366009cc5defb563653666e2089f33a6f3d9f05a1390cb56db72084c4b6",
+    "build-gfx1201/tensilelite/libtensilelite-host.so": "5db32e593c174da227b93cccf697321ebc56ff9190f8c2be3ad68a7ea69e1dde",
+    "jobs/r12-inventory/receipt.json": "59b05038e1d81e004231f527ce3d854e5728b946fa88c07ac176524a8c4d3e39",
+    "jobs/r12-list/receipt.json": "0b8211ebe6d54af0fa63208d60fe49bc7c554b2a55467aa389fcb19ba54fbd40",
+    "jobs/r12-stage/receipt.json": "7671b6143dc36c1da8ac86b5cfa6cadfdaa935b6b251162a5abcee0878a7a015",
+    "kit/SHA256SUMS": "21b9d9d319ae9472213427bd5d4ddf8dc86a0fb3e406f61a769f9f3e8ad794f7",
+    "kit/events.cpp": "ac55e4cfc375c57255f43252ab9ca651a2f1970c8cc1908d638e0af8ce8e19a7",
+    "kit/pt9events": "f75fd95fea3843043321158f802af58fc4fa9c1dfaaeecf9f433f6cdd10aa330",
+    "kit/staging.hpp": "f0c53d2cfa005fc9047c9b51d3e88041e38e432cfc001d1a44789c74880c0f66",
+    "stage/stage.sh": "b05fb444962f2af020def57f90aabcec337ab23af758989573d61d9aa3e46256",
+    "stage/w.py": "b097f6626278d46418bd3258407f70813b66ce5d16e800b07b59cee6865a0b15"
+  },
+  "forecast": "3a1b9fb43ac20aa600acae1f5795a387a1822e12",
+  "groups": {
+    "gate": []
+  },
+  "kind": "gate",
+  "ordinals": [
+    "0"
+  ],
+  "predictions": "34f74f26011f43a123e3bfaa27455bf42cc8be96ce635a23881c71006bc9fa3e",
+  "previous": {},
+  "rules": "C3: five exposed pairs, positive wave control; C4: one trial, all four controls",
+  "worker_sha256": "ba7329f1f3f9e6f44e181cf6c94e2393bb783b3b0d1d3919f3f7618041bb095d"
+}

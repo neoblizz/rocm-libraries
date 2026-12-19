@@ -85,9 +85,19 @@ def bus_map(plan, directory):
         address = actual['bus']
         require(re.fullmatch(r'[a-f0-9]{4}:[a-f0-9]{2}:[a-f0-9]{2}\.\d', address)
                 and hashlib.sha256(address.encode()).hexdigest() == card['bus_sha256'] and card['compute_mode'] == 'SPX'
-                and 'MI300X' in card['product'] and card.get('reported_product', card['product']) == actual['product']
                 and all(card[key] == actual[key] for key in ('runtime', 'driver'))
                 and address not in result.values(), 'HIP ordinal or PCI device drift')
+        if 'pci' in card:
+            pci = json.loads((directory / ('pci' + index + '.json')).read_bytes())
+            rule = binding['d21b']
+            require(dict(pci, global_pool_kib=201310208) == card['pci']
+                    and [pci[key] for key in ('vendor', 'device', 'revision')] == ['0x1002', '0x74a1', '0x00']
+                    and all(pci[key] == rule[key] for key in ('vendor', 'device', 'revision'))
+                    and card['power_cap_w'] == 750 and card['memory_mode'] == 'NPS1' and card['sku'] == 'M3000100'
+                    and card['runtime'] == 70125424 and 'product' not in card, 'D21b PCI admission drift')
+        else:
+            require('MI300X' in card['product'] and card.get('reported_product', card['product']) == actual['product'],
+                    'HIP ordinal or PCI device drift')
         if 'reported_product' in card:
             pci = json.loads((directory / ('pci' + index + '.json')).read_bytes())
             rule = binding['d21b']

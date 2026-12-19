@@ -1,0 +1,11 @@
+{
+  "forecast": "1d8c6fca6525c5058e47e9c34f73c652c7410cbafde1ec5240eb7c5879cf815d",
+  "n": 48,
+  "panel": "v",
+  "sha256": {
+    "labels.jsonl": "fa699af294cf4f2d2b3158a8c506dea587f9cdb7bc2edb81b9c6f3af9157dc9e",
+    "receipts.json": "b840e3227dbd37e952c6428f4fbc24d32e3e76e6bceb2b0795ca673bd4ea5c96",
+    "trace.json": "939d7151fe0168b630e75743ffd56e5c90c96ba4f5fd2be43fb2d3392347cd3c"
+  },
+  "timed": "71debec93cf2c9c67043de41ae0498caf690cd13ed414c3695e7559b94d0c690"
+}
