@@ -236,7 +236,16 @@ def _timed_commands(common, index, parameter, target, options):
 
 
 def _tail(stderr):
-    return (stderr or b"")[-2048:].decode("utf-8", errors="replace").strip()
+    """Keep diagnostics, excluding the HIP shutdown warning also seen on success."""
+    lines = (stderr or b"").decode("utf-8", errors="replace").splitlines()
+    return "\n".join(
+        line
+        for line in lines
+        if line.strip()
+        and not line.lstrip().startswith(
+            "Warning: Resource leak detected by SharedSignalPool,"
+        )
+    )[-2048:]
 
 
 def _check_validation(checks, command):
@@ -278,6 +287,27 @@ def _check_validation(checks, command):
             )
 
 
+def _check_result(result, stage, command, returncode):
+    require(
+        isinstance(result, dict) and result.get("schema") == "hipblaslt-bench/1",
+        "expected one hipblaslt-bench/1 result",
+    )
+    status = result.get("hipblas_status")
+    outcome, message = result.get("status"), result.get("message")
+    ok = outcome == "ok" and status == "HIPBLAS_STATUS_SUCCESS"
+    refused = (
+        stage == "edited"
+        and outcome == "rejected"
+        and status in ("HIPBLAS_STATUS_INVALID_VALUE", "HIPBLAS_STATUS_NOT_SUPPORTED")
+        and isinstance(message, str)
+        and message.strip()
+        and not {"solution", "timing", "applied", "validation"}.intersection(result)
+    )
+    require(returncode == 0 and (ok or refused), f"{outcome}: {status}: {message}")
+    if ok:
+        _check_validation(result["validation"], command)
+
+
 @contextmanager
 def _launch(executable, command, env, directory, stage, timeout):
     """Keep process diagnostics attached to both parsing and identity failures."""
@@ -296,22 +326,10 @@ def _launch(executable, command, env, directory, stage, timeout):
         raise ValueError(
             f"{stage} timed out after {timeout:g}s: {_tail(error.stderr)}"
         ) from None
-    tail = _tail(process.stderr)
     try:
         require(path.is_file(), "no structured bench result")
         result = decode(path.read_bytes())
-        require(
-            isinstance(result, dict) and result.get("schema") == "hipblaslt-bench/1",
-            "expected one hipblaslt-bench/1 result",
-        )
-        status = result.get("hipblas_status")
-        require(
-            process.returncode == 0
-            and result.get("status") == "ok"
-            and status == "HIPBLAS_STATUS_SUCCESS",
-            f"{result.get('status')}: {status}: {result.get('message')}",
-        )
-        _check_validation(result["validation"], command)
+        _check_result(result, stage, command, process.returncode)
         yield result
     except (
         ValueError,
@@ -321,9 +339,10 @@ def _launch(executable, command, env, directory, stage, timeout):
         csv.Error,
         OverflowError,
     ) as error:
-        raise ValueError(
-            f"{stage} exited {process.returncode}: {error}; stderr: {tail}"
-        ) from None
+        detail = f"{stage} exited {process.returncode}: {error}"
+        if tail := _tail(process.stderr):
+            detail += f"; stderr: {tail}"
+        raise ValueError(detail) from None
 
 
 def _cache_row(path):
@@ -379,7 +398,10 @@ def _check_overrides(result, overrides):
     require(
         encode(result["requested"]) == encode(requested), "requested tuning mismatch"
     )
-    require(encode(result["applied"]) == encode(expected), "applied tuning mismatch")
+    if result["status"] == "ok":
+        require(
+            encode(result["applied"]) == encode(expected), "applied tuning mismatch"
+        )
 
 
 def _incumbent(row, probe, problem, workspace):
@@ -458,12 +480,16 @@ def _check_kernels(names, main):
     )
 
 
-def _elapsed(result, probe, overrides, args, launches):
+def _check_request(result, probe, overrides):
     for name in ("device", "problem"):
         require(
             encode(result[name]) == encode(probe[name]),
             f"bench {name} changed after binding",
         )
+    _check_overrides(result, overrides)
+
+
+def _elapsed(result, probe, args, launches):
     solution = result["solution"]
     for name in ("index", "uid", "name", "kernel_name"):
         require(
@@ -476,7 +502,6 @@ def _elapsed(result, probe, overrides, args, launches):
         launches is None or names == launches,
         "kernel launch sequence changed between repeats",
     )
-    _check_overrides(result, overrides)
     timing = result["timing"]
     options = dict(
         iters=args.iters, cold_iters=args.cold_iters, use_gpu_timer=int(args.gpu_timer)
@@ -648,9 +673,11 @@ def _measure(record, edit, plan, executable, args, options, directory):
             with _launch(
                 executable, commands[stage], env, directory, stage, args.timeout
             ) as result:
-                pair[stage] = _elapsed(
-                    result, probe, overrides, options, launches.get(stage)
-                )
+                _check_request(result, probe, overrides)
+                if result["status"] == "rejected":
+                    reason = f"{result['hipblas_status']}: {result['message']}"
+                    return dict(record, decision="skipped", detail=reason)
+                pair[stage] = _elapsed(result, probe, options, launches.get(stage))
                 launches[stage] = result["solution"]["kernel_names"]
         pairs.append(pair)
     incumbent["kernel_names"] = launches["baseline"]
@@ -793,7 +820,9 @@ def _check_receipt(record, edit, plan, args, options):
             }.intersection(record),
             "unexpected timings on an untimed edit",
         )
-        if record["incumbent"] is None or record["decision"] == "skipped":
+        if record["incumbent"] is None or (
+            record["decision"] == "skipped" and "edited" not in record["commands"]
+        ):
             _check_probe_only(record, edit, plan, options)
             return
     else:
