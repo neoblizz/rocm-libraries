@@ -45,6 +45,8 @@ def render_html(reports: Sequence[dict], *, title: str | None = None) -> str:
 </div></header>
 <main class="wrap">
   <div class="bar page-title"><h1>{heading}</h1><span>{len(reports):,} {files}</span></div>
+  <p class="guide">An edit changes a runtime setting on the same kernel; negative time changes are faster,
+     and only measured wins are exported.</p>
   {articles}
 </main>
 <div id="tooltip" role="tooltip" hidden></div>
@@ -519,20 +521,23 @@ def _heatmap(results, reason, preview):
     if not results:
         return f'<section class="card"><h3>{title}</h3>{_empty(reason)}</section>'
 
-    groups = defaultdict(list)
+    combined = defaultdict(list)
+    solutions = defaultdict(list)
+    heights, widths = set(), set()
     for result in results:
         edit = result.candidate["edit"]
-        groups[edit["solution_index"], edit["param"]].append(result)
-    maps = []
-    for (slot, name), rows in sorted(groups.items()):
-        parameter = tunable_parameter(name)
-        maps.append(
-            f'<template data-slot="{_text(slot)}" data-param="{escape(parameter.label)}">'
-            f"{_matrix(rows)}</template>"
-        )
-    return f"""<section class="card heatmap">
-      <h3>{title}</h3>
-      <div class="bar">
+        heights.add(edit["problem"]["m"])
+        widths.add(edit["problem"]["n"])
+        combined[edit["param"]].append(result)
+        solutions[edit["solution_index"], edit["param"]].append(result)
+    maps = [_map_template("all", name, rows) for name, rows in sorted(combined.items())]
+    maps.extend(
+        _map_template(slot, name, rows)
+        for (slot, name), rows in sorted(solutions.items())
+    )
+    wide = len(heights) > 8 or len(widths) > 13
+    return f"""<section class="card heatmap{' wide' if wide else ''}">
+      <div class="bar"><h3>{title}</h3>
         <label>Solution (file slot) <select class="slot"></select></label>
         <label>Parameter <select class="parameter"></select></label>
       </div>
@@ -543,12 +548,36 @@ def _heatmap(results, reason, preview):
     </section>"""
 
 
-def _matrix(rows):
-    """Only emit occupied cells, not the Cartesian product of the two axes."""
+def _map_template(slot, name, rows):
+    """Keep exact cells available even when the initial view groups large axes."""
     cells = defaultdict(Counter)
     for row in rows:
         shape = row.candidate["edit"]["problem"]
         cells[shape["m"], shape["n"]][row.record["decision"]] += 1
+    totals = Counter(row.record["decision"] for row in rows)
+    parameter = tunable_parameter(name)
+    heights = {height for height, _ in cells}
+    widths = {width for _, width in cells}
+    toggle = overview = ""
+    if len(heights) > 16 or len(widths) > 24:
+        bins = defaultdict(Counter)
+        for (height, width), counts in cells.items():
+            bins[height.bit_length(), width.bit_length()].update(counts)
+        toggle = '<label><input type="checkbox" checked> Group sizes by powers of two</label>'
+        overview = _matrix(bins, grouped=True)
+    return f"""<template data-slot="{_text(slot)}" data-param="{escape(parameter.label)}">
+      <div class="legend">{_legend(totals)}{toggle}</div>
+      {overview}{_matrix(cells)}</template>"""
+
+
+def _matrix(cells, *, grouped=False):
+    """Only emit occupied cells, not the Cartesian product of the two axes."""
+
+    def label(dimension):
+        if grouped and dimension > 1:
+            return f"{2 ** (dimension - 1)}–{2**dimension - 1}"
+        return dimension
+
     heights = sorted({height for height, _ in cells})
     widths = sorted({width for _, width in cells})
     positions = {height: index for index, height in enumerate(heights, 2)}
@@ -556,17 +585,18 @@ def _matrix(rows):
     parts = ['<b class="corner">M ↓ N →</b>']
     for height, position in positions.items():
         parts.append(
-            f'<b class="side" style="grid-area:{position}/1">{_text(height)}</b>'
+            f'<b class="side" style="grid-area:{position}/1">{_text(label(height))}</b>'
         )
     for width, column in columns.items():
-        parts.append(f'<b class="top" style="grid-area:1/{column}">{_text(width)}</b>')
+        parts.append(
+            f'<b class="top" style="grid-area:1/{column}">{_text(label(width))}</b>'
+        )
     for (height, width), counts in sorted(cells.items()):
         position = f"{positions[height]}/{columns[width]}"
-        parts.append(_tile(height, width, position, counts))
-    totals = Counter(row.record["decision"] for row in rows)
+        parts.append(_tile(label(height), label(width), position, counts))
     layout = "matrix dense" if len(widths) > 8 else "matrix"
-    return f"""<div class="legend">{_legend(totals)}</div>
-      <div class="map-scroll"><div class="{layout}" style="--columns:{len(widths)};--rows:{len(heights)}">
+    return f"""<div class="map-scroll {'grouped' if grouped else 'exact'}">
+      <div class="{layout}" style="--columns:{len(widths)};--rows:{len(heights)}">
         {''.join(parts)}
       </div></div>"""
 
@@ -686,7 +716,8 @@ header span { padding-left: 10px; border-left: 1px solid var(--line); }
 #print { margin-left: auto; border: 1px solid var(--line); border-radius: 7px; padding: 6px 14px;
          font-size: 13px; color: var(--accent); font-weight: 600; }
 #print:hover, tbody tr:hover { background: var(--tint); }
-.page-title { margin: 30px 0 20px; justify-content: space-between; }
+.page-title { margin: 30px 0 8px; justify-content: space-between; }
+.guide { margin-bottom: 20px; font-size: 14px; }
 article, .analysis { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
 article { margin-bottom: 40px; }
 .card { padding: 20px 24px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
@@ -734,18 +765,22 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
 .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .charts .card { display: flex; flex-direction: column; }
 .charts p:not(.empty) { margin-top: auto; }
-.heatmap .bar { margin-top: 12px; }
+.heatmap:not(.wide) h3 { width: 100%; }
 .map { display: flex; flex-direction: column; flex: 1; margin-bottom: 14px; }
+.legend label { margin-left: auto; cursor: pointer; font-weight: 400; }
+.legend input { accent-color: var(--accent); vertical-align: middle; }
+.map:has(:checked) .exact, .map:not(:has(:checked)) .grouped { display: none; }
 .map-scroll { display: grid; flex: 1; min-height: 128px; max-height: 300px; overflow: auto;
-              background: var(--bg); border-radius: 9px; padding: 8px; }
-.matrix { display: grid; place-content: center; gap: 4px; font-size: 12px;
+              background: var(--bg); border-radius: 9px; }
+.wide .map-scroll { max-height: 660px; }
+.matrix { display: grid; place-content: center; gap: 4px; font-size: 12px; padding: 8px;
           grid-template-columns: max-content repeat(var(--columns), minmax(44px, 180px));
           grid-template-rows: 28px; grid-auto-rows: clamp(26px, 216px / var(--rows), 56px); }
 .matrix.dense { grid-template-columns: max-content repeat(var(--columns), minmax(24px, 44px));
                 grid-template-rows: max-content; gap: 3px; }
 .dense .top { writing-mode: vertical-rl; transform: rotate(180deg); padding: 4px; }
 .matrix b { align-content: center; text-align: center; background: var(--bg); position: sticky;
-            font-weight: 600; color: var(--muted); z-index: 1; }
+            box-shadow: 0 0 0 3px var(--bg); font-weight: 600; color: var(--muted); z-index: 1; }
 .matrix .top, .corner { top: 0; }
 .matrix .side, .corner { left: 0; padding-right: 6px; }
 .matrix .corner { z-index: 2; grid-area: 1/1; }
@@ -800,6 +835,17 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
   .card { padding: 16px; }
 }
 @media screen and (max-width: 985px) { .explorer, .charts { grid-template-columns: minmax(0, 1fr); } }
+@media screen {
+  .charts:has(.wide) { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (min-width: 986px) {
+  .charts:has(.wide) .scatter:has(.plot) {
+    display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: 1fr auto 1fr; column-gap: 24px;
+  }
+  .charts:has(.wide) .scatter h3 { align-self: end; }
+  .charts:has(.wide) .plot { grid-area: 1/2/4; margin: auto; }
+  .charts:has(.wide) .scatter p:not(.empty) { margin: 0; }
+}
 @media print {
   :root { color-scheme: light; print-color-adjust: exact; }
   #print, #tooltip, .hint, .graph > p, details:not([open]):not(:has(.tag)) { display: none; }
@@ -828,7 +874,7 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
   .charts { display: block; }
   .plot { max-width: 460px; }
   .legend { margin: 6px 0; }
-  .map-scroll, .scroll { overflow: visible; max-height: none; }
+  .map-scroll, .wide .map-scroll, .scroll { overflow: visible; max-height: none; }
   .results { break-inside: auto; }
   .results h3, .results summary, .notice { break-after: avoid; }
   th, td, .results th { padding: 4px 2px; font-size: 8pt; white-space: normal; }
@@ -920,14 +966,18 @@ for (const chart of document.querySelectorAll(".heatmap")) {
     for (const template of chart.querySelectorAll("template")) {
         const index = template.dataset.slot;
         if (!groups.has(index)) {
-            slot.add(new Option("#" + index, index));
+            slot.add(new Option(index === "all" ? "All solutions" : "#" + index, index));
             groups.set(index, []);
         }
         groups.get(index).push(template);
     }
     slot.onchange = () => {
         const maps = groups.get(slot.value);
-        parameter.replaceChildren(...maps.map(item => new Option(item.dataset.param)));
+        const previous = parameter.value;
+        parameter.replaceChildren(...maps.map(item => {
+            const name = item.dataset.param;
+            return new Option(name, name, false, name === previous);
+        }));
         parameter.onchange = () => {
             const template = maps[parameter.selectedIndex];
             map.replaceChildren(template.content.cloneNode(true));
