@@ -46,9 +46,7 @@ def test_dispersion_can_mask_either_direction(noisy, edited):
 def test_sample_dispersion_is_reproducible():
     baseline = (10, 10.1, 10.2, 10.1, 10)
     edited = (8, 8.1, 8.2, 8.4, 8.6)
-    samples = [
-        dict(baseline=before, edited=after) for before, after in zip(baseline, edited)
-    ]
+    samples = [dict(baseline=before, edited=after) for before, after in zip(baseline, edited)]
     result = decide(samples, 1.0)
     assert result["sd_log"]["baseline"].hex() == "0x1.0fa50076cf88ap-7"
     assert result["sd_log"]["edited"].hex() == "0x1.db65e5f518542p-6"
@@ -58,10 +56,7 @@ def test_sample_dispersion_is_reproducible():
 
 def test_even_repeats_use_medians():
     assert (
-        decide([dict(baseline=100, edited=time) for time in (94, 96)], 1)[
-            "edited_median_us"
-        ]
-        == 95
+        decide([dict(baseline=100, edited=time) for time in (94, 96)], 1)["edited_median_us"] == 95
     )
 
 

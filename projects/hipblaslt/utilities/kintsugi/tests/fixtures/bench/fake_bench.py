@@ -26,9 +26,7 @@ def main():
     else:
         stage = "baseline"
     tuning = {
-        key: value
-        for key, value in os.environ.items()
-        if key.startswith("HIPBLASLT_TUNING_")
+        key: value for key, value in os.environ.items() if key.startswith("HIPBLASLT_TUNING_")
     }
     with (folder / "calls").open("a") as stream:
         call = dict(
