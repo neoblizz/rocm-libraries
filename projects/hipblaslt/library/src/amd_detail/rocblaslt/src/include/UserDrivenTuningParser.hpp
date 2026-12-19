@@ -36,10 +36,11 @@
 #include <cstdint>
 #include <string>
 
+void clearGemmTuningOverlay(const std::shared_ptr<void>& gemmData);
 void setGemmTuningOverlay(rocblaslt_handle                   handle,
                           const std::shared_ptr<void>&       gemmData,
-                          const TensileLite::TunedEntry*     entry    = nullptr,
-                          rocblaslt_matmul_heuristic_result* selected = nullptr);
+                          const TensileLite::TunedEntry&     entry,
+                          rocblaslt_matmul_heuristic_result& selected);
 
 class OverrideSingleton
 {

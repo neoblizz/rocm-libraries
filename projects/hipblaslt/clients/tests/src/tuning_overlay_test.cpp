@@ -399,10 +399,12 @@ namespace
             return approval.forLaunch(problem(), 17, "original", kUid, kUid, support, 16);
         };
         EXPECT_FALSE(launch());
-        EXPECT_FALSE(approval.set(problem(), entry, kUid, 16, 15));
-        EXPECT_FALSE(approval.set(problem(), entry, kUid - 1, 16, 16));
-        ASSERT_TRUE(approval.set(problem(), entry, kUid, 16, 16));
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 0, 16, 15));
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid - 1, 0, 16, 16));
+        ASSERT_EQ(approval.bind(problem(), entry, kUid, 0, 16, 16), 16u);
         ASSERT_TRUE(launch());
+        EXPECT_EQ(launch()->parameter, entry.overlay->setting.parameter);
+        EXPECT_EQ(launch()->value, entry.overlay->setting.value);
         EXPECT_FALSE(approval.forLaunch(problem(), 17, "original", 0, kUid, support, 16));
         EXPECT_FALSE(approval.forLaunch(problem(), 17, "original", kUid, kUid - 1, support, 16));
         EXPECT_FALSE(approval.forLaunch(problem(), 17, "original", kUid - 1, kUid, support, 16));
@@ -417,8 +419,48 @@ namespace
         approval.reset();
         EXPECT_FALSE(launch());
         EXPECT_TRUE(copy);
-        EXPECT_FALSE(copy.set(problem(), readRow(writeRow(), false), kUid, 16, 16));
+        EXPECT_FALSE(copy.bind(problem(), readRow(writeRow(), false), kUid, 0, 16, 16));
         EXPECT_FALSE(copy);
+    }
+
+    TEST(OverlayTuningStore, ReservesWorkspaceForBothTheIncumbentAndTheEdit)
+    {
+        auto recorded                   = cacheEntry();
+        recorded.requiredWorkspaceBytes = 64;
+        const auto       entry          = readRow(writeRow(recorded));
+        ValidatedOverlay approval;
+        EXPECT_EQ(approval.bind(problem(), entry, kUid, 64, 32, 64), 64u);
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 64, 32, 63));
+        EXPECT_FALSE(approval);
+        EXPECT_EQ(approval.bind(problem(), entry, kUid, 64, 128, 128), 128u);
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 64, 128, 127));
+        EXPECT_FALSE(approval);
+
+        // Having enough space cannot fix a mismatch with the measured kernel.
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 32, 128, 128));
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 96, 128, 128));
+    }
+
+    TEST(OverlayTuningStore, RejectsIncompleteOrInvalidBindings)
+    {
+        ValidatedOverlay approval;
+        const auto       bind = [&](const TunedEntry& entry) {
+            return approval.bind(problem(), entry, kUid, 0, 0, 0);
+        };
+        EXPECT_EQ(bind(cacheEntry()), 0u);
+        auto edit              = winner();
+        edit.setting.parameter = kTunableParameters.size();
+        EXPECT_FALSE(bind(cacheEntry(edit)));
+        EXPECT_FALSE(approval);
+        auto entry = cacheEntry();
+        entry.kernelName.reset();
+        EXPECT_FALSE(bind(entry));
+        entry               = cacheEntry();
+        entry.schemaVersion = TuningSchemaVersion::Legacy;
+        EXPECT_FALSE(bind(entry));
+        entry               = cacheEntry();
+        entry.solutionIndex = -1;
+        EXPECT_FALSE(bind(entry));
     }
 
     TEST(OverlayTuningStore, OnlyTheEditedParameterNeedsSupport)
@@ -430,7 +472,7 @@ namespace
             auto edit    = winner();
             edit.setting = {index, parameter.minimum};
             ValidatedOverlay approval;
-            ASSERT_TRUE(approval.set(problem(), cacheEntry(edit), kUid, 0, 0));
+            ASSERT_EQ(approval.bind(problem(), cacheEntry(edit), kUid, 0, 0, 0), 0u);
             TuningSupport support{};
             support[index] = true;
             EXPECT_TRUE(approval.forLaunch(problem(), 17, "original", kUid, kUid, support, 0));

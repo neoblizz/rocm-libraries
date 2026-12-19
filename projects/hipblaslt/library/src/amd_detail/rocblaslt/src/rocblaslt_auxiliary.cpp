@@ -3905,8 +3905,10 @@ rocblaslt_status
                                      const int              requestedAlgoCount,
                                      std::vector<rocblaslt_matmul_heuristic_result>& results)
 {
-    if(gemmType == rocblaslt::RocGemmType::ROCBLASLT_GEMM)
-        setGemmTuningOverlay(handle, gemmData);
+    // Even a failed query or a cache miss supersedes the previous approval.
+    if(gemmType == rocblaslt::RocGemmType::ROCBLASLT_GEMM
+       && TensileLite::TuningModeSingleton::getInstance().overlayEnabled())
+        clearGemmTuningOverlay(gemmData);
     if(requestedAlgoCount < 1)
     {
         log_error(__func__, "invalid requested count", requestedAlgoCount);
@@ -4037,7 +4039,7 @@ rocblaslt_status
             throw status;
         }
         if(overlayEntry)
-            setGemmTuningOverlay(handle, gemmData, &*overlayEntry, &results.front());
+            setGemmTuningOverlay(handle, gemmData, *overlayEntry, results.front());
     }
     catch(const rocblaslt_status& status)
     {

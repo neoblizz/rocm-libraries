@@ -91,38 +91,47 @@ namespace TensileLite
                && measuredWin();
     }
 
-    bool ValidatedOverlay::set(const ProblemOverride& key,
-                               const TunedEntry&      entry,
-                               uint64_t               resolvedUid,
-                               size_t                 requiredWorkspace,
-                               size_t                 workspaceLimit)
+    std::optional<size_t> ValidatedOverlay::bind(const ProblemOverride& key,
+                                                 const TunedEntry&      entry,
+                                                 uint64_t               resolvedUid,
+                                                 size_t                 incumbentBytes,
+                                                 size_t                 editedBytes,
+                                                 size_t                 workspaceLimit)
     {
         reset();
-        if(!entry.overlay || entry.schemaVersion != TuningSchemaVersion::V1 || !entry.kernelName
-           || entry.kernelName->empty() || entry.solutionIndex < 0 || !entry.overlay->valid()
-           || entry.overlay->solutionUid != resolvedUid || requiredWorkspace > workspaceLimit)
-            return false;
-        m_binding = std::make_shared<Binding>(Binding{key, entry, requiredWorkspace});
-        return true;
+        // A smaller edited workspace must not make the fallback unsafe.
+        const auto required = std::max(incumbentBytes, editedBytes);
+        if(!entry.overlay || !entry.overlay->valid() || entry.overlay->solutionUid != resolvedUid
+           || entry.schemaVersion != TuningSchemaVersion::V1 || entry.solutionIndex < 0
+           || !entry.kernelName || entry.kernelName->empty()
+           || entry.requiredWorkspaceBytes != incumbentBytes || required > workspaceLimit)
+            return std::nullopt;
+
+        m_binding = std::make_shared<Binding>(Binding{key,
+                                                      entry.solutionIndex,
+                                                      *entry.kernelName,
+                                                      resolvedUid,
+                                                      entry.overlay->setting,
+                                                      required});
+        return required;
     }
 
-    const TuningOverlay* ValidatedOverlay::forLaunch(const ProblemOverride& current,
-                                                     int32_t                index,
-                                                     const std::string&     kernel,
-                                                     uint64_t               algoUid,
-                                                     uint64_t               resolvedUid,
-                                                     const TuningSupport&   support,
-                                                     size_t                 workspace) const
+    const TuningOverride* ValidatedOverlay::forLaunch(const ProblemOverride& current,
+                                                      int32_t                index,
+                                                      const std::string&     kernel,
+                                                      uint64_t               algoUid,
+                                                      uint64_t               resolvedUid,
+                                                      const TuningSupport&   support,
+                                                      size_t                 workspace) const
     {
         if(!m_binding)
             return nullptr;
-        const auto& entry = m_binding->entry;
-        const auto* edit = entry.overlay.get();
-        if(algoUid != edit->solutionUid || resolvedUid != algoUid || *entry.kernelName != kernel
-           || entry.solutionIndex != index || m_binding->key.key_tuple() != current.key_tuple()
-           || m_binding->requiredWorkspace > workspace || !support[edit->setting.parameter])
+        const auto& bound = *m_binding;
+        if(bound.uid != algoUid || algoUid != resolvedUid || bound.kernel != kernel
+           || bound.index != index || bound.key.key_tuple() != current.key_tuple()
+           || bound.requiredWorkspace > workspace || !support[bound.setting.parameter])
             return nullptr;
-        return edit;
+        return &bound.setting;
     }
 
     namespace
