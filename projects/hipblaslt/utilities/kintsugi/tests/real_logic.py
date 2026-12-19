@@ -1,7 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Usage: OPTGRAPH_SCORER=/path/to/origami-score python -m pytest optgraph/tests/real_logic.py"""
+"""Usage: OPTGRAPH_SCORER=/path/to/origami-score python -m pytest kintsugi/tests/real_logic.py"""
 
 import os
 import subprocess
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from ..contracts import decode, encode, sha256
+from ..schema import decode, encode, sha256
 
 HIPBLASLT = Path(__file__).resolve().parents[3]
 LOGIC = (
@@ -22,7 +22,7 @@ LOGIC = (
 
 def cli(*args, seed="13"):
     return subprocess.run(
-        [sys.executable, "-B", "-m", "optgraph", *args, "--json"],
+        [sys.executable, "-B", "-m", "kintsugi", *args, "--json"],
         cwd=HIPBLASLT / "utilities",
         env=dict(
             os.environ,

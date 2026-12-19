@@ -26,7 +26,7 @@ def _load_with_type(logic_file: str | Path) -> tuple[LibraryIO.LibraryLogic, str
     if isinstance(data, list):
         data = LibraryIO.parseLibraryLogicList(data, filename)
     if not isinstance(data, dict) or data.get("ArchitectureName") != "gfx942":
-        raise ValueError("OptGraph expects gfx942 library logic")
+        raise ValueError("Kintsugi expects gfx942 library logic")
     if data.get("ExactLogic") and data.get("IndexOrder") != [2, 3, 0, 1]:
         raise ValueError("Expected M, N, batch, K exact logic (IndexOrder [2, 3, 0, 1])")
     if not isinstance(data.get("Solutions"), list):

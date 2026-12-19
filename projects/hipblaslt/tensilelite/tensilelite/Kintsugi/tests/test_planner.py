@@ -21,7 +21,7 @@ from .. import (
     solution_fingerprints,
 )
 from ..__main__ import main
-from ..enumerate import _candidates, _logical_id, _names, _source
+from ..planner import _candidates, _logical_id, _names, _source
 
 
 def test_exact_edits_contract(logic_file, incumbents):
@@ -148,7 +148,7 @@ def test_source_records_dirty_flag_not_file_names(logic_file, monkeypatch, statu
 
 def test_cli_outside_git_fails_with_input_error(logic_file, tmp_path, capsys, monkeypatch):
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "missing"))
-    monkeypatch.setattr(sys, "argv", ["OptGraph", str(logic_file)])
+    monkeypatch.setattr(sys, "argv", ["Kintsugi", str(logic_file)])
     with pytest.raises(SystemExit) as failure:
         main()
     assert failure.value.code == 2
@@ -362,7 +362,7 @@ def test_reject_wrong_architecture_or_problem_order(tmp_path):
 
 
 def test_cli_stdout_file_and_error(logic_file, tmp_path, capsysbinary, monkeypatch):
-    argv = ["OptGraph", str(logic_file), "--wgm", "4"]
+    argv = ["Kintsugi", str(logic_file), "--wgm", "4"]
     monkeypatch.setattr(sys, "argv", argv)
     main()
     stdout = capsysbinary.readouterr().out

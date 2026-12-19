@@ -11,7 +11,7 @@ from ...SolutionStructs.Naming import getKernelNameMin
 from ...SolutionStructs.Solution import Solution
 from ...SolutionStructs.Utilities import reject
 from .. import Oracle, Trace, load_logic, track
-from ..oracle import _signature
+from ..legality import _signature
 
 
 @pytest.mark.parametrize("gsu", [0, 1, 2])

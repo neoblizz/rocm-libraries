@@ -15,7 +15,7 @@ from ..Common.ValidParameters import validParameters
 from ..SolutionStructs.Naming import getKernelCompileKey
 from ..SolutionStructs.Problem import ProblemType
 from ..SolutionStructs.Solution import Solution
-from .tracking import Trace, track
+from .derivation_trace import Trace, track
 
 
 def dumps(document: dict) -> str:

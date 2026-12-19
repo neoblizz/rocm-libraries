@@ -1,7 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Usage: python -m optgraph {plan,score,rank,verify,emit,run} --help"""
+"""Usage: python -m kintsugi {plan,score,rank,verify,emit,run} --help"""
 
 import argparse
 import contextlib
@@ -10,9 +10,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .bench import BenchVerifier
-from .checkpoint import Paused
-from .contracts import (
+from .bench_runner import BenchVerifier
+from .cache_export import context_digest, merge_reports, overlay_rows, proof_digest, write_overlay
+from .decision import CompileBenchVerifier, MockVerifier
+from .queue import rank
+from .receipts import Paused
+from .schema import (
     SchemaError,
     decode,
     document,
@@ -25,9 +28,6 @@ from .contracts import (
     validate_score_context,
     validate_scores,
 )
-from .overlay import context_digest, merge_reports, overlay_rows, proof_digest, write_overlay
-from .ranking import rank
-from .verify import CompileBenchVerifier, MockVerifier
 
 
 class Parser(argparse.ArgumentParser):
@@ -37,7 +37,7 @@ class Parser(argparse.ArgumentParser):
 
 def arguments(argv):
     parser = Parser(
-        prog="python -m optgraph",
+        prog="python -m kintsugi",
         description="Verify edits to the same incumbent, never select substitutes.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
@@ -97,7 +97,7 @@ def arguments(argv):
         )
         stage.add_argument("--verifier", choices=("bench", "mock", "compile-bench"))
         stage.add_argument(
-            "--mock-fixture", type=Path, default=Path(__file__).with_name("mock.json")
+            "--mock-fixture", type=Path, default=Path(__file__).parent / "fixtures" / "mock_timings.json"
         )
         stage.add_argument(
             "--bench-input", type=Path, help="optgraph.bench/1 identities, keys and provenance"
@@ -123,7 +123,7 @@ def plan_edits(args, hashes):
     else:
         try:
             with contextlib.redirect_stdout(sys.stderr):
-                from tensilelite.OptGraph import enumerate_edits
+                from tensilelite.Kintsugi import enumerate_edits
 
                 options = dict(edit_id_scheme=args.edit_id_scheme) if args.edit_id_scheme else {}
                 plan = enumerate_edits(args.logic, **options)

@@ -1180,7 +1180,7 @@ def tailFoldable(state):
 
 
 class _TrackedState(dict):
-  """OptGraph's explicit derivation input. Normal Solutions always use a plain dict."""
+  """Kintsugi's explicit derivation input. Normal Solutions always use a plain dict."""
 
   def __init__(self, state, trace, prefix=""):
     super().__init__(state)

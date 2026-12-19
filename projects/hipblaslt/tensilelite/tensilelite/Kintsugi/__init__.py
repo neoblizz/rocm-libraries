@@ -3,11 +3,11 @@
 
 """Opt-in incumbent analysis. Importing this module does not enable tracing."""
 
-from .enumerate import enumerate_edits, solution_fingerprints
-from .equivalence import Fingerprint, equivalence_groups
-from .logic import load_logic
-from .oracle import Oracle, Verdict, dumps
-from .tracking import Trace, track
+from .derivation_trace import Trace, track
+from .fingerprint import Fingerprint, equivalence_groups
+from .legality import Oracle, Verdict, dumps
+from .logic_loader import load_logic
+from .planner import enumerate_edits, solution_fingerprints
 
 __all__ = [
     "Fingerprint",

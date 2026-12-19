@@ -9,7 +9,7 @@ from fractions import Fraction
 from statistics import median
 from typing import Protocol
 
-from .contracts import document, fields, finite, is_hex, require
+from .schema import document, fields, finite, is_hex, require
 
 REPEATS = 5
 MOCK_DEVICE = {

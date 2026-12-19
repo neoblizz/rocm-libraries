@@ -12,7 +12,7 @@ HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=-1 python -m pytest -q tensilelite/O
 
 ```sh
 logic=../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942
-python -m tensilelite.OptGraph "$logic/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml"
+python -m tensilelite.Kintsugi "$logic/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias_UserArgs.yaml"
 ```
 
 The Python entry point is `tensilelite.OptGraph.enumerate_edits(logic_file) -> dict`.
@@ -87,7 +87,7 @@ To deduplicate across files without materializing edit plans for all shapes,
 pass a stream of `solution_fingerprints` to `equivalence_groups`:
 
 ```python
-from tensilelite.OptGraph import equivalence_groups, solution_fingerprints
+from tensilelite.Kintsugi import equivalence_groups, solution_fingerprints
 
 groups = equivalence_groups(
     fingerprint for path in logic_files for fingerprint in solution_fingerprints(path)

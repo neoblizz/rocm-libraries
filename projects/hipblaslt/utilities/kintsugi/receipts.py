@@ -8,8 +8,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from .contracts import decode, document, encode, finite, is_hex, require, sha256
-from .verify import REPEATS
+from .decision import REPEATS
+from .schema import decode, document, encode, finite, is_hex, require, sha256
 
 
 class Paused(RuntimeError):

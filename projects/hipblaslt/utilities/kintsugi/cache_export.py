@@ -8,9 +8,9 @@ import re
 from itertools import zip_longest
 from tempfile import NamedTemporaryFile
 
-from .bench import KEY_COLUMNS, WORKSPACE, bench_argv, check_case, uid_number
-from .contracts import document, encode, fields, finite, is_hex, require, sha256
-from .verify import REPEATS, measure, result, validate_provenance
+from .bench_runner import KEY_COLUMNS, WORKSPACE, bench_argv, check_case, uid_number
+from .decision import REPEATS, measure, result, validate_provenance
+from .schema import document, encode, fields, finite, is_hex, require, sha256
 
 
 def context_digest(report):

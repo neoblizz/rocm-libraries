@@ -1,7 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Usage: python -m tensilelite.OptGraph LOGIC.yaml [--wgm N] [-o PLAN.json]."""
+"""Usage: python -m tensilelite.Kintsugi LOGIC.yaml [--wgm N] [-o PLAN.json]."""
 
 import argparse
 import sys

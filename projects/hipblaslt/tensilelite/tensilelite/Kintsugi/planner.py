@@ -16,9 +16,9 @@ from ..LibraryIO import LibraryLogic
 from ..SolutionStructs.Naming import getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
 from .auto_gsu import AutoGSU
-from .equivalence import Dominance, Fingerprint, equivalence_groups
-from .logic import _load_with_type, load_logic
-from .oracle import Oracle, UnsupportedIncumbent, digest
+from .fingerprint import Dominance, Fingerprint, equivalence_groups
+from .legality import Oracle, UnsupportedIncumbent, digest
+from .logic_loader import _load_with_type, load_logic
 
 _LOGICAL_ID_SCHEME = "logic-row-v1"
 
@@ -45,7 +45,7 @@ def _source(path: Path) -> dict:
             stderr=subprocess.PIPE,
         )
     except (OSError, subprocess.CalledProcessError) as error:
-        raise ValueError("OptGraph requires a Git checkout with a committed HEAD") from error
+        raise ValueError("Kintsugi requires a Git checkout with a committed HEAD") from error
     if not path.is_relative_to(root):
         raise ValueError("Logic file must be inside the TensileLite Git checkout")
     return {

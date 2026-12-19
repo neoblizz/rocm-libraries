@@ -11,11 +11,11 @@ from types import SimpleNamespace
 import pytest
 
 from ..__main__ import main
-from ..bench import KEY_COLUMNS, BenchVerifier, bench_argv, check_case, parse_timing
-from ..checkpoint import Paused
-from ..contracts import SchemaError, decode, encode, sha256
-from ..overlay import cache_bytes, context_digest, overlay_rows, proof_digest
-from ..verify import result
+from ..bench_runner import KEY_COLUMNS, BenchVerifier, bench_argv, check_case, parse_timing
+from ..cache_export import cache_bytes, context_digest, overlay_rows, proof_digest
+from ..decision import result
+from ..receipts import Paused
+from ..schema import SchemaError, decode, encode, sha256
 from .test_cli import canonical, documents, edit, inputs, logical_documents
 
 
@@ -861,7 +861,7 @@ def test_complete_lane_delivery_and_replay(tmp_path, monkeypatch):
 
 
 def test_atomic_cache_failure_leaves_no_destination(tmp_path, monkeypatch):
-    from ..overlay import write_overlay
+    from ..cache_export import write_overlay
 
     destination = tmp_path / "new.csv"
 

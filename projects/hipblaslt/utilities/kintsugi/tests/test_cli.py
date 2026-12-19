@@ -10,7 +10,9 @@ from pathlib import Path
 import pytest
 
 from ..__main__ import main
-from ..contracts import (
+from ..decision import MockVerifier, measure
+from ..queue import rank
+from ..schema import (
     SchemaError,
     decode,
     edit_id,
@@ -19,8 +21,6 @@ from ..contracts import (
     validate_edits,
     validate_scores,
 )
-from ..ranking import rank
-from ..verify import MockVerifier, measure
 
 
 def canonical(row):
@@ -167,7 +167,7 @@ def test_logic_adapter_errors_are_reports(tmp_path, capsys, monkeypatch, failure
 
     from types import SimpleNamespace
 
-    monkeypatch.setitem(sys.modules, "tensilelite.OptGraph", SimpleNamespace(enumerate_edits=fail))
+    monkeypatch.setitem(sys.modules, "tensilelite.Kintsugi", SimpleNamespace(enumerate_edits=fail))
     assert main(["plan", "--logic", str(tmp_path / "bad.yml"), "--json"]) == 2
     output = json.loads(capsys.readouterr().out)
     assert output["exit_code"] == 2 and output["schema"] == "optgraph.report/1"
@@ -319,7 +319,7 @@ def test_reproducible_dry_run_and_previews_only(tmp_path):
         sys.executable,
         "-B",
         "-m",
-        "optgraph",
+        "kintsugi",
         "run",
         *inputs(tmp_path, *rows),
         "--dry-run",
