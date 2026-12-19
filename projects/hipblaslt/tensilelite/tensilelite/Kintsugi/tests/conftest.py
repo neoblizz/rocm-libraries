@@ -1,13 +1,41 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
+import subprocess
+import sys
 from copy import deepcopy
 from pathlib import Path
 
 import pytest
 
 from ... import LibraryIO
-from .. import load_logic
+from .. import automatic, load_logic
+
+
+@pytest.fixture(scope="session")
+def native_helper(tmp_path_factory):
+    """Build only the host helper when testing a source tree with a prebuilt rocisa."""
+    if calculate := automatic._native_calculator():
+        return calculate
+
+    source = Path(__file__).resolve().parents[1] / "native"
+    build = tmp_path_factory.mktemp("native")
+    subprocess.run(
+        ["cmake", "-S", source, "-B", build, f"-DPython_EXECUTABLE={sys.executable}"],
+        check=True,
+    )
+    subprocess.run(["cmake", "--build", build, "--parallel", "4"], check=True)
+    subprocess.run(["cmake", "--install", build, "--prefix", build / "install"], check=True)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.syspath_prepend(str(build / "install"))
+        from _tensilelite_gsu import calculate
+
+    return calculate
+
+
+@pytest.fixture
+def native_split(monkeypatch, native_helper):
+    monkeypatch.setattr(automatic, "_native_calculator", lambda: native_helper)
 
 
 @pytest.fixture(scope="session")

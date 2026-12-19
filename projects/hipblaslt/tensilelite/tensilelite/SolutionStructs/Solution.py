@@ -1180,7 +1180,11 @@ def tailFoldable(state):
 
 
 class _TrackedState(dict):
-  """Kintsugi's explicit derivation input. Normal Solutions always use a plain dict."""
+  """Report named reads and writes only during an explicit derivation trace.
+
+  Copies within a replay share its trace. Pickling yields a plain dictionary,
+  so observers never follow the solution to a worker process.
+  """
 
   def __init__(self, state, trace, prefix=""):
     super().__init__(state)

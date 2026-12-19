@@ -1020,6 +1020,10 @@ if(HIPBLASLT_INSTALL_TENSILELITE_TEST_ARTIFACTS AND NOT WIN32)
         LIBRARY DESTINATION "${_tensilelite_install_dest}/rocisa" COMPONENT tests
         RUNTIME DESTINATION "${_tensilelite_install_dest}/rocisa" COMPONENT tests
     )
+    install(TARGETS _tensilelite_gsu
+        LIBRARY DESTINATION "${_tensilelite_install_dest}" COMPONENT tests
+        RUNTIME DESTINATION "${_tensilelite_install_dest}" COMPONENT tests
+    )
     if(TARGET stinkytofu::stinkytofu)
         get_target_property(_hipblaslt_stinkytofu_type stinkytofu::stinkytofu TYPE)
         # Static StinkyTofu is already linked into _rocisa and has no SONAME to stage.
@@ -1326,8 +1330,8 @@ if(HIPBLASLT_VALIDATE_INSTALL)
 endif()
 
 # Every DLL/EXE target defined here needs hipblaslt_add_version_resource (above) unless it
-# is not installed to bin/: samples go to libexec/, the Python extension installs under
-# lib/hipblaslt/rocisa, the TensileLite client and test tools are not shipped there,
+# is not installed to bin/: samples go to libexec/, the Python extensions install under
+# lib/hipblaslt, the TensileLite client and test tools are not shipped there,
 # the JIT tests stay in the build tree, and hipblaslt-c-headers-check and
 # origami-olc-library-check (run by the build) are only built.
 rocm_libraries_check_version_resources(
@@ -1335,5 +1339,5 @@ rocm_libraries_check_version_resources(
     EXCLUDE_DIRECTORIES
         "${CMAKE_CURRENT_SOURCE_DIR}/clients/samples"
         "${CMAKE_CURRENT_SOURCE_DIR}/clients/tests/jit"
-    EXCLUDE _rocisa tensilelite-client cpu-gemm-driver tensilelite-tests hipblaslt-c-headers-check
-            origami-olc-library-check)
+    EXCLUDE _rocisa _tensilelite_gsu tensilelite-client cpu-gemm-driver tensilelite-tests
+            hipblaslt-c-headers-check origami-olc-library-check)
