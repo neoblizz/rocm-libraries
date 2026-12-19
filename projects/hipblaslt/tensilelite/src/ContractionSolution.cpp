@@ -1453,13 +1453,12 @@ namespace TensileLite
                 numWorkGroupsZ *= problem.batchSize(i);
         }
 
-        if(problem.transposeC01())
-            std::swap(numWorkGroupsX, numWorkGroupsY);
-
-        numWorkGroupsX = CeilDivide(numWorkGroupsX, sizeMapping.macroTile.x);
-        numWorkGroupsY = CeilDivide(numWorkGroupsY, sizeMapping.macroTile.y);
-
-        return numWorkGroupsX * numWorkGroupsY * numWorkGroupsZ;
+        return AutoGSU::workGroupCount(numWorkGroupsX,
+                                       numWorkGroupsY,
+                                       numWorkGroupsZ,
+                                       sizeMapping.macroTile.x,
+                                       sizeMapping.macroTile.y,
+                                       problem.transposeC01());
     }
 
     std::tuple<int32_t, size_t, size_t, size_t> ContractionSolution::calculateAutoWGM(
@@ -1815,75 +1814,33 @@ namespace TensileLite
     uint32_t ContractionSolution::calculateAutoGSU(Problem const&  problem,
                                                    Hardware const* hardware) const
     {
-        // if original GSU is not -1
         if(sizeMapping.globalSplitU != -1)
-        {
-            // std::cout<<"Returning the sizeMapping.globalsplitU value as autoGSU: "<<sizeMapping.globalSplitU<<"\n";
             return sizeMapping.globalSplitU;
-        }
 
-        AMDGPU const* pAMDGPU = dynamic_cast<AMDGPU const*>(hardware);
-        assert(pAMDGPU);
-        uint32_t numCUs = pAMDGPU->computeUnitCount;
-        uint32_t numWGs = getNumWorkGroups(problem, sizeMapping);
-        // avoid zero division
-        if(numWGs == 0)
-        {
+        auto const* gpu = dynamic_cast<AMDGPU const*>(hardware);
+        assert(gpu);
+        auto const groups = getNumWorkGroups(problem, sizeMapping);
+        if(groups == 0)
             return 1;
-        }
-        uint32_t MT0       = sizeMapping.macroTile.x;
-        uint32_t MT1       = sizeMapping.macroTile.y;
-        uint32_t MT2       = sizeMapping.depthU;
-        uint32_t M         = problem.freeSizeA(0);
-        uint32_t N         = problem.freeSizeB(0);
-        uint32_t B         = problem.batchSize(0);
-        uint32_t K         = problem.boundSize(0);
-        uint32_t GSULimit1 = std::max(1u, (uint32_t)std::floor(numCUs / numWGs));
-        uint32_t GSULimit2 = std::max(1u, (uint32_t)std::floor((float)K / (float)MT2 / 3.0));
-        uint32_t gsuVal    = std::min(GSULimit2, std::max(1u, GSULimit1));
 
-        // WorkgroupNumberCheck
-#define MAX_WORKGROUP_NUMBER 16777216
-        if(gsuVal > 1)
-            gsuVal = std::min(gsuVal,
-                         static_cast<uint32_t>(MAX_WORKGROUP_NUMBER / std::ceil(static_cast<float>(M) / MT0)
-                             / std::ceil(static_cast<float>(N) / MT1) / B));
+        AutoGSU::Problem const shape{static_cast<uint32_t>(problem.freeSizeA(0)),
+                                     static_cast<uint32_t>(problem.freeSizeB(0)),
+                                     static_cast<uint32_t>(problem.batchSize(0)),
+                                     static_cast<uint32_t>(problem.boundSize(0)),
+                                     problem.groupedGemm(),
+                                     problem.groupedGemmCount()};
+        auto const&     threads = sizeMapping.workGroupSize;
+        AutoGSU::Kernel kernel{static_cast<uint32_t>(sizeMapping.macroTile.x),
+                               static_cast<uint32_t>(sizeMapping.macroTile.y),
+                               static_cast<uint32_t>(sizeMapping.depthU),
+                               static_cast<uint32_t>(threads.x * threads.y * threads.z),
+                               std::nullopt};
+        if(sizeMapping.globalAccumulation == 3)
+            kernel.synchronizerSizePerWG = sizeMapping.synchronizerSizePerWG;
 
-        // GlobalSplitUCheckMinK
-        if(gsuVal > 1)
-            gsuVal = std::min(gsuVal, static_cast<uint32_t>(std::ceil(static_cast<float>(K) / MT2)));
-
-        // SynchronizerSizeCheck
-        //
-        // MBSK owns the GSU region: a grouped GEMM is bounded by the one slot at
-        // its problem index and by the slot count, a non-grouped one by the whole
-        // buffer (see GsuSynchronizerElements). Bounding usage is what keeps a
-        // solution from running past the end of its region.
-        if(gsuVal > 1 && sizeMapping.globalAccumulation == 3) // MBSK
-        {
-            uint32_t synchronizerUsage
-                = sizeMapping.synchronizerSizePerWG * problem.getNumTiles(sizeMapping, 1) * B;
-
-            bool fits = problem.groupedGemm()
-                            ? (synchronizerUsage <= GsuSynchronizerElements
-                               && problem.groupedGemmCount() <= SynchronizerGroupedSlots)
-                            : (synchronizerUsage
-                               <= GsuSynchronizerElements * SynchronizerGroupedSlots);
-
-            gsuVal = fits ? gsuVal : 1;
-        }
-
-        // Avoid selecting a gsu value that would make launch grid over the limit
-        uint32_t tiles0        = CeilDivide(M, MT0);
-        uint32_t tiles1        = CeilDivide(N, MT1);
-        uint32_t tiles         = tiles0 * tiles1 * B;
-        uint32_t workGroupSize = sizeMapping.workGroupSize.x * sizeMapping.workGroupSize.y
-                                 * sizeMapping.workGroupSize.z;
-        uint32_t maxGsuValue = (std::numeric_limits<uint32_t>::max() / workGroupSize) / tiles;
-        gsuVal               = std::min(gsuVal, maxGsuValue);
-
-        // avoid gsu < 1
-        gsuVal = std::max(gsuVal, 1u);
+        auto const gsuVal = AutoGSU::calculate(shape, kernel, gpu->computeUnitCount, groups, [&] {
+            return problem.getNumTiles(sizeMapping, 1);
+        });
 
         static const char* envStr = std::getenv("TENSILE_AUTO_GSU_ALGO");
         if(envStr != NULL)
