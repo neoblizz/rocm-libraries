@@ -79,21 +79,6 @@ def atomic_write(path, data, *, overwrite):
             os.close(directory)
 
 
-def edit_id(edit, source=None):
-    """Match TensileLite's explicitly marked logical ID or the legacy full-edit ID."""
-    if source is not None and "edit_id_scheme" in source:
-        require(source["edit_id_scheme"] == "logic-row-v1", "unknown edit ID scheme")
-        names = "exact_index solution_index param from to"
-        fields(edit, names)
-        fields(source, "logic_sha256")
-        require(
-            type(edit["exact_index"]) is int and edit["exact_index"] >= 0, "invalid exact_index"
-        )
-        identity = {name: edit[name] for name in names.split()}
-        return sha256(encode(dict(identity, logic_sha256=source["logic_sha256"])))
-    return sha256(encode({key: value for key, value in edit.items() if key != "id"}))
-
-
 def fields(obj, names):
     require(isinstance(obj, dict), "expected JSON object")
     for name in names.split():
@@ -101,93 +86,119 @@ def fields(obj, names):
 
 
 def document(obj, kind, names):
-    schema = f"optgraph.{kind}/1"
+    schema = f"kintsugi.{kind}/1"
     fields(obj, "schema")
     require(obj["schema"] == schema, f"expected {schema}")
     fields(obj, names)
 
 
 def is_hex(value, length=64):
-    return isinstance(value, str) and len(value) == length and re.fullmatch("[0-9a-f]+", value)
+    return (
+        isinstance(value, str) and len(value) == length and bool(re.fullmatch("[0-9a-f]+", value))
+    )
 
 
 def finite(value):
     return type(value) in (int, float) and abs(value) <= sys.float_info.max
 
 
-def validate_edits(plan):
-    document(plan, "edits", "arch source edits equivalence")
-    require(isinstance(plan["arch"], str) and plan["arch"], "missing architecture")
-    source = plan["source"]
-    fields(source, "logic_file logic_sha256 tensilelite_git")
-    if "edit_id_scheme" in source:
-        require(source["edit_id_scheme"] == "logic-row-v1", "unknown edit ID scheme")
-    if "tensilelite_dirty" in source:
-        require(type(source["tensilelite_dirty"]) is bool, "invalid planner dirty flag")
+def edit_id(edit, source):
+    """Identify a logical edit. The full plan hash binds its supporting evidence."""
+    fields(source, "edit_id_scheme logic_sha256")
+    require(source["edit_id_scheme"] == "logic-row-v1", "unknown edit ID scheme")
+    names = "exact_index solution_index param from to"
+    fields(edit, names)
+    identity = {name: edit[name] for name in names.split()}
+    return sha256(encode(dict(identity, logic_sha256=source["logic_sha256"])))
+
+
+def _validate_source(source):
+    fields(
+        source,
+        "logic_file logic_sha256 tensilelite_git tensilelite_dirty library_type legality_scope "
+        "edit_id_scheme",
+    )
+    require(source["edit_id_scheme"] == "logic-row-v1", "unknown edit ID scheme")
+    require(type(source["tensilelite_dirty"]) is bool, "invalid planner dirty flag")
+    for name in ("library_type", "legality_scope"):
+        require(isinstance(source[name], str) and source[name], f"invalid {name}")
     path = source["logic_file"]
     require(
         isinstance(path, str)
-        and path
+        and path.endswith((".yaml", ".yml"))
         and not path.startswith("/")
+        and not any(char in path for char in ("\\", "\0", ":"))
         and ".." not in PurePosixPath(path).parts,
-        "expected relative logic_file",
+        "expected a repository-relative logic YAML path",
     )
+    require(is_hex(source["logic_sha256"]), "invalid logic_sha256")
+    require(is_hex(source["tensilelite_git"], 40), "invalid tensilelite_git")
+
+
+def _validate_edit(edit, source):
+    fields(
+        edit,
+        "id exact_index solution_index solution_id solution_name kernel_name problem param from to "
+        "direction legal reject_reasons derived_changes runtime_expressible code_object_sha256 "
+        "active_signature",
+    )
+    for name in ("exact_index", "solution_index"):
+        require(type(edit[name]) is int and 0 <= edit[name] < 2**31, f"invalid {name}")
+    for name in ("solution_id", "solution_name", "kernel_name"):
+        require(isinstance(edit[name], str) and edit[name], f"invalid {name}")
+    require(is_hex(edit["active_signature"]), "invalid active signature")
+    digest = edit["code_object_sha256"]
+    require(digest is None or is_hex(digest), "invalid code object digest")
+    require(edit["id"] == edit_id(edit, source), "edit ID does not match canonical edit")
+    shape = edit["problem"]
+    fields(shape, "m n k batch")
+    for dim in ("m", "n", "k", "batch"):
+        require(type(shape[dim]) is int and 0 < shape[dim] < 2**63, f"invalid problem.{dim}")
+
+    name = edit["param"]
+    parameters = tunable_parameters()
+    require(isinstance(name, str) and name in parameters, "invalid edit parameter")
+    before, after = edit["from"], edit["to"]
+    require(type(before) is int and type(after) is int and before != after, "invalid edit values")
+    direction = parameters[name].direction(before, after)
+    require(edit["direction"] == direction, "inconsistent edit direction")
+    for flag in ("legal", "runtime_expressible"):
+        require(type(edit[flag]) is bool, f"invalid {flag}")
+    reasons = edit["reject_reasons"]
     require(
-        is_hex(source["logic_sha256"]) and is_hex(source["tensilelite_git"], 40),
-        "invalid source hash",
+        isinstance(reasons, list) and all(isinstance(reason, str) for reason in reasons),
+        "invalid reject_reasons",
     )
-    require(isinstance(plan["edits"], list), "expected edits array")
+    changes = edit["derived_changes"]
+    require(
+        isinstance(changes, dict)
+        and all(isinstance(pair, list) and len(pair) == 2 for pair in changes.values()),
+        "invalid derived_changes",
+    )
+
+
+def validate_candidates(plan):
+    document(
+        plan, "candidates", "arch compute_units problem_type source edits unresolved equivalence"
+    )
+    require(isinstance(plan["arch"], str) and plan["arch"], "missing architecture")
+    require(isinstance(plan["problem_type"], dict), "invalid problem_type")
+    units = plan["compute_units"]
+    require(units is None or (type(units) is int and units > 0), "invalid compute_units")
+    _validate_source(plan["source"])
+    for name in ("edits", "unresolved", "equivalence"):
+        require(isinstance(plan[name], list), f"expected {name} array")
     seen = set()
     for edit in plan["edits"]:
-        fields(
-            edit,
-            "id solution_index solution_name kernel_name problem param from to direction legal "
-            "reject_reasons derived_changes runtime_expressible code_object_sha256 active_signature",
-        )
-        require(is_hex(edit["id"]) and edit["id"] not in seen, "invalid or duplicate edit id")
-        require(edit["id"] == edit_id(edit, source), "edit id does not match canonical edit")
+        _validate_edit(edit, plan["source"])
+        require(edit["id"] not in seen, "duplicate edit ID")
         seen.add(edit["id"])
-        index = edit["solution_index"]
-        require(type(index) is int and 0 <= index < 2**31, "invalid solution_index")
+    for row in plan["unresolved"]:
+        fields(row, "exact_index reasons")
         require(
-            all(isinstance(edit[name], str) for name in ("solution_name", "kernel_name")),
-            "invalid name",
+            type(row["exact_index"]) is int and row["exact_index"] >= 0, "invalid unresolved row"
         )
-        shape = edit["problem"]
-        fields(shape, "m n k batch")
-        for dim in ("m", "n", "k", "batch"):
-            require(type(shape[dim]) is int and 0 < shape[dim] < 2**63, f"invalid problem.{dim}")
-        name = edit["param"]
-        require(isinstance(name, str) and name in tunable_parameters(), "invalid edit parameter")
-        parameter = tunable_parameters()[name]
-        require(
-            type(edit["legal"]) is bool and type(edit["runtime_expressible"]) is bool,
-            "invalid legality",
-        )
-        before, after = edit["from"], edit["to"]
-        require(
-            type(before) is int and type(after) is int and before != after, "invalid edit values"
-        )
-        require(
-            edit["direction"] == parameter.direction(before, after), "inconsistent edit direction"
-        )
-        reasons = edit["reject_reasons"]
-        require(
-            isinstance(reasons, list) and all(isinstance(reason, str) for reason in reasons),
-            "invalid reject_reasons",
-        )
-        changes = edit["derived_changes"]
-        require(
-            isinstance(changes, dict)
-            and all(isinstance(pair, list) and len(pair) == 2 for pair in changes.values()),
-            "invalid derived_changes",
-        )
-        require(
-            edit["code_object_sha256"] is None or is_hex(edit["code_object_sha256"]),
-            "invalid code object digest",
-        )
-        require(is_hex(edit["active_signature"]), "invalid active signature")
-    require(isinstance(plan["equivalence"], list), "expected equivalence array")
+        require(isinstance(row["reasons"], dict), "invalid unresolved reasons")
     for group in plan["equivalence"]:
         fields(group, "level members")
         require(
@@ -195,97 +206,23 @@ def validate_edits(plan):
             "invalid equivalence level",
         )
         require(isinstance(group["members"], list), "invalid equivalence members")
-    return seen
 
 
-def validate_scores(result, edit_ids):
-    document(result, "scores", "backends scores")
-    backends = result["backends"]
-    require(isinstance(backends, dict), "invalid backends")
-    for backend in backends.values():
-        fields(backend, "kind eval_ms_median accuracy_ref")
-        require(backend["kind"] in ("analytical", "simulation"), "invalid backend kind")
-        latency = backend["eval_ms_median"]
-        require(finite(latency) and latency >= 0, "invalid backend latency")
-        require(isinstance(backend["accuracy_ref"], str), "invalid accuracy reference")
-    require(isinstance(result["scores"], list), "expected scores array")
-    seen = set()
-    for score in result["scores"]:
-        fields(score, "edit_id backend base_us edit_us predicted_delta_pct status detail")
-        identifier, backend = score["edit_id"], score["backend"]
-        require(isinstance(identifier, str) and identifier in edit_ids, "unknown edit_id")
-        require(isinstance(backend, str) and backend in backends, "unknown backend")
-        require((identifier, backend) not in seen, "duplicate backend score")
-        seen.add((identifier, backend))
-        require(score["status"] in ("ok", "unsupported", "error"), "invalid score status")
-        require(isinstance(score["detail"], str), "invalid score detail")
-        for name in ("base_us", "edit_us", "predicted_delta_pct"):
-            value = score[name]
-            if score["status"] == "ok":
-                require(
-                    finite(value) and (name == "predicted_delta_pct" or value > 0),
-                    f"invalid score {name}",
-                )
-            else:
-                require(value is None or finite(value), f"invalid score {name}")
-        if score["status"] == "ok":
-            expected = 100 * ((score["edit_us"] - score["base_us"]) / score["base_us"])
-            require(
-                math.isclose(expected, score["predicted_delta_pct"], rel_tol=1e-10, abs_tol=1e-10),
-                "score delta does not match endpoints",
-            )
-    present = {backend for _, backend in seen}
-    require(
-        not edit_ids or (present and len(seen) == len(edit_ids) * len(present)),
-        "incomplete score coverage",
-    )
+def validate_environment(environment):
+    """Device models and CU counts can differ across workers in the same run."""
+    fields(environment, "bench_sha256 hipblaslt_build gcn_arch_name compute_units devices")
+    require(is_hex(environment["bench_sha256"]), "invalid benchmark digest")
+    for name in ("hipblaslt_build", "gcn_arch_name"):
+        require(environment[name] is None or isinstance(environment[name], str), f"invalid {name}")
+    units = environment["compute_units"]
+    require(units is None or (type(units) is int and units > 0), "invalid device CU count")
+    require(isinstance(environment["devices"], list), "invalid device list")
+    for device in environment["devices"]:
+        fields(device, "id name")
+        require(isinstance(device["id"], str) and device["id"], "invalid device ID")
+        require(device["name"] is None or isinstance(device["name"], str), "invalid device name")
 
 
-def validate_score_context(result, plan, hashes):
-    """A logical edit can have multiple evidence variants, never interchangeable scores."""
-    source = plan["source"]
-    if "provenance" not in result:
-        require("edit_id_scheme" not in source, "logical IDs require scorer provenance")
-        return
-    provenance = result["provenance"]
-    fields(
-        provenance,
-        "input_sha256 logic_sha256 tensilelite_git origami_source_hash "
-        "scorer_source_hash hardware requested_backends",
-    )
-    fields(hashes, "plan edits")
-    require(
-        provenance["input_sha256"] in (hashes["plan"], hashes["edits"]),
-        "scores belong to another plan",
-    )
-    require(
-        provenance["logic_sha256"] == source["logic_sha256"]
-        and provenance["tensilelite_git"] == source["tensilelite_git"],
-        "different scorer logic or planner revision",
-    )
-    require(
-        ("edit_id_scheme" in provenance) == ("edit_id_scheme" in source)
-        and provenance.get("edit_id_scheme") == source.get("edit_id_scheme"),
-        "different scorer edit ID scheme",
-    )
-    for name in ("origami_source_hash", "scorer_source_hash"):
-        stamp = provenance[name]
-        require(
-            isinstance(stamp, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", stamp),
-            "invalid scorer source stamp",
-        )
-    hardware = provenance["hardware"]
-    fields(hardware, "arch")
-    require(hardware["arch"] == plan["arch"], "different scorer architecture")
-    requested = provenance["requested_backends"]
-    require(
-        isinstance(requested, list)
-        and requested
-        and all(isinstance(name, str) and name in result["backends"] for name in requested)
-        and len(requested) == len(set(requested)),
-        "invalid requested backends",
-    )
-    require(
-        not plan["edits"] or set(requested) == {score["backend"] for score in result["scores"]},
-        "incomplete requested backend coverage",
-    )
+def report_digest(report):
+    """Detect accidental changes to a saved run, including its queue and measurements."""
+    return sha256(encode({key: value for key, value in report.items() if key != "report_sha256"}))

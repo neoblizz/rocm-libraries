@@ -13,7 +13,7 @@ from ..SolutionStructs.Utilities import reject
 
 
 @dataclass
-class Trace:
+class DerivationTrace:
     """An edge connects named reads since the previous write to the next write or reject."""
 
     reads: set[str] = field(default_factory=set)
@@ -49,9 +49,11 @@ class Trace:
 
 
 @contextmanager
-def track(state: dict, *, enabled: bool = True) -> Iterator[tuple[dict, Trace]]:
+def trace_derivation(
+    state: dict, *, enabled: bool = True
+) -> Iterator[tuple[dict, DerivationTrace]]:
     """Yield the derivation input and its trace, never installing a process-wide hook."""
-    trace = Trace()
+    trace = DerivationTrace()
     if not enabled:
         yield state, trace
         return
