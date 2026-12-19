@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B polymorphic-tensile/tools/review13_e5.py [--previews DIR] (read-only)."""
+"""Usage: python3 -B tools/review13_e5.py [--previews DIR [--gate DIR]] (read-only)."""
 
 import argparse
 from collections import Counter
 import json
+from math import prod
 from pathlib import Path
 import re
+import zlib
 
+import msgpack
+
+import review13_e4 as e4
 from review13_e2 import E1C, E2, PREREG, SESSION, blob, full_key, git, parse, pinned, require, sha
-from review13_e3 import commands, observation
+from review13_e3 import commands, digest, observation
 from review13_e4 import PRIOR, PRODUCT, read
+
+REVISION = '0a11034375b'
+PROTOCOL = '2ef3b1f1171ecac16b92ae1f4ab826e5a61a56574267aaf4bc7949c2d0fa86cc'
+FLIGHT = '0b253e1ebe6ad0090a5767e1734f94c0b35a26e53a11ab60bbc3a60e10d1fb2a'
+HELPER = 'Kernels.so-000-gfx942.hsaco'
 
 
 def panel():
@@ -91,10 +101,130 @@ def binding(case, shapes, report):
                 edit=edit, source=report['source'])
 
 
+def installed(root, row, restriction, flight, previous, shapes):
+    identity = row['identity']
+    release = 'x1/' + identity['release']
+    inventory = flight['installation']
+    objects = inventory['objects'][release]
+    modules = {identity['main']: identity['image'], HELPER: identity['helpers'][HELPER]}
+    original = {name: checksum for name, checksum in objects.items() if not name.endswith('.dat.zlib')}
+    require(identity['wire'] == 'x1' and original == previous['objects'][release] and len(objects) == 12 and
+            all(objects[name] == checksum for name, checksum in modules.items()), 'different release')
+    name = identity['main'][:-3] + '.dat.zlib'
+    table = pinned(root / 'data' / name, objects[name])
+    solutions = msgpack.unpackb(zlib.decompress(table), strict_map_key=False)['solutions']
+    loaded, uid = row['solution_index'], e4.uid_number(row)
+    solution, = [item for item in solutions if item['index'] == loaded or item['solutionUid'] == uid]
+    aliases = sorted(item['index'] for item in solutions if item['kernelName'] == row['kernel_name'])
+    mapping = solution['sizeMapping']
+    require(solution['index'] == loaded and solution['solutionUid'] == uid and solution['name'] == row['solution_name']
+            and solution['kernelName'] == row['kernel_name'] and solution['libraryLogicIndex'] == restriction['slot']
+            and aliases == ([3216, 3218, 3219] if row['index'] == 146 else [loaded])
+            and solution['internalArgsSupport']['gsu'] is True and mapping['globalSplitU'] == -1
+            and mapping['globalAccumulation'] == 2 and mapping['globalSplitUPGR'] >= 2
+            and prod(mapping['workGroup']) == restriction['threads'] == 256
+            and mapping['macroTile'][:2] == restriction['macro_tile'], 'different split or table identity')
+    expected = dict(index=loaded, uid=uid, solution=solution['name'], table=sha(table), modules=modules,
+                    symbol_indices=aliases, release=identity['release'])
+    require(inventory['bindings'][str(row['index'])] == expected, 'unbound module')
+    row.update(threads=256, macro_tile=mapping['macroTile'][:2])
+    require(all(e4.dispatch(row, arm) == shapes[arm][0] for arm in 'ST'), 'unexpected main grid')
+
+
+def stub(proof, case, home, call, manifest, handoff):
+    folder = proof / 'stub'
+    remote = home / 'pt-data/codex-p13-cli/e5'
+    target = remote / 'proof' / proof.name / 'stub'
+    old = remote / 'run' / proof.name
+    argv = [arg.replace(str(old) + '/', str(target) + '/') for arg in call['argv']]
+    argv[argv.index('--bench') + 1] = '/usr/bin/false'
+    env = dict(call['environment'], E4_LOGDIR=str(target / 'logs'), E4_BENCH='/usr/bin/false')
+    del env['PT_GPU']
+    env.update(dict.fromkeys(e4.MASK, '-1'))
+    report = read(folder / 'report.json')
+    record, = report['verification']
+    child = json.loads(pinned(folder / 'logs/0.json', handoff))
+    require(read(folder / 'command.json') == dict(argv=argv, environment=env) and
+            read(folder / 'bench.json') == manifest and read(folder / 'exit.json') == {'code': 4} and
+            child == dict(argv=['/usr/bin/false', *case['argv'][0][1:]], environment=env, code=1, sha256=sha(b'')) and
+            record['decision'] == 'error' and record['argv'] == case['argv'][:1] and len(list((folder / 'logs').glob('*.log'))) == 1
+            and not report['emitted'] and not (folder / 'cache.csv').exists(), 'wrong masked CLI handoff')
+
+
+def preflight(root, previews):
+    protocol = json.loads(pinned(root / 'protocol.json', PROTOCOL))
+    flight = json.loads(pinned(root / 'preflight.json', FLIGHT))
+    data = root / 'data'
+    prior = json.loads(pinned(data / 'e1c-preflight.json', '45dd0e50317a9bac5617223566f65ae39fa4694e5c3438001888fdaef9c80d0e'))
+    parent = json.loads(pinned(data / 'e3-protocol.json', e4.BASE))
+    require(protocol['preflight_sha256'] == FLIGHT and protocol['product'] == PRODUCT and protocol['tools'] == e4.TOOLS
+            and protocol['indices'] == list(previews) and protocol['controls'] == e4.CONTROLS
+            and protocol['descriptive'] == e4.TIMES and protocol['cutoff_ns'] == 1800 * 10**9 and
+            protocol['preregistration_sha256'] == sha(blob('d2bc92cfd1d', 'orchestration/specs/e5-prereg.md')) ==
+            sha((data / 'e5-prereg.md').read_bytes()), 'not preregistered E5')
+    require(set(flight['evidence']) == {'bin', 'runtime', 'deps', 'data', 'proof'}, 'missing group')
+    for group, inventory in flight['evidence'].items():
+        directory = root / group
+        require(inventory == {str(path.relative_to(directory)): sha(path.read_bytes()) for path in directory.rglob('*')
+                              if path.is_file() and not path.is_symlink()}, 'changed files: ' + group)
+    previous = prior['library_manifest']
+    installation = flight['installation']
+    require(protocol['inventory_sha256'] == digest(dict(installation=installation, loader=flight['loader'])) and
+            prior['library_manifest_sha256'] == digest(previous) and len(installation['objects']) == 3 and
+            all(previous['binaries'][name] == checksum for name, checksum in installation['host']['original'].items())
+            and prior['devices'] == [device['provenance'] for device in parent['devices']] and
+            protocol['devices'] == [dict(old, provenance=dict(old['provenance'], git_sha=PRODUCT))
+                                    for old in parent['devices']], 'host or device mismatch')
+    for name, field in [('e3-device', 'query'), ('capture.so', 'capture'), ('ptpool.sh', 'ptpool'),
+                        ('e1_trace.cpp', 'trace_source')]:
+        require(flight['evidence']['bin'][name] == parent[field + '_sha256'], 'different helper: ' + name)
+    e4.loaders(root, flight, keys=previews, e5=True)
+    cases = {}
+    home = Path(flight['home'])
+    for index, candidate in zip(previews, read(data / 'inputs.json'), strict=True):
+        key = str(index)
+        case, shapes, local = previews[index]
+        proof = root / 'proof' / key
+        ranks = flight['ranks'][key]
+        dry = json.loads(pinned(proof / 'dry.json', ranks['dry']))
+        source = dict(local['source'], logic_file=SESSION + f'build/e5/{index}.yaml')
+        restriction = candidate.pop('restriction')
+        require(candidate == {name: value for name, value in case.items() if name not in ('source', 'edit')} and
+                dry['source'] == source and dry['candidates'] == local['candidates'] and dry['ranking'] == local['ranking']
+                and dry['ranking'][0] == ranks['first'] == case['edit']['id'] and len(dry['previews']) == 1 and
+                not dry['emitted'] and not dry['verification'], 'different preview or input')
+        case['source'] = source
+        installed(root, case, restriction, flight, previous, shapes)
+        plan = ranks['plan']
+        cases[index] = case, plan
+        logs = proof / 'logs'
+        e4.rank(json.loads(pinned(logs / 'rank.json', ranks['rank'])), case, plan)
+        require(plan == dry['inputs']['plan'] == sha((logs / 'plan.json').read_bytes()) ==
+                sha((data / f'{key}.plan.json').read_bytes()) and
+                ranks['scores'] == dry['inputs']['scores'] == sha((logs / 'scores.json').read_bytes()), 'rank drift')
+        for lane, (device, command) in enumerate(zip(protocol['devices'], protocol['commands'][key], strict=True)):
+            fields = {name: case[name] for name in ('key', 'solution_uid', 'solution_index', 'kernel_name', 'solution_name')}
+            manifest = dict(schema='optgraph.bench/1', plan_sha256=plan, provenance=device['provenance'],
+                            library_manifest_sha256=protocol['inventory_sha256'], cases={ranks['first']: fields})
+            calls = e4.schedule(home, case, plan, lane, e5=True)
+            require(digest(manifest) == command['manifest_sha256'] and digest(calls) == command['schedule_sha256'],
+                    'different schedule or manifest')
+            if lane == 0:
+                stub(proof, case, home, calls['run'], manifest, flight['handoffs'][key])
+    e4.sources(flight, cases, REVISION, e5=True)
+    print('E5 gate', REVISION, 'files', sum(map(len, flight['evidence'].values())), 'contexts', len(flight['loader']),
+          'schedules', len(cases) * len(protocol['devices']), 'stubs', len(flight['handoffs']))
+    return cases, protocol, flight
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--previews', type=Path)
+    parser.add_argument('--gate', type=Path)
     args = parser.parse_args()
+    if args.gate and not args.previews:
+        parser.error('--gate requires --previews')
+    previews = {}
     for index, (case, shapes, stats) in panel().items():
         command = case['argv'][1]
         require(shapes['S'][0][0] == 2 * shapes['T'][0][0] and shapes['S'][0][1:] == shapes['T'][0][1:]
@@ -108,4 +238,7 @@ if __name__ == '__main__':
             require(raw == (args.previews / f'{index}.37.json').read_bytes() and len(report['previews']) == 1 and
                     not report['emitted'] and not report['verification'], 'dry run drift')
             row = binding(case, shapes, report)
+            previews[index] = row, shapes, report
             print('logic', row['source']['logic_sha256'][:12], 'first', row['edit']['id'][:12])
+    if args.gate:
+        preflight(args.gate, previews)

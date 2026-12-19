@@ -4942,3 +4942,41 @@ constructed and round-tripped 0, 1 and 2 with `__hip_fp8_e4m3_fnuz` and
 `__hip_fp8_e5m2_fnuz`: both use 00 and 40 hex for 0 and 1; 2 uses 48
 and 44 respectively. Confirmed no HIP/HSA runtime linkage. Sent to C and
 steering. This is a delivery test on exposed keys, not non-unit scale math.
+
+## R325–326 — E5 timing gate and index collision
+
+**R325. TIMING GATE OK** for `0a11034375b` only, runtime `892de534147`,
+product `32a5273a57d`, preregistration `d2bc92cfd1d`. Relayed 16:39:44
+to C and steering, subject to the separate pool check and written lane
+relay. One launch; no retry or substitution. No D1 verdict yet. This is
+delivery only on exposed keys, selected from E1c timings reclassified
+with a 1% floor plus dispersion, not a fresh prediction test.
+
+* Protocol `2ef3b1f1171ecac16b92ae1f4ab826e5a61a56574267aaf4bc7949c2d0fa86cc`.
+* Preflight `0b253e1ebe6ad0090a5767e1734f94c0b35a26e53a11ab60bbc3a60e10d1fb2a`.
+
+`python3 -B polymorphic-tensile/tools/review13_e5.py --previews "$PREVIEWS" --gate "$GATE"`
+checks the R324 local previews against C's ranks and inputs (the local
+restricted YAML directory name differs, not the bytes), 154 files, 31
+loader contexts, 32 schedules and manifests. Four masked `--logic` CLI
+handoffs to `/usr/bin/false` match the expected child environment and
+fail without delivery. Separately, on the masked candidate archive,
+`e5_freeze.validate` returned four; `pytest -p no:cacheprovider -q` on
+`sessions/codex-p13-cli/test_e*.py` and `projects/hipblaslt/utilities/optgraph/tests`
+passed 245 tests. No pool executables run by reviewer.
+
+**R326.** Decoded all three relevant lazy tables. The original E1c
+inventory pins the non-table files; E5 additionally pins the `.dat.zlib`
+files in each 12-file release. In 146's table, 3216, 3218 and 3219 share
+the main symbol. Only 3216 matches the requested UID, name and slot 892.
+Keep 146: `sessions/codex-p13-cli/e5_init.cpp:GemmInstance::initialize`
+forwards the tuned call; `e5_protocol.py:witness` requires its logged
+index, UID and success in **both** fresh arms. Checked `data/init-abi.txt`
+against `nm -D` on the witness: matching tuned symbol imported by bench,
+defined by witness and host. No preload on timed slots or (d). Consumer
+checks index/UID before untuned initialization and ordered symbols after;
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:10279`
+joins kernels with `; ` as expected. Reviewed `e5_run.py:run,process,one,apply`
+and `e4_check.py:receipt,verification`: lock before sample, F7/F8 from
+sample, full timed stage checks, separate rank drift and integrity failure,
+controls required on every valid emission. Fresh evidence still required.

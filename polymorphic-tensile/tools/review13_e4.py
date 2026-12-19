@@ -106,7 +106,7 @@ def delivery(record, emitted, cache):
             'wrong on-disk overlay')
 
 
-def sources(flight, cases, commit):
+def sources(flight, cases, commit, *, e5=False):
     paths = ('projects/hipblaslt/utilities/optgraph', 'projects/hipblaslt/tensilelite/tensilelite')
     with tarfile.open(fileobj=io.BytesIO(git('archive', PRODUCT, *paths))) as archive:
         expected = {entry.name: sha(archive.extractfile(entry).read()) for entry in archive
@@ -122,14 +122,19 @@ def sources(flight, cases, commit):
     runtime = flight['evidence']['runtime']
     for name, expected_hash in runtime.items():
         require(expected_hash == sha(blob(commit, 'sessions/codex-p13-cli/' + name)), 'changed runtime: ' + name)
-    require({'e4_apply.cpp', 'e4_freeze.py', 'e4_protocol.py', 'e4_observer/sitecustomize.py'} <= runtime.keys(),
-            'missing consumer or observer')
+    required = {'e4_freeze.py', 'e4_protocol.py', 'e4_observer/sitecustomize.py', 'e4_check.py', 'e4_run.py'}
+    required.update({'e5_apply.cpp', 'e5_init.cpp', 'e5_protocol.py', 'e5_freeze.py', 'e5_run.py'}
+                    if e5 else {'e4_apply.cpp'})
+    require(required <= runtime.keys(), 'missing consumer or observer')
 
 
-def loaders(root, flight):
+def loaders(root, flight, *, keys=KEYS, e5=False):
     base = {'bash', 'device', 'env', 'flock', 'git', 'mkdir', 'origami', 'python3', 'rocisa', 'sleep'}
+    if e5:
+        base.add('encoding')
+        require(flight['loader']['encoding']['target'] == flight['evidence']['bin']['e5-encoding'], 'encoding')
     contexts = ('S', 'bench', 'original', 'patched', 'time0')
-    require(flight['loader'].keys() == base | {f'{index}-{mode}' for index in KEYS for mode in contexts},
+    require(flight['loader'].keys() == base | {f'{index}-{mode}' for index in keys for mode in contexts},
             'loader coverage')
     binaries = flight['evidence']['bin']
     host = flight['installation']['host']
@@ -151,17 +156,19 @@ def loaders(root, flight):
         if label not in base:
             mode = label.split('-')[1]
             libraries = host['original' if mode == 'original' else 'patched']
-            capture = binaries['capture.so'] if mode in ('S', 'original', 'patched') else None
-            target = host['bench'] if mode in ('S', 'bench') else binaries['e4-apply']
+            capture = binaries['capture.so'] if mode in ('original', 'patched') or (mode == 'S' and not e5) else None
+            witness = binaries['e5-witness.so'] if e5 and mode == 'S' else None
+            target = host['bench'] if mode in ('S', 'bench') else binaries['e5-apply' if e5 else 'e4-apply']
             require(evidence['target'] == target and mapped.get('capture.so') == capture and
+                    mapped.get('e5-witness.so') == witness and
                     all(mapped[name + '.1'] == checksum for name, checksum in libraries.items()),
                     'loader binding: ' + label)
 
 
-def schedule(home, case, plan, lane):
+def schedule(home, case, plan, lane, *, e5=False):
     """Reconstruct all possible calls, including controls not reached on a non-win."""
     data = home / 'pt-data'
-    root = data / 'codex-p13-cli/e4'
+    root = data / 'codex-p13-cli' / ('e5' if e5 else 'e4')
     folder = root / 'run' / str(case['index'])
     library = data / ROOTS[case['identity']['wire']] / 'inputs' / case['identity']['release']
     bench = root / 'build/clients/hipblaslt-bench'
@@ -174,7 +181,9 @@ def schedule(home, case, plan, lane):
                    OPENBLAS_NUM_THREADS=1, HIPBLASLT_TENSILE_LIBPATH=library, PT_GPU=lane, HIP_VISIBLE_DEVICES=lane,
                    LD_LIBRARY_PATH=f'{build}/library:{build}/tensilelite:/opt/rocm/lib')
         if mode in ('S', 'T', *CONTROLS):
-            env.update(LD_PRELOAD=root / 'bin/capture.so', E1_LIMIT=1, E1_CAPTURE=folder / (mode + '.trace'))
+            capture = 'e5-witness.so' if e5 and mode in ('S', 'T') else 'capture.so'
+            limit = 2 if e5 and CONTROLS.get(mode, mode) == 'S' else 1
+            env.update(LD_PRELOAD=root / 'bin' / capture, E1_LIMIT=limit, E1_CAPTURE=folder / (mode + '.trace'))
         if mode == 'run':
             env.update(E4_FIRST=case['edit']['id'], E4_PLAN=plan, E4_LOGDIR=folder / 'logs', E4_BENCH=bench,
                        E4_SCORER=scorer, KMP_INIT_AT_FORK='FALSE', PYTHONHASHSEED=13, PYTHONDONTWRITEBYTECODE=1,
@@ -188,7 +197,7 @@ def schedule(home, case, plan, lane):
         elif mode in ('S', 'T'):
             argv = [bench, *case['argv']['ST'.index(mode)][1:-5], '-i', '1', '-j', '2']
         else:
-            argv = [root / 'bin/e4-apply', 'time' if mode in TIMES else 'check', case['index'],
+            argv = [root / ('bin/e5-apply' if e5 else 'bin/e4-apply'), 'time' if mode in TIMES else 'check', case['index'],
                     case['solution_index'], uid_number(case)]
             if mode not in ('original', 'patched'):
                 cache = mode if mode in ('cell', 'foreign') else 'cache'
