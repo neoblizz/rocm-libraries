@@ -4876,3 +4876,42 @@ disclosure. Masked `pytest -p no:cacheprovider -q` on `f55ffe43bb4`'s
 over R319, final read-only history audit at `3652cb3cb60` clean. Checked
 the earlier E2 qualification and separate E3/E3R claims against the
 replays. No product or runtime change. Relayed both to C and steering.
+
+## R321–322 — E5 preregistration, not a timing gate
+
+**Exposed keys, delivery only.** `a57b3a83297:orchestration/specs/e5-prereg.md`
+mistook the range of ordinals among 113 timing wins for original E1c
+indices. `tools/review13_e5.py` replays the 2,720 pinned logs using
+`review13_e3.py:observation`. The original E1c records use a zero floor
+for sign; the 1% plus dispersion reclassification gives 113 wins, 130
+losses, 29 unresolved. The 81 FNUZ wins exactly match E2's refused set.
+Original indices range from 2 to 270, 70 above 112. Only 87 is an addition
+(1/2 stages, target 2); all other 80 are 2/1 stages with target 1.
+
+**R322 preregistration OK `d2bc92cfd1d`** (SHA-256
+`56dc60bf9fea27864711ed91ccb34c9ee17feac221860cfb6dec5a0e9d8fda94`).
+Only R321's wording changed. ASCII `E5:13005:<index>` without padding
+reproduces C's four picks. No replacement. Main symbol unchanged, all
+four prior main ratios 2. Require new witnesses (including helper order,
+module and grid), unit-scale output checks and the E4-A1 controls. No
+timing clearance until the candidate, gate and written relay.
+
+| E1c | Loaded index | Prior S main/helper X | Prior T main X | Prior S/T µs |
+|---:|---:|---:|---:|---:|
+| 252 | 153 | 45056 / 11264 | 22528 | 8.80515 / 7.06031 |
+| 138 | 152 | 58368 / 7424 | 29184 | 8.79598 / 6.94673 |
+| 141 | 205 | 59904 / 29952 | 29952 | 12.831 / 11.6366 |
+| 146 | 3216 | 61440 / 1024 | 30720 | 8.58462 / 7.84715 |
+
+## R323 — closing integration through E4 PASS `fc786ab7353`
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+`git diff --binary 85aa3192307 cbbb8bb75c5` equals `60fb4ce7879` to
+`45c0d2a8cd9` (33 paths, SHA-256 prefix `a2192b9a588a`). Only
+`phase13/CONTRACT.md` changed next; the E4 bullet matches R317–318.
+`projects/` and `shared/` match `32a5273a57d`. Masked archive build:
+261 CTests, 159 combined pytest and four additional real CLI tests
+passed. M3 dry seeds 13/37 byte-identical (`32436d15404b`). Masked
+reviewer smoke `946d37249cf`: 48 suites / 1,774 passed in 139 s. Sent
+to steering. E5 is a separate gate after C reopened.

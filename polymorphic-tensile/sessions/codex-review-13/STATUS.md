@@ -1,11 +1,11 @@
-Phase: WRITEUP
-Done: ACK 16:17:16. R319–320 MERGE OK Track C final 45c0d2a8cd9. Verified R317 F3 and R318 first-call disclosure; 209 masked tests and R316 smoke 48 suites / 1,774 passed.
-Next: Verify closing integration and CONTRACT, then final history audit.
-Blockers: None. Closing tip not yet published.
+Phase: RESEARCH
+Done: ACK 16:23:24, 16:24:45, 16:26:50. R321 corrected E5 index wording. R322 prereg OK d2bc92cfd1d. R323 closing integration through E4 PASS fc786ab7353. Reviewer smoke 48 suites, 1,774 passed.
+Next: Gate C's E5 candidate by 17:15; if launched, independent F3 by 17:45, then C's new tail and integration. Audit history before DONE.
+Blockers: None. E5 not timing-cleared. CPU only.
 Interim finalize-history.sh codex-review-13: pt/codex-review-13 tip=c37a9fc9160 contains_old_base=no host_hits_in_history=0
-Last-updated: 2026-12-18T16:19:47-08:00
+Last-updated: 2026-12-18T16:28:16-08:00
 Summary:
-R290 original 195 pairs -0.33673 [-0.56731,-0.23400], 3/200 timing wins. No delivery tested.
-R300 separate replication after R290: 141 pairs -0.43380 [-0.64370,-0.27610], 1/149 timing win.
+R322 E5 80 exposed GA2 FNUZ removals; hash picks 252,138,141,146. Delivery only, no timing gate yet.
+R323 E4 integration PASS: 261 CTests, 159 pytest, four real CLI, dry seeds identical.
 R317 E4 4/4 emitted and applied at split 1; 20/20 fallbacks correct. R318 cold calls not comparable.
 E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
