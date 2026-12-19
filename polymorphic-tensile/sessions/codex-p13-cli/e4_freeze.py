@@ -5,6 +5,7 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 from functools import lru_cache
 from pathlib import Path
 
@@ -89,6 +90,29 @@ def source_pins(rows):
 
 def inventory(rows, parent):
     home = Path.home()
+    require(
+        ROOT.resolve() == ROOT
+        and (ROOT / spec.BENCH).resolve(strict=True) == ROOT / spec.BENCH,
+        "observer expects the resolved bench path",
+    )
+    require(
+        Path(sys.executable).samefile(spec.PYTHON)
+        and Path(spec.__file__).samefile(ROOT / "runtime/e4_protocol.py"),
+        "wrong controller or interpreter",
+    )
+    require(
+        Path(sys.modules["optgraph"].__file__).samefile(
+            ROOT / "product/projects/hipblaslt/utilities/optgraph/__init__.py"
+        ),
+        "wrong stock verifier package",
+    )
+    scorer = ROOT / "deps/origami-score"
+    require(
+        Path(scorer.read_text().splitlines()[0].removeprefix("#!")).samefile(
+            spec.PYTHON
+        ),
+        "scorer interpreter mismatch",
+    )
     files = {}
     for stock, label in ((True, "original"), (False, "patched")):
         files[label] = {
