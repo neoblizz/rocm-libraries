@@ -93,6 +93,16 @@ def _names(solution: Solution) -> tuple[str, str]:
     return name, symbol
 
 
+def _planning_parameters() -> tuple[TunableParameter, ...]:
+    """Check every configured resolver before visiting the first solution."""
+    tunables = tuple(parameters.tunable_parameters().values())
+    for parameter in tunables:
+        resolver = parameter.automatic_resolver
+        if resolver is not None and resolver not in AUTOMATIC_RESOLVERS:
+            raise ValueError(f"{parameter.name}: unknown automatic_resolver {resolver!r}")
+    return tunables
+
+
 def _check_targets(targets: Mapping[str, int] | None) -> dict[str, int]:
     if targets is None:
         return {}
@@ -277,6 +287,7 @@ def plan_candidates(
 ) -> dict:
     """Plan independent edits in exact-row order. A file's CUCount takes precedence."""
     _validate_compute_units(compute_units, "--compute-units")
+    tunables = _planning_parameters()
     targets = _check_targets(targets)
     path = Path(logic_file).resolve()
     source = _source(path)
@@ -305,7 +316,7 @@ def plan_candidates(
             for row in by_slot[slot]:
                 row.reasons["incumbent"] = fingerprint.unsupported_reason or "Missing SolutionUID"
             continue
-        for parameter in parameters.tunable_parameters().values():
+        for parameter in tunables:
             _plan_parameter(checker, parameter, by_slot[slot], targets, compute_units, library_type)
 
     edits = []

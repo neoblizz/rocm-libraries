@@ -95,7 +95,21 @@ def test_missing_native_helper_does_not_guess(logic_file, auto_logic, monkeypatc
     assert {edit["param"] for edit in plan["edits"]} == {"WorkGroupMapping"}
 
 
-def test_unregistered_automatic_value_stays_unresolved(logic_file, auto_logic, monkeypatch):
+def test_shipped_automatic_resolvers_are_registered():
+    for parameter in parameters.tunable_parameters().values():
+        if parameter.automatic_resolver is not None:
+            assert parameter.automatic_resolver in automatic.AUTOMATIC_RESOLVERS
+
+
+def test_unknown_resolver_is_a_planning_error_even_for_fixed_values(logic_file, monkeypatch):
+    table = dict(parameters.tunable_parameters())
+    table["GlobalSplitU"] = replace(table["GlobalSplitU"], automatic_resolver="missing")
+    monkeypatch.setattr(parameters, "tunable_parameters", lambda: table)
+    with pytest.raises(ValueError, match="unknown automatic_resolver 'missing'"):
+        plan_candidates(logic_file)
+
+
+def test_automatic_value_without_a_resolver_stays_unresolved(logic_file, auto_logic, monkeypatch):
     table = {
         name: replace(parameter, automatic_resolver=None)
         for name, parameter in parameters.tunable_parameters().items()

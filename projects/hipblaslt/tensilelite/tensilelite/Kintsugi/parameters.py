@@ -20,8 +20,6 @@ from functools import cache
 from pathlib import Path
 from types import MappingProxyType
 
-from .automatic import AUTOMATIC_RESOLVERS
-
 TABLE = Path(__file__).with_name("tunable_parameters.json")
 SCHEMA = "kintsugi.tunable-parameters/1"
 
@@ -131,8 +129,8 @@ def _parameter(entry: object) -> TunableParameter:
         raise ValueError(f"{parameter.name}: directional must be true or false")
     resolver = parameter.automatic_resolver
     if resolver is not None:
-        if not isinstance(resolver, str) or resolver not in AUTOMATIC_RESOLVERS:
-            raise ValueError(f"{parameter.name}: unknown automatic_resolver {resolver!r}")
+        if not isinstance(resolver, str) or not resolver:
+            raise ValueError(f"{parameter.name}: automatic_resolver must be a non-empty string")
         if parameter.automatic is None:
             raise ValueError(f"{parameter.name}: automatic_resolver requires an automatic value")
     return parameter

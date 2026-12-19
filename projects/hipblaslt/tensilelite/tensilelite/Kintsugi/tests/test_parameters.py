@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -54,8 +55,8 @@ def test_unknown_parameter_names_supported_ones():
         (lambda entry: entry.update(range=[0, 255]), "invalid override range"),
         (lambda entry: entry.update(alternative=1), "alternative"),
         (lambda entry: entry.update(automatic=3), "automatic"),
-        (lambda entry: entry.update(automatic_resolver="missing"), "unknown automatic_resolver"),
-        (lambda entry: entry.update(automatic_resolver=[]), "unknown automatic_resolver"),
+        (lambda entry: entry.update(automatic_resolver=""), "automatic_resolver must be"),
+        (lambda entry: entry.update(automatic_resolver=[]), "automatic_resolver must be"),
         (lambda entry: entry.update(automatic=None), "requires an automatic value"),
         (lambda entry: entry.update(blocked_by={"unknown": []}), "blocked_by"),
         (lambda entry: entry.update(blocked_by={"internal_support": "useSFC"}), "list of flag"),
@@ -103,3 +104,26 @@ def test_table_import_does_not_load_the_generator():
         check=True,
     )
     assert result.stdout.strip() == "[]"
+
+
+def test_utility_install_needs_only_loader_and_table(tmp_path):
+    package = tmp_path / "tensilelite" / "Kintsugi"
+    package.mkdir(parents=True)
+    for source in (TABLE, TABLE.with_name("parameters.py")):
+        shutil.copy(source, package)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-B",
+            "-S",
+            "-c",
+            "from tensilelite.Kintsugi.parameters import tunable_parameters; "
+            "print(list(tunable_parameters()))",
+        ],
+        cwd=tmp_path,
+        env={"PYTHONPATH": str(tmp_path)},
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == str(list(tunable_parameters()))

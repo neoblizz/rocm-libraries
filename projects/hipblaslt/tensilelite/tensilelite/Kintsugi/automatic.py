@@ -3,8 +3,7 @@
 
 """Resolve automatic launch values only when the incumbent supplies enough information.
 
-The parameter table validates resolver names without importing the generator or
-native module. Load these dependencies only when binding or resolving a launch.
+Load the generator and native module only when binding or resolving a launch.
 """
 
 from __future__ import annotations
