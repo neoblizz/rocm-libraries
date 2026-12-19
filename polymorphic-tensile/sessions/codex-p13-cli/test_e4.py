@@ -254,6 +254,11 @@ def test_fresh_absolute_geometry_and_key(tmp_path, mode):
 def test_schedule_is_one_stock_run(tmp_path):
     row, _ = example()
     schedule = spec.schedule(tmp_path, row, 6)
+    assert schedule["run"]["environment"]["KMP_INIT_AT_FORK"] == "FALSE"
+    assert (
+        spec.schedule(tmp_path, row, 6, tmp_path)["environment"]["KMP_INIT_AT_FORK"]
+        == "FALSE"
+    )
     command = schedule["run"]["argv"]
     assert command[:5] == [spec.PYTHON, "-B", "-m", "optgraph", "run"]
     assert not {"--edits", "--scores", "--dry-run"}.intersection(command)

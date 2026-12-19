@@ -169,6 +169,7 @@ def schedule(home, row, lane, preview=None):
         if cli:
             logs = (preview if dry else directory) / "logs"
             env.update(
+                KMP_INIT_AT_FORK="FALSE",
                 PYTHONHASHSEED="13",
                 PYTHONDONTWRITEBYTECODE="1",
                 PYTHONPATH=":".join(
