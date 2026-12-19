@@ -22,7 +22,7 @@ namespace
 {
     const TuningRowTypes kHalfTypes{"f16_r", "f16_r", "f16_r", "f16_r", "f32_r"};
     const std::string    kStamp = "test-build";
-    constexpr uint64_t   kUid = std::numeric_limits<uint64_t>::max();
+    constexpr uint64_t   kUid   = std::numeric_limits<uint64_t>::max();
 
     ProblemOverride problem()
     {
@@ -158,6 +158,29 @@ namespace
         EXPECT_EQ(bare, writeRow(search));
         EXPECT_EQ(cellsOf(bare).count("overlay_schema"), 0u);
         EXPECT_FALSE(readRow(bare).overlay);
+    }
+
+    TEST(OverlayTuningStore, LoadedCountReflectsTheLastRowForEachIncumbent)
+    {
+        const auto edited = writeRow();
+        auto       plain  = cacheEntry();
+        plain.overlay.reset();
+        OverrideMap map;
+        const auto  load = [&](const std::string& csv, bool enabled = true) {
+            std::istringstream input(csv);
+            loadTuningRows(input, map, kStamp, enabled);
+            return map.overlayCount();
+        };
+        EXPECT_EQ(load(edited, false), 0u);
+        EXPECT_EQ(load(edited + edited), 1u);
+        auto other          = cacheEntry();
+        other.solutionIndex = 42;
+        EXPECT_EQ(load(writeRow(other)), 2u);
+        EXPECT_EQ(load(writeRow(plain)), 1u);
+        auto invalid             = cellsOf(writeRow(other));
+        invalid.at("bitwise_ok") = "0";
+        EXPECT_EQ(load(csvOf(invalid, true)), 0u);
+        EXPECT_EQ(map.size(), 2u);
     }
 
     TEST(OverlayTuningStore, RoundTripsOnlyOneParameterAtBothLimits)
@@ -366,6 +389,33 @@ namespace
         EXPECT_FALSE(readRow(csvOf(row, false), true, kStamp, key).overlay);
     }
 
+    TEST(OverlayTuningStore, ChecksTheOriginalCellsBeforeCacheNormalization)
+    {
+        const auto csv  = writeRow();
+        auto       crlf = csv;
+        crlf.insert(crlf.find('\n'), "\r");
+        crlf.insert(crlf.size() - 1, "\r");
+        ASSERT_TRUE(readRow(crlf).overlay);
+
+        auto padded = csv;
+        padded.insert(padded.find(kStamp), " ");
+        EXPECT_FALSE(readRow(padded).overlay);
+
+        auto extra = csv;
+        extra.insert(extra.find('\n'), ",");
+        extra.insert(extra.size() - 1, ",");
+        EXPECT_FALSE(readRow(extra).overlay);
+
+        auto duplicate = csv;
+        duplicate.insert(duplicate.find('\n'), ",git_version");
+        duplicate.insert(duplicate.size() - 1, "," + kStamp);
+        EXPECT_FALSE(readRow(duplicate).overlay);
+
+        auto embedded = cellsOf(csv);
+        embedded.at("kernel_name").push_back('\0');
+        EXPECT_FALSE(readRow(csvOf(embedded, true)).overlay);
+    }
+
     TEST(OverlayTuningStore, ApprovalRequiresMatchingSolutionAndWorkspaceAtLaunch)
     {
         const auto       entry = readRow(writeRow());
@@ -376,10 +426,12 @@ namespace
             return approval.forLaunch(problem(), 17, "original", kUid, kUid, support, 16);
         };
         EXPECT_FALSE(launch());
-        EXPECT_FALSE(approval.set(problem(), entry, kUid, 16, 15));
-        EXPECT_FALSE(approval.set(problem(), entry, kUid - 1, 16, 16));
-        ASSERT_TRUE(approval.set(problem(), entry, kUid, 16, 16));
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 0, 16, 15));
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid - 1, 0, 16, 16));
+        ASSERT_EQ(approval.bind(problem(), entry, kUid, 0, 16, 16), 16u);
         ASSERT_TRUE(launch());
+        EXPECT_EQ(launch()->parameter, entry.overlay->setting.parameter);
+        EXPECT_EQ(launch()->value, entry.overlay->setting.value);
         EXPECT_FALSE(approval.forLaunch(problem(), 17, "original", 0, kUid, support, 16));
         EXPECT_FALSE(approval.forLaunch(problem(), 17, "original", kUid, kUid - 1, support, 16));
         EXPECT_FALSE(approval.forLaunch(problem(), 17, "original", kUid - 1, kUid, support, 16));
@@ -394,8 +446,70 @@ namespace
         approval.reset();
         EXPECT_FALSE(launch());
         EXPECT_TRUE(copy);
-        EXPECT_FALSE(copy.set(problem(), readRow(writeRow(), false), kUid, 16, 16));
+        EXPECT_FALSE(copy.bind(problem(), readRow(writeRow(), false), kUid, 0, 16, 16));
         EXPECT_FALSE(copy);
+    }
+
+    TEST(OverlayTuningStore, MatchesTheMeasuredDeviceRatherThanOneFixedArchitecture)
+    {
+        auto key               = problem();
+        key.archName           = "gfx1201";
+        key.cuCount            = 64;
+        const auto       csv   = formatTuningRow(key, kHalfTypes, cacheEntry(), kStamp);
+        const auto       entry = readRow(csv, true, kStamp, key);
+        ValidatedOverlay approval;
+        ASSERT_EQ(approval.bind(key, entry, kUid, 0, 0, 0), 0u);
+        TuningSupport support{};
+        support.fill(true);
+        const auto matches = [&] {
+            return approval.forLaunch(key, 17, "original", kUid, kUid, support, 0) != nullptr;
+        };
+        EXPECT_TRUE(matches());
+        --key.cuCount;
+        EXPECT_FALSE(matches());
+        ++key.cuCount;
+        key.archName = "gfx1200";
+        EXPECT_FALSE(matches());
+    }
+
+    TEST(OverlayTuningStore, ReservesWorkspaceForBothTheIncumbentAndTheEdit)
+    {
+        auto recorded                   = cacheEntry();
+        recorded.requiredWorkspaceBytes = 64;
+        const auto       entry          = readRow(writeRow(recorded));
+        ValidatedOverlay approval;
+        EXPECT_EQ(approval.bind(problem(), entry, kUid, 64, 32, 64), 64u);
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 64, 32, 63));
+        EXPECT_FALSE(approval);
+        EXPECT_EQ(approval.bind(problem(), entry, kUid, 64, 128, 128), 128u);
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 64, 128, 127));
+        EXPECT_FALSE(approval);
+
+        // Having enough space cannot fix a mismatch with the measured kernel.
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 32, 128, 128));
+        EXPECT_FALSE(approval.bind(problem(), entry, kUid, 96, 128, 128));
+    }
+
+    TEST(OverlayTuningStore, RejectsIncompleteOrInvalidBindings)
+    {
+        ValidatedOverlay approval;
+        const auto       bind = [&](const TunedEntry& entry) {
+            return approval.bind(problem(), entry, kUid, 0, 0, 0);
+        };
+        EXPECT_EQ(bind(cacheEntry()), 0u);
+        auto edit              = winner();
+        edit.setting.parameter = kTunableParameters.size();
+        EXPECT_FALSE(bind(cacheEntry(edit)));
+        EXPECT_FALSE(approval);
+        auto entry = cacheEntry();
+        entry.kernelName.reset();
+        EXPECT_FALSE(bind(entry));
+        entry               = cacheEntry();
+        entry.schemaVersion = TuningSchemaVersion::Legacy;
+        EXPECT_FALSE(bind(entry));
+        entry               = cacheEntry();
+        entry.solutionIndex = -1;
+        EXPECT_FALSE(bind(entry));
     }
 
     TEST(OverlayTuningStore, OnlyTheEditedParameterNeedsSupport)
@@ -407,7 +521,7 @@ namespace
             auto edit    = winner();
             edit.setting = {index, parameter.minimum};
             ValidatedOverlay approval;
-            ASSERT_TRUE(approval.set(problem(), cacheEntry(edit), kUid, 0, 0));
+            ASSERT_EQ(approval.bind(problem(), cacheEntry(edit), kUid, 0, 0, 0), 0u);
             TuningSupport support{};
             support[index] = true;
             EXPECT_TRUE(approval.forLaunch(problem(), 17, "original", kUid, kUid, support, 0));
