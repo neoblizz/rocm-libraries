@@ -1,7 +1,9 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
+import re
 import sys
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -47,12 +49,14 @@ def logic(tmp_path, monkeypatch):
     return path
 
 
-def test_help(capsys):
+def test_readme_covers_command_help(capsys):
     with pytest.raises(SystemExit) as done:
         run("--help")
     assert done.value.code == 0
     text = capsys.readouterr().out
     assert "hipblaslt-kintsugi" in text
+    option = re.compile(r"--[a-z][a-z0-9-]*")
+    options = set()
     for command in (
         "candidates",
         "predict",
@@ -63,6 +67,14 @@ def test_help(capsys):
         "run",
     ):
         assert command in text
+        with pytest.raises(SystemExit) as done:
+            run(command, "--help")
+        assert done.value.code == 0
+        options.update(option.findall(capsys.readouterr().out))
+    guide = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    tables = "\n".join(line for line in guide.splitlines() if line.startswith("|"))
+    assert set(option.findall(guide)) == options
+    assert set(option.findall(tables)) == options - {"--help"}
 
 
 def test_stages_and_one_command_produce_the_same_bytes(tmp_path, logic, capsys):
