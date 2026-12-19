@@ -51,7 +51,17 @@ class OrigamiScorer:
             "provenance": response["provenance"],
             "predictions": response["scores"],
         }
-        validate_predictions(result, plan)
+        mismatch = _validate_response(result, plan)
+        if mismatch:
+            for row in result["predictions"]:
+                if row["status"] == "ok":
+                    row.update(
+                        status="unsupported",
+                        detail=mismatch,
+                        base_us=None,
+                        edit_us=None,
+                        predicted_delta_pct=None,
+                    )
         expected = set(result["backends"]) if self.backend == "all" else {self.backend}
         require(
             set(result["provenance"]["requested_backends"]) == expected, "different scorer backend"
@@ -115,8 +125,8 @@ def _check_backends(backends, requested):
     )
 
 
-def validate_predictions(result, plan):
-    """Check the whole plan, not just edit IDs: different evidence can have the same ID."""
+def _validate_response(result, plan):
+    """Validate the documents and report any mismatch in the device modeled by the scorer."""
     fields(result, "schema plan_sha256 provenance backends predictions")
     require(result["schema"] == "kintsugi.predictions/1", "expected kintsugi.predictions/1")
     require(result["plan_sha256"] == sha256(encode(plan)), "predictions belong to another plan")
@@ -136,3 +146,19 @@ def validate_predictions(result, plan):
         require((identifier, backend) not in seen, "duplicate backend prediction")
         seen.add((identifier, backend))
     require(len(seen) == len(edit_ids) * len(requested), "incomplete prediction coverage")
+
+    hardware = result["provenance"]["hardware"]
+    if hardware.get("supported") is False:
+        return f"The scorer has no hardware model for {plan['arch']}"
+    expected = plan["compute_units"]
+    modeled = hardware.get("N_CU")
+    if expected is not None and (type(modeled) is not int or modeled <= 0 or modeled != expected):
+        return f"Scorer CU count {modeled!r} does not match the plan's {expected} compute units"
+    return None
+
+
+def validate_predictions(result, plan):
+    """Do not accept a saved forecast for a different device, even with matching edit IDs."""
+    mismatch = _validate_response(result, plan)
+    if mismatch:
+        require(all(row["status"] != "ok" for row in result["predictions"]), mismatch)
