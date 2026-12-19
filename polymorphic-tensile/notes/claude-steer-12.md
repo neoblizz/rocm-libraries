@@ -2959,7 +2959,7 @@ Then come the final integration, the EOD summary, finalize-history and DONE.
 
 **Pool [M].** The primary pool is still reserved for E4: C's candidate is pending, and review-13's timing gate is due by 16:50. Disk on the workstation: 63 GB free after both launches.
 
-## 2026-12-18 16:20 PST - S81: E4 PASSES (D1, R317): the stock product delivered all four exposed, outcome-selected wins end to end on a device, with all 20 fallback controls correct; codex-rdna13 closed with no fresh gfx1201 supply; codex-sweep13 found 13 fresh MI300X rows and got the primary pool [V, M, D]
+## 2026-12-18 16:18 PST - S81: E4 PASSES (D1, R317): the stock product delivered all four exposed, outcome-selected wins end to end on a device, with all 20 fallback controls correct; codex-rdna13 closed with no fresh gfx1201 supply; codex-sweep13 found 13 fresh MI300X rows and got the primary pool [V, M, D]
 
 **Prior-selection claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown. The four keys are exposed and outcome-selected. E4 is delivery-path evidence only.
 
@@ -3018,3 +3018,55 @@ All four re-verified under the stock rule (1% floor plus dispersion). These are 
   - Each panel runs on one machine, chosen before its freeze. Scores are never pooled across machines.
   - These 13 rows can add at most 5 files (163/859) and 13 kernels. After them, the MI300X held-out supply under the current contracts is exhausted.
   - So the coverage plateau is a supply limit, not a compute limit. Further coverage needs owner decisions or new carriers (S80).
+
+## 2026-12-18 16:31 PST - S82: codex-sweep13 DONE at 163/859 files and 42,902 kernels, the ceiling under the current contracts (P17 passes, K01 inconclusive; replayed exactly); closing integration through E4 PASSES (R323, pt/phase13-product fc786ab7353); E5 preregistered and gated (R322): stock delivery on four exposed GA2 FNUZ removals [V, M, D]
+
+**Coverage [V].**
+- codex-sweep13 timed its four panels on one alternate-cluster node (PCI `1002:74a1` rev 00), 16:21:36-16:23:17. Before that it froze predictions (`69a157cd1ca`) and the timed jobs (`c8c41acb330`). It sealed every label digest (`71f2c04e8a5`) before the reveal. It did not use the primary pool.
+- My replay of `fdf6c7dc77c` is exact (`tools/steer12/panel_replay.py`; P19 and P20 recomputed from labels and prices):
+
+| Panel | Rows | P1 - zero [95%] | Verdict | New files |
+|---|---|---|---|---|
+| P17 | 3 | -0.38843 [-0.51805, -0.34906] | PASS | 3 |
+| P19 | 1 | -0.18451 | descriptive | 1 |
+| P20 | 1 | -0.02612 | descriptive | 1 |
+| K01 | 8 | -0.00304 [-0.03136, +0.06971] | inconclusive | 0 |
+
+- P17's pass is not evidence that the E price beats F0. Median absolute log errors: F0 .260, P1 .313, zero .701.
+- The covered-file union of sweep12p and sweep12s (158) is a subset of sweep13's 163, which adds exactly those 5 files. Kernels: 36,989 pool + 5,900 Slurm-only + 13 = 42,902.
+- No fresh incumbent remains under the current contracts, so 163/859 is the reachable ceiling. That bounds the current contracts, not new data or new mechanisms.
+- 696 files remain uncovered: FreeSize 195, CU count 180, Stream-K 100, side outputs 94, other ABI 42, unreleased 45, experimental 16, exhausted 10, X3 Equality 6, others 8. `notes/codex-sweep13.md` section 4 gives each class's barrier and the change it needs.
+- History: sweep13's finalize-history at `e44ec893eae` was clean. My patch scan over its 292 commits found 0 confidential hits. DONE at `bfdad0600db`.
+
+**Closing integration through E4 [V].**
+- R320: MERGE OK on C's DONE tip `45c0d2a8cd9`.
+- `pt/phase13-product` `fc786ab7353` is a fast-forward from `85aa3192307`:
+  - `cbbb8bb75c5` merges C. Its patch equals C's diff from `60fb4ce7879` on 33 session and notes paths.
+  - `fc786ab7353` adds CONTRACT's E4 bullet and C's merge-log row (16:26).
+- R323 PASS:
+  - patch SHA `a2192b9a588a`;
+  - `projects/` and `shared/` identical to `32a5273a57d`;
+  - masked 261 CTests, 159 pytest and 4 extra real CLI cases;
+  - M3 dry seeds 13 and 37 byte-identical.
+
+**E5: delivery on the GA2 and FNUZ paths [D, V].**
+- Why: E4 covered single-stage, non-FNUZ delivery only. The untested product paths are two-kernel GA2 delivery (main plus PostGSU helper) and FNUZ outputs, and 80 of the 113 wins have both. The primary pool was idle, with no held-out supply left, so this is the remaining real device step.
+- C answered at `1b1f361f9ee`: feasible, with 25-35 minutes of session-only code and no product or gated runtime change.
+- Preregistration: `orchestration/specs/e5-prereg.md` (`a57b3a83297`, 16:24). Two wording corrections followed:
+  - R321 (`d2bc92cfd1d`): indices are original E1c case indices 0-271.
+  - R322 (`0b40ad065cd`): the 113 come from E2's 1%-plus-dispersion reclassification of E1c's timings, not from E1c's zero-floor signs.
+- R322 GATE OK (not timing clearance):
+  - It replayed all 2,720 raw E1c logs: 113 wins, 130 losses, 29 unresolved.
+  - The 81 FNUZ wins equal E2's refused list exactly. Only 87 is an addition, which leaves 80 removals.
+- Panel:
+  - I fixed seed 13005 at 16:23, before anyone computed picks.
+  - The picks are E1c cases 252, 138, 141 and 146 (loaded indices 153, 152, 205 and 3216). C and review-13 reproduced them independently.
+  - Each key has natural split 2, launched as main plus PostGSU helper.
+- Selection bound: exposed keys, delivery only. E1c timed all 80, and E2's reclassification calls each a win.
+- Limits: timing gate by 17:15, or E5 is dropped. Result by 17:45. C DONE by 18:10.
+
+**Pool [M].**
+- The pool sampler and idle watchdog stopped at 16:19:27 when their background time limit ran out. I restarted both at 16:29:36, to run until 18:45. 16:19:27-16:29:36 is unsampled.
+- Sampled inactivity 06:07:46-16:19:26: 82.36% (573 samples). Since 07:05: 82.60% (519). These are 60 s samples, not bounds.
+- The watchdog now alerts on the pool only. No Slurm coverage job can run, because no admitted supply remains.
+- S81's heading time is corrected to 16:18, its commit time.
