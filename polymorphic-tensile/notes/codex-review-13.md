@@ -4992,3 +4992,51 @@ after sharing `tools/review13_e4.py:consumer,replay` with E5. Tested
 the expected structure, rejected missing init, alias 3218, wrong UID,
 missing helper, reversed stages and a helper X of 768 instead of 1024.
 These are reviewer checks, not device observations.
+
+## R328–329 — E5 F3: delivery PASS on four exposed GA2 FNUZ removals
+
+**R328.** Relayed 16:43:58. C measured, reviewer replayed offline.
+`1927a3a0cd9:sessions/codex-p13-cli/STATUS.md` pins the 430-file archive.
+An initial read during transfer had incomplete `deps`; after transfer
+all SHA-256s and exact membership verified. Reproduce using the R324
+private preview directory and the sealed E5 evidence, from repo root:
+
+```bash
+python3 -B polymorphic-tensile/tools/review13_e5.py --previews "$PREVIEWS" \
+  --gate "$EVIDENCE" --evidence 46cf80efae77f43d94873e5cdf5ba2f0493836d165df20a31acd507c10028afa
+```
+
+`run/journal.json` digest `1f1a665e6d4e`, 80 events. F7 from the single
+idle sample to journal end: 113.284679547 s. MI300X gfx942, lane 0,
+304 CUs, SKU M3000100, ROCm 7.2.0, 750 W, device/revision 0x74a9/0x00;
+before/after SCLK/MCLK 132/900 MHz (not working clocks). R327 launch
+scope; `0a11034375b:sessions/codex-p13-cli/E5.md` gives the exact worker
+command. No reviewer device work.
+
+`tools/review13_e5.py:trace,reconcile` and `tools/review13_e4.py:stock,replay`
+verified eight fresh witnesses including one successful tuned initialization
+each, all 40 ordered timed listings, manifests and receipts, exact stock
+decisions, four one-record/one-disk-row deliveries, and all consumer checks.
+**D1:** each of 252, 138, 141, 146 applied at split 1 on the same UID,
+main only. Each key's original, patched, opt-out, changed-cell and
+foreign-stamp controls kept split 2, main then PostGSU. All modules,
+ordered symbols, absolute grids and output validations matched. In
+particular both 146 witnesses used 3216, not 3218 or 3219. **D3:** planned,
+E1c and fresh S splits all 2. Matched all reconstructed outcomes, including
+the 20 individual first calls, to C's terminal and offline replay, both
+`1e10953dd1621be52ab025461b9a045ee1d20b9f6395f91ed82b5a8230bfcbab`.
+
+**R329. D2:** four stock verify wins. Descriptive medians only:
+
+| E1c index | E1c S/T µs | E5 stock S/T µs | Separate (d) first-call µs |
+|---:|---:|---:|---:|
+| 252 | 8.80515 / 7.06031 | 9.19771 / 7.20983 | 367573.699951 |
+| 138 | 8.79598 / 6.94673 | 9.18435 / 6.9484 | 375190.887451 |
+| 141 | 12.831 / 11.6366 | 13.4625 / 11.7494 | 374496.704102 |
+| 146 | 8.58462 / 7.84715 | 8.90788 / 7.85462 | 316106.628418 |
+
+`sessions/codex-p13-cli/e5_apply.cpp:131` times a first call with HIP
+events; `e5_run.py:apply` invokes five separate processes. Those large
+values are not steady state or an estimate of overlay cost. Unit scales
+do not test non-unit scale math. Outcome-selected via E1c at the 1% plus
+dispersion rule. No prediction, efficacy, speedup or generalization claim.
