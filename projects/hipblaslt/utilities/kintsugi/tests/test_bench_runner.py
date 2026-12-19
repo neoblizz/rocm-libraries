@@ -570,6 +570,38 @@ def test_device_architecture_must_match_the_plan(bench, plan):
     assert len(calls(bench)) == 1
 
 
+def test_only_timed_launches_determine_the_shared_build_and_device(bench, plan):
+    timing = capture(bench, "baseline")["timing"]
+    replace(bench, "edited", "timing", us=timing["us"] / 2, gflops=timing["gflops"] * 2)
+    winner = one(bench, plan)
+    assert winner["decision"] == "win"
+    plan["edits"][0]["solution_id"] = "0uDifferent"
+    declined = one(bench, plan)
+    assert declined["decision"] == "skipped"
+    declined["device"] = dict(id="4", name="Other GPU")
+    incumbent = declined["incumbent"]
+    for field, value in {
+        "gcnArchName": "gfx950",
+        "CUs": "38",
+        "git_version": "other-build",
+    }.items():
+        incumbent["values"][incumbent["columns"].index(field)] = value
+
+    for outcome in ("skipped", "error"):
+        other = dict(declined, decision=outcome)
+        summary = bench_runner._environment([other, winner], "digest")
+        assert summary["devices"] == [other["device"], winner["device"]]
+        assert summary["hipblaslt_build"] == "fixture-build"
+        assert summary["gcn_arch_name"] == "gfx1201"
+        assert summary["compute_units"] == 32
+
+    other_timing = dict(winner, device=declined["device"], incumbent=incumbent)
+    mixed = bench_runner._environment([winner, other_timing], "digest")
+    assert mixed["hipblaslt_build"] is None
+    assert mixed["gcn_arch_name"] is None
+    assert mixed["compute_units"] is None
+
+
 def test_fixture_is_always_a_preview(tmp_path, plan):
     path = tmp_path / "timings.json"
     pairs = [dict(baseline=10, edited=8)] * 2

@@ -681,14 +681,24 @@ def _fixtures(args, edits):
 
 
 def _environment(records, binary_hash):
+    """List all devices, but use timed launches for the shared export identity.
+
+    A skipped probe can belong to a different GPU. Conflicting timed values
+    remain unset so that the exporter cannot certify either as shared.
+    """
     devices = {}
     for record in records:
         device = record["device"]
         if device["name"] or device["id"] not in devices:
             devices[device["id"]] = device
+    timed = [
+        record
+        for record in records
+        if record["decision"] in ("win", "loss", "unresolved")
+    ]
     rows = [
         dict(zip(incumbent["columns"], incumbent["values"]))
-        for record in records
+        for record in timed or records
         if (incumbent := record.get("incumbent"))
     ]
 
