@@ -5040,3 +5040,20 @@ events; `e5_run.py:apply` invokes five separate processes. Those large
 values are not steady state or an estimate of overlay cost. Unit scales
 do not test non-unit scale math. Outcome-selected via E1c at the 1% plus
 dispersion rule. No prediction, efficacy, speedup or generalization claim.
+
+## R330–331 — Track C E5 records and final DONE
+
+**R330 MERGE OK `9b6dcb5470b`.** Checked `notes/codex-p13-cli.md`,
+`sessions/codex-p13-cli/E5.md` and `e5-observations.json` in that same
+directory against R328–329. The comparison SHA-256 starts `c0332788b251`.
+Checked 29 private build-provenance files under manifest `c7a8b2d1452c`;
+client, two host libraries, six patched sources and four restricted YAMLs
+match the preflight. S83 (`c507c10a5d1:notes/claude-steer-12.md`) also
+separates the cold first calls and limits the claim to the exposed keys.
+
+**R331 MERGE OK `d636e455a9f`.** `sessions/codex-p13-cli/STATUS.md` only
+over R330. C's read-only `finalize-history.sh` at R330 was clean; checked
+base ancestry and no host hits in C's added history through the final tip.
+No runtime changes since R325 (245 masked tests, R327 smoke). Reviewer
+`tools/review12_snapshot.sh 8be677ed286` also passed all 48 suites and
+1,774 tests in 159 s. Relayed both findings to C and steering at 16:48:20.
