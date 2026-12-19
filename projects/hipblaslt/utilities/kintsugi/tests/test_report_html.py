@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
+from ..decision import decide
 from ..report_html import render_html
 from .fixtures.viz import gfx942
 
@@ -46,9 +47,10 @@ def _record(edit, verifier, edited, decision):
         repeats=5,
     )
     if pairs:
-        record.update(baseline_median_us=100, edited_median_us=edited, pairs_us=pairs)
+        record.update(decide(pairs, 1, True), pairs_us=pairs, max_spread_pct=5)
     if verifier == "bench" and pairs:
         record["incumbent"] = dict(solution_index=20 + edit["solution_index"])
+        record["timing_status"] = dict(converged=10, stable=0, noisy=0)
     return record
 
 
@@ -215,6 +217,7 @@ def test_skipped_is_not_a_measurement_loss_or_error(reason):
     page = render_html([report])
     assert "No timing pairs" in page and "Skip reason" in page
     assert "<dt>Measured</dt><dd>0" in page and not _scripts(page)
+    assert "spread" not in page.lower()
 
 
 def test_highlight_exported_rows_not_all_wins():
@@ -239,6 +242,49 @@ def test_relaunches_are_not_extra_measurements():
     assert page.count("<button>Relaunches</button>") == 2
     assert "<dt>Measured</dt><dd>4" in page and "<dt>Errors</dt><dd>1" in page
     assert len(_scripts(page)[0]) == 4
+
+
+@pytest.mark.parametrize("series", ["baseline", "edited"])
+def test_series_spreads_and_the_recorded_limit_explain_unresolved_results(series):
+    report = _report()
+    for record in report["measurements"]:
+        record["max_spread_pct"] = 2
+    result = report["measurements"][2]
+    result["sd_log"][series] = 0.02
+    page = render_html([report])
+    assert "Spread limit: 2%" in page and "<small>2.00%</small>" in page
+    assert "<td>Within noise</td>" in page
+    assert "unresolved (Within noise)" in _scripts(page)[0][2]
+    result["sd_log"][series] = 0.0325
+    result["detail"] = 'Spread exceeds limit </script><img onerror="alert(1)">'
+    page = render_html([report])
+    median = result[f"{series}_median_us"]
+    assert f"{median:.4g}<small>3.25%</small>" in page
+    assert "<summary>Unstable</summary>" in page
+    assert escape(result["detail"]) in page and "<img" not in page
+    assert "unresolved (Unstable)" in _scripts(page)[0][2]
+    assert "<dt>Unresolved</dt><dd>1" in page and "<dt>Measured</dt><dd>4" in page
+
+
+def test_noisy_launch_can_be_unstable_even_with_small_spreads():
+    report = _report()
+    result = report["measurements"][2]
+    result.update(timing_status=dict(converged=7, stable=2, noisy=1), detail="A noisy launch")
+    page = render_html([report])
+    assert "<summary>Unstable</summary>" in page and "A noisy launch" in page
+    assert "Within noise" not in page
+
+
+def test_missing_stability_limit_is_not_evidence_of_stable_timings():
+    report = _report()
+    assert "no recorded spread limit" not in render_html([report])
+    for record in report["measurements"][:-1]:
+        del record["max_spread_pct"], record["timing_status"]
+    page = render_html([report])
+    assert "no recorded spread limit" in page
+    assert "<td>Not reported</td>" in page and "Within noise" not in page
+    assert "Spread limit:" not in page and "<small>0.00%</small>" in page
+    assert "<dt>Wins</dt><dd>2" in page
 
 
 def test_summary_keeps_device_and_plan_metadata_distinct():
@@ -435,6 +481,9 @@ def test_chromium_offline():
         page.on("request", lambda request: errors.append(request.url))
         run = _report()
         run["measurements"][0]["relaunches"] = 2
+        run["measurements"][2].update(
+            timing_status=dict(converged=8, stable=1, noisy=1), detail="One noisy launch"
+        )
         page.set_content(render_html([run, _gfx942_preview(), _many_sizes()]))
         bench, preview, large = page.locator("article").all()
         graph = bench.locator(".graph")
@@ -459,6 +508,13 @@ def test_chromium_offline():
         assert "-8.00%" in wins.locator("tbody tr").first.inner_text()
         wins.get_by_role("button", name="Relaunches").click()
         assert "-12.00%" in wins.locator("tbody tr").first.inner_text()
+        edited = wins.get_by_role("button", name="Edited (µs)")
+        edited.click()
+        assert "-12.00%" in wins.locator("tbody tr").first.inner_text()
+        edited.click()
+        assert "-8.00%" in wins.locator("tbody tr").first.inner_text()
+        bench.get_by_text("Unstable", exact=True).click()
+        assert bench.get_by_text("One noisy launch").is_visible()
         heatmap = bench.locator(".heatmap")
         assert heatmap.locator(".tile").count() == 2
         heatmap.locator(".parameter").select_option(index=1)
