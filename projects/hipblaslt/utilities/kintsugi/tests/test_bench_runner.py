@@ -8,6 +8,7 @@ import csv
 import shutil
 import sys
 from contextlib import nullcontext
+from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -105,6 +106,7 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
     monkeypatch.setenv("HIPBLASLT_TUNING_OVERLAY", "1")
     (record,), environment = run(bench, plan)
     edit = plan["edits"][0]
+    assert bench_runner.validate_record(record, edit, plan) is None
     assert record["schema"] == "kintsugi.measurement/1"
     assert record["edit_id"] == edit["id"]
     assert record["verifier"] == "bench"
@@ -209,6 +211,7 @@ def test_apply_one_table_option_and_forward_extra_arguments(bench, plan, paramet
         "4096",
     )
     assert record["decision"] == "win", record["detail"]
+    bench_runner.validate_record(record, edit, plan)
     for call in calls(bench):
         command = call["argv"]
         assert command[-2:] == ["--initialization", "rand_int"]
@@ -436,6 +439,100 @@ def test_columns_added_by_the_runtime_survive_without_a_python_schema(bench, pla
     record = one(bench, plan)
     assert record["incumbent"]["columns"][position] == "extra_device_option"
     assert record["incumbent"]["values"] == values
+    bench_runner.validate_record(record, plan["edits"][0], plan)
+
+
+def test_replay_rejects_mismatched_launches_without_running_the_bench(bench, plan):
+    record = one(bench, plan, "--bench-args=--initialization rand_int")
+    edit = plan["edits"][0]
+    (bench / "fake_bench.py").unlink()
+    bench_runner.validate_record(record, edit, plan)
+    for stage, flag, replacement in [
+        ("probe", "--api_method", "cpp"),
+        ("probe", "--requested_solution", "2"),
+        ("baseline", "--algo_method", "heuristic"),
+        ("baseline", "--api_method", "c"),
+        ("baseline", "--initialization", "trig_float"),
+        ("edited", "-m", "32"),
+        ("edited", "--solution_index", str(edit["solution_index"])),
+        ("edited", "--api_method", "mix"),
+        ("edited", "--algo_method", "all"),
+        ("edited", "-i", "1"),
+        ("edited", "--transA", "T"),
+        ("edited", "--beta", "1"),
+    ]:
+        changed = deepcopy(record)
+        command = changed["commands"][stage]
+        command[command.index(flag) + 1] = replacement
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(changed, edit, plan)
+    assert len(calls(bench)) == 5
+
+
+def test_replay_requires_exactly_one_edited_override(bench, plan):
+    record = one(bench, plan)
+    edit = plan["edits"][0]
+    option = tunable_parameter(edit["param"]).bench_option
+    target = str(edit["to"])
+    baseline = record["commands"]["baseline"]
+    for suffix in ([], [f"{option}={target}"], [option, target, option, target]):
+        changed = deepcopy(record)
+        changed["commands"]["edited"] = baseline + suffix
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(changed, edit, plan)
+    for parameter in tunable_parameters().values():
+        flag = parameter.bench_option
+        for suffix in ([flag, target], [f"{flag}={target}"]):
+            changed = deepcopy(record)
+            for command in changed["commands"].values():
+                command.extend(suffix)
+            with pytest.raises(SchemaError):
+                bench_runner.validate_record(changed, edit, plan)
+
+
+def test_replay_checks_the_row_not_just_consistent_commands(bench, plan):
+    record = one(bench, plan)
+    edit = plan["edits"][0]
+    for field, value in [
+        ("solution_uid", "0uOther"),
+        ("solution_name", ""),
+        ("solution_index", edit["solution_index"]),
+        ("kernel_names", ["other"]),
+        ("columns", None),
+        ("values", []),
+    ]:
+        changed = deepcopy(record)
+        changed["incumbent"][field] = value
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(changed, edit, plan)
+    for column, value in [
+        ("m", "32"),
+        ("b_type", "f32_r"),
+        ("gcnArchName", "gfx950"),
+        ("CUs", "0"),
+        ("solution_index", "7"),
+        ("solution_name", "other"),
+        ("kernel_name", "other"),
+        ("git_version", ""),
+        ("complete", "0"),
+        ("required_workspace", "999999999"),
+    ]:
+        changed = deepcopy(record)
+        incumbent = changed["incumbent"]
+        incumbent["values"][incumbent["columns"].index(column)] = value
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record(changed, edit, plan)
+    for field, value in [
+        ("commands", {}),
+        ("incumbent", None),
+        ("verifier", "fixture"),
+        ("edit_id", "other"),
+    ]:
+        with pytest.raises(SchemaError):
+            bench_runner.validate_record({**record, field: value}, edit, plan)
+    automatic = dict(edit, derived_changes={"AutoGSU": [-1, 2]})
+    with pytest.raises(SchemaError, match="AutoGSU"):
+        bench_runner.validate_record(record, automatic, dict(plan, compute_units=64))
 
 
 def test_device_architecture_must_match_the_plan(bench, plan):

@@ -11,6 +11,7 @@ import shlex
 import shutil
 import subprocess
 from contextlib import contextmanager
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -18,7 +19,7 @@ from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameter
 from tensilelite.SolutionIdGen import decode_solution_uid
 
 from .decision import decide
-from .schema import decode, edit_id, encode, require, sha256
+from .schema import SchemaError, decode, edit_id, encode, require, sha256
 
 BENCH_TYPES = {
     "S": "f32_r",
@@ -113,22 +114,43 @@ def add_arguments(parser):
     )
 
 
+@dataclass(frozen=True)
+class _LaunchOptions:
+    workspace: int
+    cold_iters: int
+    iters: int
+    gpu_timer: bool
+    extra: list[str]
+
+    def __post_init__(self):
+        require(self.workspace >= 0, "--workspace must be nonnegative")
+        require(
+            self.cold_iters >= 0 and self.iters > 0,
+            "expected --cold-iters >= 0 and --iters > 0",
+        )
+        _check_extra(self.extra)
+
+
 def _options(args):
     require(args.repeats >= 2, "--repeats must be at least 2")
     require(
         0 < args.noise_floor_pct < 100, "--noise-floor-pct must be between 0 and 100"
     )
-    require(
-        args.cold_iters >= 0 and args.iters > 0,
-        "expected --cold-iters >= 0 and --iters > 0",
-    )
     require(0 < args.timeout < math.inf, "--timeout must be positive and finite")
-    require(args.workspace >= 0, "--workspace must be nonnegative")
     require(
         args.max_workers is None or args.max_workers > 0,
         "--max-workers must be positive",
     )
-    extra = shlex.split(args.bench_args)
+    return _LaunchOptions(
+        args.workspace,
+        args.cold_iters,
+        args.iters,
+        args.gpu_timer,
+        shlex.split(args.bench_args),
+    )
+
+
+def _check_extra(extra):
     reserved = set(
         "-m -n -k --sizem --sizen --sizek --batch --batch_count --transA --transB "
         "-f --function -r --precision --a_type --b_type --c_type --d_type --compute_type "
@@ -144,7 +166,6 @@ def _options(args):
             token.partition("=")[0] not in reserved,
             f"--bench-args cannot override {token}",
         )
-    return extra
 
 
 def _problem(problem_type, shape):
@@ -186,7 +207,11 @@ def _common(problem, workspace):
     ]
 
 
-def _timed_commands(common, index, parameter, target, args, extra):
+def _probe_command(common, extra=()):
+    return [*common, *PROBE_OPTIONS, *extra]
+
+
+def _timed_commands(common, index, parameter, target, options):
     command = [
         *common,
         "--api_method",
@@ -196,15 +221,15 @@ def _timed_commands(common, index, parameter, target, args, extra):
         "--solution_index",
         str(index),
         "-j",
-        str(args.cold_iters),
+        str(options.cold_iters),
         "-i",
-        str(args.iters),
+        str(options.iters),
     ]
-    if args.gpu_timer:
+    if options.gpu_timer:
         command.append("--use_gpu_timer")
     return {
-        "baseline": [*command, *extra],
-        "edited": [*command, parameter.bench_option, str(target), *extra],
+        "baseline": [*command, *options.extra],
+        "edited": [*command, parameter.bench_option, str(target), *options.extra],
     }
 
 
@@ -289,16 +314,29 @@ def _cache_row(path):
         stamp = rows.pop(0)[0].partition(":")[2].strip()
     require(len(rows) == 2, "expected exactly one incumbent cache row and header")
     columns, values = rows
-    require(columns and len(columns) == len(values), "incomplete incumbent cache row")
+    require(columns, "missing incumbent cache header")
     columns[0] = columns[0].lstrip()
+    row = _probe_row(columns, values)
+    require(stamp in (None, row["git_version"]), "inconsistent build stamp")
+    return row
+
+
+def _probe_row(columns, values):
     require(
-        all(columns) and len(set(columns)) == len(columns), "ambiguous cache header"
+        isinstance(columns, list)
+        and isinstance(values, list)
+        and len(columns) == len(values)
+        and all(isinstance(value, str) for value in columns + values),
+        "incomplete incumbent cache row",
+    )
+    require(
+        columns[:2] == ["schema_version", "git_version"]
+        and all(columns)
+        and len(set(columns)) == len(columns),
+        "ambiguous cache header",
     )
     row = dict(zip(columns, values))
-    require(
-        row["git_version"] and stamp in (None, row["git_version"]),
-        "inconsistent build stamp",
-    )
+    require(row["git_version"].strip(), "missing build stamp")
     require(
         row["schema_version"] == "2"
         and row["complete"] == "1"
@@ -333,38 +371,17 @@ def _incumbent(row, probe, problem, workspace):
         and str(device["CUs"]) == row["CUs"],
         "cache and probe disagree on the device",
     )
-    require(decode_solution_uid(solution["uid"]) != 0, "probe has no solution UID")
-    require(
-        type(solution["index"]) is int
-        and 0 <= solution["index"] < 2**31
-        and str(solution["index"]) == row["solution_index"],
-        "cache and probe disagree on the solution index",
-    )
     require(
         row["kernel_name"]
         and row["kernel_name"] == solution["kernel_name"]
         and solution["kernel_names"] == [row["kernel_name"]],
         "cache and probe disagree on the kernel",
     )
-    require(
-        isinstance(solution["name"], str)
-        and solution["name"].strip()
-        and row["solution_name"] in ("", solution["name"]),
-        "cache and probe disagree on the solution name",
-    )
     expected = dict(problem, c_equal_d=1, workspace=workspace)
     observed = {name: probe["problem"][name] for name in expected}
     require(encode(observed) == encode(expected), "probe problem mismatch")
-    require(
-        all(
-            row[name] == str(value)
-            for name, value in problem.items()
-            if name not in ("alpha", "beta")
-        ),
-        "cache problem mismatch",
-    )
     _check_overrides(probe, {})
-    return {
+    incumbent = {
         "columns": list(row),
         "values": list(row.values()),
         "solution_uid": solution["uid"],
@@ -372,6 +389,50 @@ def _incumbent(row, probe, problem, workspace):
         "solution_name": solution["name"],
         "kernel_names": solution["kernel_names"],
     }
+    _check_incumbent(incumbent, row, problem, workspace)
+    return incumbent
+
+
+def _check_incumbent(incumbent, row, problem, workspace):
+    require(
+        decode_solution_uid(incumbent["solution_uid"]) != 0, "probe has no solution UID"
+    )
+    index = incumbent["solution_index"]
+    require(
+        type(index) is int
+        and 0 <= index < 2**31
+        and str(index) == row["solution_index"],
+        "cache and probe disagree on the solution index",
+    )
+    name = incumbent["solution_name"]
+    require(
+        isinstance(name, str) and name.strip() and row["solution_name"] in ("", name),
+        "cache and probe disagree on the solution name",
+    )
+    _check_kernels(incumbent["kernel_names"], row["kernel_name"])
+    require(row["CUs"].isdecimal() and int(row["CUs"]) > 0, "missing device CU count")
+    required = row["required_workspace"]
+    require(
+        required.isdecimal() and int(required) <= workspace,
+        "insufficient workspace for incumbent",
+    )
+    require(
+        all(
+            row[field] == str(value)
+            for field, value in problem.items()
+            if field not in ("alpha", "beta")
+        ),
+        "cache problem mismatch",
+    )
+
+
+def _check_kernels(names, main):
+    require(
+        isinstance(names, list)
+        and main in names
+        and all(isinstance(name, str) and name.strip() for name in names),
+        "kernel launch mismatch",
+    )
 
 
 def _elapsed(result, probe, overrides, args, launches):
@@ -387,12 +448,7 @@ def _elapsed(result, probe, overrides, args, launches):
             f"solution {name} mismatch",
         )
     names = solution["kernel_names"]
-    require(
-        isinstance(names, list)
-        and solution["kernel_name"] in names
-        and all(isinstance(name, str) and name.strip() for name in names),
-        "kernel launch mismatch",
-    )
+    _check_kernels(names, solution["kernel_name"])
     require(
         launches is None or names == launches,
         "kernel launch sequence changed between repeats",
@@ -452,7 +508,7 @@ def _binding_issue(plan, edit, row, uid):
     return None
 
 
-def _measure(record, edit, plan, executable, args, extra, directory):
+def _parameter(edit):
     require(
         edit["legal"] and edit["runtime_expressible"] and not edit["reject_reasons"],
         "not a legal runtime edit",
@@ -462,10 +518,78 @@ def _measure(record, edit, plan, executable, args, extra, directory):
         parameter.accepts(edit["to"]) and edit["from"] != edit["to"],
         f"invalid {parameter.name} edit",
     )
+    return parameter
+
+
+def _saved_options(commands, problem):
+    """Read only operator-controlled settings. Regenerate every argument before use."""
+    require(
+        isinstance(commands, dict)
+        and commands.keys() == {"probe", "baseline", "edited"},
+        "expected three benchmark commands",
+    )
+    for command in commands.values():
+        require(
+            isinstance(command, list)
+            and all(isinstance(token, str) and "\0" not in token for token in command),
+            "expected benchmark argument lists",
+        )
+
+    def number(command, flag):
+        return int(command[command.index(flag) + 1])
+
+    probe, baseline = commands["probe"], commands["baseline"]
+    workspace = number(probe, "--workspace")
+    prefix = _probe_command(_common(problem, workspace))
+    return _LaunchOptions(
+        workspace,
+        number(baseline, "-j"),
+        number(baseline, "-i"),
+        "--use_gpu_timer" in baseline,
+        probe[len(prefix) :],
+    )
+
+
+def validate_record(record, edit, plan):
+    """Rebuild the exact launch sequence for export without accessing the GPU."""
+    try:
+        require(
+            record["schema"] == "kintsugi.measurement/1"
+            and record["verifier"] == "bench",
+            "expected a benchmark measurement",
+        )
+        require(
+            record["edit_id"] == edit["id"] == edit_id(edit, plan["source"]),
+            "noncanonical edit ID",
+        )
+        parameter = _parameter(edit)
+        problem = _problem(plan["problem_type"], edit["problem"])
+        commands = record["commands"]
+        options = _saved_options(commands, problem)
+        incumbent = record["incumbent"]
+        row = _probe_row(incumbent["columns"], incumbent["values"])
+        _check_incumbent(incumbent, row, problem, options.workspace)
+        mismatch = _binding_issue(plan, edit, row, incumbent["solution_uid"])
+        require(mismatch is None, mismatch)
+
+        common = _common(problem, options.workspace)
+        expected = _timed_commands(
+            common, incumbent["solution_index"], parameter, edit["to"], options
+        )
+        expected["probe"] = _probe_command(common, options.extra)
+        require(commands == expected, "commands do not match the bound edit")
+    except SchemaError:
+        raise
+    except (LookupError, ValueError, TypeError, AttributeError) as error:
+        raise SchemaError(f"malformed benchmark record: {error}") from None
+
+
+def _measure(record, edit, plan, executable, args, options, directory):
+    parameter = _parameter(edit)
     problem = _problem(plan["problem_type"], edit["problem"])
-    common = _common(problem, args.workspace)
+    common = _common(problem, options.workspace)
     commands = record["commands"]
-    commands["probe"] = [*common, *PROBE_OPTIONS, *extra]
+    commands["probe"] = _probe_command(common, options.extra)
     env = {
         name: value
         for name, value in os.environ.items()
@@ -479,7 +603,7 @@ def _measure(record, edit, plan, executable, args, extra, directory):
     ) as probe:
         record["device"]["name"] = probe["device"]["name"]
         row = _cache_row(cache)
-        record["incumbent"] = _incumbent(row, probe, problem, args.workspace)
+        record["incumbent"] = _incumbent(row, probe, problem, options.workspace)
     incumbent = record["incumbent"]
     mismatch = _binding_issue(plan, edit, row, incumbent["solution_uid"])
     if mismatch:
@@ -487,7 +611,7 @@ def _measure(record, edit, plan, executable, args, extra, directory):
 
     commands.update(
         _timed_commands(
-            common, incumbent["solution_index"], parameter, edit["to"], args, extra
+            common, incumbent["solution_index"], parameter, edit["to"], options
         )
     )
     pairs, launches = [], {}
@@ -499,7 +623,7 @@ def _measure(record, edit, plan, executable, args, extra, directory):
                 executable, commands[stage], env, directory, stage, args.timeout
             ) as result:
                 pair[stage] = _elapsed(
-                    result, probe, overrides, args, launches.get(stage)
+                    result, probe, overrides, options, launches.get(stage)
                 )
                 launches[stage] = result["solution"]["kernel_names"]
         pairs.append(pair)
@@ -559,28 +683,24 @@ def _environment(records, binary_hash):
     )
 
 
-def _inputs_hash(plan, binary_hash, args, extra):
+def _inputs_hash(plan, binary_hash, args, options):
     """Changing the plan, executable or measurement controls invalidates receipts."""
     settings = dict(
         plan=sha256(encode(plan)),
         bench=binary_hash,
-        extra=extra,
+        launch=asdict(options),
         repeats=args.repeats,
         floor=args.noise_floor_pct,
-        iters=args.iters,
-        cold_iters=args.cold_iters,
-        gpu_timer=args.gpu_timer,
-        workspace=args.workspace,
         timeout=args.timeout,
     )
     return sha256(encode(settings))
 
 
-def _attempt(record, edit, plan, executable, args, extra):
+def _attempt(record, edit, plan, executable, args, options):
     try:
         with TemporaryDirectory() as directory:
             return _measure(
-                record, edit, plan, executable, args, extra, Path(directory)
+                record, edit, plan, executable, args, options, Path(directory)
             )
     except (OSError, ValueError, KeyError, TypeError, OverflowError) as error:
         return dict(record, detail=str(error))
@@ -588,7 +708,7 @@ def _attempt(record, edit, plan, executable, args, extra):
 
 def run(args, edits, *, plan):
     """Measure queued edits in order. Only setup failures abort the whole run."""
-    extra = _options(args)
+    options = _options(args)
     if args.fixture:
         return _fixtures(args, edits), None
 
@@ -600,7 +720,7 @@ def run(args, edits, *, plan):
         raise FileNotFoundError(f"bench executable not found: {args.bench}")
     executable = Path(resolved).resolve(strict=True)
     binary_hash = sha256(executable.read_bytes())
-    inputs = _inputs_hash(plan, binary_hash, args, extra)
+    inputs = _inputs_hash(plan, binary_hash, args, options)
     devices = scheduler.detect_devices(args.devices)
     receipts = Receipts(args.receipts)
 
@@ -622,7 +742,7 @@ def run(args, edits, *, plan):
                         detail="interrupted edit; use --retry-interrupted to restart",
                     )
                 receipt.begin()
-                result = _attempt(record, edit, plan, executable, args, extra)
+                result = _attempt(record, edit, plan, executable, args, options)
                 receipt.finish(result)
                 return result
         except (ReceiptError, OSError, ValueError) as error:
