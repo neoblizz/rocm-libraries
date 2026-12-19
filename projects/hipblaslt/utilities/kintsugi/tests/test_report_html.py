@@ -471,10 +471,27 @@ def _check_large_heatmap(page, article):
     assert "M 16 × N 1" in page.get_by_role("tooltip").inner_text()
     page.emulate_media(media="print")
     assert tiles.count() == 2 and not article.get_by_role("checkbox").count()
+    corner = article.locator(".matrix:visible .corner").bounding_box()
+    assert corner["y"] < tiles.first.bounding_box()["y"]
     page.emulate_media(media="screen")
     assert tiles.count() == 17
     article.locator(".heatmap .slot").select_option(label="#12")
     assert tiles.count() == 1 and "M 28 × N 1" in tiles.get_attribute("aria-label")
+
+
+def _check_scatter_layout(page, article):
+    card = article.locator(".scatter")
+    for width, media in ((1366, "screen"), (412, "screen"), (718, "print")):
+        page.set_viewport_size({"width": width, "height": 800})
+        page.emulate_media(media=media)
+        legend = card.locator(".legend").bounding_box()
+        plot = card.locator(".plot").bounding_box()
+        caption = card.locator("p").bounding_box()
+        assert legend["y"] + legend["height"] <= plot["y"]
+        assert plot["y"] + plot["height"] <= caption["y"]
+        assert plot["width"] > article.bounding_box()["width"] * 0.6
+        marker = card.locator("circle").first.bounding_box()
+        assert marker["width"] == pytest.approx(marker["height"])
 
 
 @pytest.mark.skipif(not os.getenv("KINTSUGI_CHROMIUM"), reason="optional browser test")
@@ -557,5 +574,6 @@ def test_chromium_offline():
         preview.get_by_text("Solution and kernel names").click()
         assert gfx942.EDITS[-1]["kernel_name"] in preview.locator(".graph code").inner_text()
         _check_large_heatmap(page, large)
+        _check_scatter_layout(page, large)
         assert not errors
         browser.close()
