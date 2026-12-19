@@ -113,7 +113,7 @@ order. A search does not write its winner twice. Human-readable output stays on 
 | --- | --- |
 | `schema`, `status`, `message` | Schema name, `ok` or `error`, and a diagnostic on failure. |
 | `hipblas_status` | The hipBLASLt status name, or `null` for errors without an API status. |
-| `device` | `gcnArchName` and `CUs` reported by HIP. |
+| `device` | Marketing `name`, `gcnArchName` and `CUs` reported by HIP. |
 | `problem` | Matrix dimensions, leading dimensions, strides, transposes, types, scalars, epilogue and benchmark options. Names follow the terminal columns. Grouped dimensions and strides are arrays when there is more than one GEMM. |
 | `solution` | `index`, base-62 `uid` (`0u0` if absent), unannotated `name`, main `kernel_name`, and ordered `kernel_names`. The C API exposes only the main name. |
 | `requested`, `applied` | Requested value arrays and the single values passed to successful initialization, keyed by `splitk` and `wgm`. Zero means no override, not the kernel's resolved default. |

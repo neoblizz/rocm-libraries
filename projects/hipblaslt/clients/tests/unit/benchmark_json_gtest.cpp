@@ -4,6 +4,7 @@
 #include "benchmark_json.hpp"
 #include "hipblaslt_arguments.hpp"
 #include <algorithm>
+#include <cstring>
 #include <gtest/gtest.h>
 #include <limits>
 #include <sstream>
@@ -27,6 +28,8 @@ namespace
             timing.median_us        = 8;
             timing.hot_iters        = 5;
             gpu.multiProcessorCount = 64;
+            std::strcpy(gpu.name, "Test GPU");
+            std::strcpy(gpu.gcnArchName, "gfx1201");
         }
 
         Arguments                     arg{};
@@ -48,6 +51,7 @@ namespace
         for(auto field : {R"("status":"ok")",
                           R"("m":512)",
                           R"("CUs":64)",
+                          R"("name":"Test GPU","gcnArchName":"gfx1201")",
                           R"("index":7,"uid":"0u10","name":"name \"x\"")",
                           R"("kernel_names":["main","reduce"])",
                           R"("requested":{"splitk":[2,4],"wgm":[0]})",

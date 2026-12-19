@@ -259,6 +259,7 @@ namespace hipblaslt_bench
         m_status.reset();
         m_problem = problem(arg);
         Object hardware;
+        hardware.add("name", device.name);
         hardware.add("gcnArchName", device.gcnArchName);
         hardware.add("CUs", device.multiProcessorCount);
         m_device = hardware.str();
