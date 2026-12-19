@@ -9,6 +9,8 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
 option(ORIGAMI_BUILD_SHARED_LIBS "Build shared libraries." ON)
 option(ORIGAMI_BUILD_TESTING "Build tests." OFF)
+option(ORIGAMI_ENABLE_EDIT_DELTA "Build the incumbent GEMM edit scorer." OFF)
+option(ORIGAMI_BUILD_EDIT_DELTA_CLI "Build the optgraph JSON adapter and edit scorer." OFF)
 option(ORIGAMI_ENABLE_FETCH "Auto-fetch dependencies with FetchContent" ON)
 option(ORIGAMI_ENABLE_NN "Build NN inference stack (API, features, and weight layout)." OFF)
 option(ORIGAMI_ENABLE_OLC "Build the Origami Learned Correction (OLC) re-rank (no yaml-cpp)." ON)
@@ -84,6 +86,16 @@ target_include_directories(
 )
 
 target_link_libraries(origami-headers INTERFACE hip::host)
+
+if(ORIGAMI_BUILD_EDIT_DELTA_CLI)
+    set(ORIGAMI_ENABLE_EDIT_DELTA ON)
+endif()
+if(ORIGAMI_ENABLE_EDIT_DELTA)
+    target_sources(origami-headers INTERFACE FILE_SET HEADERS
+        BASE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/edit_delta/include"
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/edit_delta/include/origami/edit_delta.hpp")
+    target_sources(origami PRIVATE edit_delta/edit_delta.cpp)
+endif()
 
 # origami::nn (the model registry and backend dispatch) serves both the NN backends and OLC.
 if(ORIGAMI_ENABLE_NN OR ORIGAMI_ENABLE_OLC)
@@ -245,7 +257,7 @@ endif()
 
 target_link_libraries(origami PRIVATE hip::host)
 
-if(ORIGAMI_ENABLE_OLC)
+if(ORIGAMI_ENABLE_OLC OR ORIGAMI_BUILD_EDIT_DELTA_CLI)
     # Stamp of the latency-model sources. An OLC model (nn/olc) carries the stamp of the
     # sources it was trained against; a load reports whether this build's differ (provenance,
     # not a check). The nn/ backends, OLC included, are excluded so the stamp tracks only the
@@ -330,6 +342,10 @@ endfunction()
 
 origami_add_version_resource(origami
     "AMD Origami - Analytical GEMM Kernel Configuration Selection Library for GPU Computing")
+
+if(ORIGAMI_BUILD_EDIT_DELTA_CLI)
+    include(edit_delta/cli.cmake)
+endif()
 
 if(ORIGAMI_BUILD_TESTING OR BUILD_TESTING)
     add_subdirectory(tests)
