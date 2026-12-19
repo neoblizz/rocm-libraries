@@ -6,6 +6,7 @@ Independent checks for the four exposed E4 keys. No CLI or runner imports.
 
 import argparse
 from collections import defaultdict
+from datetime import datetime
 import io
 import json
 from math import isfinite
@@ -157,6 +158,47 @@ def loaders(root, flight):
                     'loader binding: ' + label)
 
 
+def schedule(home, case, plan, lane):
+    """Reconstruct all possible calls, including controls not reached on a non-win."""
+    data = home / 'pt-data'
+    root = data / 'codex-p13-cli/e4'
+    folder = root / 'run' / str(case['index'])
+    library = data / ROOTS[case['identity']['wire']] / 'inputs' / case['identity']['release']
+    bench = root / 'build/clients/hipblaslt-bench'
+    scorer = root / 'deps/origami-score'
+    package = root / 'product/projects/hipblaslt'
+    calls = {}
+    for mode in ('S', 'T', 'run', *CONTROLS, *TIMES):
+        build = data / 'codex-detaxis/host/build-gfx942' if mode == 'original' else root / 'build'
+        env = dict(HOME=home, PATH='/usr/bin:/bin:/opt/rocm/bin', LC_ALL='C.UTF-8', OMP_NUM_THREADS=1,
+                   OPENBLAS_NUM_THREADS=1, HIPBLASLT_TENSILE_LIBPATH=library, PT_GPU=lane, HIP_VISIBLE_DEVICES=lane,
+                   LD_LIBRARY_PATH=f'{build}/library:{build}/tensilelite:/opt/rocm/lib')
+        if mode in ('S', 'T', *CONTROLS):
+            env.update(LD_PRELOAD=root / 'bin/capture.so', E1_LIMIT=1, E1_CAPTURE=folder / (mode + '.trace'))
+        if mode == 'run':
+            env.update(E4_FIRST=case['edit']['id'], E4_PLAN=plan, E4_LOGDIR=folder / 'logs', E4_BENCH=bench,
+                       E4_SCORER=scorer, KMP_INIT_AT_FORK='FALSE', PYTHONHASHSEED=13, PYTHONDONTWRITEBYTECODE=1,
+                       PYTHONPATH=f'{root}/runtime/e4_observer:{root}/deps:{package}/utilities:{package}/tensilelite')
+            argv = ['/usr/bin/python3', '-B', '-m', 'optgraph', 'run', '--logic',
+                    root / 'product' / case['source']['logic_file'], '--edit-id-scheme', 'logic-row-v1',
+                    '--scorer', scorer, '--limit', '1', '--lane', '0/1', '--noise-floor-pct', '1', '--json',
+                    '--verifier', 'bench', '--bench', bench, '--bench-input', folder / 'bench.json',
+                    '--checkpoint-dir', folder / 'receipts', '--hold-file', home / 'pt-locks/pool/HOLD',
+                    '--overlay', folder / 'cache.csv', '--output', folder / 'report.json']
+        elif mode in ('S', 'T'):
+            argv = [bench, *case['argv']['ST'.index(mode)][1:-5], '-i', '1', '-j', '2']
+        else:
+            argv = [root / 'bin/e4-apply', 'time' if mode in TIMES else 'check', case['index'],
+                    case['solution_index'], uid_number(case)]
+            if mode not in ('original', 'patched'):
+                cache = mode if mode in ('cell', 'foreign') else 'cache'
+                env.update(HIPBLASLT_TUNING_MODE='cache', HIPBLASLT_TUNING_CACHE_PATH=folder / (cache + '.csv'))
+                if mode != 'off':
+                    env['HIPBLASLT_TUNING_OVERLAY'] = 1
+        calls[mode] = dict(argv=list(map(str, argv)), environment={name: str(value) for name, value in env.items()})
+    return calls
+
+
 def preflight(root, pin, commit, cases, directory):
     protocol = pinned((root / 'protocol.json').read_bytes(), pin)
     flight = pinned((root / 'preflight.json').read_bytes(), protocol['preflight_sha256'])
@@ -200,12 +242,14 @@ def preflight(root, pin, commit, cases, directory):
                 ranks['plan'] == plan == sha((logs / 'plan.json').read_bytes()) and
                 ranks['scores'] == json.loads(dry)['inputs']['scores'] == sha((logs / 'scores.json').read_bytes()),
                 'observer drift')
-        for device, command in zip(protocol['devices'], protocol['commands'][key], strict=True):
+        for lane, (device, command) in enumerate(zip(protocol['devices'], protocol['commands'][key], strict=True)):
             binding = {name: case[name] for name in ('key', 'solution_uid', 'solution_index',
                                                      'kernel_name', 'solution_name')}
             manifest = dict(schema='optgraph.bench/1', plan_sha256=plan, provenance=device['provenance'],
                             library_manifest_sha256=protocol['inventory_sha256'], cases={ranks['first']: binding})
             require(digest(manifest) == command['manifest_sha256'], 'manifest drift')
+            require(digest(schedule(Path(flight['home']), case, plan, lane)) == command['schedule_sha256'],
+                    'schedule drift')
     print('Preflight', protocol['preflight_sha256'], 'files', sum(map(len, flight['evidence'].values())),
           'contexts', len(flight['loader']), 'manifests', len(cases) * len(protocol['devices']))
     return protocol, flight
@@ -223,23 +267,14 @@ def previews(directory, cases):
               [dispatch(case, arm)[0] for arm in 'ST'])
 
 
-def pipes(folder, result, mode, lane):
-    call = result['call']
-    env = call['environment']
-    require(env['PT_GPU'] == env['HIP_VISIBLE_DEVICES'] == str(lane) and env['OMP_NUM_THREADS'] == '1',
-            'wrong GPU or thread count')
+def pipes(folder, result, mode, calls):
+    require(result['call'] == calls[mode], 'actual call differs from freeze: ' + mode)
     for stream, suffix in [('stdout', 'out'), ('stderr', 'err')]:
         require(sha((folder / f'{mode}.{suffix}').read_bytes()) == result[stream], 'changed pipe')
     path = folder / (mode + '.trace')
     captured = mode in ('S', 'T', *CONTROLS)
-    require(captured == path.exists() == ('LD_PRELOAD' in env) and
+    require(captured == path.exists() and
             result['trace'] == (sha(path.read_bytes()) if captured else None), 'trace mismatch')
-    cache = dict(cell='cell.csv', foreign='foreign.csv').get(mode, 'cache.csv')
-    cached = mode not in ('S', 'T', 'run', 'original', 'patched')
-    require(env.get('HIPBLASLT_TUNING_OVERLAY') == ('1' if cached and mode != 'off' else None) and
-            env.get('HIPBLASLT_TUNING_MODE') == ('cache' if cached else None) and
-            env.get('HIPBLASLT_TUNING_CACHE_PATH') == (str(Path(env['HOME']) / 'pt-data/codex-p13-cli/e4/run' /
-                                                          folder.name / cache) if cached else None), 'cache mode')
     return (folder / (mode + '.out')).read_bytes()
 
 
@@ -319,6 +354,8 @@ def replay(root, evidence, lane, pin, protocol, flight, cases):
     run = root / 'run'
     journal = read(run / 'journal.json')
     require(journal['lane'] == lane and journal['protocol'] == pin and journal['pending'] is None, 'wrong journal')
+    require(lane == 0 and datetime.fromisoformat(journal['started']).timestamp() + 52 >
+            datetime.fromisoformat('2026-12-18T16:11:57-08:00').timestamp(), 'check steering relay')
     device = protocol['devices'][lane]
     events = {}
     previous = 0
@@ -351,25 +388,26 @@ def replay(root, evidence, lane, pin, protocol, flight, cases):
         require(group['start/kfd']['end_ns'] - begin < protocol['cutoff_ns'] and
                 group['binding'] == flight['installation']['bindings'][key], 'late or unbound key')
         modes = ['start/kfd', 'binding', 'S', 'T', 'verify/kfd', 'run']
+        calls = schedule(home, case, plan, lane)
         for arm in 'ST':
-            pipes(folder, group[arm], arm, lane)
+            pipes(folder, group[arm], arm, calls)
             trace(folder, case, arm, group[arm], home)
         result = group['run']
-        pipes(folder, result, 'run', lane)
+        pipes(folder, result, 'run', calls)
         command = protocol['commands'][key][lane]
         stats = stock(folder, case, plan, device, command, result, flight)
-        calls = []
+        times = []
         if stats['decision'] == 'win':
             wins += 1
             modes.extend(['controls/kfd', *CONTROLS, *TIMES])
             for mode in (*CONTROLS, *TIMES):
-                output = pipes(folder, group[mode], mode, lane)
+                output = pipes(folder, group[mode], mode, calls)
                 value = consumer(output, case, mode, device, group[mode], flight)
                 if mode in CONTROLS:
                     trace(folder, case, mode, group[mode], home)
                 else:
-                    calls.append(value)
-            stats['descriptive_us'] = median(calls)
+                    times.append(value)
+            stats['descriptive_us'] = median(times)
         order.extend(key + '/' + mode for mode in modes)
         print(index, 'split', case['edit']['from'], stats)
     order.extend(['postflight/kfd', 'after/meta', 'after/device', 'inventory'])

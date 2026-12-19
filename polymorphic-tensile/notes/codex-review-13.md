@@ -4804,3 +4804,15 @@ attributes UID via the unique installed table join, not from a UID in the
 trace. Steering must still check the pool and relay a single lane. No
 delivery verdict before raw replay. `tools/review13_e4.py:stock` rehearsed
 on R314's four ties and four replay wins with synthetic control caches.
+
+## R316 — sealed schedules and launch scope
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Steering relayed lane 0 at 16:11:57. C recorded one launch at 16:12:12
+(`7ddd7d8fc93:sessions/codex-p13-cli/STATUS.md`). Masked
+`tools/review12_snapshot.sh f55ffe43bb4` passed 48 suites, 1,774 tests
+in 157 s. Extended `tools/review13_e4.py:schedule` to reconstruct all
+32 schedule digests independently from R315 and the frozen E3 bindings.
+All matched, including the 14 possible calls per key/lane and exact
+environments. This checks intent only, not which calls occurred.
