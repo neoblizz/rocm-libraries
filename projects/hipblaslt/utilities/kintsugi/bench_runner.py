@@ -58,7 +58,9 @@ def add_arguments(parser):
         "--bench-args", default="", help="extra problem options for every launch"
     )
     group.add_argument(
-        "--fixture", type=Path, help="preview timing pairs without using a GPU"
+        "--fixture",
+        type=Path,
+        help="replay recorded timings instead of launching hipblaslt-bench; previews can never be exported",
     )
     group.add_argument(
         "--receipts", type=Path, help="resume measurements from this directory"
@@ -237,12 +239,32 @@ def _tail(stderr):
     return (stderr or b"")[-2048:].decode("utf-8", errors="replace").strip()
 
 
-def _check_validation(checks):
+def _check_validation(checks, command):
     """A check can fail without changing the bench exit status."""
+    require(isinstance(checks, dict), "missing validation results")
+    relaunch = "--post_bench_verify_iters"
+    check_relaunch = (
+        relaunch in command and int(command[command.index(relaunch) + 1]) > 0
+    )
+    if check_relaunch or {"--verify", "-v", "--verify_strict", "--ulp"}.intersection(
+        command
+    ):
+        require(
+            {"atol", "rtol", "norm_error"} <= checks.keys(),
+            "missing CPU validation results",
+        )
+    if "--ulp" in command:
+        require(
+            {"max_ulp_error", "avg_ulp_error"} <= checks.keys(), "missing ULP results"
+        )
+    if "--uniform_check" in command:
+        mode = command[command.index("--uniform_check") + 1].lower()
+        field = {"row": "row_uniform", "column": "col_uniform"}.get(mode)
+        require(not field or field in checks, f"missing {field} result")
     require(
         type(checks["failures"]) is int and checks["failures"] == 0, "validation failed"
     )
-    if "relaunches_match" in checks:
+    if check_relaunch or "relaunches_match" in checks:
         require(checks["relaunches_match"] == 1, "validation failed: relaunches_match")
     for field in ("row_uniform", "col_uniform"):
         if field in checks:
@@ -289,11 +311,11 @@ def _launch(executable, command, env, directory, stage, timeout):
             and status == "HIPBLAS_STATUS_SUCCESS",
             f"{result.get('status')}: {status}: {result.get('message')}",
         )
-        _check_validation(result["validation"])
+        _check_validation(result["validation"], command)
         yield result
     except (
         ValueError,
-        KeyError,
+        LookupError,
         TypeError,
         OSError,
         csv.Error,
