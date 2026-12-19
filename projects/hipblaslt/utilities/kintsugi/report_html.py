@@ -159,10 +159,6 @@ def _overview(report, bench, preview_count):
     path = report["source"]["logic_file"]
     units = report["compute_units"]
     hardware = f"{units} CUs" if units is not None else "CU count not specified"
-    preview = ""
-    if preview_count:
-        unit = "preview" if preview_count == 1 else "previews"
-        preview = f'<span class="tag preview">{preview_count:,} fixture {unit}</span>'
     candidates = report["candidates"]
     legal = sum(row["edit"]["legal"] for row in candidates)
     predicted = sum(row.get("expected_delta_pct") is not None for row in candidates)
@@ -183,7 +179,8 @@ def _overview(report, bench, preview_count):
     }
     return f"""<section class="card overview">
       <div class="bar"><h2 title="{escape(path)}">{escape(path.rsplit('/', 1)[-1])}</h2>
-        {preview}<span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
+        {_activity(bench, preview_count)}
+        <span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
       </div>
       {_counts('Plan', planning)}{_counts('Bench', outcomes)}
       {_overlay(report)}
@@ -191,6 +188,18 @@ def _overview(report, bench, preview_count):
       {_parameters(candidates, path)}{_problem_type(report.get('problem_type'))}
       {_unresolved(report['unresolved'])}
     </section>"""
+
+
+def _activity(bench, preview_count):
+    tags = []
+    if preview_count:
+        unit = "preview" if preview_count == 1 else "previews"
+        tags.append(f'<span class="tag preview">{preview_count:,} fixture {unit}</span>')
+    relaunches = sum(row.record.get("relaunches", 0) for row in bench)
+    if relaunches:
+        unit = "relaunch" if relaunches == 1 else "relaunches"
+        tags.append(f'<span class="tag">{relaunches:,} bench {unit}</span>')
+    return "".join(tags)
 
 
 def _counts(name, counts):
@@ -632,8 +641,11 @@ def _tables(results, reason, preview):
 
 def _table(rows, label, decision, preview):
     columns = ["File slot"]
+    show_relaunches = not preview and any(row.record.get("relaunches") for row in rows)
     if not preview:
         columns.append("Probe index" if decision == "skipped" else "Installed index")
+    if show_relaunches:
+        columns.append("Relaunches")
     columns.extend(["M", "N", "K", "Batch", "Edit", "Predicted (%)"])
     if decision not in _TIMED:
         columns.append("Skip reason" if decision == "skipped" else "Error detail")
@@ -647,7 +659,7 @@ def _table(rows, label, decision, preview):
             ]
         )
     headings = "".join(f'<th scope="col"><button>{name}</button></th>' for name in columns)
-    body = "".join(_table_row(row) for row in rows)
+    body = "".join(_table_row(row, show_relaunches) for row in rows)
     return f"""<div class="scroll"><table aria-label="{label}">
       <thead><tr>{headings}</tr></thead><tbody>{body}</tbody></table></div>"""
 
@@ -656,12 +668,14 @@ def _number(value, text):
     return f'<td data-value="{_text(value) if value is not None else ""}">{text}</td>'
 
 
-def _table_row(row):
+def _table_row(row, show_relaunches):
     edit, record = row.candidate["edit"], row.record
     cells = [f"<td>#{_text(edit['solution_index'])}</td>"]
     if record["verifier"] == "bench":
         index = row.installed_index
         cells.append(_number(index, "—" if index is None else f"#{_text(index)}"))
+    if show_relaunches:
+        cells.append(f'<td>{_text(record.get("relaunches", 0))}</td>')
     cells.extend(f"<td>{_text(edit['problem'][key])}</td>" for key in ("m", "n", "k", "batch"))
     cells.append(f"<td>{escape(_change(edit))}</td>")
     cells.append(_number(row.predicted, _percent(row.predicted)))
@@ -820,10 +834,11 @@ th, td { border-bottom: 1px solid var(--line); padding: 9px 10px; }
 thead th { position: sticky; top: 0; background: var(--bg); color: var(--muted); }
 .results table { white-space: nowrap; text-align: right; }
 .results th { font-size: 12px; font-weight: 600; }
+.results th button { white-space: normal; line-height: 1.3; text-align: inherit; }
 .results tr > :is(:first-child, :last-child) { text-align: left; }
 .results .detail { white-space: pre-wrap; min-width: 16em; max-width: 32em; }
-th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { content: ' ↑'; }
-[aria-sort=descending] button::after { content: ' ↓'; }
+th button::after { content: '\\a0↕'; } [aria-sort=ascending] button::after { content: '\\a0↑'; }
+[aria-sort=descending] button::after { content: '\\a0↓'; }
 @media screen and (max-width: 1150px) {
   .metrics dl div { padding-left: 8px; }
   .metrics dt { font-size: 12px; }
