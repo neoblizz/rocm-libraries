@@ -247,6 +247,22 @@ def test_missing_fixture_is_an_input_error(tmp_path):
     assert run("benchmark", "--report", queue, "--fixture", tmp_path / "missing.json") == 2
 
 
+@pytest.mark.parametrize("preview", [False, True])
+def test_visualize_cannot_display_exports_for_an_unmeasured_queue_or_preview(tmp_path, preview):
+    path = queued(tmp_path, edit())
+    if preview:
+        result = tmp_path / "preview.json"
+        assert run("benchmark", "--report", path, "--dry-run", "--output", result) == 0
+        path = result
+    report = decode(path.read_bytes())
+    report["exported"] = [{}]
+    report["report_sha256"] = report_digest(report)
+    save(path, report)
+    html = tmp_path / "report.html"
+    assert run("visualize", "--report", path, "--output", html) == 5
+    assert not html.exists()
+
+
 def test_visualize_many_and_run_with_html(tmp_path, monkeypatch, logic):
     first, second = tmp_path / "first.json", tmp_path / "second.json"
     html = tmp_path / "report.html"

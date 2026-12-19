@@ -128,6 +128,11 @@ def validate_report(report):
         require(isinstance(report[name], list), f"expected {name} array")
     if not report["measurements"]:
         require(report["environment"] is None, "unexpected environment before measurement")
+    if report["exported"]:
+        require(
+            report["measurements"] and report.get("verifier") == "bench",
+            "only measured benchmark results can have exported rows",
+        )
     rows = []
     for candidate in report["candidates"]:
         fields(candidate, "edit predictions")

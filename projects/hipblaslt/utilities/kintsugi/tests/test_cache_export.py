@@ -109,6 +109,19 @@ def untimed(outcome):
     return report
 
 
+def together(first, second):
+    plan = candidates(*(report["candidates"][0]["edit"] for report in (first, second)))
+    report = prioritize(plan, predictions(plan))
+    report.update(
+        verifier="bench",
+        noise_floor_pct=1.0,
+        measurements=first["measurements"] + second["measurements"],
+        environment=first["environment"],
+    )
+    report["report_sha256"] = report_digest(report)
+    return report
+
+
 def test_golden_cache_handoff():
     report = measured()
     record = report["measurements"][0]
@@ -249,17 +262,7 @@ def test_measurement_error_does_not_discard_another_reports_win(tmp_path):
 
 @pytest.mark.parametrize("outcome", ["error", "skipped"])
 def test_export_keeps_an_independent_win_in_the_same_queue(tmp_path, capsys, outcome):
-    winner = measured()
-    other = untimed(outcome)
-    plan = candidates(*(report["candidates"][0]["edit"] for report in (winner, other)))
-    report = prioritize(plan, predictions(plan))
-    report.update(
-        verifier="bench",
-        noise_floor_pct=1.0,
-        measurements=winner["measurements"] + other["measurements"],
-        environment=winner["environment"],
-    )
-    report["report_sha256"] = report_digest(report)
+    report = together(measured(), untimed(outcome))
     source, overlay = tmp_path / "measurements.json", tmp_path / "winners.csv"
     source.write_bytes(encode(report))
     assert main(["export", "--report", str(source), "--overlay", str(overlay)]) == 0
@@ -295,6 +298,48 @@ def test_replay_does_not_trust_derived_metrics():
     report["report_sha256"] = report_digest(report)
     with pytest.raises(SchemaError, match="timing pairs"):
         prepare_export([report])
+
+
+@pytest.mark.parametrize(
+    "fault", ["checksum", "latency", "measurement", "different edit", "duplicate"]
+)
+def test_saved_overlay_rows_must_match_verified_wins(tmp_path, fault):
+    report = measured()
+    row = format_row(report)
+    if fault == "checksum":
+        row["overlay_checksum"] = "0" * 16
+    elif fault == "different edit":
+        report["exported"] = [format_row(measured(NON_DIRECTIONAL))]
+    elif fault == "duplicate":
+        report["exported"].append(row)
+    else:
+        if fault == "latency":
+            row["us"] = row["edited_median_us"] = 1
+        else:
+            row["measurement_sha256"] = "a" * 64
+        row["overlay_checksum"] = row_checksum(row)
+    report["report_sha256"] = report_digest(report)
+    source, html, cache = tmp_path / "out.json", tmp_path / "out.html", tmp_path / "out.csv"
+    source.write_bytes(encode(report))
+    assert main(["visualize", "--report", str(source), "--output", str(html)]) == 5
+    assert main(["export", "--report", str(source), "--overlay", str(cache)]) == 5
+    assert not html.exists() and not cache.exists()
+
+
+@pytest.mark.parametrize("count", [0, 1, 2])
+def test_visualize_accepts_any_subset_of_winning_rows(tmp_path, count):
+    other = measured(NON_DIRECTIONAL)
+    incumbent = other["measurements"][0]["incumbent"]
+    incumbent["columns"].insert(3, "new_layout_field")
+    incumbent["values"].insert(3, "003")
+    report = together(measured(), other)
+    assert prepare_export([report]) == 0 and len(report["exported"]) == 2
+    report["exported"] = report["exported"][2 - count :]
+    report["report_sha256"] = report_digest(report)
+    source, html = tmp_path / "report.json", tmp_path / "report.html"
+    source.write_bytes(encode(report))
+    assert main(["visualize", "--report", str(source), "--output", str(html)]) == 0
+    assert html.exists()
 
 
 @pytest.mark.parametrize("fault", ["record", "pair", "median", "device", "exit code"])

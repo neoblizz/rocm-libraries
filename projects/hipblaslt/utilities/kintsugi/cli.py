@@ -224,7 +224,9 @@ def execute(args):
     if args.command == "visualize":
         reports = _reports(args.report)
         for report in reports:
-            if report["measurements"]:
+            if report["exported"]:
+                cache_export.verified_rows(report)
+            elif report["measurements"]:
                 cache_export.checked_measurements(report)
         _render(reports, args.output, args.title)
         return None, 0

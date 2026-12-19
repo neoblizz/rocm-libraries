@@ -169,22 +169,34 @@ def _overlay_row(edit, record, probe, key):
     return row
 
 
+def verified_rows(report):
+    """Rebuild the first win per key. A previous export may have used just a subset."""
+    winners = {}
+    for edit, record in checked_measurements(report):
+        if record["verifier"] != "bench" or record["decision"] != "win":
+            continue
+        probe, key = _probe(record, report["environment"])
+        identity = tuple(sorted(key.items()))
+        if identity not in winners:
+            winners[identity] = _overlay_row(edit, record, probe, key)
+
+    if report["exported"]:
+        available = {encode(row) for row in winners.values()}
+        for row in report["exported"]:
+            saved = encode(row)
+            require(saved in available, "duplicate or unverified exported row")
+            available.remove(saved)
+    return winners
+
+
 def prepare_export(reports):
     """Keep the first win in report and queue order. Never combine independent edits."""
-    winners, seen = [], set()
-    for report in reports:
-        report["exported"] = []
-        for edit, record in checked_measurements(report):
-            if record["verifier"] != "bench" or record["decision"] != "win":
-                continue
-            probe, key = _probe(record, report["environment"])
-            identity = tuple(sorted(key.items()))
-            if identity not in seen:
-                seen.add(identity)
-                winners.append((report, _overlay_row(edit, record, probe, key)))
-    for report, row in winners:
-        report["exported"].append(row)
-    return 0 if winners else 3
+    winners = [verified_rows(report) for report in reports]
+    seen = set()
+    for report, rows in zip(reports, winners):
+        report["exported"] = [row for key, row in rows.items() if key not in seen]
+        seen.update(rows)
+    return 0 if seen else 3
 
 
 def write_overlay(path, reports):
