@@ -264,12 +264,17 @@ def test_gfx942_plan_with_example_timings():
     assert "http" not in page.lower()
 
 
-def test_quick_start_example_is_only_a_preview():
+def test_quick_start_example_is_only_a_preview(tmp_path):
+    from ..cli import main
+
     fixture = Path(__file__).parent / "fixtures" / "viz" / "example.json"
+    output = tmp_path / "preview.html"
+    assert main(["visualize", "--report", str(fixture), "--output", str(output)]) == 0
     report = json.loads(fixture.read_text(encoding="utf-8"))
     assert not report["exported"]
     assert {row["verifier"] for row in report["measurements"]} == {"fixture"}
-    page = render_html([report])
+    page = output.read_text(encoding="utf-8")
+    assert page == render_html([report])
     assert "Fixture preview, not a measurement" in page
     assert "<dt>Measured</dt><dd>0" in page and "<dt>Exported</dt><dd>0" in page
     assert "Shape heatmap" in page and "Predicted vs. preview" in page
