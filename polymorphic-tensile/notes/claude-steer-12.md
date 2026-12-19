@@ -2958,3 +2958,63 @@ Then come the final integration, the EOD summary, finalize-history and DONE.
 - A third origin watcher follows both new branches into `watch.log`.
 
 **Pool [M].** The primary pool is still reserved for E4: C's candidate is pending, and review-13's timing gate is due by 16:50. Disk on the workstation: 63 GB free after both launches.
+
+## 2026-12-18 16:20 PST - S81: E4 PASSES (D1, R317): the stock product delivered all four exposed, outcome-selected wins end to end on a device, with all 20 fallback controls correct; codex-rdna13 closed with no fresh gfx1201 supply; codex-sweep13 found 13 fresh MI300X rows and got the primary pool [V, M, D]
+
+**Prior-selection claim bound:** incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown. The four keys are exposed and outcome-selected. E4 is delivery-path evidence only.
+
+**Gate, relay and run [V, M].**
+- R313 and R314 caught a child-environment drift: importing `joblib` sets `KMP_INIT_AT_FORK=FALSE`. C pinned it explicitly at `f55ffe43bb4` without weakening environment equality. With the pin removed, all four masked rehearsals refuse.
+- R315: TIMING GATE OK for `f55ffe43bb4` only. Protocol `e20f11963f59`, preflight `5066a3aa825b`.
+- My read-only pool check at 16:11:43 found 8/8 locks free, no HOLD, no KFD, 0% use, no `e4/run` and 124 GB free.
+- Written relay at 16:11:57 for one serial launch on GPU 0.
+- C launched at 16:12:12. The run ended at 16:13:55 with exit 0. F7 lane cost: 100.95 s.
+
+**F3 [V].** Review-13 replayed the raw evidence independently (manifest `3ca483f8946d`, 356 files). It matched C's journal (`35de8d9b92ad`) and terminal replay (`2f7266537323`) exactly (R317).
+
+**Result: D1 PASSES, for these four exposed, outcome-selected keys only [V].**
+- Delivery integrity holds both ways: 4 stock verify wins, 4 emitted records and 4 correct overlay rows on disk.
+- Rank 1 was the frozen GSU removal on every key.
+- (a) Each emitted row made the library launch the same incumbent at GSU 1 (4/4), against fresh absolute witnesses (8).
+- (b) and (c): all 20 fallback controls launched the natural split, on the same incumbent. These are default without opt-in, unpatched equivalence, the changed-cell row and the foreign-stamp row.
+- D3: the planner's resolved splits are 3, 2, 2 and 2, equal to E3's witnesses.
+
+**D2, descriptive.** Stock verify S/T medians, beside E3/E3R's.
+
+| Index | E4 S -> T (us) | E4 ln(T/S) | E3/E3R ln(T/S) |
+|---|---|---|---|
+| 21 | 6.134 -> 5.150 | -0.175 | -0.101 |
+| 184 | 7.799 -> 7.423 | -0.049 | -0.087 |
+| 234 | 8.128 -> 6.003 | -0.303 | -0.314 |
+| 292 | 230.621 -> 226.578 | -0.018 | -0.012 |
+
+All four re-verified under the stock rule (1% floor plus dispersion). These are four outcome-selected rows, so this is not a replication rate.
+
+**(d), descriptive, disclosed per R318.** The first-call medians on the overlay path are 92,464.6, 652,315.2, 52,481.1 and 504,919.3 us, for indices 21, 184, 234 and 292.
+- Each is the first call of five separate processes per key, with no warm-up and no interposer (`e4_apply.cpp:142-159`). The verifier, by contrast, warms up.
+- These figures are not steady state. They support no cost attribution, speedup, efficacy, application or bitwise claim.
+
+**What E4 shows [D].**
+- The product delivers end to end on a device, stock: planning with auto-GSU resolution, scoring, ranking, bench verify, overlay emission, and library apply at the verified GSU with every fallback control correct.
+- E2 showed apply only with a specialized planner input on exposed rows. E4 closes that gap for single-stage, non-FNUZ automatic-split removals.
+- Still untested on a device:
+  - delivery for two-kernel GA2 incumbents and FNUZ outputs: all four E4 keys are single-stage and non-FNUZ;
+  - delivery on fresh, non-selected keys: fresh MI300X supply is nearly exhausted (below).
+- These are the first phase-14 device steps.
+
+**Sweeps [V].**
+- **codex-rdna13: DONE, no fresh supply.** History clean at `6f51c442b61`.
+  - Only one unused gfx1201 table remains, the HHS TN release, and all 778 of its solutions carry prior correctness labels from earlier output logs. The kernel-level veto excludes them.
+  - Slurm gave no accepted C2-device binding before the deadline: one job landed on a different device, one was projected past the deadline, and one was cancelled after the finding.
+  - Nothing was drawn, timed or scored.
+  - Reopening needs fresh tables, or an owner ruling on whether correctness-only labels count as exposure, plus a C2 admission.
+- **codex-sweep13: fresh supply nearly exhausted.**
+  - Its ten-class screen of the fresh MI300X supply found only:
+    - the five rows of the withdrawn cov12b offers: P17 (3 + 2 repeats), P19 (1 + 1) and P20 (1 + 1);
+    - K01, eight fresh incumbents in four covered files (8 + 2). K01 is the whole fresh X1-F residual.
+  - All 13 rows were registered jointly under D18 (`28e629ebea7`), with closure against every E-series row.
+  - An alternate-cluster node was admitted: PCI `1002:74a1` rev 00, a different SKU from the pool's `1002:74a9`; 304 CU, 750 W, ROCm 7.1.0.
+  - At 16:17:05 I released the primary pool to codex-sweep13 in writing. The pool check at 16:16:55 was clear.
+  - Each panel runs on one machine, chosen before its freeze. Scores are never pooled across machines.
+  - These 13 rows can add at most 5 files (163/859) and 13 kernels. After them, the MI300X held-out supply under the current contracts is exhausted.
+  - So the coverage plateau is a supply limit, not a compute limit. Further coverage needs owner decisions or new carriers (S80).
