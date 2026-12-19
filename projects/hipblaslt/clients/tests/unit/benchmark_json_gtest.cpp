@@ -41,9 +41,10 @@ namespace
 
     TEST_F(HostUnitBenchmarkJson, smoke_MeasurementIncludesTypedProblemAndLaunchSequence)
     {
+        arg.wgm_vector[0] = 8;
         output.begin(arg, gpu);
         output.measured(arg,
-                        {7, 62, "name \"x\"", "main", "main; reduce", 4, 0, timing, 3, 0.5, 0.25},
+                        {7, 62, "name \"x\"", "main", "main; reduce", 4, 8, timing, 3, 0.5, 0.25},
                         {100, 0.125, 0, 0, 0, 0, {}, 0, true});
         output.finish();
         const auto text = stream.str();
@@ -54,8 +55,8 @@ namespace
                           R"("name":"Test GPU","gcnArchName":"gfx1201")",
                           R"("index":7,"uid":"0u10","name":"name \"x\"")",
                           R"("kernel_names":["main","reduce"])",
-                          R"("requested":{"splitk":[2,4],"wgm":[0]})",
-                          R"("applied":{"splitk":4,"wgm":0})",
+                          R"("requested":{"splitk":[2,4],"wgm":[8]})",
+                          R"("applied":{"splitk":4,"wgm":8})",
                           R"("us":8,"iters":5,"cold_iters":3,"use_gpu_timer":1)",
                           R"("gflops":125000)",
                           R"("gbps":31250)",
