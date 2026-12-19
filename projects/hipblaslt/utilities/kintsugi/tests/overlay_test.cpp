@@ -52,7 +52,7 @@ namespace
     {
         TuningOverlay edit;
         edit.solutionUid   = 0xf0123456789abcdeULL;
-        edit.gsu           = 1;
+        edit.setting       = {0, kTunableParameters.front().minimum};
         edit.verifySha256  = std::string(64, 'a');
         edit.gitSha        = std::string(40, 'b');
         edit.baselineUs    = 10;
@@ -117,10 +117,11 @@ namespace
                   && formatTuningRow(problem(), types, off, build) == bare,
               "disabled reader did not retain the unmodified incumbent");
         const auto parsed = readRow(csv, true);
-        check(parsed.overlay && parsed.overlay->gsu == 1 && !parsed.overlay->wgm
+        check(parsed.overlay && parsed.overlay->setting.parameter == 0
+                  && parsed.overlay->setting.value == winner().setting.value
                   && parsed.overlay->solutionUid == winner().solutionUid
                   && !parsed.overlay->bitwiseOk && parsed.overlay->editedUs == winner().editedUs,
-              "GSU round trip");
+              "override round trip");
         check(formatTuningRow(problem(), types, parsed, build) == csv, "unstable row format");
         check(!readRow(csv, true, "").overlay, "unknown build");
         check(!readRow(csv, true, "abababab").overlay, "different build");
@@ -128,8 +129,8 @@ namespace
         check(readRow(csv, true, winner().gitSha).overlay != nullptr, "full git SHA");
         for(const auto& [column, value] :
             std::map<std::string, std::string>{{"overlay_schema", "2"},
-                                               {"gsu", "65537"},
-                                               {"wgm", "4"},
+                                               {kTunableParameters.front().cacheColumn, "65537"},
+                                               {kTunableParameters.back().cacheColumn, "4"},
                                                {"verify_sha256", ""},
                                                {"git_sha", "x"},
                                                {"gpu_sku", ""},
@@ -145,7 +146,7 @@ namespace
             check(!readRow(replaceCell(csv, column, value), true).overlay, "accepted " + column);
 
         for(const auto& [column, value] :
-            std::map<std::string, std::string>{{"gsu", "13"},
+            std::map<std::string, std::string>{{kTunableParameters.front().cacheColumn, "13"},
                                                {"solution_uid", "1"},
                                                {"solution_index", "18"},
                                                {"kernel_name", "other"},
@@ -181,32 +182,29 @@ namespace
 
         const auto       uid = winner().solutionUid;
         ValidatedOverlay binding;
-        const auto       launch = [&] {
-            return binding.forLaunch(problem(), 17, "original", uid, uid, true, false, 16);
-        };
+        TuningSupport    support{};
+        support.fill(true);
+        const auto launch
+            = [&] { return binding.forLaunch(problem(), 17, "original", uid, uid, support, 16); };
         check(!binding && !launch(), "unset instance");
         check(!binding.set(problem(), off, uid, 16, 16), "disabled reader");
         check(!binding.set(problem(), parsed, uid, 16, 15), "heuristic workspace limit");
         check(!binding.set(problem(), parsed, uid + 1, 16, 16), "wrong UID at heuristic");
-        check(binding.set(problem(), parsed, uid, 16, 16) && launch() && launch()->gsu == 1,
-              "supported GSU");
-        check(!binding.forLaunch(problem(), 17, "original", 0, uid, true, true, 16),
-              "explicit index");
-        check(!binding.forLaunch(problem(), 17, "original", uid, uid + 1, true, true, 16),
+        check(binding.set(problem(), parsed, uid, 16, 16) && launch()
+                  && launch()->setting.value == winner().setting.value,
+              "supported override");
+        check(!binding.forLaunch(problem(), 17, "original", 0, uid, support, 16), "explicit index");
+        check(!binding.forLaunch(problem(), 17, "original", uid, uid + 1, support, 16),
               "wrong resolved UID");
-        check(!binding.forLaunch(problem(), 17, "original", uid + 1, uid, true, true, 16),
+        check(!binding.forLaunch(problem(), 17, "original", uid + 1, uid, support, 16),
               "wrong algo UID");
-        check(!binding.forLaunch(problem(), 18, "original", uid, uid, true, true, 16),
-              "wrong index");
-        check(!binding.forLaunch(problem(), 17, "other", uid, uid, true, true, 16), "wrong kernel");
-        check(!binding.forLaunch(problem(), 17, "original", uid, uid, false, true, 16),
-              "unsupported GSU");
-        check(!binding.forLaunch(problem(), 17, "original", uid, uid, true, true, 15),
+        check(!binding.forLaunch(problem(), 18, "original", uid, uid, support, 16), "wrong index");
+        check(!binding.forLaunch(problem(), 17, "other", uid, uid, support, 16), "wrong kernel");
+        check(!binding.forLaunch(problem(), 17, "original", uid, uid, support, 15),
               "short workspace");
         auto changed                  = problem();
         changed.uniformSummationOrder = 1;
-        check(!binding.forLaunch(changed, 17, "original", uid, uid, true, true, 16),
-              "stale problem");
+        check(!binding.forLaunch(changed, 17, "original", uid, uid, support, 16), "stale problem");
         auto otherInstance = binding;
         binding.reset();
         check(!launch() && otherInstance, "independent approvals");
@@ -222,21 +220,34 @@ namespace
         check(!ValidatedOverlay::matchesProfile(nullptr, nullptr, false, true),
               "wrong scalar types");
 
-        auto mapping      = winner();
-        mapping.gsu       = 0;
-        mapping.wgm       = 4;
-        mapping.bitwiseOk = true;
-        entry.overlay     = std::make_shared<TuningOverlay>(mapping);
+        auto edit      = winner();
+        edit.bitwiseOk = true;
         entry.search.reset();
-        const auto       v1 = readRow(formatTuningRow(problem(), types, entry, build), true);
-        ValidatedOverlay wgm;
-        check(wgm.set(problem(), v1, uid, 0, 0), "approve WGM");
-        check(v1.schemaVersion == TuningSchemaVersion::V1 && v1.overlay && v1.overlay->wgm == 4
-                  && v1.overlay->bitwiseOk && *v1.overlay->bitwiseOk,
-              "WGM round trip");
-        check(wgm.forLaunch(problem(), 17, "original", uid, uid, false, true, 0), "supported WGM");
-        check(!wgm.forLaunch(problem(), 17, "original", uid, uid, true, false, 0),
-              "unsupported WGM");
+        for(size_t index = 0; index < kTunableParameters.size(); ++index)
+        {
+            const auto& param = kTunableParameters[index];
+            edit.setting      = {index, param.minimum - 1};
+            check(!edit.valid(), "below range");
+            edit.setting.value = int64_t(param.maximum) + 1;
+            check(!edit.valid(), "above range");
+            for(int value : {param.minimum, param.maximum})
+            {
+                edit.setting.value = value;
+                entry.overlay      = std::make_shared<TuningOverlay>(edit);
+                const auto v1      = readRow(formatTuningRow(problem(), types, entry, build), true);
+                check(v1.schemaVersion == TuningSchemaVersion::V1 && v1.overlay
+                          && v1.overlay->setting.parameter == index
+                          && v1.overlay->setting.value == value && v1.overlay->bitwiseOk == true,
+                      param.name);
+                check(binding.set(problem(), v1, uid, 0, 0), "approve override");
+                support.fill(false);
+                support[index] = true;
+                check(launch(), "missing support");
+                support.fill(true);
+                support[index] = false;
+                check(!launch(), "unsupported override");
+            }
+        }
     }
 
     void testFnuzOutput(const std::string& name, rocisa::DataType output, int32_t aux)
@@ -273,7 +284,8 @@ namespace
             const auto found = map.find(key);
             check(found.size() == 1 && found.front().sameIdentity(entry), "FNUZ key mismatch");
             const auto& edit = found.front().overlay;
-            check(enabled ? edit && edit->gsu == 1 && edit->solutionUid == winner().solutionUid
+            check(enabled ? edit && edit->setting.value == winner().setting.value
+                                && edit->solutionUid == winner().solutionUid
                           : !edit,
                   "FNUZ opt-in mismatch");
         }
@@ -315,7 +327,9 @@ namespace
         const auto found = map.find(key);
         check(found.size() == 1 && found.front().solutionIndex == 2219 && found.front().overlay
                   && found.front().overlay->solutionUid == 849798722102ULL
-                  && found.front().overlay->gsu == 1 && found.front().overlay->editedUs == 9,
+                  && found.front().overlay->setting.parameter == 0
+                  && found.front().overlay->setting.value == winner().setting.value
+                  && found.front().overlay->editedUs == 9,
               "CLI key or runtime edit mismatch");
     }
 }
