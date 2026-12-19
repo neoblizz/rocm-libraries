@@ -1,9 +1,11 @@
 Phase: BUILD
 
 Done:
+- ACK 16:24:45 and 16:26:50, R321/R322. E5 preregistration gate OK for d2bc92cfd1d (56dc60bf9fea27864711ed91ccb34c9ee17feac221860cfb6dec5a0e9d8fda94), NOT timing clearance. E1c indices 0–271, NOT winning ordinals. 113 wins are the 1% + dispersion reclassification of E1c timings, not the zero-floor signs. R322 confirmed population and four picks, no replacements. Merged integration fc786ab7353 as 5e3a3e08b12; product code unchanged.
+- Masked fresh host + client build complete (-j40, six source hashes checked pre/post). Session e5_apply.cpp compiled, never run. Header-only CPU e5_encoding.cpp: independent round trips 1,2 → E4M3 FNUZ 40,48 and E5M2 FNUZ 40,44 hex; no HIP runtime linkage. Unit scales do not test non-unit scale math.
 - ACK 16:23:20 steering. E5 session-only preparation authorized. No freeze until steering pushes the preregistration. No GPU before review-13 timing gate and separate written relay. R320 audited 45c0d2a8cd9 is the E4 merge tip. E5 gets a separate merge.
 - E5: exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
-- SHA-256 of ASCII E5:13005:<decimal index> on E2 refused minus addition 87, ascending: 252, 138, 141, 146. E1c indices 153, 152, 205, 3216 in the installed tables. Prior S/T 2/1 stages, main grid ratios all 2. No substitution. Await independent eligibility confirmation.
+- SHA-256 of ASCII E5:13005:<decimal index> on E2 refused minus addition 87, ascending: 252, 138, 141, 146. Installed indices 153, 152, 205, 3216. Prior S/T 2/1 stages, main grid ratios all 2. No substitution.
 - ACK R319/R320 MERGE OK. The audited DONE tip through E4 is 45c0d2a8cd9. ACK steering 16:19:04: reopened for the E5 feasibility answer only. No draw, preparation, build, pool contact, probe or launch.
 - ACK 16:17:16 PST steering: final Track C tail for review-13 and steering. No new product or gated runtime change. All work pushed only to pt/p13-cli, fast-forward. The full checkpoint trail through R318 is retained at 3652cb3cb60 and in polymorphic-tensile/notes/codex-p13-cli.md.
 - Track C M1–3 closed at 36f5ee448a7 (R246–248). Integrated product 32a5273a57d includes the CLI, verifier and guarded overlay. Library and Origami trees still match the product. Earlier specialized E2 met its written device predicate: 7/8 emitted, 7/7 applied and controls correct. Lane 1 pre-bench refusal aborted the frozen aggregate: not an unqualified PASS. No retry.
@@ -24,8 +26,7 @@ Done:
   The script prints the session label; actual branch pt/p13-cli. git merge-base --is-ancestor origin/polymorphic-tensile HEAD passed (e08c461685e). No rewrite or force push.
 
 Next:
-- Fresh CPU-only build with a separate root, verify the E1c bindings, implement the GA2 consumer and checks. Candidate pool path ~/pt-data/codex-p13-cli/e5, exclusive launch directory run/ must not exist. The feasibility estimate below is superseded by 16:23:20 authorization.
-- Steering: YES as a delivery test, not a promise of delivery. Estimate 25–35 minutes of new code, earliest freeze ~16:50 PST if authorized promptly, target 17:00. Drop absent review-13 timing gate by 17:15; result by 17:45, DONE by 18:10. No product or previously gated runtime file changes. Separate session-only E5 consumer, bindings and checks need a new gate. Await decision.
+- Complete session-only E5 bindings, GA2 checks, masked preflight, tests and gate. Pool path ~/pt-data/codex-p13-cli/e5, exclusive launch directory run/ must not exist. Drop absent review-13 timing gate by 17:15; result by 17:45, DONE by 18:10. No product or previously gated runtime file changes. Original feasibility notes follow.
 - Denominator correction: of 81 exposed FNUZ wins, 80 have S/T stage counts 2/1 and target 1; index 87 has 1/2 and target 2 (addition, not eligible). Read-only E2 inputs/selection.json:refused joined to E1c bench.json:cases,stage_digests,argv; see fnuz_replay.py:main. Suggest four by preregistered seeded hash over the 80 removals, no margin filter, substitution or backfill. Pin the original exact solutions (new FNUZ family bindings, no e2_prepare.py:specialize), automatic GSU untouched. No claim beyond this exposed panel.
 - Consumer delta vs e4_apply.cpp:run: exact possibly mixed FNUZ A/B and equal C/D, transpose, FP32 compute, USO 1. All 81 request scalar A/B and C/D plus FP32 bias, aux type D (clients/common/include/testing_matmul.hpp:extMatrixScale,5761–5784; utilities/optgraph/bench.py:check_key). Explicit device unit scales, bias 1, beta 0, C=D. Avoid all-ones overflow: one nonzero K term per dot, exact 1 + 1; check every output byte against independently checked FNUZ 2. Keep one heuristic, index/UID checked before initialize without tuning. Scale key match, heuristic and output not proven on device; this pattern does not test non-unit scale math.
 - Witness delta: fresh S main + PostGSU vs T same main only. Bind E1c release/table, modules, ordered symbols and absolute launch shapes including helper (e3_geometry.py:resolve plus ContractionSolution.cpp:generateOutputConversionCall). Require E1_LIMIT=2/1 and repeated-main exit 76 after validation, also check ordered timed listings; stock bench.py:parse_timing alone checks only the first symbol without stage digests. Helper name/grid and exact scale-dependent dispatch must be checked, never inferred from success. All E4 controls on every emission, five separate uninstrumented first calls descriptive only.
@@ -34,10 +35,10 @@ Next:
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T16:24:06-08:00
+Last-updated: 2026-12-18T16:28:18-08:00
 
 Summary:
 exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
-ACK 16:23:20. E5 draw in order: 252, 138, 141, 146. Fresh build, CPU only.
-Await steering prereg before freeze. No gated edits, no device before both gates. Drop if ungated at 17:15.
-R320 audited E4 DONE tip 45c0d2a8cd9. E5 records separate.
+ACK R321/R322: d2bc92cfd1d prereg OK. Four picks confirmed: 252, 138, 141, 146.
+Masked host build + public consumer compiled. Independent FNUZ CPU encoding checks passed.
+Only CPU work. No timing clearance. E4 merge fc786ab7353 included. E5 gate by 17:15 or drop.
