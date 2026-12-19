@@ -161,6 +161,22 @@ namespace hipblaslt_bench
             return fields.str();
         }
 
+        std::string tuningFields(const Arguments& arg, const MeasuredSolution* applied = nullptr)
+        {
+            Object fields;
+            auto   add = [&](const char* name, const auto& requested, auto member) {
+                if(applied)
+                    fields.add(name, applied->*member);
+                else
+                    fields.array(name,
+                                 std::begin(requested),
+                                 std::find(std::begin(requested), std::end(requested), -1));
+            };
+            add("splitk", arg.gsu_vector, &MeasuredSolution::splitK);
+            add("wgm", arg.wgm_vector, &MeasuredSolution::wgm);
+            return fields.str();
+        }
+
         std::string identity(const MeasuredSolution& solution)
         {
             std::vector<std::string> names;
@@ -262,24 +278,14 @@ namespace hipblaslt_bench
         hardware.add("name", device.name);
         hardware.add("gcnArchName", device.gcnArchName);
         hardware.add("CUs", device.multiProcessorCount);
-        m_device = hardware.str();
-        Object requested;
-        auto   options = [&](const char* name, const auto& values) {
-            requested.array(
-                name, std::begin(values), std::find(std::begin(values), std::end(values), -1));
-        };
-        options("splitk", arg.gsu_vector);
-        options("wgm", arg.wgm_vector);
-        m_requested = requested.str();
+        m_device    = hardware.str();
+        m_requested = tuningFields(arg);
     }
 
     void JsonOutput::measured(const Arguments&        arg,
                               const MeasuredSolution& solution,
                               const Validation&       checks)
     {
-        Object applied;
-        applied.add("splitk", solution.splitK);
-        applied.add("wgm", solution.wgm);
         Object row;
         row.add("schema", "hipblaslt-bench/1");
         row.add("status", checks.failures ? "error" : "ok");
@@ -289,7 +295,7 @@ namespace hipblaslt_bench
         row.object("device", m_device);
         row.object("solution", identity(solution));
         row.object("requested", m_requested);
-        row.object("applied", applied.str());
+        row.object("applied", tuningFields(arg, &solution));
         row.object("timing", timingFields(arg, solution));
         row.object("validation", validation(arg, solution, checks));
         m_output << row.str() << std::endl;
