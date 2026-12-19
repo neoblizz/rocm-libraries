@@ -21,21 +21,26 @@ def read(group, suffix):
     return parse(verified(path(group, suffix + '.json'), OWN))
 
 
-def load(folder, binding):
+def load(folder, binding, lanes=None):
     records = list(map(parse, (folder / 'load.jsonl').read_bytes().splitlines()))
     require(records and all(record['busy'].keys() == binding['devices'].keys() for record in records), 'load sample')
     values = [value for record in records for value in record['busy'].values()]
     require(all(0 <= value <= 100 for value in values), 'load range')
     clocks = list(map(parse, (folder / 'st/clocks.jsonl').read_bytes().splitlines()))
-    require(clocks and all(sample.keys() == binding['devices'].keys() for sample in clocks), 'clock coverage')
+    active = set(map(str, lanes)) if lanes is not None else binding['devices'].keys()
+    require(clocks and all(sample.keys() == active for sample in clocks), 'clock coverage')
     return dict(first=records[0]['time'], last=records[-1]['time'], device_samples=len(values),
                 mean_busy_pct=mean(values), idle_pct=100 * values.count(0) / len(values), clocks=clocks)
 
 
-def audit(group, timed):
+def audit(group, timed, *, campaign=None):
+    own, data, location = (campaign.OWN, campaign.DATA, campaign.path) if campaign else (OWN, DATA, path)
+    def read(group, suffix):
+        return parse(verified(location(group, suffix + '.json'), own))
+
     kind = 'timed' if timed else 'gate'
-    tag = f's12-{group.lower()}-{kind}'
-    directory = DATA / 'jobs' / tag
+    tag = f'{"s13" if campaign else "s12"}-{group.lower()}-{kind}'
+    directory = data / 'jobs' / tag
     folder = directory / 'out'
     job = (directory / 'id').read_text().strip()
     require((folder / 'result').read_text().strip() == '0' and
@@ -49,8 +54,8 @@ def audit(group, timed):
             receipt['node_sha256'] == binding['node_sha256'] and receipt['worker'] == freeze['worker_sha256'] and
             prior['sha256'] == sha(compact(freeze)) and (folder / 'freeze.json').read_bytes() == compact(freeze),
             'allocation mismatch')
-    verified(path(group, kind + '-freeze.json'), prior['commit'])
-    push = origin_push(OWN, prior['commit'])
+    verified(location(group, kind + '-freeze.json'), prior['commit'])
+    push = origin_push(own, prior['commit'])
     elapsed = (datetime.fromisoformat(receipt['start']) - datetime.fromisoformat(push['pushed'])).total_seconds()
     require(elapsed >= (60 if timed else 0), 'invalid chronology')
     events = list(map(parse, (folder / 'orchestration/ledger/ledger.jsonl').read_bytes().splitlines()))
@@ -67,7 +72,7 @@ def audit(group, timed):
     config = read(group, 'jobs')
     require(sha(compact(config)) == freeze['files'][f'stage/{group}/jobs.json'] and
             config['plan_sha256'] == freeze['plan_sha256'] == sha(compact(read(group, 'plan'))), 'plan drift')
-    gpus = list(map(int, freeze['ordinals']))
+    gpus = list(map(int, freeze['lanes'] if campaign else freeze['ordinals']))
     evidence, _ = gate.transcripts(folder / 'st', config['jobs'], config['replicate'] if timed else (),
                                    timed=timed, gpus=gpus)
     first = binding['devices'][str(gpus[0])]
@@ -75,7 +80,7 @@ def audit(group, timed):
             'device transcript')
     evidence.update(binding=binding, job=job, receipt_sha256=sha((folder / 'receipt.json').read_bytes()),
                     meta=receipt['cards'], start=receipt['start'], end=receipt['end'], push=push['pushed'],
-                    revision=prior['commit'], after_push_s=elapsed, utilization=load(folder, binding))
+                    revision=prior['commit'], after_push_s=elapsed, utilization=load(folder, binding, gpus))
     if not timed:
         require(all(not item['pairs'] and all(len(values) == 4 and all(code == 8 for code, bits in values)
                     for values in item['gates'].values()) for item in evidence['rows'].values()), 'gate refusal')
@@ -120,12 +125,16 @@ def with_fabric(group, frame, config, parents):
     return result['rows'], dict(witness=witness, builder=builder, output_sha256=sha(raw))
 
 
-def predict(group, include_fabric=True):
+def predict(group, include_fabric=True, *, campaign=None):
+    own, location = (campaign.OWN, campaign.path) if campaign else (OWN, path)
+    def read(group, suffix):
+        return parse(verified(location(group, suffix + '.json'), own))
+
     frame, config, admission = [read(group, suffix) for suffix in ('plan', 'jobs', 'gate')]
     require(admission['rows'].keys() == config['jobs'].keys() and not admission['replicates'] and
             admission['binding'] == read(group, 'gate-freeze')['binding'], 'missing live admission')
     builder = forecast.provenance(origin_push(forecast.MODEL, forecast.P1))
-    payload = [verified(path(group, suffix), OWN) for suffix in ('plan.json', 'kernels.json', 'packets.tsv')]
+    payload = [verified(location(group, suffix), own) for suffix in ('plan.json', 'kernels.json', 'packets.tsv')]
     with forecast.archive(forecast.P1, forecast.ARCHIVE) as (root, env):
         require(all(sha((root / name).read_bytes()) == digest for name, digest in
                     builder['evidence']['builder_sha256'].items()), 'wrong P1 export')
@@ -145,29 +154,33 @@ def predict(group, include_fabric=True):
                 calls=calls, plan_sha256=sha(payload[0]), gate_sha256=sha(compact(admission)), rows=rows)
 
 
-def run(group, step, write, include_fabric=True):
+def run(group, step, write, include_fabric=True, *, campaign=None):
+    own, location = (campaign.OWN, campaign.path) if campaign else (OWN, path)
+    def read(group, suffix):
+        return parse(verified(location(group, suffix + '.json'), own))
+
     require(Path('/dev/dxg').samefile('/dev/null'), 'mask dxg')
     if step in ('gate', 'forecast'):
-        result = audit(group, False) if step == 'gate' else predict(group, include_fabric)
+        result = audit(group, False, campaign=campaign) if step == 'gate' else predict(group, include_fabric, campaign=campaign)
         suffix = 'gate.json' if step == 'gate' else 'prices.json'
         raw = compact(result)
         require(len(raw) < 5_000_000, 'oversized evidence')
-        save(path(group, suffix), raw, write)
+        save(location(group, suffix), raw, write)
         print(group, step, len(result['rows']), sha(raw))
         if write and step == 'forecast':
-            subprocess.run([PTQ, 'freeze', path(group, suffix)], check=True)
+            subprocess.run([PTQ, 'freeze', location(group, suffix)], check=True)
         return
-    evidence = audit(group, True)
+    evidence = audit(group, True, campaign=campaign)
     raw = labels(read(group, 'plan'), evidence, read(group, 'jobs')['jobs'])
     seal = dict(panel=group, labels_sha256=sha(raw), timing_revision=evidence['revision'],
                 receipt_sha256=evidence['receipt_sha256'], forecast_sha256=sha(compact(read(group, 'prices'))))
     if step == 'seal':
-        save(path(group, 'commitment.json'), compact(seal), write)
+        save(location(group, 'commitment.json'), compact(seal), write)
     else:
         require(read(group, 'commitment') == seal, 'no published commitment')
-        save(path(group, 'labels.jsonl'), raw, write)
+        save(location(group, 'labels.jsonl'), raw, write)
         trace = {key: value for key, value in evidence.items() if key not in ('rows', 'replicates')}
-        save(path(group, 'trace.json'), compact(trace), write)
+        save(location(group, 'trace.json'), compact(trace), write)
     print(group, step, seal['labels_sha256'])
 
 
