@@ -102,7 +102,7 @@ def run(kind, action, groups):
         subprocess.run(['git', 'fetch', '-q', 'origin'], check=True)
         prepare(False, True)
     if action == 'stage':
-        shutil.copytree(runner.STASH / 'build-gfx942', STASH / 'build-gfx942', symlinks=True, dirs_exist_ok=True)
+        subprocess.run(['rsync', '-a', str(runner.STASH / 'build-gfx942'), str(STASH) + '/'], check=True)
     for group in groups:
         tag = f's13-{group.lower()}-{kind}'
         if action == 'fetch':
