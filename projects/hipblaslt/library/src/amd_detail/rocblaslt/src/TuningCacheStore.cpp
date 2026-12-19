@@ -16,6 +16,7 @@
 #include <limits>
 #include <locale>
 #include <sstream>
+#include <string_view>
 
 namespace TensileLite
 {
@@ -322,6 +323,18 @@ namespace TensileLite
         }
 
         // FNV-1a over sorted name/value pairs, each string including its terminating NUL.
+        bool exactCsvCells(std::string_view line, const std::vector<std::string>& cells)
+        {
+            // splitCsv trims cells and drops a trailing comma. Neither change may
+            // disappear before we verify a checksum over the original bytes.
+            if(!line.empty() && line.back() == '\r')
+                line.remove_suffix(1);
+            size_t bytes = cells.empty() ? 0 : cells.size() - 1;
+            for(const auto& cell : cells)
+                bytes += cell.size();
+            return line.size() == bytes && line.find('\0') == std::string_view::npos;
+        }
+
         std::string overlayChecksum(const std::map<std::string, std::string>& row)
         {
             uint64_t   checksum = 0xcbf29ce484222325ULL;
@@ -364,8 +377,16 @@ namespace TensileLite
         }
 
         std::shared_ptr<const TuningOverlay>
-            parseOverlay(const std::map<std::string, std::string>& row)
+            parseOverlay(const std::map<std::string, std::string>& row,
+                         const TunedEntry&                         entry,
+                         const std::string&                        currentBuildStamp)
         {
+            // Only the measured row's own build stamp counts, never a file-wide default.
+            if(entry.schemaVersion != TuningSchemaVersion::V1 || !entry.kernelName
+               || !has(row, "solution_name") || currentBuildStamp.empty()
+               || entry.buildStamp != currentBuildStamp)
+                return {};
+
             if(exactNum(row, "overlay_schema") != TuningOverlay::schema
                || str(row, "verifier") != "bench"
                || str(row, "overlay_checksum") != overlayChecksum(row))
@@ -386,18 +407,18 @@ namespace TensileLite
                 double value;
                 return input >> value && input.eof() ? value : -1.0;
             };
-            auto edit           = std::make_shared<TuningOverlay>();
-            const auto uid            = str(row, "solution_uid");
+            auto       edit = std::make_shared<TuningOverlay>();
+            const auto uid  = str(row, "solution_uid");
             const auto parsed
                 = std::from_chars(uid.data(), uid.data() + uid.size(), edit->solutionUid);
             if(parsed.ec != std::errc{} || parsed.ptr != uid.data() + uid.size())
                 return {};
-            edit->setting       = *setting;
+            edit->setting           = *setting;
             edit->measurementSha256 = str(row, "measurement_sha256");
             edit->baselineMedianUs  = number("baseline_median_us");
             edit->editedMedianUs    = number("edited_median_us");
-            edit->noiseFloorPct = number("noise_floor_pct");
-            edit->dispersionLog = number("dispersion_log");
+            edit->noiseFloorPct     = number("noise_floor_pct");
+            edit->dispersionLog     = number("dispersion_log");
             if(str(row, "bitwise_ok") == "1")
                 edit->bitwiseOk = true;
             else if(str(row, "bitwise_ok") != "null")
@@ -936,13 +957,11 @@ namespace TensileLite
 
             auto& [key, entry] = *parsed;
 
-            // Require the measured row's own build stamp, never a file-wide default.
-            // Duplicate or empty column names make the checksum ambiguous.
-            if(readOverlays && entry.schemaVersion == TuningSchemaVersion::V1 && entry.kernelName
-               && !currentBuildStamp.empty() && entry.buildStamp == currentBuildStamp
-               && has(row, "solution_name") && row.size() == names.size()
-               && header.find('\0') == std::string::npos && value.find('\0') == std::string::npos)
-                entry.overlay = parseOverlay(row);
+            // zipRow omits empty and duplicate column names. Only an unambiguous
+            // row can carry an edit, even when the ordinary cache can use it.
+            if(readOverlays && has(row, "overlay_schema") && row.size() == names.size()
+               && exactCsvCells(header, names) && exactCsvCells(valueLine, values))
+                entry.overlay = parseOverlay(row, entry, currentBuildStamp);
 
             if(entry.buildStamp.empty())
                 entry.buildStamp = fileBuildStamp;

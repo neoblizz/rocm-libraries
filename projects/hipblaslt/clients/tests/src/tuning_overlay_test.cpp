@@ -389,6 +389,33 @@ namespace
         EXPECT_FALSE(readRow(csvOf(row, false), true, kStamp, key).overlay);
     }
 
+    TEST(OverlayTuningStore, ChecksTheOriginalCellsBeforeCacheNormalization)
+    {
+        const auto csv  = writeRow();
+        auto       crlf = csv;
+        crlf.insert(crlf.find('\n'), "\r");
+        crlf.insert(crlf.size() - 1, "\r");
+        ASSERT_TRUE(readRow(crlf).overlay);
+
+        auto padded = csv;
+        padded.insert(padded.find(kStamp), " ");
+        EXPECT_FALSE(readRow(padded).overlay);
+
+        auto extra = csv;
+        extra.insert(extra.find('\n'), ",");
+        extra.insert(extra.size() - 1, ",");
+        EXPECT_FALSE(readRow(extra).overlay);
+
+        auto duplicate = csv;
+        duplicate.insert(duplicate.find('\n'), ",git_version");
+        duplicate.insert(duplicate.size() - 1, "," + kStamp);
+        EXPECT_FALSE(readRow(duplicate).overlay);
+
+        auto embedded = cellsOf(csv);
+        embedded.at("kernel_name").push_back('\0');
+        EXPECT_FALSE(readRow(csvOf(embedded, true)).overlay);
+    }
+
     TEST(OverlayTuningStore, ApprovalRequiresMatchingSolutionAndWorkspaceAtLaunch)
     {
         const auto       entry = readRow(writeRow());
