@@ -1,0 +1,107 @@
+// Copyright Advanced Micro Devices, Inc., or its affiliates.
+// SPDX-License-Identifier: MIT
+
+#include "benchmark_json.hpp"
+#include "hipblaslt_arguments.hpp"
+#include <algorithm>
+#include <gtest/gtest.h>
+#include <limits>
+#include <sstream>
+
+namespace
+{
+    class HostUnitBenchmarkJson : public testing::Test
+    {
+    protected:
+        void SetUp() override
+        {
+            arg.init();
+            arg.M[0]                = 512;
+            arg.N[0]                = 64;
+            arg.K[0]                = 1024;
+            arg.batch_count         = 2;
+            arg.use_gpu_timer       = true;
+            arg.norm_check          = 1;
+            arg.gsu_vector[0]       = 2;
+            arg.gsu_vector[1]       = 4;
+            timing.median_us        = 8;
+            timing.hot_iters        = 5;
+            gpu.multiProcessorCount = 64;
+        }
+
+        Arguments                     arg{};
+        hipDeviceProp_t               gpu{};
+        hipblaslt_bench::TimingResult timing{};
+        std::ostringstream            stream;
+        hipblaslt_bench::JsonOutput   output{stream};
+    };
+
+    TEST_F(HostUnitBenchmarkJson, smoke_MeasurementIncludesTypedProblemAndLaunchSequence)
+    {
+        output.begin(arg, gpu);
+        output.measured(arg,
+                        {7, 62, "name \"x\"", "main", "main; reduce", 4, 0, timing, 3, 0.5, 0.25},
+                        {100, 0.125, 0, 0, 0, 0, {}, 0, true});
+        output.finish();
+        const auto text = stream.str();
+        EXPECT_EQ(std::count(text.begin(), text.end(), '\n'), 1);
+        for(auto field : {R"("status":"ok")",
+                          R"("m":512)",
+                          R"("CUs":64)",
+                          R"("index":7,"uid":"0u10","name":"name \"x\"")",
+                          R"("kernel_names":["main","reduce"])",
+                          R"("requested":{"splitk":[2,4],"wgm":[0]})",
+                          R"("applied":{"splitk":4,"wgm":0})",
+                          R"("us":8,"iters":5,"cold_iters":3,"use_gpu_timer":1)",
+                          R"("gflops":125000)",
+                          R"("gbps":31250)",
+                          R"("norm_error":0.125)",
+                          R"("relaunches_match":1)"})
+            EXPECT_NE(text.find(field), std::string::npos) << field;
+    }
+
+    TEST_F(HostUnitBenchmarkJson, smoke_OnlyReportRejectionWhenNothingWasMeasured)
+    {
+        output.begin(arg, gpu);
+        output.rejected("unsupported\nindex", HIPBLAS_STATUS_NOT_SUPPORTED);
+        output.finish();
+        const auto first = stream.str();
+        EXPECT_NE(first.find(R"("status":"error")"), std::string::npos);
+        EXPECT_NE(first.find(R"("message":"unsupported\u000aindex")"), std::string::npos);
+        EXPECT_NE(first.find(R"("hipblas_status":"HIPBLAS_STATUS_NOT_SUPPORTED")"),
+                  std::string::npos);
+        output.begin(arg, gpu);
+        output.rejected("unused", HIPBLAS_STATUS_NOT_SUPPORTED);
+        output.measured(arg, {3, 0, "test", "main", "main", 2, 0, timing, 1, 1, 1}, {});
+        output.finish();
+        const auto text = stream.str();
+        EXPECT_EQ(std::count(text.begin(), text.end(), '\n'), 2);
+        EXPECT_EQ(text.find("unused"), std::string::npos);
+        EXPECT_NE(text.find(R"("status":"ok")", first.size()), std::string::npos);
+    }
+
+    TEST_F(HostUnitBenchmarkJson, smoke_FailedWriteIsNotSuccess)
+    {
+        output.begin(arg, gpu);
+        stream.setstate(std::ios::badbit);
+        EXPECT_THROW(output.finish(), std::runtime_error);
+    }
+
+    TEST_F(HostUnitBenchmarkJson, smoke_GroupedDimensionsAndFailedChecks)
+    {
+        arg.grouped_gemm = 2;
+        arg.M[1]         = 1024;
+        hipblaslt_bench::Validation checks{};
+        checks.norm            = std::numeric_limits<double>::infinity();
+        checks.failures        = 1;
+        checks.relaunchesMatch = false;
+        output.begin(arg, gpu);
+        output.measured(arg, {4, 0, "test", "main", "main", 0, 0, timing, 1, 1, 1}, checks);
+        output.finish();
+        const auto text = stream.str();
+        EXPECT_NE(text.find(R"("status":"error")"), std::string::npos);
+        EXPECT_NE(text.find(R"("m":[512,1024])"), std::string::npos);
+        EXPECT_NE(text.find(R"("norm_error":null)"), std::string::npos);
+        EXPECT_NE(text.find(R"("relaunches_match":0)"), std::string::npos);
+    }
+}
