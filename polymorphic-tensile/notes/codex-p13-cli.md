@@ -1764,3 +1764,120 @@ Replaying on Python 3.10.20, 3.11.15 and 3.12.3 produced identical bytes,
 SHA-256 `2f7266537323455e93778fade039f271121f77fef35445273735f00b36b8b69f`.
 The private `../comparison.json` joins the prior replay rows by edit ID
 and index and keeps the three timing windows distinct.
+
+## E5 · separate exposed GA2 / FNUZ delivery check (December 18, 2026)
+
+**Selection bound, R322 / `0b40ad065cd`:** exposed keys. Phase 12's E1c timed all 80, and E2's reclassification of those timings (1% floor plus dispersion) calls each a win. E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
+
+**Selection.** Here a win is a reclassification of E1c timings at 1% plus
+dispersion, **not** its original zero-floor sign. Steering fixed the seed
+before computing the order. The R321 wording correction in preregistration
+`d2bc92cfd1d:polymorphic-tensile/orchestration/specs/e5-prereg.md` refers
+to original E1c indices 0–271, not ordinals among the 113 wins. From the
+repo root, under all three GPU masks at `-1`, with the product utilities on
+`PYTHONPATH`, `python3 -B $session/e5_inputs.py E1C E2_SELECTION STAGE`
+replayed all 2,720 slots and matched the pinned journals. Here and below
+`$session` means `polymorphic-tensile/sessions/codex-p13-cli`. R322 and C
+agree: 113 wins, 130 losses, 29 unresolved. Of 81 FNUZ wins, 87 alone is
+an addition. `e5_protocol.py:draw` hashes ASCII `E5:13005:<decimal index>`
+on the 80 removals, selecting 252, 138, 141, 146 in that order. No margin
+filter and no substitutions. `e5_inputs.py:restrict` keeps those exact
+incumbents' solution blocks intact; the only exact-row pointer is rebound
+to local slot zero. No split specialization. `e5_assemble.py:main` checks
+all four masked `logic-row-v1` plans; the rank-1 edit on each is the same
+incumbent's automatic GSU 2→1 removal. IDs match R324, recorded in `E5.md`.
+
+**Identity finding.** A symbol alone would not identify row 146. Its
+TypeBBF installed lazy table has three indices with one main symbol:
+3216, 3218 and 3219 (original slots 892, 894, 895). Only 3216 has the
+required UID and solution name. R326 and steering retained the pick.
+`e5_protocol.py:table_entry,binding` checks each table, the unique
+index/UID join, the slot, names and complete alias set. For all four,
+`e5_init.cpp:GemmInstance::initialize` forwards the bench's tuned call
+and records actual algorithm index, UID and return status in the untimed
+witness only. It links with the unchanged E1 capture, separately from
+the consumer preload. `e5_protocol.py:witness` additionally checks the
+PostGSU helper's symbol, module, order and absolute grid. See `E5.md` for
+the eight-component checks, header references, and control and replay
+contracts. The unit-scale, one-term FNUZ result is a smoke check, not a
+test of non-unit scale math or bitwise correctness in general.
+
+**CPU pins and reproducibility.** Same pool and host procedure as E4,
+separate private `e5` root, `ptpool.sh nogpu` and all three masks. Built
+`hipblaslt hipblaslt-bench` with `--parallel 40` after six pre/post library
+hash checks, explicit `32a5273a57d` stamp. No product change. The private
+29-file provenance manifest SHA-256 is
+`c7a8b2d1452cecb5f697abe914e5ca7e6fd18b2f3f935e2c0f33ecfc198f44a6`.
+The sparse snapshot initially reported an unavailable blob outside the
+checkout (`.dvc/.gitignore`). Final `git status --porcelain` stdout and
+stderr were empty. Independently compared all 1,026 stock Python files
+in the verifier and planner to the Git blobs at `32a5273a57d` and preflight
+SHA-256 values; all matched. Compiled `e5_apply.cpp` and the separate
+witness with `amdclang++ -O2 -std=c++17 -Wall -Wextra -Werror`. The
+header-only CPU `e5_encoding.cpp` (no HIP runtime linkage) round-tripped
+1 and 2, raw bytes 40/48 (E4M3 FNUZ) and 40/44 (E5M2 FNUZ), in hex.
+
+`python3 -B runtime/e5_freeze.py prepare` pinned four dry previews and
+four full masked handoffs to `/usr/bin/false`, 31 F9 loader contexts,
+three 12-file inventories, 32 lane-specific schedules and manifests,
+154 files. C rechecked the four stub receipts offline. Under the masks
+`python3 -B -m pytest -q -p no:cacheprovider "$session"/test_*.py
+"$package/tests"` passed 245 tests (3.12.3), including 36 new E5 tests.
+On 3.10.20, the 126 E3/E3R/E4/E5 tests passed with the workstation
+`msgpack` pure-Python implementation (no cached 3.10 wheel). R325 at
+16:39:44 PST independently checked the pins and tests and cleared timing
+for `0a11034375b` only, runtime `892de534147`. Gate digests, dispatch
+command and offline replay are in `$session/E5.md`. This is not launch
+permission without steering's separate written relay.
+
+### E5 result · R328 and R329, independently reconciled
+
+**D1 PASS for the four exposed GA2 FNUZ removals only.** Steering gave the
+written relay at 16:40:15 PST. One launch, primary MI300X pool, physical
+lane 0. Start 16:40:35 PST, terminal 16:42:32 PST, exit 0, pool clock about
+54 seconds behind. In the clean environment in `$session/E5.md`, the
+command was `bash bin/ptpool.sh run 0 /usr/bin/python3 -B runtime/e5_run.py
+launch "$PWD" "$pin" 0` from the private E5 root. One lock, one all-eight
+sample, then 14 KFD-only checks (snapshots, not continuous evidence), 80
+journal events. F7 from first sample to terminal **113,284,679,547 ns**.
+F5 before/after: gfx942, 304 CUs, PCI 1002:74a9 rev 00, SKU M3000100,
+VBIOS 113-M3000100-102, 750 W, ROCm 7.2.0. No retries or replacements.
+
+All four stock verifier wins had one correct emitted record and one
+matching overlay row on disk. Four opt-ins dispatched the same UID at
+GSU 1, main only. Each of original bare, patched bare, cache without
+opt-in, changed cell and valid-checksum foreign stamp dispatched the
+same UID at automatic GSU 2 with PostGSU2: all **20/20** controls. All
+eight S/T witnesses recorded one successful initialization with the
+expected index and UID. Both 146 witnesses bound **3216**, not either
+alias. The 24 instrumented control/opt-in calls and all 20 uninstrumented
+calls validated every output byte. Unit-scale smoke check only.
+
+**D2/D3, descriptive.** All 40 slots and receipts checked. Prior medians
+are from E1c, re-read through `e2_prepare.py:replay` only for comparison.
+For each row, plan, prior geometry and fresh geometry give natural split
+2. The applied main equals the T witness; fallback main and helper equal
+the S witness in absolute geometry, modules, symbols and order.
+
+| E1c index | E1c S / T (µs) | E5 S / T (µs) | S global X (main, helper) | T global X |
+|---:|---|---|---|---:|
+| 252 | 8.80515 / 7.06031 | 9.19771 / 7.20983 | 45056, 11264 | 22528 |
+| 138 | 8.79598 / 6.94673 | 9.18435 / 6.9484 | 58368, 7424 | 29184 |
+| 141 | 12.831 / 11.6366 | 13.4625 / 11.7494 | 59904, 29952 | 29952 |
+| 146 | 8.58462 / 7.84715 | 8.90788 / 7.85462 | 61440, 1024 | 30720 |
+
+**(d) separate first calls, R329.** The medians in the same order were
+**367573.699951 / 375190.887451 / 374496.704102 / 316106.628418 µs**.
+Five fresh processes per key with neither interposer nor warm-up.
+`e5_apply.cpp:run` brackets the first GEMM only. These are not steady-state
+timings and support no relative timing comparison or cost attribution.
+
+**Evidence.** `~/pt-data/codex-p13-cli/e5/evidence` on the workstation
+matched all 430 files on the pool, no extras. R328's independent F3 and
+C's raw replays under Python 3.10.20, 3.11.15 and 3.12.3 exactly matched
+the terminal, SHA-256 `1e10953dd1621be52ab025461b9a045ee1d20b9f6395f91ed82b5a8230bfcbab`.
+`$session/e5-observations.json` contains the manifest, journal and
+private `../comparison.json` digests. All reported timing values and
+counts match R328/R329. Checked both archives and the 29-file private
+build provenance before deleting only our temporary E5 pool build and
+snapshot copies; rechecked the sealed 430 files there after cleanup.
