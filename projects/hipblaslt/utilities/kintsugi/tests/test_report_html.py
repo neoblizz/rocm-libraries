@@ -231,6 +231,26 @@ def test_gfx942_plan_with_example_timings():
     assert "http" not in page.lower()
 
 
+def test_heatmap_counts_same_shape_across_k_without_hiding_mixed_outcomes():
+    report = _report()
+    edit = report["candidates"][2]["edit"]
+    edit["problem"] = dict(m=256, n=512, k=2048, batch=2)
+    page = render_html([report])
+    assert "Shape heatmap" in page
+    assert "M 256 × N 512 · Wins: 1 · Losses: 0 · Unresolved: 1" in page
+    assert "M 256 × N 512 · Wins: 0 · Losses: 1 · Unresolved: 0" in page
+    assert "M 1024 × N 512" not in page
+
+
+def test_heatmap_does_not_need_predictions():
+    report = _report()
+    for candidate in report["candidates"]:
+        candidate.update(predictions=[], expected_backend=None, expected_delta_pct=None)
+    page = render_html([report])
+    assert "No completed timings with a corresponding prediction" in page
+    assert "M 512 × N 512 · Wins: 0 · Losses: 0 · Unresolved: 1" in page
+
+
 def test_preview_is_separate_from_bench_results():
     report = _report("fixture")
     page = render_html([report])
@@ -330,6 +350,14 @@ def test_chromium_offline():
         assert "-12.00%" in wins.locator("tbody tr").first.inner_text()
         heading.click()
         assert "-8.00%" in wins.locator("tbody tr").first.inner_text()
+        heatmap = bench.locator(".heatmap")
+        assert heatmap.locator(".tile").count() == 2
+        heatmap.locator(".parameter").select_option(index=1)
+        heatmap.locator(".tile").first.focus()
+        assert "Losses: 1" in page.get_by_role("tooltip").inner_text()
+        preview.locator(".heatmap .slot").select_option(index=1)
+        preview_cell = preview.locator(".heatmap .tile")
+        assert "M 6144 × N 1024" in preview_cell.get_attribute("aria-label")
         assert "[4, 0, 2] → [4, 0, 1]" in preview.locator("aside").inner_text()
         preview.locator(".solution").select_option(index=1)
         preview.get_by_text("Solution and kernel names").click()
