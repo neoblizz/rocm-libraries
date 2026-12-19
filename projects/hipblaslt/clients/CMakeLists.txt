@@ -272,22 +272,10 @@ if(BUILD_TESTING OR HIPBLASLT_BUILD_TESTING)
     if(HIPBLASLT_ENABLE_HOST)
         target_link_libraries(hipblaslt-test PRIVATE hipblaslt-fixed-point-emulation)
     endif()
-    # The tuning file's row format and store, tested on their own: no device,
-    # no solution library and no test hooks, so they run wherever the tests
-    # build. CI runs the same cases inside hipblaslt-test. Don't register this
-    # binary with ctest: TheRock shards hipBLASLt by ctest entry and by gtest
-    # case at once, and a second entry makes some cases of both binaries run
-    # on no shard.
-    add_executable(hipblaslt-test-tuning-store
-        "${CMAKE_CURRENT_SOURCE_DIR}/tests/src/tuning_store_test.cpp")
-    target_include_directories(hipblaslt-test-tuning-store
-        PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/common/include")
-    target_link_libraries(hipblaslt-test-tuning-store
-        PRIVATE
-            hipblaslt-tuning-store
-            GTest::gtest
-            GTest::gtest_main
-    )
+    # CI runs both tuning-store suites inside hipblaslt-test. Only register the
+    # standalone binary with CTest in a build without clients: TheRock shards by
+    # both CTest entry and gtest case and would otherwise miss some cases.
+    include("${PROJECT_SOURCE_DIR}/cmake/TuningStoreTests.cmake")
 
     # Fault injection for hipblasLtCreate and hipblasLtDestroy. The binary defines
     # its own hipMalloc, hipFree and other HIP functions, which a shared
