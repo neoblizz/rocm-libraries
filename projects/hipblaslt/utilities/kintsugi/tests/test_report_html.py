@@ -36,17 +36,21 @@ def _record(edit, verifier, edited, decision):
             dict(baseline=100, edited=edited + offset)
             for offset in (-0.2, -0.1, 0, 0.1, 0.2)
         ]
-    return dict(
+    record = dict(
         schema="kintsugi.measurement/1",
         edit_id=edit["id"],
         verifier=verifier,
         decision=decision,
-        detail="launch failed: no workspace" if edited is None else "",
-        baseline_median_us=100 if pairs else None,
-        edited_median_us=edited,
+        detail="launch failed: no workspace" if decision == "error" else None,
         bitwise_ok=True if pairs else None,
-        pairs_us=pairs,
+        noise_floor_pct=1,
+        repeats=5,
     )
+    if pairs:
+        record.update(baseline_median_us=100, edited_median_us=edited, pairs_us=pairs)
+    if verifier == "bench" and pairs:
+        record["incumbent"] = dict(solution_index=20 + edit["solution_index"])
+    return record
 
 
 def _gfx942_preview():
@@ -54,6 +58,8 @@ def _gfx942_preview():
         schema="kintsugi.report/1",
         arch="gfx942",
         compute_units=None,
+        problem_type={},
+        environment=None,
         source={"logic_file": gfx942.LOGIC_FILE},
         candidates=[_candidate(edit, -3) for edit in gfx942.EDITS],
         queue=[edit["id"] for edit in gfx942.EDITS],
@@ -70,6 +76,8 @@ def _report(verifier="bench"):
         schema="kintsugi.report/1",
         arch="example",
         compute_units=64,
+        problem_type={"DataType": "S", "TransposeA": False},
+        environment=None,
         source={"logic_file": "Equality/matrix.yaml"},
         candidates=[],
         measurements=[],
@@ -160,12 +168,47 @@ def test_plot_joins_edit_ids_and_uses_medians_and_paired_extremes():
 
 def test_file_slots_are_not_installed_indices():
     report = _report()
-    report["measurements"][0]["solution_index"] = 2219
+    report["measurements"][0]["incumbent"]["solution_index"] = 2219
     page = render_html([report])
     assert "File slot #0 · Installed index #2219" in _scripts(page)[0][0]
     assert "#0</td>" in page and "#2219</td>" in page
     report["measurements"][0]["verifier"] = "fixture"
     assert "#2219" not in render_html([report])
+
+
+def test_skipped_is_not_a_measurement_loss_or_error():
+    report = _report()
+    first = report["measurements"][0]
+    reason = "Expected UID <planned>, selected <other>"
+    skipped = _record(report["candidates"][0]["edit"], "bench", None, "skipped")
+    skipped.update(incumbent={"solution_index": 0}, detail=reason)
+    report["measurements"][0] = skipped
+    mixed = render_html([report])
+    assert "<dt>Skipped</dt><dd>1" in mixed and "<dt>Measured</dt><dd>3" in mixed
+    assert "<dt>Errors</dt><dd>1" in mixed and "<dt>Losses</dt><dd>1" in mixed
+    assert "Probe index" in mixed and escape(reason) in mixed
+    assert len(_scripts(mixed)[0]) == 3
+    report.update(measurements=[skipped], queue=[first["edit_id"]])
+    page = render_html([report])
+    assert "No timing pairs" in page and "Skip reason" in page
+    assert "<dt>Measured</dt><dd>0" in page and not _scripts(page)
+
+
+def test_summary_keeps_device_and_plan_metadata_distinct():
+    report = _report()
+    report["environment"] = dict(
+        gcn_arch_name="target:xnack-",
+        compute_units=80,
+        bench_sha256="ab" * 32,
+        hipblaslt_build="v2 <test>",
+        devices=[dict(id="0", name="Device <A>"), dict(id="2", name=None)],
+    )
+    page = render_html([report])
+    assert "Measurement environment" in page
+    assert "64 CUs" in page and "target:xnack- · 80 CUs" in page
+    assert "ab" * 32 in page and "v2 &lt;test&gt;" in page
+    assert "#0 · Device &lt;A&gt;" in page and "#2 · Unnamed device" in page
+    assert "Problem type" in page and "<dt>DataType</dt><dd>S</dd>" in page
 
 
 def test_graph_retains_all_paths_and_exclusions_without_timings():
