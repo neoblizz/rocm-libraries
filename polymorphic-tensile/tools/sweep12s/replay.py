@@ -11,7 +11,7 @@ from eval10 import gate, report
 from eval10.release import origin_push
 from eval11.audit import labels
 from eval12 import fabric, forecast, plan
-from graph_origami.evidence import ROOT, git, parse, require, sha, verified
+from graph_origami.evidence import parse, require, sha, verified
 from perfwave9.panel import compact, save
 from sweep12s.register import DATA, OWN, path
 from sweep12s.transport import PTQ

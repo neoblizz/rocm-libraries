@@ -11,7 +11,7 @@ import sys
 
 from cov12b import aux_wire, fnuz, odd
 from eval12 import preflight
-from graph_origami.evidence import ROOT, parse, require, sha, verified
+from graph_origami.evidence import parse, require, sha, verified
 from perfwave9.panel import compact, save
 from sweep12s import stratum, transport as runner
 from sweep13.register import DATA, OWN, path, prepare

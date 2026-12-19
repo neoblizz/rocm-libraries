@@ -7,7 +7,7 @@ import subprocess
 
 from eval12 import history, plan, screen
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
-from perfwave9.panel import compact, save
+from perfwave9.panel import save
 from sk11 import fresh
 from sweep12p import auxiliary, b1, gradient, physical, register as prior
 from sweep12s import register as slurm

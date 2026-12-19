@@ -2,7 +2,6 @@
 """Usage: masked python3 -B -m sweep12s.transport S01 gate s12-inv02/0 [--write|--submit|--fetch]."""
 
 import argparse
-import json
 import os
 from pathlib import Path
 import re
