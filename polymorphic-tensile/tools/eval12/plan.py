@@ -106,10 +106,16 @@ def materials(group, previous, selection=None):
                 releases[row['release']] = offer['releases'][row['release']]
                 kernels[row['uid']] = offer['kernels'][row['uid']]
             continue
-        if extension in ('x4e', 'x4p'):
+        if group == 'S05' and proof.get('C20'):
+            from sweep12s.x3eq import supply
+            offer, digest = supply(extension)
+            require(proof['supply'][extension] == digest, 'C20 offer drift')
+            evidence['d27'][extension] = digest
+        elif extension in ('x4e', 'x4p'):
             from sweep12p.equality import supply
             offer = supply(extension)
             evidence['d27'][extension] = sha(compact(offer))
+        if (group == 'S05' and proof.get('C20')) or extension in ('x4e', 'x4p'):
             for row in rows:
                 if row['wire'] == extension:
                     releases[row['release']] = offer['releases'][row['release']]
@@ -131,7 +137,10 @@ def materials(group, previous, selection=None):
         releases.update({name: published[name] for name in names})
         checks = parse(report)['files']
         if extension == 'x1' and proof.get('allocation') == 'X1-F':
-            from sweep12p.physical import supply
+            if group.startswith('S'):
+                from sweep12s.physical import supply
+            else:
+                from sweep12p.physical import supply
             _, offer, manifest = supply()
             require(proof['physical_manifest'] == manifest, 'changed C9 binding')
             checks = offer['files']
@@ -229,13 +238,26 @@ def register(group, previous, remote, selection=None):
         elif extension == 'b1':
             from sweep12p import b1
             raw, builds[extension], tasks = b1.serialize(part, remote)
+        elif group == 'S05' and frame['history'].get('C20'):
+            from sweep12s import x3eq
+            require(not remote, 'Slurm pack replay is separate')
+            raw, builds[extension], tasks = x3eq.serialize(part)
+            lanes = range(4) if extension == 'x3f' else range(4, 8)
+            for gpu, shard in worker.partition(tasks, lanes).items():
+                require(shard, 'unoccupied C20 lane')
+                for cases in shard.values():
+                    for case in cases:
+                        tasks[case]['forced_gpu'] = gpu
         elif frame['history'].get('C20'):
             from sweep12p import x3eq
             raw, builds[extension], tasks = x3eq.serialize(part, remote)
         else:
             raw, builds[extension], tasks = serialize(part, extension, remote)
         if frame['history'].get('allocation') == 'X1-F':
-            from sweep12p.physical import supply
+            if group.startswith('S'):
+                from sweep12s.physical import supply
+            else:
+                from sweep12p.physical import supply
             hashes = supply()[1]['packet_hashes']
             require(all(job['packets_sha256'] == hashes[case] for case, job in tasks.items()), 'C9 packet drift')
         if extension in ('x4e', 'x4p'):

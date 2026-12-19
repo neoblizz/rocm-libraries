@@ -1,0 +1,19 @@
+{
+  "schema": "sweep12s/revocation/1",
+  "panel": "S07",
+  "status": "revoked",
+  "reason": "D30: start estimate Dec 19, beyond phase 12",
+  "task": "68908490_0",
+  "before": {"observed": "2026-12-18T09:53:08-08:00", "state": "PENDING", "estimate": "2026-12-19T09:34:38-08:00", "start": null},
+  "after": {"observed": "2026-12-18T09:53:13-08:00", "state": "CANCELLED", "start": null, "end": "2026-12-18T09:53:09-08:00", "elapsed_s": 0, "accounting_rows": 1, "queued": false, "worker_markers": false},
+  "slurm_admissions": 0,
+  "slurm_timings": 0,
+  "transfer_only": "codex-sweep12p/P18",
+  "retain_historical_exclusions": true,
+  "ordered_rows": 160,
+  "repeats": 16,
+  "plan_sha256": "69ff087cb03f487a0111befacfdcb7cba1feaf0b514d30e954a85074df33d4ec",
+  "jobs_sha256": "37543cdb33086d975a95fcbafbb3da67e6ac7c5ebdab018f61f844ff5250a7af",
+  "packets_sha256": "0d0813278e0b10c20500aac3558a07c6344c9d58c58670ef90c457e28d75a79d",
+  "kernels_sha256": "00c72e58d978fa8606a556905a75572ab716ba42ae037f1d5beb49027ef27903"
+}
