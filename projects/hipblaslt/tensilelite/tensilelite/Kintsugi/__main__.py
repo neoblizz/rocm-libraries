@@ -1,32 +1,56 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Usage: python -m tensilelite.Kintsugi LOGIC.yaml [--wgm N] [-o PLAN.json]."""
+"""Plan launch overrides for each exact row of a TensileLite logic file."""
 
 import argparse
 import sys
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from . import dumps, enumerate_edits
+from . import canonical_json, plan_candidates
+
+
+def _targets(values: list[str]) -> dict[str, int]:
+    targets = {}
+    for value in values:
+        name, _, text = value.partition("=")
+        if not name or not text:
+            raise ValueError("--target expects NAME=VALUE")
+        if name in targets:
+            raise ValueError(f"Only one --target is allowed for {name}")
+        try:
+            targets[name] = int(text)
+        except ValueError:
+            raise ValueError(f"--target {name} expects an integer") from None
+    return targets
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("logic_file", type=Path)
-    parser.add_argument("--wgm", type=int, help="One nonzero WGM target instead of the default")
+    parser.add_argument("--compute-units", type=int, metavar="N", help="Used if CUCount is absent")
+    parser.add_argument(
+        "--target",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="Override a default target",
+    )
     parser.add_argument("-o", "--output", type=Path)
     args = parser.parse_args()
     try:
         with redirect_stdout(sys.stderr):
-            plan = enumerate_edits(args.logic_file, wgm=args.wgm)
+            plan = plan_candidates(
+                args.logic_file, compute_units=args.compute_units, targets=_targets(args.target)
+            )
+        payload = canonical_json(plan).encode("utf-8")
+        if args.output:
+            args.output.write_bytes(payload)
+        else:
+            sys.stdout.buffer.write(payload)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    payload = dumps(plan).encode()
-    if args.output:
-        args.output.write_bytes(payload)
-    else:
-        sys.stdout.buffer.write(payload)
 
 
 if __name__ == "__main__":

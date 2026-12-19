@@ -1,7 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Opt-in incumbent analysis. Importing this package does not enable tracing.
+"""Plan launch overrides for incumbent kernels without selecting replacements.
 
 Public names load their modules on first use, so ``tensilelite.Kintsugi.parameters``
 stays importable without loading the kernel generator.
@@ -10,17 +10,18 @@ stays importable without loading the kernel generator.
 from importlib import import_module
 
 _EXPORTS = {
+    "DerivationTrace": "derivation_trace",
     "Fingerprint": "fingerprint",
-    "Oracle": "legality",
-    "Trace": "derivation_trace",
+    "LegalityChecker": "legality",
+    "LegalityVerdict": "legality",
     "TunableParameter": "parameters",
-    "Verdict": "legality",
-    "dumps": "legality",
-    "enumerate_edits": "planner",
-    "equivalence_groups": "fingerprint",
+    "UnsupportedIncumbent": "legality",
+    "canonical_json": "schema",
+    "fingerprint_groups": "fingerprint",
     "load_logic": "logic_loader",
+    "plan_candidates": "planner",
     "solution_fingerprints": "planner",
-    "track": "derivation_trace",
+    "trace_derivation": "derivation_trace",
     "tunable_parameter": "parameters",
     "tunable_parameters": "parameters",
 }

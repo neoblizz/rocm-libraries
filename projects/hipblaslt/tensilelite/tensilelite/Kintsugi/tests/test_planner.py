@@ -7,28 +7,37 @@ import re
 import subprocess
 import sys
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from .. import (
     Fingerprint,
-    dumps,
-    enumerate_edits,
-    equivalence_groups,
+    automatic,
+    canonical_json,
+    fingerprint_groups,
     load_logic,
+    parameters,
+    plan_candidates,
     solution_fingerprints,
 )
 from ..__main__ import main
-from ..planner import _candidates, _logical_id, _names, _source
+from ..planner import _names, _source
+from ..schema import edit_id
 
 
 def test_exact_edits_contract(logic_file, incumbents):
-    plan = enumerate_edits(logic_file)
-    encoded = dumps(plan).encode()
-    assert encoded == dumps(enumerate_edits(logic_file)).encode()
+    plan = plan_candidates(logic_file)
+    encoded = canonical_json(plan).encode()
+    assert encoded == canonical_json(plan_candidates(logic_file)).encode()
     assert encoded == (json.dumps(plan, sort_keys=True, indent=2) + "\n").encode()
-    assert plan["schema"] == "optgraph.edits/1" and plan["arch"] == "gfx942"
+    assert plan["schema"] == "kintsugi.candidates/1" and plan["arch"] == "gfx942"
+    assert plan["compute_units"] is None
+    problem = plan["problem_type"]
+    assert (problem["DataTypeA"], problem["DataTypeB"], problem["DestDataType"]) == ("B", "B", "B")
+    assert problem["ComputeDataType"] == "S" and problem["BiasDataTypeList"] == ["S", "B"]
+    assert problem["TransposeA"] is False and problem["TransposeB"] is False
     assert not plan["unresolved"]
     source = plan["source"]
     root = Path(__file__).resolve().parents[6]
@@ -66,40 +75,67 @@ def test_exact_edits_contract(logic_file, incumbents):
     assert all(group["level"] == "active_signature" for group in plan["equivalence"])
 
 
-def test_auto_gsu_requires_matching_hardware(logic_file, auto_logic):
-    auto_logic["CUCount"] = 228
-    plan = enumerate_edits(logic_file)
+def test_auto_gsu_requires_a_cu_count(logic_file, auto_logic):
+    plan = plan_candidates(logic_file)
     assert plan["source"]["library_type"] == "GridBased"
     assert [row["solution_index"] for row in plan["unresolved"]] == [0, 1, 0]
     for entry in plan["unresolved"]:
-        assert "calculateAutoGSU" in entry["reasons"]["GlobalSplitU"]
+        assert "pass --compute-units N" in entry["reasons"]["GlobalSplitU"]
     assert [row["param"] for row in plan["edits"]] == ["WorkGroupMapping"] * 3
 
 
-def test_auto_gsu_is_resolved_on_each_exact_key(logic_file, auto_logic):
-    plan = enumerate_edits(logic_file)
+def test_missing_native_helper_does_not_guess(logic_file, auto_logic, monkeypatch):
+    monkeypatch.setattr(automatic, "_native_calculator", lambda: None)
+    plan = plan_candidates(logic_file, compute_units=304)
+    assert len(plan["unresolved"]) == len(auto_logic["ExactLogic"])
+    for entry in plan["unresolved"]:
+        reason = entry["reasons"]["GlobalSplitU"]
+        assert "cmake --build" in reason and "PYTHONPATH" in reason
+    assert {edit["param"] for edit in plan["edits"]} == {"WorkGroupMapping"}
+
+
+def test_unregistered_automatic_value_stays_unresolved(logic_file, auto_logic, monkeypatch):
+    table = {
+        name: replace(parameter, automatic_resolver=None)
+        for name, parameter in parameters.tunable_parameters().items()
+    }
+    monkeypatch.setattr(parameters, "tunable_parameters", lambda: table)
+    plan = plan_candidates(logic_file, compute_units=304)
+    assert len(plan["unresolved"]) == len(auto_logic["ExactLogic"])
+    for row in plan["unresolved"]:
+        assert "Cannot resolve automatic" in row["reasons"]["GlobalSplitU"]
+    assert {edit["param"] for edit in plan["edits"]} == {"WorkGroupMapping"}
+
+
+@pytest.mark.parametrize("file_units", [None, 228, 38])
+def test_auto_gsu_is_resolved_on_each_exact_key(logic_file, auto_logic, native_split, file_units):
+    auto_logic["CUCount"] = file_units
+    units = file_units or 304
+    plan = plan_candidates(logic_file, compute_units=304)
+    assert plan["compute_units"] == units
     assert not plan["unresolved"]
     assert [row["param"] for row in plan["edits"]] == ["GlobalSplitU", "WorkGroupMapping"] * 3
     splits = plan["edits"][::2]
     assert [(row["solution_index"], row["from"], row["to"]) for row in splits] == [
         (0, 1, 2),
-        (1, 304, 1),
+        (1, units, 1),
         (0, 1, 2),
     ]
     for split, mapping in zip(splits, plan["edits"][1::2], strict=True):
         assert split["active_signature"] == mapping["active_signature"]
         assert "AutoGSU" not in mapping["derived_changes"]
         assert split["derived_changes"]["AutoGSU"] == [-1, split["from"]]
-        assert split["id"] == _logical_id(plan["source"]["logic_sha256"], split)
-    assert dumps(plan) == dumps(enumerate_edits(logic_file))
+        assert split["id"] == edit_id(plan["source"]["logic_sha256"], split)
+    assert canonical_json(plan) == canonical_json(plan_candidates(logic_file, compute_units=304))
 
 
-def test_one_auto_slot_can_add_and_remove_without_rebinding(logic_file, auto_logic):
+def test_one_auto_slot_can_add_and_remove_without_rebinding(logic_file, auto_logic, native_split):
+    auto_logic["CUCount"] = 304
     auto_logic["ExactLogic"] = [
         [[16, 32, batch, depth], [1, 1.0]]
         for batch, depth in [(1, 383), (1, 384), (2, 960), (1, 384), (0, 384)]
     ]
-    plan = enumerate_edits(logic_file)
+    plan = plan_candidates(logic_file)
     splits = [row for row in plan["edits"] if row["param"] == "GlobalSplitU"]
     assert [(row["from"], row["to"], row["direction"]) for row in splits] == [
         (1, 2, "addition"),
@@ -117,10 +153,15 @@ def test_one_auto_slot_can_add_and_remove_without_rebinding(logic_file, auto_log
         }
     (gap,) = plan["unresolved"]
     assert gap["exact_index"] == 4 and "positive" in gap["reasons"]["problem"]
-    legacy = enumerate_edits(logic_file, edit_id_scheme=None)
-    for row in legacy["edits"]:
-        expected = dumps({name: value for name, value in row.items() if name != "id"})
-        assert hashlib.sha256(expected.encode()).hexdigest() == row["id"]
+
+
+@pytest.mark.parametrize("units", [0, -1, 2**31, 2.5, True, "4"])
+def test_invalid_compute_units(logic_file, logic_data, units):
+    with pytest.raises(ValueError, match="--compute-units"):
+        plan_candidates(logic_file, compute_units=units)
+    logic_data["CUCount"] = units
+    with pytest.raises(ValueError, match="CUCount"):
+        plan_candidates(logic_file, compute_units=304)
 
 
 @pytest.mark.parametrize("status", ["", " M modified.py\n", "A  added.py\n", "?? untracked.py\n"])
@@ -135,7 +176,7 @@ def test_source_records_dirty_flag_not_file_names(logic_file, monkeypatch, statu
     monkeypatch.setattr(subprocess, "check_output", git_output)
     source = _source(logic_file)
     assert source["tensilelite_dirty"] is bool(status)
-    assert ".py" not in dumps(source)
+    assert ".py" not in canonical_json(source)
 
 
 def test_cli_outside_git_fails_with_input_error(logic_file, tmp_path, capsys, monkeypatch):
@@ -151,7 +192,7 @@ def test_cli_outside_git_fails_with_input_error(logic_file, tmp_path, capsys, mo
 
 def test_zero_extent_preserves_row_without_an_edit(logic_file, logic_data):
     logic_data["ExactLogic"][0][0] = [0, 0, 1, 32]
-    plan = enumerate_edits(logic_file)
+    plan = plan_candidates(logic_file)
     assert [row["exact_index"] for row in plan["edits"]] == [1, 1]
     (gap,) = plan["unresolved"]
     assert gap["exact_index"] == gap["solution_index"] == 0
@@ -159,11 +200,20 @@ def test_zero_extent_preserves_row_without_an_edit(logic_file, logic_data):
     assert "positive" in gap["reasons"]["problem"]
 
 
+def test_repeated_rows_have_independent_evidence(logic_file, logic_data):
+    logic_data["ExactLogic"].append(deepcopy(logic_data["ExactLogic"][0]))
+    first, _, _, _, duplicate, _ = plan_candidates(logic_file)["edits"]
+    assert first["id"] != duplicate["id"]
+    assert first["derived_changes"] == duplicate["derived_changes"]
+    first["derived_changes"].clear()
+    assert duplicate["derived_changes"]
+
+
 @pytest.mark.parametrize("slot", [True, -1, 2])
 def test_invalid_slot_cannot_alias_an_incumbent(logic_file, logic_data, slot):
     logic_data["ExactLogic"][0][1][0] = slot
     with pytest.raises(ValueError, match=r"ExactLogic\[0\].*slot"):
-        enumerate_edits(logic_file)
+        plan_candidates(logic_file)
 
 
 @pytest.mark.parametrize("sizes", [[False, 2, 1, 4], [1, 2, 3.5, 4], [1, 2, 3]])
@@ -177,11 +227,28 @@ def test_invalid_exact_dimensions(tmp_path, sizes):
         load_logic(path)
 
 
+@pytest.mark.parametrize(
+    "content, reason",
+    [
+        ("ArchitectureName: [", "Invalid logic"),
+        ("[]", "rejected logic file"),
+        ("42", "ArchitectureName"),
+        ("ArchitectureName: gfx942\nExactLogic: false", "ExactLogic list"),
+        ("ArchitectureName: gfx942\nSolutions: [1]", "Solutions list"),
+    ],
+)
+def test_malformed_file_is_an_input_error(tmp_path, content, reason):
+    path = tmp_path / "logic.yaml"
+    path.write_text(content)
+    with pytest.raises(ValueError, match=reason):
+        load_logic(path)
+
+
 def test_duplicate_declared_index_preserves_exact_table_slot(logic_file, logic_data):
     first, second = logic_data["Solutions"]
     second["SolutionIndex"] = first["SolutionIndex"]
     logic_data["ExactLogic"].append([[32, 64, 1, 128], [1, 1.0]])
-    rows = enumerate_edits(logic_file)["edits"]
+    rows = plan_candidates(logic_file)["edits"]
     splits = [row for row in rows if row["param"] == "GlobalSplitU"]
     assert [(row["exact_index"], row["solution_id"], row["from"]) for row in splits] == [
         (0, first["SolutionUID"], 2),
@@ -192,7 +259,7 @@ def test_duplicate_declared_index_preserves_exact_table_slot(logic_file, logic_d
 
 def test_no_reject_incumbent_cannot_be_checked(logic_file, logic_data):
     logic_data["Solutions"][0]["NoReject"] = True
-    plan = enumerate_edits(logic_file)
+    plan = plan_candidates(logic_file)
     (gap,) = plan["unresolved"]
     assert gap["solution_index"] == 0 and "NoReject" in gap["reasons"]["incumbent"]
     assert {row["solution_index"] for row in plan["edits"]} == {1}
@@ -209,90 +276,91 @@ def test_missing_kernel_symbol_uses_library_naming(logic_file, logic_data):
     logic.library.applyNaming(False)
     expected = logic.library.solutions[0].kernelName
     assert name == original["SolutionNameMin"] and symbol == expected
-    plan = enumerate_edits(logic_file)
+    plan = plan_candidates(logic_file)
     rows = [row for row in plan["edits"] if row["solution_index"] == 0]
     assert rows and {row["kernel_name"] for row in rows} == {expected}
     assert {row["solution_name"] for row in rows} == {solution["SolutionNameMin"]}
 
 
-def test_runtime_support_and_mapping_policy(incumbents, logic_file):
-    solution = deepcopy(incumbents[0])
-    support = solution["InternalSupportParams"]
+def test_runtime_support_is_distinct_from_generator_legality(logic_file, logic_data):
+    support = logic_data["DefaultSolution"]["InternalSupportParams"]
     support.update(SupportUserGSU=False, SupportCustomWGM=False)
-    requests, _ = _candidates(solution, None)
-    assert len(requests) == 1 and requests[0]["runtime_expressible"] is False
-    support.update(SupportUserGSU=True, SupportCustomWGM=True)
-    solution["ProblemType"]["GroupedGemm"] = True
-    requests, _ = _candidates(solution, 4)
-    assert not requests[0]["runtime_expressible"]
-    assert requests[1]["to"] == 4 and requests[1]["runtime_expressible"]
-    assert len(_candidates(solution, 8)[0]) == 1
-    solution["WorkGroupMapping"] = 1
-    assert _candidates(solution, None)[0][1]["to"] == 8
-    solution["WorkGroupMapping"] = 0
-    assert "WorkGroupMapping" in _candidates(solution, None)[1]
-    with pytest.raises(ValueError, match="WGM override"):
-        enumerate_edits(logic_file, wgm=0)
+    plan = plan_candidates(logic_file)
+    assert [edit["param"] for edit in plan["edits"]] == ["GlobalSplitU"] * 2
+    assert not any(edit["runtime_expressible"] for edit in plan["edits"])
+
+
+def test_grouped_incumbent_does_not_allow_split_override(logic_file, logic_data):
+    logic_data["ProblemType"]["GroupedGemm"] = True
+    plan = plan_candidates(logic_file)
+    assert [edit["param"] for edit in plan["edits"]] == ["WorkGroupMapping"] * 2
+    assert all(edit["runtime_expressible"] for edit in plan["edits"])
+    assert [row["exact_index"] for row in plan["unresolved"]] == [0, 1]
+    for row in plan["unresolved"]:
+        assert "problem_type.GroupedGemm" in row["reasons"]["GlobalSplitU"]
+
+
+def test_targets_replace_only_the_requested_default(logic_file, logic_data):
+    plan = plan_candidates(logic_file, targets={"GlobalSplitU": 3, "WorkGroupMapping": 4})
+    assert [(row["to"], row["direction"]) for row in plan["edits"]] == [
+        (3, "change"),
+        (4, "change"),
+        (3, "addition"),
+        (4, "change"),
+    ]
+    plan = plan_candidates(logic_file, targets={"WorkGroupMapping": 8})
+    assert [row["param"] for row in plan["edits"]] == ["GlobalSplitU"] * 2
+    logic_data["Solutions"][0]["WorkGroupMapping"] = 1
+    logic_data["Solutions"][1]["WorkGroupMapping"] = 0
+    plan = plan_candidates(logic_file)
+    assert plan["edits"][1]["to"] == 8
+    assert "WorkGroupMapping" in plan["unresolved"][0]["reasons"]
+
+
+@pytest.mark.parametrize("value", [False, 0, -1, 256, "4", 1.5, [2, 3]])
+def test_invalid_targets(logic_file, value):
+    with pytest.raises(ValueError, match="override"):
+        plan_candidates(logic_file, targets={"WorkGroupMapping": value})
 
 
 @pytest.mark.parametrize("flag, order", [(True, []), (False, [1])])
-def test_packed_wgm_is_not_a_scalar_override(incumbents, flag, order):
-    solution = deepcopy(incumbents[0])
-    solution["InternalSupportParams"]["UseSFC"] = flag
-    solution["SpaceFillingAlgo"] = order
-    requests, unresolved = _candidates(solution, 4)
-    assert [request["param"] for request in requests] == ["GlobalSplitU"]
-    assert "packed" in unresolved["WorkGroupMapping"]
+def test_packed_mapping_is_not_a_scalar_override(logic_file, logic_data, flag, order):
+    logic_data["DefaultSolution"]["InternalSupportParams"]["UseSFC"] = flag
+    logic_data["DefaultSolution"]["SpaceFillingAlgo"] = order
+    plan = plan_candidates(logic_file, targets={"WorkGroupMapping": 4})
+    assert [row["param"] for row in plan["edits"]] == ["GlobalSplitU"] * 2
+    assert len(plan["unresolved"]) == 2
+    for row in plan["unresolved"]:
+        assert "internal_support.useSFC" in row["reasons"]["WorkGroupMapping"]
 
 
 def test_code_object_grouping(logic_file, tmp_path):
     binary = tmp_path / "fixture.co"
     binary.write_bytes(b"shared object fixture")
-    plan = enumerate_edits(logic_file, code_objects={0: binary, 1: binary})
+    fingerprints = list(solution_fingerprints(logic_file, code_objects={0: binary, 1: binary}))
     expected = hashlib.sha256(binary.read_bytes()).hexdigest()
-    assert {row["code_object_sha256"] for row in plan["edits"]} == {expected}
-    members = sorted({row["solution_id"] for row in plan["edits"]})
-    assert {"level": "code_object", "members": members} in plan["equivalence"]
+    assert {row.code_object_sha256 for row in fingerprints} == {expected}
+    members = sorted(row.solution_id for row in fingerprints)
+    assert {"level": "code_object", "members": members} in fingerprint_groups(fingerprints)
 
 
-def test_legacy_plan_uses_unmarked_whole_row_digests(logic_file):
-    legacy = enumerate_edits(logic_file, edit_id_scheme=None)
-    assert "edit_id_scheme" not in legacy["source"]
-    assert len(legacy["edits"]) == 4
-    for row in legacy["edits"]:
-        canonical = dumps({key: value for key, value in row.items() if key != "id"})
-        assert row["id"] == hashlib.sha256(canonical.encode()).hexdigest()
+def test_edit_id_golden_vector():
+    edit = {"exact_index": 3, "solution_index": 1, "param": "GlobalSplitU", "from": 4, "to": 1}
+    assert edit_id("ab" * 32, edit) == (
+        "f128c247ff848f52ea4f36a0d37294175ccf66db7488b4d62be22b0af586e031"
+    )
 
 
-def test_logical_ids_survive_object_binding(logic_file, tmp_path):
-    binary = tmp_path / "fixture.co"
-    binary.write_bytes(b"shared object fixture")
-    plan = enumerate_edits(logic_file)
-    assert plan == enumerate_edits(logic_file, edit_id_scheme="logic-row-v1")
-    bound = enumerate_edits(logic_file, code_objects={0: binary, 1: binary})
-    assert plan["source"]["edit_id_scheme"] == "logic-row-v1"
-    assert dumps(plan) != dumps(bound)
-    assert len({row["id"] for row in plan["edits"]}) == 4
-    for before, after in zip(plan["edits"], bound["edits"], strict=True):
-        assert before["code_object_sha256"] is None and after["code_object_sha256"]
-        assert before["id"] == after["id"]
-        expected = {
-            "logic_sha256": plan["source"]["logic_sha256"],
-            "exact_index": before["exact_index"],
-            "solution_index": before["solution_index"],
-            "param": before["param"],
-            "from": before["from"],
-            "to": before["to"],
-        }
-        assert before["id"] == hashlib.sha256(dumps(expected).encode()).hexdigest()
-    with pytest.raises(ValueError, match="edit ID scheme"):
-        enumerate_edits(logic_file, edit_id_scheme="not-recognized")
+def test_canonical_json_retains_unicode_and_refuses_nonfinite_numbers():
+    assert canonical_json({"z": "μ", "a": 3}) == '{\n  "a": 3,\n  "z": "μ"\n}\n'
+    with pytest.raises(ValueError):
+        canonical_json({"value": float("nan")})
 
 
 def test_logical_id_only_depends_on_identity():
     logic_hash = "a" * 64
     row = {"exact_index": 1, "solution_index": 2, "param": "GlobalSplitU", "from": 4, "to": 1}
-    identity = _logical_id(logic_hash, row)
+    identity = edit_id(logic_hash, row)
     annotated = dict(
         row,
         active_signature="b" * 64,
@@ -300,11 +368,11 @@ def test_logical_id_only_depends_on_identity():
         reject_reasons=["example"],
         derived_changes={"example": [1, 2]},
     )
-    assert _logical_id(logic_hash, annotated) == identity
-    assert _logical_id("c" * 64, row) != identity
+    assert edit_id(logic_hash, annotated) == identity
+    assert edit_id("c" * 64, row) != identity
     for field in row:
         changed = "WorkGroupMapping" if field == "param" else row[field] + 1
-        assert _logical_id(logic_hash, {**row, field: changed}) != identity
+        assert edit_id(logic_hash, {**row, field: changed}) != identity
 
 
 def test_equivalence_order_and_optional_dominance():
@@ -317,28 +385,78 @@ def test_equivalence_order_and_optional_dominance():
         {"level": "active_signature", "members": ["a", "b"]},
         {"level": "active_signature", "members": ["c"]},
     ]
-    assert equivalence_groups(rows) == equivalence_groups(reversed(rows)) == expected
-    groups = equivalence_groups(rows, lambda row: None if row.solution_id == "b" else "same")
+    assert fingerprint_groups(rows) == fingerprint_groups(reversed(rows)) == expected
+    groups = fingerprint_groups(rows, lambda row: None if row.solution_id == "b" else "same")
     assert groups == expected + [{"level": "dominance", "members": ["a", "c"]}]
 
 
 def test_fingerprints_without_exact_logic(logic_file, logic_data):
     original = list(solution_fingerprints(logic_file))
     logic_data.update(LibraryType="FreeSize", ExactLogic=None)
-    plan = enumerate_edits(logic_file)
+    plan = plan_candidates(logic_file)
     assert not plan["edits"]
     fingerprints = list(solution_fingerprints(logic_file))
     assert len(fingerprints) == 2
-    assert equivalence_groups(fingerprints) == plan["equivalence"]
+    assert fingerprint_groups(fingerprints) == plan["equivalence"]
     combined = fingerprints + original
-    assert equivalence_groups(combined) == equivalence_groups(reversed(combined))
+    assert fingerprint_groups(combined) == fingerprint_groups(reversed(combined))
 
 
-def test_reject_wrong_architecture_or_problem_order(tmp_path):
+@pytest.mark.parametrize(
+    "arch, units, operand, destination, compute",
+    [("gfx950", 256, "F8", "B", "S"), ("gfx1201", None, "I8", "I", "I")],
+)
+def test_logic_drives_isa_and_serialized_problem_type(
+    logic_file, arch, units, operand, destination, compute
+):
+    path = logic_file.with_name(f"{arch}.yaml")
+    plan = plan_candidates(path)
+    assert plan["arch"] == arch and plan["compute_units"] == units
+    assert plan["source"]["library_type"] == "Equality"
+    assert not plan["unresolved"]
+    assert len(plan["edits"]) == 2 and all(row["legal"] for row in plan["edits"])
+    problem = plan["problem_type"]
+    assert problem["TransposeA"] is True and problem["TransposeB"] is False
+    assert problem["DataTypeA"] == problem["DataTypeB"] == operand
+    assert problem["DestDataType"] == destination and problem["ComputeDataType"] == compute
+    assert json.loads(canonical_json(plan))["problem_type"] == problem
+
+
+def test_missing_uid_cannot_bind_a_measured_edit(logic_file, logic_data):
+    del logic_data["Solutions"][0]["SolutionUID"]
+    plan = plan_candidates(logic_file)
+    (gap,) = plan["unresolved"]
+    assert gap["solution_index"] == 0 and "SolutionUID" in gap["reasons"]["incumbent"]
+    assert {row["solution_index"] for row in plan["edits"]} == {1}
+
+
+def test_reject_unknown_architecture(logic_file, logic_data):
+    logic_data["ArchitectureName"] = "gfx9999"
+    with pytest.raises(ValueError, match="TensileLite.*gfx9999"):
+        load_logic(logic_file)
+
+
+def test_compiler_must_support_requested_architecture(logic_file, monkeypatch):
+    from .. import logic_loader
+
+    monkeypatch.setattr(logic_loader, "makeIsaInfoMap", lambda *args: {})
+    with pytest.raises(ValueError, match="compiler.*gfx942"):
+        load_logic(logic_file)
+
+
+def test_probe_failure_names_the_requested_architecture(logic_file, monkeypatch):
+    from .. import logic_loader
+
+    def fail_probe(*args):
+        raise RuntimeError("missing assembler")
+
+    monkeypatch.setattr(logic_loader, "makeIsaInfoMap", fail_probe)
+    with pytest.raises(ValueError, match="probe gfx942.*missing assembler"):
+        load_logic(logic_file)
+
+
+def test_reject_wrong_problem_order_or_library_type(tmp_path):
     path = tmp_path / "logic.yaml"
-    path.write_text("ArchitectureName: gfx950\n")
-    with pytest.raises(ValueError, match="gfx942"):
-        load_logic(path)
     path.write_text(
         "ArchitectureName: gfx942\nIndexOrder: [0, 1, 2, 3]\nExactLogic: [[[2, 4, 1, 8], [0, 1.0]]]\n"
     )
@@ -350,11 +468,12 @@ def test_reject_wrong_architecture_or_problem_order(tmp_path):
 
 
 def test_cli_stdout_file_and_error(logic_file, tmp_path, capsysbinary, monkeypatch):
-    argv = ["Kintsugi", str(logic_file), "--wgm", "4"]
+    argv = ["Kintsugi", str(logic_file), "--compute-units", "38", "--target", "WorkGroupMapping=4"]
     monkeypatch.setattr(sys, "argv", argv)
     main()
     stdout = capsysbinary.readouterr().out
     plan = json.loads(stdout)
+    assert plan["compute_units"] == 38
     assert plan["source"]["edit_id_scheme"] == "logic-row-v1"
     assert plan["edits"][1]["to"] == 4
     output = tmp_path / "edits.json"
@@ -362,8 +481,66 @@ def test_cli_stdout_file_and_error(logic_file, tmp_path, capsysbinary, monkeypat
     main()
     assert not capsysbinary.readouterr().out
     assert stdout == output.read_bytes()
-    monkeypatch.setattr(sys, "argv", [*argv[:-1], "256"])
+    monkeypatch.setattr(sys, "argv", [*argv[:-1], "WorkGroupMapping=256"])
     with pytest.raises(SystemExit) as failure:
         main()
     assert failure.value.code == 2
-    assert b"WGM override" in capsysbinary.readouterr().err
+    assert b"WorkGroupMapping override" in capsysbinary.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "target", ["BadName=3", "=4", "GlobalSplitU", "WorkGroupMapping=two", "GlobalSplitU=3"]
+)
+def test_cli_rejects_bad_or_duplicate_targets(logic_file, capsys, monkeypatch, target):
+    monkeypatch.setattr(
+        sys, "argv", ["Kintsugi", str(logic_file), "--target", "GlobalSplitU=4", "--target", target]
+    )
+    with pytest.raises(SystemExit) as failure:
+        main()
+    assert failure.value.code == 2
+    output = capsys.readouterr()
+    assert not output.out and "error:" in output.err and "Traceback" not in output.err
+
+
+def test_new_parameter_reaches_planning_and_live_replay(tmp_path, logic_file, monkeypatch):
+    from ..parameters import TABLE, tunable_parameters
+
+    document = json.loads(TABLE.read_text())
+    document["parameters"].append(
+        {
+            "name": "StaggerU",
+            "label": "Stagger",
+            "description": "Offset the start of the summation loop.",
+            "support_flag": "SupportCustomStaggerU",
+            "range": [2, 64],
+            "neutral": 2,
+            "alternative": 4,
+            "automatic": None,
+            "directional": False,
+            "cache_column": "stagger",
+            "bench_option": "--stagger",
+            "runtime": {
+                "tuning_field": "staggerU",
+                "problem_setter": "setStaggerU",
+                "support_field": "staggerU",
+            },
+        }
+    )
+    table = tmp_path / "parameters.json"
+    table.write_text(json.dumps(document))
+    monkeypatch.setattr(parameters, "tunable_parameters", lambda: tunable_parameters(table))
+    plan = plan_candidates(logic_file)
+    (edit,) = [row for row in plan["edits"] if row["param"] == "StaggerU"]
+    assert edit["legal"] and edit["runtime_expressible"]
+    assert (edit["from"], edit["to"], edit["direction"]) == (16, 2, "change")
+    with pytest.raises(ValueError, match="StaggerU override"):
+        plan_candidates(logic_file, targets={"StaggerU": 1})
+
+    document["parameters"][-1]["blocked_by"] = {"problem_type": ["Batched"]}
+    table = tmp_path / "blocked.json"
+    table.write_text(json.dumps(document))
+    plan = plan_candidates(logic_file)
+    assert all(edit["param"] != "StaggerU" for edit in plan["edits"])
+    assert len(plan["unresolved"]) == 2
+    for row in plan["unresolved"]:
+        assert "problem_type.Batched" in row["reasons"]["StaggerU"]
