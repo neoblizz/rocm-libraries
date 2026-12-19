@@ -188,6 +188,7 @@ def _overview(report, bench):
         <span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
       </div>
       {_counts('Plan', planning)}{_counts('Bench', outcomes)}
+      {_overlay(report)}
       {_environment(report.get('environment'))}
       {_parameters(candidates, path)}{_problem_type(report.get('problem_type'))}
       {_unresolved(report['unresolved'])}
@@ -200,6 +201,14 @@ def _counts(name, counts):
         for label, count in counts.items()
     )
     return f'<div class="metrics"><b>{name}</b><dl>{items}</dl></div>'
+
+
+def _overlay(report):
+    count = len(report["exported"])
+    if not count:
+        return ""
+    unit = "row" if count == 1 else "rows"
+    return f'<p class="overlay"><strong>{count:,} overlay {unit} exported</strong></p>'
 
 
 def _environment(environment):
@@ -730,6 +739,8 @@ article { margin-bottom: 40px; }
 .metrics dl { display: grid; grid-template-columns: repeat(7, 1fr); }
 .metrics dl div { padding-left: 16px; border-left: 1px solid var(--line); }
 .metrics dd { font-size: 23px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; }
+.overlay { background: var(--tint); color: var(--accent); border-radius: 8px;
+           margin: 0 0 12px; padding: 10px 16px; font-size: 14px; }
 details { border-top: 1px solid var(--line); font-size: 13px; }
 summary { padding: 14px 0; font-weight: 600; }
 summary .tag { margin-left: 6px; }

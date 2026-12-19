@@ -104,7 +104,7 @@ def _report(verifier="bench"):
         unresolved=[{"exact_index": 4, "reasons": {"incumbent": "not supported"}}],
         queue=[],
         exported=[],
-        exit_code=4,
+        exit_code=0,
     )
     for index, (predicted, edited, decision) in enumerate(
         [
@@ -197,10 +197,16 @@ def test_file_slots_are_not_installed_indices():
     assert "#2219" not in render_html([report])
 
 
-def test_skipped_is_not_a_measurement_loss_or_error():
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "Expected UID <planned>, selected <other>",
+        "HIPBLAS_STATUS_NOT_SUPPORTED: rejected <edited> launch",
+    ],
+)
+def test_skipped_is_not_a_measurement_loss_or_error(reason):
     report = _report()
     first = report["measurements"][0]
-    reason = "Expected UID <planned>, selected <other>"
     skipped = _record(report["candidates"][0]["edit"], "bench", None, "skipped")
     skipped.update(incumbent={"solution_index": 0}, detail=reason)
     report["measurements"][0] = skipped
@@ -213,6 +219,17 @@ def test_skipped_is_not_a_measurement_loss_or_error():
     page = render_html([report])
     assert "No timing pairs" in page and "Skip reason" in page
     assert "<dt>Measured</dt><dd>0" in page and not _scripts(page)
+
+
+def test_highlight_exported_rows_not_all_wins():
+    report = _report()
+    assert '<p class="overlay">' not in render_html([report])
+    report["exported"] = [{"verifier": "bench"}]
+    page = render_html([report])
+    assert "<dt>Wins</dt><dd>2" in page and "<dt>Errors</dt><dd>1" in page
+    assert "<dt>Exported</dt><dd>1" in page and "1 overlay row exported" in page
+    report["exported"].append({"verifier": "bench"})
+    assert "2 overlay rows exported" in render_html([report])
 
 
 def test_summary_keeps_device_and_plan_metadata_distinct():
