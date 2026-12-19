@@ -391,6 +391,10 @@
     "sha256": "3fa34747c86a5c59c1d334697b67516d746f6de7ec8ea9acff69a8c81c0bd307",
     "time": "2026-12-18T16:19:46.236118-08:00"
   },
+  "polymorphic-tensile/graph/codex-sweep13/k01-timed-freeze.json": {
+    "sha256": "81492c273a7b3ab3ce538ebd1b9a8b1ec6e98e69f26d529edca627fad61ad6dc",
+    "time": "2026-12-18T16:20:16.467187-08:00"
+  },
   "polymorphic-tensile/graph/codex-sweep13/p17-gate-freeze.json": {
     "sha256": "81bc151310470c4c27fc18c968d5918958306a64450d78cf7a8b81d87b584a57",
     "time": "2026-12-18T16:16:48.795627-08:00"
@@ -398,6 +402,10 @@
   "polymorphic-tensile/graph/codex-sweep13/p17-prices.json": {
     "sha256": "ad471d306b2960379a79a93801fd08d40b02ef25312b78161e6a8f1c907b1c28",
     "time": "2026-12-18T16:19:11.637711-08:00"
+  },
+  "polymorphic-tensile/graph/codex-sweep13/p17-timed-freeze.json": {
+    "sha256": "70595a1345000deffc166614ce1920f517a55b2320645ce346ee5e4fa0b75e0d",
+    "time": "2026-12-18T16:20:14.279780-08:00"
   },
   "polymorphic-tensile/graph/codex-sweep13/p19-gate-freeze.json": {
     "sha256": "a2beabf4a42fa95ba20eca8a6d76d6dfc905ed428e3a75533f8dca401b36c198",
@@ -407,6 +415,10 @@
     "sha256": "2a668279fda859a0705a344ec70e472f90c00664372d7b9161c18b64f132ff74",
     "time": "2026-12-18T16:19:22.845680-08:00"
   },
+  "polymorphic-tensile/graph/codex-sweep13/p19-timed-freeze.json": {
+    "sha256": "59c0ce6a335d9ff679bfe124eedf141b23768f68f78c3deb90ac26b2cecdde97",
+    "time": "2026-12-18T16:20:14.528180-08:00"
+  },
   "polymorphic-tensile/graph/codex-sweep13/p20-gate-freeze.json": {
     "sha256": "a6a5f8008a21f3dd0a70566e905cee892f6281d29d6001283e4f660d209d6450",
     "time": "2026-12-18T16:16:49.137163-08:00"
@@ -414,6 +426,10 @@
   "polymorphic-tensile/graph/codex-sweep13/p20-prices.json": {
     "sha256": "3b2c2be4591b0b4b96a9edf82515b1928b344b12965f05359a0664ae4dbccb25",
     "time": "2026-12-18T16:19:33.256302-08:00"
+  },
+  "polymorphic-tensile/graph/codex-sweep13/p20-timed-freeze.json": {
+    "sha256": "083afed9e77cf868e860de32a57ffe32f8e1bbf5d4c75ab18d6b2bc8676af393",
+    "time": "2026-12-18T16:20:14.825846-08:00"
   },
   "polymorphic-tensile/graph/codex-tcov11/held-l11.json": {
     "sha256": "02e3e8a2353a6f6f9f1b957f4e6c054789f0c05a6a35e772798b27a9649d5205",
