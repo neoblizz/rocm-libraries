@@ -21,7 +21,7 @@ using namespace TensileLite;
 namespace
 {
     const TuningRowTypes kHalfTypes{"f16_r", "f16_r", "f16_r", "f16_r", "f32_r"};
-    const std::string    kStamp(11, 'b');
+    const std::string    kStamp = "test-build";
     constexpr uint64_t   kUid = std::numeric_limits<uint64_t>::max();
 
     ProblemOverride problem()
@@ -44,17 +44,10 @@ namespace
         edit.solutionUid       = kUid;
         edit.setting           = {0, kTunableParameters.front().minimum};
         edit.measurementSha256 = std::string(64, 'a');
-        edit.gitSha            = std::string(40, 'b');
         edit.baselineMedianUs  = 10;
         edit.editedMedianUs    = 9.123456789012345;
         edit.noiseFloorPct     = 1;
         edit.dispersionLog     = 0.02;
-        edit.gpuSku            = "TEST";
-        edit.pciDevice         = "0x74a9";
-        edit.pciRevision       = "0x00";
-        edit.powerCapW         = 750;
-        edit.vbios             = "TEST-1";
-        edit.rocmVersion       = "7.2.0";
         return edit;
     }
 
@@ -260,14 +253,32 @@ namespace
         }
     }
 
-    TEST(OverlayTuningStore, RequiresBothBuildStamps)
+    TEST(OverlayTuningStore, RequiresExactNonemptyRowBuildStamp)
     {
         const auto csv = writeRow();
-        EXPECT_TRUE(readRow(csv, true, winner().gitSha).overlay);
-        for(const char* stamp : {"", "abababab", "bbbbbb"})
+        EXPECT_TRUE(readRow(csv, true, kStamp).overlay);
+        for(const auto& stamp : {std::string{}, kStamp.substr(0, 8), kStamp + "-other"})
             EXPECT_FALSE(readRow(csv, true, stamp).overlay);
         auto row              = cellsOf(csv);
-        row.at("git_version") = "abababab";
+        row.at("git_version") = kStamp.substr(0, 8);
+        EXPECT_FALSE(readRow(csvOf(row, true)).overlay);
+        row.at("git_version").clear();
+        EXPECT_FALSE(readRow(csvOf(row, true), true, "").overlay);
+        EXPECT_FALSE(readRow("Git Version: " + kStamp + "\n" + csvOf(row, true)).overlay);
+        row.erase("git_version");
+        EXPECT_FALSE(readRow("Git Version: " + kStamp + "\n" + csvOf(row, true)).overlay);
+    }
+
+    TEST(OverlayTuningStore, ProbeCanRecordOnlyTheKernelName)
+    {
+        auto entry = cacheEntry();
+        entry.solutionName.reset();
+        const auto loaded = readRow(writeRow(entry));
+        EXPECT_TRUE(loaded.sameIdentity(entry));
+        EXPECT_TRUE(loaded.overlay);
+
+        auto row = cellsOf(writeRow());
+        row.at("kernel_name").clear();
         EXPECT_FALSE(readRow(csvOf(row, true)).overlay);
     }
 
@@ -299,14 +310,7 @@ namespace
                                                 {"us", "9"},
                                                 {"noise_floor_pct", "1junk"},
                                                 {"dispersion_log", "1.5"},
-                                                {"bitwise_ok", "0"},
-                                                {"git_sha", kStamp},
-                                                {"gpu_sku", ""},
-                                                {"pci_device", "0x123"},
-                                                {"pci_revision", "0xgg"},
-                                                {"power_cap_w", "-1"},
-                                                {"vbios", ""},
-                                                {"rocm_version", ""}})
+                                                {"bitwise_ok", "0"}})
         {
             SCOPED_TRACE(column);
             auto row            = cells;
@@ -342,16 +346,10 @@ namespace
                                                 {"solution_name", "new"},
                                                 {"required_workspace", "64"},
                                                 {"measurement_sha256", std::string(64, 'd')},
-                                                {"gpu_sku", "OTHER"},
-                                                {"pci_device", "0x74a0"},
-                                                {"pci_revision", "0x01"},
-                                                {"power_cap_w", "600"},
                                                 {"baseline_median_us", "11"},
                                                 {"noise_floor_pct", "2"},
                                                 {"dispersion_log", "0"},
-                                                {"bitwise_ok", "1"},
-                                                {"rocm_version", "7.3.0"},
-                                                {"vbios", "TEST-2"}})
+                                                {"bitwise_ok", "1"}})
         {
             SCOPED_TRACE(column);
             auto row       = cells;

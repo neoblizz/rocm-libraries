@@ -436,13 +436,6 @@ namespace TensileLite
         double              noiseFloorPct = 0;
         double              dispersionLog = -1;
         std::optional<bool> bitwiseOk;
-        std::string         gitSha;
-        std::string         gpuSku;
-        std::string         pciDevice;
-        std::string         pciRevision;
-        double              powerCapW = 0;
-        std::string         vbios;
-        std::string         rocmVersion;
 
         bool valid() const;
 
