@@ -6078,40 +6078,52 @@ void testing_matmul_with_bias(const Arguments& arg,
                       {
                           EXPECT_HIPBLAS_STATUS(status, HIPBLAS_STATUS_SUCCESS);
                       }
+                      else if(hipblaslt_bench::json_output && status != HIPBLAS_STATUS_SUCCESS)
+                          hipblaslt_bench::json_output->rejected(
+                              "getAlgosFromIndex rejected solution index "
+                                  + std::to_string(arg.solution_index),
+                              status);
                   };
 
-            auto collectTuningsForFirstViableAlgo
-                = [&](std::vector<hipblasLtMatmulHeuristicResult_t>& candidates,
-                      auto&                                          gemmObject,
-                      bool&                                          foundAlgo) {
-                      foundAlgo = false;
-                      for(int j = 0; j < returnedAlgoCount; j++)
-                      {
-                          for(size_t t = 0; t < tuningVec.size(); t++)
-                          {
-                              size_t tmpWorkspaceSize = 0;
-                              if(gemmObject.isAlgoSupported(
-                                     candidates[j].algo, tuningVec[t], tmpWorkspaceSize)
-                                 != HIPBLAS_STATUS_SUCCESS)
-                              {
-                                  continue;
-                              }
-                              if(tmpWorkspaceSize > max_workspace_size)
-                              {
-                                  continue;
-                              }
-                              heuristicResult.push_back(candidates[j]);
-                              heuristicTuningIndex.push_back(t);
-                              workspace_size = std::max(workspace_size, tmpWorkspaceSize);
-                              foundAlgo      = true;
-                          }
-                          CHECK_RETURNED_WORKSPACE_SIZE(workspace_size, max_workspace_size);
-                          if(foundAlgo)
-                          {
-                              break;
-                          }
-                      }
-                  };
+            auto collectTuningsForFirstViableAlgo =
+                [&](std::vector<hipblasLtMatmulHeuristicResult_t>& candidates,
+                    auto&                                          gemmObject,
+                    bool&                                          foundAlgo) {
+                    foundAlgo = false;
+                    for(int j = 0; j < returnedAlgoCount; j++)
+                    {
+                        for(size_t t = 0; t < tuningVec.size(); t++)
+                        {
+                            size_t     tmpWorkspaceSize = 0;
+                            const auto status           = gemmObject.isAlgoSupported(
+                                candidates[j].algo, tuningVec[t], tmpWorkspaceSize);
+                            if(status != HIPBLAS_STATUS_SUCCESS)
+                            {
+                                if(hipblaslt_bench::json_output)
+                                    hipblaslt_bench::json_output->rejected(
+                                        "isAlgoSupported rejected the solution or tuning", status);
+                                continue;
+                            }
+                            if(tmpWorkspaceSize > max_workspace_size)
+                            {
+                                if(hipblaslt_bench::json_output)
+                                    hipblaslt_bench::json_output->rejected(
+                                        "Required workspace " + std::to_string(tmpWorkspaceSize)
+                                        + " exceeds limit " + std::to_string(max_workspace_size));
+                                continue;
+                            }
+                            heuristicResult.push_back(candidates[j]);
+                            heuristicTuningIndex.push_back(t);
+                            workspace_size = std::max(workspace_size, tmpWorkspaceSize);
+                            foundAlgo      = true;
+                        }
+                        CHECK_RETURNED_WORKSPACE_SIZE(workspace_size, max_workspace_size);
+                        if(foundAlgo)
+                        {
+                            break;
+                        }
+                    }
+                };
 
             auto collectAllSupportedAlgosViaCAPI
                 = [&](std::vector<hipblasLtMatmulHeuristicResult_t>& candidates,
@@ -8259,6 +8271,7 @@ void testing_matmul_with_bias(const Arguments& arg,
             gpu_time_used = timing.median_us;
             perf_monitor->stop();
             cotenant.reset();
+            const auto failuresBefore = hipblaslt_bench_options::reported_failures();
 
             double flops = 0;
             for(int gemmIdx = 0; gemmIdx < gemm_count; gemmIdx++)
@@ -8386,6 +8399,7 @@ void testing_matmul_with_bias(const Arguments& arg,
             }
             UniformCheckResult uniform;
             checkUniform(sol, uniform);
+            const auto beforeRelaunch = hipblaslt_bench_options::verification_failures();
             if(post_iters > 0 && relaunch)
                 verifyRelaunches(sol, first_launch_failed);
             else if(post_iters > 0)
@@ -8440,13 +8454,6 @@ void testing_matmul_with_bias(const Arguments& arg,
                             solutionName = groupedGemmVec[0].getSolutionName();
                             kernelName   = groupedGemmVec[0].getKernelName();
                         }
-
-                        // The ext accessor joins every kernel the solution
-                        // launches with "; ". Replay compares against the main
-                        // kernel's name alone, which the algo accessor returns.
-                        if(tuningEnv)
-                            kernelName = hipblaslt_ext::getKernelNameFromAlgo(
-                                handle, heuristicResult[sol].algo);
                     }
                     else
                     {
@@ -8458,6 +8465,42 @@ void testing_matmul_with_bias(const Arguments& arg,
                     solutionUid = hipblaslt_ext::getUidFromAlgo(
                         handle, heuristicResult[sol].algo);
                 }
+                if(auto* output = hipblaslt_bench::json_output)
+                {
+                    auto&       algo    = heuristicResult[sol].algo;
+                    const auto& applied = tuningVec[heuristicTuningIndex[sol]];
+                    const bool  tuned   = arg.use_ext && !partitioned
+                                       && batchMode != HIPBLASLT_BATCH_MODE_POINTER_ARRAY;
+                    std::optional<bool> relaunchesMatch;
+                    if(post_iters > 0)
+                        relaunchesMatch
+                            = hipblaslt_bench_options::verification_failures() == beforeRelaunch;
+                    output->measured(arg,
+                                     {solutionIndex,
+                                      solutionUid,
+                                      hipblaslt_ext::getSolutionNameFromAlgo(handle, algo),
+                                      hipblaslt_ext::getKernelNameFromAlgo(handle, algo),
+                                      kernelName,
+                                      tuned ? applied.getSplitK() : 0,
+                                      tuned ? applied.getWgm() : 0,
+                                      timing,
+                                      number_cold_calls,
+                                      flops,
+                                      gpu_mem_gbytes},
+                                     {cpu_time_used,
+                                      hipblaslt_error,
+                                      hipblaslt_atol,
+                                      hipblaslt_rtol,
+                                      hipblaslt_max_ulp,
+                                      hipblaslt_avg_ulp,
+                                      uniform,
+                                      hipblaslt_bench_options::reported_failures() - failuresBefore,
+                                      relaunchesMatch});
+                }
+                // Tuning replay requires only the main kernel, not the full launch sequence.
+                if(tuningEnv && arg.use_ext && batchMode != HIPBLASLT_BATCH_MODE_POINTER_ARRAY)
+                    kernelName
+                        = hipblaslt_ext::getKernelNameFromAlgo(handle, heuristicResult[sol].algo);
                 ArgumentModel<argument_param>{}.log_args(
                     Talpha,
                     hipblaslt_cout,
