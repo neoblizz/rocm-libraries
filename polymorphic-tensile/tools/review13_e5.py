@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review13_e5.py [--previews DIR [--gate DIR]] (read-only)."""
+"""Usage: python3 -B tools/review13_e5.py [--previews DIR [--gate DIR [--evidence SHA]]] (read-only)."""
 
 import argparse
 from collections import Counter
@@ -127,7 +127,9 @@ def installed(root, row, restriction, flight, previous, shapes):
     expected = dict(index=loaded, uid=uid, solution=solution['name'], table=sha(table), modules=modules,
                     symbol_indices=aliases, release=identity['release'])
     require(inventory['bindings'][str(row['index'])] == expected, 'unbound module')
-    row.update(threads=256, macro_tile=mapping['macroTile'][:2])
+    output = 'B8N' if row['key']['d_type'] == 'bf8_fnuz_r' else 'F8N'
+    row.update(threads=256, macro_tile=mapping['macroTile'][:2], shapes=shapes, installed=expected,
+               helper=f'Cijk_S{output}_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4')
     require(all(e4.dispatch(row, arm) == shapes[arm][0] for arm in 'ST'), 'unexpected main grid')
 
 
@@ -217,13 +219,65 @@ def preflight(root, previews):
     return cases, protocol, flight
 
 
+def trace(folder, case, mode, result, home):
+    identity = case['identity']
+    directory = home / 'pt-data' / e4.ROOTS[identity['wire']] / 'inputs' / identity['release']
+    arm = e4.CONTROLS.get(mode, mode)
+    stages = [(identity['main'], case['kernel_name'])]
+    if arm == 'S':
+        stages.append((HELPER, case['helper']))
+    lines = (folder / (mode + '.trace')).read_text().splitlines()
+    require(result['code'] == 76 and len(lines) == len(stages), 'wrong dispatch count or exit: ' + mode)
+    observed = []
+    for line, (image, name), grid in zip(lines, stages, case['shapes'][arm], strict=True):
+        module, symbol, geometry, arguments, scratch = line.split('\t')
+        require(module == str(directory / image) and symbol == name and list(map(int, geometry.split())) == grid
+                and re.fullmatch(r'(?:[0-9a-f]{2}){1,4096}', arguments) and 0 <= int(scratch) < 2**64,
+                'wrong module, symbol, geometry or arguments: ' + mode)
+        observed.append(dict(module=module, symbol=symbol, grid=grid))
+    witness = read(folder / 'witness.json')
+    info = case['installed']
+    require(witness['stages'][arm] == observed and witness['split'] == 2 and
+            witness['image'] == identity['image'] and witness['helpers'] == identity['helpers'] and
+            all(witness[key] == info[key] for key in ('table', 'index', 'release', 'uid', 'symbol_indices')),
+            'fresh witness binding')
+    if mode in ('S', 'T'):
+        calls = [line for line in (folder / (mode + '.err')).read_text().splitlines() if line.startswith('E5_INIT')]
+        expected = f"E5_INIT\t{info['index']}\t{info['uid']}\t0"
+        require(calls and calls == [expected] * witness['initialize'][arm], 'ambiguous initialization')
+
+
+def reconcile(root, outcomes, begin, end):
+    run = root / 'run'
+    terminal = read(run / 'terminal.json')
+    wins = sum(stats['decision'] == 'win' for stats, _ in outcomes.values())
+    require(terminal['protocol'] == PROTOCOL and terminal['lane'] == 0 and terminal['reason'] is None and
+            terminal['journal_sha256'] == sha((run / 'journal.json').read_bytes()) and
+            terminal['start_ns'] == begin and terminal['end_ns'] == end and terminal['exclusive_ns'] == end - begin
+            and terminal['integrity_all_four'] and terminal['verified'] == 4 and
+            terminal['controls_complete'] == terminal['emitted'] == wins, 'terminal totals')
+    for (index, (stats, times)), item in zip(outcomes.items(), terminal['outcomes'], strict=True):
+        win = stats['decision'] == 'win'
+        expected = dict(index=index, planned=2, split=2, integrity=True, status='verified', slots=10,
+                        decision=stats['decision'], emitted=int(win), disk=win, controls=e4.CONTROLS if win else {},
+                        s_us=stats['s_median_us'], t_us=stats['t_median_us'], ln_ratio=stats['ln_ratio'],
+                        times_us=times, detail=None, errors={})
+        if win:
+            expected['median_us'] = stats['descriptive_us']
+        require(expected == item, 'terminal mismatch: ' + str(index))
+    print('reconciled', digest(terminal), 'journal', terminal['journal_sha256'])
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--previews', type=Path)
     parser.add_argument('--gate', type=Path)
+    parser.add_argument('--evidence', help='sealed manifest SHA-256; --gate must point at the evidence directory')
     args = parser.parse_args()
     if args.gate and not args.previews:
         parser.error('--gate requires --previews')
+    if args.evidence and not args.gate:
+        parser.error('--evidence requires --gate')
     previews = {}
     for index, (case, shapes, stats) in panel().items():
         command = case['argv'][1]
@@ -241,4 +295,7 @@ if __name__ == '__main__':
             previews[index] = row, shapes, report
             print('logic', row['source']['logic_sha256'][:12], 'first', row['edit']['id'][:12])
     if args.gate:
-        preflight(args.gate, previews)
+        cases, protocol, flight = preflight(args.gate, previews)
+        if args.evidence:
+            observed = e4.replay(args.gate, args.evidence, 0, PROTOCOL, protocol, flight, cases, e5_trace=trace)
+            reconcile(args.gate, *observed)

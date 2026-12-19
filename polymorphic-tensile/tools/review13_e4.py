@@ -306,10 +306,20 @@ def consumer(output, case, mode, device, result, flight):
         fields[name].append(values)
     index, uid, workspace = fields['selected'][0]
     key = case['key']
+    symbols = case['kernel_name']
+    validation = [str(key['k'] + 32 * key['bias_vector'])]
+    if 'helper' in case:
+        if CONTROLS.get(mode) == 'S':
+            symbols += '; ' + case['helper']
+        validation = ['2', {'f8_fnuz_r': '48', 'bf8_fnuz_r': '44'}[key['d_type']]]
+    expected_fields = {'device', 'selected', 'identity', 'validated', 'loaded'}
+    if mode in TIMES:
+        expected_fields.add('us')
+    require(fields.keys() == expected_fields, 'unexpected consumer output: ' + mode)
     require(fields['device'] == [[device['arch'], '304', device['pci']['bus']]] and
             len(fields['selected']) == 1 and int(index) == case['solution_index'] and int(uid) == uid_number(case)
-            and 0 <= int(workspace) <= 256 << 20 and fields['identity'] == [[case['solution_name'], case['kernel_name']]]
-            and fields['validated'] == [[str(key['m'] * key['n']), str(key['k'] + 32 * key['bias_vector'])]],
+            and 0 <= int(workspace) <= 256 << 20 and fields['identity'] == [[case['solution_name'], symbols]]
+            and fields['validated'] == [[str(key['m'] * key['n']), *validation]],
             'consumer identity or validation failure: ' + mode)
     label = 'original' if mode == 'original' else 'patched'
     libraries = flight['installation']['host'][label]
@@ -346,6 +356,7 @@ def stock(folder, case, plan, device, command, result, flight):
                 'unexpected child environment, argv, exit or log')
     require(len(list(logs.iterdir())) == 23, 'extra slot')
     stats = verified(case, record, raw)
+    require(result['code'] == (0 if stats['decision'] == 'win' else 3), 'wrong verifier exit')
     state = read(folder / 'receipts' / (case['edit']['id'] + '.json'))
     stamp = state.pop('checkpoint_sha256')
     require(digest(state) == stamp and state['pending'] is state['failure'] is None and state['attempted'] == 10
@@ -357,14 +368,16 @@ def stock(folder, case, plan, device, command, result, flight):
     return stats
 
 
-def replay(root, evidence, lane, pin, protocol, flight, cases):
+def replay(root, evidence, lane, pin, protocol, flight, cases, *, e5_trace=None):
     """Audit a complete launch; a partial or anomalous journal requires separate inspection."""
     count = check_evidence(root, evidence)
     run = root / 'run'
     journal = read(run / 'journal.json')
     require(journal['lane'] == lane and journal['protocol'] == pin and journal['pending'] is None, 'wrong journal')
+    relay = '2026-12-18T16:40:15-08:00' if e5_trace else '2026-12-18T16:11:57-08:00'
     require(lane == 0 and datetime.fromisoformat(journal['started']).timestamp() + 52 >
-            datetime.fromisoformat('2026-12-18T16:11:57-08:00').timestamp(), 'check steering relay')
+            datetime.fromisoformat(relay).timestamp(), 'check steering relay')
+    inspect = e5_trace or trace
     device = protocol['devices'][lane]
     events = {}
     previous = 0
@@ -392,6 +405,7 @@ def replay(root, evidence, lane, pin, protocol, flight, cases):
         device_check(lane, device, dict(lane=lane, before=events['before/meta'], device=events[side + '/device']),
                      dict(state='finished', after=events['after/meta']))
     wins = 0
+    outcomes = {}
     home = Path(flight['home'])
     for index, (case, plan) in cases.items():
         key = str(index)
@@ -400,10 +414,10 @@ def replay(root, evidence, lane, pin, protocol, flight, cases):
         require(group['start/kfd']['end_ns'] - begin < protocol['cutoff_ns'] and
                 group['binding'] == flight['installation']['bindings'][key], 'late or unbound key')
         modes = ['start/kfd', 'binding', 'S', 'T', 'verify/kfd', 'run']
-        calls = schedule(home, case, plan, lane)
+        calls = schedule(home, case, plan, lane, e5=bool(e5_trace))
         for arm in 'ST':
             pipes(folder, group[arm], arm, calls)
-            trace(folder, case, arm, group[arm], home)
+            inspect(folder, case, arm, group[arm], home)
         result = group['run']
         pipes(folder, result, 'run', calls)
         command = protocol['commands'][key][lane]
@@ -416,10 +430,11 @@ def replay(root, evidence, lane, pin, protocol, flight, cases):
                 output = pipes(folder, group[mode], mode, calls)
                 value = consumer(output, case, mode, device, group[mode], flight)
                 if mode in CONTROLS:
-                    trace(folder, case, mode, group[mode], home)
+                    inspect(folder, case, mode, group[mode], home)
                 else:
                     times.append(value)
             stats['descriptive_us'] = median(times)
+        outcomes[index] = stats, times
         order.extend(key + '/' + mode for mode in modes)
         print(index, 'split', case['edit']['from'], stats)
     order.extend(['postflight/kfd', 'after/meta', 'after/device', 'inventory'])
@@ -427,6 +442,7 @@ def replay(root, evidence, lane, pin, protocol, flight, cases):
             events['inventory'] == protocol['inventory_sha256'], 'unexpected event order or postflight')
     print('files', count, 'lane', lane, 'exclusive_ns', journal['end_ns'] - begin, 'emitted', wins,
           'all controls pass' if wins else 'no delivery; no apply verdict')
+    return outcomes, begin, journal['end_ns']
 
 
 if __name__ == '__main__':

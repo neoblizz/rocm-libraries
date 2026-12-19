@@ -4980,3 +4980,15 @@ joins kernels with `; ` as expected. Reviewed `e5_run.py:run,process,one,apply`
 and `e4_check.py:receipt,verification`: lock before sample, F7/F8 from
 sample, full timed stage checks, separate rank drift and integrity failure,
 controls required on every valid emission. Fresh evidence still required.
+
+## R327 — E5 launch scope and CPU replay tests
+
+Steering reports a clear pool check at 16:40:05, written relay at
+16:40:15. `138c0c423c8:sessions/codex-p13-cli/STATUS.md` reports one
+launch at 16:40:35, lane 0. Masked `tools/review12_snapshot.sh 0a11034375b`
+passed 48 suites / 1,774 tests in 156 s. The R317 command still passes
+after sharing `tools/review13_e4.py:consumer,replay` with E5. Tested
+`tools/review13_e5.py:trace` with a **synthetic** 146 S witness: accepted
+the expected structure, rejected missing init, alias 3218, wrong UID,
+missing helper, reversed stages and a helper X of 768 instead of 1024.
+These are reviewer checks, not device observations.
