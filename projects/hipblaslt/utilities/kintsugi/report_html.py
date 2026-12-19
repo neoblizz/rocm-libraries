@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections import Counter
+from collections import Counter, defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from html import escape
@@ -16,12 +16,8 @@ from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameter
 
 from .schema import require
 
-_OUTCOMES = {
-    "win": "Wins",
-    "loss": "Losses",
-    "unresolved": "Unresolved",
-    "error": "Errors",
-}
+_TIMED = {"win": "Wins", "loss": "Losses", "unresolved": "Unresolved"}
+_OUTCOMES = {**_TIMED, "skipped": "Skipped", "error": "Errors"}
 
 
 def render_html(reports: Sequence[dict], *, title: str | None = None) -> str:
@@ -105,6 +101,13 @@ class _Result:
         return self.candidate.get("expected_delta_pct")
 
     @property
+    def installed_index(self):
+        if self.record["verifier"] == "bench":
+            incumbent = self.record.get("incumbent") or {}
+            return incumbent.get("solution_index")
+        return None
+
+    @property
     def delta(self):
         return _delta(
             self.record["baseline_median_us"], self.record["edited_median_us"]
@@ -120,8 +123,11 @@ class _Result:
     def tooltip(self, axis):
         edit = self.candidate["edit"]
         low, high = self.spread
+        identity = f"File slot #{edit['solution_index']}"
+        if self.installed_index is not None:
+            identity += f" · Installed index #{self.installed_index}"
         return (
-            f"Solution #{edit['solution_index']} · {_change(edit)}\n{_shape(edit['problem'])}\n"
+            f"{identity}\n{_change(edit)} · {_shape(edit['problem'])}\n"
             f"Predicted {_percent(self.predicted)} · {self.candidate['expected_backend']}\n"
             f"{axis} {_percent(self.delta)} · {self.record['decision']}\n"
             f"Pair range {_percent(low)} to {_percent(high)}"
@@ -144,23 +150,23 @@ def _results(report):
 
 def _article(report):
     require(report.get("schema") == "kintsugi.report/1", "expected kintsugi.report/1")
-    measured, previews = _results(report)
-    sections = [_overview(report, measured)]
-    if measured or not previews:
-        sections.append(_analysis(report, measured, preview=False))
+    bench, previews = _results(report)
+    sections = [_overview(report, bench), _graph(report)]
+    if bench or not previews:
+        sections.append(_analysis(report, bench, preview=False))
     if previews:
         sections.append(_analysis(report, previews, preview=True))
     return "<article>" + "\n".join(sections) + "</article>"
 
 
-def _overview(report, measured):
+def _overview(report, bench):
     path = report["source"]["logic_file"]
     units = report["compute_units"]
     hardware = f"{units} CUs" if units is not None else "CU count not specified"
     candidates = report["candidates"]
     legal = sum(row["edit"]["legal"] for row in candidates)
     predicted = sum(row.get("expected_delta_pct") is not None for row in candidates)
-    counts = Counter(row.record["decision"] for row in measured)
+    counts = Counter(row.record["decision"] for row in bench)
     planning = {
         "Candidates": len(candidates),
         "Legal": legal,
@@ -168,9 +174,10 @@ def _overview(report, measured):
         "Unresolved rows": len(report["unresolved"]),
         "Predicted": predicted,
         "Queued": len(report["queue"]),
+        "File slots": len({row["edit"]["solution_index"] for row in candidates}),
     }
     outcomes = {
-        "Measured": len(measured) - counts["error"],
+        "Measured": sum(counts[key] for key in _TIMED),
         **{label: counts[key] for key, label in _OUTCOMES.items()},
         "Exported": len(report["exported"]),
     }
@@ -179,7 +186,9 @@ def _overview(report, measured):
         <span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
       </div>
       {_counts('Plan', planning)}{_counts('Bench', outcomes)}
-      {_parameters(candidates, path)}{_unresolved(report['unresolved'])}
+      {_environment(report.get('environment'))}
+      {_parameters(candidates, path)}{_problem_type(report.get('problem_type'))}
+      {_unresolved(report['unresolved'])}
     </section>"""
 
 
@@ -189,6 +198,35 @@ def _counts(name, counts):
         for label, count in counts.items()
     )
     return f'<div class="metrics"><b>{name}</b><dl>{items}</dl></div>'
+
+
+def _environment(environment):
+    if not environment:
+        return ""
+    devices = [
+        f"#{device['id']} · {device.get('name') or 'Unnamed device'}"
+        for device in environment["devices"]
+    ]
+    arch = environment.get("gcn_arch_name") or "Unknown architecture"
+    units = environment.get("compute_units")
+    hardware = f"{arch} · {units} CUs" if units is not None else arch
+    return f"""<details><summary>Measurement environment <span class="tag">{escape(hardware)}</span></summary>
+      <dl class="metadata">
+        <dt>Devices</dt><dd>{escape(', '.join(devices) or 'Not reported')}</dd>
+        <dt>hipBLASLt build</dt><dd><code>{_text(environment.get('hipblaslt_build') or 'Not reported')}</code></dd>
+        <dt>Bench SHA-256</dt><dd><code>{_text(environment['bench_sha256'])}</code></dd>
+      </dl></details>"""
+
+
+def _problem_type(problem_type):
+    if not problem_type:
+        return ""
+    fields = []
+    for key, value in sorted(problem_type.items()):
+        if not isinstance(value, str):
+            value = json.dumps(value, sort_keys=True, ensure_ascii=False)
+        fields.append(f"<dt>{escape(key)}</dt><dd>{escape(value)}</dd>")
+    return f'<details><summary>Problem type</summary><dl class="metadata">{"".join(fields)}</dl></details>'
 
 
 def _parameters(candidates, path):
@@ -221,6 +259,149 @@ def _unresolved(rows):
     return f"<details><summary>Unresolved rows</summary><ul>{''.join(items)}</ul></details>"
 
 
+def _graph(report):
+    """Show one exact row at a time. Most rows share the same few diagrams."""
+    by_solution = defaultdict(dict)
+    for candidate in report["candidates"]:
+        edit = candidate["edit"]
+        rows = by_solution[edit["solution_index"]]
+        rows.setdefault(edit["exact_index"], []).append(candidate)
+    heading = "<h3>Parameter graph</h3>"
+    if not by_solution:
+        return f'<section class="card">{heading}{_empty("No candidate edits to inspect.")}</section>'
+
+    queue = {identifier: rank for rank, identifier in enumerate(report["queue"], 1)}
+    diagrams = {}
+    solutions = []
+    for index, rows in sorted(by_solution.items()):
+        solution = next(iter(rows.values()))[0]["edit"]
+        problems = []
+        for ordinal, candidates in rows.items():
+            shape = _shape(candidates[0]["edit"]["problem"])
+            diagram = _diagram([row["edit"] for row in candidates])
+            problems.append(
+                dict(
+                    name=f"Row {ordinal} · {shape}",
+                    diagram=diagrams.setdefault(diagram, len(diagrams)),
+                    edits=[_edit_details(row, queue) for row in candidates],
+                )
+            )
+        solutions.append(
+            dict(
+                index=index,
+                name=solution["solution_name"],
+                kernel=solution["kernel_name"],
+                rows=problems,
+            )
+        )
+    templates = "".join(f"<template>{diagram}</template>" for diagram in diagrams)
+    return f"""<section class="card graph">
+      <div class="bar">{heading}
+        <label>Solution (file slot) <select class="solution"></select></label>
+        <label>M × N × K <select class="problem"></select></label>
+      </div>
+      <div class="explorer">
+        <div class="drawing"></div>
+        <aside><h4></h4><p class="loss"></p><dl></dl></aside>
+      </div>
+      <p>Hover or focus a path for details. Click or press Enter to keep it selected.</p>
+      <details><summary>Solution and kernel names</summary><code></code></details>
+      {templates}
+      <script class="graph-data" type="application/json">{_json_data(solutions)}</script>
+    </section>"""
+
+
+def _edit_details(candidate, queue):
+    edit = candidate["edit"]
+    fields = []
+    if edit["id"] in queue:
+        fields.append(("Queue", f"#{queue[edit['id']]}"))
+    else:
+        fields.append(("Queue", candidate.get("excluded") or "Not queued"))
+    if not edit["runtime_expressible"]:
+        fields.append(("Runtime", "No launch override"))
+    if candidate.get("expected_delta_pct") is not None:
+        delta = _percent(candidate["expected_delta_pct"])
+        fields.append(("Expected", f"{delta} · {candidate['expected_backend']}"))
+    elif not candidate["predictions"]:
+        fields.append(("Expected", "No prediction"))
+    for prediction in candidate["predictions"]:
+        if prediction["backend"] == candidate.get("expected_backend"):
+            continue
+        text = prediction["status"]
+        if text == "ok":
+            text = _percent(prediction["predicted_delta_pct"])
+        elif prediction.get("detail"):
+            text += f" · {prediction['detail']}"
+        fields.append((prediction["backend"], text))
+    for name, (before, after) in sorted(edit["derived_changes"].items()):
+        values = [
+            json.dumps(value, sort_keys=True, ensure_ascii=False)
+            for value in (before, after)
+        ]
+        fields.append((name, " → ".join(values)))
+    return dict(
+        title=f"{edit['param']} · {edit['from']} → {edit['to']}",
+        reasons=edit["reject_reasons"],
+        fields=fields,
+    )
+
+
+def _node(left, center, width, label, style=""):
+    return (
+        f'<rect class="node {style}" x="{left}" y="{center - 20}" width="{width}" height="40" rx="8"/>'
+        f'<text x="{left + width // 2}" y="{center}" dy=".35em">{escape(label)}</text>'
+    )
+
+
+def _wire(start, top, end, bottom):
+    mid = (start + end) // 2
+    return f'<path class="wire" d="M{start} {top} C{mid} {top} {mid} {bottom} {end} {bottom}"/>'
+
+
+def _diagram(edits):
+    """Allocate a lane per edit; derived changes are parallel, not a dependency chain."""
+    heights = [56 * max(1, len(edit["derived_changes"])) for edit in edits]
+    header = 32
+    root = header + sum(heights) // 2
+    parts = [
+        f'<svg viewBox="0 0 712 {header + sum(heights)}" role="group" aria-label="Edit paths">',
+        '<g class="columns"><text x="60" y="18">Solution</text><text x="238" y="18">Tunable</text>',
+        '<text x="456" y="18">Derived</text><text x="650" y="18">Candidate</text></g>',
+        _node(2, root, 116, "Incumbent"),
+    ]
+    top = header
+    for edit, height in zip(edits, heights):
+        center = top + height // 2
+        label = _change(edit)
+        verdict = "Legal" if edit["legal"] else "Illegal"
+        parts.extend(
+            [
+                f'<g role="button" tabindex="0" aria-label="{escape(label)}: {verdict}">',
+                f'<rect x="144" y="{top}" width="560" height="{height}" fill="transparent"/>',
+                _wire(118, root, 168, center),
+                _node(168, center, 140, label),
+            ]
+        )
+        for offset, name in enumerate(sorted(edit["derived_changes"])):
+            middle = top + 28 + 56 * offset
+            parts.extend(
+                [
+                    _wire(308, center, 358, middle),
+                    _node(
+                        358, middle, 196, name if len(name) <= 21 else name[:20] + "…"
+                    ),
+                    _wire(554, middle, 600, center),
+                ]
+            )
+        if not edit["derived_changes"]:
+            parts.append(_wire(308, center, 600, center))
+        parts.append(_node(600, center, 100, verdict, verdict.lower()))
+        parts.append("</g>")
+        top += height
+    return "".join(parts) + "</svg>"
+
+
 def _analysis(report, results, *, preview):
     notice = ""
     if preview:
@@ -233,6 +414,8 @@ def _analysis(report, results, *, preview):
         reason = "No edit candidates in this logic file."
     elif not results:
         reason = "No benchmark results in this report."
+    elif not any(row.record["decision"] in _TIMED for row in results):
+        reason = "No timing pairs. See the skip reasons or errors below."
     return f"""<section class="analysis">
       {notice}
       {_scatter(results, reason, preview)}
@@ -246,9 +429,7 @@ def _empty(reason):
 
 def _legend():
     return "".join(
-        f'<span class="{key}">{label}</span>'
-        for key, label in _OUTCOMES.items()
-        if key != "error"
+        f'<span class="{key}">{label}</span>' for key, label in _TIMED.items()
     )
 
 
@@ -257,7 +438,7 @@ def _scatter(results, reason, preview):
     points = [
         row
         for row in results
-        if row.record["decision"] != "error" and row.predicted is not None
+        if row.record["decision"] in _TIMED and row.predicted is not None
     ]
     if not points:
         body = _empty(reason or "No completed timings with a corresponding prediction.")
@@ -330,7 +511,7 @@ def _plot(points, axis):
 
 
 def _tables(results, reason, preview):
-    title = "Fixture preview" if preview else "Benchmark results"
+    title = "Fixture preview, not a measurement" if preview else "Benchmark results"
     groups = []
     for decision, label in _OUTCOMES.items():
         rows = [row for row in results if row.record["decision"] == decision]
@@ -344,9 +525,12 @@ def _tables(results, reason, preview):
 
 
 def _table(rows, label, decision, preview):
-    columns = ["Solution", "M", "N", "K", "Batch", "Edit", "Predicted (%)"]
-    if decision == "error":
-        columns.append("Error detail")
+    columns = ["File slot"]
+    if not preview:
+        columns.append("Probe index" if decision == "skipped" else "Installed index")
+    columns.extend(["M", "N", "K", "Batch", "Edit", "Predicted (%)"])
+    if decision not in _TIMED:
+        columns.append("Skip reason" if decision == "skipped" else "Error detail")
     else:
         columns.extend(
             [
@@ -371,12 +555,15 @@ def _number(value, text):
 def _table_row(row):
     edit, record = row.candidate["edit"], row.record
     cells = [f"<td>#{_text(edit['solution_index'])}</td>"]
+    if record["verifier"] == "bench":
+        index = row.installed_index
+        cells.append(_number(index, "—" if index is None else f"#{_text(index)}"))
     cells.extend(
         f"<td>{_text(edit['problem'][key])}</td>" for key in ("m", "n", "k", "batch")
     )
     cells.append(f"<td>{escape(_change(edit))}</td>")
     cells.append(_number(row.predicted, _percent(row.predicted)))
-    if record["decision"] == "error":
+    if record["decision"] not in _TIMED:
         cells.append(f'<td class="detail">{_text(record["detail"])}</td>')
     else:
         bitwise = {True: "Pass", False: "Fail", None: "—"}[record.get("bitwise_ok")]
@@ -404,13 +591,13 @@ _STYLE = """
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 system-ui, sans-serif;
        font-variant-numeric: tabular-nums; }
-h1, h2, h3, p, dl, dd { margin: 0; }
+h1, h2, h3, h4, p, dl, dd { margin: 0; }
 h1, h2, code, .detail { overflow-wrap: anywhere; }
 h1 { font-size: 29px; letter-spacing: -.04em; line-height: 1.2; }
 h2 { font-size: 18px; letter-spacing: -.02em; margin-right: auto; }
 h3 { font-size: 17px; letter-spacing: -.015em; }
 p, dt, .bar span { color: var(--muted); font-size: 13px; }
-button, summary { cursor: pointer; color: inherit; font: inherit; }
+button, summary, select { cursor: pointer; color: inherit; font: inherit; }
 button { background: transparent; border: 0; padding: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .wrap { width: min(1200px, 94%); margin: auto; }
@@ -432,14 +619,39 @@ article { margin-bottom: 40px; }
 .metrics { display: grid; grid-template-columns: 80px 1fr; align-items: center;
            border-top: 1px solid var(--line); padding: 12px 0; }
 .metrics b { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
-dl { display: grid; grid-template-columns: repeat(6, 1fr); }
-dl div { padding-left: 16px; border-left: 1px solid var(--line); }
-dd { font-size: 23px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; }
+.metrics dl { display: grid; grid-template-columns: repeat(7, 1fr); }
+.metrics dl div { padding-left: 16px; border-left: 1px solid var(--line); }
+.metrics dd { font-size: 23px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; }
 details { border-top: 1px solid var(--line); font-size: 13px; }
 summary { padding: 14px 0; font-weight: 600; }
 summary .tag { margin-left: 6px; }
-details:last-child:not([open]) summary { padding-bottom: 0; }
+details:last-of-type:not([open]) summary { padding-bottom: 0; }
 details p { padding-top: 12px; }
+.metadata { display: grid; grid-template-columns: minmax(0, 26%) minmax(0, 1fr); gap: 6px 12px;
+            padding-bottom: 12px; overflow-wrap: anywhere; }
+.bar h3 { margin-right: auto; }
+label { color: var(--muted); font-size: 13px; min-width: 0; }
+select { background: var(--paper); border: 1px solid var(--line); border-radius: 7px;
+         padding: 6px; color: var(--ink); max-width: 100%; }
+.explorer { display: grid; grid-template-columns: minmax(0, 1fr) 31%; align-items: center;
+            gap: 18px; margin: 16px 0; }
+.drawing { overflow-x: auto; }
+.drawing svg { display: block; min-width: 560px; width: 100%; }
+.drawing text { text-anchor: middle; fill: var(--ink); font-weight: 600; }
+.columns text { fill: var(--muted); font-size: 12px; }
+.wire { fill: none; stroke: var(--line); stroke-width: 2; }
+.node { fill: var(--bg); stroke: var(--line); }
+.node.legal { fill: var(--tint); } .legal + text { fill: var(--accent); }
+.node.illegal { fill: var(--sand); } .illegal + text { fill: var(--gold); }
+.drawing [role=button] { cursor: pointer; }
+.drawing .active :is(.wire, .node) { stroke: var(--accent); }
+.drawing .active .illegal { stroke: var(--gold); }
+aside { min-height: 160px; border-radius: 9px; padding: 16px; background: var(--bg); overflow-wrap: anywhere; }
+aside p:empty { display: none; }
+aside p, aside dl { margin-top: 8px; }
+aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-size: 13px; }
+.graph details { margin-top: 14px; }
+.graph code { display: block; white-space: pre-wrap; }
 .notice { padding: 12px 18px; border-radius: 8px; background: var(--sand); color: var(--gold); }
 .empty { background: var(--bg); padding: 24px; text-align: center; border-radius: 8px; margin-top: 14px; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 14px 0; font-size: 12px; font-weight: 600; }
@@ -449,6 +661,7 @@ details p { padding-top: 12px; }
                             border-radius: 0; background: none; }
 .win { color: var(--win); } .loss { color: var(--loss); }
 .unresolved { color: var(--gold); } .error { color: var(--error); }
+.skipped { color: var(--muted); }
 .plot { display: block; width: 100%; max-width: 620px; margin: 0 auto 12px; }
 .plot text { fill: var(--muted); font-size: 13px; text-anchor: middle; }
 .plot .left { text-anchor: end; }
@@ -473,12 +686,17 @@ thead th { position: sticky; top: 0; background: var(--bg); color: var(--muted);
 .results .detail { white-space: pre-wrap; min-width: 16em; max-width: 32em; }
 th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { content: ' ↑'; }
 [aria-sort=descending] button::after { content: ' ↓'; }
-@media (max-width: 820px) {
+@media (max-width: 1150px) {
+  .metrics dl div { padding-left: 8px; }
+  .metrics dt { font-size: 12px; }
+  th, td { padding: 8px 6px; }
+}
+@media (max-width: 900px) {
   .metrics { grid-template-columns: 1fr; gap: 8px; }
-  dl { grid-template-columns: repeat(3, 1fr); row-gap: 10px; }
-  dl div { padding-left: 8px; }
+  .metrics dl { grid-template-columns: repeat(4, 1fr); row-gap: 10px; }
   .card { padding: 16px; }
 }
+@media (max-width: 985px) { .explorer { grid-template-columns: minmax(0, 1fr); } }
 @media print {
   :root { color-scheme: light; }
   #print, #tooltip, header span { display: none; }
@@ -552,4 +770,64 @@ for (const plot of document.querySelectorAll(".scatter")) {
 }
 window.addEventListener("scroll", positionTip, true);
 window.addEventListener("keydown", event => { if (event.key === "Escape") hideTip(); });
+
+function inspect(graph, edit) {
+    const panel = graph.querySelector("aside");
+    panel.querySelector("h4").textContent = edit.title;
+    panel.querySelector("p").textContent = edit.reasons.length ? "Rejected: " + edit.reasons.join(" · ") : "";
+    const list = panel.querySelector("dl");
+    list.replaceChildren();
+    for (const [label, value] of edit.fields) {
+        const key = document.createElement("dt");
+        key.textContent = label;
+        const detail = document.createElement("dd");
+        detail.textContent = value;
+        list.append(key, detail);
+    }
+}
+
+function selectProblem(graph, row) {
+    const layout = graph.querySelectorAll("template")[row.diagram];
+    const drawing = graph.querySelector(".drawing");
+    drawing.replaceChildren(layout.content.cloneNode(true));
+    const paths = drawing.querySelectorAll("[role=button]");
+    let selected = 0;
+    function highlight(index) {
+        paths.forEach((path, position) => {
+            path.classList.toggle("active", position === index);
+            path.setAttribute("aria-pressed", position === selected);
+        });
+        inspect(graph, row.edits[index]);
+    }
+    paths.forEach((path, index) => {
+        path.onmouseenter = path.onfocus = () => highlight(index);
+        path.onmouseleave = path.onblur = () => highlight(selected);
+        path.onclick = () => {
+            selected = index;
+            highlight(selected);
+        };
+        path.onkeydown = event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                path.onclick();
+            }
+        };
+    });
+    highlight(selected);
+}
+
+for (const graph of document.querySelectorAll(".graph")) {
+    const solutions = JSON.parse(graph.querySelector(".graph-data").textContent);
+    const solution = graph.querySelector(".solution");
+    const problem = graph.querySelector(".problem");
+    for (const item of solutions) solution.add(new Option("#" + item.index));
+    solution.onchange = () => {
+        const item = solutions[solution.selectedIndex];
+        graph.querySelector("code").textContent = `Solution: ${item.name}\\nKernel: ${item.kernel}`;
+        problem.replaceChildren(...item.rows.map(row => new Option(row.name)));
+        problem.onchange = () => selectProblem(graph, item.rows[problem.selectedIndex]);
+        problem.onchange();
+    };
+    solution.onchange();
+}
 """
