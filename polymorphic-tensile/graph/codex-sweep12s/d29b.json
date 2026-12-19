@@ -1,0 +1,14 @@
+{
+  "schema": "sweep12s/D29b/1",
+  "revision": "ed38b6ea9a84b91f1ef4925f26ce6a20e6848b64",
+  "publication_receipt": "d19-cut.json",
+  "binding": "ae9e5ea847de0d1f78a327f2f9b7e3193dcf2bbcb26c8f2b4611bd759e17848b:cd6f5dd5abfe304ff91319d6cd7ac6ead6dfcd67dd4cc1e42f97164afef9463b",
+  "scorer": "fbd542c8d7f:polymorphic-tensile/tools/steer12/screen_test.py --additions",
+  "panels": ["S05", "S06", "S08", "S09"],
+  "population": "Post-S35 addition first passes with non-null resolution on this node only",
+  "n": 1100,
+  "resolved_gains": 2,
+  "upper_97_5_rounded": 0.00655,
+  "pass_if_upper_below": 0.01,
+  "passed": true
+}

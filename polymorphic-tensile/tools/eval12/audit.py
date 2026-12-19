@@ -21,8 +21,9 @@ def validate(group, evidence):
     start, end = evidence['start'], evidence['end']
     trace.metadata([start['before'], end['after']])
     publication, seal, pin = start['publication'], start['seal'], start['commit']
-    require(start['mode'] == group and start['lane'] == group.lower() and start['gpus'] == gate.GPUS and
-            start['initial'] == end['codes'] == [0] * 8 and publication['branch'] == seal['branch'] == pool.OWN and
+    gpus = pool.timed_lanes(group)
+    require(start['mode'] == group and start['lane'] == group.lower() and start['gpus'] == gpus and
+            start['initial'] == end['codes'] == [0] * len(gpus) and publication['branch'] == seal['branch'] == pool.branch(group) and
             pin == publication['revision'] and start['committed'] == publication['committed'] ==
             git('log', '-1', '--no-walk', '--format=%cI', pin), 'incomplete pool run')
     git('merge-base', '--is-ancestor', seal['revision'], pin)
@@ -44,9 +45,10 @@ def collect(group, folder):
     start, end = [gate.read(folder / (name + '.json')) for name in ('start', 'end')]
     config = timed.config_for(group, gate.read(path(group, 'jobs.json')))
     entries = trace.ledger(folder, start, path(group, 'release.json'), 'eval12-' + group)
-    proof, counts = gate.transcripts(folder, config['jobs'], config['replicate'], timed=True)
+    gpus = pool.timed_lanes(group)
+    proof, counts = gate.transcripts(folder, config['jobs'], config['replicate'], timed=True, gpus=gpus)
     windows = trace.windows(folder, start, end, counts)
-    windows['after_barrier_s'] = audit.barriers(folder, proof['batches'], entries)
+    windows['after_barrier_s'] = audit.barriers(folder, proof['batches'], entries, gpus=gpus)
     windows['first_batch_bracket'] = audit.chronology(start['publication'], windows, proof['batches'])
     windows['ptq'] = runpy.run_path(str(PTQ))['tranche_summary'](entries)
     require('GPU idle' in windows['ptq'] and 'n/a' not in windows['ptq'], 'missing ptq samples')
@@ -65,6 +67,18 @@ def observe_publication(witness):
 
 def permission(group):
     seal = forecast.publication(path(group, 'commitment.json'))
+    if pool.sweep(group):
+        witness = forecast.publication(path(group, 'release.json'))
+        receipt = release.check(group, witness['revision'])
+        expected = forecast.P1
+        if group == 'SG2':
+            from sweep12p import sign
+            expected = git('rev-parse', sign.PIN)
+        require(receipt['witnesses']['builder']['revision'] == expected and
+                chronology(witness)[1] < chronology(seal)[1], 'D17 requires a pinned mechanical forecast')
+        observed = {group: dict(release=witness, sha256=sha(compact(receipt)),
+                                builder=observe_publication(receipt['witnesses']['builder']))}
+        return dict(schema='sweep12p/reveal/1', commitment=seal, all_registered=observed, rule='D17')
     names = git('ls-tree', '-r', '--name-only', 'HEAD', '--', 'polymorphic-tensile/graph/eval12').splitlines()
     plans = sorted(ROOT.parent / name for name in names if name.endswith('-plan.json'))
     require(plans and set(plans) == set(pool.OUT.glob('*-plan.json')), 'unexpected plan set')

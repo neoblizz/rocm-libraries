@@ -1,0 +1,12 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -69,5 +69,8 @@
+         const bool mixed = left == Data::Half || right == Data::Half;
+         const auto output = format(dest);
+-        const bool cd = dest == "fp8" || dest == "bf8";
++        const bool bareFp8 = left == Data::Float8_fnuz && right == Data::Float8_fnuz
++                             && output == Data::Float8_fnuz && epilogue == "plain";
++        const bool cd = !bareFp8 && (dest == "fp8" || dest == "bf8");
++
+         if(dtype.at(3) != '+' || dtype.at(7) != ':' || (!bias && scaled && epilogue != "ab")
+            || left != abi.aType || right != abi.bType || output != abi.cType || output != abi.dType

@@ -26,17 +26,22 @@ POLICY = 'graph/pricing/mi300x.json'
 ARCHIVE = ['tools', 'graph/graph-v2.json', 'graph/origami', 'graph/busyrate9', 'graph/ga3-10/refill.json',
            'graph/cover11/fp8-array-rates.json', 'graph/eval11/l4-plan.json', 'graph/eval10/l-census.json',
            'graph/cover11/census.json', 'graph/codex-tcov11/residual-census.json',
-           'graph/codex-tcov11/mixed-dense.json', POLICY]
+           'graph/codex-tcov11/mixed-dense.json', 'graph/codex-tcov11/equality-dense.json',
+           'graph/codex-tcov11/epilogue-dense.json', POLICY]
 
 
 def publication(file):
     name = file.relative_to(ROOT.parent).as_posix()
     pin = git('log', '--diff-filter=A', '--format=%H', '--', name)
     require(len(pin) == 40 and verified(file, pin) == verified(file, 'HEAD'), 'missing or amended ' + name)
-    return origin_push(pool.OWN, pin)
+    return origin_push(pool.branch(file.name.split('-')[0].upper()), pin)
 
 
 def observe(group):
+    if group == 'SG2':
+        from sweep12p import sign
+        return dict(registration=publication(path(group, 'plan.json')), gate=publication(path(group, 'gate.json')),
+                    builder=origin_push(sign.BRANCH, sign.PIN))
     return dict(registration=publication(path(group, 'plan.json')), gate=publication(path(group, 'gate.json')),
                 builder=origin_push(MODEL, P1))
 
@@ -44,17 +49,19 @@ def observe(group):
 def admitted(group, witnesses):
     config = pool.checked(group)
     registration, gate = (witnesses[name] for name in ('registration', 'gate'))
-    require(registration['branch'] == gate['branch'] == pool.OWN and
+    require(registration['branch'] == gate['branch'] == pool.branch(group) and
             chronology(registration)[1] <= chronology(gate)[1], 'unpublished registration or gate')
     record = parse(verified(path(group, 'gate.json'), gate['revision']))
     run = record['run']
     git('merge-base', '--is-ancestor', registration['revision'], run['commit'])
     git('merge-base', '--is-ancestor', run['commit'], gate['revision'])
     for file in pool.files(group):
-        if file.parent == pool.OUT:
+        if file.parent == path(group, 'plan.json').parent:
             require(record['snapshot'][str(file.relative_to(ROOT))] == sha(verified(file, registration['revision'])),
                     'gate snapshot differs from registration')
-    require(run['codes'] == [0] * len(pool.GPUS) and run['jobs_sha256'] == sha(compact(config)) and
+    if pool.sweep(group):
+        pool.validate_pci(record['pci'])
+    require(run['codes'] == [0] * len(pool.lanes(group)) and run['jobs_sha256'] == sha(compact(config)) and
             record['rows'].keys() == config['jobs'].keys() and not record['replicates'], 'incomplete admission')
     for item in record['rows'].values():
         require(not item['failed'] and not item['pairs'] and item['gates'].keys() == {'S', 'T'} and
@@ -121,7 +128,31 @@ def run_p1(root, env, payload, screen):
     inputs = [root.parent / name for name in names]
     for file, raw in zip(inputs, payload, strict=True):
         file.write_bytes(raw)
-    command = ['tools/model12/cpu.sh', 'pricing', *inputs, '--power-cap-w', '750', '--cus', '304']
+    extension = parse(payload[0]).get('extension')
+    prefix = ['tools/model12/cpu.sh', 'pricing']
+    if extension == 'b9g':
+        from sweep12p.gradient import route
+        require(not screen and parse(payload[0])['cohort'] == 'P19', 'not the B9 panel')
+        env = env.copy()
+        prefix = route(root, env)
+    if extension == 'b4e':
+        from sweep12p.auxiliary import route
+        require(not screen and parse(payload[0])['cohort'] == 'P17', 'not the B8 panel')
+        env = env.copy()
+        prefix = route(root, env)
+    if extension == 'b1':
+        from sweep12p.b1 import route
+        env = env.copy()
+        prefix = route(root, env, parse(payload[0])['cohort'])
+    if extension == 'x3s' and parse(payload[0]).get('history', {}).get('C20'):
+        from sweep12p.x3eq import route
+        env = env.copy()
+        prefix = route(root, env)
+    if extension in ('x4e', 'x4p'):
+        from sweep12p.equality import route
+        env = env.copy()
+        prefix = route(root, env, extension)
+    command = [*prefix, *inputs, '--power-cap-w', '750', '--cus', '304']
     raw = subprocess.check_output(command + (['--screen-s'] if screen else []), cwd=root, env=env)
     result = parse(raw)
     expected = 'model12/screen-s/1' if screen else 'model12/prices/1'
@@ -152,6 +183,25 @@ def check_price(row, item, job, screen, *, expected_method=None):
     delta = {name: 100 * (costs['T'][name] / value - 1) for name, value in costs['S'].items()}
     delta['zero'] = 0.
     method = expected_method or ('Fp8' if row['ga'] == 3 else 'F0')
+    if expected_method is None and row.get('wire') == 'x2i' and row['ga'] == 3:
+        method = 'Fp'
+    if expected_method is None and row.get('wire') == 'x3f':
+        method = 'F2+GA3'
+    if row.get('wire') == 'b9g':
+        from sweep12p.gradient import supply
+        offer, _ = supply()
+        method = 'F0+B'
+        require(expected_method in (None, method) and row in offer['rows'] and item['base_method'] == 'F0'
+                and item['profile'] == offer['inputs']['profile'] and set(item['b_service']) == {'S', 'T'}
+                and all(costs[arm][method] == costs[arm]['F0'] + item['b_service'][arm]['cycles'] > costs[arm]['F0']
+                        for arm in 'ST'), 'missing or changed gradient endpoint bill')
+    if row.get('wire') == 'b4e':
+        from sweep12p.auxiliary import supply
+        method = 'F0+E'
+        require(expected_method in (None, method) and row in supply()[0]['rows'] and item['base_method'] == 'F0'
+                and item['rate_sha256'] == supply()[1]['rates'] and set(item['e_service']) == {'S', 'T'} and
+                all(costs[arm][method] == costs[arm]['F0'] + item['e_service'][arm]['cycles'] > costs[arm]['F0']
+                    for arm in 'ST'), 'missing or changed E endpoint bill')
     require(item['delta_pct'] == delta and all(isfinite(value) and value > -100 for value in delta.values()) and
             item['default'] == method and item['predicted_delta'] == delta[method] and item['path'],
             'non-reproducing delta or abstention, not zero')
@@ -159,6 +209,10 @@ def check_price(row, item, job, screen, *, expected_method=None):
 
 def forecast(group, screen, witnesses):
     config = admitted(group, witnesses)
+    if group == 'SG2':
+        from sweep12p import sign
+        require(not screen, 'SG2 always uses both endpoints')
+        return sign.prices(config, witnesses)
     builder = provenance(witnesses['builder'])
     frame = parse(verified(path(group, 'plan.json'), 'HEAD'))
     kernels = verified(path(group, 'kernels.json'), 'HEAD')
@@ -183,10 +237,11 @@ def forecast(group, screen, witnesses):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('group', choices=['SG', 'ST', 'LK'])
+    parser.add_argument('group')
     parser.add_argument('--screen-s', action='store_true')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
+    require(pool.sweep(args.group) or args.group in ('SG', 'ST', 'LK'), 'unknown forecast')
     file = path(args.group, 's-only.json' if args.screen_s else 'prices.json')
     witnesses = observe(args.group) if args.write else parse(file.read_bytes())['witnesses']
     result = forecast(args.group, args.screen_s, witnesses)

@@ -1,0 +1,105 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -130,6 +130,7 @@
+     {
+-        const bool vary = inner >= depth - exactCount / 2;
+-        const float sign = !first && inner < (depth - exactCount) / 2 ? -1.f : 1.f;
++        const unsigned prefix = depth - 1;
++        const bool vary = inner >= prefix - exactCount / 2;
++        const float sign = !first && inner < (prefix - exactCount) / 2 ? -1.f : 1.f;
+         const auto factor = first ? (tile + instance) % 7 : (tile + instance / 7) % 5;
+-        value = encode(sign * (1 + factor) * (1 + (vary == first)) / 32.f, type);
++        value = inner == prefix ? 0u : encode(sign * (1 + factor) * (1 + (vary == first)) / 32.f, type);
+     }
+@@ -183,6 +184,6 @@
+         return;
+-    const auto value = bitsAt(bias, BFLOAT, col);
+-    const auto expected = pattern == EXACT ? encode((1 + col % 5) * 3 * exactCount / 64.f, BFLOAT)
+-                         : pattern == COLS ? bitsAt(bias, BFLOAT, 0) : value;
+-    if((value & 0x7f80u) == 0x7f80u)
++    const auto value = bitsAt(bias, HALF, col);
++    const auto expected = pattern == EXACT ? encode((1 + col % 5) * 3 * exactCount / 64.f, HALF)
++                         : pattern == COLS ? bitsAt(bias, HALF, 0) : value;
++    if((value & 0x7c00u) == 0x7c00u)
+         atomicOr(status, 1u);
+@@ -190,3 +191,3 @@
+         atomicOr(status, 2u);
+-    if(previous && value != bitsAt(previous, BFLOAT, col))
++    if(previous && value != bitsAt(previous, HALF, col))
+         atomicOr(status, 4u);
+@@ -197,2 +198,48 @@
+
++__device__ static double halfAt(const void* data, unsigned index)
++{
++    return double(__builtin_bit_cast(_Float16, static_cast<const uint16_t*>(data)[index]));
++}
++
++__device__ static bool contains(double value, double sum, double magnitude, double tiny, unsigned depth)
++{
++    const double radius = tiny + (2 * depth + 8) * 0x1p-23 * magnitude;
++    const double lower = double(static_cast<_Float16>(float(sum - radius)));
++    const double upper = double(static_cast<_Float16>(float(sum + radius)));
++    return lower <= value && value <= upper;
++}
++
++__global__ void reference(const void* left, const void* right, const void* output, const void* bias,
++                          unsigned* status, unsigned* biasStatus, unsigned rows, unsigned cols,
++                          unsigned depth, bool transA)
++{
++    const unsigned pos = blockIdx.x * blockDim.x + threadIdx.x;
++    if(pos >= rows * cols)
++        return;
++    const unsigned row = pos % rows, col = pos / rows;
++    double total = 0., magnitude = 0., tiny = 0.;
++    double column = 0., columnMagnitude = 0., columnTiny = 0.;
++    for(unsigned inner = 0; inner < depth; ++inner)
++    {
++        const double lhs = halfAt(left, transA ? row * depth + inner : inner * rows + row);
++        const double rhs = halfAt(right, col * depth + inner);
++        const double product = lhs * rhs;
++        total += product;
++        magnitude += fabs(product);
++        if(fabs(lhs) < 0x1p-14 || fabs(rhs) < 0x1p-14)
++            tiny += fabs(product);
++        if(!row)
++        {
++            column += rhs;
++            columnMagnitude += fabs(rhs);
++            if(fabs(rhs) < 0x1p-14)
++                columnTiny += fabs(rhs);
++        }
++    }
++    if(!contains(halfAt(output, pos), total, magnitude, tiny, depth))
++        atomicOr(status, 16u);
++    if(!row && !contains(halfAt(bias, col), column, columnMagnitude, columnTiny, depth))
++        atomicOr(biasStatus, 16u);
++}
++
+ struct Launch
+@@ -228,4 +275,5 @@
+     {
+-        require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
+-        require(inputType == BFLOAT && outputType == BFLOAT && batch == 1 && !transA && transB, "BGRADB type/layout");
++        require(rows == 512 && cols == 256 && batch == 1 && bytes == 8ULL * cols * (rows + 1), "plan");
++        require(inputType == HALF && outputType == HALF && ((layout == "TN" && depth == 511)
++                    || (layout == "NN" && depth == 1023)), "BGRADB type/layout");
+         check(hipStreamCreate(&stream));
+@@ -468,2 +516,7 @@
+             check(hipGetLastError());
++            hipLaunchKernelGGL(reference, dim3((problem.rows * problem.cols + 255) / 256), dim3(256), 0, problem.stream,
++                               problem.left.ptr, problem.right.ptr, problem.output.ptr, problem.bias.ptr,
++                               status + trial * 2, status + 4 + trial * 2, problem.rows, problem.cols,
++                               problem.depth, problem.transA);
++            check(hipGetLastError());
+             if(!trial)
+@@ -573,3 +626,9 @@
+             }
+-            require(input && config.main.groups && config.uid && config.index >= 0, "arm header");
++            require(input && config.uid && config.index == (depth == 511 ? 10 : 5) && config.main.width == 256
++                        && config.mode == 1 && !config.mapping && config.mask == 3, "arm header");
++            require((config.arm == 'S' && !config.parts && !config.space && config.main.groups == 4
++                                && !config.helper.groups)
++                        || (config.arm == 'T' && config.parts == 2 && config.space == 1050624
++                                && config.main.groups == 8 && config.helper.groups == 128 && config.helper.width == 256),
++                    "strict gradient split");
+             space = std::max(space, config.space);

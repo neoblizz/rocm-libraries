@@ -3,11 +3,12 @@
 set -euo pipefail
 umask 077
 : "${PT_POOL_HOST:?set primary pool alias}"
-[[ $# == 4 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(blind|timed)$ && $3 =~ ^(SG|ST|LK|K2|FB|DR)$ && $4 =~ ^[1-9][0-9]*$ ]]
+[[ $# == 4 && $1 =~ ^(launch|fetch)$ && $2 =~ ^(blind|timed)$ && $3 =~ ^(SG|SG2|ST|LK|K2|FB|DR|P[0-9]{2,3})$ && $4 =~ ^[1-9][0-9]*$ ]]
 [[ $3 != DR || $2 == timed ]]
 cd "$(dirname "$0")/../.."
 tag="${3,,}-$2$4"
 data=pt-data/codex-eval12
+if [[ $3 == P* || $3 == SG2 ]]; then data=pt-data/codex-sweep12p; fi
 work="$HOME/$data"
 remote=(ssh -o BatchMode=yes -- "$PT_POOL_HOST")
 copy=(rsync -az -e 'ssh -o BatchMode=yes')
@@ -32,17 +33,19 @@ unshare -mc --keep-caps sh -ec 'mount --bind /dev/null /dev/dxg; test /dev/null 
     date +%s.%N
 } > "$work/$tag.clock"
 awk 'NR==1{a=$1} NR==2{b=$1} NR==3{c=$1} END{exit !(NR==3 && a<=c && a-b>-120 && c-b<120)}' "$work/$tag.clock"
-"${remote[@]}" bash -s -- "$3" "$tag" "$module" <<'REMOTE'
+"${remote[@]}" bash -s -- "$3" "$tag" "$module" "$data" <<'REMOTE'
 set -euo pipefail
 umask 077
-cd "$HOME/pt-data/codex-eval12/$2-stage/polymorphic-tensile"
+cd "$HOME/$4/$2-stage/polymorphic-tensile"
 [[ $(df -Pk . | awk 'END{print $4}') -ge 4194304 && ! -e $HOME/pt-locks/pool/HOLD ]]
 setsid -f bash -c '
     set -euo pipefail
     export PYTHONPATH=tools PATH="/opt/rocm/bin:$PATH"
-    data="$HOME/pt-data/codex-eval12"
+    data="$HOME/$4"
     hold="$HOME/pt-locks/pool/HOLD"
-    owner="codex-eval12 $1 $(date -Is)"
+    owner="${data##*/} $1 $(date -Is)"
+    limit=560
+    if [[ $1 == P* || $1 == SG2 ]]; then limit=280; fi
     finish() {
         local status=$?
         if [[ $3 == timed && -f $hold && $(<"$hold") == "$owner" ]]; then rm -- "$hold"; fi
@@ -59,7 +62,7 @@ setsid -f bash -c '
         done
     fi
     [[ $(df -Pk . | tail -1 | tr -s " " | cut -d" " -f4) -ge 4194304 ]]
-    timeout -k 15s 560s python3 -B -m "eval12.$3" run "$1" "$data/$2"
-' worker "$1" "$2" "$3" >"../../$2.log" 2>&1 </dev/null
+    timeout -k 15s "${limit}s" python3 -B -m "eval12.$3" run "$1" "$data/$2"
+' worker "$1" "$2" "$3" "$4" >"../../$2.log" 2>&1 </dev/null
 REMOTE
 echo "detached controller: $tag"

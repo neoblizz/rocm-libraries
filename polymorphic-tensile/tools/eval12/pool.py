@@ -3,6 +3,7 @@
 
 import argparse
 import os
+import re
 from pathlib import Path
 
 from eval10 import gate
@@ -14,12 +15,61 @@ OWN = 'origin/pt/codex-eval12'
 GPUS = [4, 5, 6, 7]
 HOLD = Path.home() / 'pt-locks/pool/HOLD'
 OUT = ROOT / 'graph/eval12'
-BINARIES = dict(x1='codex-cover11/abi1', x3s='codex-xcov11/abi3s', x4m='codex-tcov11/abi4m',
+BINARIES = dict(x1='codex-cover11/abi1', x3s='codex-xcov11/abi3s', x4m='codex-tcov11/abi4m', b1='codex-cov12b/abi4m',
+                b4e='codex-cov12b/b7/abi4aux', b9g='codex-cov12b/abi9grad',
+                x2v='codex-cover11/abi2v', x2i='codex-cover11/abi2i',
+                x4e='codex-tcov11/abi4m', x4p='codex-tcov11/abi4p',
                 x3f='codex-xcov11/abi3f', sk11='codex-sk11/probe')
 
 
+def sweep(group):
+    return group == 'SG2' or bool(re.fullmatch(r'P[0-9]{2,3}', group))
+
+
+def owner(group):
+    return 'codex-sweep12p' if sweep(group) else 'codex-eval12'
+
+
+def branch(group):
+    return 'origin/pt/' + owner(group)
+
+
+def lanes(group):
+    return timed_lanes(group) if sweep(group) else GPUS
+
+
+def timed_lanes(group):
+    if group == 'P17':
+        return [4, 5, 6]
+    if group == 'P18':
+        return [1, 2, 3, 4, 5]
+    if group in ('P16', 'P19', 'P20'):
+        frame = gate.read(path(group, 'plan.json'))
+        require(frame['cohort'] == group and len(frame['rows']) == 1 and frame['contract']['singleton']
+                and frame['replicate'] == [frame['rows'][0]['id']], 'not a registered singleton')
+        return [0]
+    return gate.GPUS
+
+
+def pci():
+    devices = []
+    for gpu, bus in sorted(worker.buses().items()):
+        directory = Path('/sys/bus/pci/devices') / bus
+        ids = [(directory / key).read_text().strip() for key in ('vendor', 'device', 'revision')]
+        devices.append(dict(gpu=gpu, bus=bus, ids=ids))
+    validate_pci(devices)
+    return devices
+
+
+def validate_pci(devices):
+    require([device['gpu'] for device in devices] == list(range(8)) and
+            len({device['bus'] for device in devices}) == 8 and
+            all(device['ids'] == ['0x1002', '0x74a9', '0x00'] for device in devices), 'pool PCI identity')
+
+
 def path(group, suffix):
-    return OUT / (group.lower() + '-' + suffix)
+    directory = ROOT / 'graph' / owner(group) if sweep(group) and suffix != 'reserve.json' else OUT
+    return directory / (group.lower() + '-' + suffix)
 
 
 def files(group):
@@ -46,19 +96,26 @@ def checked(group):
     return config
 
 
+def binary(wire, build):
+    if wire == 'x3s' and build['releases'] and all(name.startswith('X3Eq') for name in build['releases']):
+        return 'codex-cov12/abi3s'
+    return BINARIES[wire]
+
+
 def runtime(config, gpu, lanes):
     shard = worker.partition(config['jobs'], lanes)[gpu]
     wires = {config['jobs'][case]['wire'] for cases in shard.values() for case in cases}
     require(len(wires) == 1, 'mixed or empty ABI on a lane')
     wire, = wires
-    return worker.runtime(config['builds'][wire], gate.WORK.parent / BINARIES[wire])
+    build = config['builds'][wire]
+    return worker.runtime(build, gate.WORK.parent / binary(wire, build))
 
 
 def stage(group, folder):
     from perfwave9.stage import snapshot
 
     pin = output('git', 'rev-parse', 'HEAD')
-    output('git', 'merge-base', '--is-ancestor', pin, OWN)
+    output('git', 'merge-base', '--is-ancestor', pin, branch(group))
     checked(group)
     snapshot(folder, pin, files(group))
     print('blind snapshot', pin, digest(path(group, 'jobs.json')))
@@ -69,12 +126,16 @@ def run(group, folder, locked):
     config = checked(group)
     if locked:
         gpu = int(os.environ['PT_GPU'])
-        gate.run_shard(folder, group, GPUS, config['jobs'], *runtime(config, gpu, GPUS))
+        gate.run_shard(folder, group, lanes(group), config['jobs'], *runtime(config, gpu, lanes(group)))
     else:
         for wire, build in config['builds'].items():
-            worker.runtime(build, gate.WORK.parent / BINARIES[wire])
-        gate.run_blind(folder, digest(path(group, 'jobs.json')), GPUS,
+            worker.runtime(build, gate.WORK.parent / binary(wire, build))
+        devices = pci() if sweep(group) else None
+        gate.run_blind(folder, digest(path(group, 'jobs.json')), lanes(group),
                        ['-m', 'eval12.pool', 'locked', group, folder])
+        if devices:
+            require(devices == pci(), 'changed PCI witness')
+            worker.write(folder / 'pci.json', dict(devices=devices))
 
 
 def audit(group, folder, write):
@@ -83,7 +144,10 @@ def audit(group, folder, write):
     from perfwave9.panel import compact, save
 
     jobs = path(group, 'jobs.json')
-    proof = gate.audit_blind(folder, digest(jobs), GPUS, jobs)
+    proof = gate.audit_blind(folder, digest(jobs), lanes(group), jobs)
+    if sweep(group):
+        proof['pci'] = gate.read(folder / 'pci.json')['devices']
+        validate_pci(proof['pci'])
     pin = proof['run']['commit']
     proof['schema'] = 'eval12/blind/1'
     proof['snapshot'] = {str(item.relative_to(ROOT)): sha(blob(pin, item.relative_to(ROOT.parent)))
@@ -103,10 +167,11 @@ def audit(group, folder, write):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('step', choices=['stage', 'run', 'locked', 'audit'])
-    parser.add_argument('group', choices=['SG', 'ST', 'LK', 'K2', 'FB'])
+    parser.add_argument('group')
     parser.add_argument('folder', type=Path)
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
+    require(sweep(args.group) or args.group in ('SG', 'ST', 'LK', 'K2', 'FB'), 'unknown gate')
     os.environ['PATH'] = '/opt/rocm/bin:' + os.environ['PATH']
     if args.step == 'stage':
         stage(args.group, args.folder.resolve())

@@ -1,0 +1,152 @@
+{
+  "additional_files": 0,
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:EPILOGUE->TIME"
+  ],
+  "evidence": {
+    "handoff": "b737ffd12883f8bdd3d95e5eada05a408fcab831",
+    "offers": {
+      "cov12b-3c424674c2d4514e": {
+        "digit": "a",
+        "original_owner": "codex-sweep12s",
+        "owner_at_B8": "codex-sweep12p",
+        "packets_sha256": "724b3ae3a906502d4c35fc47887fd127ad1c464ef5e636be36103db017685dcf",
+        "parent": "codex-cov12b-auxiliary_E",
+        "writer_support": {
+          "S": {
+            "active": 216,
+            "bracket": [
+              128,
+              256
+            ],
+            "d_bytes": 2,
+            "threads": 256
+          },
+          "T": {
+            "active": 304,
+            "bracket": [
+              304,
+              304
+            ],
+            "d_bytes": 2,
+            "threads": 256
+          },
+          "control_main_threads": 256,
+          "main_threads": 256,
+          "same_helper_symbol_as_control": true
+        }
+      },
+      "cov12b-b2ef91ced6955bfa": {
+        "digit": "6",
+        "original_owner": "codex-sweep12p",
+        "owner_at_B8": "codex-sweep12p",
+        "packets_sha256": "476bc9d135d0600e3fb326bd7f7737fb3e2eb3e4fae5214313ff2b33e720c83b",
+        "parent": "codex-cov12b-fp8_E",
+        "writer_support": {
+          "S": {
+            "active": 256,
+            "bracket": [
+              256,
+              256
+            ],
+            "d_bytes": 1,
+            "threads": 256
+          },
+          "T": {
+            "active": 304,
+            "bracket": [
+              304,
+              304
+            ],
+            "d_bytes": 1,
+            "threads": 256
+          },
+          "control_main_threads": 128,
+          "main_threads": 256,
+          "same_helper_symbol_as_control": false
+        }
+      },
+      "cov12b-be55ef052457d9d2": {
+        "digit": "4",
+        "original_owner": "codex-sweep12p",
+        "owner_at_B8": "codex-sweep12p",
+        "packets_sha256": "82b4dbe3b086092fc26caa52b70a8a0b4e8d50d22b8eb05837b3ab027e50b3ce",
+        "parent": "codex-cov12b-auxiliary_E",
+        "writer_support": {
+          "S": {
+            "active": 216,
+            "bracket": [
+              128,
+              256
+            ],
+            "d_bytes": 2,
+            "threads": 256
+          },
+          "T": {
+            "active": 304,
+            "bracket": [
+              304,
+              304
+            ],
+            "d_bytes": 2,
+            "threads": 256
+          },
+          "control_main_threads": 256,
+          "main_threads": 256,
+          "same_helper_symbol_as_control": false
+        }
+      }
+    },
+    "oracle_sha256": "b420cbe504a98a829372133e3a682e35ad16084b35cbcebd081b2e6826d8d1dd",
+    "parents": {
+      "codex-cov12b-auxiliary_E": {
+        "closure": "06d23a78e095591d26fc5b1343c1354dcf205ee20f5f3416d1550fe951b3d2b2",
+        "path": "graph/edits/codex-cov12b-auxiliary_E.json",
+        "sha256": "f44f069c22cd7cfa5f94e5e7d49caf66134a499f5d9df03982d92759f5baf195",
+        "supply_sha256": "a949c8ba8a9a56cc8d536f0d8da8cd39f1a801d6a8fc9f3fbfe6125f2cf24a58"
+      },
+      "codex-cov12b-fp8_E": {
+        "closure": "06d23a78e095591d26fc5b1343c1354dcf205ee20f5f3416d1550fe951b3d2b2",
+        "path": "graph/edits/codex-cov12b-fp8_E.json",
+        "sha256": "033d1c271e3f3da74b22971367dbd18fc2137c0780a3cf4d00b06aaae8426460",
+        "supply_sha256": "dc07f09c2b89af19d5e2652970fb645efcce0c5b8780755dd79e184ce925d92d"
+      }
+    },
+    "pin": "dcdacefea5398398fa909bbb050032f60eada18d",
+    "service": "2c3954bfe769a2af9202c599d0551596d21ffd17",
+    "service_sha256": "62d17051656a2aeb186a8d115a320c891ffc6afc8b56036c9397b2e7bf55becd",
+    "source": "6327a16016b1ba32b20e383c235bbf5abc165788c84fae7f314648e4336f38f0"
+  },
+  "graph_path": "incumbent -> D18 + packet + D27 + service gates -> GSU -> grid and reduction -> TIME; GSU -> main/PostGSU writer -> FP32 to Half E + store and ReLU -> TIME",
+  "id": "codex-cov12b-e-link",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "GRID_FILL",
+    "WORKSPACE",
+    "POSTGSU",
+    "TIME",
+    "EPILOGUE"
+  ],
+  "ops": [
+    "expose existing EPILOGUE node and perf:EPILOGUE->TIME edge on both parent records"
+  ],
+  "predicted_delta": {
+    "comparator": [
+      "F0",
+      "zero"
+    ],
+    "delta": "(Origami F0(T) + E(T)) - (Origami F0(S) + E(S))",
+    "graph_path": "GSU -> main/PostGSU writer -> FP32 to Half E + store and ReLU -> TIME",
+    "method": "F0+E",
+    "numeric": "sweep only after successful live admission, freeze before timing",
+    "percent": "100 * ((F0(T) + E(T)) / (F0(S) + E(S)) - 1)",
+    "rates": "f47e1a95e1d53e294773416b06146704d77a9e62df4622994531e56f7f799884"
+  },
+  "regime": "B8 only: gfx942 304 CU 750 W, strict static GA2 1->2, batch 1, ReLU + bias, Half E",
+  "schema": "cov12b/edge-addendum/1",
+  "scope": "Metadata union with the two B8 edit IDs. No new registration, prediction, files or credit.",
+  "structural_changes": []
+}

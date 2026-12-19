@@ -5,6 +5,7 @@ import argparse
 from pathlib import Path
 
 from eval11 import registry, stream_plan
+from eval12.pool import path
 from graph_origami.evidence import ROOT, parse, require, sha, verified
 from perfwave9.panel import compact, save
 from sk11 import fresh
@@ -16,10 +17,6 @@ BASE = '972265e34ed'
 CLOSED = 'f65fc30a52353f45a8f89a4be415faceb7e5f847fda2edfc41bfed0c4c70ec67'
 ARTIFACT = OUT / 'history.json'
 CACHE = DATA / 'catalog.json'
-
-
-def path(group, suffix):
-    return OUT / (group.lower() + '-' + suffix)
 
 
 def digest(blocked):

@@ -12,11 +12,11 @@ from perfwave9.panel import compact, save
 from perfwave9.trace import stamp
 
 
-def barriers(folder, batches, entries):
+def barriers(folder, batches, entries, *, gpus=gate.GPUS):
     release = stamp(gate.read(folder / 'release.json')['started'])
     last_primary = 0
     first_repeat = float('inf')
-    for gpu in gate.GPUS:
+    for gpu in gpus:
         begin, end = [item for item in entries if item.get('gpu') == str(gpu)]
         ready, primary, stop = [gate.read(folder / f'{name}{gpu}.json') for name in ('ready', 'primary', 'exit')]
         boundary = stamp(primary['finished'])

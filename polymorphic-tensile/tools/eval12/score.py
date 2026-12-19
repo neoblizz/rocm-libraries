@@ -10,7 +10,7 @@ import numpy as np
 
 from eval10 import score
 from eval11.score import intervals
-from eval12 import audit, release
+from eval12 import audit, pool, release
 from eval12.history import path
 from eval12.long import selected_frame
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
@@ -106,7 +106,7 @@ def load(group):
             reveal['all_registered'][group]['sha256'] == sha(compact(receipt)), 'missing seal witness')
     for name, proof in reveal['all_registered'].items():
         revision = proof['release']['revision']
-        git('merge-base', '--is-ancestor', revision, 'origin/pt/codex-eval12')
+        git('merge-base', '--is-ancestor', revision, pool.branch(name))
         require(sha(verified(path(name, 'release.json'), revision)) == proof['sha256'], 'changed prior price')
     source = {name.split('.')[0] + '_sha256': sha(data) for name, data in artifacts.items()}
     labels = list(map(parse, raw.splitlines()))
@@ -115,6 +115,59 @@ def load(group):
     meta = dict(windows=evidence['windows'], before=evidence['start']['before'], after=evidence['end']['after'],
                 device=evidence['device'], missed_pool_samples=evidence['end']['missed_pool_samples'])
     return selected_frame(parse(artifacts['plan.json'])), labels, source, receipt, meta
+
+
+def long_secondary(group, seed, labels):
+    def subset(panel, observations):
+        release_data = parse(path(panel, 'release.json').read_bytes())
+        raw = path(panel, 'prices.json').read_bytes()
+        require(sha(raw) == release_data['prices_sha256'], 'D19 price drift')
+        prices = parse(raw)['rows']
+        selected = []
+        for label in observations:
+            case = label['case']
+            prediction = release_data['rows'][case]
+            if 'F2+GA3' not in prediction:
+                continue
+            cycles = release_data['D19_s_f0_cycles'][case]
+            require(cycles == prices[case]['cycles']['S']['F0'] and prices[case]['long_ga3'] is (cycles >= 262144),
+                    'D19 long predicate drift')
+            if cycles >= 262144:
+                selected.append(dict(label, predicted_pct=prediction))
+        return selected
+
+    def contrast(rows):
+        if len(rows) < 10:
+            return dict(n=len(rows), status='insufficient')
+        methods = ['F2+GA3', 'Fp8']
+        return dict(n=len(rows), status='descriptive', **score.paired(rows, methods, seed, [tuple(methods)]))
+
+    if int(group[1:]) < 3:
+        return dict(status='not computed: F2+GA3 not in frozen release')
+    current = subset(group, labels)
+    return dict(batch=contrast(current), decisive='once at 15:00 PST, seed 12199, minimum 32')
+
+
+def sign_panel(labels, seed):
+    require(all(set(row['predicted_pct']) == {'P1', 'P1+S', 'F0', 'zero'} and isinstance(row['resolved'], bool)
+                for row in labels), 'incomplete SG2 label or forecast')
+    primary = sign_test(labels, 'P1+S', seed, prior_gates=True)
+    paired = sign_test(labels, 'P1+S', seed, against='P1')
+    paired['net_hits'] = primary['calls']['net'] - signs(labels, 'P1')['net']
+    require(paired['net_hits'] / len(labels) == paired['difference'], 'not paired net')
+    comparison = ('P1+S', 'P1')
+    result = score.paired(labels, comparison, seed, [comparison])
+    secondary = magnitude(dict(magnitude=result, n=len(labels)), *comparison)
+    strata = {}
+    for key in ('natural', 'logic_file'):
+        groups = defaultdict(list)
+        for row in labels:
+            groups[str(row[key])].append(row)
+        strata[key] = {name: describe(rows) for name, rows in groups.items()}
+    return dict(schema='sweep12p/sg2-score/1', panel='SG2', seed=seed, draws=10000, order='plan',
+                bodies=len(labels), primary=primary, paired=paired, secondary=secondary, overall=describe(labels),
+                by_class=strata['natural'], by_file=strata['logic_file'],
+                repeats=sum(row['repeat'] is not None for row in labels))
 
 
 def evaluate(frame, labels):
@@ -127,6 +180,43 @@ def evaluate(frame, labels):
         if group == 'SG':
             stratum = 'removals' if row['natural'] > 1 else 'additions'
         panels[stratum].append(label)
+    if group == 'SG2':
+        from sweep12p.sign import SEED, reserve
+        require(seed == SEED and frame['rows'] == reserve() and len(labels) == 1000, 'SG2 order or seed')
+        return sign_panel(labels, seed)
+    if pool.sweep(group):
+        require(seed == 12100 + int(group[1:]) and len({row['body'] for row in labels}) == len(labels),
+                'seed or body mismatch')
+        files = defaultdict(list)
+        for label in labels:
+            files[label['logic_file']].append(label)
+        if group in ('P16', 'P19', 'P20') and frame['contract'].get('singleton'):
+            label, = labels
+            require(label['resolved'] is None and label['repeat'] is not None, 'singleton cannot resolve sign')
+            observed = score.log_ratio(label['observed'])
+            errors = {name: dict(median_abs_log_error=abs(score.log_ratio(value) - observed),
+                                 median_predicted_pct=value, signs=None, spearman=None, sign_accuracy=None)
+                      for name, value in label['predicted_pct'].items()}
+            overall = dict(n=1, resolved=None, resolved_fraction=None, rank=None, methods=errors,
+                           median_observed_pct=label['observed'], inference='descriptive only; no independent floor')
+
+            def point(method):
+                difference = errors[method]['median_abs_log_error'] - errors['zero']['median_abs_log_error']
+                return dict(n=1, difference=difference, contrast=method + ' minus zero', verdict='descriptive only',
+                            interval95=None, passed=None)
+
+            return dict(schema='sweep12p/score/1', panel=group, seed=seed, draws=0, order='plan', bodies=1,
+                        methods=frame['contract'], overall=overall, primary=point('P1'), secondary=point('F0'),
+                        D19=dict(status='ineligible'), by_class={frame['rows'][0]['stratum']: overall},
+                        by_file={label['logic_file']: overall}, repeats=1)
+        overall = describe(labels, seed)
+        return dict(schema='sweep12p/score/1', panel=group, seed=seed, draws=10000, order='plan',
+                    methods=frame['contract'], overall=overall, primary=magnitude(overall, 'P1', 'zero'),
+                    secondary=magnitude(overall, 'F0', 'zero'), bodies=len(labels),
+                    D19=long_secondary(group, seed, labels),
+                    by_class={key: describe(rows) for key, rows in panels.items()},
+                    by_file={key: describe(rows) for key, rows in files.items()},
+                    repeats=sum(row['repeat'] is not None for row in labels))
     summary = {}
     for name, rows in panels.items():
         breakdown = defaultdict(list)
@@ -183,7 +273,8 @@ def publish(group, write):
     if write:
         require(graph.read_bytes() == compact(release.graph(receipt)), 'graph record changed after freeze')
         graph.write_bytes(updated)
-        ledger = dict(kind='eval12_score', panel=group, arch='gfx942', session='codex-eval12',
+        ledger = dict(kind='sweep12p_score' if pool.sweep(group) else 'eval12_score', panel=group,
+                      arch='gfx942', session=pool.owner(group),
                       elapsed_s=meta['windows']['suite_s'], idle_pct=meta['windows']['idle_pct'], bodies=len(labels),
                       evidence=str(destination.relative_to(ROOT)), sha256=sha(raw), **source,
                       summary=f'{group}: {len(labels)} distinct first passes, {report["repeats"]} same-GPU repeats')

@@ -1,0 +1,165 @@
+{
+  "edges": [
+    "req:GSU->WORKSPACE",
+    "perf:EPILOGUE->TIME"
+  ],
+  "evidence": {
+    "assumptions": "Critical WG; additive VALU + symmetric LDS + memory, no overlap; one sector per masked access.",
+    "closure": "a883d509fa218a27f5e9982ce89727898922b74b49fb6aa75ceef82765076f39",
+    "d27": {
+      "examples": [],
+      "flags": {
+        "11111": 8
+      },
+      "inputs": "07d03d3c911a57b0ce72f3912ac40a2a191da63f93ae22cb44f1ee131713c9a7",
+      "output": "dfa8c4a9edefd96849d3779769b8f5bac770f63eb3d0c1e4aa18d89fa055c1f4",
+      "refusals": 0,
+      "refused_sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    "inputs": {
+      "backend": {
+        "blobs": {
+          "shared/origami/include/origami/hardware.hpp": "17a904aa6be793488f7b90504cc10caa5b9c0aff",
+          "shared/origami/include/origami/heuristics.hpp": "f219c3edd7e354091d7c1119094c7088c10636e2",
+          "shared/origami/include/origami/types.hpp": "3c11ada1d5d72a2d8d47b8091ea0b6f14f9c07ae",
+          "shared/origami/src/origami/gemm.cpp": "ba07879fde5b781428bd5abec4ba2df1252d7642",
+          "shared/origami/src/origami/gemm_extensions.cpp": "fc5cee39eacc8c9b16dc34c98b0610787d481e8d",
+          "shared/origami/src/origami/hardware.cpp": "ab1894cfab86a02ae74694884916a859e0576542"
+        },
+        "epilogue_partial_bytes": 4,
+        "revision": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+        "separate_fixup_uses_config_width": true,
+        "types": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "mi"
+        ]
+      },
+      "base": "38d2d1c45b27668600bcb3f6f9b8d62717528642",
+      "builder": {
+        "aux_control.py": "9720fc614aba0cdd7dca91c5e6392c68be2f844008509d6f94fd806dc51503b4",
+        "aux_link.py": "6327a16016b1ba32b20e383c235bbf5abc165788c84fae7f314648e4336f38f0",
+        "census.py": "c935cde17b3d976879f95fdacbcc8f8d7e051b35ebcdd22898c6bfe8bd2827ed",
+        "checks.py": "59656cd31b8f293ddcb760b0f6424c4d4002e798e74118a0ecc46858a9a203f0",
+        "directory.py": "a6ae46a676a4d915ac4a38cfdfea09f22b3e774733fb49eefb0c6a95270f49ff",
+        "odd-selector.patch": "7f0c35fbadbce9973a85235ab8cb61a40b1dd75313f1664dc8e38a7c14d8d87c",
+        "odd.patch": "b8910ef4945eb9941e515f4e73dd96f2342ddf551e922b2a126cc8bf861f1a55",
+        "odd.py": "ca9bd1816a25b8efdec3b882a74f6273edc7aa195c96179751647b3c056f4046",
+        "odd.sh": "05d571891df1b568dbbc6c9c57a0895bc7207155a644b46a0cc50042438df79c",
+        "odd_price.py": "8b3641d0110965dc4d4f49eeafbf1e67a71f7c20ed8e1f5a8f3c91e0707cd252",
+        "odd_scan.py": "a13c55847ce7c1a51b43a1725431edb4b4682cb0092f109ae42a919c94068866",
+        "odd_service.py": "d755b6a3d2b05c601db87aeb8ade15c47329523e749614f3e6a1432f15aed5de",
+        "outputs.py": "858cdfc6d6b64d5e37935a390ceb726f98ebb4335ef74d8fae9ca64b18490a0d",
+        "route.py": "e44a6c8e3a2f33080e2a49ab88dd23c0bf28739cc7e56f268fb37518dc55f76b"
+      },
+      "catalog": "8778d52f570a58d4b84c3499959252f900b6be1c2f9dce602be92fce77ad2696",
+      "census": "9b65747c33e8834bfb070e72d2770f213309f7bd530b06fb8b29b4c590cdb4b5",
+      "model": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+      "model_builder": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/cpu.sh": "1461bf4d6982516a9e6af752b506b0585dd9662f008b2b83e0d642a732489929",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "original": {
+        "pin": "71957c733316910d054c3b554c0feeab27cc2da0",
+        "refusal": "2416a1ad56dff02b07c0fbf10b81b56de40912a358d166217b7528e5ddee7729",
+        "report": "ac90830bf06c20d64162952852b835e52e018bce4ae0a6742a4befd91f921983"
+      },
+      "pinned": {
+        "graph/codex-tcov11/epilogue-dense.json": "5046c5a5ff07b73aeddeeb62da534a78d2b61dd77f1a07487df764f05f0c702d",
+        "graph/codex-tcov11/equality-dense.json": "a4361cf624850f279fe539e655e33afd368523150405f888fa279012b4d3c7fb",
+        "graph/codex-tcov11/frontier.json": "c08ed91c30310694b12e9a47c53297f082fda7ba557bacf9cb49ba0075813ab8",
+        "graph/codex-tcov11/mixed-dense.json": "244f678f5cc1bc45e7cb9cdc6fd606af6debc02ec67df8c2d827ddca9a6bc3bb",
+        "graph/codex-tcov11/side-dense.json": "363e0453db7a5bdb2eab6370ce4ee2033fc5e7aaf6ecb53b7295fb1ac2b449d1",
+        "graph/eval12/history.json": "f7f8f26486e9141e566eaa63353789ae4c01f4fdf97aeee30b54899618574c3d",
+        "tools/codex_review_library.py": "0c4d8890cac5c8e51ddf14e2014df148642f13b626ecd764519eccedd334ecf9",
+        "tools/cov12/history.py": "c52449cd0d6995a0ec1120d58a61f6b4b10fbe7ed57963b18e12784b2335c01f",
+        "tools/cover11/gradient.patch": "f7092698b6825fff32670f647b3123a3c30f5b065c506fac2737103d4e14788e",
+        "tools/cover11/prepare.sh": "9b1c722c5366199f2caed06ba913da2bd034255695475252c01535609eed5676",
+        "tools/cover11/wire.py": "566ca2c40bd69592968b5508041747e98433b8dbed0625b90734bbd21f52a68e",
+        "tools/detaxis/pack.cpp": "67de3da666ff7246af5f110a2c4b5c7c4882b9bc888038935d38c19158fd40df",
+        "tools/detaxis/pack.sh": "417d8a17a27f252acef550d859b945c8e8cc96046371b89565bb919f21f77c64",
+        "tools/eval10/build.sh": "88344709b7e0ad419685a145eedb58204bb578b4926b6309705018f494661d02",
+        "tools/eval10/library.py": "a3b96affbcb5ef32032d87aafebbb05b01404d370267c7d34c92575954f7d6bd",
+        "tools/eval10/strata.py": "82cafa50e5ef0c769429382b2eb328e599e12df4fd6da0710f363bd96ee4f674",
+        "tools/eval10/strided.patch": "127e0feb16e26e3ba5c2ae8a08e76f799abfe0280e6a573bc6c1251c4aa6c410",
+        "tools/eval12/gaps.py": "23eb287360b2a487050b24bdc7d01561de6ea036d86d1732f2f2ce6bf93ff19b",
+        "tools/eval12/history.py": "a67518935761a691acfc481a18a107f16683fbf57ce12b6428f8899439b6f0ab",
+        "tools/eval12/preflight.py": "14abc9a643e0ff2b7c655dd17a7eddc2caa2232ba35768514086bb5771b1b900",
+        "tools/perfwave9/build.sh": "ac0912d8dac0c84082de98c0e134705053b6449f1d74d0c05a02a65c1d913efb",
+        "tools/perfwave9/inline.py": "96cc950141585c0ffa24012e4cc7644c5d3db9af2a9d57b98ec832f325b16cb6",
+        "tools/perfwave9/pack.patch": "b667199ea101ef9736509a51c089c503c336af77f1ea1ff27957511f34ca486b",
+        "tools/perfwave9/probe.patch": "33aa20017445940638856c6433eca119be7368ff87d011b525304878dd9d7488",
+        "tools/sk11/fresh.py": "0deefee5f3513d843b9fd0c72f1bb37d98d75224892a9f3bace9d9c55289d171",
+        "tools/split8/build.sh": "bf7e82cff903aac28b58b062d2e811f8f3bf4b4b57e9f0a3fc64ae00a2a0932c",
+        "tools/split8/pack.patch": "350f157b2267c998b1145a7d2eee4e670164462237dc7c4ebb9f3895aceae76a",
+        "tools/split8/probe.patch": "b044f4d0399fb4c3e8e578beab49c49f998ec9972d33be206098b932f2920519",
+        "tools/splitx/probe.cpp": "a3e78c8fddbd14bc077254820d38cf562b8bd679137e31e174727de0f0cd8db8",
+        "tools/steer8/build_libs.sh": "c1641d4864909d72dec7e78f88482a8d599b1dea5924432a0446db8ab0a2e523",
+        "tools/tcov11/limits.py": "2f7a0bf0ccaeabc5304dfc5a3bcd85b0a30a000bfb6fce67c5ad78ef721e87bc",
+        "tools/tcov11/selector.patch": "7bdd65a7334dbc43f630739e546d85df46ce81fc6219f8b3496f62ed03509ed2",
+        "tools/tcov11/serial.py": "ff1f590963f5cbb59fa9dc69e331e50a3fa2fa60de7a480f831496872313e157",
+        "tools/tcov11/tables.py": "fa9e438f479eeb90bbaf37c523870d84218c1a39ce0956fb92e51abdeaf707cc",
+        "tools/xcov11/inventory.py": "45830073ad1c0c8c6beb70839cffc427297b0f8ffa406a00a04e8c98282619e7"
+      },
+      "policy": {
+        "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+        "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+      },
+      "residual": "974130196636a1fb2bcef0e1db9c908f34788de68762c54749e3934902149500",
+      "source_contract": {
+        "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp": "b32ced22cf2bf9b7ce9811e9280ca86b7c8849afb7eaab98864a91c8fda2ea3c",
+        "projects/hipblaslt/tensilelite/include/Tensile/ContractionProblemPredicates.hpp": "c5c1079548d25a6f67eff1a32faa39361121795238d7c15aacdb25ee6b5b7194",
+        "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp": "5a0fe5bbae991a21b6af1824d74dfbead9d5e7f692827af9ee21dbbd27702b80",
+        "projects/hipblaslt/tensilelite/tensilelite/Components/SumUnroll.py": "250e51dd4890155f1e62ceedcc36ea242e6a54224c357dc33b6e943cf56519b2",
+        "projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py": "bf4d7169f74b369c3bc971edaa1a8ee48e0fb2547067bb70a132b2b55d3cd3a1",
+        "projects/hipblaslt/tensilelite/tensilelite/KernelWriterConversion.py": "30663436b7752cf7dde889ecf2a9e981b36857dbdd69d5f0d31c4a3f20728a58",
+        "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py": "aad1099a68b64f4ef8bdc7f346410387636a02c2a1cac699be839dc099ffff97",
+        "shared/origami/include/origami/hardware.hpp": "4217f126497d1eef69d3cdad8f81a2e9fdf40380a44d62ca230283d8cee9f0db"
+      },
+      "source_tree": "0fcb214f3758e4fe1e584658e7d6e1fac0dae742",
+      "sweep_inputs": "identity plans only",
+      "t0": "d68c223e5e43a0f66f8ec6ad7a91c6512ce4c5ea"
+    },
+    "profile": {
+      "cus": 304,
+      "fraction_per_wg": 0.015,
+      "lanes": 16,
+      "lds_bytes_per_clock": 128,
+      "mem3_bytes_per_clock": 2857.142857142857,
+      "native": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+      "sector_bytes": 128,
+      "simds": 4,
+      "wave": 64
+    },
+    "screen": "4945a4d2caada34cc226c8a45b7662a2ae19dbd4cfe5ee0ee0d783fa01ad1557"
+  },
+  "graph_path": "GlobalSplitU -> longest K -> dot2 + LDS -> bias writer + PostGSU -> EPILOGUE -> TIME",
+  "id": "codex-cov12b-b9-service",
+  "measured_delta": null,
+  "nodes": [
+    "GlobalSplitU",
+    "WORKSPACE",
+    "POSTGSU",
+    "EPILOGUE",
+    "TIME"
+  ],
+  "ops": [
+    "price dot2 and LDS fold in main",
+    "charge final bias vs partials and PostGSU"
+  ],
+  "predicted_delta": {
+    "comparisons": [
+      "F0",
+      "zero"
+    ],
+    "concrete_predictions": null,
+    "implementation": "tools/cov12b/odd_price.py:endpoint",
+    "rule": "100*((F0_T+B_T)/(F0_S+B_S)-1)"
+  },
+  "regime": "gfx942 304 CU 750 W, batch 1, odd Half B gradient",
+  "schema": "cov12b/service/1",
+  "structural_changes": []
+}

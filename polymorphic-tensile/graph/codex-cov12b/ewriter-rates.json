@@ -1,0 +1,539 @@
+{
+  "cells": [
+    {
+      "A_us": {
+        "mad": 0.020625539999999276,
+        "median": 10.435015895,
+        "sd": 0.05051047436039068
+      },
+      "B_us": {
+        "mad": 0.01871912000000009,
+        "median": 12.47404702,
+        "sd": 0.05381017426282957
+      },
+      "delta_pct": {
+        "mad": 0.2468802284473881,
+        "median": 19.543513240521726,
+        "sd": 0.5404025188500199
+      },
+      "elements_per_us": 16080.237637724767,
+      "groups": 1,
+      "increment_us": {
+        "mad": 0.02006162499999853,
+        "median": 2.037780829999999,
+        "sd": 0.05177088616635331
+      },
+      "positive": 15,
+      "threads": 128,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.006906219999999408,
+        "median": 10.670609305,
+        "sd": 0.05522386100893483
+      },
+      "B_us": {
+        "mad": 0.0030780200000002367,
+        "median": 12.749062385,
+        "sd": 0.1867143944110072
+      },
+      "delta_pct": {
+        "mad": 0.10512872419923269,
+        "median": 19.446034858244964,
+        "sd": 1.1843702571774328
+      },
+      "elements_per_us": 252623.25355302298,
+      "groups": 16,
+      "increment_us": {
+        "mad": 0.008797274999997384,
+        "median": 2.075375059999999,
+        "sd": 0.13768470289750462
+      },
+      "positive": 15,
+      "threads": 128,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.0037187700000007595,
+        "median": 11.573859025,
+        "sd": 0.11424596551133331
+      },
+      "B_us": {
+        "mad": 0.013062724999999276,
+        "median": 14.076421965,
+        "sd": 0.025801370462974673
+      },
+      "delta_pct": {
+        "mad": 0.08368003109064759,
+        "median": 21.555163320913916,
+        "sd": 1.092826326840938
+      },
+      "elements_per_us": 1681051.9858828965,
+      "groups": 128,
+      "increment_us": {
+        "mad": 0.009390989999999988,
+        "median": 2.4950471699999994,
+        "sd": 0.1070646849255141
+      },
+      "positive": 15,
+      "threads": 128,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.0056093599999993415,
+        "median": 11.830140835,
+        "sd": 0.01243250022754894
+      },
+      "B_us": {
+        "mad": 0.015078115000001446,
+        "median": 15.280500055000001,
+        "sd": 0.01671292799170493
+      },
+      "delta_pct": {
+        "mad": 0.09008008137225687,
+        "median": 29.10710194858206,
+        "sd": 0.2208895931223668
+      },
+      "elements_per_us": 2436976.848999115,
+      "groups": 256,
+      "increment_us": {
+        "mad": 0.010624994999998805,
+        "median": 3.4422189949999993,
+        "sd": 0.02342139490557113
+      },
+      "positive": 15,
+      "threads": 128,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.004390254999998788,
+        "median": 11.855187825,
+        "sd": 0.022064186413535015
+      },
+      "B_us": {
+        "mad": 0.00692205499999865,
+        "median": 15.45718778,
+        "sd": 0.02022891036655014
+      },
+      "delta_pct": {
+        "mad": 0.13957666408539282,
+        "median": 30.37788346619019,
+        "sd": 0.34352954249452167
+      },
+      "elements_per_us": 2766043.022429093,
+      "groups": 304,
+      "increment_us": {
+        "mad": 0.016937500000000938,
+        "median": 3.601343840000002,
+        "sd": 0.03504008621080181
+      },
+      "positive": 15,
+      "threads": 128,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.06389059149999987,
+        "median": 5.9204061985,
+        "sd": 0.4722969491979641
+      },
+      "B_us": {
+        "mad": 0.08457805900000004,
+        "median": 6.954640616,
+        "sd": 0.1798440948378041
+      },
+      "delta_pct": {
+        "mad": 1.3466129931876978,
+        "median": 17.452006847769972,
+        "sd": 8.23257369487388
+      },
+      "elements_per_us": 31914.76795009431,
+      "groups": 1,
+      "increment_us": {
+        "mad": 0.06385892650000002,
+        "median": 1.0267347095000003,
+        "sd": 0.5212420181418828
+      },
+      "positive": 14,
+      "threads": 256,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.07145339600000078,
+        "median": 6.103968946,
+        "sd": 0.4949756606237746
+      },
+      "B_us": {
+        "mad": 0.09209383299999985,
+        "median": 7.248437497499999,
+        "sd": 0.25383552801631404
+      },
+      "delta_pct": {
+        "mad": 2.322646069282854,
+        "median": 18.82687853991525,
+        "sd": 9.459108101406786
+      },
+      "elements_per_us": 461629.06689267495,
+      "groups": 16,
+      "increment_us": {
+        "mad": 0.13156235250000048,
+        "median": 1.1357343755000002,
+        "sd": 0.6092956374917718
+      },
+      "positive": 14,
+      "threads": 256,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.0689220619999995,
+        "median": 7.0085313639999995,
+        "sd": 0.3054520937182569
+      },
+      "B_us": {
+        "mad": 0.05135964599999987,
+        "median": 8.5100783035,
+        "sd": 0.10042819619498347
+      },
+      "delta_pct": {
+        "mad": 1.9193534336325193,
+        "median": 20.96341118217564,
+        "sd": 4.5977157119233105
+      },
+      "elements_per_us": 2852812.978311885,
+      "groups": 128,
+      "increment_us": {
+        "mad": 0.12404704399999922,
+        "median": 1.470234478,
+        "sd": 0.29035813996229665
+      },
+      "positive": 15,
+      "threads": 256,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.05576573299999943,
+        "median": 7.264109328,
+        "sd": 0.16099699607340584
+      },
+      "B_us": {
+        "mad": 0.01815566799999857,
+        "median": 9.6839996985,
+        "sd": 0.036325315954463984
+      },
+      "delta_pct": {
+        "mad": 1.104489230141077,
+        "median": 33.169385684471145,
+        "sd": 2.616212001447063
+      },
+      "elements_per_us": 3485450.6862643748,
+      "groups": 256,
+      "increment_us": {
+        "mad": 0.06512482649999818,
+        "median": 2.406749874000001,
+        "sd": 0.1455914192776921
+      },
+      "positive": 15,
+      "threads": 256,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.03007799399999911,
+        "median": 7.259703241,
+        "sd": 0.09481741549838317
+      },
+      "B_us": {
+        "mad": 0.04070345350000082,
+        "median": 9.7591876985,
+        "sd": 0.07507122147968373
+      },
+      "delta_pct": {
+        "mad": 0.7934263897323675,
+        "median": 34.57647581230725,
+        "sd": 1.4314367772084053
+      },
+      "elements_per_us": 3988427.4668015367,
+      "groups": 304,
+      "increment_us": {
+        "mad": 0.053234165999999306,
+        "median": 2.4975938719999995,
+        "sd": 0.08151284839477632
+      },
+      "positive": 15,
+      "threads": 256,
+      "width": 1
+    },
+    {
+      "A_us": {
+        "mad": 0.026296824000000107,
+        "median": 5.6848437525,
+        "sd": 0.6195600419594177
+      },
+      "B_us": {
+        "mad": 0.07767183650000042,
+        "median": 7.225875044,
+        "sd": 0.18028868454031888
+      },
+      "delta_pct": {
+        "mad": 1.4670576379363744,
+        "median": 26.2614719381536,
+        "sd": 10.559094374684749
+      },
+      "elements_per_us": 21895.73876178316,
+      "groups": 1,
+      "increment_us": {
+        "mad": 0.066406326500001,
+        "median": 1.4965469014999986,
+        "sd": 0.6211618118982222
+      },
+      "positive": 14,
+      "threads": 256,
+      "width": 2
+    },
+    {
+      "A_us": {
+        "mad": 0.07704668699999928,
+        "median": 5.933562294,
+        "sd": 0.3940668954980809
+      },
+      "B_us": {
+        "mad": 0.1578591765000006,
+        "median": 7.616781164000001,
+        "sd": 0.36709675599567904
+      },
+      "delta_pct": {
+        "mad": 2.566960430330802,
+        "median": 27.714383559731814,
+        "sd": 10.389745698129177
+      },
+      "elements_per_us": 320175.87551626837,
+      "groups": 16,
+      "increment_us": {
+        "mad": 0.24367170449999875,
+        "median": 1.6375000120000003,
+        "sd": 0.5950071328457521
+      },
+      "positive": 15,
+      "threads": 256,
+      "width": 2
+    },
+    {
+      "A_us": {
+        "mad": 0.11151563399999986,
+        "median": 7.0548749065,
+        "sd": 0.3861279833166706
+      },
+      "B_us": {
+        "mad": 0.041984487499998835,
+        "median": 9.183484595,
+        "sd": 0.26000595824051637
+      },
+      "delta_pct": {
+        "mad": 1.8267974919301082,
+        "median": 30.39958508000815,
+        "sd": 5.906463297417905
+      },
+      "elements_per_us": 1944691.253539843,
+      "groups": 128,
+      "increment_us": {
+        "mad": 0.09396881799999868,
+        "median": 2.1567968655000005,
+        "sd": 0.3613728132577662
+      },
+      "positive": 15,
+      "threads": 256,
+      "width": 2
+    },
+    {
+      "A_us": {
+        "mad": 0.09270315100000026,
+        "median": 7.8391716815,
+        "sd": 0.20882137381989735
+      },
+      "B_us": {
+        "mad": 0.019405964999998915,
+        "median": 10.889874769999999,
+        "sd": 0.12049191114398632
+      },
+      "delta_pct": {
+        "mad": 1.480725585646205,
+        "median": 38.91614079201104,
+        "sd": 3.929382910196984
+      },
+      "elements_per_us": 2749729.40881133,
+      "groups": 256,
+      "increment_us": {
+        "mad": 0.07456262250000201,
+        "median": 3.050703088499999,
+        "sd": 0.24881010376617754
+      },
+      "positive": 15,
+      "threads": 256,
+      "width": 2
+    },
+    {
+      "A_us": {
+        "mad": 0.06762496250000005,
+        "median": 7.8284842895,
+        "sd": 0.11089130605287706
+      },
+      "B_us": {
+        "mad": 0.023781324999999853,
+        "median": 11.18992176,
+        "sd": 0.03074273215066396
+      },
+      "delta_pct": {
+        "mad": 0.992864976635154,
+        "median": 43.29951212326182,
+        "sd": 1.915286887403562
+      },
+      "elements_per_us": 2952996.6363813807,
+      "groups": 304,
+      "increment_us": {
+        "mad": 0.05449983249999857,
+        "median": 3.3733434969999987,
+        "sd": 0.10619323180163386
+      },
+      "positive": 15,
+      "threads": 256,
+      "width": 2
+    }
+  ],
+  "design": {
+    "A": "register accumulator -> D",
+    "B": "same -> preactivation Half E, ReLU -> D; no GEMM inputs",
+    "charge": "2100 * (64 * ceil(M*N / 64)) / rate cycles, additive only at main S or PostGSU T. Keep independent F0 and zero; no claim of exact overlap or vectorization.",
+    "elements_per_group": 32768,
+    "gate": "Each used rate: at least 12/15 paired increments positive, median >0, MAD <= median/2.",
+    "gpu": "MI300X gfx942 304 CU 750 W",
+    "grid": [
+      1,
+      16,
+      128,
+      256,
+      304
+    ],
+    "hot": 32,
+    "isa": {
+      "1-0": {
+        "byte_stores": 1,
+        "relu": 0,
+        "short_stores": 0,
+        "spills": 0,
+        "vgprs": 5
+      },
+      "1-1": {
+        "byte_stores": 1,
+        "relu": 1,
+        "short_stores": 1,
+        "spills": 0,
+        "vgprs": 8
+      },
+      "2-0": {
+        "byte_stores": 0,
+        "relu": 0,
+        "short_stores": 1,
+        "spills": 0,
+        "vgprs": 6
+      },
+      "2-1": {
+        "byte_stores": 0,
+        "relu": 1,
+        "short_stores": 2,
+        "spills": 0,
+        "vgprs": 8
+      }
+    },
+    "order": "rotate group counts by visit; alternate ABBA and BAAB",
+    "program": "probe",
+    "rate": "groups*32768 / median(B_us - A_us) after mirror means, by D bytes and threads. Linear interpolation of elements/us at min(final writer groups,304). Invalid neighbour vetoes.",
+    "validation": "All elements vs independent bit patterns, before and after. E untouched at A.",
+    "visits": 15,
+    "warm": 8
+  },
+  "evidence": {
+    "after": {
+      "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+      "power_cap_w": [
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0
+      ],
+      "sku": "M3000100",
+      "skus": [
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100"
+      ],
+      "time": "2026-12-18T17:13:12.621200+00:00"
+    },
+    "before": {
+      "clocks": "GPU[0] : sclk clock level: S: (132Mhz);GPU[0] : mclk clock level: 0: (900Mhz);GPU[1] : sclk clock level: S: (132Mhz);GPU[1] : mclk clock level: 0: (900Mhz);GPU[2] : sclk clock level: S: (132Mhz);GPU[2] : mclk clock level: 0: (900Mhz);GPU[3] : sclk clock level: S: (132Mhz);GPU[3] : mclk clock level: 0: (900Mhz);GPU[4] : sclk clock level: S: (132Mhz);GPU[4] : mclk clock level: 0: (900Mhz);GPU[5] : sclk clock level: S: (132Mhz);GPU[5] : mclk clock level: 0: (900Mhz);GPU[6] : sclk clock level: S: (132Mhz);GPU[6] : mclk clock level: 0: (900Mhz);GPU[7] : sclk clock level: S: (131Mhz);GPU[7] : mclk clock level: 0: (900Mhz)",
+      "power_cap_w": [
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0,
+        750.0
+      ],
+      "sku": "M3000100",
+      "skus": [
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100",
+        "M3000100"
+      ],
+      "time": "2026-12-18T17:13:06.345973+00:00"
+    },
+    "clock": "d40fdaaf90295e840ecb5444c88f88762d7891b1d2c29c8b0768ffeb7eed41ca",
+    "device": "7",
+    "freeze": "833e043cf283b88fa7d20ae4351c71aaae17f497c4b45b3057033802527ae23a",
+    "ledger": "365418b493e3ad01ddcb3b8bb205473bd2b22c1d94b9965acc4b4295c821624e",
+    "pin": "6806f237f6a2e854d58d11fd6ac3cf305aef93ef",
+    "rocm": "7.2.0",
+    "seconds": 8.528469800949097,
+    "sources": {
+      "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+      "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+      "tools/busyrate9/acquire.py": "ada209b9bf125158bb7adc62866db31ce2ab23108a5cb1ce91e50ccc8bc72f38",
+      "tools/cov12b/aux_probe.cpp": "f2ccdb1c312767c6c392a2637dcecdbda2e47d4b6ecf0c81dcc36941c5581e4d",
+      "tools/cov12b/aux_probe.py": "babff3fb1578ed02144ac64b0ce8f1193a7df344997d0dddc2d9af1eb3b4c91c",
+      "tools/cov12b/auxpool.sh": "5569351897721d154b2d009ae66113862f7a4e0949df40408d9e8bf796d70870",
+      "tools/cov12b/charge.py": "cacdd40ed6e4cc0f2b2012650bf12d432b7a65ee8aac0faed9e98224206511d0",
+      "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+      "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+      "tools/model12/pool.sh": "e63a022e239d48ed67ff351099f9216a65036b22b0f5f7eeb7457ec5f4723717",
+      "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+      "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+      "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+      "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+      "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+      "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+    }
+  },
+  "schema": "cov12b/E-rates/1"
+}
