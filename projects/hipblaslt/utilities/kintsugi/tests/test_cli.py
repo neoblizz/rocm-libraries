@@ -211,7 +211,10 @@ def test_completed_benchmark_reports_individual_failures(tmp_path, monkeypatch, 
                 decision="error",
                 detail="probe failed to open its cache",
                 noise_floor_pct=1.0,
+                max_spread_pct=5.0,
+                timing_status=dict(converged=0, stable=0, noisy=0),
                 repeats=5,
+                relaunches=0,
                 bitwise_ok=None,
             )
         ], None
@@ -269,8 +272,8 @@ def test_missing_fixture_is_an_input_error(tmp_path):
     "option",
     [
         "--repeats=1",
-        "--cold-iters=-1",
-        "--iters=0",
+        "--max-spread-pct=0",
+        "--max-spread-pct=inf",
         "--timeout=0",
         "--max-workers=0",
         "--workspace=-1",
@@ -285,6 +288,17 @@ def test_invalid_measurement_controls_are_input_errors(tmp_path, capsys, option)
     assert run("benchmark", "--report", queue, "--bench", missing, option, "--json") == 2
     response = decode(capsys.readouterr().out.encode())
     assert response["exit_code"] == 2 and response["error"]
+
+
+def test_preview_replays_the_selected_spread_limit(tmp_path, capsys):
+    queue = queued(tmp_path, edit())
+    output = tmp_path / "preview.json"
+    args = ["benchmark", "--report", queue, "--dry-run", "--output", output]
+    assert run(*args, "--max-spread-pct", 0.1) == 0
+    assert "1 unresolved (1 unstable)" in capsys.readouterr().out
+    record = decode(output.read_bytes())["measurements"][0]
+    assert record["max_spread_pct"] == 0.1 and record["detail"]
+    assert run("export", "--report", output) == 3
 
 
 @pytest.mark.parametrize("preview", [False, True])

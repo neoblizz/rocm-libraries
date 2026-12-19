@@ -70,9 +70,12 @@ def _probe(record, environment):
     return row, key
 
 
-def _replay(record, edit, report):
+def _check_measurement(record, edit, report, plan):
+    """The runner replays bound measurements; only previews have no commands to check."""
     document(
-        record, "measurement", "edit_id verifier decision detail noise_floor_pct repeats bitwise_ok"
+        record,
+        "measurement",
+        "edit_id verifier decision detail noise_floor_pct max_spread_pct timing_status repeats bitwise_ok",
     )
     require(record["edit_id"] == edit["id"], "measurement does not match the queue")
     require(record["verifier"] == report["verifier"], "unexpected measurement verifier")
@@ -88,6 +91,7 @@ def _replay(record, edit, report):
         "measurement noise floor changed",
     )
     if record["decision"] in ("error", "skipped"):
+        decision.check_timing_status(record)
         require(
             isinstance(record["detail"], str) and record["detail"], "missing measurement detail"
         )
@@ -96,19 +100,20 @@ def _replay(record, edit, report):
             "invalid incumbent",
         )
         return
-    require(record["detail"] is None, "unexpected detail for a timed measurement")
+    if record["verifier"] == "bench":
+        environment = report["environment"]
+        require(
+            environment is not None and record.get("device") in environment["devices"],
+            "measurement device mismatch",
+        )
+        bench_runner.validate_record(record, edit, plan)
+        return
+
     fields(record, "pairs_us baseline_median_us edited_median_us ln_ratio sd_log dispersion_log")
-    pairs = record["pairs_us"]
+    expected = decision.replay(record)
     require(
-        isinstance(pairs, list)
-        and type(record["repeats"]) is int
-        and len(pairs) == record["repeats"],
-        "incomplete timing pairs",
-    )
-    expected = decision.decide(pairs, floor, record["bitwise_ok"])
-    require(
-        encode({name: record.get(name) for name in expected}) == encode(expected),
-        "measurement does not match the recorded timing pairs",
+        encode({name: record[name] for name in expected}) == encode(expected),
+        "preview does not match the recorded timing pairs",
     )
 
 
@@ -128,13 +133,7 @@ def checked_measurements(report):
     plan = candidate_plan(report)
     measurements = list(zip(edits, records))
     for edit, record in measurements:
-        _replay(record, edit, report)
-        if record["verifier"] == "bench" and record["decision"] not in ("skipped", "error"):
-            require(
-                environment is not None and record.get("device") in environment["devices"],
-                "measurement device mismatch",
-            )
-            bench_runner.validate_record(record, edit, plan)
+        _check_measurement(record, edit, report, plan)
     return measurements
 
 

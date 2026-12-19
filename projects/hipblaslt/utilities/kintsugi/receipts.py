@@ -23,7 +23,7 @@ class ReceiptError(Exception):
 
 
 class Receipt:
-    """A claimed edit. Only a new claim can start a measurement."""
+    """A claimed edit. Only an explicit retry can replace a completed error."""
 
     def __init__(self, path: Path | None, edit_id: str, inputs_sha256: str):
         self.status = "new"
@@ -101,12 +101,22 @@ class Receipt:
         except (OSError, ValueError, TypeError, RecursionError) as error:
             raise ReceiptError(f"{self._path}: cannot save receipt: {error}") from error
 
-    def begin(self) -> None:
+    def begin(self, *, retry_errors: bool = False) -> None:
         """Commit the attempt marker before launching anything on the GPU."""
-        if self._closed or self._running or self.status != "new":
-            raise ReceiptError(f"{self._path}: begin requires a new claim")
+        retry = (
+            retry_errors
+            and self.status == "complete"
+            and self.record is not None
+            and self.record["decision"] == "error"
+        )
+        if self._closed or self._running or (self.status != "new" and not retry):
+            raise ReceiptError(
+                f"{self._path}: begin requires a new claim or an explicit error retry"
+            )
         self._write(self._attempts + 1, None)
         self._attempts += 1
+        self.status = "new"
+        self.record = None
         self._running = True
 
     def finish(self, record: dict) -> None:

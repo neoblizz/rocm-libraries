@@ -11,8 +11,7 @@ import shutil
 from functools import partial
 from pathlib import Path
 
-from . import binding, launch
-from .decision import decide
+from . import binding, decision, launch
 from .schema import SchemaError, decode, edit_id, encode, require, sha256
 
 
@@ -47,6 +46,9 @@ def add_arguments(parser):
         help="restart interrupted edits from the probe",
     )
     group.add_argument(
+        "--retry-errors", action="store_true", help="restart failed edits from the probe"
+    )
+    group.add_argument(
         "--devices",
         help="visible GPU indices, comma-separated (default: all idle GPUs)",
     )
@@ -58,13 +60,11 @@ def add_arguments(parser):
         default=1.0,
         help="minimum median change in percent (default: 1)",
     )
-    control("--cold-iters", type=int, default=4, help="warmup launches per sample (default: 4)")
-    control("--iters", type=int, default=48, help="timed launches per sample (default: 48)")
-    group.add_argument(
-        "--gpu-timer",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="use HIP event timing (default: enabled)",
+    control(
+        "--max-spread-pct",
+        type=float,
+        default=decision.DEFAULT_MAX_SPREAD_PCT,
+        help="maximum sample standard deviation of either log timing series in percent (default: 5)",
     )
     control(
         "--workspace",
@@ -72,7 +72,7 @@ def add_arguments(parser):
         default=256 * 1024 * 1024,
         help="workspace bytes (default: 268435456)",
     )
-    control("--timeout", type=float, default=10, help="seconds per bench process (default: 10)")
+    control("--timeout", type=float, default=60, help="seconds per bench process (default: 60)")
     control(
         "--launch-retries",
         type=int,
@@ -89,6 +89,8 @@ def _record(edit, args, verifier):
         decision="error",
         detail=None,
         noise_floor_pct=args.noise_floor_pct,
+        max_spread_pct=args.max_spread_pct,
+        timing_status=dict(converged=0, stable=0, noisy=0),
         repeats=args.repeats,
         relaunches=0,
         bitwise_ok=None,
@@ -122,9 +124,17 @@ def validate_record(record, edit, plan):
         )
         expected["probe"] = launch.probe_command(common, options.extra)
         require(commands == expected, "commands do not match the bound edit")
+        if record["decision"] in ("skipped", "error"):
+            decision.check_timing_status(record)
+        else:
+            fields = decision.replay(record)
+            require(
+                encode({key: record[key] for key in fields}) == encode(fields),
+                "decision does not match timing pairs and status",
+            )
     except SchemaError:
         raise
-    except (LookupError, ValueError, TypeError, AttributeError) as error:
+    except (LookupError, ValueError, TypeError, AttributeError, OverflowError) as error:
         raise SchemaError(f"malformed benchmark record: {error}") from None
 
 
@@ -144,7 +154,9 @@ def _fixtures(args, edits):
             require(isinstance(case, dict), "no fixture timings for this edit")
             pairs = case["pairs_us"]
             bitwise_ok = case.get("bitwise_ok")
-            fields = decide(pairs, args.noise_floor_pct, bitwise_ok)
+            fields = decision.decide(
+                pairs, args.noise_floor_pct, bitwise_ok, max_spread_pct=args.max_spread_pct
+            )
             record.update(fields, pairs_us=pairs, bitwise_ok=bitwise_ok, repeats=len(pairs))
         except (ValueError, KeyError, TypeError, OverflowError) as error:
             record["detail"] = str(error)
@@ -202,7 +214,9 @@ def _check_receipt(record, edit, plan, args, options):
         type(record["repeats"]) is int
         and record["repeats"] == args.repeats
         and type(record["noise_floor_pct"]) in (int, float)
-        and record["noise_floor_pct"] == args.noise_floor_pct,
+        and record["noise_floor_pct"] == args.noise_floor_pct
+        and type(record["max_spread_pct"]) in (int, float)
+        and record["max_spread_pct"] == args.max_spread_pct,
         "measurement controls changed",
     )
     require(record["bitwise_ok"] is None, "unexpected cross-edit bitwise result")
@@ -227,20 +241,9 @@ def _check_receipt(record, edit, plan, args, options):
         if record["incumbent"] is None or (
             record["decision"] == "skipped" and "edited" not in record["commands"]
         ):
+            decision.check_timing_status(record)
             binding.check_probe_only(record, edit, plan, options)
             return
-    else:
-        require(record["detail"] is None, "unexpected measurement detail")
-        pairs = record["pairs_us"]
-        require(
-            isinstance(pairs, list) and len(pairs) == args.repeats,
-            "incomplete timing pairs",
-        )
-        replay = decide(pairs, args.noise_floor_pct, record["bitwise_ok"])
-        require(
-            encode({key: record[key] for key in replay}) == encode(replay),
-            "decision does not match timing pairs",
-        )
 
     validate_record(record, edit, plan)
     problem = launch.problem(plan["problem_type"], edit["problem"])
@@ -287,13 +290,14 @@ def run(args, edits, *, plan):
                         OverflowError,
                     ) as error:
                         return dict(record, detail=f"invalid completed receipt: {error}")
-                    return receipt.record
+                    if not args.retry_errors or receipt.record["decision"] != "error":
+                        return receipt.record
                 if receipt.status == "interrupted" and not args.retry_interrupted:
                     return dict(
                         record,
                         detail="interrupted edit; use --retry-interrupted to restart",
                     )
-                receipt.begin()
+                receipt.begin(retry_errors=args.retry_errors)
                 result = binding.attempt(record, edit, plan, executable, args, options)
                 receipt.finish(result)
                 return result
