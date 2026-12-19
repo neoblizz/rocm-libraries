@@ -68,21 +68,46 @@ namespace
     TEST_F(HostUnitBenchmarkJson, smoke_OnlyReportRejectionWhenNothingWasMeasured)
     {
         output.begin(arg, gpu);
-        output.rejected("unsupported\nindex", HIPBLAS_STATUS_NOT_SUPPORTED);
+        output.rejectedTuning("unsupported\ntuning", HIPBLAS_STATUS_NOT_SUPPORTED);
         output.finish();
         const auto first = stream.str();
-        EXPECT_NE(first.find(R"("status":"error")"), std::string::npos);
-        EXPECT_NE(first.find(R"("message":"unsupported\u000aindex")"), std::string::npos);
+        EXPECT_NE(first.find(R"("status":"rejected")"), std::string::npos);
+        EXPECT_NE(first.find(R"("message":"unsupported\u000atuning")"), std::string::npos);
         EXPECT_NE(first.find(R"("hipblas_status":"HIPBLAS_STATUS_NOT_SUPPORTED")"),
                   std::string::npos);
         output.begin(arg, gpu);
-        output.rejected("unused", HIPBLAS_STATUS_NOT_SUPPORTED);
+        output.rejectedTuning("unused", HIPBLAS_STATUS_NOT_SUPPORTED);
         output.measured(arg, {3, 0, "test", "main", "main", 2, 0, timing, 1, 1, 1}, {});
         output.finish();
         const auto text = stream.str();
         EXPECT_EQ(std::count(text.begin(), text.end(), '\n'), 2);
         EXPECT_EQ(text.find("unused"), std::string::npos);
         EXPECT_NE(text.find(R"("status":"ok")", first.size()), std::string::npos);
+    }
+
+    TEST_F(HostUnitBenchmarkJson, smoke_OnlySupportRefusalsAreRejections)
+    {
+        output.begin(arg, gpu);
+        output.error("unknown index", HIPBLAS_STATUS_INVALID_VALUE);
+        output.finish();
+        output.begin(arg, gpu);
+        output.rejectedTuning("allocation failed", HIPBLAS_STATUS_ALLOC_FAILED);
+        output.finish();
+        output.begin(arg, gpu);
+        output.rejectedTuning("too little workspace");
+        output.finish();
+        const auto errors = stream.str();
+        EXPECT_EQ(std::count(errors.begin(), errors.end(), '\n'), 3);
+        EXPECT_EQ(errors.find(R"("status":"rejected")"), std::string::npos);
+        EXPECT_NE(errors.find(R"("status":"error")"), std::string::npos);
+
+        output.begin(arg, gpu);
+        output.rejectedTuning("unsupported tuning", HIPBLAS_STATUS_INVALID_VALUE);
+        output.finish();
+        const auto last = stream.str().substr(errors.size());
+        EXPECT_NE(last.find(R"("status":"rejected")"), std::string::npos);
+        EXPECT_NE(last.find(R"("hipblas_status":"HIPBLAS_STATUS_INVALID_VALUE")"),
+                  std::string::npos);
     }
 
     TEST_F(HostUnitBenchmarkJson, smoke_FailedWriteIsNotSuccess)

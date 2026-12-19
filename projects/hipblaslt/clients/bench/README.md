@@ -111,7 +111,7 @@ order. A search does not write its winner twice. Human-readable output stays on 
 
 | `hipblaslt-bench/1` field | Meaning |
 | --- | --- |
-| `schema`, `status`, `message` | Schema name, `ok` or `error`, and a diagnostic on failure. |
+| `schema`, `status`, `message` | Schema name, `ok`, `rejected` or `error`, and a diagnostic on failure. |
 | `hipblas_status` | The hipBLASLt status name, or `null` for errors without an API status. |
 | `device` | Marketing `name`, `gcnArchName` and `CUs` reported by HIP. |
 | `problem` | Matrix dimensions, leading dimensions, strides, transposes, types, scalars, epilogue and benchmark options. Names follow the terminal columns. Grouped dimensions and strides are arrays when there is more than one GEMM. |
@@ -120,7 +120,9 @@ order. A search does not write its winner twice. Human-readable output stays on 
 | `timing` | Per-call `us`, `iters` timed launches, `cold_iters` before timing, `use_gpu_timer`, `gflops` and `gbps`. Adaptive runs report the median, distribution and convergence status; `cold_iters` excludes adaptive calibration. |
 | `validation` | `failures` and, when requested, `cpu_us`, `cpu_gflops`, `norm_error`, `atol`, `rtol`, ULP errors, row or column uniformity and `relaunches_match`. Zero failures alone does not mean checks ran. |
 
-Flags are `0` or `1`; nonfinite results are `null`. A rejected problem has no solution or timing.
+Flags are `0` or `1`; nonfinite results are `null`. `rejected` means `isAlgoSupported` declined
+the requested indexed tuning and no solution was measured. An unknown index, insufficient
+workspace or failed launch is an `error`, even if it has the same `hipblas_status` as a refusal.
 Check the process exit code **and** each record's status. A setup failure may occur before a record
 can be written; in that case check stderr.
 

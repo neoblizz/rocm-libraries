@@ -54,11 +54,15 @@ namespace hipblaslt_bench
         void measured(const Arguments&        arg,
                       const MeasuredSolution& solution,
                       const Validation&       checks);
-        void rejected(const std::string& message, std::optional<hipblasStatus_t> status = {});
+        void rejectedTuning(const std::string& message, std::optional<hipblasStatus_t> status = {});
         void error(const std::string& message, std::optional<hipblasStatus_t> status = {});
         void finish();
 
     private:
+        void writeFailure(const char*                    outcome,
+                          const std::string&             message,
+                          std::optional<hipblasStatus_t> status);
+
         std::ostream&                  m_output;
         std::string                    m_problem;
         std::string                    m_device;
