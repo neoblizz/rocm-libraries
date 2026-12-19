@@ -84,3 +84,24 @@ start after deadline); short partition g13-short rejected at submission
 (node not in partition, no ID). `ptslurm submit gfx1201 g13-pair` on
 an idle two-device candidate, 68912722 submitted 16:12:25, cancelled
 pending 16:13:39 after R3. No accepted binding; no outstanding requests.
+
+## R5. Replay and reopening conditions (steering close)
+
+From polymorphic-tensile, `tools/gfx1201_10/cpu.sh -m rdna13.audit`
+checks `graph/codex-rdna13/inventory.json` offline with the retained
+release and private historical logs. `tools/rdna13/audit.py:audit,labels`
+binds all 104 archive file hashes as a set and checks all eight relevant
+logs individually. Of 9,699 exact keys, 2,033 were static single-start,
+2,021 within W1 budget, 1,896 after burst12 exclusions (181 distinct
+trimmed bodies). Each of those 1,896 keys hits the historical exclusion
+independently on index, UID, symbol and both text hashes. Zero survive
+even before additional plan, problem or decode exclusions. This is a
+supply result, not a failed bootstrap test. Offline scheduler tests:
+`tools/gfx1201_10/cpu.sh -m pytest -q orchestration/tests/test_slurm.py`
+passed 28/28.
+
+**To reopen**, obtain a fresh release or supported tables without prior
+labels, or an explicit owner decision on whether correctness-only labels
+count as exposure for a timing test. Recheck all other exclusions even
+if that decision changes. Secure a C2-compatible device binding before
+the run window. No further submissions under this contract.

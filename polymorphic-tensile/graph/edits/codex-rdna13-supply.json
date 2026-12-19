@@ -1,0 +1,11 @@
+{
+  "session": "codex-rdna13",
+  "edit_ops": ["set(WorkGroupMapping=1)"],
+  "nodes": ["WorkGroupMapping", "WGM_POSITIVE_VALU", "SETUP_WORK", "TileOrder", "Trajectory", "TIME"],
+  "edges": ["WorkGroupMapping->WGM_POSITIVE_VALU->SETUP_WORK->TIME", "WorkGroupMapping->TileOrder->Trajectory->TIME"],
+  "regime": {"arch": "gfx1201", "layout": "TN", "types": "HHS", "starts": 1, "stored_wgm": 8, "contrast": "B/N"},
+  "predicted_delta": {"path": "graph/edits/codex-burst12-v.json:predicted_delta; unchanged W1 B/N path, not evaluated", "log_ratio": null},
+  "measured_delta": null,
+  "disposition": {"status": "no fresh supply", "reason": "Prior correctness labels on all 778 solutions in the only unused W1 table", "registered": 0, "enable": false},
+  "evidence": {"path": "graph/codex-rdna13/inventory.json", "sha256": "7dc577009f91233a286053bfd8e49a635e41e080e3d195947d19d7ee91693087", "notes": "notes/codex-rdna13.md:R3-R5"}
+}
