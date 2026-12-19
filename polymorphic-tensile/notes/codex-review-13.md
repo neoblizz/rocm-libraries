@@ -4915,3 +4915,30 @@ Prior selection: incumbents never measured by this project; overlap with Formoca
 passed. M3 dry seeds 13/37 byte-identical (`32436d15404b`). Masked
 reviewer smoke `946d37249cf`: 48 suites / 1,774 passed in 139 s. Sent
 to steering. E5 is a separate gate after C reopened.
+
+## R324 — E5 CPU precheck, not timing clearance
+
+`sessions/codex-p13-tensile/replay_autogsu.py:fixtures,restrict` on
+R322's four UIDs, then masked R310 dry commands at `32a5273a57d`.
+`tools/review13_e5.py --previews DIR` matched seeds 13/37, all four
+original incumbent UIDs, complete commands and rank-1 GSU 2→1 edits.
+All four retain `AutoGSU: [-1,2]`, `WorkspaceCheck: [[4,0,2],[4,0,1]]`.
+In R322 order, logic SHA-256 prefixes `64b5e21916f0`, `5fcffabc5ba0`,
+`92f8529582ee`, `6067207cd205`; edit ID prefixes `ceaa77164737`,
+`ed711a671377`, `0927124572c2`, `e1f04c58e8c0`.
+
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:generateOutputConversionCall`
+gives VW4 here (M divisible by four, M×N > 2048, byte inputs).
+`256 × ceil(M×N / 1024)` matches R322's four helper X values including
+padding for indices 138 and 146. Checked `outputConversionKernelName`
+against prior ordered stage digests; the conversion type is B8N for
+the first three and F8N for the last. No fresh launch inferred.
+
+For `f585127b108:sessions/codex-p13-cli/e5_apply.cpp:problem,run`, checked
+that only A's K=0 term is nonzero (stride K for transposed A, 1 otherwise),
+B is all ones, bias is FP32 one and scales are unity. A masked, CPU-only
+`clang++ -std=c++17 -D__HIP_PLATFORM_AMD__` probe of `hip/hip_fp8.h`
+constructed and round-tripped 0, 1 and 2 with `__hip_fp8_e4m3_fnuz` and
+`__hip_fp8_e5m2_fnuz`: both use 00 and 40 hex for 0 and 1; 2 uses 48
+and 44 respectively. Confirmed no HIP/HSA runtime linkage. Sent to C and
+steering. This is a delivery test on exposed keys, not non-unit scale math.
