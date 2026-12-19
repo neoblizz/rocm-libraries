@@ -26,6 +26,10 @@ block()
         string(APPEND flags "        bool ${flag} = false;\n")
         string(APPEND bindings "        {&TestTuning::${field}, &TestSupport::${flag}},\n")
     endforeach()
+    # Embed the CLI export so installed tests need no access to the source tree.
+    set(golden "${PROJECT_SOURCE_DIR}/utilities/kintsugi/tests/fixtures/overlay_golden.csv")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${golden}")
+    file(READ "${golden}" overlay_csv)
     configure_file("${PROJECT_SOURCE_DIR}/clients/tests/src/tuning_overlay_test.hpp.in"
                    "tuning_store/tuning_overlay_test.hpp" @ONLY)
     foreach(target hipblaslt-test-tuning-store hipblaslt-test)

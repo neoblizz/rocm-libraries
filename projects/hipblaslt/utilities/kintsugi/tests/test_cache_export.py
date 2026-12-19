@@ -276,6 +276,28 @@ def test_export_keeps_an_independent_win_in_the_same_queue(tmp_path, capsys, out
     assert ("edit unavailable" in output.err) == (outcome == "error")
 
 
+@pytest.mark.parametrize(
+    "counts, suffix", [((0, 0), ""), ((1, 0), "; 1 relaunch"), ((1, 2), "; 3 relaunches")]
+)
+def test_summary_totals_relaunches_across_all_edits(tmp_path, capsys, counts, suffix):
+    report = together(measured(), untimed("error"))
+    for record, count in zip(report["measurements"], counts, strict=True):
+        record["relaunches"] = count
+    report["report_sha256"] = report_digest(report)
+    source = tmp_path / "measurements.json"
+    source.write_bytes(encode(report))
+    assert main(["export", "--report", str(source)]) == 0
+    assert capsys.readouterr().out.strip().endswith("1 overlay row" + suffix)
+
+
+@pytest.mark.parametrize("invalid", [-1, True, "2"])
+def test_refuse_malformed_relaunch_count(invalid):
+    report = measured()
+    report["measurements"][0]["relaunches"] = invalid
+    with pytest.raises(SchemaError, match="relaunch"):
+        prepare_export([report])
+
+
 def test_replay_and_publish_only_one_win_per_full_key(tmp_path):
     reports = [measured(), measured(NON_DIRECTIONAL)]
     destination = tmp_path / "winners.csv"

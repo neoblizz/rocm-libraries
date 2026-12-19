@@ -6085,45 +6085,49 @@ void testing_matmul_with_bias(const Arguments& arg,
                               status);
                   };
 
-            auto collectTuningsForFirstViableAlgo =
-                [&](std::vector<hipblasLtMatmulHeuristicResult_t>& candidates,
-                    auto&                                          gemmObject,
-                    bool&                                          foundAlgo) {
-                    foundAlgo = false;
-                    for(int j = 0; j < returnedAlgoCount; j++)
-                    {
-                        for(size_t t = 0; t < tuningVec.size(); t++)
-                        {
-                            size_t     tmpWorkspaceSize = 0;
-                            const auto status           = gemmObject.isAlgoSupported(
-                                candidates[j].algo, tuningVec[t], tmpWorkspaceSize);
-                            if(status != HIPBLAS_STATUS_SUCCESS)
-                            {
-                                if(hipblaslt_bench::json_output)
-                                    hipblaslt_bench::json_output->rejectedTuning(
-                                        "isAlgoSupported rejected the solution or tuning", status);
-                                continue;
-                            }
-                            if(tmpWorkspaceSize > max_workspace_size)
-                            {
-                                if(hipblaslt_bench::json_output)
-                                    hipblaslt_bench::json_output->rejectedTuning(
-                                        "Required workspace " + std::to_string(tmpWorkspaceSize)
-                                        + " exceeds limit " + std::to_string(max_workspace_size));
-                                continue;
-                            }
-                            heuristicResult.push_back(candidates[j]);
-                            heuristicTuningIndex.push_back(t);
-                            workspace_size = std::max(workspace_size, tmpWorkspaceSize);
-                            foundAlgo      = true;
-                        }
-                        CHECK_RETURNED_WORKSPACE_SIZE(workspace_size, max_workspace_size);
-                        if(foundAlgo)
-                        {
-                            break;
-                        }
-                    }
-                };
+            auto collectTuningsForFirstViableAlgo
+                = [&](std::vector<hipblasLtMatmulHeuristicResult_t>& candidates,
+                      auto&                                          gemmObject,
+                      bool&                                          foundAlgo) {
+                      foundAlgo = false;
+                      for(int j = 0; j < returnedAlgoCount; j++)
+                      {
+                          for(size_t t = 0; t < tuningVec.size(); t++)
+                          {
+                              size_t     tmpWorkspaceSize = 0;
+                              const auto status           = gemmObject.isAlgoSupported(
+                                  candidates[j].algo, tuningVec[t], tmpWorkspaceSize);
+                              if(status != HIPBLAS_STATUS_SUCCESS)
+                              {
+                                  if(hipblaslt_bench::json_output)
+                                      hipblaslt_bench::json_output->rejectedTuning(
+                                          arg,
+                                          "isAlgoSupported rejected the solution or tuning",
+                                          status);
+                                  continue;
+                              }
+                              if(tmpWorkspaceSize > max_workspace_size)
+                              {
+                                  if(hipblaslt_bench::json_output)
+                                      hipblaslt_bench::json_output->rejectedTuning(
+                                          arg,
+                                          "Required workspace " + std::to_string(tmpWorkspaceSize)
+                                              + " exceeds limit "
+                                              + std::to_string(max_workspace_size));
+                                  continue;
+                              }
+                              heuristicResult.push_back(candidates[j]);
+                              heuristicTuningIndex.push_back(t);
+                              workspace_size = std::max(workspace_size, tmpWorkspaceSize);
+                              foundAlgo      = true;
+                          }
+                          CHECK_RETURNED_WORKSPACE_SIZE(workspace_size, max_workspace_size);
+                          if(foundAlgo)
+                          {
+                              break;
+                          }
+                      }
+                  };
 
             auto collectAllSupportedAlgosViaCAPI
                 = [&](std::vector<hipblasLtMatmulHeuristicResult_t>& candidates,

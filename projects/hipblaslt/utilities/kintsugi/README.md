@@ -76,9 +76,13 @@ two individually measured edits are never combined.
 ### Scheduling and resuming
 
 Use `--devices 0,2` to select devices and `--max-workers N` to bound parallel work.
-Each worker uses one GPU. `--receipts DIR` persists completed edits. Repeat the same
-command to reuse matching receipts; `--retry-interrupted` restarts an interrupted
-edit from its probe, never by mixing samples across attempts.
+Each worker uses one GPU. Repeat a command with `--receipts DIR` to reuse completed
+edits. Use `--retry-interrupted` for unfinished edits or `--retry-errors` for saved
+errors. Both restart the edit from its probe without mixing samples across attempts.
+
+If a signal kills a benchmark process before it writes a result, `--launch-retries N`
+allows up to N relaunches per invocation (default: 2). Timeouts and reported errors
+are not relaunched. The summary shows the total number of relaunches when nonzero.
 
 ## Decisions and files
 
@@ -93,7 +97,7 @@ failure is a loss; `null` means bitwise equality was not checked.
 | `kintsugi.candidates/1` | Architecture, CU count, problem type, source, edits, unresolved rows and equivalence groups |
 | `kintsugi.predictions/1` | Plan digest, scorer provenance and predictions keyed by edit ID and backend |
 | `kintsugi.fixture/1` | `cases` keyed by edit ID, optional `default`; each has `pairs_us` of `baseline` and `edited`, optional `bitwise_ok` |
-| `kintsugi.measurement/1` | Verifier, decision, detail and timing statistics; real runs also record the probe, commands and device |
+| `kintsugi.measurement/1` | Verifier, decision, detail and timing statistics; real runs also record the probe, commands, device and relaunch count |
 | `kintsugi.report/1` | Candidates with predictions, queue, measurements, environment, exported rows and exit code |
 
 Kintsugi checks the logic and plan digests, the saved report checksum and the

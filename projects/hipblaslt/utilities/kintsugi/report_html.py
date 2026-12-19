@@ -147,7 +147,7 @@ def _results(report):
 def _article(report):
     require(report.get("schema") == "kintsugi.report/1", "expected kintsugi.report/1")
     bench, previews = _results(report)
-    sections = [_overview(report, bench), _graph(report)]
+    sections = [_overview(report, bench, len(previews)), _graph(report)]
     if bench or not previews:
         sections.append(_analysis(report, bench, preview=False))
     if previews:
@@ -155,10 +155,14 @@ def _article(report):
     return "<article>" + "\n".join(sections) + "</article>"
 
 
-def _overview(report, bench):
+def _overview(report, bench, preview_count):
     path = report["source"]["logic_file"]
     units = report["compute_units"]
     hardware = f"{units} CUs" if units is not None else "CU count not specified"
+    preview = ""
+    if preview_count:
+        unit = "preview" if preview_count == 1 else "previews"
+        preview = f'<span class="tag preview">{preview_count:,} fixture {unit}</span>'
     candidates = report["candidates"]
     legal = sum(row["edit"]["legal"] for row in candidates)
     predicted = sum(row.get("expected_delta_pct") is not None for row in candidates)
@@ -179,7 +183,7 @@ def _overview(report, bench):
     }
     return f"""<section class="card overview">
       <div class="bar"><h2 title="{escape(path)}">{escape(path.rsplit('/', 1)[-1])}</h2>
-        <span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
+        {preview}<span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
       </div>
       {_counts('Plan', planning)}{_counts('Bench', outcomes)}
       {_overlay(report)}
@@ -252,11 +256,21 @@ def _parameters(candidates, path):
 def _unresolved(rows):
     if not rows:
         return ""
-    items = []
+    groups = defaultdict(list)
     for row in rows:
         reasons = "; ".join(f"{key}: {value}" for key, value in sorted(row["reasons"].items()))
-        items.append(f"<li>Row {_text(row['exact_index'])} · {escape(reasons)}</li>")
-    return f"<details><summary>Unresolved rows</summary><ul>{''.join(items)}</ul></details>"
+        groups[reasons].append(_text(row["exact_index"]))
+    items = []
+    for reasons, indices in groups.items():
+        if len(indices) == 1:
+            items.append(f"<p>Row {indices[0]} · {escape(reasons)}</p>")
+        else:
+            items.append(
+                f"<details><summary>{len(indices):,} rows · {escape(reasons)}</summary>"
+                f"Exact rows: {', '.join(indices)}</details>"
+            )
+    return f"""<details><summary>Unresolved rows</summary>
+      <div class="scroll gaps">{''.join(items)}</div></details>"""
 
 
 def _graph(report):
@@ -704,6 +718,7 @@ article { margin-bottom: 40px; }
 .card { padding: 20px 24px; border-radius: 14px; border: 1px solid var(--line); background: var(--paper); }
 .bar .tag, .tag { color: var(--accent); background: var(--tint); padding: 3px 9px;
                   border-radius: 6px; font-size: 12px; font-weight: 600; }
+.bar .preview { color: var(--gold); background: var(--sand); }
 .overview .bar { padding-bottom: 16px; }
 .metrics { display: grid; grid-template-columns: 80px 1fr; align-items: center;
            border-top: 1px solid var(--line); padding: 12px 0; }
@@ -718,6 +733,9 @@ summary { padding: 14px 0; font-weight: 600; }
 summary .tag { margin-left: 6px; }
 details:last-of-type:not([open]) summary { padding-bottom: 0; }
 details p { padding-top: 12px; }
+.gaps { overflow-wrap: anywhere; padding-bottom: 10px; }
+.gaps details { border: 0; color: var(--muted); }
+.gaps p, .gaps summary { padding: 6px 0; }
 .metadata { display: grid; grid-template-columns: minmax(0, 26%) minmax(0, 1fr); gap: 6px 12px;
             padding-bottom: 12px; overflow-wrap: anywhere; }
 .bar h3 { margin-right: auto; }
@@ -825,7 +843,7 @@ th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { cont
   .charts:has(.wide) .scatter:has(.plot) {
     display: grid; grid-template-columns: 2fr 3fr; grid-template-rows: 1fr auto 1fr; column-gap: 24px;
   }
-  .charts:has(.wide) .scatter h3 { align-self: end; }
+  .charts:has(.wide) .scatter:has(.plot) h3 { align-self: end; }
   .charts:has(.wide) .plot { grid-area: 1/2/4; margin: auto; }
   .charts:has(.wide) .scatter p:not(.empty) { margin: 0; }
 }

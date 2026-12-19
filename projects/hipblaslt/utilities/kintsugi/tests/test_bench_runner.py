@@ -6,14 +6,16 @@
 import argparse
 import csv
 import shutil
+import signal
 from copy import deepcopy
 from functools import partial
+from itertools import count
 from pathlib import Path
 
 import pytest
 from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameters
 
-from .. import bench_runner, scheduler
+from .. import bench_runner, binding, launch, scheduler
 from ..decision import decide
 from ..schema import SchemaError, decode, edit_id, encode, sha256
 from . import cases
@@ -104,6 +106,7 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
     assert record["decision"] == "loss"
     assert record["noise_floor_pct"] == 1
     assert record["repeats"] == 5
+    assert record["relaunches"] == 0
     pair = {stage: capture(bench, stage)["timing"]["us"] for stage in ("baseline", "edited")}
     assert record["pairs_us"] == [pair] * 5
     for name, value in decide([pair] * 5, 1).items():
@@ -145,7 +148,7 @@ def test_bind_then_alternate_installed_index(bench, plan, monkeypatch):
         assert option(call["argv"], "--batch_count") == "1"
     tuning = launches[0]["tuning"]
     assert not Path(tuning.pop("HIPBLASLT_TUNING_CACHE_PATH")).exists()
-    assert tuning == bench_runner.PROBE_ENV
+    assert tuning == binding.PROBE_ENV
     assert all(not call["tuning"] for call in launches[1:])
     commands = record["commands"]
     assert option(commands["probe"], "--api_method") == "c"
@@ -232,7 +235,7 @@ def test_automatic_splits_require_plan_compute_units(bench, plan, units):
 )
 def test_fp8_formats_and_transposes(plan, before, after):
     problem_type = dict(plan["problem_type"], DataTypeA=before, DataTypeB=before, TransposeA=True)
-    problem = bench_runner._problem(problem_type, plan["edits"][0]["problem"])
+    problem = launch.problem(problem_type, plan["edits"][0]["problem"])
     assert problem["a_type"] == problem["b_type"] == after
     assert problem["transA"] == "T" and problem["transB"] == "N"
 
@@ -380,16 +383,89 @@ def test_bench_errors_keep_real_diagnostics(bench, plan, monkeypatch, failure):
         expected.append("diagnostic from edited")
     record = one(bench, plan, *flags)
     assert record["decision"] == "error"
+    assert record["relaunches"] == 0
     assert all(part in record["detail"] for part in expected), record["detail"]
     assert "SharedSignalPool" not in record["detail"]
     assert [call["stage"] for call in calls(bench)] == ["probe", "baseline", "edited"]
 
 
+def signal_exits(monkeypatch, deaths, *, output="empty"):
+    """Reproduce observed subprocess results without sending signals or dumping core."""
+    run_process = launch.subprocess.run
+    launches = count(1)
+
+    def interrupted(command, **kwargs):
+        result = kwargs["cwd"] / launch.OUTPUT
+        assert not result.exists()
+        cache = kwargs["env"].get("HIPBLASLT_TUNING_CACHE_PATH")
+        assert not cache or not Path(cache).exists()
+        process = run_process(command, **kwargs)
+        if cause := deaths.get(next(launches)):
+            process.returncode = -cause
+            process.stderr = (
+                b"terminate called after throwing an instance of 'rocr::AMD::hsa_exception'\n"
+                if cause == signal.SIGABRT
+                else b""
+            )
+            if output == "missing":
+                result.unlink()
+            elif output != "reported":
+                result.write_bytes(b"{" if output == "partial" else b"")
+        return process
+
+    monkeypatch.setattr(launch.subprocess, "run", interrupted)
+
+
+@pytest.mark.parametrize("output", ["empty", "missing"])
+def test_relaunch_only_the_failed_process(bench, plan, monkeypatch, tmp_path, output):
+    deaths = {1: signal.SIGABRT, 2: signal.SIGABRT, 4: signal.SIGSEGV, 6: signal.SIGSEGV}
+    signal_exits(monkeypatch, deaths, output=output)
+    flags = ["--receipts", str(tmp_path / "receipts")]
+    record = one(bench, plan, *flags)
+    assert record["decision"] == "loss" and record["relaunches"] == 4
+    assert len(record["pairs_us"]) == 2
+    assert one(bench, plan, *flags) == record
+    stages = [call["stage"] for call in calls(bench)]
+    assert stages == ["probe"] * 3 + ["baseline"] * 2 + ["edited"] * 2 + ["baseline", "edited"]
+
+
+@pytest.mark.parametrize("limit", [None, 0, 1])
+@pytest.mark.parametrize("cause", [signal.SIGABRT, signal.SIGSEGV])
+def test_signal_exhaustion_discards_all_pairs(bench, plan, monkeypatch, limit, cause):
+    signal_exits(monkeypatch, {4: cause, 5: cause, 6: cause})
+    flags = [] if limit is None else ["--launch-retries", str(limit)]
+    record = one(bench, plan, *flags)
+    assert record["decision"] == "error" and "pairs_us" not in record
+    assert f"baseline launch died from {cause.name} before writing a result" in record["detail"]
+    if cause == signal.SIGABRT:
+        assert "hsa_exception" in record["detail"]
+    assert record["relaunches"] == (2 if limit is None else limit)
+    assert len(calls(bench)) == 4 + record["relaunches"]
+
+
+@pytest.mark.parametrize("output", ["partial", "reported"])
+def test_never_relaunch_after_output(bench, plan, monkeypatch, output):
+    signal_exits(monkeypatch, {3: signal.SIGABRT}, output=output)
+    record = one(bench, plan)
+    assert record["decision"] == "error" and record["relaunches"] == 0
+    assert "SIGABRT" in record["detail"] and len(calls(bench)) == 3
+
+
+def test_ctrl_c_does_not_relaunch(bench, plan, monkeypatch):
+    signal_exits(monkeypatch, {1: signal.SIGINT})
+    with pytest.raises(KeyboardInterrupt):
+        one(bench, plan)
+    assert len(calls(bench)) == 1
+
+
 def refuse(bench, stage, **changes):
+    """Replay a refused tuning at the test dimensions, preserving its echoed type defaults."""
     refusal = capture(bench, "support")
     launch = capture(bench, stage)
-    for field in ("problem", "requested", "device"):
-        refusal[field] = launch[field]
+    for field, value in launch["problem"].items():
+        if field in ("m", "n", "k") or field.startswith(("ld", "stride_")):
+            refusal["problem"][field] = value
+    refusal["requested"] = launch["requested"]
     refusal.update(changes)
     (bench / f"{stage}.json").write_bytes(encode(refusal))
     return refusal
@@ -438,12 +514,15 @@ def test_process_failure_wins_over_a_rejection(bench, plan, monkeypatch):
         "-i 2",
         "--device 2",
         "--output_json path",
+        "--initialization 'unclosed",
         *[item.bench_option + " 1" for item in tunable_parameters().values()],
     ],
 )
-def test_extras_cannot_change_controlled_options(bench, plan, extra):
-    with pytest.raises(SchemaError, match="--bench-args"):
+def test_invalid_extra_arguments_are_input_errors(bench, plan, extra, capsys):
+    with pytest.raises(SystemExit) as caught:
         run(bench, plan, "--bench-args=" + extra)
+    assert caught.value.code == 2
+    assert "--bench-args" in capsys.readouterr().err
     assert not (bench / "calls").exists()
 
 
@@ -460,14 +539,30 @@ def test_missing_bench_is_a_setup_error(bench, plan):
         ("--noise-floor-pct", "0"),
         ("--cold-iters", "-1"),
         ("--iters", "0"),
+        ("--timeout", "0"),
         ("--timeout", "inf"),
+        ("--launch-retries", "-1"),
         ("--workspace", "-1"),
         ("--max-workers", "0"),
     ],
 )
-def test_bad_controls_fail_before_launch(bench, plan, flag, value):
-    with pytest.raises(SchemaError, match=flag):
+def test_bad_controls_fail_before_launch(bench, plan, flag, value, capsys):
+    with pytest.raises(SystemExit) as caught:
         run(bench, plan, flag, value)
+    assert caught.value.code == 2
+    assert flag in capsys.readouterr().err
+    assert not (bench / "calls").exists()
+
+
+def test_programmatic_controls_still_use_the_launch_policy(bench, plan):
+    args = arguments("--bench", str(bench / "fake_bench.py"))
+    args.repeats = 1
+    with pytest.raises(SchemaError, match="--repeats"):
+        bench_runner.run(args, plan["edits"], plan=plan)
+    args.repeats = 2
+    args.bench_args = "--device 8"
+    with pytest.raises(SchemaError, match="--bench-args"):
+        bench_runner.run(args, plan["edits"], plan=plan)
     assert not (bench / "calls").exists()
 
 
@@ -746,6 +841,8 @@ def test_corrupt_payload_is_local_even_with_a_valid_checksum(bench, plan, tmp_pa
         (lambda row: row.pop("device"), "device"),
         (lambda row: row["device"].update(id=[]), "device"),
         (lambda row: row.update(repeats=3), "controls"),
+        (lambda row: row.update(relaunches=True), "relaunches"),
+        (lambda row: row.update(relaunches=-1), "relaunches"),
         (lambda row: row.update(noise_floor_pct=True), "controls"),
         (lambda row: row.update(bitwise_ok="true"), "bitwise"),
         (lambda row: row.update(decision="win"), "decision"),
@@ -798,7 +895,7 @@ def test_resume_a_launch_failure_does_not_repeat_it(bench, plan, tmp_path, monke
 
 def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, monkeypatch):
     flags = ["--receipts", str(tmp_path / "receipts")]
-    original = bench_runner._elapsed
+    original = binding._elapsed
 
     def interrupt_after_baseline(result, *args):
         if any(result["applied"].values()):
@@ -806,7 +903,7 @@ def test_interrupted_attempt_restarts_with_a_new_probe(bench, plan, tmp_path, mo
         return original(result, *args)
 
     with monkeypatch.context() as patch:
-        patch.setattr(bench_runner, "_elapsed", interrupt_after_baseline)
+        patch.setattr(binding, "_elapsed", interrupt_after_baseline)
         with pytest.raises(KeyboardInterrupt):
             one(bench, plan, *flags)
     stopped = one(bench, plan, *flags)
