@@ -16,12 +16,8 @@ from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameter
 
 from .schema import require
 
-_OUTCOMES = {
-    "win": "Wins",
-    "loss": "Losses",
-    "unresolved": "Unresolved",
-    "error": "Errors",
-}
+_TIMED = {"win": "Wins", "loss": "Losses", "unresolved": "Unresolved"}
+_OUTCOMES = {**_TIMED, "skipped": "Skipped", "error": "Errors"}
 
 
 def render_html(reports: Sequence[dict], *, title: str | None = None) -> str:
@@ -107,7 +103,8 @@ class _Result:
     @property
     def installed_index(self):
         if self.record["verifier"] == "bench":
-            return self.record.get("solution_index")
+            incumbent = self.record.get("incumbent") or {}
+            return incumbent.get("solution_index")
         return None
 
     @property
@@ -153,23 +150,23 @@ def _results(report):
 
 def _article(report):
     require(report.get("schema") == "kintsugi.report/1", "expected kintsugi.report/1")
-    measured, previews = _results(report)
-    sections = [_overview(report, measured), _graph(report)]
-    if measured or not previews:
-        sections.append(_analysis(report, measured, preview=False))
+    bench, previews = _results(report)
+    sections = [_overview(report, bench), _graph(report)]
+    if bench or not previews:
+        sections.append(_analysis(report, bench, preview=False))
     if previews:
         sections.append(_analysis(report, previews, preview=True))
     return "<article>" + "\n".join(sections) + "</article>"
 
 
-def _overview(report, measured):
+def _overview(report, bench):
     path = report["source"]["logic_file"]
     units = report["compute_units"]
     hardware = f"{units} CUs" if units is not None else "CU count not specified"
     candidates = report["candidates"]
     legal = sum(row["edit"]["legal"] for row in candidates)
     predicted = sum(row.get("expected_delta_pct") is not None for row in candidates)
-    counts = Counter(row.record["decision"] for row in measured)
+    counts = Counter(row.record["decision"] for row in bench)
     planning = {
         "Candidates": len(candidates),
         "Legal": legal,
@@ -177,9 +174,10 @@ def _overview(report, measured):
         "Unresolved rows": len(report["unresolved"]),
         "Predicted": predicted,
         "Queued": len(report["queue"]),
+        "File slots": len({row["edit"]["solution_index"] for row in candidates}),
     }
     outcomes = {
-        "Measured": len(measured) - counts["error"],
+        "Measured": sum(counts[key] for key in _TIMED),
         **{label: counts[key] for key, label in _OUTCOMES.items()},
         "Exported": len(report["exported"]),
     }
@@ -188,7 +186,9 @@ def _overview(report, measured):
         <span class="tag">{_text(report['arch'])}</span><span>{_text(hardware)}</span>
       </div>
       {_counts('Plan', planning)}{_counts('Bench', outcomes)}
-      {_parameters(candidates, path)}{_unresolved(report['unresolved'])}
+      {_environment(report.get('environment'))}
+      {_parameters(candidates, path)}{_problem_type(report.get('problem_type'))}
+      {_unresolved(report['unresolved'])}
     </section>"""
 
 
@@ -198,6 +198,35 @@ def _counts(name, counts):
         for label, count in counts.items()
     )
     return f'<div class="metrics"><b>{name}</b><dl>{items}</dl></div>'
+
+
+def _environment(environment):
+    if not environment:
+        return ""
+    devices = [
+        f"#{device['id']} · {device.get('name') or 'Unnamed device'}"
+        for device in environment["devices"]
+    ]
+    arch = environment.get("gcn_arch_name") or "Unknown architecture"
+    units = environment.get("compute_units")
+    hardware = f"{arch} · {units} CUs" if units is not None else arch
+    return f"""<details><summary>Measurement environment <span class="tag">{escape(hardware)}</span></summary>
+      <dl class="metadata">
+        <dt>Devices</dt><dd>{escape(', '.join(devices) or 'Not reported')}</dd>
+        <dt>hipBLASLt build</dt><dd><code>{_text(environment.get('hipblaslt_build') or 'Not reported')}</code></dd>
+        <dt>Bench SHA-256</dt><dd><code>{_text(environment['bench_sha256'])}</code></dd>
+      </dl></details>"""
+
+
+def _problem_type(problem_type):
+    if not problem_type:
+        return ""
+    fields = []
+    for key, value in sorted(problem_type.items()):
+        if not isinstance(value, str):
+            value = json.dumps(value, sort_keys=True, ensure_ascii=False)
+        fields.append(f"<dt>{escape(key)}</dt><dd>{escape(value)}</dd>")
+    return f'<details><summary>Problem type</summary><dl class="metadata">{"".join(fields)}</dl></details>'
 
 
 def _parameters(candidates, path):
@@ -385,6 +414,8 @@ def _analysis(report, results, *, preview):
         reason = "No edit candidates in this logic file."
     elif not results:
         reason = "No benchmark results in this report."
+    elif not any(row.record["decision"] in _TIMED for row in results):
+        reason = "No timing pairs. See the skip reasons or errors below."
     return f"""<section class="analysis">
       {notice}
       {_scatter(results, reason, preview)}
@@ -398,9 +429,7 @@ def _empty(reason):
 
 def _legend():
     return "".join(
-        f'<span class="{key}">{label}</span>'
-        for key, label in _OUTCOMES.items()
-        if key != "error"
+        f'<span class="{key}">{label}</span>' for key, label in _TIMED.items()
     )
 
 
@@ -409,7 +438,7 @@ def _scatter(results, reason, preview):
     points = [
         row
         for row in results
-        if row.record["decision"] != "error" and row.predicted is not None
+        if row.record["decision"] in _TIMED and row.predicted is not None
     ]
     if not points:
         body = _empty(reason or "No completed timings with a corresponding prediction.")
@@ -482,7 +511,7 @@ def _plot(points, axis):
 
 
 def _tables(results, reason, preview):
-    title = "Fixture preview" if preview else "Benchmark results"
+    title = "Fixture preview, not a measurement" if preview else "Benchmark results"
     groups = []
     for decision, label in _OUTCOMES.items():
         rows = [row for row in results if row.record["decision"] == decision]
@@ -498,10 +527,10 @@ def _tables(results, reason, preview):
 def _table(rows, label, decision, preview):
     columns = ["File slot"]
     if not preview:
-        columns.append("Installed index")
+        columns.append("Probe index" if decision == "skipped" else "Installed index")
     columns.extend(["M", "N", "K", "Batch", "Edit", "Predicted (%)"])
-    if decision == "error":
-        columns.append("Error detail")
+    if decision not in _TIMED:
+        columns.append("Skip reason" if decision == "skipped" else "Error detail")
     else:
         columns.extend(
             [
@@ -534,7 +563,7 @@ def _table_row(row):
     )
     cells.append(f"<td>{escape(_change(edit))}</td>")
     cells.append(_number(row.predicted, _percent(row.predicted)))
-    if record["decision"] == "error":
+    if record["decision"] not in _TIMED:
         cells.append(f'<td class="detail">{_text(record["detail"])}</td>')
     else:
         bitwise = {True: "Pass", False: "Fail", None: "—"}[record.get("bitwise_ok")]
@@ -590,7 +619,7 @@ article { margin-bottom: 40px; }
 .metrics { display: grid; grid-template-columns: 80px 1fr; align-items: center;
            border-top: 1px solid var(--line); padding: 12px 0; }
 .metrics b { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); }
-.metrics dl { display: grid; grid-template-columns: repeat(6, 1fr); }
+.metrics dl { display: grid; grid-template-columns: repeat(7, 1fr); }
 .metrics dl div { padding-left: 16px; border-left: 1px solid var(--line); }
 .metrics dd { font-size: 23px; line-height: 1.3; font-weight: 600; letter-spacing: -.03em; }
 details { border-top: 1px solid var(--line); font-size: 13px; }
@@ -598,6 +627,8 @@ summary { padding: 14px 0; font-weight: 600; }
 summary .tag { margin-left: 6px; }
 details:last-of-type:not([open]) summary { padding-bottom: 0; }
 details p { padding-top: 12px; }
+.metadata { display: grid; grid-template-columns: minmax(0, 26%) minmax(0, 1fr); gap: 6px 12px;
+            padding-bottom: 12px; overflow-wrap: anywhere; }
 .bar h3 { margin-right: auto; }
 label { color: var(--muted); font-size: 13px; min-width: 0; }
 select { background: var(--paper); border: 1px solid var(--line); border-radius: 7px;
@@ -630,6 +661,7 @@ aside dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; font-s
                             border-radius: 0; background: none; }
 .win { color: var(--win); } .loss { color: var(--loss); }
 .unresolved { color: var(--gold); } .error { color: var(--error); }
+.skipped { color: var(--muted); }
 .plot { display: block; width: 100%; max-width: 620px; margin: 0 auto 12px; }
 .plot text { fill: var(--muted); font-size: 13px; text-anchor: middle; }
 .plot .left { text-anchor: end; }
@@ -654,10 +686,14 @@ thead th { position: sticky; top: 0; background: var(--bg); color: var(--muted);
 .results .detail { white-space: pre-wrap; min-width: 16em; max-width: 32em; }
 th button::after { content: ' ↕'; } [aria-sort=ascending] button::after { content: ' ↑'; }
 [aria-sort=descending] button::after { content: ' ↓'; }
-@media (max-width: 820px) {
-  .metrics { grid-template-columns: 1fr; gap: 8px; }
-  .metrics dl { grid-template-columns: repeat(3, 1fr); row-gap: 10px; }
+@media (max-width: 1150px) {
   .metrics dl div { padding-left: 8px; }
+  .metrics dt { font-size: 12px; }
+  th, td { padding: 8px 6px; }
+}
+@media (max-width: 900px) {
+  .metrics { grid-template-columns: 1fr; gap: 8px; }
+  .metrics dl { grid-template-columns: repeat(4, 1fr); row-gap: 10px; }
   .card { padding: 16px; }
 }
 @media (max-width: 985px) { .explorer { grid-template-columns: minmax(0, 1fr); } }
