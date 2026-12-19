@@ -1,4 +1,4 @@
-Phase: AUTO-GSU
+Phase: DONE
 
 Done:
 - Track A on pt/p13-tensile (integration base bc8f6349532). Read component guidance; no newer develop changes in scope.
@@ -55,17 +55,24 @@ Done:
 - ACK 13:55 R269 integration PASS at 32a5273a57d: independent M3 digest, 159 + 4 pytest and 261 CTests, R267 replay and R268 negative control confirmed. No E3 timing assignment.
 - Evidence pushed at 7a3da789ce7; removed session build trees. Read-only finalize-history.sh codex-p13-tensile (origin/polymorphic-tensile e08c461685e is an ancestor):
   pt/codex-p13-tensile tip=7a3da789ce7 contains_old_base=no host_hits_in_history=0
+- ACK 14:17 steering: R278 cleared the documentation at b965fb56ee2. Fast-forwarded to 60fb4ce7879, which includes it via e3bf2ef1421. No changes in projects/ or shared/ relative to the tested 32a5273a57d.
+- ACK 15:40 closeout by 16:30 and R302 (a12130a6ee1 MERGE OK). Product code frozen at 32a5273a57d. This closeout changes only Track A notes and STATUS.
+- Review-13 F3 replays (e290262b927:polymorphic-tensile/notes/codex-review-13.md:4357-4378,4565-4589): on gfx942/304 CUs the CPU split matched all observed automatic splits, E3 200/200 (R290) and E3R 149/149 (R300). E3R index 31: the untimed bench witness found no solution, so no split was observed. Not a discrepancy; no cause inferred. Another 50 were unattempted.
+- ACK R305. Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- Split equality only; no timing or prediction accuracy claim. Track A ran CPU checks only.
+- Pushed the E3/E3R evidence at c4e72fb2c47. Diff and pre-commit checks passed. Verified origin/polymorphic-tensile e08c461685e is an ancestor. Finalize-history output for the pushed evidence:
+  pt/codex-p13-tensile tip=c4e72fb2c47 contains_old_base=no host_hits_in_history=0
 
 Next:
-- Stand by for E3 questions on the resolver pinned at 32a5273a57d. No new feature work. Finalize notes, audit and STATUS at 17:30 PST per steering.
+- No Track A work remains. Steering merges the notes and STATUS after review-13 checks the final tip.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T13:56:06-08:00
+Last-updated: 2026-12-18T15:43:54-08:00
 
 Summary:
-R262 merged; R269 integration PASS on 32a5273a57d. CONTRACT matches. History clean at 7a3da789ce7.
-E1b 269/269 auto + 3 controls; E2 8/8 unspecialized rank 2 -> 1 first. CPU only.
-1,877 new splits match native; 8,711 prior edits unchanged. 159 A+C + 4 CLI passed. M3 identical.
-Available for E3 questions until 17:30 PST. Check live gfx942/304 CUs separately. No blockers.
+DONE. R262 integrated, R269 PASS. Product unchanged since 32a5273a57d. History clean at c4e72fb2c47.
+gfx942/304 CUs: 349/349 observed automatic splits matched, E3 200/200 (R290) + E3R 149/149 (R300).
+Claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+E3R index 31 had no observed split. No timing or accuracy claim. 159 A+C + 4 real CLI tests passed.
