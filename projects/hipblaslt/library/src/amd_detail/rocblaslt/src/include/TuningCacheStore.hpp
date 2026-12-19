@@ -433,8 +433,8 @@ namespace TensileLite
         std::string         measurementSha256;
         double              baselineMedianUs = 0;
         double              editedMedianUs   = 0;
-        double              noiseFloorPct = 0;
-        double              dispersionLog = -1;
+        double              noiseFloorPct    = 0;
+        double              dispersionLog    = -1;
         std::optional<bool> bitwiseOk;
 
         bool valid() const;
@@ -443,6 +443,8 @@ namespace TensileLite
         bool measuredWin() const;
     };
 
+    // An approval belongs to one heuristic result. The GEMM instance can be
+    // reused with a different problem, algorithm or workspace before initialize.
     class ValidatedOverlay
     {
     public:
@@ -461,25 +463,30 @@ namespace TensileLite
             return !deviceAlpha && cEqualsD && alpha && *alpha == 1.0f && beta && *beta == 0.0f;
         }
 
-        bool set(const ProblemOverride& key,
-                 const TunedEntry&      entry,
-                 uint64_t               resolvedUid,
-                 size_t                 requiredWorkspace,
-                 size_t                 workspaceLimit);
+        // Return the workspace to advertise, or no value to keep the incumbent.
+        std::optional<size_t> bind(const ProblemOverride& key,
+                                   const TunedEntry&      entry,
+                                   uint64_t               resolvedUid,
+                                   size_t                 incumbentBytes,
+                                   size_t                 editedBytes,
+                                   size_t                 workspaceLimit);
 
-        const TuningOverlay* forLaunch(const ProblemOverride& current,
-                                       int32_t                index,
-                                       const std::string&     kernel,
-                                       uint64_t               algoUid,
-                                       uint64_t               resolvedUid,
-                                       const TuningSupport&   support,
-                                       size_t                 workspace) const;
+        const TuningOverride* forLaunch(const ProblemOverride& current,
+                                        int32_t                index,
+                                        const std::string&     kernel,
+                                        uint64_t               algoUid,
+                                        uint64_t               resolvedUid,
+                                        const TuningSupport&   support,
+                                        size_t                 workspace) const;
 
     private:
         struct Binding
         {
             ProblemOverride key;
-            TunedEntry      entry;
+            int32_t         index;
+            std::string     kernel;
+            uint64_t        uid;
+            TuningOverride  setting;
             size_t          requiredWorkspace;
         };
         std::shared_ptr<const Binding> m_binding;
@@ -568,6 +575,15 @@ namespace TensileLite
         {
             std::shared_lock<std::shared_timed_mutex> lock(m_mutex);
             return m_override.size() + m_legacy.size();
+        }
+
+        // Count after loading: a later row can replace or clear an earlier edit.
+        size_t overlayCount() const
+        {
+            std::shared_lock<std::shared_timed_mutex> lock(m_mutex);
+            return std::count_if(m_override.begin(), m_override.end(), [](const auto& row) {
+                return row.second.overlay != nullptr;
+            });
         }
 
         /**
