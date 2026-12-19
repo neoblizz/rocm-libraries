@@ -9,16 +9,9 @@ from pathlib import Path
 import pytest
 
 from .. import bench_runner
-from ..cache_export import (
-    _check_binding,
-    _overlay_row,
-    cache_bytes,
-    prepare_export,
-    row_checksum,
-    write_overlay,
-)
+from ..cache_export import cache_bytes, prepare_export, row_checksum, write_overlay
 from ..cli import main
-from ..queue import prioritize
+from ..queue import prioritize, validate_report
 from ..schema import SchemaError, decode, encode, report_digest, sha256
 from .cases import DIRECTIONAL, NON_DIRECTIONAL, candidates, edit, predictions
 
@@ -45,16 +38,16 @@ def measured(parameter=DIRECTIONAL):
         solution_name="test solution",
         kernel_names=[probe["kernel_name"]],
     )
-    shape = ["-m", "2048", "-n", "2048", "-k", "2048"]
-    baseline = [
-        *shape,
-        "--api_method",
-        "cpp",
-        "--algo_method",
-        "index",
-        "--solution_index",
-        probe["solution_index"],
-    ]
+    common = (
+        "-m 2048 -n 2048 -k 2048 --batch_count 1 --transA N --transB N "
+        "--a_type f16_r --b_type f16_r --c_type f16_r --d_type f16_r --compute_type f32_r "
+        "--alpha 1 --beta 0 --c_equal_d --workspace 268435456 --output_json result.jsonl"
+    ).split()
+    probe_options = "--api_method c --algo_method heuristic --requested_solution 1 -j 0 -i 1"
+    timing_options = (
+        "--api_method cpp --algo_method index --solution_index 10710 -j 4 -i 48 --use_gpu_timer"
+    )
+    baseline = common + timing_options.split()
     record = dict(
         schema="kintsugi.measurement/1",
         edit_id=proposal["id"],
@@ -73,7 +66,7 @@ def measured(parameter=DIRECTIONAL):
         device=device,
         incumbent=incumbent,
         commands=dict(
-            probe=[*shape, "--api_method", "c"],
+            probe=common + probe_options.split(),
             baseline=baseline,
             edited=[*baseline, parameter.bench_option, str(proposal["to"])],
         ),
@@ -95,10 +88,8 @@ def measured(parameter=DIRECTIONAL):
 
 
 def format_row(report):
-    edit = report["candidates"][0]["edit"]
-    record = report["measurements"][0]
-    probe, key = _check_binding(record, edit, report)
-    return _overlay_row(edit, record, probe, key)
+    assert prepare_export([report]) == 0
+    return report["exported"][0]
 
 
 def test_golden_cache_handoff():
@@ -185,12 +176,31 @@ def test_cannot_replay_a_different_incumbent(field):
         format_row(report)
 
 
-@pytest.mark.parametrize("command", ["baseline", "edited"])
-def test_cannot_change_installed_index_or_requested_value(command):
+@pytest.mark.parametrize(
+    "fault",
+    ["smaller problem", "wrong API", "wrong index", "override", "extra override", "no probe"],
+)
+def test_rechecksummed_measurement_must_replay_the_same_workload(fault):
     report = measured()
-    report["measurements"][0]["commands"][command][-1] = "13"
-    with pytest.raises(SchemaError, match="command"):
-        format_row(report)
+    commands = report["measurements"][0]["commands"]
+    edited = commands["edited"]
+    if fault == "smaller problem":
+        edited[edited.index("-m") + 1] = "32"
+    elif fault == "wrong API":
+        edited[edited.index("--api_method") + 1] = "c"
+    elif fault == "wrong index":
+        edited[edited.index("--solution_index") + 1] = "13"
+    elif fault == "override":
+        edited[-1] = "13"
+    elif fault == "extra override":
+        commands["baseline"].append(f"{DIRECTIONAL.bench_option}=2")
+    else:
+        commands["probe"] = ["--help"]
+    report["report_sha256"] = report_digest(report)
+    validate_report(report)
+    with pytest.raises(SchemaError):
+        prepare_export([report])
+    assert not report["exported"]
 
 
 @pytest.mark.parametrize("outcome,code", [("error", 4), ("skipped", 3)])

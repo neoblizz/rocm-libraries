@@ -99,6 +99,20 @@ def prioritize(plan, predictions, *, include_additions=False, limit=None):
     )
 
 
+def candidate_plan(report):
+    """Recover the planner input to the scorer and benchmark from a cumulative report."""
+    return dict(
+        schema="kintsugi.candidates/1",
+        arch=report["arch"],
+        compute_units=report["compute_units"],
+        problem_type=report["problem_type"],
+        source=report["source"],
+        unresolved=report["unresolved"],
+        equivalence=report["equivalence"],
+        edits=[candidate["edit"] for candidate in report["candidates"]],
+    )
+
+
 def validate_report(report):
     """Reconstruct both inputs and check the queue before measuring or exporting a saved run."""
     document(
@@ -110,25 +124,15 @@ def validate_report(report):
     require(report["report_sha256"] == report_digest(report), "report checksum mismatch")
     for name in ("candidates", "queue", "measurements", "exported"):
         require(isinstance(report[name], list), f"expected {name} array")
-    edits, rows = [], []
+    rows = []
     for candidate in report["candidates"]:
         fields(candidate, "edit predictions")
         fields(candidate["edit"], "id")
-        edits.append(candidate["edit"])
         require(isinstance(candidate["predictions"], list), "invalid candidate predictions")
         for row in candidate["predictions"]:
             fields(row, "backend")
             rows.append(dict(row, edit_id=candidate["edit"]["id"]))
-    plan = dict(
-        schema="kintsugi.candidates/1",
-        arch=report["arch"],
-        compute_units=report["compute_units"],
-        problem_type=report["problem_type"],
-        source=report["source"],
-        unresolved=report["unresolved"],
-        equivalence=report["equivalence"],
-        edits=edits,
-    )
+    plan = candidate_plan(report)
     predictions = dict(
         schema="kintsugi.predictions/1",
         plan_sha256=report["plan_sha256"],

@@ -6,8 +6,8 @@
 from tensilelite.Kintsugi.parameters import tunable_parameters
 from tensilelite.SolutionIdGen import decode_solution_uid
 
-from . import decision
-from .queue import queued_edits
+from . import bench_runner, decision
+from .queue import candidate_plan, queued_edits
 from .schema import (
     SchemaError,
     atomic_write,
@@ -54,83 +54,17 @@ def _valid_cell(value):
     )
 
 
-def _probe(incumbent):
-    """hipBLASLt owns the key. Retain every key column in order, not the probe's search settings."""
-    fields(incumbent, "columns values solution_uid solution_index solution_name kernel_names")
-    columns, values = incumbent["columns"], incumbent["values"]
-    require(
-        isinstance(columns, list)
-        and isinstance(values, list)
-        and len(columns) == len(values)
-        and all(name and _valid_cell(name) for name in columns)
-        and len(set(columns)) == len(columns)
-        and all(_valid_cell(value) for value in values),
-        "invalid incumbent cache row",
-    )
-    row = dict(zip(columns, values))
-    fields(row, "solution_index git_version")
-    stop = columns.index("solution_index")
-    require(
-        columns[:2] == ["schema_version", "git_version"] and row["git_version"],
-        "missing build stamp",
-    )
-    require(columns[stop : stop + len(IDENTITY)] == IDENTITY, "invalid incumbent identity columns")
-    require(row["schema_version"] in ("1", "2"), "unsupported incumbent cache schema")
-    require(row["required_workspace"].isdecimal(), "invalid incumbent workspace")
-    key = {name: row[name] for name in columns[2:stop]}
-    return row, key
-
-
-def _check_commands(commands, edit, index):
-    """Both timed calls must name the probe's index; only the edited one may override it."""
-    fields(commands, "probe baseline edited")
-    for name in ("probe", "baseline", "edited"):
-        argv = commands[name]
-        require(
-            isinstance(argv, list) and argv and all(isinstance(arg, str) for arg in argv),
-            f"invalid {name} command",
-        )
-
-    def option(argv, flag):
-        if flag not in argv:
-            return None
-        position = argv.index(flag)
-        require(argv.count(flag) == 1 and position + 1 < len(argv), f"ambiguous {flag}")
-        return argv[position + 1]
-
-    for name in ("baseline", "edited"):
-        argv = commands[name]
-        require(option(argv, "--solution_index") == str(index), "command solution index mismatch")
-        for parameter in tunable_parameters().values():
-            value = option(argv, parameter.bench_option)
-            if name == "edited" and parameter.name == edit["param"]:
-                require(value == str(edit["to"]), "command override mismatch")
-            else:
-                require(value in (None, "0"), "unexpected command override")
-
-
-def _check_binding(record, edit, report):
-    fields(record, "incumbent commands device")
+def _probe(record, environment):
+    """Copy the validated key in order, not the probe's search settings."""
     incumbent = record["incumbent"]
-    row, key = _probe(incumbent)
-    require(incumbent["solution_uid"] == edit["solution_id"], "incumbent UID mismatch")
-    index = incumbent["solution_index"]
-    _check_commands(record["commands"], edit, index)
-    require(
-        type(index) is int and index >= 0 and str(index) == row["solution_index"],
-        "installed index mismatch",
-    )
-    kernels = incumbent["kernel_names"]
-    require(
-        isinstance(kernels, list) and kernels and kernels[0] == row["kernel_name"] and kernels[0],
-        "installed kernel mismatch",
-    )
-    require(
-        not row["solution_name"] or row["solution_name"] == incumbent["solution_name"],
-        "installed solution mismatch",
-    )
-
-    environment = report["environment"]
+    columns, values = incumbent["columns"], incumbent["values"]
+    require(all(map(_valid_cell, columns + values)), "invalid incumbent cache row")
+    row = dict(zip(columns, values, strict=True))
+    stop = columns.index("solution_index")
+    require(columns[stop : stop + len(IDENTITY)] == IDENTITY, "invalid incumbent identity columns")
+    key = {name: row[name] for name in columns[2:stop]}
+    fields(key, "gcnArchName CUs")
+    fields(record, "device")
     fields(environment, "bench_sha256 hipblaslt_build gcn_arch_name compute_units devices")
     require(is_hex(environment["bench_sha256"]), "invalid benchmark digest")
     require(environment["hipblaslt_build"] == row["git_version"], "hipBLASLt build mismatch")
@@ -139,21 +73,11 @@ def _check_binding(record, edit, report):
     require(
         isinstance(devices, list) and record["device"] in devices, "measurement device mismatch"
     )
-    fields(key, "gcnArchName CUs m n k batch_count")
-    require(
-        key["gcnArchName"] == environment["gcn_arch_name"]
-        and key["gcnArchName"].split(":")[0] == report["arch"],
-        "device architecture mismatch",
-    )
+    require(key["gcnArchName"] == environment["gcn_arch_name"], "device architecture mismatch")
     units = environment["compute_units"]
     require(
         type(units) is int and units > 0 and key["CUs"] == str(units), "device CU count mismatch"
     )
-    if "AutoGSU" in edit["derived_changes"]:
-        require(units == report["compute_units"], "automatic split CU count mismatch")
-    for name, size in edit["problem"].items():
-        column = "batch_count" if name == "batch" else name
-        require(key.get(column) == str(size), f"incumbent {name} mismatch")
     return row, key
 
 
@@ -184,10 +108,7 @@ def _replay(record, edit, report):
         and len(pairs) == record["repeats"],
         "incomplete timing pairs",
     )
-    try:
-        expected = decision.decide(pairs, floor, record["bitwise_ok"])
-    except ValueError as error:
-        raise SchemaError(str(error)) from error
+    expected = decision.decide(pairs, floor, record["bitwise_ok"])
     require(
         encode({name: record.get(name) for name in expected}) == encode(expected),
         "measurement does not match the recorded timing pairs",
@@ -203,8 +124,11 @@ def checked_measurements(report):
     edits = queued_edits(report)
     records = report["measurements"]
     require(isinstance(records, list) and len(records) == len(edits), "incomplete measurements")
+    plan = candidate_plan(report)
     for edit, record in zip(edits, records):
         _replay(record, edit, report)
+        if record["verifier"] == "bench" and record["decision"] not in ("skipped", "error"):
+            bench_runner.validate_record(record, edit, plan)
         yield edit, record
 
 
@@ -252,7 +176,7 @@ def prepare_export(reports):
             failed |= record["decision"] == "error"
             if record["verifier"] != "bench" or record["decision"] != "win":
                 continue
-            probe, key = _check_binding(record, edit, report)
+            probe, key = _probe(record, report["environment"])
             identity = tuple(sorted(key.items()))
             if identity not in seen:
                 seen.add(identity)
