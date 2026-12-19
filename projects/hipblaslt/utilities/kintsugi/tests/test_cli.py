@@ -247,6 +247,28 @@ def test_missing_fixture_is_an_input_error(tmp_path):
     assert run("benchmark", "--report", queue, "--fixture", tmp_path / "missing.json") == 2
 
 
+@pytest.mark.parametrize(
+    "option",
+    [
+        "--repeats=1",
+        "--cold-iters=-1",
+        "--iters=0",
+        "--timeout=0",
+        "--max-workers=0",
+        "--workspace=-1",
+        "--launch-retries=-1",
+        "--bench-args=--device 8",
+        "--bench-args='unclosed",
+    ],
+)
+def test_invalid_measurement_controls_are_input_errors(tmp_path, capsys, option):
+    queue = queued(tmp_path, edit())
+    missing = tmp_path / "not-a-benchmark"
+    assert run("benchmark", "--report", queue, "--bench", missing, option, "--json") == 2
+    response = decode(capsys.readouterr().out.encode())
+    assert response["exit_code"] == 2 and response["error"]
+
+
 @pytest.mark.parametrize("preview", [False, True])
 def test_visualize_cannot_display_exports_for_an_unmeasured_queue_or_preview(tmp_path, preview):
     path = queued(tmp_path, edit())

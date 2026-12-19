@@ -223,6 +223,7 @@
           "edited": 93.0
         }
       ],
+      "relaunches": 0,
       "repeats": 3,
       "schema": "kintsugi.measurement/1",
       "sd_log": {
@@ -255,6 +256,7 @@
           "edited": 100.8
         }
       ],
+      "relaunches": 0,
       "repeats": 3,
       "schema": "kintsugi.measurement/1",
       "sd_log": {
@@ -287,6 +289,7 @@
           "edited": 110.0
         }
       ],
+      "relaunches": 0,
       "repeats": 3,
       "schema": "kintsugi.measurement/1",
       "sd_log": {
@@ -324,7 +327,7 @@
     "fda392e673f288cc1a65fdb991c713bd3bb361bc1908b5aabff2ed83bb35034b",
     "735c6f9b3a879c79bdd5c4d2d3b40b975c2d9f4666902814956cab1e95e8e474"
   ],
-  "report_sha256": "748ea2f2e56d09662dd309cd2e60525823f938a0065cd080048b26ced60c1f73",
+  "report_sha256": "c7a8c75c8ed7d087e90d472573eb7a1a7c6f83a6ffdce5dbd97fac66cee61a70",
   "schema": "kintsugi.report/1",
   "source": {
     "edit_id_scheme": "logic-row-v1",
