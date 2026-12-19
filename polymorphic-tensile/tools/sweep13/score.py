@@ -3,6 +3,8 @@
 
 import argparse
 from collections import defaultdict
+import json
+import subprocess
 
 from eval10 import score
 from eval12 import coverage, history
@@ -113,6 +115,14 @@ def publish(write):
         panels[group] = dict(**coverage.counts(firsts), labels_sha256=result['labels_sha256'],
                              score_sha256=sha(compact(result)), cumulative_kernels=prior['kernels'] + len(seen),
                              cumulative_files=len(files), utilization=result['utilization'])
+        event = dict(kind='sweep13_score', panel=group, arch='gfx942', bodies=len(firsts), sha256=sha(compact(result)),
+                     labels_sha256=result['labels_sha256'], node_sha256=result['binding']['node_sha256'])
+        matches = [entry for entry in map(parse, coverage.LEDGER.read_bytes().splitlines())
+                   if entry['kind'] == event['kind'] and entry['panel'] == group]
+        if write and not matches:
+            subprocess.run([ROOT / 'orchestration/bin/ptq', 'ledger-add', json.dumps(event)], check=True)
+        else:
+            require(len(matches) == 1 and event.items() <= matches[0].items(), 'ledger mismatch')
         print(group, result['magnitude'], result['passed'], prior['kernels'] + len(seen), len(files))
     require(files <= available.keys() and len(available) == 859, 'denominator')
     output(OUT / 'coverage.json', dict(schema='sweep13/coverage/1', prior=prior, sweep=coverage.counts(seen),
