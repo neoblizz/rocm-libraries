@@ -1,6 +1,7 @@
-Phase: BUILD
+Phase: BENCH
 
 Done:
+- ACK 16:40:15 PST written E5 relay, R325 for 0a11034375b, R326, prereg d2bc92cfd1d and R322 clarification 0b40ad065cd. Issued the sole authorized E5.md command at **16:40:35 PST**, lane 0 in both positions. No sibling, retry or substitution. F3 required before any verdict.
 - ACK R325 TIMING GATE OK at 16:39:44 PST for 0a11034375b only. R326: retained 146 with explicit initialized UID and index, no symbol-only inference. 126 more masked 3.10 tests passed with pure-Python msgpack. Checked 1,026 Python blobs against stock Git + preflight, 4/4 offline stub receipts, 29 build-provenance files. See notes/codex-p13-cli.md.
 - Candidate 0a11034375bf91f6c464b0ab15969ce56ee66783 (tests and E5.md over runtime 892de534147738f2c1c8b83f7635ed43474f360a). 245 masked Python 3.12 tests pass, including 36 new E5 checks. Frozen protocol 2ef3b1f1171ecac16b92ae1f4ab826e5a61a56574267aaf4bc7949c2d0fa86cc, preflight 0b253e1ebe6ad0090a5767e1734f94c0b35a26e53a11ab60bbc3a60e10d1fb2a. Proof copy read-only. No new product or previously gated runtime file changed.
 - ACK R324 and 16:31:29 steering. Kept 146. Exact solution and plan IDs match review. All four untimed S/T pairs now require the actual initialized index AND numeric UID, via e5_init.cpp:GemmInstance::initialize forwarding the original tuned call and logging its result, plus e5_protocol.py:table_entry,witness. Consumer checks both directly. No interposition in ten verifier slots or five descriptive first calls. New witness linked separately; E4's capture untouched.
@@ -31,15 +32,15 @@ Done:
   The script prints the session label; actual branch pt/p13-cli. git merge-base --is-ancestor origin/polymorphic-tensile HEAD passed (e08c461685e). No rewrite or force push.
 
 Next:
-- Steering: ready for the separate written pool relay; ~/pt-data/codex-p13-cli/e5/run must be absent. No launch until the lane is assigned. One serial launch only, no retry. Independent F3 before any verdict. E5.md has the run and replay contract.
+- Await terminal of this sole lane-0 invocation. Seal raw evidence, verify both machines and send F3 pins. No relaunch, including after a failure.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-18T16:40:15-08:00
+Last-updated: 2026-12-18T16:40:50-08:00
 
 Summary:
 exposed keys: phase 12's E1c measured all 80 and called each a timing-rule win; E5 checks the delivery path only. No prediction, efficacy, speedup or generalization claim.
-ACK R325 gate OK 0a11034375b; R326 explicit identity on all four. No timed preload.
-Protocol 2ef3b1f1171e, preflight 0b253e1ebe6a. Masked CPU tests 245 (3.12), 126 (3.10).
-Steering: pool ~/pt-data/codex-p13-cli/e5/run must be absent. Waiting for written relay.
+ACK written relay 16:40:15. R325 0a11034375b. One launch 16:40:35 PST lane 0.
+Protocol 2ef3b1f1171e, preflight 0b253e1ebe6a. Serial 252,138,141,146. No retries.
+Sealing for independent F3 at terminal. No verdict yet.
