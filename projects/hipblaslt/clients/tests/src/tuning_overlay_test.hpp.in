@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace
@@ -26,4 +27,13 @@ namespace
 
     constexpr TestBinding kBindings[] = {
 @bindings@    };
+
+    // The GPU test probes the public extension API, not the runtime's adapter.
+    template <typename Tuning>
+    void setExplicitTuning(Tuning& tuning, std::size_t parameter, int64_t value)
+    {
+        switch(parameter)
+        {
+@extension_setters@        }
+    }
 } // namespace
