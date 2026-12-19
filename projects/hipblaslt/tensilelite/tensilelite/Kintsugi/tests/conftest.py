@@ -15,8 +15,8 @@ from .. import automatic, load_logic
 @pytest.fixture(scope="session")
 def native_helper(tmp_path_factory):
     """Build only the host helper when testing a source tree with a prebuilt rocisa."""
-    if automatic._calculate is not None:
-        return automatic._calculate
+    if calculate := automatic._native_calculator():
+        return calculate
 
     source = Path(__file__).resolve().parents[1] / "native"
     build = tmp_path_factory.mktemp("native")
@@ -35,7 +35,7 @@ def native_helper(tmp_path_factory):
 
 @pytest.fixture
 def native_split(monkeypatch, native_helper):
-    monkeypatch.setattr(automatic, "_calculate", native_helper)
+    monkeypatch.setattr(automatic, "_native_calculator", lambda: native_helper)
 
 
 @pytest.fixture(scope="session")

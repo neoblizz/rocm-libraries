@@ -17,9 +17,13 @@ def test_table_lists_split_and_mapping():
     split = parameters["GlobalSplitU"]
     assert (split.label, split.cache_column, split.bench_option) == ("GSU", "gsu", "--splitk")
     assert (split.neutral, split.alternative, split.automatic) == (1, 2, -1)
+    assert split.automatic_resolver == "auto_gsu"
+    assert split.blocked_by == {"problem_type": ("GroupedGemm",)}
     assert split.runtime["problem_setter"] == "setGSU"
     mapping = tunable_parameter("WorkGroupMapping")
     assert (mapping.label, mapping.automatic, mapping.directional) == ("WGM", 0, False)
+    assert mapping.automatic_resolver is None
+    assert mapping.blocked_by == {"internal_support": ("useSFC",)}
 
 
 def test_edit_direction():
@@ -50,6 +54,12 @@ def test_unknown_parameter_names_supported_ones():
         (lambda entry: entry.update(range=[0, 255]), "invalid override range"),
         (lambda entry: entry.update(alternative=1), "alternative"),
         (lambda entry: entry.update(automatic=3), "automatic"),
+        (lambda entry: entry.update(automatic_resolver="missing"), "unknown automatic_resolver"),
+        (lambda entry: entry.update(automatic_resolver=[]), "unknown automatic_resolver"),
+        (lambda entry: entry.update(automatic=None), "requires an automatic value"),
+        (lambda entry: entry.update(blocked_by={"unknown": []}), "blocked_by"),
+        (lambda entry: entry.update(blocked_by={"internal_support": "useSFC"}), "list of flag"),
+        (lambda entry: entry.update(blocked_by={"problem_type": [False]}), "list of flag"),
         (lambda entry: entry.update(directional="yes"), "directional"),
         (lambda entry: entry.update(label=""), "non-empty"),
     ],
@@ -81,10 +91,11 @@ def test_table_import_does_not_load_the_generator():
         "import sys; from tensilelite.Kintsugi.parameters import tunable_parameters; "
         "tunable_parameters(); "
         "print(sorted(name for name in sys.modules if name.split('.')[0] in "
-        "('rocisa', 'yaml') or name.startswith('tensilelite.SolutionStructs')))"
+        "('rocisa', 'yaml', '_tensilelite_gsu') "
+        "or name.startswith(('tensilelite.SolutionStructs', 'tensilelite.Contractions'))))"
     )
     result = subprocess.run(
-        [sys.executable, "-B", "-c", probe],
+        [sys.executable, "-B", "-S", "-c", probe],
         cwd=root,
         env={"PYTHONPATH": str(root)},
         capture_output=True,

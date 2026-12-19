@@ -1,18 +1,30 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Bind an incumbent's serialized geometry to the runtime's automatic split helper."""
+"""Resolve automatic launch values only when the incumbent supplies enough information.
+
+The parameter table validates resolver names without importing the generator or
+native module. Load these dependencies only when binding or resolving a launch.
+"""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cache
 from math import prod
+from typing import TYPE_CHECKING
 
-from ..Contractions import SizeMapping
-from ..SolutionStructs.Solution import Solution
+if TYPE_CHECKING:
+    from ..SolutionStructs.Solution import Solution
 
-try:
-    from _tensilelite_gsu import calculate as _calculate
-except ImportError:
-    _calculate = None
+
+@cache
+def _native_calculator():
+    try:
+        from _tensilelite_gsu import calculate
+    except ImportError:
+        return None
+    return calculate
 
 
 class UnresolvedSplit(ValueError):
@@ -32,7 +44,9 @@ class AutomaticSplit:
     transpose_c01: bool = False
 
     @classmethod
-    def bind(cls, solution: Solution, compute_units: int | None) -> "AutomaticSplit":
+    def bind(cls, solution: Solution, compute_units: int | None) -> AutomaticSplit:
+        from ..Contractions import SizeMapping
+
         if compute_units is None:
             raise UnresolvedSplit("Logic has no CUCount; pass --compute-units N")
         problem = solution["ProblemType"]
@@ -81,14 +95,15 @@ class AutomaticSplit:
         )
 
     def resolve(self, rows: int, columns: int, batch: int, reduction: int) -> int:
-        if _calculate is None:
+        calculate = _native_calculator()
+        if calculate is None:
             raise UnresolvedSplit(
                 "Automatic split module not installed. From the TensileLite root, run "
                 "cmake -S tensilelite/Kintsugi/native -B build/gsu && cmake --build build/gsu, "
                 "then add build/gsu to PYTHONPATH"
             )
         try:
-            return _calculate(
+            return calculate(
                 rows,
                 columns,
                 batch,
@@ -103,3 +118,15 @@ class AutomaticSplit:
             )
         except (TypeError, ValueError, OverflowError) as error:
             raise UnresolvedSplit(f"Invalid automatic split launch: {error}") from error
+
+    @staticmethod
+    def record_changes(changes: dict, stored: int, resolved: int) -> None:
+        """Describe the effective launch value, including the workspace predicate."""
+        changes["AutoGSU"] = [stored, resolved]
+        if "WorkspaceCheck" in changes:
+            original, edited = changes["WorkspaceCheck"]
+            if original[-1] == stored:
+                changes["WorkspaceCheck"] = [[*original[:-1], resolved], edited]
+
+
+AUTOMATIC_RESOLVERS = {"auto_gsu": AutomaticSplit}
