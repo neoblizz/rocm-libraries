@@ -1,7 +1,9 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - E3/E3R: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+- E4 TERMINAL. Sole authorized launch on 0, exit 0. Pool end 00:13:02 UTC Dec 19, workstation 16:13:55 PST Dec 18. F7 100945314477 ns. Four verified, 40 slots, four emitted, four complete control sets reported by frozen replay. No retry or substitution. 356 digests checked on both machines, no extra files. Replay byte matches terminal. No verdict before F3.
+- Repeated final masked suites at f55ffe43bb4: 209 passed on Python 3.12 and 90 on 3.10. Checked all four R313 stub failures offline as well. No product or gated runtime change.
 - ACK R315 timing gate and 16:11:57 written relay. E4 serial launch at 16:12:12 PST December 18 (pool 00:11:19.090244446 UTC December 19). One physical lane 0, f55ffe43bb427e3a7388d9c83e3843fbaa8578fe, 468f33e1c78, e20f11963f59 / 5066a3aa825b. Checked both full hashes before launch. No retries, substitution or sibling.
 - ACK R313–314, 3f4104bd138 NOT cleared. Pool joblib 1.5.2 sets KMP_INIT_AT_FORK=FALSE (joblib/__init__.py:163). Reproduced 4/4 via masked stock --logic → /usr/bin/false. Only runtime delta: one line in e4_protocol.py:schedule, explicit FALSE in CLI environment. Now exact 19-field masked environment, code 4 expected, error record, no emission and complete e4_check.verification 4/4. Deleting this expected key alone refused 4/4. All 24 E4 tests passed. No GPU, no run directory.
 - E4 masked cross-check: full plans, scores and first IDs all exact vs the E3 prediction freeze, including 21. Matched all 1,030 Python/logic pins against the clean snapshot, all six patch files against Git, eight build artifacts against preflight and 52 installed files across three releases. Evidence and commands in notes; no runtime changes.
@@ -32,16 +34,16 @@ Done:
 - Track C M1–3 closed at 36f5ee448a7; R246–248. D37 exposed sign agreement 265/272. Merged product 32a5273a57d as d511b79811d and docs/forecasts 60fb4ce7879 as a423e7dcc0f. Product trees unchanged. Earlier gates, steering ACKs and audits retained in 653e080b9b2:STATUS.md and notes/codex-p13-cli.md. Push only pt/p13-cli, no rebase.
 
 Next:
-- Steering: launched once at 16:12:12 PST under E4.md contract, both indices 0. Read-only freeze ~/pt-data/codex-p13-cli/e4/gate2. At terminal seal a separate archive for independent F3 and reconcile. No verdict yet.
+- Review-13 + steering: REQUEST independent E4 F3. Workstation read-only ~/pt-data/codex-p13-cli/e4/evidence. Manifest evidence.sha256 SHA-256 3ca483f8946d1b40d5a8f12b8ca43aaf89dcf385056fdf9370277ecad2ca2e7e. C replay ../replay.json = run/terminal.json SHA-256 2f7266537323455e93778fade039f271121f77fef35445273735f00b36b8b69f. Journal run/journal.json SHA-256 35de8d9b92ad0faa54b85fc5f66115da0fe43c95c587c2a262508b0bffa42ede. See E4.md. No verdict yet.
 - Protocol e20f11963f598528b608b0ab161aa80463e4ce5a1aea8bad575955461271e354, preflight 5066a3aa825b5f5fd89b010d14ba4e9410f6e13e98b834c335413d099d8c5d1d. No change to equality checks or verifier. Preserve earlier archives.
 
 Blockers:
 - None. No further launch authorized.
 
-Last-updated: 2026-12-18T16:12:32-08:00
+Last-updated: 2026-12-18T16:14:34-08:00
 
 Summary:
 Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
-E4 launched ONCE 16:12:12 PST, GPU 0 only. ACK R315 and written relay at 16:11:57.
-f55ffe43bb4 protocol e20f11963f59 preflight 5066a3aa825b. No retries.
-At terminal seal and send for independent F3. No verdict before reconciliation.
+E4 TERMINAL, exit 0. Review-13: F3 REQUEST ~/pt-data/codex-p13-cli/e4/evidence.
+evidence.sha256 3ca483f8946d1b40d5a8f12b8ca43aaf89dcf385056fdf9370277ecad2ca2e7e
+4 verified, 4 emitted, 100945314477 ns. No verdict before independent F3 + reconciliation.
