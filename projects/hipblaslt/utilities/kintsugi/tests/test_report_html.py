@@ -13,6 +13,61 @@ import pytest
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
 from ..report_html import render_html
+from .fixtures.viz import gfx942
+
+
+def _candidate(edit, predicted):
+    scores = []
+    if predicted is not None:
+        scores.append(dict(backend="model", status="ok", predicted_delta_pct=predicted))
+    return dict(
+        edit=edit,
+        expected_delta_pct=predicted,
+        expected_backend="model" if scores else None,
+        predictions=scores,
+        excluded=None if edit["legal"] else "illegal",
+    )
+
+
+def _record(edit, verifier, edited, decision):
+    pairs = []
+    if edited is not None:
+        pairs = [
+            dict(baseline=100, edited=edited + offset)
+            for offset in (-0.2, -0.1, 0, 0.1, 0.2)
+        ]
+    record = dict(
+        schema="kintsugi.measurement/1",
+        edit_id=edit["id"],
+        verifier=verifier,
+        decision=decision,
+        detail="launch failed: no workspace" if decision == "error" else None,
+        bitwise_ok=True if pairs else None,
+        noise_floor_pct=1,
+        repeats=5,
+    )
+    if pairs:
+        record.update(baseline_median_us=100, edited_median_us=edited, pairs_us=pairs)
+    if verifier == "bench" and pairs:
+        record["incumbent"] = dict(solution_index=20 + edit["solution_index"])
+    return record
+
+
+def _gfx942_preview():
+    return dict(
+        schema="kintsugi.report/1",
+        arch="gfx942",
+        compute_units=None,
+        problem_type={},
+        environment=None,
+        source={"logic_file": gfx942.LOGIC_FILE},
+        candidates=[_candidate(edit, -3) for edit in gfx942.EDITS],
+        queue=[edit["id"] for edit in gfx942.EDITS],
+        measurements=[_record(edit, "fixture", 97, "win") for edit in gfx942.EDITS],
+        unresolved=[],
+        exported=[],
+        exit_code=0,
+    )
 
 
 def _report(verifier="bench"):
@@ -21,6 +76,8 @@ def _report(verifier="bench"):
         schema="kintsugi.report/1",
         arch="example",
         compute_units=64,
+        problem_type={"DataType": "S", "TransposeA": False},
+        environment=None,
         source={"logic_file": "Equality/matrix.yaml"},
         candidates=[],
         measurements=[],
@@ -56,41 +113,10 @@ def _report(verifier="bench"):
             "derived_changes": {"Workspace": [[4, 2], [4, 1]]} if index == 0 else {},
             "runtime_expressible": True,
         }
-        report["candidates"].append(
-            dict(
-                edit=edit,
-                expected_delta_pct=predicted,
-                expected_backend="model" if decision else None,
-                predictions=(
-                    [dict(backend="model", status="ok", predicted_delta_pct=predicted)]
-                    if decision
-                    else []
-                ),
-                excluded=None if decision else "illegal",
-            )
-        )
+        report["candidates"].append(_candidate(edit, predicted))
         if decision:
             report["queue"].append(edit["id"])
-            report["measurements"].append(
-                dict(
-                    schema="kintsugi.measurement/1",
-                    edit_id=edit["id"],
-                    verifier=verifier,
-                    decision=decision,
-                    detail="launch failed: no workspace" if edited is None else "",
-                    baseline_median_us=100 if edited is not None else None,
-                    edited_median_us=edited,
-                    bitwise_ok=True if edited is not None else None,
-                    pairs_us=(
-                        [
-                            dict(baseline=100, edited=edited + offset)
-                            for offset in (-0.2, -0.1, 0, 0.1, 0.2)
-                        ]
-                        if edited is not None
-                        else []
-                    ),
-                )
-            )
+            report["measurements"].append(_record(edit, verifier, edited, decision))
     return report
 
 
@@ -138,6 +164,71 @@ def test_plot_joins_edit_ids_and_uses_medians_and_paired_extremes():
     assert "Pair range -10.00% to -6.06%" in tips[0]
     assert "Measured +6.00% · loss" in tips[1]
     assert "y = x" in page and "Negative is faster" in page
+
+
+def test_file_slots_are_not_installed_indices():
+    report = _report()
+    report["measurements"][0]["incumbent"]["solution_index"] = 2219
+    page = render_html([report])
+    assert "File slot #0 · Installed index #2219" in _scripts(page)[0][0]
+    assert "#0</td>" in page and "#2219</td>" in page
+    report["measurements"][0]["verifier"] = "fixture"
+    assert "#2219" not in render_html([report])
+
+
+def test_skipped_is_not_a_measurement_loss_or_error():
+    report = _report()
+    first = report["measurements"][0]
+    reason = "Expected UID <planned>, selected <other>"
+    skipped = _record(report["candidates"][0]["edit"], "bench", None, "skipped")
+    skipped.update(incumbent={"solution_index": 0}, detail=reason)
+    report["measurements"][0] = skipped
+    mixed = render_html([report])
+    assert "<dt>Skipped</dt><dd>1" in mixed and "<dt>Measured</dt><dd>3" in mixed
+    assert "<dt>Errors</dt><dd>1" in mixed and "<dt>Losses</dt><dd>1" in mixed
+    assert "Probe index" in mixed and escape(reason) in mixed
+    assert len(_scripts(mixed)[0]) == 3
+    report.update(measurements=[skipped], queue=[first["edit_id"]])
+    page = render_html([report])
+    assert "No timing pairs" in page and "Skip reason" in page
+    assert "<dt>Measured</dt><dd>0" in page and not _scripts(page)
+
+
+def test_summary_keeps_device_and_plan_metadata_distinct():
+    report = _report()
+    report["environment"] = dict(
+        gcn_arch_name="target:xnack-",
+        compute_units=80,
+        bench_sha256="ab" * 32,
+        hipblaslt_build="v2 <test>",
+        devices=[dict(id="0", name="Device <A>"), dict(id="2", name=None)],
+    )
+    page = render_html([report])
+    assert "Measurement environment" in page
+    assert "64 CUs" in page and "target:xnack- · 80 CUs" in page
+    assert "ab" * 32 in page and "v2 &lt;test&gt;" in page
+    assert "#0 · Device &lt;A&gt;" in page and "#2 · Unnamed device" in page
+    assert "Problem type" in page and "<dt>DataType</dt><dd>S</dd>" in page
+
+
+def test_graph_retains_all_paths_and_exclusions_without_timings():
+    report = _report()
+    report.update(measurements=[], queue=[])
+    page = render_html([report])
+    assert "Parameter graph" in page
+    assert "Workspace" in page and "[4, 2]" in page and "[4, 1]" in page
+    assert "insufficient workspace" in page
+    assert page.count('role="button"') == len(report["candidates"])
+    assert page.count(': Legal"') == 5 and page.count(': Illegal"') == 1
+
+
+def test_gfx942_plan_with_example_timings():
+    page = render_html([_gfx942_preview()])
+    assert "gfx942" in page and gfx942.LOGIC_FILE in page
+    assert "<dt>Candidates</dt><dd>4" in page and "<dt>Measured</dt><dd>0" in page
+    assert "WorkspaceCheck" in page and "Fixture preview, not a measurement" in page
+    assert len(_scripts(page)[0]) == 4
+    assert "http" not in page.lower()
 
 
 def test_preview_is_separate_from_bench_results():
@@ -217,14 +308,34 @@ def test_chromium_offline():
             ),
         )
         page.on("request", lambda request: errors.append(request.url))
-        page.set_content(render_html([_report()]))
+        page.set_content(render_html([_report(), _gfx942_preview()]))
+        bench, preview = page.locator("article").all()
+        graph = bench.locator(".graph")
+        panel = graph.locator("aside")
+        assert "Workspace" in panel.inner_text()
+        graph.locator(".problem").select_option(index=1)
+        assert "Workspace" not in panel.inner_text()
+        graph.locator(".solution").select_option(index=1)
+        rejected = graph.get_by_role("button", name=re.compile("Illegal"))
+        rejected.hover()
+        assert "insufficient workspace" in panel.inner_text()
+        rejected.click()
+        assert rejected.get_attribute("aria-pressed") == "true"
         page.locator(".point").first.hover()
+        assert "insufficient workspace" in panel.inner_text()
         assert "Measured -8.00%" in page.get_by_role("tooltip").inner_text()
-        wins = page.get_by_role("table", name="Wins")
+        wins = bench.get_by_role("table", name="Wins")
         heading = wins.get_by_role("button", name="Measured (%)")
         heading.click()
         assert "-12.00%" in wins.locator("tbody tr").first.inner_text()
         heading.click()
         assert "-8.00%" in wins.locator("tbody tr").first.inner_text()
+        assert "[4, 0, 2] → [4, 0, 1]" in preview.locator("aside").inner_text()
+        preview.locator(".solution").select_option(index=1)
+        preview.get_by_text("Solution and kernel names").click()
+        assert (
+            gfx942.EDITS[-1]["kernel_name"]
+            in preview.locator(".graph code").inner_text()
+        )
         assert not errors
         browser.close()
