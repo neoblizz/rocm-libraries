@@ -37,6 +37,8 @@ class Receipt:
         self._closed = False
 
     def _resume(self, retry_interrupted: bool) -> None:
+        if self._path is None:
+            return
         try:
             data = self._path.read_bytes()
         except FileNotFoundError:
@@ -49,11 +51,15 @@ class Receipt:
         require(isinstance(saved, dict), "expected a receipt object")
         checksum = saved.pop("receipt_sha256", None)
         require(checksum == sha256(encode(saved)), "missing or invalid receipt checksum")
+        require(data == encode(dict(saved, receipt_sha256=checksum)), "noncanonical receipt JSON")
         require(saved.get("schema") == _SCHEMA, "unsupported receipt schema")
         require(saved.get("edit_id") == self._edit_id, "receipt belongs to a different edit")
         require(saved.get("inputs_sha256") == self._inputs_sha256, "inputs digest mismatch")
         attempts = saved.get("attempts")
-        require(type(attempts) is int and attempts > 0, "invalid attempt count")
+        require(
+            isinstance(attempts, int) and not isinstance(attempts, bool) and attempts > 0,
+            "invalid attempt count",
+        )
         self._attempts = attempts
         record = saved.get("record")
         if saved.get("status") == "complete":
@@ -68,7 +74,15 @@ class Receipt:
                 self.status = "interrupted"
 
     def _check_record(self, record):
-        if not isinstance(record, dict) or record.get("edit_id") != self._edit_id:
+        """Check the measurement header. The runner checks its commands and incumbent."""
+        required = {"decision", "detail", "noise_floor_pct", "repeats", "bitwise_ok"}
+        if (
+            not isinstance(record, dict)
+            or record.get("schema") != "kintsugi.measurement/1"
+            or record.get("verifier") != "bench"
+            or record.get("edit_id") != self._edit_id
+            or not required.issubset(record)
+        ):
             raise ReceiptError(f"{self._path}: expected a measurement for edit {self._edit_id}")
 
     def _write(self, attempts, record):
@@ -123,18 +137,18 @@ class Receipts:
             raise ReceiptError(f"{path}: invalid inputs digest")
         receipt = Receipt(path, edit_id, inputs_sha256)
         with ExitStack() as locks:
-            if path is not None:
-                import fcntl
+            try:
+                if path is not None:
+                    import fcntl
 
-                try:
                     path.parent.mkdir(parents=True, exist_ok=True)
                     lock = locks.enter_context(path.with_suffix(".lock").open("a"))
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    receipt._resume(retry_interrupted)
-                except BlockingIOError as error:
-                    raise ReceiptError(f"{path}: locked by another run") from error
-                except (OSError, ValueError, RecursionError) as error:
-                    raise ReceiptError(f"{path}: {error}") from error
+                receipt._resume(retry_interrupted)
+            except BlockingIOError as error:
+                raise ReceiptError(f"{path}: locked by another run") from error
+            except (OSError, ValueError, RecursionError) as error:
+                raise ReceiptError(f"{path}: {error}") from error
             try:
                 yield receipt
             finally:
