@@ -43,6 +43,46 @@ def test_dispersion_can_mask_either_direction(noisy, edited):
     assert result["decision"] == "unresolved"
 
 
+@pytest.mark.parametrize("reverse", [True, False])
+def test_bimodal_timings_cannot_decide_even_above_the_dispersion_margin(reverse):
+    baseline = (88.4, 40.4, 85.0, 41.5, 88.3)
+    edited = (41.6, 42.0, 43.5, 43.4, 43.2)
+    if reverse:
+        baseline, edited = edited, baseline
+    samples = [dict(baseline=before, edited=after) for before, after in zip(baseline, edited)]
+    fields = decide(samples, 1)
+    assert abs(fields["ln_ratio"]) > fields["dispersion_log"]
+    assert fields["decision"] == "unresolved"
+    assert "baseline spread" in fields["detail"] and "edited" in fields["detail"]
+    assert "limit 5%" in fields["detail"]
+    assert decide(samples, 1, max_spread_pct=50)["decision"] == ("loss" if reverse else "win")
+
+
+def test_spread_limit_is_inclusive_and_preserves_a_stable_gain():
+    samples = [dict(baseline=time, edited=0.975 * time) for time in (99, 101, 100, 99, 101)]
+    fields = decide(samples, 1)
+    assert fields["decision"] == "win" and fields["detail"] is None
+    spread = 100 * max(fields["sd_log"].values())
+    assert spread == pytest.approx(1, abs=0.001)
+    assert decide(samples, 1, max_spread_pct=spread)["decision"] == "win"
+    below = math.nextafter(spread, 0)
+    assert decide(samples, 1, max_spread_pct=below)["decision"] == "unresolved"
+
+
+def test_stable_timings_still_need_a_gain_above_dispersion():
+    samples = pairs(98)
+    samples[0]["edited"] = 106
+    fields = decide(samples, 1)
+    assert abs(fields["ln_ratio"]) < fields["dispersion_log"] < 0.05
+    assert fields["decision"] == "unresolved" and fields["detail"] is None
+
+
+@pytest.mark.parametrize("limit", [True, 0, -1, math.inf, None])
+def test_invalid_spread_limit(limit):
+    with pytest.raises(SchemaError, match="spread"):
+        decide(pairs(90), 1, max_spread_pct=limit)
+
+
 def test_sample_dispersion_is_reproducible():
     baseline = (10, 10.1, 10.2, 10.1, 10)
     edited = (8, 8.1, 8.2, 8.4, 8.6)

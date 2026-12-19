@@ -17,6 +17,7 @@ from pathlib import Path
 
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
+from .decision import check_spread_limit
 from .schema import decode, encode, require, sha256
 
 BENCH_TYPES = {
@@ -38,21 +39,15 @@ PROBE_OPTIONS = "--api_method c --algo_method heuristic --requested_solution 1 -
 @dataclass(frozen=True)
 class _LaunchOptions:
     workspace: int
-    cold_iters: int
-    iters: int
-    gpu_timer: bool
     extra: list[str]
 
     def __post_init__(self):
         require(self.workspace >= 0, "--workspace must be nonnegative")
-        require(
-            self.cold_iters >= 0 and self.iters > 0,
-            "expected --cold-iters >= 0 and --iters > 0",
-        )
         _check_extra(self.extra)
 
 
 def options(args):
+    check_spread_limit(args.max_spread_pct)
     require(args.repeats >= 2, "--repeats must be at least 2")
     require(0 < args.noise_floor_pct < 100, "--noise-floor-pct must be between 0 and 100")
     require(0 < args.timeout < math.inf, "--timeout must be positive and finite")
@@ -64,13 +59,7 @@ def options(args):
         args.max_workers is None or args.max_workers > 0,
         "--max-workers must be positive",
     )
-    return _LaunchOptions(
-        args.workspace,
-        args.cold_iters,
-        args.iters,
-        args.gpu_timer,
-        shlex.split(args.bench_args),
-    )
+    return _LaunchOptions(args.workspace, shlex.split(args.bench_args))
 
 
 def _check_extra(extra):
@@ -84,7 +73,7 @@ def _check_extra(extra):
     reserved.update(parameter.bench_option for parameter in tunable_parameters().values())
     for token in extra:
         require(
-            token.partition("=")[0] not in reserved,
+            token.partition("=")[0] not in reserved and not token.startswith("--adaptive_"),
             f"--bench-args cannot override {token}",
         )
 
@@ -141,13 +130,9 @@ def timed_commands(common, index, parameter, target, options):
         "index",
         "--solution_index",
         str(index),
-        "-j",
-        str(options.cold_iters),
-        "-i",
-        str(options.iters),
+        "--adaptive",
+        "--use_gpu_timer",
     ]
-    if options.gpu_timer:
-        command.append("--use_gpu_timer")
     return {
         "baseline": [*command, *options.extra],
         "edited": [*command, parameter.bench_option, str(target), *options.extra],
@@ -285,19 +270,10 @@ def saved_options(commands, problem):
             "expected benchmark argument lists",
         )
 
-    def number(command, flag):
-        return int(command[command.index(flag) + 1])
-
-    probe, baseline = commands["probe"], commands["baseline"]
-    workspace = number(probe, "--workspace")
+    probe = commands["probe"]
+    workspace = int(probe[probe.index("--workspace") + 1])
     prefix = probe_command(common_args(problem, workspace))
-    return _LaunchOptions(
-        workspace,
-        number(baseline, "-j"),
-        number(baseline, "-i"),
-        "--use_gpu_timer" in baseline,
-        probe[len(prefix) :],
-    )
+    return _LaunchOptions(workspace, probe[len(prefix) :])
 
 
 def inputs_hash(plan, binary_hash, args, options):
@@ -308,6 +284,7 @@ def inputs_hash(plan, binary_hash, args, options):
         launch=asdict(options),
         repeats=args.repeats,
         floor=args.noise_floor_pct,
+        max_spread_pct=args.max_spread_pct,
         timeout=args.timeout,
     )
     return sha256(encode(settings))

@@ -15,8 +15,7 @@ from tempfile import TemporaryDirectory
 from tensilelite.Kintsugi.parameters import tunable_parameter, tunable_parameters
 from tensilelite.SolutionIdGen import decode_solution_uid
 
-from . import launch
-from .decision import decide
+from . import decision, launch
 from .schema import encode, require
 
 PROBE_ENV = {
@@ -166,7 +165,7 @@ def _check_request(result, probe, overrides):
     _check_overrides(result, overrides)
 
 
-def _elapsed(result, probe, args, launches):
+def _elapsed(result, probe, launches):
     solution = result["solution"]
     for name in ("index", "uid", "name", "kernel_name"):
         require(
@@ -180,10 +179,14 @@ def _elapsed(result, probe, args, launches):
         "kernel launch sequence changed between repeats",
     )
     timing = result["timing"]
-    options = dict(iters=args.iters, cold_iters=args.cold_iters, use_gpu_timer=int(args.gpu_timer))
     require(
-        all(type(timing[key]) is int and timing[key] == value for key, value in options.items()),
-        "bench timing options mismatch",
+        all(type(timing[field]) is int for field in ("iters", "cold_iters", "use_gpu_timer"))
+        and timing["iters"] > 0
+        and timing["cold_iters"] >= 0
+        and timing["use_gpu_timer"] == 1
+        and isinstance(timing.get("status"), str)
+        and timing["status"].strip(),
+        "missing or invalid adaptive GPU timing",
     )
     elapsed = timing["us"]
     require(
@@ -280,11 +283,15 @@ def _measure(record, edit, plan, executable, args, options, directory):
                 if result["status"] == "rejected":
                     reason = f"{result['hipblas_status']}: {result['message']}"
                     return dict(record, decision="skipped", detail=reason)
-                pair[stage] = _elapsed(result, probe, options, launches.get(stage))
+                pair[stage] = _elapsed(result, probe, launches.get(stage))
+                status = result["timing"]["status"]
+                outcome = status if status in ("converged", "stable") else "noisy"
+                record["timing_status"][outcome] += 1
                 launches[stage] = result["solution"]["kernel_names"]
         pairs.append(pair)
     incumbent["kernel_names"] = launches["baseline"]
-    return dict(record, pairs_us=pairs, **decide(pairs, args.noise_floor_pct))
+    measured = dict(record, pairs_us=pairs)
+    return dict(measured, **decision.replay(measured))
 
 
 def attempt(record, edit, plan, executable, args, options):
