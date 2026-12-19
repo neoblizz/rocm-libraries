@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B polymorphic-tensile/tools/review13_e4.py --previews DIR [--flight DIR PIN COMMIT].
+"""Usage: python3 -B tools/review13_e4.py --previews DIR [--flight DIR PIN COMMIT [--evidence PIN --lane N]].
 
 Independent checks for the four exposed E4 keys. No CLI or runner imports.
 """
 
 import argparse
+from collections import defaultdict
 import io
 import json
+from math import isfinite
 from pathlib import Path
+from statistics import median
 import tarfile
 
-from review13_apply import checksum
-from review13_e3 import blob, check_protocol, digest, git, grid, observation, parse, pinned, require, sha
+from review13_apply import checksum, overlays, read
+from review13_e3 import (ROOTS, blob, check_evidence, check_protocol, device_check, digest, git, grid,
+                        interval, observation, parse, pinned, require, sha)
 from review13_e3r import BASE
 
 
@@ -219,13 +223,175 @@ def previews(directory, cases):
               [dispatch(case, arm)[0] for arm in 'ST'])
 
 
+def pipes(folder, result, mode, lane):
+    call = result['call']
+    env = call['environment']
+    require(env['PT_GPU'] == env['HIP_VISIBLE_DEVICES'] == str(lane) and env['OMP_NUM_THREADS'] == '1',
+            'wrong GPU or thread count')
+    for stream, suffix in [('stdout', 'out'), ('stderr', 'err')]:
+        require(sha((folder / f'{mode}.{suffix}').read_bytes()) == result[stream], 'changed pipe')
+    path = folder / (mode + '.trace')
+    captured = mode in ('S', 'T', *CONTROLS)
+    require(captured == path.exists() == ('LD_PRELOAD' in env) and
+            result['trace'] == (sha(path.read_bytes()) if captured else None), 'trace mismatch')
+    cache = dict(cell='cell.csv', foreign='foreign.csv').get(mode, 'cache.csv')
+    cached = mode not in ('S', 'T', 'run', 'original', 'patched')
+    require(env.get('HIPBLASLT_TUNING_OVERLAY') == ('1' if cached and mode != 'off' else None) and
+            env.get('HIPBLASLT_TUNING_MODE') == ('cache' if cached else None) and
+            env.get('HIPBLASLT_TUNING_CACHE_PATH') == (str(Path(env['HOME']) / 'pt-data/codex-p13-cli/e4/run' /
+                                                          folder.name / cache) if cached else None), 'cache mode')
+    return (folder / (mode + '.out')).read_bytes()
+
+
+def trace(folder, case, mode, result, home):
+    identity = case['identity']
+    expected = home / 'pt-data' / ROOTS[identity['wire']] / 'inputs' / identity['release'] / identity['main']
+    line, = (folder / (mode + '.trace')).read_text().splitlines()
+    module, symbol, geometry, arguments, scratch = line.split('\t')
+    arm = CONTROLS.get(mode, mode)
+    require(result['code'] == 76 and Path(module) == expected and symbol == case['kernel_name'] and
+            list(map(int, geometry.split())) == dispatch(case, arm) and 0 < len(bytes.fromhex(arguments)) <= 4096 and
+            0 <= int(scratch) < 2**64, 'dispatch mismatch: ' + mode)
+    return module
+
+
+def consumer(output, case, mode, device, result, flight):
+    fields = defaultdict(list)
+    for line in output.decode().splitlines():
+        name, *values = line.split('\t')
+        fields[name].append(values)
+    index, uid, workspace = fields['selected'][0]
+    key = case['key']
+    require(fields['device'] == [[device['arch'], '304', device['pci']['bus']]] and
+            len(fields['selected']) == 1 and int(index) == case['solution_index'] and int(uid) == uid_number(case)
+            and 0 <= int(workspace) <= 256 << 20 and fields['identity'] == [[case['solution_name'], case['kernel_name']]]
+            and fields['validated'] == [[str(key['m'] * key['n']), str(key['k'] + 32 * key['bias_vector'])]],
+            'consumer identity or validation failure: ' + mode)
+    label = 'original' if mode == 'original' else 'patched'
+    libraries = flight['installation']['host'][label]
+    paths = result['call']['environment']['LD_LIBRARY_PATH'].split(':')[:2]
+    require(sorted(name for name, in fields['loaded']) ==
+            sorted(str(Path(path) / (name + '.1')) for path, name in zip(paths, sorted(libraries), strict=True)),
+            'loaded libraries')
+    if mode in TIMES:
+        (value,), = fields['us']
+        require(result['code'] == 0 and isfinite(float(value)) and float(value) > 0, 'descriptive run')
+        return float(value)
+
+
+def stock(folder, case, plan, device, command, result, flight):
+    proof = flight['ranks'][folder.name]
+    logs = folder / 'logs'
+    for name in ('plan', 'scores', 'rank'):
+        require(sha((logs / (name + '.json')).read_bytes()) == proof[name], 'live input drift: ' + name)
+    manifest = pinned((folder / 'bench.json').read_bytes(), command['manifest_sha256'])
+    report = read(folder / 'report.json')
+    rank(report, case, plan)
+    require(digest(report) == result['stdout'] and report['exit_code'] == result['code'] and
+            report['inputs']['bench'] == digest(manifest), 'report drift')
+    record, = report['verification']
+    require(record['provenance'] == device['provenance'] and record['manifest_sha256'] == digest(manifest)
+            and record['binary_sha256'] == flight['installation']['host']['bench'] and
+            record['library_manifest_sha256'] == manifest['library_manifest_sha256'], 'wrong bench context')
+    raw = []
+    env = result['call']['environment']
+    for ordinal, argv in enumerate(case['argv']):
+        receipt = read(logs / f'{ordinal}.json')
+        raw.append((logs / f'{ordinal}.log').read_bytes())
+        require(receipt == dict(code=0, environment=env, argv=[env['E4_BENCH'], *argv[1:]], sha256=sha(raw[-1])),
+                'unexpected child environment, argv, exit or log')
+    require(len(list(logs.iterdir())) == 23, 'extra slot')
+    stats = verified(case, record, raw)
+    state = read(folder / 'receipts' / (case['edit']['id'] + '.json'))
+    stamp = state.pop('checkpoint_sha256')
+    require(digest(state) == stamp and state['pending'] is state['failure'] is None and state['attempted'] == 10
+            and state['samples'] == [pair[arm] for pair in record['pairs_us'] for arm in 'ST'], 'incomplete receipt')
+    cache = folder / 'cache.csv'
+    delivery(record, report['emitted'], cache.read_bytes() if cache.exists() else None)
+    if stats['decision'] == 'win':
+        overlays(folder, record, dict(product=PRODUCT, base=TOOLS))
+    return stats
+
+
+def replay(root, evidence, lane, pin, protocol, flight, cases):
+    """Audit a complete launch; a partial or anomalous journal requires separate inspection."""
+    count = check_evidence(root, evidence)
+    run = root / 'run'
+    journal = read(run / 'journal.json')
+    require(journal['lane'] == lane and journal['protocol'] == pin and journal['pending'] is None, 'wrong journal')
+    device = protocol['devices'][lane]
+    events = {}
+    previous = 0
+    for entry in journal['events']:
+        label = entry['label']
+        start, end = interval(entry)
+        require(label not in events and previous <= start and 'result' in entry, 'stopped or repeated: ' + label)
+        previous = end
+        value = events[label] = entry['result']
+        probe = value.get('meta', value)
+        if 'start_ns' in probe:
+            first, last = interval(probe)
+            require(start <= first <= last <= end, 'probe outside journal')
+        if label.endswith('/kfd'):
+            require(value['code'] == 0 and 'No KFD PIDs currently running' in value['stdout'] and
+                    'DRM device' not in value['stdout'], 'ownership refusal')
+    sample = events['sample']
+    require(sample['code'] == 0 and sorted(sample['stdout'].splitlines()) == list('01234567'), 'not idle')
+    begin = sample['start_ns']
+    order = ['sample', 'admission/kfd', 'before/meta', 'before/device']
+    for side in ('before', 'after'):
+        device_check(lane, device, dict(lane=lane, before=events['before/meta'], device=events[side + '/device']),
+                     dict(state='finished', after=events['after/meta']))
+    wins = 0
+    home = Path(flight['home'])
+    for index, (case, plan) in cases.items():
+        key = str(index)
+        folder = run / key
+        group = {name[len(key)+1:]: result for name, result in events.items() if name.startswith(key + '/')}
+        require(group['start/kfd']['end_ns'] - begin < protocol['cutoff_ns'] and
+                group['binding'] == flight['installation']['bindings'][key], 'late or unbound key')
+        modes = ['start/kfd', 'binding', 'S', 'T', 'verify/kfd', 'run']
+        for arm in 'ST':
+            pipes(folder, group[arm], arm, lane)
+            trace(folder, case, arm, group[arm], home)
+        result = group['run']
+        pipes(folder, result, 'run', lane)
+        command = protocol['commands'][key][lane]
+        stats = stock(folder, case, plan, device, command, result, flight)
+        calls = []
+        if stats['decision'] == 'win':
+            wins += 1
+            modes.extend(['controls/kfd', *CONTROLS, *TIMES])
+            for mode in (*CONTROLS, *TIMES):
+                output = pipes(folder, group[mode], mode, lane)
+                value = consumer(output, case, mode, device, group[mode], flight)
+                if mode in CONTROLS:
+                    trace(folder, case, mode, group[mode], home)
+                else:
+                    calls.append(value)
+            stats['descriptive_us'] = median(calls)
+        order.extend(key + '/' + mode for mode in modes)
+        print(index, 'split', case['edit']['from'], stats)
+    order.extend(['postflight/kfd', 'after/meta', 'after/device', 'inventory'])
+    require(list(events) == order and previous <= journal['end_ns'] and
+            events['inventory'] == protocol['inventory_sha256'], 'unexpected event order or postflight')
+    print('files', count, 'lane', lane, 'exclusive_ns', journal['end_ns'] - begin, 'emitted', wins,
+          'all controls pass' if wins else 'no delivery; no apply verdict')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--previews', type=Path, required=True)
     parser.add_argument('--flight', nargs=3, metavar=('DIR', 'PIN', 'COMMIT'))
+    parser.add_argument('--evidence')
+    parser.add_argument('--lane', type=int, choices=range(8))
     args = parser.parse_args()
+    if args.evidence and (args.lane is None or not args.flight):
+        parser.error('evidence replay requires --lane and --flight')
     cases = selected()
     previews(args.previews, cases)
     if args.flight:
         root, pin, commit = args.flight
-        preflight(Path(root), pin, commit, cases, args.previews)
+        protocol, flight = preflight(Path(root), pin, commit, cases, args.previews)
+        if args.evidence:
+            replay(Path(root), args.evidence, args.lane, pin, protocol, flight, cases)

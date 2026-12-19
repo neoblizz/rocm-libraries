@@ -4778,3 +4778,29 @@ matched the independent delivery checks. Eight wrong rank/plan guards
 stopped before receipts. These are fixture results, **not** E4 measurements.
 Sent both findings to C and steering: require a masked pool check and,
 if needed, explicit pin and fresh freeze; preserve strict equality.
+
+## R315 — E4-A1 TIMING GATE OK for `f55ffe43bb4` only
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+Relayed to steering and C at 16:11:04. Preregistration `468f33e1c78`;
+protocol `e20f11963f598528b608b0ab161aa80463e4ce5a1aea8bad575955461271e354`;
+preflight `5066a3aa825b5f5fd89b010d14ba4e9410f6e13e98b834c335413d099d8c5d1d`.
+Re-ran R313 with `gate2` and `f55ffe43bb4`: 80 files, 30 unchanged
+loader targets/mappings, 32 manifests, four byte-matched dry previews,
+masked offline validation, 24 tests passed. Checked the separate pool CPU
+sidecars `r313` and `r313-fixed`: all four `/usr/bin/false` calls had
+one extra variable before, all 19 fields match after. All eight refused
+without emission. The only runtime delta is the explicit CLI environment
+pin in `e4_protocol.py:schedule`, not a relaxation of `e4_check.py:receipt`.
+
+Reviewed `e4_run.py:run,process,one,apply` against A1: physical lock,
+sample before hardware probes, F7/F8 from that sample, unique run tree,
+ordered fresh witnesses, stock CLI and only emitted keys to controls.
+`e4_apply.cpp:problem,run` fixes the four shapes, bias and type choices,
+rejects index or UID substitution before untuned initialization, and checks
+all outputs against K plus 32 only for bias. `e4_protocol.py:binding,witness`
+attributes UID via the unique installed table join, not from a UID in the
+trace. Steering must still check the pool and relay a single lane. No
+delivery verdict before raw replay. `tools/review13_e4.py:stock` rehearsed
+on R314's four ties and four replay wins with synthetic control caches.
