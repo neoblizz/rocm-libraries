@@ -1,0 +1,17 @@
+{
+  "schema": "model12/administrative-hold/1",
+  "probe_freeze": "fd4f91f07e15488b3d6d02b9467b9369463d60c4",
+  "probe_sha256": "f05eba72d34a91b5f8d365cc551649e7b52cffa438587477c2a5cb5a49796884",
+  "ledger_sha256": "8abf3c63be6f038950823559f252a5dbcd0c1551ede2f9126f63d56e34693209",
+  "tranche": "k2probe1",
+  "git_commit_epoch": 1797604365,
+  "origin_tracking_reflog_epoch": 1797604369,
+  "pool_started": "2026-12-18T14:32:31.582968+00:00",
+  "bracket_columns": ["local_before", "pool", "local_after"],
+  "post_run_epoch_samples": [
+    [1797604441.607571072, 1797604389.019164478, 1797604441.794708540],
+    [1797604441.796031674, 1797604389.221196041, 1797604441.996139661],
+    [1797604441.997336448, 1797604389.433310234, 1797604442.193376250]
+  ],
+  "disposition": "Quarantined before reading service intervals. The pool clock trails the commit clock. No event times, predictions, clocks or offsets adjusted."
+}

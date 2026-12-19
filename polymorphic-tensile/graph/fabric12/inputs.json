@@ -1,0 +1,262 @@
+{
+  "arm": {
+    "tools/fabric12/edge.py": "997cb878b20c24f691b08759a741a03896d408c5a0f1d1ab0907068fc8c339e2",
+    "tools/fabric12/pricing.py": "59043a45e9fb4176bda8bb6b7479feb5e6c81ce4b30cd14873fd54f871fc807b",
+    "tools/fabric12/sign.py": "b5ea9bc35c6fa4144f407951f9cbe3b72bf61ba94b39366bb61d86de477bb3c2"
+  },
+  "base": "972265e34ed276bd0812d52f929017e0c40d5cab",
+  "base_tools_tree": "d1e723546fab2ca91a16f7efd766d58570c3419a",
+  "checks": {
+    "tools/fabric12/cpu.sh": "702c980fe52ae470bf367381ae5c1104d75e8c68c50945ce33efaeac5821c1e7",
+    "tools/fabric12/freeze.py": "eba24329b23fa9faaa8f997a466d76f7aaab77731024fe6dcea73008133bce75",
+    "tools/fabric12/replay.py": "d74ba9d9452a33d56fc3c82689f23c621271d1cb82b11793fcc4905945194beb",
+    "tools/fabric12/test_edge.py": "c52bcdc40f6a736566a4ecec6f9b13c326262375e84a381048782890260ea093",
+    "tools/fabric12/test_pricing.py": "2a74d55344e11fcc688b3fa998e3a47864bcfa5fe56ce53e703b0b84b14eb4fc",
+    "tools/fabric12/test_sign.py": "7e7026250f24ef2983bed09e83905fe9a51bfaec8bc6189024d309bc287db28a"
+  },
+  "context_only": [
+    "User directives, untracked session steering through R25\u201326, private pool routing only",
+    "Base README.md, AGENTS.md, CLAUDE.md, notes/* (including claude-steer-11, codex-attr11, codex-review-12, decisions, existing-agentic-flows), handoff/origami-mechanisms.md",
+    "Base graph/attr11/hypotheses.json; orchestration/specs/{_common,practices,codex-fabric12}.md",
+    "Base orchestration/bin/{ptgate,ptpool,ptq}, ptpool.sh, finalize-history.sh and smoke suites",
+    "Repository and hipBLASLt/TensileLite guidance, skills, testing and harness docs; StinkyTofu harness methodology; Origami code and documentation",
+    "Background only: PR 17802 and prior Stream-K campaign and work-stealing branches",
+    "notes/claude-steer-12.md:S1-S5 (c0abdd81c2a, 035c6419226)",
+    "notes/codex-model12.md:M0-M2 and graph/edits/codex-model12-p1.json (671aebfb541)",
+    "notes/codex-eval12.md:structural supply and protocol only (0276921fb1e, e5b70d78179)",
+    "notes/codex-fabric12.md:F0-F5; prior loader refusal receipt, HOLD checks and ptq idle samples"
+  ],
+  "exposed_sign": {
+    "panels": {
+      "L7A": {
+        "forecast": {
+          "graph/attr11/t19/l7a-predicted.jsonl": "88a2fcb1c754a6a55b67c7474e2a95a3e56a260cce71d54d8ef381cf740bd300"
+        },
+        "jobs_sha256": "9e37d690d3a53e134d5b6814333d138d812a1436e66144fd0b3d3f1ab6b38015",
+        "reduced": {
+          "graph/attr11/t19/l7a-r.jsonl": "c9908181591f362e66cb002ae9b4c3bd82d6fdee6e21f48c8c0ef1c6fdc20a35",
+          "graph/attr11/t19/l7a-ranks.json": "de902bcd25744f473ee0ed54850b39cfe17ae1a9392a2a1bd8679a7c1c09a8bc",
+          "graph/attr11/t19/l7a-w.jsonl": "3c12d7645ea030b7b83637b4bb27c6efb9d1e485a9b7aa4f0c902c7b2c544b0f"
+        },
+        "reveal": "a427478d19fc4f93625cc54e24522e896817bcfd",
+        "revealed_only": {
+          "graph/eval11/l7-labels.jsonl": "ac4b32adb3838b1ed8dc9c35092e4a6df3e043343259455814aea56ef02756bf",
+          "graph/eval11/l7-score.json": "a9f6af7c711fa66bd2be3625c402e66cc8c862f91a4c46c2b7da75ed2759b25c"
+        }
+      },
+      "L8A": {
+        "forecast": {
+          "graph/attr11/t19/l8a-predicted.jsonl": "e049562e88759af1afa7607e582de9f1cb61921e45df168f689ec00f9cedaf98"
+        },
+        "jobs_sha256": "fd9dd6b3e66be70a0921fbf3992235ecb1c99cdd5cdf0b8f020a3e1f220367ab",
+        "reduced": {
+          "graph/attr11/t19/l8a-r.jsonl": "cfc0954fb93c14635554cea0000d3d37cb74f7774644f48f7ed8bbe1f2e299ca",
+          "graph/attr11/t19/l8a-ranks.json": "920472bab6a39721a42054a4b78b73c869777a7013af3c5c085284daa1d4e4a8",
+          "graph/attr11/t19/l8a-w.jsonl": "62b6bfaad15c41a03f2ad75db985ca68a39483e2930062bb427a244647ea732f"
+        },
+        "reveal": "c295f7eb0b5a5c08079b80705c5208cfdefe4359",
+        "revealed_only": {
+          "graph/eval11/l8-labels.jsonl": "c6394eb2e00c7347a25f65519507f759637e50d15716c71be7446b79a07a3ec5",
+          "graph/eval11/l8-score.json": "53527a59a71755f1cd92e6659e277800a6367296b52eff73440df022547cff49"
+        }
+      },
+      "L9A": {
+        "forecast": {
+          "graph/attr11/t19/l9a-predicted.jsonl": "37ef0f20354fca2d9501b29ee8e18640568292842ddf0931d27ca14395d3c90e"
+        },
+        "jobs_sha256": "f3ec7dc1b59352f4ab097b0f0738efc32b8c230de49078599b8186ca1357d86e",
+        "reduced": {
+          "graph/attr11/t19/l9a-r.jsonl": "79a17bc010e896e1dcd54aa9b0e840cd121a30791dbad2e11dc68baf87a70830",
+          "graph/attr11/t19/l9a-ranks.json": "a6b34bb136c74ff414371bc80a9745e4cb346f04212b71105b2277e245acd56b",
+          "graph/attr11/t19/l9a-w.jsonl": "7a35b81f227fd38dc3c5c46944d48e55169db5865c80211c9e4f255b6baea1fc"
+        },
+        "reveal": "639ea7559c5751f32890aa9bbaa44c7d3f919a05",
+        "revealed_only": {
+          "graph/eval11/l9-labels.jsonl": "3cee3c2a7c42441ca1535dc76ce8a67de8069e6e0034676a382e6df539d3af83",
+          "graph/eval11/l9-score.json": "fb3c08e8eb8a2e56faee91207cfb2f96a5aa49074a5fbfb4ac6279d65551db65"
+        }
+      }
+    },
+    "private": "T19 R visits with no invalid flag: receipt.json, stdout and pmc.gz identified by run, GPU, case and receipt digest in the corresponding -r.jsonl. No new GEMM counts.",
+    "registration": "fa274607159dfac29f04edc81ed998c5da9b5ba6",
+    "runs": {
+      "graph/attr11/t19/runs.jsonl": "28af72ef9ae2836a2e615eba9785c5b9205adc45de2aeaccfc0f5015d9158923"
+    },
+    "sign": {
+      "graph/fabric12/l7a-visits.jsonl": "335eed66df6bb3ca24a6b25b1e867e36bb0ad6fe938cd0563b5e7e6ad55a5b0a",
+      "graph/fabric12/l8a-visits.jsonl": "46bfb8a7062b19ca77c0fed502833569db03cbe76bb0a5ffaba8ac24724f4b93",
+      "graph/fabric12/l9a-visits.jsonl": "848dc76f0813cf40fab265e64345626fdcf10b22e99e56de24a8b3fc995cc8f3",
+      "graph/fabric12/sign.json": "bc6c4b173ccba901ad86df42a47760e71186d289fd866464d2ee063d4213b698"
+    },
+    "sign_pin": "7ece29dd770fa43fb71c04b8001b8681543e5994",
+    "t19": {
+      "graph/edits/codex-attr11-t19-forecast.json": "c77c1ba486d73ac635ae37bcb220202256644a0ead43af5bd304fccae7c7e306"
+    }
+  },
+  "parent": {
+    "C": "1d39f7aea2a0d462d34158d8f9cf92fe0600b1e1",
+    "base_inputs": {
+      "graph/cover11/fp8-array-rates.json": "1c4fc138dbaee20dcce165438159cd087feb07fade6a2e9b477c4b2e32aa9c4b",
+      "graph/eval11/l4-plan.json": "da8cab756d9cab27f9ded427c4baaf202e4d0d47920b6ee31dda1cc84abbff32",
+      "graph/graph-v2.json": "d6cb300bf8cbfc80bf75b048ed569d11c3f2f5239f9f990b500c1ec7b9150003",
+      "tools/add11/adapter.py": "4c4b37556b0e1f615c1e968e48cfa5624489f56c2f12cd0381f01b7965a0649c",
+      "tools/add11/components.cpp": "793cab9bb0ba7c0fc5e6a129a823156de77e4a270d403f3239cf88bfba56271e",
+      "tools/cover11/price.py": "df3a423e72aca0975beeecc129f135933940204bd599d21ec819e9c05a14a307",
+      "tools/cover11/wire.py": "566ca2c40bd69592968b5508041747e98433b8dbed0625b90734bbd21f52a68e",
+      "tools/eval10/panel.py": "fbefa76b25d8bfd23952d8c1c35132c49fdaa7de17672ff0fe23041920158810",
+      "tools/ga3_10/factorial.py": "55c60d85e56bc5bec6c5d215fc9385c085ee9190103d5d12301140fc687be1fe",
+      "tools/ga3_10/forecast.py": "3e4909f0fc1c3457fcc42e52cd19e3ee8e6913510bb5da159ac0c3063a014383",
+      "tools/ga3_10/roster.py": "53deb5d570d88412f48547e23c4258d5a63f7febe21026e3efabba3d3581dfcc",
+      "tools/perfwave9/forecast.py": "d0193192574044a3be87731362c3217ec5c0b09fbd48759d42c6664e4bdbead1",
+      "tools/perfwave9/protocol.py": "fc070837407b2108cba4e5f7281f18f3d02ca63370e71db69c6be26d00f78443",
+      "tools/xcov11/price.py": "a92ea3d5d5f36e406f852d59279248067e3979c034f84c9280d652140cc83706",
+      "tools/xcov11/wire.py": "f1eda03edfe4014786a9228d90a775800e3bc44f16884b565490ec267511bdea"
+    },
+    "breakdown": {
+      "_add11.so": "121a9bcde2a06cd27813595a7fc71cbfb3824892fff488470356bd4a7aebf01d",
+      "components.cpp": "793cab9bb0ba7c0fc5e6a129a823156de77e4a270d403f3239cf88bfba56271e",
+      "gemm_traffic.hpp": "bcfa3f263c2aafe392900d0e2724ca07a060faf596bd4f7d7fa9b7b26362e095",
+      "libnanobind-static-abi3.a": "6e9eea0defba276f613e2fe33411db68b2903b0258cab151aa647c183b0e557e",
+      "liborigami.a": "94505a3a0d2a6ffd889c87b2f3f64ecc02677d0256c2548e6caf2c7d282b66b0"
+    },
+    "constants": {
+      "polymorphic-tensile/graph/origami/constants-ext.json": "fd5bfd167305669f0c3f404bd9940c5eff940b73de0d2d0a56d30e18bda904c8"
+    },
+    "ladder": {
+      "graph/busyrate9/array-rates.json": "12d9a6d43bbb9f9a3611d6771400dd7ea9c1ccb78ce5a23648e442a59144e526",
+      "graph/busyrate9/clocks.json": "12f78bf2b9a880cb74410dbfcd5cc49889b93e56189d1ff763bfa561bceffcbc",
+      "graph/busyrate9/held-c.json": "6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a",
+      "graph/busyrate9/post-rates.json": "16aa5657d418b54a0e336bd13363e6ad5678142e5b00aa2e4a8501e578bd610d",
+      "graph/busyrate9/stream.json": "8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f",
+      "tools/busyrate9/cohort.py": "53c26d1e077ff71c67260862defebf0092bf56994cc9502536fa02a3040072a8",
+      "tools/busyrate9/forecast_c.py": "0cb36c2d585275f2a970461009896d7aa00ba5c90d31b54d566328015e8f114c",
+      "tools/busyrate9/held.py": "a2508a1c16af28d210bf0174fa66a2f9fc1856850499b14f6d0000a78ada49ab",
+      "tools/busyrate9/neighbors.py": "5f38466e6e7aac05c39e3f2bf4811a210dd6460e0ff8f9d81b3260d573d7fb60",
+      "tools/busyrate9/post.py": "74732cc7096c0e36e10821399a209eae2360a6c6b3619ed54094368e365966fb",
+      "tools/busyrate9/predict.py": "abc17a7c8385260c8ebbb63fc906246fbffff025a2c49920d0fc0f05dc3a34e6",
+      "tools/busyrate9/reduction.cpp": "1c039b28714133dc519647831ba21def9457591d502e3181ee7de7d7bc5c1024",
+      "tools/busyrate9/reduction.py": "1e938661b9cc78a227f2c8a4568c2bc0a986ad4ab2d0cee8fac19399fd0957d2",
+      "tools/busyrate9/score.py": "26d1aaad0c208e587100c734867c645c56f031644c25e4d981b8e54845742194",
+      "tools/busyrate9/traffic.py": "ff636d1a0a352334e3c0327bd775c5ebd609d833c3131462044dcf0232da0ccd",
+      "tools/graph_core.py": "91fcff8eeb0d4950598a49c3b6f232a212a91d91e123c864d2057bed872a56b9",
+      "tools/graph_origami/backend.py": "8c3e893056a90a44c2201cfee369432460b27733df1afa605ea47094abbd14d3",
+      "tools/graph_origami/extensions.py": "791e8e8e8db415d815a363d3edb41e1876421064bd18694a3ff0b694864f687d",
+      "tools/split8/score.py": "0fff36ded9d365e66ae235b7f051e8a321fa347191af505453663dcfd3438e75",
+      "tools/splitx/score.py": "b7e5bb9bc5e8a015dc6a1045cb52c02841399bb91ba0598cf3d72d5ab4b6b5f2"
+    },
+    "launch": "shared/origami/include/origami/heuristics.hpp:POSTGSU_KERNEL_LAUNCH_OVERHEAD at rate revision",
+    "libraries": {
+      "ext": {
+        "binding_sha256": "318aa99ef61e5ddbd00bdbe91a47c0abf6c86bd99ebe6d46a6fdb113b8cdcea6",
+        "revision": "371a329f7b60774e6f71a7dd1459b8ef8b9a6f05",
+        "trees": {
+          "bindings/python/rocm-origami": "0346a2c7c23055afe64cecf1e47794d05974547c",
+          "shared/origami": "96c558a9dfe966f03b781a187c9b26f55aaa62b1"
+        }
+      },
+      "native": {
+        "_busyrate9.so": "8a93689163150dc2eabe21541cd80f693e8a82ce0f5d9d8ee18c51f15df4c9f8",
+        "gemm_traffic.hpp": "bcfa3f263c2aafe392900d0e2724ca07a060faf596bd4f7d7fa9b7b26362e095",
+        "libnanobind-static-abi3.a": "6e9eea0defba276f613e2fe33411db68b2903b0258cab151aa647c183b0e557e",
+        "liborigami.a": "94505a3a0d2a6ffd889c87b2f3f64ecc02677d0256c2548e6caf2c7d282b66b0",
+        "reduction.cpp": "1c039b28714133dc519647831ba21def9457591d502e3181ee7de7d7bc5c1024"
+      },
+      "rate": {
+        "binding_sha256": "0f1aedbc142a40d922d06fe4471aa349ac4a3d55bbdcfb6a5b670c993db76b09",
+        "revision": "596d61bbfae63276bbd7527735adaa2a9805e1f5",
+        "trees": {
+          "bindings/python/rocm-origami": "a56303eb97ec029627a403bd2d77396bb1a1b6ed",
+          "shared/origami": "2187582d17a9b47d7f625ca61d89bd07aeedc4b9"
+        }
+      },
+      "stock": {
+        "binding_sha256": "f71e79aa19292d6cf004a464d4e34cca81c7cbb417f5b305dff838281903efd8",
+        "revision": "e10dc9621408af189cd337e3bd4980067c103ba5",
+        "trees": {
+          "bindings/python/rocm-origami": "00cbd180760f9325f713dcf85821c31da23ae09d",
+          "shared/origami": "91bfe996544b72b842a65f42cbd88fe2457da146"
+        }
+      }
+    },
+    "model": {
+      "graph/pricing/mi300x.json": "f28298c53b83f5ee5d7b1959de778adb4b673352568901d28f5d71b69384ef26",
+      "tools/model12/pricing.py": "7ea2909fa3b9d2ee01f005bfa70471b9612c0c5a15cbedbb59d35dda0edc7f57"
+    },
+    "p1": "671aebfb541c9d06cd49a7b6486f2d839fb74770",
+    "p1_registration": {
+      "graph/edits/codex-model12-p1.json": "059c5a0281185af1fa9f212c5767b706d659a3096b72ccd246c65595069541a1"
+    },
+    "refill": {
+      "graph/ga3-10/refill.json": "bc5a91cf3b9e395e2d3ec261ad99033610fd35ab56744ecdcc032b92c40f32c1"
+    },
+    "refill_pin": "1d85937ff1912bcf0a80bd3648a16380bcdbb20c"
+  },
+  "phase12_label_inputs": [],
+  "phase12_panel_inputs": [],
+  "phase12_score_inputs": [],
+  "pricing_pin": "196ccc2432f37e6cca3f69546342bf8461dc7389",
+  "replay": {
+    "L7": {
+      "graph/eval11/l7-kernels.json": "4319d012303df75508c790d743fb87e1c5679fe1388839bd1c36c6da818f480f",
+      "graph/eval11/l7-packets.tsv": "df654054f52a70d8e7632030ed8a070ad6eeae5de8a6a5c93307794f24dcd126",
+      "graph/eval11/l7-plan.json": "ec122f7f2ac8c8da748ec1af6673c7c6292b5f7bca1ada4994aae9b11dd57865",
+      "graph/eval11/l7-release.json": "8af639341fb0a3b817f10f470ab14ffcd8635bd1de598a1947f4115595c4231d"
+    },
+    "L8": {
+      "graph/eval11/l8-kernels.json": "855cbc01d7fcdaa016dac19724aa30af645005282b815558e0c152b7ea22cb4b",
+      "graph/eval11/l8-packets.tsv": "2bf89e0028be008ed7ebc1d04b6783f5fd12a120f8a0aee783a850fc1779147f",
+      "graph/eval11/l8-plan.json": "2740f15bfdf62388ea36dee47ef67e0450793abceffa433830bb3c3ab98b2b55",
+      "graph/eval11/l8-release.json": "d4c09d93b94f4717716ed5ea09319b0e47b8dfd551b4bf1b29c825e547ae88de"
+    }
+  },
+  "schema": "fabric12/inputs/1",
+  "synthetic": {
+    "assembly": "2dabee2705433c5ece81cf290ee9fca495db43bba9df56b9ffae7b3a4709f843",
+    "binary": "80e19ee0abd09ba588f191184cb74ab8b4811049cccc11d6fab6371779cb3e5b",
+    "captures": "86fa983422d108d0361e6fb786ad611d7b025e7e",
+    "excluded": "2^22 transfer is reported, not a rate, width, cutoff or eligibility input. Loader refusal and sampler logs are operational diagnostics only.",
+    "freeze": {
+      "graph/edits/codex-fabric12-probe.json": "309a07eb684096e29ec1777f1488ef7e383c0db129fa66c449dee594f7664fb5",
+      "orchestration/bin/ptpool": "1aee9e4f9d4ab72f2618f5a885c2cbce6c46bb0329bdae9ba468bafd8ca87c88",
+      "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+      "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+      "tools/fabric12/calibrate.py": "d42f8fe8bf032e961378cc7d79a4d8f9e7ad3512378395cefc2c0a547fa08685",
+      "tools/fabric12/chain.cpp": "51c092b3a102833ac5435eba62c52843d2cbdeec33bac29f4a16a9b46cbc57f8",
+      "tools/fabric12/control.py": "736bd984f4b45dafa6e38c46ed7473ca11b4366b15438f510ac22afc887ba14d",
+      "tools/fabric12/edge.py": "997cb878b20c24f691b08759a741a03896d408c5a0f1d1ab0907068fc8c339e2",
+      "tools/fabric12/pool.sh": "46c3fb432242607827a196f080aed900276e3a2f6d0617fc9ee35cfbeb1a5726",
+      "tools/fabric12/probe.py": "b5d989cd797afe71f9478958c6564c3b078bf8da4adfdacef4d3869358d0cb51",
+      "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+      "tools/perfwave9/worker.py": "29ff4cb71cf92b3138c11448bb42f53871bdd4ab2730128693de11132b4c3e87"
+    },
+    "private": {
+      "22": {
+        "hashes": {
+          "counters": "df3ffe01c31c7034f55656a86efd9cf45a66913433db608760563fbd15eab0af",
+          "events": "c68bf761851f1b455f8ea2163fa9578723f8e583d7208d8e5bb9e232de35139d",
+          "gate": "ac74c39acbe66b073be2895813edb4f2d2e568b2e960170ecdb20f276427d03e",
+          "pmc.gz": "14dee648edf609d887b3ff7d38bf3aa9be03dea56d1cb21eedfd6a8a6f2cd221"
+        },
+        "lane": 2,
+        "seconds": 8.953492
+      },
+      "24": {
+        "hashes": {
+          "counters": "cc28892aaa7a057302ac1198096c3ecfca7027dae61455ae6991298555597c6c",
+          "events": "2da0520fd47e08e6539345f7d54e479f26dceffb208c38a28b7d0128ee2ec8c3",
+          "gate": "2fbbf94854f99e9f91afc2b642fea144a7eb07f5433c565c86d3132b522e68bf",
+          "pmc.gz": "7dd9b8d5c0f75b821d42d152555662d4175d7d93ea565e089981aa1de836ca6a"
+        },
+        "lane": 2,
+        "seconds": 8.803559
+      }
+    },
+    "probe": "70621259ae00f4481d58c34211b68c7936816700",
+    "projection": {
+      "graph/edits/codex-fabric12-control.json": "05f85308c256676daaddc4ec37e695f3441b2c1d77a0a0e65c51e6bd4e977d72",
+      "graph/fabric12/calibration.json": "f60fb6878ff16ce3a6ca0b4a557646c4802b9a61ee45fa716bba3e4db0e4a971",
+      "graph/fabric12/captures.jsonl": "c134a585fc49a077bd0cd425e4b73ae999970b207e4a456db10cefe757d1bb8b",
+      "orchestration/ledger/fabric12.jsonl": "fb4460dd5bc084c327953664345b106686b57845a194919fc75a37ca91372590"
+    }
+  }
+}

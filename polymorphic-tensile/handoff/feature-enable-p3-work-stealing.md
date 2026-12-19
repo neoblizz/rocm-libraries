@@ -12,6 +12,14 @@ The one library fix found while enabling it, swizzled-A Stream-K correctness, is
 separately: `handoff/feature-enable-p3-cell38-dtv-swizzle.md`, branch
 `pt/handoff-cell38-dtv-swizzle`.
 
+**Do not conflate this with the phase-12 workspace edit.** K4/K2 keep
+the incumbent's SK3 `StaticGrid` assignment and change the workspace
+budget. They exercise neither the queue nor stealing. See the
+[separate pricing coverage decision](origami-mechanisms.md#phase-12-pricing-coverage-not-a-new-product-switch)
+and `tools/sk11/packets.py:check_abi,check_pair`. The classic swizzle
+fix is still standalone (`ee0657f88a4`); the patch-tree replay is in
+`graph/edits/codex-model12-handoff.json:evidence.routes.cell38_correctness`.
+
 Research record: `db6dd744142:polymorphic-tensile/notes/feature-enable.md` §12.
 Data below use that pin, paths under `polymorphic-tensile/`; source paths
 are under `projects/hipblaslt/`. Use the graph for **guarded checks only**

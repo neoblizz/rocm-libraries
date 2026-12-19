@@ -1,0 +1,21 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -295,7 +295,8 @@
+         require(symbol == expected.symbol, "wrong function");
+         const size_t scaleBytes = problem.scaleA.ptr ? 16 : 0;
+         const size_t baseBytes = (problem.bias.ptr ? 172 : 136) + scaleBytes;
+-        require(post ? problem.bias.ptr && bytes == 128 + scaleBytes : (bytes == baseBytes || bytes == baseBytes + 20),
++        const size_t postBytes = (problem.bias.ptr ? 128 : 96) + scaleBytes;
++        require(post ? bytes == postBytes : (bytes == baseBytes || bytes == baseBytes + 20),
+                 "packet length");
+         raw.resize(bytes / 4);
+         std::memcpy(raw.data(), data, bytes);
+@@ -307,7 +308,7 @@
+             packet[offset / 4] = tag;
+             packet[offset / 4 + 1] = 0;
+         };
+-        const size_t scaleStart = post ? 32 : 104;
++        const size_t scaleStart = post ? (problem.bias.ptr ? 32 : 24) : 104;
+         if(scaleBytes)
+         {
+             address(scaleStart, problem.scaleA, 7);

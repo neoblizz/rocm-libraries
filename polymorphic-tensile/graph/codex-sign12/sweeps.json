@@ -1,0 +1,294 @@
+{
+  "cells": {
+    "P": {
+      "2": {
+        "calls": 28,
+        "gains": 32,
+        "losses": 10,
+        "misses": 16,
+        "n": 200,
+        "unresolved": 2,
+        "wins": 16
+      },
+      "4": {
+        "calls": 23,
+        "gains": 3,
+        "losses": 17,
+        "misses": 0,
+        "n": 124,
+        "unresolved": 3,
+        "wins": 3
+      },
+      "8": {
+        "calls": 3,
+        "gains": 0,
+        "losses": 3,
+        "misses": 0,
+        "n": 44,
+        "unresolved": 0,
+        "wins": 0
+      },
+      "all": {
+        "calls": 54,
+        "gains": 35,
+        "losses": 30,
+        "misses": 16,
+        "n": 368,
+        "unresolved": 5,
+        "wins": 19
+      },
+      "x1/2": {
+        "calls": 28,
+        "gains": 32,
+        "losses": 10,
+        "misses": 16,
+        "n": 200,
+        "unresolved": 2,
+        "wins": 16
+      },
+      "x1/4": {
+        "calls": 23,
+        "gains": 3,
+        "losses": 17,
+        "misses": 0,
+        "n": 124,
+        "unresolved": 3,
+        "wins": 3
+      },
+      "x1/8": {
+        "calls": 3,
+        "gains": 0,
+        "losses": 3,
+        "misses": 0,
+        "n": 44,
+        "unresolved": 0,
+        "wins": 0
+      }
+    },
+    "S": {
+      "2": {
+        "calls": 11,
+        "gains": 14,
+        "losses": 0,
+        "misses": 3,
+        "n": 22,
+        "unresolved": 0,
+        "wins": 11
+      },
+      "4": {
+        "calls": 14,
+        "gains": 3,
+        "losses": 10,
+        "misses": 0,
+        "n": 32,
+        "unresolved": 1,
+        "wins": 3
+      },
+      "8": {
+        "calls": 1,
+        "gains": 0,
+        "losses": 1,
+        "misses": 0,
+        "n": 13,
+        "unresolved": 0,
+        "wins": 0
+      },
+      "all": {
+        "calls": 26,
+        "gains": 17,
+        "losses": 11,
+        "misses": 3,
+        "n": 67,
+        "unresolved": 1,
+        "wins": 14
+      },
+      "x1/2": {
+        "calls": 11,
+        "gains": 14,
+        "losses": 0,
+        "misses": 3,
+        "n": 22,
+        "unresolved": 0,
+        "wins": 11
+      },
+      "x1/4": {
+        "calls": 14,
+        "gains": 3,
+        "losses": 10,
+        "misses": 0,
+        "n": 32,
+        "unresolved": 1,
+        "wins": 3
+      },
+      "x1/8": {
+        "calls": 1,
+        "gains": 0,
+        "losses": 1,
+        "misses": 0,
+        "n": 13,
+        "unresolved": 0,
+        "wins": 0
+      }
+    }
+  },
+  "pins": {
+    "p": "bc5622cb8a5d87187fe02c65284247d15649da7c",
+    "s": "2d1d74580235e55f444f201484510ceedcdfcab3"
+  },
+  "schema": "sign12/sweep-diagnosis/1",
+  "scope": "P01\u201315, S01\u201304 separately, GA3 removals only",
+  "sources": {
+    "P01": {
+      "commitment.json": "535b3f2dc18e872d1299f546719625a86e04fd0f88b5c8d225396db309f456d5",
+      "labels.jsonl": "a4ec0b2e428679885460606d3f05438c5dcae813dc4c9e7f01dd6e9010f807c5",
+      "n": 1200,
+      "packets.tsv": "a09849dd8946f28644af4ff903d18b3aa5825fdd4285ea4c64f06fca899393a5",
+      "plan.json": "f4d35514793debab723be38254dc6a100af88a8bb28252e6b422e04f89ddadb6",
+      "release.json": "8a35862531e8dc813e2d9c21c96af2266738282bf8c49f3338052553db70ba59"
+    },
+    "P02": {
+      "commitment.json": "dd7d8755a5985ad206f4863045b8afd94e765d3f364a4cb1f9ee892687192b49",
+      "labels.jsonl": "47f2c791452f42778246a9f7ad6cff255d0e3e00d59cf69eb140caa34d98723f",
+      "n": 1200,
+      "packets.tsv": "42c0e8beeabf4e5c5c995437e973a9023ff9eae6d2410b31aa54d4428a323d82",
+      "plan.json": "4be75235c3940eb4aa8c57ffb803c33f0dacbc280c8f5c088c5401ec382715d6",
+      "release.json": "0b5d39d3c7f628ae1a10a94847a25735c5661820bd733fa843509bef51305bf1"
+    },
+    "P03": {
+      "commitment.json": "259ee6674cf4dbb2c607d2ff428596c244e2e6e3607f6bfb6fad3277fd2f3649",
+      "labels.jsonl": "4ff652dca212cbfbb9fe2e8e5ed3d177f0fcf1a07ee95054b90858df93201dfd",
+      "n": 1200,
+      "packets.tsv": "a1d2fbdf8fcbf62063ea0ab2421082a1beb4d5dba1ec1d8ce09f94d3f5e3e154",
+      "plan.json": "92565f3353d58251c6ff457b3de734c6d30febafd0ce00aa8c8865d1e7c1a5f5",
+      "release.json": "5a71116531d6379cd9a7dc31bd530cc1b381a7778461677c070877770a69e388"
+    },
+    "P04": {
+      "commitment.json": "7c7f2fe824aa490978d189edd79b8706864a271ba5c9268a4b840aa8fb36de70",
+      "labels.jsonl": "dc1ed682f034487d1baa6b666b1f5317aa96190caf205882e84d454ba0821b9a",
+      "n": 2050,
+      "packets.tsv": "9af23dda6fedb6bf009f1904ae0ce75ffc938f6777115cedf2cee942bfc6a67d",
+      "plan.json": "1bc4bc820049432b770bf2d194ab1ead3230b2bb444b9383e45bb70a54e5c76f",
+      "release.json": "af71479a7a0f663ddcc3e2ad5f98c9f5bb7b62cfb5a9a4bf57ba2bb4640ec769"
+    },
+    "P05": {
+      "commitment.json": "fff67e3224efc3e407023d1454fc2b0cc06b031bd3ee97d2cff2b78d0a3eb39f",
+      "labels.jsonl": "6e44b69b113d57ed8b566963398e05008cb04357f68985bb0f2048325047965d",
+      "n": 1412,
+      "packets.tsv": "83f552313ef2dbda1c876a16c3d6a937ab3fd68598ab56710d6f66ab1ba08674",
+      "plan.json": "cca5900880cefc6612825b3dde844716699efd38cc44d56f88f978ff55c170ef",
+      "release.json": "09c9fa59e0a50c471ea1d09fce8c9fd46c9312c75217d541c4a637a814d2206a"
+    },
+    "P06": {
+      "commitment.json": "945a5d22a968ce71bfbb7557d38b90b75ae8a5549f188d780b55f7a664d25ac0",
+      "labels.jsonl": "25d3483b9cbbedbbd0b87eb85bec039e87854846eea93e38d1c5835830a7baeb",
+      "n": 2050,
+      "packets.tsv": "2c4887cd528ab58f7bae523950001d8a2370e79dc16c9bd464be77c57630d73b",
+      "plan.json": "c881751444a204ba280f5f151e796e9a8199c973f30ac7dee7c3d0583a6434c1",
+      "release.json": "0f7006436afc473522cbe898f954ea752e2c675651b3eb599b5e1bbd9575ccae"
+    },
+    "P07": {
+      "commitment.json": "0a9797f0276edca6edc3bae12b22213f77c09106de9993044b197330f77d09c1",
+      "labels.jsonl": "3557525a838edebda552dee5a962a494ca21e22bb5c7e5a08f34f83525d11ede",
+      "n": 1304,
+      "packets.tsv": "d367724a5225c82f8598622082267abbe98bdb83a1030f76c775aedc1ffa012a",
+      "plan.json": "2cedd965ae5853130d076ad0f2b18cdef606282958dae657314142a185fb12a3",
+      "release.json": "64eb818aaa33112c43bc3606d675aa2c4e0cf163ab5a1e271ffe7586d4ce4028"
+    },
+    "P08": {
+      "commitment.json": "a44d26d673223d656a15cadd1bc8010204c5ccddeeaba44fb37269dcf61315bb",
+      "labels.jsonl": "02682a01cce0243e2788764e9c0d982c85badcd65cbd33a9f5ddd188b586d782",
+      "n": 1683,
+      "packets.tsv": "3d1f786433a2538200709ce1b0faa5537efb6e8fbea73ce620dd42583ae46077",
+      "plan.json": "48eea5df5fb07b7592d5f2b3523fba179a114ace2efaa6310bec62457353aa83",
+      "release.json": "a4b7c22e0df286e69c051df2e23eb76cc19e6183836a0b35a3e46d74dfc7ac5c"
+    },
+    "P09": {
+      "commitment.json": "90f842d7a57d2d9fd49bfedaecbe37e135280c7b1ca9458b087ed5092c757fa2",
+      "labels.jsonl": "69ab1a7c5dcc4c7de858d2c62e2d17f772ef663bdfb2abc036e919b12494bb0a",
+      "n": 1024,
+      "packets.tsv": "be20694c276ee01ff8935828f19f3b6b1f42ae4e2cc3d7df6611522421f71217",
+      "plan.json": "ebd43547b089bed9a3d9e00153591b95992db52e0d2c972ee91aead892e17b11",
+      "release.json": "38dfb4c189c9bcbcb29dd14e041b0e15d6ae74addc69107a2fe06752f9dbb916"
+    },
+    "P10": {
+      "commitment.json": "791619624689446b782df28e2136839fd07752b409d405ed2a03216877332f8f",
+      "labels.jsonl": "df29141dd55b6815f60359c0062e81b96e945da7a6d9b0f7fbffcef44241affd",
+      "n": 1024,
+      "packets.tsv": "dfde91cfedeebd02216b409769414b4bf2314e6d8d3f162b2e583e0862b95b8e",
+      "plan.json": "e1eb14409a9fa751031f434d58026db07c9b5246ea857babf04991b7a3c058b9",
+      "release.json": "4b9b8c806e0ae6b0a795866ee34bb166b6b7429d9c2738a622cb75684766a8ff"
+    },
+    "P11": {
+      "commitment.json": "b0c8c5dddc4f478a89a787c1e484d1ad212f26abacf6f979ae1a9c633d1e4f3c",
+      "labels.jsonl": "58f8c7a66167fb94e90d4108ac901b44516ba3431a348bde9574eef525e40828",
+      "n": 755,
+      "packets.tsv": "8e2bc7321f14815e56411f532926427fd302039993f71fe99a5d0ab6ccbac219",
+      "plan.json": "2b9bd5c95fe56209b16839b975db151769865bd9b14e874c9493be1ba0d0c6b6",
+      "release.json": "f113c30a79b6f157de55ffce626d6e6a5cb0c3f038bc5730c1f8153e7a4eb34d"
+    },
+    "P12": {
+      "commitment.json": "14e8d81daf93a7ec548cb8f1fa9ef98fa54f6036c1a0766de2fc1f68593d6e02",
+      "labels.jsonl": "8929a163364a137016fab5ad29e0ad7ecc7bedf5a5b5449f8e7eed1d24ed14d3",
+      "n": 298,
+      "packets.tsv": "de3307c7f52a41f2d3b45af2c2a8bc1b171af6410d4efe66969ec7fc29e7d1aa",
+      "plan.json": "96bcb786c34c8ac6aade90ec48294e71b079f140cbeeb55a97b61c60a18878d5",
+      "release.json": "4722aa515c1453f6421dd452e30174cd81ac645263cd47c97375f7de2e20aad3"
+    },
+    "P13": {
+      "commitment.json": "30d8d6ce9e378d949155b4fd00c0bdedd0e126cdb728ee9c7eef620540c499d9",
+      "labels.jsonl": "3d2d9f97c5bcb2adf3f12fa1af785e100d2f79d37d61c134a3dea90de38808df",
+      "n": 160,
+      "packets.tsv": "25a772b26778f2e2711c2612808d9c5b2d96e0585572a372c35251dc6d8f5d54",
+      "plan.json": "87f3616fbd867b53f7befa31d3caaf42c2c03702b98875a38fb0f4d100d77a09",
+      "release.json": "15fede2654c4074f2fb2ce975f4321b63416b9b3fecc0fa109a7313b89e46d7d"
+    },
+    "P14": {
+      "commitment.json": "fd2956eaac16b2e8d3301c30063716e8b76b0b3dc3ef780d8e3a43e3ecb72272",
+      "labels.jsonl": "32272bed8862d4900b158efb2576a089b91b8c65830159e858ff1d278bbd0095",
+      "n": 81,
+      "packets.tsv": "37c2730dce4d08804f254376d0c5383c50167edcd828a56ed2205ad235c890df",
+      "plan.json": "b3c032e901b712f7b2dd973d724963abd75e21a9e26a04ba3182e57796762d62",
+      "release.json": "ead02f77ade047af97c8b13d96bc74c3b8af5eae22ab95da5942e74d2d28e2c9"
+    },
+    "P15": {
+      "commitment.json": "352a9b451728cb798bbcc07cc5f8ca23a54a4b038927ae9ef2d101f4a9ba29a5",
+      "labels.jsonl": "9a27d9639c4ac709e3d61d9bdac2b6b6e53ca96cea327a67b0ed0ce632af72e7",
+      "n": 16,
+      "packets.tsv": "4fff0d9bb8948fd8e3d0a9e4e5743be275c1d008222a987580f3176c34179f24",
+      "plan.json": "cadf5c97ca9f2dcb2cbfe1bc35ed162fda70499515ba6a0a695ae5db21566340",
+      "release.json": "7d5886cf8b0e6cb0b946dc27927b277690df66f3293cdb4215a5aea55cef9392"
+    },
+    "S01": {
+      "commitment.json": "7a665e65d9b818235564886ba53fc0dbfd8b6e6221a5998f66a9ae1edfae8e88",
+      "labels.jsonl": "a95b91f21cbb07922b6745cbedc82ca012f30ae2b8f6a30dcf7d8817a90b888d",
+      "n": 1200,
+      "packets.tsv": "acc96919131438c55237b42682fc25c8311de61ed010f74af99939013e9b980d",
+      "plan.json": "a2314de47f2effce0e084a84fefc3a4f0f071def725e43ea5f1357c6ebf1fee2",
+      "prices.json": "d7900e10bb65fb5f57db348da7e73ee1acfd872cb70893b8ac913882e0fb93b3"
+    },
+    "S02": {
+      "commitment.json": "72226d128d52e3aa8f9db35c76132b2d0459e336da8e1d6c451c32105eee8d3a",
+      "labels.jsonl": "e15df4a01927cc14c74b54e80c6a63ee8c78b1f921df1b3839d39301542d1307",
+      "n": 1200,
+      "packets.tsv": "db5c29dfdd4574a09a1b753119d515f68a2b2837333b006c58dd7992e968ce23",
+      "plan.json": "c82695318b424dd1b61a0ac75216eda3eb22e3cf4f0aaa358dd1bbbb401fdc91",
+      "prices.json": "e75c6fca97175fb665373492d1c54c8069d62898b43729e4751d46ed1f979559"
+    },
+    "S03": {
+      "commitment.json": "1633e84ea7b0c830cc68867fa722edc1aba00a4e22922ab4abc7fab1d4eb1990",
+      "labels.jsonl": "3ca0688a76b78762689321d42cb3781f427327fd6789e92a6dee110fe9a73285",
+      "n": 1200,
+      "packets.tsv": "a76ae9f295d34d385a6ab1e8dc3bde37c4e86ce5dcda0c0919bbcc934cfd5d40",
+      "plan.json": "a2601c576e19ebf72dcf150fef93fbbe0664d7d88b9c74f20cbe2049a5ef3330",
+      "prices.json": "d6ad09de40b45c922ba2020b987ee3c556db0ff41a33230e8a3834566fb5bee0"
+    },
+    "S04": {
+      "commitment.json": "4fc5d4e2d9423e53b69ea61f6673e5594f261b5d68dd072b8d2567c291b76051",
+      "labels.jsonl": "afe1511764d58639a943f1bbc321cde198eeb41f73ef5b0dd4bf6cfc961e72aa",
+      "n": 1200,
+      "packets.tsv": "a4da8d79dd27f96f2bcfc02b6e15e0eb069e331226a5ffeba93044d94383636f",
+      "plan.json": "1103d790a231511ccf736392bc072cf5ec82408933b9b6bdc700b98008abc5f0",
+      "prices.json": "9ae5228245842fe920268217583efe50aa9114aa65b41fe0a02174ffc4a90e07"
+    }
+  }
+}
