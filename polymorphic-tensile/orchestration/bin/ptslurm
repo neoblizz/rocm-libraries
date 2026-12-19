@@ -5,6 +5,7 @@
 Optional PT_SLURM_PARTITION, PT_SLURM_NODE or PT_SLURM_EXCLUDE, PT_SLURM_CPUS and PT_SLURM_GPUS.
 PT_SLURM_ROCM optionally selects a private ROCm directory relative to $HOME.
 Set PT_SLURM_CAMPAIGN=codex-burst12 for a fresh job root, PCI-only admission and r12-/d12-/m12- tags.
+Set PT_SLURM_CAMPAIGN=codex-rdna13 for PCI-only gfx1201 jobs with g13- tags.
 One private directory per tag. No command = inventory. Use --nogpu for
 CPU-only bootstrapping and builds. Every GPU command requires --freeze with a pushed ptq registration
 with binding, ordinals, files, worker_sha256 and commands[TAG]. No login-node execution of CMD.
@@ -25,13 +26,16 @@ import sys
 
 
 CAMPAIGN = os.environ.get('PT_SLURM_CAMPAIGN', 'codex-burst11')
-if CAMPAIGN not in ('codex-burst11', 'codex-burst12'):
+if CAMPAIGN not in ('codex-burst11', 'codex-burst12', 'codex-rdna13'):
     raise ValueError('unknown campaign')
-PCI_ONLY = CAMPAIGN == 'codex-burst12'
+PCI_ONLY = CAMPAIGN != 'codex-burst11'
 ROOT = Path('pt-data') / CAMPAIGN / 'jobs'
 TYPES = {'gfx1201': 'gfx1201', 'mi300x': 'gfx942-mi300x', 'mi325x': 'gfx942-mi325x'}
 PREFIX = {'gfx1201': 'r12-', 'mi300x': 'd12-', 'mi355x': 'm12-'}
-if PCI_ONLY:
+if CAMPAIGN == 'codex-rdna13':
+    TYPES = {'gfx1201': 'gfx1201'}
+    PREFIX = {'gfx1201': 'g13-'}
+elif PCI_ONLY:
     TYPES = {**{key: TYPES[key] for key in ('gfx1201', 'mi300x')}, 'mi355x': 'mi355x'}
 SSH = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15']
 WORKER = Path(__file__).resolve().parents[1] / 'slurm_worker.py'
@@ -176,7 +180,7 @@ export ROCM_PATH={('"$HOME"/' + profile) if profile else '/opt/rocm'}
 test -d "$ROCM_PATH"
 export PATH="$ROCM_PATH/bin:$ROCM_PATH/llvm/bin:$PATH"
 export LD_LIBRARY_PATH="$ROCM_PATH/lib:$ROCM_PATH/llvm/lib${{LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}}"
-if [[ $PT_SLURM_CAMPAIGN == codex-burst12 && $1 == gfx1201 ]]; then
+if [[ $PT_SLURM_CAMPAIGN != codex-burst11 && $1 == gfx1201 ]]; then
     export LD_LIBRARY_PATH="$HOME/pt-data/codex-burst12/aql/opt/rocm-7.1.0/lib:$LD_LIBRARY_PATH"
 fi
 if [[ $PT_CPU_ONLY == 1 ]]; then export HIP_VISIBLE_DEVICES=-1 ROCR_VISIBLE_DEVICES=''; fi

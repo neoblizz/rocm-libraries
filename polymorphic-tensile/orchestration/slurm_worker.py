@@ -332,7 +332,7 @@ def inventory(device):
     use = probe('use', 'rocm-smi', '--showuse')
     pids = probe('pids', 'rocm-smi', '--showpidgpus')
     version = Path(os.environ['ROCM_PATH']) / '.info/version'
-    pci_only = os.getenv('PT_SLURM_CAMPAIGN') == 'codex-burst12'
+    pci_only = os.getenv('PT_SLURM_CAMPAIGN') in ('codex-burst12', 'codex-rdna13')
     assigned = os.environ['SLURM_JOB_GPUS']
     if device == 'mi355x':
         visible = re.findall(r'GPU\[(\d+)\]\s*:\s*GPU use \(%\):', use)
