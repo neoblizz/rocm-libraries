@@ -148,6 +148,8 @@ def _plan(args):
             plan = plan_candidates(
                 args.logic, compute_units=args.compute_units, targets=targets or None
             )
+    except ImportError as error:
+        raise ValueError(f"Planning requires the TensileLite Python package: {error}") from error
     except (Exception, SystemExit) as error:
         raise ValueError(f"{args.logic}: {error}") from error
     validate_candidates(plan)

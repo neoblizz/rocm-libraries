@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: MIT
 
 import subprocess
+from types import SimpleNamespace
 
 import pytest
 
 from ..schema import SchemaError, encode
-from ..scoring import ORIGAMI_INPUT, ORIGAMI_OUTPUT, OrigamiScorer, validate_predictions
+from ..scoring import ORIGAMI_INPUT, ORIGAMI_OUTPUT, OrigamiScorer, scorer, validate_predictions
 from .cases import candidates, edit, predictions
 
 
@@ -38,6 +39,19 @@ def test_scorer_translates_only_the_wire_documents(monkeypatch, tmp_path):
     assert OrigamiScorer("test-scorer", repo_root=tmp_path).predict(plan) == expected
     assert encode(plan) == original
     assert expected["plan_sha256"] != expected["provenance"]["input_sha256"]
+
+
+def test_resolve_logic_from_the_checkout_not_the_install_directory(tmp_path, monkeypatch):
+    checkout = tmp_path / "checkout"
+    logic = checkout / "logic" / "problem.yaml"
+    logic.parent.mkdir(parents=True)
+    (checkout / ".git").touch()
+    args = SimpleNamespace(scorer="origami-score", backend="all")
+    monkeypatch.chdir(logic.parent)
+    assert scorer(args).repo_root == checkout
+    monkeypatch.chdir(tmp_path)
+    args.logic = logic
+    assert scorer(args).repo_root == checkout
 
 
 @pytest.mark.parametrize("modeled", [None, 0, -1, 38.0, True, "38", 304, 38])

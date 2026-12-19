@@ -12,9 +12,12 @@ logic YAML -> candidates -> predictions -> queue -> benchmark -> export -> overl
 
 ## Quick start
 
-Use Python 3.10 or later with the in-tree TensileLite environment, including `rocisa`
-and the ROCm compiler. Put `origami-score` on `PATH` or set `KINTSUGI_SCORER` to the
-executable built with `ORIGAMI_BUILD_EDIT_DELTA_CLI=ON` in `shared/origami`.
+Use Python 3.10 or later. The benchmarks package installs `hipblaslt-kintsugi` as
+an alternative to `python3 -m kintsugi`. Only `candidates` (including that step of
+`run`) needs the full TensileLite Python package, `rocisa` and the ROCm compiler.
+For `predict` or `run`, put `origami-score` on `PATH` or set `KINTSUGI_SCORER` to
+the executable built with `ORIGAMI_BUILD_EDIT_DELTA_CLI=ON` in `shared/origami`.
+Run `predict` inside the checkout containing the original logic YAML.
 
 From the repository root, preview a shipped logic file on the CPU:
 

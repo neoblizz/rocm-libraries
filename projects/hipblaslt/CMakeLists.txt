@@ -820,6 +820,32 @@ if(HIPBLASLT_ENABLE_CLIENT)
         COMPONENT benchmarks
     )
 
+    rocm_install(
+        PROGRAMS "${CMAKE_CURRENT_SOURCE_DIR}/utilities/kintsugi/hipblaslt-kintsugi"
+        DESTINATION "${CMAKE_INSTALL_BINDIR}"
+        COMPONENT benchmarks
+    )
+    rocm_install(
+        DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/utilities/kintsugi"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt"
+        COMPONENT benchmarks
+        FILES_MATCHING PATTERN "*.py" PATTERN "timings.json"
+        PATTERN "tests" EXCLUDE
+        PATTERN "__pycache__" EXCLUDE
+    )
+    rocm_install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/SolutionIdGen.py"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite"
+        COMPONENT benchmarks
+    )
+    rocm_install(
+        FILES
+            "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/parameters.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/tunable_parameters.json"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite/Kintsugi"
+        COMPONENT benchmarks
+    )
+
     # Race check run under CPU rocjitsu by TheRock's hipblaslt-rocjitsu-race
     # test; it locates the ROCm installation from this install location.
     # rocjitsu is Linux-only.

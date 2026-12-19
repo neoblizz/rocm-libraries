@@ -6,7 +6,7 @@
 import math
 import os
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
 
@@ -33,7 +33,16 @@ def add_arguments(parser):
 
 
 def scorer(args) -> Scorer:
-    return OrigamiScorer(args.scorer, args.backend)
+    directory = args.logic.resolve().parent if hasattr(args, "logic") else Path.cwd()
+    return OrigamiScorer(args.scorer, args.backend, _checkout(directory))
+
+
+def _checkout(directory):
+    """Origami reopens the repository-relative YAML, even for an installed launcher."""
+    for root in (directory, *directory.parents):
+        if (root / ".git").exists():
+            return root
+    return directory
 
 
 def _request(plan):
@@ -46,7 +55,7 @@ class OrigamiScorer:
 
     executable: str = "origami-score"
     backend: str = "all"
-    repo_root: Path = Path(__file__).resolve().parents[4]
+    repo_root: Path = field(default_factory=lambda: _checkout(Path.cwd()))
 
     def predict(self, plan):
         command = [self.executable, "--backend", self.backend, "--repo-root", str(self.repo_root)]
