@@ -7,8 +7,8 @@ add_executable(hipblaslt-test-tuning-store
 target_include_directories(hipblaslt-test-tuning-store PRIVATE "${PROJECT_SOURCE_DIR}/clients/common/include")
 target_link_libraries(hipblaslt-test-tuning-store PRIVATE hipblaslt-tuning-store GTest::gtest_main)
 
-# Model the three runtime interfaces without linking the HIP runtime. The test
-# checks each binding against the table independently of the generated adapters.
+# Model the three interfaces without initializing a device. Check each binding
+# against the table independently of the generated adapters.
 block()
     file(READ "${PROJECT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/tunable_parameters.json" table)
     string(JSON count LENGTH "${table}" parameters)
