@@ -4859,3 +4859,20 @@ separate processes without the interposer. The verifier instead uses
 those different protocols. The cause is unmeasured. The deterministic
 ones check is not bitwise equivalence on arbitrary inputs or application
 validation.
+
+## R319–320 — Track C final records and DONE
+
+Prior selection: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+
+**R319 MERGE OK `3652cb3cb60`.** Checked `notes/codex-p13-cli.md` and
+`sessions/codex-p13-cli/e4-observations.json` against R317–318, including
+the units, comparison digest `2676a71155f1`, fallback counts and bounds.
+S81 (`d22aad41e1f:notes/claude-steer-12.md`) also carries the first-call
+disclosure. Masked `pytest -p no:cacheprovider -q` on `f55ffe43bb4`'s
+`sessions/codex-p13-cli/test_e*.py` and stock `utilities/optgraph/tests`:
+209 passed. R316 covers the same runtime's smoke gate.
+
+**R320 MERGE OK `45c0d2a8cd9`.** `sessions/codex-p13-cli/STATUS.md` only
+over R319, final read-only history audit at `3652cb3cb60` clean. Checked
+the earlier E2 qualification and separate E3/E3R claims against the
+replays. No product or runtime change. Relayed both to C and steering.
