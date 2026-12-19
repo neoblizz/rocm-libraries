@@ -38,6 +38,18 @@ Source: steering notes S41-S55 in `polymorphic-tensile/notes/claude-steer-12.md`
   - All 349 observed device split witnesses equal Track A's CPU-resolved automatic split (gfx942, 304 CUs). 72 timed rows have FNUZ outputs; there is no accuracy check.
   - Formocast's sign adds at most one match over "always slower" (E3 193/195 vs 192/195; E3R 139/141, equal to always slower). Its rank correlation with the measured slowdown is 0.89 in E3 (post hoc) and 0.85 in E3R (preregistered descriptive).
   - None of this is an accuracy, calibration, application-speedup or generalization claim.
+- **E4: stock delivery on a device** (added 16:26; steering notes S79-S81). Prior-selection claim bound: incumbents never measured by this project; overlap with Formocast's upstream fit data is unknown.
+  - The four keys are E3/E3R's timing-rule wins. They are now exposed and outcome-selected, so E4 is evidence about the delivery path, not about efficacy.
+  - Preregistration: `orchestration/specs/e4-prereg.md` with amendment A1, on `pt/claude-steer-12`. Review-13 gates: R309 and R315.
+  - One serial run on one GPU of the primary MI300X pool, 16:12-16:14. For each key it ran the stock CLI with no specialization: plan with Track A's auto-GSU resolution, score, rank, bench verify, emit.
+  - Review-13's replay (R317) matches exactly, and Track C reconciled. D1 PASSES:
+    - 4 verify wins gave exactly 4 emitted records and 4 correct overlay rows.
+    - With `HIPBLASLT_TUNING_OVERLAY=1`, each row launched the same incumbent at GSU 1, with the absolute geometry of a fresh witness.
+    - All 20 fallback controls launched the natural split. There are five per key: the unpatched and the patched library with neither cache nor opt-in, the cache without opt-in, a changed cell, and a foreign stamp.
+    - The planner's resolved splits (3, 2, 2 and 2) equal E3's device witnesses and the fresh ones.
+  - Scope: single-stage, non-FNUZ keys on gfx942 with 304 CUs, through the C++ ext API without a tuning object.
+  - Not device-tested: GA2 two-kernel delivery, FNUZ delivery, and delivery on fresh keys.
+  - First-call overlay times are not steady state (R318). No speedup claim.
 
 ## Branches
 
@@ -196,3 +208,4 @@ Steering appends one line per merge into `pt/phase13-product`: time, track, merg
 | 14:16 | A tensile | `b965fb56ee2` | R278 MERGE OK (documentation tail; not a DONE claim) |
 | 14:16 | B origami | `48d0a38e718` | R271 sample and R275 forecast gates; R278 MERGE OK (E3 frozen sample, forecasts and records; session and notes paths only; masked smoke 48 suites, 1,774 tests) |
 | 15:49 | A tensile | `45cc75f2c40` | R302, R305 and R306 MERGE OK (final notes and STATUS, DONE; 349/349 observed device splits recorded; product unchanged) |
+| 16:26 | C cli | `45c0d2a8cd9` | R301, R319 and R320 MERGE OK (E3, E3R and E4 records, final notes and STATUS; DONE tip through E4; session and notes paths only, with experiment code; product unchanged) |
