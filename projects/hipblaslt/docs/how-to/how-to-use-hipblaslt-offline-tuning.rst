@@ -343,7 +343,9 @@ Replaying that cache prints only the first and last lines, since a cache hit say
 With the overlay enabled, both lines also report ``overlay_loaded``, the number of distinct
 cache entries with a valid edit. The summary adds ``overlay_launches``, the number of successful
 GEMM submissions that used an edit. Repeated launches count separately; a cache hit alone does
-not count as an edited launch.
+not count as an edited launch. To confirm that an edit ran, check ``overlay_launches`` in your
+application's summary. ``hipblaslt-bench`` passes explicit tuning even when all settings are zero,
+so it never applies an overlay.
 
 ``load`` is ``ok``, ``not-found``, ``read-error`` or ``no-path``, the last meaning
 ``HIPBLASLT_TUNING_CACHE_PATH`` is unset and tuning does nothing.
