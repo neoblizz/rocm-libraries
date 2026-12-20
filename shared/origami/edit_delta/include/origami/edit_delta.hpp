@@ -38,4 +38,14 @@ ORIGAMI_EXPORT result_t score(const problem_t& problem,
                               std::string_view backend   = "origami-analytical",
                               const registry_t& registry = backends());
 
+/// Compare the incumbent with the same solution after a structural edit, such as a
+/// different tile. Both kernels take the same launch. A backend that reads no field
+/// the edit changes reports the edit as unsupported instead of predicting no change.
+ORIGAMI_EXPORT result_t score_kernels(const problem_t& problem,
+                                      const hardware_t& hardware,
+                                      const config_t& base,
+                                      const config_t& edited,
+                                      std::string_view backend   = "origami-analytical",
+                                      const registry_t& registry = backends());
+
 }  // namespace origami::edit_delta

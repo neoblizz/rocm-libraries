@@ -1,6 +1,7 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/string.h>
 
+#include <initializer_list>
 #include <limits>
 
 #include "origami/edit_delta.hpp"
@@ -151,39 +152,26 @@ config_t make_config(const nb::dict& solution, const nb::dict& type) {
   return config;
 }
 
-nb::dict score_edit(const std::string& name,
-                    const std::string& arch,
-                    const nb::dict& type,
-                    const nb::dict& solution,
-                    const nb::dict& edit) {
-  const auto hardware = profile(arch);
+// The CU count of a logic file must be the one the hardware profile models.
+void check_compute_units(const nb::dict& solution, const hardware_t& hardware) {
   if (!solution["CUCount"].is_none() && nb::cast<size_t>(solution["CUCount"]) != hardware.N_CU)
     throw nb::value_error("logic CU count does not match the hardware profile");
-  const auto problem         = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
-  auto base                  = make_config(solution, type);
-  const bool floor_occupancy = base.occupancy < 1;
-  if (floor_occupancy) base.occupancy = 1;
-  const bool infer_clocks = name == "formocast" && !base.tensile().math_clocks_unrolled_loop;
-  if (infer_clocks) {
-    const auto clocks = gemm::compute_mt_compute_latency(problem, hardware, base);
-    if (clocks > std::numeric_limits<int>::max()) throw nb::value_error("invalid loop clock count");
-    base.tensile().math_clocks_unrolled_loop = static_cast<int>(clocks);
-  }
-  auto edited      = base;
-  const auto param = nb::cast<std::string>(edit["param"]);
-  if (param == "GlobalSplitU")
-    edited.tensile().global_split_u = nb::cast<int16_t>(edit["to"]);
-  else if (param == "WorkGroupMapping")
-    edited.workgroup_mapping = nb::cast<int>(edit["to"]);
-  else
-    throw nb::value_error("unsupported parameter");
-  auto result   = edit_delta::score(problem, hardware, base, edited, name);
+}
+
+int estimated_clocks(const problem_t& problem, const hardware_t& hardware, const config_t& config) {
+  const auto clocks = gemm::compute_mt_compute_latency(problem, hardware, config);
+  if (clocks > std::numeric_limits<int>::max()) throw nb::value_error("invalid loop clock count");
+  return static_cast<int>(clocks);
+}
+
+nb::dict report(edit_delta::result_t result, std::initializer_list<const char*> notes) {
   const bool ok = result.status == edit_delta::status_t::ok;
-  if (ok && infer_clocks)
-    result.detail = "Missing loop clocks: estimated with compute_mt_compute_latency.";
-  if (ok && floor_occupancy) {
-    if (!result.detail.empty()) result.detail += " ";
-    result.detail += "Missing or nonpositive CUOccupancy: using 1.";
+  if (ok) {
+    for (const char* note : notes) {
+      if (!note) continue;
+      if (!result.detail.empty()) result.detail += " ";
+      result.detail += note;
+    }
   }
   const char* status = ok                                                   ? "ok"
                        : result.status == edit_delta::status_t::unsupported ? "unsupported"
@@ -197,10 +185,76 @@ nb::dict score_edit(const std::string& name,
   return output;
 }
 
+constexpr const char* floored_occupancy = "Missing or nonpositive CUOccupancy: using 1.";
+
+nb::dict score_edit(const std::string& name,
+                    const std::string& arch,
+                    const nb::dict& type,
+                    const nb::dict& solution,
+                    const nb::dict& edit) {
+  const auto hardware = profile(arch);
+  check_compute_units(solution, hardware);
+  const auto problem         = make_problem(nb::cast<nb::dict>(edit["problem"]), type);
+  auto base                  = make_config(solution, type);
+  const bool floor_occupancy = base.occupancy < 1;
+  if (floor_occupancy) base.occupancy = 1;
+  const bool infer_clocks = name == "formocast" && !base.tensile().math_clocks_unrolled_loop;
+  if (infer_clocks)
+    base.tensile().math_clocks_unrolled_loop = estimated_clocks(problem, hardware, base);
+  auto edited      = base;
+  const auto param = nb::cast<std::string>(edit["param"]);
+  if (param == "GlobalSplitU")
+    edited.tensile().global_split_u = nb::cast<int16_t>(edit["to"]);
+  else if (param == "WorkGroupMapping")
+    edited.workgroup_mapping = nb::cast<int>(edit["to"]);
+  else
+    throw nb::value_error("unsupported parameter");
+  return report(
+      edit_delta::score(problem, hardware, base, edited, name),
+      {infer_clocks ? "Missing loop clocks: estimated with compute_mt_compute_latency." : nullptr,
+       floor_occupancy ? floored_occupancy : nullptr});
+}
+
+// A structural edit builds another kernel, which has no assembled loop to count yet,
+// so the simulation estimates the loop clocks of both kernels the same way.
+nb::dict score_kernels(const std::string& name,
+                       const std::string& arch,
+                       const nb::dict& type,
+                       const nb::dict& solution,
+                       const nb::dict& edited_solution,
+                       const nb::dict& shape) {
+  const auto hardware = profile(arch);
+  check_compute_units(solution, hardware);
+  const auto problem         = make_problem(shape, type);
+  auto base                  = make_config(solution, type);
+  auto edited                = make_config(edited_solution, type);
+  const bool floor_occupancy = base.occupancy < 1 || edited.occupancy < 1;
+  if (base.occupancy < 1) base.occupancy = 1;
+  if (edited.occupancy < 1) edited.occupancy = 1;
+  const bool simulated = name == "formocast";
+  if (simulated) {
+    base.tensile().math_clocks_unrolled_loop   = 0;
+    edited.tensile().math_clocks_unrolled_loop = 0;
+    // Two kernels the model cannot tell apart must stay equal, so estimate only if they differ.
+    if (!(base == edited)) {
+      const int base_clocks                      = estimated_clocks(problem, hardware, base);
+      const int edited_clocks                    = estimated_clocks(problem, hardware, edited);
+      base.tensile().math_clocks_unrolled_loop   = base_clocks;
+      edited.tensile().math_clocks_unrolled_loop = edited_clocks;
+    }
+  }
+  return report(
+      edit_delta::score_kernels(problem, hardware, base, edited, name),
+      {simulated ? "Loop clocks of both kernels estimated with compute_mt_compute_latency."
+                 : nullptr,
+       floor_occupancy ? floored_occupancy : nullptr});
+}
+
 }  // namespace
 
 NB_MODULE(_origami_edit_delta, module) {
   module.def("score", &score_edit);
+  module.def("score_kernels", &score_kernels);
   module.def("hardware_profile", &hardware_profile);
   module.def("backends", [] {
     nb::dict result;

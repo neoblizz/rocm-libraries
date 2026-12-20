@@ -89,7 +89,7 @@ class ScoreContract(unittest.TestCase):
         self.assertEqual(result["schema"], "optgraph.scores/1")
         self.assertEqual(set(result["backends"]), {"origami-analytical", "formocast"})
         self.assertEqual(result["backends"]["origami-analytical"]["accuracy_ref"], "not applicable")
-        self.assertEqual(result["backends"]["formocast"]["accuracy_ref"], "unmeasured in phase 12")
+        self.assertEqual(result["backends"]["formocast"]["accuracy_ref"], "unmeasured")
         for info in result["backends"].values():
             self.assertGreater(info["eval_ms_median"], 0)
             self.assertTrue(info["accuracy_ref"])
@@ -454,6 +454,88 @@ class ScoreContract(unittest.TestCase):
                     self.assertIn("CUOccupancy: using 1", row["detail"])
                 else:
                     self.assertEqual(row["status"], "unsupported", row)
+
+    def structural(self, param, before, after, state=None, **changes):
+        """A legal structural edit: the oracle supplies the stored fields it rewrites."""
+        row = {
+            "tier": "compile_time",
+            "solution_index": 0,
+            "solution_id": "first",
+            "exact_index": 0,
+            "problem": {"m": 2048, "n": 512, "batch": 1, "k": 1024},
+            "param": param,
+            "from": before,
+            "to": after,
+            "legal": True,
+            "reject_reasons": [],
+            "state": {param: after, **(state or {})},
+            "removed": [],
+            **changes,
+        }
+        return dict(row, id=hashlib.sha256(encoded(row)).hexdigest())
+
+    def test_structural_edits_compare_two_kernels(self):
+        tile = self.structural("MIWaveTile", [2, 2], [1, 2], {"MacroTile0": 64})
+        depth = self.structural("DepthU", 32, 64)
+        unread = self.structural("PrefetchLocalRead", 1, 3)
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        logic["DefaultSolution"].update(MIWaveTile=[2, 2], PrefetchLocalRead=1)
+        self.document["edits"] = [tile, depth, unread]
+        rows = self.score_logic(encoded(logic))
+        by_edit = {(row["edit_id"], row["backend"]): row for row in rows}
+        for item in (tile, depth):
+            for backend in ("formocast", "origami-analytical"):
+                row = by_edit[item["id"], backend]
+                self.assertEqual(row["status"], "ok", row)
+                self.assertNotEqual(row["base_us"], row["edit_us"])
+                self.assertAlmostEqual(
+                    row["predicted_delta_pct"], 100 * (row["edit_us"] / row["base_us"] - 1)
+                )
+            self.assertIn("Loop clocks of both kernels", by_edit[item["id"], "formocast"]["detail"])
+        # Both launch the stored split, so the incumbent's time does not depend on the edit.
+        self.assertEqual(
+            by_edit[tile["id"], "formocast"]["base_us"],
+            by_edit[depth["id"], "formocast"]["base_us"],
+        )
+        for backend in ("formocast", "origami-analytical"):
+            row = by_edit[unread["id"], backend]
+            self.assertEqual(row["status"], "unsupported", row)
+            self.assertIn("reads no field", row["detail"])
+            self.assertIsNone(row["predicted_delta_pct"])
+        self.assertEqual(rows, self.score_logic(encoded(logic)))
+
+    def test_structural_refusals_are_per_edit(self):
+        logic = yaml.safe_load((FIXTURES / "edit_delta.yaml").read_bytes())
+        logic["DefaultSolution"].update(MIWaveTile=[2, 2])
+        valid = self.structural("DepthU", 32, 64)
+        for invalid in (
+            {"legal": False},
+            {"reject_reasons": ["refused by the generator"]},
+            {"param": "GlobalSplitU", "from": 4, "to": 1, "state": {"GlobalSplitU": 1}},
+            {"state": {"DepthU": 32}},
+            {"state": {"DepthU": 64, "SolutionUID": "other"}},
+            {"state": {"DepthU": 64, "GlobalSplitU": 1}},
+            {"state": {"DepthU": 64, "ClusterDim": [2, 2]}},
+            {"state": {"DepthU": 64, "MacroTile0": 4096}},
+            {"state": [], "to": 64},
+            {"removed": ["DepthU"]},
+            {"removed": ["CUCount"]},
+            {"from": 16},
+            {"to": 32, "state": {"DepthU": 32}},
+            {"solution_index": 18},
+            {"solution_id": "other"},
+            {"exact_index": 1},
+        ):
+            with self.subTest(invalid=invalid):
+                row = dict(self.structural("DepthU", 32, 64), **invalid)
+                row.pop("id")
+                row["id"] = hashlib.sha256(encoded(row)).hexdigest()
+                self.document["edits"] = [row, valid]
+                refused, _, kept, _ = self.score_logic(encoded(logic))
+                self.assertEqual(refused["status"], "unsupported", refused)
+                self.assertTrue(refused["detail"])
+                self.assertIsNone(refused["predicted_delta_pct"])
+                self.assertEqual(kept["status"], "ok", kept)
 
     def test_bad_provenance_and_schema(self):
         self.document["source"]["logic_sha256"] = "a" * 64

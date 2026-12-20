@@ -58,18 +58,23 @@ double simulation(const problem_t& problem, const hardware_t& hardware, config_t
   return us;
 }
 
+// What a launch fixes besides the kernel itself.
+bool same_launch(const config_t& base, const config_t& edited) {
+  return base.index == edited.index && base.occupancy == edited.occupancy &&
+         base.grid_selection == edited.grid_selection &&
+         base.workspace_size == edited.workspace_size &&
+         base.workspace_size_per_elem_c == edited.workspace_size_per_elem_c &&
+         base.non_temporal_a_available == edited.non_temporal_a_available &&
+         base.non_temporal_b_available == edited.non_temporal_b_available;
+}
+
 bool same_incumbent(config_t base, config_t edited) {
   const bool split_changed = base.tensile().global_split_u != edited.tensile().global_split_u;
   if (split_changed && base.workgroup_mapping != edited.workgroup_mapping) return false;
   edited.tensile().global_split_u = base.tensile().global_split_u;
   edited.workgroup_mapping        = base.workgroup_mapping;
   edited.prediction_mode          = base.prediction_mode;
-  return base == edited && base.index == edited.index && base.occupancy == edited.occupancy &&
-         base.grid_selection == edited.grid_selection &&
-         base.workspace_size == edited.workspace_size &&
-         base.workspace_size_per_elem_c == edited.workspace_size_per_elem_c &&
-         base.non_temporal_a_available == edited.non_temporal_a_available &&
-         base.non_temporal_b_available == edited.non_temporal_b_available;
+  return base == edited && same_launch(base, edited);
 }
 
 void validate(const problem_t& problem, const hardware_t& hardware, const config_t& config) {
@@ -138,22 +143,17 @@ const registry_t& backends() {
   static const registry_t registry{
       {"origami-analytical",
        {"analytical", 0.000811, "not applicable", analytical, analytical_limit}},
-      {"formocast", {"simulation", 0.012919, "unmeasured in phase 12", simulation}}};
+      {"formocast", {"simulation", 0.012919, "unmeasured", simulation}}};
   return registry;
 }
 
-result_t score(const problem_t& problem,
-               const hardware_t& hardware,
-               const config_t& base,
-               const config_t& edited,
-               std::string_view backend,
-               const registry_t& registry) {
-  const auto found = registry.find(backend);
-  if (found == registry.end()) return {status_t::unsupported, "unknown backend"};
-  const auto& model = found->second;
-  if (!model.evaluate_us) return {status_t::error, "missing evaluator"};
-  if (!same_incumbent(base, edited))
-    return {status_t::unsupported, "expected only a GSU or WGM edit on one incumbent"};
+namespace {
+
+result_t compare(const problem_t& problem,
+                 const hardware_t& hardware,
+                 const config_t& base,
+                 const config_t& edited,
+                 const backend_t& model) {
   try {
     if (model.unsupported_reason) {
       if (const auto* reason = model.unsupported_reason(hardware, base, edited))
@@ -175,6 +175,45 @@ result_t score(const problem_t& problem,
   } catch (const std::exception& error) { return {status_t::error, error.what()}; } catch (...) {
     return {status_t::error, "backend evaluation failed"};
   }
+}
+
+}  // namespace
+
+result_t score(const problem_t& problem,
+               const hardware_t& hardware,
+               const config_t& base,
+               const config_t& edited,
+               std::string_view backend,
+               const registry_t& registry) {
+  const auto found = registry.find(backend);
+  if (found == registry.end()) return {status_t::unsupported, "unknown backend"};
+  const auto& model = found->second;
+  if (!model.evaluate_us) return {status_t::error, "missing evaluator"};
+  if (!same_incumbent(base, edited))
+    return {status_t::unsupported, "expected only a GSU or WGM edit on one incumbent"};
+  return compare(problem, hardware, base, edited, model);
+}
+
+result_t score_kernels(const problem_t& problem,
+                       const hardware_t& hardware,
+                       const config_t& base,
+                       const config_t& edited,
+                       std::string_view backend,
+                       const registry_t& registry) {
+  const auto found = registry.find(backend);
+  if (found == registry.end()) return {status_t::unsupported, "unknown backend"};
+  const auto& model = found->second;
+  if (!model.evaluate_us) return {status_t::error, "missing evaluator"};
+  if (!base.has_tensile_params() || !edited.has_tensile_params())
+    return {status_t::unsupported, "expected TensileLite kernels"};
+  if (!same_launch(base, edited) || base.workgroup_mapping != edited.workgroup_mapping ||
+      base.tensile().global_split_u != edited.tensile().global_split_u)
+    return {status_t::unsupported, "expected the same launch for both kernels"};
+  auto other            = edited;
+  other.prediction_mode = base.prediction_mode;
+  if (base == other)
+    return {status_t::unsupported, "The model reads no field that this edit changes."};
+  return compare(problem, hardware, base, edited, model);
 }
 
 }  // namespace origami::edit_delta

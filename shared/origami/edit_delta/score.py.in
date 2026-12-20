@@ -131,17 +131,12 @@ def check_derived_changes(edit):
             raise ValueError("AutoGSU must resolve -1 to the positive incumbent split")
 
 
-def incumbent(edit, logic):
-    problem_type, solutions, exact, digest = logic
-    if edit["legal"] is not True or edit["reject_reasons"] != []:
-        raise ValueError("edit rejected by the legality oracle")
-    param = edit["param"]
-    if param not in ("GlobalSplitU", "WorkGroupMapping"):
-        raise ValueError("unsupported parameter")
-    check_derived_changes(edit)
+def stored(edit, logic, integers=()):
+    """The stored solution of an edit's exact row, checked against the edit's identity."""
+    _, solutions, exact, digest = logic
     index = edit["solution_index"]
     shape = tuple(edit["problem"][axis] for axis in ("m", "n", "batch", "k"))
-    if not all(type(value) is int for value in (*shape, index, edit["from"], edit["to"])):
+    if not all(type(value) is int for value in (*shape, index, *integers)):
         raise ValueError("expected integer shape, index and edit values")
     ordinals = exact.get((*shape, index))
     if not ordinals or not 0 <= index < len(solutions):
@@ -154,6 +149,31 @@ def incumbent(edit, logic):
     expected_id = str(solution.get("SolutionUID") or f"{digest}:{index}")
     if "solution_id" in edit and edit["solution_id"] != expected_id:
         raise ValueError("solution id mismatch")
+    return solution
+
+
+def check_grid(problem_type, solution):
+    if (
+        problem_type.get("OperationType", "GEMM") != "GEMM"
+        or problem_type.get("FusedA2A", "Disabled") != "Disabled"
+        or problem_type.get("Sparse")
+        or problem_type.get("GroupedGemm")
+        or solution.get("WaveSplitK")
+        or solution.get("SpaceFillingAlgo")
+        or solution.get("ClusterDim", [1, 1]) != [1, 1]
+    ):
+        raise ValueError("expected a dense unclustered grid kernel")
+
+
+def incumbent(edit, logic):
+    problem_type = logic[0]
+    if edit["legal"] is not True or edit["reject_reasons"] != []:
+        raise ValueError("edit rejected by the legality oracle")
+    param = edit["param"]
+    if param not in ("GlobalSplitU", "WorkGroupMapping"):
+        raise ValueError("unsupported parameter")
+    check_derived_changes(edit)
+    solution = stored(edit, logic, (edit["from"], edit["to"]))
     if "AutoGSU" in edit["derived_changes"]:
         if type(solution[param]) is not int or solution[param] != -1:
             raise ValueError("AutoGSU requires an incumbent GlobalSplitU of -1")
@@ -174,18 +194,42 @@ def incumbent(edit, logic):
         and "exact_index" in edit
     ):
         raise ValueError("missing kernel name and insufficient incumbent identity")
-    if (
-        problem_type.get("OperationType", "GEMM") != "GEMM"
-        or problem_type.get("FusedA2A", "Disabled") != "Disabled"
-        or problem_type.get("Sparse")
-        or problem_type.get("GroupedGemm")
-        or solution.get("WaveSplitK")
-        or solution.get("SpaceFillingAlgo")
-        or solution.get("ClusterDim", [1, 1]) != [1, 1]
-    ):
-        raise ValueError("expected a dense unclustered grid kernel")
+    check_grid(problem_type, solution)
     solution["_GlobalAccumulation"] = ACCUMULATION[solution["_GlobalAccumulation"]]
     return solution
+
+
+def structural(edit, logic):
+    """The stored solution, and the same solution with the stored fields a structural edit rewrites.
+
+    The legality oracle derives those fields. The scorer has no generator, so it lays
+    them over the solution it reads from the logic file and scores both kernels.
+    """
+    if edit["legal"] is not True or edit["reject_reasons"] != []:
+        raise ValueError("edit rejected by the legality oracle")
+    param, state, removed = edit["param"], edit["state"], edit["removed"]
+    if param in ("GlobalSplitU", "WorkGroupMapping"):
+        raise ValueError("a launch parameter is scored as a launch edit")
+    if (
+        not isinstance(state, dict)
+        or not isinstance(removed, list)
+        or param not in state
+        or state[param] != edit["to"]
+        or any(key in state for key in removed)
+    ):
+        raise ValueError("expected the stored fields that the edit rewrites")
+    if any(key in state or key in removed for key in ("SolutionIndex", "SolutionUID", "CUCount")):
+        raise ValueError("a structural edit cannot change the identity of its solution")
+    solution = stored(edit, logic)
+    if edit["from"] != solution.get(param) or edit["to"] == edit["from"]:
+        raise ValueError("edit does not start at the incumbent value")
+    edited = {**solution, **state}
+    for key in removed:
+        edited.pop(key, None)
+    for kernel in (solution, edited):
+        check_grid(logic[0], kernel)
+        kernel["_GlobalAccumulation"] = ACCUMULATION[kernel["_GlobalAccumulation"]]
+    return solution, edited
 
 
 def scores(document, root, backend, input_sha256):
@@ -222,11 +266,17 @@ def scores(document, root, backend, input_sha256):
         seen.add(identity)
         for name in names:
             try:
-                solution = incumbent(edit, logic)
-                result = native.score(name, arch, logic[0], solution, edit)
-                if result["status"] == "ok" and not solution.get("KernelNameMin"):
-                    detail = "No stored kernel name: matched exact row, solution UID and name."
-                    result["detail"] = (result["detail"] + " " + detail).strip()
+                if edit.get("tier") == "compile_time":
+                    solution, edited = structural(edit, logic)
+                    result = native.score_kernels(
+                        name, arch, logic[0], solution, edited, edit["problem"]
+                    )
+                else:
+                    solution = incumbent(edit, logic)
+                    result = native.score(name, arch, logic[0], solution, edit)
+                    if result["status"] == "ok" and not solution.get("KernelNameMin"):
+                        detail = "No stored kernel name: matched exact row, solution UID and name."
+                        result["detail"] = (result["detail"] + " " + detail).strip()
             except (
                 KeyError,
                 TypeError,
@@ -258,7 +308,7 @@ def scores(document, root, backend, input_sha256):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Score incumbent GSU or WGM edits without selecting kernels."
+        description="Score launch and structural edits of incumbent kernels without selecting kernels."
     )
     parser.add_argument("--backend", choices=["all", *native.backends()], default="all")
     parser.add_argument("--repo-root", type=Path, default=Path.cwd())

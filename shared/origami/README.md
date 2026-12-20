@@ -56,6 +56,15 @@ estimator for these edits. `formocast` uses the existing
 simulation pass-through and returns microseconds directly. Neither result
 certifies a win.
 
+`origami::edit_delta::score_kernels` compares the incumbent with the same
+solution after a structural edit, such as another tile or prefetch depth,
+for one launch: the split, the workgroup mapping and the launch fields of
+both `config_t` values must be equal. If the two kernel descriptors are
+equal as well, the result is **unsupported** with "The model reads no field
+that this edit changes.", never a predicted tie. The result has the same
+fields and the same limits as `score`: an estimate for comparison, not a
+measurement and not a legality check.
+
 `origami::edit_delta::backends()` returns the read-only registry. Each entry
 has a kind, CPU milliseconds per **pair**, an accuracy reference and a
 single-endpoint evaluator returning microseconds. An optional
@@ -147,6 +156,18 @@ For explicit splits, the adapter accepts an empty `derived_changes` or a
 `WorkspaceCheck` whose only change is the split multiplier. Other derived
 changes, including changing the accumulation method, require a different
 launch descriptor and are refused rather than ignored.
+
+An edit with `"tier": "compile_time"` is a structural edit of the stored
+solution. Besides the fields above it carries `state`, the stored fields the
+edit rewrites as TensileLite derives them, and `removed`, the stored fields
+the edited kernel no longer has. `state` must contain `param` with the value
+`to`. The adapter has no generator: it lays `state` over the solution it
+reads from the logic file, builds both kernel descriptors and calls
+`score_kernels` for the edit's exact row. A launch parameter, a change of
+the solution's identity or a `from` that is not the stored value is
+unsupported. So is an edit whose fields no model reads, such as an LDS
+padding or a stagger; the row then says so instead of predicting no change.
+Legality is the caller's claim: the adapter scores what it is given.
 
 The scorer bounds descriptors before entering either model. It accepts
 positive byte-addressable operands, known matrix instructions, unit clusters,

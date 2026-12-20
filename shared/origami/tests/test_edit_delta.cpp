@@ -8,6 +8,7 @@
 #include <iostream>
 #include <limits>
 #include <stdexcept>
+#include <string>
 
 #include "common.hpp"
 #include "origami/edit_delta.hpp"
@@ -200,7 +201,75 @@ TEST_CASE("Edit delta: a local registry can extend but not mutate the defaults",
   CHECK(score(problem, hardware, config, config, "broken").status == status_t::unsupported);
   CHECK(backends().at("origami-analytical").kind == "analytical");
   CHECK(backends().at("formocast").kind == "simulation");
-  CHECK(backends().at("formocast").accuracy_ref == "unmeasured in phase 12");
+  CHECK(backends().at("formocast").accuracy_ref == "unmeasured");
+}
+
+TEST_CASE("Edit delta: a structural edit compares two kernels for one launch", "[edit_delta]") {
+  const auto base = incumbent();
+  auto edited     = base;
+  SECTION("narrower tile") { edited.mt.m = 64; }
+  SECTION("wider tile") { edited.mt.n = 256; }
+  SECTION("deeper loop") {
+    edited.mt.k              = 64;
+    edited.tensile().depth_u = 64;
+  }
+
+  for (const auto& [name, backend] : backends()) {
+    CAPTURE(name);
+    const auto result = score_kernels(problem, hardware, base, edited, name);
+    CAPTURE(result.detail);
+    const bool simulated = name == "formocast";
+    auto expected        = [&](config_t config) {
+      config.prediction_mode =
+          simulated ? prediction_modes_t::simulation : prediction_modes_t::estimation;
+      const double value = gemm::compute_total_latency(problem, hardware, config);
+      return simulated ? value : value / (hardware.compute_clock_ghz * 1000);
+    };
+    REQUIRE(result.status == status_t::ok);
+    CHECK(result.base_us == expected(base));
+    CHECK(result.edit_us == expected(edited));
+    CHECK(result.base_us != result.edit_us);
+    CHECK(result.predicted_delta_pct == Catch::Approx(100 * (result.edit_us / result.base_us - 1)));
+    const auto repeat = score_kernels(problem, hardware, base, edited, name);
+    CHECK(result.edit_us == repeat.edit_us);
+    // The launch scorer still refuses a kernel that is not the incumbent.
+    CHECK(score(problem, hardware, base, edited, name).status == status_t::unsupported);
+  }
+  CHECK(base == incumbent());
+}
+
+TEST_CASE("Edit delta: structural scoring refuses what it cannot compare", "[edit_delta]") {
+  const auto base = incumbent();
+  auto edited     = base;
+  std::string expected;
+  SECTION("the model cannot tell the kernels apart") { expected = "reads no field"; }
+  SECTION("another split") {
+    edited.mt.m                     = 64;
+    edited.tensile().global_split_u = 1;
+    expected                        = "same launch";
+  }
+  SECTION("another mapping") {
+    edited.mt.m              = 64;
+    edited.workgroup_mapping = 1;
+    expected                 = "same launch";
+  }
+  SECTION("another solution") {
+    edited.mt.m = 64;
+    ++edited.index;
+    expected = "same launch";
+  }
+  SECTION("a tile the scorer does not accept") { edited.mt.m = 2048; }
+  SECTION("an inconsistent depth") {
+    edited.mt.k              = 64;
+    edited.tensile().depth_u = 32;
+  }
+  for (const auto& [name, backend] : backends()) {
+    const auto result = score_kernels(problem, hardware, base, edited, name);
+    CAPTURE(name, result.detail);
+    CHECK(result.status == status_t::unsupported);
+    CHECK(result.detail.find(expected) != std::string::npos);
+  }
+  CHECK(score_kernels(problem, hardware, base, edited, "missing").status == status_t::unsupported);
 }
 
 TEST_CASE("Edit delta: CPU median per supported pair", "[edit_delta][latency]") {
