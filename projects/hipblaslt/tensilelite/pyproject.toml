@@ -168,6 +168,7 @@ tensilelite = [
     "Source/ReductionTemplate.h",
     "Source/memory_gfx.h",
     "CustomKernels/**/*.s",
+    "Kintsugi/structural_parameters.json",
     "Kintsugi/tunable_parameters.json",
     "logic/known_bugs.yaml",
     "ductile/config/defaults.yaml",

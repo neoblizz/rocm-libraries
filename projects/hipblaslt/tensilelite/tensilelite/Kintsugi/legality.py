@@ -57,14 +57,17 @@ def _signature(solution: Solution, trace: DerivationTrace) -> str:
     )
 
 
-def _replay(solution: Solution, edit: dict) -> tuple[Solution, DerivationTrace]:
+def _replay(
+    solution: Solution, edit: dict, *, reads: bool = True
+) -> tuple[Solution, DerivationTrace]:
+    """Derive a copy of the solution with these stored values, as library creation would."""
     clone = copy(solution)
     clone._state = deepcopy(solution.getAttributes())
     clone._name = None
     clone._state.update(edit)
     clone["AssignedProblemIndependentDerivedParameters"] = False
     clone["AssignedDerivedParameters"] = False
-    with trace_derivation(clone.getAttributes()) as (state, trace):
+    with trace_derivation(clone.getAttributes(), reads=reads) as (state, trace):
         Solution.assignDerivedParameters(
             state, clone.splitGSU, False, False, clone.isaInfoMap, clone.assembler.rocm_version
         )
@@ -86,17 +89,22 @@ class UnsupportedIncumbent(ValueError):
     """A control that cannot establish legality for a same-kernel edit."""
 
 
+def require_checked(solution: Solution) -> None:
+    """Refuse an incumbent whose legality TensileLite does not establish by deriving it."""
+    if not solution["Valid"]:
+        raise UnsupportedIncumbent("TensileLite marked the incumbent invalid")
+    if solution.get("NoReject"):
+        raise UnsupportedIncumbent("NoReject suppresses the incumbent's legality checks")
+    custom = solution.get("CustomKernel") or {}
+    if custom.get("name") and not custom.get("generated"):
+        raise UnsupportedIncumbent("Handwritten kernels bypass assignDerivedParameters")
+
+
 class LegalityChecker:
     """Replay the control once, then each edit independently from the same incumbent."""
 
     def __init__(self, solution: Solution):
-        if not solution["Valid"]:
-            raise UnsupportedIncumbent("TensileLite marked the incumbent invalid")
-        if solution.get("NoReject"):
-            raise UnsupportedIncumbent("NoReject suppresses the incumbent's legality checks")
-        custom = solution.get("CustomKernel") or {}
-        if custom.get("name") and not custom.get("generated"):
-            raise UnsupportedIncumbent("Handwritten kernels bypass assignDerivedParameters")
+        require_checked(solution)
         self.solution = solution
         self.base, self.trace = _replay(solution, {})
         if not self.base["Valid"]:

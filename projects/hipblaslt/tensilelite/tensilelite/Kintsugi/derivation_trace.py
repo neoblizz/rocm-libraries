@@ -22,6 +22,8 @@ class DerivationTrace:
     legality: set[tuple[str, str]] = field(default_factory=set)
     components: dict[str, set[str]] = field(default_factory=dict)
     reject_reasons: list[str] = field(default_factory=list)
+    # Rejections that print whatever their caller was told. Library creation stops at the first.
+    loud_reject_reasons: list[str] = field(default_factory=list)
     _pending: set[str] = field(default_factory=set, repr=False)
     _attempt_start: int = field(default=0, repr=False)
 
@@ -42,6 +44,11 @@ class DerivationTrace:
             self._attempt_start = len(self.reject_reasons)
         if caller.f_code is reject.__code__:
             reason = " ".join(map(str, caller.f_locals["args"]))
+            flag = caller.f_locals.get("printSolutionRejectionReason")
+            if not reason and isinstance(flag, str):
+                reason = flag  # some callers pass their reason where the print flag goes
+            if flag:
+                self.loud_reject_reasons.append(reason)
             self.reject_reasons.append(reason)
             self.legality.update((source, reason) for source in self._pending)
         else:
@@ -49,8 +56,8 @@ class DerivationTrace:
         self._pending.clear()
 
 
-class _TrackedState(dict):
-    """Report named reads and writes only during an explicit derivation trace.
+class _WrittenState(dict):
+    """Report named writes only during an explicit derivation trace.
 
     Copies within a replay share its trace. Pickling yields a plain dictionary,
     so observers never follow the solution to a worker process.
@@ -59,18 +66,6 @@ class _TrackedState(dict):
     def __init__(self, state, trace, prefix=""):
         super().__init__(state)
         self.trace, self.prefix = trace, prefix
-
-    def __getitem__(self, key):
-        self.trace.read(self.prefix + key, sys._getframe(1))
-        return super().__getitem__(key)
-
-    def get(self, key, default=None):
-        self.trace.read(self.prefix + key, sys._getframe(1))
-        return super().get(key, default)
-
-    def __contains__(self, key):
-        self.trace.read(self.prefix + key, sys._getframe(1))
-        return super().__contains__(key)
 
     def __setitem__(self, key, value):
         self.trace.write(self.prefix + key, sys._getframe(1), value)
@@ -93,29 +88,50 @@ class _TrackedState(dict):
         return dict, (dict(self),)
 
 
+class _TrackedState(_WrittenState):
+    """Also report named reads, which connect each write and rejection to its inputs."""
+
+    def __getitem__(self, key):
+        self.trace.read(self.prefix + key, sys._getframe(1))
+        return super().__getitem__(key)
+
+    def get(self, key, default=None):
+        self.trace.read(self.prefix + key, sys._getframe(1))
+        return super().get(key, default)
+
+    def __contains__(self, key):
+        self.trace.read(self.prefix + key, sys._getframe(1))
+        return super().__contains__(key)
+
+
 @contextmanager
 def trace_derivation(
-    state: dict, *, enabled: bool = True
+    state: dict, *, enabled: bool = True, reads: bool = True
 ) -> Iterator[tuple[dict, DerivationTrace]]:
-    """Yield the derivation input and its trace, never installing a process-wide hook."""
+    """Yield the derivation input and its trace, never installing a process-wide hook.
+
+    Without ``reads`` the trace keeps only the rejection reasons, which costs far less
+    when thousands of edits are replayed.
+    """
     trace = DerivationTrace()
     if not enabled:
         yield state, trace
         return
 
+    observe = _TrackedState if reads else _WrittenState
     problem = state["ProblemType"]
-    tracked = _TrackedState(state, trace)
+    tracked = observe(state, trace)
     try:
-        tracked["InternalSupportParams"] = _TrackedState(
+        tracked["InternalSupportParams"] = observe(
             state["InternalSupportParams"], trace, "InternalSupportParams."
         )
-        problem.state = _TrackedState(problem.state, trace, "ProblemType.")
+        problem.state = observe(problem.state, trace, "ProblemType.")
         yield tracked, trace
     finally:
         state.clear()
         state.update(tracked)
         for current in (problem, state.get("ProblemType")):
-            if isinstance(getattr(current, "state", None), _TrackedState):
+            if isinstance(getattr(current, "state", None), _WrittenState):
                 current.state = dict(current.state)
-        if isinstance(state.get("InternalSupportParams"), _TrackedState):
+        if isinstance(state.get("InternalSupportParams"), _WrittenState):
             state["InternalSupportParams"] = dict(state["InternalSupportParams"])

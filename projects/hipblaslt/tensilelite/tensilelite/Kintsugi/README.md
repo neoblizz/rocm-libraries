@@ -1,15 +1,25 @@
 # Kintsugi candidate planner
 
-The planner proposes one launch-parameter change at a time for the kernel a tuned hipBLASLt
-library already selects. The [hipBLASLt Kintsugi utility](../../../utilities/kintsugi/README.md)
-scores each change with Origami, measures it against the unchanged kernel and exports only
-measured wins to an optional tuning-cache overlay.
+The planner proposes one parameter change at a time for the kernel a tuned hipBLASLt
+library already selects, in two tiers:
+
+- **Launch parameters** that the runtime can override on the installed kernel. The
+  [hipBLASLt Kintsugi utility](../../../utilities/kintsugi/README.md) scores each change
+  with Origami, measures it against the unchanged kernel and exports only measured wins
+  to an optional tuning-cache overlay.
+- **Structural parameters**: stored kernel state such as the tile geometry or the prefetch
+  depth. Changing one means patching the logic file and rebuilding the library. The
+  [structural planner](#structural-parameters) loads each candidate as library creation
+  would, to say whether TensileLite accepts it and what it derives.
 
 ```text
-logic YAML -> loader -> TensileLite legality checks -> planner -> candidates JSON
-                             |                          ^
-                       derivation trace           parameter table
-                                                  native split helper
+logic YAML -> loader -> TensileLite legality checks -> planner -----------> candidates JSON
+                             |          |                ^
+                       derivation trace |          parameter table
+                                        |          native split helper
+                                        +-> structural planner -----------> structure JSON
+                                                         ^
+                                             structural parameter table
 ```
 
 ## Quick start
@@ -67,6 +77,10 @@ Import these names from `tensilelite.Kintsugi`.
 | `solution_fingerprints(path, *, code_objects=None)` | One `Fingerprint` per solution. Optional code object paths are keyed by file-local slot. |
 | `fingerprint_groups(records)` | Groups of solution IDs with matching signatures or code object digests. |
 | `tunable_parameters()`, `tunable_parameter(name)` | The parameter table or a single `TunableParameter`, without loading the generator. |
+| `plan_structure(path)` | Structure document: every structural parameter of each kernel an exact row selects, with its replayed candidate values. |
+| `evaluate_edit(path, solution_index, edits)` | Verdict for one edit of one stored solution. `edits` maps structural parameter names to values and is replayed as a whole. |
+| `check_patched(data, solution_index, expected)` | Load patched logic bytes as library creation does. Raises `ValueError` unless the solution stays valid and derives every expected value. |
+| `structural_parameters()`, `structural_parameter(name)` | The structural table or a single `StructuralParameter`. |
 
 ## Candidate document: `kintsugi.candidates/1`
 
@@ -86,6 +100,92 @@ measurement.
 `tensilelite_dirty` covers tracked and non-ignored untracked changes in the generator and
 native sources and their build definitions. Writing reports or receipts under the utility
 directory does not change it. The logic file is always hashed separately.
+
+## Structural parameters
+
+[structural_parameters.json](structural_parameters.json) lists the stored parameters whose
+neighbouring values the planner replays, in four groups: tile and workgroup geometry
+(`MIWaveTile`, `MIWaveGroup`, `DepthU`), memory path (prefetch, direct-to-LDS and
+direct-to-register loads, LDS buffers and padding, read vector widths, `SourceSwap`),
+scheduling (`ScheduleIterAlg`, `StaggerU` and its stride and mapping) and launch arguments
+that the logic stores but no launch can override (`WorkGroupMappingXCC` and its group, and
+the two split orderings). No structural parameter is also runtime-tunable; loading the
+table fails if one is.
+
+```python
+from tensilelite.Kintsugi import evaluate_edit, plan_structure
+
+logic = "tensilelite/Kintsugi/tests/fixtures/gfx942.yaml"
+plan = plan_structure(logic)  # every kernel, every structural parameter
+verdict = evaluate_edit(logic, 0, {"PrefetchGlobalRead": 1})  # one edit of solution 0
+```
+
+**The oracle is library creation itself.** A logic file stores the state a solution had
+after derivation, and library creation derives every stored solution again from those
+stored fields. The planner does the same for each candidate: it sets the new value in the
+solution's stored entry and loads that entry through `LibraryIO.parseLibraryLogicData`,
+alone in a copy of its logic file. A field the file does not store is derived afresh, as a
+rebuild would derive it. A candidate is
+
+- **refused** when the load invalidates the solution or fails. `reject_reasons` holds the
+  generator's own messages, for example `Kernel Uses 81920 > 65536 bytes of LDS`. The
+  loader does not say why it refuses, so the planner derives the same input once more under
+  a trace, and reports those reasons only if that derivation refuses in the same way.
+- **replaced**, and left out of the plan, when the generator normalizes the value to another
+  one, or derives the stored kernel again.
+- **legal** otherwise. The candidate then records the stored fields a patch must rewrite in
+  `changes`, fields the kernel no longer has in `removed`, the changed `quantities`
+  (`MacroTile0`, `MacroTile1`, `DepthU`, `NumThreads`, `LdsNumBytes`, `LoopIters`) and
+  whether the kernel compiles to another binary in `kernel_changed`. Before it counts as
+  legal, the solution is loaded once more with every field the patch stores: if TensileLite
+  derives another kernel from them, the logic file cannot hold the edit and it is refused.
+
+A solution that loads differently on its own than in its file is not analysed; its
+`reason` says so.
+
+`lds` holds the LDS bytes the derivation reached against `MaxLDS`, also for a candidate
+refused because it outgrows the device.
+
+**Companions.** Some stored values are choices the generator makes itself when it is given
+its automatic value, such as a vector width. If an edit is refused with those stored, the
+planner releases them, and, if the generator then accepts the edit, stores what it chose
+and loads once more. Such a candidate is legal with a `closure` that names each companion's
+old and new value, and `pinned_reject_reasons` says why the edit fails alone. Geometry
+parameters are never released: they are decisions, not consequences.
+
+**Wave geometry.** `MIWaveTile` and `MIWaveGroup` are edited through
+`matrixInstructionToMIParameters`, so the `WorkGroup` stored beside them always matches.
+
+Candidate values follow the `neighbors` policy of each parameter:
+
+| Policy | Candidates |
+| --- | --- |
+| `registry` | Every other value TensileLite registers for the parameter |
+| `adjacent` | The nearest registered value on each side of the stored one |
+| `scale` | Half, three quarters, one and a half times and twice the stored value, where registered |
+| `wave_tile`, `wave_group` | One step along M or N: halved, minus one, plus one, doubled; for the group also swapped and reshaped at the same thread count |
+| `none` | None proposed; the parameter stays editable through `evaluate_edit` |
+
+### Structure document: `kintsugi.structure/1`
+
+| Field | Meaning |
+| --- | --- |
+| `arch`, `compute_units`, `problem_type`, `source` | As in the candidate document. `source` adds the file layout in `logic_format` (`dict` or `list`) and the `logic-solution-v1` ID scheme. |
+| `rows` | Every exact row with its problem and the solution it selects. |
+| `groups`, `quantities`, `parameters` | The structural table: group labels, derived quantities, and each parameter with its label, description, policy and registered values. |
+| `solutions` | One entry per selected solution: its rows, derived `quantities`, `lds`, `companions`, and per parameter the `stored` value and its `candidates`. `reason` says why a solution could not be replayed, and a parameter's `reason` why none of its values were tried. |
+
+A candidate ID is SHA-256 over the canonical object containing `logic_sha256`,
+`solution_index`, `param`, `from` and `to`. `evaluate_edit` returns the same candidate fields
+for one requested edit as `kintsugi.structural-edit/1`, with the source it was checked against.
+
+### Adding a structural parameter
+
+Add one entry to [structural_parameters.json](structural_parameters.json) with its
+TensileLite name, a unique short label, group, one-sentence description and `neighbors`
+policy. The name must be stored solution state with values registered in
+`validParameters`, and must not be runtime-tunable. Then check on a shipped logic file that
+the plan refuses and accepts what you expect, and run the tests below.
 
 ## Adding a tunable parameter
 
@@ -108,5 +208,10 @@ incumbent cannot be queued.
   Neither proves that the launch will succeed or run faster.
 - Only `ExactLogic` rows produce candidates. A trace records the reads and writes observed
   during derivation, not every possible path through the generator.
+- A legal structural candidate is one that TensileLite's library loader accepts and derives
+  as planned. Nothing here assembles the kernel, runs it or times it: rebuild the library
+  and test it.
+- Structural candidates change one parameter of one kernel. They are the values next to the
+  stored one, not a search of the parameter space.
 - The runtime keeps the original settings if the overlay does not match the selected kernel,
   problem or device.

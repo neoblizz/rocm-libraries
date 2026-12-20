@@ -160,6 +160,7 @@ def validate(
         if expected_headers - names:
             problems.append(f"missing headers: {sorted(expected_headers - names)}")
         for resource in (
+            "tensilelite/Kintsugi/structural_parameters.json",
             "tensilelite/Kintsugi/tunable_parameters.json",
             "tensilelite/logic/known_bugs.yaml",
             "tensilelite/ductile/config/defaults.yaml",
