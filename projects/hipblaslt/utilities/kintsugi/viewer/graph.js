@@ -1,35 +1,42 @@
 // Copyright Advanced Micro Devices, Inc., or its affiliates.
 // SPDX-License-Identifier: MIT
 
-// Viewer for kintsugi.graph/1 documents. It reads only the JSON embedded in the page,
-// lays the graph out in layers and turns a selection of edits into Kintsugi commands.
+// Viewer for kintsugi.graph/2 documents. It reads only the JSON embedded in the page,
+// lays the graph out in layers, draws what is in view and turns a chosen value of a
+// parameter into the command, patch and edit spec that test it.
 "use strict";
 
 (() => {
   const graphs = [].concat(JSON.parse(document.getElementById("graph-data").textContent));
   const $ = id => document.getElementById(id);
   const NS = "http://www.w3.org/2000/svg";
+  const RUNTIME = "runtime",
+    COMPILE = "compile_time";
   const COLUMNS = [
-    ["Problem", 200],
-    ["Incumbent kernel", 180],
-    ["Launch parameter", 150],
-    ["Guards and derived quantities", 220],
-    ["Candidate edit", 300],
+    ["Problem", 176],
+    ["Incumbent kernel", 172],
+    ["Parameter", 230],
+    ["Candidate edit", 500],
+    ["Guards and quantities", 216],
     ["Outcome", 200],
   ];
   const COLUMN = {
     problem: 0,
     solution: 1,
     parameter: 2,
-    constraint: 3,
-    derived: 3,
-    edit: 4,
+    edit: 3,
+    constraint: 4,
+    derived: 4,
     outcome: 5,
   };
-  const GAP = 90,
+  const GAP = 44,
     ROW = 26,
     HEIGHT = 20,
-    BLOCK = 12;
+    BLOCK = 16,
+    GROUP = 14,
+    CHAR = 6.7,
+    BADGE = 58,
+    DETAIL = 5000;
   const STATUS = {
     win: ["Win", "s-win", "✓"],
     loss: ["Loss", "s-loss", "✗"],
@@ -41,20 +48,25 @@
     queued: ["Queued, not measured", "s-idle", "·"],
     not_queued: ["Not queued", "s-idle", "·"],
     preview: ["Preview only", "s-idle", "~"],
+    untested: ["Legal, needs a rebuild to test", "s-idle", "·"],
   };
-  const FILTERS = [
-    ["all", "All edits and rows", null],
-    ["win", "Wins", ["win"]],
-    ["loss", "Regressions", ["loss"]],
-    ["unresolved", "Unresolved", ["unresolved"]],
-    ["blocked", "Blocked or illegal", ["illegal", "blocked", "skipped", "error"]],
-    ["untested", "Not measured", ["queued", "not_queued", "preview"]],
-    ["measured", "Measured", ["win", "loss", "unresolved", "skipped", "error"]],
+  const TIERS = [
+    ["both", "Both"],
+    [RUNTIME, "Runtime"],
+    [COMPILE, "Compile-time"],
+  ];
+  const EVIDENCE = [
+    ["all", "All"],
+    ["measured", "Measured"],
+    ["analytical", "Analytical"],
+    ["unmeasured", "Unmeasured"],
+    ["blocked", "Blocked"],
   ];
   const ORDERS = [
     ["logic", "Logic file order"],
     ["occupancy", "Grid occupancy"],
     ["delta", "Best measured change"],
+    ["forecast", "Best predicted change"],
     ["size", "Output size M x N"],
   ];
   const EDGES = {
@@ -68,16 +80,20 @@
     couples_to: ["Parameter couples to quantity", false],
     constrains: ["Guard constrains parameter", false],
     perturbs: ["Edit changes quantity", false],
+    compile: ["Edges of compile-time edits", false],
   };
   const state = {
     selected: null,
     focus: false,
+    tier: "both",
+    evidence: "all",
     status: "all",
     family: "all",
     order: "logic",
     query: "",
     types: new Set(Object.keys(EDGES).filter(type => EDGES[type][1])),
     tab: "structure",
+    mode: "preview",
     batch: new Map(),
   };
   const camera = { x: 0, y: 0, k: 1 };
@@ -86,7 +102,11 @@
     positions,
     scene,
     hood,
-    floatingNodes = [],
+    flow = [],
+    floating = new Set(),
+    drawn = new Map(),
+    simple = false,
+    view = null,
     floatingEdges = [];
 
   // DOM helpers ---------------------------------------------------------------
@@ -117,6 +137,7 @@
     value == null
       ? "none"
       : (value > 0 ? "+" : "") + value.toFixed(Math.abs(value) < 10 ? 2 : 1) + "%";
+  const brief = value => (value > 0 ? "+" : "") + value.toFixed(Math.abs(value) < 10 ? 1 : 0) + "%";
   const number = value =>
     value == null
       ? "none"
@@ -140,13 +161,38 @@
         : typeof value === "number"
           ? number(value)
           : String(value);
+  // A stored value as the patch command reads it back: compact JSON.
+  const valueText = value => JSON.stringify(value);
   const quote = text =>
     /^[A-Za-z0-9_@%+=:,.\/-]+$/.test(text) ? text : "'" + text.replaceAll("'", "'\"'\"'") + "'";
   const statusOf = status => STATUS[status] || [status, "s-idle", "·"];
+  const tierWord = tier => (tier === RUNTIME ? "RUNTIME" : "COMPILE-TIME");
+  const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
   function badge(status) {
-    const [label, style] = statusOf(status);
-    return h("span", { class: "status " + style, text: label });
+    const [label, style, glyph] = statusOf(status);
+    return h("span", { class: "status " + style }, h("b", { text: glyph }), label);
+  }
+
+  function tierTag(tier, long) {
+    const info = G.tiers.get(tier);
+    return h(
+      "span",
+      { class: "tag tier-" + tier, title: info.description },
+      h("i"),
+      tierWord(tier),
+      long && h("small", { text: info.cost }),
+    );
+  }
+
+  function evidenceTag(kind) {
+    const info = G.classes.get(kind);
+    return h("span", { class: "tag ev-" + kind, title: info.description, text: info.badge });
+  }
+
+  function provenanceTag(name) {
+    const info = G.provenances.get(name);
+    return h("span", { class: "tag p-" + name, title: info.description, text: info.badge });
   }
 
   function link(id, text) {
@@ -197,7 +243,7 @@
     );
   }
 
-  function copyBlock(title, text) {
+  function copyBlock(title, text, kind) {
     const button = h("button", {
       type: "button",
       text: "Copy",
@@ -225,7 +271,7 @@
       text.length > 60000 ? text.slice(0, 60000) + "\n... copy for the complete text" : text;
     return h(
       "div",
-      { class: "copy" },
+      { class: "copy" + (kind ? " " + kind : "") },
       h("header", null, h("span", { text: title }), button),
       h("pre", { text: preview }),
     );
@@ -245,6 +291,10 @@
       domains: new Map(),
       constraints: new Map(),
       rowBlocked: new Set(),
+      tiers: new Map(graph.tiers.map(tier => [tier.name, tier])),
+      provenances: new Map(graph.provenances.map(entry => [entry.name, entry])),
+      classes: new Map(graph.evidence_classes.map(entry => [entry.name, entry])),
+      order: new Map(),
     };
     for (const node of graph.nodes) {
       model.nodes.set(node.id, node);
@@ -259,13 +309,17 @@
     }
     for (const edit of graph.edits) {
       model.edits.set(edit.node, edit);
-      for (const owner of [edit.problem, edit.solution, edit.parameter]) {
+      const owners = [edit.solution, edit.parameter, ...edit.rows.map(row => "problem:" + row)];
+      for (const owner of owners) {
         if (!model.editsOf.has(owner)) model.editsOf.set(owner, []);
         model.editsOf.get(owner).push(edit);
       }
     }
     for (const command of graph.runnable_commands) model.commands.set(command.id, command);
-    for (const domain of graph.parameter_domains) model.domains.set(domain.name, domain);
+    graph.parameter_domains.forEach((domain, place) => {
+      model.domains.set(domain.name, domain);
+      model.order.set(domain.name, place);
+    });
     for (const constraint of graph.constraints) model.constraints.set(constraint.id, constraint);
     for (const node of graph.nodes) {
       const edit = model.edits.get(node.id);
@@ -275,14 +329,17 @@
         node.type,
         node.status,
         node.name,
+        node.group,
         node.solution_id,
         node.solution_name,
         node.kernel_name,
         node.description,
+        node.tier === RUNTIME ? "runtime" : "compile-time compile_time",
+        node.provenance,
       ];
       if (node.type === "problem")
         words.push(`${node.m}x${node.n}x${node.k}`, `m${node.m} n${node.n} k${node.k}`);
-      if (edit) words.push(edit.id, edit.selector, edit.param, edit.direction);
+      if (edit) words.push(edit.id, edit.selector, edit.param, edit.direction, edit.evidence.class);
       node.text = words.filter(Boolean).join(" ").toLowerCase();
     }
     return model;
@@ -338,24 +395,32 @@
   }
 
   function passes(edit) {
-    const statuses = FILTERS.find(filter => filter[0] === state.status)[2];
-    if (statuses && !statuses.includes(edit.status)) return false;
+    if (state.tier !== "both" && edit.tier !== state.tier) return false;
+    if (state.evidence !== "all" && edit.evidence.class !== state.evidence) return false;
+    if (state.status !== "all" && edit.status !== state.status) return false;
     if (state.family !== "all" && edit.param !== state.family) return false;
-    return [edit.node, edit.problem, edit.solution, edit.parameter].some(matches);
+    if (!state.query) return true;
+    return (
+      [edit.node, edit.parameter, edit.solution].some(matches) ||
+      edit.rows.some(row => matches("problem:" + row))
+    );
   }
 
   function computeVisible() {
     const shown = new Set();
+    const narrowed = state.evidence !== "all" || state.status !== "all";
+    const refused = state.evidence === "blocked" && state.status === "all";
     for (const edit of G.graph.edits) {
       if (!passes(edit)) continue;
-      [edit.node, edit.problem, edit.solution, edit.parameter, "outcome:" + edit.status].forEach(
-        id => shown.add(id),
+      [edit.node, edit.parameter, edit.solution, "outcome:" + edit.status].forEach(id =>
+        shown.add(id),
       );
+      edit.rows.forEach(row => shown.add("problem:" + row));
     }
     for (const node of G.graph.nodes) {
       if (node.type === "problem" && !shown.has(node.id)) {
         const wanted =
-          state.status === "all" || (state.status === "blocked" && G.rowBlocked.has(node.id));
+          (!narrowed && state.family === "all") || (refused && G.rowBlocked.has(node.id));
         if (wanted && (matches(node.id) || matches(node.solution))) {
           shown.add(node.id);
           shown.add(node.solution);
@@ -363,15 +428,30 @@
       }
     }
     for (const node of G.graph.nodes) {
-      if (node.type === "parameter" && shown.has(node.solution)) {
-        const used = (G.editsOf.get(node.id) || []).some(edit => shown.has(edit.node));
-        const stopped = G.out.get(node.id).some(edge => edge.type === "blocked_by");
-        const family = state.family === "all" || node.name === state.family;
-        if (used || (family && (state.status === "all" || (state.status === "blocked" && stopped))))
-          shown.add(node.id);
-      }
-      if (node.type === "constraint" || node.type === "derived") shown.add(node.id);
+      if (node.type !== "parameter" || !shown.has(node.solution)) continue;
+      const used = (G.editsOf.get(node.id) || []).some(edit => shown.has(edit.node));
+      const stopped = G.out.get(node.id).some(edge => edge.type === "blocked_by");
+      const tier = state.tier === "both" || node.tier === state.tier;
+      const family = state.family === "all" || node.name === state.family;
+      const found =
+        !state.query ||
+        matches(node.id) ||
+        matches(node.solution) ||
+        node.rows.some(row => matches("problem:" + row));
+      if (used || (tier && family && found && (!narrowed || (refused && stopped))))
+        shown.add(node.id);
     }
+    // A guard or quantity is shown with what it touches, so a tier brings only its own.
+    for (const edge of G.graph.edges) {
+      const kind = G.nodes.get(edge.target).type;
+      if ((kind === "constraint" || kind === "derived") && shown.has(edge.source))
+        shown.add(edge.target);
+    }
+    // A guard that no edit reached touches nothing; an unfiltered view still names it.
+    if (!narrowed && state.family === "all" && !state.query)
+      for (const node of G.graph.nodes)
+        if (COLUMN[node.type] === 4 && (state.tier === "both" || node.tier === state.tier))
+          shown.add(node.id);
     hood = state.selected ? neighborhood(state.selected) : null;
     if (state.focus && hood) {
       for (const id of [...shown]) if (!hood.nodes.has(id)) shown.delete(id);
@@ -382,20 +462,32 @@
 
   function orderKey(solution) {
     const rows = solution.rows.map(row => G.nodes.get("problem:" + row)).filter(Boolean);
-    if (state.order === "occupancy") {
-      const values = rows
-        .map(row => row.launch && row.launch.grid_occupancy)
-        .filter(value => value != null);
-      return values.length ? Math.min(...values) : Infinity;
-    }
+    const edits = G.editsOf.get(solution.id) || [];
+    const least = values => (values.length ? Math.min(...values) : Infinity);
+    if (state.order === "occupancy")
+      return least(
+        rows.map(row => row.launch && row.launch.grid_occupancy).filter(value => value != null),
+      );
     if (state.order === "size") return Math.min(...rows.map(row => row.m * row.n));
-    if (state.order === "delta") {
-      const values = (G.editsOf.get(solution.id) || [])
-        .map(edit => edit.measurement && edit.measurement.delta_pct)
-        .filter(value => value != null);
-      return values.length ? Math.min(...values) : Infinity;
-    }
+    if (state.order === "delta")
+      return least(
+        edits
+          .map(edit => edit.measurement && edit.measurement.delta_pct)
+          .filter(value => value != null),
+      );
+    if (state.order === "forecast")
+      return least(
+        edits.map(edit => edit.prediction.expected_delta_pct).filter(value => value != null),
+      );
     return solution.solution_index;
+  }
+
+  function chipText(edit) {
+    const value = valueText(edit.to);
+    if (edit.evidence.class === "blocked") return "⊘ " + value;
+    if (edit.evidence.class === "analytical")
+      return value + " ≈" + brief(edit.prediction.expected_delta_pct);
+    return value;
   }
 
   function layout() {
@@ -406,9 +498,9 @@
       left.push(cursor);
       cursor += width + GAP;
     }
-    const place = (id, y) => {
+    const place = (id, y, more) => {
       const column = COLUMN[G.nodes.get(id).type];
-      positions.set(id, { x: left[column], y, w: COLUMNS[column][1], column });
+      positions.set(id, { x: left[column], y, w: COLUMNS[column][1], column, ...more });
     };
     const solutions = G.graph.nodes.filter(
       node => node.type === "solution" && visible.has(node.id),
@@ -417,54 +509,109 @@
       (first, second) =>
         orderKey(first) - orderKey(second) || first.solution_index - second.solution_index,
     );
+    const start = left[3],
+      end = left[3] + COLUMNS[3][1];
     let y = 0;
     for (const solution of solutions) {
       const problems = solution.rows.map(row => "problem:" + row).filter(id => visible.has(id));
       const parameters = G.out
         .get(solution.id)
-        .filter(edge => edge.type === "configures" && visible.has(edge.target));
-      let slots = 0;
-      for (const { target } of parameters) {
-        const edits = (G.editsOf.get(target) || []).filter(edit => visible.has(edit.node));
-        edits.sort((first, second) => first.exact_index - second.exact_index);
-        edits.forEach((edit, offset) => place(edit.node, y + (slots + offset) * ROW));
-        const count = Math.max(1, edits.length);
-        place(target, y + (slots + (count - 1) / 2) * ROW);
-        slots += count;
+        .filter(edge => edge.type === "configures" && visible.has(edge.target))
+        .map(edge => G.nodes.get(edge.target));
+      const top = y;
+      let group = null,
+        first = null;
+      for (const parameter of parameters) {
+        const edits = (G.editsOf.get(parameter.id) || []).filter(edit => visible.has(edit.node));
+        if (parameter.tier === RUNTIME) {
+          // Named only beside structural parameters, which have group names of their own.
+          const label = G.groups.size && group == null ? "Launch parameters" : null;
+          if (label) y += GROUP;
+          group = RUNTIME;
+          edits.sort((one, other) => one.exact_index - other.exact_index);
+          edits.forEach((edit, offset) => place(edit.node, y + offset * ROW));
+          const count = Math.max(1, edits.length);
+          place(parameter.id, y + ((count - 1) / 2) * ROW, {
+            group: label,
+            lift: ((count - 1) / 2) * ROW,
+          });
+          if (first == null) first = y;
+          y += count * ROW;
+          continue;
+        }
+        // Values of a structural parameter sit beside it, wrapping within the column.
+        const label = parameter.group !== group ? G.groups.get(parameter.group) : null;
+        if (label) y += GROUP;
+        group = parameter.group;
+        if (first == null) first = y;
+        place(parameter.id, y, { group: label });
+        let x = start,
+          line = 0;
+        for (const edit of edits) {
+          const width = Math.min(170, Math.max(30, chipText(edit).length * 6.3 + 16));
+          if (x + width > end && x > start) {
+            x = start;
+            line += 1;
+          }
+          positions.set(edit.node, { x, y: y + line * ROW, w: width, column: 3, chip: true });
+          x += width + 4;
+        }
+        y += (line + 1) * ROW;
       }
-      const rows = Math.max(slots, problems.length, 1);
-      problems.forEach((id, offset) =>
-        place(id, y + ((rows - problems.length) / 2 + offset) * ROW),
-      );
-      place(solution.id, y + ((rows - 1) / 2) * ROW);
-      y += rows * ROW + BLOCK;
+      const used = Math.max(y - top, ROW);
+      const height = Math.max(used, problems.length * ROW);
+      // A short block centres its kernel; a tall one keeps it at the first row in view.
+      const anchor = used <= 8 * ROW ? top + (height - ROW) / 2 : first == null ? top : first;
+      const span = problems.length * ROW;
+      const origin = used <= 8 * ROW ? top + (height - span) / 2 : anchor;
+      problems.forEach((id, offset) => place(id, origin + offset * ROW));
+      place(solution.id, anchor);
+      y = top + Math.max(height, span) + BLOCK;
     }
+    floating = new Set();
     const groups = [
-      G.graph.nodes.filter(node => COLUMN[node.type] === 3 && visible.has(node.id)),
+      G.graph.nodes.filter(node => COLUMN[node.type] === 4 && visible.has(node.id)),
       G.graph.nodes.filter(node => node.type === "outcome" && visible.has(node.id)),
     ];
     const height = Math.max(y - BLOCK, ...groups.map(group => group.length * ROW), ROW);
-    groups.forEach(group => group.forEach(node => place(node.id, 0)));
+    groups.forEach(group =>
+      group.forEach(node => {
+        place(node.id, 0);
+        floating.add(node.id);
+      }),
+    );
     for (const id of [...visible]) if (!positions.has(id)) visible.delete(id);
-    scene = { width: cursor - GAP, height, left, groups };
+    flow = [...visible]
+      .filter(id => !floating.has(id))
+      .map(id => ({ id, y: positions.get(id).y }))
+      .sort((one, other) => one.y - other.y);
+    scene = { width: cursor - GAP, height, left, groups, reading: left[4] - GAP / 2 };
   }
 
   // The few guards, quantities and outcomes connect to edits all over a tall graph, so
   // they ride along with the viewport instead of sitting where nobody is looking.
   function drift() {
-    const center = ($("canvas").clientHeight / 2 - camera.y) / camera.k;
+    const top = -camera.y / camera.k,
+      height = $("canvas").clientHeight / camera.k;
     for (const group of scene.groups) {
       const span = group.length * ROW;
-      const top = Math.max(0, Math.min(center - span / 2, scene.height - span));
+      // Centred in the view, or, when taller than the view, sliding through it as the
+      // reader pans from the top of the graph to its end, so that every row can be reached.
+      const slide = Math.max(0, Math.min(1, top / Math.max(1, scene.height - height)));
+      const wanted = span <= height ? top + (height - span) / 2 : top - (span - height) * slide;
+      const start = Math.max(0, Math.min(wanted, scene.height - span));
       group.forEach((node, offset) => {
-        positions.get(node.id).y = top + offset * ROW;
+        positions.get(node.id).y = start + offset * ROW;
       });
     }
   }
 
   function placeFloating() {
     drift();
-    for (const [element, id] of floatingNodes) element.setAttribute("transform", transformOf(id));
+    for (const id of floating) {
+      const element = drawn.get(id);
+      if (element) element.setAttribute("transform", transformOf(id));
+    }
     for (const [element, edge] of floatingEdges) element.setAttribute("d", wire(edge));
   }
 
@@ -481,176 +628,332 @@
       x2 = forward ? to.x : to.x + to.w;
     const y1 = from.y + HEIGHT / 2,
       y2 = to.y + HEIGHT / 2;
-    const bend = Math.max(30, Math.abs(x2 - x1) * 0.45) * (forward ? 1 : -1);
+    const bend = Math.max(24, Math.abs(x2 - x1) * 0.45) * (forward ? 1 : -1);
     return `M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
   }
 
   // Drawing -----------------------------------------------------------------------
 
   function clip(text, width) {
-    const limit = Math.max(4, Math.floor(width / 6.7));
+    const limit = Math.max(4, Math.floor(width / CHAR));
     return text.length > limit ? text.slice(0, limit - 1) + "…" : text;
   }
 
   function annotate(node) {
-    const edit = G.edits.get(node.id);
-    if (edit) {
-      const shape = G.nodes.get(edit.problem);
-      const label = `${edit.label} ${edit.from}→${edit.to}  ${shape.m}x${shape.n}x${shape.k}`;
-      if (edit.measurement && edit.measurement.delta_pct != null)
-        return [label, percent(edit.measurement.delta_pct)];
-      const forecast = edit.prediction.expected_delta_pct;
-      return [
-        label,
-        forecast == null
-          ? statusOf(edit.status)[0].split(",")[0].toLowerCase()
-          : "≈" + percent(forecast),
-      ];
-    }
     if (node.type === "problem") {
       const occupancy = node.launch && node.launch.grid_occupancy;
-      return [node.label, occupancy == null ? "" : number(occupancy) + "/CU"];
+      const batch = node.batch === 1 ? "" : ` b${node.batch}`;
+      return [
+        `${node.m}x${node.n}x${node.k}${batch}`,
+        occupancy == null ? "" : number(occupancy) + "/CU",
+      ];
     }
-    if (node.type === "solution")
-      return [node.label, node.rows.length + (node.rows.length === 1 ? " row" : " rows")];
-    if (node.type === "parameter") return [node.label, node.supported === false ? "fixed" : ""];
+    if (node.type === "solution") return [node.label, plural(node.rows.length, "row")];
+    if (node.type === "parameter") {
+      if (node.tier === RUNTIME) return [node.label, node.supported === false ? "fixed" : ""];
+      return [node.label, node.reason ? "n/a" : ""];
+    }
     if (node.type === "constraint") {
-      const failed = G.constraints.get(node.id).failed;
-      return [node.label, failed ? "✗ " + failed : ""];
+      const record = G.constraints.get(node.id);
+      const reached = record.passed + record.failed > 0;
+      return [node.label, record.failed ? "✗ " + record.failed : reached ? "" : "not run"];
     }
     if (node.type === "outcome") {
-      const count = G.graph.edits.filter(
-        edit => edit.status === node.status && visible.has(edit.node),
-      ).length;
+      let count = 0;
+      for (const edit of G.graph.edits)
+        if (edit.status === node.status && visible.has(edit.node)) count += 1;
       return [node.label, String(count)];
     }
     return [node.label, ""];
   }
 
+  // The pills of a runtime edit, right to left: what a GPU run says, then what a model says.
+  function pills(edit) {
+    const proof = edit.evidence,
+      status = statusOf(edit.status);
+    const found = [];
+    if (proof.class === "measured")
+      found.push(["measured", "MEASURED " + brief(proof.measured.delta_pct), status[1], status[2]]);
+    else if (proof.class === "blocked") found.push(["blocked", "BLOCKED", "s-stopped", "⊘"]);
+    else if (proof.measured.status === "preview")
+      found.push(["unmeasured", "PREVIEW ONLY", "s-idle", null]);
+    else found.push(["unmeasured", "UNMEASURED", "s-idle", null]);
+    if (proof.analytical.status === "predicted")
+      found.push(["analytical", "PREDICTED ≈" + brief(proof.analytical.delta_pct), "", null]);
+    return found;
+  }
+
+  function describe(node, edit) {
+    const lines = [node.id, `${tierWord(node.tier)}: ${G.tiers.get(node.tier).cost}`];
+    if (!edit) {
+      lines.push(G.provenances.get(node.provenance).label);
+      if (node.reason) lines.push(node.reason);
+      return lines;
+    }
+    const proof = edit.evidence;
+    lines.push(`${edit.param} ${valueText(edit.from)} -> ${valueText(edit.to)}`);
+    if (proof.static)
+      lines.push(
+        (proof.static.stage === "queue" ? "Not queued: " : "BLOCKED: ") + proof.static.reason,
+      );
+    if (proof.analytical.status === "predicted")
+      lines.push(
+        `PREDICTED by ${proof.analytical.model}: ${percent(proof.analytical.delta_pct)} (CPU model, not a measurement)`,
+      );
+    else lines.push("No forecast: " + proof.analytical.detail);
+    if (proof.measured.status === "measured")
+      lines.push(
+        `MEASURED on a GPU: ${percent(proof.measured.delta_pct)}, ${proof.measured.decision}`,
+      );
+    else lines.push(proof.measured.detail || "Not measured on a GPU yet.");
+    return lines;
+  }
+
   function nodeClass(node) {
-    const classes = ["node", "t-" + node.type];
+    const classes = ["node", "t-" + node.type, "tier-" + node.tier, "p-" + node.provenance];
+    if (node.evidence) classes.push("ev-" + node.evidence);
     if (node.status) classes.push(statusOf(node.status)[1]);
     if (node.id === state.selected) classes.push("selected");
     if (hood && !hood.nodes.has(node.id)) classes.push("dim");
     const edit = G.edits.get(node.id);
-    if (edit && state.batch.has(edit.selector)) classes.push("picked");
+    if (edit && edit.tier === RUNTIME && state.batch.has(edit.selector)) classes.push("picked");
     return classes.join(" ");
+  }
+
+  function tierBadge(tier) {
+    const group = svg("g", { class: "badge", transform: "translate(8 0)" });
+    group.append(svg("rect", { y: -7.5, width: BADGE - 6, height: 15, rx: 2 }));
+    group.append(
+      svg("rect", { class: "mark tier-" + tier, x: 3, y: -3, width: 6, height: 6, rx: 1 }),
+    );
+    group.append(svg("text", { x: 12, y: 3.2 }, tier === RUNTIME ? "RUNTIME" : "COMPILE"));
+    return group;
   }
 
   function drawNode(node) {
     const spot = positions.get(node.id);
-    const [label, aside] = annotate(node);
-    const status = node.status ? statusOf(node.status) : null;
+    const edit = G.edits.get(node.id);
     const group = svg("g", {
       class: nodeClass(node),
       transform: transformOf(node.id),
       "data-id": node.id,
+      "data-tier": node.tier,
       role: "button",
       tabindex: -1,
-      "aria-label": `${node.type}: ${label}${aside ? ", " + aside : ""}`,
     });
     group.append(
+      svg("rect", {
+        class: "ring",
+        x: -3,
+        y: -HEIGHT / 2 - 3,
+        width: spot.w + 6,
+        height: HEIGHT + 6,
+        rx: 5,
+      }),
       svg("rect", { class: "body", y: -HEIGHT / 2, width: spot.w, height: HEIGHT, rx: 3 }),
+      svg("rect", { class: "stripe", y: -HEIGHT / 2, width: 4, height: HEIGHT, rx: 1 }),
     );
-    group.append(svg("rect", { class: "stripe", y: -HEIGHT / 2, width: 4, height: HEIGHT, rx: 1 }));
-    let indent = 10;
-    if (status) {
-      group.append(svg("text", { class: "glyph", x: 13, y: 4 }, status[2]));
-      indent = 22;
+    if (simple) return group;
+    let spoken;
+    if (spot.chip) {
+      const text = chipText(edit);
+      group.append(svg("text", { x: 9, y: 4 }, text));
+      spoken = `${G.classes.get(edit.evidence.class).badge}, ${edit.label} ${valueText(edit.from)} to ${text}`;
+    } else if (edit) {
+      const shape = G.nodes.get(edit.problem);
+      const label = `${edit.label} ${edit.from}→${edit.to}  ${shape.m}x${shape.n}x${shape.k}`;
+      const [, style, glyph] = statusOf(edit.status);
+      group.append(tierBadge(RUNTIME));
+      group.append(svg("text", { class: "glyph", x: BADGE + 14, y: 4 }, glyph));
+      let right = spot.w - 5;
+      const words = [];
+      for (const [kind, text, tone, icon] of pills(edit)) {
+        const width = Math.max(36, text.length * 5.8 + (icon ? 22 : 12));
+        const pill = svg("g", {
+          class: `pill ${kind} ${tone}`,
+          transform: `translate(${right - width} 0)`,
+        });
+        pill.append(svg("rect", { y: -7.5, width, height: 15, rx: 7.5 }));
+        if (icon) pill.append(svg("text", { class: "icon", x: 6, y: 3.5 }, icon));
+        pill.append(svg("text", { x: icon ? 17 : 6, y: 3 }, text));
+        group.append(pill);
+        right -= width + 4;
+        words.push(text);
+      }
+      group.append(svg("circle", { class: "pick", cx: right - 2, cy: 0, r: 3 }));
+      group.append(svg("text", { x: BADGE + 24, y: 4 }, clip(label, right - (BADGE + 24) - 10)));
+      spoken = `${label}, ${words.reverse().join(", ")}, ${style.slice(2)}`;
+    } else {
+      const [label, aside] = annotate(node);
+      let indent = 10;
+      if (node.type === "parameter") {
+        group.append(tierBadge(node.tier));
+        indent = BADGE + 12;
+      } else if (node.status) {
+        group.append(svg("text", { class: "glyph", x: 13, y: 4 }, statusOf(node.status)[2]));
+        indent = 22;
+      }
+      const room = spot.w - indent - 8 - aside.length * CHAR - (aside ? 8 : 0);
+      group.append(svg("text", { x: indent, y: 4 }, clip(label, room)));
+      if (aside) group.append(svg("text", { class: "aside", x: spot.w - 6, y: 4 }, aside));
+      spoken = label + (aside ? ", " + aside : "");
     }
-    const room = spot.w - indent - 8 - aside.length * 6.7 - (aside ? 8 : 0);
-    group.append(svg("text", { x: indent, y: 4 }, clip(label, room)));
-    if (aside) group.append(svg("text", { class: "aside", x: spot.w - 6, y: 4 }, aside));
-    const tip = [node.id, label, aside].filter(Boolean).join("\n");
-    group.append(svg("title", {}, tip));
+    group.setAttribute("aria-label", `${node.type}, ${tierWord(node.tier)}: ${spoken}`);
+    group.append(svg("title", {}, describe(node, edit).join("\n")));
     return group;
   }
 
+  // Edges of compile-time edits are thousands of short hops: drawn when asked for, or lit.
+  function wanted(edge) {
+    const kind = edge.type === "blocked_by" && edge.stage === "queue" ? "unqueued" : edge.type;
+    if (!state.types.has(kind)) return false;
+    return edge.tier === RUNTIME || edge.type === "configures" || state.types.has("compile");
+  }
+
   function drawEdges() {
-    const drifting = new Set(scene.groups.flat().map(node => node.id));
     const plain = [],
-      bright = [];
+      bright = [],
+      seen = new Set();
     floatingEdges = [];
-    for (const edge of G.graph.edges) {
-      if (!visible.has(edge.source) || !visible.has(edge.target)) continue;
+    const consider = edge => {
+      if (seen.has(edge) || !positions.has(edge.source) || !positions.has(edge.target)) return;
+      seen.add(edge);
       const lit = hood && hood.edges.has(edge);
-      const kind = edge.type === "blocked_by" && edge.stage === "queue" ? "unqueued" : edge.type;
-      if (!lit && !state.focus && !state.types.has(kind)) continue;
-      const classes = ["edge", "e-" + edge.type];
+      if (!lit && !state.focus && !wanted(edge)) return;
+      const classes = ["edge", "e-" + edge.type, "p-" + edge.provenance, "tier-" + edge.tier];
       if (edge.type === "outcome") classes.push(statusOf(edge.status)[1]);
       if (lit) classes.push("lit");
       else if (hood) classes.push("dim");
       const path = svg("path", { class: classes.join(" "), d: wire(edge) });
-      path.append(
-        svg("title", {}, [edge.type.replace("_", " "), edge.reason].filter(Boolean).join(": ")),
-      );
+      const words = [
+        edge.type.replace("_", " "),
+        G.provenances.get(edge.provenance).label.toLowerCase(),
+        edge.reason,
+      ];
+      path.append(svg("title", {}, words.filter(Boolean).join(": ")));
       (lit ? bright : plain).push(path);
-      if (drifting.has(edge.source) || drifting.has(edge.target)) floatingEdges.push([path, edge]);
+      if (floating.has(edge.source) || floating.has(edge.target)) floatingEdges.push([path, edge]);
+    };
+    for (const id of drawn.keys()) {
+      if (floating.has(id)) continue;
+      G.out.get(id).forEach(consider);
+      G.incoming.get(id).forEach(consider);
     }
     $("edges").replaceChildren(...plain, ...bright);
+  }
+
+  // Draw the nodes in and around the viewport. A tall graph has thousands of them; the
+  // page holds only those a reader can see, and redraws as the view leaves that band.
+  function drawView(force) {
+    const canvas = $("canvas");
+    const top = -camera.y / camera.k,
+      bottom = (canvas.clientHeight - camera.y) / camera.k;
+    if (!force && view && top >= view.top + view.slack && bottom <= view.bottom - view.slack)
+      return false;
+    const margin = Math.max(600, bottom - top);
+    view = { top: top - margin, bottom: bottom + margin, slack: margin / 2 };
+    let low = 0,
+      high = flow.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (flow[middle].y < view.top) low = middle + 1;
+      else high = middle;
+    }
+    const ids = [];
+    for (let place = low; place < flow.length && flow[place].y <= view.bottom; place++)
+      ids.push(flow[place].id);
+    // Too many nodes to read: draw each as a bare box until the reader zooms in.
+    const plain = ids.length > DETAIL;
+    const reuse = !force && plain === simple;
+    drift();
+    const next = new Map();
+    for (const id of [...ids, ...floating]) {
+      let element = reuse ? drawn.get(id) : null;
+      if (!element) {
+        simple = plain && !floating.has(id);
+        element = drawNode(G.nodes.get(id));
+      } else if (floating.has(id)) element.setAttribute("transform", transformOf(id));
+      next.set(id, element);
+    }
+    simple = plain;
+    drawn = next;
+    // A group's name sits above its first parameter, as an element of its own: a node
+    // is exactly its box, so a click on its middle always lands on it.
+    const labels = [];
+    for (const id of plain ? [] : ids) {
+      const spot = positions.get(id);
+      if (spot.group)
+        labels.push(
+          svg(
+            "text",
+            { class: "grouplabel", x: spot.x, y: spot.y - (spot.lift || 0) - 4 },
+            spot.group,
+          ),
+        );
+    }
+    $("nodes").replaceChildren(...next.values(), ...labels);
+    drawEdges();
+    return true;
   }
 
   // A new selection changes emphasis, not layout: restyle the nodes in place so that a
   // second click still lands on the same element.
   function restyle() {
     hood = state.selected ? neighborhood(state.selected) : null;
+    for (const [id, element] of drawn) element.setAttribute("class", nodeClass(G.nodes.get(id)));
     drawEdges();
-    for (const element of $("nodes").children)
-      element.setAttribute("class", nodeClass(G.nodes.get(element.dataset.id)));
   }
 
   function draw() {
-    const drifting = new Set(scene.groups.flat().map(node => node.id));
-    drift();
     $("headers").replaceChildren(
       ...COLUMNS.map(([title], column) => {
-        const count = [...visible].filter(id => positions.get(id).column === column).length;
+        let count = 0;
+        for (const id of visible) if (positions.get(id).column === column) count += 1;
         return svg(
           "text",
-          { class: "header", x: scene.left[column], y: -16 },
+          { class: "header", x: scene.left[column], y: -22 },
           `${title} (${count})`,
         );
       }),
     );
-    drawEdges();
-    floatingNodes = [];
-    $("nodes").replaceChildren(
-      ...[...visible].map(id => {
-        const element = drawNode(G.nodes.get(id));
-        if (drifting.has(id)) floatingNodes.push([element, id]);
-        return element;
-      }),
-    );
-    const statuses = {};
+    drawView(true);
+    const classes = {};
     let shown = 0;
     for (const edit of G.graph.edits) {
       if (!visible.has(edit.node)) continue;
       shown += 1;
-      statuses[edit.status] = (statuses[edit.status] || 0) + 1;
+      classes[edit.evidence.class] = (classes[edit.evidence.class] || 0) + 1;
     }
-    const parts = Object.keys(STATUS)
-      .filter(key => statuses[key])
-      .map(key => `${statuses[key]} ${statusOf(key)[0].toLowerCase()}`);
+    const parts = EVIDENCE.slice(1)
+      .filter(([key]) => classes[key])
+      .map(([key, label]) => `${classes[key]} ${label.toLowerCase()}`);
     $("counts").textContent =
       `${shown} of ${G.graph.edits.length} edits` + (parts.length ? ": " + parts.join(", ") : "");
   }
 
   function applyCamera() {
+    // Panning stops while a strip of the graph is still in view, so it cannot be lost.
+    const canvas = $("canvas"),
+      keep = 96;
+    const hold = (value, size, span) =>
+      Math.min(Math.max(size - keep, keep), Math.max(keep - span * camera.k, value));
+    camera.x = hold(camera.x, canvas.clientWidth, scene.width);
+    camera.y = hold(camera.y, canvas.clientHeight, scene.height);
     $("scene").setAttribute("transform", `translate(${camera.x} ${camera.y}) scale(${camera.k})`);
-    placeFloating();
+    if (!drawView(false)) placeFloating();
   }
 
+  // Fit every column to the width, or only the columns a reader starts with: problem to
+  // candidate edit. A graph taller than the view keeps that scale and starts at its top.
   function fit(whole) {
     const canvas = $("canvas");
     const width = canvas.clientWidth - 32,
-      height = canvas.clientHeight - 56;
-    const across = width / scene.width;
-    camera.k = Math.max(
-      0.03,
-      Math.min(1.5, whole ? Math.min(across, height / scene.height) : Math.max(across, 0.55)),
-    );
-    camera.x = Math.max(16, (canvas.clientWidth - scene.width * camera.k) / 2);
-    camera.y = whole ? Math.max(40, (canvas.clientHeight - scene.height * camera.k) / 2 + 12) : 40;
+      height = canvas.clientHeight - 64;
+    const across = width / (whole ? scene.width : scene.reading);
+    camera.k = Math.max(0.2, Math.min(1.5, whole ? across : Math.max(across, 0.55)));
+    const tall = scene.height * camera.k > height;
+    camera.x = whole ? Math.max(16, (canvas.clientWidth - scene.width * camera.k) / 2) : 16;
+    camera.y = tall ? 48 : Math.max(48, (canvas.clientHeight - scene.height * camera.k) / 2 + 12);
     applyCamera();
   }
 
@@ -672,8 +975,8 @@
     const x = spot.x * camera.k + camera.x,
       y = spot.y * camera.k + camera.y;
     if (x < 0 || x + spot.w * camera.k > canvas.clientWidth)
-      camera.x = canvas.clientWidth / 2 - (spot.x + spot.w / 2) * camera.k;
-    if (y < 30 || y > canvas.clientHeight - 30)
+      camera.x = Math.min(16, canvas.clientWidth / 2 - (spot.x + spot.w / 2) * camera.k);
+    if (y < 40 || y > canvas.clientHeight - 40)
       camera.y = canvas.clientHeight / 2 - spot.y * camera.k;
     applyCamera();
   }
@@ -682,8 +985,21 @@
     visible = computeVisible();
     layout();
     draw();
-    if (refit) fit(scene.height * 0.55 <= $("canvas").clientHeight - 56);
+    if (refit) fit(scene.width * 0.62 <= $("canvas").clientWidth);
     else applyCamera();
+  }
+
+  function sync() {
+    for (const [id, key] of [
+      ["tier", "tier"],
+      ["evidence", "evidence"],
+    ])
+      for (const button of $(id).querySelectorAll("button"))
+        button.setAttribute("aria-pressed", String(button.dataset.value === state[key]));
+    $("status").value = state.status;
+    $("family").value = state.family;
+    $("order").value = state.order;
+    $("search").value = state.query;
   }
 
   function select(id, focus) {
@@ -696,17 +1012,22 @@
     if (state.selected) showTab("inspect");
     if (state.selected && !state.focus && !visible.has(state.selected)) {
       // A link can point at a node the current filters hide: show everything again.
-      Object.assign(state, { status: "all", family: "all", query: "" });
-      $("status").value = $("family").value = "all";
-      $("search").value = "";
-      render(true);
+      Object.assign(state, {
+        tier: "both",
+        evidence: "all",
+        status: "all",
+        family: "all",
+        query: "",
+      });
+      sync();
+      render(false);
     } else if (state.focus || focused) render(true);
     else restyle();
     if (state.selected) reveal(state.selected);
     renderInspector();
   }
 
-  // Commands ------------------------------------------------------------------------
+  // Runtime commands ----------------------------------------------------------------
 
   const defaultTarget = (domain, from) =>
     from === domain.neutral ? domain.alternative : domain.neutral;
@@ -716,6 +1037,11 @@
     if (domain.directional && from === domain.neutral) return "addition";
     return "change";
   }
+
+  const shell = parts => {
+    const template = G.graph.command_template;
+    return template.shell_prefix + [...template.program, ...parts].map(quote).join(" ");
+  };
 
   // One command can retarget a parameter to a single value, so edits that need
   // different targets for the same parameter go to separate commands.
@@ -753,26 +1079,11 @@
         ...targets,
         ...chosen.flatMap(item => [template.edit_option, `${item.row}:${item.param}`]),
       ];
-      const shell = parts =>
-        template.shell_prefix + [...template.program, ...parts].map(quote).join(" ");
+      const outputs = name => ["--output", name + ".json", "--html", stem + ".html"];
       commands.push({
         edits: chosen.map(item => `${item.row}:${item.param}`),
-        preview: shell([
-          ...base,
-          ...template.preview,
-          "--output",
-          stem + ".preview.json",
-          "--html",
-          stem + ".html",
-        ]),
-        measure: shell([
-          ...base,
-          ...template.measure,
-          "--output",
-          stem + ".json",
-          "--html",
-          stem + ".html",
-        ]),
+        preview: shell([...base, ...template.preview, ...outputs(stem + ".preview")]),
+        measure: shell([...base, ...template.measure, ...outputs(stem)]),
       });
     }
     return commands;
@@ -793,6 +1104,7 @@
     return {
       graph_schema: G.graph.schema,
       kind: "edit_spec",
+      tier: RUNTIME,
       arch: source.arch,
       logic_file: source.logic_file,
       logic_sha256: source.logic_sha256,
@@ -812,6 +1124,7 @@
           direction: direction(domain, item.from, item.to),
           planned_edit_id: planned ? item.edit.id : null,
           status: planned ? item.edit.status : "unplanned",
+          evidence: planned ? item.edit.evidence : null,
           bench_override: [domain.bench_option, String(item.to)],
           tuning_overlay: { [domain.cache_column]: item.to },
         };
@@ -827,7 +1140,7 @@
       part.nodes.forEach(node => nodes.add(node));
       part.edges.forEach(edge => edges.add(edge));
     }
-    const strip = ({ text, ...node }) => node;
+    const strip = ({ text, logic_text, ...node }) => node;
     return {
       graph_schema: G.graph.schema,
       kind: "subgraph",
@@ -841,77 +1154,253 @@
     };
   }
 
-  function commandBlocks(items) {
-    const blocks = [];
-    compose(items).forEach((command, position, all) => {
-      const suffix = all.length > 1 ? ` (${position + 1} of ${all.length})` : "";
-      blocks.push(copyBlock("Preview on the CPU: plan, predict, no GPU" + suffix, command.preview));
-      blocks.push(copyBlock("Measure on an idle GPU" + suffix, command.measure));
-    });
-    return blocks;
+  // Structural recipes ----------------------------------------------------------------
+
+  // The same unified diff the patch command writes: line operations on the solution's
+  // lines, with three lines of context and neighbouring operations sharing a hunk.
+  function unifiedDiff(path, block, operations) {
+    const context = 3;
+    const lines = [...block.before, ...block.text, ...block.after];
+    const origin = block.line - 1 - block.before.length;
+    const moved = operations.map(([at, removed, added]) => [
+      at + block.before.length,
+      removed,
+      added,
+    ]);
+    const groups = [];
+    for (const operation of moved) {
+      const last = groups.length ? groups[groups.length - 1] : null;
+      const previous = last && last[last.length - 1];
+      if (previous && operation[0] - (previous[0] + previous[1]) <= 2 * context)
+        last.push(operation);
+      else groups.push([operation]);
+    }
+    const output = [`--- a/${path}`, `+++ b/${path}`];
+    let shift = 0;
+    for (const group of groups) {
+      const first = Math.max(0, group[0][0] - context);
+      const tail = group[group.length - 1];
+      const last = Math.min(lines.length, tail[0] + tail[1] + context);
+      const body = [];
+      let cursor = first,
+        added = 0,
+        removed = 0;
+      for (const [at, count, fresh] of group) {
+        for (const line of lines.slice(cursor, at)) body.push(" " + line);
+        for (const line of lines.slice(at, at + count)) body.push("-" + line);
+        for (const line of fresh) body.push("+" + line);
+        cursor = at + count;
+        added += fresh.length;
+        removed += count;
+      }
+      for (const line of lines.slice(cursor, last)) body.push(" " + line);
+      const old = last - first;
+      output.push(
+        `@@ -${origin + first + 1},${old} +${origin + first + 1 + shift},${old - removed + added} @@`,
+        ...body,
+      );
+      shift += added - removed;
+    }
+    return output.join("\n") + "\n";
+  }
+
+  function diffOf(edit) {
+    const block = G.nodes.get(edit.solution).logic_text;
+    if (!edit.recipe || !edit.recipe.patch || !block) return null;
+    return unifiedDiff(G.graph.source.logic_file, block, edit.recipe.patch);
+  }
+
+  // The steps that test a value of a structural parameter: check and write the patch on
+  // the CPU, apply it, rebuild, then time each problem of the kernel on a GPU.
+  function structuralSteps(parameter, value) {
+    const template = G.graph.command_template.structural;
+    const slot = G.nodes.get(parameter.solution).solution_index;
+    const name = `edit-${slot}-${parameter.name}`;
+    const set = ["--solution", String(slot), "--set", `${parameter.name}=${valueText(value)}`];
+    const steps = [
+      {
+        title: "Check with TensileLite and write the patch (CPU)",
+        text: shell([...template.patch, ...set, "--diff", name + ".patch"]),
+      },
+      { title: "Apply the patch to the checkout", text: `git apply ${quote(name + ".patch")}` },
+    ];
+    if (template.rebuild)
+      steps.push({
+        title: "Rebuild the library that holds this logic file (CPU, slow)",
+        text: template.rebuild.shell,
+      });
+    const bench = parameter.rows
+      .map(row => G.nodes.get("problem:" + row))
+      .filter(problem => problem && problem.bench_arguments)
+      .map(problem =>
+        [template.bench.program, ...problem.bench_arguments, ...template.bench.options]
+          .map(quote)
+          .join(" "),
+      );
+    if (bench.length)
+      steps.push({
+        title: "Time the kernel before and after the rebuild (GPU)",
+        text: bench.join("\n"),
+      });
+    return steps;
+  }
+
+  function structuralSpec(parameter, value, edit) {
+    const source = G.graph.source;
+    const solution = G.nodes.get(parameter.solution);
+    return {
+      graph_schema: G.graph.schema,
+      kind: "structural_edit_spec",
+      tier: COMPILE,
+      arch: source.arch,
+      logic_file: source.logic_file,
+      logic_sha256: source.logic_sha256,
+      solution_index: solution.solution_index,
+      solution_id: solution.solution_id,
+      rows: parameter.rows.map(row => {
+        const shape = G.nodes.get("problem:" + row);
+        return {
+          exact_index: row,
+          problem: { m: shape.m, n: shape.n, k: shape.k, batch: shape.batch },
+        };
+      }),
+      parameter: parameter.name,
+      from: parameter.stored,
+      to: value,
+      status: edit ? (edit.legality.legal ? "legal" : "refused") : "not_replayed",
+      planned_edit_id: edit ? edit.id : null,
+      reject_reasons: edit ? edit.legality.reject_reasons : [],
+      closure: (edit && edit.legality.closure) || {},
+      kernel_changed: edit ? edit.kernel_changed : null,
+      changes: edit ? edit.changes : null,
+      unset: edit && edit.recipe ? edit.recipe.unset : [],
+      rebuild: edit && edit.recipe ? edit.recipe.rebuild : null,
+      patch_arguments: [
+        "--solution",
+        String(solution.solution_index),
+        "--set",
+        `${parameter.name}=${valueText(value)}`,
+      ],
+      evidence: edit ? edit.evidence : null,
+      overlay: "never: a compile-time edit is not a tuning-cache overlay row",
+    };
+  }
+
+  // Evidence ------------------------------------------------------------------------
+
+  // Why a forecast may not carry over: the scorer modeled another device than the measured one.
+  function modelNote(tier) {
+    const run =
+      tier === RUNTIME
+        ? G.graph.summary_index.prediction
+        : (G.graph.source.structure || {}).prediction;
+    return run && run.hardware_mismatch
+      ? `The model assumed ${run.modeled_compute_units} compute units; the measured device has ${run.device_compute_units}.`
+      : null;
+  }
+
+  // What is known about one edit, in three places that never share a cell: the static
+  // oracle on top, the CPU forecast on the left, the GPU measurement on the right.
+  function evidenceBox(edit, missing) {
+    const figure = (text, none) => h("span", { class: "figure" + (none ? " none" : ""), text });
+    const oracle = h("div", { class: "oracle" }, provenanceTag("static_oracle"), " ");
+    const left = h("div", { class: "analytical" }, h("b", { text: "Analytical (CPU) " }));
+    const right = h("div", { class: "measured" }, h("b", { text: "Measured (GPU) " }));
+    const box = h("div", { class: "evidence" }, oracle, left, right);
+    if (!edit) {
+      oracle.append(missing);
+      left.append(
+        figure("— no forecast", true),
+        h("small", { text: "This value was not scored." }),
+      );
+      right.append(figure("— not measured on GPU yet", true));
+      return box;
+    }
+    const proof = edit.evidence;
+    if (proof.static) {
+      // A guard of the queue leaves a legal edit out of this run; any other guard blocks it.
+      const stop = `${G.nodes.get(proof.static.guard).label}: ${proof.static.reason}`;
+      if (proof.static.stage === "queue")
+        oracle.append(`Passes every static guard, but is not queued. ${stop}`);
+      else oracle.append(evidenceTag("blocked"), " " + stop);
+    } else if (edit.tier === COMPILE) {
+      const usage = edit.lds ? `; LDS ${bytes(edit.lds.used)} of ${bytes(edit.lds.limit)}` : "";
+      const kernel = edit.kernel_changed
+        ? "the rebuild makes a new kernel"
+        : "the kernel binary stays the same";
+      oracle.append(`Legal: TensileLite accepts it${usage}; ${kernel}.`);
+    } else oracle.append("Passes every static guard it met.");
+    const model = proof.analytical;
+    if (model.status === "predicted") {
+      left.append(
+        evidenceTag("analytical"),
+        figure("≈ " + percent(model.delta_pct)),
+        h("small", { text: `${model.model} (${model.kind || "model"}), not a measurement` }),
+      );
+      if (model.range_pct && model.rows > 1)
+        left.append(
+          h("small", {
+            text: `median of ${model.rows_scored} of ${model.rows} rows: ${percent(model.range_pct[0])} to ${percent(model.range_pct[1])}`,
+          }),
+        );
+      const note = modelNote(edit.tier);
+      if (note) left.append(h("small", { text: note }));
+    } else left.append(figure("— no forecast", true), h("small", { text: model.detail }));
+    const run = proof.measured;
+    if (run.status === "measured") {
+      right.append(
+        evidenceTag("measured"),
+        figure(
+          percent(run.delta_pct) +
+            (run.spread_pct == null ? "" : ` ± ${run.spread_pct.toFixed(2)}%`),
+        ),
+        h(
+          "small",
+          null,
+          badge(edit.status),
+          ` · ${micro(run.baseline_us)} → ${micro(run.edited_us)}`,
+        ),
+      );
+      if (run.detail) right.append(h("small", { text: run.detail }));
+    } else if (run.status === "preview")
+      right.append(
+        figure("— not measured on GPU yet", true),
+        h("small", { text: `${run.detail} Fixture: ${percent(run.delta_pct)}.` }),
+      );
+    else if (run.status === "not_measured")
+      right.append(figure("— not measured on GPU yet", true), h("small", { text: run.detail }));
+    else
+      right.append(
+        evidenceTag("blocked"),
+        figure(run.status === "refused" ? "refused by the runtime" : "error", true),
+        h("small", { text: run.detail }),
+      );
+    return box;
   }
 
   // Inspector -------------------------------------------------------------------------
 
-  function targetControl(domain, value, apply, label) {
-    const input = h("input", {
-      type: "number",
-      min: domain.minimum,
-      max: domain.maximum,
-      step: 1,
-      value,
-      "aria-label": "Target value",
-    });
-    const read = () => {
-      const target = Number(input.value);
-      return Number.isInteger(target) && target >= domain.minimum && target <= domain.maximum
-        ? target
-        : null;
-    };
-    const run = h("button", {
-      type: "button",
-      text: label,
-      onclick: () => {
-        if (read() != null) apply(read());
-      },
-    });
-    input.addEventListener("input", () => {
-      run.disabled = read() == null;
-    });
-    return h(
-      "div",
-      { class: "row" },
-      h("span", { class: "muted", text: `${domain.label} target` }),
-      input,
-      domain.values.slice(0, 8).map(option =>
-        h("button", {
-          type: "button",
-          text: String(option),
-          title: `Set ${option}`,
-          onclick: () => {
-            input.value = option;
-            input.dispatchEvent(new Event("input"));
-          },
-        }),
-      ),
-      run,
-    );
-  }
-
   function editList(edits) {
     if (!edits.length) return h("p", { class: "muted", text: "No edits." });
-    return table(
-      ["Edit", "Status", "Forecast", "Measured"],
-      edits.map(edit => [
+    const rows = edits
+      .slice(0, 400)
+      .map(edit => [
         link(
           edit.node,
-          `${edit.label} ${edit.from}→${edit.to} @ ${G.nodes.get(edit.problem).label}`,
+          edit.tier === RUNTIME
+            ? `${edit.label} ${edit.from}→${edit.to} @ ${G.nodes.get(edit.problem).label}`
+            : `${edit.label} ${valueText(edit.from)}→${valueText(edit.to)} @ kernel #${edit.solution_index}`,
         ),
-        badge(edit.status),
+        tierTag(edit.tier),
+        evidenceTag(edit.evidence.class),
         percent(edit.prediction.expected_delta_pct),
         percent(edit.measurement && edit.measurement.delta_pct),
-      ]),
-    );
+      ]);
+    return [
+      table(["Edit", "Tier", "Evidence", "Predicted", "Measured"], rows),
+      edits.length > 400 &&
+        h("p", { class: "muted", text: `Showing 400 of ${edits.length}; narrow the filters.` }),
+    ];
   }
 
   function traceList(trace) {
@@ -939,7 +1428,8 @@
             "span",
             null,
             link(entry.constraint, guard.label),
-            h("span", { class: "muted", text: ` · ${entry.stage}` }),
+            h("span", { class: "muted", text: ` · ${entry.stage} · ` }),
+            provenanceTag(guard.provenance),
             entry.reason && h("small", { text: entry.reason }),
             facts.length ? h("small", { text: facts.join(", ") }) : null,
           ),
@@ -948,12 +1438,357 @@
     );
   }
 
+  // Runtime: pick a row and a value, see what is known about it, copy the command.
+  function runtimeBox(node, row, target) {
+    const domain = G.domains.get(node.name);
+    const edits = G.editsOf.get(node.id) || [];
+    const launches = node.launch_values.flatMap(entry =>
+      entry.rows.map(exact => ({ row: exact, from: entry.value })),
+    );
+    launches.sort((one, other) => one.row - other.row);
+    const box = h(
+      "div",
+      { class: "box", id: "editbox" },
+      h("header", null, "Edit and test", tierTag(RUNTIME, true)),
+    );
+    if (!launches.length) {
+      box.append(
+        h(
+          "div",
+          null,
+          h("p", {
+            class: "muted",
+            text: "No row of this kernel has a value a launch can override. See the blocked rows below.",
+          }),
+        ),
+      );
+      return box;
+    }
+    let current = launches.find(launch => launch.row === row) || launches[0];
+    const body = h("div");
+    const result = h("div");
+    const rows = h(
+      "select",
+      { "aria-label": "Exact row" },
+      launches.map(launch =>
+        h("option", {
+          value: launch.row,
+          selected: launch === current,
+          text: `row ${launch.row}: ${G.nodes.get("problem:" + launch.row).label}`,
+        }),
+      ),
+    );
+    const input = h("input", {
+      type: "number",
+      min: domain.minimum,
+      max: domain.maximum,
+      step: 1,
+      "aria-label": "Target value",
+    });
+    const values = h("div", { class: "domain" });
+    const read = () => {
+      const value = Number(input.value);
+      const legal =
+        input.value !== "" &&
+        Number.isInteger(value) &&
+        value >= domain.minimum &&
+        value <= domain.maximum;
+      return legal ? value : null;
+    };
+    const planned = to =>
+      edits.find(edit => edit.exact_index === current.row && edit.to === to) || null;
+    const refresh = () => {
+      const to = read();
+      stored.textContent = String(current.from);
+      values.replaceChildren(
+        ...domain.values.slice(0, 10).map(value => {
+          const edit = planned(value);
+          const here = value === current.from;
+          return h("button", {
+            type: "button",
+            class: here ? "current" : edit ? "ev-" + edit.evidence.class : "",
+            "aria-pressed": String(value === to),
+            disabled: here,
+            title: here
+              ? "the value this row launches with"
+              : edit
+                ? G.classes.get(edit.evidence.class).badge
+                : "not planned",
+            text: String(value),
+            onclick: () => {
+              input.value = value;
+              refresh();
+            },
+          });
+        }),
+      );
+      if (to == null || to === current.from) {
+        result.replaceChildren(
+          h("p", {
+            class: "muted",
+            text:
+              to == null
+                ? `Type an integer from ${domain.minimum} to ${domain.maximum}.`
+                : `Row ${current.row} already launches with ${to}.`,
+          }),
+        );
+        return;
+      }
+      const edit = planned(to);
+      const item = { row: current.row, param: node.name, from: current.from, to, edit };
+      const [command] = compose([item]);
+      const preview = state.mode === "preview";
+      const refused =
+        edit && !edit.measurable
+          ? h("p", {
+              class: "muted",
+              text: "The planner marks this edit illegal or not expressible at launch; a run will refuse it.",
+            })
+          : "";
+      result.replaceChildren(
+        h(
+          "p",
+          null,
+          h("b", { text: `${node.name} ${current.from} → ${to}` }),
+          ` on row ${current.row} `,
+          edit ? badge(edit.status) : h("span", { class: "muted", text: "not planned" }),
+        ),
+        evidenceBox(
+          edit,
+          "Not planned for this value: the dry run replans the row and checks every guard.",
+        ),
+        refused,
+        h(
+          "div",
+          { class: "row", role: "group", "aria-label": "Run mode" },
+          h("span", { class: "muted", text: "Test this edit:" }),
+          h("button", {
+            type: "button",
+            "aria-pressed": String(preview),
+            text: "Dry run (CPU)",
+            onclick: () => setMode("preview", refresh),
+          }),
+          h("button", {
+            type: "button",
+            "aria-pressed": String(!preview),
+            text: "Bench (GPU)",
+            onclick: () => setMode("measure", refresh),
+          }),
+          h("button", { type: "button", text: "Add to batch", onclick: () => addToBatch(item) }),
+        ),
+        copyBlock(
+          preview
+            ? "Plan, predict and preview on the CPU: --dry-run, no GPU"
+            : "Measure on an idle GPU against the unchanged kernel: --bench",
+          preview ? command.preview : command.measure,
+          "command",
+        ),
+        copyBlock("Edit spec (JSON)", JSON.stringify(editSpec([item]), null, 2)),
+      );
+    };
+    rows.onchange = () => {
+      current = launches.find(launch => launch.row === Number(rows.value));
+      input.value = defaultTarget(domain, current.from);
+      refresh();
+    };
+    input.oninput = refresh;
+    input.value = target == null ? defaultTarget(domain, current.from) : target;
+    const stored = h("code");
+    body.append(
+      table(null, [
+        ["Exact row", rows],
+        [
+          "Current value",
+          h("span", null, stored, node.automatic ? " (resolved from an automatic setting)" : ""),
+        ],
+        [
+          "Legal domain",
+          `integers ${domain.minimum} to ${domain.maximum}; the generator and the runtime check each value`,
+        ],
+      ]),
+      h("div", { class: "row" }, h("span", { class: "muted", text: "Target" }), input, values),
+      result,
+    );
+    box.append(body);
+    refresh();
+    return box;
+  }
+
+  function setMode(mode, refresh) {
+    state.mode = mode;
+    refresh();
+  }
+
+  // Compile-time: pick a replayed value, or type another, and get the patch that makes it.
+  function structuralBox(node, target) {
+    const edits = G.editsOf.get(node.id) || [];
+    const box = h(
+      "div",
+      { class: "box", id: "editbox" },
+      h("header", null, "Edit and test", tierTag(COMPILE, true)),
+    );
+    const input = h("input", { type: "text", "aria-label": "Target value", spellcheck: "false" });
+    const values = h("div", { class: "domain" });
+    const result = h("div");
+    const read = () => {
+      const text = input.value.trim();
+      if (!text) return undefined;
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        return text;
+      }
+    };
+    const refresh = () => {
+      const to = read();
+      const key = to === undefined ? null : valueText(to);
+      values.replaceChildren(
+        h("button", {
+          type: "button",
+          class: "current",
+          disabled: true,
+          title: "the stored value",
+          text: valueText(node.stored),
+        }),
+        ...edits.map(edit =>
+          h("button", {
+            type: "button",
+            class: "ev-" + edit.evidence.class,
+            "aria-pressed": String(valueText(edit.to) === key),
+            title: edit.legality.legal
+              ? "legal"
+              : "refused: " + edit.legality.reject_reasons.join("; "),
+            text: (edit.legality.legal ? "" : "⊘ ") + valueText(edit.to),
+            onclick: () => {
+              input.value = valueText(edit.to);
+              refresh();
+            },
+          }),
+        ),
+      );
+      if (key == null || key === valueText(node.stored)) {
+        result.replaceChildren(
+          h("p", {
+            class: "muted",
+            text:
+              key == null
+                ? "Pick a value above or type one, as JSON."
+                : "That is the stored value.",
+          }),
+        );
+        return;
+      }
+      const edit = edits.find(candidate => valueText(candidate.to) === key) || null;
+      const refused = edit && !edit.legality.legal;
+      // A refused value has nothing to apply or rebuild: only the command that says why.
+      const steps = structuralSteps(node, to).slice(0, refused ? 1 : undefined);
+      const diff = edit && diffOf(edit);
+      const out = [
+        h(
+          "p",
+          null,
+          h("b", { text: `${node.name} ${valueText(node.stored)} → ${key}` }),
+          ` on kernel #${G.nodes.get(node.solution).solution_index} `,
+          edit ? badge(edit.status) : h("span", { class: "muted", text: "not replayed" }),
+        ),
+        evidenceBox(
+          edit,
+          "Not replayed: the patch command asks TensileLite about this value and refuses it if the generator does.",
+        ),
+      ];
+      if (edit && edit.legality.closure)
+        out.push(
+          h(
+            "p",
+            null,
+            "TensileLite derives these again so that the edit is legal: ",
+            h("code", {
+              text: Object.entries(edit.legality.closure)
+                .map(([name, pair]) => `${name} ${valueText(pair[0])} → ${valueText(pair[1])}`)
+                .join(", "),
+            }),
+          ),
+        );
+      out.push(
+        h(
+          "div",
+          { class: "row" },
+          h("span", {
+            class: "muted",
+            text: refused
+              ? "Nothing to test: the patch command refuses this value with the same reason. Pick a legal neighbour."
+              : `Test this edit: patch the logic file, rebuild, then time it. Run each step from the ${G.graph.command_template.cwd}.`,
+          }),
+        ),
+        h(
+          "ol",
+          { class: "steps" },
+          steps.map(step => h("li", null, copyBlock(step.title, step.text, "command"))),
+        ),
+      );
+      if (diff)
+        out.push(
+          copyBlock(
+            "Logic YAML diff: exactly what the patch command writes, before the new SolutionUID",
+            diff,
+            "diff",
+          ),
+        );
+      out.push(
+        copyBlock(
+          "Structural edit spec (JSON)",
+          JSON.stringify(structuralSpec(node, to, edit), null, 2),
+        ),
+      );
+      result.replaceChildren(...out);
+    };
+    input.oninput = refresh;
+    const first = edits.find(edit => edit.legality.legal) || edits[0];
+    input.value = target !== undefined ? valueText(target) : first ? valueText(first.to) : "";
+    const domain = G.domains.get(node.name);
+    box.append(
+      h(
+        "div",
+        null,
+        table(null, [
+          ["Current value", h("code", { text: valueText(node.stored) })],
+          [
+            "Legal domain",
+            node.reason
+              ? `not editable here: ${node.reason}`
+              : edits.length
+                ? `${plural(node.candidates.legal, "legal value")} and ${node.candidates.blocked} refused next to it, replayed by TensileLite`
+                : "no neighbouring value is proposed; type one and the patch command checks it",
+          ],
+          domain.values && [
+            "Registered values",
+            h("code", { text: clip(domain.values.join(" "), 420) }),
+          ],
+        ]),
+        h("div", { class: "row" }, h("span", { class: "muted", text: "Target" }), input, values),
+        result,
+      ),
+    );
+    refresh();
+    return box;
+  }
+
+  function headline(kind, node, extra) {
+    return h(
+      "p",
+      { class: "kind" },
+      kind,
+      tierTag(node.tier, true),
+      extra || provenanceTag(node.provenance),
+    );
+  }
+
   function inspectEdit(edit) {
+    const node = G.nodes.get(edit.node);
     const domain = G.domains.get(edit.param);
-    const out = [];
     const shape = G.nodes.get(edit.problem);
-    out.push(
-      h("p", { class: "kind", text: "Candidate edit" }),
+    const out = [
+      headline("Candidate edit", node, evidenceTag(edit.evidence.class)),
       h("h2", { text: `${edit.param} ${edit.from} → ${edit.to}` }),
       h(
         "p",
@@ -961,7 +1796,8 @@
         badge(edit.status),
         h("span", { class: "muted", text: ` · ${edit.direction} · --edit ${edit.selector}` }),
       ),
-    );
+      runtimeBox(G.nodes.get(edit.parameter), edit.exact_index, edit.to),
+    ];
     out.push(h("h3", { text: "Parameter change and what it moves" }));
     out.push(
       table(
@@ -989,7 +1825,7 @@
     out.push(h("h3", { text: "Legality and guard trace" }), traceList(edit.legality.trace));
     if (!edit.measurement)
       out.push(h("p", { class: "muted", text: "Not measured: no benchmark guard has run." }));
-    out.push(h("h3", { text: "Predicted and measured" }));
+    out.push(h("h3", { text: "Every model's answer" }));
     out.push(
       table(
         ["Backend", "Status", "Baseline", "Edited", "Change"],
@@ -1009,6 +1845,7 @@
     const measured = edit.measurement;
     if (measured) {
       const preview = measured.verifier !== "bench";
+      out.push(h("h3", { text: preview ? "Fixture timings" : "Measurement" }));
       out.push(
         table(null, [
           ["Evidence", preview ? "fixture timings (preview, never exported)" : "hipblaslt-bench"],
@@ -1050,45 +1887,12 @@
         ]),
       );
     }
-    out.push(h("h3", { text: "Test this edit" }));
-    const results = h("div");
-    const refresh = to => {
-      const items = [itemOf(edit, to)];
-      const planned = to === edit.to;
-      results.replaceChildren(
-        !edit.measurable &&
-          h("p", {
-            class: "muted",
-            text: "The planner marks this edit illegal or not expressible at launch; a run will refuse it.",
-          }),
-        !planned &&
-          h("p", {
-            class: "muted",
-            text: `${to} is not the planned target. The preview command replans the row and checks its legality.`,
-          }),
-        ...commandBlocks(items),
-        copyBlock("Edit spec (JSON)", JSON.stringify(editSpec(items), null, 2)),
-        copyBlock(
-          "Agent context: this edit's subgraph (JSON)",
-          JSON.stringify(context([edit.node], items), null, 2),
-        ),
-      );
-    };
-    const control = targetControl(
-      domain,
-      edit.to,
-      to => {
-        addToBatch(itemOf(edit, to));
-      },
-      "Add to batch",
+    out.push(
+      copyBlock(
+        "Agent context: this edit's subgraph (JSON)",
+        JSON.stringify(context([edit.node], [itemOf(edit)]), null, 2),
+      ),
     );
-    control.querySelector("input").addEventListener("input", event => {
-      const to = Number(event.target.value);
-      if (Number.isInteger(to) && to >= domain.minimum && to <= domain.maximum && to !== edit.from)
-        refresh(to);
-    });
-    out.push(control, results);
-    refresh(edit.to);
     if (measured && measured.commands && measured.commands.baseline) {
       const prefix = measured.device ? `HIP_VISIBLE_DEVICES=${measured.device.id} ` : "";
       out.push(h("h3", { text: "Recorded benchmark launches" }));
@@ -1104,14 +1908,99 @@
     return out;
   }
 
+  function inspectStructuralEdit(edit) {
+    const node = G.nodes.get(edit.node);
+    const parameter = G.nodes.get(edit.parameter);
+    const out = [
+      headline("Candidate edit", node, evidenceTag(edit.evidence.class)),
+      h("h2", { text: `${edit.param} ${valueText(edit.from)} → ${valueText(edit.to)}` }),
+      h(
+        "p",
+        null,
+        badge(edit.status),
+        h("span", {
+          class: "muted",
+          text: ` · kernel #${edit.solution_index} · never an overlay row`,
+        }),
+      ),
+      structuralBox(parameter, edit.to),
+    ];
+    out.push(h("h3", { text: "Legality and guard trace" }), traceList(edit.legality.trace));
+    if (edit.legality.legal) {
+      out.push(h("h3", { text: "What TensileLite derives again" }));
+      const named = new Map(edit.derived_changes.map(change => [change.quantity, change]));
+      out.push(
+        table(
+          ["Quantity", "Before", "After"],
+          [...named.values()].map(change => [
+            link(change.quantity),
+            show(change.before),
+            show(change.after),
+          ]),
+        ),
+      );
+      out.push(
+        h("h3", { text: `Stored fields the patch rewrites (${Object.keys(edit.changes).length})` }),
+      );
+      out.push(
+        table(
+          ["Field", "Stored", "Patched"],
+          Object.entries(edit.changes).map(([name, pair]) => [
+            h("code", { text: name }),
+            clip(valueText(pair[0]), 200),
+            clip(valueText(pair[1]), 200),
+          ]),
+        ),
+      );
+    }
+    if (edit.prediction.rows.length) {
+      out.push(h("h3", { text: "Forecast for each exact row" }));
+      out.push(
+        table(
+          ["Row", "Model", "Incumbent", "Edited", "Change"],
+          edit.prediction.rows.map(row => [
+            link("problem:" + row.exact_index, `row ${row.exact_index}`),
+            row.backend || h("span", { class: "muted", text: row.detail || "none" }),
+            micro(row.base_us),
+            micro(row.edit_us),
+            percent(row.delta_pct),
+          ]),
+        ),
+      );
+    }
+    out.push(
+      copyBlock(
+        "Agent context: this edit's subgraph (JSON)",
+        JSON.stringify(context([edit.node]), null, 2),
+      ),
+    );
+    return out;
+  }
+
+  function couplings(node) {
+    return table(
+      ["Target", "Relation"],
+      G.out
+        .get(node.id)
+        .filter(edge => ["couples_to", "constrains"].includes(edge.type))
+        .map(edge => [
+          link(edge.target),
+          edge.type === "couples_to"
+            ? edge.relation
+            : `guard${edge.limit == null ? "" : ", limit " + (/workspace|lds/.test(edge.target) ? bytes(edge.limit) : edge.limit)}`,
+        ]),
+    );
+  }
+
   function inspectParameter(node) {
     const domain = G.domains.get(node.name);
     const edits = G.editsOf.get(node.id) || [];
     const stops = G.out.get(node.id).filter(edge => edge.type === "blocked_by");
     const out = [
-      h("p", { class: "kind", text: "Launch parameter" }),
+      headline("Launch parameter", node),
       h("h2", { text: `${node.name} on kernel #${G.nodes.get(node.solution).solution_index}` }),
       h("p", { text: domain.description }),
+      runtimeBox(node),
     ];
     out.push(
       table(null, [
@@ -1152,21 +2041,7 @@
         ["Overlay column", h("code", { text: domain.cache_column })],
       ]),
     );
-    out.push(h("h3", { text: "Couples to" }));
-    out.push(
-      table(
-        ["Target", "Relation"],
-        G.out
-          .get(node.id)
-          .filter(edge => ["couples_to", "constrains"].includes(edge.type))
-          .map(edge => [
-            link(edge.target),
-            edge.type === "couples_to"
-              ? edge.relation
-              : `guard${edge.limit == null ? "" : ", limit " + (edge.target.endsWith("workspace") ? bytes(edge.limit) : edge.limit)}`,
-          ]),
-      ),
-    );
+    out.push(h("h3", { text: "Couples to" }), couplings(node));
     if (stops.length) {
       out.push(h("h3", { text: "Blocked rows" }));
       out.push(
@@ -1177,42 +2052,51 @@
       );
     }
     out.push(h("h3", { text: "Edits of this parameter" }), editList(edits));
-    const launches = node.launch_values.flatMap(entry =>
-      entry.rows.map(row => ({ row, from: entry.value })),
+    return out;
+  }
+
+  function inspectStructuralParameter(node) {
+    const domain = G.domains.get(node.name);
+    const edits = G.editsOf.get(node.id) || [];
+    const solution = G.nodes.get(node.solution);
+    const out = [
+      headline("Structural parameter", node),
+      h("h2", { text: `${node.name} on kernel #${solution.solution_index}` }),
+      h("p", { text: domain.description }),
+      structuralBox(node),
+    ];
+    out.push(
+      table(null, [
+        ["Kernel", link(node.solution)],
+        ["Group", domain.group_label],
+        ["Stored value", h("code", { text: valueText(node.stored) })],
+        [
+          "Problems of this kernel",
+          node.rows.map(row => link("problem:" + row, `row ${row}`)).flatMap(item => [item, " "]),
+        ],
+        [
+          "Launch override",
+          "none: the runtime and hipblaslt-bench have no option for it, so it is tested by a rebuild",
+        ],
+      ]),
     );
-    if (launches.length) {
-      out.push(h("h3", { text: "Propose another value" }));
-      out.push(
-        h("p", {
-          class: "muted",
-          text: `Adds one edit per row of this kernel to the batch (${launches.length} row${launches.length === 1 ? "" : "s"}); rows already at the value are skipped.`,
-        }),
-      );
-      out.push(
-        targetControl(
-          domain,
-          domain.alternative,
-          to => {
-            for (const launch of launches) {
-              if (launch.from === to) continue;
-              const edit = edits.find(candidate => candidate.exact_index === launch.row) || null;
-              addToBatch({ row: launch.row, param: node.name, from: launch.from, to, edit }, true);
-            }
-            showTab("batch");
-          },
-          "Add rows to batch",
-        ),
-      );
-    }
+    out.push(h("h3", { text: "Couples to" }), couplings(node));
+    out.push(h("h3", { text: "Values next to the stored one" }), editList(edits));
     return out;
   }
 
   function inspectSolution(node) {
     const edits = G.editsOf.get(node.id) || [];
+    const parameters = G.out.get(node.id).filter(edge => edge.type === "configures");
     const out = [
-      h("p", { class: "kind", text: "Incumbent kernel" }),
+      headline("Incumbent kernel", node),
       h("h2", { text: `Logic slot #${node.solution_index}` }),
     ];
+    const list = tier =>
+      parameters
+        .filter(edge => G.nodes.get(edge.target).tier === tier)
+        .map(edge => link(edge.target))
+        .flatMap(item => [item, " "]);
     out.push(
       table(null, [
         ["Solution UID", h("code", { text: node.solution_id || "none" })],
@@ -1222,16 +2106,33 @@
           node.rows.map(row => link("problem:" + row, `row ${row}`)).flatMap(item => [item, " "]),
         ],
         node.equivalent.length && ["Same signature as", node.equivalent.join(", ")],
-        [
-          "Launch parameters",
-          G.out
-            .get(node.id)
-            .filter(edge => edge.type === "configures")
-            .map(edge => link(edge.target))
-            .flatMap(item => [item, " "]),
-        ],
+        [h("span", null, tierTag(RUNTIME), " parameters"), list(RUNTIME)],
+        list(COMPILE).length && [h("span", null, tierTag(COMPILE), " parameters"), list(COMPILE)],
       ]),
     );
+    const structure = node.structure;
+    if (structure) {
+      out.push(h("h3", { text: "Kernel structure, as TensileLite derives it" }));
+      if (!structure.analyzed)
+        out.push(h("p", { class: "muted", text: `Not replayed: ${structure.reason}` }));
+      else
+        out.push(
+          table(null, [
+            ...Object.entries(structure.quantities).map(([key, value]) => [
+              G.nodes.has("derived:state:" + key) ? link("derived:state:" + key) : key,
+              show(value),
+            ]),
+            structure.lds && [
+              link("constraint:lds-capacity", "LDS against the device limit"),
+              `${bytes(structure.lds.used)} of ${bytes(structure.lds.limit)} (${((100 * structure.lds.used) / structure.lds.limit).toFixed(0)}%)`,
+            ],
+            structure.companions.length && [
+              "Values TensileLite also picks itself",
+              h("span", { class: "mono", text: structure.companions.join(" ") }),
+            ],
+          ]),
+        );
+    }
     out.push(
       h("h3", {
         text: `Kernel configuration${node.config_source ? " (from the " + node.config_source + ")" : ""}`,
@@ -1264,7 +2165,7 @@
     const edits = G.editsOf.get(node.id) || [];
     const launch = node.launch;
     const out = [
-      h("p", { class: "kind", text: "Problem" }),
+      headline("Problem", node),
       h("h2", { text: `Exact row ${node.exact_index}: ${node.label}` }),
     ];
     out.push(
@@ -1280,7 +2181,7 @@
         ["Architecture", node.arch],
         ["Incumbent kernel", link(node.solution)],
         node.baseline_us != null && [
-          "Baseline median",
+          h("span", null, "Baseline median ", provenanceTag("measured")),
           `${micro(node.baseline_us)} (${number(node.gflops)} GFLOPS as the bench counts)`,
         ],
         node.logic_efficiency != null && ["Logic file metric", node.logic_efficiency],
@@ -1343,18 +2244,21 @@
   function inspectRule(node) {
     const record = G.constraints.get(node.id);
     const out = [
-      h("p", {
-        class: "kind",
-        text:
-          node.type === "constraint"
-            ? `Guard · ${node.stage} stage`
-            : `Derived quantity · ${node.source}`,
-      }),
+      headline(
+        node.type === "constraint"
+          ? `Guard · ${node.stage} stage`
+          : `Derived quantity · ${node.source}`,
+        node,
+      ),
       h("h2", { text: node.label }),
       h("p", { text: node.description }),
     ];
     if (node.formula) out.push(h("p", null, h("code", { text: node.formula })));
     const incoming = G.incoming.get(node.id);
+    const title = edit =>
+      edit.tier === RUNTIME
+        ? `${edit.label} ${edit.from}→${edit.to} @ ${G.nodes.get(edit.problem).label}`
+        : `${edit.label} ${valueText(edit.from)}→${valueText(edit.to)} @ kernel #${edit.solution_index}`;
     if (node.type === "constraint") {
       out.push(
         table(null, [
@@ -1368,43 +2272,40 @@
         out.push(h("h3", { text: `Blocked here (${stops.length})` }));
         out.push(
           table(
-            ["Source", "Reason"],
-            stops.map(edge => {
+            ["Source", "Tier", "Reason"],
+            stops.slice(0, 300).map(edge => {
               const edit = G.edits.get(edge.source);
               return [
-                edit
-                  ? link(
-                      edit.node,
-                      `${edit.label} ${edit.from}→${edit.to} @ ${G.nodes.get(edit.problem).label}`,
-                    )
-                  : link(edge.source),
+                edit ? link(edit.node, title(edit)) : link(edge.source),
+                tierTag(edge.tier),
                 edge.reason + (edge.rows ? ` (rows ${edge.rows.join(", ")})` : ""),
               ];
             }),
           ),
         );
+        if (stops.length > 300)
+          out.push(h("p", { class: "muted", text: `Showing 300 of ${stops.length}.` }));
       }
     } else {
       const moves = incoming.filter(edge => edge.type === "perturbs");
-      const format = node.id.endsWith("workspace") ? bytes : show;
+      const format = node.id.endsWith("workspace") || node.unit === "bytes" ? bytes : show;
       out.push(h("h3", { text: `Edits that change it (${moves.length})` }));
       out.push(
         table(
-          ["Edit", "Before", "After", "Status"],
-          moves.map(edge => {
+          ["Edit", "Before", "After", "Evidence"],
+          moves.slice(0, 300).map(edge => {
             const edit = G.edits.get(edge.source);
             return [
-              link(
-                edit.node,
-                `${edit.label} ${edit.from}→${edit.to} @ ${G.nodes.get(edit.problem).label}`,
-              ),
+              link(edit.node, title(edit)),
               format(edge.before),
               format(edge.after),
-              badge(edit.status),
+              evidenceTag(edit.evidence.class),
             ];
           }),
         ),
       );
+      if (moves.length > 300)
+        out.push(h("p", { class: "muted", text: `Showing 300 of ${moves.length}.` }));
     }
     return out;
   }
@@ -1417,13 +2318,9 @@
         ((second.measurement && second.measurement.delta_pct) || 0),
     );
     return [
-      h("p", { class: "kind", text: "Outcome" }),
+      headline("Outcome", node),
       h("h2", { text: `${node.label} (${edits.length})` }),
       editList(edits),
-      copyBlock(
-        "Agent context: these edits and their dependencies (JSON)",
-        JSON.stringify(context([node.id]), null, 2),
-      ),
     ];
   }
 
@@ -1434,16 +2331,20 @@
       panel.replaceChildren(
         h("p", {
           class: "muted",
-          text: "Select a node to trace it: what it depends on, which guards it meets and how to test it. Double-click a node to show only its dependencies and effects.",
+          text: "Select a parameter or an edit to pick a value and get the command, patch and edit spec that test it. Any other node shows what it depends on. Double-click a node to show only its dependencies and effects.",
         }),
       );
       return;
     }
     const edit = G.edits.get(node.id);
     const body = edit
-      ? inspectEdit(edit)
+      ? edit.tier === RUNTIME
+        ? inspectEdit(edit)
+        : inspectStructuralEdit(edit)
       : node.type === "parameter"
-        ? inspectParameter(node)
+        ? node.tier === RUNTIME
+          ? inspectParameter(node)
+          : inspectStructuralParameter(node)
         : node.type === "solution"
           ? inspectSolution(node)
           : node.type === "problem"
@@ -1451,7 +2352,7 @@
             : node.type === "outcome"
               ? inspectOutcome(node)
               : inspectRule(node);
-    if (!edit && node.type !== "outcome") {
+    if (!edit && node.type !== "outcome" && node.type !== "constraint" && node.type !== "derived") {
       body.push(
         copyBlock(
           "Agent context: this node's subgraph (JSON)",
@@ -1459,7 +2360,7 @@
         ),
       );
     }
-    panel.replaceChildren(...body);
+    panel.replaceChildren(...body.flat().filter(Boolean));
     panel.scrollTop = 0;
   }
 
@@ -1472,7 +2373,7 @@
     renderBatch();
     if (!quiet) {
       showTab("batch");
-      render();
+      restyle();
     }
   }
 
@@ -1486,7 +2387,7 @@
       panel.replaceChildren(
         h("p", {
           class: "muted",
-          text: "No edits selected. Open an edit or a launch parameter and add it here to compose one run.",
+          text: "No edits selected. Open a runtime edit or a launch parameter and add it here to compose one run. A compile-time edit is applied by its own patch, not by a run.",
         }),
       );
       return;
@@ -1517,7 +2418,9 @@
         item.edit ? link(item.edit.node, `${item.row}:${item.param}`) : `${item.row}:${item.param}`,
         String(item.from),
         input,
-        planned ? badge(item.edit.status) : h("span", { class: "muted", text: "unplanned" }),
+        planned
+          ? evidenceTag(item.edit.evidence.class)
+          : h("span", { class: "muted", text: "unplanned" }),
         h("button", {
           type: "button",
           text: "×",
@@ -1526,15 +2429,33 @@
           onclick: () => {
             state.batch.delete(`${item.row}:${item.param}`);
             renderBatch();
-            render();
+            restyle();
           },
         }),
       ];
     });
     const unplanned = items.some(item => !(item.edit && item.edit.to === item.to));
+    const commands = compose(items);
+    const blocks = [];
+    commands.forEach((command, position) => {
+      const suffix = commands.length > 1 ? ` (${position + 1} of ${commands.length})` : "";
+      blocks.push(
+        copyBlock(
+          "Plan, predict and preview on the CPU: --dry-run, no GPU" + suffix,
+          command.preview,
+          "command",
+        ),
+        copyBlock(
+          "Measure on an idle GPU against the unchanged kernel: --bench" + suffix,
+          command.measure,
+          "command",
+        ),
+      );
+    });
     panel.replaceChildren(
+      h("p", { class: "kind" }, "Run batch", tierTag(RUNTIME, true)),
       h("h3", { text: `Edits in this batch (${items.length})` }),
-      table(["--edit", "From", "To", "Plan", ""], rows),
+      table(["--edit", "From", "To", "Evidence", ""], rows),
       h(
         "div",
         { class: "row" },
@@ -1544,7 +2465,7 @@
           onclick: () => {
             state.batch.clear();
             renderBatch();
-            render();
+            restyle();
           },
         }),
       ),
@@ -1558,7 +2479,7 @@
         class: "muted",
         text: `Run from the ${G.graph.command_template.cwd}. Each command queues exactly the listed edits.`,
       }),
-      ...commandBlocks(items),
+      ...blocks,
       h("h3", { text: "For an agent" }),
       copyBlock("Edit spec (JSON)", JSON.stringify(editSpec(items), null, 2)),
       copyBlock(
@@ -1582,10 +2503,8 @@
       source = graph.source,
       summary = graph.summary_index;
     const environment = source.environment;
-    const out = [
-      h("p", { class: "kind", text: "Optimization graph" }),
-      h("h2", { text: graph.title }),
-    ];
+    const out = [h("p", { class: "kind" }, "Optimization graph"), h("h2", { text: graph.title })];
+    const structure = source.structure;
     out.push(
       table(null, [
         ["Logic file", h("span", { class: "mono", text: source.logic_file })],
@@ -1603,16 +2522,16 @@
         ],
         environment && ["hipBLASLt build", environment.hipblaslt_build || "unknown"],
         [
-          "Evidence",
+          "Measurements",
           source.verifier === "bench"
-            ? "hipblaslt-bench measurements"
+            ? "hipblaslt-bench on a GPU"
             : source.verifier === "fixture"
               ? "fixture timings: a preview, not a measurement"
-              : "plan and forecasts only",
+              : "none: plan and forecasts only",
         ],
         [
           "Queue",
-          `${source.queued} of ${graph.edits.length} edits` +
+          `${source.queued} runtime edits` +
             (source.limit == null ? "" : `, limit ${source.limit}`) +
             (source.selection ? `, selected ${source.selection.join(" ")}` : ""),
         ],
@@ -1622,14 +2541,44 @@
             ? `logic file (${source.logic.exact_rows} exact rows, ${source.logic.solutions} solutions)`
             : "decoded from solution names; pass --logic for stored state",
         ],
+        [
+          "Structural parameters",
+          structure
+            ? `${structure.parameters} on ${plural(structure.kernels, "kernel")}, replayed by TensileLite ${structure.tensilelite_git.slice(0, 12)}`
+            : "not replayed; pass --logic to add the compile-time tier",
+        ],
         ["Graph", `${graph.nodes.length} nodes, ${graph.edges.length} edges`],
       ]),
     );
-    const pick = item => {
+    out.push(h("h3", { text: "What each edit rests on" }));
+    const counts = summary.counts.evidence;
+    out.push(
+      table(
+        ["Tier", ...EVIDENCE.slice(1).map(([, label]) => label), "Edits"],
+        [...G.tiers.values()].map(tier => {
+          const row = counts[tier.name] || {};
+          const total = Object.values(row).reduce((sum, value) => sum + value, 0);
+          return [
+            tierTag(tier.name),
+            ...EVIDENCE.slice(1).map(([key]) => (row[key] ? pick(tier.name, key, row[key]) : "0")),
+            total,
+          ];
+        }),
+      ),
+    );
+    out.push(
+      h("p", {
+        class: "muted",
+        text: "Measured: timed on a GPU. Analytical: forecast by a CPU model, not measured. Unmeasured: legal, no verdict. Blocked: a guard stopped it, with its reason.",
+      }),
+    );
+    if (structure && structure.prediction.status !== "scored")
+      out.push(h("p", { class: "muted", text: structure.prediction.detail }));
+    const go = item => {
       if (item.constraint) select(item.constraint);
       else if (item.regime) {
-        state.family = item.regime.parameter;
-        $("family").value = state.family;
+        Object.assign(state, { family: item.regime.parameter, tier: "both" });
+        sync();
         select(item.regime.quantity);
       }
     };
@@ -1641,7 +2590,7 @@
               class: "finding",
               text: item.summary,
               disabled: !(item.constraint || item.regime),
-              onclick: () => pick(item),
+              onclick: () => go(item),
             }),
           )
         : [h("p", { class: "muted", text: empty })];
@@ -1654,24 +2603,26 @@
       ...findings(summary.opportunities, "No measured win."),
     );
     if (summary.regimes.length) {
-      out.push(h("h3", { text: "Outcomes by grid occupancy (workgroups per compute unit)" }));
+      out.push(
+        h("h3", { text: "Measured outcomes by grid occupancy (workgroups per compute unit)" }),
+      );
       out.push(
         table(
           ["Edit", "Occupancy", "Edits", "Win", "Loss", "Flat", "Stopped", "Median"],
           summary.regimes.map(regime => {
-            const counts = regime.statuses;
+            const tally = regime.statuses;
             const stopped =
-              (counts.blocked || 0) +
-              (counts.skipped || 0) +
-              (counts.illegal || 0) +
-              (counts.error || 0);
+              (tally.blocked || 0) +
+              (tally.skipped || 0) +
+              (tally.illegal || 0) +
+              (tally.error || 0);
             return [
               `${G.domains.get(regime.parameter).label} ${regime.direction}`,
               regime.bucket,
               regime.edits,
-              counts.win || 0,
-              counts.loss || 0,
-              counts.unresolved || 0,
+              tally.win || 0,
+              tally.loss || 0,
+              tally.unresolved || 0,
               stopped,
               percent(regime.median_delta_pct),
             ];
@@ -1680,10 +2631,17 @@
       );
     }
     const prediction = summary.prediction;
-    out.push(h("h3", { text: "Forecasts" }));
+    out.push(h("h3", { text: "Forecasts against measurements" }));
     out.push(
       table(null, [
-        ["Edits with a forecast", `${prediction.forecasts} of ${graph.edits.length}`],
+        [
+          "Runtime edits with a forecast",
+          `${prediction.forecasts} of ${summary.counts.tiers.edits[RUNTIME] || 0}`,
+        ],
+        structure && [
+          "Compile-time edits with a forecast",
+          `${prediction.structural_forecasts} of ${structure.legal} legal`,
+        ],
         [
           "Direction agrees with measurement",
           prediction.compared
@@ -1698,13 +2656,18 @@
           "Hardware model",
           `scorer ${prediction.modeled_compute_units} CUs, device ${prediction.device_compute_units} CUs`,
         ],
+        structure &&
+          structure.prediction.hardware_mismatch && [
+            "Hardware model, compile-time",
+            `scorer ${structure.prediction.modeled_compute_units} CUs, device ${structure.prediction.device_compute_units} CUs`,
+          ],
       ]),
     );
     if (summary.next_edits.length) {
-      out.push(h("h3", { text: "Untested edits, most promising forecast first" }));
+      out.push(h("h3", null, "Untested runtime edits, best forecast first ", tierTag(RUNTIME)));
       out.push(
         table(
-          ["Edit", "Forecast", ""],
+          ["Edit", "Predicted", ""],
           summary.next_edits.slice(0, 12).map(item => {
             const edit = G.edits.get(item.edit);
             return [
@@ -1719,15 +2682,96 @@
         ),
       );
     }
+    if (summary.next_structural_edits.length) {
+      out.push(h("h3", null, "Structural edits, best forecast first ", tierTag(COMPILE)));
+      out.push(
+        table(
+          ["Edit", "Predicted", "Rebuild"],
+          summary.next_structural_edits.slice(0, 12).map(item => {
+            const edit = G.edits.get(item.edit);
+            return [
+              link(
+                item.edit,
+                `${edit.label} ${valueText(edit.from)}→${valueText(edit.to)} @ kernel #${edit.solution_index}`,
+              ),
+              percent(item.predicted_delta_pct),
+              item.rebuild,
+            ];
+          }),
+        ),
+      );
+    }
     out.push(h("h3", { text: "Run commands" }));
     out.push(h("p", { class: "muted", text: `Run from the ${graph.command_template.cwd}.` }));
     for (const command of graph.runnable_commands) {
       if (command.edits.length) break;
       out.push(
-        copyBlock(`${command.title}${command.requires_gpu ? " (GPU)" : " (CPU)"}`, command.shell),
+        copyBlock(
+          `${command.title}${command.requires_gpu ? " (GPU)" : " (CPU)"}`,
+          command.shell,
+          "command",
+        ),
       );
     }
-    $("structure").replaceChildren(...out);
+    $("structure").replaceChildren(...out.filter(Boolean));
+  }
+
+  // A count in the summary table that filters the graph to exactly those edits.
+  function pick(tier, kind, count) {
+    return h("button", {
+      type: "button",
+      class: "link",
+      text: String(count),
+      title: `Show these ${count} edits`,
+      onclick: () => {
+        Object.assign(state, { tier, evidence: kind, status: "all", family: "all", query: "" });
+        sync();
+        select(null, false);
+        render(true);
+      },
+    });
+  }
+
+  // Legend: the same marks the canvas draws, with the words that name them.
+  function renderLegend() {
+    const swatch = (classes, shape) => {
+      const picture = svg("svg", { class: "swatch", viewBox: "0 0 30 14", "aria-hidden": "true" });
+      if (shape === "line") picture.append(svg("path", { class: "edge " + classes, d: "M1 7H29" }));
+      else {
+        const group = svg("g", { class: "node " + classes });
+        group.append(svg("rect", { class: "body", x: 1, y: 2, width: 28, height: 10, rx: 2 }));
+        if (shape === "stripe")
+          group.append(svg("rect", { class: "stripe", x: 1, y: 2, width: 5, height: 10, rx: 1 }));
+        picture.append(group);
+      }
+      return picture;
+    };
+    const key = (picture, word, note) =>
+      h("span", { class: "key" }, picture, h("b", { text: word }), h("small", { text: note }));
+    const provenance = name => G.provenances.get(name);
+    $("legend").replaceChildren(
+      h("span", { class: "caption", text: "Tier" }),
+      ...[...G.tiers.values()].map(tier =>
+        key(swatch("tier-" + tier.name, "stripe"), tierWord(tier.name), tier.cost),
+      ),
+      h("span", { class: "caption", text: "Evidence" }),
+      key(
+        swatch("p-static_oracle", "line"),
+        provenance("static_oracle").badge,
+        "logic file and TensileLite, exact",
+      ),
+      key(swatch("ev-analytical"), provenance("analytical").badge, "CPU model, ≈, not measured"),
+      key(swatch("ev-measured"), provenance("measured").badge, "GPU, against the unchanged kernel"),
+      key(swatch("ev-unmeasured"), provenance("unmeasured").badge, "legal, no verdict yet"),
+      key(swatch("ev-blocked"), "BLOCKED", "⊘ a guard stopped it"),
+      h("span", { class: "caption", text: "%" }),
+      h(
+        "span",
+        { class: "key" },
+        h("small", { text: "change in kernel time: negative is faster" }),
+      ),
+      h("span", { id: "cue", text: "Click a parameter or an edit to pick a value and test it" }),
+    );
   }
 
   // Controls ------------------------------------------------------------------------
@@ -1749,26 +2793,68 @@
 
   function load(position) {
     G = index(graphs[position]);
-    Object.assign(state, { selected: null, focus: false, family: "all", batch: new Map() });
+    G.groups = new Map();
+    for (const domain of G.graph.parameter_domains)
+      if (domain.group) G.groups.set(domain.group, domain.group_label);
+    Object.assign(state, {
+      selected: null,
+      focus: false,
+      tier: "both",
+      evidence: "all",
+      status: "all",
+      family: "all",
+      batch: new Map(),
+    });
     $("title").textContent = G.graph.title;
     $("title").title = G.graph.title;
+    const families = tier =>
+      G.graph.parameter_domains
+        .filter(domain => domain.tier === tier)
+        .map(domain =>
+          h("option", { value: domain.name, text: `${domain.label} (${domain.name})` }),
+        );
     $("family").replaceChildren(
       h("option", { value: "all", text: "All" }),
-      ...G.graph.parameter_domains.map(domain =>
-        h("option", { value: domain.name, text: `${domain.label} (${domain.name})` }),
-      ),
+      h("optgroup", { label: "Runtime" }, families(RUNTIME)),
+      families(COMPILE).length ? h("optgroup", { label: "Compile-time" }, families(COMPILE)) : null,
+    );
+    const statuses = Object.keys(STATUS).filter(status => G.nodes.has("outcome:" + status));
+    $("status").replaceChildren(
+      h("option", { value: "all", text: "All outcomes" }),
+      ...statuses.map(status => h("option", { value: status, text: STATUS[status][0] })),
     );
     $("focus").disabled = true;
     $("focus").setAttribute("aria-pressed", "false");
+    sync();
+    renderLegend();
     renderStructure();
     renderInspector();
     renderBatch();
     render(true);
   }
 
+  function segmented(id, caption, options, key) {
+    $(id).replaceChildren(
+      h("span", { text: caption }),
+      ...options.map(([value, text]) =>
+        h("button", {
+          type: "button",
+          "data-value": value,
+          text,
+          onclick: () => {
+            state[key] = value;
+            sync();
+            render(true);
+          },
+        }),
+      ),
+    );
+  }
+
   function start() {
     const canvas = $("canvas");
-    $("status").replaceChildren(...FILTERS.map(([value, text]) => h("option", { value, text })));
+    segmented("tier", "Tier", TIERS, "tier");
+    segmented("evidence", "Evidence", EVIDENCE, "evidence");
     $("order").replaceChildren(...ORDERS.map(([value, text]) => h("option", { value, text })));
     $("edge-types").replaceChildren(
       ...Object.entries(EDGES).map(([type, [text, on]]) =>
@@ -1782,7 +2868,7 @@
             onchange: event => {
               if (event.target.checked) state.types.add(type);
               else state.types.delete(type);
-              render();
+              drawEdges();
             },
           }),
           text,
@@ -1824,7 +2910,8 @@
     $("zoom-out").onclick = () => zoom(0.8);
     $("drawer-toggle").onclick = toggleDrawer;
     $("tabs").onclick = event => {
-      if (event.target.dataset.tab) showTab(event.target.dataset.tab);
+      const button = event.target.closest("button");
+      if (button && button.dataset.tab) showTab(button.dataset.tab);
     };
 
     let drag = null;
@@ -1902,7 +2989,20 @@
     },
     compose: selectors =>
       compose(selectors.map(name => itemOf(G.graph.edits.find(edit => edit.selector === name)))),
+    filter: changes => {
+      Object.assign(state, changes);
+      sync();
+      render(true);
+    },
     visible: () => [...visible],
+    drawn: () => [...drawn.keys()],
+    reveal,
+    diff: id => diffOf(G.edits.get(id)),
+    steps: (id, value) => {
+      const node = G.nodes.get(id);
+      const parameter = node.type === "parameter" ? node : G.nodes.get(G.edits.get(id).parameter);
+      return structuralSteps(parameter, value === undefined ? G.edits.get(id).to : value);
+    },
   };
   start();
 })();

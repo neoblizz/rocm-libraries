@@ -2,18 +2,23 @@
 # SPDX-License-Identifier: MIT
 
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
-from .. import bench_runner
+from .. import bench_runner, structure
 from ..cli import _report_summary, main
+from ..logic_patch import LogicText, parse, unified_diff
 from ..queue import prioritize
 from ..schema import decode, encode, report_digest, sha256
 from ..scoring import OrigamiScorer
+from . import cases
 from .cases import DIRECTIONAL, LOGIC, candidates, edit, predictions
+from .test_structure import answer
 
 
 def run(*arguments):
@@ -59,6 +64,8 @@ def test_readme_covers_command_help(capsys):
     options = set()
     for command in (
         "candidates",
+        "structure",
+        "patch",
         "predict",
         "prioritize",
         "benchmark",
@@ -342,18 +349,24 @@ def test_visualize_many_and_run_with_html(tmp_path, monkeypatch, logic, capsys):
     def read_logic(path):
         assert path == logic
         return dict(
-            sha256=sha256(LOGIC), compute_units=None, perf_metric=None, solutions=[{}] * 3, exact=[]
+            sha256=sha256(LOGIC),
+            compute_units=None,
+            perf_metric=None,
+            solutions=[{}] * 3,
+            exact=[],
+            text=None,
         )
 
     monkeypatch.setitem(
         sys.modules, "kintsugi.graph_html", SimpleNamespace(render_html=render_html)
     )
     monkeypatch.setattr("kintsugi.graph.read_logic", read_logic)
-    options = ["run", "--logic", logic, "--dry-run", "--output", first]
+    options = ["run", "--logic", logic, "--dry-run", "--no-structure", "--output", first]
     assert run(*options, "--html", html, "--graph-json", data) == 0
     assert html.read_text() == "<html></html>"
     graph = decode(data.read_bytes())
-    assert seen == [graph] and graph["schema"] == "kintsugi.graph/1"
+    assert seen == [graph] and graph["schema"] == "kintsugi.graph/2"
+    assert graph["source"]["structure"] is None
     assert graph["source"]["report_path"] == str(first)
     assert graph["source"]["logic"]["solutions"] == 3
     assert graph["source"]["report_sha256"] == decode(first.read_bytes())["report_sha256"]
@@ -411,3 +424,297 @@ def test_select_edits_by_row_and_parameter(tmp_path, logic, capsys):
     result = decode(capsys.readouterr().out.encode())
     assert result["selection"] == sorted(both[1::2]) and len(result["queue"]) == 1
     assert result["measurements"][0]["edit_id"] == result["queue"][0]
+
+
+@pytest.fixture
+def structural(tmp_path, monkeypatch):
+    """A logic file with a generator stand-in that answers as the synthetic structure plan does."""
+    text = cases.logic_text()
+    monkeypatch.setattr(cases, "LOGIC", text)
+    path = tmp_path / "logic.yaml"
+    path.write_bytes(text)
+    plan = candidates(edit(0), edit(1, rows=32), edit(2, rows=4096, solution_index=0))
+    calls = []
+
+    def plan_candidates(filename, *, compute_units, targets):
+        return dict(plan, compute_units=compute_units)
+
+    def plan_structure(filename):
+        print("replay noise")
+        calls.append(("plan", filename))
+        return cases.structure(filename.read_bytes())
+
+    def evaluate_edit(filename, slot, edits):
+        print("replay noise")
+        planned = cases.structure(filename.read_bytes())
+        ((name, value),) = edits.items()
+        if name == "Unknown":
+            raise ValueError("'Unknown' is not a structural parameter")
+        entry = next(
+            item for item in planned["solutions"][slot]["parameters"] if item["name"] == name
+        )
+        verdict = next(item for item in entry["candidates"] if item["to"] == value)
+        verdict = {key: value for key, value in verdict.items() if key not in ("id", "to")}
+        return dict(
+            schema="kintsugi.structural-edit/1",
+            arch="gfx1201",
+            source=planned["source"],
+            solution_index=slot,
+            solution_id=planned["solutions"][slot]["solution_id"],
+            rows=planned["solutions"][slot]["rows"],
+            edits={name: [entry["stored"], value]},
+            **verdict,
+        )
+
+    def check_patched(data, slot, expected):
+        calls.append(("check", slot, expected, data))
+
+    module = SimpleNamespace(
+        plan_candidates=plan_candidates,
+        plan_structure=plan_structure,
+        evaluate_edit=evaluate_edit,
+        check_patched=check_patched,
+    )
+    monkeypatch.setitem(sys.modules, "tensilelite.Kintsugi", module)
+
+    def predict(self, request):
+        if request["schema"] == structure.EDITS:
+            return cases.structural_predictions(request, answer)
+        return predictions(request)
+
+    monkeypatch.setattr(OrigamiScorer, "predict", predict)
+    return SimpleNamespace(path=path, text=text, calls=calls, module=module)
+
+
+def test_structure_stage_replays_and_forecasts(tmp_path, structural, capsys, monkeypatch):
+    saved = tmp_path / "structure.json"
+    assert run("structure", "--logic", structural.path, "--output", saved) == 0
+    output = capsys.readouterr()
+    assert output.out == (
+        "2 kernels, 5 structural parameters, 6 candidate values: 4 legal (1 with re-derived "
+        "companions, 1 leave the kernel binary unchanged), 2 refused; 2 with a forecast\n"
+    )
+    assert "replay noise" not in output.out + output.err
+    plan = decode(saved.read_bytes())
+    structure.validate(plan)
+    assert plan["schema"] == "kintsugi.structure/1" and plan["predictions"]["compute_units"] == 32
+    assert run("structure", "--logic", structural.path, "--json") == 0
+    assert capsys.readouterr().out.encode() == saved.read_bytes()
+
+    bare = tmp_path / "bare.json"
+    assert run("structure", "--logic", structural.path, "--no-forecast", "--output", bare) == 0
+    assert "0 with a forecast" in capsys.readouterr().out
+    assert "predictions" not in decode(bare.read_bytes())
+
+    # The forecast is asked for the device the caller names, as a run does.
+    assert run("structure", "--logic", structural.path, "--compute-units", 64, "--json") == 0
+    assert decode(capsys.readouterr().out.encode())["predictions"]["compute_units"] == 64
+
+    def missing(self, request):
+        raise FileNotFoundError("origami-score")
+
+    monkeypatch.setattr(OrigamiScorer, "predict", missing)
+    assert run("structure", "--logic", structural.path, "--output", saved) == 0
+    output = capsys.readouterr()
+    assert "The scorer gave no forecast: origami-score" in output.err
+    plan = decode(saved.read_bytes())
+    assert plan["predictions"] is None and "origami-score" in plan["prediction_note"]
+    structure.validate(plan)
+    assert run("structure", "--logic", structural.path, "--output", structural.path) == 2
+    structural.module.plan_structure = lambda filename: dict(schema="other")
+    assert run("structure", "--logic", structural.path) == 5
+
+
+def test_graph_gets_its_compile_time_tier_from_the_logic(tmp_path, structural, capsys):
+    report, html = tmp_path / "report.json", tmp_path / "graph.html"
+    data, saved = tmp_path / "graph.json", tmp_path / "structure.json"
+    assert run("run", "--logic", structural.path, "--dry-run", "--output", report) == 0
+    assert (
+        run("run", "--logic", structural.path, "--dry-run", "--html", html, "--graph-json", data)
+        == 0
+    )
+    graph = decode(data.read_bytes())
+    assert graph["summary_index"]["counts"]["tiers"]["edits"] == dict(compile_time=6, runtime=3)
+    assert graph["source"]["structure"]["prediction"]["status"] == "scored"
+    assert html.read_text(encoding="utf-8").lower().startswith("<!doctype html>")
+
+    live = ["graph", "--report", report, "--logic", structural.path]
+    del structural.calls[:]
+    assert run(*live, "--output", data) == 0
+    assert structural.calls == [("plan", structural.path)]
+    out = capsys.readouterr().out
+    assert "  runtime (no recompile): 3 edits: 3 predicted\n" in out
+    assert "  compile-time (rebuild kernel): 6 edits: 2 blocked, 2 predicted, 2 unmeasured" in out
+    full = data.read_bytes()
+
+    # A saved structure plan gives the same graph without the generator.
+    assert run("structure", "--logic", structural.path, "--output", saved) == 0
+    del structural.calls[:]
+    assert run(*live, "--structure", saved, "--output", data) == 0
+    assert structural.calls == [] and data.read_bytes() == full
+    assert (
+        run(
+            "visualize",
+            "--report",
+            report,
+            "--logic",
+            structural.path,
+            "--structure",
+            saved,
+            "--output",
+            html,
+            "--graph-json",
+            data,
+        )
+        == 0
+    )
+    assert data.read_bytes() == full
+
+    assert run(*live, "--no-structure", "--output", data) == 0
+    stored = decode(data.read_bytes())
+    assert stored["source"]["structure"] is None and stored["source"]["logic"]["patchable"]
+    assert stored["summary_index"]["counts"]["tiers"]["edits"] == dict(runtime=3)
+    assert structural.calls == []
+
+    # Without the generator the graph keeps its runtime tier and says what is missing.
+    del structural.module.plan_structure
+    capsys.readouterr()
+    assert run(*live, "--output", data) == 0
+    assert data.read_bytes() == encode(stored)
+    note = capsys.readouterr().err
+    assert "compile-time tier left out" in note and "TensileLite generator" in note
+    assert "--structure FILE" in note
+    assert run("structure", "--logic", structural.path) == 2
+    assert "requires the TensileLite generator" in capsys.readouterr().err
+
+    for options, reason in (
+        (["--structure", saved, "--no-structure"], "exclude each other"),
+        (["--structure", report], "expected kintsugi.structure/1"),
+    ):
+        assert run(*live, *options) in (2, 5)
+        assert reason in capsys.readouterr().err
+    assert run("graph", "--report", report, "--structure", saved) == 5
+    assert "--structure needs the --logic file" in capsys.readouterr().err
+    other = decode(saved.read_bytes())
+    other["source"]["logic_sha256"] = "0" * 64
+    for candidate in structure.candidates(other):
+        candidate[2]["id"] = structure.candidate_id(
+            "0" * 64,
+            candidate[0]["solution_index"],
+            candidate[1]["name"],
+            candidate[1]["stored"],
+            candidate[2]["to"],
+        )
+    other["predictions"] = None
+    save(saved, other)
+    assert run(*live, "--structure", saved) == 2
+    assert "structure plan matches none" in capsys.readouterr().err
+    assert run(*live, "--output", saved, "--structure", saved) == 2
+
+
+def test_patch_checks_the_edit_and_writes_only_its_lines(tmp_path, structural, capsys):
+    diff, output = tmp_path / "edit.patch", tmp_path / "patched.yaml"
+    options = ["patch", "--logic", structural.path, "--solution", 0]
+    tile = ["--set", "MIWaveTile=[1,2]"]
+    assert run(*options, *tile, "--diff", diff, "--output", output, "--keep-uid") == 0
+    text = capsys.readouterr()
+    assert "solution 0 (0uExample): MIWaveTile [2, 2] -> [1, 2] is legal" in text.out
+    assert "the rebuild produces a new kernel; 4 stored fields change" in text.out
+    assert "with VectorWidthA 2 -> 1, which TensileLite derives again" in text.out
+    assert f"wrote {diff}; apply it from the repository root with: git apply {diff}" in text.out
+    assert "replay noise" not in text.out and "new SolutionUID" not in text.out
+    logic = LogicText(structural.text)
+    after = {"MIWaveTile": [1, 2], "MacroTile0": 32, "VectorWidthA": 1, "LdsNumBytes": 12288}
+    patched, operations = logic.patched(0, after)
+    assert output.read_bytes() == patched and structural.path.read_bytes() == structural.text
+    assert diff.read_text() == unified_diff("fixtures/logic.yaml", logic.lines, operations)
+    # The reload must derive the requested value, its companion and the changed quantities.
+    derived = {"MIWaveTile": [1, 2], "VectorWidthA": 1, "MacroTile0": 32, "LdsNumBytes": 12288}
+    assert structural.calls[-1] == ("check", 0, derived, patched)
+
+    # By default the edited kernel gets a new identity, so no overlay row can follow it.
+    assert run(*options, *tile, "--output", output, "--json") == 0
+    payload = decode(capsys.readouterr().out.encode())
+    assert payload["schema"] == "kintsugi.structural-edit/1" and payload["exit_code"] == 0
+    uid = payload["patch"]["solution_uid"]
+    entry = parse(output.read_bytes())["Solutions"][0]
+    assert uid.startswith("0u") and entry["SolutionUID"] == uid != "0uExample"
+    assert entry["MIWaveTile"] == [1, 2] and entry["VectorWidthA"] == 1
+    assert payload["patch"]["patched_sha256"] == sha256(output.read_bytes())
+    assert f"+  SolutionUID: {uid}" in payload["patch"]["diff"]
+    assert payload["patch"]["lines_changed"] == 10 and payload["patch"]["verified"]
+    assert parse(output.read_bytes())["Solutions"][1] == cases.STRUCTURAL_LOGIC["Solutions"][1]
+
+    # With nowhere to write, the diff is the output and can be piped to git apply.
+    assert run(*options, "--set", "PrefetchLocalRead=2", "--keep-uid") == 0
+    text = capsys.readouterr()
+    assert text.out.startswith("--- a/fixtures/logic.yaml\n+++ b/fixtures/logic.yaml\n@@ -")
+    assert "+  PrefetchLocalRead: 2\n" in text.out and "is legal" in text.err
+    if shutil.which("git"):
+        work = tmp_path / "checkout"
+        (work / "fixtures").mkdir(parents=True)
+        (work / "fixtures" / "logic.yaml").write_bytes(structural.text)
+        subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+        subprocess.run(["git", "apply"], cwd=work, input=text.out.encode(), check=True)
+        applied = parse((work / "fixtures" / "logic.yaml").read_bytes())
+        assert applied["Solutions"][0]["PrefetchLocalRead"] == 2
+
+    assert run(*options, "--set", "StaggerU=16", "--in-place", "--keep-uid") == 0
+    assert "the same kernel binary" in capsys.readouterr().out
+    assert parse(structural.path.read_bytes())["Solutions"][0]["StaggerU"] == 16
+
+
+def test_patch_refuses_what_the_generator_or_the_file_does_not_allow(tmp_path, structural, capsys):
+    diff, output = tmp_path / "edit.patch", tmp_path / "patched.yaml"
+    options = ["patch", "--logic", structural.path, "--solution", 0]
+    assert run(*options, "--set", "MIWaveTile=[4,2]", "--diff", diff, "--output", output) == 3
+    text = capsys.readouterr()
+    assert text.out == (
+        "solution 0 (0uExample): MIWaveTile [2, 2] -> [4, 2] is refused: "
+        "Kernel Uses 81920 > 65536 bytes of LDS\n"
+    )
+    assert not diff.exists() and not output.exists() and not structural.calls
+    assert run(*options, "--set", "MIWaveTile=[4,2]", "--json") == 3
+    payload = decode(capsys.readouterr().out.encode())
+    assert payload["exit_code"] == 3 and payload["patch"] is None and not payload["legal"]
+
+    for request, reason in (
+        (["--set", "MIWaveTile"], "--set expects NAME=VALUE"),
+        (["--set", "=3"], "--set expects NAME=VALUE"),
+        (["--set", "StaggerU=16", "--set", "StaggerU=8"], "duplicate --set for StaggerU"),
+        (["--set", "Unknown=1"], "not a structural parameter"),
+        (["--set", "StaggerU=16", "--output", structural.path], "cannot overwrite --logic"),
+        (["--set", "StaggerU=16", "--output", output, "--diff", output], "must be different"),
+        (["--set", "StaggerU=16", "--output", output, "--in-place"], "not allowed with"),
+        ([], "required"),
+    ):
+        capsys.readouterr()
+        assert run(*options, *request) == 2, request
+        assert reason in capsys.readouterr().err, request
+
+    def refuse(data, slot, expected):
+        raise ValueError("TensileLite invalidates the patched solution")
+
+    structural.module.check_patched = refuse
+    assert run(*options, "--set", "StaggerU=16", "--output", output) == 5
+    assert "TensileLite does not derive the patched logic" in capsys.readouterr().err
+    assert not output.exists()
+    structural.path.write_bytes(
+        structural.text.replace(b"- SolutionIndex: 1\n", b"- {SolutionIndex: 1}\n")
+    )
+    assert run(*options, "--set", "StaggerU=16", "--output", output) in (2, 5)
+    assert not output.exists()
+    structural.module.evaluate_edit = lambda *arguments: dict(
+        cases.structure(structural.text)["solutions"][0]["parameters"][3]["candidates"][0],
+        source=cases.structural_source(b"another file"),
+        edits={"StaggerU": [32, 16]},
+        solution_index=0,
+        solution_id="0uExample",
+    )
+    structural.path.write_bytes(structural.text)
+    assert run(*options, "--set", "StaggerU=16", "--output", output) == 5
+    assert "logic hash mismatch" in capsys.readouterr().err
+    monkeypatch_module = SimpleNamespace()
+    sys.modules["tensilelite.Kintsugi"] = monkeypatch_module
+    assert run(*options, "--set", "StaggerU=16") == 2
+    assert "requires the TensileLite generator" in capsys.readouterr().err

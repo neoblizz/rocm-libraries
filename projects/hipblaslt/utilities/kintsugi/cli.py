@@ -12,7 +12,7 @@ from pathlib import Path
 
 from tensilelite.Kintsugi.parameters import tunable_parameter
 
-from . import bench_runner, cache_export, scoring
+from . import bench_runner, cache_export, scoring, structure
 from .graph import SCHEMA as GRAPH_SCHEMA
 from .graph import summary_lines
 from .queue import check_selection, prioritize, queued_edits, validate_report
@@ -116,6 +116,10 @@ def arguments(argv):
         )
 
     candidates = command("candidates", "Plan edits for one TensileLite logic file.")
+    structural = command(
+        "structure", "Replay and forecast the values next to each structural parameter."
+    )
+    patch = command("patch", "Check a structural edit and write it as a logic patch.")
     predict = command("predict", "Predict the latency change for each edit.")
     priority = command("prioritize", "Build the measurement queue.")
     benchmark = command("benchmark", "Measure the queue or preview fixture timings.")
@@ -124,14 +128,45 @@ def arguments(argv):
     visualize = command("visualize", "Render the optimization graph as self-contained HTML.")
     run = command("run", "Plan, predict, prioritize, benchmark and export.")
 
-    for stage in (candidates, predict, priority, benchmark, export, graph, run):
+    for stage in (candidates, structural, predict, priority, benchmark, export, graph, run):
         stage.add_argument("--output", type=Path, help="write the JSON document to this file")
+    for stage in (candidates, structural, patch, predict, priority, benchmark, export, graph, run):
         stage.add_argument("--json", action="store_true", help="print the JSON document to stdout")
     for stage in (candidates, run):
         _planning_options(stage)
+    for stage in (structural, patch):
+        stage.add_argument("--logic", type=Path, required=True, help="logic YAML to analyze")
+    structural.add_argument(
+        "--compute-units",
+        type=_positive,
+        metavar="N",
+        help="CU count the forecast must model when the logic file has no CUCount",
+    )
+    structural.add_argument(
+        "--no-forecast", action="store_true", help="replay only; do not ask the scorer"
+    )
+    patch.add_argument(
+        "--solution", type=int, required=True, metavar="N", help="solution index in the logic file"
+    )
+    patch.add_argument(
+        "--set",
+        action="append",
+        required=True,
+        metavar="NAME=VALUE",
+        help="structural parameter and its new value, as YAML (repeat to change several at once)",
+    )
+    target = patch.add_mutually_exclusive_group()
+    target.add_argument("--output", type=Path, help="write the patched logic YAML to a new file")
+    target.add_argument("--in-place", action="store_true", help="rewrite the logic file itself")
+    patch.add_argument("--diff", type=Path, help="write the unified diff to this file")
+    patch.add_argument(
+        "--keep-uid",
+        action="store_true",
+        help="keep the solution's UID; by default the edited solution gets a new one",
+    )
     for stage in (predict, priority):
         stage.add_argument("--candidates", type=Path, required=True, help="candidate plan JSON")
-    for stage in (predict, run):
+    for stage in (predict, structural, graph, visualize, run):
         scoring.add_arguments(stage)
     for stage in (priority, run):
         stage.add_argument("--include-additions", action="store_true", help="queue additions last")
@@ -156,7 +191,21 @@ def arguments(argv):
             action="append",
             default=[],
             type=Path,
-            help="logic YAML of a report, to add its stored kernel state (repeatable)",
+            help="logic YAML of a report: adds its stored kernel state and, by replaying its "
+            "structural parameters, the compile-time tier (repeatable)",
+        )
+        stage.add_argument(
+            "--structure",
+            action="append",
+            default=[],
+            type=Path,
+            help="saved structure plan of a --logic file, instead of replaying it (repeatable)",
+        )
+    for stage in (graph, visualize, run):
+        stage.add_argument(
+            "--no-structure",
+            action="store_true",
+            help="leave out the compile-time tier: no generator replay of structural parameters",
         )
     for stage in (visualize, run):
         stage.add_argument("--graph-json", type=Path, help="also write the graph as JSON")
@@ -252,11 +301,175 @@ def _checked_reports(paths):
     return reports, sources
 
 
-def _graphs(reports, sources, logic_files, title=None):
+def _forecast(plan, args, logic, compute_units):
+    """Ask the scorer about the structural edits. Without a scorer the plan says it was not asked."""
+    scorer = scoring.OrigamiScorer(
+        args.scorer, args.backend, scoring._checkout(Path(logic).resolve().parent)
+    )
+    try:
+        structure.score(plan, scorer, compute_units)
+    except SchemaError:
+        raise
+    except (OSError, ValueError) as error:
+        plan["predictions"] = None
+        plan["prediction_note"] = f"The scorer gave no forecast: {error}"
+        print(f"hipblaslt-kintsugi: {plan['prediction_note']}", file=sys.stderr)
+
+
+def _structures(args, reports):
+    """One structure plan per logic file: saved, or replayed and forecast now."""
+    if args.no_structure:
+        require(
+            not getattr(args, "structure", []), "--structure and --no-structure exclude each other"
+        )
+        return []
+    plans = []
+    for path in getattr(args, "structure", []):
+        plan = _read(path)
+        try:
+            structure.validate(plan)
+        except SchemaError as error:
+            raise SchemaError(f"{path}: {error}") from error
+        plans.append(plan)
+    saved = {plan["source"]["logic_sha256"] for plan in plans}
+    units = {report["source"]["logic_sha256"]: report["compute_units"] for report in reports}
+    for logic in args.logic if isinstance(args.logic, list) else [args.logic]:
+        digest = sha256(logic.read_bytes())
+        if digest in saved or digest not in units:
+            continue
+        try:
+            plan = structure.plan(logic)
+        except structure.GeneratorUnavailable as error:
+            # An installation without the generator still draws the runtime tier.
+            print(
+                f"hipblaslt-kintsugi: compile-time tier left out. {error}. "
+                "Pass --structure FILE to add a saved plan.",
+                file=sys.stderr,
+            )
+            continue
+        _forecast(plan, args, logic, units[digest])
+        plans.append(plan)
+    return plans
+
+
+def _graphs(reports, sources, logic_files, title=None, structures=()):
     from .graph import build_graphs
 
-    graphs = build_graphs(reports, logic_files=logic_files, report_paths=sources, title=title)
+    graphs = build_graphs(
+        reports,
+        logic_files=logic_files,
+        structures=structures,
+        report_paths=sources,
+        title=title,
+    )
     return graphs[0] if len(graphs) == 1 else graphs
+
+
+def _settings(requests):
+    """NAME=VALUE pairs of a structural edit, with each value read as YAML."""
+    from .logic_patch import parse
+
+    edits = {}
+    for request in requests:
+        name, _, text = request.partition("=")
+        if not name or not text:
+            raise ValueError("--set expects NAME=VALUE, for example PrefetchLocalRead=2")
+        if name in edits:
+            raise ValueError(f"duplicate --set for {name}")
+        edits[name] = parse(text.encode("utf-8"))
+    return edits
+
+
+def _patch(args):
+    """Check a structural edit with the generator and write the lines it changes."""
+    from .logic_patch import LogicText, new_uid, uid_operation, unified_diff
+
+    edits = _settings(args.set)
+    require(not (args.in_place and args.output), "--output and --in-place exclude each other")
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            from tensilelite.Kintsugi import check_patched, evaluate_edit
+
+            verdict = evaluate_edit(args.logic, args.solution, edits)
+    except ImportError as error:
+        raise ValueError(
+            f"A structural edit requires the TensileLite generator: {error}"
+        ) from error
+    except (Exception, SystemExit) as error:
+        raise ValueError(f"{args.logic}: {error}") from error
+    verdict["patch"] = None
+    if not verdict["legal"]:
+        return dict(verdict, exit_code=3), 3
+
+    data = args.logic.read_bytes()
+    require(sha256(data) == verdict["source"]["logic_sha256"], "logic hash mismatch")
+    logic = LogicText(data)
+    slot = args.solution
+    after = {key: pair[1] for key, pair in verdict["changes"].items()}
+    extra, uid = [], None
+    if not args.keep_uid and "SolutionUID" in logic.entries[slot]:
+        uid = new_uid(logic)
+        extra.append(uid_operation(logic, slot, uid))
+    patched, operations = logic.patched(slot, after, verdict["removed"], extra)
+    # Library creation must derive what the verdict promised: the requested values, the
+    # companions it derives again and every quantity that changes with them.
+    derived = {
+        name: pair[1] for name, pair in [*verdict["edits"].items(), *verdict["closure"].items()]
+    }
+    derived.update(verdict["quantities"])
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            check_patched(patched, slot, derived)
+    except (Exception, SystemExit) as error:
+        raise SchemaError(f"TensileLite does not derive the patched logic: {error}") from error
+    diff = unified_diff(
+        verdict["source"]["logic_file"], logic.lines, operations, newline=logic.newline
+    )
+    verdict["patch"] = {
+        "lines_changed": sum(count + len(added) for _, count, added in operations),
+        "solution_uid": uid,
+        "patched_sha256": sha256(patched),
+        "diff": diff,
+        "verified": "TensileLite loads the patched logic and derives these values and quantities",
+    }
+    if args.diff is not None:
+        atomic_write(args.diff, diff.encode("utf-8"), overwrite=True)
+    if args.in_place:
+        atomic_write(args.logic, patched, overwrite=True)
+    elif args.output is not None:
+        atomic_write(args.output, patched, overwrite=True)
+    return dict(verdict, exit_code=0), 0
+
+
+def _patch_summary(verdict, args):
+    """What the generator decided and, for a legal edit, what to do with the patch."""
+    changes = ", ".join(
+        f"{name} {before!r} -> {after!r}" for name, (before, after) in verdict["edits"].items()
+    )
+    where = f"solution {verdict['solution_index']} ({verdict['solution_id']})"
+    if not verdict["legal"]:
+        return [f"{where}: {changes} is refused: " + "; ".join(verdict["reject_reasons"])]
+    patch = verdict["patch"]
+    kernel = "a new kernel" if verdict["kernel_changed"] else "the same kernel binary"
+    lines = [
+        f"{where}: {changes} is legal; the rebuild produces {kernel}; "
+        f"{len(verdict['changes'])} stored fields change"
+    ]
+    for key, (before, after) in verdict["closure"].items():
+        lines.append(f"  with {key} {before!r} -> {after!r}, which TensileLite derives again")
+    if patch["solution_uid"]:
+        lines.append(
+            f"  new SolutionUID {patch['solution_uid']}: the kernel is no longer the one any overlay measured"
+        )
+    if args.in_place:
+        lines.append(f"  rewrote {args.logic}")
+    elif args.output is not None:
+        lines.append(f"  wrote {args.output}")
+    if args.diff is not None:
+        lines.append(
+            f"  wrote {args.diff}; apply it from the repository root with: git apply {args.diff}"
+        )
+    return lines
 
 
 def _render(graphs, html, graph_json):
@@ -269,11 +482,12 @@ def _render(graphs, html, graph_json):
 
 
 def _check_options(args):
-    outputs = [getattr(args, name, None) for name in ("output", "overlay", "html", "graph_json")]
+    names = ("output", "overlay", "html", "graph_json", "diff")
+    outputs = [getattr(args, name, None) for name in names]
     paths = [path.resolve() for path in outputs if path is not None]
     if len(paths) != len(set(paths)):
-        raise ValueError("output, overlay, HTML and graph destinations must be different")
-    for name in ("logic", "candidates", "predictions", "report", "fixture"):
+        raise ValueError("output, overlay, HTML, graph and diff destinations must be different")
+    for name in ("logic", "structure", "candidates", "predictions", "report", "fixture"):
         source = getattr(args, name, None)
         for path in source if isinstance(source, list) else [source]:
             if path is not None and path.resolve() in paths:
@@ -284,13 +498,22 @@ def execute(args):
     _check_options(args)
     if args.command in ("graph", "visualize"):
         reports, sources = _checked_reports(args.report)
-        graphs = _graphs(reports, sources, args.logic, args.title)
+        require(args.logic or not args.structure, "--structure needs the --logic file it plans")
+        plans = _structures(args, reports)
+        graphs = _graphs(reports, sources, args.logic, args.title, plans)
         if args.command == "graph":
             return graphs, 0
         _render(graphs, args.output, args.graph_json)
         return None, 0
     if args.command == "candidates":
         return _plan(args), 0
+    if args.command == "structure":
+        plan = structure.plan(args.logic)
+        if not args.no_forecast:
+            _forecast(plan, args, args.logic, args.compute_units)
+        return plan, 0
+    if args.command == "patch":
+        return _patch(args)
     if args.command == "predict":
         plan = _read(args.candidates)
         validate_candidates(plan)
@@ -354,6 +577,8 @@ def _summary(payload):
     for document in payload if isinstance(payload, list) else [payload]:
         if document.get("schema") == GRAPH_SCHEMA:
             print("\n".join(summary_lines(document)))
+        elif document.get("schema") == structure.SCHEMA:
+            print(structure.summary(document))
         elif "edits" in document:
             print(
                 f"{_count(len(document['edits']), 'candidate')}, {len(document['unresolved'])} unresolved"
@@ -372,7 +597,18 @@ def main(argv=None):
     try:
         args = arguments(argv)
         payload, code = execute(args)
-        if payload is not None:
+        if payload is not None and args.command == "patch":
+            if args.json:
+                sys.stdout.buffer.write(encode(payload))
+            else:
+                silent = payload["legal"] and not (args.diff or args.output or args.in_place)
+                if silent:  # nowhere to write it: the diff itself is the output
+                    sys.stdout.write(payload["patch"]["diff"])
+                print(
+                    "\n".join(_patch_summary(payload, args)),
+                    file=sys.stderr if silent else sys.stdout,
+                )
+        elif payload is not None:
             data = encode(payload)
             if args.output:
                 atomic_write(args.output, data, overwrite=True)
@@ -381,7 +617,9 @@ def main(argv=None):
                 cache_export.write_overlay(args.overlay, reports)
             if args.command == "run" and (args.html or args.graph_json):
                 # Draw the graph last: a saved report never depends on rendering it.
-                graphs = _graphs([payload], [args.output], [args.logic])
+                graphs = _graphs(
+                    [payload], [args.output], [args.logic], structures=_structures(args, [payload])
+                )
                 _render(graphs, args.html, args.graph_json)
             if args.json:
                 sys.stdout.buffer.write(data)

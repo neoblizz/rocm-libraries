@@ -29,20 +29,23 @@ _PAGE = """<!doctype html>
   <strong id="title"></strong>
   <select id="run" aria-label="Report" hidden></select>
   <input id="search" type="search" placeholder="Search size, kernel, parameter or edit" aria-label="Search nodes">
-  <label>Show <select id="status"></select></label>
+  <span class="seg" id="tier" role="group" aria-label="Tier"></span>
+  <span class="seg" id="evidence" role="group" aria-label="Evidence"></span>
+  <label>Outcome <select id="status"></select></label>
   <label>Parameter <select id="family"></select></label>
   <label>Order <select id="order"></select></label>
   <details id="edge-menu"><summary>Edges</summary><div id="edge-types"></div></details>
   <button type="button" id="focus" aria-pressed="false" title="Show only the selected node's dependencies and effects">Focus</button>
   <span class="group">
-    <button type="button" id="fit" title="Fit the whole graph">Fit</button>
-    <button type="button" id="width" title="Fit the columns to the width">Width</button>
+    <button type="button" id="fit" title="Fit every column to the width">Fit</button>
+    <button type="button" id="width" title="Fit problems to candidate edits to the width">Width</button>
     <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
     <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
   </span>
   <span id="counts" role="status"></span>
   <button type="button" id="drawer-toggle" aria-expanded="true" aria-controls="drawer">Panel</button>
 </header>
+<div id="legend" aria-label="Legend: tier and evidence"></div>
 <main>
   <svg id="canvas" role="application" aria-label="Optimization graph" tabindex="0">
     <g id="scene"><g id="headers"></g><g id="edges"></g><g id="nodes"></g></g>
@@ -50,8 +53,8 @@ _PAGE = """<!doctype html>
   <aside id="drawer">
     <nav id="tabs">
       <button type="button" data-tab="structure" aria-pressed="true">Structure</button>
-      <button type="button" data-tab="inspect" aria-pressed="false">Inspector</button>
-      <button type="button" data-tab="batch" aria-pressed="false">Edit batch <span id="batch-count">0</span></button>
+      <button type="button" data-tab="inspect" aria-pressed="false">Edit and inspect</button>
+      <button type="button" data-tab="batch" aria-pressed="false">Run batch <span id="batch-count">0</span></button>
     </nav>
     <section id="structure"></section>
     <section id="inspect" hidden></section>

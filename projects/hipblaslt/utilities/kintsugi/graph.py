@@ -6,7 +6,11 @@
 The graph joins what the report already records: the exact problem, the kernel
 hipBLASLt selects for it, each launch parameter of that kernel, the quantities
 and guards the parameter couples to, every proposed edit and what happened to it.
-Nothing here measures or predicts; a logic file only adds the stored kernel state.
+A structure plan adds the kernel's stored parameters and the values next to them.
+
+Every node and edge names its tier, runtime or compile-time, and where its content
+comes from: the static oracle, a model, a GPU measurement or nothing yet. Nothing
+here measures or predicts.
 """
 
 from __future__ import annotations
@@ -21,10 +25,59 @@ from statistics import median
 from tensilelite.Kintsugi.parameters import tunable_parameters
 
 from . import launch
+from .logic_patch import LogicText
 from .queue import selector
-from .schema import encode, require, sha256
+from .schema import SchemaError, encode, require, sha256
 
-SCHEMA = "kintsugi.graph/1"
+SCHEMA = "kintsugi.graph/2"
+RUNTIME, COMPILE_TIME = "runtime", "compile_time"
+# How an edit is applied and tested: label, what it costs, and the full rule.
+TIERS = {
+    RUNTIME: (
+        "Runtime",
+        "no recompile",
+        "A launch override of the installed kernel. A run tests it with --edit and exports a "
+        "measured win as a tuning-cache overlay row.",
+    ),
+    COMPILE_TIME: (
+        "Compile-time",
+        "rebuild kernel",
+        "Stored kernel state. Testing it means patching the logic file and rebuilding the "
+        "library. It is never queued, measured or exported to an overlay by a run.",
+    ),
+}
+STATIC, ANALYTICAL, MEASURED, UNMEASURED = "static_oracle", "analytical", "measured", "unmeasured"
+# Where the content of a node or edge comes from: label, badge and meaning.
+PROVENANCES = {
+    STATIC: (
+        "Static / oracle",
+        "ORACLE",
+        "Determined on the CPU by the logic file, TensileLite's solution generator or a "
+        "static guard. Deterministic.",
+    ),
+    ANALYTICAL: (
+        "Analytical",
+        "PREDICTED",
+        "Predicted on the CPU by a model. Not a measurement.",
+    ),
+    MEASURED: (
+        "Measured",
+        "MEASURED",
+        "Observed on a GPU: timed against the unchanged kernel, or refused by the runtime.",
+    ),
+    UNMEASURED: (
+        "Unmeasured",
+        "UNMEASURED",
+        "Not measured on a GPU and without a usable forecast, or stopped by a guard.",
+    ),
+}
+# The evidence an edit rests on. Exactly one applies, in this order of precedence.
+EVIDENCE = {
+    "measured": ("MEASURED", "Timed on a GPU against the unchanged kernel."),
+    "blocked": ("BLOCKED", "Stopped by a guard before it could be timed."),
+    "analytical": ("PREDICTED", "Forecast by a CPU model, not measured."),
+    "unmeasured": ("UNMEASURED", "Legal, but neither measured nor forecast."),
+}
 # MAX_GSU_WORKSPACE_SIZE of the WorkspaceCheck predicate in ContractionTaskPredicates.hpp.
 SPLIT_WORKSPACE_LIMIT = 128 * 1024 * 1024
 SPLIT = "GlobalSplitU"
@@ -43,88 +96,140 @@ EDGE_TYPES = (
     "outcome",
 )
 
-# Stage, title and rule of every guard an edit can meet, in the order Kintsugi applies them.
+# Stage, title, rule and tier of every guard an edit can meet, in the order Kintsugi applies
+# them. The tier says whose property the guard protects: the launch or the generated kernel.
 GUARDS = {
-    "problem-dimensions": ("plan", "Positive problem size", "Every problem dimension is positive."),
+    "problem-dimensions": (
+        "plan",
+        "Positive problem size",
+        "Every problem dimension is positive.",
+        RUNTIME,
+    ),
     "incumbent-supported": (
         "plan",
         "Replayable incumbent",
         "The generator can replay the selected kernel: valid, checked, generated and with a UID.",
+        COMPILE_TIME,
     ),
     "launch-restriction": (
         "plan",
         "Launch restriction",
         "No problem or kernel flag listed in the parameter's blocked_by rules out the override.",
+        RUNTIME,
     ),
     "incumbent-value": (
         "plan",
         "Known incumbent value",
         "The stored value is positive, or an automatic value the planner can resolve for the row.",
+        RUNTIME,
     ),
     "override-range": (
         "plan",
         "Override range",
         "The target is an integer inside the parameter's launch range.",
+        RUNTIME,
     ),
     "generator-legality": (
         "plan",
         "Generator legality",
         "TensileLite still accepts the solution when it replays its derivation with the edit.",
+        COMPILE_TIME,
+    ),
+    "lds-capacity": (
+        "plan",
+        "LDS capacity",
+        "The local data share one workgroup allocates fits the limit TensileLite derives for "
+        "the device.",
+        COMPILE_TIME,
     ),
     "runtime-support": (
         "plan",
         "Runtime support flag",
         "The kernel was generated with the parameter's support flag, so a launch can override it.",
+        RUNTIME,
     ),
     "split-workspace": (
         "runtime",
         "Split workspace cap",
         "hipBLASLt drops a solution whose split workspace, M x N x batch x bytes per element x "
         "split, exceeds 128 MiB.",
+        RUNTIME,
     ),
     "queue-policy": (
         "queue",
         "Queue policy",
         "Removals and changes are queued; additions need --include-additions or --edit.",
+        RUNTIME,
     ),
-    "queue-limit": ("queue", "Queue limit", "The edit is within the first --limit queued edits."),
-    "launch": ("measure", "Benchmark launch", "Every benchmark process wrote a valid result."),
+    "queue-limit": (
+        "queue",
+        "Queue limit",
+        "The edit is within the first --limit queued edits.",
+        RUNTIME,
+    ),
+    "launch": (
+        "measure",
+        "Benchmark launch",
+        "Every benchmark process wrote a valid result.",
+        RUNTIME,
+    ),
     "incumbent-binding": (
         "measure",
         "Incumbent binding",
         "The installed solution, architecture and CU count match the planned incumbent.",
+        RUNTIME,
     ),
     "runtime-acceptance": (
         "measure",
         "Runtime acceptance",
         "hipBLASLt accepts the override for the installed solution and problem.",
+        RUNTIME,
     ),
     "timing-convergence": (
         "measure",
         "Timing convergence",
         "Every timed launch reports converged or stable adaptive timing.",
+        RUNTIME,
     ),
     "timing-spread": (
         "decide",
         "Timing spread",
         "Neither timing series spreads beyond the limit (100 x the standard deviation of log times).",
+        RUNTIME,
     ),
-    "bitwise": ("decide", "Bitwise result", "The edited launch reproduces the baseline output."),
+    "bitwise": (
+        "decide",
+        "Bitwise result",
+        "The edited launch reproduces the baseline output.",
+        RUNTIME,
+    ),
     "signal": (
         "decide",
         "Signal above dispersion",
         "|ln(edited / baseline)| exceeds the combined log spread of both timing series.",
+        RUNTIME,
     ),
     "noise-floor": (
         "decide",
         "Noise floor",
         "The median changes by more than the noise floor.",
+        RUNTIME,
     ),
     "export-key": (
         "export",
         "First win per problem key",
         "Only the first win for a full problem key becomes an overlay row.",
+        RUNTIME,
     ),
+}
+# A guard checked while planning or queueing is static; the others need a GPU run.
+STAGE_PROVENANCE = {
+    "plan": STATIC,
+    "runtime": STATIC,
+    "queue": STATIC,
+    "measure": MEASURED,
+    "decide": MEASURED,
+    "export": MEASURED,
 }
 
 # Quantities of one launch that follow from the problem, the kernel and its parameters.
@@ -151,6 +256,12 @@ DERIVED = {
         "Bytes staged to combine the partial sums of a split.",
     ),
 }
+# Launch quantities that follow a kernel quantity a structural edit changes.
+KERNEL_COUPLINGS = {
+    "MacroTile0": {"tile_grid": "resizes", "workgroups": "resizes", "grid_occupancy": "resizes"},
+    "MacroTile1": {"tile_grid": "resizes", "workgroups": "resizes", "grid_occupancy": "resizes"},
+    "DepthU": {"summation_loops": "divides"},
+}
 # What a launch parameter changes, and what its effect depends on without changing it.
 COUPLINGS = {
     SPLIT: {
@@ -173,6 +284,16 @@ OUTCOMES = {
     "blocked": "Blocked",
     "queued": "Queued, not measured",
     "not_queued": "Not queued",
+    "untested": "Legal, needs a rebuild to test",
+}
+OUTCOME_TIER = dict.fromkeys(OUTCOMES, RUNTIME) | dict.fromkeys(
+    ("illegal", "untested"), COMPILE_TIME
+)
+# Outcomes a GPU run produced, and outcomes a static guard decided.
+OUTCOME_PROVENANCE = {
+    **dict.fromkeys(("win", "loss", "unresolved", "skipped", "error"), MEASURED),
+    **dict.fromkeys(("illegal", "blocked"), STATIC),
+    **dict.fromkeys(("preview", "queued", "not_queued", "untested"), UNMEASURED),
 }
 _NAME_FIELDS = {
     "GlobalSplitU": "GSU",
@@ -233,6 +354,10 @@ def read_logic(path):
             document = yaml.safe_load(data)
     except yaml.YAMLError as error:
         raise ValueError(f"{path}: invalid YAML: {error}") from error
+    try:
+        text = LogicText(data)
+    except (SchemaError, ValueError, UnicodeDecodeError):
+        text = None  # a layout TensileLite does not write: readable, but not patchable by line
     if isinstance(document, list) and len(document) >= 9:
         device = document[2]
         document = {
@@ -267,6 +392,7 @@ def read_logic(path):
         "perf_metric": document.get("PerfMetric"),
         "solutions": solutions,
         "exact": exact,
+        "text": text,
     }
 
 
@@ -312,6 +438,88 @@ def _bucket(occupancy):
     return ">= 32"
 
 
+NOT_MEASURED = "Not measured on a GPU yet."
+
+
+def analytical_evidence(expected, backend, kinds, rows, missing=None):
+    """What a CPU model forecasts for an edit, or why it forecasts nothing."""
+    if backend is not None and expected is not None:
+        return {
+            "status": "predicted",
+            "model": backend,
+            "kind": kinds.get(backend),
+            "delta_pct": expected,
+            "detail": None,
+        }
+    details = [row.get("detail") for row in rows if row.get("status") != "ok" and row.get("detail")]
+    detail = "; ".join(dict.fromkeys(details)) or missing
+    if not detail:
+        detail = "No model was asked." if not rows else "No backend returned a usable forecast."
+    return {"status": "unscored", "model": None, "kind": None, "delta_pct": None, "detail": detail}
+
+
+def measured_evidence(measurement, missing=NOT_MEASURED):
+    """What a GPU run observed for an edit, stated so that a preview cannot pass for it.
+
+    Only a timed edit has a decision, a change and a spread.
+    """
+    if measurement is None:
+        return dict(status="not_measured", detail=missing)
+    decision, detail = measurement["decision"], measurement["detail"]
+    if decision in ("skipped", "error"):
+        status = "refused" if decision == "skipped" else "error"
+        return dict(status=status, decision=decision, detail=detail)
+    spread = measurement.get("dispersion_log")
+    timed = dict(
+        decision=decision,
+        delta_pct=measurement["delta_pct"],
+        spread_pct=None if spread is None else 100 * spread,
+        baseline_us=measurement["baseline_median_us"],
+        edited_us=measurement["edited_median_us"],
+    )
+    if measurement["verifier"] != "bench":
+        return dict(
+            timed, status="preview", detail="Fixture timings: a preview, never a measurement."
+        )
+    return dict(timed, status="measured", detail=detail)
+
+
+def evidence_class(status, analytical):
+    """The one evidence class of an edit: measured, blocked, analytical or unmeasured."""
+    if status in ("win", "loss", "unresolved"):
+        return "measured"
+    if status in ("illegal", "blocked", "skipped", "error"):
+        return "blocked"
+    return "analytical" if analytical["status"] == "predicted" else "unmeasured"
+
+
+def evidence(status, trace, analytical, measured):
+    """The three layers of evidence side by side, and the class that sums them up.
+
+    ``static`` names the first guard that stopped the edit, if one did.
+    """
+    stopped = next((entry for entry in trace if entry["status"] == "fail"), None)
+    return {
+        "class": evidence_class(status, analytical),
+        "static": (
+            None
+            if stopped is None
+            else {
+                "guard": stopped["constraint"],
+                "stage": stopped["stage"],
+                "reason": stopped["reason"],
+            }
+        ),
+        "analytical": analytical,
+        "measured": measured,
+    }
+
+
+def provenance_of(proof):
+    """The provenance of an edit: its evidence class, with a stopped edit left unmeasured."""
+    return {"measured": MEASURED, "analytical": ANALYTICAL}.get(proof["class"], UNMEASURED)
+
+
 class _Graph:
     """Collect nodes and edges once each, then emit them in a fixed order."""
 
@@ -319,16 +527,22 @@ class _Graph:
         self.nodes = {}
         self.edges = {}
 
-    def node(self, identifier, kind, label, **fields):
-        self.nodes[identifier] = dict(id=identifier, type=kind, label=label, **fields)
+    def node(self, identifier, kind, label, *, tier, provenance, **fields):
+        require(tier in TIERS and provenance in PROVENANCES, f"untyped graph node {identifier}")
+        self.nodes[identifier] = dict(
+            id=identifier, type=kind, label=label, tier=tier, provenance=provenance, **fields
+        )
         return identifier
 
-    def edge(self, kind, source, target, **fields):
+    def edge(self, kind, source, target, *, tier, provenance, **fields):
         """An edge is identified by its type and endpoints; omit fields without a value."""
         identifier = (kind, source, target)
         require(identifier not in self.edges, f"duplicate graph edge {identifier}")
+        require(tier in TIERS and provenance in PROVENANCES, f"untyped graph edge {identifier}")
         known = {name: value for name, value in fields.items() if value is not None}
-        self.edges[identifier] = dict(type=kind, source=source, target=target, **known)
+        self.edges[identifier] = dict(
+            type=kind, source=source, target=target, tier=tier, provenance=provenance, **known
+        )
         return self.edges[identifier]
 
     def ordered(self):
@@ -381,6 +595,18 @@ def _problem_type(problem_type):
     except (KeyError, ValueError):
         summary["bench"] = None
     return summary
+
+
+def bench_arguments(problem_type, problem):
+    """hipblaslt-bench arguments that describe one exact problem, or None for an odd type."""
+    try:
+        described = launch.problem(problem_type, problem)
+    except (KeyError, ValueError):
+        return None
+    arguments = []
+    for name, value in described.items():
+        arguments += [("-" if len(name) == 1 else "--") + name, str(value)]
+    return [*arguments, "--c_equal_d"]
 
 
 def _geometry(problem, config, problem_type, split, units):
@@ -538,9 +764,10 @@ def _status(edit, candidate, record, trace, queued):
 
 
 class _Builder:
-    def __init__(self, report, logic, report_path, title):
+    def __init__(self, report, logic, structure, report_path, title):
         self.report = report
         self.logic = logic
+        self.structure = structure
         self.report_path = None if report_path is None else str(report_path)
         self.title = title
         self.graph = _Graph()
@@ -561,6 +788,12 @@ class _Builder:
                 logic["sha256"] == report["source"]["logic_sha256"],
                 "the logic file does not match the report's logic_sha256",
             )
+        if structure is not None:
+            require(
+                structure["source"]["logic_sha256"] == report["source"]["logic_sha256"],
+                "the structure plan does not match the report's logic_sha256",
+            )
+            require(structure["arch"] == report["arch"], "the structure plan is for another arch")
 
     # Rows, kernels and parameters -------------------------------------------------
 
@@ -658,6 +891,8 @@ class _Builder:
                 f"solution:{slot}",
                 "solution",
                 label,
+                tier=COMPILE_TIME,
+                provenance=STATIC,
                 solution_index=slot,
                 installed_index=installed.get(slot),
                 config=config,
@@ -683,6 +918,8 @@ class _Builder:
                     f"parameter:{slot}:{name}",
                     "parameter",
                     f"{parameter.label} = {'auto: ' if automatic else ''}{text}",
+                    tier=RUNTIME,
+                    provenance=STATIC,
                     name=name,
                     domain=name,
                     coupling_group=parameter.label,
@@ -695,7 +932,15 @@ class _Builder:
                     ],
                     rows=by_slot[slot],
                 )
-                graph.edge("configures", f"solution:{slot}", node, stored=stored, supported=flag)
+                graph.edge(
+                    "configures",
+                    f"solution:{slot}",
+                    node,
+                    tier=RUNTIME,
+                    provenance=STATIC,
+                    stored=stored,
+                    supported=flag,
+                )
 
         self.geometry = {}
         split = self.parameters.get(SPLIT)
@@ -721,6 +966,8 @@ class _Builder:
                 f"problem:{row}",
                 "problem",
                 label,
+                tier=RUNTIME,
+                provenance=STATIC,
                 exact_index=row,
                 arch=report["arch"],
                 solution=f"solution:{slot}",
@@ -729,19 +976,32 @@ class _Builder:
                 baseline_us=baseline,
                 gflops=gflops,
                 logic_efficiency=known.get("efficiency"),
+                bench_arguments=bench_arguments(problem_type, problem),
                 rows=[row],
                 **problem,
             )
-            graph.edge("selects", node, f"solution:{slot}", baseline_us=baseline)
+            graph.edge(
+                "selects",
+                node,
+                f"solution:{slot}",
+                tier=RUNTIME,
+                provenance=STATIC,
+                baseline_us=baseline,
+            )
 
     # Guards and derived quantities ------------------------------------------------
 
-    def _derived(self, key):
+    def _derived(self, key, tier=RUNTIME, quantity=None):
+        """A launch quantity, or generator state that an edit of this tier changes."""
         identifier = f"derived:{key}"
         if identifier not in self.graph.nodes:
+            unit = None
             if key in DERIVED:
                 label, formula, description = DERIVED[key]
                 source = "launch geometry"
+            elif quantity is not None:
+                label, formula, unit = quantity["label"], None, quantity["unit"]
+                description, source = quantity["description"], "generator"
             else:
                 label, formula = key.partition(":")[2], None
                 description = "TensileLite state that changed when the generator replayed an edit."
@@ -750,17 +1010,28 @@ class _Builder:
                 identifier,
                 "derived",
                 label,
+                tier=tier,
+                provenance=STATIC,
                 formula=formula,
                 description=description,
                 source=source,
+                unit=unit,
             )
         return identifier
 
     def _guard(self, guard):
         identifier = f"constraint:{guard}"
         if identifier not in self.graph.nodes:
-            stage, title, rule = GUARDS[guard]
-            self.graph.node(identifier, "constraint", title, stage=stage, description=rule)
+            stage, title, rule, tier = GUARDS[guard]
+            self.graph.node(
+                identifier,
+                "constraint",
+                title,
+                tier=tier,
+                provenance=STAGE_PROVENANCE[stage],
+                stage=stage,
+                description=rule,
+            )
         return identifier
 
     def _block(self, source, guard, reason, row):
@@ -771,13 +1042,15 @@ class _Builder:
                 "blocked_by",
                 source,
                 f"constraint:{guard}",
+                tier=RUNTIME,
+                provenance=STAGE_PROVENANCE[GUARDS[guard][0]],
                 stage=GUARDS[guard][0],
                 reason=reason,
                 rows=[],
             )
         edge["rows"].append(row)
         self.evaluations[guard]["fail"] += 1
-        self.blocked[guard].append(dict(source=source, reason=reason, row=row))
+        self.blocked[guard].append(dict(source=source, reason=reason, row=row, tier=RUNTIME))
 
     def _unplanned(self):
         report = self.report
@@ -831,7 +1104,12 @@ class _Builder:
             edit = candidate["edit"]
             for key in edit["derived_changes"]:
                 observed[edit["solution_index"], edit["param"]].add(f"state:{key}")
-        for node in [node for node in graph.nodes.values() if node["type"] == "parameter"]:
+        runtime = [
+            node
+            for node in graph.nodes.values()
+            if node["type"] == "parameter" and node["tier"] == RUNTIME
+        ]
+        for node in runtime:
             slot = graph.nodes[node["solution"]]["solution_index"]
             name = node["name"]
             couplings = dict(COUPLINGS.get(name, {}))
@@ -840,7 +1118,14 @@ class _Builder:
             for key in sorted(observed.get((slot, name), ())):
                 couplings[key] = "changes"
             for key, relation in couplings.items():
-                graph.edge("couples_to", node["id"], self._derived(key), relation=relation)
+                graph.edge(
+                    "couples_to",
+                    node["id"],
+                    self._derived(key),
+                    tier=RUNTIME,
+                    provenance=STATIC,
+                    relation=relation,
+                )
             parameter = self.parameters[name]
             guards = {
                 "override-range": f"{parameter.minimum}..{parameter.maximum}",
@@ -851,7 +1136,14 @@ class _Builder:
                 guards["split-workspace"] = SPLIT_WORKSPACE_LIMIT
             for guard, limit in guards.items():
                 if f"constraint:{guard}" in graph.nodes:
-                    graph.edge("constrains", node["id"], f"constraint:{guard}", limit=limit)
+                    graph.edge(
+                        "constrains",
+                        node["id"],
+                        f"constraint:{guard}",
+                        tier=RUNTIME,
+                        provenance=STATIC,
+                        limit=limit,
+                    )
 
     # Edits ---------------------------------------------------------------------------
 
@@ -1027,10 +1319,9 @@ class _Builder:
 
     def _edits(self):
         graph, report = self.graph, self.report
-        identifiers = [candidate["edit"]["id"] for candidate in report["candidates"]]
-        width = 12
-        while len({identifier[:width] for identifier in identifiers}) != len(set(identifiers)):
-            width += 4
+        kinds = {
+            name: backend.get("kind") for name, backend in (report.get("backends") or {}).items()
+        }
         for candidate in report["candidates"]:
             edit = candidate["edit"]
             row, slot, name = edit["exact_index"], edit["solution_index"], edit["param"]
@@ -1052,10 +1343,22 @@ class _Builder:
             agreement = None
             if forecast and observed:
                 agreement = "agree" if forecast == observed else "disagree"
+            proof = evidence(
+                status,
+                trace,
+                analytical_evidence(
+                    expected, candidate.get("expected_backend"), kinds, candidate["predictions"]
+                ),
+                measured_evidence(measurement),
+            )
+            provenance = provenance_of(proof)
             node = graph.node(
-                f"edit:{edit['id'][:width]}",
+                f"edit:{edit['id'][: self.width]}",
                 "edit",
                 f"{parameter.label} {edit['from']} -> {edit['to']}",
+                tier=RUNTIME,
+                provenance=provenance,
+                evidence=proof["class"],
                 edit=edit["id"],
                 status=status,
                 param=name,
@@ -1069,6 +1372,8 @@ class _Builder:
                 "proposes",
                 f"parameter:{slot}:{name}",
                 node,
+                tier=RUNTIME,
+                provenance=STATIC,
                 direction=edit["direction"],
                 **{"from": edit["from"], "to": edit["to"]},
             )
@@ -1078,38 +1383,17 @@ class _Builder:
                     "perturbs",
                     node,
                     change["quantity"],
+                    tier=RUNTIME,
+                    provenance=STATIC,
                     before=change["before"],
                     after=change["after"],
                 )
-            blockers = []
-            for entry in trace:
-                guard = entry["constraint"].partition(":")[2]
-                self._guard(guard)
-                self.evaluations[guard][entry["status"]] += 1
-                if entry["status"] == "not_evaluated":
-                    continue
-                failed = entry["status"] == "fail"
-                graph.edge(
-                    "blocked_by" if failed else "satisfies",
-                    node,
-                    entry["constraint"],
-                    stage=entry["stage"] if failed else None,
-                    reason=entry["reason"],
-                    predicted=entry.get("predicted"),
-                )
-                if failed:
-                    blockers.append(entry["constraint"])
-                    self.blocked[guard].append(
-                        dict(source=node, reason=entry["reason"], row=row, edit=node)
-                    )
-            outcome = f"outcome:{status}"
-            if outcome not in graph.nodes:
-                graph.node(outcome, "outcome", OUTCOMES[status], status=status)
-            graph.edge(
-                "outcome",
+            blockers = self.guard_edges(node, trace, RUNTIME, row)
+            self.outcome_edge(
                 node,
-                outcome,
-                status=status,
+                status,
+                RUNTIME,
+                provenance,
                 predicted_delta_pct=expected,
                 predicted_backend=candidate.get("expected_backend"),
                 measured_delta_pct=measured,
@@ -1122,15 +1406,25 @@ class _Builder:
                 and edit["runtime_expressible"]
                 and parameter.accepts(edit["to"])
             )
+            commands = self._edit_commands(edit, measurable)
+            override = {
+                "bench_option": parameter.bench_option,
+                "cache_column": parameter.cache_column,
+                "value": edit["to"],
+            }
+            retarget = edit["to"] != _default_target(parameter, edit["from"])
             self.edits.append(
                 {
                     "id": edit["id"],
                     "node": node,
+                    "tier": RUNTIME,
+                    "provenance": provenance,
                     "selector": selector(edit),
                     "problem": f"problem:{row}",
                     "solution": f"solution:{slot}",
                     "parameter": f"parameter:{slot}:{name}",
                     "exact_index": row,
+                    "rows": [row],
                     "solution_index": slot,
                     "param": name,
                     "label": parameter.label,
@@ -1157,14 +1451,72 @@ class _Builder:
                     },
                     "measurement": measurement,
                     "agreement": agreement,
-                    "override": {
-                        "bench_option": parameter.bench_option,
-                        "cache_column": parameter.cache_column,
-                        "value": edit["to"],
-                    },
-                    "commands": self._edit_commands(edit, measurable),
+                    "evidence": proof,
+                    "override": override,
+                    "commands": commands,
+                    "recipe": (
+                        {
+                            "kind": "runtime_override",
+                            "tier": RUNTIME,
+                            "arguments": [
+                                *(["--target", f"{name}={edit['to']}"] if retarget else []),
+                                "--edit",
+                                selector(edit),
+                            ],
+                            "override": override,
+                            "commands": commands,
+                            "export": "a measured win becomes a tuning-cache overlay row",
+                        }
+                        if measurable
+                        else None
+                    ),
                 }
             )
+
+    def guard_edges(self, node, trace, tier, row, passed=True):
+        """One edge per guard an edit met: satisfied, or blocked with the reason.
+
+        Without ``passed`` only the blocking guards get an edge; the trace keeps the rest.
+        """
+        blockers = []
+        for entry in trace:
+            guard = entry["constraint"].partition(":")[2]
+            self._guard(guard)
+            self.evaluations[guard][entry["status"]] += 1
+            failed = entry["status"] == "fail"
+            if entry["status"] == "not_evaluated" or not (failed or passed):
+                continue
+            self.graph.edge(
+                "blocked_by" if failed else "satisfies",
+                node,
+                entry["constraint"],
+                tier=tier,
+                provenance=STAGE_PROVENANCE[entry["stage"]],
+                stage=entry["stage"] if failed else None,
+                reason=entry["reason"],
+                predicted=entry.get("predicted"),
+            )
+            if failed:
+                blockers.append(entry["constraint"])
+                self.blocked[guard].append(
+                    dict(source=node, reason=entry["reason"], row=row, edit=node, tier=tier)
+                )
+        return blockers
+
+    def outcome_edge(self, node, status, tier, provenance, **fields):
+        outcome = f"outcome:{status}"
+        if outcome not in self.graph.nodes:
+            self.graph.node(
+                outcome,
+                "outcome",
+                OUTCOMES[status],
+                tier=OUTCOME_TIER[status],
+                provenance=OUTCOME_PROVENANCE[status],
+                status=status,
+            )
+        self.graph.edge(
+            "outcome", node, outcome, tier=tier, provenance=provenance, status=status, **fields
+        )
 
     # Commands ------------------------------------------------------------------------
 
@@ -1214,6 +1566,19 @@ class _Builder:
                 needs=planning,
             ),
             _command(
+                "structure",
+                "Replay the values next to every structural parameter and forecast them",
+                [
+                    "structure",
+                    "--logic",
+                    report["source"]["logic_file"],
+                    "--output",
+                    "structure.json",
+                ],
+                gpu=False,
+                needs=[*planning, "origami-score"],
+            ),
+            _command(
                 "preview",
                 "Plan, predict and preview this queue without a GPU",
                 ["run", *queue, "--dry-run", "--output", "preview.json", "--html", "preview.html"],
@@ -1237,13 +1602,20 @@ class _Builder:
             ),
         ]
         if self.report_path is not None:
+            tiers, needs = [], []
+            if self.logic is not None:
+                tiers = ["--logic", report["source"]["logic_file"]]
+                if self.structure is None:
+                    tiers.append("--no-structure")
+                else:
+                    needs = [*planning, "origami-score"]
             commands.append(
                 _command(
                     "graph",
                     "Rebuild this graph as JSON from the saved report",
-                    ["graph", "--report", self.report_path, "--output", "graph.json"],
+                    ["graph", "--report", self.report_path, *tiers, "--output", "graph.json"],
                     gpu=False,
-                    needs=[],
+                    needs=needs,
                 )
             )
             if report.get("verifier") == "bench" and report["measurements"]:
@@ -1270,7 +1642,7 @@ class _Builder:
             ]
             incumbents, targets = Counter(), Counter()
             for edit in self.edits:
-                if edit["param"] == parameter.name:
+                if edit["tier"] == RUNTIME and edit["param"] == parameter.name:
                     incumbents[edit["from"]] += 1
                     targets[edit["to"]] += 1
             values = {parameter.neutral, parameter.alternative, *incumbents, *targets}
@@ -1286,6 +1658,7 @@ class _Builder:
                     "name": parameter.name,
                     "label": parameter.label,
                     "description": parameter.description,
+                    "tier": RUNTIME,
                     "minimum": parameter.minimum,
                     "maximum": parameter.maximum,
                     "neutral": parameter.neutral,
@@ -1314,17 +1687,21 @@ class _Builder:
                     "instances": len(nodes),
                 }
             )
+        if self.layer is not None:
+            domains += self.layer.parameter_domains()
         return domains
 
     def _constraints(self):
         constraints = []
-        for guard, (stage, title, rule) in GUARDS.items():
+        for guard, (stage, title, rule, tier) in GUARDS.items():
             counts = self.evaluations.get(guard, Counter())
             reasons = Counter(item["reason"] for item in self.blocked.get(guard, ()))
             constraints.append(
                 {
                     "id": f"constraint:{guard}",
                     "kind": "guard",
+                    "tier": tier,
+                    "provenance": STAGE_PROVENANCE[stage],
                     "stage": stage,
                     "label": title,
                     "description": rule,
@@ -1345,7 +1722,10 @@ class _Builder:
                     {
                         "id": node["id"],
                         "kind": "derived",
+                        "tier": node["tier"],
+                        "provenance": node["provenance"],
                         "label": node["label"],
+                        "unit": node["unit"],
                         "formula": node["formula"],
                         "description": node["description"],
                         "source": node["source"],
@@ -1357,6 +1737,8 @@ class _Builder:
         """Count outcomes by parameter, direction and how full the incumbent launch is."""
         groups = defaultdict(list)
         for edit in self.edits:
+            if edit["tier"] != RUNTIME:
+                continue
             geometry = self.geometry[edit["exact_index"]]
             if geometry is None or geometry["grid_occupancy"] is None:
                 continue
@@ -1403,7 +1785,12 @@ class _Builder:
                 backends[row["backend"]][row["status"]] += 1
                 if row["status"] != "ok" and row.get("detail"):
                     details[row["backend"]][row["detail"]] += 1
-        compared = [edit for edit in self.edits if edit["agreement"]]
+        compared = [edit for edit in self.edits if edit.get("agreement")]
+        forecasts = Counter(
+            edit["tier"]
+            for edit in self.edits
+            if edit["prediction"]["expected_delta_pct"] is not None
+        )
         errors = [
             abs(edit["prediction"]["expected_delta_pct"] - edit["measurement"]["delta_pct"])
             for edit in compared
@@ -1425,9 +1812,8 @@ class _Builder:
                 }
                 for name, counts in sorted(backends.items())
             },
-            "forecasts": sum(
-                1 for edit in self.edits if edit["prediction"]["expected_delta_pct"] is not None
-            ),
+            "forecasts": forecasts[RUNTIME],
+            "structural_forecasts": forecasts[COMPILE_TIME],
             "compared": len(compared),
             "agree": sum(1 for edit in compared if edit["agreement"] == "agree"),
             "median_abs_error_pct": median(errors) if errors else None,
@@ -1449,10 +1835,12 @@ class _Builder:
             defaultdict(list),
             defaultdict(list),
         )
+        runtime = [edit for edit in edits if edit["tier"] == RUNTIME]
         for edit in edits:
             by_status[edit["status"]].append(edit["node"])
             by_parameter[edit["param"]].append(edit["node"])
-            by_problem[edit["problem"]].append(edit["node"])
+            for row in edit["rows"]:
+                by_problem[f"problem:{row}"].append(edit["node"])
             by_solution[edit["solution"]].append(edit["node"])
         wins = sorted((edit for edit in edits if edit["status"] == "win"), key=timed)
         losses = sorted(
@@ -1479,6 +1867,7 @@ class _Builder:
                     "label": constraints[guard],
                     "stage": GUARDS[guard][0],
                     "blocked": len(items),
+                    "tiers": dict(sorted(Counter(item["tier"] for item in items).items())),
                     "edits": [item["edit"] for item in items if "edit" in item],
                     "sources": sorted({item["source"] for item in items if "edit" not in item}),
                     "reasons": [
@@ -1504,6 +1893,11 @@ class _Builder:
                     "count": item["blocked"],
                     "summary": f"{item['label']} stops {item['blocked']} "
                     + ("edit or row" if item["blocked"] == 1 else "edits or rows")
+                    + (
+                        f" ({item['tiers'][COMPILE_TIME]} compile-time)"
+                        if COMPILE_TIME in item["tiers"]
+                        else ""
+                    )
                     + (f", for example: {item['reasons'][0]['reason']}" if item["reasons"] else ""),
                 }
             )
@@ -1543,8 +1937,8 @@ class _Builder:
                         "kind": "forecast",
                         "backend": name,
                         "count": missing,
-                        "summary": f"{name} has no forecast for {missing} of {len(edits)} edits: "
-                        f"{backend['unavailable'][0]['detail']}",
+                        "summary": f"{name} has no forecast for {missing} of {len(runtime)} "
+                        f"runtime edits: {backend['unavailable'][0]['detail']}",
                     }
                 )
         if prediction["hardware_mismatch"]:
@@ -1554,6 +1948,17 @@ class _Builder:
                     "count": prediction["forecasts"],
                     "summary": f"The scorer modeled {prediction['modeled_compute_units']} compute "
                     f"units; the measured device has {prediction['device_compute_units']}",
+                }
+            )
+        structural = self.layer.source()["prediction"] if self.layer is not None else {}
+        if structural.get("hardware_mismatch"):
+            bottlenecks.append(
+                {
+                    "kind": "forecast",
+                    "count": prediction["structural_forecasts"],
+                    "summary": "The structural forecasts model "
+                    f"{structural['modeled_compute_units']} compute units; the measured device "
+                    f"has {structural['device_compute_units']}",
                 }
             )
 
@@ -1570,11 +1975,41 @@ class _Builder:
                 edit["param"],
             )
         )
+        structural = [
+            edit
+            for edit in edits
+            if edit["tier"] == COMPILE_TIME and edit["prediction"]["expected_delta_pct"] is not None
+        ]
+        structural.sort(key=lambda edit: (edit["prediction"]["expected_delta_pct"], edit["id"]))
+
+        def tally(items, field):
+            return dict(sorted(Counter(item[field] for item in items).items()))
+
         return {
             "counts": {
                 "nodes": dict(Counter(node["type"] for node in nodes)),
                 "edges": dict(Counter(edge["type"] for edge in edges)),
                 "edits": dict(sorted(Counter(edit["status"] for edit in edits).items())),
+                "tiers": {
+                    "nodes": tally(nodes, "tier"),
+                    "edges": tally(edges, "tier"),
+                    "edits": tally(edits, "tier"),
+                },
+                "provenance": {
+                    "nodes": tally(nodes, "provenance"),
+                    "edges": tally(edges, "provenance"),
+                    "edits": tally(edits, "provenance"),
+                },
+                "evidence": {
+                    tier: dict(
+                        sorted(
+                            Counter(
+                                edit["evidence"]["class"] for edit in edits if edit["tier"] == tier
+                            ).items()
+                        )
+                    )
+                    for tier in TIERS
+                },
             },
             "edits_by_status": dict(sorted(by_status.items())),
             "edits_by_parameter": dict(sorted(by_parameter.items())),
@@ -1597,16 +2032,46 @@ class _Builder:
                 }
                 for edit in untested[:50]
             ],
+            "next_structural_edits": [
+                {
+                    "edit": edit["node"],
+                    "selector": edit["selector"],
+                    "predicted_delta_pct": edit["prediction"]["expected_delta_pct"],
+                    "predicted_backend": edit["prediction"]["expected_backend"],
+                    "rebuild": edit["recipe"]["rebuild"],
+                    "arguments": edit["recipe"]["arguments"],
+                }
+                for edit in structural[:50]
+            ],
         }
+
+    def _width(self):
+        """Shortest prefix that still tells every edit of both tiers apart."""
+        identifiers = [candidate["edit"]["id"] for candidate in self.report["candidates"]]
+        if self.structure is not None:
+            from .structure import candidates
+
+            identifiers += [candidate["id"] for _, _, candidate in candidates(self.structure)]
+        width = 12
+        while len({identifier[:width] for identifier in identifiers}) != len(set(identifiers)):
+            width += 4
+        return width
 
     def document(self):
         report = self.report
+        self.width = self._width()
         self._arguments()
         self._collect()
         self._structure()
         self._edits()
         self._unplanned()
         self._couple()
+        self.layer = None
+        if self.structure is not None:
+            from .graph_structure import StructureLayer
+
+            self.layer = StructureLayer(self)
+            self.layer.add()
         self._run_commands()
         nodes, edges = self.graph.ordered()
         regimes = self._regimes()
@@ -1620,11 +2085,24 @@ class _Builder:
                 "perf_metric": self.logic["perf_metric"],
                 "exact_rows": len(self.logic["exact"]),
                 "solutions": len(self.logic["solutions"]),
+                "patchable": self.logic["text"] is not None,
             }
         name = Path(source["logic_file"]).name
         return {
             "schema": SCHEMA,
             "title": self.title or f"{report['arch']} {name}",
+            "tiers": [
+                dict(name=tier, label=label, cost=cost, description=description)
+                for tier, (label, cost, description) in TIERS.items()
+            ],
+            "provenances": [
+                dict(name=key, label=label, badge=badge, description=description)
+                for key, (label, badge, description) in PROVENANCES.items()
+            ],
+            "evidence_classes": [
+                dict(name=key, badge=badge, description=description)
+                for key, (badge, description) in EVIDENCE.items()
+            ],
             "source": {
                 "arch": report["arch"],
                 "logic_file": source["logic_file"],
@@ -1645,6 +2123,7 @@ class _Builder:
                 "selection": report.get("selection"),
                 "queued": len(report["queue"]),
                 "logic": logic,
+                "structure": None if self.layer is None else self.layer.source(),
             },
             "problem_type": _problem_type(report["problem_type"]),
             "nodes": nodes,
@@ -1663,34 +2142,40 @@ class _Builder:
                 "preview": ["--dry-run"],
                 "edit_option": "--edit",
                 "target_option": "--target",
+                "structural": None if self.layer is None else self.layer.commands(),
             },
             "summary_index": self._summary(nodes, edges, regimes),
         }
 
 
-def build_graph(report, *, logic=None, report_path=None, title=None):
-    """Return the kintsugi.graph/1 document of one validated report.
+def build_graph(report, *, logic=None, structure=None, report_path=None, title=None):
+    """Return the kintsugi.graph/2 document of one validated report.
 
-    ``logic`` is the result of read_logic for the report's own logic file.
+    ``logic`` is the result of read_logic for the report's own logic file, and
+    ``structure`` a validated structure plan of that file: its compile-time tier.
     """
-    return _Builder(report, logic, report_path, title).document()
+    return _Builder(report, logic, structure, report_path, title).document()
 
 
-def build_graphs(reports, *, logic_files=(), report_paths=None, title=None):
-    """Build one graph per report, giving each the logic file with its digest."""
+def build_graphs(reports, *, logic_files=(), structures=(), report_paths=None, title=None):
+    """Build one graph per report, giving each the logic file and structure plan with its digest."""
     require(reports, "expected at least one Kintsugi report")
     logics = {}
     for path in logic_files:
         logic = read_logic(path)
         logics[logic["sha256"]] = logic
+    plans = {plan["source"]["logic_sha256"]: plan for plan in structures}
     wanted = {report["source"]["logic_sha256"] for report in reports}
     for digest in logics.keys() - wanted:
         raise ValueError("a --logic file matches none of the reports")
+    for digest in plans.keys() - wanted:
+        raise ValueError("a structure plan matches none of the reports")
     paths = list(report_paths) if report_paths is not None else [None] * len(reports)
     return [
         build_graph(
             report,
             logic=logics.get(report["source"]["logic_sha256"]),
+            structure=plans.get(report["source"]["logic_sha256"]),
             report_path=path,
             title=title,
         )
@@ -1709,10 +2194,24 @@ def summary_lines(graph):
         f"{graph['title']}: {sum(counts['nodes'].values())} nodes, "
         f"{sum(counts['edges'].values())} edges; {len(graph['edits'])} edits ({statuses or 'none'})"
     ]
+    for tier, (label, cost, _) in TIERS.items():
+        classes = counts["evidence"][tier]
+        if classes:
+            text = ", ".join(
+                f"{classes[name]} {EVIDENCE[name][0].lower()}"
+                for name in EVIDENCE
+                if name in classes
+            )
+            lines.append(f"  {label.lower()} ({cost}): {sum(classes.values())} edits: {text}")
     lines += [f"  bottleneck: {item['summary']}" for item in index["bottlenecks"][:8]]
     lines += [f"  opportunity: {item['summary']}" for item in index["opportunities"][:4]]
     for item in index["next_edits"][:3]:
         forecast = item["predicted_delta_pct"]
         text = "no forecast" if forecast is None else f"forecast {forecast:+.1f}%"
         lines.append(f"  untested: --edit {item['selector']} ({text})")
+    for item in index["next_structural_edits"][:3]:
+        lines.append(
+            f"  structural: patch {' '.join(item['arguments'])} "
+            f"(forecast {item['predicted_delta_pct']:+.1f}%, rebuild {item['rebuild']})"
+        )
     return lines

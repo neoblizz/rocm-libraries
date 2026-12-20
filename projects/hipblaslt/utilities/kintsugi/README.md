@@ -1,20 +1,26 @@
 # hipBLASLt Kintsugi
 
-Kintsugi proposes one runtime parameter change at a time on the kernel hipBLASLt
-already selects, predicts the effect with Origami and measures it against the
-unchanged kernel. It exports only measured wins to an optional tuning-cache
-overlay; hipBLASLt keeps the same kernel and uses its original settings on a mismatch.
+Kintsugi proposes one parameter change at a time on the kernel hipBLASLt already
+selects, and records what each change rests on: a static check, a model's forecast
+or a measurement. A change belongs to one of two tiers:
+
+| Tier | What it changes | How it is tested | What it produces |
+| --- | --- | --- | --- |
+| Runtime (no recompile) | A launch override of the installed kernel: `GlobalSplitU` or `WorkGroupMapping` | `run` predicts it with Origami and times it against the unchanged kernel | A measured win becomes a row of an optional tuning-cache overlay |
+| Compile-time (rebuild kernel) | Stored kernel state: tile and workgroup geometry, memory path, scheduling | `structure` loads it as library creation would, `patch` writes the logic change, and you rebuild and time it | A logic YAML patch and the commands to rebuild and time it. Never an overlay row |
+
+hipBLASLt keeps the same kernel and its original settings whenever an overlay does not match.
 
 ```text
-logic YAML -> candidates -> predictions -> queue -> benchmark -> export
-              TensileLite    Origami                  |           |
-                                                      v           v
-                                                 report JSON   overlay CSV
-                                                      |           |
-                                              graph, visualize  hipBLASLt runtime
-                                                      |
-                                                      v
-                                            graph JSON and HTML
+logic YAML -> candidates -> predictions -> queue -> benchmark -> export       runtime tier
+    |         TensileLite    Origami                  |           |
+    |                                                 v           v
+    |                                            report JSON   overlay CSV
+    |                                                 |           |
+    +-> structure ---------------------------> graph, visualize  hipBLASLt runtime
+    |   TensileLite, Origami                          |
+    |                                                 v
+    +-> patch -> logic patch -> rebuild       graph JSON and HTML             compile-time tier
 ```
 
 ## Quick start
@@ -35,9 +41,9 @@ installs `hipblaslt-kintsugi` as an alternative to `python3 -m kintsugi`.
 
 To make a fresh report on the CPU, stay in the same directory:
 
-- `candidates` needs the [TensileLite planner](../../tensilelite/tensilelite/Kintsugi/README.md), `rocisa` and the ROCm compiler.
-- `predict` needs [origami-score](../../../../shared/origami/README.md#json-adapter) on `PATH` or set via `KINTSUGI_SCORER`. Run it inside the checkout containing the logic YAML.
-- `run` includes both steps. The other commands need neither the generator nor the scorer.
+- `candidates`, `structure` and `patch` need the [TensileLite planner](../../tensilelite/tensilelite/Kintsugi/README.md), `rocisa` and the ROCm compiler.
+- `predict` and the forecasts of `structure` need [origami-score](../../../../shared/origami/README.md#json-adapter) on `PATH` or set via `KINTSUGI_SCORER`. Run it inside the checkout containing the logic YAML.
+- `run` includes both steps. `graph` and `visualize` need them only to add the compile-time tier with `--logic`. The other commands need neither.
 
 ```sh
 root=../library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full
@@ -45,8 +51,9 @@ logic=$root/aquavanjaram/gfx942/Equality/aquavanjaram_Cijk_Ailk_Bljk_BBS_BH_Bias
 python3 -m kintsugi run --logic "$logic" --dry-run --output preview.json --html preview.html
 ```
 
-`preview.html` shows the graph of the planned edits with their predictions and example
-timings from `mock_timings.json`. **A preview cannot produce an overlay.**
+`preview.html` shows the graph of the planned runtime edits with their predictions and
+example timings from `mock_timings.json`, next to every structural parameter of the same
+kernels with the values TensileLite accepts or refuses. **A preview cannot produce an overlay.**
 
 For a real measurement, choose an idle GPU matching the logic file. Point `--bench`
 at a build of `hipblaslt-bench` with structured output and start with two edits:
@@ -66,28 +73,88 @@ Example summary (illustrative):
 `wins.csv` is created only if an edit wins. An error on another edit does not
 discard that win. Kintsugi never replaces an existing overlay.
 
+## Structural edits
+
+`structure` takes each kernel that an exact row selects and, for every parameter in
+[structural_parameters.json](../../tensilelite/tensilelite/Kintsugi/structural_parameters.json),
+stores each value next to the current one in the solution and loads it with TensileLite's own
+library loader, from the fields the logic file stores, as a rebuild would. The verdict is
+therefore the generator's, not a model of it:
+
+- **Legal or refused**, with the generator's reject reason, for example `Kernel Uses 82432 > 65536 bytes of LDS`.
+- **What it derives again**: macro tile, depth, threads per workgroup, loop iterations and LDS bytes against the device limit.
+- **Companions.** Some edits are legal only once TensileLite derives another stored value again, such as a vector width. The plan names that value and the reason the edit fails without it.
+- **Kernel or library.** Whether the rebuild compiles a new kernel, or only stores a launch argument in the library.
+- **Forecast.** One Origami forecast per exact row of the kernel, where the model reads a field the edit changes. Otherwise the edit stays unmeasured with the reason; a forecast of exactly no change is not shown as one.
+
+| Group | Parameters |
+| --- | --- |
+| Tile and workgroup geometry | `MIWaveTile`, `MIWaveGroup` (`WorkGroup` follows it), `DepthU` |
+| Memory path | `PrefetchGlobalRead`, `PrefetchLocalRead`, `DirectToLds`, `DirectToVgprA`, `DirectToVgprB`, `1LDSBuffer`, `LdsPadA`, `LdsPadB`, `GlobalReadVectorWidthA`, `GlobalReadVectorWidthB`, `LocalReadVectorWidth`, `WaveSeparateGlobalReadA`, `WaveSeparateGlobalReadB`, `SourceSwap` |
+| Scheduling | `ScheduleIterAlg`, `StaggerU`, `StaggerUStride`, `StaggerUMapping` |
+| Launch arguments stored in the logic | `WorkGroupMappingXCC`, `WorkGroupMappingXCCGroup`, `GlobalSplitUCoalesced`, `GlobalSplitUWorkGroupMappingRoundRobin` |
+
+The last group changes no kernel binary, but neither the runtime nor `hipblaslt-bench` can
+override these at launch, so they are tested by a rebuild as well.
+
+To test a value, let `patch` check it and write the change, then rebuild and time the kernel:
+
+```sh
+python3 -m kintsugi structure --logic "$logic" --output structure.json
+python3 -m kintsugi patch --logic "$logic" --solution 0 --set 'MIWaveTile=[2,8]' --diff ../../../edit.patch
+(cd ../../.. && git apply edit.patch)   # the diff names paths from the repository root
+(cd .. && invoke build -ca gfx942 -f 'gfx942/Equality/*')
+```
+
+`patch` asks the generator about exactly this edit, rewrites only the lines of the fields
+that change, in either layout TensileLite writes, and then loads the patched file to confirm
+that it derives the requested values and quantities. It refuses an edit the generator refuses
+(exit code `3`, with the reason) and never writes an invalid file. Repeat `--set` to change
+several parameters as one edit. The edited solution gets a new `SolutionUID`, because it is no
+longer the kernel that any overlay row was measured on. Time the rebuilt kernel with
+`hipblaslt-bench` on the problem sizes of its exact rows before keeping the patch.
+
+A structural edit is never queued, measured or exported by `run`: its `--edit` and
+`--target` options accept only runtime parameters, and an overlay row has no column for
+stored kernel state.
+
 ## Optimization graph
 
 `graph` and `visualize` turn a report into one graph that shows why each edit was
-proposed, what stopped it and what it did. Both read only the report, so they
-need no GPU, compiler or scorer.
+proposed, what stopped it, what a model predicts and what was measured. With only a
+report they need no GPU, compiler or scorer. With `--logic` they also replay the
+structural parameters of that logic file, or read a saved plan passed as `--structure`.
 
 | Node | Meaning |
 | --- | --- |
 | `problem` | An exact row: M, N, K, batch, with its tile grid, workgroups and grid occupancy |
-| `solution` | The kernel hipBLASLt selects for that row, with its tile and workgroup configuration |
-| `parameter` | One launch parameter of that kernel: stored value, launch value per row, range and support flag |
-| `derived`, `constraint` | A quantity an edit changes (workgroups, split workspace, generator state) or a guard it must pass |
-| `edit` | One proposed change, legal or not, with its guard trace, forecast and measurement |
-| `outcome` | Win, loss, unresolved, skipped, error, blocked, illegal, queued, not queued or preview |
+| `solution` | The kernel hipBLASLt selects for that row, with its stored configuration and, with a structure plan, its derived quantities and LDS use |
+| `parameter` | One parameter of that kernel. Runtime: stored value, launch value per row, range and support flag. Compile-time: stored value and the count of legal and refused values next to it |
+| `derived`, `constraint` | A quantity an edit changes (workgroups, split workspace, macro tile, LDS bytes) or a guard it must pass |
+| `edit` | One proposed change, legal or not, with its guard trace, forecast, measurement and recipe |
+| `outcome` | Win, loss, unresolved, skipped, error, blocked, illegal, queued, not queued, preview, or legal and waiting for a rebuild |
 
 Edges are typed: `selects` (problem to kernel), `configures` (kernel to parameter),
 `couples_to` and `constrains` (parameter to quantity or guard), `proposes` (parameter
 to edit), `perturbs` (edit to quantity), `satisfies` and `blocked_by` (edit to guard,
 with the reason) and `outcome` (edit to result, with predicted and measured change).
 
-The guards follow the order of a run: planning (range, generator legality, runtime
-support flag), queueing, binding, timing and the decision. One guard is computed
+Every node, edge and edit carries a `tier` (`runtime` or `compile_time`) and a `provenance`:
+
+| Provenance | Badge | Meaning |
+| --- | --- | --- |
+| `static_oracle` | ORACLE | Determined on the CPU by the logic file, TensileLite's solution generator or a static guard. Exact and repeatable |
+| `analytical` | PREDICTED | Forecast on the CPU by a named model. Not a measurement |
+| `measured` | MEASURED | Observed on a GPU: timed against the unchanged kernel, or refused by the runtime |
+| `unmeasured` | UNMEASURED | Neither measured nor usefully forecast, or stopped by a guard |
+
+Each edit also has one evidence class, in this order of precedence: `measured`, `blocked`,
+`analytical`, `unmeasured`. Its `evidence` object keeps the three sources apart: `static`
+(the guard that stopped it and why), `analytical` (model, kind and predicted change) and
+`measured` (change, spread, decision and timings, or why there is none).
+
+The guards follow the order of a run: planning (range, generator legality, LDS capacity,
+runtime support flag), queueing, binding, timing and the decision. One guard is computed
 rather than observed: hipBLASLt drops a solution whose split workspace exceeds
 128 MiB, so the graph marks such an edit as blocked before it is measured.
 
@@ -95,27 +162,41 @@ rather than observed: hipBLASLt drops a solution whose split workspace exceeds
 
 `visualize` writes one offline HTML file. Its page loads nothing from the network.
 
-- Columns run from problems to outcomes. Drag to pan, scroll to move, hold Ctrl and scroll to zoom.
-- Search by size (`4096x1536x64`), kernel, parameter or edit ID. Filter by outcome and parameter.
+- **Tier is a colour and a badge**: RUNTIME (no recompile) or COMPILE-TIME (rebuild kernel) on every parameter and edit.
+- **Evidence is a line style and a word**: solid for the oracle, dashed with PREDICTED and the model's change, bold with MEASURED and the measured change, dotted for UNMEASURED, muted with ⊘ for BLOCKED. A percentage is a change in kernel time, so negative is faster.
+- **Filters.** Tier (Both, Runtime, Compile-time), Evidence (All, Measured, Analytical, Unmeasured, Blocked), outcome and parameter. Search by size (`4096x1536x64`), kernel, parameter or edit ID.
+- **Click a parameter or an edit to edit it.** The panel shows the current value, the legal domain, the oracle's verdict, and the analytical forecast beside the GPU measurement, which reads "not measured on GPU yet" until there is one. Pick a value or type another.
+  - Runtime: the exact `run` command for that row and target, as a dry run on the CPU or a bench on a GPU, plus the edit spec as JSON. Add it to the batch to compose one run of several edits.
+  - Compile-time: the `patch` command, the logic YAML diff it writes, the rebuild and timing commands, and a structural edit spec as JSON. A refused value shows the generator's reason instead.
+- Columns run from problems to outcomes. Structural values sit beside their parameter. Drag to pan, scroll to move, hold Ctrl and scroll to zoom.
 - Select a node to highlight what it depends on and what it affects. Double-click, or press Focus, to lay out only that neighborhood.
-- The Structure tab lists where edits stop, lose or win, by guard and by grid occupancy.
-- The Inspector shows an edit's parameter change, the quantities it moves, each guard with its observed value and limit, and forecast against measurement.
-- Add edits to the batch, or type another target value, to get the exact commands that preview or measure them, an edit spec and the subgraph as JSON.
+- The Structure tab counts the edits of each tier by evidence, and lists where edits stop, lose or win. Each count filters the graph to those edits.
+
+The page draws only the nodes near the view, so a graph of thousands of structural values opens quickly.
 
 ### For scripts and agents
 
-`graph` prints a structural summary, or writes `kintsugi.graph/1` JSON:
+`graph` prints a structural summary, or writes `kintsugi.graph/2` JSON:
 
 | Field | Contents |
 | --- | --- |
-| `nodes`, `edges` | The typed graph. Nodes of one exact row share that row in `rows` |
-| `parameter_domains` | Range, neutral, alternative and automatic value of each parameter, with observed values |
-| `constraints` | Every guard with pass and fail counts and reasons, and every derived quantity with its formula |
-| `edits` | Per edit: selector, parameter change, derived changes, ordered guard trace, forecasts, measurement, commands |
-| `runnable_commands` | Commands to replan, preview or measure the queue or one edit; `requires_gpu` marks those that need a device |
-| `summary_index` | Edits by status, parameter, problem and kernel; wins, regressions, blockers, regimes, bottlenecks, untested edits |
+| `tiers`, `provenances`, `evidence_classes` | The vocabulary above, with each tier's cost and rule |
+| `nodes`, `edges` | The typed graph. Each item has `tier` and `provenance`. Nodes of one exact row share that row in `rows` |
+| `parameter_domains` | Per parameter: tier and, for runtime, range, neutral, alternative and automatic value; for compile-time, group, registered values, stored values and the counts of legal and refused candidates |
+| `constraints` | Every guard with tier, pass and fail counts and reasons, and every derived quantity with its formula or unit |
+| `edits` | Per edit: tier, provenance, selector, parameter change, derived changes, ordered guard trace, forecasts, measurement, `evidence` and `recipe` |
+| `runnable_commands` | Commands to replan, preview or measure the queue or one runtime edit, and to replay the structure; `requires_gpu` marks those that need a device |
+| `command_template` | Parts of the runtime commands, and under `structural` the patch, apply, rebuild and timing commands |
+| `summary_index` | Edits by status, parameter, problem and kernel; counts by tier, provenance and evidence; wins, regressions, blockers, regimes, bottlenecks, and untested edits of both tiers, best forecast first |
 
-To test one edit, pass its exact row and parameter. The preview needs no GPU:
+The `recipe` of an edit says how to apply it:
+
+| Tier | `recipe` |
+| --- | --- |
+| Runtime | `kind: runtime_override` with the `--edit` arguments, the preview and measure command IDs, and the bench option and overlay column of the override |
+| Compile-time | `kind: logic_patch` with the `patch` arguments, `rebuild` (`kernel` or `library`), the fields that fall back to the file's defaults in `unset`, and `patch`: the exact lines to replace, counted from the first line of the solution. A refused edit has no recipe |
+
+To test one runtime edit, pass its exact row and parameter. The preview needs no GPU:
 
 ```sh
 python3 -m kintsugi run --logic "$logic" --edit 12:GlobalSplitU --dry-run --output edit.json
@@ -140,24 +221,31 @@ Use `python3 -m kintsugi COMMAND --help` for details.
 
 | Command | Input | Output |
 | --- | --- | --- |
-| `candidates` | `--logic FILE` | Candidate plan, including rejected edits and unresolved rows |
+| `candidates` | `--logic FILE` | Candidate plan of runtime edits, including rejected edits and unresolved rows |
+| `structure` | `--logic FILE` | Structure plan: every structural parameter of each selected kernel, with the generator's verdict and a forecast for the values next to it; `--no-forecast` skips the scorer |
+| `patch` | `--logic FILE --solution N --set NAME=VALUE` | The checked edit as a unified diff on stdout or in `--diff FILE`, and the patched logic in `--output FILE` or `--in-place` |
 | `predict` | `--candidates FILE` | Predictions for the same incumbent before and after each edit |
 | `prioritize` | `--candidates FILE --predictions FILE` | Report with ordered queue |
 | `benchmark` | `--report FILE` from `prioritize` | Report with one measurement per queued edit |
 | `export` | `--report FILE` from `benchmark` or `run` | Report with exported rows; `--overlay NEW.csv` writes them |
-| `graph` | `--report FILE` | Optimization graph JSON; optional `--logic FILE` and `--title TEXT` |
-| `visualize` | `--report FILE` | `--output FILE` writes the graph as self-contained HTML; optional `--graph-json FILE` |
+| `graph` | `--report FILE` | Optimization graph JSON; optional `--logic FILE`, `--structure FILE` and `--title TEXT` |
+| `visualize` | `--report FILE` | `--output FILE` writes the graph as self-contained HTML; optional `--logic FILE`, `--structure FILE` and `--graph-json FILE` |
 | `run` | `--logic FILE` | Report through export, optional `--overlay NEW.csv`, `--html FILE` and `--graph-json FILE` |
 
 Repeat `--report` for `export`, `graph` or `visualize`. Multiple runs retain separate
 reports and graphs in a JSON array. The queue takes legal runtime removals first, then changes.
 For `graph` and `visualize`, `--logic FILE` adds the kernel state stored in a report's own
-logic file: every exact row, stored parameter values and support flags.
+logic file (every exact row, stored parameter values and support flags) and the compile-time
+tier of that file. The graph of `run --html` includes that tier as well.
 
 | Option | Effect |
 | --- | --- |
-| `--output FILE`, `--json` | Save a stage's document or print JSON instead of a summary. For `visualize`, the output is the HTML file. |
-| `--compute-units N` | Supply the CU count for automatic splits if the file has no `CUCount`. A conflicting scorer profile cannot supply a forecast. |
+| `--output FILE`, `--json` | Save a stage's document or print JSON instead of a summary. For `visualize`, the output is the HTML file; for `patch`, the patched logic YAML. |
+| `--structure FILE`, `--no-structure` | For `graph` and `visualize`: use a saved structure plan of a `--logic` file instead of replaying it. For those and `run`: leave the compile-time tier out. |
+| `--no-forecast` | For `structure`: replay only, without asking the scorer. |
+| `--solution N`, `--set NAME=VALUE` | For `patch`: the solution index in the logic file and a structural parameter with its new value, read as YAML. Repeat `--set` to change several parameters as one edit. |
+| `--diff FILE`, `--in-place`, `--keep-uid` | For `patch`: write the unified diff to a file, rewrite the logic file itself, and keep the solution's UID instead of assigning a new one. |
+| `--compute-units N` | Supply the CU count for automatic splits and structural forecasts if the file has no `CUCount`. A conflicting scorer profile cannot supply a forecast. |
 | `--target NAME=VALUE` | Replace one parameter's default target without filtering out other parameters. Repeat for different names. |
 | `--scorer PATH`, `--backend NAME` | Choose the Origami executable and prediction backend (default: all). |
 | `--include-additions`, `--limit N` | Queue additions last; measure only the first N eligible edits. |
@@ -199,7 +287,9 @@ bitwise failure prevents export; `null` means bitwise equality was not checked.
 | `kintsugi.fixture/1` | `cases` keyed by edit ID, optional `default`; each has `pairs_us` of `baseline` and `edited`, optional `bitwise_ok` |
 | `kintsugi.measurement/1` | Verifier, decision, detail, timings and spread limit; real runs also record launch statuses, probe, commands, device and relaunch count |
 | `kintsugi.report/1` | Candidates with predictions, queue, measurements, environment, exported rows and exit code |
-| `kintsugi.graph/1` | Typed nodes and edges, parameter domains, constraints, edits, runnable commands and a summary index |
+| `kintsugi.structure/1` | Architecture, CU count, problem type, source, exact rows, parameter table and, per selected kernel, each structural parameter with its replayed candidate values; forecasts under `predictions` |
+| `kintsugi.structural-edit/1` | The verdict of `patch` for one edit: legality and reasons, re-derived companions, changed fields and quantities, and the diff with its checksum |
+| `kintsugi.graph/2` | Tiers, provenances and evidence classes; typed nodes and edges; parameter domains, constraints, edits with evidence and recipes, runnable commands and a summary index |
 
 Kintsugi checks the logic and plan digests, the report checksum and the queue.
 These checks detect corruption, not forgery; use only trusted files.
@@ -207,6 +297,7 @@ These checks detect corruption, not forgery; use only trusted files.
 Exit codes describe the stage, not individual edits. A completed benchmark or
 preview returns `0`; check the summary or report for skipped and failed edits.
 `export` and a real `run` return `0` with at least one overlay row, otherwise `3`.
+`patch` returns `0` for a legal edit and `3` for one the generator refuses.
 Other codes: `2` invalid input, `4` benchmark unavailable (no executable or usable
 device), `5` schema or consistency error.
 
@@ -230,6 +321,8 @@ for workspace requirements and fallback checks.
 
 - Planning requires a source checkout and uses only exact-size logic rows.
 - Predictions are unvalidated estimates. They never determine eligibility or select a kernel.
+- A structural edit is checked by the generator and forecast by a model, never measured by Kintsugi. Legal means TensileLite derives the kernel, not that the kernel assembles, computes correctly or runs faster: rebuild, run the hipBLASLt tests and time it.
+- Structural candidates are the values next to the stored one, one parameter at a time. `patch` accepts any registered value and several parameters at once.
 - Only the first win per full problem key in report and queue order is kept. Overrides are never combined.
 - An overlay is bound to the exact hipBLASLt build and device class used for measurement.
 - Only the C++ extension's single-GEMM `algoGetHeuristic` path applies edits. Explicit tuning takes priority. The C API, grouped GEMM and `hipblaslt-bench` never apply overlays.

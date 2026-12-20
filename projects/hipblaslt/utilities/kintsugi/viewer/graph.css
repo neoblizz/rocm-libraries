@@ -1,19 +1,23 @@
 /* Copyright Advanced Micro Devices, Inc., or its affiliates. */
 /* SPDX-License-Identifier: MIT */
 
+/* Tier is the only hue: runtime and compile-time. Where a verdict comes from is told by
+   line style and a text badge, never by colour: solid for the static oracle, dashed for
+   a prediction, bold for a measurement, dotted for nothing yet. */
+
 :root {
   color-scheme: light;
   --surface: #ffffff;
   --panel: #f5f6f7;
   --raised: #ffffff;
+  --sunken: #eceef0;
   --text: #191919;
   --muted: #5f6368;
   --line: #d5d9dd;
   --wire: #9aa1a8;
-  --problem: #257de0;
-  --solution: #6a4ce2;
-  --parameter: #00997b;
-  --rule: #5f6368;
+  --runtime: #00997b;
+  --compile: #6a4ce2;
+  --link: #257de0;
   --good: #0aac23;
   --warning: #fbb315;
   --serious: #f18a59;
@@ -30,14 +34,14 @@
     --surface: #191919;
     --panel: #222222;
     --raised: #2a2a2a;
+    --sunken: #202020;
     --text: #efefef;
     --muted: #a3a3a3;
     --line: #3d3d3d;
     --wire: #6f757b;
-    --problem: #338ced;
-    --solution: #9887ef;
-    --parameter: #00a888;
-    --rule: #a3a3a3;
+    --runtime: #00a888;
+    --compile: #9887ef;
+    --link: #338ced;
     --idle: #7b8187;
     --select: #efefef;
   }
@@ -96,7 +100,7 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 2px solid var(--problem);
+  outline: 2px solid var(--link);
   outline-offset: 1px;
 }
 
@@ -122,16 +126,16 @@ button:disabled {
 }
 
 #title {
-  max-width: 28ch;
+  max-width: 26ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 #search {
-  flex: 1 1 200px;
-  min-width: 140px;
-  max-width: 340px;
+  flex: 1 1 170px;
+  min-width: 130px;
+  max-width: 300px;
 }
 
 #counts {
@@ -145,6 +149,37 @@ button:disabled {
 .group {
   display: flex;
   gap: 2px;
+}
+
+/* A segmented filter: one caption, then one button per choice. */
+.seg {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.seg > span {
+  margin-right: 4px;
+  color: var(--muted);
+}
+
+.seg button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+
+.seg button:first-of-type {
+  margin-left: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.seg button:last-of-type {
+  border-radius: 0 4px 4px 0;
+}
+
+.seg button[aria-pressed="true"] {
+  position: relative;
+  background: var(--sunken);
 }
 
 #edge-menu {
@@ -162,7 +197,7 @@ button:disabled {
   z-index: 5;
   top: 30px;
   left: 0;
-  width: 250px;
+  width: 270px;
   padding: 8px;
   border: 1px solid var(--line);
   border-radius: 4px;
@@ -187,6 +222,53 @@ button:disabled {
   font-size: 12px;
 }
 
+/* Legend ------------------------------------------------------------------ */
+
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12px;
+}
+
+#legend .key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+#legend .key small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#legend .caption {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+#legend svg {
+  flex: none;
+  width: 30px;
+  height: 14px;
+}
+
+#cue {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--select);
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 main {
   display: flex;
   flex: 1 1 auto;
@@ -209,8 +291,11 @@ main {
 
 #drawer {
   display: flex;
-  flex: 0 0 440px;
+  flex: 0 0 480px;
   flex-direction: column;
+  width: 480px;
+  min-width: 0;
+  max-width: 480px;
   min-height: 0;
   border-left: 1px solid var(--line);
   background: var(--panel);
@@ -229,6 +314,7 @@ main {
 
 #drawer section {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   padding: 4px 12px 24px;
   overflow: auto;
@@ -240,11 +326,17 @@ main {
 
 /* Graph ------------------------------------------------------------------- */
 
-.header {
+.header,
+.grouplabel {
   fill: var(--muted);
   font: 600 11px var(--sans);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.grouplabel {
+  font-size: 9px;
+  pointer-events: none;
 }
 
 .node {
@@ -272,18 +364,30 @@ main {
   text-anchor: middle;
 }
 
-.node:hover .body {
-  stroke: var(--text);
+/* The ring marks hover and selection without touching the border that tells the evidence. */
+.node .ring {
+  fill: none;
+  stroke: none;
+  pointer-events: none;
 }
 
-.node.selected .body {
+.node:hover .ring {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+
+.node.selected .ring {
   stroke: var(--select);
   stroke-width: 2;
 }
 
-.node.picked .body {
-  stroke-dasharray: 4 2;
-  stroke: var(--select);
+.node .pick {
+  display: none;
+  fill: var(--select);
+}
+
+.node.picked .pick {
+  display: inline;
 }
 
 .node.dim,
@@ -291,114 +395,186 @@ main {
   opacity: 0.15;
 }
 
-.t-problem .stripe {
-  fill: var(--problem);
+.node.tier-runtime .stripe,
+.mark.tier-runtime {
+  fill: var(--runtime);
 }
 
-.t-solution .stripe {
-  fill: var(--solution);
-}
-
-.t-parameter .stripe {
-  fill: var(--parameter);
-}
-
-.t-constraint .stripe,
-.t-derived .stripe {
-  fill: var(--rule);
+.node.tier-compile_time .stripe,
+.mark.tier-compile_time {
+  fill: var(--compile);
 }
 
 .t-derived .body {
-  stroke-dasharray: 3 2;
+  fill: var(--sunken);
 }
 
-.s-win .stripe,
-.s-win .glyph {
+/* Tier badge: the word, in text ink, beside a mark of the tier colour. */
+.badge rect {
+  fill: var(--raised);
+  stroke: var(--line);
+}
+
+.badge text,
+.pill text {
+  font: 600 9px var(--sans);
+  letter-spacing: 0.02em;
+}
+
+/* Evidence of an edit, on its border and on the pill that names it. */
+.ev-measured .body,
+.pill.measured rect {
+  stroke: var(--text);
+  stroke-width: 1.8;
+}
+
+.ev-analytical .body,
+.pill.analytical rect {
+  stroke: var(--text);
+  stroke-width: 1.1;
+  stroke-dasharray: 5 3;
+}
+
+.ev-unmeasured .body,
+.pill.unmeasured rect {
+  stroke: var(--idle);
+  stroke-width: 1.1;
+  stroke-dasharray: 1.5 2.5;
+}
+
+.ev-blocked .body,
+.pill.blocked rect {
+  fill: var(--sunken);
+  stroke: var(--line);
+}
+
+.ev-blocked text,
+.pill.blocked text {
+  fill: var(--muted);
+}
+
+.pill rect {
+  fill: var(--raised);
+}
+
+.pill .icon {
+  font: 700 10px var(--sans);
+}
+
+.s-win .glyph,
+.s-win .icon {
   fill: var(--good);
 }
 
-.s-loss .stripe,
-.s-loss .glyph {
+.s-loss .glyph,
+.s-loss .icon {
   fill: var(--critical);
 }
 
-.s-unresolved .stripe,
-.s-unresolved .glyph {
+.s-unresolved .glyph,
+.s-unresolved .icon {
   fill: var(--warning);
 }
 
-.s-stopped .stripe,
-.s-stopped .glyph {
+.s-stopped .glyph,
+.s-stopped .icon {
   fill: var(--serious);
 }
 
-.s-idle .stripe,
-.s-idle .glyph {
+.s-idle .glyph,
+.s-idle .icon {
   fill: var(--idle);
 }
 
+/* Edges: provenance picks the line, the outcome of a measurement its colour. */
 .edge {
   fill: none;
   stroke: var(--wire);
   stroke-width: 1;
 }
 
-.e-selects,
-.e-configures,
-.e-proposes {
-  stroke-opacity: 0.7;
+.edge.p-static_oracle {
+  stroke-opacity: 0.75;
 }
 
-.e-blocked_by {
-  stroke: var(--serious);
-  stroke-width: 1.4;
-  stroke-dasharray: 5 3;
+.edge.e-configures.tier-compile_time {
+  stroke-opacity: 0.35;
 }
 
-.e-satisfies {
-  stroke: var(--good);
+.edge.p-analytical {
+  stroke: var(--text);
+  stroke-opacity: 0.6;
+  stroke-dasharray: 6 4;
+}
+
+.edge.p-measured {
+  stroke: var(--text);
+  stroke-width: 2.2;
   stroke-opacity: 0.6;
 }
 
-.e-couples_to,
-.e-perturbs {
-  stroke: var(--solution);
-  stroke-dasharray: 2 3;
+.edge.p-unmeasured {
+  stroke: var(--idle);
+  stroke-dasharray: 1.5 3;
 }
 
-.e-constrains {
-  stroke-dasharray: 2 3;
-}
-
-.e-outcome {
+.edge.e-satisfies.p-measured {
+  stroke-width: 1.5;
   stroke-opacity: 0.45;
 }
 
-.e-outcome.s-win {
+.edge.e-blocked_by {
+  stroke: var(--serious);
+  stroke-opacity: 0.9;
+}
+
+.edge.e-blocked_by.p-static_oracle {
+  stroke-width: 1.3;
+}
+
+.edge.e-satisfies.p-static_oracle,
+.edge.e-couples_to,
+.edge.e-perturbs,
+.edge.e-constrains {
+  stroke-opacity: 0.45;
+}
+
+.edge.e-outcome.s-win {
   stroke: var(--good);
 }
 
-.e-outcome.s-loss {
+.edge.e-outcome.s-loss {
   stroke: var(--critical);
 }
 
-.e-outcome.s-unresolved {
+.edge.e-outcome.s-unresolved {
   stroke: var(--warning);
 }
 
-.e-outcome.s-stopped {
+.edge.e-outcome.s-stopped {
   stroke: var(--serious);
 }
 
 .edge.lit {
-  stroke-width: 1.8;
   stroke-opacity: 1;
+}
+
+.edge.lit.p-static_oracle,
+.edge.lit.p-analytical,
+.edge.lit.p-unmeasured {
+  stroke-width: 1.7;
+}
+
+/* Legend swatches reuse the classes above. */
+.swatch .body {
+  fill: var(--raised);
+  stroke: var(--line);
 }
 
 /* Panel ------------------------------------------------------------------- */
 
 h2 {
-  margin: 12px 0 2px;
+  margin: 10px 0 2px;
   font-size: 14px;
   overflow-wrap: anywhere;
 }
@@ -422,11 +598,82 @@ p {
 }
 
 .kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
   margin: 12px 0 0;
   color: var(--muted);
   font-size: 11px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+/* A text badge: tier beside a colour mark, provenance by its border. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--raised);
+  color: var(--text);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 16px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tag i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.tag.tier-runtime i {
+  background: var(--runtime);
+}
+
+.tag.tier-compile_time i {
+  background: var(--compile);
+}
+
+.tag.p-static_oracle {
+  border-color: var(--wire);
+}
+
+.tag.p-analytical,
+.tag.ev-analytical {
+  border-color: var(--text);
+  border-style: dashed;
+}
+
+.tag.p-measured,
+.tag.ev-measured {
+  border-color: var(--text);
+  border-width: 2px;
+  line-height: 14px;
+}
+
+.tag.p-unmeasured,
+.tag.ev-unmeasured {
+  border-color: var(--idle);
+  border-style: dotted;
+}
+
+.tag.ev-blocked {
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.tag small {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: none;
 }
 
 table {
@@ -478,28 +725,28 @@ pre,
   white-space: nowrap;
 }
 
-.status::before {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--idle);
-  content: "";
+.status b {
+  font-weight: 700;
 }
 
-.status.s-win::before {
-  background: var(--good);
+.status.s-win b {
+  color: var(--good);
 }
 
-.status.s-loss::before {
-  background: var(--critical);
+.status.s-loss b {
+  color: var(--critical);
 }
 
-.status.s-unresolved::before {
-  background: var(--warning);
+.status.s-unresolved b {
+  color: var(--warning);
 }
 
-.status.s-stopped::before {
-  background: var(--serious);
+.status.s-stopped b {
+  color: var(--serious);
+}
+
+.status.s-idle b {
+  color: var(--idle);
 }
 
 .link {
@@ -507,11 +754,125 @@ pre,
   padding: 0;
   border: 0;
   background: none;
-  color: var(--problem);
+  color: var(--link);
   font-family: var(--mono);
   font-size: 12px;
   text-align: left;
   text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* The edit box: what the value is, what it may become and how to test that. */
+.box {
+  margin: 10px 0;
+  border: 1px solid var(--select);
+  border-radius: 5px;
+  background: var(--raised);
+}
+
+.box > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.box > div {
+  padding: 6px 8px;
+}
+
+.box .row {
+  margin: 4px 0;
+}
+
+.domain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.domain button {
+  height: 24px;
+  padding: 0 7px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.domain button.current {
+  background: var(--sunken);
+  cursor: default;
+  font-weight: 700;
+}
+
+.domain button.ev-measured {
+  border-color: var(--text);
+  border-width: 2px;
+}
+
+.domain button.ev-analytical {
+  border-color: var(--text);
+  border-style: dashed;
+}
+
+.domain button.ev-unmeasured {
+  border-color: var(--idle);
+  border-style: dotted;
+}
+
+.domain button.ev-blocked {
+  background: var(--sunken);
+  color: var(--muted);
+}
+
+.domain button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--select);
+}
+
+/* Analytical beside measured, never in one cell. */
+.evidence {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  margin: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.evidence > div {
+  padding: 6px 8px;
+  min-width: 0;
+}
+
+.evidence > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.evidence .oracle {
+  grid-column: 1 / 3;
+  border-bottom: 1px solid var(--line);
+  border-left: 0;
+}
+
+.evidence .figure {
+  display: block;
+  margin: 3px 0 1px;
+  font: 600 15px var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.evidence .none {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 13px;
+}
+
+.evidence small {
+  display: block;
+  color: var(--muted);
   overflow-wrap: anywhere;
 }
 
@@ -557,6 +918,23 @@ pre,
   margin: 0 0 4px;
   padding: 5px 8px;
   text-align: left;
+  white-space: normal;
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps > li {
+  counter-increment: step;
+}
+
+.steps > li > .copy > header > span::before {
+  content: counter(step) ". ";
+  font-weight: 700;
 }
 
 .copy {
@@ -578,12 +956,17 @@ pre,
 }
 
 .copy pre {
-  max-height: 190px;
+  max-height: 210px;
   margin: 0;
   padding: 8px;
   overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.copy.diff pre {
+  white-space: pre;
+  overflow-wrap: normal;
 }
 
 .row {
@@ -598,6 +981,11 @@ pre,
   width: 76px;
 }
 
+.row input[type="text"] {
+  width: 120px;
+  font-family: var(--mono);
+}
+
 .names {
   max-height: 120px;
   margin: 4px 0;
@@ -609,13 +997,15 @@ pre,
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1000px) {
   main {
     flex-direction: column;
   }
 
   #drawer {
-    flex: 0 0 46%;
+    flex: 0 0 50%;
+    width: auto;
+    max-width: none;
     border-top: 1px solid var(--line);
     border-left: 0;
   }

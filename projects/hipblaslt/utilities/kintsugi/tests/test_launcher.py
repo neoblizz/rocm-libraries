@@ -40,3 +40,7 @@ def test_installed_launcher_without_generator(tmp_path):
     assert decode(result.stdout)["queue"] == [plan["edits"][0]["id"]]
     result = run("candidates", "--logic", "logic.yaml")
     assert result.returncode == 2 and "TensileLite" in decode(result.stdout)["error"]
+
+    result = run("structure", "--logic", "logic.yaml")
+    assert result.returncode == 2
+    assert "requires the TensileLite generator" in decode(result.stdout)["error"]
