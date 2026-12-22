@@ -56,10 +56,12 @@ class OrigamiScorer:
     executable: str = "origami-score"
     backend: str = "all"
     repo_root: Path = field(default_factory=lambda: _checkout(Path.cwd()))
+    timeout: float | None = None  # seconds; subprocess.TimeoutExpired when exceeded
 
     def predict(self, plan):
         command = [self.executable, "--backend", self.backend, "--repo-root", str(self.repo_root)]
-        process = subprocess.run(command, input=_request(plan), capture_output=True)
+        limit = {} if self.timeout is None else {"timeout": self.timeout}
+        process = subprocess.run(command, input=_request(plan), capture_output=True, **limit)
         if process.returncode:
             detail = process.stderr.decode("utf-8", errors="replace").strip()
             raise ValueError(f"{self.executable} exited with status {process.returncode}: {detail}")

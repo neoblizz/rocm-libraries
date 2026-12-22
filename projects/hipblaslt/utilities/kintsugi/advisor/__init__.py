@@ -1,0 +1,17 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""Find, rank and package kernels for a GEMM described by a person or an agent.
+
+The advisor answers three requests on top of the Kintsugi planners:
+
+- ``optimize`` with ``mode="gpu"``: time every installed kernel for the requested sizes with
+  hipblaslt-bench, then measure the runtime edits the optimization graph ranks first.
+- ``optimize`` with ``mode="analytical"``: choose one kernel per size with an analytical model on
+  the CPU and write an Equality logic YAML that TensileLite's own loader accepts.
+- ``build_library``: choose a greedy covering set of kernels (not a proven minimum) that keeps
+  every size the pool reaches within a target fraction of the best kernel, and write it as an
+  Origami (``Prediction``) logic YAML, within a time budget.
+
+Nothing here runs on a GPU outside mode ``gpu``, and never when the request rules a GPU out.
+"""

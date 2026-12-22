@@ -1,0 +1,687 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""The tools and prompts the Kintsugi server offers, with their JSON schemas and handlers."""
+
+import contextlib
+import importlib
+import io
+import math
+import os
+import re
+import shutil
+from collections import Counter
+from pathlib import Path
+
+INSTRUCTIONS = """\
+Kintsugi finds and packages hipBLASLt GEMM kernels. It works in three modes; ask the person which
+one applies when the request does not say:
+
+1. gpu: the person has a GPU and a hipBLASLt build. Kintsugi ranks kernels analytically, times
+   every installed kernel for each size with hipblaslt-bench, writes an Equality logic YAML of the
+   measured winners, and measures the runtime edits the optimization graph ranks first.
+2. analytical: CPU only. Kintsugi ranks kernels with an analytical backend and writes an Equality
+   logic YAML that TensileLite's own loader accepts. Nothing runs on a GPU.
+3. library: CPU only. From a plain-English description of the GEMM (types, layout, bias,
+   gradient, ...), Kintsugi chooses how many kernels an Origami library needs so that every size
+   of a coverage set reaches a target fraction of the best kernel, within a time budget, and
+   writes the library as logic YAML.
+
+Backends: roofline (built in, always available), origami-analytical and formocast (need
+origami-score, which models gfx942, gfx950 and gfx1201), gpu (needs the hipblaslt-bench the
+server was started with, and a visible GPU). 'auto' picks origami-analytical when origami-score
+is installed and models the device, else roofline. If the person rules out a GPU, never use
+mode 'gpu'.
+
+Workflow: call kintsugi_capabilities first, then kintsugi_parse_request on the person's words.
+If it returns questions, ask them; never invent an architecture, data type or mode. Long work runs
+as a job: poll kintsugi_job until it finishes. Report analytical numbers as forecasts, measured
+numbers as measurements, and always say which backend produced them.
+"""
+
+_NAME = {"type": "string", "minLength": 1, "maxLength": 32}
+_SIZE = {"type": "integer", "minimum": 1, "maximum": (1 << 31) - 1}
+
+REQUEST_PROPERTIES = {
+    "description": {
+        "type": "string",
+        "maxLength": 4000,
+        "description": "The GEMM in plain English, e.g. 'bf16 NN with bias on gfx950, fp32 "
+        "accumulate, 80% target, 10 minutes, no GPU'. Structured fields override it.",
+    },
+    "arch": {
+        "type": "string",
+        "pattern": "^gfx[0-9]{2,4}[a-z]?(-strict)?$",
+        "description": "TensileLite architecture, e.g. gfx942 or gfx950",
+    },
+    "compute_units": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65535,
+        "description": "CU count of the device",
+    },
+    "a_type": dict(_NAME, description="A type: fp32, tf32, fp16, bf16, fp8, bf8, int8, ..."),
+    "b_type": dict(_NAME, description="B type (default: the A type)"),
+    "d_type": dict(_NAME, description="Output type (default: the A type)"),
+    "compute_type": dict(_NAME, description="Accumulator type (default: fp32)"),
+    "transpose": {"type": "string", "enum": ["NN", "NT", "TN", "TT", "nn", "nt", "tn", "tt"]},
+    "trans_a": {"type": "boolean"},
+    "trans_b": {"type": "boolean"},
+    "bias": {"type": "boolean"},
+    "bias_source": {
+        "type": "string",
+        "enum": ["a", "b", "d"],
+        "description": "Bias source for a GPU run (default: the problem type's)",
+    },
+    "gradient": {"type": "boolean"},
+    "activation": {"type": "boolean"},
+    "activation_type": {
+        "type": "string",
+        "enum": ["relu", "gelu", "swish", "clamp"],
+        "description": "The activation a GPU run times",
+    },
+    "aux": {"type": "boolean", "description": "auxiliary output (UseE)"},
+    "scale_ab": {"type": "boolean"},
+    "scale_alpha_vector": {"type": "boolean"},
+    "problems": {
+        "type": "array",
+        "maxItems": 256,
+        "description": "Sizes as {m, n, k, batch} objects or 'MxNxK[xBATCH]' strings",
+        "items": {
+            "anyOf": [
+                {"type": "string", "maxLength": 64, "pattern": "^[0-9]+([xX×][0-9]+){2,3}$"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "m": _SIZE,
+                        "n": _SIZE,
+                        "k": _SIZE,
+                        "batch": {"type": "integer", "minimum": 1, "maximum": 1 << 16},
+                    },
+                    "required": ["m", "n", "k"],
+                    "additionalProperties": False,
+                },
+            ]
+        },
+    },
+    "backend": {
+        "type": "string",
+        "enum": ["auto", "roofline", "origami-analytical", "formocast", "gpu"],
+    },
+    "hardware": {
+        "type": "object",
+        "description": "Override nominal device limits of the roofline model",
+        "properties": {
+            "compute_units": {"type": "integer", "minimum": 1, "maximum": 65535},
+            "clock_ghz": {"type": "number", "exclusiveMinimum": 0, "maximum": 100},
+            "hbm_gbps": {"type": "number", "exclusiveMinimum": 0, "maximum": 1e7},
+            "lds_bytes": {"type": "integer", "minimum": 1, "maximum": 1 << 30},
+            "l2_bytes_per_clock_per_cu": {"type": "number", "exclusiveMinimum": 0, "maximum": 1e6},
+            "launch_us": {"type": "number", "minimum": 0, "maximum": 1e6},
+            "peak_tflops": {
+                "type": "object",
+                "properties": {
+                    name: {"type": "number", "exclusiveMinimum": 0, "maximum": 1e7}
+                    for name in ("f64", "f32", "xf32", "f16", "f8", "i8", "f6", "f4")
+                },
+                "additionalProperties": False,
+            },
+        },
+        "additionalProperties": False,
+    },
+}
+
+
+def _schema(extra=None, required=()):
+    properties = dict(REQUEST_PROPERTIES)
+    properties.update(extra or {})
+    return {
+        "type": "object",
+        "properties": properties,
+        "required": list(required),
+        "additionalProperties": False,
+    }
+
+
+WAIT = {
+    "wait_seconds": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 600,
+        "description": "Seconds to wait for the result before returning a job to poll (default 50)",
+    },
+    "output_dir": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 255,
+        "description": "A new directory for the files, relative to the server's work directory "
+        "(default: the job's own directory)",
+    },
+}
+BUDGET = {"type": "number", "minimum": 1, "maximum": 7 * 24 * 3600}
+
+TOOLS = [
+    {
+        "name": "kintsugi_capabilities",
+        "title": "What Kintsugi can do here",
+        "description": "Report the available modes and backends on this machine: the logic tree and "
+        "its architectures, TensileLite's loader, origami-score, hipblaslt-bench and GPU device "
+        "nodes. Call it first.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+    {
+        "name": "kintsugi_parse_request",
+        "title": "Read a GEMM request",
+        "description": "Turn the person's words into a structured request: problem type, sizes, "
+        "mode, backend, target and budget. Returns what it assumed and the questions to ask before "
+        "acting.",
+        "inputSchema": _schema(
+            {
+                "mode": {"type": "string", "enum": ["gpu", "analytical", "library"]},
+                "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                "time_budget_s": BUDGET,
+            },
+            required=["description"],
+        ),
+    },
+    {
+        "name": "kintsugi_find_logic",
+        "title": "Find logic files for a problem type",
+        "description": "List the shipped logic files of an architecture that serve the requested "
+        "problem type, exact matches first, with the features they add and the fields that differ.",
+        "inputSchema": _schema({"limit": {"type": "integer", "minimum": 1, "maximum": 100}}),
+    },
+    {
+        "name": "kintsugi_rank_kernels",
+        "title": "Rank kernels for sizes (CPU)",
+        "description": "Rank the generator-checked kernels of the problem type for each size with an "
+        "analytical backend. Writes nothing and needs no GPU.",
+        "inputSchema": _schema({"top": {"type": "integer", "minimum": 1, "maximum": 50}}),
+    },
+    {
+        "name": "kintsugi_optimize_gemm",
+        "title": "Find the best kernel for GEMM sizes",
+        "description": "Mode 'gpu': time installed kernels on a GPU, write a logic YAML of the "
+        "measured winners and measure the graph's best runtime edits. Mode 'analytical': choose "
+        "kernels on the CPU and write a logic YAML that TensileLite's loader accepts.",
+        "inputSchema": _schema(
+            {
+                "mode": {"type": "string", "enum": ["gpu", "analytical"]},
+                "devices": {
+                    "type": "string",
+                    "pattern": "^[0-9]{1,3}$",
+                    "description": "One visible GPU index, e.g. '0' (gpu mode)",
+                },
+                "edits": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10,
+                    "description": "Runtime edits to measure per exact row (gpu mode, default 3)",
+                },
+                "time_budget_s": BUDGET,
+                **WAIT,
+            }
+        ),
+    },
+    {
+        "name": "kintsugi_build_library",
+        "title": "Build an Origami library (CPU)",
+        "description": "Choose how many and which kernels an Origami (Prediction) library needs so "
+        "every coverage size reaches the target efficiency, within the time budget, and write it "
+        "as logic YAML checked by TensileLite's loader. No GPU.",
+        "inputSchema": _schema(
+            {
+                "target_efficiency": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+                "time_budget_s": BUDGET,
+                "max_kernels": {"type": "integer", "minimum": 1, "maximum": 10000},
+                "basis": {
+                    "type": "string",
+                    "enum": ["pool", "roofline"],
+                    "description": "Efficiency relative to the best pool kernel (default) or to "
+                    "the size's roofline",
+                },
+                **WAIT,
+            }
+        ),
+    },
+    {
+        "name": "kintsugi_job",
+        "title": "Poll a job",
+        "description": "Status, progress and, once finished, the result of a job.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "job_id": {"type": "string", "minLength": 1, "maxLength": 128},
+                "wait_seconds": WAIT["wait_seconds"],
+            },
+            "required": ["job_id"],
+            "additionalProperties": False,
+        },
+    },
+]
+TOOL_SCHEMAS = {tool["name"]: tool["inputSchema"] for tool in TOOLS}
+
+
+class InvalidArguments(ValueError):
+    """Arguments that do not satisfy the advertised schema: a protocol error, not a tool error."""
+
+
+_TYPES = {
+    "object": lambda value: isinstance(value, dict),
+    "array": lambda value: isinstance(value, list),
+    "string": lambda value: isinstance(value, str),
+    "boolean": lambda value: type(value) is bool,
+    "integer": lambda value: type(value) is int,
+    "number": lambda value: type(value) in (int, float) and math.isfinite(value),
+}
+
+
+def check(schema, value, where="arguments"):
+    """Validate ``value`` against the subset of JSON Schema the tool schemas use."""
+    kind = schema.get("type")
+    if kind is not None and not _TYPES[kind](value):
+        raise InvalidArguments(f"{where} must be of type {kind}")
+    if "enum" in schema and value not in schema["enum"]:
+        raise InvalidArguments(f"{where} must be one of {', '.join(map(str, schema['enum']))}")
+    if "anyOf" in schema:
+        errors = []
+        for option in schema["anyOf"]:
+            try:
+                check(option, value, where)
+                break
+            except InvalidArguments as error:
+                errors.append(str(error))
+        else:
+            raise InvalidArguments(f"{where} matches no allowed form: {'; '.join(errors)}")
+    if isinstance(value, str):
+        if len(value) < schema.get("minLength", 0) or len(value) > schema.get("maxLength", 1 << 20):
+            raise InvalidArguments(f"{where} has an invalid length")
+        if "pattern" in schema and not re.search(schema["pattern"], value):
+            raise InvalidArguments(f"{where} does not match {schema['pattern']}")
+    if _TYPES["number"](value) and type(value) is not bool:
+        if "minimum" in schema and value < schema["minimum"]:
+            raise InvalidArguments(f"{where} must be at least {schema['minimum']}")
+        if "maximum" in schema and value > schema["maximum"]:
+            raise InvalidArguments(f"{where} must be at most {schema['maximum']}")
+        if "exclusiveMinimum" in schema and value <= schema["exclusiveMinimum"]:
+            raise InvalidArguments(f"{where} must be above {schema['exclusiveMinimum']}")
+    if isinstance(value, list):
+        if len(value) > schema.get("maxItems", 1 << 20):
+            raise InvalidArguments(f"{where} has more than {schema['maxItems']} items")
+        for index, item in enumerate(value):
+            check(schema.get("items", {}), item, f"{where}[{index}]")
+    if isinstance(value, dict) and kind == "object":
+        properties = schema.get("properties", {})
+        for name in schema.get("required", ()):
+            if name not in value:
+                raise InvalidArguments(f"{where}.{name} is required")
+        for name, item in value.items():
+            if name in properties:
+                check(properties[name], item, f"{where}.{name}")
+            elif schema.get("additionalProperties") is False:
+                raise InvalidArguments(f"{where}.{name} is not a known field")
+
+
+PROMPTS = [
+    {
+        "name": "optimize-gemm",
+        "title": "Optimize a GEMM",
+        "description": "Find the most optimized kernel for GEMM sizes, asking which mode applies.",
+        "arguments": [
+            {
+                "name": "request",
+                "description": "The GEMM and sizes in plain English",
+                "required": True,
+            }
+        ],
+    },
+    {
+        "name": "build-library",
+        "title": "Build an Origami library",
+        "description": "Build a complete Origami library for a GEMM type without a GPU.",
+        "arguments": [
+            {"name": "request", "description": "The GEMM type in plain English", "required": True},
+        ],
+    },
+]
+
+
+def prompt(name, arguments):
+    """The prompt's messages. Raises KeyError for an unknown prompt, InvalidArguments for bad
+    arguments."""
+    template = next((item for item in PROMPTS if item["name"] == name), None)
+    if template is None:
+        raise KeyError(name)
+    if arguments is None:
+        arguments = {}
+    if not isinstance(arguments, dict):
+        raise InvalidArguments("prompt arguments must be an object")
+    known = {item["name"] for item in template["arguments"]}
+    unknown = set(arguments) - known
+    if unknown:
+        raise InvalidArguments(f"unknown prompt arguments {sorted(unknown)}")
+    for item in template["arguments"]:
+        value = arguments.get(item["name"])
+        if item.get("required") and (not isinstance(value, str) or not value.strip()):
+            raise InvalidArguments(f"prompt argument {item['name']!r} is required text")
+        if value is not None and (not isinstance(value, str) or len(value) > 4000):
+            raise InvalidArguments(f"prompt argument {item['name']!r} must be text")
+    request = arguments["request"]
+    if name == "optimize-gemm":
+        text = (
+            f"I want the most optimized kernel for this GEMM: {request}\n\n"
+            "Use the Kintsugi tools. Call kintsugi_capabilities and kintsugi_parse_request. If the "
+            "mode is not settled, ask me whether to measure on a GPU (gpu), or work on the CPU "
+            "only (analytical), and which backend to use. Then call kintsugi_optimize_gemm, poll "
+            "the job, and report the chosen kernel per size, the evidence behind it and the files "
+            "written."
+        )
+    else:
+        text = (
+            f"Build me a complete Origami library for this GEMM without using any GPU: {request}\n\n"
+            "Use the Kintsugi tools. Call kintsugi_parse_request; ask me for anything it lists as "
+            "a question. Then call kintsugi_build_library, poll the job, and report how many "
+            "kernels it chose and why, the coverage at the target, whether the budget sufficed "
+            "and where the logic YAML is."
+        )
+    return {
+        "description": template["description"],
+        "messages": [{"role": "user", "content": {"type": "text", "text": text}}],
+    }
+
+
+class Handlers:
+    """Tool implementations. ``server`` supplies the work directory, the jobs and the defaults.
+
+    The logic tree and the hipblaslt-bench executable are the operator's (server options and
+    environment); a tool call cannot name either.
+    """
+
+    def __init__(self, server):
+        self.server = server
+
+    def call(self, name, arguments, listener=None):
+        handler = getattr(self, name.removeprefix("kintsugi_"), None)
+        if handler is None or not name.startswith("kintsugi_") or name not in TOOL_SCHEMAS:
+            raise KeyError(name)
+        arguments = dict(arguments or {})
+        check(TOOL_SCHEMAS[name], arguments)
+        return handler(arguments, listener)
+
+    # --- helpers ---------------------------------------------------------------------------
+
+    def _request(self, arguments, **forced):
+        from ..advisor.spec import from_arguments
+
+        fields = {
+            key: arguments.get(key)
+            for key in REQUEST_PROPERTIES
+            if key != "hardware" and arguments.get(key) is not None
+        }
+        for key in ("mode", "time_budget_s", "target_efficiency", "max_kernels", "basis"):
+            if arguments.get(key) is not None:
+                fields[key] = arguments[key]
+        fields.update({key: value for key, value in forced.items() if value is not None})
+        return from_arguments(fields)
+
+    def _root(self):
+        return self.server.logic_root
+
+    def _output(self, arguments):
+        """The output directory: a new directory inside the work directory, checked now.
+
+        Returns None for the job's own directory. Raises InvalidArguments for an absolute path,
+        a path that leaves the work directory (``..`` or a symbolic link), a non-empty existing
+        directory, or a directory inside the logic tree.
+        """
+        name = arguments.get("output_dir")
+        if not name:
+            return None
+        relative = Path(name)
+        if relative.is_absolute() or ".." in relative.parts or relative.parts[:1] == ("~",):
+            raise InvalidArguments("output_dir must be a relative path inside the work directory")
+        work = self.server.work_dir.resolve()
+        target = (work / relative).resolve()
+        if target == work or not target.is_relative_to(work):
+            raise InvalidArguments("output_dir must name a directory inside the work directory")
+        with contextlib.suppress(ValueError):
+            from ..advisor import corpus
+
+            if target.is_relative_to(corpus.logic_root(self._root())):
+                raise InvalidArguments("output_dir must not be inside the logic tree")
+        if target.exists() and (not target.is_dir() or any(target.iterdir())):
+            raise InvalidArguments(f"output_dir {name!r} already holds files; name a new one")
+        return target
+
+    def _job(self, kind, arguments, function, listener):
+        wait = arguments.get("wait_seconds", self.server.default_wait)
+        job = self.server.jobs.start(kind, function, wait=wait, listener=listener)
+        if listener is not None:
+            job.detach(listener)  # progress belongs to this request, which ends now
+        return job.describe()
+
+    # --- tools -----------------------------------------------------------------------------
+
+    def capabilities(self, arguments, listener=None):
+        from ..advisor import corpus, gpu, models
+
+        result = {"modes": {}, "backends": {}}
+        root = self._root()
+        files = 0
+        try:
+            entries = corpus.scan(root)
+            files = len(entries)
+            result["logic_tree"] = {
+                "root": str(corpus.logic_root(root)),
+                "files": files,
+                "unreadable_files": len(corpus.scan_failures(root)),
+                "architectures": dict(sorted(Counter(entry.arch for entry in entries).items())),
+            }
+        except ValueError as error:
+            result["logic_tree"] = {"error": str(error)}
+        generator = _importable("tensilelite.Kintsugi.logic_loader")
+        scorer = os.environ.get("KINTSUGI_SCORER", "origami-score")
+        has_scorer = bool(shutil.which(scorer))
+        bench = gpu.bench_executable(self.server.bench)
+        nodes = gpu.visible_gpus()
+        result["tensilelite_loader"] = generator
+        origami = {
+            "available": has_scorer,
+            "executable": scorer,
+            "archs": sorted(models.ORIGAMI_HARDWARE),
+        }
+        sweep = bool(bench) and nodes["likely_available"]
+        edits_ready = sweep and has_scorer and generator["available"]
+        result["backends"] = {
+            "roofline": {"available": True, "kind": "analytical", "archs": sorted(models.HARDWARE)},
+            "origami-analytical": dict(origami),
+            "formocast": dict(origami),
+            "gpu": {
+                "available": sweep,
+                "bench": bench,
+                "bench_source": "server option --bench or KINTSUGI_BENCH",
+                **nodes,
+            },
+            "auto": {
+                "resolves_to": "origami-analytical" if has_scorer else "roofline",
+                "detail": "origami-analytical for the archs origami-score models when it is "
+                "installed, roofline otherwise",
+            },
+        }
+        ready = files > 0
+        result["modes"] = {
+            "analytical": {"available": ready, "writes": "Equality logic YAML"},
+            "library": {"available": ready, "writes": "Origami (Prediction) logic YAML"},
+            "gpu": {
+                "available": ready and sweep,
+                "sweep": {"available": ready and sweep, "needs": "hipblaslt-bench and a GPU"},
+                "graph_edits": {
+                    "available": ready and edits_ready,
+                    "needs": "hipblaslt-bench, a GPU, origami-score and TensileLite's loader",
+                },
+                "writes": "Equality logic YAML of measured winners, overlay CSV of measured edits",
+            },
+        }
+        if not ready:
+            result["note"] = "The logic tree has no readable logic file: no mode can run."
+        elif not generator["available"]:
+            result["note"] = (
+                "Without TensileLite's loader, written files are not checked; their validation "
+                "says 'unchecked'."
+            )
+        return result
+
+    def parse_request(self, arguments, listener=None):
+        request = self._request(arguments)
+        result = request.as_dict()
+        result["ready"] = not request.questions
+        if request.mode == "library":
+            result["next_tool"] = "kintsugi_build_library"
+        elif request.mode in ("gpu", "analytical"):
+            result["next_tool"] = "kintsugi_optimize_gemm"
+        else:
+            result["next_tool"] = None
+        return result
+
+    def find_logic(self, arguments, listener=None):
+        from ..advisor import corpus
+
+        request = self._request(arguments)
+        missing = [question for question in request.questions if question.startswith("Which GPU")]
+        if missing:
+            return {"needs_input": missing}
+        root = corpus.logic_root(self._root())
+        spec = request.spec.resolved(request.arch)
+        matches = corpus.match(spec, request.arch, root, compute_units=request.compute_units)
+        limit = arguments.get("limit", 10)
+        return {
+            "arch": request.arch,
+            "requested": spec.__dict__,
+            "exact": sum(1 for item in matches if item.exact),
+            "matches": [item.describe(root) for item in matches[:limit]],
+            "pool_family": [
+                item.describe(root)["logic_file"] for item in corpus.problem_family(matches)
+            ],
+        }
+
+    def rank_kernels(self, arguments, listener=None):
+        from ..advisor import engine
+
+        request = self._request(arguments, mode="analytical")
+        if request.backend == "gpu":
+            return {
+                "needs_input": [
+                    "Ranking runs no GPU: choose roofline, origami-analytical or formocast."
+                ]
+            }
+        return engine.rank(
+            request,
+            logic_root=self._root(),
+            top=arguments.get("top", 5),
+            hardware_override=arguments.get("hardware"),
+            progress=lambda message: None,
+        )
+
+    def optimize_gemm(self, arguments, listener=None):
+        from ..advisor import engine, gpu
+
+        request = self._request(arguments)
+        mode = arguments.get("mode") or request.mode
+        if mode not in ("gpu", "analytical"):
+            return {
+                "needs_input": request.questions
+                or [
+                    "Run on a GPU you have (mode 'gpu'), or on the CPU only with an analytical "
+                    "model (mode 'analytical')?"
+                ],
+                "request": request.as_dict(),
+            }
+        if mode == "gpu" and request.no_gpu:
+            return {
+                "needs_input": [
+                    "The request rules out a GPU, so nothing was run. Run on the CPU only (mode "
+                    "'analytical'), or confirm that a GPU may be used?"
+                ],
+                "request": request.as_dict(),
+            }
+        if mode == "analytical" and request.backend == "gpu":
+            return {
+                "needs_input": [
+                    "Mode 'analytical' runs no GPU: choose roofline, origami-analytical or formocast."
+                ]
+            }
+        if request.questions:
+            return {"needs_input": request.questions, "request": request.as_dict()}
+        root, hardware = self._root(), arguments.get("hardware")
+        output = self._output(arguments)
+
+        def work(job):
+            directory = output or job.directory
+            if output is not None:
+                directory.mkdir(parents=True, exist_ok=True)
+            if mode == "gpu":
+                return gpu.optimize(
+                    request,
+                    directory,
+                    logic_root=root,
+                    bench=self.server.bench,
+                    devices=arguments.get("devices"),
+                    edits=arguments.get("edits", 3),
+                    hardware_override=hardware,
+                    progress=job.progress,
+                )
+            return engine.analytical(
+                request,
+                directory,
+                logic_root=root,
+                hardware_override=hardware,
+                progress=job.progress,
+            )
+
+        return self._job(mode, arguments, work, listener)
+
+    def build_library(self, arguments, listener=None):
+        from ..advisor import engine
+
+        request = self._request(arguments, mode="library")
+        if request.backend == "gpu":
+            return {
+                "needs_input": [
+                    "A library build runs no GPU: choose roofline, origami-analytical or formocast."
+                ]
+            }
+        if request.questions:
+            return {"needs_input": request.questions, "request": request.as_dict()}
+        root, hardware = self._root(), arguments.get("hardware")
+        output = self._output(arguments)
+
+        def work(job):
+            directory = output or job.directory
+            if output is not None:
+                directory.mkdir(parents=True, exist_ok=True)
+            return engine.build_library(
+                request,
+                directory,
+                logic_root=root,
+                basis=request.basis,
+                hardware_override=hardware,
+                progress=job.progress,
+            )
+
+        return self._job("library", arguments, work, listener)
+
+    def job(self, arguments, listener=None):
+        job = self.server.jobs.get(arguments["job_id"])
+        job.done.wait(max(0.0, float(arguments.get("wait_seconds", 0))))
+        return job.describe()
+
+
+def _importable(module):
+    from ..advisor.corpus import _GENERATOR_LOCK
+
+    try:
+        with _GENERATOR_LOCK, contextlib.redirect_stdout(io.StringIO()):
+            importlib.import_module(module)
+        return {"available": True}
+    except Exception as error:  # any import failure means the loader cannot be used here
+        return {"available": False, "detail": f"{type(error).__name__}: {error}"}

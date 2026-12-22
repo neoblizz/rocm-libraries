@@ -375,6 +375,102 @@ python3 -m kintsugi run --logic "$logic" --edit 12:GlobalSplitU --target GlobalS
 A selection replaces the default queue, so it also measures an addition without
 `--include-additions`. Naming an edit that was not planned, or is illegal, is an error.
 
+## Agent layer (MCP)
+
+`hipblaslt-kintsugi mcp` (or `python3 -m kintsugi.mcp`) serves Kintsugi to an agent over the
+[Model Context Protocol](https://modelcontextprotocol.io) on stdin and stdout. A person can then
+ask in their own words, for example "I want the most optimized kernel for this GEMM size" or
+"build me a complete Origami library for bf16 with bias at 80% or more, without any GPU, in
+twenty minutes". The server speaks the protocol with the standard library alone. It starts
+with `python3 -P` so a file in the client's working directory cannot shadow a module. Register
+it with a client, for example:
+
+```json
+{
+  "mcpServers": {
+    "kintsugi": {
+      "command": "python3",
+      "args": ["-P", "-m", "kintsugi.mcp", "--work-dir", "<work directory>"],
+      "env": {"PYTHONPATH": "<checkout>/projects/hipblaslt/utilities:<checkout>/projects/hipblaslt/tensilelite"}
+    }
+  }
+}
+```
+
+The logic tree (`--logic-root`) and the benchmark (`--bench`) are chosen by whoever starts the
+server; a tool call cannot change them. The agent works in one of three modes, and asks the
+person which one applies when the request does not say. A request that rules out a GPU ("cpu
+only", "without a GPU", "I don't have a GPU") never runs one, and a request that both asks for
+and rules out a GPU gets a question:
+
+| Mode | Needs | What happens | Writes |
+| --- | --- | --- | --- |
+| `gpu` | A GPU, `hipblaslt-bench` | Ranks the pool analytically, times every installed kernel for each size, then asks the optimization graph of the shipped Equality file for the best runtime edits of an exact row and measures them with `run` | An Equality logic YAML of the measured winners, and an overlay CSV for a measured edit win |
+| `analytical` | The CPU | Ranks the pool with an analytical backend and takes the fastest kernel per size | An Equality logic YAML |
+| `library` | The CPU | Chooses how many and which kernels an Origami library needs, within the time budget | An Origami (`Prediction`) logic YAML |
+
+**The pool.** The request's problem type (input, output and compute types, layout, bias,
+gradient, activation, auxiliary output, scaling) is matched against the headers of every logic
+file of the architecture. The kernels of the exact matches in one device directory form the
+pool; handwritten and unchecked kernels stay out. Without an exact match the agent is told the
+nearest files and what differs, and nothing is guessed.
+
+**Backends.** `roofline` is a first-order model in the advisor itself: tile and wave
+quantization, loop iterations bounded by the nominal matrix peak and an assumed L2 bandwidth,
+and the HBM bound, for gfx942, gfx950, gfx90a, gfx1100 and gfx1201 (others need the `hardware`
+argument). It is unvalidated and ranks; it does not measure. `origami-analytical` and
+`formocast` are Origami's models through `origami-score`, which models gfx942, gfx950 and
+gfx1201: the roofline shortlists 16 kernels per size and the scorer ranks them, reading each
+kernel's own latency from a probe row. Neither scores Stream-K kernels. `auto` is
+`origami-analytical` when `origami-score` is installed and models the architecture, else
+`roofline`; naming an Origami backend it cannot use is an error. `gpu` times with
+`hipblaslt-bench` and only in mode `gpu`. Kernels a runtime predicate of the logic would refuse
+for a size (minimum free sizes, split-K minimum K, batch, buffer offset limits, the split-K
+workspace cap) are not candidates for that size.
+
+**How many kernels.** Efficiency is the best pool kernel's predicted time over a kernel's
+(`basis: pool`, the default) or the size's roofline over the kernel's time (`basis: roofline`).
+A greedy cover adds the kernel that brings the most sizes to the target until every size the
+pool can reach is there (a greedy covering set, not a proven minimum). Refinement then adds
+kernels while one raises the mean efficiency over all sizes by more than 0.2%, up to
+`max_kernels`. The result separates `first_covering_kernels` from `refinement_kernels` and
+lists the coverage after each kernel, the sizes below the target, the sizes no pool kernel
+serves and what stopped the cover. Without sizes, the coverage set is a logarithmic grid of M,
+N and K from 64 to 16384 and the sizes the shipped logic of the type was tuned for.
+
+**Checks.** Every written file holds copies of shipped kernels with new `SolutionUID` values,
+and is staged, loaded with TensileLite's library loader as library creation would load it, and
+checked against the runtime predicates of the sizes it serves. A kernel the loader refuses is
+replaced and the file is checked again. Only an `accepted` (or, without the generator,
+`unchecked`) file is published, and an existing file is never overwritten. `outcome` is
+`accepted`, `partial` (written, but short of the target or cut short), `unchecked` or `failed`;
+a failed job is a tool error.
+Loading is not assembling, running or timing: rebuild the library and time it. The result's
+install hint names where the file goes in the logic tree and the build filter to rebuild.
+
+**Time budget.** A library build models until 60% of `time_budget_s` (default 600 seconds),
+chooses until 80% and spends the rest writing and checking the file; the default coverage grid
+is sized to fit the budget. A build cut short still writes
+its selection and says so in `budget` and `coverage.stopped_by`.
+
+| Tool | Does |
+| --- | --- |
+| `kintsugi_capabilities` | Lists the logic tree, TensileLite's loader, `origami-score`, `hipblaslt-bench`, GPU device nodes, and the modes and backends available here |
+| `kintsugi_parse_request` | Reads the request in English and returns the structured request, what it assumed and the questions to ask |
+| `kintsugi_find_logic` | Lists the logic files that serve a problem type, exact matches first |
+| `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes nothing |
+| `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
+| `kintsugi_build_library` | Runs mode `library` as a job |
+| `kintsugi_job` | Returns a job's state, progress and result |
+
+A tool waits up to `wait_seconds` (default 50) for its job and otherwise returns the job to
+poll. Arguments are checked against each tool's schema before anything runs. Results and files
+go under the work directory, one directory per job, unless `output_dir` names a new or empty
+directory relative to the work directory. When the client closes stdin, the server lets
+requests in flight finish briefly and then cancels running jobs. Every result names its `backend` and its `evidence`: `analytical` for a
+forecast, `measured` for a timing. The prompts `optimize-gemm` and `build-library` start the
+two conversations.
+
 ## How a measurement works
 
 1. **Probe.** hipBLASLt writes the selected kernel's cache row, including the full problem key, build stamp and installed index.
@@ -408,6 +504,7 @@ Use `python3 -m kintsugi COMMAND --help` for details.
 | `space why` | `--logic FILE --slot N --set P=V` | Why JSON: the state of one request, its reasons, rules, released answer and supporting kernels |
 | `space parity` | `--logic FILE` (repeatable) | Parity JSON: sampled isolated answers checked by whole-file reloads, per stratum and library type, with the gate's completeness and shortfalls |
 | `space evidence` | `--logic FILE` | The `kintsugi.space/1` document with evidence attached: `--report`, `--structure`, `--receipt`, `--query`, `--reads`, `--score-origami` |
+| `mcp` | None | Serves the [agent layer](#agent-layer-mcp) on stdin and stdout; optional `--work-dir DIR`, `--logic-root DIR`, `--bench PATH` and `--wait SECONDS` |
 
 Repeat `--report` for `export`, `graph` or `visualize`. Multiple runs retain separate
 reports and graphs in a JSON array. The queue takes legal runtime removals first, then changes.
@@ -448,6 +545,7 @@ tier of that file. The graph of `run --html` includes that tier as well.
 | `--launch-retries N` | Allow up to N relaunches per benchmark process killed by a signal before writing a result (default: 2). |
 | `--receipts DIR` | Save each edit's result and reuse it when repeating the command. |
 | `--retry-interrupted`, `--retry-errors` | Restart interrupted edits or edits with saved errors, respectively. |
+| `--work-dir DIR`, `--logic-root DIR`, `--wait SECONDS` | For `mcp`: where job results and written logic go (default: `kintsugi-mcp`), the logic tree to search (default: this checkout's, or `KINTSUGI_LOGIC_ROOT`) and how long a tool waits for its job (default: 50). `--bench` sets `hipblaslt-bench` for GPU mode (or `KINTSUGI_BENCH`). |
 
 ### Scheduling and resuming
 
@@ -479,6 +577,7 @@ bitwise failure prevents export; `null` means bitwise equality was not checked.
 | `kintsugi.structure/1` | Architecture, CU count, problem type, source, exact rows, parameter table and, per selected kernel, each structural parameter with its replayed candidate values; forecasts under `predictions` |
 | `kintsugi.structural-edit/1` | The verdict of `patch` for one edit: legality and reasons, re-derived companions, changed fields and quantities, and the diff with its checksum |
 | `kintsugi.graph/2` | Tiers, provenances and evidence classes; typed nodes and edges; parameter domains, constraints, edits with evidence and recipes, runnable commands and a summary index |
+| `kintsugi.advisor/1` | A result of the agent layer: the request's context and pool, backend and evidence, the choice per size or the coverage, the written logic file and its validation, and the assumptions made |
 
 Kintsugi checks the logic and plan digests, the report checksum and the queue.
 These checks detect corruption, not forgery; use only trusted files.
