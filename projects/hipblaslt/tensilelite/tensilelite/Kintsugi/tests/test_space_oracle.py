@@ -12,9 +12,18 @@ import pytest
 from .. import evaluate_edit, plan_structure
 from ..legality import UnsupportedIncumbent, bypass_reason, require_checked
 from ..logic_loader import _load_with_metadata
-from ..space.activate import _plain
+from ..space.activate import _plain, activation
 from ..space.catalog import build_catalog, generator_fingerprint
-from ..space.probe import answers, default_probes, evaluate, slice_answers, slice_states, star
+from ..space.probe import (
+    answers,
+    default_probes,
+    evaluate,
+    slice_answers,
+    slice_states,
+    star,
+    values_in_use,
+)
+from ..space.query import decoded
 from ..space.schema import REQUEST_STATES, SCOPES, classify, typed, value_key, witness_rows
 from ..structure import _Incumbent, _Library, stored_solutions
 from .space_cases import FIXTURES, HHS, SHIPPED_SAMPLES, golden, shipped
@@ -44,12 +53,25 @@ def incumbent(logic_file):
 
 @pytest.fixture(scope="module")
 def stars():
+    """The default star of each fixture, twice: with the values its file's witnesses use."""
     found = {}
     for arch in ARCHITECTURES:
         kernel = incumbent_of(FIXTURES / f"{arch}.yaml")
         catalog = build_catalog(arch)
-        found[arch] = (catalog, kernel, star(catalog, kernel), star(catalog, kernel))
+        section = activation(FIXTURES / f"{arch}.yaml").document["witnesses"][0]
+        IN_USE[arch] = values_in_use(catalog, section, decoded)
+        used = IN_USE[arch]
+        found[arch] = (
+            catalog,
+            kernel,
+            star(catalog, kernel, in_use=used),
+            star(catalog, kernel, in_use=used),
+        )
     return found
+
+
+# Per fixture: the values of large domains its witnesses use, which the default star asks.
+IN_USE: dict = {}
 
 
 def test_a_candidate_carrying_noreject_is_never_certified(incumbent):
@@ -124,7 +146,7 @@ def test_planner_documents_keep_their_fields(logic_file):
 
 def test_default_probes_exclude_bypass_and_diagnostic_values(stars):
     for arch, (catalog, kernel, _, _) in stars.items():
-        probes = default_probes(catalog, kernel)
+        probes = default_probes(catalog, kernel, in_use=IN_USE[arch])
         names = {name for name, _ in probes}
         fields = {
             field["name"]: field for field in catalog["fields"] if field["namespace"] == "solution"
@@ -174,13 +196,14 @@ def test_star_classes_are_stable_and_sum_to_the_probe_set(stars):
         assert (
             sum(first["classes"].values())
             == first["probes"]
-            == len(default_probes(catalog, kernel))
+            == len(default_probes(catalog, kernel, in_use=IN_USE[arch]))
         )
         assert set(first["classes"]) == set(REQUEST_STATES) - {"unprobed"}
         assert first["classes"]["accepted"] and first["classes"]["refused"]
         current["fixtures"][arch] = {
             "probes": first["probes"],
             "classes": first["classes"],
+            "released": len(first["released"]),
             "sha256": first["sha256"],
         }
     recorded = golden("space_star_classes.json", current)
@@ -225,8 +248,12 @@ def test_depth_by_lds_buffer_slice(incumbent):
     assert cells[(64, 0)] == "refused" and cells[(32, 0)] == "accepted"
     assert cells[(32, 1)] == "accepted" and cells[(128, 1)] == "refused"
     assert cells[(64, -1)] == "normalized"  # the automatic value resolves to 1
-    refusal = incumbent.evaluate({"1LDSBuffer": 0})
-    assert refusal["reject_reasons"] == ["Kernel Uses 99328 > 65536 bytes of LDS"]
+    # The fixed answer is the LDS refusal. The released one is another request: the
+    # generator accepts one LDS buffer only after choosing a smaller depth again.
+    answer = incumbent.answer({"1LDSBuffer": 0})
+    assert answer.fixed["reject_reasons"] == ["Kernel Uses 99328 > 65536 bytes of LDS"]
+    assert answer.released["legal"] and answer.released["closure"] == {"DepthU": [64, 32]}
+    assert classify(answer.fixed) == "refused" and answer.final() is answer.released
     assert Counter(cells.values()) == Counter(state for _, _, state in table)
     current = {"generator": generator_fingerprint(), "table": table}
     recorded = golden("space_slice_depth_lds.json", current)
@@ -334,16 +361,24 @@ def test_a_star_names_the_probes_accepted_only_with_companions_released(stars):
     assert ["MIWaveTile", [2, 8]] in first["released"]
     states = {(name, value_key(value)): state for name, value, state in first["results"]}
     for name, value in first["released"]:
-        assert states[(name, value_key(value))] == "accepted"
+        # The probe's own state is its fixed answer; the acceptance belongs to another request.
+        assert states[(name, value_key(value))] == "refused"
         verdict = kernel.evaluate({name: value})
         assert verdict["mode"] == "released" and verdict["closure"]
+        answer = kernel.answer({name: value})
+        assert classify(answer.fixed) == "refused" and classify(answer.released) == "accepted"
     assert 0 < len(first["released"]) < first["classes"]["accepted"]
 
 
 def test_a_bypass_is_unchecked_before_the_geometry_is_converted(incumbent):
-    """[0, 0] cannot be converted, and NoReject makes the request unchecked before that."""
+    """[0, 0] cannot be converted, and NoReject makes the request unchecked before that.
+
+    The conversion fails dividing by zero, which no rule of the generator decided: alone,
+    the request is indeterminate, never refused.
+    """
     alone = incumbent.evaluate({"MIWaveGroup": [0, 0]})
-    assert classify(alone) == "refused" and "convert" in alone["reject_reasons"][0]
+    assert classify(alone) == "indeterminate" and "convert" in alone["indeterminate"]
+    assert "ZeroDivisionError" in alone["indeterminate"]
     for edits in (
         {"NoReject": True, "MIWaveGroup": [0, 0]},
         {"CustomKernelName": "handwritten", "MIWaveTile": [0, 0]},

@@ -78,6 +78,16 @@ def state_keys(node: ast.AST) -> list[str]:
     return sorted(found, key=found.get)
 
 
+def _raises(node: ast.AST) -> str | None:
+    """The name of the exception class a ``raise`` statement raises, if it names one."""
+    if not isinstance(node, ast.Raise) or node.exc is None:
+        return None
+    raised = node.exc.func if isinstance(node.exc, ast.Call) else node.exc
+    if isinstance(raised, ast.Name):
+        return raised.id
+    return raised.attr if isinstance(raised, ast.Attribute) else None
+
+
 def _message(node: ast.AST) -> str:
     """The constant text of a rule's message, with ``{}`` where a value is computed."""
     if isinstance(node, ast.Call):
@@ -102,6 +112,7 @@ class _Survey(ast.NodeVisitor):
         self.functions: list[str] = []
         self.guards: list[ast.AST] = []
         self.rules: list[dict] = []
+        self.spans: list[tuple[int, int]] = []
         self.seen: dict[tuple, int] = {}
 
     def visit_FunctionDef(self, node):
@@ -154,19 +165,86 @@ class _Survey(ast.NodeVisitor):
                     "incidence": "static",
                 }
             )
+            if kind == "raise":
+                self.rules[-1]["raises"] = _raises(node)
+            self.spans.append((node.lineno, node.end_lineno or node.lineno))
         super().generic_visit(node)
 
 
 @cache
-def _inventory() -> tuple[dict, ...]:
-    rules = []
+def _surveys() -> tuple[tuple[dict, tuple[int, int]], ...]:
+    """Every rule with the lines its statement or call spans in the source."""
+    found = []
     for path in rule_modules():
         survey = _Survey(path.relative_to(GENERATOR).as_posix())
         survey.visit(ast.parse(path.read_text(encoding="utf-8")))
-        rules.extend(survey.rules)
-    return tuple(rules)
+        found.extend(zip(survey.rules, survey.spans))
+    return tuple(found)
+
+
+@cache
+def _inventory() -> tuple[dict, ...]:
+    return tuple(rule for rule, _ in _surveys())
+
+
+@cache
+def _sites_by_line() -> dict:
+    """Per module and line, the rules whose syntax covers that line, innermost first."""
+    found: dict = {}
+    for rule, (first, last) in _surveys():
+        for line in range(first, last + 1):
+            found.setdefault((rule["module"], line), []).append((last - first, rule["id"]))
+    return {key: sorted(rules) for key, rules in found.items()}
+
+
+def rules_at(filename: str, line: int) -> list[str]:
+    """The rules whose syntax spans this line of a generator module: the narrowest first.
+
+    A rejection is recorded at the line the generator was executing, which may be any
+    line of a call that spans several. Only the rule whose own source covers that line
+    is named, never a neighbour found by guessing.
+    """
+    try:
+        module = Path(filename).resolve().relative_to(GENERATOR).as_posix()
+    except ValueError:
+        return []
+    found = _sites_by_line().get((module, line), [])
+    return [rule for width, rule in found if width == found[0][0]]
 
 
 def rule_inventory() -> list[dict]:
     """Every refusal site of the generator, in module and source order."""
     return [dict(rule, fields=list(rule["fields"])) for rule in _inventory()]
+
+
+@cache
+def _raise_sites() -> dict:
+    return {
+        (rule["module"], rule["line"]): rule["raises"]
+        for rule in _inventory()
+        if rule["kind"] == "raise" and rule.get("raises")
+    }
+
+
+def raised_by_rule(error: BaseException) -> tuple[str, int] | None:
+    """The site of the inventory's ``raise`` that raised this error, if one did.
+
+    The error must leave the generator from a ``raise`` statement of the rule
+    inventory that names the error's own class. An error raised anywhere else, such as
+    a failed division or a format string that does not fit its arguments, is not a
+    refusal: no rule decided it.
+    """
+    trace = error.__traceback__
+    last = None
+    while trace is not None:
+        last, trace = trace, trace.tb_next
+    if last is None:
+        return None
+    filename, line = last.tb_frame.f_code.co_filename, last.tb_lineno
+    try:
+        module = Path(filename).resolve().relative_to(GENERATOR).as_posix()
+    except ValueError:
+        return None
+    if _raise_sites().get((module, line)) != type(error).__name__:
+        return None
+    return filename, line

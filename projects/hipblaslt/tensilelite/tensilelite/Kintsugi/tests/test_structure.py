@@ -27,6 +27,7 @@ from ..schema import digest
 from ..structure import (
     GEOMETRY,
     ID_SCHEME,
+    MI_FAMILY,
     NEIGHBORS,
     SCHEMA,
     StructuralParameter,
@@ -183,7 +184,12 @@ def test_legal_edits_carry_the_state_the_generator_derives_again(plan):
     )
     assert waves["changes"]["MIWaveGroup"] == [[4, 1], [2, 1]]
     assert waves["changes"]["WorkGroup"] == [[64, 4, 1], [32, 4, 1]]
-    assert candidate(plan, 0, "MIWaveGroup", [8, 1])["lds"]["used"] > 65536
+    # Eight waves along M outgrow the LDS at the stored depth. The generator accepts the
+    # group only once it may choose the depth again: the fixed answer is the refusal.
+    wide = candidate(plan, 0, "MIWaveGroup", [8, 1])
+    assert wide["legal"] and wide["closure"] == {"DepthU": [64, 32]}
+    assert any("bytes of LDS" in reason for reason in wide["pinned_reject_reasons"])
+    assert wide["lds"]["used"] <= 65536
 
     stagger = candidate(plan, 0, "StaggerU", 2)
     assert stagger["legal"] and stagger["kernel_changed"] is False
@@ -208,13 +214,14 @@ def test_refused_edit_is_legal_once_companions_are_derived_again(plan, incumbent
     assert {"VectorWidthA", "StoreVectorWidth", "GlobalReadVectorWidthA"} <= set(
         solution["companions"]
     )
-    assert not set(solution["companions"]) & {"DepthU", "MIWaveTile", "MIWaveGroup"}
+    # The matrix-instruction family is decided together and never released; the depth
+    # is the generator's to choose again, as it would choose it for an automatic one.
+    assert "DepthU" in solution["companions"]
+    assert not set(solution["companions"]) & MI_FAMILY
     # The fixture stores no LDS padding: the generator already chooses it at every load.
     assert "LdsPadB" not in solution["companions"]
     assert parameter(plan, 0, "LdsPadB")["stored"] == 16
-    geometry = [
-        name for name, entry in structural_parameters().items() if entry.group == "geometry"
-    ]
+    geometry = sorted(MI_FAMILY)
     entries, defaults, _ = stored_solutions(logic_file)
     library = _Library(logic_file, incumbents)
     incumbent = _Incumbent(library, incumbents[0], 0, entries[0], defaults)

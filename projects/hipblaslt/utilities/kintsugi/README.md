@@ -127,6 +127,10 @@ needs no report, planner, scorer or benchmark: only the generator's loader.
 hipblaslt-kintsugi space catalog --arch gfx942 --json           # every field TensileLite knows
 hipblaslt-kintsugi space light --logic logic.yaml --slot 0 --row 0 --json
 hipblaslt-kintsugi space export --logic logic.yaml --output space.html
+hipblaslt-kintsugi space moves --logic logic.yaml --slot 0                 # every move from a kernel
+hipblaslt-kintsugi space slice --logic logic.yaml --slot 0 --fields DepthU,1LDSBuffer --values DepthU=32,64
+hipblaslt-kintsugi space why --logic logic.yaml --slot 0 --set PrefetchGlobalRead=3
+hipblaslt-kintsugi space parity --logic a.yaml --logic b.yaml --output parity.json  # isolated vs whole-file answers
 ```
 
 - **Field.** One TensileLite state key in a namespace, such as `solution/DepthU`,
@@ -161,6 +165,31 @@ exact-row index out: the page then says the rows of a kernel are unknown, not th
 none. The exporter refuses a page above 20 MB and names the smaller scope to ask for; it never
 drops content silently. The rule inventory stays in the JSON document; the page carries only
 its size until a view explains refusals with it.
+
+`space moves`, `space slice` and `space why` ask the generator from one accepted kernel, loaded
+alone. A move is an accepted request: it names the kernel it reaches and the patch that stores
+it. When a request is refused with every other input held, the answer with the companion fields
+re-derived (such as `DepthU` and the vector widths) is reported beside it with the companion values it changed; matrix-instruction
+fields are never released. A refusal is a record with the generator's message and its rule,
+never a move. A request whose checks were bypassed, or whose derivation raised an unexplained
+exception, is `indeterminate`, as is a value of another type than its field registers that the
+generator accepts without a type check. Every pin is kept exactly as typed: an answer never
+certifies a request other than the one asked. A slice is bounded to three axes and 4096 cells;
+a cell with a value outside its field's registered domain is `unprobed`, and a slice is
+`closed` only when every axis covers its field's registered domain and every cell was decided.
+`why` says whether a value is refused, normalized, accepted or outside the registered domain,
+and how many stored kernels of the file bind it. Each move exports its patch as typed `set`
+and `remove` operations and carries its result witness as the bindings in which it differs
+from the base, so a reader can check the result identifier without the generator.
+
+`space parity` replays sampled answers by reloading whole logic files, stratified by library
+type, layout and move class. It reports per stratum and per library type how many reloads were
+checked against the targets (`--per-stratum`, default 200; `--per-type`, default 2000), names
+every shortfall and why, and lists every stratum with a disagreement. It returns `0` when the
+measurement is complete and every reload agrees, `1` on a disagreement and `3` when the
+measurement is incomplete. A reload that fails for want of a tool decides nothing. Passing the
+report to `space moves`, `slice` or `why` with `--parity-report FILE` hides the answers of every
+stratum it found a disagreement in.
 
 `kintsugi.space.reader` reads and checks a document with the standard library alone. The
 benchmarks installation ships the contract module it imports, so it needs no TensileLite.
@@ -283,6 +312,10 @@ Use `python3 -m kintsugi COMMAND --help` for details.
 | `space catalog` | `--arch NAME` | Catalog JSON: every field TensileLite knows for that architecture, with domains, lanes and rules |
 | `space light` | `--logic FILE --slot N` | What one stored kernel binds: requested and effective values and origins; `--row R` adds the launch sizes |
 | `space export` | `--logic FILE` | `--output FILE` writes the parameter space as self-contained HTML; optional `--slot N`, `--no-rows` and `--space-json FILE` |
+| `space moves` | `--logic FILE --slot N` | Moves JSON: every request of the default probe set from that kernel, its state and its move; `--field P` asks one field and `--complete` every registered value |
+| `space slice` | `--logic FILE --slot N --fields P[,Q[,R]]` | Slice JSON: the state of every cell; `--values P=V1,V2` picks an axis's values, `--set P=V` pins another field |
+| `space why` | `--logic FILE --slot N --set P=V` | Why JSON: the state of one request, its reasons, rules, released answer and supporting kernels |
+| `space parity` | `--logic FILE` (repeatable) | Parity JSON: sampled isolated answers checked by whole-file reloads, per stratum and library type, with the gate's completeness and shortfalls |
 
 Repeat `--report` for `export`, `graph` or `visualize`. Multiple runs retain separate
 reports and graphs in a JSON array. The queue takes legal runtime removals first, then changes.
@@ -298,6 +331,9 @@ tier of that file. The graph of `run --html` includes that tier as well.
 | `--arch NAME` | For `space catalog`: the architecture whose fields and domains to print, such as `gfx942`. |
 | `--slot N`, `--row R` | For `space light`: the solution slot in the logic file and, optionally, an exact row that selects it. For `space export`, `--slot N` is the kernel the page opens with. |
 | `--no-rows`, `--space-json FILE` | For `space export`: leave the exact-row index out of the page, and also write the `kintsugi.space/1` documents as JSON. |
+| `--field P`, `--complete`, `--fields P,Q`, `--values P=V1,V2`, `--set P=V` | For `space moves`, `slice` and `why`: a field is named as in the logic file (`DepthU`) or with its namespace (`solution/DepthU`); values are JSON (`true`, `32`, `[2, 8]`). `--set` repeats. A field named twice, as an axis or in `--values`, is an error. |
+| `--parity-report FILE` | For `space moves`, `slice` and `why`: a `space parity` report; the answers of every stratum it found a disagreement in are indeterminate. |
+| `--per-stratum N`, `--per-type N`, `--kernels N`, `--budget SECONDS`, `--seed N` | For `space parity`: the reloads asked per stratum and per library type, the most kernels starred per library type, the time limit per library type and the sampling seed. |
 | `--solution N`, `--set NAME=VALUE` | For `patch`: the solution index in the logic file and a structural parameter with its new value, read as YAML. Repeat `--set` to change several parameters as one edit. |
 | `--diff FILE`, `--in-place`, `--keep-uid` | For `patch`: write the unified diff to a file, rewrite the logic file itself, and keep the solution's UID instead of assigning a new one. |
 | `--compute-units N` | Supply the CU count for automatic splits and structural forecasts if the file has no `CUCount`. A conflicting scorer profile cannot supply a forecast. |
@@ -353,6 +389,8 @@ Exit codes describe the stage, not individual edits. A completed benchmark or
 preview returns `0`; check the summary or report for skipped and failed edits.
 `export` and a real `run` return `0` with at least one overlay row, otherwise `3`.
 `patch` returns `0` for a legal edit and `3` for one the generator refuses.
+`space parity` returns `0` for a complete measurement without a disagreement, `1` for a
+disagreement and `3` for an incomplete measurement.
 Other codes: `2` invalid input, `4` benchmark unavailable (no executable or usable
 device), `5` schema or consistency error.
 

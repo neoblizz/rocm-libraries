@@ -18,8 +18,8 @@ import json
 from collections import defaultdict
 from collections.abc import Mapping
 from copy import copy, deepcopy
-from dataclasses import dataclass
-from functools import cache
+from dataclasses import dataclass, field
+from functools import cache, cached_property
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import MappingProxyType
@@ -28,7 +28,7 @@ import yaml
 
 from .. import LibraryIO
 from ..Common.GlobalParameters import defaultInternalSupportParams, defaultSolution
-from ..Common.ValidParameters import validParameters, validParametersForArch
+from ..Common.ValidParameters import newMIValidParameters, validParameters, validParametersForArch
 from ..ExecutionPolicy import normalize_execution_policy
 from ..SolutionStructs.Naming import getKernelCompileKey, getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
@@ -39,6 +39,7 @@ from .logic_loader import _load_with_metadata
 from .parameters import tunable_parameters
 from .planner import _problem_state, _source
 from .schema import digest
+from .space.rules import raised_by_rule
 
 SCHEMA = "kintsugi.structure/1"
 ID_SCHEME = "logic-solution-v1"
@@ -52,6 +53,13 @@ NAMES = ("SolutionNameMin", "KernelNameMin")
 # State the Solution constructor sets itself, whatever the logic file stores.
 CONSTRUCTED = ("ProblemType", "ISA", "CodeObjectVersion", "CUCount", "DeviceNames")
 UNEXPLAINED = "TensileLite invalidated the solution"
+# How a request is refused that derives, but whose patch the logic file cannot hold.
+UNSETTLED = "The fields this edit stores do not load as derived"
+# How a failure the generator did not attribute to a rule begins: never a refusal.
+RAISED = "TensileLite raised "
+# The matrix-instruction family: the instruction, the geometry it converts to and the keys
+# the conversion writes. The generator decides them together, so a release never frees one.
+MI_FAMILY = frozenset(newMIValidParameters)
 # How a verdict was obtained: from one solution loaded alone, never from its whole file.
 SCOPE = "isolated"
 # How reject() fails a library build when a rejection prints: part of its error text.
@@ -307,21 +315,31 @@ def _geometry_reason(solution: Solution) -> str | None:
 
 
 def _state_changes(solution: Solution, edits: Mapping[str, object]) -> dict:
-    """The stored keys an edit sets. Wave geometry also sets the workgroup that follows it."""
+    """The stored keys an edit sets. Wave geometry also sets the workgroup that follows it.
+
+    A key the edit pins itself is stored exactly as pinned, never as the conversion
+    rewrote it: the conversion only fills the keys the request left open, and the
+    generator then decides whether the pins it was given hold together.
+    """
     changes = dict(edits)
     if any(name in changes for name in GEOMETRY):
         state = solution.getAttributes()
         tile = list(changes.get("MIWaveTile", state["MIWaveTile"]))
         group = list(changes.get("MIWaveGroup", state["MIWaveGroup"]))
         converted = _convert(solution, tile, group)
-        changes.update({name: list(converted[name]) for name in (*GEOMETRY, "WorkGroup")})
+        changes.update(
+            {name: list(converted[name]) for name in (*GEOMETRY, "WorkGroup") if name not in edits}
+        )
     return changes
 
 
 def _differs(first: Solution, second: Solution) -> bool:
+    """Whether two solutions hold different state, compared typed: True is not 1."""
     keys = (set(first) | set(second)) - IDENTITY
     return any(
-        (key in first) != (key in second) or first.get(key) != second.get(key) for key in keys
+        (key in first) != (key in second)
+        or not _same(_value(first.get(key)), _value(second.get(key)))
+        for key in keys
     )
 
 
@@ -332,20 +350,31 @@ class _Library:
     solution, so each candidate costs one derivation instead of one per kernel.
     """
 
-    def __init__(self, path: Path, solutions: list):
-        document = LibraryIO.read(str(path), customizedLoader=True)
-        if isinstance(document, list):
-            document = LibraryIO.parseLibraryLogicList(document, str(path))
+    def __init__(self, path: Path, solutions: list, loader: Mapping | None = None):
+        """``loader`` is the input a parse of the file already read, as ``Activation``
+        keeps it: the header, problem type, table and first row, with the stored entries.
+        Without it the file is read again."""
+        if loader is None:
+            document = LibraryIO.read(str(path), customizedLoader=True)
+            if isinstance(document, list):
+                document = LibraryIO.parseLibraryLogicList(document, str(path))
+            replaced = ("Solutions", "ProblemType", "ExactLogic", "Library")
+            loader = {
+                "header": {key: value for key, value in document.items() if key not in replaced},
+                "problem": document["ProblemType"],
+                "table": document.get("Library"),
+                "exact": document.get("ExactLogic"),
+                "entries": document["Solutions"],
+            }
         self.path = str(path)
-        self.arch = document.get("ArchitectureName")
+        self.header = loader["header"]
+        self.arch = self.header.get("ArchitectureName")
         # What the loader's type-mismatch collector held after the latest load.
         self.mismatches: dict = {}
-        self.entries = document["Solutions"]
-        replaced = ("Solutions", "ProblemType", "ExactLogic", "Library")
-        self.header = {key: value for key, value in document.items() if key not in replaced}
-        self.problem = document["ProblemType"]
-        self.table = document.get("Library")
-        exact = document.get("ExactLogic")
+        self.entries = loader["entries"]
+        self.problem = loader["problem"]
+        self.table = loader["table"]
+        exact = loader["exact"]
         # One row that selects the only solution; its sizes do not enter the derivation.
         self.rows = [[list(exact[0][0]), [0, *exact[0][1][1:]]]] if exact else exact
         if not solutions:
@@ -401,10 +430,24 @@ def _constructed(entry: Mapping, defaults: Mapping, base: Solution) -> dict:
 
 
 def _raised(error: BaseException) -> str:
-    return f"TensileLite raised {type(error).__name__}: {error}"
+    return f"{RAISED}{type(error).__name__}: {error}"
 
 
-def _explain(entry: Mapping, defaults: Mapping, base: Solution, loaded, failure) -> tuple:
+class _Reasons(list):
+    """Rejection reasons that also know where in the generator each one was made.
+
+    It is a plain list of text everywhere a verdict is read; ``sites`` holds the file
+    and line of each rejection, for the queries that name the rule behind a refusal.
+    """
+
+    def __init__(self, reasons, sites=()):
+        super().__init__(reasons)
+        self.sites = [tuple(site) for site in sites]
+
+
+def _explain(
+    entry: Mapping, defaults: Mapping, base: Solution, loaded, failure, crashed: bool = False
+) -> tuple:
     """The refused solution and the generator's own reasons, or nothing it can vouch for.
 
     LibraryIO derives without saying why it refuses. Deriving the same input again
@@ -415,6 +458,9 @@ def _explain(entry: Mapping, defaults: Mapping, base: Solution, loaded, failure)
     - refuses a solution on which the loader then failed, in the same way if the
       failure was in the derivation itself, or
     - refuses and ends in the very state the loader reached.
+
+    ``crashed`` admits only the first two: a loader failure counts as the refusal only if
+    the derivation itself rejected and then failed in exactly the same way.
     """
     probe, trace, crash = copy(base), None, None
     probe._name = None
@@ -434,11 +480,18 @@ def _explain(entry: Mapping, defaults: Mapping, base: Solution, loaded, failure)
     if trace is None:
         return None, []
     reasons = [reason or UNEXPLAINED for reason in trace.terminal_reject_reasons]
+    # Where each terminal reason was rejected, for whoever asks which rule refused.
+    reasons = _Reasons(reasons, trace.terminal_reject_sites)
     if loaded is None and LOUD in failure:
         loud = [reason or UNEXPLAINED for reason in trace.loud_reject_reasons[:1]]
-        return (probe, loud) if loud else (None, [])
+        sites = [
+            site
+            for reason, site in zip(trace.reject_reasons, trace.reject_sites)
+            if reason in trace.loud_reject_reasons[:1]
+        ][:1]
+        return (probe, _Reasons(loud, sites)) if loud else (None, [])
     if loaded is None:
-        agrees = crash == failure if crash else not probe["Valid"]
+        agrees = crash == failure if crash or crashed else not probe["Valid"]
         return (probe, reasons) if agrees and reasons else (None, [])
     if crash or probe["Valid"] or _differs(probe, loaded):
         return None, []
@@ -482,8 +535,25 @@ class _Unchecked(_Uncertified):
     """A candidate the generator derived without the checks that establish legality."""
 
 
+class _Indeterminate(_Uncertified):
+    """A load that failed in a way no rule of the generator decided: a missing tool, an
+    unexpected exception, a conversion that could not be carried out. It answers nothing."""
+
+    def __init__(self, cause: str):
+        super().__init__(cause)
+        self.cause = cause
+
+
 class _Mismatched(_Uncertified):
-    """A candidate with a value of the wrong type, which library creation refuses."""
+    """A candidate with a value of the wrong type, which library creation refuses.
+
+    ``reasons`` holds one sentence per mismatch the loader collected: they are kept, so
+    the refusal says which value had which type.
+    """
+
+    def __init__(self, reasons: list[str]):
+        super().__init__("; ".join(reasons))
+        self.reasons = list(reasons)
 
 
 def _mismatch_reasons(mismatches: Mapping) -> list[str]:
@@ -493,6 +563,29 @@ def _mismatch_reasons(mismatches: Mapping) -> list[str]:
         f"{', '.join(sorted(entry['values']))}"
         for (name, actual, expected), entry in sorted(mismatches.items())
     ]
+
+
+@dataclass
+class Answer:
+    """The two answers of one request, and what each was derived from.
+
+    ``fixed`` is the verdict of the request exactly as pinned, every other stored input
+    held. ``released`` is the verdict of another request: the same pins with the
+    companion values left to the generator. It is set only when the fixed request was
+    refused and the generator then accepted a closure, and it is legal only if that
+    closure also reloads from the fields its patch stores. ``solutions`` holds the
+    derived solution behind each accepted or normalized answer, and ``requests`` the
+    stored values each answer asked for, wave geometry converted to the workgroup.
+    """
+
+    fixed: dict
+    released: dict | None = None
+    solutions: dict = field(default_factory=dict)
+    requests: dict = field(default_factory=dict)
+
+    def final(self) -> dict:
+        """The one verdict of ``evaluate``: the released answer where there is one."""
+        return self.released if self.released is not None else self.fixed
 
 
 class _Incumbent:
@@ -526,10 +619,6 @@ class _Incumbent:
         self.quantities = _quantities(base)
         self.key = getKernelCompileKey(base.getAttributes(), base.splitGSU)
         self.geometry_reason = _geometry_reason(base)
-        decisions = [
-            name for name, entry in structural_parameters().items() if entry.group == "geometry"
-        ]
-        self.companions = self._companions(decisions)
         kernel = _kernel(base)
         current = {
             "SolutionNameMin": getSolutionNameMin(kernel, base.splitGSU),
@@ -539,27 +628,68 @@ class _Incumbent:
         # when they already follow today's naming, so a patch never mixes two schemes.
         self.rename = all(stored.get(name) == current[name] for name in NAMES)
 
-    def _attempt(self, changes: Mapping[str, object], kept, removed=()) -> tuple:
-        """Load the incumbent with these stored values. ``kept`` names those that must survive."""
+    @cached_property
+    def companions(self) -> dict:
+        """The companion values, searched for the first time a request needs them.
+
+        The matrix-instruction family is never released: the generator decides the
+        instruction and its geometry together, so freeing one key would answer a request
+        nobody made.
+        """
+        return self._companions(MI_FAMILY)
+
+    def _attempt(self, changes: Mapping[str, object], kept, removed=(), explain=True) -> tuple:
+        """Load the incumbent with these stored values. ``kept`` names those that must survive.
+
+        ``explain`` asks the generator why a refused load was refused. A caller that only
+        needs to know whether the load was refused, such as a retry whose reasons are
+        never reported, leaves it off and is given the loader's own failure instead.
+        """
         entry = {**self.entry, **deepcopy(dict(changes))}
         for key in removed:
             entry.pop(key, None)
         # A request that switches the generator's checks off cannot be certified by them.
         if reason := bypass_reason({**self.defaults, **entry}, "candidate"):
             raise _Unchecked(reason)
+        attributed = None
         try:
             candidate, failure = self.library.load(entry), UNEXPLAINED
+            refusal = failure
         except (Exception, SystemExit) as error:
             candidate, failure = None, _raised(error)
-        if candidate is not None and (reason := bypass_reason(candidate, "candidate")):
-            raise _Unchecked(reason)
+            refusal = f"{type(error).__name__}: {error}"
+            # A refusal exit of the rule inventory: the generator raised it on purpose.
+            if site := raised_by_rule(error):
+                attributed = _Reasons([refusal], [site])
+        if candidate is not None:
+            # The checks that establish the incumbent's legality establish the candidate's.
+            if candidate["Valid"]:
+                try:
+                    require_checked(candidate, "candidate")
+                except UnsupportedIncumbent as unchecked:
+                    raise _Unchecked(str(unchecked)) from unchecked
+            elif reason := bypass_reason(candidate, "candidate"):
+                raise _Unchecked(reason)
         # Library creation is fatal on a type mismatch, so the load that collected one
         # certifies nothing, even where the derivation left the solution valid.
         if candidate is not None and self.library.mismatches:
-            raise _Mismatched("; ".join(_mismatch_reasons(self.library.mismatches)))
+            raise _Mismatched(_mismatch_reasons(self.library.mismatches))
+        if candidate is None and attributed is None and LOUD not in failure:
+            # The loader raised and no rule raised it. Only the generator's own derivation,
+            # failing the same way after it rejected, makes that a refusal; anything else,
+            # such as a missing tool, decided nothing.
+            refused, reasons = _explain(entry, self.defaults, self.base, None, failure)
+            if not reasons:
+                raise _Indeterminate(failure)
+            return refused, reasons
         if candidate is None or not candidate["Valid"]:
-            refused, reasons = _explain(entry, self.defaults, self.base, candidate, failure)
-            return (refused, reasons) if reasons else (candidate, [failure])
+            if explain:
+                refused, reasons = _explain(entry, self.defaults, self.base, candidate, failure)
+                if reasons:
+                    return refused, reasons
+            # Here the loader either refused the solution or stopped at a rejection that
+            # always prints: both are the generator's own refusal.
+            return candidate, attributed or [refusal]
         # A pin is kept only if the generator holds the very value asked for: True is
         # not 1, so a request the generator read as another type was replaced.
         reasons = [
@@ -583,11 +713,11 @@ class _Incumbent:
         ]
         return (
             keys[0] == keys[1]
-            and _quantities(first) == _quantities(second)
-            and all(_value(first.get(key)) == _value(second.get(key)) for key in stored)
+            and _same(_quantities(first), _quantities(second))
+            and all(_same(_value(first.get(key)), _value(second.get(key))) for key in stored)
         )
 
-    def _companions(self, decisions=()) -> dict:
+    def _companions(self, decisions=MI_FAMILY) -> dict:
         """Stored values the generator also picks when it is left to choose.
 
         Releasing all of them to TensileLite's automatic value derives the incumbent again,
@@ -596,24 +726,47 @@ class _Incumbent:
         ``decisions`` are parameters that are never released.
         """
         stored = {**self.defaults, **self.entry}
-        released = {}
+        eligible = {}
         for key, default in defaultSolution.items():
             registry = _registry(key, self.library.arch)
             if type(default) is not int or default != -1 or registry is None or -1 not in registry:
                 continue
             if key in decisions or type(stored.get(key)) is not int or stored[key] == -1:
                 continue
-            released[key] = stored[key]
+            eligible[key] = stored[key]
+        found = self._viable(eligible)
+        if found is not None or not eligible:
+            return found or {}
+        # Released together they fail, for example where the generator cannot choose one
+        # of them automatically for this kernel. Grow a set one value at a time instead,
+        # keeping each value whose release still derives the incumbent again.
+        found = {}
+        for key, value in eligible.items():
+            grown = self._viable({**found, key: value})
+            if grown is not None and found.items() <= grown.items():
+                found = grown
+        return found
+
+    def _viable(self, released: Mapping) -> dict | None:
+        """The part of ``released`` the generator chooses as stored, or None if it fails.
+
+        The values are released to the generator's automatic choice together. A value it
+        chooses otherwise is an explicit choice of the file: it is kept and the rest is
+        asked again. The set is viable when what remains derives the incumbent again.
+        """
+        released = dict(released)
         while released:
             try:
-                candidate, reasons = self._attempt(dict.fromkeys(released, -1), ())
+                candidate, reasons = self._attempt(dict.fromkeys(released, -1), (), explain=False)
             except _Uncertified:
-                return {}
+                return None
             if candidate is None or reasons:
-                return {}
-            chosen = [key for key, value in released.items() if candidate.get(key) != value]
+                return None
+            chosen = [
+                key for key, value in released.items() if not _same(candidate.get(key), value)
+            ]
             if not chosen:
-                return released if self._same(self.base, candidate) else {}
+                return released if self._same(self.base, candidate) else None
             for key in chosen:  # an explicit choice: keep it and ask again
                 del released[key]
         return released
@@ -623,7 +776,7 @@ class _Incumbent:
         after = _serialized(candidate)
         changes, removed = {}, []
         for key in sorted(set(self.state) | set(after)):
-            if key in self.state and key in after and self.state[key] == after[key]:
+            if key in self.state and key in after and _same(self.state[key], after[key]):
                 continue  # the edit does not reach this field
             known = key in self.stored or key in self.defaults
             if not known and key not in requested:
@@ -636,7 +789,7 @@ class _Incumbent:
                 before = self.stored[key]
             else:
                 before = self.defaults[key] if key in self.defaults else self.state.get(key)
-            if not known or before != after[key]:
+            if not known or not _same(before, after[key]):  # True is not 1
                 changes[key] = [before, after[key]]
         if self.rename:
             kernel = _kernel(candidate)
@@ -656,58 +809,136 @@ class _Incumbent:
         generator then accepts it, the edit is legal together with the values it chose.
         A candidate that bypasses the generator's checks is never legal: its verdict is
         ``indeterminate`` and says why. Neither is one with a value of the wrong type,
-        which library creation refuses. Every verdict names its ``scope`` and its
-        ``mode``: ``fixed`` when every other stored input was held, ``released`` when
-        the request was refused that way and accepted with companion values re-derived.
-        Every edit is a pin, a value equal to the stored one included: a pinned
-        companion is never released.
+        which library creation refuses, nor one on which the generator failed without
+        a rule to name: that verdict is ``indeterminate`` too. Every verdict names its
+        ``scope`` and its ``mode``: ``fixed`` when every other stored input was held,
+        ``released`` when the request was refused that way and accepted with companion
+        values re-derived. Every edit is a pin, a value equal to the stored one
+        included: a pinned companion is never released. ``answer`` keeps both answers.
+        """
+        return self.answer(edits).final()
+
+    def answer(self, edits: Mapping[str, object], *, release: bool = True) -> Answer:
+        """The fixed answer of one request and, where it was refused, the released one.
+
+        ``release=False`` asks only the fixed request. Nothing raised while answering is
+        a refusal: an exception the generator did not attribute to a rule ends the
+        request as ``indeterminate``, with what was raised.
         """
         try:
-            return self._evaluate(edits)
+            return self._answer(edits, release)
+        except _Indeterminate as failed:
+            verdict = self._verdict(None, [failed.cause], indeterminate=failed.cause)
+            return Answer(verdict, requests={"fixed": dict(edits)})
         except _Unchecked as unchecked:
             verdict = self._verdict(None, [str(unchecked)])
             verdict["indeterminate"] = str(unchecked)
-            return verdict
+            return Answer(verdict, requests={"fixed": dict(edits)})
         except _Mismatched as mismatched:
-            return self._verdict(None, [str(mismatched)])
+            verdict = self._verdict(None, mismatched.reasons)
+            verdict["type_mismatches"] = mismatched.reasons
+            return Answer(verdict, requests={"fixed": dict(edits)})
+        except (Exception, SystemExit) as error:
+            cause = _raised(error)
+            verdict = self._verdict(None, [cause], indeterminate=cause)
+            return Answer(verdict, requests={"fixed": dict(edits)})
 
-    def _evaluate(self, edits: Mapping[str, object]) -> dict:
+    def _answer(self, edits: Mapping[str, object], release: bool) -> Answer:
         # A request that switches the checks off is unchecked before anything else is
         # asked of it, the conversion of its wave geometry included.
         if reason := bypass_reason({**self.defaults, **self.entry, **edits}, "candidate"):
             raise _Unchecked(reason)
         try:
             changes = _state_changes(self.base, edits)
-        except (ArithmeticError, KeyError, IndexError, TypeError, ValueError) as error:
-            return self._verdict(None, [f"TensileLite cannot convert the wave geometry: {error}"])
+        except (Exception, SystemExit) as error:
+            # A conversion that raises was not decided by a rule unless one raised it.
+            message = f"TensileLite cannot convert the wave geometry: {_raised(error)}"
+            if site := raised_by_rule(error):
+                verdict = self._verdict(None, _Reasons([message], [site]))
+            else:
+                verdict = self._verdict(None, [message], indeterminate=message)
+            return Answer(verdict, requests={"fixed": dict(edits)})
+        requests = {"fixed": changes}
         candidate, reasons = self._attempt(changes, changes)
         if candidate is None or not reasons:
-            return self._settled(candidate, reasons, changes)
+            verdict, result = self._settled(candidate, reasons, changes)
+            return Answer(verdict, solutions={"fixed": result}, requests=requests)
         if candidate["Valid"]:
             # Asked for a value the generator replaces, such as an automatic one: the
             # logic file cannot store it, so it is not a value next to the stored one.
             verdict = self._verdict(candidate, reasons)
             verdict["replaced"] = True
-            return verdict
-        released = {key: -1 for key in self.companions if key not in changes}
-        if released:
-            retried, refused = self._attempt({**changes, **released}, changes)
-            if retried is not None and not refused:
-                closure = {
-                    key: retried[key] for key in released if retried[key] != self.companions[key]
-                }
-                pinned = {**changes, **closure}
-                final, refused = self._attempt(pinned, pinned)
-                if closure and final is not None and not refused:
-                    pairs = {key: [self.companions[key], value] for key, value in closure.items()}
-                    verdict = self._settled(final, [], pinned, dict(sorted(pairs.items())), reasons)
-                    if verdict["legal"]:
-                        verdict["mode"] = "released"
-                    return verdict
-        return self._verdict(candidate, reasons)
+            return Answer(verdict, solutions={"fixed": candidate}, requests=requests)
+        fixed = self._verdict(candidate, reasons)
+        if not release:
+            return Answer(fixed, requests=requests)
+        try:
+            released = self._release(changes, reasons)
+        except _Indeterminate as failed:
+            # The released request was asked and nothing decided it: say so, never drop it.
+            verdict = self._verdict(None, [failed.cause], indeterminate=failed.cause)
+            verdict["mode"] = "released"
+            released = verdict, None, {}
+        except _Uncertified:
+            released = None
+        if released is None:
+            return Answer(fixed, requests=requests)
+        verdict, result, pinned = released
+        return Answer(
+            fixed,
+            verdict,
+            solutions={"released": result},
+            requests={**requests, "released": pinned},
+        )
 
-    def _settled(self, candidate, reasons, requested=(), closure=None, pinned=None) -> dict:
-        """A verdict whose patch has been loaded too.
+    def _release(self, changes: Mapping, reasons: list) -> tuple | None:
+        """Ask a refused request again with the companions left to the generator.
+
+        Nothing comes back unless the generator accepted the closure it chose, pinned.
+        The verdict then says whether the fields that closure's patch stores reload.
+        """
+        released = {key: -1 for key in self.companions if key not in changes}
+        if not released:
+            return None
+        retried, refused = self._attempt({**changes, **released}, changes, explain=False)
+        if retried is None or refused:
+            return None
+        closure = {
+            key: retried[key] for key in released if not _same(retried[key], self.companions[key])
+        }
+        pinned = {**changes, **closure}
+        final, refused = self._attempt(pinned, pinned, explain=False)
+        if not closure or final is None or refused:
+            return None
+        pairs = {key: [self.companions[key], value] for key, value in closure.items()}
+        verdict, result = self._settled(final, [], pinned, dict(sorted(pairs.items())), reasons)
+        if verdict["legal"]:
+            verdict["mode"] = "released"
+        return verdict, result, pinned
+
+    def operations(self, verdict: Mapping) -> list[tuple]:
+        """The patch of a legal verdict as TensileLite's writer stores it.
+
+        ``("set", key, value)`` or ``("remove", key, None)`` per stored key. A value equal
+        to the file's default is not stored: the key is removed where the entry holds it.
+        """
+        found = []
+        for key, (_, after) in verdict["changes"].items():
+            if key in self.defaults and _same(self.defaults[key], after):  # True is not 1
+                if key in self.entry:
+                    found.append(("remove", key, None))
+            else:
+                found.append(("set", key, after))
+        named = {key for _, key, _ in found}
+        found += [
+            ("remove", key, None)
+            for key in verdict["removed"]
+            if key in self.entry and key not in named
+        ]
+        return found
+
+    def _settled(self, candidate, reasons, requested=(), closure=None, pinned=None) -> tuple:
+        """A verdict whose patch has been loaded too, and the solution that patch derives.
 
         A patch stores every field the edit changes, derived ones included. Library
         creation must derive the same kernel from those stored fields, or the edit is
@@ -715,27 +946,37 @@ class _Incumbent:
         """
         verdict = self._verdict(candidate, reasons, requested, closure, pinned)
         if not verdict["legal"]:
-            return verdict
+            return verdict, None
         after = {key: pair[1] for key, pair in verdict["changes"].items()}
         if not verdict["removed"] and all(
             key in requested and _same(_value(requested[key]), value)
             for key, value in after.items()
         ):
-            return verdict  # the patch stores nothing but the request, which just loaded
-        again, refused = self._attempt(after, (), verdict["removed"])
+            return verdict, candidate  # the patch stores nothing but the request, which loaded
+        # The very entry the patch leaves: what is set, and what is removed or left to
+        # the file's default.
+        operations = self.operations(verdict)
+        written = {key: value for op, key, value in operations if op == "set"}
+        dropped = [key for op, key, _ in operations if op == "remove"]
+        again, refused = self._attempt(written, (), dropped)
         if again is not None and not refused and self._same(candidate, again, after):
-            return verdict
+            return verdict, again
         why = "; ".join(refused) or "TensileLite derives another kernel from them"
-        return self._verdict(None, [f"The fields this edit stores do not load as derived: {why}"])
+        verdict = self._verdict(None, [f"{UNSETTLED}: {why}"])
+        return verdict, None
 
-    def _verdict(self, candidate, reasons, requested=(), closure=None, pinned=None) -> dict:
-        legal = candidate is not None and not reasons
+    def _verdict(
+        self, candidate, reasons, requested=(), closure=None, pinned=None, indeterminate=None
+    ) -> dict:
+        """One answer. ``indeterminate`` is the cause when nothing decided the request."""
+        legal = candidate is not None and not reasons and indeterminate is None
         verdict = {
             "scope": SCOPE,
             "mode": "fixed",
-            "indeterminate": None,
+            "indeterminate": indeterminate,
             "legal": legal,
             "reject_reasons": reasons,
+            "type_mismatches": [],
             "closure": closure or {},
             "pinned_reject_reasons": pinned or [],
             "kernel_changed": None,
@@ -803,7 +1044,7 @@ def _candidate_id(logic_sha256: str, slot: int, name: str, before, after) -> str
 
 def _legacy(verdict: dict) -> dict:
     """A verdict in the fields ``kintsugi.structure/1`` has: an unchecked candidate is not legal."""
-    del verdict["scope"], verdict["mode"], verdict["indeterminate"]
+    del verdict["scope"], verdict["mode"], verdict["indeterminate"], verdict["type_mismatches"]
     return verdict
 
 

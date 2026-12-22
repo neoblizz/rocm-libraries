@@ -18,20 +18,42 @@ from tensilelite.Kintsugi.space.schema import (
     strokes,
     support,
     validate,
+    validate_query,
     witness_rows,
 )
 
 from ..schema import SchemaError, decode
 
+# What a malformed structure raises before an invariant can be checked.
+_MALFORMED = (SpaceError, KeyError, TypeError, AttributeError, IndexError, ValueError)
+
 
 def load(data: bytes) -> dict:
-    """Decode and check one document. Duplicate fields and broken invariants are errors."""
+    """Decode and check one document. Duplicate fields, broken invariants and malformed
+    structures are ``SchemaError``."""
     document = decode(data)
     try:
         validate(document)
-    except SpaceError as error:
+    except SchemaError:
+        raise
+    except _MALFORMED as error:
         raise SchemaError(str(error)) from error
     return document
+
+
+def load_query(data: bytes) -> dict:
+    """Decode and check one query record: moves, a slice or why a request is absent.
+
+    A contradictory or malformed record is ``SchemaError``.
+    """
+    record = decode(data)
+    try:
+        validate_query(record)
+    except SchemaError:
+        raise
+    except _MALFORMED as error:
+        raise SchemaError(str(error)) from error
+    return record
 
 
 def rows(document: dict, section: int = 0) -> list:
@@ -44,6 +66,7 @@ __all__ = [
     "SCHEMA",
     "light",
     "load",
+    "load_query",
     "row_index",
     "row_key",
     "rows",

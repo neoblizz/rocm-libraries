@@ -23,7 +23,15 @@ from types import SimpleNamespace
 
 from ..structure import GEOMETRY, _neighbors, _registry
 from .activate import _plain
-from .schema import REQUEST_STATES, classify, content_hash, typed, value_key
+from .schema import (
+    REQUEST_STATES,
+    classify,
+    content_hash,
+    decode_column,
+    slot_states,
+    typed,
+    value_key,
+)
 
 PROBE_POLICIES = {"MIWaveTile": "wave_tile", "MIWaveGroup": "wave_group"}
 
@@ -55,6 +63,28 @@ def _large(values: list, current: object, used: list) -> list:
         registered = any(_same(value, known) for known in values)
         if registered and not any(_same(value, known) for known in (current, *found)):
             found.append(value)
+    return found
+
+
+def values_in_use(catalog: dict, section: dict, decode) -> dict:
+    """Per stored key of a large domain: the values the accepted witnesses of a section bind.
+
+    ``decode`` turns a typed value back into the generator's own, so a version stays a
+    version. These are the values in use that the default star asks beside the
+    neighbours of a kernel's own value and the extremes.
+    """
+    slots = section["slots"]
+    accepted = [slot for slot, state in enumerate(slot_states(section)) if state == "accepted"]
+    found = {}
+    for field in catalog["fields"]:
+        if field["namespace"] != "solution" or field["domain"]["kind"] != "large":
+            continue
+        column = section["columns"].get(field["id"])
+        if column is None:
+            continue
+        effective = decode_column(column["e"], slots)
+        used = sorted({effective[slot] for slot in accepted if effective[slot] >= 0})
+        found[field["name"]] = [decode(column["values"][index]) for index in used]
     return found
 
 
@@ -97,7 +127,10 @@ def default_probes(catalog: dict, incumbent, *, in_use: dict | None = None) -> l
 
 
 def evaluate(incumbent, edits: dict) -> tuple[str, dict | None, str | None]:
-    """One request's state, its raw verdict and, for a failure, what was raised."""
+    """One request's final state, its raw verdict and, for a failure, what was raised.
+
+    The final verdict is the released answer where there is one; ``ask`` keeps both.
+    """
     try:
         with contextlib.redirect_stdout(io.StringIO()):  # the generator prints its rejections
             verdict = incumbent.evaluate(edits)
@@ -106,8 +139,31 @@ def evaluate(incumbent, edits: dict) -> tuple[str, dict | None, str | None]:
     return classify(verdict), verdict, None
 
 
+def ask(incumbent, edits: dict) -> dict:
+    """The two answers of one request, as states: ``fixed``, ``released`` and its ``closure``.
+
+    ``fixed`` is the state of the request exactly as pinned. ``released`` is set only
+    when that request was refused and the generator then answered the request with
+    the companions in ``closure`` chosen again; that is the answer to another request,
+    so it never replaces the fixed one. Nothing raised here is a refusal.
+    """
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            answer = incumbent.answer(edits)
+    except (Exception, SystemExit) as error:
+        return {"fixed": classify(error=error), "released": None, "closure": {}}
+    released = answer.released
+    return {
+        "fixed": classify(answer.fixed),
+        "released": classify(released) if released is not None else None,
+        "closure": (
+            {key: typed(pair) for key, pair in released["closure"].items()} if released else {}
+        ),
+    }
+
+
 def answers(state: str, verdict: dict | None) -> dict:
-    """The two answers of one request: with every other input held, and with companions released.
+    """The two answers of one request, read back from its final verdict.
 
     ``fixed`` is the state of the request exactly as pinned. ``released`` is set only
     when the request was refused that way and the generator accepted it after choosing
@@ -127,22 +183,23 @@ def answers(state: str, verdict: dict | None) -> dict:
 def star(catalog: dict, incumbent, *, in_use: dict | None = None) -> dict:
     """Ask every default probe of one kernel and count the states.
 
-    The counts sum to the size of the probe set. ``sha256`` covers every probe with its
-    state, so two runs agree only if each request ended the same way. A probe is a move:
-    its state is the generator's final answer, and ``released`` lists the probes that
-    were accepted only with companions released.
+    A probe's state is its fixed answer: the value changed and every other input held.
+    The counts sum to the size of the probe set. ``released`` lists the probes refused
+    that way and accepted once the generator chose their companions again. ``sha256``
+    covers every probe with its state and the released list, so two runs agree only if
+    each request ended the same way.
     """
     results, released = [], []
     for name, value in default_probes(catalog, incumbent, in_use=in_use):
-        state, verdict, _ = evaluate(incumbent, {name: value})
-        results.append([name, typed(value), state])
-        if answers(state, verdict)["released"]:
+        answer = ask(incumbent, {name: value})
+        results.append([name, typed(value), answer["fixed"]])
+        if answer["released"] == "accepted":
             released.append([name, typed(value)])
     counts = Counter(state for _, _, state in results)
     return {
         "probes": len(results),
         "classes": {state: counts.get(state, 0) for state in REQUEST_STATES if state != "unprobed"},
-        "sha256": content_hash(results),
+        "sha256": content_hash({"results": results, "released": released}),
         "results": results,
         "released": released,
     }
@@ -153,13 +210,13 @@ def slice_answers(incumbent, axes: dict[str, list]) -> list[dict]:
 
     A value equal to the kernel's own is pinned like any other, so the generator never
     releases an axis to accept a combination. Each cell holds the pinned values and the
-    two answers of ``answers``.
+    two answers of ``ask``.
     """
     names = list(axes)
     cells = []
     for combination in product(*(axes[name] for name in names)):
-        state, verdict, _ = evaluate(incumbent, dict(zip(names, combination)))
-        cells.append({"values": [typed(value) for value in combination], **answers(state, verdict)})
+        answer = ask(incumbent, dict(zip(names, combination)))
+        cells.append({"values": [typed(value) for value in combination], **answer})
     return cells
 
 

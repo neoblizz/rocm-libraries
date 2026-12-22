@@ -196,6 +196,10 @@ logic file inside it. It plans nothing.
 python3 -m tensilelite.Kintsugi space catalog --arch gfx942
 python3 -m tensilelite.Kintsugi space witnesses --logic logic.yaml -o space.json
 python3 -m tensilelite.Kintsugi space light --logic logic.yaml --slot 0 --row 0
+python3 -m tensilelite.Kintsugi space moves --logic logic.yaml --slot 0
+python3 -m tensilelite.Kintsugi space slice --logic logic.yaml --slot 0 --fields DepthU,1LDSBuffer --values DepthU=32,64
+python3 -m tensilelite.Kintsugi space why --logic logic.yaml --slot 0 --set PrefetchGlobalRead=3
+python3 -m tensilelite.Kintsugi space parity --logic logic.yaml --per-stratum 20 -o parity.json
 ```
 
 | Module | What it holds |
@@ -205,9 +209,11 @@ python3 -m tensilelite.Kintsugi space light --logic logic.yaml --slot 0 --row 0
 | `space/rules.py` | The refusal sites of the generator, read from its syntax tree: `reject()` calls, direct `Valid = False` writes and raises, in `Solution.py`, the validators and `ExecutionPolicy.py` |
 | `space/activate.py` | The witnesses of a logic file: every slot, with or without rows; requested and effective values; origins; type mismatches; the row index with every component of every raw key; the source with its companion files |
 | `space/probe.py` | The default probe set of one kernel in the registry of its architecture, the state each probe ends in, and exact slices with every axis pinned |
+| `space/query.py` | The oracle of one accepted base witness and the three queries it answers: `moves` (the star), `slice` (one to three axes) and `why` (one request, with its rules and support) |
+| `space/parity.py` | The check of isolated answers against whole-file reloads, sampled by library type, layout and move class |
 
-- A document has four sections: `catalog`, `witnesses`, `queries` and `evidence`. The last two
-  are empty today.
+- A document has four sections: `catalog`, `witnesses`, `queries` and `evidence`. `queries`
+  holds `moves`, `slice` and `why` records; `evidence` is empty today.
 - A witness section names its `profile` (`logic-load`) and `scope` (`full`: the slot was derived
   inside its whole file). A verdict of `_Incumbent.evaluate` names `scope: isolated`.
 - Values are typed: `True` is not `1`, a float is tagged, a version is tagged, and absence is
@@ -223,6 +229,35 @@ python3 -m tensilelite.Kintsugi space light --logic logic.yaml --slot 0 --row 0
   the request was refused that way and accepted with companion values re-derived. A slice pins
   every axis, values equal to the kernel's own included, and reports the fixed answer;
   `slice_answers` keeps the released answer and its closure beside it.
+- The oracle answers each request twice when it has to. The `fixed` answer holds every other
+  stored input; when it refuses, the `released` answer re-derives the companion fields the
+  generator derives from the request (such as `DepthU` and the vector widths, never a
+  matrix-instruction field) and is stored beside it with its closure. Only an accepted answer is a move: a refusal is a record with its reasons,
+  never an edge. Companions are searched only for a request that needs them.
+- A candidate must pass the checks the incumbent passed: a derived candidate that carries
+  `NoReject` or names a handwritten kernel is `indeterminate`, as is a request whose derivation
+  raises an exception no inventoried rule raises. A raise that the rule inventory lists, such as
+  an unsupported execution policy, is a refusal attributed to that rule.
+- A move names its base and result witnesses, the request, its `mode`, its closure, the stored
+  changes and removals, the launch quantities it changes, a patch of `set` and `remove`
+  operations, and the other slots of the file that already store its result. A stored value is
+  compared with typed equality, so `True` replacing `1` is a change the patch writes.
+- Answers are cached in the process, keyed by the context, the kernel's stored inputs and the
+  full typed request. The slots of the file that store a result are joined after the cache.
+- `moves` asks the default probes of every field (or every registered value of one field with
+  `--complete`), and its coverage partitions each enumerated domain: accepted, refused,
+  normalized, indeterminate and unprobed values add up to the domain. Diagnostic and bypass
+  probes are labelled.
+- `slice` asks at most 4096 cells over one to three axes; an axis without values takes its
+  field's whole registered domain, which must be enumerated. A slice is `closed` only when every
+  axis covers its domain: otherwise a refused cell is not refuted elsewhere.
+- `why` reports the state of one request, the generator's message, the inventoried rule of each
+  refusal, any type mismatch, the released answer, and the stored witnesses that bind the
+  requested values. A value outside its field's registered domain is `unprobed` and not asked;
+  a registered value written with another type is asked, and refused for its type.
+- `parity` reloads sampled answers inside their whole logic file: an accepted answer's patch
+  must derive the same witness, a refusal must fail there too, and an answer refused because a
+  patch would not load as derived is checked by reloading both the request and the patch.
 - A witness is a complete assignment, and `validate` enforces it: every slot requests, and
   every accepted slot binds, each field that has a default; the witness identifiers are
   recomputed from the columns; the attestation agrees with the slot states; and the row index

@@ -2,33 +2,36 @@
   "fixtures": {
     "gfx1201": {
       "classes": {
-        "accepted": 407,
-        "indeterminate": 9,
+        "accepted": 400,
+        "indeterminate": 3,
         "normalized": 184,
-        "refused": 268
+        "refused": 281
       },
       "probes": 868,
-      "sha256": "3acbf4eae1c54c431b5e0528e255b2d92f8546834ea6563f5bd2e89e7eb10a89"
+      "released": 7,
+      "sha256": "d1658baabb04c1b2451f3265147b3cd092a90a5fd4a4756a669760bb5d28ec18"
     },
     "gfx942": {
       "classes": {
-        "accepted": 406,
-        "indeterminate": 10,
+        "accepted": 398,
+        "indeterminate": 4,
         "normalized": 159,
-        "refused": 293
+        "refused": 308
       },
-      "probes": 868,
-      "sha256": "46949672be5d0d0c26c0d33a24ef3826a3281e77bfe87caeb51842ae2224e3e5"
+      "probes": 869,
+      "released": 14,
+      "sha256": "565824a1b4df358448e85531739457929d78dcb5fc7bc93907fdb4a0715adcfe"
     },
     "gfx950": {
       "classes": {
-        "accepted": 421,
-        "indeterminate": 10,
+        "accepted": 416,
+        "indeterminate": 4,
         "normalized": 129,
-        "refused": 304
+        "refused": 315
       },
       "probes": 864,
-      "sha256": "8b2893d2eae770ee2429bd3f2096f40509ddddbcac1155e1b216a5b64fd4b4c3"
+      "released": 13,
+      "sha256": "bc21a4b682ecdf4f3457ad13686f638165486137e8a046fc725f687f1ef339db"
     }
   },
   "generator": "53252c7d463a713a1da4475568c37dc0ddee3062b6b4838a5571bb81701e6221"

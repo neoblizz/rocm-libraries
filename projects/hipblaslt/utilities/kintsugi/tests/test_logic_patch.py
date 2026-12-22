@@ -85,6 +85,19 @@ def test_edit_rewrites_inserts_and_drops_like_the_writer(logic):
     assert again.operations(0, changes, ["VectorWidthA", "NeverStored"]) == []
 
 
+def test_edit_compares_values_with_their_types(logic):
+    """``True`` is not the default ``1`` and replaces a stored ``32`` that ``32.0`` would not."""
+    assign, drop = logic.edit(0, {"PrefetchGlobalRead": True, "MacroTile0": 64.0})
+    assert assign["PrefetchGlobalRead"] is True and drop == []
+    assert type(assign["MacroTile0"]) is float
+    data, _ = logic.patched(0, {"PrefetchGlobalRead": True})
+    assert solutions(parse(data))[0]["PrefetchGlobalRead"] is True
+    assert logic.edit(0, {"MIWaveTile": tuple(solutions(logic.document)[0]["MIWaveTile"])}) == (
+        {},
+        [],
+    )
+
+
 def test_patch_touches_only_the_lines_of_its_fields(logic):
     data, operations = logic.patched(0, {"MacroTile0": 32, "StaggerU": 16})
     block = logic.blocks[0]
@@ -253,3 +266,23 @@ def test_file_without_a_final_newline_keeps_its_diffs_exact(tmp_path):
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
     subprocess.run(["git", "apply", "edit.patch"], cwd=tmp_path, check=True)
     assert target.read_bytes() == data
+
+
+def test_typed_comparison_reaches_map_keys_and_the_render_cache():
+    """The map key ``1`` is not ``True`` or ``"1"``; each renders, and is compared, as itself."""
+    assert not logic_patch._same({1: 64}, {True: 64})
+    assert not logic_patch._same({1: 64}, {"1": 64})
+    assert logic_patch._same({1: [2, 8]}, {1: (2, 8)})
+    assert logic_patch._same({1: 2, "1": 3}, {"1": 3, 1: 2})  # mixed keys: no TypeError
+    assert logic_patch._Frozen({1: 64}) != logic_patch._Frozen({"1": 64})
+    assert logic_patch._Frozen({1: 64}) != logic_patch._Frozen({True: 64})
+    assert logic_patch._rendered("dict", "AssertSizeEqual", logic_patch._Frozen({1: 64})) != (
+        logic_patch._rendered("dict", "AssertSizeEqual", logic_patch._Frozen({"1": 64}))
+    )
+
+
+def test_readback_refuses_a_flag_rendered_as_a_number(logic, monkeypatch):
+    """A renderer that writes ``1`` where ``True`` was asked never reaches a file."""
+    monkeypatch.setattr(logic_patch, "_rendered", lambda layout, key, frozen: (f"{key}: 1",))
+    with pytest.raises(SchemaError, match="does not parse to the requested edit"):
+        logic.patched(0, {"PrefetchGlobalRead": True})

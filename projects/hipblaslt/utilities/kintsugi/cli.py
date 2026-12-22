@@ -44,6 +44,17 @@ def _positive(text):
     return value
 
 
+def _seconds(text):
+    value = float(text)
+    if not 0 < value < float("inf"):
+        raise argparse.ArgumentTypeError("expected a positive, finite number of seconds")
+    return value
+
+
+# Exit codes of ``space parity`` beyond success and invalid input (2).
+PARITY_DISAGREES, PARITY_INCOMPLETE = 1, 3
+
+
 def _targets(requests):
     targets = {}
     for request in requests:
@@ -138,6 +149,70 @@ def arguments(argv):
     space_catalog = space_command("catalog", "Print every field TensileLite knows, as JSON.")
     space_light = space_command("light", "Print every value one stored kernel binds, as JSON.")
     space_export = space_command("export", "Write the offline page of one or more logic files.")
+    space_moves = space_command(
+        "moves", "Ask the oracle the star of one kernel: its moves and every request's state."
+    )
+    space_slice = space_command(
+        "slice", "Ask every combination of one to three fields, each as one pinned request."
+    )
+    space_why = space_command(
+        "why", "Ask one request and print its state, the generator's message and its rules."
+    )
+    space_parity = space_command(
+        "parity", "Replay sampled isolated answers by reloading whole logic files."
+    )
+    space_parity.add_argument(
+        "--logic", type=Path, action="append", required=True, help="logic YAML (repeatable)"
+    )
+    space_parity.add_argument("--per-stratum", type=_positive, default=200, metavar="N")
+    space_parity.add_argument("--per-type", type=_positive, default=2000, metavar="N")
+    space_parity.add_argument(
+        "--kernels", type=_positive, metavar="N", help="star at most N kernels per library type"
+    )
+    space_parity.add_argument(
+        "--budget", type=_seconds, metavar="SECONDS", help="time limit per library type"
+    )
+    space_parity.add_argument("--seed", type=int, default=0, help="sampling seed")
+    for stage in (space_moves, space_slice, space_why):
+        stage.add_argument("--logic", type=Path, required=True, help="logic YAML to load")
+        stage.add_argument(
+            "--slot", type=int, required=True, metavar="N", help="solution slot in the logic file"
+        )
+    space_moves.add_argument("--field", metavar="P", help="ask only this field")
+    space_moves.add_argument(
+        "--complete",
+        action="store_true",
+        help="ask every registered value instead of the default probe set",
+    )
+    space_slice.add_argument(
+        "--fields",
+        required=True,
+        metavar="P,Q",
+        help="one to three comma-separated fields, the axes of the slice",
+    )
+    space_slice.add_argument(
+        "--values",
+        action="append",
+        default=[],
+        metavar="P=V1,V2",
+        help="an axis's values as JSON, such as DepthU=32,64 (default: its registered domain)",
+    )
+    for stage in (space_moves, space_slice, space_why):
+        stage.add_argument(
+            "--parity-report",
+            type=Path,
+            metavar="FILE",
+            help="hide the answers of every stratum this parity report found a disagreement in",
+        )
+    for stage in (space_slice, space_why):
+        stage.add_argument(
+            "--set",
+            action="append",
+            default=[],
+            required=stage is space_why,
+            metavar="P=VALUE",
+            help="pin a value, written as JSON (true, 1, [2, 8]); repeatable",
+        )
     space_catalog.add_argument("--arch", required=True, help="architecture name, such as gfx942")
     space_light.add_argument("--logic", type=Path, required=True, help="logic YAML to load")
     space_light.add_argument(
@@ -161,9 +236,10 @@ def arguments(argv):
     space_export.add_argument(
         "--space-json", type=Path, help="also write the kintsugi.space/1 documents as JSON"
     )
-    for stage in (space_catalog, space_light):
+    queries = (space_moves, space_slice, space_why, space_parity)
+    for stage in (space_catalog, space_light, *queries):
         stage.add_argument("--output", type=Path, help="write the JSON document to this file")
-    for stage in (space_catalog, space_light, space_export):
+    for stage in (space_catalog, space_light, space_export, *queries):
         stage.add_argument("--json", action="store_true", help="print the JSON document to stdout")
 
     for stage in (candidates, structural, predict, priority, benchmark, export, graph, run):
@@ -544,6 +620,42 @@ def _space(args):
                 from tensilelite.Kintsugi.space.catalog import build_catalog
 
                 return build_catalog(args.arch), 0
+            if args.space_command in ("moves", "slice", "why"):
+                from tensilelite.Kintsugi.space.query import run
+
+                fields = getattr(args, "fields", None)
+                names = [name.strip() for name in fields.split(",")] if fields else None
+                if names is not None and (not all(names) or len(set(names)) != len(names)):
+                    raise ValueError(f"--fields names a field twice or names none: {fields!r}")
+                record = run(
+                    args.space_command,
+                    args.logic,
+                    args.slot,
+                    field=getattr(args, "field", None),
+                    complete=getattr(args, "complete", False),
+                    fields=names,
+                    values=getattr(args, "values", None),
+                    assignments=getattr(args, "set", None),
+                    parity_report=args.parity_report,
+                )
+                return record, 0
+            if args.space_command == "parity":
+                from tensilelite.Kintsugi.space.parity import sweep
+
+                report = sweep(
+                    args.logic,
+                    per_stratum=args.per_stratum,
+                    per_type=args.per_type,
+                    seed=args.seed,
+                    kernels=args.kernels,
+                    budget=args.budget,
+                    progress=lambda text: print(text, file=sys.stderr, flush=True),
+                )
+                report["schema"] = "kintsugi.space-parity/1"
+                gate = report["gate"]
+                if gate["disagreements"]:
+                    return report, PARITY_DISAGREES
+                return report, 0 if gate["complete"] else PARITY_INCOMPLETE
             from tensilelite.Kintsugi.space.activate import activate_files
 
             logic = args.logic if isinstance(args.logic, list) else [args.logic]
@@ -666,7 +778,32 @@ def _report_summary(report):
     )
 
 
+def _parity_summary(report):
+    """One line per library type, then whether the gate passed and every shortfall."""
+    lines = []
+    for library_type, entry in sorted(report["types"].items()):
+        lines.append(
+            f"{library_type}: {entry['checked']} reloads checked ({entry['refused']} refusals), "
+            f"{entry['disagree']} disagreeing, {entry['indeterminate']} indeterminate, "
+            f"{_count(entry['kernels'], 'kernel')} starred"
+        )
+    gate = report["gate"]
+    verdict = "passed" if gate["passed"] else "complete" if gate["complete"] else "incomplete"
+    lines.append(
+        f"gate {verdict}: {gate['disagreements']} disagreements, "
+        f"{_count(len(gate['shortfalls']), 'shortfall')}"
+    )
+    for item in gate["shortfalls"]:
+        where = item.get("stratum") or item.get("type")
+        lines.append(f"  {where}: {item['checked']} of {item['target']} ({item['reason']})")
+    for stratum in report["quarantine"]:
+        lines.append(f"  quarantined: {stratum}")
+    return lines
+
+
 def _space_summary(document):
+    if document["schema"] == "kintsugi.space-parity/1":
+        return _parity_summary(document)
     if document["schema"] == "kintsugi.space-export/1":
         lines = [f"wrote {document['output']} ({document['bytes'] / 1e6:.2f} MB)"]
         for entry in document["files"]:
@@ -675,6 +812,8 @@ def _space_summary(document):
                 f"{entry['unchecked']} unchecked, {_count(entry['rows'], 'row')} ({entry['row_state']})"
             )
         return lines
+    if document.get("kind") in ("moves", "slice", "why"):
+        return _query_summary(document)
     if document.get("kind") == "light":
         witness = document["witness"]
         differs = sum(1 for cell in document["fields"] if cell.get("differs"))
@@ -689,6 +828,55 @@ def _space_summary(document):
         f"{document['arch']}: {_count(len(document['fields']), 'field')} in {lanes} lanes, "
         f"{_count(len(document['rules']), 'rule')}"
     ]
+
+
+def _states(counts):
+    return ", ".join(f"{counts[state]} {state}" for state in counts if counts[state])
+
+
+def _query_summary(document):
+    """One line per query, and the lines a reader acts on: refusals, rules, closures."""
+    base = document["base"]
+    where = f"slot {base['slot']}"
+    if document["kind"] == "moves":
+        fixed = sum(1 for move in document["moves"] if move["mode"] == "fixed")
+        lines = [
+            f"{where}: {_count(len(document['requests']), 'request')} ({_states(document['counts'])}); "
+            f"{_count(fixed, 'move')} with every other input held, "
+            f"{document['released']} more with companions released ({document['scope']})"
+        ]
+        for move in document["moves"]:
+            if move["mode"] == "released":
+                asked = ", ".join(f"{name} = {value}" for name, value in move["request"].items())
+                closure = ", ".join(
+                    f"{name} {pair[0]} -> {pair[1]}" for name, pair in move["closure"].items()
+                )
+                lines.append(f"  released: {asked} with {closure}")
+        return lines
+    if document["kind"] == "slice":
+        axes = " x ".join(f"{axis['field']} ({len(axis['values'])})" for axis in document["axes"])
+        closed = "closed" if document["closed"] else "open: a refused cell is not refuted"
+        return [
+            f"{where}: {axes}: {document['tested']} cells, {_states(document['counts'])}; {closed}"
+        ]
+    asked = ", ".join(f"{name} = {value}" for name, value in document["request"].items())
+    lines = [f"{where}: {asked} is {document['state']} ({document['scope']})"]
+    for reason in document["reasons"]:
+        lines.append(f"  {reason}")
+    for entry in document["rules"]:
+        for rule in entry["rules"]:
+            lines.append(f"  rule: {rule['module']}:{rule['line']} in {rule['function']}")
+    released = document.get("released")
+    if released and released["state"] == "accepted":
+        closure = ", ".join(
+            f"{name} {pair[0]} -> {pair[1]}" for name, pair in released["closure"].items()
+        )
+        lines.append(f"  accepted with companions released: {closure}")
+    support = document["support"]["witnesses"]
+    lines.append(
+        f"  {_count(support, 'stored witness', 'stored witnesses')} of the file bind these values"
+    )
+    return lines
 
 
 def _summary(payload):

@@ -17,6 +17,7 @@ import hashlib
 import io
 import multiprocessing
 from copy import deepcopy
+from dataclasses import dataclass, field
 from pathlib import Path
 from subprocess import SubprocessError
 
@@ -154,6 +155,245 @@ class _Column:
         return column
 
 
+def _kept(stored: dict) -> dict:
+    """The keys a file itself stores, per container: the carried keys come from these.
+
+    Computed once per file and kept with what the file stores: every witness of the
+    file, stored or asked for, reads the same inventory.
+    """
+    kept = stored.get("kept")
+    if kept is not None:
+        return kept
+    kept = {None: set(stored["defaults"]), "ProblemType": set(stored["problem"])}
+    kept["InternalSupportParams"] = set()
+    for entry in stored["entries"]:
+        kept[None].update(entry)
+        if isinstance(entry.get("InternalSupportParams"), dict):
+            kept["InternalSupportParams"].update(entry["InternalSupportParams"])
+    stored["kept"] = kept
+    return kept
+
+
+class _Table:
+    """The columns of a witness section, filled one slot at a time.
+
+    A slot records, per field, the value it asked for, where that request came from and
+    the value the generator ended with. A key the file stores and the generator's
+    sources never name is carried; ``kept`` holds the keys the file stores.
+    """
+
+    def __init__(self, index: FieldIndex, kept: dict, slots: int):
+        self.index = index
+        self.kept = kept
+        self.slots = slots
+        self.columns: dict[str, _Column] = {}
+        self.names: dict[tuple, str] = {}
+
+    def column(self, key: str, container: str | None = None) -> _Column:
+        name = self.names.get((container, key))
+        if name is None:
+            name = self.index.of(key, container)
+            if name not in self.index.fields and key in self.kept[container]:
+                name = "carried/" + name.partition("/")[2]
+            self.names[(container, key)] = name
+        found = self.columns.get(name)
+        if found is None:
+            found = self.columns[name] = _Column(self.slots)
+        return found
+
+    def request(self, key, container, slot, layers, held=None) -> None:
+        """Record the value a slot asked for: the first layer that names the key.
+
+        The request is kept exactly as written. ``held`` is the object the generator
+        holds for it; a request that converts to that object is the same value.
+        """
+        for origin, layer in layers:
+            if key in layer:
+                target = self.column(key, container)
+                asked = target.requested[slot] = target.intern(_plain(layer[key]))
+                target.origin[slot] = origin
+                effective = target.effective[slot]
+                if held is not None and asked != effective and effective >= 0:
+                    if (asked, effective) not in target.same and _converts(layer[key], held):
+                        target.same.add((asked, effective))
+                return
+
+    def bind(self, slot: int, entry: dict, stored: dict, solution) -> None:
+        """Record what one slot requested and what the generator derived for it."""
+        defaults = stored["defaults"]
+        file_support = defaults.get("InternalSupportParams")
+        file_support = file_support if isinstance(file_support, dict) else {}
+        state = solution.getAttributes()
+        for key, value in state.items():
+            if key not in CONTAINERS:
+                target = self.column(key)
+                target.effective[slot] = target.intern(_plain(value))
+        problem = state["ProblemType"].getAttributes()
+        for key, value in problem.items():
+            target = self.column(key, "ProblemType")
+            target.effective[slot] = target.intern(_plain(value))
+        for key, value in (state.get("InternalSupportParams") or {}).items():
+            target = self.column(key, "InternalSupportParams")
+            target.effective[slot] = target.intern(_plain(value))
+
+        layers = ((STORED, entry), (FILE_DEFAULT, defaults), (GENERATOR_DEFAULT, defaultSolution))
+        for key in {*entry, *defaults, *defaultSolution, *state}:
+            if key not in CONTAINERS:
+                self.request(key, None, slot, layers, state.get(key))
+        # The loader builds every solution from the file's problem type. A ProblemType
+        # an entry stores for itself is replaced, so it is never where a value came from.
+        layers = ((STORED, stored["problem"]), (GENERATOR_DEFAULT, _defaultProblemType))
+        for key in {*stored["problem"], *_defaultProblemType}:
+            self.request(key, "ProblemType", slot, layers, problem.get(key))
+        asked = entry.get("InternalSupportParams")
+        layers = (
+            (STORED, asked if isinstance(asked, dict) else {}),
+            (FILE_DEFAULT, file_support),
+            (GENERATOR_DEFAULT, defaultInternalSupportParams),
+        )
+        for key in {*layers[0][1], *file_support, *defaultInternalSupportParams}:
+            self.request(key, "InternalSupportParams", slot, layers)
+
+    def finish(self) -> None:
+        """A field nothing requested is derived: its request is the value it ended with."""
+        for found in self.columns.values():
+            for slot in range(self.slots):
+                if found.origin[slot] < 0 and found.effective[slot] >= 0:
+                    found.origin[slot] = DERIVED
+                    found.requested[slot] = found.effective[slot]
+
+
+_KEYS: dict = {}
+
+
+def _key(value: object) -> bytes:
+    """The typed-value key of a state value, as a witness identifier hashes it."""
+    simple = value is None or type(value) in (bool, int, str)
+    if simple and (found := _KEYS.get((type(value), value))) is not None:
+        return found
+    key = value_key(typed(_plain(value))).encode("utf-8")
+    if simple and len(_KEYS) < 1 << 16:
+        _KEYS[(type(value), value)] = key
+    return key
+
+
+def bindings(
+    index: FieldIndex, stored: dict, entry: dict, solution, only: set | None = None
+) -> dict:
+    """Per field of one slot: its origin, requested value key and effective value key.
+
+    This is what ``_Table.bind`` records for one slot, without building columns: the
+    same layers, the same carried fields, the same derived origins. ``only`` limits it
+    to some ``(container, key)`` pairs, for a slot that differs from a known one in a
+    few keys. A field absent from both facets is left out.
+    """
+    kept = _kept(stored)
+    names: dict = {}
+    found: dict = {}
+
+    def name_of(key, container=None) -> str:
+        name = names.get((container, key))
+        if name is None:
+            name = index.of(key, container)
+            if name not in index.fields and key in kept[container]:
+                name = "carried/" + name.partition("/")[2]
+            names[(container, key)] = name
+        return name
+
+    def wanted(container, key) -> bool:
+        return only is None or (container, key) in only
+
+    def bound(key, container, value) -> None:
+        if wanted(container, key):
+            found.setdefault(name_of(key, container), [-1, None, None])[2] = _key(value)
+
+    def asked(key, container, layers) -> None:
+        if not wanted(container, key):
+            return
+        for origin, layer in layers:
+            if key in layer:
+                triple = found.setdefault(name_of(key, container), [-1, None, None])
+                triple[0], triple[1] = origin, _key(layer[key])
+                return
+
+    defaults = stored["defaults"]
+    file_support = defaults.get("InternalSupportParams")
+    file_support = file_support if isinstance(file_support, dict) else {}
+    state = solution.getAttributes()
+    for key, value in state.items():
+        if key not in CONTAINERS:
+            bound(key, None, value)
+    problem = state["ProblemType"].getAttributes()
+    for key, value in problem.items():
+        bound(key, "ProblemType", value)
+    for key, value in (state.get("InternalSupportParams") or {}).items():
+        bound(key, "InternalSupportParams", value)
+    layers = ((STORED, entry), (FILE_DEFAULT, defaults), (GENERATOR_DEFAULT, defaultSolution))
+    for key in {*entry, *defaults, *defaultSolution, *state}:
+        if key not in CONTAINERS:
+            asked(key, None, layers)
+    layers = ((STORED, stored["problem"]), (GENERATOR_DEFAULT, _defaultProblemType))
+    for key in {*stored["problem"], *_defaultProblemType}:
+        asked(key, "ProblemType", layers)
+    support = entry.get("InternalSupportParams")
+    layers = (
+        (STORED, support if isinstance(support, dict) else {}),
+        (FILE_DEFAULT, file_support),
+        (GENERATOR_DEFAULT, defaultInternalSupportParams),
+    )
+    for key in {*layers[0][1], *file_support, *defaultInternalSupportParams}:
+        asked(key, "InternalSupportParams", layers)
+    for triple in found.values():
+        if triple[0] < 0 and triple[2] is not None:
+            triple[0], triple[1] = DERIVED, triple[2]
+    if only is not None:
+        # Every touched pair names its field, bound or not, so the caller can drop it.
+        for container, key in only:
+            found.setdefault(name_of(key, container), None)
+    return found
+
+
+def bindings_id(context_id: str, found: dict) -> str:
+    """The witness identifier of one slot's ``bindings``: ``witness_ids`` for one slot."""
+    digest = hashlib.sha256(context_id.encode("ascii"))
+    for name in sorted(found):
+        triple = found[name]
+        if triple is None or name.startswith("record/"):
+            continue
+        origin, asked, bound = triple
+        if asked is None and bound is None:
+            continue
+        digest.update(
+            b"\0"
+            + name.encode("utf-8")
+            + b"\0"
+            + bytes([origin + 1])
+            + (asked if asked is not None else b"\1")
+            + b"\0"
+            + (bound if bound is not None else b"\1")
+        )
+    return digest.hexdigest()[:32]
+
+
+def witness_of(context_id: str, index: FieldIndex, stored: dict, entry: dict, solution) -> str:
+    """The identifier of one derived solution, as a witness section would give it.
+
+    ``entry`` is the stored request and ``solution`` what the generator derived from it,
+    in the file ``stored`` describes. The identifier is computed by the same columns
+    and the same hash as every stored slot's, so a query result that equals a stored
+    kernel has that kernel's identifier.
+    """
+    table = _Table(index, _kept(stored), 1)
+    table.bind(0, entry, stored, solution)
+    table.finish()
+    section = {
+        "context": {"id": context_id},
+        "slots": 1,
+        "columns": {name: column.record(None) for name, column in table.columns.items()},
+    }
+    return witness_ids(section)[0]
+
+
 def _read(path: Path) -> tuple[dict, dict]:
     """Parse the file once. Return the loader's input and a copy of what the file stores.
 
@@ -183,8 +423,32 @@ def _read(path: Path) -> tuple[dict, dict]:
             deepcopy(data.get("ProblemType")) if isinstance(data.get("ProblemType"), dict) else {}
         ),
         "index_order": deepcopy(data.get("IndexOrder")),
+        "loader": _loader_input(data),
     }
     return data, stored
+
+
+# What the loader reads besides the solutions and the rows, and the one row the oracle
+# needs: a solution loaded alone is selected by a single row.
+_REPLACED = ("Solutions", "ProblemType", "ExactLogic", "Library")
+
+
+def _loader_input(data: dict) -> dict:
+    """The loader input a solution needs to be loaded alone, copied before the generator
+    parses the file: its header, problem type, library table without its rows, and the
+    first exact row. Nothing here grows with the number of solutions or rows."""
+    table = data.get("Library")
+    exact = data.get("ExactLogic")
+    return {
+        "header": deepcopy({key: value for key, value in data.items() if key not in _REPLACED}),
+        "problem": deepcopy(data.get("ProblemType")),
+        "table": (
+            deepcopy({key: value for key, value in table.items() if key != "table"})
+            if isinstance(table, dict)
+            else deepcopy(table)
+        ),
+        "exact": deepcopy(exact[:1]) if isinstance(exact, list) else deepcopy(exact),
+    }
 
 
 def _packed(numbers) -> str:
@@ -320,8 +584,30 @@ def _load(path: Path):
     return data, stored, logic, library_type, units
 
 
+@dataclass
+class Activation:
+    """A logic file loaded once: its document and what the oracle needs to ask from it.
+
+    ``logic`` is the loaded library, ``stored`` what the file stores (copied before the
+    generator normalized it) and ``index`` the map from state keys to fields.
+    """
+
+    document: dict
+    logic: object
+    stored: dict
+    index: FieldIndex
+    path: Path
+    # What the oracle reads once per file and shares between the kernels it asks.
+    shared: dict = field(default_factory=dict)
+
+
 def activate(logic_file: str | Path) -> dict:
     """A ``kintsugi.space/1`` document with the catalog and every witness of one logic file."""
+    return activation(logic_file).document
+
+
+def activation(logic_file: str | Path) -> Activation:
+    """Load a logic file once and fill its witnesses; keep the loaded library beside them."""
     path = Path(logic_file).resolve()
     payload = path.read_bytes()
     data, stored, logic, library_type, units = _load(path)
@@ -336,52 +622,10 @@ def activate(logic_file: str | Path) -> dict:
     problem_state = _plain(logic.problemType.getAttributes())
     context = _context(logic, units, facts, problem_state)
 
-    columns: dict[str, _Column] = {}
-    names: dict[tuple, str] = {}
-
-    # Keys the file itself stores. One of them that the generator's sources never name
-    # is carried through the load, not derived.
-    kept = {None: set(stored["defaults"]), "ProblemType": set(stored["problem"])}
-    kept["InternalSupportParams"] = set()
-    for entry in stored["entries"]:
-        kept[None].update(entry)
-        if isinstance(entry.get("InternalSupportParams"), dict):
-            kept["InternalSupportParams"].update(entry["InternalSupportParams"])
-
-    def column(key: str, container: str | None = None) -> _Column:
-        name = names.get((container, key))
-        if name is None:
-            name = index.of(key, container)
-            if name not in index.fields and key in kept[container]:
-                name = "carried/" + name.partition("/")[2]
-            names[(container, key)] = name
-        found = columns.get(name)
-        if found is None:
-            found = columns[name] = _Column(slots)
-        return found
-
-    def request(key, container, slot, layers, held=None) -> None:
-        """Record the value a slot asked for: the first layer that names the key.
-
-        The request is kept exactly as written. ``held`` is the object the generator
-        holds for it; a request that converts to that object is the same value.
-        """
-        for origin, layer in layers:
-            if key in layer:
-                target = column(key, container)
-                asked = target.requested[slot] = target.intern(_plain(layer[key]))
-                target.origin[slot] = origin
-                effective = target.effective[slot]
-                if held is not None and asked != effective and effective >= 0:
-                    if (asked, effective) not in target.same and _converts(layer[key], held):
-                        target.same.add((asked, effective))
-                return
-
+    binder = _Table(index, _kept(stored), slots)
     states, unchecked, refused, mismatched = [], {}, {}, {}
     by_slot, shared = _mismatches(logic, stored)
     defaults = stored["defaults"]
-    file_support = defaults.get("InternalSupportParams")
-    file_support = file_support if isinstance(file_support, dict) else {}
     for slot, solution in enumerate(solutions):
         entry = stored["entries"][slot]
         state = solution.getAttributes()
@@ -401,42 +645,9 @@ def activate(logic_file: str | Path) -> dict:
             refused[str(slot)] = "Library creation refuses a type mismatch: " + "; ".join(wrong)
         else:
             states.append("accepted")
-
-        for key, value in state.items():
-            if key not in CONTAINERS:
-                target = column(key)
-                target.effective[slot] = target.intern(_plain(value))
-        problem = state["ProblemType"].getAttributes()
-        for key, value in problem.items():
-            target = column(key, "ProblemType")
-            target.effective[slot] = target.intern(_plain(value))
-        for key, value in (state.get("InternalSupportParams") or {}).items():
-            target = column(key, "InternalSupportParams")
-            target.effective[slot] = target.intern(_plain(value))
-
-        layers = ((STORED, entry), (FILE_DEFAULT, defaults), (GENERATOR_DEFAULT, defaultSolution))
-        for key in {*entry, *defaults, *defaultSolution, *state}:
-            if key not in CONTAINERS:
-                request(key, None, slot, layers, state.get(key))
-        # The loader builds every solution from the file's problem type. A ProblemType
-        # an entry stores for itself is replaced, so it is never where a value came from.
-        layers = ((STORED, stored["problem"]), (GENERATOR_DEFAULT, _defaultProblemType))
-        for key in {*stored["problem"], *_defaultProblemType}:
-            request(key, "ProblemType", slot, layers, problem.get(key))
-        asked = entry.get("InternalSupportParams")
-        layers = (
-            (STORED, asked if isinstance(asked, dict) else {}),
-            (FILE_DEFAULT, file_support),
-            (GENERATOR_DEFAULT, defaultInternalSupportParams),
-        )
-        for key in {*layers[0][1], *file_support, *defaultInternalSupportParams}:
-            request(key, "InternalSupportParams", slot, layers)
-
-    for found in columns.values():
-        for slot in range(slots):
-            if found.origin[slot] < 0 and found.effective[slot] >= 0:
-                found.origin[slot] = DERIVED
-                found.requested[slot] = found.effective[slot]
+        binder.bind(slot, entry, stored, solution)
+    binder.finish()
+    columns = binder.columns
 
     extra = []
     for namespace in ("carried", "unclassified"):
@@ -472,13 +683,14 @@ def activate(logic_file: str | Path) -> dict:
     # A witness is its context, its request with presence, and its effective state.
     # Bookkeeping such as the slot's index or UID is an occurrence, not part of it.
     section["ids"] = witness_ids(section)
-    return {
+    document = {
         "schema": SCHEMA,
         "catalog": catalog,
         "witnesses": [section],
         "queries": [],
         "evidence": [],
     }
+    return Activation(document, logic, stored, index, path)
 
 
 def activate_files(logic_files: list) -> list[dict]:

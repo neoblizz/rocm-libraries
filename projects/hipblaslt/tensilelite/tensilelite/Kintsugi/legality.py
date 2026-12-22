@@ -104,11 +104,15 @@ def bypass_reason(state, role: str = "incumbent") -> str | None:
     return None
 
 
-def require_checked(solution: Solution) -> None:
-    """Refuse a solution whose legality TensileLite does not establish by deriving it."""
+def require_checked(solution: Solution, role: str = "incumbent") -> None:
+    """Refuse a solution whose legality TensileLite does not establish by deriving it.
+
+    ``role`` names the solution in the reason: the ``incumbent`` a verdict is relative
+    to, or the ``candidate`` a request derived. Both must pass.
+    """
     if not solution["Valid"]:
-        raise UnsupportedIncumbent("TensileLite marked the incumbent invalid")
-    if reason := bypass_reason(solution):
+        raise UnsupportedIncumbent(f"TensileLite marked the {role} invalid")
+    if reason := bypass_reason(solution, role):
         raise UnsupportedIncumbent(reason)
 
 

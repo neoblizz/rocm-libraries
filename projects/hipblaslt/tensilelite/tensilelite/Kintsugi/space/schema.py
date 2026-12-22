@@ -287,6 +287,86 @@ def witness_ids(section: Mapping) -> list[str]:
     return [digest.hexdigest()[:32] for digest in digests]
 
 
+def slot_bindings(section: Mapping, slot: int) -> dict:
+    """Per field of one slot: ``(origin, requested key, effective key)``, as ``witness_ids``
+    hashes them. A key is None where the facet is absent; an absent field is left out."""
+    slots = section["slots"]
+    found = {}
+    for name, column in section["columns"].items():
+        bound = decode_column(column["e"], slots)[slot]
+        asked = decode_column(column["r"], slots)[slot] if "r" in column else bound
+        origin = decode_column(column["o"], slots)[slot]
+        if bound < 0 and asked < 0:
+            continue
+        values = column["values"]
+        found[name] = (
+            origin,
+            value_key(values[asked]) if asked >= 0 else None,
+            value_key(values[bound]) if bound >= 0 else None,
+        )
+    return found
+
+
+def bindings_digest(context_id: str, found: Mapping) -> str:
+    """The witness identifier of ``(origin, requested key, effective key)`` per field.
+
+    It is ``witness_ids`` for one slot: the same fields, in the same order, hashed the
+    same way. ``record/*`` bookkeeping is left out.
+    """
+    digest = hashlib.sha256(context_id.encode("ascii"))
+    for name in sorted(found):
+        triple = found[name]
+        if triple is None or name.startswith("record/"):
+            continue
+        origin, asked, bound = triple
+        if asked is None and bound is None:
+            continue
+        digest.update(
+            b"\0"
+            + name.encode("utf-8")
+            + b"\0"
+            + bytes([origin + 1])
+            + (asked.encode("utf-8") if asked is not None else b"\1")
+            + b"\0"
+            + (bound.encode("utf-8") if bound is not None else b"\1")
+        )
+    return digest.hexdigest()[:32]
+
+
+def delta_triples(delta: Mapping) -> dict:
+    """A query result's binding differences as ``bindings_digest`` triples.
+
+    ``delta`` maps a field to None where the result no longer binds it, or to its
+    ``origin`` with the typed ``requested`` and ``effective`` values it binds; a facet
+    the result does not bind is left out.
+    """
+    found = {}
+    for name, entry in delta.items():
+        if entry is None:
+            found[name] = None
+            continue
+        require(isinstance(entry, Mapping), f"{name}: a binding is a mapping")
+        require(entry.get("origin") in ORIGINS, f"{name}: unknown origin")
+        found[name] = (
+            ORIGINS.index(entry["origin"]),
+            value_key(entry["requested"]) if "requested" in entry else None,
+            value_key(entry["effective"]) if "effective" in entry else None,
+        )
+    return found
+
+
+def result_witness(section: Mapping, slot: int, delta: Mapping) -> str:
+    """The identifier of a query result: the base slot's bindings with ``delta`` applied.
+
+    A move carries the typed bindings in which its result differs from the base, so the
+    result witness is reconstructed from the document alone and checked against the
+    identifier the move names.
+    """
+    found = slot_bindings(section, slot)
+    found.update(delta_triples(delta))
+    return bindings_digest(section["context"]["id"], found)
+
+
 def support(
     rows: Iterable[Mapping], pins: Iterable[Sequence], *, profile: str, context: str
 ) -> list[Mapping]:
@@ -310,6 +390,38 @@ def support(
         and row["state"] == "accepted"
         and all(row[facet].get(name) == key for name, facet, key in wanted)
     ]
+
+
+class SupportIndex:
+    """Postings of complete witness rows: for each pin, the rows that bind it.
+
+    ``support`` intersects the postings of every pin, so it answers what the reference
+    ``support`` scan answers without reading every row: the same rows, in row order.
+    A posting is the set of rows that bind one value, never a relation between two
+    values, so an intersection can only name rows that bind every pin themselves.
+    """
+
+    def __init__(self, rows: Iterable[Mapping]):
+        self.rows = list(rows)
+        self.postings: dict = {}
+        self.scopes: dict = {}
+        for place, row in enumerate(self.rows):
+            if row["state"] != "accepted":
+                continue
+            self.scopes.setdefault((row["profile"], row["context"]), set()).add(place)
+            for facet in FACETS:
+                for name, key in row[facet].items():
+                    self.postings.setdefault((name, facet, key), set()).add(place)
+
+    def support(self, pins: Iterable[Sequence], *, profile: str, context: str) -> list[Mapping]:
+        require(profile in PROFILES, f"unknown profile {profile!r}")
+        found = set(self.scopes.get((profile, context), set()))
+        for name, facet, value in pins:
+            require(facet in FACETS, f"unknown facet {facet!r}")
+            found &= self.postings.get((name, facet, value_key(value)), set())
+            if not found:
+                break
+        return [self.rows[place] for place in sorted(found)]
 
 
 def strokes(rows: Iterable[Mapping], selected: Sequence[str], order: Sequence[str]) -> list[dict]:
@@ -517,6 +629,9 @@ def classify(verdict: Mapping | None = None, *, error: BaseException | None = No
         return "normalized"
     if verdict.get("legal"):
         return "accepted"
+    # The oracle records a failure that decided nothing as ``indeterminate``. A reason that
+    # still reports an unattributed raise decided nothing either: a refusal that a rule
+    # raised on purpose names its message without that prefix.
     reasons = verdict.get("reject_reasons") or []
     if not reasons or any(str(reason).startswith(RAISED) for reason in reasons):
         return "indeterminate"
@@ -646,6 +761,272 @@ def validate_section(section: Mapping, fields: Mapping[str, Mapping]) -> None:
     row_index(section)
 
 
+QUERY_KINDS = ("moves", "slice", "why")
+MODES = ("fixed", "released")
+MOVE_KEYS = ("base", "result", "request", "mode", "scope", "closure", "changes", "patch", "id")
+
+
+def _same_typed(first: object, second: object) -> bool:
+    """Equality of typed encodings: ``true`` is not ``1``, as JSON text tells them apart."""
+    return value_key(first) == value_key(second)
+
+
+def _forbidden(node: object, where: str) -> None:
+    """No graph vocabulary anywhere in a query: no edges, nodes, outcomes or guards."""
+    if isinstance(node, Mapping):
+        for key, value in node.items():
+            require(key not in FORBIDDEN, f"{where}: {key!r} is not part of the space")
+            _forbidden(value, where)
+    elif isinstance(node, list):
+        for item in node:
+            _forbidden(item, where)
+
+
+def _move(move: Mapping, record: Mapping, where: str) -> None:
+    """One move: an accepted answer from the query's base, in the query's scope."""
+    require(isinstance(move, Mapping), f"{where}: a move is a mapping")
+    for key in MOVE_KEYS:
+        require(key in move, f"{where}: a move has its {key}")
+    require(move["mode"] in MODES, f"{where}: a move is fixed or released")
+    require(move["base"] == record["base"]["witness"], f"{where}: a move starts at the base")
+    require(
+        isinstance(move["result"], str) and move["result"], f"{where}: a move ends at a witness"
+    )
+    require(move["scope"] == record["scope"], f"{where}: a move has its query's scope")
+    require(move.get("query") == record["id"], f"{where}: a move names the query that made it")
+    require(isinstance(move["patch"], list), f"{where}: a move exports its patch")
+    for operation in move["patch"]:
+        require(
+            isinstance(operation, Mapping)
+            and operation.get("op") in ("set", "remove")
+            and isinstance(operation.get("key"), str)
+            and (("value" in operation) == (operation["op"] == "set")),
+            f"{where}: a patch holds set and remove operations",
+        )
+    keys = [operation["key"] for operation in move["patch"]]
+    require(len(set(keys)) == len(keys), f"{where}: a patch names each key once")
+    if move["mode"] == "released":
+        require(move["closure"], f"{where}: a released move names its closure")
+    expected = identity("move", {key: move[key] for key in ("base", "result", "request", "mode")})
+    require(move["id"] == expected, f"{where}: a move's identifier is not its content")
+    require(isinstance(move.get("delta", {}), Mapping), f"{where}: a move's delta is a mapping")
+
+
+def _request_record(record: Mapping, query: Mapping, where: str) -> None:
+    require(isinstance(record, Mapping), f"{where}: a request record is a mapping")
+    require(isinstance(record.get("request"), dict) and record["request"], f"{where}: no request")
+    require(record.get("state") in REQUEST_STATES, f"{where}: unknown state")
+    state = record["state"]
+    if state in ("accepted", "normalized"):
+        require(isinstance(record.get("result"), str), f"{where}: an accepted request has a result")
+    elif state in ("refused", "unprobed"):
+        require(record.get("result") is None, f"{where}: a {state} request derives no witness")
+    if state in ("refused", "indeterminate", "unprobed"):
+        require(record.get("reasons"), f"{where}: a {state} request says why")
+    if state == "indeterminate":
+        require(record.get("cause"), f"{where}: an indeterminate request names its cause")
+    released = record.get("released")
+    if released is not None:
+        require(isinstance(released, Mapping), f"{where}: a released answer is a mapping")
+        require(state == "refused", f"{where}: only a refused request is released")
+        require(released.get("state") in REQUEST_STATES, f"{where}: unknown released state")
+        if released["state"] == "accepted":
+            require(released.get("closure"), f"{where}: a released answer names its closure")
+            require(isinstance(released.get("result"), str), f"{where}: released result")
+        else:
+            require(released.get("result") is None, f"{where}: an unaccepted release derives none")
+    move = record.get("move")
+    if move is None:
+        accepted = state == "accepted" or (released is not None and released["state"] == "accepted")
+        require(not accepted, f"{where}: an accepted request has its move")
+        return
+    _move(move, query, where)
+    # A move is an accepted answer. Nothing refused, normalized or undecided is one.
+    if move["mode"] == "fixed":
+        require(state == "accepted", f"{where}: a fixed move of a request not accepted")
+        require(move["result"] == record["result"], f"{where}: the move ends at another witness")
+    else:
+        require(
+            released is not None and released["state"] == "accepted",
+            f"{where}: a released move without an accepted released answer",
+        )
+        require(move["result"] == released["result"], f"{where}: the move ends elsewhere")
+        require(_same_typed(move["closure"], released["closure"]), f"{where}: another closure")
+    require(
+        _same_typed(move["request"], record["request"]),
+        f"{where}: the move answers another request",
+    )
+
+
+def _counts(states: Iterable[str]) -> dict:
+    found = dict.fromkeys(REQUEST_STATES, 0)
+    for state in states:
+        found[state] += 1
+    return found
+
+
+def _slice(record: Mapping) -> None:
+    axes = record.get("axes")
+    require(isinstance(axes, list) and 1 <= len(axes) <= 3, "a slice has one to three axes")
+    fields, columns = [], []
+    for axis in axes:
+        require(isinstance(axis, Mapping) and axis.get("values"), "an axis has values")
+        require(axis.get("domain") in ("full", "partial", "open"), "an axis names its domain")
+        keys = [value_key(value) for value in axis["values"]]
+        require(len(set(keys)) == len(keys), "an axis names each value once")
+        fields.append(axis.get("field"))
+        columns.append(keys)
+    require(len(set(fields)) == len(fields), "a slice names each axis once")
+    pins = record.get("pins")
+    require(isinstance(pins, Mapping), "a slice lists its pins")
+    require(not set(pins) & set(fields), "a field is an axis or a pin, not both")
+    size = 1
+    for keys in columns:
+        size *= len(keys)
+    cells = record.get("cells")
+    require(isinstance(cells, list) and len(cells) == size, "one cell per combination")
+    seen = set()
+    for place, cell in enumerate(cells):
+        where = f"cell {place}"
+        require(isinstance(cell, Mapping), f"{where}: a cell is a mapping")
+        values = cell.get("values")
+        require(
+            isinstance(values, list) and len(values) == len(axes), f"{where}: one value per axis"
+        )
+        combination = tuple(value_key(value) for value in values)
+        require(
+            all(key in keys for key, keys in zip(combination, columns)),
+            f"{where}: a value its axis does not hold",
+        )
+        require(combination not in seen, f"{where}: a combination asked twice")
+        seen.add(combination)
+        request = {**pins, **dict(zip(fields, values))}
+        _request_record(dict(cell, request=request), record, where)
+    counts = _counts(cell["state"] for cell in cells)
+    require(record.get("counts") == counts, "the slice counts are not its cells'")
+    require(record.get("tested") == len(cells), "a slice tests every cell")
+    require(record.get("indeterminate") == counts["indeterminate"], "undecided cells")
+    closed = (
+        all(axis["domain"] == "full" for axis in axes)
+        and not counts["indeterminate"]
+        and not counts["unprobed"]
+    )
+    require(
+        record.get("closed") is closed,
+        "a slice is closed only over whole domains with every cell decided",
+    )
+
+
+def _star(record: Mapping) -> None:
+    requests = record.get("requests")
+    require(isinstance(requests, list), "a star lists its requests")
+    moves = record.get("moves")
+    require(isinstance(moves, list), "a star lists its moves")
+    found, seen = [], set()
+    for place, entry in enumerate(requests):
+        _request_record(entry, record, f"request {place}")
+        require(entry["state"] != "unprobed", f"request {place}: an asked request was asked")
+        asked = value_key(entry["request"])
+        require(asked not in seen, f"request {place}: a request asked twice")
+        seen.add(asked)
+        if entry.get("move"):
+            found.append(entry["move"])
+    require(moves == found, "the moves are exactly the accepted answers of the requests")
+    require(record.get("counts") == _counts(entry["state"] for entry in requests), "star counts")
+    require(
+        record.get("released") == sum(1 for move in moves if move["mode"] == "released"),
+        "the released count is the released moves",
+    )
+    coverage = record.get("coverage")
+    require(isinstance(coverage, Mapping), "a star reports its coverage")
+    for field, entry in coverage.items():
+        total = sum(entry[state] for state in REQUEST_STATES)
+        if entry.get("domain") is not None:
+            require(total == entry["domain"], f"{field}: the states do not sum to the domain")
+    for entry in requests:
+        if len(entry["request"]) == 1:
+            require(set(entry["request"]) <= set(coverage), "a swept field has its coverage")
+
+
+def validate_query(record: Mapping) -> None:
+    """Check one query record: its moves are accepted answers, its counts add up.
+
+    A move goes from the base witness to the witness its request derived, in mode
+    ``fixed`` or ``released``, in the scope of its query, and its identifier is its
+    content; a refused request is a request record and never a move. Requests are
+    compared typed: ``true`` is not ``1``. Per field of a star, the five request states
+    sum to the domain. A slice holds every combination of its axes exactly once, its
+    counts are its cells', and it is closed only over whole domains with every cell
+    decided. A malformed record raises ``SpaceError``, never another error.
+    """
+    try:
+        _query(record)
+    except SpaceError:
+        raise
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError) as error:
+        raise SpaceError(f"a malformed query record: {type(error).__name__}: {error}") from error
+
+
+def _query(record: Mapping) -> None:
+    require(isinstance(record, dict), "a query is a mapping")
+    _forbidden(record, "a query")
+    require(record.get("schema") == SCHEMA, "a query names its schema")
+    require(record.get("kind") in QUERY_KINDS, f"unknown query kind {record.get('kind')!r}")
+    require(record.get("profile") in PROFILES, "a query names its profile")
+    require(record.get("scope") == "isolated", "a query is answered in isolated scope")
+    require(isinstance(record.get("context"), str) and record["context"], "a query has a context")
+    base = record.get("base")
+    require(isinstance(base, dict) and base.get("witness"), "a query starts from a witness")
+    require(isinstance(record.get("id"), str) and record["id"], "a query has an identifier")
+    kind = record["kind"]
+    if kind == "moves":
+        query = {"policy": record["policy"], "field": record["field"]}
+    elif kind == "slice":
+        query = {"axes": record["axes"], "pins": record["pins"]}
+    else:
+        query = {"request": record["request"]}
+    expected = identity("query", {"context": record["context"], "base": base, **query})
+    require(record["id"] == expected, "a query's identifier is not what it asked")
+    if kind == "moves":
+        _star(record)
+    elif kind == "slice":
+        _slice(record)
+    else:
+        _request_record(record, record, "why")
+
+
+def _results(document: Mapping) -> None:
+    """Every move of a query whose base slot the document holds ends at the witness its
+    delta reconstructs from that slot's bindings."""
+    sections = {section["context"]["id"]: section for section in document["witnesses"]}
+    for record in document["queries"]:
+        section = sections.get(record["context"])
+        if section is None:
+            continue
+        slot = record["base"].get("slot")
+        require(
+            type(slot) is int
+            and 0 <= slot < section["slots"]
+            and section["ids"][slot] == record["base"]["witness"],
+            "a query's base is not the witness of its slot",
+        )
+        moves = list(record.get("moves") or [])
+        moves += [cell["move"] for cell in record.get("cells") or [] if cell.get("move")]
+        if record.get("move"):
+            moves.append(record["move"])
+        if not moves:
+            continue
+        held = slot_bindings(section, slot)
+        for move in moves:
+            require("delta" in move, "a move carries the bindings of its result")
+            found = dict(held)
+            found.update(delta_triples(move["delta"]))
+            require(
+                bindings_digest(section["context"]["id"], found) == move["result"],
+                "a move's delta does not reconstruct its result witness",
+            )
+
+
 def validate(document: Mapping) -> None:
     """Raise SpaceError unless the document keeps the invariants of the schema."""
     require(isinstance(document, dict) and document.get("schema") == SCHEMA, f"not a {SCHEMA}")
@@ -672,3 +1053,11 @@ def validate(document: Mapping) -> None:
         validate_section(section, local)
     for name in ("queries", "evidence"):
         require(isinstance(document[name], list), f"{name} is a list")
+    for record in document["queries"]:
+        validate_query(record)
+    try:
+        _results(document)
+    except SpaceError:
+        raise
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError) as error:
+        raise SpaceError(f"a malformed query record: {type(error).__name__}: {error}") from error

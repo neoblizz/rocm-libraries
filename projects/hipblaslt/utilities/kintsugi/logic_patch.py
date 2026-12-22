@@ -16,7 +16,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from functools import lru_cache
 
-from .schema import encode, require
+from .schema import require
 
 CONTEXT = 3
 # Keys library creation writes first in each solution of a dict-format file.
@@ -31,6 +31,29 @@ def _yaml():
     except ImportError as error:
         raise ValueError(f"Reading a logic file requires PyYAML: {error}") from error
     return yaml
+
+
+def canonical(value):
+    """A hashable form of a parsed value that keeps every type, map keys included.
+
+    ``True`` is not ``1``, ``1`` is not ``1.0`` and the map key ``1`` is not ``"1"`` or
+    ``True``. A list and a tuple with the same items are one value, as a logic file
+    stores them. Keys of mixed types are ordered by their typed text, so every value has
+    one form.
+    """
+    if isinstance(value, (list, tuple)):
+        return ("seq", tuple(canonical(item) for item in value))
+    if isinstance(value, dict):
+        pairs = [(canonical(key), canonical(item)) for key, item in value.items()]
+        return ("map", tuple(sorted(pairs, key=lambda pair: repr(pair[0]))))
+    if value is None or type(value) in (bool, int, float, str):
+        return (type(value).__name__, value)
+    return (type(value).__qualname__, repr(value))
+
+
+def _same(first, second):
+    """Typed equality, all the way down: see ``canonical``."""
+    return canonical(first) == canonical(second)
 
 
 def parse(data):
@@ -67,13 +90,14 @@ def _rendered(layout, key, frozen):
 
 
 class _Frozen:
-    """A JSON value that can key the render cache."""
+    """A value that can key the render cache: two values share a rendering only if they
+    are one typed value, map keys included."""
 
     __slots__ = ("value", "key")
 
     def __init__(self, value):
         self.value = value
-        self.key = encode(value)
+        self.key = canonical(value)
 
     def __hash__(self):
         return hash(self.key)
@@ -182,17 +206,17 @@ class LogicText:
         """What a set of field changes writes: values to set and fields to drop.
 
         Like TensileLite's writer, a value equal to the file's DefaultSolution is not
-        stored in the solution itself.
+        stored in the solution itself. Equal means typed: ``True`` is not ``1``.
         """
         require(type(slot) is int and 0 <= slot < len(self.entries), f"no solution {slot}")
         entry = self.entries[slot]
         assign, drop = {}, []
         for key, after in sorted(changes.items()):
             require(_KEY.fullmatch(key + ":"), f"cannot patch field {key!r}")
-            if key in self.defaults and self.defaults[key] == after:
+            if key in self.defaults and _same(self.defaults[key], after):
                 if key in entry:
                     drop.append(key)
-            elif key not in entry or entry[key] != after:
+            elif key not in entry or not _same(entry[key], after):
                 assign[key] = after
         drop += [key for key in sorted(removed) if key in entry and key not in drop]
         return assign, sorted(drop)
@@ -261,7 +285,9 @@ class LogicText:
             field = parse(added[0].encode("utf-8"))
             require(isinstance(field, dict) and len(field) == 1, "unsupported extra patch field")
             entry.update(field)
-        require(parse(data) == expected, "the patched logic does not parse to the requested edit")
+        require(
+            _same(parse(data), expected), "the patched logic does not parse to the requested edit"
+        )
         return data, operations
 
     def context(self, slot):

@@ -80,7 +80,7 @@ def test_readme_covers_command_help(capsys):
         assert done.value.code == 0
         options.update(option.findall(capsys.readouterr().out))
     assert "space" in text
-    for command in ("catalog", "light", "export"):
+    for command in ("catalog", "light", "export", "moves", "slice", "why", "parity"):
         with pytest.raises(SystemExit) as done:
             run("space", command, "--help")
         assert done.value.code == 0
