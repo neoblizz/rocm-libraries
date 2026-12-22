@@ -1,7 +1,11 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Read ``kintsugi.space/1`` documents without the generator."""
+"""Read ``kintsugi.space/1`` documents without the generator, and attach evidence to them.
+
+``imports`` turns saved reports, structure plans and receipts into evidence; ``origami``
+forecasts comparisons; ``collect`` attaches both. They load on first use.
+"""
 
 from .reader import (
     light,

@@ -849,10 +849,13 @@ if(HIPBLASLT_ENABLE_CLIENT)
         DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite/Kintsugi"
         COMPONENT benchmarks
     )
-    # The kintsugi.space/1 contract imports only the standard library. The installed
-    # reader and page exporter need it to read a parameter-space document.
+    # The kintsugi.space/1 contract and its evidence validator import only the standard
+    # library. The installed reader and page exporter need both to read and check a
+    # parameter-space document.
     rocm_install(
-        FILES "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/space/schema.py"
+        FILES
+            "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/space/schema.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/space/evidence.py"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite/Kintsugi/space"
         COMPONENT benchmarks
     )

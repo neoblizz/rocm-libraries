@@ -163,8 +163,60 @@ counted.
 `--space-json FILE` also writes the `kintsugi.space/1` documents, and `--no-rows` leaves the
 exact-row index out: the page then says the rows of a kernel are unknown, not that it has
 none. The exporter refuses a page above 20 MB and names the smaller scope to ask for; it never
-drops content silently. The rule inventory stays in the JSON document; the page carries only
-its size until a view explains refusals with it.
+drops content silently.
+
+### Evidence
+
+Saved files attach to the space as evidence: properties of witnesses, never new witnesses.
+Attaching evidence changes no byte of the catalog, the witnesses or the queries, and a page
+without any evidence is the same parameter space.
+
+```sh
+hipblaslt-kintsugi space evidence --logic logic.yaml --report report.json --structure plan.json \
+    --receipt receipt.json --query moves.json --reads --score-origami --compare 0:1:0 \
+    --output space.json
+hipblaslt-kintsugi space export --logic logic.yaml --report report.json --output space.html
+```
+
+- **Moves and refusals.** A legal runtime edit of a report is a launch move of its stored
+  kernel on its exact row, and a legal structural edit of a plan a kernel-wide move, each
+  with its changes, closure and quantities as planned, its realization (`launch_override`
+  only for a tunable launch value, `rebuild_library` or `rebuild_kernel`) and a recipe:
+  `arguments`, `operations`, `commands` and `realization`. A move no realization applies
+  has no recipe. A structural edit the generator refused as pinned but accepted with new
+  companions is a refusal of the fixed request beside a `released` move. A refused edit is a
+  refusal with the generator's reasons, unchanged, and never has a recipe. The legacy edit
+  identifiers (`logic-row-v1`, `logic-solution-v1`) are kept as aliases and resolve both ways.
+- **Oracle queries.** `--query FILE` attaches saved `moves`, `why` or `slice` query records of
+  the oracle, byte for byte, to the document that holds their base witness. Each is checked
+  against that witness, its catalog and context; a fixed move only answers an accepted
+  request, and a released move only a refused one. A refusal's rules are then the call site
+  the oracle recorded; a saved report or plan keeps only the text, so its rules are inventory
+  templates that match it, shown as a hint.
+- **Comparisons.** A forecast or a measurement is about an ordered pair of invocations on one
+  exact row, with that row's full key, and one device; both launches are resolved values.
+  `delta_pct = 100 * (trial - base) / base`. A forecast ends `ok` (the only status with a
+  number, and `tie` when it is exactly zero), `blind` (the model cannot see this change),
+  `unsupported` (with its reason), `error` or `not_asked`. Timings of the fixture verifier
+  are previews: they make no runtime record. A finished bench measurement records what each
+  launch did at run time. A structural move's comparison launches the move's result, not a
+  stored witness.
+- **Reads.** `--reads` records, per kernel, the fields the returned state copy of its
+  derivation read. With the scorer, a `model-reads` record says which fields Origami reads.
+- **Unbound.** A fact that matches no stored witness is listed as unbound and lights nothing.
+
+A file passed as `--report` or `--query` may hold one record or an array of them. A fact
+binds only when its whole identity agrees: logic file (with no companion files), architecture,
+CU count, accepted slot, and an exact row that selects that slot with the same problem size.
+`--compare` and `--origami` are refused without `--score-origami`.
+
+The page shows the selected kernel's moves (legal, refused, normalized, indeterminate or a
+released companion), with a selected row narrowing launch moves to that row. Choosing a
+certified move bends the lit path to the values it reaches and shows its recipe with a copy
+button that reports whether the clipboard took it; a refused, normalized or indeterminate
+request says why it has none. Move rows answer Enter and Space.
+The `Rules` overlay, off by default, lists the rule-inventory entries that name a focused
+field or explain a focused refusal, and the influence edges the moves report.
 
 `space moves`, `space slice` and `space why` ask the generator from one accepted kernel, loaded
 alone. A move is an accepted request: it names the kernel it reaches and the patch that stores
@@ -193,6 +245,8 @@ stratum it found a disagreement in.
 
 `kintsugi.space.reader` reads and checks a document with the standard library alone. The
 benchmarks installation ships the contract module it imports, so it needs no TensileLite.
+It ships the evidence module too, so evidence and query records are always checked: a
+reader never accepts a record it could not check.
 
 The optimization graph below is unchanged.
 
@@ -311,11 +365,12 @@ Use `python3 -m kintsugi COMMAND --help` for details.
 | `run` | `--logic FILE` | Report through export, optional `--overlay NEW.csv`, `--html FILE` and `--graph-json FILE` |
 | `space catalog` | `--arch NAME` | Catalog JSON: every field TensileLite knows for that architecture, with domains, lanes and rules |
 | `space light` | `--logic FILE --slot N` | What one stored kernel binds: requested and effective values and origins; `--row R` adds the launch sizes |
-| `space export` | `--logic FILE` | `--output FILE` writes the parameter space as self-contained HTML; optional `--slot N`, `--no-rows` and `--space-json FILE` |
+| `space export` | `--logic FILE` | `--output FILE` writes the parameter space as self-contained HTML; optional `--slot N`, `--no-rows`, `--space-json FILE` and the evidence options |
 | `space moves` | `--logic FILE --slot N` | Moves JSON: every request of the default probe set from that kernel, its state and its move; `--field P` asks one field and `--complete` every registered value |
 | `space slice` | `--logic FILE --slot N --fields P[,Q[,R]]` | Slice JSON: the state of every cell; `--values P=V1,V2` picks an axis's values, `--set P=V` pins another field |
 | `space why` | `--logic FILE --slot N --set P=V` | Why JSON: the state of one request, its reasons, rules, released answer and supporting kernels |
 | `space parity` | `--logic FILE` (repeatable) | Parity JSON: sampled isolated answers checked by whole-file reloads, per stratum and library type, with the gate's completeness and shortfalls |
+| `space evidence` | `--logic FILE` | The `kintsugi.space/1` document with evidence attached: `--report`, `--structure`, `--receipt`, `--query`, `--reads`, `--score-origami` |
 
 Repeat `--report` for `export`, `graph` or `visualize`. Multiple runs retain separate
 reports and graphs in a JSON array. The queue takes legal runtime removals first, then changes.
@@ -334,6 +389,10 @@ tier of that file. The graph of `run --html` includes that tier as well.
 | `--field P`, `--complete`, `--fields P,Q`, `--values P=V1,V2`, `--set P=V` | For `space moves`, `slice` and `why`: a field is named as in the logic file (`DepthU`) or with its namespace (`solution/DepthU`); values are JSON (`true`, `32`, `[2, 8]`). `--set` repeats. A field named twice, as an axis or in `--values`, is an error. |
 | `--parity-report FILE` | For `space moves`, `slice` and `why`: a `space parity` report; the answers of every stratum it found a disagreement in are indeterminate. |
 | `--per-stratum N`, `--per-type N`, `--kernels N`, `--budget SECONDS`, `--seed N` | For `space parity`: the reloads asked per stratum and per library type, the most kernels starred per library type, the time limit per library type and the sampling seed. |
+| `--report FILE`, `--structure FILE`, `--receipt FILE` | For `space evidence` and `space export`: attach a saved report, structure plan or runtime receipt as evidence (repeatable). A receipt joins the edit an attached report names, and its record must replay against that edit. |
+| `--query FILE` | For `space evidence` and `space export`: attach saved oracle query records (`moves`, `why`, `slice`) to the document holding their base witness (repeatable). |
+| `--reads` | For `space evidence` and `space export`: attach the fields each kernel's returned state copy read during its derivation. |
+| `--score-origami`, `--origami DIR`, `--compare BASE:TRIAL[:ROW]` | For `space evidence` and `space export`: forecast ordered comparisons of the first file's kernels with the native Origami scorer found in `DIR` or beside `origami-score`; without it every forecast is `not_asked`. `--compare` and `--origami` need `--score-origami`. |
 | `--solution N`, `--set NAME=VALUE` | For `patch`: the solution index in the logic file and a structural parameter with its new value, read as YAML. Repeat `--set` to change several parameters as one edit. |
 | `--diff FILE`, `--in-place`, `--keep-uid` | For `patch`: write the unified diff to a file, rewrite the logic file itself, and keep the solution's UID instead of assigning a new one. |
 | `--compute-units N` | Supply the CU count for automatic splits and structural forecasts if the file has no `CUCount`. A conflicting scorer profile cannot supply a forecast. |

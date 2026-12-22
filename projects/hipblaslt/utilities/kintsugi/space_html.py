@@ -14,6 +14,7 @@ import base64
 import zlib
 from html import escape
 
+from tensilelite.Kintsugi.space.evidence import query_requests, rules_for_message, validate_evidence
 from tensilelite.Kintsugi.space.schema import SCHEMA, SpaceError, validate
 
 from .graph_html import _asset, _hash, json_data
@@ -25,6 +26,8 @@ CAP_BYTES = 20 * 1000 * 1000
 PLAIN_BYTES = 1000 * 1000
 PAYLOAD = "kintsugi.space-page/1"
 DESCRIPTION = 600
+# What the focused rule overlay needs of each inventory entry, in this order.
+RULE_KEYS = ("id", "kind", "module", "function", "line", "message", "fields")
 
 _PAGE = """<!doctype html>
 <html lang="en">
@@ -45,6 +48,7 @@ _PAGE = """<!doctype html>
     <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
     <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
   </span>
+  <label class="toggle" title="Show the rules and influence edges of the focused field or refusal"><input type="checkbox" id="overlay"> Rules</label>
   <span id="pins" aria-label="Pinned values"></span>
   <span id="status" role="status"></span>
 </header>
@@ -57,6 +61,7 @@ _PAGE = """<!doctype html>
     <div id="kernel-list" role="listbox" tabindex="0" aria-label="Kernel list"><div id="kernel-items"></div></div>
     <div id="row-head"></div>
     <div id="row-list" role="listbox" tabindex="0" aria-label="Exact rows of the selected kernel"><div id="row-items"></div></div>
+    <details id="unbound" hidden><summary id="unbound-head"></summary><div id="unbound-list"></div></details>
   </aside>
   <section id="stage" aria-label="Parameter space">
     <canvas id="base"></canvas>
@@ -66,6 +71,8 @@ _PAGE = """<!doctype html>
   </section>
   <aside id="inspector" aria-label="Selected kernel">
     <div id="witness"></div>
+    <div id="evidence" aria-label="Evidence and predictions of the selected kernel" hidden></div>
+    <div id="rules" aria-label="Focused rule overlay" hidden></div>
     <div id="inspect-tools">
       <input id="field-search" type="search" placeholder="Filter fields" aria-label="Filter fields">
       <select id="field-filter" aria-label="Field filter"></select>
@@ -95,9 +102,11 @@ def page_payload(documents, *, rows=True, select=None):
 
     ``rows=False`` is a scoped export: the row index is left out and the page says so.
     How many rows a kernel has is then unknown to the page, which is not the same as
-    none. The rule inventory stays in the JSON document and the page keeps only its
-    size: nothing in this page explains a refusal yet, so the inventory is deferred to
-    the "why absent" view that reads it.
+    none. ``rules`` keeps the inventory's size; ``inventory`` holds each entry as the
+    focused rule overlay reads it. Each section carries the evidence about its own
+    witnesses, every request its queries asked (moves whole, fixed and released apart) and,
+    per refusal, the rules that explain it and how they were found; facts bound to no
+    witness travel with a document's first section.
     """
     documents = documents if isinstance(documents, list) else [documents]
     require(documents, "expected at least one parameter space")
@@ -105,6 +114,7 @@ def page_payload(documents, *, rows=True, select=None):
     for document in documents:
         try:
             validate(document)
+            validate_evidence(document)
         except SpaceError as error:
             raise SchemaError(f"expected a {SCHEMA} document: {error}") from error
         catalog = document["catalog"]
@@ -112,9 +122,11 @@ def page_payload(documents, *, rows=True, select=None):
             page = {key: value for key, value in catalog.items() if key not in ("fields", "rules")}
             page["fields"] = [_page_field(field) for field in catalog["fields"]]
             page["rules"] = len(catalog["rules"])
+            page["inventory"] = [[rule[key] for key in RULE_KEYS] for rule in catalog["rules"]]
             catalogs[catalog["id"]] = page
-        for section in document["witnesses"]:
+        for place, section in enumerate(document["witnesses"]):
             space = dict(section, catalog=catalog["id"])
+            space.update(_evidence(document, place))
             if not rows:
                 index = section["rows"]
                 space["rows"] = {
@@ -137,6 +149,44 @@ def page_payload(documents, *, rows=True, select=None):
         )
         payload["select"] = select
     return payload
+
+
+def _section_of(record):
+    subject = record["subject"]
+    if subject["kind"] == "comparison":
+        return subject["base"]["section"]
+    return subject.get("section")
+
+
+def _evidence(document, place):
+    """The evidence, query requests and refusal explanations of one witness section.
+
+    Query requests are kept whole: their fixed and released answers apart, each move with
+    its changes, closure, quantities, patch and result witness. A refusal's rules come
+    from the call site the oracle recorded (``call-site``); a saved report keeps only the
+    text, so its rules are templates that match it (``message``), a labelled hint.
+    """
+    found = [
+        record
+        for record in document["evidence"]
+        if _section_of(record) == place or (_section_of(record) is None and place == 0)
+    ]
+    inventory = document["catalog"]["rules"]
+    explain = {}
+    for record in found:
+        if record["kind"] != "refusal":
+            continue
+        recorded = record["payload"].get("rules") or []
+        if recorded:
+            explain[record["id"]] = {"rules": list(recorded), "how": "call-site"}
+            continue
+        rules = []
+        for reason in record["payload"]["reasons"]:
+            rules += [
+                rule for rule in rules_for_message(str(reason), inventory) if rule not in rules
+            ]
+        explain[record["id"]] = {"rules": rules, "how": "message"}
+    return {"evidence": found, "requests": query_requests(document, place), "explain": explain}
 
 
 def render_space(documents, *, rows=True, select=None, deflate=None):

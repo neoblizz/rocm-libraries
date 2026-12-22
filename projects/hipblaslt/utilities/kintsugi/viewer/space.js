@@ -237,7 +237,8 @@
       }
       return bySlot[slot];
     };
-    return { space, catalog, fields, columns, slots, states, live, accepted, census, index, perSlot, rowsOf };
+    const evidence = prepareEvidence(space, catalog);
+    return { space, catalog, fields, columns, slots, states, live, accepted, census, index, perSlot, rowsOf, evidence };
   }
 
   function tally(column, members, slots) {
@@ -276,6 +277,13 @@
     camera: { x: 0, y: 0, k: 1 },
     kernels: [],
     focus: null,
+    focusField: null, // the field the rule overlay explains
+    focusRecord: null, // the move or refusal the rule overlay explains
+    move: -1, // the move of the selected kernel whose recipe is shown
+    copied: null,
+    copyState: null, // "pending", "copied" or "failed": whether the last copy reached the clipboard
+    focusItem: null, // the move item the rule overlay explains
+    bend: null, // the chosen certified move's changes, drawn over the lit path
     dropped: -1, // a kernel that was not lit because it does not satisfy every pin
     timings: [],
   };
@@ -513,7 +521,7 @@
 
   function palette() {
     const style = getComputedStyle(document.documentElement);
-    const names = ["bg", "panel", "ink", "muted", "line", "lane", "band", "band-ink", "hollow", "lit", "lit-ink", "requested", "unchecked", "pin"];
+    const names = ["bg", "panel", "ink", "muted", "line", "lane", "band", "band-ink", "hollow", "lit", "lit-ink", "requested", "unchecked", "pin", "legal"];
     colors = Object.fromEntries(names.map((name) => [name, style.getPropertyValue("--" + name).trim()]));
   }
 
@@ -667,6 +675,43 @@
     for (const lit of view.lit) {
       if (lit.asked >= 0) {
         context.strokeRect(lit.place.x + 1, lit.place.y + HEAD + lit.place.where[lit.asked] * CELL_H + 2, CELL_W - 2, CELL_H - 4);
+      }
+    }
+    context.setLineDash([]);
+    drawBend(context);
+  }
+
+  // A chosen certified move bends the lit path: each field the move changes is drawn from the
+  // lit cell to the cell of its result value, in the move's color (released moves dashed).
+  function drawBend(context) {
+    const bend = view.bend;
+    if (!bend) return;
+    context.strokeStyle = bend.mode === "released" ? colors.pin : colors.legal;
+    context.lineWidth = 2.5;
+    context.setLineDash(bend.mode === "released" ? [6, 3] : []);
+    for (const moved of bend.cells) {
+      if ((!moved.place || moved.cell < 0) && moved.from) {
+        // No cell holds the new value: no kernel of the file binds it. Mark the lit cell
+        // and write the value the move reaches beside it.
+        const top = cellTop(moved.from);
+        context.strokeRect(moved.from.place.x + 1, top + 1, CELL_W - 2, CELL_H - 2);
+        context.fillStyle = bend.mode === "released" ? colors.pin : colors.legal;
+        context.font = "600 11px ui-monospace, Menlo, Consolas, monospace";
+        context.textAlign = "right";
+        context.fillText("→ " + fit(moved.after, 8), moved.from.place.x + CELL_W - 4, top + CELL_H / 2);
+        context.textAlign = "left";
+        continue;
+      }
+      if (!moved.place || moved.cell < 0) continue;
+      const top = moved.place.y + HEAD + moved.cell * CELL_H;
+      context.strokeRect(moved.place.x + 1, top + 1, CELL_W - 2, CELL_H - 2);
+      if (moved.from) {
+        context.beginPath();
+        context.moveTo(moved.from.place.x + CELL_W, cellTop(moved.from) + CELL_H / 2);
+        context.lineTo(moved.place.x + CELL_W + 6, cellTop(moved.from) + CELL_H / 2);
+        context.lineTo(moved.place.x + CELL_W + 6, top + CELL_H / 2);
+        context.lineTo(moved.place.x + CELL_W, top + CELL_H / 2);
+        context.stroke();
       }
     }
     context.setLineDash([]);
@@ -1013,7 +1058,7 @@
       asked.hidden = true;
       row.append(label, value, origin, asked);
       list.appendChild(row);
-      inspectorRows.set(field.id, { row, value, origin, asked, head, field, shown: null });
+      inspectorRows.set(field.id, { row, label, value, origin, asked, head, field, shown: null });
     }
   }
 
@@ -1023,7 +1068,17 @@
     const filter = $("field-filter").value;
     const text = $("field-search").value.trim().toLowerCase();
     const heads = new Map();
+    const model = file.evidence.model ? file.evidence.model.reads : {};
+    const mine = slotEvidence(slot);
+    const consumed = new Set(mine && mine.reads ? mine.reads.consumed : []);
     for (const [id, entry] of inspectorRows) {
+      const marks = (model[id] ? "M" : "") + (consumed.has(id) ? "C" : "");
+      if (entry.marks !== marks) {
+        entry.marks = marks;
+        entry.label.classList.toggle("model-read", Boolean(model[id]));
+        entry.label.classList.toggle("consumed", consumed.has(id));
+        entry.label.title = [model[id] ? "read by the model" : "", consumed.has(id) ? "consumed by the returned state copy" : ""].filter(Boolean).join("; ");
+      }
       const column = file.columns.get(id);
       let bound = false;
       let value = "";
@@ -1120,7 +1175,20 @@
     if (view.row >= 0) {
       fact("row " + view.row, file.index.state === "accepted" ? rowText(view.row) + " (M x N x batch x K)" : rowText(view.row) + " · indeterminate: " + file.index.cause);
     }
-    fact("moves", state === "accepted" ? "none asked in this page" : "none: an unchecked kernel has no moves");
+    const moves = moveItems(slot);
+    const tally = (style) => moves.filter((item) => moveStyle(item) === style).length;
+    if (state !== "accepted") fact("moves", "none: an unchecked kernel has no moves");
+    else if (!moves.length) fact("moves", "none asked in this page");
+    else {
+      const parts = MOVE_STYLES.map((style) => [style, tally(style)]).filter(([, count]) => count).map(([style, count]) => count + " " + MOVE_TEXT[style]);
+      fact("moves", parts.join(", ") + " (below)");
+    }
+    const bend = view.bend;
+    if (bend) {
+      fact("chosen move", bend.mode + (bend.result ? " → witness " + bend.result : " → a kernel not stored in this file"), "mono");
+      const drawn = bend.cells.map((moved) => nameOf(moved.field) + " " + (moved.before === null ? "?" : moved.before) + " → " + moved.after + (moved.place && moved.cell >= 0 ? "" : " (not drawn)"));
+      fact("changes", drawn.length ? drawn.join(", ") : "none reported");
+    }
     holder.appendChild(facts);
   }
 
@@ -1148,6 +1216,500 @@
     $("status").textContent = parts.join(" · ");
   }
 
+  // Evidence ------------------------------------------------------------------------------
+  // What saved reports, plans, receipts, oracle queries and the model say about the witnesses
+  // of a file. Evidence is about witnesses; it never adds one. A fact that matched no witness
+  // is listed as unbound and lights nothing.
+
+  const BLIND = "model cannot see this change";
+  const REASONS = {
+    "launch-changed": "The comparison changes the kernel and its launch; the model scores one at a time.",
+    "split-not-read": "The stock backend does not read GlobalSplitU.",
+    "mapping-not-read": "The stock backend does not read WorkGroupMapping here.",
+    "no-hardware-profile": "The model has no hardware profile for this architecture.",
+    "cu-mismatch": "The file's CU count is not the one the hardware profile models.",
+    "grid-limits": "The model scores only a dense, unclustered grid kernel.",
+    "missing-input": "An input the model reads is not bound by both witnesses.",
+    "invalid-input": "The model rejects an input value of one of the kernels.",
+    scorer: "The scorer could not score this comparison.",
+  };
+  const MOVE_STYLES = ["accepted", "refused", "normalized", "indeterminate", "released"];
+  const MOVE_TEXT = {
+    accepted: "legal",
+    refused: "refused",
+    normalized: "normalized",
+    indeterminate: "indeterminate",
+    released: "released companion",
+  };
+  // Why an item has no recipe: only a certified, applicable move has one.
+  const NO_RECIPE = {
+    refused: "No recipe: a refused request applies nothing.",
+    normalized: "No recipe: the generator normalized this request to another value; the requested value is never applied.",
+    indeterminate: "No recipe: the oracle reached no decision for this request.",
+    unrealizable: "No recipe: no realization applies this move (it is not expressible as a runtime override and changes no compile key that a rebuild would apply).",
+  };
+
+  const plainNumber = (value) => (value && typeof value === "object" && "f" in value ? Number(value.f) : value);
+  const micro = (value) => (typeof plainNumber(value) === "number" ? plainNumber(value).toFixed(1) + " µs" : "?");
+  const nameOf = (field) => (field.includes("/") ? field.split("/")[1] : field);
+
+  function untypedValue(value) {
+    if (value === null || typeof value !== "object") return value;
+    if (Array.isArray(value)) return value.map(untypedValue);
+    if ("f" in value) return Number(value.f);
+    if ("i" in value) return value.i;
+    if ("v" in value) return value.v.map(untypedValue);
+    if ("s" in value) return value.s.map(untypedValue);
+    return value;
+  }
+
+  // Only ``ok`` is a number, and an ``ok`` of exactly zero is a tie.
+  function forecastText(payload) {
+    if (payload.status === "ok") {
+      const delta = plainNumber(payload.delta_pct);
+      return delta === 0 ? "tie" : (delta > 0 ? "+" : "") + delta.toFixed(2) + "%";
+    }
+    if (payload.status === "blind") return BLIND;
+    if (payload.status === "unsupported") return payload.detail || REASONS[payload.reason] || payload.reason;
+    if (payload.status === "error") return "error: " + (payload.detail || "the scorer failed");
+    return "not asked";
+  }
+
+  function measuredText(payload) {
+    const delta = plainNumber(payload.delta_pct);
+    const change = typeof delta === "number" ? (delta === 0 ? "tie" : (delta > 0 ? "+" : "") + delta.toFixed(2) + "%") : "no change computed";
+    return change + (payload.decision ? " (" + payload.decision + ")" : "") + (payload.preview ? " · preview, not a measurement" : "");
+  }
+
+  const moveStyle = (item) => item.style;
+
+  const pinText = (pins) =>
+    Object.entries(pins)
+      .map(([field, value]) => nameOf(field) + " = " + show(value))
+      .join(", ");
+
+  // One item per answer: a request record of a query is shown in its own state; a fixed move
+  // only for an accepted request; a released move beside the refused request it answers.
+  function queryItems(entry) {
+    const items = [];
+    const move = entry.move;
+    const style = MOVE_STYLES.includes(entry.state) ? entry.state : "indeterminate";
+    if (entry.state === "accepted" && move && move.mode === "fixed") {
+      items.push({ asked: entry, move, style: "accepted", mode: "fixed", pins: entry.request, row: null });
+      return items;
+    }
+    items.push({ asked: entry, move: null, style, mode: entry.kind === "slice" ? "slice cell" : "request", pins: entry.request, row: null });
+    if (move && move.mode === "released") {
+      items.push({ asked: entry, move, style: "released", mode: "released", pins: entry.request, row: null });
+    }
+    return items;
+  }
+
+  function recordItem(record) {
+    const subject = record.subject;
+    let style;
+    if (record.kind === "refusal") style = record.payload.indeterminate ? "indeterminate" : "refused";
+    else if (subject.mode === "released") style = "released";
+    else style = record.payload.state === "normalized" ? "normalized" : "accepted";
+    const mode = record.kind === "refusal" ? "request" : subject.mode;
+    // A launch move or a request of one exact row belongs to that row; a compile-time move is
+    // kernel-wide.
+    const row = subject.row === undefined ? null : subject.row;
+    return { record, style, mode, pins: subject.pins, row };
+  }
+
+  function prepareEvidence(space, catalog) {
+    const records = space.evidence || [];
+    const bySlot = new Map();
+    const entry = (slot) => {
+      if (!bySlot.has(slot)) bySlot.set(slot, { moves: [], forecasts: [], measurements: [], runtime: [], reads: null, aliases: [] });
+      return bySlot.get(slot);
+    };
+    const unbound = [];
+    let model = null;
+    const byId = new Map();
+    for (const record of records) {
+      byId.set(record.id, record);
+      const subject = record.subject;
+      if (record.kind === "unbound") unbound.push(record);
+      else if (record.kind === "model-reads") model = record.payload;
+      else if (record.kind === "reads") entry(subject.slot).reads = record.payload;
+      else if (record.kind === "move" || record.kind === "refusal") entry(subject.slot).moves.push(recordItem(record));
+      else if (record.kind === "alias") entry(subject.slot).aliases.push(record);
+      else if (record.kind === "runtime") entry(subject.slot).runtime.push(record);
+      else if (record.kind === "forecast" || record.kind === "measurement") {
+        for (const slot of new Set([subject.base.slot, subject.trial.slot])) {
+          entry(slot)[record.kind === "forecast" ? "forecasts" : "measurements"].push(record);
+        }
+      }
+    }
+    // The requests the oracle's queries asked, whether or not any evidence names them.
+    for (const asked of space.requests || []) {
+      if (asked.base !== space.ids[asked.slot]) continue;
+      entry(asked.slot).moves.push(...queryItems(asked));
+    }
+    const rules = new Map();
+    const byName = new Map();
+    for (const row of catalog.inventory || []) {
+      const rule = { id: row[0], kind: row[1], module: row[2], function: row[3], line: row[4], message: row[5], fields: row[6] || [] };
+      rules.set(rule.id, rule);
+      for (const name of rule.fields) {
+        if (!byName.has(name)) byName.set(name, []);
+        byName.get(name).push(rule);
+      }
+    }
+    // Influence edges: what accepting a pin of one field changed, as the generator reported:
+    // the stored values it rewrote, the companions it re-derived and the kernel quantities.
+    const influence = new Map();
+    const influenced = new Map();
+    const edges = (pins, found) => {
+      const changed = new Set([...Object.keys(found.changes || {}), ...Object.keys(found.closure || {}), ...Object.keys(found.quantities || {})].map(nameOf));
+      for (const pinned of Object.keys(pins)) {
+        const name = nameOf(pinned);
+        for (const other of changed) {
+          if (other === name) continue;
+          if (!influence.has(name)) influence.set(name, new Set());
+          influence.get(name).add(other);
+          if (!influenced.has(other)) influenced.set(other, new Set());
+          influenced.get(other).add(name);
+        }
+      }
+    };
+    for (const record of records) if (record.kind === "move") edges(record.subject.pins, record.payload);
+    for (const asked of space.requests || []) if (asked.move) edges(asked.move.request, asked.move);
+    return { records, byId, bySlot, unbound, model, rules, byName, influence, influenced, explain: space.explain || {} };
+  }
+
+  const slotEvidence = (slot) => (slot >= 0 && view.file.evidence.bySlot.get(slot)) || null;
+
+  // The moves and requests of a kernel. With a row selected, what belongs to another row is
+  // left out; kernel-wide moves stay.
+  function moveItems(slot) {
+    const mine = slotEvidence(slot);
+    if (!mine) return [];
+    return mine.moves.filter((item) => view.row < 0 || item.row === null || item.row === view.row);
+  }
+
+  // A certified move the page can draw: an oracle move, or an imported compile-time move with
+  // its changes. Both carry the result's changes; nothing else is assumed about the result.
+  function certified(item) {
+    if (item.move) return item.move;
+    if (item.record && item.record.kind === "move" && item.record.subject.mode !== "launch" && item.record.payload.changes) {
+      const payload = item.record.payload;
+      return { mode: item.record.subject.mode, result: item.record.subject.result, changes: payload.changes, closure: payload.closure || {}, quantities: payload.quantities || {}, kernel_changed: payload.kernel_changed, patch: null };
+    }
+    return null;
+  }
+
+  function recipeOf(item) {
+    if (item.style !== "accepted" && item.style !== "released") return { none: NO_RECIPE[item.style] || NO_RECIPE.indeterminate };
+    if (item.record) {
+      if (item.record.kind !== "move") return { none: NO_RECIPE.refused };
+      const recipe = item.record.payload.recipe;
+      return recipe && (recipe.realization || []).length ? recipe : { none: NO_RECIPE.unrealizable };
+    }
+    const move = item.move;
+    if (!move || !move.patch) return { none: NO_RECIPE.indeterminate };
+    const slot = item.asked.slot;
+    const lines = ["--solution " + slot];
+    for (const operation of move.patch) {
+      if (operation.op === "set") lines.push("--set " + operation.key + "=" + JSON.stringify(untypedValue(operation.value)));
+    }
+    const removed = move.patch.filter((operation) => operation.op === "remove").map((operation) => operation.key);
+    const realization = move.kernel_changed === true ? ["rebuild_kernel"] : move.kernel_changed === false ? ["rebuild_library"] : [];
+    if (!realization.length) return { none: NO_RECIPE.unrealizable };
+    return { arguments: lines, operations: move.patch, removed, commands: [], realization };
+  }
+
+  function copyText(text) {
+    view.copied = text;
+    view.copyState = "pending";
+    const done = (state) => {
+      view.copyState = state;
+      const note = $("copy-state");
+      if (note) note.textContent = state === "copied" ? "Copied." : "Copy failed: select the text below and copy it.";
+    };
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) return done("failed");
+      navigator.clipboard.writeText(text).then(() => done("copied"), () => done("failed"));
+    } catch (error) {
+      done("failed");
+    }
+  }
+
+  function recipeBlock(item) {
+    const recipe = recipeOf(item);
+    const holder = node("div", "recipe");
+    holder.id = "recipe";
+    if (recipe.none) {
+      holder.appendChild(node("p", "note", recipe.none));
+      return holder;
+    }
+    const chips = node("div", "chips");
+    for (const option of recipe.realization) chips.appendChild(node("span", "chip", option.replace(/_/g, " ")));
+    holder.appendChild(chips);
+    const state = node("p", "note", "");
+    state.id = "copy-state";
+    state.setAttribute("role", "status");
+    holder.appendChild(state);
+    const block = (label, text) => {
+      const head = node("div", "recipe-head");
+      head.appendChild(node("span", "", label));
+      const button = node("button", "copy", "Copy");
+      button.type = "button";
+      button.addEventListener("click", () => copyText(text));
+      head.appendChild(button);
+      holder.appendChild(head);
+      holder.appendChild(node("pre", "mono", text));
+    };
+    if (recipe.arguments && recipe.arguments.length) block("patch arguments", recipe.arguments.join("\n"));
+    if (recipe.removed && recipe.removed.length) holder.appendChild(node("p", "note", "The move also removes: " + recipe.removed.join(", ")));
+    for (const command of recipe.commands || []) block(command.title + (command.requires_gpu ? " (GPU)" : ""), command.shell);
+    return holder;
+  }
+
+  function evidencePanel() {
+    const holder = $("evidence");
+    clear(holder);
+    const file = view.file;
+    const slot = view.slot;
+    const facts = file.evidence;
+    holder.hidden = slot < 0 && !facts.records.length;
+    if (slot < 0) {
+      if (facts.records.length) holder.appendChild(node("p", "note", facts.records.length + " evidence records in this file. Select a kernel to see its moves, forecasts and measurements."));
+      return;
+    }
+    const mine = slotEvidence(slot);
+    holder.appendChild(node("h3", "", "Moves"));
+    const items = moveItems(slot);
+    if (!items.length) holder.appendChild(node("p", "note", "none asked in this page"));
+    const list = node("div", "moves");
+    items.forEach((item, index) => {
+      const style = moveStyle(item);
+      const row = node("div", "move " + style);
+      row.dataset.index = String(index);
+      row.tabIndex = 0;
+      row.setAttribute("role", "button");
+      row.setAttribute("aria-pressed", view.move === index ? "true" : "false");
+      row.appendChild(node("span", "pill " + style, MOVE_TEXT[style]));
+      row.appendChild(node("span", "mono", pinText(item.pins)));
+      row.appendChild(node("span", "mode", item.mode + (item.row !== null ? " · row " + item.row : "") + (item.asked ? " · oracle" : "")));
+      const reasons = item.record ? item.record.payload.reasons : item.style !== "released" && item.asked ? item.asked.reasons : null;
+      if (reasons && reasons.length && item.style !== "accepted") row.appendChild(node("div", "reason", reasons.join(" · ")));
+      if (item.style === "released") {
+        const closure = (certified(item) || {}).closure || {};
+        row.appendChild(node("div", "reason closure", "with companions: " + Object.entries(closure).map(([field, pair]) => nameOf(field) + " " + show(pair[0]) + " → " + show(pair[1])).join(", ")));
+      }
+      if (view.move === index) row.classList.add("chosen");
+      row.addEventListener("click", () => chooseMove(index));
+      row.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          chooseMove(index);
+        }
+      });
+      list.appendChild(row);
+    });
+    holder.appendChild(list);
+    if (view.move >= 0 && items[view.move]) holder.appendChild(recipeBlock(items[view.move]));
+
+    holder.appendChild(node("h3", "", "Evidence & prediction"));
+    if (!mine || !(mine.forecasts.length || mine.measurements.length || mine.runtime.length || mine.reads)) {
+      holder.appendChild(node("p", "note", "No forecast or measurement names this kernel."));
+    }
+    const atRow = (subject) => view.row < 0 || subject.row === null || subject.row === view.row;
+    if (mine) {
+      for (const record of mine.runtime) {
+        if (!atRow(record.subject)) continue;
+        const subject = record.subject;
+        const launch = Object.keys(subject.launch).length ? pinText(subject.launch) : "stored launch";
+        const line = node("div", "fact runtime");
+        const accepted = record.payload.accepted;
+        line.appendChild(node("span", "what", "run · row " + subject.row + " · " + launch + (subject.device ? " · " + subject.device : "")));
+        const verdict = accepted === true ? "accepted" : accepted === false ? "refused at run time" : "undecided";
+        line.appendChild(node("span", "mono", (record.payload.median_us ? micro(record.payload.median_us) + " · " : "") + verdict));
+        holder.appendChild(line);
+      }
+      const groups = new Map();
+      for (const record of [...mine.forecasts, ...mine.measurements]) {
+        if (!atRow(record.subject.base)) continue;
+        if (!groups.has(record.subject.id)) groups.set(record.subject.id, []);
+        groups.get(record.subject.id).push(record);
+      }
+      for (const group of groups.values()) {
+        const subject = group[0].subject;
+        const launch = Object.keys(subject.trial.launch).length ? " · " + pinText(subject.base.launch) + " → " + pinText(subject.trial.launch) : "";
+        const trial = subject.trial.witness === null ? "its move's result" : "slot " + subject.trial.slot;
+        const title = "slot " + subject.base.slot + " → " + trial + (subject.base.row === null ? "" : " · row " + subject.base.row) + launch + (subject.base.device ? " · " + subject.base.device : "");
+        const box = node("div", "comparison");
+        box.appendChild(node("div", "what", title));
+        for (const record of group) {
+          const payload = record.payload;
+          const line = node("div", "fact " + (record.kind === "forecast" ? "forecast " + payload.status : payload.preview ? "measurement preview" : "measurement"));
+          if (record.kind === "forecast") {
+            line.appendChild(node("span", "status", payload.status.replace("_", " ")));
+            line.appendChild(node("span", "model", payload.model));
+            line.appendChild(node("span", "mono", forecastText(payload)));
+            if (payload.status === "ok") line.appendChild(node("span", "abs", micro(payload.base_us) + " → " + micro(payload.trial_us)));
+            if (payload.precomputed) line.appendChild(node("span", "tag", "precomputed"));
+          } else {
+            line.appendChild(node("span", "status", payload.preview ? "preview" : "measured"));
+            line.appendChild(node("span", "model", payload.verifier || "bench"));
+            line.appendChild(node("span", "mono", measuredText(payload)));
+            if (payload.base_us) line.appendChild(node("span", "abs", micro(payload.base_us) + " → " + micro(payload.trial_us)));
+          }
+          box.appendChild(line);
+        }
+        holder.appendChild(box);
+      }
+      if (mine.reads) {
+        const reads = mine.reads;
+        const text = reads.identified
+          ? reads.consumed.length + " fields consumed by the returned state copy" + (reads.discarded.length ? ", " + reads.discarded.length + " read only by discarded copies" : "")
+          : "the returned state copy could not be identified: no read is called consumed";
+        holder.appendChild(node("div", "fact reads", "derivation · " + text));
+      }
+    }
+    if (facts.model) {
+      const values = Object.values(facts.model.reads);
+      const read = values.filter((value) => value === true).length;
+      const unknown = values.filter((value) => value === null).length;
+      holder.appendChild(node("div", "fact model", facts.model.model + " reads " + read + " of " + values.length + " fields it was asked about" + (unknown ? ", " + unknown + " unknown" : "") + " (marked in the list)"));
+    }
+  }
+
+  // Where a value sits among a field's drawn cells, or -1 when no cell shows it.
+  function cellOf(place, value) {
+    const text = show(value);
+    return place.cells.findIndex((cell) => !cell.members && cell.text === text);
+  }
+
+  // The result of a certified move, as the move states it: each field it changes moves from
+  // the lit cell to the cell of its new value. Every other field stays the base's; the page
+  // never assembles a path from other witnesses.
+  function bendOf(item) {
+    const move = item ? certified(item) : null;
+    if (!move) return null;
+    // The oracle names fields by identifier; a saved plan by parameter name.
+    const fieldOf = (name, order) => (name.includes("/") ? name : order.map((prefix) => prefix + "/" + name).find((id) => view.file.fields.has(id)) || name);
+    const stored = ["solution", "mi", "derived"];
+    const changed = new Map();
+    for (const [field, pair] of Object.entries(move.changes || {})) changed.set(fieldOf(field, stored), pair);
+    for (const [field, pair] of Object.entries(move.closure || {})) changed.set(fieldOf(field, stored), pair);
+    for (const [name, value] of Object.entries(move.quantities || {})) {
+      const field = fieldOf(name, ["derived", "solution", "mi"]);
+      if (view.file.fields.has(field) && !changed.has(field)) changed.set(field, [null, value]);
+    }
+    const cells = [];
+    for (const [field, pair] of changed) {
+      const place = view.plan.byField.get(field) || null;
+      const before = view.lit.find((lit) => lit.place.field.id === field) || null;
+      cells.push({ field, before: pair[0] === null && before ? before.text : pair[0] === null ? null : show(pair[0]), after: show(pair[1]), place, cell: place ? cellOf(place, pair[1]) : -1, from: before });
+    }
+    return { result: move.result || null, mode: move.mode, kernelChanged: move.kernel_changed, cells };
+  }
+
+  function chooseMove(index) {
+    view.move = view.move === index ? -1 : index;
+    const item = moveItems(view.slot)[view.move];
+    view.focusItem = item || null;
+    view.focusRecord = item && item.record ? item.record.id : null;
+    if (item) view.focusField = Object.keys(item.pins)[0];
+    view.bend = bendOf(item);
+    draw(false);
+    witnessPanel();
+    evidencePanel();
+    rulesPanel();
+    const chosen = $("evidence").querySelector(".move.chosen");
+    if (chosen) chosen.focus();
+  }
+
+  function unboundPanel() {
+    const facts = view.file.evidence.unbound;
+    const holder = $("unbound");
+    holder.hidden = !facts.length;
+    $("unbound-head").textContent = facts.length + " unbound fact" + (facts.length === 1 ? "" : "s") + ": matched no witness";
+    const list = $("unbound-list");
+    clear(list);
+    for (const record of facts) {
+      const fact = record.payload.fact;
+      const change = fact.change || fact.structural || (fact.measurement ? { measured: fact.measurement.edit_id } : null) || fact;
+      let what;
+      if (change.param) what = change.param + " " + (change.from !== undefined ? change.from + " → " : "") + change.to;
+      else if (fact.edit_id) what = "receipt " + String(fact.edit_id).slice(0, 12);
+      else if (change.measured) what = "measurement of " + String(change.measured).slice(0, 12);
+      else if (fact.unresolved) what = "unresolved exact row " + fact.unresolved.exact_index;
+      else what = record.producer.name;
+      const item = node("div", "fact unbound-fact");
+      item.appendChild(node("span", "what", what));
+      item.appendChild(node("span", "note", record.payload.reason));
+      list.appendChild(item);
+    }
+  }
+
+  // The focused rule overlay: off by default. For the focused field or refusal it lists the
+  // inventory entries that name it and the influence edges accepted moves reported. A refusal's
+  // rules are the call site the oracle recorded, or a labelled match of the message text.
+  function rulesPanel() {
+    const holder = $("rules");
+    const on = $("overlay").checked;
+    holder.hidden = !on;
+    for (const entry of inspectorRows.values()) entry.row.classList.remove("related");
+    if (!on) return;
+    clear(holder);
+    const facts = view.file.evidence;
+    const item = view.focusItem && (view.focusItem.style === "refused" || view.focusItem.style === "indeterminate") ? view.focusItem : null;
+    const record = view.focusRecord ? facts.byId.get(view.focusRecord) : null;
+    const refusal = item || (record && record.kind === "refusal" ? recordItem(record) : null);
+    const fieldId = view.focusField;
+    if (!refusal && !fieldId) {
+      holder.appendChild(node("p", "note", "Focus a field in the list, or a move, to see the rules that name it."));
+      return;
+    }
+    let rules = [];
+    let title;
+    if (refusal) {
+      title = "Why " + (refusal.style === "refused" ? "refused" : refusal.style) + ": " + pinText(refusal.pins);
+      let ids = [];
+      let how = "call-site";
+      if (refusal.record) {
+        const found = facts.explain[refusal.record.id] || { rules: [], how: "message" };
+        ids = found.rules;
+        how = found.how;
+      } else {
+        ids = refusal.asked.rules || [];
+      }
+      rules = ids.map((id) => facts.rules.get(id)).filter(Boolean);
+      holder.appendChild(node("h3", "", title));
+      const reasons = refusal.record ? refusal.record.payload.reasons : refusal.asked.reasons;
+      for (const reason of reasons || []) holder.appendChild(node("div", "message", reason));
+      if (!rules.length) holder.appendChild(node("p", "note", how === "message" ? "No inventory message matches this refusal's text." : "The oracle recorded no rule for this refusal."));
+      else holder.appendChild(node("p", "note how", how === "message" ? "Matched by message text: a hint. A saved report keeps only the text, not the rule that refused." : "The rule at the generator's recorded reject() call site."));
+    } else {
+      title = "Rules naming " + nameOf(fieldId);
+      rules = facts.byName.get(nameOf(fieldId)) || [];
+      holder.appendChild(node("h3", "", title));
+    }
+    for (const rule of rules.slice(0, 40)) {
+      const line = node("div", "rule " + rule.kind);
+      line.appendChild(node("span", "pill", rule.kind));
+      line.appendChild(node("span", "mono", rule.module + ":" + rule.line + " " + rule.function));
+      line.appendChild(node("div", "message", rule.message));
+      holder.appendChild(line);
+    }
+    if (rules.length > 40) holder.appendChild(node("p", "note", rules.length - 40 + " more rules name it"));
+    const name = fieldId ? nameOf(fieldId) : null;
+    const out = name ? Array.from(facts.influence.get(name) || []).sort() : [];
+    const into = name ? Array.from(facts.influenced.get(name) || []).sort() : [];
+    if (out.length) holder.appendChild(node("div", "edge", "changing " + name + " changed: " + out.join(", ")));
+    if (into.length) holder.appendChild(node("div", "edge", name + " changed when pinning: " + into.join(", ")));
+    if (name && !out.length && !into.length) holder.appendChild(node("p", "note", "No accepted move in this page reports an influence edge of " + name + "."));
+    const related = new Set([...out, ...into, ...rules.flatMap((rule) => rule.fields)]);
+    for (const entry of inspectorRows.values()) {
+      if (related.has(entry.field.name)) entry.row.classList.add("related");
+    }
+  }
+
   // Actions -------------------------------------------------------------------------------
 
   // Selecting a kernel reads the embedded witness table and nothing else.
@@ -1158,10 +1720,16 @@
     view.dropped = kept ? -1 : slot;
     view.slot = kept ? slot : -1;
     view.row = row === undefined || !kept ? -1 : row;
+    view.move = -1;
+    view.focusRecord = null;
+    view.focusItem = null;
+    view.bend = null;
     light();
     draw(false);
     fillInspector();
     witnessPanel();
+    evidencePanel();
+    rulesPanel();
     paintKernels();
     paintRows();
     status();
@@ -1190,6 +1758,7 @@
     draw(true);
     fillInspector();
     witnessPanel();
+    evidencePanel();
     paintRows();
     status();
   }
@@ -1223,6 +1792,12 @@
     }
     view.expanded = new Set();
     view.collapsed = new Set(["context"]);
+    view.focusField = null;
+    view.focusRecord = null;
+    view.focusItem = null;
+    view.bend = null;
+    view.move = -1;
+    unboundPanel();
     recount();
     layout();
     strip();
@@ -1251,6 +1826,8 @@
     add("hollow", "registered, no witness here: unknown, not illegal");
     add("unchecked", "unchecked declaration (dashed line), counted in no band");
     add("pin", "pinned");
+    add("move-legal", "moves: legal · refused · normalized · indeterminate · released companion");
+    add("model-read", "field the model reads");
     add("", "origin: " + ORIGIN_MARK.map((mark, index) => mark + " " + ORIGIN_TEXT[index]).join(" · "));
   }
 
@@ -1273,6 +1850,7 @@
     $("filter").addEventListener("change", listKernels);
     $("field-search").addEventListener("input", fillInspector);
     $("field-filter").addEventListener("change", fillInspector);
+    $("overlay").addEventListener("change", rulesPanel);
     $("kernel-list").addEventListener("scroll", paintKernels);
     $("row-list").addEventListener("scroll", paintRows);
     $("kernel-items").addEventListener("click", (event) => {
@@ -1300,6 +1878,10 @@
       if (view.focus) view.focus.classList.remove("focus");
       view.focus = row;
       row.classList.add("focus");
+      view.focusField = row.dataset.field;
+      view.focusRecord = null;
+      view.focusItem = null;
+      rulesPanel();
       const field = view.file.fields.get(row.dataset.field);
       if (field && view.collapsed.has(field.lane)) {
         view.collapsed.delete(field.lane);
@@ -1468,6 +2050,65 @@
       },
       reveal,
       timings: () => view.timings.slice(),
+      evidence: () => {
+        const facts = view.file.evidence;
+        const mine = slotEvidence(view.slot);
+        const plain = (record) => ({ id: record.id, kind: record.kind, payload: record.payload, subject: record.subject });
+        return {
+          records: facts.records.length,
+          unbound: facts.unbound.length,
+          moves: moveItems(view.slot).map((item) => ({
+            id: item.record ? item.record.id : item.move ? item.move.id : null,
+            style: moveStyle(item),
+            mode: item.mode,
+            row: item.row,
+            pins: item.pins,
+            query: !item.record,
+            reasons: item.record ? item.record.payload.reasons || [] : item.style === "released" ? [] : item.asked.reasons || [],
+            recipe: !recipeOf(item).none,
+          })),
+          forecasts: mine ? mine.forecasts.map((record) => ({ ...plain(record), text: forecastText(record.payload) })) : [],
+          measurements: mine ? mine.measurements.map((record) => ({ ...plain(record), text: measuredText(record.payload) })) : [],
+          runtime: mine ? mine.runtime.map(plain) : [],
+          reads: mine ? mine.reads : null,
+          model: facts.model,
+        };
+      },
+      chooseMove: (index) => {
+        chooseMove(index);
+        const recipe = $("recipe");
+        return recipe ? recipe.innerText : null;
+      },
+      copied: () => view.copied,
+      copyState: () => view.copyState,
+      bend: () =>
+        view.bend && {
+          mode: view.bend.mode,
+          result: view.bend.result,
+          // ``drawn``: the new value's own cell is outlined; ``marked``: the lit cell is.
+          cells: view.bend.cells.map((moved) => ({ field: moved.field, before: moved.before, after: moved.after, drawn: Boolean(moved.place && moved.cell >= 0), marked: Boolean(moved.from) })),
+        },
+      overlay: (on) => {
+        $("overlay").checked = Boolean(on);
+        rulesPanel();
+        return $("rules").hidden ? null : $("rules").innerText;
+      },
+      focusField: (field) => {
+        view.focusField = field;
+        view.focusRecord = null;
+        view.focusItem = null;
+        rulesPanel();
+        return $("rules").hidden ? null : $("rules").innerText;
+      },
+      focusRecord: (id) => {
+        view.focusRecord = id;
+        view.focusItem = null;
+        rulesPanel();
+        return $("rules").hidden ? null : $("rules").innerText;
+      },
+      related: () => Array.from(inspectorRows.values()).filter((entry) => entry.row.classList.contains("related")).map((entry) => entry.field.id),
+      marks: () => Array.from(inspectorRows.entries()).filter(([, entry]) => entry.marks).map(([id, entry]) => [id, entry.marks]),
+      forecastText,
       calls: () => ({ planner: 0, scorer: 0, bench: 0, network: 0 }),
     };
   }

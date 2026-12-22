@@ -1,0 +1,2142 @@
+[
+ {
+  "base": {
+   "isolated": true,
+   "slot": 0,
+   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+  },
+  "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
+  "context": "95d03e79ebff839acf1b952895b376f2",
+  "counts": {
+   "accepted": 0,
+   "indeterminate": 0,
+   "normalized": 1,
+   "refused": 1,
+   "unprobed": 0
+  },
+  "coverage": {
+   "solution/1LDSBuffer": {
+    "accepted": 1,
+    "domain": 3,
+    "indeterminate": 0,
+    "normalized": 1,
+    "outside": 0,
+    "refused": 1,
+    "released": 1,
+    "unprobed": 0
+   }
+  },
+  "display": {
+   "released": "bundle"
+  },
+  "field": "solution/1LDSBuffer",
+  "id": "c2cc3cf30559e17977a8c69f6df4802b",
+  "kind": "moves",
+  "moves": [
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "solution/1LDSBuffer": [
+      1,
+      0
+     ],
+     "solution/DepthU": [
+      64,
+      32
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/DepthU": [
+      64,
+      32
+     ]
+    },
+    "id": "ceb36d6ca42ac785e3a857f4e735a8f0",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "1LDSBuffer",
+      "op": "set",
+      "value": 0
+     },
+     {
+      "key": "DepthU",
+      "op": "set",
+      "value": 32
+     }
+    ],
+    "quantities": {
+     "DepthU": 32,
+     "LdsNumBytes": 57856,
+     "LoopIters": 2
+    },
+    "query": "c2cc3cf30559e17977a8c69f6df4802b",
+    "removed": [],
+    "request": {
+     "solution/1LDSBuffer": 0
+    },
+    "result": "efb4af4b1fa72e831ebc77b1194987dc",
+    "scope": "isolated",
+    "stored": []
+   }
+  ],
+  "policy": "default",
+  "profile": "logic-load",
+  "released": 1,
+  "requests": [
+   {
+    "cause": null,
+    "effective": {
+     "solution/1LDSBuffer": 1
+    },
+    "lds": null,
+    "move": null,
+    "reasons": [
+     "TensileLite normalized 1LDSBuffer to 1"
+    ],
+    "released": null,
+    "request": {
+     "solution/1LDSBuffer": -1
+    },
+    "result": "2d42450be336e119ce31424053af63e8",
+    "rules": [],
+    "state": "normalized",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": {
+     "limit": 65536,
+     "used": 99328
+    },
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "solution/1LDSBuffer": [
+       1,
+       0
+      ],
+      "solution/DepthU": [
+       64,
+       32
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/DepthU": [
+       64,
+       32
+      ]
+     },
+     "id": "ceb36d6ca42ac785e3a857f4e735a8f0",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "1LDSBuffer",
+       "op": "set",
+       "value": 0
+      },
+      {
+       "key": "DepthU",
+       "op": "set",
+       "value": 32
+      }
+     ],
+     "quantities": {
+      "DepthU": 32,
+      "LdsNumBytes": 57856,
+      "LoopIters": 2
+     },
+     "query": "c2cc3cf30559e17977a8c69f6df4802b",
+     "removed": [],
+     "request": {
+      "solution/1LDSBuffer": 0
+     },
+     "result": "efb4af4b1fa72e831ebc77b1194987dc",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "Kernel Uses 99328 > 65536 bytes of LDS"
+    ],
+    "released": {
+     "closure": {
+      "solution/DepthU": [
+       64,
+       32
+      ]
+     },
+     "reasons": [],
+     "result": "efb4af4b1fa72e831ebc77b1194987dc",
+     "state": "accepted"
+    },
+    "request": {
+     "solution/1LDSBuffer": 0
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "Kernel Uses 99328 > 65536 bytes of LDS",
+      "rules": [
+       "e6fcd999a6e6573220d17edff4022ce8"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   }
+  ],
+  "schema": "kintsugi.space/1",
+  "scope": "isolated",
+  "source": {
+   "library_type": "Equality",
+   "logic_file": "gfx942.yaml",
+   "logic_sha256": "a6e1a1ccec518bd1ace12eaf526b812f2d7a8277c358dfb6adbce5a58af5ce17"
+  }
+ },
+ {
+  "base": {
+   "isolated": true,
+   "slot": 0,
+   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+  },
+  "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
+  "context": "95d03e79ebff839acf1b952895b376f2",
+  "counts": {
+   "accepted": 1,
+   "indeterminate": 1,
+   "normalized": 1,
+   "refused": 1,
+   "unprobed": 0
+  },
+  "coverage": {
+   "solution/NumLoadsCoalescedA": {
+    "accepted": 2,
+    "domain": 66,
+    "indeterminate": 1,
+    "normalized": 1,
+    "outside": 0,
+    "refused": 1,
+    "released": 0,
+    "unprobed": 61
+   }
+  },
+  "display": {
+   "released": "bundle"
+  },
+  "field": "solution/NumLoadsCoalescedA",
+  "id": "30f70045a842edc601fe6ed0aa4cc8d7",
+  "kind": "moves",
+  "moves": [
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "solution/NumLoadsCoalescedA": [
+      1,
+      2
+     ]
+    },
+    "class": "large",
+    "closure": {},
+    "id": "ac60c8057bf9b3457ce106125fcab588",
+    "kernel_changed": true,
+    "mode": "fixed",
+    "patch": [
+     {
+      "key": "NumLoadsCoalescedA",
+      "op": "set",
+      "value": 2
+     }
+    ],
+    "quantities": {},
+    "query": "30f70045a842edc601fe6ed0aa4cc8d7",
+    "removed": [],
+    "request": {
+     "solution/NumLoadsCoalescedA": 2
+    },
+    "result": "5d7dce756cba5e8daf93c2e26a83735e",
+    "scope": "isolated",
+    "stored": []
+   }
+  ],
+  "policy": "default",
+  "profile": "logic-load",
+  "released": 0,
+  "requests": [
+   {
+    "cause": "TensileLite raised ZeroDivisionError: integer division or modulo by zero",
+    "effective": {},
+    "lds": null,
+    "move": null,
+    "reasons": [
+     "TensileLite raised ZeroDivisionError: integer division or modulo by zero"
+    ],
+    "released": null,
+    "request": {
+     "solution/NumLoadsCoalescedA": 0
+    },
+    "result": null,
+    "rules": [],
+    "state": "indeterminate",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": {
+     "limit": 65536,
+     "used": 49664
+    },
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "solution/NumLoadsCoalescedA": [
+       1,
+       2
+      ]
+     },
+     "class": "large",
+     "closure": {},
+     "id": "ac60c8057bf9b3457ce106125fcab588",
+     "kernel_changed": true,
+     "mode": "fixed",
+     "patch": [
+      {
+       "key": "NumLoadsCoalescedA",
+       "op": "set",
+       "value": 2
+      }
+     ],
+     "quantities": {},
+     "query": "30f70045a842edc601fe6ed0aa4cc8d7",
+     "removed": [],
+     "request": {
+      "solution/NumLoadsCoalescedA": 2
+     },
+     "result": "5d7dce756cba5e8daf93c2e26a83735e",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [],
+    "released": null,
+    "request": {
+     "solution/NumLoadsCoalescedA": 2
+    },
+    "result": "5d7dce756cba5e8daf93c2e26a83735e",
+    "rules": [],
+    "state": "accepted",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {
+     "solution/NumLoadsCoalescedA": 8
+    },
+    "lds": null,
+    "move": null,
+    "reasons": [
+     "TensileLite normalized NumLoadsCoalescedA to 8"
+    ],
+    "released": null,
+    "request": {
+     "solution/NumLoadsCoalescedA": -1
+    },
+    "result": "e51d27db04a673baf624fc5d9adf5efb",
+    "rules": [],
+    "state": "normalized",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": null,
+    "move": null,
+    "reasons": [
+     "A nlc > numLoads"
+    ],
+    "released": null,
+    "request": {
+     "solution/NumLoadsCoalescedA": 64
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "A nlc > numLoads",
+      "rules": [
+       "44b926fa8a6613b71dbb7b4b8aa058b8"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   }
+  ],
+  "schema": "kintsugi.space/1",
+  "scope": "isolated",
+  "source": {
+   "library_type": "Equality",
+   "logic_file": "gfx942.yaml",
+   "logic_sha256": "a6e1a1ccec518bd1ace12eaf526b812f2d7a8277c358dfb6adbce5a58af5ce17"
+  }
+ },
+ {
+  "base": {
+   "isolated": true,
+   "slot": 0,
+   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+  },
+  "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
+  "context": "95d03e79ebff839acf1b952895b376f2",
+  "counts": {
+   "accepted": 0,
+   "indeterminate": 0,
+   "normalized": 0,
+   "refused": 8,
+   "unprobed": 0
+  },
+  "coverage": {
+   "mi/MIWaveTile": {
+    "accepted": 0,
+    "domain": null,
+    "indeterminate": 0,
+    "normalized": 0,
+    "outside": 0,
+    "refused": 8,
+    "released": 8,
+    "unprobed": 0
+   }
+  },
+  "display": {
+   "released": "bundle"
+  },
+  "field": "mi/MIWaveTile",
+  "id": "d99e465f3898e9cd8558419f59b17728",
+  "kind": "moves",
+  "moves": [
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "mi/MIWaveTile": [
+      [
+       4,
+       8
+      ],
+      [
+       2,
+       8
+      ]
+     ],
+     "solution/StoreVectorWidth": [
+      4,
+      2
+     ],
+     "solution/VectorWidthA": [
+      4,
+      2
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/StoreVectorWidth": [
+      4,
+      2
+     ],
+     "solution/VectorWidthA": [
+      4,
+      2
+     ]
+    },
+    "id": "085983a4823927b3756bbd757bdf6f0b",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "MIWaveTile",
+      "op": "set",
+      "value": [
+       2,
+       8
+      ]
+     },
+     {
+      "key": "StoreVectorWidth",
+      "op": "set",
+      "value": 2
+     },
+     {
+      "key": "VectorWidthA",
+      "op": "set",
+      "value": 2
+     }
+    ],
+    "quantities": {
+     "LdsNumBytes": 33792,
+     "MacroTile0": 128
+    },
+    "query": "d99e465f3898e9cd8558419f59b17728",
+    "removed": [],
+    "request": {
+     "mi/MIWaveTile": [
+      2,
+      8
+     ]
+    },
+    "result": "3633e7dee9a870caae6be296af674896",
+    "scope": "isolated",
+    "stored": []
+   },
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "mi/MIWaveTile": [
+      [
+       4,
+       8
+      ],
+      [
+       3,
+       8
+      ]
+     ],
+     "solution/StoreVectorWidth": [
+      4,
+      1
+     ],
+     "solution/VectorWidthA": [
+      4,
+      1
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/StoreVectorWidth": [
+      4,
+      1
+     ],
+     "solution/VectorWidthA": [
+      4,
+      1
+     ]
+    },
+    "id": "c7109d430a3e45960939c50580c475e4",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "MIWaveTile",
+      "op": "set",
+      "value": [
+       3,
+       8
+      ]
+     },
+     {
+      "key": "StoreVectorWidth",
+      "op": "set",
+      "value": 1
+     },
+     {
+      "key": "VectorWidthA",
+      "op": "set",
+      "value": 1
+     }
+    ],
+    "quantities": {
+     "LdsNumBytes": 41728,
+     "MacroTile0": 192
+    },
+    "query": "d99e465f3898e9cd8558419f59b17728",
+    "removed": [],
+    "request": {
+     "mi/MIWaveTile": [
+      3,
+      8
+     ]
+    },
+    "result": "72fa3d6099285995d02f494d880a6f8c",
+    "scope": "isolated",
+    "stored": []
+   },
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "mi/MIWaveTile": [
+      [
+       4,
+       8
+      ],
+      [
+       5,
+       8
+      ]
+     ],
+     "solution/StoreVectorWidth": [
+      4,
+      1
+     ],
+     "solution/VectorWidthA": [
+      4,
+      1
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/StoreVectorWidth": [
+      4,
+      1
+     ],
+     "solution/VectorWidthA": [
+      4,
+      1
+     ]
+    },
+    "id": "cea000cb718e15c9bf331bdb05bbe4b0",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "MIWaveTile",
+      "op": "set",
+      "value": [
+       5,
+       8
+      ]
+     },
+     {
+      "key": "StoreVectorWidth",
+      "op": "set",
+      "value": 1
+     },
+     {
+      "key": "VectorWidthA",
+      "op": "set",
+      "value": 1
+     }
+    ],
+    "quantities": {
+     "LdsNumBytes": 58112,
+     "MacroTile0": 320
+    },
+    "query": "d99e465f3898e9cd8558419f59b17728",
+    "removed": [],
+    "request": {
+     "mi/MIWaveTile": [
+      5,
+      8
+     ]
+    },
+    "result": "3ab5c64c1c06cc0097a3bc0b25f2333e",
+    "scope": "isolated",
+    "stored": []
+   },
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "mi/MIWaveTile": [
+      [
+       4,
+       8
+      ],
+      [
+       8,
+       8
+      ]
+     ],
+     "solution/DepthU": [
+      64,
+      32
+     ],
+     "solution/StoreVectorWidth": [
+      4,
+      8
+     ],
+     "solution/VectorWidthA": [
+      4,
+      8
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/DepthU": [
+      64,
+      32
+     ],
+     "solution/StoreVectorWidth": [
+      4,
+      8
+     ],
+     "solution/VectorWidthA": [
+      4,
+      8
+     ]
+    },
+    "id": "ed5883f63022a5688cf6c5f3355a1ce0",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "DepthU",
+      "op": "set",
+      "value": 32
+     },
+     {
+      "key": "MIWaveTile",
+      "op": "set",
+      "value": [
+       8,
+       8
+      ]
+     },
+     {
+      "key": "StoreVectorWidth",
+      "op": "set",
+      "value": 8
+     },
+     {
+      "key": "VectorWidthA",
+      "op": "set",
+      "value": 8
+     }
+    ],
+    "quantities": {
+     "DepthU": 32,
+     "LdsNumBytes": 41472,
+     "LoopIters": 2,
+     "MacroTile0": 512
+    },
+    "query": "d99e465f3898e9cd8558419f59b17728",
+    "removed": [],
+    "request": {
+     "mi/MIWaveTile": [
+      8,
+      8
+     ]
+    },
+    "result": "4e108d5d98283ceae8cb5b102641dec1",
+    "scope": "isolated",
+    "stored": []
+   },
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "mi/MIWaveTile": [
+      [
+       4,
+       8
+      ],
+      [
+       4,
+       4
+      ]
+     ],
+     "solution/VectorWidthB": [
+      8,
+      4
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/VectorWidthB": [
+      8,
+      4
+     ]
+    },
+    "id": "e069c714dfbc2628efecef2052d96e4d",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "MIWaveTile",
+      "op": "set",
+      "value": [
+       4,
+       4
+      ]
+     },
+     {
+      "key": "VectorWidthB",
+      "op": "set",
+      "value": 4
+     }
+    ],
+    "quantities": {
+     "LdsNumBytes": 41472,
+     "MacroTile1": 64
+    },
+    "query": "d99e465f3898e9cd8558419f59b17728",
+    "removed": [],
+    "request": {
+     "mi/MIWaveTile": [
+      4,
+      4
+     ]
+    },
+    "result": "b69115758a17782af315a55f42dd3f84",
+    "scope": "isolated",
+    "stored": []
+   },
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "mi/MIWaveTile": [
+      [
+       4,
+       8
+      ],
+      [
+       4,
+       7
+      ]
+     ],
+     "solution/GlobalReadVectorWidthB": [
+      8,
+      4
+     ],
+     "solution/VectorWidthB": [
+      8,
+      1
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/GlobalReadVectorWidthB": [
+      8,
+      4
+     ],
+     "solution/VectorWidthB": [
+      8,
+      1
+     ]
+    },
+    "id": "af120379ff8a48a3651c2719f6723fc2",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "GlobalReadVectorWidthB",
+      "op": "set",
+      "value": 4
+     },
+     {
+      "key": "MIWaveTile",
+      "op": "set",
+      "value": [
+       4,
+       7
+      ]
+     },
+     {
+      "key": "VectorWidthB",
+      "op": "set",
+      "value": 1
+     }
+    ],
+    "quantities": {
+     "LdsNumBytes": 50688,
+     "MacroTile1": 112
+    },
+    "query": "d99e465f3898e9cd8558419f59b17728",
+    "removed": [],
+    "request": {
+     "mi/MIWaveTile": [
+      4,
+      7
+     ]
+    },
+    "result": "49644bafa4caa66d2bd01185bb451eb1",
+    "scope": "isolated",
+    "stored": []
+   },
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "mi/MIWaveTile": [
+      [
+       4,
+       8
+      ],
+      [
+       4,
+       9
+      ]
+     ],
+     "solution/GlobalReadVectorWidthB": [
+      8,
+      4
+     ],
+     "solution/VectorWidthB": [
+      8,
+      1
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/GlobalReadVectorWidthB": [
+      8,
+      4
+     ],
+     "solution/VectorWidthB": [
+      8,
+      1
+     ]
+    },
+    "id": "fac9c8c2a15fe3d97df91544d48bf124",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "GlobalReadVectorWidthB",
+      "op": "set",
+      "value": 4
+     },
+     {
+      "key": "MIWaveTile",
+      "op": "set",
+      "value": [
+       4,
+       9
+      ]
+     },
+     {
+      "key": "VectorWidthB",
+      "op": "set",
+      "value": 1
+     }
+    ],
+    "quantities": {
+     "LdsNumBytes": 55808,
+     "MacroTile1": 144
+    },
+    "query": "d99e465f3898e9cd8558419f59b17728",
+    "removed": [],
+    "request": {
+     "mi/MIWaveTile": [
+      4,
+      9
+     ]
+    },
+    "result": "e5dd3dff16a0a5ec4f606d144c39989e",
+    "scope": "isolated",
+    "stored": []
+   },
+   {
+    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "changes": {
+     "mi/MIWaveTile": [
+      [
+       4,
+       8
+      ],
+      [
+       4,
+       16
+      ]
+     ],
+     "solution/DepthU": [
+      64,
+      32
+     ]
+    },
+    "class": "released",
+    "closure": {
+     "solution/DepthU": [
+      64,
+      32
+     ]
+    },
+    "id": "7c179d9cf206cd0069c48fc189dc6f86",
+    "kernel_changed": true,
+    "mode": "released",
+    "patch": [
+     {
+      "key": "DepthU",
+      "op": "set",
+      "value": 32
+     },
+     {
+      "key": "MIWaveTile",
+      "op": "set",
+      "value": [
+       4,
+       16
+      ]
+     }
+    ],
+    "quantities": {
+     "DepthU": 32,
+     "LdsNumBytes": 33792,
+     "LoopIters": 2,
+     "MacroTile1": 256
+    },
+    "query": "d99e465f3898e9cd8558419f59b17728",
+    "removed": [],
+    "request": {
+     "mi/MIWaveTile": [
+      4,
+      16
+     ]
+    },
+    "result": "4ddf70f1bcdeda635ef7aceba3b2a1b8",
+    "scope": "isolated",
+    "stored": []
+   }
+  ],
+  "policy": "default",
+  "profile": "logic-load",
+  "released": 8,
+  "requests": [
+   {
+    "cause": null,
+    "effective": {},
+    "lds": null,
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "mi/MIWaveTile": [
+       [
+        4,
+        8
+       ],
+       [
+        2,
+        8
+       ]
+      ],
+      "solution/StoreVectorWidth": [
+       4,
+       2
+      ],
+      "solution/VectorWidthA": [
+       4,
+       2
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/StoreVectorWidth": [
+       4,
+       2
+      ],
+      "solution/VectorWidthA": [
+       4,
+       2
+      ]
+     },
+     "id": "085983a4823927b3756bbd757bdf6f0b",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "MIWaveTile",
+       "op": "set",
+       "value": [
+        2,
+        8
+       ]
+      },
+      {
+       "key": "StoreVectorWidth",
+       "op": "set",
+       "value": 2
+      },
+      {
+       "key": "VectorWidthA",
+       "op": "set",
+       "value": 2
+      }
+     ],
+     "quantities": {
+      "LdsNumBytes": 33792,
+      "MacroTile0": 128
+     },
+     "query": "d99e465f3898e9cd8558419f59b17728",
+     "removed": [],
+     "request": {
+      "mi/MIWaveTile": [
+       2,
+       8
+      ]
+     },
+     "result": "3633e7dee9a870caae6be296af674896",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "MIWaveTile0(2) should be multiple of VectorWidthA(4)"
+    ],
+    "released": {
+     "closure": {
+      "solution/StoreVectorWidth": [
+       4,
+       2
+      ],
+      "solution/VectorWidthA": [
+       4,
+       2
+      ]
+     },
+     "reasons": [],
+     "result": "3633e7dee9a870caae6be296af674896",
+     "state": "accepted"
+    },
+    "request": {
+     "mi/MIWaveTile": [
+      2,
+      8
+     ]
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "MIWaveTile0(2) should be multiple of VectorWidthA(4)",
+      "rules": [
+       "a417459a5bbf8bb2b473a7abb0388b5a"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": null,
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "mi/MIWaveTile": [
+       [
+        4,
+        8
+       ],
+       [
+        3,
+        8
+       ]
+      ],
+      "solution/StoreVectorWidth": [
+       4,
+       1
+      ],
+      "solution/VectorWidthA": [
+       4,
+       1
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/StoreVectorWidth": [
+       4,
+       1
+      ],
+      "solution/VectorWidthA": [
+       4,
+       1
+      ]
+     },
+     "id": "c7109d430a3e45960939c50580c475e4",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "MIWaveTile",
+       "op": "set",
+       "value": [
+        3,
+        8
+       ]
+      },
+      {
+       "key": "StoreVectorWidth",
+       "op": "set",
+       "value": 1
+      },
+      {
+       "key": "VectorWidthA",
+       "op": "set",
+       "value": 1
+      }
+     ],
+     "quantities": {
+      "LdsNumBytes": 41728,
+      "MacroTile0": 192
+     },
+     "query": "d99e465f3898e9cd8558419f59b17728",
+     "removed": [],
+     "request": {
+      "mi/MIWaveTile": [
+       3,
+       8
+      ]
+     },
+     "result": "72fa3d6099285995d02f494d880a6f8c",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "MIWaveTile0(3) should be multiple of VectorWidthA(4)"
+    ],
+    "released": {
+     "closure": {
+      "solution/StoreVectorWidth": [
+       4,
+       1
+      ],
+      "solution/VectorWidthA": [
+       4,
+       1
+      ]
+     },
+     "reasons": [],
+     "result": "72fa3d6099285995d02f494d880a6f8c",
+     "state": "accepted"
+    },
+    "request": {
+     "mi/MIWaveTile": [
+      3,
+      8
+     ]
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "MIWaveTile0(3) should be multiple of VectorWidthA(4)",
+      "rules": [
+       "a417459a5bbf8bb2b473a7abb0388b5a"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": null,
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "mi/MIWaveTile": [
+       [
+        4,
+        8
+       ],
+       [
+        5,
+        8
+       ]
+      ],
+      "solution/StoreVectorWidth": [
+       4,
+       1
+      ],
+      "solution/VectorWidthA": [
+       4,
+       1
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/StoreVectorWidth": [
+       4,
+       1
+      ],
+      "solution/VectorWidthA": [
+       4,
+       1
+      ]
+     },
+     "id": "cea000cb718e15c9bf331bdb05bbe4b0",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "MIWaveTile",
+       "op": "set",
+       "value": [
+        5,
+        8
+       ]
+      },
+      {
+       "key": "StoreVectorWidth",
+       "op": "set",
+       "value": 1
+      },
+      {
+       "key": "VectorWidthA",
+       "op": "set",
+       "value": 1
+      }
+     ],
+     "quantities": {
+      "LdsNumBytes": 58112,
+      "MacroTile0": 320
+     },
+     "query": "d99e465f3898e9cd8558419f59b17728",
+     "removed": [],
+     "request": {
+      "mi/MIWaveTile": [
+       5,
+       8
+      ]
+     },
+     "result": "3ab5c64c1c06cc0097a3bc0b25f2333e",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "MIWaveTile0(5) should be multiple of VectorWidthA(4)"
+    ],
+    "released": {
+     "closure": {
+      "solution/StoreVectorWidth": [
+       4,
+       1
+      ],
+      "solution/VectorWidthA": [
+       4,
+       1
+      ]
+     },
+     "reasons": [],
+     "result": "3ab5c64c1c06cc0097a3bc0b25f2333e",
+     "state": "accepted"
+    },
+    "request": {
+     "mi/MIWaveTile": [
+      5,
+      8
+     ]
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "MIWaveTile0(5) should be multiple of VectorWidthA(4)",
+      "rules": [
+       "a417459a5bbf8bb2b473a7abb0388b5a"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": {
+     "limit": 65536,
+     "used": 82432
+    },
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "mi/MIWaveTile": [
+       [
+        4,
+        8
+       ],
+       [
+        8,
+        8
+       ]
+      ],
+      "solution/DepthU": [
+       64,
+       32
+      ],
+      "solution/StoreVectorWidth": [
+       4,
+       8
+      ],
+      "solution/VectorWidthA": [
+       4,
+       8
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/DepthU": [
+       64,
+       32
+      ],
+      "solution/StoreVectorWidth": [
+       4,
+       8
+      ],
+      "solution/VectorWidthA": [
+       4,
+       8
+      ]
+     },
+     "id": "ed5883f63022a5688cf6c5f3355a1ce0",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "DepthU",
+       "op": "set",
+       "value": 32
+      },
+      {
+       "key": "MIWaveTile",
+       "op": "set",
+       "value": [
+        8,
+        8
+       ]
+      },
+      {
+       "key": "StoreVectorWidth",
+       "op": "set",
+       "value": 8
+      },
+      {
+       "key": "VectorWidthA",
+       "op": "set",
+       "value": 8
+      }
+     ],
+     "quantities": {
+      "DepthU": 32,
+      "LdsNumBytes": 41472,
+      "LoopIters": 2,
+      "MacroTile0": 512
+     },
+     "query": "d99e465f3898e9cd8558419f59b17728",
+     "removed": [],
+     "request": {
+      "mi/MIWaveTile": [
+       8,
+       8
+      ]
+     },
+     "result": "4e108d5d98283ceae8cb5b102641dec1",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "Kernel Uses 82432 > 65536 bytes of LDS"
+    ],
+    "released": {
+     "closure": {
+      "solution/DepthU": [
+       64,
+       32
+      ],
+      "solution/StoreVectorWidth": [
+       4,
+       8
+      ],
+      "solution/VectorWidthA": [
+       4,
+       8
+      ]
+     },
+     "reasons": [],
+     "result": "4e108d5d98283ceae8cb5b102641dec1",
+     "state": "accepted"
+    },
+    "request": {
+     "mi/MIWaveTile": [
+      8,
+      8
+     ]
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "Kernel Uses 82432 > 65536 bytes of LDS",
+      "rules": [
+       "e6fcd999a6e6573220d17edff4022ce8"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": null,
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "mi/MIWaveTile": [
+       [
+        4,
+        8
+       ],
+       [
+        4,
+        4
+       ]
+      ],
+      "solution/VectorWidthB": [
+       8,
+       4
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/VectorWidthB": [
+       8,
+       4
+      ]
+     },
+     "id": "e069c714dfbc2628efecef2052d96e4d",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "MIWaveTile",
+       "op": "set",
+       "value": [
+        4,
+        4
+       ]
+      },
+      {
+       "key": "VectorWidthB",
+       "op": "set",
+       "value": 4
+      }
+     ],
+     "quantities": {
+      "LdsNumBytes": 41472,
+      "MacroTile1": 64
+     },
+     "query": "d99e465f3898e9cd8558419f59b17728",
+     "removed": [],
+     "request": {
+      "mi/MIWaveTile": [
+       4,
+       4
+      ]
+     },
+     "result": "b69115758a17782af315a55f42dd3f84",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "MIWaveTile0(4) should be multiple of VectorWidthB(8)"
+    ],
+    "released": {
+     "closure": {
+      "solution/VectorWidthB": [
+       8,
+       4
+      ]
+     },
+     "reasons": [],
+     "result": "b69115758a17782af315a55f42dd3f84",
+     "state": "accepted"
+    },
+    "request": {
+     "mi/MIWaveTile": [
+      4,
+      4
+     ]
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "MIWaveTile0(4) should be multiple of VectorWidthB(8)",
+      "rules": [
+       "48e7544a365ee7be92e221580e4dfec7"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": null,
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "mi/MIWaveTile": [
+       [
+        4,
+        8
+       ],
+       [
+        4,
+        7
+       ]
+      ],
+      "solution/GlobalReadVectorWidthB": [
+       8,
+       4
+      ],
+      "solution/VectorWidthB": [
+       8,
+       1
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/GlobalReadVectorWidthB": [
+       8,
+       4
+      ],
+      "solution/VectorWidthB": [
+       8,
+       1
+      ]
+     },
+     "id": "af120379ff8a48a3651c2719f6723fc2",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "GlobalReadVectorWidthB",
+       "op": "set",
+       "value": 4
+      },
+      {
+       "key": "MIWaveTile",
+       "op": "set",
+       "value": [
+        4,
+        7
+       ]
+      },
+      {
+       "key": "VectorWidthB",
+       "op": "set",
+       "value": 1
+      }
+     ],
+     "quantities": {
+      "LdsNumBytes": 50688,
+      "MacroTile1": 112
+     },
+     "query": "d99e465f3898e9cd8558419f59b17728",
+     "removed": [],
+     "request": {
+      "mi/MIWaveTile": [
+       4,
+       7
+      ]
+     },
+     "result": "49644bafa4caa66d2bd01185bb451eb1",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "MIWaveTile0(7) should be multiple of VectorWidthB(8)"
+    ],
+    "released": {
+     "closure": {
+      "solution/GlobalReadVectorWidthB": [
+       8,
+       4
+      ],
+      "solution/VectorWidthB": [
+       8,
+       1
+      ]
+     },
+     "reasons": [],
+     "result": "49644bafa4caa66d2bd01185bb451eb1",
+     "state": "accepted"
+    },
+    "request": {
+     "mi/MIWaveTile": [
+      4,
+      7
+     ]
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "MIWaveTile0(7) should be multiple of VectorWidthB(8)",
+      "rules": [
+       "48e7544a365ee7be92e221580e4dfec7"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": null,
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "mi/MIWaveTile": [
+       [
+        4,
+        8
+       ],
+       [
+        4,
+        9
+       ]
+      ],
+      "solution/GlobalReadVectorWidthB": [
+       8,
+       4
+      ],
+      "solution/VectorWidthB": [
+       8,
+       1
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/GlobalReadVectorWidthB": [
+       8,
+       4
+      ],
+      "solution/VectorWidthB": [
+       8,
+       1
+      ]
+     },
+     "id": "fac9c8c2a15fe3d97df91544d48bf124",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "GlobalReadVectorWidthB",
+       "op": "set",
+       "value": 4
+      },
+      {
+       "key": "MIWaveTile",
+       "op": "set",
+       "value": [
+        4,
+        9
+       ]
+      },
+      {
+       "key": "VectorWidthB",
+       "op": "set",
+       "value": 1
+      }
+     ],
+     "quantities": {
+      "LdsNumBytes": 55808,
+      "MacroTile1": 144
+     },
+     "query": "d99e465f3898e9cd8558419f59b17728",
+     "removed": [],
+     "request": {
+      "mi/MIWaveTile": [
+       4,
+       9
+      ]
+     },
+     "result": "e5dd3dff16a0a5ec4f606d144c39989e",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "MIWaveTile0(9) should be multiple of VectorWidthB(8)"
+    ],
+    "released": {
+     "closure": {
+      "solution/GlobalReadVectorWidthB": [
+       8,
+       4
+      ],
+      "solution/VectorWidthB": [
+       8,
+       1
+      ]
+     },
+     "reasons": [],
+     "result": "e5dd3dff16a0a5ec4f606d144c39989e",
+     "state": "accepted"
+    },
+    "request": {
+     "mi/MIWaveTile": [
+      4,
+      9
+     ]
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "MIWaveTile0(9) should be multiple of VectorWidthB(8)",
+      "rules": [
+       "48e7544a365ee7be92e221580e4dfec7"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   },
+   {
+    "cause": null,
+    "effective": {},
+    "lds": {
+     "limit": 65536,
+     "used": 66560
+    },
+    "move": {
+     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "changes": {
+      "mi/MIWaveTile": [
+       [
+        4,
+        8
+       ],
+       [
+        4,
+        16
+       ]
+      ],
+      "solution/DepthU": [
+       64,
+       32
+      ]
+     },
+     "class": "released",
+     "closure": {
+      "solution/DepthU": [
+       64,
+       32
+      ]
+     },
+     "id": "7c179d9cf206cd0069c48fc189dc6f86",
+     "kernel_changed": true,
+     "mode": "released",
+     "patch": [
+      {
+       "key": "DepthU",
+       "op": "set",
+       "value": 32
+      },
+      {
+       "key": "MIWaveTile",
+       "op": "set",
+       "value": [
+        4,
+        16
+       ]
+      }
+     ],
+     "quantities": {
+      "DepthU": 32,
+      "LdsNumBytes": 33792,
+      "LoopIters": 2,
+      "MacroTile1": 256
+     },
+     "query": "d99e465f3898e9cd8558419f59b17728",
+     "removed": [],
+     "request": {
+      "mi/MIWaveTile": [
+       4,
+       16
+      ]
+     },
+     "result": "4ddf70f1bcdeda635ef7aceba3b2a1b8",
+     "scope": "isolated",
+     "stored": []
+    },
+    "reasons": [
+     "Kernel Uses 66560 > 65536 bytes of LDS"
+    ],
+    "released": {
+     "closure": {
+      "solution/DepthU": [
+       64,
+       32
+      ]
+     },
+     "reasons": [],
+     "result": "4ddf70f1bcdeda635ef7aceba3b2a1b8",
+     "state": "accepted"
+    },
+    "request": {
+     "mi/MIWaveTile": [
+      4,
+      16
+     ]
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "Kernel Uses 66560 > 65536 bytes of LDS",
+      "rules": [
+       "e6fcd999a6e6573220d17edff4022ce8"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   }
+  ],
+  "schema": "kintsugi.space/1",
+  "scope": "isolated",
+  "source": {
+   "library_type": "Equality",
+   "logic_file": "gfx942.yaml",
+   "logic_sha256": "a6e1a1ccec518bd1ace12eaf526b812f2d7a8277c358dfb6adbce5a58af5ce17"
+  }
+ },
+ {
+  "base": {
+   "isolated": true,
+   "slot": 0,
+   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+  },
+  "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
+  "cause": null,
+  "context": "95d03e79ebff839acf1b952895b376f2",
+  "domain": {
+   "outside": [],
+   "retyped": []
+  },
+  "effective": {},
+  "id": "907b73e31a99df368b8cb8c8e8f12467",
+  "kind": "why",
+  "lds": {
+   "limit": 65536,
+   "used": 148992
+  },
+  "move": null,
+  "profile": "logic-load",
+  "reasons": [
+   "Kernel Uses 148992 > 65536 bytes of LDS"
+  ],
+  "released": null,
+  "request": {
+   "solution/PrefetchGlobalRead": 3
+  },
+  "result": null,
+  "rules": [
+   {
+    "reason": "Kernel Uses 148992 > 65536 bytes of LDS",
+    "rules": [
+     {
+      "fields": [
+       "MaxLDS"
+      ],
+      "function": "depthUIteration",
+      "id": "e6fcd999a6e6573220d17edff4022ce8",
+      "kind": "reject",
+      "line": 8779,
+      "message": "Kernel Uses %u > %u bytes of LDS%s MaxLDS",
+      "module": "SolutionStructs/Solution.py"
+     }
+    ]
+   }
+  ],
+  "schema": "kintsugi.space/1",
+  "scope": "isolated",
+  "source": {
+   "library_type": "Equality",
+   "logic_file": "gfx942.yaml",
+   "logic_sha256": "a6e1a1ccec518bd1ace12eaf526b812f2d7a8277c358dfb6adbce5a58af5ce17"
+  },
+  "state": "refused",
+  "support": {
+   "slots": [],
+   "witnesses": 0
+  },
+  "type_mismatches": []
+ },
+ {
+  "base": {
+   "isolated": true,
+   "slot": 0,
+   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+  },
+  "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
+  "cause": null,
+  "context": "95d03e79ebff839acf1b952895b376f2",
+  "domain": {
+   "outside": [],
+   "retyped": []
+  },
+  "effective": {},
+  "id": "065c59566541faad93551fc8990a905c",
+  "kind": "why",
+  "lds": null,
+  "move": {
+   "base": "5554a68f8d98b44f0817e7f49f45bf54",
+   "changes": {
+    "mi/MIWaveTile": [
+     [
+      4,
+      8
+     ],
+     [
+      2,
+      8
+     ]
+    ],
+    "solution/StoreVectorWidth": [
+     4,
+     2
+    ],
+    "solution/VectorWidthA": [
+     4,
+     2
+    ]
+   },
+   "closure": {
+    "solution/StoreVectorWidth": [
+     4,
+     2
+    ],
+    "solution/VectorWidthA": [
+     4,
+     2
+    ]
+   },
+   "id": "085983a4823927b3756bbd757bdf6f0b",
+   "kernel_changed": true,
+   "mode": "released",
+   "patch": [
+    {
+     "key": "MIWaveTile",
+     "op": "set",
+     "value": [
+      2,
+      8
+     ]
+    },
+    {
+     "key": "StoreVectorWidth",
+     "op": "set",
+     "value": 2
+    },
+    {
+     "key": "VectorWidthA",
+     "op": "set",
+     "value": 2
+    }
+   ],
+   "quantities": {
+    "LdsNumBytes": 33792,
+    "MacroTile0": 128
+   },
+   "removed": [],
+   "request": {
+    "mi/MIWaveTile": [
+     2,
+     8
+    ]
+   },
+   "result": "3633e7dee9a870caae6be296af674896",
+   "scope": "isolated",
+   "stored": []
+  },
+  "profile": "logic-load",
+  "reasons": [
+   "MIWaveTile0(2) should be multiple of VectorWidthA(4)"
+  ],
+  "released": {
+   "closure": {
+    "solution/StoreVectorWidth": [
+     4,
+     2
+    ],
+    "solution/VectorWidthA": [
+     4,
+     2
+    ]
+   },
+   "reasons": [],
+   "result": "3633e7dee9a870caae6be296af674896",
+   "state": "accepted"
+  },
+  "request": {
+   "mi/MIWaveTile": [
+    2,
+    8
+   ]
+  },
+  "result": null,
+  "rules": [
+   {
+    "reason": "MIWaveTile0(2) should be multiple of VectorWidthA(4)",
+    "rules": [
+     {
+      "fields": [
+       "MIWaveTile",
+       "VectorWidthA"
+      ],
+      "function": "assignDerivedParameters",
+      "id": "a417459a5bbf8bb2b473a7abb0388b5a",
+      "kind": "reject",
+      "line": 4288,
+      "message": "MIWaveTile0(%u) should be multiple of VectorWidthA(%u) VectorWidthA MIWaveTile",
+      "module": "SolutionStructs/Solution.py"
+     }
+    ]
+   }
+  ],
+  "schema": "kintsugi.space/1",
+  "scope": "isolated",
+  "source": {
+   "library_type": "Equality",
+   "logic_file": "gfx942.yaml",
+   "logic_sha256": "a6e1a1ccec518bd1ace12eaf526b812f2d7a8277c358dfb6adbce5a58af5ce17"
+  },
+  "state": "refused",
+  "support": {
+   "slots": [],
+   "witnesses": 0
+  },
+  "type_mismatches": []
+ },
+ {
+  "base": {
+   "isolated": true,
+   "slot": 0,
+   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+  },
+  "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
+  "cause": null,
+  "context": "95d03e79ebff839acf1b952895b376f2",
+  "domain": {
+   "outside": [],
+   "retyped": []
+  },
+  "effective": {
+   "solution/1LDSBuffer": 1
+  },
+  "id": "2e65d7fa981ac42de868835eac4f3071",
+  "kind": "why",
+  "lds": null,
+  "move": null,
+  "profile": "logic-load",
+  "reasons": [
+   "TensileLite normalized 1LDSBuffer to 1"
+  ],
+  "released": null,
+  "request": {
+   "solution/1LDSBuffer": -1
+  },
+  "result": "2d42450be336e119ce31424053af63e8",
+  "rules": [],
+  "schema": "kintsugi.space/1",
+  "scope": "isolated",
+  "source": {
+   "library_type": "Equality",
+   "logic_file": "gfx942.yaml",
+   "logic_sha256": "a6e1a1ccec518bd1ace12eaf526b812f2d7a8277c358dfb6adbce5a58af5ce17"
+  },
+  "state": "normalized",
+  "support": {
+   "slots": [],
+   "witnesses": 0
+  },
+  "type_mismatches": []
+ }
+]

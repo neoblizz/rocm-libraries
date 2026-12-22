@@ -529,3 +529,241 @@ aside {
 [hidden] {
   display: none !important;
 }
+
+.swatch.move-legal {
+  border: 2px solid var(--legal);
+}
+
+.swatch.model-read {
+  border-bottom: 3px solid var(--model);
+}
+
+/* Evidence, recipes, unbound facts and the focused rule overlay */
+
+:root {
+  --legal: #1f7a3a;
+  --normalized: #8a6d00;
+  --model: #0b7a8a;
+  --consumed-bg: #dcefe2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --legal: #6cc98a;
+    --normalized: #e0c04f;
+    --model: #5cc8d6;
+    --consumed-bg: #1d3a27;
+  }
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#evidence,
+#rules {
+  padding: 6px 12px 8px;
+  border-bottom: 1px solid var(--line);
+  max-height: 32%;
+  overflow-y: auto;
+}
+
+#evidence h3,
+#rules h3 {
+  margin: 6px 0 4px;
+  font-size: 13px;
+}
+
+.move {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 3px 6px;
+  margin-bottom: 3px;
+  border-left: 3px solid var(--line);
+  cursor: pointer;
+}
+
+.move:hover,
+.move.chosen {
+  background: var(--accent-bg);
+}
+
+.move.accepted {
+  border-left-color: var(--legal);
+}
+
+.move.refused {
+  border-left-color: var(--refused);
+}
+
+.move.normalized {
+  border-left-color: var(--normalized);
+}
+
+.move.indeterminate {
+  border-left: 3px dashed var(--unchecked);
+}
+
+.move.released {
+  border-left: 3px double var(--pin);
+}
+
+.pill.normalized {
+  color: var(--normalized);
+}
+
+.pill.released {
+  color: var(--pin);
+}
+
+.move:focus-visible {
+  outline: 2px solid var(--lit);
+  outline-offset: 1px;
+}
+
+.move .reason.closure {
+  color: var(--muted);
+}
+
+.how {
+  font-style: italic;
+}
+
+.move .mode,
+.fact .model,
+.fact .abs,
+.fact .tag {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.move .reason {
+  flex-basis: 100%;
+  color: var(--refused);
+  font-size: 11.5px;
+}
+
+.recipe {
+  margin: 4px 0 8px;
+}
+
+.recipe pre {
+  margin: 2px 0 6px;
+  padding: 4px 6px;
+  background: var(--lane);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.recipe-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--band);
+  color: var(--band-ink);
+}
+
+.comparison {
+  margin: 4px 0;
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.fact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+  padding: 1px 0;
+}
+
+.fact .status {
+  font-weight: 600;
+  min-width: 6.5em;
+}
+
+.fact.ok .status,
+.fact.measurement .status {
+  color: var(--lit);
+}
+
+.fact.blind .status,
+.fact.not_asked .status {
+  color: var(--muted);
+}
+
+.fact.unsupported .status,
+.fact.error .status {
+  color: var(--requested);
+}
+
+.what {
+  color: var(--muted);
+}
+
+#unbound {
+  border-top: 1px solid var(--line);
+  padding: 4px 10px;
+  max-height: 30%;
+  overflow-y: auto;
+}
+
+#unbound summary {
+  cursor: pointer;
+  color: var(--requested);
+}
+
+.unbound-fact {
+  flex-direction: column;
+  border-bottom: 1px solid var(--lane);
+}
+
+.field .label.model-read {
+  text-decoration: underline 2px var(--model);
+}
+
+.field .label.consumed {
+  background: var(--consumed-bg);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.field.related {
+  box-shadow: inset 3px 0 0 var(--pin);
+}
+
+.rule {
+  padding: 2px 0;
+  border-bottom: 1px solid var(--lane);
+}
+
+.rule .mono {
+  margin-left: 6px;
+  color: var(--muted);
+}
+
+.rule .message,
+.edge {
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
