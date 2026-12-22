@@ -128,6 +128,8 @@ def arguments(argv):
     visualize = command("visualize", "Render the optimization graph as self-contained HTML.")
     run = command("run", "Plan, predict, prioritize, benchmark and export.")
     space = command("space", "Show the parameter space of a logic file: fields and witnesses.")
+    # Listed for --help; main() hands "mcp" and its options to the server before parsing.
+    command("mcp", "Serve the Kintsugi tools to an agent over the Model Context Protocol (stdio).")
     spaces = space.add_subparsers(dest="space_command", required=True)
 
     def space_command(name, description):
@@ -714,6 +716,10 @@ def _summary(payload):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["mcp"]:
+        from .mcp.server import main as serve
+
+        return serve(argv[1:])
     try:
         args = arguments(argv)
         payload, code = execute(args)

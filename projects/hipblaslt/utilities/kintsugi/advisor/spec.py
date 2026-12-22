@@ -1,0 +1,776 @@
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+
+"""A GEMM request: problem type, sizes, mode, backend and budget, read from fields or English.
+
+The parser is deliberately literal. Every value it did not read from the text is listed in
+``assumptions``, and every value it needs but could not settle is listed in ``questions``, so
+an agent can ask the person instead of guessing.
+"""
+
+import re
+from dataclasses import asdict, dataclass, field
+
+# TensileLite DataType enumeration (rocisa DataType), by character.
+TYPE_CODES = {
+    "S": 0,
+    "D": 1,
+    "C": 2,
+    "Z": 3,
+    "H": 4,
+    "4xi8": 5,
+    "I": 6,
+    "B": 7,
+    "I8": 8,
+    "I64": 9,
+    "X": 10,
+    "F8N": 11,
+    "B8N": 12,
+    "F8B8N": 13,
+    "B8F8N": 14,
+    "F8": 15,
+    "B8": 16,
+    "F8B8": 17,
+    "B8F8": 18,
+    "F6": 19,
+    "B6": 20,
+    "F4": 21,
+    "E8": 22,
+    "E5M3": 23,
+    "I4": 24,
+}
+TYPE_CHARS = {code: char for char, code in TYPE_CODES.items()}
+TYPE_BYTES = {
+    "S": 4,
+    "D": 8,
+    "C": 8,
+    "Z": 16,
+    "H": 2,
+    "4xi8": 4,
+    "I": 4,
+    "B": 2,
+    "I8": 1,
+    "I64": 8,
+    "X": 4,
+    "F8N": 1,
+    "B8N": 1,
+    "F8B8N": 1,
+    "B8F8N": 1,
+    "F8": 1,
+    "B8": 1,
+    "F8B8": 1,
+    "B8F8": 1,
+    "F6": 0.75,
+    "B6": 0.75,
+    "F4": 0.5,
+    "E8": 1,
+    "E5M3": 1,
+    "I4": 0.5,
+}
+TYPE_NAMES = {
+    "S": "fp32",
+    "D": "fp64",
+    "H": "fp16",
+    "B": "bf16",
+    "X": "tf32",
+    "I": "int32",
+    "I8": "int8",
+    "F8N": "fp8 (fnuz)",
+    "B8N": "bf8 (fnuz)",
+    "F8": "fp8",
+    "B8": "bf8",
+    "F6": "fp6",
+    "B6": "bf6",
+    "F4": "fp4",
+}
+# Architectures whose 8-bit floats are the FNUZ variants rather than the OCP ones.
+FNUZ_ARCHS = ("gfx940", "gfx941", "gfx942")
+
+# Words a person uses for a type, longest first so "bfloat16" wins over "float".
+_TYPE_WORDS = [
+    ("bfloat16", "B"),
+    ("bf16", "B"),
+    ("float16", "H"),
+    ("fp16", "H"),
+    ("f16", "H"),
+    ("half", "H"),
+    ("tf32", "X"),
+    ("xf32", "X"),
+    ("float32", "S"),
+    ("fp32", "S"),
+    ("f32", "S"),
+    ("single", "S"),
+    ("float64", "D"),
+    ("fp64", "D"),
+    ("f64", "D"),
+    ("double", "D"),
+    ("int8", "I8"),
+    ("i8", "I8"),
+    ("int32", "I"),
+    ("i32", "I"),
+    ("mxfp8", "F8"),
+    ("e4m3", "F8"),
+    ("fp8", "F8"),
+    ("f8", "F8"),
+    ("e5m2", "B8"),
+    ("bf8", "B8"),
+    ("mxfp6", "F6"),
+    ("fp6", "F6"),
+    ("mxfp4", "F4"),
+    ("fp4", "F4"),
+]
+_TYPE_PATTERN = "|".join(re.escape(word) for word, _ in _TYPE_WORDS)
+_TYPE_BY_WORD = dict(_TYPE_WORDS)
+
+# Product names people use, mapped to the TensileLite architecture.
+DEVICE_ARCHS = [
+    (r"mi\s*3[05]5x|mi\s*350x?", "gfx950"),
+    (r"mi\s*300[xa]?|mi\s*325x", "gfx942"),
+    (r"mi\s*250x?|mi\s*210", "gfx90a"),
+    (r"mi\s*100", "gfx908"),
+    (r"rx\s*90[67]0(\s*xt)?|r9700", "gfx1201"),
+    (r"rx\s*7900(\s*xtx?)?", "gfx1100"),
+]
+MODES = ("gpu", "analytical", "library")
+BACKENDS = ("auto", "roofline", "origami-analytical", "formocast", "gpu")
+
+
+@dataclass
+class GemmSpec:
+    """The problem type. ``None`` means not requested: the plainest shipped variant wins."""
+
+    a: str | None = None
+    b: str | None = None
+    d: str | None = None
+    compute: str | None = None
+    trans_a: bool | None = None
+    trans_b: bool | None = None
+    bias: bool | None = None
+    gradient: bool | None = None
+    activation: bool | None = None
+    aux: bool | None = None
+    scale_ab: bool | None = None
+    scale_alpha_vector: bool | None = None
+    activation_type: str | None = None  # relu, gelu, ... for a GPU run
+    bias_source: str | None = None  # a, b or d for a GPU run
+
+    def resolved(self, arch=None):
+        """Fill the types a person leaves implicit: B as A, D as A, the usual accumulator."""
+        spec = GemmSpec(**asdict(self))
+        if spec.a is None and spec.b is not None:
+            spec.a = spec.b
+        if spec.b is None:
+            spec.b = spec.a
+        if arch in FNUZ_ARCHS:
+            spec.a, spec.b, spec.d = (_fnuz(value) for value in (spec.a, spec.b, spec.d))
+        if spec.d is None and spec.a is not None:
+            if spec.a == "X":
+                spec.d = "S"  # TF32 is FP32 storage with reduced-precision matrix math
+            else:
+                spec.d = spec.a if TYPE_BYTES.get(spec.a, 2) >= 2 else None
+        if spec.compute is None and spec.a is not None:
+            spec.compute = {"D": "D", "I8": "I"}.get(spec.a, "S")
+        return spec
+
+
+def _fnuz(char):
+    return {"F8": "F8N", "B8": "B8N"}.get(char, char)
+
+
+@dataclass
+class Request:
+    """Everything a tool needs to act, and what it had to assume."""
+
+    spec: GemmSpec = field(default_factory=GemmSpec)
+    problems: list = field(default_factory=list)
+    arch: str | None = None
+    compute_units: int | None = None
+    mode: str | None = None
+    backend: str = "auto"
+    target_efficiency: float = 0.8
+    basis: str | None = None  # what the target is relative to: pool or roofline
+    time_budget_s: float | None = None
+    max_kernels: int | None = None
+    batch: int | None = None  # a batch count stated without sizes, for a library's coverage
+    no_gpu: bool = False  # the person said not to use a GPU
+    assumptions: list = field(default_factory=list)
+    questions: list = field(default_factory=list)
+    text: str | None = None
+
+    def as_dict(self):
+        result = asdict(self)
+        result["spec"] = asdict(self.spec)
+        return result
+
+
+# hipBLASLt sizes are 32-bit in most APIs; larger values are refused rather than truncated.
+MAX_DIMENSION = (1 << 31) - 1
+MAX_BATCH = 1 << 16
+MAX_PROBLEMS = 256
+
+
+def problem(m, n, k, batch=1):
+    sizes = dict(m=m, n=n, k=k, batch=batch)
+    for name, value in sizes.items():
+        limit = MAX_BATCH if name == "batch" else MAX_DIMENSION
+        if type(value) is not int or value <= 0 or value > limit:
+            raise ValueError(f"{name} must be an integer from 1 to {limit}, not {value!r}")
+    return sizes
+
+
+def problems_from(items):
+    """Problems from dicts with m, n, k and optional batch, or from "MxNxK[xB]" strings."""
+    result = []
+    if items is not None and not isinstance(items, list):
+        raise ValueError("problems must be a list")
+    if items and len(items) > MAX_PROBLEMS:
+        raise ValueError(f"at most {MAX_PROBLEMS} problem sizes per request")
+    for item in items or []:
+        if isinstance(item, str):
+            parts = re.split(r"\s*[x×]\s*", item.strip().lower())
+            if len(parts) not in (3, 4) or not all(part.isdecimal() for part in parts):
+                raise ValueError(f"expected MxNxK or MxNxKxBATCH, not {item!r}")
+            result.append(problem(*(int(part) for part in parts)))
+        elif isinstance(item, dict):
+            unknown = set(item) - {"m", "n", "k", "batch"}
+            if unknown:
+                raise ValueError(f"unknown problem fields {sorted(unknown)}")
+            result.append(
+                problem(item.get("m"), item.get("n"), item.get("k"), item.get("batch", 1))
+            )
+        else:
+            raise ValueError(f"expected a problem object or string, not {item!r}")
+    return result
+
+
+def type_char(word):
+    """A type character from a word ("bf16") or a character ("B")."""
+    if word is None:
+        return None
+    text = str(word).strip()
+    if text in TYPE_CODES:
+        return text
+    lowered = text.lower().removesuffix("_r")
+    if lowered in _TYPE_BY_WORD:
+        return _TYPE_BY_WORD[lowered]
+    if lowered.endswith("_fnuz") and lowered[:-5] in _TYPE_BY_WORD:
+        return _fnuz(_TYPE_BY_WORD[lowered[:-5]])
+    raise ValueError(f"unknown data type {word!r}")
+
+
+def _number(text):
+    text = text.lower().replace(",", "").replace("_", "")
+    scale = 1
+    if text.endswith("k"):
+        text, scale = text[:-1], 1024
+    elif text.endswith("m"):
+        text, scale = text[:-1], 1024 * 1024
+    value = float(text) * scale
+    if value != int(value):
+        raise ValueError(f"{text!r} is not a whole number")
+    return int(value)
+
+
+# A number: digits with optional thousands separators (1,024), an optional fraction and an
+# optional k or m multiplier. A comma not followed by exactly three digits ends the number, and
+# a k or m followed by a letter (other than the x of MxNxK), "=" or ":" is not a multiplier.
+_NUM = r"((?:\d{1,3}(?:,\d{3})+(?!\d)|\d[\d_]*)(?:\.\d+)?(?:[km](?![a-wyz0-9=:]))?)"
+# Words that negate what follows them in the same clause.
+_NEGATION = (
+    r"(?<![a-z0-9'])(?:no|not|without|never|disable[sd]?|don'?t|doesn'?t|dont|cannot|can'?t|"
+    r"unable|lack(?:ing)?|instead\s+of|rather\s+than|avoid(?:ing)?)(?![a-z0-9])"
+)
+_NEG = _NEGATION + r"\s+(?:an?\s+|any\s+|the\s+|use\s+|using\s+|need\s+|want\s+)?"
+# Negations that follow a feature: "bias disabled", "gradient off", "bias: no".
+_POST_NEG = (
+    r"\s*(?:is\s+|=\s*|:\s*)?(?:disabled|off|false|none|no|0|not\s+(?:needed|required|used|"
+    r"wanted|enabled))(?![a-z0-9])"
+)
+_WORD_NUMBERS = {
+    "a": 1,
+    "an": 1,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+    "six": 6,
+    "seven": 7,
+    "eight": 8,
+    "nine": 9,
+    "ten": 10,
+    "eleven": 11,
+    "twelve": 12,
+    "fifteen": 15,
+    "twenty": 20,
+    "thirty": 30,
+    "forty": 40,
+    "fifty": 50,
+    "sixty": 60,
+    "ninety": 90,
+}
+_TENS = ("twenty", "thirty", "forty", "fifty")
+_ONES = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+_AMOUNT = (
+    r"(\d+(?:\.\d+)?|half\s+an?|(?:"
+    + "|".join(_TENS)
+    + r")[\s-](?:"
+    + "|".join(_ONES)
+    + r")|"
+    + "|".join(sorted(_WORD_NUMBERS, key=len, reverse=True))
+    + r")"
+)
+_DURATION = re.compile(
+    rf"(?<![a-z0-9]){_AMOUNT}\s*(seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h)(?![a-z0-9])"
+)
+
+
+def _amount(text):
+    text = text.strip()
+    if text.startswith("half"):
+        return 0.5
+    if re.fullmatch(r"\d+(?:\.\d+)?", text):
+        return float(text)
+    parts = re.split(r"[\s-]+", text)
+    return float(sum(_WORD_NUMBERS[part] for part in parts))
+
+
+def _clauses(text):
+    """Pieces of the text a negation cannot cross: split at punctuation and 'but'."""
+    return [piece for piece in re.split(r"[,;.!?()\n]|\bbut\b|\bwhile\b", text) if piece.strip()]
+
+
+def _negated_in_clause(clause, position):
+    """Whether a negation precedes ``position`` in its clause."""
+    return re.search(_NEGATION, clause[:position]) is not None
+
+
+def _flag(text, words):
+    """True if a feature is present, False if it is negated, None if absent."""
+    word = rf"(?<![a-z0-9])(?:{words})(?![a-z0-9])"
+    present = False
+    for clause in _clauses(text):
+        if re.search(rf"{_NEG}(?:[a-z0-9_-]+\s+)?{word}", clause):
+            return False
+        if re.search(rf"{word}{_POST_NEG}", clause):
+            return False
+        present = present or re.search(word, clause) is not None
+    return True if present else None
+
+
+# What a person says to allow or forbid a GPU, read clause by clause.
+_GPU_WORDS = r"gpus?|graphics\s+cards?|accelerators?|mi\s*\d{3}\w*|hardware"
+_GPU_ACTIONS = r"benchmark\w*|measur\w*|tim(?:e|ing)\s+(?:it|them|the\s+kernels?)|real\s+runs?"
+_CPU_ONLY = re.compile(
+    r"cpu[- ]only|only\s+(?:on\s+)?(?:the\s+|a\s+|my\s+)?cpu|on\s+(?:the\s+|a\s+|my\s+)?cpu\b|"
+    r"(?:analytical(?:ly)?|predict(?:ed|ion)?|model)\s+only"
+)
+_GPU_YES = re.compile(
+    rf"on\s+(?:the\s+|my\s+|a\s+|an\s+)?(?:{_GPU_WORDS})|(?:have|with|using|use|got)\s+"
+    rf"(?:a\s+|an\s+|the\s+|my\s+|access\s+to\s+(?:a\s+)?)?(?:{_GPU_WORDS})|gpu\s+access|"
+    rf"{_GPU_ACTIONS}"
+)
+
+
+def _gpu_intent(text):
+    """``(no, yes)``: whether the text forbids a GPU, and whether it affirmatively asks for one.
+
+    A GPU word or a measuring verb preceded by a negation in its clause forbids; one without
+    a negation asks. Both can be true, and then the request is contradictory.
+    """
+    no = yes = False
+    for clause in _clauses(text):
+        if _CPU_ONLY.search(clause):
+            no = True
+        for found in re.finditer(rf"(?<![a-z0-9])(?:{_GPU_WORDS}|{_GPU_ACTIONS})", clause):
+            if _negated_in_clause(clause, found.start()):
+                no = True
+        for found in _GPU_YES.finditer(clause):
+            if not _negated_in_clause(clause, found.start()):
+                yes = True
+    return no, yes
+
+
+# Type roles. Word roles bind a type written before them first ("int8 inputs"), then after
+# them ("output fp32"); the one-letter roles A, B, C and D bind only a type after them.
+_FILLER = r"\s*(?:(?:matrix|type|data\s*type|in|is|as|of|=|:)\s*)*"
+_WORD_ROLES = (
+    ("a", r"input\s+a|matrix\s+a"),
+    ("b", r"input\s+b|matrix\s+b"),
+    ("compute", r"compute|computed|computation|accumulat\w*|math|precision\s+accumulation"),
+    ("d", r"outputs?|results?|destination"),
+    ("inputs", r"inputs?|operands?"),
+)
+_LETTER_ROLES = (("a", "a"), ("b", "b"), ("d", "d|c"))
+
+
+def _type_roles(low):
+    """Types bound to roles, each type mention used once; and the unbound mentions in order."""
+    mentions = [
+        (found.start(1), found.end(1), _TYPE_BY_WORD[found.group(1)])
+        for found in re.finditer(rf"(?<![a-z0-9])({_TYPE_PATTERN})(?![a-z0-9])", low)
+    ]
+    used, roles = set(), {}
+
+    def bind(role, start):
+        for index, (begin, _, char) in enumerate(mentions):
+            if begin == start and index not in used and role not in roles:
+                used.add(index)
+                roles[role] = char
+                return
+
+    for role, words in _WORD_ROLES:  # "int8 inputs", "fp32 accumulate"
+        for found in re.finditer(
+            rf"(?<![a-z0-9])({_TYPE_PATTERN})\s+(?:for\s+(?:the\s+)?)?(?:{words})(?![a-z0-9])",
+            low,
+        ):
+            bind(role, found.start(1))
+    for role, words in (*_WORD_ROLES, *_LETTER_ROLES):  # "output fp32", "A: bf16"
+        for found in re.finditer(
+            rf"(?<![a-z0-9])(?:{words}){_FILLER}({_TYPE_PATTERN})(?![a-z0-9])", low
+        ):
+            bind(role, found.start(1))
+    free = [char for index, (_, _, char) in enumerate(mentions) if index not in used]
+    return roles, free
+
+
+def parse_text(text):
+    """Read a request in English, then list what it assumed and what it still needs."""
+    return finish(_read(text, Request()))
+
+
+def _read(text, request):
+    """Fill ``request`` with what the text states, and nothing else."""
+    request.text = text
+    low = " " + text.lower().replace("\n", " ") + " "
+    spec = request.spec
+    notes = request.assumptions
+
+    for pattern, arch in DEVICE_ARCHS:
+        if re.search(rf"(?<![a-z0-9]){pattern}(?![0-9])", low):
+            request.arch = arch
+            break
+    match = re.search(r"(?<![a-z0-9])(gfx[0-9]{2,4}[a-z]?(?:-strict)?)(?![a-z0-9-])", low)
+    if match:
+        request.arch = match.group(1)
+    match = re.search(rf"{_NUM}\s*(?:cus|compute\s+units)(?![a-z])", low)
+    if match:
+        request.compute_units = _number(match.group(1))
+
+    roles, free = _type_roles(low)
+    spec.a = roles.get("a") or spec.a
+    spec.b = roles.get("b") or spec.b
+    spec.d = roles.get("d") or spec.d
+    spec.compute = roles.get("compute") or spec.compute
+    if spec.a is None and roles.get("inputs"):
+        spec.a = roles["inputs"]
+    if spec.a is None and free:
+        spec.a = free[0]
+        notes.append(f"input type {TYPE_NAMES.get(free[0], free[0])}: the first type named")
+
+    layout = re.search(
+        r"(?<![a-z0-9])(nn|nt|tn|tt)(?:\s+(?:layout|gemm|matmul|case))?(?![a-z0-9])", low
+    )
+    if layout and re.search(
+        rf"(?<![a-z0-9]){layout.group(1)}(?:\s+(?:layout|gemm|matmul|case)|(?=[ ,.;]))", low
+    ):
+        spec.trans_a = layout.group(1)[0] == "t"
+        spec.trans_b = layout.group(1)[1] == "t"
+    for name, letter in (("trans_a", "a"), ("trans_b", "b")):
+        negative = (
+            rf"(?:{_NEGATION}|non)[\s-]*transpose[sd]?\s+(?:of\s+)?{letter}(?![a-z])|"
+            rf"(?<![a-z]){letter}\s+(?:is\s+)?(?:not|un)[\s-]*transposed"
+        )
+        positive = rf"(?<![a-z]){letter}\s+(?:is\s+)?transposed|transpose[sd]?\s+(?:of\s+)?{letter}(?![a-z])"
+        if re.search(negative, low):
+            setattr(spec, name, False)
+        elif re.search(positive, low):
+            setattr(spec, name, True)
+
+    spec.bias = _flag(low, r"bias(?:es)?") if spec.bias is None else spec.bias
+    if spec.gradient is None:
+        spec.gradient = _flag(low, r"gradients?|backward|bgrad|dgrad|wgrad|grad")
+    if spec.activation is None:
+        spec.activation = _flag(low, r"activations?|relu|gelu|silu|swish|sigmoid|tanh|clamp")
+    if spec.activation is not False and spec.activation_type is None:
+        kinds = set(re.findall(r"(?<![a-z])(relu|gelu|swish|silu|clamp)(?![a-z])", low))
+        if len(kinds) == 1:
+            spec.activation_type = {"silu": "swish"}.get(*kinds, *kinds)
+    if spec.aux is None:
+        spec.aux = _flag(low, r"aux(?:iliary)?(?:\s+output)?|use_?e")
+    if spec.scale_ab is None:
+        spec.scale_ab = _flag(
+            low, r"scale_?ab|scale[sd]?\s+a\s+and\s+b|per[- ]tensor\s+scal\w+|scaled"
+        )
+    if spec.scale_alpha_vector is None:
+        spec.scale_alpha_vector = _flag(
+            low, r"alpha\s+vector|scale\s+alpha\s+vec\w*|per[- ]channel\s+alpha"
+        )
+    source = re.search(
+        r"bias\s+(?:source|from|on)\s*(?:=|:|is)?\s*(?:matrix\s+)?([abd])(?![a-z])", low
+    )
+    if source:
+        spec.bias_source = source.group(1)
+
+    sizes = []
+    for found in re.finditer(
+        rf"(?<![a-z0-9]){_NUM}\s*[x×]\s*{_NUM}\s*[x×]\s*{_NUM}(?:\s*[x×]\s*{_NUM})?", low
+    ):
+        values = [_number(group) for group in found.groups() if group]
+        sizes.append(problem(*values))
+    named = {}
+    for name in ("m", "n", "k"):
+        found = re.search(rf"(?<![a-z]){name}\s*(?:=|:|is|of)?\s*{_NUM}(?![a-z0-9])", low)
+        if found:
+            named[name] = _number(found.group(1))
+    batch = re.search(rf"batch(?:\s*count|\s*size)?\s*(?:=|:|of|is)?\s*{_NUM}", low)
+    batch = _number(batch.group(1)) if batch else None
+    if len(named) == 3:
+        sizes.append(problem(named["m"], named["n"], named["k"], batch or 1))
+    elif batch is not None:
+        sizes = [dict(size, batch=batch) if size["batch"] == 1 else size for size in sizes]
+    if batch is not None:
+        problem(1, 1, 1, batch)  # range check
+        request.batch = batch
+    if sizes:
+        request.problems = sizes
+
+    _read_targets(low, request)
+
+    no_gpu, gpu_yes = _gpu_intent(low)
+    request.no_gpu = no_gpu
+    library = re.search(r"librar(?:y|ies)|coverage|every size|all sizes", low)
+    if library:
+        request.mode = "library"
+        if gpu_yes and not no_gpu:
+            request.questions.append(
+                "A library build runs on the CPU only. Build the library without a GPU (mode "
+                "'library'), or time kernels on your GPU for given sizes (mode 'gpu')?"
+            )
+    elif no_gpu and gpu_yes:
+        request.questions.append(
+            "The request both rules out a GPU and asks for GPU runs. Should Kintsugi run on the "
+            "GPU (mode 'gpu') or on the CPU only (mode 'analytical')?"
+        )
+    elif no_gpu or re.search(r"analytical(?:ly)?|predict(?:ed|ion)?\s+only|model\s+only", low):
+        request.mode = "analytical"
+    elif gpu_yes:
+        request.mode = "gpu"
+    if no_gpu:
+        notes.append("no GPU: only CPU backends")
+
+    _read_backend(low, request)
+    if request.mode == "gpu" and request.backend == "auto":
+        request.backend = "gpu"
+    return request
+
+
+def _read_targets(low, request):
+    """Target efficiency and its basis, time budget and kernel cap."""
+    found = re.search(r"(\d+(?:\.\d+)?)\s*(?:%|percent)", low)
+    if found:
+        value = float(found.group(1)) / 100
+        if 0 < value <= 1:
+            request.target_efficiency = value
+        else:
+            request.questions.append(
+                f"The target {found.group(1)}% is not between 0 and 100%: which target?"
+            )
+        after = low[found.end() : found.end() + 40]
+        if re.match(
+            r"\s*(?:or\s+(?:above|more|better)\s+)?of\s+(?:the\s+)?(?:roofline|peak)", after
+        ):
+            request.basis = "roofline"
+        elif re.match(r"\s*(?:or\s+(?:above|more|better)\s+)?of\s+(?:the\s+)?best", after):
+            request.basis = "pool"
+    durations = list(_DURATION.finditer(low))
+    if durations and re.search(
+        r"within|budget|in\s+under|under|at\s+most|limit|max(?:imum)?|(?<![a-z])in\s|take|spend|allow",
+        low,
+    ):
+        # Add up one run of durations ("1 hour 30 minutes", "1 hour and 30 minutes").
+        total, previous = 0.0, None
+        for found in durations:
+            if previous is not None and not re.fullmatch(
+                r"[\s,]*(?:and\s+)?", low[previous.end() : found.start()]
+            ):
+                break
+            amount, unit = _amount(found.group(1)), found.group(2)
+            total += amount * (3600 if unit.startswith("h") else 60 if unit.startswith("m") else 1)
+            previous = found
+        if total > 0:
+            request.time_budget_s = total
+    found = re.search(
+        rf"(?:at most|up to|max(?:imum)?(?: of)?|no more than)\s+{_NUM}\s+(?:kernels|candidates|solutions)",
+        low,
+    )
+    if found:
+        request.max_kernels = _number(found.group(1))
+
+
+def _read_backend(low, request):
+    """The analytical backend named and not negated; a question when several are."""
+    text = re.sub(
+        r"\d+(?:\.\d+)?\s*(?:%|percent)\s*(?:or\s+\w+\s+)?of\s+(?:the\s+)?roofline", " ", low
+    )
+    named = []
+    for clause in _clauses(text):
+        for word, backend in (
+            (r"formocast", "formocast"),
+            (r"origami(?:[\s-]+(?:analytical|model))?", "origami-analytical"),
+            (r"roofline", "roofline"),
+        ):
+            for found in re.finditer(rf"(?<![a-z]){word}(?![a-z-])", clause):
+                if backend == "origami-analytical" and re.match(
+                    r"\s+(?:\w+\s+)?librar", clause[found.end() :]
+                ):
+                    continue  # "an Origami library" names the output, not the model
+                if _negated_in_clause(clause, found.start()):
+                    continue
+                if backend not in named:
+                    named.append(backend)
+    if len(named) == 1:
+        request.backend = named[0]
+    elif len(named) > 1:
+        request.questions.append(
+            f"The request names several analytical backends ({', '.join(named)}): which one?"
+        )
+
+
+def finish(request):
+    """List the values still assumed or missing, without guessing the mode or architecture."""
+    spec = request.spec
+    notes = request.assumptions
+    if request.arch is None:
+        request.questions.append(
+            "Which GPU architecture should the kernels target (for example gfx942 for MI300X, gfx950 for MI355X)?"
+        )
+    if spec.a is None:
+        request.questions.append("Which input data type (for example bf16, fp16, fp8, fp32)?")
+    if request.mode is None and not any(
+        question.startswith("The request both") for question in request.questions
+    ):
+        request.questions.append(
+            "Which mode: 'gpu' (time kernels on a GPU you have), 'analytical' (CPU only: choose "
+            "kernels with an analytical model and write a logic YAML), or 'library' (CPU only: "
+            "build a complete Origami library that covers many sizes)?"
+        )
+    if request.mode in ("gpu", "analytical") and not request.problems:
+        request.questions.append("Which problem sizes (M, N, K and batch)?")
+    if request.mode == "gpu" and request.no_gpu:
+        request.questions.append(
+            "The request rules out a GPU, but mode 'gpu' times kernels on one. Run on the GPU, "
+            "or on the CPU only (mode 'analytical')?"
+        )
+    if request.backend == "gpu" and request.no_gpu:
+        request.questions.append(
+            "The request rules out a GPU but names the gpu backend: which backend?"
+        )
+    if request.mode == "library" and request.time_budget_s is None:
+        notes.append("time budget: 600 seconds (default)")
+        request.time_budget_s = 600.0
+    if request.basis is None:
+        request.basis = "pool"
+        if request.mode == "library":
+            notes.append("efficiency basis: the best kernel of the pool for each size (default)")
+    resolved = spec.resolved(request.arch)
+    if spec.d is None and resolved.d:
+        notes.append(f"output type {TYPE_NAMES.get(resolved.d, resolved.d)}: same as the input")
+    if spec.compute is None and resolved.compute:
+        notes.append(
+            f"compute type {TYPE_NAMES.get(resolved.compute, resolved.compute)}: the usual accumulator"
+        )
+    for name, label in (("trans_a", "A not transposed"), ("trans_b", "B not transposed")):
+        if getattr(spec, name) is None:
+            notes.append(f"{label} unless a shipped variant needs otherwise (layout not given)")
+    for name in ("bias", "gradient", "activation", "aux", "scale_ab", "scale_alpha_vector"):
+        if getattr(spec, name) is None:
+            notes.append(
+                f"{name.replace('_', ' ')}: not requested; the plainest shipped variant is preferred"
+            )
+    if request.backend not in BACKENDS:
+        raise ValueError(
+            f"unknown backend {request.backend!r}; expected one of {', '.join(BACKENDS)}"
+        )
+    if request.mode is not None and request.mode not in MODES:
+        raise ValueError(f"unknown mode {request.mode!r}; expected one of {', '.join(MODES)}")
+    if request.basis not in BASES:
+        raise ValueError(f"unknown basis {request.basis!r}; expected one of {', '.join(BASES)}")
+    if not 0 < request.target_efficiency <= 1:
+        raise ValueError("target efficiency must be in (0, 1]")
+    if request.time_budget_s is not None and not 0 < request.time_budget_s <= MAX_BUDGET_S:
+        raise ValueError(f"time budget must be in (0, {MAX_BUDGET_S}] seconds")
+    if request.max_kernels is not None and not 0 < request.max_kernels <= 100000:
+        raise ValueError("max_kernels must be a positive integer")
+    if spec.activation_type is not None and spec.activation_type not in ACTIVATIONS:
+        raise ValueError(f"activation_type must be one of {', '.join(ACTIVATIONS)}")
+    if spec.bias_source is not None and spec.bias_source not in ("a", "b", "d"):
+        raise ValueError("bias_source must be a, b or d")
+    return request
+
+
+BASES = ("pool", "roofline")
+ACTIVATIONS = ("relu", "gelu", "swish", "clamp")
+MAX_BUDGET_S = 7 * 24 * 3600.0
+
+
+def from_arguments(arguments):
+    """A Request from tool arguments: structured fields win over the English description."""
+    arguments = dict(arguments or {})
+    text = arguments.pop("description", None)
+    request = Request()
+    spec_fields = {
+        "a_type": "a",
+        "b_type": "b",
+        "d_type": "d",
+        "compute_type": "compute",
+        "trans_a": "trans_a",
+        "trans_b": "trans_b",
+        "bias": "bias",
+        "gradient": "gradient",
+        "activation": "activation",
+        "aux": "aux",
+        "scale_ab": "scale_ab",
+        "scale_alpha_vector": "scale_alpha_vector",
+        "activation_type": "activation_type",
+        "bias_source": "bias_source",
+    }
+    if arguments.get("transpose"):
+        layout = str(arguments.pop("transpose")).lower()
+        if layout not in ("nn", "nt", "tn", "tt"):
+            raise ValueError("transpose must be NN, NT, TN or TT")
+        arguments.setdefault("trans_a", layout[0] == "t")
+        arguments.setdefault("trans_b", layout[1] == "t")
+    if text:
+        _read(text, request)
+    for key, name in spec_fields.items():
+        if arguments.get(key) is not None:
+            value = arguments[key]
+            if name in ("a", "b", "d", "compute"):
+                value = type_char(value)
+            elif name in ("activation_type", "bias_source"):
+                value = str(value).lower()
+            elif type(value) is not bool:
+                raise ValueError(f"{key} must be true or false, not {value!r}")
+            setattr(request.spec, name, value)
+    if arguments.get("problems"):
+        request.problems = problems_from(arguments["problems"])
+    for key in (
+        "arch",
+        "compute_units",
+        "mode",
+        "backend",
+        "target_efficiency",
+        "basis",
+        "time_budget_s",
+        "max_kernels",
+    ):
+        if arguments.get(key) is not None:
+            setattr(request, key, arguments[key])
+    if request.arch is not None:
+        request.arch = str(request.arch).lower()
+    if request.compute_units is not None and (
+        type(request.compute_units) is not int or not 0 < request.compute_units < 1 << 16
+    ):
+        raise ValueError("compute_units must be a positive integer")
+    return finish(request)
