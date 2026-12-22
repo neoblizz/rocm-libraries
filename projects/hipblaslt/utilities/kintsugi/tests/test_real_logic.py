@@ -166,15 +166,26 @@ def test_gfx942_structure_is_what_the_generator_derives(planned):
     assert kernel["quantities"]["LdsNumBytes"] == usage["used"]
     assert [parameter["name"] for parameter in kernel["parameters"]] == names
 
-    # A wave tile the device cannot hold is refused with the generator's own sentence.
+    # A wave tile the device cannot hold, even with its companions released, is refused
+    # with the generator's own sentence.
     _, _, wide = chosen(
-        plan, lambda _, parameter, value: parameter["name"] == "MIWaveTile" and not value["legal"]
+        plan,
+        lambda _, parameter, value: parameter["name"] == "MIWaveTile"
+        and not value["legal"]
+        and value["lds"] is not None,
     )
     assert wide["lds"]["used"] > wide["lds"]["limit"] == usage["limit"]
     assert wide["reject_reasons"] == [
         f"Kernel Uses {wide['lds']['used']} > {wide['lds']['limit']} bytes of LDS"
     ]
     assert not wide["changes"] and wide["kernel_changed"] is None
+    # One that fits once the generator re-derives a smaller DepthU is a released move.
+    _, _, released = chosen(
+        plan,
+        lambda _, parameter, value: parameter["name"] == "MIWaveTile" and value["to"] == [8, 8],
+    )
+    assert released["legal"] and released["closure"]["DepthU"] == [64, 32]
+    assert released["lds"]["used"] <= usage["limit"]
 
     # A legal one resizes the macro tile and compiles to another kernel.
     _, _, narrow = chosen(
