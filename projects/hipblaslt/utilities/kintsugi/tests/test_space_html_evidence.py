@@ -22,7 +22,7 @@ from .test_space_origami import Fake
 pytestmark = pytest.mark.skipif(not os.getenv("KINTSUGI_CHROMIUM"), reason="optional browser test")
 
 # What the Phase 3 oracle's saved queries ask of slot 0, by the style the page draws.
-QUERY_STYLES = {"accepted": 1, "refused": 12, "normalized": 3, "indeterminate": 1, "released": 10}
+QUERY_STYLES = {"accepted": 1, "refused": 13, "normalized": 3, "indeterminate": 1, "released": 10}
 
 
 def widened(document, report):
@@ -190,7 +190,7 @@ def test_chromium_choosing_a_move_bends_the_lit_path(pages):
         accepted = next(i for i, move in enumerate(moves) if move["style"] == "accepted")
         call(page, f"chooseMove({accepted})")
         bend = call(page, "bend()")
-        assert bend["mode"] == "fixed" and bend["result"] == "5d7dce756cba5e8daf93c2e26a83735e"
+        assert bend["mode"] == "fixed" and bend["result"] == "2ae08557060adb045b6f5a67bf54ff96"
         # No kernel of the file binds NumLoadsCoalescedA = 2: the lit cell is marked instead.
         assert bend["cells"] == [
             {
@@ -203,7 +203,7 @@ def test_chromium_choosing_a_move_bends_the_lit_path(pages):
         ]
         witness = page.locator("#witness").inner_text()
         assert (
-            "NumLoadsCoalescedA 1 → 2" in witness and "5d7dce756cba5e8daf93c2e26a83735e" in witness
+            "NumLoadsCoalescedA 1 → 2" in witness and "2ae08557060adb045b6f5a67bf54ff96" in witness
         )
         # A released move draws its companions too, from the oracle's own closure.
         released = next(
@@ -334,7 +334,7 @@ def test_chromium_draws_the_oracle_queries_without_any_evidence(pages):
         for style, count in QUERY_STYLES.items():
             assert page.locator(f"#evidence .move.{style}").count() == count
         witness = page.locator("#witness").inner_text()
-        assert "1 legal, 12 refused, 3 normalized, 1 indeterminate, 10 released" in witness
+        assert "1 legal, 13 refused, 3 normalized, 1 indeterminate, 10 released" in witness
         # Only the accepted request and the released companions are certified moves.
         for move in found["moves"]:
             assert move["recipe"] == (move["style"] in ("accepted", "released")), move

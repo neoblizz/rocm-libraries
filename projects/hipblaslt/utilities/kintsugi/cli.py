@@ -147,8 +147,15 @@ def arguments(argv):
         )
 
     space_catalog = space_command("catalog", "Print every field TensileLite knows, as JSON.")
-    space_light = space_command("light", "Print every value one stored kernel binds, as JSON.")
-    space_export = space_command("export", "Write the offline page of one or more logic files.")
+    space_light = space_command(
+        "light", "Print every value one stored kernel or one config permutation binds, as JSON."
+    )
+    space_region = space_command(
+        "region", "Print the values an unexpanded tuning config requests, with counts, as JSON."
+    )
+    space_export = space_command(
+        "export", "Write the offline page of logic files and a tuning config."
+    )
     space_moves = space_command(
         "moves", "Ask the oracle the star of one kernel: its moves and every request's state."
     )
@@ -217,21 +224,53 @@ def arguments(argv):
         "evidence", "Attach saved reports, plans, receipts and forecasts to the space, as JSON."
     )
     space_catalog.add_argument("--arch", required=True, help="architecture name, such as gfx942")
-    space_light.add_argument("--logic", type=Path, required=True, help="logic YAML to load")
+    space_light.add_argument("--logic", type=Path, help="logic YAML to load")
     space_light.add_argument(
-        "--slot", type=int, required=True, metavar="N", help="solution slot in the logic file"
+        "--slot", type=int, metavar="N", help="solution slot in the logic file"
     )
     space_light.add_argument(
         "--row", type=int, metavar="R", help="exact row ordinal that selects the slot"
     )
-    for stage in (space_export, space_evidence):
+    space_light.add_argument(
+        "--permutation",
+        type=int,
+        action="append",
+        metavar="N",
+        help="permutation of the --config to light (exactly one)",
+    )
+    space_export.add_argument(
+        "--logic", action="append", type=Path, default=[], help="logic YAML (repeatable)"
+    )
+    space_export.add_argument(
+        "--permutation",
+        type=int,
+        action="append",
+        default=[],
+        metavar="N",
+        help="permutation of the --config to derive as a witness (repeatable)",
+    )
+    for stage in (space_light, space_region, space_export):
         stage.add_argument(
-            "--logic", action="append", type=Path, required=True, help="logic YAML (repeatable)"
+            "--config", type=Path, required=stage is space_region, help="TensileLite tuning config"
         )
+        stage.add_argument("--arch", help="architecture the --config is read for, such as gfx942")
+        stage.add_argument(
+            "--problem", type=int, metavar="N", help="index into BenchmarkProblems (default 0)"
+        )
+        stage.add_argument(
+            "--group", type=int, metavar="N", help="size group of that problem (default 0)"
+        )
+    space_evidence.add_argument(
+        "--logic", action="append", type=Path, required=True, help="logic YAML (repeatable)"
+    )
+    for stage in (space_export, space_evidence):
         _evidence_options(stage)
     space_export.add_argument("--output", type=Path, required=True, help="HTML file to write")
     space_export.add_argument(
-        "--slot", type=int, metavar="N", help="kernel the page opens with, in the first file"
+        "--slot",
+        type=int,
+        metavar="N",
+        help="kernel the page opens with, in the first section (a config's permutations come last)",
     )
     space_export.add_argument(
         "--no-rows",
@@ -242,9 +281,9 @@ def arguments(argv):
         "--space-json", type=Path, help="also write the kintsugi.space/1 documents as JSON"
     )
     queries = (space_moves, space_slice, space_why, space_parity)
-    for stage in (space_catalog, space_light, space_evidence, *queries):
+    for stage in (space_catalog, space_light, space_region, space_evidence, *queries):
         stage.add_argument("--output", type=Path, help="write the JSON document to this file")
-    for stage in (space_catalog, space_light, space_export, space_evidence, *queries):
+    for stage in (space_catalog, space_light, space_region, space_export, space_evidence, *queries):
         stage.add_argument("--json", action="store_true", help="print the JSON document to stdout")
 
     for stage in (candidates, structural, predict, priority, benchmark, export, graph, run):
@@ -608,6 +647,7 @@ def _check_options(args):
         raise ValueError("output, overlay, HTML, graph and diff destinations must be different")
     for name in (
         "logic",
+        "config",
         "structure",
         "candidates",
         "predictions",
@@ -675,8 +715,87 @@ def _evidence_options(stage):
     )
 
 
+def _usage(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def _space_sources(args):
+    """Check that a space command names what it reads: logic files, a tuning config or both."""
+    logic = getattr(args, "logic", None)
+    logic = logic if isinstance(logic, list) else [logic] if logic else []
+    config = getattr(args, "config", None)
+    if config is None:
+        # A selector is present when given at all, whatever its value: 0 is a selector.
+        for name in ("permutation", "arch", "problem", "group"):
+            _usage(
+                getattr(args, name, None) in (None, []),
+                f"--{name} selects in a --config, and none is given",
+            )
+    if args.space_command == "light":
+        _usage((args.logic is None) != (config is None), "give either --logic or --config")
+        _usage(
+            config is None or args.slot is None,
+            "--slot selects a stored kernel; a config selects --permutation",
+        )
+        _usage(args.logic is None or args.slot is not None, "light --logic needs --slot")
+        _usage(
+            config is None or len(args.permutation or []) == 1,
+            "light --config needs exactly one --permutation",
+        )
+        _usage(config is None or args.row is None, "a config permutation has no exact rows")
+    if args.space_command == "export":
+        _usage(logic or config is not None, "export needs --logic, --config or both")
+    _usage(
+        config is None or args.arch,
+        "--config needs --arch: a tuning config is read for one architecture",
+    )
+    return logic, config
+
+
+def _space_config(args, permutations):
+    from tensilelite.Kintsugi.space.config import activate_config
+
+    return activate_config(
+        args.config,
+        arch=args.arch,
+        problem=0 if args.problem is None else args.problem,
+        group=0 if args.group is None else args.group,
+        permutations=permutations,
+    )
+
+
+def _space_file(section):
+    """One section of an export, as the summary reports it."""
+    source = section["source"]
+    if section["profile"] == "benchmark-config":
+        from tensilelite.Kintsugi.space.schema import slot_states
+
+        states = slot_states(section)
+        return {
+            "config_file": source["config_file"],
+            "config_sha256": source["config_sha256"],
+            "problem": source["problem"],
+            "group": source["group"],
+            "permutations": section["region"]["permutations"],
+            "attempted": section["slots"],
+            "accepted": states.count("accepted"),
+            "states": {state: states.count(state) for state in sorted(set(states))},
+        }
+    return {
+        "logic_file": source["logic_file"],
+        "logic_sha256": source["logic_sha256"],
+        "kernels": section["slots"],
+        "unchecked": len(section["unchecked"]),
+        "rows": section["rows"]["count"],
+        "row_state": section["rows"]["state"],
+    }
+
+
 def _space(args):
     """The parameter space, from the generator alone. Evidence attaches only when asked for."""
+    if args.space_command != "catalog":
+        logic, config = _space_sources(args)
     try:
         with contextlib.redirect_stdout(sys.stderr):
             from tensilelite.Kintsugi.space import schema as contract
@@ -724,15 +843,20 @@ def _space(args):
                 if gate["disagreements"]:
                     return report, PARITY_DISAGREES
                 return report, 0 if gate["complete"] else PARITY_INCOMPLETE
+            if args.space_command == "region":
+                return contract.region(_space_config(args, [])), 0
+            if args.space_command == "light" and config is not None:
+                return contract.light(_space_config(args, args.permutation), 0), 0
             from tensilelite.Kintsugi.space.activate import activate_files
 
-            logic = args.logic if isinstance(args.logic, list) else [args.logic]
-            documents = activate_files(logic)
+            documents = activate_files(logic) if logic else []
             if args.space_command == "light":
                 return contract.light(documents[0], args.slot, args.row), 0
             documents, decisions = _space_evidence(documents, logic, args)
             if args.space_command == "evidence":
                 return (documents[0] if len(documents) == 1 else documents), 0
+            if config is not None:
+                documents.append(_space_config(args, args.permutation))
     except ImportError as error:
         raise ValueError(
             f"The parameter space requires the TensileLite generator: {error}"
@@ -740,7 +864,8 @@ def _space(args):
     except SchemaError:
         raise
     except (Exception, SystemExit) as error:
-        raise ValueError(f"{getattr(args, 'logic', None) or args.arch}: {error}") from error
+        source = getattr(args, "logic", None) or getattr(args, "config", None) or args.arch
+        raise ValueError(f"{source}: {error}") from error
     page = space_html.render_space(documents, rows=not args.no_rows, select=args.slot)
     data = page.encode("utf-8")
     atomic_write(args.output, data, overwrite=True)
@@ -754,17 +879,7 @@ def _space(args):
         "target_bytes": space_html.TARGET_BYTES,
         "cap_bytes": space_html.CAP_BYTES,
         "rows_embedded": not args.no_rows,
-        "files": [
-            {
-                "logic_file": section["source"]["logic_file"],
-                "logic_sha256": section["source"]["logic_sha256"],
-                "kernels": section["slots"],
-                "unchecked": len(section["unchecked"]),
-                "rows": section["rows"]["count"],
-                "row_state": section["rows"]["state"],
-            }
-            for section in sections
-        ],
+        "files": [_space_file(section) for section in sections],
     }
     if any(document["evidence"] for document in documents) or decisions:
         summary.update(evidence=collect.counts(documents), origami=decisions)
@@ -791,6 +906,8 @@ def _space_evidence(documents, logic, args):
     plain = not (wanted.reports or wanted.structures or wanted.receipts or wanted.queries)
     if plain and not (wanted.reads or wanted.score):
         return documents, []
+    if not logic:
+        raise ValueError("evidence attaches to the kernels of logic files: give --logic")
     return collect.attach_all(documents, logic, wanted), wanted.decisions
 
 
@@ -904,6 +1021,16 @@ def _space_summary(document):
     if document["schema"] == "kintsugi.space-export/1":
         lines = [f"wrote {document['output']} ({document['bytes'] / 1e6:.2f} MB)"]
         for entry in document["files"]:
+            if "config_file" in entry:
+                states = ", ".join(f"{count} {state}" for state, count in entry["states"].items())
+                lines.append(
+                    f"  {entry['config_file']} problem {entry['problem']} group {entry['group']}: "
+                    f"region of {_count(entry['permutations'], 'permutation')}, "
+                    f"{_count(entry['attempted'], 'permutation')} derived, "
+                    f"{_count(entry['accepted'], 'accepted witness', 'accepted witnesses')}"
+                    + (f" ({states})" if states else "")
+                )
+                continue
             lines.append(
                 f"  {entry['logic_file']}: {_count(entry['kernels'], 'kernel')}, "
                 f"{entry['unchecked']} unchecked, {_count(entry['rows'], 'row')} ({entry['row_state']})"
@@ -918,10 +1045,28 @@ def _space_summary(document):
 
         sources = ", ".join(section["source"]["logic_file"] for section in document["witnesses"])
         return [f"{sources}: {_evidence_line(summary(document))}"]
+    if document.get("kind") == "region":
+        groups = document["groups"]
+        return [
+            f"{document['source']['config_file']}: region of "
+            f"{_count(document['permutations'], 'permutation')} over "
+            f"{_count(len(document['fields']), 'field')}, {len(document['free'])} free, "
+            f"{_count(len(groups), 'group')} kept joint; a region has counts and no line"
+        ]
     if document.get("kind") == "light":
         witness = document["witness"]
         differs = sum(1 for cell in document["fields"] if cell.get("differs"))
         state = "unchecked" if witness["unchecked"] else witness["state"]
+        if witness["profile"] == "benchmark-config":
+            cause = witness["refused"] or witness.get("indeterminate") or witness["unchecked"]
+            fields = document["fields"]
+            asked = sum(1 for cell in fields if "requested" in cell)
+            bound = sum(1 for cell in fields if "effective" in cell and cell["origin"] != "context")
+            return [
+                f"permutation {witness['permutation']}: {state}, "
+                f"{_count(asked, 'field')} requested, {_count(bound, 'effective binding')}"
+                + (f"; {cause}" if cause else "")
+            ]
         return [
             f"slot {witness['slot']}: {state}, {len(document['fields'])} fields bound, "
             f"{differs} requested values differ from the effective ones, "

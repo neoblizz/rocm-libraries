@@ -14,12 +14,22 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import itertools
 import json
-from collections.abc import Iterable, Mapping, Sequence
+import math
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 
 SCHEMA = "kintsugi.space/1"
 SECTIONS = ("catalog", "witnesses", "queries", "evidence")
 PROFILES = ("logic-load", "benchmark-config")
+CONFIG = PROFILES[1]
+# Where a value of a tuning config's region comes from: the config names it, or the
+# benchmark step supplies it (its default common parameters and the ISA it builds for).
+# A field the config names for some permutations and the step supplies for others is mixed.
+REGION_ORIGINS = ("stored", "file-default", "mixed")
+# The choices of one entry per group a region is counted over. Each is visited one at a
+# time; a config with more is refused rather than counted for minutes.
+MAX_COMBINATIONS = 1 << 16
 SCOPES = ("isolated", "full")
 REQUEST_STATES = ("accepted", "refused", "normalized", "indeterminate", "unprobed")
 NAMESPACES = (
@@ -145,6 +155,8 @@ def content_hash(document: object) -> str:
 
 def encode_column(indexes: Sequence[int]) -> object:
     """Store one index per slot: a constant, a short text or a list. ``-1`` means absent."""
+    if not indexes:
+        return ""
     distinct = set(indexes)
     if len(distinct) == 1:
         return indexes[0]
@@ -198,6 +210,174 @@ def unpack_integers(data: bytes) -> list[int]:
     return numbers
 
 
+def check_typed(encoded: object, where: str) -> None:
+    """Raise SpaceError unless ``encoded`` is a value ``typed`` can write."""
+    if encoded is None or type(encoded) in (bool, str):
+        return
+    if type(encoded) is int:
+        require(abs(encoded) <= SAFE_INTEGER, f"{where}: an integer beyond the safe range")
+        return
+    if isinstance(encoded, list):
+        for item in encoded:
+            check_typed(item, where)
+        return
+    require(isinstance(encoded, dict) and len(encoded) == 1, f"{where}: invalid typed value")
+    ((tag, body),) = encoded.items()
+    if tag in ("i", "f"):
+        require(isinstance(body, str), f"{where}: a tagged number is text")
+        try:
+            number = int(body) if tag == "i" else float(body)
+        except ValueError as error:
+            raise SpaceError(f"{where}: invalid tagged number {body!r}") from error
+        require(tag == "i" or math.isfinite(number), f"{where}: non-finite value")
+    elif tag in ("v", "s"):
+        require(isinstance(body, list), f"{where}: a tagged sequence is a list")
+        for item in body:
+            check_typed(item, where)
+    elif tag == "m":
+        require(isinstance(body, list), f"{where}: a mapping is a list of pairs")
+        for pair in body:
+            require(isinstance(pair, list) and len(pair) == 2, f"{where}: invalid mapping pair")
+            check_typed(pair[0], where)
+            check_typed(pair[1], where)
+    else:
+        raise SpaceError(f"{where}: unknown value tag {tag!r}")
+
+
+# Regions ------------------------------------------------------------------------------
+#
+# A size group of a tuning config is its fork axes (the parameters with several values,
+# in the generator's order), its groups (lists of entries whose values are set together)
+# and its constants. These functions read that description the way
+# ``constructLazyForkPermutations`` enumerates it, with no knowledge of the values: the
+# generator's activation calls them on its own parameters, and a reader on a document's
+# fields. Neither lists every permutation.
+
+
+def combinations(groups: Sequence[Sequence[Mapping]]) -> Iterator[tuple[list[int], dict]]:
+    """Every choice of one entry per group, in the generator's order, with what it sets.
+
+    Entries merge in group order, and a later group's value replaces an earlier one's,
+    as the generator merges them. The choices are produced one at a time.
+    """
+    for entries in itertools.product(*(range(len(group)) for group in groups)):
+        together: dict = {}
+        for group, entry in zip(groups, entries):
+            together.update(group[entry])
+        yield list(entries), together
+
+
+def overridden(groups: Sequence[Sequence[Mapping]], entries: Sequence[int]) -> list[list]:
+    """``[group, name]`` for each value a chosen entry sets that a later chosen entry replaces."""
+    found = []
+    for place, entry in enumerate(entries):
+        later = set()
+        for after in range(place + 1, len(groups)):
+            later.update(groups[after][entries[after]])
+        found += [[place, name] for name in groups[place][entry] if name in later]
+    return found
+
+
+def _combination_limit(groups: Sequence[Sequence[Mapping]]) -> None:
+    count = math.prod(len(group) for group in groups)
+    require(
+        count <= MAX_COMBINATIONS,
+        f"the groups have {count} combinations of entries; at most {MAX_COMBINATIONS} are counted",
+    )
+
+
+def _free(axes: Sequence[tuple[str, Sequence]], together: Mapping) -> tuple[list, int]:
+    free = [(name, values) for name, values in axes if name not in together]
+    return free, math.prod(len(values) for _, values in free)
+
+
+def region_requests(
+    axes: Sequence[tuple[str, Sequence]], groups: Sequence[Sequence[Mapping]], ordinals
+) -> dict:
+    """The fork permutation at each ordinal and the group entries it takes.
+
+    A permutation maps the fork axes, then the group values the axes do not name, to the
+    value it requests: the mapping the generator yields at that position, keys in its
+    order. One pass over the combinations serves every ordinal. An ordinal beyond the
+    last permutation raises SpaceError.
+    """
+    _combination_limit(groups)
+    wanted = sorted(set(ordinals))
+    found: dict = {}
+    start, place = 0, 0
+    for entries, together in combinations(groups):
+        if place == len(wanted):
+            break
+        free, many = _free(axes, together)
+        sizes = dict((name, len(values)) for name, values in free)
+        while place < len(wanted) and wanted[place] < start + many:
+            left = wanted[place] - start
+            chosen = {}
+            for name, values in axes:
+                if name in together:
+                    chosen[name] = together[name]
+                else:
+                    left, index = divmod(left, sizes[name])
+                    chosen[name] = values[index]
+            for name, value in together.items():
+                chosen.setdefault(name, value)
+            found[wanted[place]] = (entries, chosen)
+            place += 1
+        start += many
+    require(place == len(wanted), f"the size group has no permutation {wanted[place:][:1]}")
+    return found
+
+
+def region_counts(
+    axes: Sequence[tuple[str, Sequence]],
+    groups: Sequence[Sequence[Mapping]],
+    constants: Mapping[str, tuple[object, str]],
+) -> dict:
+    """What every permutation of a size group requests, counted without listing them.
+
+    ``axes`` and ``groups`` hold typed values and the config names them; ``constants``
+    maps a field to its typed value and origin, and a group entry that sets the field
+    replaces it. Returns the permutation count, how many permutations take each group
+    entry, the axes some permutation leaves free, and per field its origin, the count of
+    every value and how many permutations request no value for it.
+    """
+    _combination_limit(groups)
+    total = 0
+    taken = [[0] * len(group) for group in groups]
+    covered: dict = {}
+    fields: dict = {}
+    free: set = set()
+
+    def add(name: str, value: object, many: int, origin: str) -> None:
+        field = fields.setdefault(name, {"origins": set(), "counts": {}})
+        field["origins"].add(origin)
+        field["counts"].setdefault(value_key(value), [value, 0])[1] += many
+
+    for entries, together in combinations(groups):
+        loose, many = _free(axes, together)
+        if not many:
+            continue
+        total += many
+        require(total <= SAFE_INTEGER, "the size group has more permutations than can be counted")
+        for group, entry in enumerate(entries):
+            taken[group][entry] += many
+        for name, values in loose:
+            free.add(name)
+            for value in values:
+                add(name, value, many // len(values), "stored")
+        for name, value in together.items():
+            add(name, value, many, "stored")
+            covered[name] = covered.get(name, 0) + many
+    for name, (value, origin) in constants.items():
+        if total - covered.get(name, 0):
+            add(name, value, total - covered.get(name, 0), origin)
+    for field in fields.values():
+        origins = field.pop("origins")
+        field["origin"] = origins.pop() if len(origins) == 1 else "mixed"
+        field["absent"] = total - sum(count for _, count in field["counts"].values())
+    return {"permutations": total, "taken": taken, "free": sorted(free), "fields": fields}
+
+
 # Witnesses ----------------------------------------------------------------------------
 
 
@@ -205,10 +385,12 @@ def witness_rows(section: Mapping, fields: Mapping[str, Mapping] | None = None) 
     """Every slot of a witness section as one complete row, expanded from its columns.
 
     A row names its profile, context, state and the typed-value key each field binds, per
-    facet. The capability facts of the context are bound by every row alike. ``fields``,
-    the section's fields, adds the facts the generator assumes without a probe.
-    ``support`` and ``strokes`` read these rows and nothing else.
+    facet, and whether it is an unchecked declaration. The capability facts of the
+    context are bound by every row that binds a value, and by no row whose derivation
+    returned nothing. ``fields``, the section's fields, adds the facts the generator
+    assumes without a probe. ``support`` and ``strokes`` read these rows and nothing else.
     """
+    unchecked = section.get("unchecked", {})
     slots = section["slots"]
     rows = [
         {
@@ -217,6 +399,7 @@ def witness_rows(section: Mapping, fields: Mapping[str, Mapping] | None = None) 
             "profile": section["profile"],
             "context": section["context"]["id"],
             "state": state,
+            "unchecked": str(slot) in unchecked,
             "effective": {},
             "requested": {},
             "origin": {},
@@ -242,6 +425,8 @@ def witness_rows(section: Mapping, fields: Mapping[str, Mapping] | None = None) 
             facts[name] = value_key(field["assumed"])
     origins = dict.fromkeys(facts, CONTEXT_ORIGIN)
     for row in rows:
+        if not row["effective"]:
+            continue  # nothing was derived, so nothing ran against the target
         row["effective"].update(facts)
         row["origin"].update(origins)
     return rows
@@ -432,7 +617,8 @@ def strokes(rows: Iterable[Mapping], selected: Sequence[str], order: Sequence[st
     bookkeeping: a pair draws that one occurrence, and an identifier alone draws every
     occurrence of the witness. ``order`` is the drawing order of the fields. A segment
     joins two cells that one occurrence binds and carries its witness and slot at both
-    ends. Nothing is drawn because two cells are lit: a selection that names no stored
+    ends. Only accepted witnesses and unchecked declarations draw; a refused or raised
+    request is never a line. Nothing is drawn because two cells are lit: a selection that names no stored
     witness draws nothing, and more than ``DISTINCT_STROKES`` witnesses are shown by
     counts instead.
     """
@@ -452,7 +638,9 @@ def strokes(rows: Iterable[Mapping], selected: Sequence[str], order: Sequence[st
         for row in by_id.get(witness, []):
             if slot is not None and row.get("slot") != slot:
                 continue
-            if row["state"] not in ("accepted", "indeterminate"):
+            # An accepted witness draws, and so does an unchecked declaration. A request
+            # that raised derived nothing and has no line, whatever it carries.
+            if row["state"] != "accepted" and not row.get("unchecked"):
                 continue
             cells = [(name, row["effective"][name]) for name in order if name in row["effective"]]
             end_of = lambda cell: {"field": cell[0], "value": cell[1], "witness": witness}
@@ -555,10 +743,12 @@ def light(document: Mapping, slot: int, row: int | None = None, section: int = 0
             same = [requested, effective] in column.get("same", [])
             cell["differs"] = requested != effective and not same
         cells.append(cell)
-    # The capability facts of the context: the same for every kernel of the section.
+    # The capability facts of the context: the same for every kernel of the section, and
+    # lit only for a kernel that binds something. A request that raised derived nothing.
     facts = part["context"].get("target") or {}
+    binds = any("effective" in cell for cell in cells)
     for name, field in fields.items():
-        if field.get("namespace") != "target":
+        if not binds or field.get("namespace") != "target":
             continue
         cell = {"field": name, "lane": field["lane"], "origin": CONTEXT_ORIGIN}
         if field["name"] in facts:
@@ -593,6 +783,10 @@ def light(document: Mapping, slot: int, row: int | None = None, section: int = 0
         "row": None,
         "fields": cells,
     }
+    if "indeterminate" in part:
+        record["witness"]["indeterminate"] = part["indeterminate"].get(str(slot))
+    if part["profile"] == CONFIG:
+        record["witness"].update(_taken(part, slot))
     if row is not None:
         require(type(row) is int and 0 <= row < len(index["slot"]), f"no exact row {row}")
         require(index["slot"][row] == slot, f"exact row {row} selects slot {index['slot'][row]}")
@@ -605,6 +799,69 @@ def light(document: Mapping, slot: int, row: int | None = None, section: int = 0
         else:
             record["row"]["cause"] = index["cause"]
     return record
+
+
+def _taken(part: Mapping, slot: int) -> dict:
+    """The permutation a config slot derives and the group entries it takes.
+
+    Only those two values are read from the slot's record; nothing else in it can stand
+    for the witness. ``overridden`` names each value of a taken entry that a later
+    group's entry replaced, as the generator merges them.
+    """
+    record = part["permutations"][slot]
+    groups = [[entry["values"] for entry in group["entries"]] for group in part["region"]["groups"]]
+    return {
+        "permutation": record["permutation"],
+        "groups": list(record["groups"]),
+        "overridden": overridden(groups, record["groups"]),
+    }
+
+
+def region(document: Mapping, section: int = 0) -> dict:
+    """What an unexpanded tuning config lights: a set of values per field, with counts.
+
+    A count is how many permutations of the config request the value, and ``absent``
+    how many request none. A region is a set, not a path: it has no witness identifier
+    and draws no stroke, and the entries of each ``Groups`` list stay joint, each with
+    the permutations that use it. A size group that does not fork has no permutation.
+    """
+    part = document["witnesses"][section]
+    require(part["profile"] == CONFIG, "only a benchmark-config section has a region")
+    fields = section_fields(document, part)
+    held = part["region"]
+    cells = [
+        {
+            "field": name,
+            "lane": fields[name]["lane"],
+            "origin": entry["origin"],
+            "values": [
+                {"value": value, "count": count}
+                for value, count in zip(entry["values"], entry["counts"])
+            ],
+            "absent": entry["absent"],
+        }
+        for name, entry in sorted(held["fields"].items(), key=lambda item: fields[item[0]]["at"])
+    ]
+    states = slot_states(part)
+    return {
+        "schema": SCHEMA,
+        "kind": "region",
+        "catalog": document["catalog"]["id"],
+        "source": part["source"],
+        "profile": part["profile"],
+        "context": part["context"]["id"],
+        "permutations": held["permutations"],
+        "forks": held["forks"],
+        "free": held["free"],
+        "axes": held["axes"],
+        "groups": held["groups"],
+        "custom_kernels": held["custom_kernels"],
+        "fields": cells,
+        "witnesses": [
+            {"id": part["ids"][slot], "state": states[slot], **_taken(part, slot)}
+            for slot in range(part["slots"])
+        ],
+    }
 
 
 # Request states -----------------------------------------------------------------------
@@ -673,6 +930,22 @@ def validate_section(section: Mapping, fields: Mapping[str, Mapping]) -> None:
     context = section.get("context")
     require(isinstance(context, dict) and context.get("id"), "a witness section has a context")
     require(context.get("profile") == section["profile"], "the context names the same profile")
+    target = context.get("target", {})
+    require(isinstance(target, dict), "the context's capability facts are a mapping")
+    for value in target.values():
+        check_typed(value, "context target")
+    require(
+        context.get("capabilities") == content_hash(target),
+        "the context's capability hash is not that of its facts",
+    )
+    require(
+        context["id"]
+        == identity(
+            "context", {key: value for key, value in context.items() if key not in ("id", "target")}
+        ),
+        "the context identifier is not that of its fields",
+    )
+    _validate_source(section)
     slots = section.get("slots")
     require(type(slots) is int and slots >= 0, "invalid slot count")
     codes = decode_column(section.get("states"), slots)
@@ -684,7 +957,18 @@ def validate_section(section: Mapping, fields: Mapping[str, Mapping]) -> None:
     )
     ids = section.get("ids")
     require(isinstance(ids, list) and len(ids) == slots, "one witness identifier per slot")
-    _causes(section, "unchecked", states, "indeterminate")
+    if section["profile"] == CONFIG:
+        # A tuning config's permutation is indeterminate because it bypasses the checks
+        # or because the generator raised: the two maps name those slots between them.
+        unchecked, raised = section.get("unchecked", {}), section.get("indeterminate", {})
+        require(
+            isinstance(unchecked, dict) and isinstance(raised, dict),
+            "unchecked and indeterminate map a slot to its cause",
+        )
+        require(not set(unchecked) & set(raised), "a slot has one indeterminate cause")
+        _causes({"causes": {**unchecked, **raised}}, "causes", states, "indeterminate")
+    else:
+        _causes(section, "unchecked", states, "indeterminate")
     _causes(section, "refused", states, "refused")
 
     attestation = section.get("attestation")
@@ -711,6 +995,8 @@ def validate_section(section: Mapping, fields: Mapping[str, Mapping]) -> None:
         require(isinstance(column, dict), f"{name}: expected a column")
         values = column.get("values")
         require(isinstance(values, list), f"{name}: expected a value list")
+        for value in values:
+            check_typed(value, name)
         keys = [value_key(value) for value in values]
         require(len(set(keys)) == len(keys), f"{name}: a value is one node")
         require("e" in column and "o" in column, f"{name}: a column has values and origins")
@@ -739,13 +1025,15 @@ def validate_section(section: Mapping, fields: Mapping[str, Mapping]) -> None:
             )
         if "d" in column:
             require(len(column["d"]) == len(values), f"{name}: one domain place per value")
-        decoded[name] = (effective, requested)
+        decoded[name] = (effective, requested, origins)
 
     for name, field in fields.items():
-        if "default" not in field or name.partition("/")[0] not in REQUEST_NAMESPACES:
+        if not slots or "default" not in field:
+            continue
+        if name.partition("/")[0] not in REQUEST_NAMESPACES:
             continue
         require(name in decoded, f"{name}: every witness requests a field that has a default")
-        effective, requested = decoded[name]
+        effective, requested, _ = decoded[name]
         for slot, state in enumerate(states):
             require(requested[slot] >= 0, f"{name}: slot {slot} has no request")
             require(
@@ -759,6 +1047,178 @@ def validate_section(section: Mapping, fields: Mapping[str, Mapping]) -> None:
     require(rows.get("state") in ("accepted", "indeterminate"), "invalid row index state")
     require(rows["state"] == "accepted" or rows.get("cause"), "an unread row index says why")
     row_index(section)
+    if section["profile"] == CONFIG:
+        _validate_region(section, fields, decoded)
+    else:
+        require("region" not in section, "only a benchmark-config section has a region")
+
+
+# What each profile's source names, beyond its content hash: the keys a reader shows.
+SOURCE_KEYS = {
+    "logic-load": {"logic_file": str, "logic_sha256": str, "library_type": str, "layout": str},
+    CONFIG: {
+        "config_file": str,
+        "config_sha256": str,
+        "problem": int,
+        "group": int,
+        "problem_type": str,
+    },
+}
+
+
+def _validate_source(section: Mapping) -> None:
+    source = section.get("source")
+    require(isinstance(source, dict), "a witness section names its source")
+    for key, kind in SOURCE_KEYS[section["profile"]].items():
+        require(
+            type(source.get(key)) is kind,
+            f"the source of a {section['profile']} section names {key}",
+        )
+
+
+def _count(value: object, name: str) -> int:
+    require(type(value) is int and 0 <= value <= SAFE_INTEGER, f"{name}: invalid count")
+    return value
+
+
+def _region_parts(held: Mapping, fields: Mapping[str, Mapping]) -> tuple[list, list, dict]:
+    """The fork axes, groups and constants of a region, each checked for shape."""
+    axes = held.get("axes")
+    require(isinstance(axes, list), "region: axes is a list")
+    parts = []
+    for axis in axes:
+        require(
+            isinstance(axis, dict)
+            and set(axis) == {"field", "values"}
+            and axis["field"] in fields
+            and isinstance(axis["values"], list)
+            and axis["values"],
+            "region: an axis is a catalog field with its values",
+        )
+        for value in axis["values"]:
+            check_typed(value, f"region: axis {axis['field']}")
+        parts.append((axis["field"], axis["values"]))
+    require(len({name for name, _ in parts}) == len(parts), "region: an axis is named once")
+    groups = held.get("groups")
+    require(isinstance(groups, list), "region: groups is a list")
+    entries = []
+    for place, group in enumerate(groups):
+        listed = group.get("entries") if isinstance(group, dict) else None
+        require(isinstance(listed, list) and listed, f"region: group {place} has entries")
+        for entry in listed:
+            require(
+                isinstance(entry, dict)
+                and isinstance(entry.get("values"), dict)
+                and all(name in fields for name in entry["values"]),
+                f"region: an entry of group {place} binds catalog fields",
+            )
+            _count(entry.get("permutations"), "group entry")
+            for value in entry["values"].values():
+                check_typed(value, f"region: group {place}")
+        entries.append([entry["values"] for entry in listed])
+    constants = held.get("constants")
+    require(isinstance(constants, dict), "region: constants maps a field to its value")
+    fixed = {}
+    for name, constant in constants.items():
+        require(
+            name in fields
+            and isinstance(constant, dict)
+            and set(constant) == {"value", "origin"}
+            and constant["origin"] in REGION_ORIGINS[:2],
+            f"region: invalid constant {name}",
+        )
+        check_typed(constant["value"], f"region: constant {name}")
+        fixed[name] = (constant["value"], constant["origin"])
+    return parts, entries, fixed
+
+
+def _validate_region(section: Mapping, fields: Mapping[str, Mapping], decoded: Mapping) -> None:
+    """Check the region of a tuning config and the permutations its witnesses come from.
+
+    The region keeps the fork axes, groups and constants of its size group, and every
+    count is counted again from them: the permutations, each group entry's, and each
+    field's values and absences. A witness names one permutation of the region, once,
+    with the group entries that permutation takes, and requests exactly the values that
+    permutation requests: no combination outside a group's entries is a witness.
+    """
+    held = section.get("region")
+    require(isinstance(held, dict), "a benchmark-config section has a region")
+    total = _count(held.get("permutations"), "region")
+    require(type(held.get("forks")) is bool, "region: forks says whether the step forks")
+    axes, groups, constants = _region_parts(held, fields)
+    _count(held.get("custom_kernels"), "region custom kernels")
+    if held["forks"]:
+        counted = region_counts(axes, groups, constants)
+    else:
+        require(not axes and not constants, "region: a step that does not fork has no axes")
+        counted = {
+            "permutations": 0,
+            "taken": [[0] * len(group) for group in groups],
+            "free": [],
+            "fields": {},
+        }
+    require(total == counted["permutations"], "region: the permutations are not those counted")
+    for place, group in enumerate(held["groups"]):
+        require(
+            [entry["permutations"] for entry in group["entries"]] == counted["taken"][place],
+            f"region: the entries of group {place} are not taken as counted",
+        )
+    require(held.get("free") == counted["free"], "region: the free fields are not those counted")
+    listed = held.get("fields")
+    require(isinstance(listed, dict), "region: a region maps a field to its values")
+    require(set(listed) == set(counted["fields"]), "region: the fields are not those counted")
+    for name, entry in listed.items():
+        require(isinstance(entry, dict), f"region: {name} is a mapping")
+        values, counts = entry.get("values"), entry.get("counts")
+        require(
+            isinstance(values, list) and isinstance(counts, list) and len(values) == len(counts),
+            f"region: {name} has one count per value",
+        )
+        for value in values:
+            check_typed(value, f"region: {name}")
+        keys = [value_key(value) for value in values]
+        require(len(set(keys)) == len(keys), f"region: {name}: a value is one node")
+        expected = counted["fields"][name]
+        require(
+            dict(zip(keys, (_count(count, name) for count in counts)))
+            == {key: count for key, (_, count) in expected["counts"].items()},
+            f"region: the counts of {name} are not those counted",
+        )
+        require(entry.get("absent") == expected["absent"], f"region: {name}: absent miscounted")
+        require(entry.get("origin") == expected["origin"], f"region: {name}: wrong origin")
+
+    slots = section["slots"]
+    chosen = section.get("permutations")
+    require(isinstance(chosen, list) and len(chosen) == slots, "one permutation per slot")
+    ordinals = []
+    for slot, record in enumerate(chosen):
+        require(
+            isinstance(record, dict)
+            and set(record) == {"permutation", "groups"}
+            and type(record["permutation"]) is int
+            and 0 <= record["permutation"] < total,
+            f"slot {slot} names no permutation of the region",
+        )
+        ordinals.append(record["permutation"])
+    require(len(set(ordinals)) == len(ordinals), "a permutation is one slot")
+    requests = region_requests(axes, groups, ordinals) if ordinals else {}
+    for slot, record in enumerate(chosen):
+        entries, fork = requests[record["permutation"]]
+        require(record["groups"] == entries, f"slot {slot} names entries its permutation lacks")
+        expected = {name: value for name, (value, _) in constants.items()}
+        origins = {name: origin for name, (_, origin) in constants.items()}
+        expected.update(fork)
+        origins.update(dict.fromkeys(fork, "stored"))
+        for name, value in expected.items():
+            require(name in decoded, f"slot {slot}: {name} is not requested")
+            _, requested, origin = decoded[name]
+            column = section["columns"][name]
+            require(
+                requested[slot] >= 0
+                and value_key(column["values"][requested[slot]]) == value_key(value)
+                and ORIGINS[origin[slot]] == origins[name],
+                f"slot {slot}: {name} is not the value its permutation requests",
+            )
 
 
 QUERY_KINDS = ("moves", "slice", "why")

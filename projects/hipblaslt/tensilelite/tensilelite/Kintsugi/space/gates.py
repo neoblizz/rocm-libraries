@@ -123,12 +123,13 @@ def _calls(module: str) -> tuple[tuple[int, int, int], ...]:
 
 
 def site_rules(site: tuple[str, int], rules: list[dict]) -> list[str]:
-    """The inventory entry of one ``reject()`` call site ``(filename, line)``.
+    """The inventory entry of one refusal site ``(filename, line)``.
 
-    The site is the line a frame of the call reported, which for a call spanning
-    several lines can be any of them. The call is the innermost ``reject(...)`` whose
-    source extent holds that line; its entry is the inventory's rule starting there. A
-    line no reject call covers names no rule.
+    For a ``reject()`` call the site is the line a frame of the call reported, which for
+    a call spanning several lines can be any of them. The call is the innermost
+    ``reject(...)`` whose source extent holds that line; its entry is the inventory's
+    rule starting there. A line no reject call covers names the inventory's ``raise``
+    starting at that line, the site of a refusal raised on purpose, or no rule.
     """
     filename, line = site
     if not filename or type(line) is not int:
@@ -139,7 +140,12 @@ def site_rules(site: tuple[str, int], rules: list[dict]) -> list[str]:
         return []
     holding = [call for call in _calls(module) if call[0] <= line <= call[1]]
     if not holding:
-        return []
+        # A refusal raised on purpose is recorded at the line of its ``raise``.
+        return [
+            rule["id"]
+            for rule in rules
+            if rule["kind"] == "raise" and rule["module"] == module and rule["line"] == line
+        ]
     start, _, column = max(holding, key=lambda call: (call[0], -call[1]))
     return [
         rule["id"]
@@ -157,15 +163,24 @@ def site_rule_ids(sites, rules: list[dict]) -> list[list[str]]:
 
 
 def _sites(incumbent, edits: Mapping) -> tuple[list[str], list[tuple]]:
-    """Derive one request under a trace, as the oracle explains a refusal, with call sites."""
+    """Derive one request under a trace, as the oracle explains a refusal, with call sites.
+
+    A request that a ``raise`` of the rule inventory refuses before the derivation starts
+    is explained as the oracle explains it: ``Type: message`` at the site of that raise.
+    """
     from ...SolutionStructs.Solution import Solution
     from ..structure import _constructed, _state_changes
+    from .rules import raised_by_rule
 
-    changes = _state_changes(incumbent.base, edits)
-    entry = {**incumbent.entry, **changes}
     probe = copy(incumbent.base)
     probe._name = None
-    probe._state = _constructed(entry, incumbent.defaults, incumbent.base)
+    try:
+        changes = _state_changes(incumbent.base, edits)
+        entry = {**incumbent.entry, **changes}
+        probe._state = _constructed(entry, incumbent.defaults, incumbent.base)
+    except Exception as error:
+        site = raised_by_rule(error)
+        return ([f"{type(error).__name__}: {error}"], [site]) if site else ([], [])
     probe._state.pop("SolutionIndex", None)
     probe["AssignedProblemIndependentDerivedParameters"] = False
     probe["AssignedDerivedParameters"] = False

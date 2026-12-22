@@ -372,7 +372,7 @@ def test_joins_find_records_by_slot_subject_alias_and_query_move(document):
     assert set(found["subjects"][subject["id"]]) == {records[0]["id"], alias["id"]}
     matched = found["queries"]
     assert matched[fixed["id"]]["mode"] == "fixed"
-    assert matched[fixed["id"]]["result"] == "5d7dce756cba5e8daf93c2e26a83735e"
+    assert matched[fixed["id"]]["result"] == "2ae08557060adb045b6f5a67bf54ff96"
     assert matched[released["id"]]["mode"] == "released"
     assert matched[released["id"]]["closure"]
     assert matched[refused["id"]]["state"] == "refused"
@@ -391,7 +391,7 @@ def test_phase3_queries_are_read_as_the_oracle_wrote_them(document):
     states = {}
     for entry in found:
         states[entry["state"]] = states.get(entry["state"], 0) + 1
-    assert states == {"refused": 12, "normalized": 3, "indeterminate": 1, "accepted": 1}
+    assert states == {"refused": 13, "normalized": 3, "indeterminate": 1, "accepted": 1}
     modes = sorted((entry["move"] or {}).get("mode") or "" for entry in found)
     assert modes.count("fixed") == 1 and modes.count("released") == 10
     for entry in found:
@@ -414,7 +414,10 @@ def test_phase3_queries_are_read_as_the_oracle_wrote_them(document):
 @pytest.mark.parametrize(
     "tamper, message",
     [
-        (lambda q: q[1]["requests"][1].pop("move"), "exactly an accepted answer"),
+        (
+            lambda q: next(r for r in q[1]["requests"] if r["state"] == "accepted").pop("move"),
+            "exactly an accepted answer",
+        ),
         (lambda q: q[1]["moves"].clear(), "accepted answers"),
         (lambda q: q[0].update(catalog="0" * 32), "catalog"),
         (lambda q: q[0]["base"].update(witness="0" * 32), "stored witness"),

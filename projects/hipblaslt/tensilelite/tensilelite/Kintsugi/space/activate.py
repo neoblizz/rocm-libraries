@@ -16,6 +16,7 @@ import contextlib
 import hashlib
 import io
 import multiprocessing
+from collections.abc import Iterable
 from copy import deepcopy
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -178,28 +179,45 @@ class _Table:
     """The columns of a witness section, filled one slot at a time.
 
     A slot records, per field, the value it asked for, where that request came from and
-    the value the generator ended with. A key the file stores and the generator's
-    sources never name is carried; ``kept`` holds the keys the file stores.
+    the value the generator ended with. ``kept`` names, per container, the keys the
+    source itself stores: one of them that the generator's sources never name is carried
+    through, not derived.
     """
 
-    def __init__(self, index: FieldIndex, kept: dict, slots: int):
-        self.index = index
-        self.kept = kept
-        self.slots = slots
+    def __init__(self, index: FieldIndex, slots: int, kept: dict):
+        self.index, self.slots, self.kept = index, slots, kept
         self.columns: dict[str, _Column] = {}
         self.names: dict[tuple, str] = {}
 
-    def column(self, key: str, container: str | None = None) -> _Column:
+    def name(self, key: str, container: str | None = None) -> str:
+        """The field that holds a state key, without adding a column for it."""
         name = self.names.get((container, key))
         if name is None:
             name = self.index.of(key, container)
             if name not in self.index.fields and key in self.kept[container]:
                 name = "carried/" + name.partition("/")[2]
             self.names[(container, key)] = name
+        return name
+
+    def column(self, key: str, container: str | None = None) -> _Column:
+        name = self.name(key, container)
         found = self.columns.get(name)
         if found is None:
             found = self.columns[name] = _Column(self.slots)
         return found
+
+    def bind(self, slot: int, state: dict) -> None:
+        """Record every effective value of one derived state."""
+        for key, value in state.items():
+            if key not in CONTAINERS:
+                target = self.column(key)
+                target.effective[slot] = target.intern(_plain(value))
+        for key, value in state["ProblemType"].getAttributes().items():
+            target = self.column(key, "ProblemType")
+            target.effective[slot] = target.intern(_plain(value))
+        for key, value in (state.get("InternalSupportParams") or {}).items():
+            target = self.column(key, "InternalSupportParams")
+            target.effective[slot] = target.intern(_plain(value))
 
     def request(self, key, container, slot, layers, held=None) -> None:
         """Record the value a slot asked for: the first layer that names the key.
@@ -218,23 +236,14 @@ class _Table:
                         target.same.add((asked, effective))
                 return
 
-    def bind(self, slot: int, entry: dict, stored: dict, solution) -> None:
-        """Record what one slot requested and what the generator derived for it."""
+    def bind_slot(self, slot: int, entry: dict, stored: dict, solution) -> None:
+        """Record what one slot of a logic file requested and what the generator derived."""
         defaults = stored["defaults"]
         file_support = defaults.get("InternalSupportParams")
         file_support = file_support if isinstance(file_support, dict) else {}
         state = solution.getAttributes()
-        for key, value in state.items():
-            if key not in CONTAINERS:
-                target = self.column(key)
-                target.effective[slot] = target.intern(_plain(value))
+        self.bind(slot, state)
         problem = state["ProblemType"].getAttributes()
-        for key, value in problem.items():
-            target = self.column(key, "ProblemType")
-            target.effective[slot] = target.intern(_plain(value))
-        for key, value in (state.get("InternalSupportParams") or {}).items():
-            target = self.column(key, "InternalSupportParams")
-            target.effective[slot] = target.intern(_plain(value))
 
         layers = ((STORED, entry), (FILE_DEFAULT, defaults), (GENERATOR_DEFAULT, defaultSolution))
         for key in {*entry, *defaults, *defaultSolution, *state}:
@@ -254,13 +263,33 @@ class _Table:
         for key in {*layers[0][1], *file_support, *defaultInternalSupportParams}:
             self.request(key, "InternalSupportParams", slot, layers)
 
-    def finish(self) -> None:
+    def derive(self) -> None:
         """A field nothing requested is derived: its request is the value it ended with."""
         for found in self.columns.values():
             for slot in range(self.slots):
                 if found.origin[slot] < 0 and found.effective[slot] >= 0:
                     found.origin[slot] = DERIVED
                     found.requested[slot] = found.effective[slot]
+
+    def finish(self, catalog: dict, named: Iterable[str] = ()) -> tuple[list, list, dict]:
+        """The fields the source adds, the unclassified ones, and every column in order.
+
+        ``named`` are further fields the section refers to without a column.
+        """
+        self.derive()
+        columns = self.columns
+        extra = []
+        for namespace in ("carried", "unclassified"):
+            added = sorted(name for name in {*columns, *named} if name.startswith(namespace + "/"))
+            extra += [file_field(name, place) for place, name in enumerate(added)]
+        unknown = [field["id"] for field in extra if field["namespace"] == "unclassified"]
+        fields = {field["id"]: field for field in [*catalog["fields"], *extra]}
+        table = {}
+        for name in sorted(columns, key=lambda name: fields[name]["at"]):
+            domain = fields[name]["domain"]
+            listed = domain["values"] if domain["kind"] == "enum" else None
+            table[name] = columns[name].record(listed)
+        return extra, unknown, table
 
 
 _KEYS: dict = {}
@@ -383,9 +412,9 @@ def witness_of(context_id: str, index: FieldIndex, stored: dict, entry: dict, so
     and the same hash as every stored slot's, so a query result that equals a stored
     kernel has that kernel's identifier.
     """
-    table = _Table(index, _kept(stored), 1)
-    table.bind(0, entry, stored, solution)
-    table.finish()
+    table = _Table(index, 1, _kept(stored))
+    table.bind_slot(0, entry, stored, solution)
+    table.derive()
     section = {
         "context": {"id": context_id},
         "slots": 1,
@@ -622,7 +651,7 @@ def activation(logic_file: str | Path) -> Activation:
     problem_state = _plain(logic.problemType.getAttributes())
     context = _context(logic, units, facts, problem_state)
 
-    binder = _Table(index, _kept(stored), slots)
+    table = _Table(index, slots, _kept(stored))
     states, unchecked, refused, mismatched = [], {}, {}, {}
     by_slot, shared = _mismatches(logic, stored)
     defaults = stored["defaults"]
@@ -645,21 +674,9 @@ def activation(logic_file: str | Path) -> Activation:
             refused[str(slot)] = "Library creation refuses a type mismatch: " + "; ".join(wrong)
         else:
             states.append("accepted")
-        binder.bind(slot, entry, stored, solution)
-    binder.finish()
-    columns = binder.columns
+        table.bind_slot(slot, entry, stored, solution)
 
-    extra = []
-    for namespace in ("carried", "unclassified"):
-        added = sorted(name for name in columns if name.startswith(namespace + "/"))
-        extra += [file_field(name, place) for place, name in enumerate(added)]
-    unknown = [field["id"] for field in extra if field["namespace"] == "unclassified"]
-    fields = {field["id"]: field for field in [*catalog["fields"], *extra]}
-    table = {}
-    for name in sorted(columns, key=lambda name: fields[name]["at"]):
-        domain = fields[name]["domain"]
-        listed = domain["values"] if domain["kind"] == "enum" else None
-        table[name] = columns[name].record(listed)
+    extra, unknown, columns = table.finish(catalog)
 
     section = {
         "profile": PROFILE,
@@ -677,7 +694,7 @@ def activation(logic_file: str | Path) -> Activation:
         "mismatched": mismatched,
         "fields": extra,
         "unclassified": unknown,
-        "columns": table,
+        "columns": columns,
         "rows": _rows(data),
     }
     # A witness is its context, its request with presence, and its effective state.

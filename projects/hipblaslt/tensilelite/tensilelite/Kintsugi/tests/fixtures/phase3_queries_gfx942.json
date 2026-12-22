@@ -3,10 +3,10 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+   "witness": "3264ae648cb5ad51458b2c94686199b8"
   },
   "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
-  "context": "95d03e79ebff839acf1b952895b376f2",
+  "context": "7e179d157d98b54af540635cffd78d41",
   "counts": {
    "accepted": 0,
    "indeterminate": 0,
@@ -27,14 +27,14 @@
    }
   },
   "display": {
-   "released": "bundle"
+   "released": "toggle"
   },
   "field": "solution/1LDSBuffer",
-  "id": "c2cc3cf30559e17977a8c69f6df4802b",
+  "id": "d825f95d0029ecabcb3c44c8efd86f02",
   "kind": "moves",
   "moves": [
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "solution/1LDSBuffer": [
       1,
@@ -52,7 +52,189 @@
       32
      ]
     },
-    "id": "ceb36d6ca42ac785e3a857f4e735a8f0",
+    "delta": {
+     "derived/LSCB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/LSPB": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/LVCB": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/LVPB": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/LdsBytesNoAmax": {
+      "effective": 57856,
+      "origin": "derived",
+      "requested": 57856
+     },
+     "derived/LdsNumBytes": {
+      "effective": 57856,
+      "origin": "derived",
+      "requested": 57856
+     },
+     "derived/LdsNumElementsAlignedA": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/LdsNumElementsAlignedB": {
+      "effective": 8704,
+      "origin": "derived",
+      "requested": 8704
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 32768,
+      "origin": "derived",
+      "requested": 32768
+     },
+     "derived/LdsOffsetB": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 49152,
+      "origin": "derived",
+      "requested": 49152
+     },
+     "derived/LdsOffsetMXSA": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 49152,
+      "origin": "derived",
+      "requested": 49152
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 49152,
+      "origin": "derived",
+      "requested": 49152
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 49152,
+      "origin": "derived",
+      "requested": 49152
+     },
+     "derived/LoopIters": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/LoopUnroll": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/NumLdsBlk": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/NumLoadsA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/NumLoadsB": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/NumLoadsPerpendicularA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/NumLoadsPerpendicularB": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/_DepthU": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUMetadata": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_ScalePeriodUA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_ScalePeriodUB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/ldsNumBytesA": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/ldsNumBytesB": {
+      "effective": 8704,
+      "origin": "derived",
+      "requested": 8704
+     },
+     "solution/1LDSBuffer": {
+      "effective": 0,
+      "origin": "stored",
+      "requested": 0
+     },
+     "solution/DepthU": {
+      "effective": 32,
+      "origin": "stored",
+      "requested": 32
+     },
+     "solution/LdsBlockSizePerPadB": {
+      "effective": 512,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/StaggerUStride": {
+      "effective": 64,
+      "origin": "generator-default",
+      "requested": 256
+     }
+    },
+    "id": "355c19d3fbd1b31656ced552a6e261ab",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -72,27 +254,66 @@
      "LdsNumBytes": 57856,
      "LoopIters": 2
     },
-    "query": "c2cc3cf30559e17977a8c69f6df4802b",
+    "query": "d825f95d0029ecabcb3c44c8efd86f02",
     "removed": [],
     "request": {
      "solution/1LDSBuffer": 0
     },
-    "result": "efb4af4b1fa72e831ebc77b1194987dc",
+    "result": "58b6f6b9738f09f3af38d4b6486c6faf",
     "scope": "isolated",
     "stored": []
    }
   ],
   "policy": "default",
   "profile": "logic-load",
+  "quarantine": [],
   "released": 1,
   "requests": [
    {
     "cause": null,
+    "delta": {
+     "derived/LdsOffsetA_Blk": {
+      "effective": 65536,
+      "origin": "derived",
+      "requested": 65536
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 98304,
+      "origin": "derived",
+      "requested": 98304
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 98304,
+      "origin": "derived",
+      "requested": 98304
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 98304,
+      "origin": "derived",
+      "requested": 98304
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 98304,
+      "origin": "derived",
+      "requested": 98304
+     },
+     "derived/NumLdsBlk": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "solution/1LDSBuffer": {
+      "effective": 1,
+      "origin": "stored",
+      "requested": -1
+     }
+    },
     "effective": {
      "solution/1LDSBuffer": 1
     },
     "lds": null,
     "move": null,
+    "probe": null,
     "reasons": [
      "TensileLite normalized 1LDSBuffer to 1"
     ],
@@ -100,7 +321,7 @@
     "request": {
      "solution/1LDSBuffer": -1
     },
-    "result": "2d42450be336e119ce31424053af63e8",
+    "result": "c41411a4cc4ee080fdfd0a68688aecd6",
     "rules": [],
     "state": "normalized",
     "type_mismatches": []
@@ -113,7 +334,7 @@
      "used": 99328
     },
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "solution/1LDSBuffer": [
        1,
@@ -131,7 +352,189 @@
        32
       ]
      },
-     "id": "ceb36d6ca42ac785e3a857f4e735a8f0",
+     "delta": {
+      "derived/LSCB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/LSPB": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/LVCB": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/LVPB": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/LdsBytesNoAmax": {
+       "effective": 57856,
+       "origin": "derived",
+       "requested": 57856
+      },
+      "derived/LdsNumBytes": {
+       "effective": 57856,
+       "origin": "derived",
+       "requested": 57856
+      },
+      "derived/LdsNumElementsAlignedA": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/LdsNumElementsAlignedB": {
+       "effective": 8704,
+       "origin": "derived",
+       "requested": 8704
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 32768,
+       "origin": "derived",
+       "requested": 32768
+      },
+      "derived/LdsOffsetB": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 49152,
+       "origin": "derived",
+       "requested": 49152
+      },
+      "derived/LdsOffsetMXSA": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 49152,
+       "origin": "derived",
+       "requested": 49152
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 49152,
+       "origin": "derived",
+       "requested": 49152
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 49152,
+       "origin": "derived",
+       "requested": 49152
+      },
+      "derived/LoopIters": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/LoopUnroll": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/NumLdsBlk": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/NumLoadsA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/NumLoadsB": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/NumLoadsPerpendicularA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/NumLoadsPerpendicularB": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/_DepthU": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUMetadata": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_ScalePeriodUA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_ScalePeriodUB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/ldsNumBytesA": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/ldsNumBytesB": {
+       "effective": 8704,
+       "origin": "derived",
+       "requested": 8704
+      },
+      "solution/1LDSBuffer": {
+       "effective": 0,
+       "origin": "stored",
+       "requested": 0
+      },
+      "solution/DepthU": {
+       "effective": 32,
+       "origin": "stored",
+       "requested": 32
+      },
+      "solution/LdsBlockSizePerPadB": {
+       "effective": 512,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/StaggerUStride": {
+       "effective": 64,
+       "origin": "generator-default",
+       "requested": 256
+      }
+     },
+     "id": "355c19d3fbd1b31656ced552a6e261ab",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -151,15 +554,16 @@
       "LdsNumBytes": 57856,
       "LoopIters": 2
      },
-     "query": "c2cc3cf30559e17977a8c69f6df4802b",
+     "query": "d825f95d0029ecabcb3c44c8efd86f02",
      "removed": [],
      "request": {
       "solution/1LDSBuffer": 0
      },
-     "result": "efb4af4b1fa72e831ebc77b1194987dc",
+     "result": "58b6f6b9738f09f3af38d4b6486c6faf",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "Kernel Uses 99328 > 65536 bytes of LDS"
     ],
@@ -171,7 +575,7 @@
       ]
      },
      "reasons": [],
-     "result": "efb4af4b1fa72e831ebc77b1194987dc",
+     "result": "58b6f6b9738f09f3af38d4b6486c6faf",
      "state": "accepted"
     },
     "request": {
@@ -202,15 +606,15 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+   "witness": "3264ae648cb5ad51458b2c94686199b8"
   },
   "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
-  "context": "95d03e79ebff839acf1b952895b376f2",
+  "context": "7e179d157d98b54af540635cffd78d41",
   "counts": {
    "accepted": 1,
    "indeterminate": 1,
    "normalized": 1,
-   "refused": 1,
+   "refused": 2,
    "unprobed": 0
   },
   "coverage": {
@@ -220,20 +624,20 @@
     "indeterminate": 1,
     "normalized": 1,
     "outside": 0,
-    "refused": 1,
+    "refused": 2,
     "released": 0,
-    "unprobed": 61
+    "unprobed": 60
    }
   },
   "display": {
-   "released": "bundle"
+   "released": "toggle"
   },
   "field": "solution/NumLoadsCoalescedA",
-  "id": "30f70045a842edc601fe6ed0aa4cc8d7",
+  "id": "47105ef67163c1d155cef412447f7a9d",
   "kind": "moves",
   "moves": [
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "solution/NumLoadsCoalescedA": [
       1,
@@ -242,7 +646,39 @@
     },
     "class": "large",
     "closure": {},
-    "id": "ac60c8057bf9b3457ce106125fcab588",
+    "delta": {
+     "derived/LSCA": {
+      "effective": 128,
+      "origin": "derived",
+      "requested": 128
+     },
+     "derived/LSPA": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/LVCA": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/LVPA": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/NumLoadsPerpendicularA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "solution/NumLoadsCoalescedA": {
+      "effective": 2,
+      "origin": "stored",
+      "requested": 2
+     }
+    },
+    "id": "57759a972eb556b7a4daa08d542c6cd8",
     "kernel_changed": true,
     "mode": "fixed",
     "patch": [
@@ -253,25 +689,52 @@
      }
     ],
     "quantities": {},
-    "query": "30f70045a842edc601fe6ed0aa4cc8d7",
+    "query": "47105ef67163c1d155cef412447f7a9d",
     "removed": [],
     "request": {
      "solution/NumLoadsCoalescedA": 2
     },
-    "result": "5d7dce756cba5e8daf93c2e26a83735e",
+    "result": "2ae08557060adb045b6f5a67bf54ff96",
     "scope": "isolated",
     "stored": []
    }
   ],
   "policy": "default",
   "profile": "logic-load",
+  "quarantine": [],
   "released": 0,
   "requests": [
+   {
+    "cause": null,
+    "effective": {},
+    "lds": null,
+    "move": null,
+    "probe": null,
+    "reasons": [
+     "A: numLoads 8 % numLoadsCoalesced 3 != 0"
+    ],
+    "released": null,
+    "request": {
+     "solution/NumLoadsCoalescedA": 3
+    },
+    "result": null,
+    "rules": [
+     {
+      "reason": "A: numLoads 8 % numLoadsCoalesced 3 != 0",
+      "rules": [
+       "3aa8a535f6bf194ecc727155d51bee91"
+      ]
+     }
+    ],
+    "state": "refused",
+    "type_mismatches": []
+   },
    {
     "cause": "TensileLite raised ZeroDivisionError: integer division or modulo by zero",
     "effective": {},
     "lds": null,
     "move": null,
+    "probe": null,
     "reasons": [
      "TensileLite raised ZeroDivisionError: integer division or modulo by zero"
     ],
@@ -292,7 +755,7 @@
      "used": 49664
     },
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "solution/NumLoadsCoalescedA": [
        1,
@@ -301,7 +764,39 @@
      },
      "class": "large",
      "closure": {},
-     "id": "ac60c8057bf9b3457ce106125fcab588",
+     "delta": {
+      "derived/LSCA": {
+       "effective": 128,
+       "origin": "derived",
+       "requested": 128
+      },
+      "derived/LSPA": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/LVCA": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/LVPA": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/NumLoadsPerpendicularA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "solution/NumLoadsCoalescedA": {
+       "effective": 2,
+       "origin": "stored",
+       "requested": 2
+      }
+     },
+     "id": "57759a972eb556b7a4daa08d542c6cd8",
      "kernel_changed": true,
      "mode": "fixed",
      "patch": [
@@ -312,32 +807,66 @@
       }
      ],
      "quantities": {},
-     "query": "30f70045a842edc601fe6ed0aa4cc8d7",
+     "query": "47105ef67163c1d155cef412447f7a9d",
      "removed": [],
      "request": {
       "solution/NumLoadsCoalescedA": 2
      },
-     "result": "5d7dce756cba5e8daf93c2e26a83735e",
+     "result": "2ae08557060adb045b6f5a67bf54ff96",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [],
     "released": null,
     "request": {
      "solution/NumLoadsCoalescedA": 2
     },
-    "result": "5d7dce756cba5e8daf93c2e26a83735e",
+    "result": "2ae08557060adb045b6f5a67bf54ff96",
     "rules": [],
     "state": "accepted",
     "type_mismatches": []
    },
    {
     "cause": null,
+    "delta": {
+     "derived/LSCA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/LSPA": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/LVCA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/LVPA": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/NumLoadsPerpendicularA": {
+      "effective": 1,
+      "origin": "derived",
+      "requested": 1
+     },
+     "solution/NumLoadsCoalescedA": {
+      "effective": 8,
+      "origin": "stored",
+      "requested": -1
+     }
+    },
     "effective": {
      "solution/NumLoadsCoalescedA": 8
     },
     "lds": null,
     "move": null,
+    "probe": null,
     "reasons": [
      "TensileLite normalized NumLoadsCoalescedA to 8"
     ],
@@ -345,7 +874,7 @@
     "request": {
      "solution/NumLoadsCoalescedA": -1
     },
-    "result": "e51d27db04a673baf624fc5d9adf5efb",
+    "result": "2ae0c895daafbcf83917db58598ec47f",
     "rules": [],
     "state": "normalized",
     "type_mismatches": []
@@ -355,6 +884,7 @@
     "effective": {},
     "lds": null,
     "move": null,
+    "probe": null,
     "reasons": [
      "A nlc > numLoads"
     ],
@@ -387,10 +917,10 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+   "witness": "3264ae648cb5ad51458b2c94686199b8"
   },
   "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
-  "context": "95d03e79ebff839acf1b952895b376f2",
+  "context": "7e179d157d98b54af540635cffd78d41",
   "counts": {
    "accepted": 0,
    "indeterminate": 0,
@@ -411,14 +941,14 @@
    }
   },
   "display": {
-   "released": "bundle"
+   "released": "toggle"
   },
   "field": "mi/MIWaveTile",
-  "id": "d99e465f3898e9cd8558419f59b17728",
+  "id": "763c156021366375aab861a829787a15",
   "kind": "moves",
   "moves": [
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -450,7 +980,170 @@
       2
      ]
     },
-    "id": "085983a4823927b3756bbd757bdf6f0b",
+    "delta": {
+     "derived/GlobalWriteVectorWidth": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/LSCA": {
+      "effective": 128,
+      "origin": "derived",
+      "requested": 128
+     },
+     "derived/LSPA": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/LVCA": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/LVPA": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/LdsBytesNoAmax": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsNumBytes": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsNumElementsAlignedA": {
+      "effective": 16896,
+      "origin": "derived",
+      "requested": 16896
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsOffsetB": {
+      "effective": 16896,
+      "origin": "derived",
+      "requested": 16896
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/LdsOffsetMXSA": {
+      "effective": 16896,
+      "origin": "derived",
+      "requested": 16896
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/MIWaveTileA": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/MacroTile0": {
+      "effective": 128,
+      "origin": "derived",
+      "requested": 128
+     },
+     "derived/MacroTileA": {
+      "effective": 128,
+      "origin": "derived",
+      "requested": 128
+     },
+     "derived/NumElementsPerThread": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/NumLoadsA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/NumLoadsPerpendicularA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/ThreadTile0": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/ThreadTileA": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/ldsNumBytesA": {
+      "effective": 16896,
+      "origin": "derived",
+      "requested": 16896
+     },
+     "mi/MIWaveTile": {
+      "effective": [
+       2,
+       8
+      ],
+      "origin": "stored",
+      "requested": [
+       2,
+       8
+      ]
+     },
+     "solution/LdsBlockSizePerPadA": {
+      "effective": 2048,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/LdsPadA": {
+      "effective": 32,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/StoreVectorWidth": {
+      "effective": 2,
+      "origin": "stored",
+      "requested": 2
+     },
+     "solution/VectorWidthA": {
+      "effective": 2,
+      "origin": "stored",
+      "requested": 2
+     }
+    },
+    "id": "6a013be511113e7f3bf712fab4054edb",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -477,7 +1170,7 @@
      "LdsNumBytes": 33792,
      "MacroTile0": 128
     },
-    "query": "d99e465f3898e9cd8558419f59b17728",
+    "query": "763c156021366375aab861a829787a15",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -485,12 +1178,12 @@
       8
      ]
     },
-    "result": "3633e7dee9a870caae6be296af674896",
+    "result": "db80584c2b419db9938f7359ec12895a",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -522,7 +1215,180 @@
       1
      ]
     },
-    "id": "c7109d430a3e45960939c50580c475e4",
+    "delta": {
+     "derived/GlobalWriteVectorWidth": {
+      "effective": 1,
+      "origin": "derived",
+      "requested": 1
+     },
+     "derived/LSCA": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/LSPA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/LVCA": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/LVPA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/LdsBytesNoAmax": {
+      "effective": 41728,
+      "origin": "derived",
+      "requested": 41728
+     },
+     "derived/LdsNumBytes": {
+      "effective": 41728,
+      "origin": "derived",
+      "requested": 41728
+     },
+     "derived/LdsNumElementsAlignedA": {
+      "effective": 24832,
+      "origin": "derived",
+      "requested": 24832
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 41728,
+      "origin": "derived",
+      "requested": 41728
+     },
+     "derived/LdsOffsetB": {
+      "effective": 24832,
+      "origin": "derived",
+      "requested": 24832
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 66560,
+      "origin": "derived",
+      "requested": 66560
+     },
+     "derived/LdsOffsetMXSA": {
+      "effective": 24832,
+      "origin": "derived",
+      "requested": 24832
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 66560,
+      "origin": "derived",
+      "requested": 66560
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 41728,
+      "origin": "derived",
+      "requested": 41728
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 66560,
+      "origin": "derived",
+      "requested": 66560
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 41728,
+      "origin": "derived",
+      "requested": 41728
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 66560,
+      "origin": "derived",
+      "requested": 66560
+     },
+     "derived/MIWaveTileA": {
+      "effective": 3,
+      "origin": "derived",
+      "requested": 3
+     },
+     "derived/MacroTile0": {
+      "effective": 192,
+      "origin": "derived",
+      "requested": 192
+     },
+     "derived/MacroTileA": {
+      "effective": 192,
+      "origin": "derived",
+      "requested": 192
+     },
+     "derived/NumElementsPerThread": {
+      "effective": 96,
+      "origin": "derived",
+      "requested": 96
+     },
+     "derived/NumGlobalWriteVectorsPerThread": {
+      "effective": 96,
+      "origin": "derived",
+      "requested": 96
+     },
+     "derived/NumLoadsA": {
+      "effective": 6,
+      "origin": "derived",
+      "requested": 6
+     },
+     "derived/NumLoadsPerpendicularA": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/ThreadTile0": {
+      "effective": 12,
+      "origin": "derived",
+      "requested": 12
+     },
+     "derived/ThreadTileA": {
+      "effective": 12,
+      "origin": "derived",
+      "requested": 12
+     },
+     "derived/ldsNumBytesA": {
+      "effective": 24832,
+      "origin": "derived",
+      "requested": 24832
+     },
+     "mi/MIWaveTile": {
+      "effective": [
+       3,
+       8
+      ],
+      "origin": "stored",
+      "requested": [
+       3,
+       8
+      ]
+     },
+     "solution/LdsBlockSizePerPadA": {
+      "effective": 3072,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/LdsPadA": {
+      "effective": 16,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/NumLoadsCoalescedA": {
+      "effective": 3,
+      "origin": "generator-default",
+      "requested": 1
+     },
+     "solution/StoreVectorWidth": {
+      "effective": 1,
+      "origin": "stored",
+      "requested": 1
+     },
+     "solution/VectorWidthA": {
+      "effective": 1,
+      "origin": "stored",
+      "requested": 1
+     }
+    },
+    "id": "6bf340e95f3ab78915eb822ce0296184",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -549,7 +1415,7 @@
      "LdsNumBytes": 41728,
      "MacroTile0": 192
     },
-    "query": "d99e465f3898e9cd8558419f59b17728",
+    "query": "763c156021366375aab861a829787a15",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -557,12 +1423,12 @@
       8
      ]
     },
-    "result": "72fa3d6099285995d02f494d880a6f8c",
+    "result": "a6867936431f489daea289cf5d14d112",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -594,7 +1460,180 @@
       1
      ]
     },
-    "id": "cea000cb718e15c9bf331bdb05bbe4b0",
+    "delta": {
+     "derived/GlobalWriteVectorWidth": {
+      "effective": 1,
+      "origin": "derived",
+      "requested": 1
+     },
+     "derived/LSCA": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/LSPA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/LVCA": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/LVPA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/LdsBytesNoAmax": {
+      "effective": 58112,
+      "origin": "derived",
+      "requested": 58112
+     },
+     "derived/LdsNumBytes": {
+      "effective": 58112,
+      "origin": "derived",
+      "requested": 58112
+     },
+     "derived/LdsNumElementsAlignedA": {
+      "effective": 41216,
+      "origin": "derived",
+      "requested": 41216
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 58112,
+      "origin": "derived",
+      "requested": 58112
+     },
+     "derived/LdsOffsetB": {
+      "effective": 41216,
+      "origin": "derived",
+      "requested": 41216
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 99328,
+      "origin": "derived",
+      "requested": 99328
+     },
+     "derived/LdsOffsetMXSA": {
+      "effective": 41216,
+      "origin": "derived",
+      "requested": 41216
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 99328,
+      "origin": "derived",
+      "requested": 99328
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 58112,
+      "origin": "derived",
+      "requested": 58112
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 99328,
+      "origin": "derived",
+      "requested": 99328
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 58112,
+      "origin": "derived",
+      "requested": 58112
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 99328,
+      "origin": "derived",
+      "requested": 99328
+     },
+     "derived/MIWaveTileA": {
+      "effective": 5,
+      "origin": "derived",
+      "requested": 5
+     },
+     "derived/MacroTile0": {
+      "effective": 320,
+      "origin": "derived",
+      "requested": 320
+     },
+     "derived/MacroTileA": {
+      "effective": 320,
+      "origin": "derived",
+      "requested": 320
+     },
+     "derived/NumElementsPerThread": {
+      "effective": 160,
+      "origin": "derived",
+      "requested": 160
+     },
+     "derived/NumGlobalWriteVectorsPerThread": {
+      "effective": 160,
+      "origin": "derived",
+      "requested": 160
+     },
+     "derived/NumLoadsA": {
+      "effective": 10,
+      "origin": "derived",
+      "requested": 10
+     },
+     "derived/NumLoadsPerpendicularA": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/ThreadTile0": {
+      "effective": 20,
+      "origin": "derived",
+      "requested": 20
+     },
+     "derived/ThreadTileA": {
+      "effective": 20,
+      "origin": "derived",
+      "requested": 20
+     },
+     "derived/ldsNumBytesA": {
+      "effective": 41216,
+      "origin": "derived",
+      "requested": 41216
+     },
+     "mi/MIWaveTile": {
+      "effective": [
+       5,
+       8
+      ],
+      "origin": "stored",
+      "requested": [
+       5,
+       8
+      ]
+     },
+     "solution/LdsBlockSizePerPadA": {
+      "effective": 5120,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/LdsPadA": {
+      "effective": 16,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/NumLoadsCoalescedA": {
+      "effective": 5,
+      "origin": "generator-default",
+      "requested": 1
+     },
+     "solution/StoreVectorWidth": {
+      "effective": 1,
+      "origin": "stored",
+      "requested": 1
+     },
+     "solution/VectorWidthA": {
+      "effective": 1,
+      "origin": "stored",
+      "requested": 1
+     }
+    },
+    "id": "d04b2cd702e5cc1dc43bb3962d0e1d29",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -621,7 +1660,7 @@
      "LdsNumBytes": 58112,
      "MacroTile0": 320
     },
-    "query": "d99e465f3898e9cd8558419f59b17728",
+    "query": "763c156021366375aab861a829787a15",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -629,12 +1668,12 @@
       8
      ]
     },
-    "result": "3ab5c64c1c06cc0097a3bc0b25f2333e",
+    "result": "35678a4e50167f75f3dd7bc573b875eb",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -674,7 +1713,220 @@
       8
      ]
     },
-    "id": "ed5883f63022a5688cf6c5f3355a1ce0",
+    "delta": {
+     "derived/GlobalWriteVectorWidth": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/LSCA": {
+      "effective": 512,
+      "origin": "derived",
+      "requested": 512
+     },
+     "derived/LSCB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/LSPA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/LSPB": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/LVCA": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/LVCB": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/LVPB": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/LdsBytesNoAmax": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsNumBytes": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsNumElementsAlignedB": {
+      "effective": 8704,
+      "origin": "derived",
+      "requested": 8704
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 74240,
+      "origin": "derived",
+      "requested": 74240
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 74240,
+      "origin": "derived",
+      "requested": 74240
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 74240,
+      "origin": "derived",
+      "requested": 74240
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 74240,
+      "origin": "derived",
+      "requested": 74240
+     },
+     "derived/LoopIters": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/LoopUnroll": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/MIWaveTileA": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/MacroTile0": {
+      "effective": 512,
+      "origin": "derived",
+      "requested": 512
+     },
+     "derived/MacroTileA": {
+      "effective": 512,
+      "origin": "derived",
+      "requested": 512
+     },
+     "derived/NumElementsPerThread": {
+      "effective": 256,
+      "origin": "derived",
+      "requested": 256
+     },
+     "derived/NumLoadsB": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/NumLoadsPerpendicularB": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/ThreadTile0": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/ThreadTileA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthU": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUMetadata": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_ScalePeriodUA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_ScalePeriodUB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/ldsNumBytesB": {
+      "effective": 8704,
+      "origin": "derived",
+      "requested": 8704
+     },
+     "mi/MIWaveTile": {
+      "effective": [
+       8,
+       8
+      ],
+      "origin": "stored",
+      "requested": [
+       8,
+       8
+      ]
+     },
+     "solution/DepthU": {
+      "effective": 32,
+      "origin": "stored",
+      "requested": 32
+     },
+     "solution/LdsBlockSizePerPadB": {
+      "effective": 512,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/StaggerUStride": {
+      "effective": 64,
+      "origin": "generator-default",
+      "requested": 256
+     },
+     "solution/StoreVectorWidth": {
+      "effective": 8,
+      "origin": "stored",
+      "requested": 8
+     },
+     "solution/VectorWidthA": {
+      "effective": 8,
+      "origin": "stored",
+      "requested": 8
+     }
+    },
+    "id": "62aba1f449b55ceeec27cffcb0597646",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -708,7 +1960,7 @@
      "LoopIters": 2,
      "MacroTile0": 512
     },
-    "query": "d99e465f3898e9cd8558419f59b17728",
+    "query": "763c156021366375aab861a829787a15",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -716,12 +1968,12 @@
       8
      ]
     },
-    "result": "4e108d5d98283ceae8cb5b102641dec1",
+    "result": "e3a9087e3432a28f7432b26b929af9f5",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -745,7 +1997,130 @@
       4
      ]
     },
-    "id": "e069c714dfbc2628efecef2052d96e4d",
+    "delta": {
+     "derived/LdsBytesNoAmax": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsNumBytes": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsNumElementsAlignedB": {
+      "effective": 8704,
+      "origin": "derived",
+      "requested": 8704
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 74240,
+      "origin": "derived",
+      "requested": 74240
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 74240,
+      "origin": "derived",
+      "requested": 74240
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 74240,
+      "origin": "derived",
+      "requested": 74240
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 41472,
+      "origin": "derived",
+      "requested": 41472
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 74240,
+      "origin": "derived",
+      "requested": 74240
+     },
+     "derived/MIWaveTileB": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/MacroTile1": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/MacroTileB": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/NumElementsPerThread": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/NumGlobalWriteVectorsPerThread": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/NumLoadsB": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/NumLoadsPerpendicularB": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/ThreadTile1": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/ThreadTileB": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/ldsNumBytesB": {
+      "effective": 8704,
+      "origin": "derived",
+      "requested": 8704
+     },
+     "mi/MIWaveTile": {
+      "effective": [
+       4,
+       4
+      ],
+      "origin": "stored",
+      "requested": [
+       4,
+       4
+      ]
+     },
+     "solution/LdsBlockSizePerPadB": {
+      "effective": 512,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/VectorWidthB": {
+      "effective": 4,
+      "origin": "stored",
+      "requested": 4
+     }
+    },
+    "id": "c2a61cac79cb9ee026d414ab8cff7587",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -767,7 +2142,7 @@
      "LdsNumBytes": 41472,
      "MacroTile1": 64
     },
-    "query": "d99e465f3898e9cd8558419f59b17728",
+    "query": "763c156021366375aab861a829787a15",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -775,12 +2150,12 @@
       4
      ]
     },
-    "result": "b69115758a17782af315a55f42dd3f84",
+    "result": "0cfaccde9901008b0eabd697d4a21daf",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -812,7 +2187,145 @@
       1
      ]
     },
-    "id": "af120379ff8a48a3651c2719f6723fc2",
+    "delta": {
+     "derived/LSPB": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/LVCB": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/LdsBytesNoAmax": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/LdsNumBytes": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/LdsNumElementsAlignedB": {
+      "effective": 17920,
+      "origin": "derived",
+      "requested": 17920
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 83456,
+      "origin": "derived",
+      "requested": 83456
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 83456,
+      "origin": "derived",
+      "requested": 83456
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 83456,
+      "origin": "derived",
+      "requested": 83456
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 50688,
+      "origin": "derived",
+      "requested": 50688
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 83456,
+      "origin": "derived",
+      "requested": 83456
+     },
+     "derived/MIWaveTileB": {
+      "effective": 7,
+      "origin": "derived",
+      "requested": 7
+     },
+     "derived/MacroTile1": {
+      "effective": 112,
+      "origin": "derived",
+      "requested": 112
+     },
+     "derived/MacroTileB": {
+      "effective": 112,
+      "origin": "derived",
+      "requested": 112
+     },
+     "derived/NumElementsPerThread": {
+      "effective": 112,
+      "origin": "derived",
+      "requested": 112
+     },
+     "derived/NumGlobalWriteVectorsPerThread": {
+      "effective": 28,
+      "origin": "derived",
+      "requested": 28
+     },
+     "derived/NumLoadsB": {
+      "effective": 7,
+      "origin": "derived",
+      "requested": 7
+     },
+     "derived/NumLoadsPerpendicularB": {
+      "effective": 7,
+      "origin": "derived",
+      "requested": 7
+     },
+     "derived/ThreadTile1": {
+      "effective": 7,
+      "origin": "derived",
+      "requested": 7
+     },
+     "derived/ThreadTileB": {
+      "effective": 7,
+      "origin": "derived",
+      "requested": 7
+     },
+     "derived/ldsNumBytesB": {
+      "effective": 17920,
+      "origin": "derived",
+      "requested": 17920
+     },
+     "mi/MIWaveTile": {
+      "effective": [
+       4,
+       7
+      ],
+      "origin": "stored",
+      "requested": [
+       4,
+       7
+      ]
+     },
+     "solution/GlobalReadVectorWidthB": {
+      "effective": 4,
+      "origin": "stored",
+      "requested": 4
+     },
+     "solution/LdsBlockSizePerPadB": {
+      "effective": 128,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/VectorWidthB": {
+      "effective": 1,
+      "origin": "stored",
+      "requested": 1
+     }
+    },
+    "id": "5c0c74af125c4372a9bb2eae4508b600",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -839,7 +2352,7 @@
      "LdsNumBytes": 50688,
      "MacroTile1": 112
     },
-    "query": "d99e465f3898e9cd8558419f59b17728",
+    "query": "763c156021366375aab861a829787a15",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -847,12 +2360,12 @@
       7
      ]
     },
-    "result": "49644bafa4caa66d2bd01185bb451eb1",
+    "result": "7734150bcd36f28e1c303f9adff2cff6",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -884,7 +2397,145 @@
       1
      ]
     },
-    "id": "fac9c8c2a15fe3d97df91544d48bf124",
+    "delta": {
+     "derived/LSPB": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/LVCB": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/LdsBytesNoAmax": {
+      "effective": 55808,
+      "origin": "derived",
+      "requested": 55808
+     },
+     "derived/LdsNumBytes": {
+      "effective": 55808,
+      "origin": "derived",
+      "requested": 55808
+     },
+     "derived/LdsNumElementsAlignedB": {
+      "effective": 23040,
+      "origin": "derived",
+      "requested": 23040
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 55808,
+      "origin": "derived",
+      "requested": 55808
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 88576,
+      "origin": "derived",
+      "requested": 88576
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 88576,
+      "origin": "derived",
+      "requested": 88576
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 55808,
+      "origin": "derived",
+      "requested": 55808
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 88576,
+      "origin": "derived",
+      "requested": 88576
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 55808,
+      "origin": "derived",
+      "requested": 55808
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 88576,
+      "origin": "derived",
+      "requested": 88576
+     },
+     "derived/MIWaveTileB": {
+      "effective": 9,
+      "origin": "derived",
+      "requested": 9
+     },
+     "derived/MacroTile1": {
+      "effective": 144,
+      "origin": "derived",
+      "requested": 144
+     },
+     "derived/MacroTileB": {
+      "effective": 144,
+      "origin": "derived",
+      "requested": 144
+     },
+     "derived/NumElementsPerThread": {
+      "effective": 144,
+      "origin": "derived",
+      "requested": 144
+     },
+     "derived/NumGlobalWriteVectorsPerThread": {
+      "effective": 36,
+      "origin": "derived",
+      "requested": 36
+     },
+     "derived/NumLoadsB": {
+      "effective": 9,
+      "origin": "derived",
+      "requested": 9
+     },
+     "derived/NumLoadsPerpendicularB": {
+      "effective": 9,
+      "origin": "derived",
+      "requested": 9
+     },
+     "derived/ThreadTile1": {
+      "effective": 9,
+      "origin": "derived",
+      "requested": 9
+     },
+     "derived/ThreadTileB": {
+      "effective": 9,
+      "origin": "derived",
+      "requested": 9
+     },
+     "derived/ldsNumBytesB": {
+      "effective": 23040,
+      "origin": "derived",
+      "requested": 23040
+     },
+     "mi/MIWaveTile": {
+      "effective": [
+       4,
+       9
+      ],
+      "origin": "stored",
+      "requested": [
+       4,
+       9
+      ]
+     },
+     "solution/GlobalReadVectorWidthB": {
+      "effective": 4,
+      "origin": "stored",
+      "requested": 4
+     },
+     "solution/LdsBlockSizePerPadB": {
+      "effective": 128,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/VectorWidthB": {
+      "effective": 1,
+      "origin": "stored",
+      "requested": 1
+     }
+    },
+    "id": "bd3b5893c0e6a4c91b7170ee6ac863fc",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -911,7 +2562,7 @@
      "LdsNumBytes": 55808,
      "MacroTile1": 144
     },
-    "query": "d99e465f3898e9cd8558419f59b17728",
+    "query": "763c156021366375aab861a829787a15",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -919,12 +2570,12 @@
       9
      ]
     },
-    "result": "e5dd3dff16a0a5ec4f606d144c39989e",
+    "result": "7ac0dab2e9daa15e854bdc62e1c4722e",
     "scope": "isolated",
     "stored": []
    },
    {
-    "base": "5554a68f8d98b44f0817e7f49f45bf54",
+    "base": "3264ae648cb5ad51458b2c94686199b8",
     "changes": {
      "mi/MIWaveTile": [
       [
@@ -948,7 +2599,215 @@
       32
      ]
     },
-    "id": "7c179d9cf206cd0069c48fc189dc6f86",
+    "delta": {
+     "derived/LSCB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/LSPB": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/LVCB": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/LVPB": {
+      "effective": 8,
+      "origin": "derived",
+      "requested": 8
+     },
+     "derived/LdsBytesNoAmax": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsNumBytes": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsNumElementsAlignedA": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/LdsNumElementsAlignedB": {
+      "effective": 17408,
+      "origin": "derived",
+      "requested": 17408
+     },
+     "derived/LdsOffsetA_Blk": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsOffsetB": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/LdsOffsetB_Blk": {
+      "effective": 50176,
+      "origin": "derived",
+      "requested": 50176
+     },
+     "derived/LdsOffsetMXSA": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/LdsOffsetMXSA_Blk": {
+      "effective": 50176,
+      "origin": "derived",
+      "requested": 50176
+     },
+     "derived/LdsOffsetMXSB": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsOffsetMXSB_Blk": {
+      "effective": 50176,
+      "origin": "derived",
+      "requested": 50176
+     },
+     "derived/LdsOffsetMetadata": {
+      "effective": 33792,
+      "origin": "derived",
+      "requested": 33792
+     },
+     "derived/LdsOffsetMetadata_Blk": {
+      "effective": 50176,
+      "origin": "derived",
+      "requested": 50176
+     },
+     "derived/LoopIters": {
+      "effective": 2,
+      "origin": "derived",
+      "requested": 2
+     },
+     "derived/LoopUnroll": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/MIWaveTileB": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/MacroTile1": {
+      "effective": 256,
+      "origin": "derived",
+      "requested": 256
+     },
+     "derived/MacroTileB": {
+      "effective": 256,
+      "origin": "derived",
+      "requested": 256
+     },
+     "derived/NumElementsPerThread": {
+      "effective": 256,
+      "origin": "derived",
+      "requested": 256
+     },
+     "derived/NumGlobalWriteVectorsPerThread": {
+      "effective": 64,
+      "origin": "derived",
+      "requested": 64
+     },
+     "derived/NumLoadsA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/NumLoadsPerpendicularA": {
+      "effective": 4,
+      "origin": "derived",
+      "requested": 4
+     },
+     "derived/ThreadTile1": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/ThreadTileB": {
+      "effective": 16,
+      "origin": "derived",
+      "requested": 16
+     },
+     "derived/_DepthU": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_DepthUMetadata": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_ScalePeriodUA": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/_ScalePeriodUB": {
+      "effective": 32,
+      "origin": "derived",
+      "requested": 32
+     },
+     "derived/ldsNumBytesA": {
+      "effective": 16384,
+      "origin": "derived",
+      "requested": 16384
+     },
+     "derived/ldsNumBytesB": {
+      "effective": 17408,
+      "origin": "derived",
+      "requested": 17408
+     },
+     "mi/MIWaveTile": {
+      "effective": [
+       4,
+       16
+      ],
+      "origin": "stored",
+      "requested": [
+       4,
+       16
+      ]
+     },
+     "solution/DepthU": {
+      "effective": 32,
+      "origin": "stored",
+      "requested": 32
+     },
+     "solution/LdsBlockSizePerPadB": {
+      "effective": 512,
+      "origin": "generator-default",
+      "requested": -1
+     },
+     "solution/StaggerUStride": {
+      "effective": 64,
+      "origin": "generator-default",
+      "requested": 256
+     }
+    },
+    "id": "dea95649cad8b2398bbb05f4cf229665",
     "kernel_changed": true,
     "mode": "released",
     "patch": [
@@ -972,7 +2831,7 @@
      "LoopIters": 2,
      "MacroTile1": 256
     },
-    "query": "d99e465f3898e9cd8558419f59b17728",
+    "query": "763c156021366375aab861a829787a15",
     "removed": [],
     "request": {
      "mi/MIWaveTile": [
@@ -980,13 +2839,14 @@
       16
      ]
     },
-    "result": "4ddf70f1bcdeda635ef7aceba3b2a1b8",
+    "result": "4a3ec764e6f5427e05395020d89e41d8",
     "scope": "isolated",
     "stored": []
    }
   ],
   "policy": "default",
   "profile": "logic-load",
+  "quarantine": [],
   "released": 8,
   "requests": [
    {
@@ -994,7 +2854,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -1026,7 +2886,170 @@
        2
       ]
      },
-     "id": "085983a4823927b3756bbd757bdf6f0b",
+     "delta": {
+      "derived/GlobalWriteVectorWidth": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/LSCA": {
+       "effective": 128,
+       "origin": "derived",
+       "requested": 128
+      },
+      "derived/LSPA": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/LVCA": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/LVPA": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/LdsBytesNoAmax": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsNumBytes": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsNumElementsAlignedA": {
+       "effective": 16896,
+       "origin": "derived",
+       "requested": 16896
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsOffsetB": {
+       "effective": 16896,
+       "origin": "derived",
+       "requested": 16896
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/LdsOffsetMXSA": {
+       "effective": 16896,
+       "origin": "derived",
+       "requested": 16896
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/MIWaveTileA": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/MacroTile0": {
+       "effective": 128,
+       "origin": "derived",
+       "requested": 128
+      },
+      "derived/MacroTileA": {
+       "effective": 128,
+       "origin": "derived",
+       "requested": 128
+      },
+      "derived/NumElementsPerThread": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/NumLoadsA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/NumLoadsPerpendicularA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/ThreadTile0": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/ThreadTileA": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/ldsNumBytesA": {
+       "effective": 16896,
+       "origin": "derived",
+       "requested": 16896
+      },
+      "mi/MIWaveTile": {
+       "effective": [
+        2,
+        8
+       ],
+       "origin": "stored",
+       "requested": [
+        2,
+        8
+       ]
+      },
+      "solution/LdsBlockSizePerPadA": {
+       "effective": 2048,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/LdsPadA": {
+       "effective": 32,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/StoreVectorWidth": {
+       "effective": 2,
+       "origin": "stored",
+       "requested": 2
+      },
+      "solution/VectorWidthA": {
+       "effective": 2,
+       "origin": "stored",
+       "requested": 2
+      }
+     },
+     "id": "6a013be511113e7f3bf712fab4054edb",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -1053,7 +3076,7 @@
       "LdsNumBytes": 33792,
       "MacroTile0": 128
      },
-     "query": "d99e465f3898e9cd8558419f59b17728",
+     "query": "763c156021366375aab861a829787a15",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -1061,10 +3084,11 @@
        8
       ]
      },
-     "result": "3633e7dee9a870caae6be296af674896",
+     "result": "db80584c2b419db9938f7359ec12895a",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "MIWaveTile0(2) should be multiple of VectorWidthA(4)"
     ],
@@ -1080,7 +3104,7 @@
       ]
      },
      "reasons": [],
-     "result": "3633e7dee9a870caae6be296af674896",
+     "result": "db80584c2b419db9938f7359ec12895a",
      "state": "accepted"
     },
     "request": {
@@ -1106,7 +3130,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -1138,7 +3162,180 @@
        1
       ]
      },
-     "id": "c7109d430a3e45960939c50580c475e4",
+     "delta": {
+      "derived/GlobalWriteVectorWidth": {
+       "effective": 1,
+       "origin": "derived",
+       "requested": 1
+      },
+      "derived/LSCA": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/LSPA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/LVCA": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/LVPA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/LdsBytesNoAmax": {
+       "effective": 41728,
+       "origin": "derived",
+       "requested": 41728
+      },
+      "derived/LdsNumBytes": {
+       "effective": 41728,
+       "origin": "derived",
+       "requested": 41728
+      },
+      "derived/LdsNumElementsAlignedA": {
+       "effective": 24832,
+       "origin": "derived",
+       "requested": 24832
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 41728,
+       "origin": "derived",
+       "requested": 41728
+      },
+      "derived/LdsOffsetB": {
+       "effective": 24832,
+       "origin": "derived",
+       "requested": 24832
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 66560,
+       "origin": "derived",
+       "requested": 66560
+      },
+      "derived/LdsOffsetMXSA": {
+       "effective": 24832,
+       "origin": "derived",
+       "requested": 24832
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 66560,
+       "origin": "derived",
+       "requested": 66560
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 41728,
+       "origin": "derived",
+       "requested": 41728
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 66560,
+       "origin": "derived",
+       "requested": 66560
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 41728,
+       "origin": "derived",
+       "requested": 41728
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 66560,
+       "origin": "derived",
+       "requested": 66560
+      },
+      "derived/MIWaveTileA": {
+       "effective": 3,
+       "origin": "derived",
+       "requested": 3
+      },
+      "derived/MacroTile0": {
+       "effective": 192,
+       "origin": "derived",
+       "requested": 192
+      },
+      "derived/MacroTileA": {
+       "effective": 192,
+       "origin": "derived",
+       "requested": 192
+      },
+      "derived/NumElementsPerThread": {
+       "effective": 96,
+       "origin": "derived",
+       "requested": 96
+      },
+      "derived/NumGlobalWriteVectorsPerThread": {
+       "effective": 96,
+       "origin": "derived",
+       "requested": 96
+      },
+      "derived/NumLoadsA": {
+       "effective": 6,
+       "origin": "derived",
+       "requested": 6
+      },
+      "derived/NumLoadsPerpendicularA": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/ThreadTile0": {
+       "effective": 12,
+       "origin": "derived",
+       "requested": 12
+      },
+      "derived/ThreadTileA": {
+       "effective": 12,
+       "origin": "derived",
+       "requested": 12
+      },
+      "derived/ldsNumBytesA": {
+       "effective": 24832,
+       "origin": "derived",
+       "requested": 24832
+      },
+      "mi/MIWaveTile": {
+       "effective": [
+        3,
+        8
+       ],
+       "origin": "stored",
+       "requested": [
+        3,
+        8
+       ]
+      },
+      "solution/LdsBlockSizePerPadA": {
+       "effective": 3072,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/LdsPadA": {
+       "effective": 16,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/NumLoadsCoalescedA": {
+       "effective": 3,
+       "origin": "generator-default",
+       "requested": 1
+      },
+      "solution/StoreVectorWidth": {
+       "effective": 1,
+       "origin": "stored",
+       "requested": 1
+      },
+      "solution/VectorWidthA": {
+       "effective": 1,
+       "origin": "stored",
+       "requested": 1
+      }
+     },
+     "id": "6bf340e95f3ab78915eb822ce0296184",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -1165,7 +3362,7 @@
       "LdsNumBytes": 41728,
       "MacroTile0": 192
      },
-     "query": "d99e465f3898e9cd8558419f59b17728",
+     "query": "763c156021366375aab861a829787a15",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -1173,10 +3370,11 @@
        8
       ]
      },
-     "result": "72fa3d6099285995d02f494d880a6f8c",
+     "result": "a6867936431f489daea289cf5d14d112",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "MIWaveTile0(3) should be multiple of VectorWidthA(4)"
     ],
@@ -1192,7 +3390,7 @@
       ]
      },
      "reasons": [],
-     "result": "72fa3d6099285995d02f494d880a6f8c",
+     "result": "a6867936431f489daea289cf5d14d112",
      "state": "accepted"
     },
     "request": {
@@ -1218,7 +3416,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -1250,7 +3448,180 @@
        1
       ]
      },
-     "id": "cea000cb718e15c9bf331bdb05bbe4b0",
+     "delta": {
+      "derived/GlobalWriteVectorWidth": {
+       "effective": 1,
+       "origin": "derived",
+       "requested": 1
+      },
+      "derived/LSCA": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/LSPA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/LVCA": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/LVPA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/LdsBytesNoAmax": {
+       "effective": 58112,
+       "origin": "derived",
+       "requested": 58112
+      },
+      "derived/LdsNumBytes": {
+       "effective": 58112,
+       "origin": "derived",
+       "requested": 58112
+      },
+      "derived/LdsNumElementsAlignedA": {
+       "effective": 41216,
+       "origin": "derived",
+       "requested": 41216
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 58112,
+       "origin": "derived",
+       "requested": 58112
+      },
+      "derived/LdsOffsetB": {
+       "effective": 41216,
+       "origin": "derived",
+       "requested": 41216
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 99328,
+       "origin": "derived",
+       "requested": 99328
+      },
+      "derived/LdsOffsetMXSA": {
+       "effective": 41216,
+       "origin": "derived",
+       "requested": 41216
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 99328,
+       "origin": "derived",
+       "requested": 99328
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 58112,
+       "origin": "derived",
+       "requested": 58112
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 99328,
+       "origin": "derived",
+       "requested": 99328
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 58112,
+       "origin": "derived",
+       "requested": 58112
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 99328,
+       "origin": "derived",
+       "requested": 99328
+      },
+      "derived/MIWaveTileA": {
+       "effective": 5,
+       "origin": "derived",
+       "requested": 5
+      },
+      "derived/MacroTile0": {
+       "effective": 320,
+       "origin": "derived",
+       "requested": 320
+      },
+      "derived/MacroTileA": {
+       "effective": 320,
+       "origin": "derived",
+       "requested": 320
+      },
+      "derived/NumElementsPerThread": {
+       "effective": 160,
+       "origin": "derived",
+       "requested": 160
+      },
+      "derived/NumGlobalWriteVectorsPerThread": {
+       "effective": 160,
+       "origin": "derived",
+       "requested": 160
+      },
+      "derived/NumLoadsA": {
+       "effective": 10,
+       "origin": "derived",
+       "requested": 10
+      },
+      "derived/NumLoadsPerpendicularA": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/ThreadTile0": {
+       "effective": 20,
+       "origin": "derived",
+       "requested": 20
+      },
+      "derived/ThreadTileA": {
+       "effective": 20,
+       "origin": "derived",
+       "requested": 20
+      },
+      "derived/ldsNumBytesA": {
+       "effective": 41216,
+       "origin": "derived",
+       "requested": 41216
+      },
+      "mi/MIWaveTile": {
+       "effective": [
+        5,
+        8
+       ],
+       "origin": "stored",
+       "requested": [
+        5,
+        8
+       ]
+      },
+      "solution/LdsBlockSizePerPadA": {
+       "effective": 5120,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/LdsPadA": {
+       "effective": 16,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/NumLoadsCoalescedA": {
+       "effective": 5,
+       "origin": "generator-default",
+       "requested": 1
+      },
+      "solution/StoreVectorWidth": {
+       "effective": 1,
+       "origin": "stored",
+       "requested": 1
+      },
+      "solution/VectorWidthA": {
+       "effective": 1,
+       "origin": "stored",
+       "requested": 1
+      }
+     },
+     "id": "d04b2cd702e5cc1dc43bb3962d0e1d29",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -1277,7 +3648,7 @@
       "LdsNumBytes": 58112,
       "MacroTile0": 320
      },
-     "query": "d99e465f3898e9cd8558419f59b17728",
+     "query": "763c156021366375aab861a829787a15",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -1285,10 +3656,11 @@
        8
       ]
      },
-     "result": "3ab5c64c1c06cc0097a3bc0b25f2333e",
+     "result": "35678a4e50167f75f3dd7bc573b875eb",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "MIWaveTile0(5) should be multiple of VectorWidthA(4)"
     ],
@@ -1304,7 +3676,7 @@
       ]
      },
      "reasons": [],
-     "result": "3ab5c64c1c06cc0097a3bc0b25f2333e",
+     "result": "35678a4e50167f75f3dd7bc573b875eb",
      "state": "accepted"
     },
     "request": {
@@ -1333,7 +3705,7 @@
      "used": 82432
     },
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -1373,7 +3745,220 @@
        8
       ]
      },
-     "id": "ed5883f63022a5688cf6c5f3355a1ce0",
+     "delta": {
+      "derived/GlobalWriteVectorWidth": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/LSCA": {
+       "effective": 512,
+       "origin": "derived",
+       "requested": 512
+      },
+      "derived/LSCB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/LSPA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/LSPB": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/LVCA": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/LVCB": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/LVPB": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/LdsBytesNoAmax": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsNumBytes": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsNumElementsAlignedB": {
+       "effective": 8704,
+       "origin": "derived",
+       "requested": 8704
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 74240,
+       "origin": "derived",
+       "requested": 74240
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 74240,
+       "origin": "derived",
+       "requested": 74240
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 74240,
+       "origin": "derived",
+       "requested": 74240
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 74240,
+       "origin": "derived",
+       "requested": 74240
+      },
+      "derived/LoopIters": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/LoopUnroll": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/MIWaveTileA": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/MacroTile0": {
+       "effective": 512,
+       "origin": "derived",
+       "requested": 512
+      },
+      "derived/MacroTileA": {
+       "effective": 512,
+       "origin": "derived",
+       "requested": 512
+      },
+      "derived/NumElementsPerThread": {
+       "effective": 256,
+       "origin": "derived",
+       "requested": 256
+      },
+      "derived/NumLoadsB": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/NumLoadsPerpendicularB": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/ThreadTile0": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/ThreadTileA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthU": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUMetadata": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_ScalePeriodUA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_ScalePeriodUB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/ldsNumBytesB": {
+       "effective": 8704,
+       "origin": "derived",
+       "requested": 8704
+      },
+      "mi/MIWaveTile": {
+       "effective": [
+        8,
+        8
+       ],
+       "origin": "stored",
+       "requested": [
+        8,
+        8
+       ]
+      },
+      "solution/DepthU": {
+       "effective": 32,
+       "origin": "stored",
+       "requested": 32
+      },
+      "solution/LdsBlockSizePerPadB": {
+       "effective": 512,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/StaggerUStride": {
+       "effective": 64,
+       "origin": "generator-default",
+       "requested": 256
+      },
+      "solution/StoreVectorWidth": {
+       "effective": 8,
+       "origin": "stored",
+       "requested": 8
+      },
+      "solution/VectorWidthA": {
+       "effective": 8,
+       "origin": "stored",
+       "requested": 8
+      }
+     },
+     "id": "62aba1f449b55ceeec27cffcb0597646",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -1407,7 +3992,7 @@
       "LoopIters": 2,
       "MacroTile0": 512
      },
-     "query": "d99e465f3898e9cd8558419f59b17728",
+     "query": "763c156021366375aab861a829787a15",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -1415,10 +4000,11 @@
        8
       ]
      },
-     "result": "4e108d5d98283ceae8cb5b102641dec1",
+     "result": "e3a9087e3432a28f7432b26b929af9f5",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "Kernel Uses 82432 > 65536 bytes of LDS"
     ],
@@ -1438,7 +4024,7 @@
       ]
      },
      "reasons": [],
-     "result": "4e108d5d98283ceae8cb5b102641dec1",
+     "result": "e3a9087e3432a28f7432b26b929af9f5",
      "state": "accepted"
     },
     "request": {
@@ -1464,7 +4050,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -1488,7 +4074,130 @@
        4
       ]
      },
-     "id": "e069c714dfbc2628efecef2052d96e4d",
+     "delta": {
+      "derived/LdsBytesNoAmax": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsNumBytes": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsNumElementsAlignedB": {
+       "effective": 8704,
+       "origin": "derived",
+       "requested": 8704
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 74240,
+       "origin": "derived",
+       "requested": 74240
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 74240,
+       "origin": "derived",
+       "requested": 74240
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 74240,
+       "origin": "derived",
+       "requested": 74240
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 41472,
+       "origin": "derived",
+       "requested": 41472
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 74240,
+       "origin": "derived",
+       "requested": 74240
+      },
+      "derived/MIWaveTileB": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/MacroTile1": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/MacroTileB": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/NumElementsPerThread": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/NumGlobalWriteVectorsPerThread": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/NumLoadsB": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/NumLoadsPerpendicularB": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/ThreadTile1": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/ThreadTileB": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/ldsNumBytesB": {
+       "effective": 8704,
+       "origin": "derived",
+       "requested": 8704
+      },
+      "mi/MIWaveTile": {
+       "effective": [
+        4,
+        4
+       ],
+       "origin": "stored",
+       "requested": [
+        4,
+        4
+       ]
+      },
+      "solution/LdsBlockSizePerPadB": {
+       "effective": 512,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/VectorWidthB": {
+       "effective": 4,
+       "origin": "stored",
+       "requested": 4
+      }
+     },
+     "id": "c2a61cac79cb9ee026d414ab8cff7587",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -1510,7 +4219,7 @@
       "LdsNumBytes": 41472,
       "MacroTile1": 64
      },
-     "query": "d99e465f3898e9cd8558419f59b17728",
+     "query": "763c156021366375aab861a829787a15",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -1518,10 +4227,11 @@
        4
       ]
      },
-     "result": "b69115758a17782af315a55f42dd3f84",
+     "result": "0cfaccde9901008b0eabd697d4a21daf",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "MIWaveTile0(4) should be multiple of VectorWidthB(8)"
     ],
@@ -1533,7 +4243,7 @@
       ]
      },
      "reasons": [],
-     "result": "b69115758a17782af315a55f42dd3f84",
+     "result": "0cfaccde9901008b0eabd697d4a21daf",
      "state": "accepted"
     },
     "request": {
@@ -1559,7 +4269,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -1591,7 +4301,145 @@
        1
       ]
      },
-     "id": "af120379ff8a48a3651c2719f6723fc2",
+     "delta": {
+      "derived/LSPB": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/LVCB": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/LdsBytesNoAmax": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/LdsNumBytes": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/LdsNumElementsAlignedB": {
+       "effective": 17920,
+       "origin": "derived",
+       "requested": 17920
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 83456,
+       "origin": "derived",
+       "requested": 83456
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 83456,
+       "origin": "derived",
+       "requested": 83456
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 83456,
+       "origin": "derived",
+       "requested": 83456
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 50688,
+       "origin": "derived",
+       "requested": 50688
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 83456,
+       "origin": "derived",
+       "requested": 83456
+      },
+      "derived/MIWaveTileB": {
+       "effective": 7,
+       "origin": "derived",
+       "requested": 7
+      },
+      "derived/MacroTile1": {
+       "effective": 112,
+       "origin": "derived",
+       "requested": 112
+      },
+      "derived/MacroTileB": {
+       "effective": 112,
+       "origin": "derived",
+       "requested": 112
+      },
+      "derived/NumElementsPerThread": {
+       "effective": 112,
+       "origin": "derived",
+       "requested": 112
+      },
+      "derived/NumGlobalWriteVectorsPerThread": {
+       "effective": 28,
+       "origin": "derived",
+       "requested": 28
+      },
+      "derived/NumLoadsB": {
+       "effective": 7,
+       "origin": "derived",
+       "requested": 7
+      },
+      "derived/NumLoadsPerpendicularB": {
+       "effective": 7,
+       "origin": "derived",
+       "requested": 7
+      },
+      "derived/ThreadTile1": {
+       "effective": 7,
+       "origin": "derived",
+       "requested": 7
+      },
+      "derived/ThreadTileB": {
+       "effective": 7,
+       "origin": "derived",
+       "requested": 7
+      },
+      "derived/ldsNumBytesB": {
+       "effective": 17920,
+       "origin": "derived",
+       "requested": 17920
+      },
+      "mi/MIWaveTile": {
+       "effective": [
+        4,
+        7
+       ],
+       "origin": "stored",
+       "requested": [
+        4,
+        7
+       ]
+      },
+      "solution/GlobalReadVectorWidthB": {
+       "effective": 4,
+       "origin": "stored",
+       "requested": 4
+      },
+      "solution/LdsBlockSizePerPadB": {
+       "effective": 128,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/VectorWidthB": {
+       "effective": 1,
+       "origin": "stored",
+       "requested": 1
+      }
+     },
+     "id": "5c0c74af125c4372a9bb2eae4508b600",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -1618,7 +4466,7 @@
       "LdsNumBytes": 50688,
       "MacroTile1": 112
      },
-     "query": "d99e465f3898e9cd8558419f59b17728",
+     "query": "763c156021366375aab861a829787a15",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -1626,10 +4474,11 @@
        7
       ]
      },
-     "result": "49644bafa4caa66d2bd01185bb451eb1",
+     "result": "7734150bcd36f28e1c303f9adff2cff6",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "MIWaveTile0(7) should be multiple of VectorWidthB(8)"
     ],
@@ -1645,7 +4494,7 @@
       ]
      },
      "reasons": [],
-     "result": "49644bafa4caa66d2bd01185bb451eb1",
+     "result": "7734150bcd36f28e1c303f9adff2cff6",
      "state": "accepted"
     },
     "request": {
@@ -1671,7 +4520,7 @@
     "effective": {},
     "lds": null,
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -1703,7 +4552,145 @@
        1
       ]
      },
-     "id": "fac9c8c2a15fe3d97df91544d48bf124",
+     "delta": {
+      "derived/LSPB": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/LVCB": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/LdsBytesNoAmax": {
+       "effective": 55808,
+       "origin": "derived",
+       "requested": 55808
+      },
+      "derived/LdsNumBytes": {
+       "effective": 55808,
+       "origin": "derived",
+       "requested": 55808
+      },
+      "derived/LdsNumElementsAlignedB": {
+       "effective": 23040,
+       "origin": "derived",
+       "requested": 23040
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 55808,
+       "origin": "derived",
+       "requested": 55808
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 88576,
+       "origin": "derived",
+       "requested": 88576
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 88576,
+       "origin": "derived",
+       "requested": 88576
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 55808,
+       "origin": "derived",
+       "requested": 55808
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 88576,
+       "origin": "derived",
+       "requested": 88576
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 55808,
+       "origin": "derived",
+       "requested": 55808
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 88576,
+       "origin": "derived",
+       "requested": 88576
+      },
+      "derived/MIWaveTileB": {
+       "effective": 9,
+       "origin": "derived",
+       "requested": 9
+      },
+      "derived/MacroTile1": {
+       "effective": 144,
+       "origin": "derived",
+       "requested": 144
+      },
+      "derived/MacroTileB": {
+       "effective": 144,
+       "origin": "derived",
+       "requested": 144
+      },
+      "derived/NumElementsPerThread": {
+       "effective": 144,
+       "origin": "derived",
+       "requested": 144
+      },
+      "derived/NumGlobalWriteVectorsPerThread": {
+       "effective": 36,
+       "origin": "derived",
+       "requested": 36
+      },
+      "derived/NumLoadsB": {
+       "effective": 9,
+       "origin": "derived",
+       "requested": 9
+      },
+      "derived/NumLoadsPerpendicularB": {
+       "effective": 9,
+       "origin": "derived",
+       "requested": 9
+      },
+      "derived/ThreadTile1": {
+       "effective": 9,
+       "origin": "derived",
+       "requested": 9
+      },
+      "derived/ThreadTileB": {
+       "effective": 9,
+       "origin": "derived",
+       "requested": 9
+      },
+      "derived/ldsNumBytesB": {
+       "effective": 23040,
+       "origin": "derived",
+       "requested": 23040
+      },
+      "mi/MIWaveTile": {
+       "effective": [
+        4,
+        9
+       ],
+       "origin": "stored",
+       "requested": [
+        4,
+        9
+       ]
+      },
+      "solution/GlobalReadVectorWidthB": {
+       "effective": 4,
+       "origin": "stored",
+       "requested": 4
+      },
+      "solution/LdsBlockSizePerPadB": {
+       "effective": 128,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/VectorWidthB": {
+       "effective": 1,
+       "origin": "stored",
+       "requested": 1
+      }
+     },
+     "id": "bd3b5893c0e6a4c91b7170ee6ac863fc",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -1730,7 +4717,7 @@
       "LdsNumBytes": 55808,
       "MacroTile1": 144
      },
-     "query": "d99e465f3898e9cd8558419f59b17728",
+     "query": "763c156021366375aab861a829787a15",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -1738,10 +4725,11 @@
        9
       ]
      },
-     "result": "e5dd3dff16a0a5ec4f606d144c39989e",
+     "result": "7ac0dab2e9daa15e854bdc62e1c4722e",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "MIWaveTile0(9) should be multiple of VectorWidthB(8)"
     ],
@@ -1757,7 +4745,7 @@
       ]
      },
      "reasons": [],
-     "result": "e5dd3dff16a0a5ec4f606d144c39989e",
+     "result": "7ac0dab2e9daa15e854bdc62e1c4722e",
      "state": "accepted"
     },
     "request": {
@@ -1786,7 +4774,7 @@
      "used": 66560
     },
     "move": {
-     "base": "5554a68f8d98b44f0817e7f49f45bf54",
+     "base": "3264ae648cb5ad51458b2c94686199b8",
      "changes": {
       "mi/MIWaveTile": [
        [
@@ -1810,7 +4798,215 @@
        32
       ]
      },
-     "id": "7c179d9cf206cd0069c48fc189dc6f86",
+     "delta": {
+      "derived/LSCB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/LSPB": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/LVCB": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/LVPB": {
+       "effective": 8,
+       "origin": "derived",
+       "requested": 8
+      },
+      "derived/LdsBytesNoAmax": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsNumBytes": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsNumElementsAlignedA": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/LdsNumElementsAlignedB": {
+       "effective": 17408,
+       "origin": "derived",
+       "requested": 17408
+      },
+      "derived/LdsOffsetA_Blk": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsOffsetB": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/LdsOffsetB_Blk": {
+       "effective": 50176,
+       "origin": "derived",
+       "requested": 50176
+      },
+      "derived/LdsOffsetMXSA": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/LdsOffsetMXSA_Blk": {
+       "effective": 50176,
+       "origin": "derived",
+       "requested": 50176
+      },
+      "derived/LdsOffsetMXSB": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsOffsetMXSB_Blk": {
+       "effective": 50176,
+       "origin": "derived",
+       "requested": 50176
+      },
+      "derived/LdsOffsetMetadata": {
+       "effective": 33792,
+       "origin": "derived",
+       "requested": 33792
+      },
+      "derived/LdsOffsetMetadata_Blk": {
+       "effective": 50176,
+       "origin": "derived",
+       "requested": 50176
+      },
+      "derived/LoopIters": {
+       "effective": 2,
+       "origin": "derived",
+       "requested": 2
+      },
+      "derived/LoopUnroll": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/MIWaveTileB": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/MacroTile1": {
+       "effective": 256,
+       "origin": "derived",
+       "requested": 256
+      },
+      "derived/MacroTileB": {
+       "effective": 256,
+       "origin": "derived",
+       "requested": 256
+      },
+      "derived/NumElementsPerThread": {
+       "effective": 256,
+       "origin": "derived",
+       "requested": 256
+      },
+      "derived/NumGlobalWriteVectorsPerThread": {
+       "effective": 64,
+       "origin": "derived",
+       "requested": 64
+      },
+      "derived/NumLoadsA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/NumLoadsPerpendicularA": {
+       "effective": 4,
+       "origin": "derived",
+       "requested": 4
+      },
+      "derived/ThreadTile1": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/ThreadTileB": {
+       "effective": 16,
+       "origin": "derived",
+       "requested": 16
+      },
+      "derived/_DepthU": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_DepthUMetadata": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_ScalePeriodUA": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/_ScalePeriodUB": {
+       "effective": 32,
+       "origin": "derived",
+       "requested": 32
+      },
+      "derived/ldsNumBytesA": {
+       "effective": 16384,
+       "origin": "derived",
+       "requested": 16384
+      },
+      "derived/ldsNumBytesB": {
+       "effective": 17408,
+       "origin": "derived",
+       "requested": 17408
+      },
+      "mi/MIWaveTile": {
+       "effective": [
+        4,
+        16
+       ],
+       "origin": "stored",
+       "requested": [
+        4,
+        16
+       ]
+      },
+      "solution/DepthU": {
+       "effective": 32,
+       "origin": "stored",
+       "requested": 32
+      },
+      "solution/LdsBlockSizePerPadB": {
+       "effective": 512,
+       "origin": "generator-default",
+       "requested": -1
+      },
+      "solution/StaggerUStride": {
+       "effective": 64,
+       "origin": "generator-default",
+       "requested": 256
+      }
+     },
+     "id": "dea95649cad8b2398bbb05f4cf229665",
      "kernel_changed": true,
      "mode": "released",
      "patch": [
@@ -1834,7 +5030,7 @@
       "LoopIters": 2,
       "MacroTile1": 256
      },
-     "query": "d99e465f3898e9cd8558419f59b17728",
+     "query": "763c156021366375aab861a829787a15",
      "removed": [],
      "request": {
       "mi/MIWaveTile": [
@@ -1842,10 +5038,11 @@
        16
       ]
      },
-     "result": "4ddf70f1bcdeda635ef7aceba3b2a1b8",
+     "result": "4a3ec764e6f5427e05395020d89e41d8",
      "scope": "isolated",
      "stored": []
     },
+    "probe": null,
     "reasons": [
      "Kernel Uses 66560 > 65536 bytes of LDS"
     ],
@@ -1857,7 +5054,7 @@
       ]
      },
      "reasons": [],
-     "result": "4ddf70f1bcdeda635ef7aceba3b2a1b8",
+     "result": "4a3ec764e6f5427e05395020d89e41d8",
      "state": "accepted"
     },
     "request": {
@@ -1891,24 +5088,26 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+   "witness": "3264ae648cb5ad51458b2c94686199b8"
   },
   "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
   "cause": null,
-  "context": "95d03e79ebff839acf1b952895b376f2",
+  "context": "7e179d157d98b54af540635cffd78d41",
   "domain": {
    "outside": [],
    "retyped": []
   },
   "effective": {},
-  "id": "907b73e31a99df368b8cb8c8e8f12467",
+  "id": "902312ec5f66451ba5d2caa495fa1bab",
   "kind": "why",
   "lds": {
    "limit": 65536,
    "used": 148992
   },
   "move": null,
+  "probe": null,
   "profile": "logic-load",
+  "quarantine": [],
   "reasons": [
    "Kernel Uses 148992 > 65536 bytes of LDS"
   ],
@@ -1953,21 +5152,21 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+   "witness": "3264ae648cb5ad51458b2c94686199b8"
   },
   "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
   "cause": null,
-  "context": "95d03e79ebff839acf1b952895b376f2",
+  "context": "7e179d157d98b54af540635cffd78d41",
   "domain": {
    "outside": [],
    "retyped": []
   },
   "effective": {},
-  "id": "065c59566541faad93551fc8990a905c",
+  "id": "cc7c7dbff26270a122d8557f9263cb4a",
   "kind": "why",
   "lds": null,
   "move": {
-   "base": "5554a68f8d98b44f0817e7f49f45bf54",
+   "base": "3264ae648cb5ad51458b2c94686199b8",
    "changes": {
     "mi/MIWaveTile": [
      [
@@ -1998,7 +5197,170 @@
      2
     ]
    },
-   "id": "085983a4823927b3756bbd757bdf6f0b",
+   "delta": {
+    "derived/GlobalWriteVectorWidth": {
+     "effective": 2,
+     "origin": "derived",
+     "requested": 2
+    },
+    "derived/LSCA": {
+     "effective": 128,
+     "origin": "derived",
+     "requested": 128
+    },
+    "derived/LSPA": {
+     "effective": 16,
+     "origin": "derived",
+     "requested": 16
+    },
+    "derived/LVCA": {
+     "effective": 16,
+     "origin": "derived",
+     "requested": 16
+    },
+    "derived/LVPA": {
+     "effective": 2,
+     "origin": "derived",
+     "requested": 2
+    },
+    "derived/LdsBytesNoAmax": {
+     "effective": 33792,
+     "origin": "derived",
+     "requested": 33792
+    },
+    "derived/LdsNumBytes": {
+     "effective": 33792,
+     "origin": "derived",
+     "requested": 33792
+    },
+    "derived/LdsNumElementsAlignedA": {
+     "effective": 16896,
+     "origin": "derived",
+     "requested": 16896
+    },
+    "derived/LdsOffsetA_Blk": {
+     "effective": 33792,
+     "origin": "derived",
+     "requested": 33792
+    },
+    "derived/LdsOffsetB": {
+     "effective": 16896,
+     "origin": "derived",
+     "requested": 16896
+    },
+    "derived/LdsOffsetB_Blk": {
+     "effective": 50688,
+     "origin": "derived",
+     "requested": 50688
+    },
+    "derived/LdsOffsetMXSA": {
+     "effective": 16896,
+     "origin": "derived",
+     "requested": 16896
+    },
+    "derived/LdsOffsetMXSA_Blk": {
+     "effective": 50688,
+     "origin": "derived",
+     "requested": 50688
+    },
+    "derived/LdsOffsetMXSB": {
+     "effective": 33792,
+     "origin": "derived",
+     "requested": 33792
+    },
+    "derived/LdsOffsetMXSB_Blk": {
+     "effective": 50688,
+     "origin": "derived",
+     "requested": 50688
+    },
+    "derived/LdsOffsetMetadata": {
+     "effective": 33792,
+     "origin": "derived",
+     "requested": 33792
+    },
+    "derived/LdsOffsetMetadata_Blk": {
+     "effective": 50688,
+     "origin": "derived",
+     "requested": 50688
+    },
+    "derived/MIWaveTileA": {
+     "effective": 2,
+     "origin": "derived",
+     "requested": 2
+    },
+    "derived/MacroTile0": {
+     "effective": 128,
+     "origin": "derived",
+     "requested": 128
+    },
+    "derived/MacroTileA": {
+     "effective": 128,
+     "origin": "derived",
+     "requested": 128
+    },
+    "derived/NumElementsPerThread": {
+     "effective": 64,
+     "origin": "derived",
+     "requested": 64
+    },
+    "derived/NumLoadsA": {
+     "effective": 4,
+     "origin": "derived",
+     "requested": 4
+    },
+    "derived/NumLoadsPerpendicularA": {
+     "effective": 4,
+     "origin": "derived",
+     "requested": 4
+    },
+    "derived/ThreadTile0": {
+     "effective": 8,
+     "origin": "derived",
+     "requested": 8
+    },
+    "derived/ThreadTileA": {
+     "effective": 8,
+     "origin": "derived",
+     "requested": 8
+    },
+    "derived/ldsNumBytesA": {
+     "effective": 16896,
+     "origin": "derived",
+     "requested": 16896
+    },
+    "mi/MIWaveTile": {
+     "effective": [
+      2,
+      8
+     ],
+     "origin": "stored",
+     "requested": [
+      2,
+      8
+     ]
+    },
+    "solution/LdsBlockSizePerPadA": {
+     "effective": 2048,
+     "origin": "generator-default",
+     "requested": -1
+    },
+    "solution/LdsPadA": {
+     "effective": 32,
+     "origin": "generator-default",
+     "requested": -1
+    },
+    "solution/StoreVectorWidth": {
+     "effective": 2,
+     "origin": "stored",
+     "requested": 2
+    },
+    "solution/VectorWidthA": {
+     "effective": 2,
+     "origin": "stored",
+     "requested": 2
+    }
+   },
+   "id": "6a013be511113e7f3bf712fab4054edb",
    "kernel_changed": true,
    "mode": "released",
    "patch": [
@@ -2025,6 +5387,7 @@
     "LdsNumBytes": 33792,
     "MacroTile0": 128
    },
+   "query": "cc7c7dbff26270a122d8557f9263cb4a",
    "removed": [],
    "request": {
     "mi/MIWaveTile": [
@@ -2032,11 +5395,13 @@
      8
     ]
    },
-   "result": "3633e7dee9a870caae6be296af674896",
+   "result": "db80584c2b419db9938f7359ec12895a",
    "scope": "isolated",
    "stored": []
   },
+  "probe": null,
   "profile": "logic-load",
+  "quarantine": [],
   "reasons": [
    "MIWaveTile0(2) should be multiple of VectorWidthA(4)"
   ],
@@ -2052,7 +5417,7 @@
     ]
    },
    "reasons": [],
-   "result": "3633e7dee9a870caae6be296af674896",
+   "result": "db80584c2b419db9938f7359ec12895a",
    "state": "accepted"
   },
   "request": {
@@ -2099,11 +5464,48 @@
   "base": {
    "isolated": true,
    "slot": 0,
-   "witness": "5554a68f8d98b44f0817e7f49f45bf54"
+   "witness": "3264ae648cb5ad51458b2c94686199b8"
   },
   "catalog": "c51020c59f8fc2b7782f4ff1db1a967f",
   "cause": null,
-  "context": "95d03e79ebff839acf1b952895b376f2",
+  "context": "7e179d157d98b54af540635cffd78d41",
+  "delta": {
+   "derived/LdsOffsetA_Blk": {
+    "effective": 65536,
+    "origin": "derived",
+    "requested": 65536
+   },
+   "derived/LdsOffsetB_Blk": {
+    "effective": 98304,
+    "origin": "derived",
+    "requested": 98304
+   },
+   "derived/LdsOffsetMXSA_Blk": {
+    "effective": 98304,
+    "origin": "derived",
+    "requested": 98304
+   },
+   "derived/LdsOffsetMXSB_Blk": {
+    "effective": 98304,
+    "origin": "derived",
+    "requested": 98304
+   },
+   "derived/LdsOffsetMetadata_Blk": {
+    "effective": 98304,
+    "origin": "derived",
+    "requested": 98304
+   },
+   "derived/NumLdsBlk": {
+    "effective": 2,
+    "origin": "derived",
+    "requested": 2
+   },
+   "solution/1LDSBuffer": {
+    "effective": 1,
+    "origin": "stored",
+    "requested": -1
+   }
+  },
   "domain": {
    "outside": [],
    "retyped": []
@@ -2111,11 +5513,13 @@
   "effective": {
    "solution/1LDSBuffer": 1
   },
-  "id": "2e65d7fa981ac42de868835eac4f3071",
+  "id": "3e9034394718916f62da9e6d71a10daa",
   "kind": "why",
   "lds": null,
   "move": null,
+  "probe": null,
   "profile": "logic-load",
+  "quarantine": [],
   "reasons": [
    "TensileLite normalized 1LDSBuffer to 1"
   ],
@@ -2123,7 +5527,7 @@
   "request": {
    "solution/1LDSBuffer": -1
   },
-  "result": "2d42450be336e119ce31424053af63e8",
+  "result": "c41411a4cc4ee080fdfd0a68688aecd6",
   "rules": [],
   "schema": "kintsugi.space/1",
   "scope": "isolated",

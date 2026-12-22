@@ -97,6 +97,13 @@ def _page_field(field):
     return record
 
 
+def source_name(source):
+    """What a section was read from: a logic file, or a size group of a tuning config."""
+    if "config_file" in source:
+        return f"{source['config_file']} [{source['problem']}][{source['group']}]"
+    return source["logic_file"]
+
+
 def page_payload(documents, *, rows=True, select=None):
     """Join documents into the page's payload: each catalog once, every witness section.
 
@@ -145,7 +152,7 @@ def page_payload(documents, *, rows=True, select=None):
     if select is not None:
         require(
             type(select) is int and spaces and 0 <= select < spaces[0]["slots"],
-            f"the first logic file has no slot {select}",
+            f"the first section has no slot {select}",
         )
         payload["select"] = select
     return payload
@@ -210,8 +217,8 @@ def render_space(documents, *, rows=True, select=None, deflate=None):
         data, data_type, encoding = text, "application/json", "json"
     style, script = _asset("space.css"), _asset("space.js")
     require("</style" not in style and "</script" not in script, "viewer asset closes its element")
-    files = [space["source"]["logic_file"] for space in payload["spaces"]]
-    title = files[0] if len(files) == 1 else f"{len(files)} logic files"
+    files = [source_name(space["source"]) for space in payload["spaces"]]
+    title = files[0] if len(files) == 1 else f"{len(files)} files"
     page = _PAGE.format(
         title=escape(f"{title} - Kintsugi parameter space"),
         style=style,

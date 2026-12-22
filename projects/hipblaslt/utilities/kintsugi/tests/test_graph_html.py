@@ -23,6 +23,7 @@ from ..logic_patch import unified_diff
 from ..schema import SchemaError, decode, encode
 from . import cases
 from .cases import DIRECTIONAL, NON_DIRECTIONAL, edit
+from .conftest import chromium_executable
 from .test_graph import LOGIC_YAML, report_for, split, timed, untimed
 from .test_structure import Scorer
 
@@ -245,6 +246,7 @@ def test_page_carries_both_tiers(monkeypatch, tmp_path):
 
 @pytest.mark.skipif(not os.getenv("KINTSUGI_CHROMIUM"), reason="optional browser test")
 def test_chromium_offline(monkeypatch, tmp_path):
+    executable = chromium_executable()
     from playwright.sync_api import sync_playwright
 
     report = mixed()
@@ -255,9 +257,7 @@ def test_chromium_offline(monkeypatch, tmp_path):
     tiers, text = both_tiers(monkeypatch, tmp_path)
     tall = build_graph(report_for(*(edit(row, rows=16 * (row + 1)) for row in range(150))))
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(
-            executable_path=os.environ["KINTSUGI_CHROMIUM"], args=["--disable-gpu"]
-        )
+        browser = playwright.chromium.launch(executable_path=executable, args=["--disable-gpu"])
         page = browser.new_page(offline=True, viewport=dict(width=1700, height=950))
         page.set_default_timeout(5000)
         errors = []

@@ -10,7 +10,15 @@ from pathlib import Path
 
 import pytest
 from tensilelite.Kintsugi.space import evidence as records
-from tensilelite.Kintsugi.space.schema import pack_integers, row_index, row_key, untyped, validate
+from tensilelite.Kintsugi.space.schema import (
+    identity,
+    pack_integers,
+    row_index,
+    row_key,
+    untyped,
+    validate,
+    witness_ids,
+)
 
 from .. import bench_runner
 from ..schema import SchemaError, edit_id, encode, report_digest, sha256
@@ -44,7 +52,11 @@ def matching(document, report):
     renamed = deepcopy(document)
     section = renamed["witnesses"][0]
     section["source"]["logic_sha256"] = report["source"]["logic_sha256"]
-    section["context"]["arch"] = report["arch"]
+    context = section["context"]
+    context["arch"] = report["arch"]
+    # A file of that architecture has its own context, and so its own witness identifiers.
+    fields = {key: value for key, value in context.items() if key not in ("id", "target")}
+    context["id"] = identity("context", fields)
     sizes = {}
     for row in report["candidates"]:
         edit = row["edit"]
@@ -53,6 +65,7 @@ def matching(document, report):
     assert sorted(sizes) == [0, 1]
     columns = zip(*(sizes[row] for row in sorted(sizes)))
     section["rows"]["sizes"] = [base64.b64encode(pack_integers(c)).decode() for c in columns]
+    section["ids"] = witness_ids(section)
     validate(renamed)
     index = row_index(section)
     assert index["slot"] == [0, 1]
@@ -502,7 +515,7 @@ def test_the_command_line_attaches_phase3_queries_and_report_arrays(tmp_path):
     validate(document)
     # The oracle's queries are kept byte for byte and read back as its requests.
     assert json.dumps(document["queries"], sort_keys=True) == json.dumps(queries, sort_keys=True)
-    assert len(records.query_requests(document)) == 17
+    assert len(records.query_requests(document)) == 18
     # A query of another kernel's witness, or a tampered one, is refused.
     broken = deepcopy(queries)
     broken[0]["base"]["witness"] = "0" * 32

@@ -252,6 +252,18 @@ def packed(numbers):
     return base64.b64encode(pack_integers(numbers)).decode("ascii")
 
 
+def sealed(section):
+    """Give a section's context the identifier and capability hash its fields give, and
+    its slots the identifiers that context gives them."""
+    context = section["context"]
+    context["capabilities"] = schema.content_hash(context.setdefault("target", {}))
+    context["id"] = schema.identity(
+        "context", {key: value for key, value in context.items() if key not in ("id", "target")}
+    )
+    section["ids"] = schema.witness_ids(section)
+    return section
+
+
 def document():
     """Two witnesses of two fields: DepthU, which has a default, and a derived MacroTile0."""
     fields = [
@@ -269,7 +281,12 @@ def document():
         "profile": "logic-load",
         "scope": "full",
         "context": {"id": "c", "profile": "logic-load"},
-        "source": {"logic_file": "logic.yaml"},
+        "source": {
+            "logic_file": "logic.yaml",
+            "logic_sha256": "0" * 64,
+            "library_type": "Matching",
+            "layout": "Equality",
+        },
         "attestation": {
             "derives": {"profile": "logic-load", "scope": "full"},
             "type_mismatches": 0,
@@ -292,7 +309,7 @@ def document():
             "slot": packed([1, 0]),
         },
     }
-    section["ids"] = schema.witness_ids(section)
+    sealed(section)
     return {
         "schema": schema.SCHEMA,
         "catalog": {"id": "k", "lanes": [{"id": "depth"}], "fields": fields},
@@ -399,7 +416,8 @@ def test_attestations_are_reconciled_with_the_slot_states():
     unchecked = changed(lambda s: s.update(states="EB", unchecked={"0": "NoReject"}))
     validate(unchecked)
     rows = schema.witness_rows(unchecked["witnesses"][0])
-    assert [row["slot"] for row in support(rows, [], profile="logic-load", context="c")] == [1]
+    context = unchecked["witnesses"][0]["context"]["id"]
+    assert [row["slot"] for row in support(rows, [], profile="logic-load", context=context)] == [1]
 
 
 def test_row_index_contents_are_checked():
@@ -503,6 +521,7 @@ def test_light_binds_the_capability_facts_of_the_context():
         },
     ]
     made["witnesses"][0]["context"]["target"] = {"asmCaps.HasMFMA": True}
+    sealed(made["witnesses"][0])
     validate(made)
     cells = {cell["field"]: cell for cell in light(made, 0)["fields"]}
     assert cells["target/asmCaps.HasMFMA"] == {

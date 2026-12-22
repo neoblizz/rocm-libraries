@@ -17,6 +17,8 @@ UTILITIES = HIPBLASLT / "utilities"
 GENERATOR = HIPBLASLT / "tensilelite"
 FIXTURES = GENERATOR / "tensilelite/Kintsugi/tests/fixtures"
 FIXTURE = FIXTURES / "gfx942.yaml"
+# A tuning config: 9-element MI with a joint group, 4-element MI, no MI, two groups.
+CONFIG = FIXTURES / "config_gfx942.yaml"
 SHIPPED = HIPBLASLT / "library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full"
 EQUALITY = SHIPPED / "aquavanjaram/gfx942/Equality"
 # The largest shipped logic file: 8,192 slots and 374,016 exact rows.
@@ -84,6 +86,32 @@ def activated(logic: Path, directory: Path) -> dict:
     output = directory / (logic.stem + ".space.json")
     result = run(
         "tensilelite.Kintsugi", "space", "witnesses", "--logic", logic, "-o", output, cwd=GENERATOR
+    )
+    assert result.returncode == 0, result.stderr.decode()
+    return json.loads(output.read_bytes())
+
+
+def configured(
+    config: Path, directory: Path, *, arch: str, group: int = 0, permutations=()
+) -> dict:
+    """The ``kintsugi.space/1`` document of one size group of a tuning config, from a fresh
+    generator process, with the chosen permutations derived as witnesses."""
+    output = directory / f"{config.stem}.{group}.{'-'.join(map(str, permutations))}.space.json"
+    chosen = [part for ordinal in permutations for part in ("--permutation", ordinal)]
+    result = run(
+        "tensilelite.Kintsugi",
+        "space",
+        "witnesses",
+        "--config",
+        config,
+        "--arch",
+        arch,
+        "--group",
+        group,
+        *chosen,
+        "-o",
+        output,
+        cwd=GENERATOR,
     )
     assert result.returncode == 0, result.stderr.decode()
     return json.loads(output.read_bytes())

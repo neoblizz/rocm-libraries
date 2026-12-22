@@ -121,13 +121,35 @@ def test_g5_a_normalized_request_is_not_a_move(kernels):
     assert normalized
 
 
-def test_g5_the_default_star_alone_misses_depthu(influence):
+def test_g5_the_default_star_reaches_depthu_only_as_a_released_companion(influence, kernels):
+    """The default star never moves DepthU itself; only released closures re-derive it."""
+    from ..space.probe import default_probes, evaluate
+
     (edges, accepted), _ = influence
-    assert "DepthU" not in accepted and "DepthU" not in {key for _, key in edges}
+    assert "DepthU" not in accepted
+    sources = {name for name, key in edges if key == "DepthU"}
+    assert sources == {"1LDSBuffer", "MIWaveGroup", "MIWaveTile", "MaxLDS", "PrefetchGlobalRead"}
+    # Every accepted probe that changes DepthU is a released move with DepthU in its
+    # closure: with every other input held, the star alone misses DepthU.
+    fixed_edges, fixed_accepted = set(), set()
+    for _, catalog, incumbent in kernels:
+        for name, value in default_probes(catalog, incumbent):
+            state, verdict, _ = evaluate(incumbent, {name: value})
+            if state != "accepted" or not verdict.get("legal"):
+                continue
+            changed = {*verdict["changes"], *verdict["quantities"], *verdict["closure"]}
+            if "DepthU" in changed:
+                assert name in sources and "DepthU" in verdict["closure"], (name, value)
+            if not verdict["closure"] and (changed or verdict.get("kernel_changed")):
+                fixed_accepted.add(name)
+                fixed_edges |= {(name, key) for key in changed if key != name}
     found = gates.recovered(gates.KERNEL_QUANTITIES, edges, accepted)
-    assert found == {"MacroTile0": True, "MacroTile1": True, "DepthU": False}
+    assert found == dict.fromkeys(gates.KERNEL_QUANTITIES, True)
+    fixed = gates.recovered(gates.KERNEL_QUANTITIES, fixed_edges, fixed_accepted)
+    assert fixed == {"MacroTile0": True, "MacroTile1": True, "DepthU": False}
     measured = {"message_share": 0.0, "mapped_share": 1.0}
-    assert gates.apply_g5(measured, found)["missed_couplings"] == ["DepthU"]
+    assert gates.apply_g5(measured, found)["missed_couplings"] == []
+    assert gates.apply_g5(measured, fixed)["missed_couplings"] == ["DepthU"]
 
 
 def test_g5_influence_edges_recover_every_kernel_coupling(influence, kernels):

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from tensilelite.Kintsugi.space import evidence as records
-from tensilelite.Kintsugi.space.schema import untyped, validate
+from tensilelite.Kintsugi.space.schema import identity, untyped, validate, witness_ids
 
 from ..space import origami
 from ..space.origami import Pair
@@ -151,7 +151,13 @@ def test_unsupported_comparisons_say_why(document, pair, native, reason):
 
 def test_an_architecture_without_a_profile_is_never_asked(document):
     other = deepcopy(document)
-    other["witnesses"][0]["context"]["arch"] = "gfx90a"
+    section = other["witnesses"][0]
+    context = section["context"]
+    context["arch"] = "gfx90a"
+    # A file of that architecture has its own context, and so its own witness identifiers.
+    fields = {key: value for key, value in context.items() if key not in ("id", "target")}
+    context["id"] = identity("context", fields)
+    section["ids"] = witness_ids(section)
     native = Fake({"MacroTile0"})
     payload, _ = one(other, Pair(0, 1, 0), native)
     assert payload["reason"] == "no-hardware-profile" and native.asked == []

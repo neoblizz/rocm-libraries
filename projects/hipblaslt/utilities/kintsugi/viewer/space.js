@@ -5,6 +5,7 @@
 // and a kernel is one polyline through the one cell it binds in each field. Lit state comes
 // from the selected witness alone: no stroke is drawn because two cells happen to be lit.
 // The canvas draws the cells nobody selected and the strokes; the DOM draws what is lit.
+// A tuning config without a selected permutation is a region: counts per value, no line.
 (() => {
   "use strict";
 
@@ -72,21 +73,29 @@
 
   // Typed values ----------------------------------------------------------------------
 
+  // A malformed encoding is shown as its JSON text: the page never throws on a value.
   function show(value) {
-    if (value === null) return "null";
+    if (value === null || value === undefined) return String(value);
     if (typeof value === "string") return value === "" ? '""' : value;
     if (typeof value !== "object") return String(value);
     if (Array.isArray(value)) return "[" + value.map(show).join(", ") + "]";
-    if ("f" in value || "i" in value) return value.f || value.i;
-    if ("v" in value) return value.v.map(show).join(".");
-    if ("s" in value) return "{" + value.s.map(show).join(", ") + "}";
-    if ("m" in value) {
+    if (typeof value.f === "string" || typeof value.i === "string") return value.f || value.i;
+    if (Array.isArray(value.v)) return value.v.map(show).join(".");
+    if (Array.isArray(value.s)) return "{" + value.s.map(show).join(", ") + "}";
+    if (Array.isArray(value.m) && value.m.every((pair) => Array.isArray(pair) && pair.length === 2)) {
       return "{" + value.m.map((pair) => show(pair[0]) + ": " + show(pair[1])).join(", ") + "}";
     }
     return JSON.stringify(value);
   }
 
   const number = (value) => (typeof value === "number" ? value : null);
+  const CONFIG = "benchmark-config";
+
+  // What a section was read from: a logic file, or one size group of a tuning config.
+  function sourceName(source) {
+    if (source.config_file !== undefined) return source.config_file + " [" + source.problem + "][" + source.group + "]";
+    return source.logic_file;
+  }
 
   // Columns -----------------------------------------------------------------------------
 
@@ -191,17 +200,22 @@
       const fixed = { k: 0, a: null };
       columns.set(field.id, { id: field.id, values: [value], text: [show(value)], e: fixed, r: fixed, o: { k: CONTEXT, a: null }, d: null, same: new Set(), total: null });
     }
+    const region = space.profile === CONFIG ? mergeRegion(space.region, fields, columns) : null;
     const states = decodeColumn(space.states, slots);
+    // Drawable: an accepted witness, or an unchecked declaration. A refusal, and a request
+    // the generator raised on, has no witness: it is inspectable and draws nothing.
+    const raised = space.indeterminate || {};
     const live = new Uint8Array(slots);
     const accepted = new Uint8Array(slots);
     const loose = new Uint8Array(slots); // lit, yet unchecked: a declaration, not a witness
-    const census = { accepted: 0, unchecked: 0, refused: 0 };
+    const census = { accepted: 0, unchecked: 0, indeterminate: 0, refused: 0 };
     for (let slot = 0; slot < slots; slot++) {
       const state = STATES[at(states, slot)];
-      live[slot] = state === "refused" ? 0 : 1;
+      const exception = state === "indeterminate" && Object.prototype.hasOwnProperty.call(raised, String(slot));
+      live[slot] = state === "refused" || exception ? 0 : 1;
       accepted[slot] = state === "accepted" ? 1 : 0;
       loose[slot] = live[slot] && !accepted[slot] ? 1 : 0;
-      census[accepted[slot] ? "accepted" : live[slot] ? "unchecked" : "refused"]++;
+      census[accepted[slot] ? "accepted" : live[slot] ? "unchecked" : exception ? "indeterminate" : "refused"]++;
     }
     // A band counts witnesses. What only an unchecked kernel declares is counted apart.
     for (const column of columns.values()) {
@@ -238,20 +252,71 @@
       return bySlot[slot];
     };
     const evidence = prepareEvidence(space, catalog);
-    return { space, catalog, fields, columns, slots, states, live, accepted, census, index, perSlot, rowsOf, evidence };
+    const config = space.profile === CONFIG;
+    const permutation = (slot) => (config ? space.permutations[slot].permutation : slot);
+    return { space, catalog, fields, columns, slots, states, live, accepted, census, index, perSlot, rowsOf, evidence, config, region, permutation };
   }
 
-  function tally(column, members, slots) {
+  // The region of a tuning config joins the columns as values with permutation counts.
+  // A value only the region holds is bound by no witness: its effective count stays zero.
+  function mergeRegion(held, fields, columns) {
+    for (const [id, entry] of Object.entries(held.fields || {})) {
+      if (!entry || !Array.isArray(entry.values) || !Array.isArray(entry.counts)) continue;
+      const field = fields.get(id);
+      const listed = field && field.domain.kind === "enum" ? field.domain.values.map((value) => JSON.stringify(value)) : null;
+      let column = columns.get(id);
+      if (!column) {
+        const none = { k: -1, a: null };
+        column = { id, values: [], text: [], e: none, r: none, o: none, d: listed ? [] : null, same: new Set(), total: null };
+        columns.set(id, column);
+      }
+      const keys = new Map(column.values.map((value, index) => [JSON.stringify(value), index]));
+      const counts = new Float64Array(column.values.length + entry.values.length);
+      entry.values.forEach((value, place) => {
+        const key = JSON.stringify(value);
+        let index = keys.get(key);
+        if (index === undefined) {
+          index = column.values.length;
+          keys.set(key, index);
+          column.values.push(value);
+          column.text.push(show(value));
+          if (column.d) column.d.push(listed ? listed.indexOf(key) : -1);
+        }
+        counts[index] += entry.counts[place];
+      });
+      column.region = counts.slice(0, column.values.length);
+      column.regionOrigin = entry.origin;
+      column.regionAbsent = entry.absent || 0;
+    }
+    return {
+      permutations: held.permutations,
+      forks: held.forks !== false,
+      free: held.free || [],
+      groups: held.groups || [],
+      customKernels: held.custom_kernels,
+    };
+  }
+
+  // How many values of a column the region requests.
+  function requestedValues(column) {
+    let requested = 0;
+    if (column.region) for (const count of column.region) if (count > 0) requested++;
+    return requested;
+  }
+
+  // How many member slots hold each value, in the effective facet or the requested one.
+  function tally(column, members, slots, facet) {
+    const held = facet === "requested" ? column.r : column.e;
     const counts = new Int32Array(column.values.length);
-    if (!column.e.a) {
-      if (column.e.k >= 0) {
+    if (!held.a) {
+      if (held.k >= 0) {
         let all = 0;
         for (let slot = 0; slot < slots; slot++) all += members[slot];
-        counts[column.e.k] = all;
+        counts[held.k] = all;
       }
       return counts;
     }
-    const cells = column.e.a;
+    const cells = held.a;
     for (let slot = 0; slot < slots; slot++) {
       if (members[slot] && cells[slot] >= 0) counts[cells[slot]]++;
     }
@@ -266,7 +331,9 @@
     file: null,
     slot: -1,
     row: -1,
-    pins: [], // {field, value: index into the column's values, or -1 with text}
+    // {field, value: index into the column's values (negative: none), text, facet, key}.
+    // The facet says which half of a witness the pin compares: requested or effective.
+    pins: [],
     members: null,
     counts: new Map(),
     collapsed: new Set(["context"]),
@@ -292,6 +359,7 @@
 
   function cellsOf(field, column) {
     const domain = field.domain.values || null;
+    let foot = "";
     const cells = [];
     const where = column ? new Int32Array(column.values.length).fill(-1) : null;
     const listed = domain && field.domain.kind === "enum" && column && column.d;
@@ -315,8 +383,9 @@
     } else if (column) {
       let kept = column.values.map((_, bound) => bound);
       let rest = [];
-      if (kept.length > MOST) {
-        const ranked = kept.slice().sort((a, b) => column.total[b] - column.total[a] || a - b);
+      if (kept.length > MOST && !view.expanded.has(field.id)) {
+        const weight = column.region || column.total;
+        const ranked = kept.slice().sort((a, b) => weight[b] - weight[a] || a - b);
         const chosen = new Set(ranked.slice(0, MOST - 1));
         rest = kept.filter((bound) => !chosen.has(bound));
         kept = kept.filter((bound) => chosen.has(bound));
@@ -330,20 +399,35 @@
         cells.push({ value: -1, domain: -1, text: "+" + rest.length + " more", members: rest });
       }
     }
-    let foot = "";
     if (domain && !whole && column) {
       // Witnessed means bound as the effective value of an accepted kernel. A value that
       // was only requested, or only declared by an unchecked kernel, is not.
       const witnessed = witnessedValues(column);
       const others = column.values.length - witnessed;
       foot = witnessed + " of " + domain.length + " witnessed" + (others ? " · " + others + " not" : "");
+      if (column.region) foot = requestedValues(column) + " of " + domain.length + " requested · " + witnessed + " witnessed";
     }
     else if (domain && !column) foot = domain.length + " registered";
     else if (field.domain.descriptor && !domain) {
       const [low, high] = field.domain.descriptor.range;
       foot = low + " to " + high;
     }
+    if (!whole && column && column.values.length > MOST && view.expanded.has(field.id)) {
+      foot = (foot ? foot + " · " : "") + "all " + column.values.length + " shown";
+    }
     return { cells, where, foot };
+  }
+
+  // Whether a click on the field's header shows more values, or fewer again.
+  function foldable(field, column) {
+    if (field.domain.kind === "enum" && field.domain.values.length > FULL) return true;
+    return Boolean(column && column.values.length > MOST);
+  }
+
+  function toggleExpanded(id) {
+    if (view.expanded.has(id)) view.expanded.delete(id);
+    else view.expanded.add(id);
+    relayout();
   }
 
   function witnessedValues(column) {
@@ -357,7 +441,7 @@
     if (!column && !(field.domain.values && (field.namespace === "solution" || field.namespace === "mi"))) {
       return false;
     }
-    if (view.show === "varying") return Boolean(column && (column.e.a || column.r.a) && column.values.length > 1);
+    if (view.show === "varying") return Boolean(column && (((column.e.a || column.r.a) && column.values.length > 1) || requestedValues(column) > 1));
     if (view.show === "input") return field.block === "input";
     if (view.show === "derived") return field.block === "derived";
     return true;
@@ -424,26 +508,37 @@
 
   // Support: the witnesses that bind every pin --------------------------------------------
 
+  // The facet a column's cells show. A field the region of a tuning config requests shows
+  // requested values; every other column shows what witnesses bind. The two are never mixed.
+  const facetOf = (column) => (view.file.region && column && column.region ? "requested" : "effective");
+
   function recount() {
     const file = view.file;
     if (!view.pins.length) {
       // Without a pin the band is every accepted witness. An unchecked declaration is
       // lit when selected and counted in no band.
+      // The band of a tuning config is its region: how many permutations request a value.
+      // A value only derived witnesses bind is no part of the region: no band there.
       view.members = file.accepted;
       view.counts = new Map();
-      for (const column of file.columns.values()) view.counts.set(column.id, column.total);
+      for (const column of file.columns.values()) {
+        let counts = column.total;
+        if (file.region) counts = column.region || (column.o.k === CONTEXT && !column.o.a ? column.total : new Int32Array(column.values.length));
+        view.counts.set(column.id, counts);
+      }
       return;
     }
     const members = Uint8Array.from(file.accepted);
     for (const pin of view.pins) {
       const column = file.columns.get(pin.field);
+      const held = column && pin.facet === "requested" ? column.r : column && column.e;
       for (let slot = 0; slot < file.slots; slot++) {
-        if (members[slot] && (!column || pin.value < 0 || at(column.e, slot) !== pin.value)) members[slot] = 0;
+        if (members[slot] && (!column || pin.value < 0 || at(held, slot) !== pin.value)) members[slot] = 0;
       }
     }
     view.members = members;
     view.counts = new Map();
-    for (const column of file.columns.values()) view.counts.set(column.id, tally(column, members, file.slots));
+    for (const column of file.columns.values()) view.counts.set(column.id, tally(column, members, file.slots, facetOf(column)));
   }
 
   function supportSize() {
@@ -606,7 +701,7 @@
         if (detail) {
           context.font = "11px ui-monospace, Menlo, Consolas, monospace";
           context.fillStyle = count > 0 ? colors["band-ink"] : colors.hollow;
-          const tail = count > 0 && (pinning || view.file.slots > 1) ? String(count) : "";
+          const tail = count > 0 && (pinning || view.file.slots > 1 || view.file.region) ? String(count) : "";
           context.fillText(fit(cell.text, tail ? 15 - tail.length : 16), place.x + 4, top + CELL_H / 2);
           if (tail) {
             context.textAlign = "right";
@@ -840,18 +935,41 @@
       if (domain.size !== null && domain.size !== undefined) lines.push("domain: " + domain.size + " values (" + domain.kind + ")");
       else lines.push("domain: " + domain.kind + (domain.validators ? ", checked by " + domain.validators.join(", ") : domain.opaque ? ", opaque" : ""));
       if (domain.kind === "enum" && domain.values.length > FULL) lines.push("Click to " + (view.expanded.has(field.id) ? "show only witnessed values." : "show every registered value."));
+      else if (foldable(field, found.place.column)) lines.push("Click to " + (view.expanded.has(field.id) ? "fold the least counted values." : "show every value."));
       return lines.join("\n");
     }
     const cell = found.cell;
     const counts = found.place.column ? view.counts.get(found.place.column.id) : null;
     if (cell.members) {
-      lines.push(cell.members.length + " more values, each bound by fewer kernels.");
+      const what = facetOf(found.place.column) === "requested" ? "requested by fewer permutations" : "bound by fewer kernels";
+      lines.push(cell.members.length + " more values, each " + what + ". Click to show every value.");
       return lines.join("\n");
     }
     lines.push("value: " + cell.text);
+    const column = found.place.column;
+    if (!view.pins.length && view.file.region && column && !column.region && column.o.k !== CONTEXT && cell.value >= 0) {
+      const bound = column.total[cell.value];
+      lines.push("not a field this size group requests: a value the derivation binds");
+      lines.push(bound > 0 ? "bound by " + bound + " accepted witnesses derived here (effective, not a region count)" : "bound by no accepted witness derived here");
+      lines.push("Click to " + (pinned(field.id, cell.value) ? "unpin." : "pin the effective value."));
+      return lines.join("\n");
+    }
+    if (!view.pins.length && column && column.region && cell.value >= 0) {
+      const asked = column.region[cell.value];
+      const region = view.file.region;
+      if (asked > 0) lines.push("requested by " + asked + " of " + region.permutations + " permutations of this size group (" + column.regionOrigin + ")");
+      else lines.push("requested by no permutation of this size group");
+      if (column.regionAbsent) lines.push(column.regionAbsent + " permutations do not request this field at all");
+      const bound = column.total[cell.value];
+      lines.push(bound > 0 ? "bound by " + bound + " accepted witnesses derived here" : "bound by no witness derived here: unknown, not illegal");
+      lines.push("A region is a set of values, not a path: no line joins them.");
+      lines.push("Click to " + (pinned(field.id, cell.value) ? "unpin." : "pin."));
+      return lines.join("\n");
+    }
     const count = counts && cell.value >= 0 ? counts[cell.value] : 0;
     const scope = view.pins.length ? "accepted kernels that satisfy every pin" : "accepted kernels of this file";
-    if (count > 0) lines.push("bound by " + count + " of " + supportSize() + " " + scope);
+    const verb = facetOf(column) === "requested" ? "requested by " : "bound by ";
+    if (count > 0) lines.push(verb + count + " of " + supportSize() + " " + scope);
     else if (view.pins.length) lines.push("none accepted among the kernels that satisfy every pin");
     else if (cell.value >= 0 && found.place.column.declared && found.place.column.declared[cell.value] > 0) {
       lines.push("declared by " + found.place.column.declared[cell.value] + " unchecked kernels and bound by no witness: unknown, not illegal");
@@ -877,6 +995,15 @@
       holder.appendChild(item);
     };
     add("context", context.arch + " · ISA " + show(context.isa) + (context.cu_count ? " · " + context.cu_count + " CU" : ""));
+    if (file.config) {
+      add("config", space.source.config_file + " · problem " + space.source.problem + " · size group " + space.source.group);
+      add("problem type", space.source.problem_type);
+      add("permutations", file.region.permutations + " in the region · " + file.slots + " derived");
+      add("certificate", space.profile + " · scope " + space.scope);
+      add("generator", context.generator.slice(0, 12));
+      add("fields", file.columns.size + " requested or bound of " + file.fields.size);
+      return;
+    }
     add("file", space.source.logic_file);
     add("library", space.source.library_type + " · " + space.source.layout + " layout");
     add("kernels", String(file.slots));
@@ -900,7 +1027,7 @@
     if (m !== null && n !== null) parts.push(m + "x" + n);
     const depth = read("solution/DepthU");
     if (depth !== null) parts.push("DU" + depth);
-    if (file.index.known) parts.push(file.perSlot[slot] + (file.perSlot[slot] === 1 ? " row" : " rows"));
+    if (file.index.known && !file.config) parts.push(file.perSlot[slot] + (file.perSlot[slot] === 1 ? " row" : " rows"));
     return parts.join(" · ");
   }
 
@@ -915,7 +1042,7 @@
       const wanted = sizes[2].split("x").map((part) => Number(part.trim()));
       if ((kind === "" || kind === "slot:") && wanted.length === 1) {
         const prefix = String(wanted[0]);
-        for (let slot = 0; slot < file.slots; slot++) if (String(slot).startsWith(prefix)) found[slot] = 1;
+        for (let slot = 0; slot < file.slots; slot++) if (String(file.permutation(slot)).startsWith(prefix)) found[slot] = 1;
         if (kind === "slot:") return found;
       }
       if ((kind === "" || kind === "tile:") && wanted.length === 2) {
@@ -970,7 +1097,8 @@
     view.kernels = kept;
     const note = view.pins.length ? " that satisfy every pin" : "";
     const rowless = !known && (filter === "rows" || filter === "norows") ? ". The rows are not in this page" : "";
-    $("kernel-count").textContent = kept.length + " of " + file.slots + " kernels" + note + rowless;
+    const noun = file.config ? " derived permutations (the region has " + file.region.permutations + ")" : " kernels";
+    $("kernel-count").textContent = kept.length + " of " + file.slots + noun + note + rowless;
     $("kernel-items").style.height = kept.length * ITEM + "px";
     paintKernels();
   }
@@ -994,9 +1122,14 @@
       item.setAttribute("role", "option");
       item.setAttribute("aria-selected", String(slot === view.slot));
       item.dataset.slot = String(slot);
-      item.appendChild(node("span", "slot", "slot " + slot));
-      if (!file.live[slot]) item.appendChild(node("span", "badge refused", "refused"));
-      else if (!file.accepted[slot]) item.appendChild(node("span", "badge unchecked", "unchecked"));
+      item.appendChild(node("span", "slot", file.config ? "perm " + file.permutation(slot) : "slot " + slot));
+      const state = STATES[at(file.states, slot)];
+      if (state === "refused") item.appendChild(node("span", "badge refused", "refused"));
+      else if (!file.live[slot]) item.appendChild(node("span", "badge indeterminate", "indeterminate"));
+      else if (!file.accepted[slot]) {
+        const unchecked = (file.space.unchecked || {})[String(slot)];
+        item.appendChild(node("span", "badge unchecked", unchecked ? "unchecked" : "indeterminate"));
+      }
       item.appendChild(node("span", "more", kernelText(slot)));
       return item;
     });
@@ -1010,7 +1143,8 @@
     const file = view.file;
     const rows = view.slot >= 0 ? file.rowsOf(view.slot) : [];
     const head = $("row-head");
-    if (view.slot < 0) head.textContent = "Exact rows: select a kernel";
+    if (file && file.config) head.textContent = "A tuning config selects no exact row: its sizes are benchmark problems.";
+    else if (view.slot < 0) head.textContent = "Exact rows: select a kernel";
     else if (file.space.rows.omitted) head.textContent = "Exact rows: " + file.index.cause;
     else if (file.index.state !== "accepted") head.textContent = rows.length + " rows, indeterminate: " + file.index.cause;
     else head.textContent = rows.length ? rows.length + " exact rows of slot " + view.slot + " (M x N x batch x K)" : "Slot " + view.slot + " has no exact row. It is lit like any other.";
@@ -1085,12 +1219,16 @@
       let asked = "";
       let origin = -1;
       let differs = false;
-      if (column && slot >= 0 && file.live[slot]) {
+      // A refused or raised request is inspectable: its request and whatever the generator
+      // held for it are listed, though nothing of it is drawn. The facts of the context
+      // belong to a witness, so a slot without one shows none.
+      const fact = column && column.o.k === CONTEXT && !column.o.a;
+      if (column && slot >= 0 && (file.live[slot] || !fact)) {
         const effective = at(column.e, slot);
         const requested = at(column.r, slot);
         origin = at(column.o, slot);
         bound = effective >= 0 || requested >= 0;
-        value = effective >= 0 ? column.text[effective] : "(not in the derived state)";
+        value = effective >= 0 ? column.text[effective] : file.live[slot] ? "(not in the derived state)" : "(no derived state)";
         differs = requested >= 0 && requested !== effective && ORIGINS[origin] !== "derived" && !column.same.has(requested + ">" + effective);
         if (requested >= 0 && requested !== effective && !differs && ORIGINS[origin] !== "derived") asked = "written as " + column.text[requested];
         if (differs) {
@@ -1104,7 +1242,7 @@
           value = String(file.index.sizes[size][view.row]);
         }
       } else if (column && slot < 0) {
-        value = column.values.length === 1 ? column.text[0] : column.values.length + " values in this file";
+        value = column.values.length === 1 ? column.text[0] : column.values.length + (file.config ? " values requested or bound" : " values in this file");
       }
       const state = bound + "|" + value + "|" + asked + "|" + origin;
       if (entry.shown !== state) {
@@ -1144,6 +1282,10 @@
       facts.appendChild(node("dt", "", label));
       facts.appendChild(node("dd", className || "", text));
     };
+    if (slot < 0 && file.config) {
+      regionPanel(holder, title, facts, fact);
+      return;
+    }
     if (slot < 0) {
       title.textContent = "No kernel selected";
       holder.appendChild(title);
@@ -1160,12 +1302,31 @@
     const state = STATES[at(file.states, slot)];
     const unchecked = (file.space.unchecked || {})[String(slot)];
     const refused = (file.space.refused || {})[String(slot)];
-    title.appendChild(document.createTextNode("Slot " + slot));
+    const raised = (file.space.indeterminate || {})[String(slot)];
+    title.appendChild(document.createTextNode(file.config ? "Permutation " + file.permutation(slot) : "Slot " + slot));
     title.appendChild(node("span", "pill " + state, unchecked ? "unchecked" : state));
     holder.appendChild(title);
     if (state === "accepted") fact("certificate", "derives · " + file.space.profile + " · scope " + file.space.scope + " · checked by the generator");
     else if (unchecked) fact("certificate", "none: an unchecked declaration. " + unchecked + ".");
+    else if (raised) fact("certificate", "none: indeterminate, not refused. " + raised);
     else fact("certificate", "none: " + (refused || state));
+    if (file.config) {
+      fact("witness", file.space.ids[slot], "mono");
+      fact("context", file.space.context.id, "mono");
+      const taken = file.space.permutations[slot].groups;
+      const replaced = overridden(file.region.groups, taken);
+      file.region.groups.forEach((group, place) => {
+        const entry = group.entries[taken[place]];
+        const lost = replaced.filter(([owner]) => owner === place).map(([, id]) => id.split("/")[1]);
+        fact("group " + place, entryText(entry) + " (one joint entry" + (lost.length ? "; " + lost.join(", ") + " replaced by a later group" : "") + ")");
+      });
+      fact("requested", requestedCount(slot) + " fields requested, listed in the inspector");
+      if (file.live[slot]) fact("bound", view.lit.filter((cell) => cell.value >= 0).length + " fields on the canvas, one value each");
+      else fact("drawn", "nothing: a " + (state === "refused" ? "refused" : "raised") + " request has no witness and no line");
+      fact("moves", "none asked in this page");
+      holder.appendChild(facts);
+      return;
+    }
     fact("witness", file.space.ids[slot], "mono");
     fact("context", file.space.context.id, "mono");
     const name = file.columns.get("record/SolutionNameMin");
@@ -1192,6 +1353,63 @@
     holder.appendChild(facts);
   }
 
+  // The values of chosen group entries that a later chosen entry sets again: the generator
+  // merges the entries in order, so the last one wins. Each is [group, field].
+  function overridden(groups, taken) {
+    const found = [];
+    groups.forEach((group, place) => {
+      const entry = group.entries[taken[place]];
+      for (const id of Object.keys(entry.values)) {
+        for (let later = place + 1; later < groups.length; later++) {
+          if (Object.prototype.hasOwnProperty.call(groups[later].entries[taken[later]].values, id)) {
+            found.push([place, id]);
+            break;
+          }
+        }
+      }
+    });
+    return found;
+  }
+
+  // How many fields one slot requests: what the config or its defaults asked for.
+  function requestedCount(slot) {
+    let count = 0;
+    for (const column of view.file.columns.values()) {
+      const origin = at(column.o, slot);
+      if (origin >= 0 && origin !== CONTEXT && ORIGINS[origin] !== "derived" && at(column.r, slot) >= 0) count++;
+    }
+    return count;
+  }
+
+  function entryText(entry) {
+    return Object.entries(entry.values).map(([id, value]) => id.split("/")[1] + "=" + show(value)).join(", ");
+  }
+
+  // What an unexpanded tuning config lights: counts per value, joint group entries, no line.
+  function regionPanel(holder, title, facts, fact) {
+    const file = view.file;
+    const region = file.region;
+    title.appendChild(document.createTextNode("Unexpanded config"));
+    title.appendChild(node("span", "pill region", "region"));
+    holder.appendChild(title);
+    holder.appendChild(
+      node("p", "note", "Every field shows the values this size group requests, with how many of its permutations request each. A region is a set, not a path: no line joins its values. Select a permutation to light the one witness it derives."),
+    );
+    if (!region.forks) fact("permutations", "none: ForkParameters is empty, so the benchmark generates no fork permutation");
+    else fact("permutations", String(region.permutations));
+    fact("free fields", region.free.length + " fork parameters vary independently");
+    region.groups.forEach((group, place) => {
+      fact("group " + place, group.entries.length + " joint entries; no combination outside them is a permutation");
+      for (const entry of group.entries) fact("", entryText(entry) + " · " + entry.permutations + " permutations", "entry");
+    });
+    if (region.customKernels) fact("custom kernels", region.customKernels + ", not part of this region");
+    const derived = [file.census.accepted + " accepted", file.census.refused + " refused", file.census.indeterminate + " indeterminate"];
+    if (file.census.unchecked) derived.push(file.census.unchecked + " unchecked");
+    fact("derived", file.slots + " permutations as witnesses: " + derived.join(", "));
+    if (view.pins.length) fact("support", supportSize() + " accepted witnesses satisfy every pin");
+    holder.appendChild(facts);
+  }
+
   function pinsPanel() {
     const holder = $("pins");
     clear(holder);
@@ -1211,7 +1429,8 @@
     const file = view.file;
     const parts = [];
     if (view.pins.length) parts.push(supportSize() + " of " + file.slots + " kernels satisfy every pin");
-    parts.push(view.slot < 0 ? "no kernel selected" : "slot " + view.slot + (view.row >= 0 ? ", row " + view.row : ""));
+    if (file.config) parts.push(view.slot < 0 ? "region: " + file.region.permutations + " permutations, no line" : "permutation " + file.permutation(view.slot));
+    else parts.push(view.slot < 0 ? "no kernel selected" : "slot " + view.slot + (view.row >= 0 ? ", row " + view.row : ""));
     if (view.dropped >= 0) parts.push("slot " + view.dropped + " does not satisfy every pin and is not lit");
     $("status").textContent = parts.join(" · ");
   }
@@ -1769,7 +1988,9 @@
     else {
       const same = view.pins.findIndex((pin) => pin.field === field);
       if (same >= 0) view.pins.splice(same, 1);
-      view.pins.push({ field, value, text });
+      const column = view.file.columns.get(field);
+      const key = column && value >= 0 ? JSON.stringify(column.values[value]) : null;
+      view.pins.push({ field, value, text, facet: facetOf(column), key });
     }
     repin();
   }
@@ -1822,7 +2043,7 @@
     };
     add("lit", "lit: bound by the selected kernel, one cell per field, joined by its one line");
     add("requested", "requested value that differs from the effective one");
-    add("band", "bound by accepted kernels of the file (count)");
+    add("band", "bound by accepted kernels of the file (count); in a tuning config, requested by permutations of its region (count, never a line)");
     add("hollow", "registered, no witness here: unknown, not illegal");
     add("unchecked", "unchecked declaration (dashed line), counted in no band");
     add("pin", "pinned");
@@ -1940,16 +2161,13 @@
         if (view.collapsed.has(found.lane.id)) view.collapsed.delete(found.lane.id);
         else view.collapsed.add(found.lane.id);
         relayout();
-      } else if (found.cell && !found.cell.members) {
+      } else if (found.cell && found.cell.members) {
+        toggleExpanded(found.place.field.id); // the folded values, one cell each
+      } else if (found.cell) {
         const cell = found.cell;
         togglePin(found.place.field.id, cell.value >= 0 ? cell.value : -2 - cell.domain, cell.text);
-      } else if (found.place && !found.cell) {
-        const field = found.place.field;
-        if (field.domain.kind === "enum" && field.domain.values.length > FULL) {
-          if (view.expanded.has(field.id)) view.expanded.delete(field.id);
-          else view.expanded.add(field.id);
-          relayout();
-        }
+      } else if (found.place && foldable(found.place.field, found.place.column)) {
+        toggleExpanded(found.place.field.id);
       }
     });
     stage.addEventListener(
@@ -1984,7 +2202,7 @@
     const bound = () => view.lit.filter((cell) => cell.value >= 0);
     return {
       ready: true,
-      files: () => view.files.map((file) => file.space.source.logic_file),
+      files: () => view.files.map((file) => sourceName(file.space.source)),
       open,
       select,
       selectRow,
@@ -1992,10 +2210,14 @@
       state: () => ({
         slot: view.slot,
         row: view.row,
-        pins: view.pins.map((pin) => ({ field: pin.field, text: pin.text })),
+        profile: view.file.space.profile,
+        permutation: view.file.config && view.slot >= 0 ? view.file.permutation(view.slot) : null,
+        region: view.file.region ? view.file.region.permutations : null,
+        pins: view.pins.map((pin) => ({ field: pin.field, text: pin.text, facet: pin.facet })),
         support: supportSize(),
         accepted: view.file.census.accepted,
         unchecked: view.file.census.unchecked,
+        indeterminate: view.file.census.indeterminate,
         refused: view.file.census.refused,
         rows: view.slot < 0 || !view.file.index.known ? null : view.file.perSlot[view.slot],
         rowsKnown: view.file.index.known,
@@ -2018,7 +2240,53 @@
         const column = view.file.columns.get(field);
         return column ? { listed: column.values.length, witnessed: witnessedValues(column) } : null;
       },
+      // Every value of a field, folded on the canvas or not, with the count of each:
+      // in a tuning config the permutations that request it, else the witnesses that bind it.
+      entries: (field) => {
+        const column = view.file.columns.get(field);
+        if (!column) return null;
+        const counts = view.counts.get(field);
+        const place = view.plan.byField.get(field);
+        return column.values.map((value, index) => ({
+          value,
+          text: column.text[index],
+          count: counts ? counts[index] : 0,
+          requested: column.region ? column.region[index] : null,
+          witnessed: column.total[index],
+          folded: Boolean(place && place.where && place.where[index] >= 0 && place.cells[place.where[index]].members),
+        }));
+      },
+      expand: (field, on) => {
+        if (on === undefined || on !== view.expanded.has(field)) toggleExpanded(field);
+      },
       rowKey: (row) => view.file.index.key(row),
+      // The cells the canvas fills as a band, with the count it prints in each.
+      band: () => {
+        const found = [];
+        for (const place of view.plan.places) {
+          const counts = place.column ? view.counts.get(place.column.id) : null;
+          if (!counts) continue;
+          for (const cell of place.cells) {
+            if (cell.members || cell.value < 0 || !(counts[cell.value] > 0)) continue;
+            found.push({ field: place.field.id, text: cell.text, count: counts[cell.value] });
+          }
+        }
+        return found;
+      },
+      region: () => (view.file.region ? { permutations: view.file.region.permutations, free: view.file.region.free.slice(), groups: view.file.region.groups } : null),
+      // How many pixels of the stroke layer are painted: zero when nothing is selected.
+      ink: () => {
+        // Read a copy, so the drawing canvas is never put into its slower read-back mode.
+        const copy = document.createElement("canvas");
+        copy.width = path.width;
+        copy.height = path.height;
+        const reading = copy.getContext("2d", { willReadFrequently: true });
+        reading.drawImage(path, 0, 0);
+        const data = reading.getImageData(0, 0, copy.width, copy.height).data;
+        let painted = 0;
+        for (let index = 3; index < data.length; index += 4) if (data[index]) painted++;
+        return painted;
+      },
       unpack: (text, count) => Array.from(unpack(text, count)),
       pin: (field, text) => {
         const column = view.file.columns.get(field);
@@ -2124,7 +2392,8 @@
     view.files = data.spaces.map((space) => prepare(space, data.catalogs[space.catalog]));
     const picker = $("file");
     view.files.forEach((file, index) => {
-      const option = node("option", "", file.space.source.logic_file + "  (" + file.slots + " kernels)");
+      const count = file.config ? file.slots + " of " + file.region.permutations + " permutations" : file.slots + " kernels";
+      const option = node("option", "", sourceName(file.space.source) + "  (" + count + ")");
       option.value = String(index);
       picker.appendChild(option);
     });
