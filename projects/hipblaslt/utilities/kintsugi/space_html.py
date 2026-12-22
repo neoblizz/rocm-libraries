@@ -40,7 +40,7 @@ _PAGE = """<!doctype html>
 </head>
 <body>
 <header id="bar">
-  <strong id="title">Kintsugi parameter space</strong>
+  <strong id="title"><span id="mark" aria-hidden="true"></span>Kintsugi <em>parameter space</em></strong>
   <label>File <select id="file" aria-label="Logic file"></select></label>
   <label>Show <select id="view" aria-label="Fields shown"></select></label>
   <span class="group">
