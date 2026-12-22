@@ -831,6 +831,7 @@ if(HIPBLASLT_ENABLE_CLIENT)
         COMPONENT benchmarks
         FILES_MATCHING PATTERN "*.py" PATTERN "mock_timings.json"
         PATTERN "graph.js" PATTERN "graph.css"
+        PATTERN "space.js" PATTERN "space.css"
         PATTERN "tests" EXCLUDE
         PATTERN "__pycache__" EXCLUDE
     )
@@ -846,6 +847,13 @@ if(HIPBLASLT_ENABLE_CLIENT)
             "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/parameters.py"
             "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/tunable_parameters.json"
         DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite/Kintsugi"
+        COMPONENT benchmarks
+    )
+    # The kintsugi.space/1 contract imports only the standard library. The installed
+    # reader and page exporter need it to read a parameter-space document.
+    rocm_install(
+        FILES "${CMAKE_CURRENT_SOURCE_DIR}/tensilelite/tensilelite/Kintsugi/space/schema.py"
+        DESTINATION "${CMAKE_INSTALL_DATADIR}/hipblaslt/tensilelite/Kintsugi/space"
         COMPONENT benchmarks
     )
 

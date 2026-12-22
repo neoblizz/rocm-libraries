@@ -118,6 +118,55 @@ A structural edit is never queued, measured or exported by `run`: its `--edit` a
 `--target` options accept only runtime parameters, and an overlay row has no column for
 stored kernel state.
 
+## Parameter space
+
+The parameter space is TensileLite's own configuration space, shown for one logic file. It
+needs no report, planner, scorer or benchmark: only the generator's loader.
+
+```sh
+hipblaslt-kintsugi space catalog --arch gfx942 --json           # every field TensileLite knows
+hipblaslt-kintsugi space light --logic logic.yaml --slot 0 --row 0 --json
+hipblaslt-kintsugi space export --logic logic.yaml --output space.html
+```
+
+- **Field.** One TensileLite state key in a namespace, such as `solution/DepthU`,
+  `problem/DataType`, `derived/LdsNumBytes` or `launch/GlobalSplitU`. The catalog is generated
+  from the generator: the registered parameters, the matrix-instruction keys, the problem type
+  and internal support defaults, the keys the derivation assigns and the probed capabilities.
+- **Witness.** One stored kernel that the loader accepted: the value the file requested for
+  every field, where that request came from, and the value the generator derived. A witness is
+  the only thing that asserts legality. The page draws it as one line through one value per
+  field. No edge joins two values on its own.
+- **Unchecked.** A kernel that stores `NoReject` or names a handwritten kernel is a declaration:
+  it is lit, labelled `unchecked`, and has no moves. It is counted in no band and supports no
+  pin: the counts on the page are of accepted witnesses.
+- **Context.** The capability facts of the target are fields of the folded context lane. Open
+  the lane to see them lit with the problem type and the internal support parameters.
+- **Rows.** Selecting an exact row adds the launch sizes and never changes the kernel. Rows in
+  an index order the row reader does not support are reported as `indeterminate`. A row key
+  keeps every component the file stores, whatever its width.
+
+`space export` writes one offline page (Canvas 2D and DOM, no network, a hash-only content
+policy, the same bytes for the same input). Pick a kernel by slot, tile (`256x128`), row
+(`4096x1024`) or name; the inspector lists every bound field with its requested and effective
+value and its origin. Click a value to pin it: the kernels that bind every pin remain, and a
+value none of them binds goes hollow. Hollow means unknown, not illegal. A selected kernel
+that does not bind a new pin is deselected, so nothing of it stays lit. A column's footer
+counts the values an accepted kernel binds; a value that was only requested is drawn and not
+counted.
+
+`--logic` repeats to put several files in one page, `--slot N` opens the page on a kernel,
+`--space-json FILE` also writes the `kintsugi.space/1` documents, and `--no-rows` leaves the
+exact-row index out: the page then says the rows of a kernel are unknown, not that it has
+none. The exporter refuses a page above 20 MB and names the smaller scope to ask for; it never
+drops content silently. The rule inventory stays in the JSON document; the page carries only
+its size until a view explains refusals with it.
+
+`kintsugi.space.reader` reads and checks a document with the standard library alone. The
+benchmarks installation ships the contract module it imports, so it needs no TensileLite.
+
+The optimization graph below is unchanged.
+
 ## Optimization graph
 
 `graph` and `visualize` turn a report into one graph that shows why each edit was
@@ -231,6 +280,9 @@ Use `python3 -m kintsugi COMMAND --help` for details.
 | `graph` | `--report FILE` | Optimization graph JSON; optional `--logic FILE`, `--structure FILE` and `--title TEXT` |
 | `visualize` | `--report FILE` | `--output FILE` writes the graph as self-contained HTML; optional `--logic FILE`, `--structure FILE` and `--graph-json FILE` |
 | `run` | `--logic FILE` | Report through export, optional `--overlay NEW.csv`, `--html FILE` and `--graph-json FILE` |
+| `space catalog` | `--arch NAME` | Catalog JSON: every field TensileLite knows for that architecture, with domains, lanes and rules |
+| `space light` | `--logic FILE --slot N` | What one stored kernel binds: requested and effective values and origins; `--row R` adds the launch sizes |
+| `space export` | `--logic FILE` | `--output FILE` writes the parameter space as self-contained HTML; optional `--slot N`, `--no-rows` and `--space-json FILE` |
 
 Repeat `--report` for `export`, `graph` or `visualize`. Multiple runs retain separate
 reports and graphs in a JSON array. The queue takes legal runtime removals first, then changes.
@@ -243,6 +295,9 @@ tier of that file. The graph of `run --html` includes that tier as well.
 | `--output FILE`, `--json` | Save a stage's document or print JSON instead of a summary. For `visualize`, the output is the HTML file; for `patch`, the patched logic YAML. |
 | `--structure FILE`, `--no-structure` | For `graph` and `visualize`: use a saved structure plan of a `--logic` file instead of replaying it. For those and `run`: leave the compile-time tier out. |
 | `--no-forecast` | For `structure`: replay only, without asking the scorer. |
+| `--arch NAME` | For `space catalog`: the architecture whose fields and domains to print, such as `gfx942`. |
+| `--slot N`, `--row R` | For `space light`: the solution slot in the logic file and, optionally, an exact row that selects it. For `space export`, `--slot N` is the kernel the page opens with. |
+| `--no-rows`, `--space-json FILE` | For `space export`: leave the exact-row index out of the page, and also write the `kintsugi.space/1` documents as JSON. |
 | `--solution N`, `--set NAME=VALUE` | For `patch`: the solution index in the logic file and a structural parameter with its new value, read as YAML. Repeat `--set` to change several parameters as one edit. |
 | `--diff FILE`, `--in-place`, `--keep-uid` | For `patch`: write the unified diff to a file, rewrite the logic file itself, and keep the solution's UID instead of assigning a new one. |
 | `--compute-units N` | Supply the CU count for automatic splits and structural forecasts if the file has no `CUCount`. A conflicting scorer profile cannot supply a forecast. |

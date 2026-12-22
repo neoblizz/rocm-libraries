@@ -22,15 +22,38 @@ def load_logic(logic_file: str | Path) -> LibraryIO.LibraryLogic:
     return logic
 
 
-def _validate_rows(data: dict) -> None:
+ROW_ORDER = [2, 3, 0, 1]
+
+
+def row_order_reason(data: dict) -> str | None:
+    """Why the exact rows cannot be read as M, N, batch, K sizes, if they cannot."""
+    if data.get("ExactLogic") and data.get("IndexOrder") != ROW_ORDER:
+        return "Expected M, N, batch, K exact logic (IndexOrder [2, 3, 0, 1])"
+    return None
+
+
+def _validate_rows(data: dict, *, sizes: bool = True) -> None:
+    """Check the solutions and exact rows. ``sizes=False`` leaves the reading of row sizes,
+    and with it the index order, to whoever selects a row."""
     exact = data.get("ExactLogic")
     if exact is not None and not isinstance(exact, list):
         raise ValueError("Expected an ExactLogic list")
-    if exact and data.get("IndexOrder") != [2, 3, 0, 1]:
-        raise ValueError("Expected M, N, batch, K exact logic (IndexOrder [2, 3, 0, 1])")
+    if sizes and (reason := row_order_reason(data)):
+        raise ValueError(reason)
     solutions = data.get("Solutions")
     if not isinstance(solutions, list) or not all(isinstance(entry, dict) for entry in solutions):
         raise ValueError("Expected a Solutions list of mappings")
+    if not sizes:
+        for ordinal, row in enumerate(exact or []):
+            match row:
+                case [[*dims], [slot, *_]] if all(type(dim) is int for dim in dims):
+                    if type(slot) is not int or not 0 <= slot < len(solutions):
+                        raise ValueError(
+                            f"ExactLogic[{ordinal}] references an invalid solution slot"
+                        )
+                case _:
+                    raise ValueError(f"Invalid ExactLogic[{ordinal}] row")
+        return
     for ordinal, row in enumerate(exact or []):
         match row:
             case [[dim_m, dim_n, batch, dim_k, *_], [slot, *_]]:
@@ -92,10 +115,12 @@ def _load_with_metadata(
         raise ValueError(f"Invalid logic in {filename}: {error}") from error
 
 
-def _parse_logic(data: object, filename: str) -> tuple[LibraryIO.LibraryLogic, str, int | None]:
+def _parse_logic(
+    data: object, filename: str, *, sizes: bool = True
+) -> tuple[LibraryIO.LibraryLogic, str, int | None]:
     if not isinstance(data, dict) or not isinstance(data.get("ArchitectureName"), str):
         raise ValueError("Expected library logic with an ArchitectureName")
-    _validate_rows(data)
+    _validate_rows(data, sizes=sizes)
     exact = data.get("ExactLogic")
     library_type = _library_type(data)
     units = data.get("CUCount")
@@ -114,5 +139,5 @@ def _parse_logic(data: object, filename: str) -> tuple[LibraryIO.LibraryLogic, s
     if len(logic.solutions) != len(data["Solutions"]):
         raise ValueError("LibraryIO skipped a solution; exact row positions are no longer safe")
     if data.get("ExactLogic") is not exact:
-        _validate_rows(data)
+        _validate_rows(data, sizes=sizes)
     return logic, library_type, units

@@ -67,3 +67,12 @@ def auto_logic(logic_data):
 @pytest.fixture(scope="session")
 def incumbents(logic_file):
     return load_logic(logic_file).solutions
+
+
+@pytest.fixture(scope="session")
+def grid(tmp_path_factory):
+    """The largest shipped logic file, activated once in a fresh process and measured."""
+    from .space_cases import GRID, measured_witnesses, shipped
+
+    output = tmp_path_factory.mktemp("grid") / "space.json"
+    return measured_witnesses(shipped(GRID), output)

@@ -28,13 +28,13 @@ import yaml
 
 from .. import LibraryIO
 from ..Common.GlobalParameters import defaultInternalSupportParams, defaultSolution
-from ..Common.ValidParameters import validParameters
+from ..Common.ValidParameters import validParameters, validParametersForArch
 from ..ExecutionPolicy import normalize_execution_policy
 from ..SolutionStructs.Naming import getKernelCompileKey, getKernelNameMin, getSolutionNameMin
 from ..SolutionStructs.Solution import Solution
 from ..SolutionStructs.Validators.MatrixInstruction import matrixInstructionToMIParameters
 from .derivation_trace import trace_derivation
-from .legality import UnsupportedIncumbent, _value, require_checked
+from .legality import UnsupportedIncumbent, _value, bypass_reason, require_checked
 from .logic_loader import _load_with_metadata
 from .parameters import tunable_parameters
 from .planner import _problem_state, _source
@@ -52,6 +52,8 @@ NAMES = ("SolutionNameMin", "KernelNameMin")
 # State the Solution constructor sets itself, whatever the logic file stores.
 CONSTRUCTED = ("ProblemType", "ISA", "CodeObjectVersion", "CUCount", "DeviceNames")
 UNEXPLAINED = "TensileLite invalidated the solution"
+# How a verdict was obtained: from one solution loaded alone, never from its whole file.
+SCOPE = "isolated"
 # How reject() fails a library build when a rejection prints: part of its error text.
 LOUD = "Any rejection of a LibraryLogic is not expected"
 # Identity and bookkeeping of a stored solution, never part of an edit.
@@ -175,25 +177,39 @@ def _pair(value: object) -> bool:
     )
 
 
-def _registry(name: str) -> list | None:
-    """The values TensileLite registers for a parameter, or None when it lists none."""
-    values = validParameters.get(name)
+def _registry(name: str, arch: str | None = None) -> list | None:
+    """The values TensileLite registers for a parameter, or None when it lists none.
+
+    ``arch`` selects the registry of that architecture, which is wider than the base
+    table where an architecture resolves a parameter through a solver.
+    """
+    table = validParametersForArch(arch) if arch else validParameters
+    values = table.get(name)
     return list(values) if isinstance(values, (list, tuple)) else None
 
 
 def _same(first: object, second: object) -> bool:
-    """Compare stored values without letting True pass for 1."""
+    """Typed equality, all the way down: True is not 1 and 1 is not 1.0.
+
+    A list and a tuple with the same items are one value, as a logic file stores them.
+    """
+    if isinstance(first, (list, tuple)) and isinstance(second, (list, tuple)):
+        return len(first) == len(second) and all(map(_same, first, second))
+    if isinstance(first, Mapping) and isinstance(second, Mapping):
+        return first.keys() == second.keys() and all(
+            _same(value, second[key]) for key, value in first.items()
+        )
     return type(first) is type(second) and first == second
 
 
-def check_value(name: str, value: object) -> None:
+def check_value(name: str, value: object, arch: str | None = None) -> None:
     """Raise ValueError unless TensileLite's registry accepts this value for the parameter."""
     parameter = structural_parameter(name)
     if name in GEOMETRY:
         if not _pair(value):
             raise ValueError(f"{name} expects two positive integers, for example [2, 4]")
         return
-    registry = _registry(parameter.name)
+    registry = _registry(parameter.name, arch)
     if registry is None or not any(_same(value, known) for known in registry):
         raise ValueError(f"{value!r} is not a registered {name} value")
 
@@ -202,8 +218,11 @@ def _steps(size: int) -> list[int]:
     return [size // 2 if size % 2 == 0 else 0, size - 1, size + 1, size * 2]
 
 
-def _neighbors(parameter: StructuralParameter, stored: object) -> list:
-    """Candidate values next to the stored one, in a fixed order and without repeats."""
+def _neighbors(parameter: StructuralParameter, stored: object, arch: str | None = None) -> list:
+    """Candidate values next to the stored one, in a fixed order and without repeats.
+
+    ``arch`` selects the registry the neighbours are taken from.
+    """
     policy = parameter.neighbors
     found: list = []
 
@@ -234,7 +253,7 @@ def _neighbors(parameter: StructuralParameter, stored: object) -> list:
             if min(value) >= 1:
                 add(value)
         return found
-    registry = _registry(parameter.name) or []
+    registry = _registry(parameter.name, arch) or []
     if policy == "registry" or type(stored) is bool:
         for value in registry:
             add(value)
@@ -318,6 +337,9 @@ class _Library:
         if isinstance(document, list):
             document = LibraryIO.parseLibraryLogicList(document, str(path))
         self.path = str(path)
+        self.arch = document.get("ArchitectureName")
+        # What the loader's type-mismatch collector held after the latest load.
+        self.mismatches: dict = {}
         self.entries = document["Solutions"]
         replaced = ("Solutions", "ProblemType", "ExactLogic", "Library")
         self.header = {key: value for key, value in document.items() if key not in replaced}
@@ -348,6 +370,7 @@ class _Library:
                 isaInfoMap=self.tools.isaInfoMap,
                 lazyLibraryLoading=False,
             )
+        self.mismatches = dict(getattr(logic, "typeMismatches", None) or {})
         if len(logic.solutions) != 1:
             raise ValueError("LibraryIO skipped the solution")
         return logic.solutions[0]
@@ -451,6 +474,27 @@ def _kernel(solution: Solution) -> Solution:
     return deepcopy(solution).getKernels()[0]
 
 
+class _Uncertified(Exception):
+    """A candidate whose derivation cannot certify it, whatever state it ended in."""
+
+
+class _Unchecked(_Uncertified):
+    """A candidate the generator derived without the checks that establish legality."""
+
+
+class _Mismatched(_Uncertified):
+    """A candidate with a value of the wrong type, which library creation refuses."""
+
+
+def _mismatch_reasons(mismatches: Mapping) -> list[str]:
+    """One reason per type mismatch the loader collected, in a fixed order."""
+    return [
+        f"TensileLite expects {expected} for {name}, not {actual} "
+        f"{', '.join(sorted(entry['values']))}"
+        for (name, actual, expected), entry in sorted(mismatches.items())
+    ]
+
+
 class _Incumbent:
     """One stored solution, loaded alone, ready to evaluate edits of the fields it stores."""
 
@@ -468,6 +512,11 @@ class _Incumbent:
             raise UnsupportedIncumbent(
                 f"TensileLite cannot load the solution on its own: {error}"
             ) from error
+        if library.mismatches:
+            raise UnsupportedIncumbent(
+                "Library creation refuses the incumbent's types: "
+                + "; ".join(_mismatch_reasons(library.mismatches))
+            )
         if not base["Valid"] or _differs(base, solution):
             raise UnsupportedIncumbent(
                 "The solution loads differently on its own than in its logic file"
@@ -495,17 +544,28 @@ class _Incumbent:
         entry = {**self.entry, **deepcopy(dict(changes))}
         for key in removed:
             entry.pop(key, None)
+        # A request that switches the generator's checks off cannot be certified by them.
+        if reason := bypass_reason({**self.defaults, **entry}, "candidate"):
+            raise _Unchecked(reason)
         try:
             candidate, failure = self.library.load(entry), UNEXPLAINED
         except (Exception, SystemExit) as error:
             candidate, failure = None, _raised(error)
+        if candidate is not None and (reason := bypass_reason(candidate, "candidate")):
+            raise _Unchecked(reason)
+        # Library creation is fatal on a type mismatch, so the load that collected one
+        # certifies nothing, even where the derivation left the solution valid.
+        if candidate is not None and self.library.mismatches:
+            raise _Mismatched("; ".join(_mismatch_reasons(self.library.mismatches)))
         if candidate is None or not candidate["Valid"]:
             refused, reasons = _explain(entry, self.defaults, self.base, candidate, failure)
             return (refused, reasons) if reasons else (candidate, [failure])
+        # A pin is kept only if the generator holds the very value asked for: True is
+        # not 1, so a request the generator read as another type was replaced.
         reasons = [
             f"TensileLite normalized {key} to {_value(candidate.get(key))}"
             for key in kept
-            if _value(candidate.get(key)) != _value(changes[key])
+            if not _same(_value(candidate.get(key)), _value(changes[key]))
         ]
         return candidate, reasons
 
@@ -538,14 +598,17 @@ class _Incumbent:
         stored = {**self.defaults, **self.entry}
         released = {}
         for key, default in defaultSolution.items():
-            registry = _registry(key)
+            registry = _registry(key, self.library.arch)
             if type(default) is not int or default != -1 or registry is None or -1 not in registry:
                 continue
             if key in decisions or type(stored.get(key)) is not int or stored[key] == -1:
                 continue
             released[key] = stored[key]
         while released:
-            candidate, reasons = self._attempt(dict.fromkeys(released, -1), ())
+            try:
+                candidate, reasons = self._attempt(dict.fromkeys(released, -1), ())
+            except _Uncertified:
+                return {}
             if candidate is None or reasons:
                 return {}
             chosen = [key for key, value in released.items() if candidate.get(key) != value]
@@ -591,7 +654,28 @@ class _Incumbent:
 
         A refused edit is tried once more with the companion values released. If the
         generator then accepts it, the edit is legal together with the values it chose.
+        A candidate that bypasses the generator's checks is never legal: its verdict is
+        ``indeterminate`` and says why. Neither is one with a value of the wrong type,
+        which library creation refuses. Every verdict names its ``scope`` and its
+        ``mode``: ``fixed`` when every other stored input was held, ``released`` when
+        the request was refused that way and accepted with companion values re-derived.
+        Every edit is a pin, a value equal to the stored one included: a pinned
+        companion is never released.
         """
+        try:
+            return self._evaluate(edits)
+        except _Unchecked as unchecked:
+            verdict = self._verdict(None, [str(unchecked)])
+            verdict["indeterminate"] = str(unchecked)
+            return verdict
+        except _Mismatched as mismatched:
+            return self._verdict(None, [str(mismatched)])
+
+    def _evaluate(self, edits: Mapping[str, object]) -> dict:
+        # A request that switches the checks off is unchecked before anything else is
+        # asked of it, the conversion of its wave geometry included.
+        if reason := bypass_reason({**self.defaults, **self.entry, **edits}, "candidate"):
+            raise _Unchecked(reason)
         try:
             changes = _state_changes(self.base, edits)
         except (ArithmeticError, KeyError, IndexError, TypeError, ValueError) as error:
@@ -616,7 +700,10 @@ class _Incumbent:
                 final, refused = self._attempt(pinned, pinned)
                 if closure and final is not None and not refused:
                     pairs = {key: [self.companions[key], value] for key, value in closure.items()}
-                    return self._settled(final, [], pinned, dict(sorted(pairs.items())), reasons)
+                    verdict = self._settled(final, [], pinned, dict(sorted(pairs.items())), reasons)
+                    if verdict["legal"]:
+                        verdict["mode"] = "released"
+                    return verdict
         return self._verdict(candidate, reasons)
 
     def _settled(self, candidate, reasons, requested=(), closure=None, pinned=None) -> dict:
@@ -631,7 +718,8 @@ class _Incumbent:
             return verdict
         after = {key: pair[1] for key, pair in verdict["changes"].items()}
         if not verdict["removed"] and all(
-            key in requested and _value(requested[key]) == value for key, value in after.items()
+            key in requested and _same(_value(requested[key]), value)
+            for key, value in after.items()
         ):
             return verdict  # the patch stores nothing but the request, which just loaded
         again, refused = self._attempt(after, (), verdict["removed"])
@@ -643,6 +731,9 @@ class _Incumbent:
     def _verdict(self, candidate, reasons, requested=(), closure=None, pinned=None) -> dict:
         legal = candidate is not None and not reasons
         verdict = {
+            "scope": SCOPE,
+            "mode": "fixed",
+            "indeterminate": None,
             "legal": legal,
             "reject_reasons": reasons,
             "closure": closure or {},
@@ -710,6 +801,12 @@ def _candidate_id(logic_sha256: str, slot: int, name: str, before, after) -> str
     )
 
 
+def _legacy(verdict: dict) -> dict:
+    """A verdict in the fields ``kintsugi.structure/1`` has: an unchecked candidate is not legal."""
+    del verdict["scope"], verdict["mode"], verdict["indeterminate"]
+    return verdict
+
+
 def _plan_parameter(incumbent, parameter, slot, logic_sha256) -> dict:
     """Replay the neighbours of one stored value. A reason says why none were tried."""
     name = parameter.name
@@ -721,14 +818,14 @@ def _plan_parameter(incumbent, parameter, slot, logic_sha256) -> dict:
     stored = entry["stored"] = _value(state[name])
     if name in GEOMETRY:
         entry["reason"] = incumbent.geometry_reason
-    elif _registry(name) is None:
+    elif _registry(name, incumbent.library.arch) is None:
         entry["reason"] = "TensileLite registers no values"
     elif type(stored) not in (int, bool):
         entry["reason"] = "The stored value is neither an integer nor a flag"
     if entry["reason"]:
         return entry
-    for value in _neighbors(parameter, stored):
-        verdict = incumbent.evaluate({name: value})
+    for value in _neighbors(parameter, stored, incumbent.library.arch):
+        verdict = _legacy(incumbent.evaluate({name: value}))
         if verdict.pop("unchanged") | verdict.pop("replaced"):
             continue  # the stored kernel again, or a value the generator replaces: not an edit
         entry["candidates"].append(
@@ -806,7 +903,11 @@ def plan_structure(logic_file: str | Path) -> dict:
                 "group": parameter.group,
                 "description": parameter.description,
                 "neighbors": parameter.neighbors,
-                "values": None if parameter.name in GEOMETRY else _registry(parameter.name),
+                "values": (
+                    None
+                    if parameter.name in GEOMETRY
+                    else _registry(parameter.name, logic.architecture)
+                ),
             }
             for parameter in table.parameters.values()
         ],
@@ -822,11 +923,13 @@ def evaluate_edit(logic_file: str | Path, solution_index: int, edits: Mapping[st
     """
     if not isinstance(edits, Mapping) or not edits:
         raise ValueError("Expected at least one NAME=VALUE edit")
-    for name, value in edits.items():
-        check_value(name, value)
+    for name in edits:
+        structural_parameter(name)
     path = Path(logic_file).resolve()
     source = _source(path)
     logic, library_type, _ = _load_with_metadata(path)
+    for name, value in edits.items():
+        check_value(name, value, logic.architecture)
     entries, defaults, layout = stored_solutions(path)
     source.update(library_type=library_type, logic_format=layout, structure_id_scheme=ID_SCHEME)
     if type(solution_index) is not int or not 0 <= solution_index < len(logic.solutions):
@@ -849,7 +952,7 @@ def evaluate_edit(logic_file: str | Path, solution_index: int, edits: Mapping[st
         stored[name] = _value(state[name])
         if _value(edits[name]) == stored[name]:
             raise ValueError(f"{name} is already {stored[name]!r}")
-    verdict = incumbent.evaluate(edits)
+    verdict = _legacy(incumbent.evaluate(edits))
     del verdict["replaced"]
     if verdict.pop("unchanged"):
         raise ValueError("TensileLite derives the stored kernel again for these values")

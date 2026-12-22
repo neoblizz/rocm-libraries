@@ -127,6 +127,44 @@ def arguments(argv):
     graph = command("graph", "Build the optimization graph of saved reports as JSON.")
     visualize = command("visualize", "Render the optimization graph as self-contained HTML.")
     run = command("run", "Plan, predict, prioritize, benchmark and export.")
+    space = command("space", "Show the parameter space of a logic file: fields and witnesses.")
+    spaces = space.add_subparsers(dest="space_command", required=True)
+
+    def space_command(name, description):
+        return spaces.add_parser(
+            name, help=description, description=description, allow_abbrev=False
+        )
+
+    space_catalog = space_command("catalog", "Print every field TensileLite knows, as JSON.")
+    space_light = space_command("light", "Print every value one stored kernel binds, as JSON.")
+    space_export = space_command("export", "Write the offline page of one or more logic files.")
+    space_catalog.add_argument("--arch", required=True, help="architecture name, such as gfx942")
+    space_light.add_argument("--logic", type=Path, required=True, help="logic YAML to load")
+    space_light.add_argument(
+        "--slot", type=int, required=True, metavar="N", help="solution slot in the logic file"
+    )
+    space_light.add_argument(
+        "--row", type=int, metavar="R", help="exact row ordinal that selects the slot"
+    )
+    space_export.add_argument(
+        "--logic", action="append", type=Path, required=True, help="logic YAML (repeatable)"
+    )
+    space_export.add_argument("--output", type=Path, required=True, help="HTML file to write")
+    space_export.add_argument(
+        "--slot", type=int, metavar="N", help="kernel the page opens with, in the first file"
+    )
+    space_export.add_argument(
+        "--no-rows",
+        action="store_true",
+        help="scoped export: leave the exact-row index out of the page",
+    )
+    space_export.add_argument(
+        "--space-json", type=Path, help="also write the kintsugi.space/1 documents as JSON"
+    )
+    for stage in (space_catalog, space_light):
+        stage.add_argument("--output", type=Path, help="write the JSON document to this file")
+    for stage in (space_catalog, space_light, space_export):
+        stage.add_argument("--json", action="store_true", help="print the JSON document to stdout")
 
     for stage in (candidates, structural, predict, priority, benchmark, export, graph, run):
         stage.add_argument("--output", type=Path, help="write the JSON document to this file")
@@ -482,7 +520,7 @@ def _render(graphs, html, graph_json):
 
 
 def _check_options(args):
-    names = ("output", "overlay", "html", "graph_json", "diff")
+    names = ("output", "overlay", "html", "graph_json", "diff", "space_json")
     outputs = [getattr(args, name, None) for name in names]
     paths = [path.resolve() for path in outputs if path is not None]
     if len(paths) != len(set(paths)):
@@ -494,8 +532,63 @@ def _check_options(args):
                 raise ValueError(f"cannot overwrite --{name.replace('_', '-')} input {path}")
 
 
+def _space(args):
+    """The parameter space, from the generator alone: no report, planner, scorer or bench."""
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            from tensilelite.Kintsugi.space import schema as contract
+
+            from . import space_html
+
+            if args.space_command == "catalog":
+                from tensilelite.Kintsugi.space.catalog import build_catalog
+
+                return build_catalog(args.arch), 0
+            from tensilelite.Kintsugi.space.activate import activate_files
+
+            logic = args.logic if isinstance(args.logic, list) else [args.logic]
+            documents = activate_files(logic)
+            if args.space_command == "light":
+                return contract.light(documents[0], args.slot, args.row), 0
+    except ImportError as error:
+        raise ValueError(
+            f"The parameter space requires the TensileLite generator: {error}"
+        ) from error
+    except SchemaError:
+        raise
+    except (Exception, SystemExit) as error:
+        raise ValueError(f"{getattr(args, 'logic', None) or args.arch}: {error}") from error
+    page = space_html.render_space(documents, rows=not args.no_rows, select=args.slot)
+    data = page.encode("utf-8")
+    atomic_write(args.output, data, overwrite=True)
+    if args.space_json is not None:
+        atomic_write(args.space_json, encode(documents), overwrite=True)
+    sections = [section for document in documents for section in document["witnesses"]]
+    return {
+        "schema": "kintsugi.space-export/1",
+        "output": str(args.output),
+        "bytes": len(data),
+        "target_bytes": space_html.TARGET_BYTES,
+        "cap_bytes": space_html.CAP_BYTES,
+        "rows_embedded": not args.no_rows,
+        "files": [
+            {
+                "logic_file": section["source"]["logic_file"],
+                "logic_sha256": section["source"]["logic_sha256"],
+                "kernels": section["slots"],
+                "unchecked": len(section["unchecked"]),
+                "rows": section["rows"]["count"],
+                "row_state": section["rows"]["state"],
+            }
+            for section in sections
+        ],
+    }, 0
+
+
 def execute(args):
     _check_options(args)
+    if args.command == "space":
+        return _space(args)
     if args.command in ("graph", "visualize"):
         reports, sources = _checked_reports(args.report)
         require(args.logic or not args.structure, "--structure needs the --logic file it plans")
@@ -573,9 +666,36 @@ def _report_summary(report):
     )
 
 
+def _space_summary(document):
+    if document["schema"] == "kintsugi.space-export/1":
+        lines = [f"wrote {document['output']} ({document['bytes'] / 1e6:.2f} MB)"]
+        for entry in document["files"]:
+            lines.append(
+                f"  {entry['logic_file']}: {_count(entry['kernels'], 'kernel')}, "
+                f"{entry['unchecked']} unchecked, {_count(entry['rows'], 'row')} ({entry['row_state']})"
+            )
+        return lines
+    if document.get("kind") == "light":
+        witness = document["witness"]
+        differs = sum(1 for cell in document["fields"] if cell.get("differs"))
+        state = "unchecked" if witness["unchecked"] else witness["state"]
+        return [
+            f"slot {witness['slot']}: {state}, {len(document['fields'])} fields bound, "
+            f"{differs} requested values differ from the effective ones, "
+            f"{_count(witness['rows'], 'row')}"
+        ]
+    lanes = sum(1 for lane in document["lanes"] if lane["fields"])
+    return [
+        f"{document['arch']}: {_count(len(document['fields']), 'field')} in {lanes} lanes, "
+        f"{_count(len(document['rules']), 'rule')}"
+    ]
+
+
 def _summary(payload):
     for document in payload if isinstance(payload, list) else [payload]:
-        if document.get("schema") == GRAPH_SCHEMA:
+        if str(document.get("schema", "")).startswith("kintsugi.space"):
+            print("\n".join(_space_summary(document)))
+        elif document.get("schema") == GRAPH_SCHEMA:
             print("\n".join(summary_lines(document)))
         elif document.get("schema") == structure.SCHEMA:
             print(structure.summary(document))
@@ -610,7 +730,7 @@ def main(argv=None):
                 )
         elif payload is not None:
             data = encode(payload)
-            if args.output:
+            if args.output and getattr(args, "space_command", None) != "export":
                 atomic_write(args.output, data, overwrite=True)
             if code == 0 and getattr(args, "overlay", None):
                 reports = payload if isinstance(payload, list) else [payload]

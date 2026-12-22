@@ -89,15 +89,27 @@ class UnsupportedIncumbent(ValueError):
     """A control that cannot establish legality for a same-kernel edit."""
 
 
+def bypass_reason(state, role: str = "incumbent") -> str | None:
+    """Why deriving this state does not establish its legality, if it does not.
+
+    ``state`` is a solution or the stored fields of one. ``NoReject`` turns every
+    ``reject()`` into a pass, and a handwritten kernel is never derived at all.
+    """
+    if state.get("NoReject"):
+        return f"NoReject suppresses the {role}'s legality checks"
+    custom = state.get("CustomKernel") or {}
+    handwritten = isinstance(custom, dict) and custom.get("name") and not custom.get("generated")
+    if handwritten or state.get("CustomKernelName"):
+        return "Handwritten kernels bypass assignDerivedParameters"
+    return None
+
+
 def require_checked(solution: Solution) -> None:
-    """Refuse an incumbent whose legality TensileLite does not establish by deriving it."""
+    """Refuse a solution whose legality TensileLite does not establish by deriving it."""
     if not solution["Valid"]:
         raise UnsupportedIncumbent("TensileLite marked the incumbent invalid")
-    if solution.get("NoReject"):
-        raise UnsupportedIncumbent("NoReject suppresses the incumbent's legality checks")
-    custom = solution.get("CustomKernel") or {}
-    if custom.get("name") and not custom.get("generated"):
-        raise UnsupportedIncumbent("Handwritten kernels bypass assignDerivedParameters")
+    if reason := bypass_reason(solution):
+        raise UnsupportedIncumbent(reason)
 
 
 class LegalityChecker:

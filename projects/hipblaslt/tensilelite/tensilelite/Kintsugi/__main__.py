@@ -1,7 +1,11 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Plan launch overrides for each exact row of a TensileLite logic file."""
+"""Plan launch overrides for each exact row of a TensileLite logic file.
+
+``python -m tensilelite.Kintsugi space ...`` prints the parameter space instead: the
+catalog of an architecture, the witnesses of a logic file or what one kernel lights.
+"""
 
 import argparse
 import sys
@@ -27,6 +31,10 @@ def _targets(values: list[str]) -> dict[str, int]:
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["space"]:
+        from .space.__main__ import main as space
+
+        return space(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("logic_file", type=Path)
     parser.add_argument("--compute-units", type=int, metavar="N", help="Used if CUCount is absent")

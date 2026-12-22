@@ -187,6 +187,61 @@ policy. The name must be stored solution state with values registered in
 `validParameters`, and must not be runtime-tunable. Then check on a shipped logic file that
 the plan refuses and accepts what you expect, and run the tests below.
 
+## Parameter space: `kintsugi.space/1`
+
+`tensilelite.Kintsugi.space` describes the generator's configuration space and the kernels of a
+logic file inside it. It plans nothing.
+
+```sh
+python3 -m tensilelite.Kintsugi space catalog --arch gfx942
+python3 -m tensilelite.Kintsugi space witnesses --logic logic.yaml -o space.json
+python3 -m tensilelite.Kintsugi space light --logic logic.yaml --slot 0 --row 0
+```
+
+| Module | What it holds |
+| --- | --- |
+| `space/schema.py` | The contract, with no generator import: typed values, identities, `support`, `strokes`, the request-state classifier and the document invariants |
+| `space/catalog.py` | Every field, generated: `validParametersForArch`, `newMIValidParameters`, the problem type and internal support defaults, a survey of the keys the derivation assigns, the probed capability map plus every capability key the generator reads (by subscript or `.get()`), and the launch quantities: sizes, overrides, tile grid, occupancy and workspace. Lanes and positions are presentation |
+| `space/rules.py` | The refusal sites of the generator, read from its syntax tree: `reject()` calls, direct `Valid = False` writes and raises, in `Solution.py`, the validators and `ExecutionPolicy.py` |
+| `space/activate.py` | The witnesses of a logic file: every slot, with or without rows; requested and effective values; origins; type mismatches; the row index with every component of every raw key; the source with its companion files |
+| `space/probe.py` | The default probe set of one kernel in the registry of its architecture, the state each probe ends in, and exact slices with every axis pinned |
+
+- A document has four sections: `catalog`, `witnesses`, `queries` and `evidence`. The last two
+  are empty today.
+- A witness section names its `profile` (`logic-load`) and `scope` (`full`: the slot was derived
+  inside its whole file). A verdict of `_Incumbent.evaluate` names `scope: isolated`.
+- Values are typed: `True` is not `1`, a float is tagged, a version is tagged, and absence is
+  recorded by the column, not by a value.
+- A request ends in one of `accepted`, `refused`, `normalized`, `indeterminate` or `unprobed`. A
+  candidate that sets or carries `NoReject`, or names a handwritten kernel, is `indeterminate`:
+  the generator's checks did not run, so they certify nothing. That is decided before anything
+  else is asked of the request, and before a stored slot's `Valid` flag is read.
+- A value of the wrong type is never certified. Library creation is fatal on a type mismatch,
+  so a stored slot with one is `refused` and listed under `mismatched`, and the oracle refuses
+  a request with one. A pin is kept only with typed equality, all the way down.
+- A verdict names its `mode`: `fixed` when every other stored input was held, `released` when
+  the request was refused that way and accepted with companion values re-derived. A slice pins
+  every axis, values equal to the kernel's own included, and reports the fixed answer;
+  `slice_answers` keeps the released answer and its closure beside it.
+- A witness is a complete assignment, and `validate` enforces it: every slot requests, and
+  every accepted slot binds, each field that has a default; the witness identifiers are
+  recomputed from the columns; the attestation agrees with the slot states; and the row index
+  decodes to rows that select slots of the section.
+- A row key keeps every component the file stores. Rows of one file may differ in width, and
+  a size beyond 2**53 - 1 is refused instead of rounded.
+- `structural_parameters.json` annotates fields with labels, descriptions and probe policies.
+  It does not decide which fields exist.
+- A state key the file stores and the generator's sources never name is a `carried/*` field of
+  that file. A key nothing explains is `unclassified/*`, and the tests fail on it.
+
+Tests fail when the catalog and the generator drift apart: a registered key, a
+matrix-instruction key or a default without a field, a list that does not round-trip type for
+type, a field without a lane, a capability key read without a field, a module that refuses a
+solution outside the rule inventory, or a `reject()` call missing from it. The default star of
+each fixture and one slice are goldens under `tests/goldens/`, keyed by the fingerprint of the
+generator's sources: any change to those sources fails them until the tests are rerun with
+`KINTSUGI_UPDATE_GOLDENS=1` and the result is reviewed and committed.
+
 ## Adding a tunable parameter
 
 For a launch argument already supported by the generator, bench and runtime, add one entry

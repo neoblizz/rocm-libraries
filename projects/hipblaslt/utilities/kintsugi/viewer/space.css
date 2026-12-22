@@ -1,0 +1,531 @@
+/* Copyright Advanced Micro Devices, Inc., or its affiliates. */
+/* SPDX-License-Identifier: MIT */
+
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #1b2330;
+  --muted: #5d6878;
+  --line: #d5dae2;
+  --lane: #eef1f5;
+  --band: #dfe6f1;
+  --band-ink: #33415a;
+  --hollow: #b3bccb;
+  --lit: #0f6fd6;
+  --lit-ink: #ffffff;
+  --requested: #b45f06;
+  --unchecked: #b7791f;
+  --pin: #7b3fc4;
+  --refused: #b3261e;
+  --accent-bg: #e6f0fd;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161d;
+    --panel: #1a2029;
+    --ink: #e4e9f1;
+    --muted: #9aa6b8;
+    --line: #2f3846;
+    --lane: #171c25;
+    --band: #2a3546;
+    --band-ink: #cfd9ea;
+    --hollow: #4c586b;
+    --lit: #4c9bf5;
+    --lit-ink: #08111d;
+    --requested: #f0a04b;
+    --unchecked: #e3b341;
+    --pin: #b58cf0;
+    --refused: #f2867f;
+    --accent-bg: #1d2c42;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--lit);
+}
+
+:focus-visible {
+  outline: 2px solid var(--lit);
+  outline-offset: 1px;
+}
+
+#bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+#bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+}
+
+#file {
+  max-width: 34em;
+}
+
+#status {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+#pins {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.pin {
+  border-color: var(--pin);
+  color: var(--pin);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+#strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 4px 12px;
+  background: var(--lane);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+
+#strip span {
+  white-space: nowrap;
+}
+
+#strip b {
+  font-weight: 600;
+  color: var(--muted);
+  margin-right: 4px;
+}
+
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr) 400px;
+  min-height: 0;
+}
+
+aside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+}
+
+#kernels {
+  border-right: 1px solid var(--line);
+  padding: 8px 0 0;
+}
+
+#kernels > input,
+#kernels > select {
+  margin: 0 8px 6px;
+}
+
+#kernel-count,
+#row-head {
+  padding: 2px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+#row-head {
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+
+#kernel-list,
+#row-list {
+  position: relative;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+
+#kernel-list {
+  flex: 3;
+}
+
+#row-list {
+  flex: 2;
+}
+
+#kernel-items,
+#row-items {
+  position: relative;
+}
+
+.item {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.item:hover {
+  background: var(--lane);
+}
+
+.item[aria-selected="true"] {
+  background: var(--accent-bg);
+  box-shadow: inset 3px 0 0 var(--lit);
+}
+
+.item .slot {
+  min-width: 4.5em;
+  font-weight: 600;
+}
+
+.item .more {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge {
+  font: 600 10px/1 system-ui, sans-serif;
+  padding: 2px 5px;
+  border-radius: 8px;
+  border: 1px solid currentColor;
+}
+
+.badge.unchecked,
+.pill.indeterminate {
+  color: var(--unchecked);
+}
+
+.badge.refused,
+.pill.refused {
+  color: var(--refused);
+}
+
+.pill.accepted {
+  color: var(--lit);
+}
+
+#stage {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+#stage.dragging {
+  cursor: grabbing;
+}
+
+#stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#path {
+  pointer-events: none;
+}
+
+#lit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.cell {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font: 600 11px/1 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cell.lit {
+  background: var(--lit);
+  color: var(--lit-ink);
+}
+
+.cell.lit.unchecked {
+  background: var(--unchecked);
+}
+
+.cell.requested {
+  border: 2px dashed var(--requested);
+  color: var(--requested);
+  background: var(--panel);
+}
+
+.cell .text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell .origin {
+  font-size: 9px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+#tip {
+  position: absolute;
+  z-index: 3;
+  max-width: 420px;
+  padding: 6px 9px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+  pointer-events: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#inspector {
+  border-left: 1px solid var(--line);
+}
+
+#witness {
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--line);
+  max-height: 46%;
+  overflow-y: auto;
+}
+
+#witness h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill {
+  font: 600 11px/1 system-ui, sans-serif;
+  padding: 3px 7px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+}
+
+#witness dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px 10px;
+  margin: 0;
+}
+
+#witness dt {
+  color: var(--muted);
+}
+
+#witness dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mono,
+#witness dd.mono {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.name {
+  max-height: 5.6em;
+  overflow-y: auto;
+}
+
+.note {
+  color: var(--muted);
+}
+
+#inspect-tools {
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+#field-search {
+  flex: 1;
+  min-width: 0;
+}
+
+#field-list {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 12px;
+}
+
+.lane-head {
+  position: sticky;
+  top: 0;
+  padding: 4px 10px;
+  background: var(--lane);
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 9fr) auto;
+  gap: 2px 8px;
+  align-items: baseline;
+  padding: 2px 10px;
+  border-bottom: 1px solid var(--lane);
+  cursor: pointer;
+}
+
+.field:hover,
+.field.focus {
+  background: var(--accent-bg);
+}
+
+.field .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field .value {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  max-height: 4.3em;
+  overflow-y: auto;
+}
+
+.field .asked {
+  grid-column: 2 / 4;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: var(--requested);
+}
+
+.field .origin {
+  font: 600 10px/1 system-ui, sans-serif;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--lane);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.field.unbound .value {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 5px 12px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 22px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.swatch.lit {
+  background: var(--lit);
+}
+
+.swatch.band {
+  background: var(--band);
+}
+
+.swatch.hollow {
+  border: 1px dashed var(--hollow);
+}
+
+.swatch.requested {
+  border: 2px dashed var(--requested);
+}
+
+.swatch.unchecked {
+  background: var(--unchecked);
+}
+
+.swatch.pin {
+  border: 2px solid var(--pin);
+}
+
+[hidden] {
+  display: none !important;
+}
