@@ -247,6 +247,25 @@ aside {
   color: var(--unchecked);
 }
 
+/* A request the generator raised on: no witness, so it is listed but never drawn. */
+.badge.indeterminate {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+/* A region of a tuning config: counts per value, never a line. */
+.pill.region {
+  color: var(--band-ink);
+  background: var(--band);
+}
+
+#witness dd.entry {
+  padding-left: 10px;
+  color: var(--muted);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+
 .badge.refused,
 .pill.refused {
   color: var(--refused);

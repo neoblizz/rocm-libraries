@@ -4,23 +4,49 @@
 """TensileLite's configuration space as a document: fields, witnesses and nothing inferred.
 
 ``schema`` needs only the standard library, so a reader without the generator can import
-it. ``catalog``, ``rules``, ``probe`` and ``activate`` load the generator on first use.
+it. ``catalog``, ``rules``, ``probe``, ``activate`` and ``config`` load the generator on
+first use.
 """
 
+import sys
 from importlib import import_module
+from types import ModuleType
 
 _EXPORTS = {
     "SCHEMA": "schema",
     "activate": "activate",
+    "activate_config": "config",
     "build_catalog": "catalog",
     "classify": "schema",
     "light": "schema",
+    "region": "schema",
     "rule_inventory": "rules",
     "strokes": "schema",
     "support": "schema",
 }
 
 __all__ = sorted(_EXPORTS)
+
+
+class _Package(ModuleType):
+    """Keep each exported name the object it names.
+
+    Importing a submodule binds it as an attribute of its package, so loading
+    ``activate`` as a dependency of another submodule would put that module where the
+    ``activate`` function belongs. The binding is redirected to the function.
+    """
+
+    def __setattr__(self, name, value):
+        if (
+            isinstance(value, ModuleType)
+            and _EXPORTS.get(name) == name
+            and value.__name__ == f"{__name__}.{name}"
+        ):
+            value = getattr(value, name)
+        super().__setattr__(name, value)
+
+
+sys.modules[__name__].__class__ = _Package
 
 
 def __getattr__(name):

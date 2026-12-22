@@ -303,12 +303,23 @@ def _generate_single_solution(perm, problemType, constantParams, assembler, debu
     return _build_and_validate_solution(solution, assembler, debugConfig, isaInfoMap)
 
 
-def _build_and_validate_solution(solution, assembler, debugConfig, isaInfoMap, silent=False):
+def _build_and_validate_solution(solution, assembler, debugConfig, isaInfoMap, silent=False,
+                                 outcome=None):
     """Build and validate a solution from a parameterized dict.
     
     This is the core logic used by both fork and GA solution generation.
     Returns the Solution object if valid, None otherwise.
+
+    None stands for a refusal and for an error alike. A caller that must tell them
+    apart passes a dict as ``outcome``; its previous result is cleared on entry and
+    the new one filled before the value is returned: ``check`` names the check that
+    refused the request ("validateMIParameters", or "Valid" with the refused object as
+    ``solution``), and ``error`` describes, as "Type: message", an exception the
+    generic handler below swallowed. Without ``outcome`` nothing is recorded.
     """
+    if outcome is not None:
+        for key in ("check", "solution", "error"):
+            outcome.pop(key, None)
     try:
         mi = solution["MatrixInstruction"]
         workgroup = solution["WorkGroup"]
@@ -336,14 +347,22 @@ def _build_and_validate_solution(solution, assembler, debugConfig, isaInfoMap, s
             )
             if solutionObject["Valid"]:
                 return solutionObject
-            elif not silent and debugConfig.printSolutionRejectionReason:
+            if outcome is not None:
+                outcome.update(check="Valid", solution=solutionObject)
+            if not silent and debugConfig.printSolutionRejectionReason:
                 print1("rejecting solution " + str(solution))
-        elif not silent and debugConfig.printSolutionRejectionReason:
-            print1("rejecting solution " + str(solution))
+        else:
+            if outcome is not None:
+                outcome["check"] = "validateMIParameters"
+            if not silent and debugConfig.printSolutionRejectionReason:
+                print1("rejecting solution " + str(solution))
     except ConfigTypeError:
         # Re-raise so this is not swallowed by the generic except below.
         raise
     except Exception as e:
+        if outcome is not None:
+            # Text, not the exception: its traceback would hold this frame alive.
+            outcome["error"] = f"{type(e).__name__}: {e}"
         if not silent:
             print(f"Error processing permutation: {e}")
     return None

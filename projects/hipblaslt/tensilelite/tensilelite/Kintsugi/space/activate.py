@@ -16,6 +16,7 @@ import contextlib
 import hashlib
 import io
 import multiprocessing
+from collections.abc import Iterable
 from copy import deepcopy
 from pathlib import Path
 from subprocess import SubprocessError
@@ -152,6 +153,90 @@ class _Column:
         if domain is not None:
             column["d"] = [place.get(value_key(value), -1) for value in column["values"]]
         return column
+
+
+class _Table:
+    """The columns of a witness section, filled one slot at a time.
+
+    ``kept`` names, per container, the keys the source itself stores: one of them that
+    the generator's sources never name is carried through, not derived.
+    """
+
+    def __init__(self, index: FieldIndex, slots: int, kept: dict):
+        self.index, self.slots, self.kept = index, slots, kept
+        self.columns: dict[str, _Column] = {}
+        self.names: dict[tuple, str] = {}
+
+    def name(self, key: str, container: str | None = None) -> str:
+        """The field that holds a state key, without adding a column for it."""
+        name = self.names.get((container, key))
+        if name is None:
+            name = self.index.of(key, container)
+            if name not in self.index.fields and key in self.kept[container]:
+                name = "carried/" + name.partition("/")[2]
+            self.names[(container, key)] = name
+        return name
+
+    def column(self, key: str, container: str | None = None) -> _Column:
+        name = self.name(key, container)
+        found = self.columns.get(name)
+        if found is None:
+            found = self.columns[name] = _Column(self.slots)
+        return found
+
+    def bind(self, slot: int, state: dict) -> None:
+        """Record every effective value of one derived state."""
+        for key, value in state.items():
+            if key not in CONTAINERS:
+                target = self.column(key)
+                target.effective[slot] = target.intern(_plain(value))
+        for key, value in state["ProblemType"].getAttributes().items():
+            target = self.column(key, "ProblemType")
+            target.effective[slot] = target.intern(_plain(value))
+        for key, value in (state.get("InternalSupportParams") or {}).items():
+            target = self.column(key, "InternalSupportParams")
+            target.effective[slot] = target.intern(_plain(value))
+
+    def request(self, key, container, slot, layers, held=None) -> None:
+        """Record the value a slot asked for: the first layer that names the key.
+
+        The request is kept exactly as written. ``held`` is the object the generator
+        holds for it; a request that converts to that object is the same value.
+        """
+        for origin, layer in layers:
+            if key in layer:
+                target = self.column(key, container)
+                asked = target.requested[slot] = target.intern(_plain(layer[key]))
+                target.origin[slot] = origin
+                effective = target.effective[slot]
+                if held is not None and asked != effective and effective >= 0:
+                    if (asked, effective) not in target.same and _converts(layer[key], held):
+                        target.same.add((asked, effective))
+                return
+
+    def finish(self, catalog: dict, named: Iterable[str] = ()) -> tuple[list, list, dict]:
+        """The fields the source adds, the unclassified ones, and every column in order.
+
+        ``named`` are further fields the section refers to without a column.
+        """
+        columns = self.columns
+        for found in columns.values():
+            for slot in range(self.slots):
+                if found.origin[slot] < 0 and found.effective[slot] >= 0:
+                    found.origin[slot] = DERIVED
+                    found.requested[slot] = found.effective[slot]
+        extra = []
+        for namespace in ("carried", "unclassified"):
+            added = sorted(name for name in {*columns, *named} if name.startswith(namespace + "/"))
+            extra += [file_field(name, place) for place, name in enumerate(added)]
+        unknown = [field["id"] for field in extra if field["namespace"] == "unclassified"]
+        fields = {field["id"]: field for field in [*catalog["fields"], *extra]}
+        table = {}
+        for name in sorted(columns, key=lambda name: fields[name]["at"]):
+            domain = fields[name]["domain"]
+            listed = domain["values"] if domain["kind"] == "enum" else None
+            table[name] = columns[name].record(listed)
+        return extra, unknown, table
 
 
 def _read(path: Path) -> tuple[dict, dict]:
@@ -336,9 +421,6 @@ def activate(logic_file: str | Path) -> dict:
     problem_state = _plain(logic.problemType.getAttributes())
     context = _context(logic, units, facts, problem_state)
 
-    columns: dict[str, _Column] = {}
-    names: dict[tuple, str] = {}
-
     # Keys the file itself stores. One of them that the generator's sources never name
     # is carried through the load, not derived.
     kept = {None: set(stored["defaults"]), "ProblemType": set(stored["problem"])}
@@ -347,35 +429,8 @@ def activate(logic_file: str | Path) -> dict:
         kept[None].update(entry)
         if isinstance(entry.get("InternalSupportParams"), dict):
             kept["InternalSupportParams"].update(entry["InternalSupportParams"])
-
-    def column(key: str, container: str | None = None) -> _Column:
-        name = names.get((container, key))
-        if name is None:
-            name = index.of(key, container)
-            if name not in index.fields and key in kept[container]:
-                name = "carried/" + name.partition("/")[2]
-            names[(container, key)] = name
-        found = columns.get(name)
-        if found is None:
-            found = columns[name] = _Column(slots)
-        return found
-
-    def request(key, container, slot, layers, held=None) -> None:
-        """Record the value a slot asked for: the first layer that names the key.
-
-        The request is kept exactly as written. ``held`` is the object the generator
-        holds for it; a request that converts to that object is the same value.
-        """
-        for origin, layer in layers:
-            if key in layer:
-                target = column(key, container)
-                asked = target.requested[slot] = target.intern(_plain(layer[key]))
-                target.origin[slot] = origin
-                effective = target.effective[slot]
-                if held is not None and asked != effective and effective >= 0:
-                    if (asked, effective) not in target.same and _converts(layer[key], held):
-                        target.same.add((asked, effective))
-                return
+    table = _Table(index, slots, kept)
+    request = table.request
 
     states, unchecked, refused, mismatched = [], {}, {}, {}
     by_slot, shared = _mismatches(logic, stored)
@@ -402,17 +457,8 @@ def activate(logic_file: str | Path) -> dict:
         else:
             states.append("accepted")
 
-        for key, value in state.items():
-            if key not in CONTAINERS:
-                target = column(key)
-                target.effective[slot] = target.intern(_plain(value))
+        table.bind(slot, state)
         problem = state["ProblemType"].getAttributes()
-        for key, value in problem.items():
-            target = column(key, "ProblemType")
-            target.effective[slot] = target.intern(_plain(value))
-        for key, value in (state.get("InternalSupportParams") or {}).items():
-            target = column(key, "InternalSupportParams")
-            target.effective[slot] = target.intern(_plain(value))
 
         layers = ((STORED, entry), (FILE_DEFAULT, defaults), (GENERATOR_DEFAULT, defaultSolution))
         for key in {*entry, *defaults, *defaultSolution, *state}:
@@ -432,23 +478,7 @@ def activate(logic_file: str | Path) -> dict:
         for key in {*layers[0][1], *file_support, *defaultInternalSupportParams}:
             request(key, "InternalSupportParams", slot, layers)
 
-    for found in columns.values():
-        for slot in range(slots):
-            if found.origin[slot] < 0 and found.effective[slot] >= 0:
-                found.origin[slot] = DERIVED
-                found.requested[slot] = found.effective[slot]
-
-    extra = []
-    for namespace in ("carried", "unclassified"):
-        added = sorted(name for name in columns if name.startswith(namespace + "/"))
-        extra += [file_field(name, place) for place, name in enumerate(added)]
-    unknown = [field["id"] for field in extra if field["namespace"] == "unclassified"]
-    fields = {field["id"]: field for field in [*catalog["fields"], *extra]}
-    table = {}
-    for name in sorted(columns, key=lambda name: fields[name]["at"]):
-        domain = fields[name]["domain"]
-        listed = domain["values"] if domain["kind"] == "enum" else None
-        table[name] = columns[name].record(listed)
+    extra, unknown, columns = table.finish(catalog)
 
     section = {
         "profile": PROFILE,
@@ -466,7 +496,7 @@ def activate(logic_file: str | Path) -> dict:
         "mismatched": mismatched,
         "fields": extra,
         "unclassified": unknown,
-        "columns": table,
+        "columns": columns,
         "rows": _rows(data),
     }
     # A witness is its context, its request with presence, and its effective state.

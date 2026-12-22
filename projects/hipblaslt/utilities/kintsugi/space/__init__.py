@@ -6,6 +6,7 @@
 from .reader import (
     light,
     load,
+    region,
     row_index,
     row_key,
     rows,
@@ -18,6 +19,7 @@ from .reader import (
 __all__ = [
     "light",
     "load",
+    "region",
     "row_index",
     "row_key",
     "rows",

@@ -120,13 +120,17 @@ stored kernel state.
 
 ## Parameter space
 
-The parameter space is TensileLite's own configuration space, shown for one logic file. It
-needs no report, planner, scorer or benchmark: only the generator's loader.
+The parameter space is TensileLite's own configuration space, shown for one logic file or
+one size group of a tuning config. It needs no report, planner, scorer or benchmark: only the
+generator's loader, or the benchmark step's derivation without its build and run.
 
 ```sh
 hipblaslt-kintsugi space catalog --arch gfx942 --json           # every field TensileLite knows
 hipblaslt-kintsugi space light --logic logic.yaml --slot 0 --row 0 --json
 hipblaslt-kintsugi space export --logic logic.yaml --output space.html
+hipblaslt-kintsugi space region --config tune.yaml --arch gfx942 --problem 0 --group 0
+hipblaslt-kintsugi space light --config tune.yaml --arch gfx942 --permutation 13 --json
+hipblaslt-kintsugi space export --config tune.yaml --arch gfx942 --permutation 0 --output space.html
 ```
 
 - **Field.** One TensileLite state key in a namespace, such as `solution/DepthU`,
@@ -161,6 +165,38 @@ exact-row index out: the page then says the rows of a kernel are unknown, not th
 none. The exporter refuses a page above 20 MB and names the smaller scope to ask for; it never
 drops content silently. The rule inventory stays in the JSON document; the page carries only
 its size until a view explains refusals with it.
+
+### Tuning configs
+
+A tuning config is read in the `benchmark-config` profile, the way a benchmark run reads it:
+`BenchmarkProcess` for one problem (`--problem N`, an index into `BenchmarkProblems`) and one
+size group (`--group N`), for the architecture `--arch` names. Nothing is built, benchmarked
+or run on a device.
+
+- **Region.** Without a permutation, the config is a region: each field shows the values the
+  size group requests and how many of its permutations request each. A region is a set, not a
+  path: it has no witness and the page draws no line through it. The entries of each `Groups`
+  list stay joint: the page lists them with the permutations that take each, and no
+  combination outside them is ever a permutation. When two groups set one parameter, the
+  later group's value wins, as the generator merges them, and the earlier entry's value is
+  marked overridden. A field that some permutations do not request counts them as absent. A
+  size group with empty `ForkParameters` has no fork permutation; its custom kernels are
+  counted apart.
+- **Permutation.** `--permutation N` derives the permutation a benchmark run would derive at
+  that position, through `_build_and_validate_solution`. An accepted one is a witness of the
+  `benchmark-config` profile: one line, like a stored kernel. The 9-element matrix
+  instruction, the automatic wavefront size and the MI geometry the step converts are kept
+  apart from what the config requested.
+- **Refused or indeterminate.** A check that fails, with the generator's message, is
+  `refused`. An exception the benchmark step would have swallowed is `indeterminate`, never
+  `refused`, and draws no line. Without a ROCm compiler that can probe the architecture, the
+  region is still read and every chosen permutation is `indeterminate`.
+- **Profiles stay apart.** A config's witness and a stored kernel with equal values belong to
+  different profiles and contexts: they never share a support set, and pins never cross files.
+
+`space export` takes `--config` with or without `--logic`; its `--permutation` repeats. The
+config selectors (`--arch`, `--problem`, `--group`, `--permutation`) are refused without
+`--config`. A config is read as `.yaml` or `.json`, as a benchmark run reads it.
 
 `kintsugi.space.reader` reads and checks a document with the standard library alone. The
 benchmarks installation ships the contract module it imports, so it needs no TensileLite.
@@ -281,8 +317,9 @@ Use `python3 -m kintsugi COMMAND --help` for details.
 | `visualize` | `--report FILE` | `--output FILE` writes the graph as self-contained HTML; optional `--logic FILE`, `--structure FILE` and `--graph-json FILE` |
 | `run` | `--logic FILE` | Report through export, optional `--overlay NEW.csv`, `--html FILE` and `--graph-json FILE` |
 | `space catalog` | `--arch NAME` | Catalog JSON: every field TensileLite knows for that architecture, with domains, lanes and rules |
-| `space light` | `--logic FILE --slot N` | What one stored kernel binds: requested and effective values and origins; `--row R` adds the launch sizes |
-| `space export` | `--logic FILE` | `--output FILE` writes the parameter space as self-contained HTML; optional `--slot N`, `--no-rows` and `--space-json FILE` |
+| `space light` | `--logic FILE --slot N`, or `--config FILE --arch NAME --permutation N` | What one stored kernel or one config permutation binds: requested and effective values and origins; `--row R` adds the launch sizes of a stored kernel |
+| `space region` | `--config FILE --arch NAME` | What an unexpanded size group requests: per field, each value with the number of permutations that request it, and the joint group entries |
+| `space export` | `--logic FILE`, `--config FILE --arch NAME`, or both | `--output FILE` writes the parameter space as self-contained HTML; optional `--slot N`, `--permutation N`, `--no-rows` and `--space-json FILE` |
 
 Repeat `--report` for `export`, `graph` or `visualize`. Multiple runs retain separate
 reports and graphs in a JSON array. The queue takes legal runtime removals first, then changes.
@@ -295,7 +332,9 @@ tier of that file. The graph of `run --html` includes that tier as well.
 | `--output FILE`, `--json` | Save a stage's document or print JSON instead of a summary. For `visualize`, the output is the HTML file; for `patch`, the patched logic YAML. |
 | `--structure FILE`, `--no-structure` | For `graph` and `visualize`: use a saved structure plan of a `--logic` file instead of replaying it. For those and `run`: leave the compile-time tier out. |
 | `--no-forecast` | For `structure`: replay only, without asking the scorer. |
-| `--arch NAME` | For `space catalog`: the architecture whose fields and domains to print, such as `gfx942`. |
+| `--arch NAME` | For `space catalog`: the architecture whose fields and domains to print, such as `gfx942`. With `--config`: the architecture the config is read for. |
+| `--config FILE`, `--problem N`, `--group N` | For `space light`, `space region` and `space export`: the tuning config, the index into its `BenchmarkProblems` (default 0) and the size group of that problem (default 0). |
+| `--permutation N` | For `space light`: the permutation to light. For `space export`: a permutation to derive as a witness; repeat it for several. |
 | `--slot N`, `--row R` | For `space light`: the solution slot in the logic file and, optionally, an exact row that selects it. For `space export`, `--slot N` is the kernel the page opens with. |
 | `--no-rows`, `--space-json FILE` | For `space export`: leave the exact-row index out of the page, and also write the `kintsugi.space/1` documents as JSON. |
 | `--solution N`, `--set NAME=VALUE` | For `patch`: the solution index in the logic file and a structural parameter with its new value, read as YAML. Repeat `--set` to change several parameters as one edit. |

@@ -1,7 +1,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Set KINTSUGI_CHROMIUM to a Chromium executable to run the offline browser tests."""
+"""Set KINTSUGI_CHROMIUM to a Chromium executable, or to 1, to run the offline browser tests."""
 
 import base64
 import os
@@ -13,6 +13,7 @@ from tensilelite.Kintsugi.space.schema import pack_integers, witness_ids
 
 from ..space import reader
 from ..space_html import TARGET_BYTES, render_space
+from .conftest import chromium_executable
 from .space_cases import (
     BYPASS,
     BYPASS_SLOT,
@@ -34,12 +35,11 @@ ROWLESS = (8163, 8189, 8191)
 @contextmanager
 def opened(html, *, width=1700, height=1000):
     """Load a page offline. Any request, dialog, console error or page error fails the test."""
+    executable = chromium_executable()
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(
-            executable_path=os.environ["KINTSUGI_CHROMIUM"], args=["--disable-gpu"]
-        )
+        browser = playwright.chromium.launch(executable_path=executable, args=["--disable-gpu"])
         page = browser.new_page(offline=True, viewport=dict(width=width, height=height))
         page.set_default_timeout(30000)
         errors = []
