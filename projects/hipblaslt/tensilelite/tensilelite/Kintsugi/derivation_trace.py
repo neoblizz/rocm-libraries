@@ -22,6 +22,9 @@ class DerivationTrace:
     legality: set[tuple[str, str]] = field(default_factory=set)
     components: dict[str, set[str]] = field(default_factory=dict)
     reject_reasons: list[str] = field(default_factory=list)
+    # Where each rejection was made: the file and line of the call to reject(), or of a
+    # direct write of Valid = False. One entry per reason, in the same order.
+    reject_sites: list[tuple[str, int]] = field(default_factory=list)
     # Rejections that print whatever their caller was told. Library creation stops at the first.
     loud_reject_reasons: list[str] = field(default_factory=list)
     _pending: set[str] = field(default_factory=set, repr=False)
@@ -31,6 +34,11 @@ class DerivationTrace:
     def terminal_reject_reasons(self) -> list[str]:
         """Exclude refused attempts that the generator retried by resetting Valid."""
         return self.reject_reasons[self._attempt_start :]
+
+    @property
+    def terminal_reject_sites(self) -> list[tuple[str, int]]:
+        """The call sites of ``terminal_reject_reasons``, in the same order."""
+        return self.reject_sites[self._attempt_start :]
 
     def read(self, key: str, caller: FrameType) -> None:
         self.reads.add(key)
@@ -50,6 +58,8 @@ class DerivationTrace:
             if flag:
                 self.loud_reject_reasons.append(reason)
             self.reject_reasons.append(reason)
+            site = caller.f_back
+            self.reject_sites.append((site.f_code.co_filename, site.f_lineno) if site else ("", 0))
             self.legality.update((source, reason) for source in self._pending)
         else:
             self.derivations.update((source, key) for source in self._pending)

@@ -474,10 +474,36 @@ def test_installed_reader_imports_without_the_generator(tmp_path, document):
     for source, target in files:
         (share / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, share / target)
-    # Only the contract is installed from the generator's space package: no catalog, no loader.
-    assert [path.name for path in (share / "tensilelite/Kintsugi/space").iterdir()] == ["schema.py"]
+    # Only the contract and its evidence validator are installed from the generator's
+    # space package: no catalog, no loader.
+    installed = sorted(path.name for path in (share / "tensilelite/Kintsugi/space").iterdir())
+    assert installed == ["evidence.py", "schema.py"]
     saved = tmp_path / "space.json"
     saved.write_bytes(encode(document))
+    # Evidence is always checked: a record about no stored witness fails the installed reader.
+    broken = tmp_path / "broken.json"
+    stray = {"kind": "witness", "witness": "0" * 32, "section": 0, "slot": 0}
+    record = {"subject": stray, "scope": {}, "kind": "reads", "payload": {}}
+    record.update(producer={"name": "test"}, source_digest=None)
+    from tensilelite.Kintsugi.space.evidence import record_id
+
+    record["id"] = record_id(record)
+    broken.write_bytes(encode(dict(document, evidence=[record])))
+    check = (
+        "import sys\n"
+        f"sys.path.insert(0, {str(share)!r})\n"
+        "from kintsugi.space import reader\n"
+        "from kintsugi.schema import SchemaError\n"
+        "try:\n"
+        f"    reader.load(open({str(broken)!r}, 'rb').read())\n"
+        "except SchemaError as error:\n"
+        "    print('refused:', error)\n"
+    )
+    refused = subprocess.run(
+        [sys.executable, "-ISB", "-c", check], cwd=tmp_path, capture_output=True, text=True
+    )
+    assert refused.returncode == 0, refused.stderr
+    assert refused.stdout.startswith("refused:") and "stored witness" in refused.stdout
     script = (
         "import json, sys\n"
         f"sys.path.insert(0, {str(share)!r})\n"
@@ -508,6 +534,7 @@ def test_installed_reader_imports_without_the_generator(tmp_path, document):
         "tensilelite.Kintsugi",
         "tensilelite.Kintsugi.parameters",
         "tensilelite.Kintsugi.space",
+        "tensilelite.Kintsugi.space.evidence",
         "tensilelite.Kintsugi.space.schema",
         "tensilelite.SolutionIdGen",
     }

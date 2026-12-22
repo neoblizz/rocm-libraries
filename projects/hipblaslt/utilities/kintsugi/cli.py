@@ -138,6 +138,9 @@ def arguments(argv):
     space_catalog = space_command("catalog", "Print every field TensileLite knows, as JSON.")
     space_light = space_command("light", "Print every value one stored kernel binds, as JSON.")
     space_export = space_command("export", "Write the offline page of one or more logic files.")
+    space_evidence = space_command(
+        "evidence", "Attach saved reports, plans, receipts and forecasts to the space, as JSON."
+    )
     space_catalog.add_argument("--arch", required=True, help="architecture name, such as gfx942")
     space_light.add_argument("--logic", type=Path, required=True, help="logic YAML to load")
     space_light.add_argument(
@@ -146,9 +149,11 @@ def arguments(argv):
     space_light.add_argument(
         "--row", type=int, metavar="R", help="exact row ordinal that selects the slot"
     )
-    space_export.add_argument(
-        "--logic", action="append", type=Path, required=True, help="logic YAML (repeatable)"
-    )
+    for stage in (space_export, space_evidence):
+        stage.add_argument(
+            "--logic", action="append", type=Path, required=True, help="logic YAML (repeatable)"
+        )
+        _evidence_options(stage)
     space_export.add_argument("--output", type=Path, required=True, help="HTML file to write")
     space_export.add_argument(
         "--slot", type=int, metavar="N", help="kernel the page opens with, in the first file"
@@ -161,9 +166,9 @@ def arguments(argv):
     space_export.add_argument(
         "--space-json", type=Path, help="also write the kintsugi.space/1 documents as JSON"
     )
-    for stage in (space_catalog, space_light):
+    for stage in (space_catalog, space_light, space_evidence):
         stage.add_argument("--output", type=Path, help="write the JSON document to this file")
-    for stage in (space_catalog, space_light, space_export):
+    for stage in (space_catalog, space_light, space_export, space_evidence):
         stage.add_argument("--json", action="store_true", help="print the JSON document to stdout")
 
     for stage in (candidates, structural, predict, priority, benchmark, export, graph, run):
@@ -525,20 +530,83 @@ def _check_options(args):
     paths = [path.resolve() for path in outputs if path is not None]
     if len(paths) != len(set(paths)):
         raise ValueError("output, overlay, HTML, graph and diff destinations must be different")
-    for name in ("logic", "structure", "candidates", "predictions", "report", "fixture"):
+    for name in (
+        "logic",
+        "structure",
+        "candidates",
+        "predictions",
+        "report",
+        "fixture",
+        "receipt",
+        "query",
+    ):
         source = getattr(args, name, None)
         for path in source if isinstance(source, list) else [source]:
             if path is not None and path.resolve() in paths:
                 raise ValueError(f"cannot overwrite --{name.replace('_', '-')} input {path}")
 
 
+def _evidence_options(stage):
+    stage.add_argument(
+        "--report",
+        action="append",
+        default=[],
+        type=Path,
+        help="saved report: its edits, refusals, forecasts and measurements (repeatable)",
+    )
+    stage.add_argument(
+        "--structure",
+        action="append",
+        default=[],
+        type=Path,
+        help="saved structure plan: its compile-time moves and refusals (repeatable)",
+    )
+    stage.add_argument(
+        "--receipt",
+        action="append",
+        default=[],
+        type=Path,
+        help="runtime receipt of an edit an attached report names (repeatable)",
+    )
+    stage.add_argument(
+        "--query",
+        action="append",
+        default=[],
+        type=Path,
+        help="saved oracle query (space moves, slice or why) to include, as JSON (repeatable)",
+    )
+    stage.add_argument(
+        "--reads",
+        action="store_true",
+        help="attach what each kernel's returned state copy read during its derivation",
+    )
+    stage.add_argument(
+        "--score-origami",
+        action="store_true",
+        help="forecast comparisons of the first file's kernels with Origami",
+    )
+    stage.add_argument(
+        "--origami",
+        metavar="DIR",
+        help="directory of the native Origami scorer module (default: beside origami-score)",
+    )
+    stage.add_argument(
+        "--compare",
+        action="append",
+        default=[],
+        metavar="BASE:TRIAL[:ROW]",
+        help="ordered comparison of two slots of the first file to forecast (repeatable)",
+    )
+
+
 def _space(args):
-    """The parameter space, from the generator alone: no report, planner, scorer or bench."""
+    """The parameter space, from the generator alone. Evidence attaches only when asked for."""
     try:
         with contextlib.redirect_stdout(sys.stderr):
             from tensilelite.Kintsugi.space import schema as contract
 
             from . import space_html
+            from .space import collect
 
             if args.space_command == "catalog":
                 from tensilelite.Kintsugi.space.catalog import build_catalog
@@ -550,6 +618,9 @@ def _space(args):
             documents = activate_files(logic)
             if args.space_command == "light":
                 return contract.light(documents[0], args.slot, args.row), 0
+            documents, decisions = _space_evidence(documents, logic, args)
+            if args.space_command == "evidence":
+                return (documents[0] if len(documents) == 1 else documents), 0
     except ImportError as error:
         raise ValueError(
             f"The parameter space requires the TensileLite generator: {error}"
@@ -564,7 +635,7 @@ def _space(args):
     if args.space_json is not None:
         atomic_write(args.space_json, encode(documents), overwrite=True)
     sections = [section for document in documents for section in document["witnesses"]]
-    return {
+    summary = {
         "schema": "kintsugi.space-export/1",
         "output": str(args.output),
         "bytes": len(data),
@@ -582,7 +653,33 @@ def _space(args):
             }
             for section in sections
         ],
-    }, 0
+    }
+    if any(document["evidence"] for document in documents) or decisions:
+        summary.update(evidence=collect.counts(documents), origami=decisions)
+    return summary, 0
+
+
+def _space_evidence(documents, logic, args):
+    """Attach what the options ask for; without any option the documents are unchanged."""
+    from .space import collect
+
+    if (args.compare or args.origami) and not args.score_origami:
+        raise ValueError("--compare and --origami take effect only with --score-origami")
+    wanted = collect.Requests(
+        queries=args.query,
+        reports=args.report,
+        structures=args.structure,
+        receipts=args.receipt,
+        reads=args.reads,
+        score=args.score_origami,
+        origami=args.origami,
+        compare=[collect.parse_compare(text) for text in args.compare],
+        slot=getattr(args, "slot", None) or 0,
+    )
+    plain = not (wanted.reports or wanted.structures or wanted.receipts or wanted.queries)
+    if plain and not (wanted.reads or wanted.score):
+        return documents, []
+    return collect.attach_all(documents, logic, wanted), wanted.decisions
 
 
 def execute(args):
@@ -674,7 +771,14 @@ def _space_summary(document):
                 f"  {entry['logic_file']}: {_count(entry['kernels'], 'kernel')}, "
                 f"{entry['unchecked']} unchecked, {_count(entry['rows'], 'row')} ({entry['row_state']})"
             )
+        for counted in document.get("evidence", []):
+            lines.append(f"  evidence: {_evidence_line(counted)}")
         return lines
+    if "witnesses" in document and "evidence" in document:
+        from tensilelite.Kintsugi.space.evidence import summary
+
+        sources = ", ".join(section["source"]["logic_file"] for section in document["witnesses"])
+        return [f"{sources}: {_evidence_line(summary(document))}"]
     if document.get("kind") == "light":
         witness = document["witness"]
         differs = sum(1 for cell in document["fields"] if cell.get("differs"))
@@ -689,6 +793,16 @@ def _space_summary(document):
         f"{document['arch']}: {_count(len(document['fields']), 'field')} in {lanes} lanes, "
         f"{_count(len(document['rules']), 'rule')}"
     ]
+
+
+def _evidence_line(counted):
+    kinds = ", ".join(f"{count} {kind}" for kind, count in sorted(counted["kinds"].items()))
+    line = f"{_count(counted['records'], 'evidence record')}" + (f" ({kinds})" if kinds else "")
+    if counted["forecasts"]:
+        line += "; forecasts " + ", ".join(
+            f"{count} {status}" for status, count in sorted(counted["forecasts"].items())
+        )
+    return line
 
 
 def _summary(payload):

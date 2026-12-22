@@ -3,11 +3,13 @@
 
 """A reader for ``kintsugi.space/1`` that needs only the standard library.
 
-The contract itself (typed values, support, strokes, request states) is defined once,
-beside the generator, in a module that imports nothing from it. This reader checks a
+The contract itself (typed values, support, strokes, request states) and the evidence
+validator are defined once, beside the generator, in modules that import nothing from it;
+the benchmarks installation ships both, so evidence is always checked. This reader checks a
 document against that contract and answers the questions the page answers.
 """
 
+from tensilelite.Kintsugi.space.evidence import validate_evidence
 from tensilelite.Kintsugi.space.schema import (
     SCHEMA,
     SpaceError,
@@ -29,6 +31,7 @@ def load(data: bytes) -> dict:
     document = decode(data)
     try:
         validate(document)
+        validate_evidence(document)
     except SpaceError as error:
         raise SchemaError(str(error)) from error
     return document
@@ -51,4 +54,5 @@ __all__ = [
     "strokes",
     "support",
     "validate",
+    "validate_evidence",
 ]
