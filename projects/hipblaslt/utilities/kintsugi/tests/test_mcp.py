@@ -668,3 +668,14 @@ def test_gpu_mode_end_to_end_through_the_server(tmp_path, root, monkeypatch):
     assert result["sizes"][0]["chosen"]["measured_us"] == 7.5
     assert result["validation"]["status"] == "accepted" and result["outcome"] == "accepted"
     assert len(calls(sweep)) == 1
+
+
+def test_each_wait_description_states_the_default_its_tool_uses():
+    """Polling a job waits 0 s by default; only the tools that start a job wait for the server's
+    --wait (50 s). A client reads these descriptions to decide how to call."""
+    waits = {tool["name"]: tool["inputSchema"]["properties"].get("wait_seconds") for tool in TOOLS}
+    assert "(default 0)" in waits["kintsugi_job"]["description"]
+    starters = [name for name, wait in waits.items() if wait and name != "kintsugi_job"]
+    assert starters
+    for name in starters:
+        assert "(default 50)" in waits[name]["description"]

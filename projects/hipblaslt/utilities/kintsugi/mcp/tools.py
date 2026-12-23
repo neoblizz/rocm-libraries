@@ -252,7 +252,10 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "job_id": {"type": "string", "minLength": 1, "maxLength": 128},
-                "wait_seconds": WAIT["wait_seconds"],
+                "wait_seconds": dict(
+                    WAIT["wait_seconds"],
+                    description="Seconds to wait for the job to finish before returning its status (default 0)",
+                ),
             },
             "required": ["job_id"],
             "additionalProperties": False,
