@@ -62,6 +62,51 @@ def test_reads_a_library_request_in_plain_english():
     assert any("output type bf16" in note for note in request.assumptions)
 
 
+def test_reads_a_request_for_every_data_type():
+    request = parse_text(
+        "Build me a complete Origami library for all data types on gfx1201, without any GPU."
+    )
+    assert request.all_types and request.mode == "library" and request.arch == "gfx1201"
+    assert request.spec.a is None and request.spec.b is None
+    assert not request.questions
+    assert request.time_budget_s is None  # each data type gets the one-type default
+    assert "time budget: 600 seconds per data type (default)" in request.assumptions
+    assert any(note.startswith("data types: every input type") for note in request.assumptions)
+    for text in (
+        "library of every supported data type for gfx942",
+        "an Origami library for each precision on gfx950",
+        "build a library for all the dtypes, gfx942",
+    ):
+        assert parse_text(text).all_types, text
+    # Sizes, kernels and a single named type are not "all data types".
+    for text in (
+        "library for fp16 on gfx942 covering all sizes",
+        "fp16 library on gfx942 that keeps all kernels",
+    ):
+        assert not parse_text(text).all_types, text
+    # A type named beside "all data types", and a one-type mode, get a question.
+    both = parse_text("library for fp16 and all data types on gfx942")
+    assert both.all_types and any("fp16 and all data types" in q for q in both.questions)
+    analytical = parse_text("all data types on gfx942 for 64x64x64, cpu only")
+    assert analytical.mode == "analytical"
+    assert any("applies to a library build" in q for q in analytical.questions)
+    # A stated budget stays the whole request's; the structured field works alike.
+    budgeted = parse_text("library for all data types on gfx942 within 20 minutes, no GPU")
+    assert budgeted.time_budget_s == 1200 and not budgeted.questions
+    structured = from_arguments({"arch": "gfx942", "mode": "library", "all_types": True})
+    assert structured.all_types and not structured.questions
+    named = from_arguments(
+        {"arch": "gfx942", "mode": "library", "all_types": True, "a_type": "bf16"}
+    )
+    assert any("bf16 and all data types" in q for q in named.questions)
+    with pytest.raises(ValueError, match="all_types must be true or false"):
+        from_arguments({"arch": "gfx942", "all_types": "yes"})
+    # Without "all data types" the type question stays.
+    assert any(
+        q.startswith("Which input data type") for q in parse_text("library on gfx942").questions
+    )
+
+
 def test_reads_sizes_modes_and_backends():
     gpu_request = parse_text(
         "most optimized fp16 kernel for M=4096 N=1024 K=512 on my MI300X, I have the GPU"
@@ -1030,3 +1075,96 @@ def test_auto_resolves_to_a_backend_that_exists(monkeypatch, tmp_path):
     with pytest.raises(ValueError):
         models.resolve("gpu")
     assert Request().target_efficiency == 0.8
+
+
+@needs_generator
+def test_library_mode_builds_every_served_data_type(root, tmp_path):
+    request = parse_text(
+        "Build me a complete Origami library for all data types on gfx942 without using any "
+        "GPUs, within 2 minutes, use roofline"
+    )
+    served, not_served = engine.served_types(request, root)
+    # The tree holds a plain FP16 family and a BF16 family with bias.
+    assert [label for _, label in served] == ["fp16", "bf16"]
+    assert all(not one.all_types and not one.questions for one, _ in served)
+    # gfx942 resolves the 8-bit floats to their FNUZ variants.
+    assert {item["type"] for item in not_served} >= {
+        "fp32",
+        "fp64",
+        "int8",
+        "fp8 (fnuz)",
+        "bf8 (fnuz)",
+    }
+    result = engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
+    assert result["kind"] == "library-set" and result["outcome"] == "accepted"
+    assert result["budget"]["per_type_s"] == pytest.approx(60)
+    rows = result["data_types"]
+    assert [row["type"] for row in rows] == ["fp16", "bf16"]
+    for row, built in zip(rows, result["libraries"]):
+        assert row["outcome"] == built["outcome"] == "accepted"
+        assert row["validation"] == "accepted" and row["backend"] == "roofline"
+        assert row["kernels"] == len(built["kernels"]) == built["validation"]["solutions"] > 0
+        assert row["backend_fallback"] is None
+        assert row["sizes_at_target"] == row["coverage_sizes"]
+        logic = corpus.read_logic(row["logic_file"])
+        assert logic["LibraryType"] == "Prediction"
+        assert os.path.dirname(row["logic_file"]) == str(tmp_path / "libs" / row["type"])
+    assert result["libraries"][0]["context"]["problem_type"]["a"] == "H"
+    assert result["libraries"][1]["context"]["problem_type"]["a"] == "B"
+
+
+def test_library_set_retries_with_the_roofline_when_origami_scores_no_kernel(
+    root, tmp_path, monkeypatch
+):
+    request = parse_text("library for all data types on gfx942, no GPU, within 2 minutes")
+    calls_made = []
+
+    def fake_build(one, directory, **options):
+        calls_made.append((one.spec.a, one.backend, str(directory)))
+        if one.backend == "auto":
+            return {
+                "outcome": "failed",
+                "backend": {"name": "origami-analytical"},
+                "coverage": {"sizes_served": 0},
+                "validation": {"status": "not written", "reason": "no_selection", "detail": "x"},
+            }
+        return {
+            "outcome": "accepted",
+            "backend": {"name": "roofline"},
+            "coverage": {"sizes_served": 5, "sizes_at_target": 5, "sizes": 5},
+            "validation": {"status": "accepted"},
+            "kernels": [{}],
+            "logic_file": str(directory / "f.yaml"),
+        }
+
+    monkeypatch.setattr(engine, "build_library", fake_build)
+    result = engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
+    assert result["outcome"] == "accepted"
+    assert [(a, backend) for a, backend, _ in calls_made] == [
+        ("H", "auto"),
+        ("H", "roofline"),
+        ("B", "auto"),
+        ("B", "roofline"),
+    ]
+    assert calls_made[1][2].endswith("fp16/roofline")
+    for row in result["data_types"]:
+        assert row["backend"] == "roofline" and row["backend_fallback"].startswith(
+            "origami-analytical scored no kernel"
+        )
+    # A named backend never falls back, and a set where no type wrote a file fails.
+    calls_made.clear()
+    named = parse_text("library for all data types on gfx942, no GPU, use origami")
+    monkeypatch.setattr(
+        engine,
+        "build_library",
+        lambda one, directory, **options: calls_made.append(one.backend)
+        or {
+            "outcome": "failed",
+            "backend": {"name": "origami-analytical"},
+            "coverage": {"sizes_served": 0},
+            "validation": {"status": "not written", "reason": "no_selection"},
+        },
+    )
+    failed = engine.build_libraries(named, tmp_path / "named", logic_root=root, progress=quiet)
+    assert calls_made == ["origami-analytical", "origami-analytical"]
+    assert failed["outcome"] == "failed" and "no data type" in failed["validation"]["detail"]

@@ -495,6 +495,16 @@ never runs one; a request that both asks for and rules out a GPU gets a question
 - **Time budget.** A library build models until 60% of `time_budget_s` (default 600 seconds),
   chooses until 80% and spends the rest writing and checking. A build cut short still checks
   and writes what it selected, if anything, and says what stopped it.
+- **All data types.** A library request for "all data types" (or `all_types: true`, with no
+  type named) builds one library per input type whose pool the architecture's logic holds:
+  FP32, FP64, TF32, FP16, BF16, INT8, FP8, BF8, the two mixed 8-bit pairs, FP6, BF6 and FP4 are
+  each tried as a one-type request would be. `kintsugi_parse_request` lists the types it will
+  build and why the others are not served. Each library goes in its own subdirectory; a stated
+  budget is split evenly, and without one each type gets the default. With backend `auto`, a
+  type whose pool Origami scores no kernel of (for example kernels without a matrix
+  instruction) is built with the roofline instead, and its row says so. The result
+  (`kind: library-set`) has one row per type and each type's full library result. Naming a
+  type as well, or another mode, gets a question.
 
 | Tool | Does |
 | --- | --- |

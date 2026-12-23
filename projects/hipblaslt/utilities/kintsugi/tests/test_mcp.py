@@ -531,6 +531,57 @@ class Client:
 
 
 @needs_generator
+@needs_generator
+def test_a_library_for_every_data_type_needs_no_type_question(tmp_path, root, monkeypatch):
+    monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
+    server = ready(tmp_path / "work", logic_root=str(root))
+    text = "Build me a complete Origami library for all data types on gfx942, without any GPU."
+    parsed = payload(server.handle(call(1, "kintsugi_parse_request", {"description": text})))
+    assert parsed["ready"] and parsed["all_types"] and not parsed["questions"]
+    assert parsed["next_tool"] == "kintsugi_build_library"
+    assert parsed["data_types"]["served"] == ["fp16", "bf16"]
+    assert any(item["type"] == "fp32" for item in parsed["data_types"]["not_served"])
+    started = payload(
+        server.handle(
+            call(2, "kintsugi_build_library", {"description": text, "time_budget_s": 120})
+        )
+    )
+    status = started
+    deadline = time.monotonic() + 240
+    while status["state"] == "running" and time.monotonic() < deadline:
+        status = payload(
+            server.handle(call(3, "kintsugi_job", {"job_id": started["job_id"], "wait_seconds": 5}))
+        )
+    assert status["state"] == "succeeded", status
+    result = status["result"]
+    assert result["kind"] == "library-set" and result["outcome"] == "accepted"
+    assert [row["type"] for row in result["data_types"]] == ["fp16", "bf16"]
+    assert all(
+        row["validation"] == "accepted" and row["kernels"] > 0 for row in result["data_types"]
+    )
+    # The structured field does the same; a type named beside it is a question.
+    structured = payload(
+        server.handle(
+            call(
+                4,
+                "kintsugi_build_library",
+                {"arch": "gfx942", "all_types": True, "a_type": "fp16"},
+            )
+        )
+    )
+    assert "fp16 and all data types" in structured["needs_input"][0]
+    one_type = payload(
+        server.handle(
+            call(
+                5,
+                "kintsugi_optimize_gemm",
+                {"description": text + " 64x64x64", "mode": "analytical"},
+            )
+        )
+    )
+    assert any("applies to a library build" in q for q in one_type["needs_input"])
+
+
 def test_three_modes_end_to_end_over_stdio(tmp_path, root):
     environment = cpu_environment()
     environment["KINTSUGI_CACHE_DIR"] = str(tmp_path / "cache")

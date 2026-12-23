@@ -121,6 +121,28 @@ _TYPE_WORDS = [
 ]
 _TYPE_PATTERN = "|".join(re.escape(word) for word, _ in _TYPE_WORDS)
 _TYPE_BY_WORD = dict(_TYPE_WORDS)
+# "all data types", "every supported type", "each precision": one library per type.
+_ALL_TYPES = re.compile(
+    r"(?<![a-z0-9])(?:all|every|each)\s+(?:of\s+)?(?:the\s+|its\s+|their\s+)?"
+    r"(?:supported\s+|available\s+|shipped\s+)?(?:data[\s-]*types?|dtypes?|types|precisions?)"
+    r"(?![a-z0-9])"
+)
+# Input types an all-types library build tries, in this order; FNUZ variants follow the arch.
+ALL_TYPE_INPUTS = (
+    ("S", "S"),
+    ("D", "D"),
+    ("X", "X"),
+    ("H", "H"),
+    ("B", "B"),
+    ("I8", "I8"),
+    ("F8", "F8"),
+    ("B8", "B8"),
+    ("F8", "B8"),
+    ("B8", "F8"),
+    ("F6", "F6"),
+    ("B6", "B6"),
+    ("F4", "F4"),
+)
 
 # Product names people use, mapped to the TensileLite architecture.
 DEVICE_ARCHS = [
@@ -197,6 +219,7 @@ class Request:
     max_kernels: int | None = None
     batch: int | None = None  # a batch count stated without sizes, for a library's coverage
     no_gpu: bool = False  # the person said not to use a GPU
+    all_types: bool = False  # one library per data type the architecture's logic serves
     assumptions: list = field(default_factory=list)
     questions: list = field(default_factory=list)
     text: str | None = None
@@ -462,6 +485,8 @@ def _read(text, request):
     if match:
         request.compute_units = _number(match.group(1))
 
+    if _ALL_TYPES.search(low):
+        request.all_types = True
     roles, free = _type_roles(low)
     spec.a = roles.get("a") or spec.a
     spec.b = roles.get("b") or spec.b
@@ -654,7 +679,24 @@ def finish(request):
         request.questions.append(
             "Which GPU architecture should the kernels target (for example gfx942 for MI300X, gfx950 for MI355X)?"
         )
-    if spec.a is None:
+    if request.all_types:
+        named = spec.a or spec.b
+        if named is not None:
+            request.questions.append(
+                f"The request names {TYPE_NAMES.get(named, named)} and all data types: build "
+                "that type only, or one library for every data type?"
+            )
+        elif request.mode not in (None, "library"):
+            request.questions.append(
+                f"All data types applies to a library build; mode '{request.mode}' works on "
+                "one type. Which input data type, or a library build instead?"
+            )
+        else:
+            notes.append(
+                "data types: every input type the architecture's shipped logic serves, one "
+                "library each"
+            )
+    elif spec.a is None:
         request.questions.append("Which input data type (for example bf16, fp16, fp8, fp32)?")
     if request.mode is None and not any(
         question.startswith("The request both") for question in request.questions
@@ -676,8 +718,11 @@ def finish(request):
             "The request rules out a GPU but names the gpu backend: which backend?"
         )
     if request.mode == "library" and request.time_budget_s is None:
-        notes.append("time budget: 600 seconds (default)")
-        request.time_budget_s = 600.0
+        if request.all_types:  # left unset: each data type gets the default
+            notes.append("time budget: 600 seconds per data type (default)")
+        else:
+            notes.append("time budget: 600 seconds (default)")
+            request.time_budget_s = 600.0
     if request.basis is None:
         request.basis = "pool"
         if request.mode == "library":
@@ -764,6 +809,10 @@ def from_arguments(arguments):
             setattr(request.spec, name, value)
     if arguments.get("problems"):
         request.problems = problems_from(arguments["problems"])
+    if arguments.get("all_types") is not None:
+        if type(arguments["all_types"]) is not bool:
+            raise ValueError(f"all_types must be true or false, not {arguments['all_types']!r}")
+        request.all_types = arguments["all_types"]
     for key in (
         "arch",
         "compute_units",

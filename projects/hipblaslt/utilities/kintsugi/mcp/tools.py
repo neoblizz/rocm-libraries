@@ -26,7 +26,8 @@ one applies when the request does not say:
 3. library: CPU only. From a plain-English description of the GEMM (types, layout, bias,
    gradient, ...), Kintsugi chooses how many kernels an Origami library needs so that every size
    of a coverage set reaches a target fraction of the best kernel, within a time budget, and
-   writes the library as logic YAML.
+   writes the library as logic YAML. A request for all data types builds one library for every
+   input type the architecture's shipped logic serves.
 
 Backends: roofline (built in, always available), origami-analytical and formocast (need
 origami-score, which models gfx942, gfx950 and gfx1201), gpu (needs the hipblaslt-bench the
@@ -82,6 +83,11 @@ REQUEST_PROPERTIES = {
         "description": "The activation a GPU run times",
     },
     "aux": {"type": "boolean", "description": "auxiliary output (UseE)"},
+    "all_types": {
+        "type": "boolean",
+        "description": "Every data type: one library per input type the architecture's logic "
+        "serves (mode library); leave the types unset",
+    },
     "scale_ab": {"type": "boolean"},
     "scale_alpha_vector": {"type": "boolean"},
     "problems": {
@@ -561,6 +567,20 @@ class Handlers:
         request = self._request(arguments)
         result = request.as_dict()
         result["ready"] = not request.questions
+        if request.all_types and result["ready"] and request.mode == "library":
+            from ..advisor import engine
+
+            try:
+                served, not_served = engine.served_types(
+                    request, self._root(), hardware_override=arguments.get("hardware")
+                )
+            except ValueError as error:
+                result["data_types"] = {"error": str(error)}
+            else:
+                result["data_types"] = {
+                    "served": [label for _, label in served],
+                    "not_served": not_served,
+                }
         if request.mode == "library":
             result["next_tool"] = "kintsugi_build_library"
         elif request.mode in ("gpu", "analytical"):
@@ -681,11 +701,13 @@ class Handlers:
         root, hardware = self._root(), arguments.get("hardware")
         output = self._output(arguments)
 
+        build = engine.build_libraries if request.all_types else engine.build_library
+
         def work(job):
             directory = output or job.directory
             if output is not None:
                 directory.mkdir(parents=True, exist_ok=True)
-            return engine.build_library(
+            return build(
                 request,
                 directory,
                 logic_root=root,

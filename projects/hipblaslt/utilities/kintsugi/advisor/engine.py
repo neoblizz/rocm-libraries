@@ -3,14 +3,15 @@
 
 """The three requests: rank kernels, write a logic file for sizes, build a covering library."""
 
+import re
 import shutil
 import tempfile
 import time
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from . import corpus, library, models, select
-from .spec import TYPE_NAMES
+from .spec import ALL_TYPE_INPUTS, TYPE_NAMES
 
 SCHEMA = "kintsugi.advisor/1"
 
@@ -509,4 +510,161 @@ def build_library(
         "model_complete": matrix.complete,
         "deadline_s": round(deadline - started, 2),
     }
+    return result
+
+
+def _type_label(spec):
+    """``fp16`` for one input type, ``fp8 x bf8`` for mixed inputs."""
+    a, b = (TYPE_NAMES.get(char, char) for char in (spec.a, spec.b))
+    return a if spec.a == spec.b else f"{a} x {b}"
+
+
+def served_types(request, logic_root=None, *, hardware_override=None):
+    """The input types of ``ALL_TYPE_INPUTS`` the architecture's logic serves, and the rest.
+
+    Each type is resolved exactly as a one-type request would be (``context``), so a type is
+    served when a library build for it alone would find a pool of checked kernels. Returns
+    ``(served, not_served)``: lists of ``(request, label)`` and of ``{type, reason}``.
+    """
+    served, not_served, seen = [], [], set()
+    for a, b in ALL_TYPE_INPUTS:
+        spec = replace(request.spec, a=a, b=b)
+        key = (spec.resolved(request.arch).a, spec.resolved(request.arch).b)
+        if key in seen:
+            continue
+        seen.add(key)
+        one = replace(
+            request,
+            spec=spec,
+            all_types=False,
+            questions=[],
+            assumptions=[
+                note for note in request.assumptions if not note.startswith("data types:")
+            ],
+        )
+        label = _type_label(spec.resolved(request.arch))
+        try:
+            context(one, logic_root, hardware_override=hardware_override)
+        except (NeedsInput, Failed) as error:
+            reason = getattr(error, "questions", None) or [str(error)]
+            not_served.append({"type": label, "reason": reason[0].split(". The nearest")[0]})
+            continue
+        served.append((one, label))
+    return served, not_served
+
+
+def build_libraries(
+    request, out_dir, *, logic_root=None, basis=None, hardware_override=None, progress=print
+):
+    """Mode ``library`` for every data type: one ``build_library`` per served input type.
+
+    Each type is built in its own subdirectory of ``out_dir`` with the same target, basis and
+    sizes. A stated time budget is split evenly across the types; without one, each type gets
+    the one-type default. With backend ``auto``, a type of whose pool Origami scores no kernel
+    (on gfx1201, the FP32 and FP64 kernels use no matrix instruction) is built again with the
+    roofline, and its row says so. The outcome is ``accepted`` when every type's is,
+    ``failed`` when none wrote a file, else ``partial``.
+    """
+    started = time.monotonic()
+    served, not_served = served_types(request, logic_root, hardware_override=hardware_override)
+    if not served:
+        raise NeedsInput(
+            [f"No data type has a pool of checked kernels on {request.arch}."], request
+        )
+    share = request.time_budget_s / len(served) if request.time_budget_s is not None else None
+    progress(
+        f"Building {len(served)} libraries, one per data type: "
+        + ", ".join(label for _, label in served)
+    )
+    libraries, rows = [], []
+    for index, (one, label) in enumerate(served, 1):
+        one = replace(one, time_budget_s=share)
+        directory = Path(out_dir) / re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+        directory.mkdir(parents=True, exist_ok=True)
+        progress(f"[{index}/{len(served)}] {label}")
+        try:
+            result = build_library(
+                one,
+                directory,
+                logic_root=logic_root,
+                basis=basis,
+                hardware_override=hardware_override,
+                progress=lambda message, label=label: progress(f"{label}: {message}"),
+            )
+        except (NeedsInput, Failed, ValueError) as error:
+            result = {
+                "schema": SCHEMA,
+                "kind": "library",
+                "outcome": "failed",
+                "error": f"{type(error).__name__}: {error}",
+            }
+        fallback = None
+        if (
+            request.backend == "auto"
+            and result.get("validation", {}).get("reason") == "no_selection"
+            and (result.get("backend") or {}).get("name") not in (None, "roofline")
+            and (result.get("coverage") or {}).get("sizes_served") == 0
+        ):
+            fallback = f"{result['backend']['name']} scored no kernel of this pool: " + result[
+                "validation"
+            ].get("detail", "")
+            progress(f"{label}: {fallback}; building with the roofline instead")
+            retry = Path(directory) / "roofline"
+            retry.mkdir(exist_ok=True)
+            result = build_library(
+                replace(one, backend="roofline"),
+                retry,
+                logic_root=logic_root,
+                basis=basis,
+                hardware_override=hardware_override,
+                progress=lambda message, label=label: progress(f"{label}: {message}"),
+            )
+            result["backend_fallback"] = fallback
+        libraries.append(result)
+        rows.append(
+            {
+                "type": label,
+                "problem_type": result.get("context", {}).get("problem_type"),
+                "outcome": result["outcome"],
+                "backend": result.get("backend", {}).get("name"),
+                "backend_fallback": fallback,
+                "kernels": len(result.get("kernels", [])),
+                "pool_kernels": result.get("context", {}).get("pool_kernels"),
+                "sizes_at_target": result.get("coverage", {}).get("sizes_at_target"),
+                "coverage_sizes": result.get("coverage", {}).get("sizes"),
+                "logic_file": result.get("logic_file"),
+                "validation": result.get("validation", {}).get("status"),
+                "detail": result.get("error") or result.get("how_many_kernels"),
+                "elapsed_s": result.get("budget", {}).get("elapsed_s"),
+            }
+        )
+    outcomes = {row["outcome"] for row in rows}
+    if outcomes == {"accepted"}:
+        overall = "accepted"
+    elif all(row["logic_file"] is None for row in rows):
+        overall = "failed"
+    else:
+        overall = "partial"
+    result = {
+        "schema": SCHEMA,
+        "kind": "library-set",
+        "outcome": overall,
+        "arch": request.arch,
+        "evidence": "analytical",
+        "data_types": rows,
+        "not_served": not_served,
+        "libraries": libraries,
+        "assumptions": request.assumptions,
+        "budget": {
+            "seconds": request.time_budget_s,
+            "per_type_s": share if share is not None else 600.0,
+            "elapsed_s": round(time.monotonic() - started, 2),
+        },
+    }
+    if overall == "failed":
+        result["validation"] = {
+            "reason": "failed",
+            "detail": "no data type's library was written: "
+            + "; ".join(f"{row['type']}: {row['outcome']}" for row in rows),
+        }
     return result
