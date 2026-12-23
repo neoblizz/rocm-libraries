@@ -1776,6 +1776,8 @@
     refused: "No recipe: a refused request applies nothing.",
     normalized: "No recipe: the generator normalized this request to another value; the requested value is never applied.",
     indeterminate: "No recipe: the oracle reached no decision for this request.",
+    slice: "No recipe: a slice records each cell's verdict, not its changes, so nothing is drawn or applied. Ask why with these values to get the move.",
+    unpatched: "No recipe: the oracle accepted this request but recorded no patch for it.",
     unrealizable: "No recipe: no realization applies this move (it is not expressible as a runtime override and changes no compile key that a rebuild would apply).",
   };
 
@@ -1952,7 +1954,8 @@
       return recipe && (recipe.realization || []).length ? recipe : { none: NO_RECIPE.unrealizable };
     }
     const move = item.move;
-    if (!move || !move.patch) return { none: NO_RECIPE.indeterminate };
+    if (!move && item.mode === "slice cell") return { none: NO_RECIPE.slice };
+    if (!move || !move.patch) return { none: NO_RECIPE.unpatched };
     const slot = item.asked.slot;
     const lines = ["--solution " + slot];
     for (const operation of move.patch) {
@@ -2409,7 +2412,7 @@
     add("hollow", "registered, no witness here: unknown, not illegal");
     add("unchecked", "unchecked declaration (dashed line), counted in no band");
     add("pin", "pinned");
-    add("move-legal", "legal move · gold branch when the destination is shown, else → value on the lit cell");
+    add("move-legal", "legal move with recorded changes · gold branch to the new value's cell, else → value on the lit cell; an accepted slice cell records none");
     add("move-break", "refused: a break, explained in gold under Rules");
     add("", "normalized · indeterminate · released companion (violet)");
     add("model-read", "field the model reads");

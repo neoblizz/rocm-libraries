@@ -670,3 +670,51 @@ def test_chromium_a_pin_keeps_the_chosen_move_or_clears_it_with_its_kernel(pages
         assert page.locator("#lit .cell.moving:not([hidden])").count() == 0
         assert page.locator("#evidence .move.chosen").count() == 0
         assert errors == []
+
+
+@pytest.fixture(scope="module")
+def sliced(tmp_path_factory, pages):
+    """The oracle page with one accepted slice cell of slot 0: DepthU 32, PrefetchGlobalRead 1."""
+    directory = tmp_path_factory.mktemp("slice-page")
+    output = directory / "slice.json"
+    result = kintsugi(
+        "space",
+        "slice",
+        "--logic",
+        FIXTURE,
+        "--slot",
+        "0",
+        "--fields",
+        "DepthU,PrefetchGlobalRead",
+        "--values",
+        "DepthU=32",
+        "--values",
+        "PrefetchGlobalRead=1",
+        "--output",
+        output,
+    )
+    assert result.returncode == 0, result.stderr.decode()
+    asked = dict(pages[3], queries=[*pages[3]["queries"], json.loads(output.read_bytes())])
+    return render_space(asked)
+
+
+def test_chromium_an_accepted_slice_cell_says_it_records_no_change(sliced):
+    """A slice keeps each cell's verdict, not a patch: legal, nothing drawn, no recipe, and
+    the page says why rather than claiming the oracle did not decide."""
+    with opened(sliced) as (page, errors):
+        call(page, "select(0)")
+        moves = call(page, "evidence()")["moves"]
+        (cell,) = [
+            i
+            for i, move in enumerate(moves)
+            if move["mode"] == "slice cell" and move["style"] == "accepted"
+        ]
+        assert moves[cell]["recipe"] is False
+        text = call(page, f"chooseMove({cell})")
+        assert "a slice records each cell's verdict, not its changes" in text
+        assert "reached no decision" not in text
+        assert call(page, "bend()") is None and call(page, "destinations()") == []
+        legend = page.locator("#legend").inner_text()
+        assert "legal move with recorded changes" in legend
+        assert "an accepted slice cell records none" in legend
+        assert errors == []
