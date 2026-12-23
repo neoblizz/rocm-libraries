@@ -569,3 +569,104 @@ def test_chromium_the_page_has_one_look_on_a_plain_black_ground(pages, scheme):
         assert found["near"] < 0.05, found
         assert not any("color-scheme" in text for text in found["media"]), found
         assert errors == []
+
+
+# A chosen move is drawn against the cells on screen. Every change of view rebuilds those cells:
+# the proposals must follow them, or a label lands on (and a click pins) another field's value.
+
+# The stage box of the cell that shows ``text`` in ``field``'s column, or null.
+CELL = "([field, text]) => window.kintsugiSpace.cellBox(field, text)"
+
+
+def proposals_on_their_cells(page):
+    """Each destination box equals its own cell's box; each inline proposal sits on its lit cell."""
+    destinations = call(page, "destinations()")
+    for box in destinations:
+        cell = page.evaluate(CELL, [box["field"], box["after"]])
+        assert cell is not None, box
+        for key in ("left", "top", "width", "height"):
+            assert abs(cell[key] - box[key]) < 0.01, (box, cell)
+    inline = page.locator("#lit .cell.lit.moving:not([hidden])")
+    for index in range(inline.count()):
+        node = inline.nth(index)
+        field = node.get_attribute("data-field")
+        lit = {cell["field"]: cell["text"] for cell in call(page, "lit()")}
+        cell = page.evaluate(CELL, [field, lit[field]])
+        shown = node.evaluate(
+            """(node) => {
+              const stage = document.getElementById("stage").getBoundingClientRect();
+              const own = node.getBoundingClientRect();
+              return { left: own.left - stage.left, top: own.top - stage.top };
+            }"""
+        )
+        assert abs(shown["left"] - cell["left"]) < 1 and abs(shown["top"] - cell["top"]) < 3
+    return destinations
+
+
+def test_chromium_a_chosen_move_follows_its_cells_through_a_change_of_view(pages):
+    with opened(pages[1]) as (page, errors):
+        call(page, "select(0)")
+        moves = call(page, "evidence()")["moves"]
+        released = next(
+            i
+            for i, move in enumerate(moves)
+            if move["style"] == "released" and move["pins"] == {"mi/MIWaveTile": [2, 8]}
+        )
+        call(page, f"chooseMove({released})")
+        call(page, "zoomTo(1)")
+        before = proposals_on_their_cells(page)
+        assert before
+        call(page, "show('varying')")
+        call(page, "zoomTo(1)")
+        after = proposals_on_their_cells(page)
+        call(page, "show('all')")
+        # Folding the first open lane moves every lane below it.
+        lane = next(lane["id"] for lane in call(page, "state()")["lanes"] if not lane["folded"])
+        call(page, f"fold('{lane}', true)")
+        proposals_on_their_cells(page)
+        call(page, f"fold('{lane}', false)")
+        call(page, "zoomTo(1)")
+        assert proposals_on_their_cells(page) == before
+        # A real click on a drawn destination pins the value it shows, on its own field.
+        call(page, "show('varying')")
+        (target,) = [box for box in after if box["field"] == "solution/VectorWidthA"] or after[:1]
+        call(page, f"reveal('{target['field']}')")
+        page.wait_for_timeout(100)
+        (target,) = [box for box in call(page, "destinations()") if box["field"] == target["field"]]
+        stage = page.locator("#stage").bounding_box()
+        page.mouse.click(
+            stage["x"] + target["left"] + target["width"] / 2,
+            stage["y"] + target["top"] + target["height"] / 2,
+        )
+        pins = call(page, "state()")["pins"]
+        assert [(pin["field"], pin["text"]) for pin in pins] == [(target["field"], target["after"])]
+        assert errors == []
+
+
+def test_chromium_a_pin_keeps_the_chosen_move_or_clears_it_with_its_kernel(pages):
+    with opened(pages[1]) as (page, errors):
+        call(page, "select(0)")
+        moves = call(page, "evidence()")["moves"]
+        accepted = next(i for i, move in enumerate(moves) if move["style"] == "accepted")
+        call(page, f"chooseMove({accepted})")
+        call(page, "reveal('solution/NumLoadsCoalescedA')")
+        inline = page.locator("#lit .cell.lit.moving:not([hidden]) .to")
+        page.wait_for_timeout(100)
+        assert inline.inner_text() == "→ 2"
+        # A pin the kernel binds keeps it selected: the proposal stays, on the new cells.
+        call(page, "pin('solution/StaggerU', '0')")
+        call(page, "reveal('solution/NumLoadsCoalescedA')")
+        page.wait_for_timeout(100)
+        assert inline.count() == 1 and inline.inner_text() == "→ 2"
+        proposals_on_their_cells(page)
+        call(page, "unpin()")
+        page.wait_for_timeout(100)
+        assert inline.count() == 1 and inline.inner_text() == "→ 2"
+        # A pin the kernel does not bind drops it, and its move with it.
+        call(page, "pin('solution/StaggerU', '2')")
+        page.wait_for_timeout(100)
+        assert call(page, "state()")["slot"] == -1
+        assert call(page, "bend()") is None and call(page, "destinations()") == []
+        assert page.locator("#lit .cell.moving:not([hidden])").count() == 0
+        assert page.locator("#evidence .move.chosen").count() == 0
+        assert errors == []

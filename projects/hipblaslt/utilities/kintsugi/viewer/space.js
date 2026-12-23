@@ -16,7 +16,8 @@
 // (pooled DOM cells over the lit values, near zoom only).
 // Interaction: select() relights and repaints the panels; togglePin() and repin() recount
 // and may deselect; relayout() (fold, expand, Show) rebuilds plan and lit; chooseMove() sets
-// view.bend; pan and zoom only move the camera and schedule() a redraw.
+// view.bend, and rebend() recomputes it whenever plan or lit change; pan and zoom only move
+// the camera and schedule() a redraw.
 (() => {
   "use strict";
 
@@ -379,7 +380,7 @@
     copied: null,
     copyState: null, // "pending", "copied" or "failed": whether the last copy reached the clipboard
     focusItem: null, // the move item the rule overlay explains
-    bend: null, // the chosen certified move (bendOf); relayout() does not refresh it
+    bend: null, // the chosen certified move (bendOf), recomputed by rebend() on every relayout
     dropped: -1, // a kernel that was not lit because it does not satisfy every pin
     timings: [],
   };
@@ -491,7 +492,7 @@
   // height, folded), ``places`` (one per field: x, y, height, cells, where, foot and its grid
   // row's rowTop, rowBottom and rowEnd), ``byField`` and the ``world`` size. Fields sort by
   // catalog grid place, inputs before derived; a lane wraps at catalog.width columns. All
-  // place objects are new: view.lit and view.bend hold old ones until recomputed.
+  // place objects are new: light() and rebend() must follow before the next draw.
   function layout() {
     const file = view.file;
     const catalog = file.catalog;
@@ -1001,8 +1002,8 @@
   }
 
   // The fields a chosen move changes whose new value has no cell: the lit cell carries it.
-  // Returns a Map from the view.lit entry captured by bendOf (keyed by object identity) to
-  // the new value's text. After a relayout view.lit holds new objects, so no key matches.
+  // Returns a Map from the view.lit entry (keyed by object identity, so view.bend must be
+  // computed from the current view.lit: see rebend) to the new value's text.
   function proposals() {
     const found = new Map();
     if (!view.bend) return found;
@@ -1014,7 +1015,7 @@
   // cell gets a seam from its lit cell to that cell, set as an opaque shard so nothing under
   // it tints the value; one without a cell gets an outline on its lit cell. Released moves
   // are violet and dashed; every other mode is the legal gold. Positions are the place and
-  // lit objects bendOf captured, which a later relayout leaves stale.
+  // lit objects of the current plan (rebend keeps them current).
   function drawBend(context) {
     const bend = view.bend;
     if (!bend) return;
@@ -1654,7 +1655,7 @@
     const bend = view.bend;
     if (bend) {
       fact("chosen move", bend.mode + (bend.result ? " → witness " + bend.result : " → a kernel not stored in this file"), "mono");
-      const drawn = bend.cells.map((moved) => nameOf(moved.field) + " " + (moved.before === null ? "?" : moved.before) + " → " + moved.after + (moved.place && moved.cell >= 0 ? "" : " (not drawn)"));
+      const drawn = bend.cells.map((moved) => nameOf(moved.field) + " " + (moved.before === null ? "?" : moved.before) + " → " + moved.after + (moved.place && moved.cell >= 0 ? "" : moved.from ? " (on the current cell)" : " (not drawn)"));
       fact("changes", drawn.length ? drawn.join(", ") : "none reported");
     }
     holder.appendChild(facts);
@@ -2138,7 +2139,7 @@
   // never assembles a path from other witnesses. Returns {result, mode, kernelChanged,
   // cells}, each cell {field, before, after, place, cell, from}: ``place`` and ``cell``
   // locate the new value in view.plan (cell -1 if no cell shows it), ``from`` is the field's
-  // view.lit entry. Both are captured now; a later relayout does not refresh them.
+  // view.lit entry. Both belong to the current plan: call rebend() after layout() or light().
   function bendOf(item) {
     const move = item ? certified(item) : null;
     if (!move) return null;
@@ -2159,6 +2160,13 @@
       cells.push({ field, before: pair[0] === null && before ? before.text : pair[0] === null ? null : show(pair[0]), after: show(pair[1]), place, cell: place ? cellOf(place, pair[1]) : -1, from: before });
     }
     return { result: move.result || null, mode: move.mode, kernelChanged: move.kernel_changed, cells };
+  }
+
+  // Recompute view.bend from the chosen move against the current plan and lit cells. Every
+  // change that rebuilds them (Show, fold, expand, pins) calls this, so a proposal is never
+  // drawn, labelled or clicked at a cell of the previous layout.
+  function rebend() {
+    view.bend = view.move >= 0 ? bendOf(moveItems(view.slot)[view.move]) : null;
   }
 
   // Choose move ``index`` of the selected slot, or unchoose it if chosen: set the rule
@@ -2303,16 +2311,20 @@
   }
 
   // A change of pins changes the support. A selected kernel outside the new support is
-  // deselected, and the lit cells and strokes are computed again from what is left.
-  // view.bend and the rule overlay are left as they were.
+  // deselected with its chosen move, and the lit cells, strokes and chosen move are computed
+  // again from what is left. The rule overlay keeps its focus unless that kernel was dropped.
   function repin() {
     recount();
     view.dropped = view.slot >= 0 && !satisfies(view.slot) ? view.slot : -1;
     if (view.dropped >= 0) {
       view.slot = -1;
       view.row = -1;
+      view.move = -1;
+      view.focusItem = null;
+      view.focusRecord = null;
     }
     light();
+    rebend();
     pinsPanel();
     listKernels();
     draw(true);
@@ -2321,6 +2333,7 @@
     evidencePanel();
     paintRows();
     status();
+    if (view.dropped >= 0) rulesPanel();
   }
 
   // Toggle a pin on (field, value). A field holds at most one pin: pinning another value
@@ -2338,12 +2351,14 @@
     repin();
   }
 
-  // Recompute the plan and the lit cells, then redraw everything. view.bend is not
-  // recomputed: its place and lit objects still refer to the previous plan.
+  // Recompute the plan, the lit cells and the chosen move, then redraw everything. The
+  // inspector is rebuilt only when a move is chosen: what it says is drawn may have changed.
   function relayout() {
     layout();
     light();
+    rebend();
     draw(true);
+    if (view.bend) witnessPanel();
   }
 
   // Open file ``index``: reset the selection, pins, folds and focus, rebuild the plan, strip,
@@ -2705,6 +2720,15 @@
           // ``drawn``: the new value's own cell is outlined; ``marked``: the lit cell is.
           cells: view.bend.cells.map((moved) => ({ field: moved.field, before: moved.before, after: moved.after, drawn: Boolean(moved.place && moved.cell >= 0), marked: Boolean(moved.from) })),
         },
+      // The stage box (CSS pixels) of the cell that shows ``text`` in ``field``'s column, or
+      // null: where a value is drawn in the current plan, independent of any chosen move.
+      cellBox: (field, text) => {
+        const place = view.plan.byField.get(field);
+        const index = place ? place.cells.findIndex((cell) => !cell.members && cell.text === text) : -1;
+        if (index < 0) return null;
+        const { x, y, k } = view.camera;
+        return { left: x + place.x * k, top: y + (place.y + HEAD + index * CELL_H) * k, width: CELL_W * k, height: CELL_H * k };
+      },
       // Where each value a chosen move proposes is drawn, in CSS pixels of the stage.
       destinations: () => {
         if (!view.bend) return [];
