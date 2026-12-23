@@ -42,9 +42,69 @@
   --normalized: #ee9a5f;
   --model: #72c6b2;
   --consumed-bg: #1a2a26;
+  /* what the canvas and the proposed value read from the theme */
+  --seam-bed: rgba(0, 0, 0, 0.55);
+  --lit-edge: rgba(248, 199, 98, 0.6);
+  --dest-bg: #1c160d;
+  --dest-ink: #fde7b0;
+  --dest-pin-ink: #e4d9ff;
+  --unchecked-bg: #26221c;
+  --tip-bg: rgba(24, 21, 19, 0.97);
+  --grain-ink: 0, 0, 0;
+  --grain: 1;
+  --light: rgba(255, 226, 170, 0.035);
+  --shade: rgba(0, 0, 0, 0.28);
   --sans: "Helvetica Neue", Helvetica, Arial, Arimo, "Liberation Sans", system-ui, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   color-scheme: dark;
+}
+
+/*
+ * Porcelain, for a page that asks for light: the same piece in a pale glaze. The gold is the
+ * same seam, deepened so it holds on a light ground; the grain is faint clay, never specks.
+ */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f3efe7;
+    --panel: #f9f6f0;
+    --raised: #ece6dc;
+    --lane: #ebe5da;
+    --line: #dcd4c6;
+    --rule: #c9bfae;
+    --band: #e3dccf;
+    --band-ink: #3b342c;
+    --hollow: #857b6d;
+    --title: #1b1714;
+    --ink: #2a2520;
+    --secondary: #48423b;
+    --muted: #665f56;
+    --lit: #b07f1a;
+    --gold-deep: #9a7432;
+    --gold-pale: #fbe6b0;
+    --lit-ink: #74500a;
+    --lit-bg: #f4e6c6;
+    --accent-bg: #efe6d4;
+    --requested: #a84c16;
+    --unchecked: #7f6436;
+    --pin: #6a48c2;
+    --refused: #b5382a;
+    --legal: #b07f1a;
+    --normalized: #a84c16;
+    --model: #23715f;
+    --consumed-bg: #d9ece5;
+    --seam-bed: rgba(70, 45, 10, 0.28);
+    --lit-edge: rgba(176, 127, 26, 0.8);
+    --dest-bg: #fffaf0;
+    --dest-ink: #5e3d00;
+    --dest-pin-ink: #452a96;
+    --unchecked-bg: #efe8da;
+    --tip-bg: rgba(250, 247, 241, 0.98);
+    --grain-ink: 120, 95, 60;
+    --grain: 0.18;
+    --light: rgba(255, 255, 255, 0.3);
+    --shade: rgba(90, 70, 40, 0.1);
+    color-scheme: light;
+  }
 }
 
 * {
@@ -229,7 +289,8 @@ button:active {
 main {
   flex: 1;
   display: grid;
-  grid-template-columns: 270px minmax(0, 1fr) 410px;
+  /* The inspector gives way before the surface does: Fit keeps its labels on a narrow screen. */
+  grid-template-columns: 270px minmax(0, 1fr) clamp(336px, 25vw, 410px);
   min-height: 0;
 }
 
@@ -364,7 +425,7 @@ aside {
 }
 
 .pill.accepted {
-  color: var(--lit);
+  color: var(--lit-ink);
 }
 
 /* The surface. The canvas draws the lacquer, its grain and the seams. */
@@ -417,12 +478,36 @@ aside {
 .cell.lit {
   background: var(--lit-bg);
   color: var(--lit-ink);
-  box-shadow: inset 0 0 0 1px rgba(248, 199, 98, 0.6);
+  box-shadow: inset 0 0 0 1px var(--lit-edge);
+}
+
+/* A lit value a chosen move changes to a value no cell shows: it carries the new value. */
+.cell .to {
+  flex: none;
+  color: var(--dest-ink);
+  font-weight: 700;
+}
+
+.cell.lit.moving {
+  box-shadow: inset 0 0 0 2px var(--legal);
+}
+
+.cell.lit.moving.released {
+  box-shadow: inset 0 0 0 2px var(--pin);
+}
+
+/* the new value needs the room: the origin mark stays in the inspector */
+.cell.lit.moving .origin {
+  display: none;
+}
+
+.cell.lit.moving.released .to {
+  color: var(--dest-pin-ink);
 }
 
 /* An unchecked declaration: bisque, not yet fired, dashed. */
 .cell.lit.unchecked {
-  background: #26221c;
+  background: var(--unchecked-bg);
   color: var(--unchecked);
   box-shadow: none;
   border: 1px dashed var(--unchecked);
@@ -460,7 +545,7 @@ aside {
   z-index: 3;
   max-width: 420px;
   padding: 8px 11px;
-  background: rgba(24, 21, 19, 0.97);
+  background: var(--tip-bg);
   color: var(--secondary);
   border: 1px solid var(--rule);
   border-top-color: var(--gold-deep);
@@ -554,8 +639,11 @@ aside {
   min-width: 0;
 }
 
+/* The panels above give way first: the field list keeps its sticky heading and a few rows. */
 #field-list {
-  flex: 1;
+  flex: 1 0 auto;
+  min-height: 150px;
+  height: 0;
   overflow-y: auto;
   padding-bottom: 12px;
 }
@@ -695,7 +783,7 @@ aside {
 
 .swatch.unchecked {
   border: 1px dashed var(--unchecked);
-  background: #26221c;
+  background: var(--unchecked-bg);
 }
 
 .swatch.pin {
@@ -706,9 +794,19 @@ aside {
   display: none !important;
 }
 
+/* the proposed value: a shard, two corners broken off */
 .swatch.move-legal {
-  border-left: 2px solid var(--legal);
-  background: var(--accent-bg);
+  position: relative;
+  background: var(--legal);
+  clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px));
+}
+
+.swatch.move-legal::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  background: var(--dest-bg);
+  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 3px, 100% 100%, 3px 100%, 0 calc(100% - 3px));
 }
 
 .swatch.move-break {
@@ -989,7 +1087,7 @@ aside {
 #rules h3 {
   font: 600 13px/1.35 var(--sans);
   letter-spacing: 0;
-  color: var(--lit);
+  color: var(--lit-ink);
 }
 
 #rules .message {

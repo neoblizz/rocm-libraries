@@ -379,3 +379,150 @@ def test_chromium_explains_a_refusal_by_its_recorded_call_site(pages):
         assert page.locator("#rules").inner_text().startswith("Why indeterminate")
         assert "recorded no rule" in page.locator("#rules").inner_text()
         assert errors == []
+
+
+# The visual regressions of the kintsugi redesign: what a reader must still be able to read and
+# click, measured in the rendered page rather than in the payload.
+
+# The relative luminance and contrast ratio of WCAG 2: normal text needs 4.5:1.
+CONTRAST = """
+(colors) => {
+  const lum = ([r, g, b]) => {
+    const linear = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  };
+  const [a, b] = colors.map(lum).sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}
+"""
+
+# The best text contrast inside a box of the stroke layer: the ground is the commonest color,
+# the glyph the pixel farthest from it. The edge of the shard is kept out of the sample.
+INK = """
+(box) => {
+  const path = document.getElementById("path");
+  const scale = path.width / path.clientWidth;
+  const copy = document.createElement("canvas");
+  copy.width = path.width;
+  copy.height = path.height;
+  const reading = copy.getContext("2d", { willReadFrequently: true });
+  reading.drawImage(path, 0, 0);
+  const x = Math.round((box.left + 5) * scale);
+  const y = Math.round((box.top + 4) * scale);
+  const w = Math.round(box.width * 0.6 * scale);
+  const h = Math.round((box.height - 8) * scale);
+  const data = reading.getImageData(x, y, w, h).data;
+  const lum = (r, g, b) => {
+    const linear = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  };
+  const seen = new Map();
+  let opaque = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 255) opaque++;
+    const key = data[i] + "," + data[i + 1] + "," + data[i + 2];
+    seen.set(key, (seen.get(key) || 0) + 1);
+  }
+  const ground = [...seen.entries()].sort((p, q) => q[1] - p[1])[0][0].split(",").map(Number);
+  const back = lum(...ground);
+  let best = 1;
+  for (let i = 0; i < data.length; i += 4) {
+    const own = lum(data[i], data[i + 1], data[i + 2]);
+    best = Math.max(best, (Math.max(own, back) + 0.05) / (Math.min(own, back) + 0.05));
+  }
+  return { best, opaque: opaque / (data.length / 4) };
+}
+"""
+
+
+def rgb(text):
+    return [int(float(part)) for part in text[text.index("(") + 1 : text.index(")")].split(",")[:3]]
+
+
+@pytest.mark.parametrize("width, height", [(1536, 960), (1680, 1050)])
+def test_chromium_a_filtered_field_row_stays_clickable_with_rules_open(pages, width, height):
+    with opened(pages[1], width=width, height=height) as (page, errors):
+        call(page, "select(0)")
+        moves = call(page, "evidence()")["moves"]
+        assert call(page, "overlay(true)")
+        refused = next(
+            i
+            for i, move in enumerate(moves)
+            if move["style"] == "refused" and move["mode"] != "slice cell"
+        )
+        call(page, f"chooseMove({refused})")
+        assert page.locator("#rules").is_visible()
+        page.locator("#field-search").fill("InterleaveAlpha")
+        rows = page.locator("#field-list .field:not([hidden])")
+        assert rows.count() >= 1
+        # The list keeps room for its sticky heading and at least three rows.
+        room = page.evaluate(
+            """() => {
+              const list = document.getElementById("field-list");
+              const head = list.querySelector(".lane-head");
+              const row = list.querySelector(".field:not([hidden])");
+              return { list: list.clientHeight, head: head ? head.offsetHeight : 0, row: row.offsetHeight };
+            }"""
+        )
+        assert room["list"] >= room["head"] + 3 * room["row"], room
+        row = rows.first
+        # A real click: Playwright refuses it while the sticky heading or a panel covers the row.
+        row.click(timeout=5000)
+        assert "focus" in row.get_attribute("class")
+        assert errors == []
+
+
+@pytest.mark.parametrize("width, height, least", [(1408, 900, 0.55), (1240, 800, 0.42)])
+def test_chromium_fit_keeps_labels_at_widths_the_old_viewer_labelled(pages, width, height, least):
+    """Fit stayed above the zoom thresholds at these widths before the redesign: it still must."""
+    with opened(pages[1], width=width, height=height) as (page, errors):
+        call(page, "select(0)")
+        page.locator("#fit").click()
+        page.wait_for_timeout(100)
+        scale = call(page, "state()")["scale"]
+        assert scale >= least, scale
+        if least == 0.55:
+            # Above 0.55 the selected kernel's values are DOM labels, and they are drawn.
+            assert page.locator("#lit .cell.lit:not([hidden])").count() > 20
+        assert errors == []
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light"])
+def test_chromium_the_proposed_value_of_a_move_is_readable(pages, scheme):
+    """A move's destination is drawn above its fill in ink of at least 4.5:1, as a shard."""
+    with opened(pages[1]) as (page, errors):
+        page.emulate_media(color_scheme=scheme)
+        call(page, "select(0)")
+        moves = call(page, "evidence()")["moves"]
+        released = next(
+            i
+            for i, move in enumerate(moves)
+            if move["style"] == "released" and move["pins"] == {"mi/MIWaveTile": [2, 8]}
+        )
+        call(page, f"chooseMove({released})")
+        call(page, "zoomTo(1)")
+        call(page, "reveal('solution/VectorWidthA')")
+        page.wait_for_timeout(100)
+        (box,) = [d for d in call(page, "destinations()") if d["field"] == "solution/VectorWidthA"]
+        found = page.evaluate(INK, box)
+        # The value is set above an opaque fill: nothing beneath tints it.
+        assert found["opaque"] == 1, found
+        assert found["best"] >= 4.5, found
+        # A destination no cell shows is written on the lit cell, above everything, readable.
+        accepted = next(i for i, move in enumerate(moves) if move["style"] == "accepted")
+        call(page, f"chooseMove({accepted})")
+        call(page, "reveal('solution/NumLoadsCoalescedA')")
+        page.wait_for_timeout(100)
+        cell = page.locator("#lit .cell.lit.moving:not([hidden])")
+        assert cell.count() == 1 and cell.locator(".to").inner_text() == "→ 2"
+        ink = cell.locator(".to").evaluate("(node) => getComputedStyle(node).color")
+        ground = cell.evaluate("(node) => getComputedStyle(node).backgroundColor")
+        assert page.evaluate(CONTRAST, [rgb(ink), rgb(ground)]) >= 4.5
+        # The DOM layer lies above the stroke layer, and the new value is on screen, not clipped.
+        shown = cell.locator(".to").bounding_box()
+        stage = page.locator("#stage").bounding_box()
+        assert cell.locator(".to").is_visible() and shown["width"] > 10
+        assert (
+            stage["x"] <= shown["x"] and shown["x"] + shown["width"] <= stage["x"] + stage["width"]
+        )
+        assert errors == []

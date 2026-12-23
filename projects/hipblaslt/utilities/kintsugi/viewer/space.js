@@ -492,6 +492,7 @@
           for (const place of row) {
             place.rowTop = y;
             place.rowBottom = y + tallest;
+            place.rowEnd = row[row.length - 1].x;
             places.push(place);
           }
           y += tallest + ROW_GAP;
@@ -616,7 +617,7 @@
 
   function palette() {
     const style = getComputedStyle(document.documentElement);
-    const names = ["bg", "panel", "ink", "muted", "line", "rule", "lane", "band", "band-ink", "hollow", "lit", "lit-ink", "lit-bg", "gold-deep", "gold-pale", "title", "secondary", "requested", "unchecked", "pin", "legal"];
+    const names = ["bg", "panel", "ink", "muted", "line", "rule", "lane", "band", "band-ink", "hollow", "lit", "lit-ink", "lit-bg", "gold-deep", "gold-pale", "title", "secondary", "requested", "unchecked", "pin", "legal", "seam-bed", "lit-edge", "dest-bg", "dest-ink", "dest-pin-ink", "grain-ink", "grain", "light", "shade"];
     colors = Object.fromEntries(names.map((name) => [name, style.getPropertyValue("--" + name).trim()]));
     grain = null;
   }
@@ -634,13 +635,16 @@
     let seed = 7;
     const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
     // Only shadow, never a point of light: soft mottling of the clay and a few dark pores.
+    // The ink and strength come from the theme: dark pores in lacquer, faint clay in porcelain.
+    const ink = colors["grain-ink"] || "0, 0, 0";
+    const strength = Number(colors.grain) || 1;
     for (let index = 0; index < 90; index++) {
-      paint.fillStyle = "rgba(0, 0, 0, " + (0.035 + random() * 0.04) + ")";
+      paint.fillStyle = "rgba(" + ink + ", " + strength * (0.035 + random() * 0.04) + ")";
       const size = 3 + Math.floor(random() * 9);
       paint.fillRect(Math.floor(random() * 96), Math.floor(random() * 96), size, size);
     }
     for (let index = 0; index < 500; index++) {
-      paint.fillStyle = "rgba(0, 0, 0, " + (0.1 + random() * 0.12) + ")";
+      paint.fillStyle = "rgba(" + ink + ", " + strength * (0.1 + random() * 0.12) + ")";
       paint.fillRect(Math.floor(random() * 96), Math.floor(random() * 96), 1, 1);
     }
     grain = context.createPattern(tile, "repeat");
@@ -662,7 +666,7 @@
     return wobble(cell) * (1 - ease) + wobble(cell + 1) * ease;
   };
 
-  function seamPoints(points) {
+  function seamPoints(points, wander) {
     const out = [];
     const STEP = 6;
     let travelled = 0;
@@ -683,22 +687,24 @@
         travelled += length / steps;
         // Corners and segment ends stay on the path; the middle wanders.
         const fade = Math.min(1, Math.min(step, steps - step) / 3);
-        const amount = fade * (1.15 * meander((px * 0.7 + py * 1.3 + travelled) / 46) + 0.3 * meander(travelled / 11 + 17));
+        const amount = (wander === undefined ? 1 : wander) * fade * (1.15 * meander((px * 0.7 + py * 1.3 + travelled) / 46) + 0.3 * meander(travelled / 11 + 17));
         out.push([px + (x - px) * t + nx * amount, py + (y - py) * t + ny * amount, travelled]);
       }
     }
     return out;
   }
 
-  function strokeSeam(context, points, color, width, dash) {
-    const wandering = seamPoints(points);
+  // ``alpha`` dims, and ``wander`` calms, a seam that only travels between the values it binds.
+  function strokeSeam(context, points, color, width, dash, alpha, wander) {
+    const wandering = seamPoints(points, wander);
     if (wandering.length < 2) return;
     context.lineJoin = "round";
     context.lineCap = "round";
     context.setLineDash(dash || []);
+    context.globalAlpha = alpha || 1;
     // the bed of dark lacquer
-    context.strokeStyle = "rgba(0, 0, 0, 0.55)";
-    context.lineWidth = width + 2.2;
+    context.strokeStyle = colors["seam-bed"] || "rgba(0, 0, 0, 0.55)";
+    context.lineWidth = width + Math.min(2.2, width * 1.4);
     context.beginPath();
     wandering.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
     context.stroke();
@@ -714,6 +720,7 @@
       context.stroke();
     }
     context.setLineDash([]);
+    context.globalAlpha = 1;
   }
 
   function resize() {
@@ -745,9 +752,9 @@
     context.fillRect(0, 0, base.width, base.height);
     // A little warmth where the light falls, and the edges of the piece in shadow.
     const light = context.createRadialGradient(base.width * 0.45, base.height * 0.3, 0, base.width * 0.45, base.height * 0.3, Math.max(base.width, base.height) * 0.8);
-    light.addColorStop(0, "rgba(255, 226, 170, 0.035)");
+    light.addColorStop(0, colors.light || "rgba(255, 226, 170, 0.035)");
     light.addColorStop(0.6, "rgba(0, 0, 0, 0)");
-    light.addColorStop(1, "rgba(0, 0, 0, 0.28)");
+    light.addColorStop(1, colors.shade || "rgba(0, 0, 0, 0.28)");
     context.fillStyle = light;
     context.fillRect(0, 0, base.width, base.height);
     camera(context);
@@ -773,6 +780,7 @@
       say(lane.label, colors.title, "600 13px " + SANS);
       say(" ]", colors["gold-deep"], "500 12px " + MONO);
       say("   " + lane.count + (lane.count === 1 ? " field" : " fields"), colors.muted, "11px " + MONO);
+      lane.labelRight = at; // the thread that travels between rows passes behind the label
     }
     const pinning = view.pins.length > 0;
     for (const place of plan.places) {
@@ -836,6 +844,9 @@
   }
 
   const cellTop = (lit) => lit.place.y + HEAD + lit.cell * CELL_H;
+  // The seam crosses a row in the gap between the headings and the first values, so it never
+  // strikes through a value or a footer it does not bind.
+  const channelOf = (place) => place.rowTop + HEAD - 3;
 
   function drawPath() {
     const context = path.getContext("2d");
@@ -843,30 +854,71 @@
     context.clearRect(0, 0, path.width, path.height);
     if (!view.lit.length) return;
     camera(context);
+    context.textBaseline = "middle";
     const file = view.file;
     const loose = !file.accepted[view.slot];
     const color = loose ? colors.unchecked : colors.lit;
     const right = view.plan.world.width - GUTTER + 6;
     const left = LEFT + 6;
-    const points = [];
+    // Two weights: full gold where the seam joins one value to the next column's, and a thin
+    // thread where it only travels: around the columns it skips and from row to row.
+    const pieces = [];
+    let piece = null;
+    const go = (kind, point) => {
+      if (!piece || piece.kind !== kind) {
+        const last = piece ? piece.points[piece.points.length - 1] : null;
+        piece = { kind, points: last ? [last] : [] };
+        pieces.push(piece);
+      }
+      piece.points.push(point);
+    };
     let before = null;
     for (const lit of view.lit) {
       const y = cellTop(lit) + CELL_H / 2;
       const x = lit.place.x;
-      if (!before) {
-        points.push([x, y]);
-      } else if (before.place.rowTop === lit.place.rowTop) {
-        points.push([x, y]);
+      if (before) {
+        const from = before.place.x + CELL_W;
+        const fromY = cellTop(before) + CELL_H / 2;
+        if (before.place.rowTop === lit.place.rowTop && x - before.place.x <= COLUMN) {
+          go("bind", [x, y]);
+        } else if (before.place.rowTop === lit.place.rowTop) {
+          // A skipped column: over its values, not through them.
+          const channel = channelOf(lit.place);
+          for (const point of [[from + 6, fromY], [from + 6, channel], [x - 6, channel], [x - 6, y], [x, y]]) go("travel", point);
+        } else {
+          // The seam leaves the row on the right, comes down the page and enters on the left.
+          const turn = before.place.rowBottom + ROW_GAP / 2;
+          if (before.place.x < before.place.rowEnd) {
+            const channel = channelOf(before.place);
+            for (const point of [[from + 6, fromY], [from + 6, channel], [right, channel]]) go("travel", point);
+          } else {
+            go("travel", [right, fromY]);
+          }
+          go("travel", [right, turn]);
+          go("travel", [left, turn]);
+          if (x > LEFT + GUTTER) {
+            const channel = channelOf(lit.place);
+            for (const point of [[left, channel], [x - 6, channel], [x - 6, y]]) go("travel", point);
+          } else {
+            go("travel", [left, y]);
+          }
+          go("travel", [x, y]);
+        }
       } else {
-        // The seam leaves the row on the right, comes down the page and enters on the left.
-        const turn = before.place.rowBottom + ROW_GAP / 2;
-        const enter = lit.place.rowTop - 6;
-        points.push([right, cellTop(before) + CELL_H / 2], [right, turn], [left, turn], [left, Math.max(enter, turn)], [left, y], [x, y]);
+        go("bind", [x, y]);
       }
-      points.push([x + CELL_W, y]);
+      go("bind", [x + CELL_W, y]);
       before = lit;
     }
-    strokeSeam(context, points, color, loose ? 1.8 : 2.4, loose ? [7, 5] : null);
+    const dash = loose ? [7, 5] : null;
+    context.save();
+    context.beginPath();
+    context.rect(-COLUMN, -COLUMN, view.plan.world.width + 2 * COLUMN, view.plan.world.height + 2 * COLUMN);
+    for (const lane of view.plan.lanes) if (lane.labelRight) context.rect(2, lane.y, lane.labelRight + 4, LANE_HEAD - 5);
+    context.clip("evenodd");
+    for (const part of pieces) if (part.kind === "travel") strokeSeam(context, part.points, color, loose ? 1 : 1.1, dash, 0.55, 0.45);
+    context.restore();
+    for (const part of pieces) if (part.kind === "bind") strokeSeam(context, part.points, color, loose ? 1.8 : 2.2, dash);
     // Each bound value is a fragment set in the seam: dark, edged in gold. Far out, where an
     // edge is thinner than a pixel, the fragment is filled with gold so it still reads.
     const near = view.camera.k >= DOM_SCALE;
@@ -876,7 +928,7 @@
       if (near) {
         context.fillStyle = loose ? colors.bg : colors["lit-bg"];
         context.fillRect(lit.place.x, top + 1, CELL_W, CELL_H - 2);
-        context.strokeStyle = loose ? color : "rgba(248, 199, 98, 0.6)";
+        context.strokeStyle = loose ? color : colors["lit-edge"];
         context.setLineDash(loose ? [3, 2] : []);
         context.strokeRect(lit.place.x + 0.5, top + 1.5, CELL_W - 1, CELL_H - 3);
       } else {
@@ -897,48 +949,84 @@
     drawBend(context);
   }
 
+  // A shard: a cell with two corners broken off, the shape of the value a move proposes.
+  function shard(context, x, top, width, height, cut) {
+    context.beginPath();
+    context.moveTo(x, top);
+    context.lineTo(x + width - cut, top);
+    context.lineTo(x + width, top + cut);
+    context.lineTo(x + width, top + height);
+    context.lineTo(x + cut, top + height);
+    context.lineTo(x, top + height - cut);
+    context.closePath();
+  }
+
+  // The fields a chosen move changes whose new value has no cell: the lit cell carries it.
+  function proposals() {
+    const found = new Map();
+    if (!view.bend) return found;
+    for (const moved of view.bend.cells) if ((!moved.place || moved.cell < 0) && moved.from) found.set(moved.from, moved.after);
+    return found;
+  }
+
   // A chosen certified move bends the lit path: each field the move changes is drawn from the
   // lit cell to the cell of its result value, in the move's color (released moves dashed).
   function drawBend(context) {
     const bend = view.bend;
     if (!bend) return;
-    // An accepted move is a repair: a new gold seam from the lit value to the value the move
-    // reaches, and that cell set in gold. A released move is violet and dashed.
+    // An accepted move is a repair: the strongest gold on the page, a seam from the lit value to
+    // the value the move reaches, set as a shard above the surface so nothing under it tints
+    // the value. A released move is violet and dashed.
     const released = bend.mode === "released";
     const tone = released ? colors.pin : colors.legal;
-    context.strokeStyle = tone;
-    context.lineWidth = 2;
-    context.setLineDash(released ? [6, 3] : []);
+    const ink = released ? colors["dest-pin-ink"] : colors["dest-ink"];
+    const dash = released ? [6, 3] : [];
+    const near = view.camera.k >= DOM_SCALE;
+    const detail = view.camera.k >= 0.42;
     for (const moved of bend.cells) {
       if ((!moved.place || moved.cell < 0) && moved.from) {
-        // No cell holds the new value: no kernel of the file binds it. Mark the lit cell
-        // and write the value the move reaches beside it.
+        // No cell holds the new value: no kernel of the file binds it. Mark the lit cell; near
+        // in, its DOM cell writes the value the move reaches above everything (drawLit).
         const top = cellTop(moved.from);
+        context.strokeStyle = tone;
+        context.lineWidth = 2;
+        context.setLineDash(dash);
         context.strokeRect(moved.from.place.x + 1, top + 1, CELL_W - 2, CELL_H - 2);
-        context.fillStyle = tone;
-        context.font = "600 11px " + MONO;
-        context.textAlign = "right";
-        context.fillText("→ " + fit(moved.after, 8), moved.from.place.x + CELL_W - 4, top + CELL_H / 2);
-        context.textAlign = "left";
+        context.setLineDash([]);
+        if (!near && detail) {
+          context.fillStyle = colors.bg;
+          context.font = "600 11px " + MONO;
+          context.textAlign = "right";
+          context.fillText("→ " + fit(moved.after, 8), moved.from.place.x + CELL_W - 4, top + CELL_H / 2);
+          context.textAlign = "left";
+        }
         continue;
       }
       if (!moved.place || moved.cell < 0) continue;
+      const x = moved.place.x;
       const top = moved.place.y + HEAD + moved.cell * CELL_H;
-      context.fillStyle = released ? "rgba(185, 160, 242, 0.16)" : "rgba(248, 199, 98, 0.2)";
-      context.fillRect(moved.place.x + 1, top + 1, CELL_W - 2, CELL_H - 2);
-      context.strokeRect(moved.place.x + 1, top + 1, CELL_W - 2, CELL_H - 2);
       if (moved.from) {
         const from = cellTop(moved.from) + CELL_H / 2;
         const joint = [
           [moved.from.place.x + CELL_W, from],
-          [moved.place.x + CELL_W + 6, from],
-          [moved.place.x + CELL_W + 6, top + CELL_H / 2],
-          [moved.place.x + CELL_W, top + CELL_H / 2],
+          [x + CELL_W + 6, from],
+          [x + CELL_W + 6, top + CELL_H / 2],
+          [x + CELL_W, top + CELL_H / 2],
         ];
-        strokeSeam(context, joint, tone, 2, released ? [6, 3] : null);
-        context.strokeStyle = tone;
-        context.lineWidth = 2;
-        context.setLineDash(released ? [6, 3] : []);
+        strokeSeam(context, joint, tone, 2.8, released ? [6, 3] : null);
+      }
+      shard(context, x + 0.75, top + 0.75, CELL_W - 1.5, CELL_H - 1.5, 5);
+      context.fillStyle = colors["dest-bg"];
+      context.fill();
+      context.strokeStyle = tone;
+      context.lineWidth = 1.5;
+      context.setLineDash(released ? [4, 2] : []);
+      context.stroke();
+      context.setLineDash([]);
+      if (detail) {
+        context.fillStyle = ink;
+        context.font = "700 11px " + MONO;
+        context.fillText("→ " + fit(moved.after, 14), x + 6, top + CELL_H / 2);
       }
     }
     context.setLineDash([]);
@@ -949,6 +1037,7 @@
     if (!made) {
       made = node("div", "cell");
       made.appendChild(node("span", "text"));
+      made.appendChild(node("span", "to"));
       made.appendChild(node("span", "origin"));
       made.tabIndex = -1;
       litLayer.appendChild(made);
@@ -964,13 +1053,18 @@
     let used = 0;
     if (k >= DOM_SCALE) {
       const loose = !view.file.accepted[view.slot];
+      const proposed = proposals();
+      const moving = view.bend && view.bend.mode === "released" ? " moving released" : " moving";
       for (const lit of view.lit) {
         const top = cellTop(lit);
         if (lit.place.x > seen.right || lit.place.x + CELL_W < seen.left || top > seen.bottom || top + CELL_H < seen.top) continue;
         if (used >= DOM_CAP) break;
         const made = cellNode(used++);
         made.hidden = false;
-        made.className = loose ? "cell lit unchecked" : "cell lit";
+        const after = proposed.get(lit);
+        made.className = (loose ? "cell lit unchecked" : "cell lit") + (after === undefined ? "" : moving);
+        made.children[1].textContent = after === undefined ? "" : "→ " + after;
+        made.children[1].hidden = after === undefined;
         made.dataset.field = lit.place.field.id;
         made.dataset.value = String(lit.value);
         made.style.left = lit.place.x + "px";
@@ -980,11 +1074,13 @@
         made.style.outline = lit.value >= 0 && pinned(lit.place.field.id, lit.value) ? "2px solid " + colors.pin : "";
         made.firstChild.textContent = lit.text;
         made.lastChild.textContent = lit.origin >= 0 ? ORIGIN_MARK[lit.origin] : "row";
-        made.setAttribute("aria-label", lit.place.field.id + " = " + lit.text);
+        made.setAttribute("aria-label", lit.place.field.id + " = " + lit.text + (after === undefined ? "" : ", the move proposes " + after));
         if (lit.asked >= 0 && used < DOM_CAP) {
           const mark = cellNode(used++);
           mark.hidden = false;
           mark.className = "cell requested";
+          mark.children[1].textContent = "";
+          mark.children[1].hidden = true;
           mark.style.outline = "";
           mark.dataset.field = lit.place.field.id;
           mark.dataset.value = String(lit.asked);
@@ -2179,7 +2275,7 @@
     add("hollow", "registered, no witness here: unknown, not illegal");
     add("unchecked", "unchecked declaration (dashed line), counted in no band");
     add("pin", "pinned");
-    add("move-legal", "legal move: a repair, drawn as a new seam");
+    add("move-legal", "legal move · gold branch when the destination is shown, else → value on the lit cell");
     add("move-break", "refused: a break, explained in gold under Rules");
     add("", "normalized · indeterminate · released companion (violet)");
     add("model-read", "field the model reads");
@@ -2490,6 +2586,21 @@
           // ``drawn``: the new value's own cell is outlined; ``marked``: the lit cell is.
           cells: view.bend.cells.map((moved) => ({ field: moved.field, before: moved.before, after: moved.after, drawn: Boolean(moved.place && moved.cell >= 0), marked: Boolean(moved.from) })),
         },
+      // Where each value a chosen move proposes is drawn, in CSS pixels of the stage.
+      destinations: () => {
+        if (!view.bend) return [];
+        const { x, y, k } = view.camera;
+        return view.bend.cells
+          .filter((moved) => moved.place && moved.cell >= 0)
+          .map((moved) => ({
+            field: moved.field,
+            after: moved.after,
+            left: x + moved.place.x * k,
+            top: y + (moved.place.y + HEAD + moved.cell * CELL_H) * k,
+            width: CELL_W * k,
+            height: CELL_H * k,
+          }));
+      },
       overlay: (on) => {
         $("overlay").checked = Boolean(on);
         rulesPanel();
