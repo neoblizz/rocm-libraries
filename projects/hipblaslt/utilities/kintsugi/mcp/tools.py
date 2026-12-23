@@ -576,12 +576,21 @@ class Handlers:
                 )
             except ValueError as error:
                 result["data_types"] = {"error": str(error)}
+                result["ready"] = False
+                result["questions"] = [
+                    f"Kintsugi could not find the data types of {request.arch}: {error}"
+                ]
             else:
                 result["data_types"] = {
                     "served": [label for _, label in served],
                     "not_served": not_served,
                 }
-        if request.mode == "library":
+                if not served:
+                    result["ready"] = False
+                    result["questions"] = [engine.no_type_question(request, not_served)]
+        if not result["ready"] and request.all_types and result.get("data_types"):
+            result["next_tool"] = None  # a build would fail: answer the question first
+        elif request.mode == "library":
             result["next_tool"] = "kintsugi_build_library"
         elif request.mode in ("gpu", "analytical"):
             result["next_tool"] = "kintsugi_optimize_gemm"
@@ -699,6 +708,14 @@ class Handlers:
         if request.questions:
             return {"needs_input": request.questions, "request": request.as_dict()}
         root, hardware = self._root(), arguments.get("hardware")
+        if request.all_types:
+            # Answer now, rather than start a job that cannot build any type.
+            served, not_served = engine.served_types(request, root, hardware_override=hardware)
+            if not served:
+                return {
+                    "needs_input": [engine.no_type_question(request, not_served)],
+                    "request": request.as_dict(),
+                }
         output = self._output(arguments)
 
         build = engine.build_libraries if request.all_types else engine.build_library

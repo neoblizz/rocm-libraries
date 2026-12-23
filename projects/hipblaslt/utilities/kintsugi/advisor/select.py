@@ -19,6 +19,11 @@ from .models import Roofline, ideal_us, roofline_scores
 
 GRID = (64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384)
 SMALL_GRID = (128, 512, 2048, 8192)
+# Small and irregular M, N and K, so a library keeps a kernel for skinny and odd sizes: a kernel
+# whose global read vector width exceeds M (or N), or that asserts a multiple of K, cannot
+# serve them, and the power-of-two grid alone never asks for them.
+EDGE = (1, 2, 53, 1013, 5003)
+SMALL_EDGE = (1, 2, 1013)
 # Upper bound on (kernel, size) cells one request may model: about 100 MB of Python objects.
 MAX_CELLS = 1_000_000
 
@@ -32,12 +37,13 @@ def fit_coverage(kernels, budget_s, exact_rows, batch=1):
     notes = []
     problems = coverage_problems(budget_s, exact_rows, batch=batch)
     if kernels * len(problems) > MAX_CELLS:
-        grid = GRID if budget_s is None or budget_s >= 120 else SMALL_GRID
-        keep = max(0, MAX_CELLS // max(kernels, 1) - len(grid) ** 3)
+        short = not (budget_s is None or budget_s >= 120)
+        grid, edge = (SMALL_GRID, SMALL_EDGE) if short else (GRID, EDGE)
+        keep = max(0, MAX_CELLS // max(kernels, 1) - len(grid) ** 3 - len(edge) ** 3)
         problems = coverage_problems(budget_s, list(exact_rows)[:keep], batch=batch)
         notes.append(f"kept {keep} of the {len(exact_rows)} tuned sizes to bound the model")
     if kernels * len(problems) > MAX_CELLS:
-        problems = coverage_problems(None, (), batch=batch, grid=SMALL_GRID)
+        problems = coverage_problems(None, (), batch=batch, grid=SMALL_GRID, edge=SMALL_EDGE)
         notes.append("used the small grid to bound the model")
     if kernels * len(problems) > MAX_CELLS:
         raise ValueError(
@@ -47,15 +53,30 @@ def fit_coverage(kernels, budget_s, exact_rows, batch=1):
     return problems, notes
 
 
-def coverage_problems(budget_s=None, exact_rows=(), batch=1, grid=None):
-    """Sizes a library should cover: a log grid of M, N and K and the shipped tuned sizes.
+def edge_problems(budget_s=None, batch=1):
+    """The small and irregular sizes ``coverage_problems`` adds, as (m, n, k, batch) keys."""
+    short = not (budget_s is None or budget_s >= 120)
+    edge = SMALL_EDGE if short else EDGE
+    return {(m, n, k, batch) for m, n, k in itertools.product(edge, edge, edge)}
 
-    The grid shrinks when the time budget is short, so the model and the checks fit in it.
+
+def coverage_problems(budget_s=None, exact_rows=(), batch=1, grid=None, edge=None):
+    """Sizes a library should cover: a log grid of M, N and K, a grid of small and irregular
+    values (``EDGE``), and the shipped tuned sizes.
+
+    Both grids shrink when the time budget is short, so the model and the checks fit in it.
     """
+    short = not (budget_s is None or budget_s >= 120)
     if grid is None:
-        grid = GRID if budget_s is None or budget_s >= 120 else SMALL_GRID
+        grid = SMALL_GRID if short else GRID
+    if edge is None:
+        edge = SMALL_EDGE if short else EDGE
     sizes = [dict(m=m, n=n, k=k, batch=batch) for m, n, k in itertools.product(grid, grid, grid)]
     seen = {tuple(size.values()) for size in sizes}
+    for m, n, k in itertools.product(edge, edge, edge):
+        if (m, n, k, batch) not in seen:
+            seen.add((m, n, k, batch))
+            sizes.append(dict(m=m, n=n, k=k, batch=batch))
     for row in exact_rows:
         key = (row["m"], row["n"], row["k"], row["batch"])
         if key not in seen and all(value <= 1 << 20 for value in key):
@@ -92,6 +113,19 @@ class Matrix:
             return
         self.latency = {cell: value for cell, value in self.latency.items() if cell[0] not in rows}
         self.columns = [[item for item in items if item[0] not in rows] for items in self.columns]
+        self.best = [min((value for _, value in items), default=None) for items in self.columns]
+
+    def drop_cells(self, cells):
+        """Forget (kernel, size) pairs whose size the kernel's derived predicates reject."""
+        cells = set(cells) & set(self.latency)
+        if not cells:
+            return
+        for cell in cells:
+            del self.latency[cell]
+        self.columns = [
+            [item for item in items if (item[0], column) not in cells]
+            for column, items in enumerate(self.columns)
+        ]
         self.best = [min((value for _, value in items), default=None) for items in self.columns]
 
     def column(self, column):

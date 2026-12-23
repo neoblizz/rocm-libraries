@@ -480,14 +480,20 @@ never runs one; a request that both asks for and rules out a GPU gets a question
   the pool reaches there; refinement then adds kernels while one raises the mean efficiency by
   more than 0.2 percentage points. `max_kernels` or the time budget can stop either step short,
   and the result reports how many sizes reached the target. Without sizes, the coverage set is
-  a log grid of M, N and K from 64 to 16384 (a smaller grid for budgets under 120 seconds)
-  plus the sizes the shipped logic of the type was tuned for.
+  a log grid of M, N and K from 64 to 16384, a grid of small and irregular M, N and K (1, 2,
+  53, 1013 and 5003), both smaller for budgets under 120 seconds, plus the sizes the shipped
+  logic of the type was tuned for. A small or irregular size that no kernel of the pool admits
+  by its predicates is left out and listed (`small_or_irregular_outside_pool`): another family
+  of the logic tree must serve it.
 - **Checks.** A file holds copies of shipped kernels, with new `SolutionUID` values when
   TensileLite's UID helper imports and without `SolutionUID` otherwise. Before it is written, it
   is loaded with TensileLite's library loader, which must keep every solution valid with no type
   mismatch. An Equality file (modes `gpu` and `analytical`) is also checked row by row against
-  the size predicates of each row's kernel; an Origami file has no exact rows to check. A refused
-  kernel is replaced and the file checked again. The file is written only if a selection
+  the size predicates of each row's kernel. An Origami file has no exact rows; instead every
+  coverage size is checked against the size predicates of every derived solution, and a size the
+  selection counted on a kernel whose derived predicates reject it is chosen again. The sizes no
+  derived solution admits are reported under `coverage.after_derivation`. A refused kernel is
+  replaced and the file checked again. The file is written only if a selection
   remains and the loader accepts it, or the generator is not installed (`unchecked`); an
   existing file is never overwritten. `outcome` is `accepted`, `partial` (short of the target or
   cut short), `unchecked` or `failed`. Loading is not building: rebuild the library and time
@@ -499,10 +505,14 @@ never runs one; a request that both asks for and rules out a GPU gets a question
   type named) builds one library per input type whose pool the architecture's logic holds:
   FP32, FP64, TF32, FP16, BF16, INT8, FP8, BF8, the two mixed 8-bit pairs, FP6, BF6 and FP4 are
   each tried as a one-type request would be. `kintsugi_parse_request` lists the types it will
-  build and why the others are not served. Each library goes in its own subdirectory; a stated
-  budget is split evenly, and without one each type gets the default. With backend `auto`, a
-  type whose pool Origami scores no kernel of (for example kernels without a matrix
-  instruction) is built with the roofline instead, and its row says so. The result
+  build and why the others are not served; when it serves none, it asks why instead of
+  recommending a build. Each library goes in its own subdirectory. A stated budget covers the
+  whole job: each type gets an even share of what is left when it starts. Without one, each type
+  gets the default. With backend `auto`, a type whose pool Origami scored completely without
+  serving a size (for example kernels without a matrix instruction) is built with the roofline
+  in what is left of its share, and its row keeps both attempts; a type the budget cut short is
+  not retried. Each row names its pool, basis and reference: with `basis: pool` a one-kernel
+  pool is at 100% by construction, so read `mean_roofline_efficiency` too. The result
   (`kind: library-set`) has one row per type and each type's full library result. Naming a
   type as well, or another mode, gets a question.
 

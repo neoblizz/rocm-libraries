@@ -72,10 +72,26 @@ def test_reads_a_request_for_every_data_type():
     assert request.time_budget_s is None  # each data type gets the one-type default
     assert "time budget: 600 seconds per data type (default)" in request.assumptions
     assert any(note.startswith("data types: every input type") for note in request.assumptions)
+    assert not any(note.startswith("performance goal") for note in request.assumptions)
+    # The owner's goal sentence is reported as such; it does not change the target.
+    goal = parse_text(
+        "Build me a complete Origami library for all data types on gfx1201, without any GPU. "
+        "The goal is excellent out-of-the-box peak performance on gfx1201 for any M, N and K, "
+        "including sizes not known in advance."
+    )
+    assert goal.target_efficiency == 0.8 and goal.basis == "pool" and not goal.questions
+    assert any(
+        note.startswith("performance goal: not a selection parameter")
+        and "80% of the pool reference" in note
+        for note in goal.assumptions
+    )
     for text in (
         "library of every supported data type for gfx942",
         "an Origami library for each precision on gfx950",
         "build a library for all the dtypes, gfx942",
+        "a library for every supported type on gfx1201",
+        "library for each type on gfx942",
+        "library for all data type variants on gfx942",
     ):
         assert parse_text(text).all_types, text
     # Sizes, kernels and a single named type are not "all data types".
@@ -1097,7 +1113,11 @@ def test_library_mode_builds_every_served_data_type(root, tmp_path):
     }
     result = engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
     assert result["kind"] == "library-set" and result["outcome"] == "accepted"
-    assert result["budget"]["per_type_s"] == pytest.approx(60)
+    # The 2-minute budget covers the whole job: the first type gets half of what is left after
+    # discovery, and the second whatever the first left unused.
+    shares = result["budget"]["per_type_s"]
+    assert len(shares) == 2 and 50 < shares[0] <= 60 and shares[0] <= shares[1] <= 120
+    assert result["budget"]["within_budget"] and result["budget"]["elapsed_s"] <= 120
     rows = result["data_types"]
     assert [row["type"] for row in rows] == ["fp16", "bf16"]
     for row, built in zip(rows, result["libraries"]):
@@ -1106,6 +1126,14 @@ def test_library_mode_builds_every_served_data_type(root, tmp_path):
         assert row["kernels"] == len(built["kernels"]) == built["validation"]["solutions"] > 0
         assert row["backend_fallback"] is None
         assert row["sizes_at_target"] == row["coverage_sizes"]
+        # Every coverage size, the small and irregular ones included, is admitted by a solution
+        # TensileLite derived from the written file; the row names its basis and reference.
+        assert row["sizes_unserved_after_derivation"] == 0
+        derived = built["coverage"]["after_derivation"]
+        assert derived["checked"] and derived["served"] == derived["sizes"] == row["coverage_sizes"]
+        assert row["basis"] == "pool" and row["reference"] == "whole pool"
+        assert row["pool_sources"] and row["mean_roofline_efficiency"] > 0
+        assert [attempt["backend"] for attempt in row["attempts"]] == ["roofline"]
         logic = corpus.read_logic(row["logic_file"])
         assert logic["LibraryType"] == "Prediction"
         assert os.path.dirname(row["logic_file"]) == str(tmp_path / "libs" / row["type"])
@@ -1127,6 +1155,7 @@ def test_library_set_retries_with_the_roofline_when_origami_scores_no_kernel(
                 "backend": {"name": "origami-analytical"},
                 "coverage": {"sizes_served": 0},
                 "validation": {"status": "not written", "reason": "no_selection", "detail": "x"},
+                "budget": {"model_complete": True, "elapsed_s": 0.1},
             }
         return {
             "outcome": "accepted",
@@ -1168,3 +1197,203 @@ def test_library_set_retries_with_the_roofline_when_origami_scores_no_kernel(
     failed = engine.build_libraries(named, tmp_path / "named", logic_root=root, progress=quiet)
     assert calls_made == ["origami-analytical", "origami-analytical"]
     assert failed["outcome"] == "failed" and "no data type" in failed["validation"]["detail"]
+
+
+def test_library_coverage_includes_small_and_irregular_sizes():
+    problems = select.coverage_problems(600)
+    keys = {(size["m"], size["n"], size["k"]) for size in problems}
+    # Skinny M and N below every global read vector width, and odd K, are asked for.
+    assert {(1, 5003, 5003), (2, 1013, 53), (5003, 1, 2), (1, 1, 1)} <= keys
+    assert select.edge_problems(600) <= {(*key, 1) for key in keys}
+    assert len(problems) == len(select.GRID) ** 3 + len(select.EDGE) ** 3
+    short = select.coverage_problems(60)
+    assert (1, 2, 1013) in {(size["m"], size["n"], size["k"]) for size in short}
+    assert len(short) == len(select.SMALL_GRID) ** 3 + len(select.SMALL_EDGE) ** 3
+
+
+class _Record:
+    def __init__(self, name, **solution):
+        self.name, self.solution, self.stream_k, self.exact_rows = name, solution, None, []
+
+
+def test_the_cover_keeps_the_only_kernel_of_a_skinny_size():
+    # A wide kernel is fastest wherever it applies; only the narrow one admits M = 1.
+    kernels = [
+        _Record("wide", GlobalReadVectorWidthA=8, MacroTile0=128, MacroTile1=128, DepthU=32),
+        _Record("narrow", GlobalReadVectorWidthA=1, MacroTile0=16, MacroTile1=128, DepthU=32),
+    ]
+    problems = [dict(m=4096, n=4096, k=4096, batch=1), dict(m=1, n=4099, k=4099, batch=1)]
+    types = models.Types("H", "H", "H", "S")
+    reasons = [
+        models.runtime_predicates(kernel.solution, problems[1], {"TransposeA": False}, types)
+        for kernel in kernels
+    ]
+    assert reasons == ["LeadingFree0SizesGreaterOrEqual 8", None]
+    scores = models.Scores({"name": "fake"})
+    scores.latency = {(0, 0): 1.0, (1, 0): 4.0, (1, 1): 2.0}
+    matrix = select.Matrix(kernels, problems, types, models.hardware("gfx942"), scores)
+    coverage = select.cover(matrix, 0.8)
+    assert sorted(coverage.chosen) == [0, 1] and coverage.report()["all_sizes_at_target"]
+    # A pair the derived predicates reject is forgotten, and the size reports no kernel.
+    matrix.drop_cells({(1, 1)})
+    report = select.cover(matrix, 0.8).report()
+    assert report["sizes_unserved"] == 1 and report["unserved"][0]["problem"] == problems[1]
+
+
+@needs_generator
+def test_the_loader_checks_every_size_against_the_derived_solutions(root, tmp_path):
+    request = request_for(mode="library", time_budget_s=60)
+    result = engine.build_library(request, tmp_path / "lib", logic_root=root, progress=quiet)
+    assert result["outcome"] == "accepted"
+    derived = result["coverage"]["after_derivation"]
+    assert derived["checked"] and derived["unserved"] == 0
+    # The fixture's FP16 pool reads at least 8 elements of M at once: the skinny sizes are left
+    # out explicitly, with a note, rather than silently missing.
+    sizes = result["coverage_sizes"]
+    assert sizes["small_or_irregular_outside_pool_count"] > 0
+    assert all(size["m"] < 8 for size in sizes["small_or_irregular_outside_pool"])
+    assert any("small or irregular sizes left out" in note for note in sizes["notes"])
+    # The loader refuses a slot counted on a size its derived predicates reject.
+    skinny = dict(m=1, n=4099, k=4099, batch=1)
+    square = dict(m=4096, n=4096, k=4096, batch=1)
+    verdict = library.validate(result["logic_file"], None, [(square, []), (skinny, [0])])
+    assert verdict["status"] == "refused" and verdict["invalid_cells"] == [(0, 1)]
+    assert verdict["size_check"]["unserved_sizes"] == [1]
+    assert verdict["size_check"]["served"] == 1
+
+
+@needs_generator
+def test_a_cell_the_derived_predicates_reject_is_chosen_again(root, tmp_path, monkeypatch):
+    real = library.validate
+    seen = []
+
+    def validate(path, rows=None, sizes=None):
+        seen.append(sizes)
+        if len(seen) == 1:
+            counted = [(slot, column) for column, (_, slots) in enumerate(sizes) for slot in slots]
+            return {"status": "refused", "detail": "test", "invalid_cells": counted[:1]}
+        return real(path, rows, sizes)
+
+    monkeypatch.setattr(library, "validate", validate)
+    request = request_for(mode="library", problems=["4096x4096x1024", "128x8192x2048"])
+    result = engine.build_library(request, tmp_path / "out", logic_root=root, progress=quiet)
+    assert len(seen) == 2 and result["validation"]["status"] == "accepted"
+    assert all(sizes is not None and len(sizes) == 2 for sizes in seen)
+    assert result["coverage"]["after_derivation"]["served"] == 2
+
+
+def _fake_library(backend, *, served=5, complete=True, elapsed=0.1, logic=None):
+    result = {
+        "outcome": "accepted" if served else "failed",
+        "backend": {"name": backend},
+        "coverage": {"sizes_served": served, "sizes_at_target": served, "sizes": 5},
+        "validation": (
+            {"status": "accepted"}
+            if served
+            else {"status": "not written", "reason": "no_selection", "detail": "x"}
+        ),
+        "budget": {"model_complete": complete, "elapsed_s": elapsed},
+        "kernels": [{}] if served else [],
+        "logic_file": logic if served else None,
+    }
+    return result
+
+
+def test_a_library_set_keeps_one_deadline_and_never_retries_a_timeout(root, tmp_path, monkeypatch):
+    calls_made = []
+
+    def timed_out(one, directory, **options):
+        calls_made.append((one.spec.a, one.backend, one.time_budget_s))
+        return _fake_library("origami-analytical", served=0, complete=False)
+
+    monkeypatch.setattr(engine, "build_library", timed_out)
+    request = parse_text("library for all data types on gfx942, no GPU, within 10 seconds")
+    result = engine.build_libraries(request, tmp_path / "a", logic_root=root, progress=quiet)
+    # A type the budget cut short is not built again with the roofline.
+    assert [backend for _, backend, _ in calls_made] == ["auto", "auto"]
+    assert all(budget <= 10 for _, _, budget in calls_made)
+    assert sum(budget for _, _, budget in calls_made[:1]) <= 5
+    for row in result["data_types"]:
+        assert row["backend_fallback"] is None
+        assert "time budget stopped its scoring" in row["backend_fallback_skipped"]
+        assert len(row["attempts"]) == 1 and row["attempts"][0]["model_complete"] is False
+    assert result["outcome"] == "failed"
+
+    # The retry gets only what is left of the type's share, not a fresh one.
+    calls_made.clear()
+    clock = [1000.0]
+    monkeypatch.setattr(engine.time, "monotonic", lambda: clock[0])
+
+    def slow_then_roofline(one, directory, **options):
+        calls_made.append((one.spec.a, one.backend, one.time_budget_s))
+        if one.backend == "roofline":
+            clock[0] += 1.0
+            return _fake_library("roofline", logic=str(directory / "f.yaml"))
+        clock[0] += 3.0
+        return _fake_library("origami-analytical", served=0)
+
+    monkeypatch.setattr(engine, "build_library", slow_then_roofline)
+    result = engine.build_libraries(request, tmp_path / "b", logic_root=root, progress=quiet)
+    assert [(a, backend) for a, backend, _ in calls_made] == [
+        ("H", "auto"),
+        ("H", "roofline"),
+        ("B", "auto"),
+        ("B", "roofline"),
+    ]
+    assert calls_made[0][2] == pytest.approx(5.0) and calls_made[1][2] == pytest.approx(2.0)
+    # The second type gets what is left of the job: 10 - 4 s.
+    assert calls_made[2][2] == pytest.approx(6.0) and calls_made[3][2] == pytest.approx(3.0)
+    row = result["data_types"][0]
+    assert [attempt["backend"] for attempt in row["attempts"]] == ["origami-analytical", "roofline"]
+    assert row["elapsed_s"] == pytest.approx(4.0) and result["budget"]["elapsed_s"] == 8.0
+    assert result["budget"]["per_type_s"] == [5.0, 6.0] and result["budget"]["within_budget"]
+
+    # A spent share is not retried, and a retry's error stays within its type's row.
+    calls_made.clear()
+
+    def spent_then_error(one, directory, **options):
+        calls_made.append((one.spec.a, one.backend))
+        if one.spec.a == "H":
+            clock[0] += 11.0  # beyond the fp16 share of 10 s
+            return _fake_library("origami-analytical", served=0)
+        if one.backend == "roofline":
+            raise engine.Failed("no_checked_kernels", "roofline found nothing")
+        return _fake_library("origami-analytical", served=0)
+
+    monkeypatch.setattr(engine, "build_library", spent_then_error)
+    big = parse_text("library for all data types on gfx942, no GPU, within 20 seconds")
+    result = engine.build_libraries(big, tmp_path / "c", logic_root=root, progress=quiet)
+    assert calls_made == [("H", "auto"), ("B", "auto"), ("B", "roofline")]
+    fp16, bf16 = result["data_types"]
+    assert "share of the time budget is spent" in fp16["backend_fallback_skipped"]
+    assert bf16["outcome"] == "failed" and "roofline found nothing" in bf16["detail"]
+    assert [attempt["backend"] for attempt in bf16["attempts"]] == ["origami-analytical", None]
+    assert result["outcome"] == "failed"
+
+
+def test_a_library_set_with_one_failed_type_is_partial(root, tmp_path, monkeypatch):
+    def mixed(one, directory, **options):
+        if one.spec.a == "B":
+            raise ValueError("too many pairs")
+        return _fake_library("roofline", logic=str(directory / "f.yaml"))
+
+    monkeypatch.setattr(engine, "build_library", mixed)
+    request = parse_text("library for all data types on gfx942, no GPU, use roofline")
+    result = engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
+    assert result["outcome"] == "partial"
+    assert [row["outcome"] for row in result["data_types"]] == ["accepted", "failed"]
+    assert "too many pairs" in result["data_types"][1]["detail"]
+    assert result["budget"]["per_type_s"] == [600.0, 600.0]
+
+
+def test_an_all_types_request_no_type_can_serve_asks_why(root, tmp_path):
+    request = from_arguments(
+        {"arch": "gfx942", "mode": "library", "all_types": True, "d_type": "fp6"}
+    )
+    served, not_served = engine.served_types(request, root)
+    assert not served and not_served
+    with pytest.raises(engine.NeedsInput) as error:
+        engine.build_libraries(request, tmp_path / "libs", logic_root=root, progress=quiet)
+    question = error.value.questions[0]
+    assert question.startswith("No data type has a pool of checked kernels on gfx942")
+    assert "fp16:" in question and "output or compute type" in question

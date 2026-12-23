@@ -124,8 +124,13 @@ _TYPE_BY_WORD = dict(_TYPE_WORDS)
 # "all data types", "every supported type", "each precision": one library per type.
 _ALL_TYPES = re.compile(
     r"(?<![a-z0-9])(?:all|every|each)\s+(?:of\s+)?(?:the\s+|its\s+|their\s+)?"
-    r"(?:supported\s+|available\s+|shipped\s+)?(?:data[\s-]*types?|dtypes?|types|precisions?)"
+    r"(?:supported\s+|available\s+|shipped\s+)?(?:data[\s-]*types?|dtypes?|types?|precisions?)"
     r"(?![a-z0-9])"
+)
+# Words that state a performance goal rather than a target ("peak performance for any M, N and
+# K", "out-of-the-box performance"); reported as an assumption, never read as a target.
+_PERFORMANCE_GOAL = re.compile(
+    r"peak|out[\s-]of[\s-]the[\s-]box|any\s+m\b|any\s+(?:problem\s+)?sizes?|not\s+known"
 )
 # Input types an all-types library build tries, in this order; FNUZ variants follow the arch.
 ALL_TYPE_INPUTS = (
@@ -723,10 +728,22 @@ def finish(request):
         else:
             notes.append("time budget: 600 seconds (default)")
             request.time_budget_s = 600.0
+    goal = (
+        request.mode == "library"
+        and request.text
+        and _PERFORMANCE_GOAL.search(request.text.lower())
+    )
     if request.basis is None:
         request.basis = "pool"
         if request.mode == "library":
             notes.append("efficiency basis: the best kernel of the pool for each size (default)")
+    if goal:
+        notes.append(
+            "performance goal: not a selection parameter. The selection target stays "
+            f"{request.target_efficiency:.0%} of the {request.basis} reference; the coverage adds "
+            "small and irregular sizes, and each result reports its roofline efficiency. Only a "
+            "GPU measurement can show how close the library comes to peak."
+        )
     resolved = spec.resolved(request.arch)
     if spec.d is None and resolved.d:
         notes.append(f"output type {TYPE_NAMES.get(resolved.d, resolved.d)}: same as the input")

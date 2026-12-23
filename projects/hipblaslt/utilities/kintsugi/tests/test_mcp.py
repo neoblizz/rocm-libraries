@@ -531,7 +531,6 @@ class Client:
 
 
 @needs_generator
-@needs_generator
 def test_a_library_for_every_data_type_needs_no_type_question(tmp_path, root, monkeypatch):
     monkeypatch.setenv("KINTSUGI_SCORER", str(tmp_path / "missing-scorer"))
     server = ready(tmp_path / "work", logic_root=str(root))
@@ -582,6 +581,23 @@ def test_a_library_for_every_data_type_needs_no_type_question(tmp_path, root, mo
     assert any("applies to a library build" in q for q in one_type["needs_input"])
 
 
+def test_parsing_never_recommends_a_build_no_data_type_can_serve(tmp_path, root):
+    server = ready(tmp_path / "work", logic_root=str(root))
+    arguments = {
+        "description": "Build a complete Origami library for all data types on gfx942, no GPU.",
+        "d_type": "fp6",
+    }
+    parsed = payload(server.handle(call(1, "kintsugi_parse_request", arguments)))
+    assert parsed["all_types"] and parsed["data_types"]["served"] == []
+    assert not parsed["ready"] and parsed["next_tool"] is None
+    assert parsed["questions"][0].startswith("No data type has a pool of checked kernels")
+    assert "fp16:" in parsed["questions"][0]
+    # The build says the same instead of starting a job that cannot succeed.
+    built = payload(server.handle(call(2, "kintsugi_build_library", arguments)))
+    assert built["needs_input"] == parsed["questions"]
+
+
+@needs_generator
 def test_three_modes_end_to_end_over_stdio(tmp_path, root):
     environment = cpu_environment()
     environment["KINTSUGI_CACHE_DIR"] = str(tmp_path / "cache")
