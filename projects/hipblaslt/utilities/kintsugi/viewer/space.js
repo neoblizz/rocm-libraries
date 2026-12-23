@@ -672,7 +672,7 @@
   // Read the CSS custom properties the canvases paint with into ``colors``.
   function palette() {
     const style = getComputedStyle(document.documentElement);
-    const names = ["bg", "panel", "ink", "muted", "line", "rule", "lane", "band", "band-ink", "hollow", "lit", "lit-ink", "lit-bg", "gold-deep", "gold-pale", "title", "secondary", "requested", "unchecked", "pin", "legal", "seam-bed", "lit-edge", "dest-bg", "dest-ink", "dest-pin-ink"];
+    const names = ["bg", "panel", "ink", "muted", "line", "rule", "lane", "band", "band-ink", "hollow", "hollow-ink", "lit", "lit-ink", "lit-bg", "gold-deep", "gold-pale", "title", "secondary", "requested", "unchecked", "pin", "legal", "seam-bed", "lit-edge", "dest-bg", "dest-ink", "dest-pin-ink"];
     colors = Object.fromEntries(names.map((name) => [name, style.getPropertyValue("--" + name).trim()]));
   }
 
@@ -781,6 +781,42 @@
 
   const fit = (text, most) => (text.length > most ? text.slice(0, most - 1) + "…" : text);
 
+  // ``text`` cut with an ellipsis to at most ``width`` world pixels in the context's current
+  // font, so neighbouring headers never touch whatever the glyph widths. Memoized per font.
+  const clipped = new Map();
+  function clip(context, text, width) {
+    const key = context.font + "\u0000" + width + "\u0000" + text;
+    let out = clipped.get(key);
+    if (out !== undefined) return out;
+    out = text;
+    if (context.measureText(out).width > width) {
+      let low = 0;
+      let high = text.length;
+      while (low < high) {
+        const middle = (low + high + 1) >> 1;
+        if (context.measureText(text.slice(0, middle) + "…").width <= width) low = middle;
+        else high = middle - 1;
+      }
+      out = text.slice(0, low) + "…";
+    }
+    if (clipped.size > 20000) clipped.clear();
+    clipped.set(key, out);
+    return out;
+  }
+
+  // How many kernels in the band bind ``cell`` of ``place`` (a folded cell sums its members):
+  // 0 for a cell nobody in the band binds, and for a field without a column.
+  function countOf(place, cell) {
+    const counts = place.column ? view.counts.get(place.column.id) : null;
+    if (!counts) return 0;
+    if (cell.members) return cell.members.reduce((sum, bound) => sum + counts[bound], 0);
+    return cell.value >= 0 ? counts[cell.value] : 0;
+  }
+
+  // The count written at the right of a banded cell, or "" where a count says nothing: a
+  // single-kernel file without pins or region.
+  const tailOf = (count) => (count > 0 && (view.pins.length > 0 || view.file.slots > 1 || view.file.region) ? String(count) : "");
+
   // Paint the base canvas: lane headers (recording each lane's labelRight for drawPath's
   // clip), field headers, and every value cell as band (count > 0), hollow or pinned, culled
   // to the visible window. Text is drawn only at zoom >= 0.42.
@@ -814,30 +850,24 @@
       say("   " + lane.count + (lane.count === 1 ? " field" : " fields"), colors.muted, "11px " + MONO);
       lane.labelRight = at; // the thread that travels between rows passes behind the label
     }
-    const pinning = view.pins.length > 0;
     for (const place of plan.places) {
       if (place.x > seen.right || place.x + COLUMN < seen.left || place.y > seen.bottom || place.rowBottom < seen.top) continue;
       const field = place.field;
       if (detail) {
         context.fillStyle = field.block === "derived" ? colors.secondary : colors.title;
         context.font = "600 11px " + SANS;
-        context.fillText(fit(field.name, 19), place.x, place.y + 10);
+        context.fillText(clip(context, field.name, COLUMN - 10), place.x, place.y + 10);
         context.fillStyle = colors.muted;
         context.font = "10px " + SANS;
         const kind = field.namespace + (field.facets.includes("automatic") ? " · auto" : "");
-        context.fillText(fit(kind + (field.label && field.label !== field.name ? " · " + field.label : ""), 22), place.x, place.y + 23);
+        context.fillText(clip(context, kind + (field.label && field.label !== field.name ? " · " + field.label : ""), COLUMN - 10), place.x, place.y + 23);
       } else {
         context.fillStyle = colors.line;
         context.fillRect(place.x, place.y + 8, CELL_W, 14);
       }
-      const counts = place.column ? view.counts.get(place.column.id) : null;
       place.cells.forEach((cell, index) => {
         const top = place.y + HEAD + index * CELL_H;
-        let count = 0;
-        if (counts) {
-          if (cell.members) for (const bound of cell.members) count += counts[bound];
-          else if (cell.value >= 0) count = counts[cell.value];
-        }
+        const count = countOf(place, cell);
         if (count > 0) {
           context.fillStyle = colors.band;
           context.fillRect(place.x, top + 1, CELL_W, CELL_H - 2);
@@ -855,8 +885,8 @@
         }
         if (detail) {
           context.font = "11px " + MONO;
-          context.fillStyle = count > 0 ? colors["band-ink"] : colors.hollow;
-          const tail = count > 0 && (pinning || view.file.slots > 1 || view.file.region) ? String(count) : "";
+          context.fillStyle = count > 0 ? colors["band-ink"] : colors["hollow-ink"];
+          const tail = tailOf(count);
           context.fillText(fit(cell.text, tail ? 15 - tail.length : 16), place.x + 4, top + CELL_H / 2);
           if (tail) {
             context.textAlign = "right";
@@ -1066,9 +1096,18 @@
       context.stroke();
       context.setLineDash([]);
       if (detail) {
+        // The shard covers the cell's band, so it repeats the cell's count.
+        const tail = tailOf(countOf(moved.place, moved.place.cells[moved.cell]));
         context.fillStyle = ink;
         context.font = "700 11px " + MONO;
-        context.fillText("→ " + fit(moved.after, 14), x + 6, top + CELL_H / 2);
+        context.fillText("→ " + fit(moved.after, tail ? 13 - tail.length : 14), x + 6, top + CELL_H / 2);
+        if (tail) {
+          context.textAlign = "right";
+          context.fillStyle = colors.muted;
+          context.font = "10px " + SANS;
+          context.fillText(tail, x + CELL_W - 6, top + CELL_H / 2);
+          context.textAlign = "left";
+        }
       }
     }
     context.setLineDash([]);
@@ -2723,6 +2762,12 @@
           // ``drawn``: the new value's own cell is outlined; ``marked``: the lit cell is.
           cells: view.bend.cells.map((moved) => ({ field: moved.field, before: moved.before, after: moved.after, drawn: Boolean(moved.place && moved.cell >= 0), marked: Boolean(moved.from) })),
         },
+      // The cells drawn for a field, in order: the text each shows and its band count (0 for
+      // a hollow cell); a folded cell has ``folded`` set.
+      cells: (field) => {
+        const place = view.plan.byField.get(field);
+        return place ? place.cells.map((cell) => ({ text: cell.text, count: countOf(place, cell), folded: Boolean(cell.members) })) : null;
+      },
       // The stage box (CSS pixels) of the cell that shows ``text`` in ``field``'s column, or
       // null: where a value is drawn in the current plan, independent of any chosen move.
       cellBox: (field, text) => {

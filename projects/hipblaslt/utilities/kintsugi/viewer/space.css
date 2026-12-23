@@ -20,7 +20,8 @@
   --rule: #363636;
   --band: #262626;
   --band-ink: #d6d6dd;
-  --hollow: #6f6f6f;
+  --hollow: #6f6f6f; /* the dashed edge of an unwitnessed value: 4.2:1, a mark, not text */
+  --hollow-ink: #8c8c8c; /* its value: 6.2:1 nominal, 4.5:1 or better as rendered at 1x */
   /* ink */
   --title: #ffffff;
   --ink: #ececec;

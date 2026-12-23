@@ -435,6 +435,39 @@ INK = """
 """
 
 
+# The best text contrast in a box (stage CSS pixels) of one canvas, against its commonest color.
+SAMPLE = """
+([id, box]) => {
+  const canvas = document.getElementById(id);
+  const scale = canvas.width / canvas.clientWidth;
+  const copy = document.createElement("canvas");
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  const reading = copy.getContext("2d", { willReadFrequently: true });
+  reading.drawImage(canvas, 0, 0);
+  const data = reading.getImageData(
+    Math.round(box.left * scale), Math.round(box.top * scale),
+    Math.round(box.width * scale), Math.round(box.height * scale)).data;
+  const lum = (r, g, b) => {
+    const linear = (c) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  };
+  const seen = new Map();
+  for (let i = 0; i < data.length; i += 4) {
+    const key = data[i] + "," + data[i + 1] + "," + data[i + 2];
+    seen.set(key, (seen.get(key) || 0) + 1);
+  }
+  const back = lum(...[...seen.entries()].sort((p, q) => q[1] - p[1])[0][0].split(",").map(Number));
+  let best = 1;
+  for (let i = 0; i < data.length; i += 4) {
+    const own = lum(data[i], data[i + 1], data[i + 2]);
+    best = Math.max(best, (Math.max(own, back) + 0.05) / (Math.min(own, back) + 0.05));
+  }
+  return best;
+}
+"""
+
+
 def rgb(text):
     return [int(float(part)) for part in text[text.index("(") + 1 : text.index(")")].split(",")[:3]]
 
@@ -459,7 +492,8 @@ def test_chromium_a_filtered_field_row_stays_clickable_with_rules_open(pages, wi
         room = page.evaluate(
             """() => {
               const list = document.getElementById("field-list");
-              const head = list.querySelector(".lane-head");
+              // The heading on screen: a lane whose fields the search hides hides its heading.
+              const head = [...list.querySelectorAll(".lane-head")].find((node) => node.offsetHeight);
               const row = list.querySelector(".field:not([hidden])");
               return { list: list.clientHeight, head: head ? head.offsetHeight : 0, row: row.offsetHeight };
             }"""
@@ -506,6 +540,11 @@ def test_chromium_the_proposed_value_of_a_move_is_readable(pages):
         # The value is set above an opaque fill: nothing beneath tints it.
         assert found["opaque"] == 1, found
         assert found["best"] >= 4.5, found
+        # The digits alone, right of the arrow: the arrow cannot stand in for a missing value.
+        digits = dict(
+            box, left=box["left"] + 19, top=box["top"] + 4, width=8, height=box["height"] - 8
+        )
+        assert page.evaluate(SAMPLE, ["path", digits]) >= 4.5
         # A destination no cell shows is written on the lit cell, above everything, readable.
         accepted = next(i for i, move in enumerate(moves) if move["style"] == "accepted")
         call(page, f"chooseMove({accepted})")
@@ -669,6 +708,38 @@ def test_chromium_a_pin_keeps_the_chosen_move_or_clears_it_with_its_kernel(pages
         assert call(page, "bend()") is None and call(page, "destinations()") == []
         assert page.locator("#lit .cell.moving:not([hidden])").count() == 0
         assert page.locator("#evidence .move.chosen").count() == 0
+        assert errors == []
+
+
+def test_chromium_an_unwitnessed_value_is_readable_inside_its_dashed_outline(pages):
+    """A hollow cell's value reaches 4.5:1 as rendered at 1x; its outline stays dashed."""
+    with opened(pages[1]) as (page, errors):
+        call(page, "select(0)")
+        call(page, "zoomTo(1)")
+        call(page, "reveal('solution/StaggerU')")
+        page.wait_for_timeout(100)
+        hollow = [
+            entry
+            for entry in call(page, "cells('solution/StaggerU')")
+            if entry["count"] == 0 and not entry["folded"]
+        ]
+        assert hollow
+        box = page.evaluate(CELL, ["solution/StaggerU", hollow[0]["text"]])
+        # The value alone, inside the outline: from the text's left edge, clear of the dashes.
+        inside = dict(
+            box, left=box["left"] + 3, top=box["top"] + 4, width=24, height=box["height"] - 8
+        )
+        assert page.evaluate(SAMPLE, ["base", inside]) >= 4.5
+        edge = page.evaluate(
+            "() => getComputedStyle(document.documentElement).getPropertyValue('--hollow').trim()"
+        )
+        ink = page.evaluate(
+            "() => getComputedStyle(document.documentElement).getPropertyValue('--hollow-ink').trim()"
+        )
+        assert edge and ink and edge != ink
+        assert "dashed" in page.locator(".swatch.hollow").evaluate(
+            "(node) => getComputedStyle(node).borderStyle"
+        )
         assert errors == []
 
 
