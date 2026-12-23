@@ -170,7 +170,7 @@ def _kernel(ctx, index):
 
 
 def rank(request, *, logic_root=None, top=5, hardware_override=None, progress=print):
-    """Top kernels per size under an analytical backend. Writes nothing."""
+    """Top kernels per size under an analytical backend. Writes no logic file."""
     if not request.problems:
         raise NeedsInput(["Which problem sizes (M, N, K and batch)?"], request)
     ctx = context(request, logic_root, hardware_override=hardware_override)

@@ -10,8 +10,9 @@ mode ``fixed``. A request refused that way and accepted once the generator chose
 companions again is refused, and its acceptance is kept beside it as a move in mode
 ``released``: that is the answer to another request, so it never replaces the first.
 
-- ``moves`` asks the default star of the base, or every registered value of one field
-  or of all of them.
+- ``moves`` asks the default star of the base, or every other registered value of one
+  enumerated field or of all of them, bypass fields and non-neutral diagnostic values
+  excepted.
 - ``slice_query`` asks every combination of one to three axes, each combination as one
   fully pinned request, and says whether the slice is closed: only inside a closed slice
   may a value be called refuted.
@@ -202,8 +203,9 @@ def _loose(encoded: object) -> object:
 def parse_value(text: str) -> object:
     """A request value as JSON: ``true`` is a flag, ``1`` a number, ``[2, 8]`` a pair.
 
-    Text that is not JSON is a string, which the oracle then holds to the type the
-    generator expects: a value of the wrong type is refused, never converted.
+    Text that is not JSON is a string, and no value is converted. A registered value
+    written with another type is asked as typed: refused if the generator refuses it,
+    indeterminate if it accepts or normalizes it. A value outside the domain is unprobed.
     """
     try:
         return json.loads(text)
@@ -962,10 +964,11 @@ def probes(oracle: Oracle, *, field: str | None = None, complete: bool = False) 
     """The ``(key, value)`` requests of a star.
 
     The default star is ``default_probes``, given the values the file's witnesses use.
-    ``complete`` asks every registered value of every enumerated field instead, never a
-    bypass value, whether or not the kernel binds the field. Naming a ``field`` asks only
-    that field; with ``complete`` every registered value of it, the bypass and active
-    diagnostic values included, which the record labels. Values keep the generator's
+    ``complete`` asks every registered value other than the kernel's own of every
+    enumerated field instead, whether or not the kernel binds the field. It skips bypass
+    fields, and of a diagnostic field asks only the neutral (default) value. Naming a
+    ``field`` asks only that field; with ``complete`` every other registered value of it,
+    the bypass and active diagnostic values included, which the record labels. Values keep the generator's
     types: a version is asked as a version.
     """
     base = oracle.incumbent

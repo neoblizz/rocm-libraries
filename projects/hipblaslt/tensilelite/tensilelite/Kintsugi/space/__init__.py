@@ -4,7 +4,8 @@
 """TensileLite's configuration space as a document: fields, witnesses and nothing inferred.
 
 ``schema`` and ``evidence`` need only the standard library, so a reader without the
-generator can import them. ``catalog``, ``rules``, ``probe``, ``activate``, ``config``,
+generator can import them. ``rules`` reads the generator's source files with ``ast`` and
+does not import the generator. ``catalog``, ``probe``, ``activate``, ``config``,
 ``copies``, ``gates``, ``query`` and ``parity`` load the generator on first use. The
 names in ``__all__`` resolve lazily to the module that defines them.
 """

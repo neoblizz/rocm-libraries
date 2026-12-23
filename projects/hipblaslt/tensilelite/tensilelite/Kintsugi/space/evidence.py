@@ -3,8 +3,9 @@
 
 """The evidence section of ``kintsugi.space/1``: properties of witnesses, never new witnesses.
 
-An evidence record is ``{subject, scope, kind, payload, producer, source_digest}``. Its
-subject is what it is about:
+An evidence record is ``{id, subject, scope, kind, payload, producer, source_digest}``.
+Its required ``id`` is a hash of the rest of its content (``record_id``). Its subject is
+what it is about:
 
 - a **witness** (one stored, accepted kernel), for the reads its derivation consumed;
 - a **request** (an accepted base witness and the pins asked of it), for a refusal;

@@ -1085,8 +1085,8 @@
   }
 
   // Select node `id` (null clears) and show it in the inspector. `focus` true or false sets
-  // focus mode; undefined keeps it. A selection the filters hide clears them. Lays out
-  // again only when focus is or was on; otherwise restyles in place.
+  // focus mode; undefined keeps it. A selection the filters hide clears them and lays out
+  // again. Otherwise it lays out again when focus is or was on, else restyles in place.
   function select(id, focus) {
     const focused = state.focus;
     state.selected = id && G.nodes.has(id) ? id : null;

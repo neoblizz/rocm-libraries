@@ -4,7 +4,8 @@
 """Render parameter spaces as one offline page: the viewer plus the documents it reads.
 
 The page loads nothing. Its Content-Security-Policy allows only the inline script and
-style, pinned by SHA-256 hash, so the viewer assets are inlined byte for byte. The
+style, pinned by SHA-256 hash. The viewer assets are inlined with surrounding whitespace
+stripped, and the hashes cover that stripped text. The
 payload sits in ``<script id="space-data">``: plain JSON when small, else deflated and
 base64-encoded, which the browser inflates itself. The same input always gives the
 same bytes.
@@ -213,7 +214,7 @@ def render_space(documents, *, rows=True, select=None, deflate=None):
 
     ``rows`` and ``select`` pass to ``page_payload``. ``deflate`` forces the encoding;
     None deflates when the JSON exceeds PLAIN_BYTES. The CSP hashes are taken over the
-    exact inlined asset text, so any byte change to space.css or space.js is covered.
+    inlined text of space.css and space.js, each stripped of surrounding whitespace.
     A page above CAP_BYTES raises ``SchemaError`` naming the smaller scope to export;
     content is never dropped silently.
     """

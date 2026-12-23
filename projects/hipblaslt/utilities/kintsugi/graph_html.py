@@ -69,7 +69,7 @@ _PAGE = """<!doctype html>
 
 
 def _asset(name):
-    """Return the text of viewer asset `name`, stripped; this exact text is inlined and hashed."""
+    """Return viewer asset `name` without surrounding whitespace: the text inlined and hashed."""
     return (_VIEWER / name).read_text(encoding="utf-8").strip()
 
 

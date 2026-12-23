@@ -3,9 +3,10 @@
 Kintsugi proposes edits to the kernels a tuned hipBLASLt library already selects, and asks
 TensileLite itself whether each edit is legal. This package is the generator side: it loads a
 logic file as library creation does, replays edits through the live solution generator and
-writes JSON. It runs on the CPU and never builds, launches or times a kernel; the
-[hipBLASLt Kintsugi utility](../../../utilities/kintsugi/README.md) does that, and also holds
-the viewers, the evidence producers, the advisor and the MCP server.
+writes JSON. It runs on the CPU and never builds, launches or times a kernel. The
+[hipBLASLt Kintsugi utility](../../../utilities/kintsugi/README.md) writes logic patches and
+times runtime edits with `hipblaslt-bench`; rebuilding the library after a patch is left to the
+user. The utility also holds the viewers, the evidence producers, the advisor and the MCP server.
 
 ## Parts
 
@@ -162,7 +163,7 @@ Every command prints JSON to stdout, or writes it atomically with `-o FILE`.
 | `moves` | `--logic F --slot N [--field P] [--complete]` | The star: one request per probe, its state, and the moves |
 | `slice` | `--logic F --slot N --fields P[,Q[,R]] [--values P=V1,V2] [--set P=V]` | Every combination of one to three axes, at most 4096 cells |
 | `why` | `--logic F --slot N --set P=V ...` | One request: state, messages, rules, released answer, support |
-| `parity` | `--logic F ...` (repeatable) | A parity report |
+| `parity` | `--logic F ...` (repeatable) | A parity report, without a `schema` field (the utility's `space parity` tags it `kintsugi.space-parity/1`) |
 
 `--problem` and `--group` default to 0. `--values` and `--set` take JSON values, so `true` and
 `1` differ. `moves`, `slice` and `why` accept `--parity-report REPORT` to hide answers in every
@@ -212,9 +213,9 @@ Every request asked of the oracle ends in exactly one state:
 | State | Meaning |
 | --- | --- |
 | `accepted` | The generator derived a valid kernel. The answer is a move. |
-| `refused` | The generator invalidated it, or library creation would refuse a value's type. Reasons name the inventoried rules. |
+| `refused` | The generator invalidated it, or library creation would refuse a value's type. Reasons name the inventoried rules; a type refusal names the expected type and no rule. |
 | `normalized` | The generator replaced the value with another. Never a move. |
-| `indeterminate` | Nothing certified it: the request sets or carries `NoReject` or names a handwritten kernel (decided before anything else is asked), the derivation raised an exception no inventoried rule raises, or its stratum is quarantined. |
+| `indeterminate` | Nothing certified it: the request sets or carries `NoReject` or names a handwritten kernel (decided before anything else is asked), the derivation raised an exception no inventoried rule raises, a registered value written with another type was accepted or normalized, or its stratum is quarantined. |
 | `unprobed` | Not asked: a value outside the field's registered domain for the architecture. |
 
 ### Queries
@@ -231,7 +232,9 @@ per context, stored inputs and typed request.
 - `moves` asks the default probes of every field: every other value of a small domain; for a
   large one, the values in use, the neighbours of the kernel's value and the extremes. Default
   probes never set a bypass flag and set a diagnostic field only back to its neutral value.
-  `--complete` asks every registered value. Per field, the five states add up to the domain.
+  `--complete` asks every other registered value of the enumerated fields; without `--field`
+  it skips bypass fields and the non-neutral values of diagnostic fields. Per field, coverage
+  counts the kernel's own value as accepted, so the five states add up to the domain.
 - `slice` pins every axis in every cell, the kernel's own values included, and reports the
   fixed answer as each cell's `state`, with the released answer beside it. An axis without
   `--values` takes its whole registered domain. A slice is `closed` only when every axis covers
@@ -306,7 +309,7 @@ without the generator.
 | `kintsugi.candidates/1` | Launch planner |
 | `kintsugi.structure/1` | `plan_structure` |
 | `kintsugi.structural-edit/1` | `evaluate_edit` |
-| `kintsugi.space/1` | `space` commands: documents, query records, `light` and `region` records |
+| `kintsugi.space/1` | `space` commands but `parity`: documents, query records, `light` and `region` records |
 | `kintsugi.tunable-parameters/1` | [tunable_parameters.json](tunable_parameters.json) |
 | `kintsugi.structural-parameters/1` | [structural_parameters.json](structural_parameters.json) |
 

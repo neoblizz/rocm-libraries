@@ -100,7 +100,8 @@ python3 -m kintsugi run --logic "$logic" --bench ../build/release/clients/hipbla
 ```
 
 That summary is illustrative. `wins.csv` is written only if an edit wins; an error on another
-edit does not discard the win, and Kintsugi never replaces an existing file.
+edit does not discard the win, and Kintsugi never replaces an existing overlay. Every other
+output (reports, HTML, graph JSON, diffs and patched logic) replaces a file at the same path.
 
 To test one edit, name its exact row and parameter. `--target` picks the value:
 
@@ -259,15 +260,17 @@ python3 -m kintsugi space slice --logic "$logic" --slot 0 --fields DepthU,1LDSBu
   is refused with every other input held, the answer with companion fields derived again (such as
   `DepthU` and the vector widths) is reported beside it as **released**. Matrix-instruction fields
   are never released.
+- A registered value written with another type (`BufferLoad=1` for `true`) is asked as typed.
+  If the generator refuses it, the request is refused with a type message and no rule.
 - A request whose checks were bypassed, whose derivation raised an unexplained exception, or
-  whose value has another type than its field registers is **indeterminate**.
+  whose retyped value the generator accepted or normalized is **indeterminate**.
 - Every pin is kept exactly as typed: an answer never certifies a request other than the one
   asked.
 - A slice has one to three axes and at most 4096 cells. A cell outside its field's registered
   domain is `unprobed`; a slice is `closed` only when every axis covers its domain and every cell
   was decided.
-- `why` says whether a value is refused, normalized, accepted or outside the registered domain,
-  and how many stored kernels of the file bind it.
+- `why` says whether a value is refused, normalized, accepted, indeterminate or outside the
+  registered domain (`unprobed`, never asked), and how many stored kernels of the file bind it.
 
 `space parity` checks these isolated answers by reloading whole logic files, sampled per stratum
 (library type, layout and move class). It reports every shortfall and every stratum with a
@@ -289,9 +292,10 @@ python3 -m kintsugi space export --logic "$logic" --report preview.json --struct
 
 - **Moves and refusals.** A legal runtime edit of a report is a launch move of its kernel on its
   exact row; a legal structural edit of a plan is a kernel-wide move. Each carries a realization
-  (`launch_override`, `rebuild_library` or `rebuild_kernel`) and a recipe of `arguments`,
-  `operations`, `commands` and `realization`. A refused edit keeps the generator's reasons and
-  has no recipe.
+  (`launch_override`, `rebuild_library` or `rebuild_kernel`) and, when one can be given, a
+  recipe of `arguments`, `operations`, `commands` and `realization`. A launch move without
+  `launch_override` (no runtime support) has no recipe. A refused edit keeps the generator's
+  reasons and has no recipe.
 - **Oracle queries.** `--query` attaches saved `moves`, `why` or `slice` records, byte for byte,
   to the document holding their base witness, after checking them against it.
 - **Comparisons.** A forecast or measurement is about an ordered pair of launches on one exact
@@ -302,8 +306,10 @@ python3 -m kintsugi space export --logic "$logic" --report preview.json --struct
   `--score-origami`, a `model-reads` record says which fields Origami reads.
 - **Unbound.** A fact that matches no stored witness is listed as unbound and lights nothing.
 
-A fact binds only when its whole identity agrees: logic file, architecture, CU count, accepted
-slot, and an exact row that selects that slot with the same problem size. A `--report` or
+A fact binds only when its identity agrees: the logic file (with no companion file the fact
+does not name), the architecture, an accepted slot, the CU count when both the fact and the
+witnesses know it, and, for a row-specific fact, an exact row that selects that slot with the
+same problem size. A structural move is kernel-wide and binds without a row. A `--report` or
 `--query` file may hold one record or an array. `--compare` and `--origami` are refused without
 `--score-origami`. The legacy edit identifiers `logic-row-v1` and `logic-solution-v1` resolve as
 aliases.
@@ -422,8 +428,9 @@ arguments, `rebuild` as `kernel` or `library`, the fields that fall back to file
 
 `mcp` serves the advisor over the [Model Context Protocol](https://modelcontextprotocol.io) on
 stdin and stdout, with the standard library alone. A person can ask in their own words, such as
-"I want the most optimized kernel for this GEMM size" or "build me an Origami library for bf16
-with bias at 80% or more, without any GPU, in twenty minutes". Register it with a client:
+"find the fastest kernel for an fp16 GEMM with M = N = K = 4096 on gfx942" or "build me an
+Origami library for bf16 with bias at 80% or more, without any GPU, in twenty minutes". Register
+it with a client:
 
 ```json
 {
@@ -437,9 +444,9 @@ with bias at 80% or more, without any GPU, in twenty minutes". Register it with 
 }
 ```
 
-`-P` keeps a file in the client's working directory from shadowing a module. The logic tree
-(`--logic-root`) and the benchmark (`--bench`) belong to whoever starts the server; a tool call
-cannot change them.
+`-P` (Python 3.11 or later; drop it on 3.10) keeps a file in the client's working directory
+from shadowing a module. The logic tree (`--logic-root`) and the benchmark (`--bench`) belong
+to whoever starts the server; a tool call cannot change them.
 
 | Mode | Needs | What happens | Writes |
 | --- | --- | --- | --- |
@@ -460,42 +467,52 @@ never runs one; a request that both asks for and rules out a GPU gets a question
   gfx950, gfx90a, gfx1100 and gfx1201; it ranks and is unvalidated. `origami-analytical` and
   `formocast` run Origami through `origami-score`, which models gfx942 (304 CUs), gfx950 (256)
   and gfx1201 (64); the roofline shortlists 16 kernels per size for them to score, and neither
-  scores Stream-K kernels. `auto` is `origami-analytical` where Origami models the target, else
-  `roofline`. `gpu` times with `hipblaslt-bench`, in mode `gpu` only. A kernel that a runtime
+  scores Stream-K kernels. `auto`, the default, is `origami-analytical` when `origami-score` is
+  installed and models the device (architecture and CU count), else `roofline`. A named Origami
+  backend that cannot run for the device is an error that says why, never a fallback. `gpu`
+  times with `hipblaslt-bench`, in mode `gpu` only; its ranking uses `auto`. Modes
+  `analytical` and `library` choose kernels by these forecasts. A kernel that a runtime
   predicate of its logic would refuse for a size is not a candidate for that size.
 - **How many kernels.** Efficiency is the best reference kernel's time over a kernel's time
   (`basis: pool`, the default; with an Origami backend the reference is the best of the
   shortlist) or the size's roofline over the kernel's time (`basis: roofline`). A greedy cover adds
-  the kernel that brings the most sizes to the target (default 0.8) until every reachable size is
-  there; refinement then adds kernels while one raises the mean efficiency by more than 0.2
-  percentage points, up to `max_kernels`. Without sizes, the coverage set is a log grid of M, N
-  and K from 64 to 16384 (a smaller grid for budgets under 120 seconds) plus the sizes the
-  shipped logic of the type was tuned for.
-- **Checks.** A written file holds copies of shipped kernels with new `SolutionUID` values. It is
-  loaded with TensileLite's library loader and checked against the runtime predicates of its
-  sizes; a refused kernel is replaced and the file checked again. `outcome` is `accepted`,
-  `partial` (short of the target or cut short), `unchecked` (no generator) or `failed`. An
-  existing file is never overwritten. Loading is not building: rebuild the library and time it,
-  as the result's install hint describes.
+  the kernel that brings the most sizes to the target (default 0.8), aiming to bring every size
+  the pool reaches there; refinement then adds kernels while one raises the mean efficiency by
+  more than 0.2 percentage points. `max_kernels` or the time budget can stop either step short,
+  and the result reports how many sizes reached the target. Without sizes, the coverage set is
+  a log grid of M, N and K from 64 to 16384 (a smaller grid for budgets under 120 seconds)
+  plus the sizes the shipped logic of the type was tuned for.
+- **Checks.** A file holds copies of shipped kernels, with new `SolutionUID` values when
+  TensileLite's UID helper imports and without `SolutionUID` otherwise. Before it is written, it
+  is loaded with TensileLite's library loader, which must keep every solution valid with no type
+  mismatch. An Equality file (modes `gpu` and `analytical`) is also checked row by row against
+  the size predicates of each row's kernel; an Origami file has no exact rows to check. A refused
+  kernel is replaced and the file checked again. The file is written only if a selection
+  remains and the loader accepts it, or the generator is not installed (`unchecked`); an
+  existing file is never overwritten. `outcome` is `accepted`, `partial` (short of the target or
+  cut short), `unchecked` or `failed`. Loading is not building: rebuild the library and time
+  it, as the result's install hint describes.
 - **Time budget.** A library build models until 60% of `time_budget_s` (default 600 seconds),
-  chooses until 80% and spends the rest writing and checking. A build cut short still writes its
-  selection and says so.
+  chooses until 80% and spends the rest writing and checking. A build cut short still checks
+  and writes what it selected, if anything, and says what stopped it.
 
 | Tool | Does |
 | --- | --- |
 | `kintsugi_capabilities` | Reports the logic tree, TensileLite's loader, `origami-score`, `hipblaslt-bench`, GPU device nodes, and the modes and backends available |
 | `kintsugi_parse_request` | Turns the request into a structured one, with what it assumed and the questions to ask |
 | `kintsugi_find_logic` | Lists the logic files that serve a problem type, exact matches first |
-| `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes nothing |
+| `kintsugi_rank_kernels` | Ranks the pool for sizes with an analytical backend; writes no logic file |
 | `kintsugi_optimize_gemm` | Runs mode `gpu` or `analytical` as a job |
 | `kintsugi_build_library` | Runs mode `library` as a job |
 | `kintsugi_job` | Returns a job's state, progress and result |
 
-A job-starting tool waits up to `wait_seconds` (default: the server's `--wait`, 50) and otherwise
-returns the job to poll; `kintsugi_job` waits 0 seconds unless asked. Arguments are checked
-against each tool's schema before anything runs. Files go under the work directory, one directory
-per job, unless `output_dir` names a new or empty directory inside it. Every result names its
-`backend` and its `evidence` (`analytical` or `measured`) and is a `kintsugi.advisor/1` document.
+A job-starting tool and `kintsugi_job` return a job record: its ID, state, progress and, once the
+job has finished, its `result`. A job-starting tool waits up to `wait_seconds` (default: the
+server's `--wait`, 50) for that; `kintsugi_job` waits 0 seconds unless asked. Arguments are
+checked against each tool's schema before anything runs. Files go under the work directory, one
+directory per job, unless `output_dir` names a new or empty directory inside it. A ranking and a
+completed advisor result are `kintsugi.advisor/1` documents that name their `backend` and their
+`evidence` (`analytical` or `measured`).
 The prompts `optimize-gemm` and `build-library` start the two conversations. When the client
 closes stdin, requests in flight get a short grace period, then running jobs are cancelled.
 
@@ -519,7 +536,7 @@ closes stdin, requests in flight get a short grace period, then running jobs are
 | `visualize` | `--report FILE --output FILE` | The graph as one HTML file |
 | `space catalog` | `--arch NAME` | Every field TensileLite knows for the architecture, with domains, lanes and rules |
 | `space light` | `--logic FILE --slot N`, or `--config FILE --arch NAME --permutation N` | What one kernel or permutation binds; `--row R` adds a stored kernel's launch sizes |
-| `space region` | `--config FILE --arch NAME` | What an unexpanded size group requests, with counts |
+| `space region` | `--config FILE --arch NAME` (no `--permutation`) | What an unexpanded size group requests, with counts |
 | `space export` | `--output FILE`, and `--logic FILE` or `--config FILE --arch NAME` or both | The parameter space as one HTML file; `--json` prints the `kintsugi.space-export/1` summary |
 | `space moves` | `--logic FILE --slot N` | Every request of the default probe set from that kernel and its move |
 | `space slice` | `--logic FILE --slot N --fields P[,Q[,R]]` | The state of every cell |
@@ -530,9 +547,9 @@ closes stdin, requests in flight get a short grace period, then running jobs are
 
 Every command but `visualize` and `mcp` takes `--json` to print its JSON document instead of a
 summary, and `--output FILE` saves it. For `visualize` and `space export`, `--output` names the
-HTML page instead; for `patch`, the patched logic YAML. The other `space` commands write
-`kintsugi.space/1` documents. Repeating `--report` keeps each report and graph apart in one JSON
-array.
+HTML page instead; for `patch`, the patched logic YAML. `space parity` writes
+`kintsugi.space-parity/1`; the other `space` commands write `kintsugi.space/1` documents.
+Repeating `--report` keeps each report and graph apart in one JSON array.
 
 ### Options
 
@@ -555,16 +572,19 @@ array.
 | `--launch-retries N` | `benchmark`, `run` | Relaunches per process killed by a signal (default 2) |
 | `--receipts DIR`, `--retry-interrupted`, `--retry-errors` | `benchmark`, `run` | Save and reuse each edit's result; restart interrupted or failed edits from the probe |
 | `--overlay NEW.csv` | `export`, `run` | Write measured wins to a new cache CSV |
-| `--logic FILE`, `--structure FILE`, `--no-structure` | `graph`, `visualize` (`--no-structure` also `run`) | Add a report's logic file and its compile-time tier, read a saved plan instead, or leave the tier out |
+| `--logic FILE` | `graph`, `visualize` | Add a report's logic file and, by replay, its compile-time tier |
+| `--structure FILE` | `graph`, `visualize` | Read a saved plan of a `--logic` file instead of replaying it; needs `--logic` (exit `5` without it) and excludes `--no-structure` |
+| `--no-structure` | `graph`, `visualize`, `run` | Leave the compile-time tier out |
 | `--html FILE` | `run` | Also write the optimization graph as HTML |
 | `--graph-json FILE` | `run`, `visualize` | Also write the graph as `kintsugi.graph/2` |
 | `--title TEXT` | `graph`, `visualize` | The graph's title |
 | `--solution N`, `--set NAME=VALUE` | `patch` | The solution index and a parameter's new value, read as YAML; repeat `--set` for one combined edit |
 | `--diff FILE`, `--output FILE`, `--in-place`, `--keep-uid` | `patch` | Write the diff, a new patched file or the file itself; keep the old `SolutionUID` |
 | `--slot N`, `--row R` | `space light`, `moves`, `slice`, `why`, `export`; `--row` only `light` | The solution slot and an exact row ordinal that selects it; for `export`, the kernel the page opens with |
-| `--config FILE`, `--arch NAME`, `--problem N`, `--group N`, `--permutation N` | `space light`, `region`, `export` | The tuning config, its architecture, `BenchmarkProblems` index (default 0), size group (default 0) and permutation (repeatable for `export`) |
+| `--config FILE`, `--arch NAME`, `--problem N`, `--group N` | `space light`, `region`, `export` | The tuning config, its architecture, `BenchmarkProblems` index (default 0) and size group (default 0) |
+| `--permutation N` | `space light`, `export` | The config permutation: exactly one for `light`, repeatable for `export`; `region` takes none |
 | `--no-rows`, `--space-json FILE` | `space export` | Leave the exact-row index out; also write the `kintsugi.space/1` documents |
-| `--field P`, `--complete` | `space moves` | Ask one field; ask every registered value instead of the default probe set |
+| `--field P`, `--complete` | `space moves` | Ask one field; ask every other registered value of enumerated fields instead of the default probe set (without `--field`, never a bypass field or a diagnostic field's non-neutral value) |
 | `--fields P,Q`, `--values P=V1,V2`, `--set P=V` | `space slice`; `--set` also `why` | One to three axis fields, an axis's values, and a pinned value (repeatable). Fields as in the logic file (`DepthU`) or namespaced (`solution/DepthU`); values as JSON (`true`, `32`, `[2, 8]`) |
 | `--parity-report FILE` | `space moves`, `slice`, `why` | Hide the answers of every stratum the parity report found disagreeing |
 | `--per-stratum N`, `--per-type N`, `--kernels N`, `--budget SECONDS`, `--seed N` | `space parity` | Reloads per stratum (default 200) and per library type (default 2000), kernels per library type, time limit per library type, seed (default 0) |
@@ -572,6 +592,9 @@ array.
 | `--reads` | `space evidence`, `export` | Attach the fields each kernel's derivation read |
 | `--score-origami`, `--origami DIR`, `--compare BASE:TRIAL[:ROW]` | `space evidence`, `export` | Forecast ordered comparisons of the first file's slots with the native Origami module (default: beside `origami-score`) |
 | `--work-dir DIR`, `--logic-root DIR`, `--bench PATH`, `--wait SECONDS` | `mcp` | Job and output directory (default `kintsugi-mcp`), logic tree, GPU-mode bench and tool wait (default 50) |
+
+On `space export`, the evidence options (`--report` through `--compare`) need `--logic`:
+evidence binds only to the kernels of logic files.
 
 ### Files
 
@@ -589,7 +612,7 @@ array.
 | `kintsugi.space/1` | Catalog, witnesses, evidence and query answers ([contract](../../tensilelite/tensilelite/Kintsugi/README.md)) |
 | `kintsugi.space-parity/1` | Per stratum and library type: reloads checked, disagreements, shortfalls and the gate |
 | `kintsugi.space-export/1` | The summary `space export` prints: page size, the 20 MB cap and the files on the page |
-| `kintsugi.advisor/1` | An MCP result: context, pool, backend, evidence, choice or coverage, written file and its validation, and assumptions |
+| `kintsugi.advisor/1` | An MCP ranking or completed advisor result: context, pool, backend, evidence, choice or coverage, written file and its validation, and assumptions |
 
 Kintsugi checks the logic and plan digests, the report checksum and the queue. These checks
 detect corruption, not forgery: use only trusted files.
@@ -622,7 +645,8 @@ Exit codes describe the stage, not individual edits.
 ### Limits
 
 - Planning needs a source checkout and uses only exact-size logic rows.
-- Forecasts are unvalidated estimates. They never decide eligibility or select a kernel.
+- Forecasts are unvalidated estimates. For runtime overrides they never decide eligibility or
+  select an edit; the advisor's `analytical` and `library` modes choose kernels by forecast.
 - A structural edit is checked by the generator and forecast by a model, never measured by
   Kintsugi. Legal means TensileLite derives the kernel, not that it assembles, computes
   correctly or runs faster: rebuild, run the hipBLASLt tests and time it.

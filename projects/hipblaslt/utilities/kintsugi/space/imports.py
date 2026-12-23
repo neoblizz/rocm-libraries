@@ -117,9 +117,11 @@ class _Index:
     def find(self, logic_sha256, arch, slot, row=None, *, problem=None, units=None):
         """``(section, witness, key, why)``: the stored witness, or why there is none.
 
-        The whole identity of the fact must agree: the logic file with no companion the
-        fact cannot name, the architecture and CU count, an accepted slot, an exact row
-        of a decided row index that selects the slot, and the row's problem size.
+        The identity of the fact must agree: the logic file with no companion the fact
+        cannot name, the architecture, and an accepted slot. The CU count is compared only
+        when both ``units`` and the witnesses know it. Only with a ``row`` must the row be
+        an exact row of a decided row index that selects the slot, with the ``problem``
+        size when one is given; without one (a kernel-wide fact) no row is checked.
         """
         section = self.section(logic_sha256, arch)
         if section is None:

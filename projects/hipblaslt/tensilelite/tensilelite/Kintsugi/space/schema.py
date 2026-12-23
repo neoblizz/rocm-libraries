@@ -619,8 +619,8 @@ def strokes(rows: Iterable[Mapping], selected: Sequence[str], order: Sequence[st
     payloads are one witness stored in several slots, and the slots differ in their
     bookkeeping: a pair draws that one occurrence, and an identifier alone draws every
     occurrence of the witness. ``order`` is the drawing order of the fields. A segment
-    joins two cells that one occurrence binds and carries its witness and slot at both
-    ends. Only accepted witnesses and unchecked declarations draw; a refused or raised
+    joins two cells that one occurrence binds. It carries its witness, and its slot when
+    the row names one; each end holds only the field, the value and the witness. Only accepted witnesses and unchecked declarations draw; a refused or raised
     request is never a line. Nothing is drawn because two cells are lit: a selection that
     names no stored witness draws nothing, and a selection of more than
     ``DISTINCT_STROKES`` witnesses returns no segments, to be shown as counts.

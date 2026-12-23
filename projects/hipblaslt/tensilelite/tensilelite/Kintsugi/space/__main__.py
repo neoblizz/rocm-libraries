@@ -1,20 +1,8 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Print as JSON the catalog of an architecture, the witnesses of a logic file or a tuning
-config, the values one kernel or permutation binds (``light``), the region an unexpanded
-config requests (``region``), or what the oracle answers about a stored kernel: its
-moves, a slice, or one request's state and the rules behind it (``why``).
-
-A logic file is read in the ``logic-load`` profile: ``--logic F``, and ``--slot N`` for one
-stored kernel. A tuning config is read in the ``benchmark-config`` profile: ``--config F
---arch A --problem N --group N``, with ``--permutation N`` for one permutation. Without a
-permutation a config lights a region: counts per value, never a line.
-
-``parity`` replays sampled answers by reloading whole files. It exits 0 when the
-measurement is complete and every check agrees, 1 on a disagreement, 3 when the
-measurement is incomplete, and 2 on an invalid invocation, like every other command.
-"""
+"""Print as JSON the parameter space of a logic file or tuning config, or the oracle's
+answers about one stored kernel."""
 
 import argparse
 import sys
@@ -224,7 +212,8 @@ def main(argv: list[str] | None = None) -> None:
     moves.add_argument(
         "--complete",
         action="store_true",
-        help="ask every registered value, not the default probe set",
+        help="ask every other registered value of enumerated fields, not the default probe set; "
+        "without --field, skip bypass fields and non-neutral diagnostic values",
     )
     cut.add_argument(
         "--fields", type=_names, required=True, metavar="P,Q", help="one to three axes"

@@ -65,7 +65,8 @@ def coverage_problems(budget_s=None, exact_rows=(), batch=1, grid=None):
 
 
 class Matrix:
-    """Predicted latency of every pool kernel on every requested size under one backend."""
+    """Predicted latency under one backend, as a sparse matrix of the scored (kernel, size)
+    pairs. A pair the backend did not score has no entry."""
 
     def __init__(self, kernels, problems, types, device, scores, prefilter=None):
         self.kernels = kernels

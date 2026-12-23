@@ -196,7 +196,8 @@ def arguments(argv):
     space_moves.add_argument(
         "--complete",
         action="store_true",
-        help="ask every registered value instead of the default probe set",
+        help="ask every other registered value of enumerated fields instead of the default "
+        "probe set; without --field, skip bypass fields and non-neutral diagnostic values",
     )
     space_slice.add_argument(
         "--fields",

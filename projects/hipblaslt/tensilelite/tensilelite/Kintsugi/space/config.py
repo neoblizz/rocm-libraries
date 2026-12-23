@@ -10,8 +10,9 @@ benchmarked or launched on a device.
 
 Without a chosen permutation the config is a region: per field, the values it requests
 and how many permutations request each, with the entries of every ``Groups`` list kept
-joint. A region is a set, not a path, so it has no witness and draws no line. A chosen
-permutation is one witness, derived as the benchmark step derives it.
+joint. A region is a set, not a path, so it has no witness and draws no line. Each chosen
+permutation is one slot, derived as the benchmark step derives it; only an accepted slot
+is a witness.
 """
 
 from __future__ import annotations
@@ -440,8 +441,8 @@ def activate_config(
 ) -> dict:
     """A ``kintsugi.space/1`` document of one size group of a tuning config.
 
-    The section holds the region of the unexpanded size group and one witness per
-    chosen permutation, in the order given. ``arch`` names the target, as
+    The section holds the region of the unexpanded size group and one slot per
+    requested permutation, in the order given; only accepted slots are witnesses. ``arch`` names the target, as
     ``--gpu-targets`` does for a benchmark run: no device is asked. Without a working
     capability probe every chosen permutation is indeterminate, never refused.
     """
