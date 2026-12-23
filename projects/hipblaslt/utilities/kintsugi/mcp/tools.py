@@ -4,6 +4,7 @@
 """The tools and prompts the Kintsugi server offers, with their JSON schemas and handlers."""
 
 import contextlib
+import copy
 import importlib
 import io
 import math
@@ -143,12 +144,16 @@ def _schema(extra=None, required=()):
     }
 
 
+def _wait_text(default):
+    return f"Seconds to wait for the result before returning a job to poll (default {default:g})"
+
+
 WAIT = {
     "wait_seconds": {
         "type": "number",
         "minimum": 0,
         "maximum": 600,
-        "description": "Seconds to wait for the result before returning a job to poll (default 50)",
+        "description": _wait_text(50),
     },
     "output_dir": {
         "type": "string",
@@ -195,7 +200,7 @@ TOOLS = [
         "name": "kintsugi_rank_kernels",
         "title": "Rank kernels for sizes (CPU)",
         "description": "Rank the generator-checked kernels of the problem type for each size with an "
-        "analytical backend. Writes nothing and needs no GPU.",
+        "analytical backend. Writes no logic file and needs no GPU.",
         "inputSchema": _schema({"top": {"type": "integer", "minimum": 1, "maximum": 50}}),
     },
     {
@@ -263,6 +268,16 @@ TOOLS = [
     },
 ]
 TOOL_SCHEMAS = {tool["name"]: tool["inputSchema"] for tool in TOOLS}
+
+
+def listed_tools(default_wait):
+    """``TOOLS`` as ``tools/list`` shows them: the job-starting tools state the server's wait."""
+    tools = copy.deepcopy(TOOLS)
+    for tool in tools:
+        wait = tool["inputSchema"]["properties"].get("wait_seconds")
+        if wait is not None and tool["name"] != "kintsugi_job":
+            wait["description"] = _wait_text(default_wait)
+    return tools
 
 
 class InvalidArguments(ValueError):

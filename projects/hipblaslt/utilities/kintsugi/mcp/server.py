@@ -21,7 +21,7 @@ from pathlib import Path
 from ..advisor.engine import NeedsInput
 from ..advisor.jobs import Jobs
 from ..schema import SchemaError, decode
-from .tools import INSTRUCTIONS, PROMPTS, TOOLS, Handlers, InvalidArguments, prompt
+from .tools import INSTRUCTIONS, PROMPTS, TOOLS, Handlers, InvalidArguments, listed_tools, prompt
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 BATCH_VERSIONS = ("2025-03-26",)  # JSON-RPC batches: added in 2025-03-26, removed in 2025-06-18
@@ -200,7 +200,7 @@ class Server:
         if method == "ping":
             return {}
         if method == "tools/list":
-            return {"tools": TOOLS}
+            return {"tools": listed_tools(self.default_wait)}
         if method == "prompts/list":
             return {"prompts": PROMPTS}
         if method == "prompts/get":

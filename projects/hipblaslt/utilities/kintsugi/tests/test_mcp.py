@@ -18,6 +18,7 @@ import pytest
 from ..advisor import corpus, engine, jobs
 from ..advisor.spec import from_arguments
 from ..mcp.server import INVALID_PARAMS, INVALID_REQUEST, METHOD_NOT_FOUND, PARSE_ERROR, Server
+from ..mcp.server import arguments as server_arguments
 from ..mcp.tools import PROMPTS, TOOLS
 from .advisor_cases import (
     calls,
@@ -679,3 +680,23 @@ def test_each_wait_description_states_the_default_its_tool_uses():
     assert starters
     for name in starters:
         assert "(default 50)" in waits[name]["description"]
+
+
+def test_tools_list_states_the_wait_the_server_was_started_with(tmp_path):
+    """With --wait 3 the job-starting tools advertise 3 s in tools/list; polling stays at 0."""
+    assert server_arguments(["--wait", "3"]).wait == 3.0
+    server = ready(tmp_path, default_wait=3.0)
+    assert server.default_wait == 3.0
+    tools = server.handle(message(1, "tools/list"))["result"]["tools"]
+    waits = {tool["name"]: tool["inputSchema"]["properties"].get("wait_seconds") for tool in tools}
+    assert "(default 0)" in waits["kintsugi_job"]["description"]
+    starters = [name for name, wait in waits.items() if wait and name != "kintsugi_job"]
+    assert sorted(starters) == ["kintsugi_build_library", "kintsugi_optimize_gemm"]
+    for name in starters:
+        assert "(default 3)" in waits[name]["description"]
+        assert "(default 50)" not in waits[name]["description"]
+    # The module-level schemas are unchanged.
+    for tool in TOOLS:
+        wait = tool["inputSchema"]["properties"].get("wait_seconds")
+        if wait and tool["name"] != "kintsugi_job":
+            assert "(default 50)" in wait["description"]
