@@ -468,6 +468,30 @@ SAMPLE = """
 """
 
 
+# The runs of lit and dark pixels along one row of the base canvas, across a cell's width
+# (inset 8 px at each end): a dashed edge has several of each, a solid one a single lit run.
+EDGE = """
+(box) => {
+  const canvas = document.getElementById("base");
+  const scale = canvas.width / canvas.clientWidth;
+  const reading = canvas.getContext("2d", { willReadFrequently: true });
+  const left = Math.round((box.left + 8) * scale);
+  const width = Math.round((box.width - 16) * scale);
+  const data = reading.getImageData(left, Math.floor(box.top * scale), width, 1).data;
+  let on = 0, off = 0, last = null;
+  for (let i = 0; i < data.length; i += 4) {
+    const lit = Math.max(data[i], data[i + 1], data[i + 2]) > 40;
+    if (lit !== last) {
+      if (lit) on++;
+      else off++;
+      last = lit;
+    }
+  }
+  return { on, off };
+}
+"""
+
+
 def rgb(text):
     return [int(float(part)) for part in text[text.index("(") + 1 : text.index(")")].split(",")[:3]]
 
@@ -518,6 +542,74 @@ def test_chromium_fit_keeps_labels_at_widths_the_old_viewer_labelled(pages, widt
         if least == 0.55:
             # Above 0.55 the selected kernel's values are DOM labels, and they are drawn.
             assert page.locator("#lit .cell.lit:not([hidden])").count() > 20
+        assert errors == []
+
+
+@pytest.mark.parametrize("width, height", [(1408, 900), (1240, 800)])
+def test_chromium_fit_exposes_a_chosen_move_as_text_at_either_width(pages, width, height):
+    """At Fit, every change of a chosen move is text: in the inspector at any zoom, and in the
+    aria-label of each lit DOM cell it changes, wherever its new value is drawn. Below the DOM
+    zoom there are no DOM cells, and the inspector still names every change."""
+    with opened(pages[1], width=width, height=height) as (page, errors):
+        call(page, "select(0)")
+        moves = call(page, "evidence()")["moves"]
+        released = next(
+            i
+            for i, move in enumerate(moves)
+            if move["style"] == "released" and move["pins"] == {"mi/MIWaveTile": [2, 8]}
+        )
+        call(page, f"chooseMove({released})")
+        page.locator("#fit").click()
+        page.wait_for_timeout(100)
+        scale = call(page, "state()")["scale"]
+        changes = call(page, "bend()")["cells"]
+        witness = page.locator("#witness").inner_text()
+        for moved in changes:
+            name = moved["field"].split("/")[1]
+            assert f"{name} {moved['before']} → {moved['after']}" in witness, moved
+        cells = page.locator("#lit .cell.lit:not([hidden])")
+        if scale < 0.55:
+            assert cells.count() == 0, scale
+        else:
+            proposed = {moved["field"]: moved["after"] for moved in changes}
+            labelled = 0
+            for index in range(cells.count()):
+                cell = cells.nth(index)
+                field = cell.get_attribute("data-field")
+                label = cell.get_attribute("aria-label")
+                assert label.startswith(field + " = "), label
+                if field in proposed:
+                    assert label.endswith(", the move proposes " + proposed[field]), label
+                    labelled += 1
+            # Some of them have their own destination cell, so the lit cell shows no arrow.
+            assert labelled >= 1
+            drawn = {box["field"] for box in call(page, "destinations()")}
+            assert any(
+                cells.nth(i).get_attribute("data-field") in drawn for i in range(cells.count())
+            )
+        assert errors == []
+
+
+def test_chromium_the_exact_row_list_steps_with_the_arrow_keys(pages):
+    with opened(pages[2]) as (page, errors):
+        call(page, "select(0)")
+        rows = [
+            int(row)
+            for row in page.locator("#row-items .item").evaluate_all(
+                "(items) => items.map((item) => item.dataset.row)"
+            )
+        ]
+        assert len(rows) >= 2 and call(page, "state()")["row"] == -1
+        page.locator("#row-list").focus()
+        page.keyboard.press("ArrowDown")  # the first press selects the first row
+        assert call(page, "state()")["row"] == rows[0]
+        page.keyboard.press("ArrowDown")
+        assert call(page, "state()")["row"] == rows[1]
+        page.keyboard.press("ArrowUp")
+        assert call(page, "state()")["row"] == rows[0]
+        page.keyboard.press("ArrowUp")  # held at the first row, on the same kernel
+        assert call(page, "state()")["row"] == rows[0] and call(page, "state()")["slot"] == 0
+        assert page.locator("#row-items .item[aria-selected='true']").count() == 1
         assert errors == []
 
 
@@ -682,6 +774,44 @@ def test_chromium_a_chosen_move_follows_its_cells_through_a_change_of_view(pages
         assert errors == []
 
 
+def test_chromium_a_chosen_move_keeps_its_original_values_when_fields_are_hidden(pages):
+    """A derived quantity the move changes keeps its original value in the inspector and the
+    API whatever Show hides or a fold collapses: the value is the slot's, not the layout's."""
+    with opened(pages[1]) as (page, errors):
+        call(page, "select(0)")
+        moves = call(page, "evidence()")["moves"]
+        released = next(
+            i
+            for i, move in enumerate(moves)
+            if move["style"] == "released" and move["pins"] == {"mi/MIWaveTile": [2, 8]}
+        )
+        call(page, f"chooseMove({released})")
+
+        def changes():
+            cells = {cell["field"].split("/")[1]: cell for cell in call(page, "bend()")["cells"]}
+            return {name: (cells[name]["before"], cells[name]["after"]) for name in cells}
+
+        whole = changes()
+        assert whole["LdsNumBytes"] == ("49664", "33792"), whole
+        assert whole["MacroTile0"] == ("256", "128"), whole
+        assert all(before is not None for before, _ in whole.values()), whole
+        witness = lambda: page.locator("#witness").inner_text()  # noqa: E731
+        assert "LdsNumBytes 49664 → 33792" in witness() and "MacroTile0 256 → 128" in witness()
+        for show in ("input", "varying", "derived"):
+            call(page, f"show('{show}')")
+            assert changes() == whole, show
+            assert "? →" not in witness(), show
+            assert "LdsNumBytes 49664 → 33792" in witness(), show
+            assert "MacroTile0 256 → 128" in witness(), show
+        call(page, "show('all')")
+        for lane in [lane["id"] for lane in call(page, "state()")["lanes"]]:
+            call(page, f"fold('{lane}', true)")
+        assert changes() == whole
+        assert "? →" not in witness() and "LdsNumBytes 49664 → 33792" in witness()
+        assert errors == []
+        assert errors == []
+
+
 def test_chromium_a_pin_keeps_the_chosen_move_or_clears_it_with_its_kernel(pages):
     with opened(pages[1]) as (page, errors):
         call(page, "select(0)")
@@ -711,6 +841,41 @@ def test_chromium_a_pin_keeps_the_chosen_move_or_clears_it_with_its_kernel(pages
         assert errors == []
 
 
+@pytest.mark.parametrize("own", [None, "solution/DepthU"])
+def test_chromium_a_pin_that_drops_the_kernel_drops_the_rules_of_its_move(pages, own):
+    """With Rules open, a pin that drops the kernel drops its chosen refusal's rules and the
+    field the move focused; a field focused from the list comes back."""
+    with opened(pages[1]) as (page, errors):
+        call(page, "select(0)")
+        call(page, "overlay(true)")
+        expected = []
+        if own:
+            call(page, f"focusField('{own}')")
+            expected = sorted(call(page, "related()"))
+        moves = call(page, "evidence()")["moves"]
+        refusal = next(
+            i
+            for i, move in enumerate(moves)
+            if move["style"] == "refused" and move["pins"] == {"solution/PrefetchGlobalRead": 3}
+        )
+        call(page, f"chooseMove({refusal})")
+        rules = page.locator("#rules")
+        assert rules.inner_text().startswith("Why refused: PrefetchGlobalRead = 3")
+        assert call(page, "related()")
+        call(page, "pin('solution/StaggerU', '2')")
+        page.wait_for_timeout(100)
+        assert call(page, "state()")["slot"] == -1
+        assert rules.is_visible()
+        text = rules.inner_text()
+        assert "PrefetchGlobalRead" not in text and not text.startswith("Why")
+        assert sorted(call(page, "related()")) == expected
+        if own:
+            assert text.startswith("Rules naming DepthU")
+        else:
+            assert text.startswith("Focus a field in the list, or a move")
+        assert errors == []
+
+
 def test_chromium_an_unwitnessed_value_is_readable_inside_its_dashed_outline(pages):
     """A hollow cell's value reaches 4.5:1 as rendered at 1x; its outline stays dashed."""
     with opened(pages[1]) as (page, errors):
@@ -737,6 +902,9 @@ def test_chromium_an_unwitnessed_value_is_readable_inside_its_dashed_outline(pag
             "() => getComputedStyle(document.documentElement).getPropertyValue('--hollow-ink').trim()"
         )
         assert edge and ink and edge != ink
+        # The outline itself, on the canvas: its top edge alternates between dash and ground.
+        runs = page.evaluate(EDGE, dict(box, top=box["top"] + 1.5))
+        assert runs["on"] >= 3 and runs["off"] >= 3, runs
         assert "dashed" in page.locator(".swatch.hollow").evaluate(
             "(node) => getComputedStyle(node).borderStyle"
         )
@@ -745,7 +913,8 @@ def test_chromium_an_unwitnessed_value_is_readable_inside_its_dashed_outline(pag
 
 @pytest.fixture(scope="module")
 def sliced(tmp_path_factory, pages):
-    """The oracle page with one accepted slice cell of slot 0: DepthU 32, PrefetchGlobalRead 1."""
+    """The oracle page with one accepted slice cell of slot 0 (DepthU 32, PrefetchGlobalRead 1),
+    and the slice document it was made from."""
     directory = tmp_path_factory.mktemp("slice-page")
     output = directory / "slice.json"
     result = kintsugi(
@@ -765,14 +934,19 @@ def sliced(tmp_path_factory, pages):
         output,
     )
     assert result.returncode == 0, result.stderr.decode()
-    asked = dict(pages[3], queries=[*pages[3]["queries"], json.loads(output.read_bytes())])
-    return render_space(asked)
+    document = json.loads(output.read_bytes())
+    asked = dict(pages[3], queries=[*pages[3]["queries"], document])
+    return render_space(asked), document
 
 
-def test_chromium_an_accepted_slice_cell_says_it_records_no_change(sliced):
-    """A slice keeps each cell's verdict, not a patch: legal, nothing drawn, no recipe, and
-    the page says why rather than claiming the oracle did not decide."""
-    with opened(sliced) as (page, errors):
+def test_chromium_an_accepted_slice_cell_shows_its_verdict_only(sliced):
+    """The slice JSON holds the cell's patch; the page keeps the verdict only: legal, nothing
+    drawn, no recipe, and it points to the JSON and to why rather than claiming no decision."""
+    html, document = sliced
+    (source,) = [cell for cell in document["cells"] if cell["state"] == "accepted"]
+    patch = {(op["op"], op["key"]) for op in source["move"]["patch"]}
+    assert {("set", "DepthU"), ("set", "PrefetchGlobalRead")} <= patch
+    with opened(html) as (page, errors):
         call(page, "select(0)")
         moves = call(page, "evidence()")["moves"]
         (cell,) = [
@@ -782,10 +956,49 @@ def test_chromium_an_accepted_slice_cell_says_it_records_no_change(sliced):
         ]
         assert moves[cell]["recipe"] is False
         text = call(page, f"chooseMove({cell})")
-        assert "a slice records each cell's verdict, not its changes" in text
-        assert "reached no decision" not in text
+        assert "this view shows slice verdicts only" in text
+        assert "See the slice JSON for the patch, or run space why" in text
+        assert "reached no decision" not in text and "--set" not in text
         assert call(page, "bend()") is None and call(page, "destinations()") == []
+        assert page.locator("#lit .cell.moving:not([hidden])").count() == 0
         legend = page.locator("#legend").inner_text()
-        assert "legal move with recorded changes" in legend
-        assert "an accepted slice cell records none" in legend
+        assert "proposed kernel changes of a legal move" in legend
+        assert errors == []
+
+
+def test_chromium_an_unprobed_request_has_its_own_state(pages, tmp_path):
+    """A value outside the domain is never asked: unprobed, not indeterminate."""
+    output = tmp_path / "why.json"
+    result = kintsugi(
+        "space",
+        "why",
+        "--logic",
+        FIXTURE,
+        "--slot",
+        "0",
+        "--set",
+        "PrefetchGlobalRead=999",
+        "--output",
+        output,
+    )
+    assert result.returncode == 0, result.stderr.decode()
+    document = json.loads(output.read_bytes())
+    assert document["state"] == "unprobed"
+    asked = dict(pages[3], queries=[*pages[3]["queries"], document])
+    with opened(render_space(asked)) as (page, errors):
+        call(page, "select(0)")
+        moves = call(page, "evidence()")["moves"]
+        (index,) = [
+            i
+            for i, move in enumerate(moves)
+            if move["pins"] == {"solution/PrefetchGlobalRead": 999}
+        ]
+        assert moves[index]["style"] == "unprobed" and moves[index]["recipe"] is False
+        assert page.locator("#evidence .move.unprobed").count() == 1
+        assert page.locator("#evidence .move.unprobed .pill").inner_text() == "unprobed"
+        text = call(page, f"chooseMove({index})")
+        assert "outside its field's registered domain" in text
+        assert "reached no decision" not in text
+        assert "1 unprobed" in page.locator("#witness").inner_text()
+        assert call(page, "bend()") is None
         assert errors == []

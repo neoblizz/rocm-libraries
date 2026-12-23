@@ -27,7 +27,8 @@
   --ink: #ececec;
   --secondary: #d6d6dd;
   --muted: #9d9fa2;
-  /* gold: the seam, and only the seam */
+  /* gold: what holds (seam, bound values, accepted moves) and focus rings; deep gold only
+     for brackets and hover edges */
   --lit: #f8c762;
   --gold-deep: #8a6420;
   --gold-pale: #fde7b0;
@@ -351,6 +352,10 @@ aside {
   color: var(--unchecked);
 }
 
+.pill.unprobed {
+  color: var(--muted);
+}
+
 /* A request the generator raised on: no witness, so it is listed but never drawn. */
 .badge.indeterminate {
   color: var(--muted);
@@ -477,7 +482,7 @@ aside {
 }
 
 .cell .origin {
-  font-size: 9px;
+  font-size: 10px;
   padding: 1px 3px;
   border-radius: 1px;
   background: rgba(248, 199, 98, 0.16);
@@ -847,6 +852,11 @@ aside {
   border-left: 2px dashed var(--unchecked);
 }
 
+/* A value outside its domain: never asked, so neither a break nor a decision. */
+.move.unprobed {
+  border-left: 2px dotted var(--muted);
+}
+
 .move.released {
   border-left: 3px double var(--pin);
 }
@@ -936,7 +946,7 @@ aside {
   color: var(--secondary);
 }
 
-/* Evidence is the history of the piece: provenance, quiet and precise. */
+/* Evidence of a kernel: comparisons, forecasts, measurements and reads. */
 .comparison {
   margin: 6px 0;
   padding: 5px 8px 5px 10px;

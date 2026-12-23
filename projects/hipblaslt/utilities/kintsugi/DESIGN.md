@@ -13,14 +13,16 @@ the parameter-space viewer: [`viewer/space.css`](viewer/space.css) holds the pal
 ## Principles
 
 1. **Readability first.** Every mark must be legible at 1× before it can look beautiful.
-2. **Gold means it holds.** Gold marks only what is certified: the values a kernel binds, an
-   accepted move, and the explanation of a refusal. It never decorates.
+2. **Gold means it holds.** In the data, gold marks only what is certified: the values a
+   kernel binds, an accepted move, and the explanation of a refusal. Outside the data it
+   appears only in the page mark, the focus ring, and the deep-gold brackets and hover edges.
 3. **A break stays visible.** A refusal is a fact about the generator, not an error in the page.
    Mark it in red and explain it in gold.
 4. **Draw only what was witnessed.** No line connects two cells just because both are lit, and
    a region of a tuning config gets counts, not a path. An unwitnessed value is unknown, not
    illegal, and must look that way.
-5. **One quiet ground.** Plain black, hairline rules and white text. Only data adds color.
+5. **One quiet ground.** Plain black, hairline rules and white text. Apart from the
+   exceptions named in principle 2, only data adds color.
 6. **One look.** There is one dark theme and no toggle. A page that asks for light still gets
    this one.
 
@@ -32,7 +34,7 @@ them through `palette()`, so a change made there changes both the canvas and the
 | Role | Token | Value | On black | Use |
 | --- | --- | --- | --- | --- |
 | Ground | `--bg`, `--panel` | `#000000` | | Page, panels, stage |
-| Raised | `--raised` | `#111111` | | Inputs and buttons only |
+| Raised | `--raised` | `#111111` | | Inputs and buttons; hover in the kernel and row lists |
 | Hairline | `--line`, `--band` | `#262626` | | Panel borders; band fill |
 | Rule | `--rule` | `#363636` | | Lane rules, control borders |
 | Title | `--title` | `#ffffff` | 21:1 | Headings, bound values in lists |
@@ -83,22 +85,30 @@ who cannot tell gold from persimmon.
 | **Destination** | Where an accepted move lands | A shard on the new value's own cell, joined to the lit cell by a 2.8 px gold seam |
 | **Released** | An accepted move whose companion fields were derived again | The proposal and destination in violet, with a dashed seam. In the move list, a double violet rule. |
 | **Refusal** | A request the generator refused | A red zigzag break down the left edge of the move row. The reason is plain text. Under Rules, the explanation hangs from a gold spine with a break in it. |
+| **Undecided** | An indeterminate request, which the oracle asked but could not decide, or an unprobed one, with a value outside its field's registered domain, which it never asked | Indeterminate: a dashed bisque rule down the left edge of the move row. Unprobed: a dotted muted rule. Each is labeled with its state. |
 | **Pin** | A value the user fixed | A 2 px violet ring |
 
-Only a move that records its changes is drawn on the surface. A request that is accepted
-without a patch, such as an accepted slice cell, is listed as legal, but its recipe says
-there is nothing to apply.
+The surface draws only the proposed kernel changes of a legal move. A launch move changes no
+kernel field, so it is listed but not drawn. An accepted slice cell is listed as legal with
+no drawing and no recipe. The page keeps only slice verdicts, while the slice JSON keeps each
+cell's patch.
 
 ## Layout and density
 
-- From top to bottom: a header bar, a provenance strip, three columns, and a one-line legend.
+- From top to bottom: a header bar, a provenance strip, three columns, and a legend that wraps
+  onto more lines when the window is too narrow for one.
   The columns are the kernel list (270 px), the surface (the rest), and the inspector
   (`clamp(336px, 25vw, 410px)`). The inspector gives way before the surface does.
 - Panels are separated by 1 px hairlines, not by tone.
 - The surface groups fields into lanes, and each lane is a grid of 124 px columns. A cell is
   112 × 19 px. Rows are separated by 30 px and lanes by 16 px.
-- A domain of 12 values or fewer shows every value. A larger column shows 8 and folds the rest
-  into one cell, which a click expands.
+- An enumerated domain of 12 values or fewer shows every registered value, then any bound
+  value outside it. Any other column shows only the values in the file: bound by witnesses, or
+  requested in a tuning config. Above 8 such values it shows the 7 most counted and folds the
+  rest into one `+N more` cell. A click on the field's heading expands or folds the column.
+- A band counts the accepted kernels that bind a value. In a tuning config it counts the
+  region's permutations that request the value. Once a pin is set, both count only the
+  accepted kernels or permutations that bind every pin.
 - Below 0.55× zoom the bound values are drawn only on the canvas. Below 0.42× field names and
   values are hidden and only the structure remains. Fit never shrinks below 0.2×.
 
@@ -106,7 +116,7 @@ there is nothing to apply.
 
 | State | Treatment |
 | --- | --- |
-| Hover | Control borders turn deep gold. Rows take `--accent-bg` (`#221d16`). |
+| Hover | Control borders turn deep gold. Kernel and row list items take `--raised`. Inspector fields and move rows take `--accent-bg` (`#221d16`). Hover never adds the gold rule or ring of a selection. |
 | Focus | A 1 px gold outline, offset 2 px (1 px on a move row). Focus is always visible. |
 | Selected kernel | `--accent-bg` and a 2 px gold rule on the left: the seam enters the list. |
 | Chosen move | `--accent-bg` and an inset gold ring at 22 % opacity. The surface draws its proposals. |
@@ -125,21 +135,37 @@ The page holds still because the seam is deterministic. Switching kernels must s
 
 ## Accessibility
 
+Targets:
+
 - Text must reach at least 4.5:1 against its own ground when measured on the rendered pixels
-  at 1×, not just the nominal color. Non-text marks must reach at least 3:1. Tests sample the
-  digits separately from the marks next to them.
+  at 1×, not just the nominal color. Non-text marks must reach at least 3:1.
 - Never carry meaning by color alone. Dashes, shards, breaks, double rules and labels carry it
   too.
-- Every lit cell has an `aria-label` that names the field, the value and any proposed value.
-  Moves are buttons that report `aria-pressed`. Lists are listboxes navigable with the arrow
-  keys, and `/` focuses search.
+- Every value the selected kernel binds, and every value a chosen move proposes, can be read
+  as text at any zoom.
+
+What the viewer does today:
+
+- Tests sample the rendered digits of a proposed value and of an unwitnessed value at 1×,
+  separately from the marks next to them.
+- At 0.55× zoom and above, each lit cell on screen is a DOM cell. Its `aria-label` names the
+  field, the value and any value the chosen move proposes for that field. Below 0.55× there
+  are no DOM cells. Fit at 1240 × 800 lands near 0.48×, for example. The inspector then
+  carries the text: every bound value, and the chosen move's changes. Far out, a bound cell
+  is a solid gold block, and a proposal can cover the value beneath it.
+- Moves are buttons that report `aria-pressed`. The kernel list and the exact-row list are
+  listboxes that step with the up and down arrow keys. `/` focuses search.
+- Origin marks are 10 px.
 - The look is `color-scheme: only dark`. There is no media query for the color scheme.
 
 ## Do not
 
-- Add a gradient, texture, grain, glow, vignette or tinted panel. The ground is plain black.
+- Add a gradient, texture, grain, glow, vignette or tint to a ground or panel. The ground is
+  plain black. The page mark and the gold spine under Rules are the only shaded gradients.
+  The refusal zigzag uses hard-edged gradient stops as a pattern, not as shading.
 - Add a light theme, a theme toggle or a `prefers-color-scheme` branch.
-- Use gold for emphasis, branding or decoration, or red for anything other than a refusal.
+- Use gold for emphasis or decoration beyond the exceptions in principle 2, or red for anything
+  other than a refusal.
 - Draw a line the data did not witness, or a path through a region.
 - Use dashboard furniture: KPI tiles, gauges, charts or logos. Show the structure, and give a
   way to test an edit.

@@ -375,6 +375,7 @@
     kernels: [],
     focus: null,
     focusField: null, // the field the rule overlay explains
+    ownField: null, // the field focused from the list or API, restored when a chosen move is dropped
     focusRecord: null, // the move or refusal the rule overlay explains
     move: -1, // the move of the selected kernel whose recipe is shown
     copied: null,
@@ -819,7 +820,8 @@
 
   // Paint the base canvas: lane headers (recording each lane's labelRight for drawPath's
   // clip), field headers, and every value cell as band (count > 0), hollow or pinned, culled
-  // to the visible window. Text is drawn only at zoom >= 0.42.
+  // to the visible window. Lane headings are drawn at every zoom; field and value text only
+  // at zoom >= 0.42.
   function drawBase() {
     const context = base.getContext("2d");
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -1057,7 +1059,7 @@
     const detail = view.camera.k >= 0.42;
     for (const moved of bend.cells) {
       if ((!moved.place || moved.cell < 0) && moved.from) {
-        // No cell holds the new value: no kernel of the file binds it. Mark the lit cell; near
+        // No separate cell shows the new value (it may be unbound, or folded). Mark the lit cell; near
         // in, its DOM cell writes the value the move reaches above everything (drawLit).
         const top = cellTop(moved.from);
         context.strokeStyle = tone;
@@ -1132,7 +1134,8 @@
   // Place pooled DOM cells over the lit values, and over requested values that differ, when
   // zoom >= DOM_SCALE: at most DOM_CAP, culled to the window. The layer is CSS-transformed by
   // the camera, so cells are positioned in world pixels. A lit cell writes "→ value" when
-  // the chosen move proposes a value with no cell (proposals()). Hides unused pool nodes.
+  // the chosen move proposes a value with no cell (proposals()); its aria-label names any
+  // value the move proposes for its field, wherever that is drawn. Hides unused pool nodes.
   function drawLit() {
     const { x, y, k } = view.camera;
     litLayer.style.transform = "translate(" + x + "px," + y + "px) scale(" + k + ")";
@@ -1141,6 +1144,8 @@
     if (k >= DOM_SCALE) {
       const loose = !view.file.accepted[view.slot];
       const proposed = proposals();
+      // Every value the move proposes, by field, for the labels: drawn inline or on its own cell.
+      const named = new Map(view.bend ? view.bend.cells.map((moved) => [moved.field, moved.after]) : []);
       const moving = view.bend && view.bend.mode === "released" ? " moving released" : " moving";
       for (const lit of view.lit) {
         const top = cellTop(lit);
@@ -1161,7 +1166,8 @@
         made.style.outline = lit.value >= 0 && pinned(lit.place.field.id, lit.value) ? "2px solid " + colors.pin : "";
         made.firstChild.textContent = lit.text;
         made.lastChild.textContent = lit.origin >= 0 ? ORIGIN_MARK[lit.origin] : "row";
-        made.setAttribute("aria-label", lit.place.field.id + " = " + lit.text + (after === undefined ? "" : ", the move proposes " + after));
+        const offered = named.get(lit.place.field.id);
+        made.setAttribute("aria-label", lit.place.field.id + " = " + lit.text + (offered === undefined ? "" : ", the move proposes " + offered));
         if (lit.asked >= 0 && used < DOM_CAP) {
           const mark = cellNode(used++);
           mark.hidden = false;
@@ -1802,12 +1808,13 @@
     "invalid-input": "The model rejects an input value of one of the kernels.",
     scorer: "The scorer could not score this comparison.",
   };
-  const MOVE_STYLES = ["accepted", "refused", "normalized", "indeterminate", "released"];
+  const MOVE_STYLES = ["accepted", "refused", "normalized", "indeterminate", "unprobed", "released"];
   const MOVE_TEXT = {
     accepted: "legal",
     refused: "refused",
     normalized: "normalized",
     indeterminate: "indeterminate",
+    unprobed: "unprobed",
     released: "released companion",
   };
   // Why an item has no recipe: only a certified, applicable move has one.
@@ -1815,7 +1822,8 @@
     refused: "No recipe: a refused request applies nothing.",
     normalized: "No recipe: the generator normalized this request to another value; the requested value is never applied.",
     indeterminate: "No recipe: the oracle reached no decision for this request.",
-    slice: "No recipe: a slice records each cell's verdict, not its changes, so nothing is drawn or applied. Ask why with these values to get the move.",
+    unprobed: "No recipe: a requested value is outside its field's registered domain, so the generator was never asked.",
+    slice: "No recipe: this view shows slice verdicts only. See the slice JSON for the patch, or run space why with these values.",
     unpatched: "No recipe: the oracle accepted this request but recorded no patch for it.",
     unrealizable: "No recipe: no realization applies this move (it is not expressible as a runtime override and changes no compile key that a rebuild would apply).",
   };
@@ -2182,6 +2190,8 @@
   // cells}, each cell {field, before, after, place, cell, from}: ``place`` and ``cell``
   // locate the new value in view.plan (cell -1 if no cell shows it), ``from`` is the field's
   // view.lit entry. Both belong to the current plan: call rebend() after layout() or light().
+  // ``before`` does not: a quantity the move gives without its old value reads that value
+  // from the slot's effective column, so a filter or fold that hides the field keeps it.
   function bendOf(item) {
     const move = item ? certified(item) : null;
     if (!move) return null;
@@ -2195,11 +2205,17 @@
       const field = fieldOf(name, ["derived", "solution", "mi"]);
       if (view.file.fields.has(field) && !changed.has(field)) changed.set(field, [null, value]);
     }
+    const bound = (field) => {
+      const column = view.file.columns.get(field);
+      const effective = column && view.slot >= 0 ? at(column.e, view.slot) : -1;
+      return effective >= 0 ? column.text[effective] : null;
+    };
     const cells = [];
     for (const [field, pair] of changed) {
       const place = view.plan.byField.get(field) || null;
-      const before = view.lit.find((lit) => lit.place.field.id === field) || null;
-      cells.push({ field, before: pair[0] === null && before ? before.text : pair[0] === null ? null : show(pair[0]), after: show(pair[1]), place, cell: place ? cellOf(place, pair[1]) : -1, from: before });
+      const from = view.lit.find((lit) => lit.place.field.id === field) || null;
+      const before = pair[0] !== null ? show(pair[0]) : bound(field) !== null ? bound(field) : from ? from.text : null;
+      cells.push({ field, before, after: show(pair[1]), place, cell: place ? cellOf(place, pair[1]) : -1, from });
     }
     return { result: move.result || null, mode: move.mode, kernelChanged: move.kernel_changed, cells };
   }
@@ -2264,7 +2280,7 @@
     if (!on) return;
     clear(holder);
     const facts = view.file.evidence;
-    const item = view.focusItem && (view.focusItem.style === "refused" || view.focusItem.style === "indeterminate") ? view.focusItem : null;
+    const item = view.focusItem && ["refused", "indeterminate", "unprobed"].includes(view.focusItem.style) ? view.focusItem : null;
     const record = view.focusRecord ? facts.byId.get(view.focusRecord) : null;
     const refusal = item || (record && record.kind === "refusal" ? recordItem(record) : null);
     const fieldId = view.focusField;
@@ -2354,13 +2370,15 @@
 
   // A change of pins changes the support. A selected kernel outside the new support is
   // deselected with its chosen move, and the lit cells, strokes and chosen move are computed
-  // again from what is left. The rule overlay keeps its focus unless that kernel was dropped.
+  // again from what is left. The rule overlay keeps its focus unless that kernel was dropped;
+  // then a field the move focused gives way to the one focused from the list, if any.
   function repin() {
     recount();
     view.dropped = view.slot >= 0 && !satisfies(view.slot) ? view.slot : -1;
     if (view.dropped >= 0) {
       view.slot = -1;
       view.row = -1;
+      view.focusField = view.ownField;
       view.move = -1;
       view.focusItem = null;
       view.focusRecord = null;
@@ -2418,6 +2436,7 @@
     view.expanded = new Set();
     view.collapsed = new Set(["context"]);
     view.focusField = null;
+    view.ownField = null;
     view.focusRecord = null;
     view.focusItem = null;
     view.bend = null;
@@ -2451,9 +2470,9 @@
     add("hollow", "registered, no witness here: unknown, not illegal");
     add("unchecked", "unchecked declaration (dashed line), counted in no band");
     add("pin", "pinned");
-    add("move-legal", "legal move with recorded changes · gold branch to the new value's cell, else → value on the lit cell; an accepted slice cell records none");
+    add("move-legal", "proposed kernel changes of a legal move · gold branch to the new value's cell, else → value on the lit cell");
     add("move-break", "refused: a break, explained in gold under Rules");
-    add("", "normalized · indeterminate · released companion (violet)");
+    add("", "normalized · indeterminate · unprobed · released companion (violet)");
     add("model-read", "field the model reads");
     add("", "origin: " + ORIGIN_MARK.map((mark, index) => mark + " " + ORIGIN_TEXT[index]).join(" · "));
   }
@@ -2502,6 +2521,20 @@
       else if ((next + 1) * ITEM > list.scrollTop + list.clientHeight) list.scrollTop = (next + 1) * ITEM - list.clientHeight;
       select(view.kernels[next]);
     });
+    // The exact rows step the same way, within the selected kernel; the first key press
+    // selects its first row.
+    $("row-list").addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      event.preventDefault();
+      const rows = view.slot >= 0 ? view.file.rowsOf(view.slot) : [];
+      if (!rows.length) return;
+      const here = rows.indexOf(view.row);
+      const next = here < 0 ? 0 : Math.min(rows.length - 1, Math.max(0, here + (event.key === "ArrowDown" ? 1 : -1)));
+      const list = $("row-list");
+      if (next * ITEM < list.scrollTop) list.scrollTop = next * ITEM;
+      else if ((next + 1) * ITEM > list.scrollTop + list.clientHeight) list.scrollTop = (next + 1) * ITEM - list.clientHeight;
+      select(view.slot, rows[next]);
+    });
     $("field-list").addEventListener("click", (event) => {
       const row = event.target.closest(".field");
       if (!row) return;
@@ -2509,6 +2542,7 @@
       view.focus = row;
       row.classList.add("focus");
       view.focusField = row.dataset.field;
+      view.ownField = view.focusField;
       view.focusRecord = null;
       view.focusItem = null;
       rulesPanel();
@@ -2799,6 +2833,7 @@
       },
       focusField: (field) => {
         view.focusField = field;
+        view.ownField = field;
         view.focusRecord = null;
         view.focusItem = null;
         rulesPanel();
