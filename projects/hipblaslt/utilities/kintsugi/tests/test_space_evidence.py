@@ -445,7 +445,7 @@ def test_structural_moves_keep_changes_closure_and_quantities(document, plan):
             shells = [command["shell"] for command in recipe["commands"]]
             assert "--diff" in shells[0] and shells[1].startswith("git apply --check")
     assert moves and refusals and released
-    # MIWaveTile [2, 8] of slot 0 is the oracle's own released example (Phase 3 ``why``).
+    # MIWaveTile [2, 8] of slot 0 is the oracle's own released example.
     miwt = [
         item
         for item in by_kind(attached, "move")
@@ -539,7 +539,7 @@ def test_requests_name_the_kinds_they_load():
 
 
 def test_influence_edges_cover_the_launch_couplings_of_the_runtime_graph():
-    """G5: every coupling the runtime graph draws starts from a quantity the space reaches."""
+    """Every coupling the runtime graph draws starts from a quantity the space reaches."""
     import inspect
 
     from tensilelite.Kintsugi.space.gates import KERNEL_QUANTITIES

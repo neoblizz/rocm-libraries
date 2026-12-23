@@ -458,7 +458,7 @@ def test_light_command_prints_what_one_kernel_binds(spaces, tmp_path):
 
 
 def test_activation_needs_no_planner_scorer_or_bench(monkeypatch):
-    """The product test: with both planners and the oracle disabled, the space still lights."""
+    """With both planners and the oracle disabled, activation still lights a kernel."""
     from .. import planner, structure
 
     def forbidden(*args, **kwargs):
@@ -504,7 +504,7 @@ def test_a_slot_with_a_type_mismatch_is_never_a_witness(logic_data, edit):
 def test_an_unchecked_slot_stays_unchecked_when_it_is_also_invalid(logic_data, monkeypatch):
     """Bypassed checks come first: an invalid flag nothing derived is not a refusal."""
     logic_data["Solutions"][0]["NoReject"] = True
-    activation = sys.modules[activate.__module__]  # the package exports the function by this name
+    activation = sys.modules[activate.__module__]  # the package's ``activate`` is the function
     parse = activation._parse_logic
 
     def invalid(*args, **kwargs):
@@ -548,7 +548,7 @@ def test_rows_of_different_widths_keep_every_component(logic_data):
     first, second = light(document, 0, row=0)["row"], light(document, 1, row=1)["row"]
     assert first["sizes"] == [4096, 1024, 1, 16384] and first["launch"]["launch/K"] == 16384
     assert second["sizes"] == wide and second["launch"]["launch/K"] == 11
-    # Rows of one width are stored as before, with the width as one number.
+    # Rows of one width store the width as one number.
     logic_data["ExactLogic"] = [[[1, 2, 3, 4, 5], [0, 1.0]], [[6, 7, 8, 9, 10], [1, 1.0]]]
     uniform = activate(FIXTURES / "gfx942.yaml")["witnesses"][0]
     assert uniform["rows"]["width"] == 5
@@ -603,7 +603,7 @@ def test_a_document_with_columns_removed_is_not_valid(spaces):
         return changed
 
     stripped = broken(lambda section: section.update(columns={}), "has a default")
-    # Before the contract enforced completeness, these empty rows counted as two witnesses.
+    # Without the completeness check, these empty rows would count as two witnesses.
     rows = witness_rows(stripped["witnesses"][0])
     assert all(name.startswith("target/") for row in rows for name in row["effective"])
     assert len(support(rows, [], profile="logic-load", context=context)) == 2

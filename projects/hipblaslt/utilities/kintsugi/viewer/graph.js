@@ -1,9 +1,15 @@
 // Copyright Advanced Micro Devices, Inc., or its affiliates.
 // SPDX-License-Identifier: MIT
 
-// Viewer for kintsugi.graph/2 documents. It reads only the JSON embedded in the page,
-// lays the graph out in layers, draws what is in view and turns a chosen value of a
-// parameter into the command, patch and edit spec that test it.
+// Viewer for kintsugi.graph/2 documents; it reads only the JSON embedded in the page.
+// State: `state` holds filters, selection, focus, tab, run mode and batch; `camera` the pan
+//   (x, y) and zoom (k); `G` the index of the graph shown (index(), load()).
+// Rendering: render() runs computeVisible() -> layout() -> draw(). Only nodes near the
+//   viewport are in the DOM (drawView()); guards, quantities and outcomes follow the view
+//   (drift()). A selection restyles in place (restyle()) unless focus changes the layout.
+// Interaction: toolbar filters re-render; a click selects a node and fills the inspector,
+//   which turns a chosen value into the command, patch and edit spec that test it; runtime
+//   edits collect in the batch. window.kintsugiGraph offers the same actions to scripts.
 "use strict";
 
 (() => {
@@ -12,6 +18,7 @@
   const NS = "http://www.w3.org/2000/svg";
   const RUNTIME = "runtime",
     COMPILE = "compile_time";
+  // Column titles and widths in px, left to right; COLUMN maps a node type to its column.
   const COLUMNS = [
     ["Problem", 176],
     ["Incumbent kernel", 172],
@@ -29,6 +36,9 @@
     derived: 4,
     outcome: 5,
   };
+  // Layout metrics in px: column gap, row pitch, node height, gap between kernel blocks,
+  // height of a group label, estimated glyph width, tier badge width. DETAIL is the node count
+  // in the drawn band above which nodes are drawn as bare boxes.
   const GAP = 44,
     ROW = 26,
     HEIGHT = 20,
@@ -37,6 +47,7 @@
     CHAR = 6.7,
     BADGE = 58,
     DETAIL = 5000;
+  // Outcome status: [label, CSS class, glyph].
   const STATUS = {
     win: ["Win", "s-win", "✓"],
     loss: ["Loss", "s-loss", "✗"],
@@ -69,6 +80,7 @@
     ["forecast", "Best predicted change"],
     ["size", "Output size M x N"],
   ];
+  // Edge type: [menu label, shown by default]. "unqueued" is a queue-stage blocked_by edge.
   const EDGES = {
     selects: ["Problem selects kernel", true],
     configures: ["Kernel configures parameter", true],
@@ -97,6 +109,11 @@
     batch: new Map(),
   };
   const camera = { x: 0, y: 0, k: 1 };
+  // Set by load() and render(): G (index of the graph shown), visible (ids laid out), positions
+  // (id -> {x, y, w, column, ...}), scene (extent and floating groups), hood (the selection's
+  // neighborhood), flow (non-floating ids by y), floating (ids that follow the view),
+  // drawn (id -> element in the DOM), simple (bare-box mode), view (the drawn band),
+  // floatingEdges ([path, edge] pairs moved with the floating nodes).
   let G,
     visible,
     positions,
@@ -111,6 +128,9 @@
 
   // DOM helpers ---------------------------------------------------------------
 
+  // Create an HTML element. props: "class", "text" (set as textContent, never parsed as
+  // markup), "on<event>" listeners, anything else an attribute (true as an empty one);
+  // null and false skip a prop or a child. Children are flattened one level.
   function h(tag, props, ...children) {
     const element = document.createElement(tag);
     for (const [name, value] of Object.entries(props || {})) {
@@ -126,6 +146,7 @@
     return element;
   }
 
+  // Create an SVG element with these attributes and optional text content.
   function svg(tag, attributes, text) {
     const element = document.createElementNS(NS, tag);
     for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
@@ -133,6 +154,7 @@
     return element;
   }
 
+  // Display formatters. All but brief print "none" for null.
   const percent = value =>
     value == null
       ? "none"
@@ -163,8 +185,10 @@
           : String(value);
   // A stored value as the patch command reads it back: compact JSON.
   const valueText = value => JSON.stringify(value);
+  // Quote a word for a POSIX shell: bare when every character is safe, else single-quoted.
   const quote = text =>
     /^[A-Za-z0-9_@%+=:,.\/-]+$/.test(text) ? text : "'" + text.replaceAll("'", "'\"'\"'") + "'";
+  // [label, CSS class, glyph] of a status, with a neutral fallback for unknown ones.
   const statusOf = status => STATUS[status] || [status, "s-idle", "·"];
   const tierWord = tier => (tier === RUNTIME ? "RUNTIME" : "COMPILE-TIME");
   const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -174,6 +198,7 @@
     return h("span", { class: "status " + style }, h("b", { text: glyph }), label);
   }
 
+  // Text badges whose titles carry the graph's description; `long` adds the tier's cost.
   function tierTag(tier, long) {
     const info = G.tiers.get(tier);
     return h(
@@ -195,6 +220,7 @@
     return h("span", { class: "tag p-" + name, title: info.description, text: info.badge });
   }
 
+  // A button that selects node `id`, labelled `text`, else the node's label, else the id.
   function link(id, text) {
     const node = G.nodes.get(id);
     return h("button", {
@@ -205,6 +231,8 @@
     });
   }
 
+  // A table. Without `head`, each row's first cell is a row header. Falsy rows are dropped;
+  // numbers are formatted and right-aligned, short strings do not wrap.
   function table(head, rows) {
     return h(
       "table",
@@ -243,6 +271,9 @@
     );
   }
 
+  // A titled block of preformatted text with a Copy button that copies all of `text` (through
+  // the Clipboard API, or a temporary textarea where it is missing or refused). The block
+  // shows at most 60000 characters. `kind` is an extra CSS class ("command", "diff").
   function copyBlock(title, text, kind) {
     const button = h("button", {
       type: "button",
@@ -279,6 +310,10 @@
 
   // Graph index -----------------------------------------------------------------
 
+  // Build the lookup model for one graph: nodes by id, outgoing and incoming edges, edits by
+  // node and by owner (kernel, parameter and "problem:<row>"), commands, domains,
+  // constraints, the problems a blocked_by edge names (rowBlocked) and the domain order.
+  // Side effect: sets node.text, the lowercase string that search matches.
   function index(graph) {
     const model = {
       graph,
@@ -345,8 +380,10 @@
     return model;
   }
 
+  // Exact rows a node belongs to; null when it is not tied to rows.
   const rowsOf = node => (node.rows ? new Set(node.rows) : null);
 
+  // Intersect two row sets where null means any row; false when nothing is left.
   function restrict(rows, other) {
     if (!rows) return other;
     if (!other) return rows;
@@ -354,9 +391,9 @@
     return both.size ? both : false;
   }
 
-  // Ancestors and descendants of a node, never crossing to another exact row: a kernel
-  // shared by several rows connects them in the graph, but an edit of one row is not
-  // upstream of its siblings.
+  // Ancestors and descendants of a node as {nodes, edges} sets, never crossing to another
+  // exact row: a kernel shared by several rows connects them in the graph, but an edit of
+  // one row is not upstream of its siblings.
   function neighborhood(start) {
     const nodes = new Set([start]),
       edges = new Set();
@@ -394,6 +431,8 @@
     return !state.query || G.nodes.get(id).text.includes(state.query);
   }
 
+  // Whether an edit passes the tier, evidence, outcome, parameter and search filters; the
+  // search matches the edit, its parameter, its kernel or one of its problems.
   function passes(edit) {
     if (state.tier !== "both" && edit.tier !== state.tier) return false;
     if (state.evidence !== "all" && edit.evidence.class !== state.evidence) return false;
@@ -406,6 +445,10 @@
     );
   }
 
+  // The set of node ids to lay out: edits that pass the filters with their kernel, parameter,
+  // problems and outcome; unedited problems and parameters when no evidence or outcome filter
+  // narrows the view (or, under "Blocked", those a guard stopped); then the guards and
+  // quantities they touch. Focus keeps only the selection's neighborhood. Sets `hood`.
   function computeVisible() {
     const shown = new Set();
     const narrowed = state.evidence !== "all" || state.status !== "all";
@@ -460,6 +503,8 @@
     return shown;
   }
 
+  // Sort key of a kernel block under state.order: the least grid occupancy, M x N, measured
+  // or predicted change over its rows and edits, else its logic slot. Missing values sort last.
   function orderKey(solution) {
     const rows = solution.rows.map(row => G.nodes.get("problem:" + row)).filter(Boolean);
     const edits = G.editsOf.get(solution.id) || [];
@@ -482,6 +527,7 @@
     return solution.solution_index;
   }
 
+  // Label of a compile-time edit chip: its value, ⊘ when blocked, ≈ forecast when analytical.
   function chipText(edit) {
     const value = valueText(edit.to);
     if (edit.evidence.class === "blocked") return "⊘ " + value;
@@ -490,6 +536,11 @@
     return value;
   }
 
+  // Place every visible node; sets positions, floating, flow and scene. Kernel blocks stack
+  // in orderKey order. A runtime parameter spans one row per edit; a structural parameter's
+  // value chips wrap across the edit column. A kernel and its problems centre on a short
+  // block and start at its first parameter on a tall one. Guards, quantities and outcomes
+  // float (drift() sets their y). Visible ids that got no place are dropped from `visible`.
   function layout() {
     positions = new Map();
     const left = [];
@@ -590,6 +641,7 @@
 
   // The few guards, quantities and outcomes connect to edits all over a tall graph, so
   // they ride along with the viewport instead of sitting where nobody is looking.
+  // Rewrites the y of each floating node in `positions`.
   function drift() {
     const top = -camera.y / camera.k,
       height = $("canvas").clientHeight / camera.k;
@@ -606,6 +658,7 @@
     }
   }
 
+  // Move the drawn floating nodes and their edges to the view, without a redraw.
   function placeFloating() {
     drift();
     for (const id of floating) {
@@ -615,11 +668,14 @@
     for (const [element, edge] of floatingEdges) element.setAttribute("d", wire(edge));
   }
 
+  // Transform of a node's group: local y 0 is the vertical centre of its box.
   const transformOf = id => {
     const spot = positions.get(id);
     return `translate(${spot.x} ${spot.y + HEIGHT / 2})`;
   };
 
+  // SVG path of an edge: a cubic from the right side of the source to the left side of the
+  // target, mirrored when the target's column is to the left.
   function wire(edge) {
     const from = positions.get(edge.source),
       to = positions.get(edge.target);
@@ -634,11 +690,14 @@
 
   // Drawing -----------------------------------------------------------------------
 
+  // Truncate text with an ellipsis to fit `width` px at CHAR px per character.
   function clip(text, width) {
     const limit = Math.max(4, Math.floor(width / CHAR));
     return text.length > limit ? text.slice(0, limit - 1) + "…" : text;
   }
 
+  // [label, aside] of a node drawn as a labelled box: the aside is a short right-aligned
+  // note (size and occupancy, row count, failed checks, or edits shown for an outcome).
   function annotate(node) {
     if (node.type === "problem") {
       const occupancy = node.launch && node.launch.grid_occupancy;
@@ -668,6 +727,7 @@
   }
 
   // The pills of a runtime edit, right to left: what a GPU run says, then what a model says.
+  // Each is [evidence kind, text, status class, icon or null].
   function pills(edit) {
     const proof = edit.evidence,
       status = statusOf(edit.status);
@@ -683,6 +743,8 @@
     return found;
   }
 
+  // Lines of a node's hover title: id, tier and cost, then the provenance of a node, or the
+  // change and its static, CPU-model and GPU evidence for an edit.
   function describe(node, edit) {
     const lines = [node.id, `${tierWord(node.tier)}: ${G.tiers.get(node.tier).cost}`];
     if (!edit) {
@@ -709,6 +771,8 @@
     return lines;
   }
 
+  // CSS classes of a node's group, including selected, dim (outside the selection's
+  // neighborhood) and picked (a runtime edit in the batch).
   function nodeClass(node) {
     const classes = ["node", "t-" + node.type, "tier-" + node.tier, "p-" + node.provenance];
     if (node.evidence) classes.push("ev-" + node.evidence);
@@ -720,6 +784,7 @@
     return classes.join(" ");
   }
 
+  // The tier badge inside a node: a box holding the tier mark and word.
   function tierBadge(tier) {
     const group = svg("g", { class: "badge", transform: "translate(8 0)" });
     group.append(svg("rect", { y: -7.5, width: BADGE - 6, height: 15, rx: 2 }));
@@ -730,6 +795,10 @@
     return group;
   }
 
+  // Build the SVG group of a node at its position: ring (hover and selection), body and tier
+  // stripe, then by kind a chip, a runtime edit row (badge, glyph, label, evidence pills and
+  // a batch dot) or a label and aside. In bare-box mode (`simple`) only the boxes. The
+  // aria-label and title say in words what the marks show.
   function drawNode(node) {
     const spot = positions.get(node.id);
     const edit = G.edits.get(node.id);
@@ -803,13 +872,17 @@
     return group;
   }
 
-  // Edges of compile-time edits are thousands of short hops: drawn when asked for, or lit.
+  // Whether the edge menu shows this edge. Edges of compile-time edits are thousands of
+  // short hops: drawn when asked for, or lit.
   function wanted(edge) {
     const kind = edge.type === "blocked_by" && edge.stage === "queue" ? "unqueued" : edge.type;
     if (!state.types.has(kind)) return false;
     return edge.tier === RUNTIME || edge.type === "configures" || state.types.has("compile");
   }
 
+  // Redraw the edges of the drawn, non-floating nodes: those in the selection's neighborhood
+  // are lit and drawn last (on top); others only when wanted or in focus mode.
+  // Rebuilds floatingEdges.
   function drawEdges() {
     const plain = [],
       bright = [],
@@ -844,6 +917,8 @@
 
   // Draw the nodes in and around the viewport. A tall graph has thousands of them; the
   // page holds only those a reader can see, and redraws as the view leaves that band.
+  // `force` redraws every node; otherwise elements are reused while the detail level holds.
+  // Returns false, drawing nothing, when the current band still covers the view.
   function drawView(force) {
     const canvas = $("canvas");
     const top = -camera.y / camera.k,
@@ -904,6 +979,7 @@
     drawEdges();
   }
 
+  // Redraw the column headers with their counts, the nodes in view and the edit counts.
   function draw() {
     $("headers").replaceChildren(
       ...COLUMNS.map(([title], column) => {
@@ -931,6 +1007,7 @@
       `${shown} of ${G.graph.edits.length} edits` + (parts.length ? ": " + parts.join(", ") : "");
   }
 
+  // Clamp the camera, apply it to the scene and redraw the band or move the floating nodes.
   function applyCamera() {
     // Panning stops while a strip of the graph is still in view, so it cannot be lost.
     const canvas = $("canvas"),
@@ -957,6 +1034,7 @@
     applyCamera();
   }
 
+  // Scale by `factor` about canvas point (x, y), the centre by default, within 0.03 to 4.
   function zoom(factor, x, y) {
     const canvas = $("canvas");
     const px = x == null ? canvas.clientWidth / 2 : x,
@@ -968,6 +1046,7 @@
     applyCamera();
   }
 
+  // Pan so that node `id` is in view, if it is off screen or near the top or bottom edge.
   function reveal(id) {
     const spot = positions.get(id);
     if (!spot) return;
@@ -981,6 +1060,8 @@
     applyCamera();
   }
 
+  // Recompute visibility and layout and redraw. `refit` fits every column when the graph is
+  // at most 1/0.62 times the canvas width, else the problem to edit columns.
   function render(refit) {
     visible = computeVisible();
     layout();
@@ -989,6 +1070,7 @@
     else applyCamera();
   }
 
+  // Make the toolbar controls show `state`.
   function sync() {
     for (const [id, key] of [
       ["tier", "tier"],
@@ -1002,6 +1084,9 @@
     $("search").value = state.query;
   }
 
+  // Select node `id` (null clears) and show it in the inspector. `focus` true or false sets
+  // focus mode; undefined keeps it. A selection the filters hide clears them. Lays out
+  // again only when focus is or was on; otherwise restyles in place.
   function select(id, focus) {
     const focused = state.focus;
     state.selected = id && G.nodes.has(id) ? id : null;
@@ -1029,22 +1114,27 @@
 
   // Runtime commands ----------------------------------------------------------------
 
+  // The target when none is chosen: neutral, or the alternative when already neutral.
   const defaultTarget = (domain, from) =>
     from === domain.neutral ? domain.alternative : domain.neutral;
 
+  // The edit spec's direction: removal or addition of a directional setting, else change.
   function direction(domain, from, to) {
     if (domain.directional && to === domain.neutral) return "removal";
     if (domain.directional && from === domain.neutral) return "addition";
     return "change";
   }
 
+  // One shell line: the template's prefix, then the program and `parts`, each quoted.
   const shell = parts => {
     const template = G.graph.command_template;
     return template.shell_prefix + [...template.program, ...parts].map(quote).join(" ");
   };
 
+  // Commands for items ({row, param, from, to, edit}) as [{edits, preview, measure}].
   // One command can retarget a parameter to a single value, so edits that need
-  // different targets for the same parameter go to separate commands.
+  // different targets for the same parameter go to separate commands; a default
+  // target needs no --target.
   function compose(items) {
     const template = G.graph.command_template;
     const choices = new Map();
@@ -1089,6 +1179,7 @@
     return commands;
   }
 
+  // A batch item for a runtime edit, with target `to` or the planned one.
   function itemOf(edit, to) {
     return {
       row: edit.exact_index,
@@ -1099,6 +1190,8 @@
     };
   }
 
+  // The runtime edit spec of items: per edit its problem, kernel, change, the planned edit
+  // and its evidence when the target is the planned one, and the bench and overlay forms.
   function editSpec(items) {
     const source = G.graph.source;
     return {
@@ -1132,6 +1225,8 @@
     };
   }
 
+  // The agent subgraph of `ids`: the union of their neighborhoods, nodes without the
+  // viewer-only text and logic_text, and the commands composed from `items`.
   function context(ids, items) {
     const nodes = new Set(),
       edges = new Set();
@@ -1158,6 +1253,8 @@
 
   // The same unified diff the patch command writes: line operations on the solution's
   // lines, with three lines of context and neighbouring operations sharing a hunk.
+  // block: {line (1-based number of text[0]), before, text, after}, the context lines
+  // around the solution; operations: [index in text, lines removed, lines added].
   function unifiedDiff(path, block, operations) {
     const context = 3;
     const lines = [...block.before, ...block.text, ...block.after];
@@ -1204,6 +1301,7 @@
     return output.join("\n") + "\n";
   }
 
+  // The logic diff of a compile-time edit; null without a recipe or the solution's text.
   function diffOf(edit) {
     const block = G.nodes.get(edit.solution).logic_text;
     if (!edit.recipe || !edit.recipe.patch || !block) return null;
@@ -1212,6 +1310,7 @@
 
   // The steps that test a value of a structural parameter: check and write the patch on
   // the CPU, apply it, rebuild, then time each problem of the kernel on a GPU.
+  // Returns [{title, text}]; the rebuild and bench steps appear only when available.
   function structuralSteps(parameter, value) {
     const template = G.graph.command_template.structural;
     const slot = G.nodes.get(parameter.solution).solution_index;
@@ -1245,6 +1344,8 @@
     return steps;
   }
 
+  // The structural edit spec for setting `parameter` to `value`; `edit` is the replayed
+  // candidate for that value, or null when it was not replayed.
   function structuralSpec(parameter, value, edit) {
     const source = G.graph.source;
     const solution = G.nodes.get(parameter.solution);
@@ -1301,6 +1402,7 @@
 
   // What is known about one edit, in three places that never share a cell: the static
   // oracle on top, the CPU forecast on the left, the GPU measurement on the right.
+  // Without an edit, the oracle place says `missing`.
   function evidenceBox(edit, missing) {
     const figure = (text, none) => h("span", { class: "figure" + (none ? " none" : ""), text });
     const oracle = h("div", { class: "oracle" }, provenanceTag("static_oracle"), " ");
@@ -1380,6 +1482,7 @@
 
   // Inspector -------------------------------------------------------------------------
 
+  // A table of edits, each linked, with tier, evidence and changes; at most 400 rows.
   function editList(edits) {
     if (!edits.length) return h("p", { class: "muted", text: "No edits." });
     const rows = edits
@@ -1403,6 +1506,8 @@
     ];
   }
 
+  // An edit's guard trace: per guard a pass, fail or not-evaluated mark, a link, its stage,
+  // provenance, reason and observed and limit values.
   function traceList(trace) {
     const marks = { pass: "✓", fail: "✗", not_evaluated: "–" };
     return h(
@@ -1439,6 +1544,8 @@
   }
 
   // Runtime: pick a row and a value, see what is known about it, copy the command.
+  // `node` is a runtime parameter; `row` and `target` preselect a row and a value.
+  // Only an integer in the domain that differs from the row's value gets a command.
   function runtimeBox(node, row, target) {
     const domain = G.domains.get(node.name);
     const edits = G.editsOf.get(node.id) || [];
@@ -1620,6 +1727,8 @@
   }
 
   // Compile-time: pick a replayed value, or type another, and get the patch that makes it.
+  // `target` preselects a value, else the first legal replayed one. Typed text is read as
+  // JSON, else as a string.
   function structuralBox(node, target) {
     const edits = G.editsOf.get(node.id) || [];
     const box = h(
@@ -1773,6 +1882,7 @@
     return box;
   }
 
+  // The line above a panel's title: kind, tier tag, then `extra` or the provenance tag.
   function headline(kind, node, extra) {
     return h(
       "p",
@@ -1783,6 +1893,8 @@
     );
   }
 
+  // Inspector content for a runtime edit: edit box, what the change moves, guard trace,
+  // every model's answer, measurement, agent context and recorded bench launches.
   function inspectEdit(edit) {
     const node = G.nodes.get(edit.node);
     const domain = G.domains.get(edit.param);
@@ -1908,6 +2020,8 @@
     return out;
   }
 
+  // Inspector content for a compile-time edit: edit box, guard trace, what TensileLite
+  // derives and the fields the patch rewrites (legal edits only), per-row forecast.
   function inspectStructuralEdit(edit) {
     const node = G.nodes.get(edit.node);
     const parameter = G.nodes.get(edit.parameter);
@@ -1977,6 +2091,7 @@
     return out;
   }
 
+  // A table of a parameter's couples_to and constrains edges.
   function couplings(node) {
     return table(
       ["Target", "Relation"],
@@ -1992,6 +2107,8 @@
     );
   }
 
+  // Inspector content for a launch parameter: edit box, stored and launch values, domain,
+  // couplings, blocked rows and edits.
   function inspectParameter(node) {
     const domain = G.domains.get(node.name);
     const edits = G.editsOf.get(node.id) || [];
@@ -2055,6 +2172,8 @@
     return out;
   }
 
+  // Inspector content for a structural parameter: edit box, stored value, rows, couplings
+  // and replayed values.
   function inspectStructuralParameter(node) {
     const domain = G.domains.get(node.name);
     const edits = G.editsOf.get(node.id) || [];
@@ -2085,6 +2204,8 @@
     return out;
   }
 
+  // Inspector content for a kernel: identity, rows, parameters by tier, derived structure,
+  // configuration, names and edits.
   function inspectSolution(node) {
     const edits = G.editsOf.get(node.id) || [];
     const parameters = G.out.get(node.id).filter(edge => edge.type === "configures");
@@ -2159,6 +2280,8 @@
     return out;
   }
 
+  // Inspector content for a problem: shape and types, baseline, launch geometry, planner
+  // refusals and edits.
   function inspectProblem(node) {
     const type = G.graph.problem_type,
       bench = type.bench || {};
@@ -2241,6 +2364,8 @@
     return out;
   }
 
+  // Inspector content for a guard (pass and fail counts, what it blocked) or a derived
+  // quantity (the edits that change it); lists stop at 300.
   function inspectRule(node) {
     const record = G.constraints.get(node.id);
     const out = [
@@ -2310,6 +2435,7 @@
     return out;
   }
 
+  // Inspector content for an outcome: its edits, largest measured speedup first.
   function inspectOutcome(node) {
     const edits = G.graph.edits.filter(edit => edit.status === node.status);
     edits.sort(
@@ -2324,6 +2450,8 @@
     ];
   }
 
+  // Fill the inspect tab for the selection. The inspect* builders return arrays that may
+  // nest one level and hold falsy entries; they are flattened and filtered here.
   function renderInspector() {
     const panel = $("inspect");
     const node = state.selected && G.nodes.get(state.selected);
@@ -2366,6 +2494,8 @@
 
   // Batch ---------------------------------------------------------------------------
 
+  // Add a runtime item to the batch, replacing one for the same row and parameter; an item
+  // that changes nothing is ignored. Unless `quiet`, opens the batch tab and marks the canvas.
   function addToBatch(item, quiet) {
     if (item.to === item.from) return;
     state.batch.set(`${item.row}:${item.param}`, item);
@@ -2377,6 +2507,8 @@
     }
   }
 
+  // Fill the batch tab: editable targets, a preview and a measure command per composed
+  // command, the edit spec and the agent subgraph.
   function renderBatch() {
     const panel = $("batch");
     const items = [...state.batch.values()].sort(
@@ -2498,6 +2630,9 @@
 
   // Structure -------------------------------------------------------------------------
 
+  // Fill the structure tab: source, evidence counts per tier (each a filter), findings,
+  // occupancy regimes, forecast accuracy, best next edits and the run commands that come
+  // before the first one naming edits.
   function renderStructure() {
     const graph = G.graph,
       source = graph.source,
@@ -2776,6 +2911,7 @@
 
   // Controls ------------------------------------------------------------------------
 
+  // Show drawer tab `name`, opening the drawer if it is hidden.
   function showTab(name) {
     state.tab = name;
     for (const button of $("tabs").querySelectorAll("button"))
@@ -2784,6 +2920,7 @@
     if ($("drawer").hidden) toggleDrawer();
   }
 
+  // Show or hide the drawer, then reapply the camera to the new canvas size.
   function toggleDrawer() {
     const drawer = $("drawer");
     drawer.hidden = !drawer.hidden;
@@ -2791,6 +2928,8 @@
     applyCamera();
   }
 
+  // Show graphs[position]: index it, reset selection, filters (not order or search) and
+  // batch, refill the controls and panels that depend on the graph, then render and fit.
   function load(position) {
     G = index(graphs[position]);
     G.groups = new Map();
@@ -2833,6 +2972,7 @@
     render(true);
   }
 
+  // Fill a segmented filter: a button per [value, text] that sets state[key] and re-renders.
   function segmented(id, caption, options, key) {
     $(id).replaceChildren(
       h("span", { text: caption }),
@@ -2851,6 +2991,9 @@
     );
   }
 
+  // Build the static controls, bind the events and load the first graph. A press that moves
+  // less than 4 px is a click (select); a longer one pans. Wheel pans, with Ctrl or Cmd it
+  // zooms. Keys: Escape clears, / searches, f and w fit, + and - zoom.
   function start() {
     const canvas = $("canvas");
     segmented("tier", "Tier", TIERS, "tier");

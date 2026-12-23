@@ -52,7 +52,7 @@ CONTEXT_ORIGIN = "context"
 # Namespaces whose defaulted fields every slot requests and every accepted slot binds.
 REQUEST_NAMESPACES = ("solution", "mi", "problem", "support")
 FACETS = ("effective", "requested")
-# Names the old optimization graph used for nodes and edges. The space has none of them.
+# Keys of a graph of nodes and edges. No key of a space document uses them: it is not a graph.
 FORBIDDEN = frozenset(
     {"edges", "nodes", "outcome", "outcomes", "guard", "guards", "edit", "edits", "candidates"}
 )
@@ -68,6 +68,7 @@ class SpaceError(ValueError):
 
 
 def require(condition: object, message: str) -> None:
+    """Raise SpaceError with ``message`` unless ``condition`` holds."""
     if not condition:
         raise SpaceError(message)
 
@@ -169,6 +170,7 @@ _CODES = {character: code - 1 for code, character in enumerate(ALPHABET)}
 
 
 def decode_column(column: object, slots: int) -> list[int]:
+    """Expand a column written by ``encode_column`` to one index per slot; ``-1`` is absent."""
     if type(column) is int:
         return [column] * slots
     if isinstance(column, str):
@@ -198,6 +200,7 @@ def pack_integers(numbers: Iterable[int]) -> bytes:
 
 
 def unpack_integers(data: bytes) -> list[int]:
+    """Invert ``pack_integers``. Raise SpaceError on a truncated final varint."""
     numbers, before, code, shift = [], 0, 0, 0
     for byte in data:
         code |= (byte & 127) << shift
@@ -298,8 +301,8 @@ def region_requests(
 
     A permutation maps the fork axes, then the group values the axes do not name, to the
     value it requests: the mapping the generator yields at that position, keys in its
-    order. One pass over the combinations serves every ordinal. An ordinal beyond the
-    last permutation raises SpaceError.
+    order. Returns ``{ordinal: (entries, request)}``. One pass over the combinations
+    serves every ordinal. An ordinal beyond the last permutation raises SpaceError.
     """
     _combination_limit(groups)
     wanted = sorted(set(ordinals))
@@ -618,9 +621,9 @@ def strokes(rows: Iterable[Mapping], selected: Sequence[str], order: Sequence[st
     occurrence of the witness. ``order`` is the drawing order of the fields. A segment
     joins two cells that one occurrence binds and carries its witness and slot at both
     ends. Only accepted witnesses and unchecked declarations draw; a refused or raised
-    request is never a line. Nothing is drawn because two cells are lit: a selection that names no stored
-    witness draws nothing, and more than ``DISTINCT_STROKES`` witnesses are shown by
-    counts instead.
+    request is never a line. Nothing is drawn because two cells are lit: a selection that
+    names no stored witness draws nothing, and a selection of more than
+    ``DISTINCT_STROKES`` witnesses returns no segments, to be shown as counts.
     """
     chosen = []
     for item in selected:
@@ -872,9 +875,10 @@ RAISED = "TensileLite raised "
 def classify(verdict: Mapping | None = None, *, error: BaseException | None = None) -> str:
     """The one state a request ends in, from the oracle's raw verdict or its failure.
 
-    A request that was never evaluated is ``unprobed``. An exception is not a refusal:
-    it is ``indeterminate``, like a verdict whose candidate bypassed the generator's
-    checks or failed with an error the generator did not attribute to a rule.
+    A request that was never evaluated is ``unprobed``; one the generator replaced is
+    ``normalized``. An exception is not a refusal: it is ``indeterminate``, like a
+    verdict whose candidate bypassed the generator's checks or failed with an error the
+    generator did not attribute to a rule.
     """
     if error is not None:
         return "indeterminate"
@@ -1414,10 +1418,11 @@ def validate_query(record: Mapping) -> None:
     A move goes from the base witness to the witness its request derived, in mode
     ``fixed`` or ``released``, in the scope of its query, and its identifier is its
     content; a refused request is a request record and never a move. Requests are
-    compared typed: ``true`` is not ``1``. Per field of a star, the five request states
-    sum to the domain. A slice holds every combination of its axes exactly once, its
-    counts are its cells', and it is closed only over whole domains with every cell
-    decided. A malformed record raises ``SpaceError``, never another error.
+    compared typed: ``true`` is not ``1``. Per field of a star with a known domain, the
+    five request states sum to its size. A slice holds every combination of its axes
+    exactly once, its counts are its cells', and it is closed only over whole domains
+    with every cell decided. A malformed record raises ``SpaceError``, never another
+    error.
     """
     try:
         _query(record)

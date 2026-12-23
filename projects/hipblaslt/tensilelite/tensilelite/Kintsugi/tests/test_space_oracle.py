@@ -134,7 +134,7 @@ def test_bypass_reason_reads_stored_fields_and_solutions(incumbents):
 
 
 def test_planner_documents_keep_their_fields(logic_file):
-    """``kintsugi.structure/1`` and the edit verdict gain no field from the new tags."""
+    """``kintsugi.structure/1`` and the edit verdict gain no scope or indeterminate field."""
     plan = plan_structure(logic_file)
     for solution in plan["solutions"]:
         for parameter in solution["parameters"]:

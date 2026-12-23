@@ -97,7 +97,7 @@ class Matrix:
         return self.columns[column]
 
     def efficiencies(self, basis="pool"):
-        """Per kernel, its efficiency on every size it has a latency for."""
+        """``{kernel row: {size column: efficiency}}`` for every scored pair, capped at 1."""
         result = {row: {} for row in range(len(self.kernels))}
         for (row, column), value in self.latency.items():
             reference = self.best[column] if basis == "pool" else self.ideal[column]
@@ -125,7 +125,11 @@ def evaluate(
     shortlist=16,
     compute_units=None,
 ):
-    """Score the pool. A non-roofline backend scores only the roofline's shortlist per size."""
+    """Score the pool on every size and return a ``Matrix``.
+
+    A non-roofline backend scores only the roofline's best ``shortlist`` kernels per size,
+    skipping kernels it refuses in advance. Raises ValueError above ``MAX_CELLS`` pairs.
+    """
     if len(kernels) * len(problems) > MAX_CELLS:
         raise ValueError(
             f"{len(kernels)} kernels on {len(problems)} sizes exceed {MAX_CELLS} modeled pairs; "
@@ -202,12 +206,12 @@ def per_problem(matrix, top=3):
 
 
 def cover(matrix, target=0.8, *, basis="pool", max_kernels=None, deadline=None, polish=0.002):
-    """Greedy set cover, then refinement.
+    """Choose kernels by greedy set cover, then refine; return a ``Coverage``.
 
-    First, while some reachable size is below the target, the kernel that brings the most
-    uncovered sizes to the target is added (ties: the larger gain in mean efficiency). That is
-    the greedy covering set, not a proven minimum. Then kernels are still added while one
-    raises the mean efficiency by more than ``polish``, up to ``max_kernels``. The runtime picks
+    While some reachable size is below the target, add the kernel that brings the most
+    uncovered sizes to it (ties: the larger gain in mean efficiency). That is the greedy
+    covering set, not a proven minimum. Then keep adding kernels while one raises the mean
+    efficiency over all sizes by more than ``polish``, up to ``max_kernels``. The runtime picks
     among the chosen kernels; the coverage assumes it picks the one the same model predicts
     fastest. The deadline stops the search, but never before a first kernel is chosen.
     """
@@ -275,6 +279,8 @@ def cover(matrix, target=0.8, *, basis="pool", max_kernels=None, deadline=None, 
 
 
 class Coverage:
+    """The kernels ``cover`` chose, in order, and how they serve the matrix's sizes."""
+
     def __init__(self, matrix, chosen, target, basis, reachable, curve, stopped, covering=None):
         self.matrix, self.chosen, self.target, self.basis = matrix, chosen, target, basis
         self.reachable, self.curve, self.stopped = reachable, curve, stopped

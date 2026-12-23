@@ -708,7 +708,7 @@ def test_the_space_cli_answers_queries(tmp_path):
     assert result.returncode == 2 and b"open domain" in result.stderr
 
 
-# Regressions of the adversarial review ---------------------------------------------
+# Edge cases: pins, typed keys, domains, failures, records --------------------------
 
 
 def test_an_accepted_answer_certifies_exactly_the_explicit_pins(oracle):
@@ -725,7 +725,7 @@ def test_an_accepted_answer_certifies_exactly_the_explicit_pins(oracle):
     assert not any(op["key"] == "WorkGroup" for op in record["move"]["patch"])
     full = parity.FullFile(oracle)
     assert parity.check(full, oracle, oracle.request(pins), record)["agrees"] is True
-    # Asked alone, the converted workgroup is filled in, as before.
+    # Asked alone, the converted workgroup is filled in.
     alone = oracle.ask({"MIWaveGroup": [2, 1]})
     assert alone["state"] == "accepted"
     assert {"op": "set", "key": "WorkGroup", "value": [32, 4, 1]} in alone["move"]["patch"]

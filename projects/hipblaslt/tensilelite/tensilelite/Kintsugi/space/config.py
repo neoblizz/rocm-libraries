@@ -200,9 +200,9 @@ def _quiet():
 def _rejections():
     """Collect the message of every rejection this thread's derivation makes.
 
-    ``reject`` returns its verdict to every caller as before, so the derivation is the
-    same; only the reasons are kept, as the generator's own words for a refusal. A
-    rejection made by another thread is passed through and not collected.
+    The patched ``reject`` still returns its own verdict, so the derivation is unchanged;
+    only the reasons are kept, as the generator's own words for a refusal. A rejection
+    made by another thread is passed through and not collected.
     """
     real = Utilities.reject
     reasons: list[str] = []
@@ -402,6 +402,7 @@ def _source(path: Path, payload: bytes, problem: int, group: int, name: str) -> 
     }
 
 
+# A config has no exact rows: the row index of its section is empty.
 EMPTY_ROWS = {
     "count": 0,
     "index_order": None,
@@ -472,6 +473,7 @@ def activate_config(
 def _activate(
     path, payload, arch, problem, group, permutations, problem_config, size_group, settings
 ):
+    """Build the document of ``activate_config``; the caller holds the generator's state."""
     rejected = f"TensileLite rejected the config {path}"
     assembler, capabilities, unavailable = _probe(arch)
     isa = gfxToIsa(arch)

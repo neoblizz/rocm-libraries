@@ -69,16 +69,23 @@ _PAGE = """<!doctype html>
 
 
 def _asset(name):
+    """Return the text of viewer asset `name`, stripped; this exact text is inlined and hashed."""
     return (_VIEWER / name).read_text(encoding="utf-8").strip()
 
 
 def _hash(text):
+    """Return the CSP hash source (sha256-<base64>) of an inline element holding exactly `text`."""
     digest = hashlib.sha256(text.encode("utf-8")).digest()
     return "sha256-" + base64.b64encode(digest).decode("ascii")
 
 
 def json_data(graphs):
-    """Compact JSON that cannot close its script element or start markup, in any browser."""
+    """Serialize `graphs` as compact, key-sorted JSON that is safe inside a script element.
+
+    `<`, `>`, `&`, U+2028 and U+2029 become `\\uXXXX` escapes, so the text cannot close its
+    element or start markup, and `json.loads` still returns the same value. Sorted keys make the
+    bytes repeatable. Raises ValueError on NaN or infinity.
+    """
     text = json.dumps(
         graphs, allow_nan=False, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     )
@@ -88,9 +95,12 @@ def json_data(graphs):
 
 
 def render_html(graphs):
-    """Return one self-contained document for a graph or a list of graphs.
+    """Return the HTML text of one offline page for a kintsugi.graph/2 graph or a list of them.
 
-    The page loads nothing: its policy allows only the embedded script and style.
+    The page embeds the viewer's CSS and JS and every graph as JSON; its Content-Security-Policy
+    admits only those two inline elements, by hash, so it loads nothing. The viewer shows the first
+    graph and offers a picker when there are several. Raises SchemaError for an empty list, an
+    item that is not a kintsugi.graph/2 dict, or a viewer asset that would close its own element.
     """
     graphs = graphs if isinstance(graphs, list) else [graphs]
     require(graphs, "expected at least one optimization graph")

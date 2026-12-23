@@ -199,7 +199,7 @@ def test_a_reject_call_site_names_one_inventory_entry(logic_file):
     rule = next(rule for rule in rules if rule["id"] == found)
     assert "bytes of LDS" in rule["message"] and rule["kind"] == "reject"
     assert gates.site_rules(("/elsewhere/module.py", 1), rules) == []
-    # The site is Phase 3's: (filename, line), unpacked as ``filename, line = site``.
+    # Callers unpack a site as ``filename, line = site``: keep it a (str, int) pair.
     for site in sites:
         filename, line = site
         assert isinstance(filename, str) and type(line) is int

@@ -13,12 +13,13 @@ measured by perturbing one field at a time and asking the scorer, after a contro
 comparison of the kernel with itself shows the scorer answers at all; an answer that is
 neither a number nor ``blind`` says nothing about reads and leaves the field unknown.
 From the reads, an eligible comparison can be called blind without asking. That shortcut
-is used only while it agrees with the scorer on every sampled comparison, and is switched
-off at the first disagreement.
+is used only when it agrees with the scorer on every sampled comparison, and is switched
+off if any sampled comparison disagrees.
 
 The scorer is the native ``_origami_edit_delta`` module beside ``origami-score``, loaded
-from exactly that directory. Without it nothing is scored: every forecast is ``not_asked``, and the pure-Python mirror of its
-inputs (``MODEL_INPUTS``) can only say which fields it would read.
+from exactly that directory. Without it nothing is scored: every forecast is
+``not_asked``, and the pure-Python mirror of its inputs (``MODEL_INPUTS``) can only say
+which fields it would read.
 """
 
 from __future__ import annotations
@@ -387,7 +388,8 @@ CHECKS = ("CUCount",)
 def projection(solution: Mapping, kind: Mapping) -> tuple:
     """What the mirror of ``make_config`` and ``make_problem`` reads from two inputs.
 
-    Like the scorer, it reads an occupancy below 1 as 1, and it leaves out the identity
+    Like the scorer, it reads an occupancy that is not an integer of at least 1 as 1, and
+    it leaves out the identity
     and the device check, which the scorer never compares between two kernels.
     """
     sources = {"solution": solution, "type": kind}
@@ -468,7 +470,7 @@ def changed_fields(table: Effective, pair: Pair) -> list[str]:
 
 @dataclass
 class Scorer:
-    """Ask the native scorer for comparisons, or record that nothing was asked."""
+    """The native scorer (None when absent), and how many times it was asked."""
 
     native: object | None
     backend: str = BACKEND
@@ -495,7 +497,8 @@ def _shape(table: Effective, row: int | None, keys: list) -> dict | None:
 
 
 def _check_pair(document: Mapping, pair: Pair) -> None:
-    """A comparison names a section, two slots and, optionally, an exact row it holds."""
+    """Require that a comparison names a section, two slots and, optionally, an exact row
+    the section holds."""
     sections = document["witnesses"]
     require(
         type(pair.section) is int and 0 <= pair.section < len(sections),
@@ -541,8 +544,9 @@ def _prepare(table: Effective, pair: Pair, backend: str, keys: list, reads) -> d
     """Either the forecast a comparison ends in without asking, or what to ask.
 
     These checks need no scorer and are deterministic: a launch and kernel change
-    together, a profile the scorer lacks, problem types that differ, a row that gives no
-    problem size, an input either kernel does not bind, a kernel outside the grid model.
+    together, more than one or an unmodelled launch change, a profile the scorer lacks,
+    problem types that differ, a row that gives no problem size, an input either kernel
+    does not bind, a kernel outside the grid model.
     """
     arch = table.section["context"]["arch"]
     units = table.section["context"].get("cu_count")
@@ -768,12 +772,14 @@ def score(
 ) -> tuple[list[dict], dict]:
     """Forecast records for comparisons, and how ``blind`` was decided.
 
-    Every comparison first passes the checks that need no scorer; one that fails them
-    ends in its ``unsupported`` forecast and is never called blind. With ``reads``, measured
-    on section ``reads_section``, an eligible comparison of that section that changes no
-    read field may be called blind without asking. First ``sample`` such comparisons and
-    as many others are asked anyway; the shortcut is used only when at least one of them
-    was verified and the scorer agrees on all of them. ``sample`` below one turns it off.
+    Without ``native`` every forecast is ``not_asked``. With it, every comparison first
+    passes the checks that need no scorer; one that fails them ends in its ``unsupported``
+    forecast and is never called blind. With ``reads``, measured on section
+    ``reads_section``, an eligible comparison of that section that changes no read field
+    may be called blind without asking. Up to ``sample`` such comparisons, evenly spaced,
+    and as many of the others are asked anyway; the shortcut is used only when at least
+    one of them was asked and the scorer agrees on all asked comparisons. ``sample``
+    below one turns it off.
     """
     scorer = Scorer(native, backend)
     pairs = list(pairs)

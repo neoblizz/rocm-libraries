@@ -79,7 +79,7 @@ def reads(consumed):
 
 
 def asked(document):
-    """The fixture with the Phase 3 oracle's own query records: moves and why, verbatim."""
+    """The fixture with the oracle's recorded query records (moves and why), verbatim."""
     return dict(document, queries=json.loads(QUERIES.read_text()))
 
 

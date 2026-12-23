@@ -12,9 +12,10 @@ For each requested size:
    own checks, and names its kernel without conflict.
 3. **Choose.** The fastest kernel that is also in the pool becomes the size's exact row, so the
    written Equality file names a measured winner. A faster kernel outside the pool is reported.
-4. **Edit.** If the size is an exact row of a shipped Equality file, the optimization graph of
-   that file ranks the runtime edits of the row, and ``kintsugi run`` measures the first ones
-   against the unchanged kernel. A measured win becomes an overlay row.
+4. **Edit.** If the size is an exact row of a shipped Equality file and the problem type has no
+   epilogue, the optimization graph of that file ranks the runtime edits of the row, and
+   ``kintsugi run`` measures the first ones against the unchanged kernel. A measured win
+   becomes an overlay row.
 
 The bench executable is the operator's (``--bench`` or ``KINTSUGI_BENCH``), never a caller's.
 """
@@ -258,7 +259,11 @@ def sweep(
     timeout=SWEEP_TIMEOUT,
     workspace=256 << 20,
 ):
-    """Time every installed kernel for one size. Returns usable records, fastest first."""
+    """Time every installed kernel for one size.
+
+    Returns the command, the record count, the usable records fastest first (``ok``) and the
+    rejected ones counted by reason. Raises RuntimeError when the bench exits nonzero.
+    """
     with tempfile.TemporaryDirectory(prefix="kintsugi-sweep-") as scratch:
         output = Path(scratch) / "sweep.jsonl"
         command = [
@@ -319,8 +324,11 @@ def _index(kernels):
 
 
 def pool_row(record, index):
-    """The pool kernel a record measured. A nonzero UID decides: a conflicting one never falls
-    back to a name match, since another build can reuse a name for a different kernel."""
+    """The pool row of the kernel a record measured, or None.
+
+    A nonzero UID decides alone: an unknown one never falls back to a name match, since
+    another build can reuse a name for a different kernel.
+    """
     solution = record.get("solution") or {}
     uid = solution.get("uid")
     if uid and uid != "0u0":
@@ -380,9 +388,10 @@ RUNNABLE = ("queued", "not_queued", "preview")
 def select_edits(graph, row, limit):
     """Runtime edits of one exact row from the whole graph, best forecast first.
 
-    Every legal, measurable runtime edit of the row counts whatever its queue status, including
-    a fixture-timed ``preview``; the summary's ``next_edits`` is truncated across all rows and
-    leaves previews out. Ordered as the graph orders ``next_edits``.
+    Every legal, measurable runtime edit of the row with a status in ``RUNNABLE`` counts,
+    including a fixture-timed ``preview``. The graph's ``next_edits`` summary is not used: it is
+    truncated across all rows and leaves previews out. Sorted by predicted delta (edits without
+    one last), then parameter name.
     """
     edits = [
         edit
@@ -413,7 +422,10 @@ def select_edits(graph, row, limit):
 
 
 def graph_edits(logic, row, work, *, limit=3, timeout=PREVIEW_TIMEOUT):
-    """Runtime edits of one exact row, best forecast first, from the optimization graph."""
+    """Runtime edits of one exact row, best forecast first, from the optimization graph.
+
+    Returns ``(edits, None)``, or ``(None, reason)`` when the preview fails.
+    """
     graph_path = work / "graph.json"
     code, payload, stderr = _preview(logic, work, graph_path, timeout)
     if code != 0 or not graph_path.exists():
@@ -490,7 +502,10 @@ def measure_edits(logic, selectors, bench, work, *, devices=None, timeout=MEASUR
 
 
 def _devices(devices):
-    """One visible, idle GPU, by the scheduler's discovery (which honors inherited masks)."""
+    """The first visible GPU, by the scheduler's discovery (which honors inherited masks).
+
+    Without ``devices`` only an idle GPU qualifies. Raises NeedsInput when none is found.
+    """
     if devices is not None and ("," in str(devices) or not str(devices).strip().isdecimal()):
         raise ValueError("devices must be one GPU index, for example '0'")
     found = scheduler.detect_devices(devices)
@@ -517,7 +532,11 @@ def optimize(
     progress=print,
     lock_dir=None,
 ):
-    """Mode ``gpu``. Refuses to start without a bench executable or a visible GPU."""
+    """Mode ``gpu``: time the installed kernels per size and write the measured winners.
+
+    Raises NeedsInput when the request rules out a GPU or names no size, or when no bench
+    executable or visible GPU is found.
+    """
     if request.no_gpu:
         raise engine.NeedsInput(
             ["The request rules out a GPU. Run on the CPU only (mode 'analytical')?"], request

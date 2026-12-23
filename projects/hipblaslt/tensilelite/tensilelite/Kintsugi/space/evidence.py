@@ -3,7 +3,7 @@
 
 """The evidence section of ``kintsugi.space/1``: properties of witnesses, never new witnesses.
 
-An outcome is a record ``{subject, scope, kind, payload, producer, source_digest}``. Its
+An evidence record is ``{subject, scope, kind, payload, producer, source_digest}``. Its
 subject is what it is about:
 
 - a **witness** (one stored, accepted kernel), for the reads its derivation consumed;
@@ -113,6 +113,7 @@ def _without_id(record: Mapping) -> dict:
 
 
 def record_id(record: Mapping) -> str:
+    """The identifier of an evidence record: a hash of its content without ``id``."""
     return identity("evidence", _without_id(record))
 
 
@@ -258,7 +259,11 @@ def forecast(
     changed: Iterable[str] = (),
     precomputed: bool = False,
 ) -> dict:
-    """The payload of one forecast. Only ``ok`` carries times and a change."""
+    """The payload of one forecast. Only ``ok`` carries times and a change.
+
+    An ``ok`` forecast needs positive finite times; an ``unsupported`` one a reason from
+    ``UNSUPPORTED``. A ``blind`` one without ``detail`` gets ``BLIND``. Raises SpaceError.
+    """
     require(status in STATUSES, f"unknown forecast status {status!r}")
     payload = {
         "model": model,
@@ -322,8 +327,9 @@ def forecast_text(payload: Mapping) -> str:
 def tunable(field: Mapping | None, value) -> bool:
     """Whether a runtime override can set this launch field to this value.
 
-    Only a launch field with a value range is tunable; the sizes of a row and the
-    quantities derived from them are launch facts, not settings.
+    Only a launch field with a value range is tunable, and only for an integer inside both
+    that range (and its step) and ``LAUNCH_RANGE``. The sizes of a row and the quantities
+    derived from them are launch facts, not settings.
     """
     if not field or "launch" not in field.get("facets", ()):
         return False
@@ -348,9 +354,10 @@ def realization(
 ) -> list[str]:
     """How a move can be applied, cheapest first. Which options exist follows from the move.
 
-    A launch override needs every pin on a tunable launch field with a value in 1 to
-    255, the kernel's support flag set, no blocking flag and an unchanged compile key.
-    Without a change of compile key the library is rebuilt; otherwise the kernel is.
+    A launch override needs at least one pin, every pin ``tunable``, the kernel's support
+    flag set, no blocking flag and a compile key not known to change. A known-unchanged
+    compile key adds a library rebuild, a changed one a kernel rebuild; an unknown
+    (``kernel_changed`` None) adds neither.
     """
     options = []
     launch = all(tunable(fields.get(name), value) for name, value in pins.items())
@@ -490,7 +497,7 @@ def _check_request(entry, where: str, base: str, query_id) -> None:
 
 
 def check_queries(document: Mapping) -> None:
-    """The queries the page reads: each asked of an accepted stored witness of this file.
+    """Check the queries the page reads: each asked of an accepted stored witness here.
 
     A move is an accepted answer, fixed or released; a refused, normalized or undecided
     request is a request record and never a move. This checks what the page joins on; the
@@ -880,7 +887,8 @@ def _check_payload(kind: str, payload: Mapping, subject: Mapping, sections: _Sec
 
 
 def validate_evidence(document: Mapping) -> None:
-    """Every record is well formed, sorted, unique and about something the document holds.
+    """Raise SpaceError unless every record is well formed, unique, sorted by identifier
+    and about something the document holds.
 
     A record that names a witness names an accepted stored one at its slot, in a section
     that holds it, with known fields and exact rows. A move's result is a stored witness
@@ -973,7 +981,9 @@ def joins(document: Mapping) -> dict:
     ``queries`` maps a move record to the query move with the same base witness, typed
     pins and mode, and the same result when both name one; and a refusal to the query
     request with the same base and pins that the oracle refused too. A fixed record never
-    joins a released answer: they answer different requests.
+    joins a released answer: they answer different requests. Returns ``slots``,
+    ``subjects``, ``aliases`` and ``queries`` maps; an alias naming two subjects raises
+    SpaceError.
     """
     by_slot: dict = {}
     by_subject: dict = {}

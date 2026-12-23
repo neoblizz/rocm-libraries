@@ -32,7 +32,7 @@ GENERATED = (
 
 
 def comment(text):
-    """A YAML comment block, wrapped."""
+    """``text`` as a YAML comment block wrapped at 98 columns."""
     return "".join(f"# {line}\n" for line in textwrap.wrap(text, 98))
 
 
@@ -70,7 +70,10 @@ def row_key(problem, problem_type, width):
 
 
 def compose(header, kernels, *, library_type, rows=(), taken_uids=()):
-    """The logic mapping. ``rows`` pairs a problem with a kernel position and a value."""
+    """Build the dict-layout logic mapping; return it and the new UIDs (None without TensileLite).
+
+    ``rows`` holds ``(problem, slot, value)`` triples and is written only for ``Equality``.
+    """
     defaults = header.get("DefaultSolution") or {}
     uids = _fresh_uids(len(kernels), taken_uids)
     solutions = []
@@ -158,7 +161,10 @@ def file_name(source_name, arch, schedule):
 
 
 def publish(path, data):
-    """Publish checked bytes at ``path``, never replacing an existing file."""
+    """Write ``data`` atomically at ``path`` and return its SHA-256; never replace a file.
+
+    Raises FileExistsError when ``path`` exists, even as a dangling symbolic link.
+    """
     path = Path(path)
     if path.exists() or path.is_symlink():
         raise FileExistsError(f"{path} already exists; Kintsugi never overwrites a file")

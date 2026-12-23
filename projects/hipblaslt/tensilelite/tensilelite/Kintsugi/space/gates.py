@@ -12,8 +12,10 @@ explicit hooks.
 
 G5 asks whether the rule inventory explains refusals. A refusal is mapped when its
 terminal ``reject()`` call site, or failing that its message, names an inventory entry.
-Below 95% the trace must record call sites; a missed coupling also fails the gate.
-Each ``apply_*`` turns a measurement into the decision the design states.
+If messages alone map under 95% of sampled refusals, or a launch coupling is missed,
+the trace must record call sites; if call sites and messages together map under 95%,
+events must be traced as they commit. Each ``apply_*`` turns a measurement into the
+decision the design states.
 """
 
 from __future__ import annotations

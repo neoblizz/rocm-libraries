@@ -5,7 +5,8 @@
 
 ``schema`` and ``evidence`` need only the standard library, so a reader without the
 generator can import them. ``catalog``, ``rules``, ``probe``, ``activate``, ``config``,
-``copies`` and ``gates`` load the generator on first use.
+``copies``, ``gates``, ``query`` and ``parity`` load the generator on first use. The
+names in ``__all__`` resolve lazily to the module that defines them.
 """
 
 import sys

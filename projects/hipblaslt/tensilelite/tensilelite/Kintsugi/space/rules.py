@@ -4,8 +4,9 @@
 """Inventory of the places where the solution generator refuses a configuration.
 
 A rule is a catalog record: a ``reject()`` call, a direct ``Valid = False`` write or a
-``raise``, in the solution derivation, its validators or the execution-policy normalizer. It is found by reading the generator's syntax tree, so the inventory follows
-the code. A rule explains a refusal. It never asserts that anything is legal.
+``raise``, in the solution derivation, its validators or the execution-policy
+normalizer. Rules are found by reading the generator's syntax tree, so the inventory
+follows the code. A rule explains a refusal. It never asserts that anything is legal.
 """
 
 from __future__ import annotations
@@ -107,6 +108,8 @@ def _message(node: ast.AST) -> str:
 
 
 class _Survey(ast.NodeVisitor):
+    """The rules of one module, each with the state keys its innermost ``if`` guard names."""
+
     def __init__(self, module: str):
         self.module = module
         self.functions: list[str] = []
@@ -198,7 +201,7 @@ def _sites_by_line() -> dict:
 
 
 def rules_at(filename: str, line: int) -> list[str]:
-    """The rules whose syntax spans this line of a generator module: the narrowest first.
+    """The narrowest rules whose syntax spans this line of a generator module.
 
     A rejection is recorded at the line the generator was executing, which may be any
     line of a call that spans several. Only the rule whose own source covers that line

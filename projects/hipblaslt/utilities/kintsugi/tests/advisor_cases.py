@@ -21,8 +21,8 @@ FILES = (
 )
 HHS = FILES[0]
 BIAS = FILES[2]
-# gfx950 files: a fused all-to-all GEMM beside the plain one, a family of handwritten kernels,
-# and the gfx942 Stream-K file of the HHS family.
+# The wide tree adds a fused all-to-all gfx950 GEMM beside the plain one, a gfx950 family of
+# handwritten kernels, and the gfx942 Stream-K file of the HHS family.
 A2A = "gfx950/gfx950/Equality/gfx950_Cijk_Alik_Bljk_BBS_BH_A2AGemm_UserArgs.yaml"
 BBS_TN = "gfx950/gfx950/Equality/gfx950_Cijk_Alik_Bljk_BBS_BH_UserArgs.yaml"
 HANDWRITTEN = "gfx950/gfx950/Range/gfx950_Cijk_Alik_Bljk_HHS_BH_UserArgs.yaml"

@@ -21,7 +21,7 @@ from .test_space_origami import Fake
 
 pytestmark = pytest.mark.skipif(not os.getenv("KINTSUGI_CHROMIUM"), reason="optional browser test")
 
-# What the Phase 3 oracle's saved queries ask of slot 0, by the style the page draws.
+# How many items of each style the saved oracle queries (QUERIES) give slot 0.
 QUERY_STYLES = {"accepted": 1, "refused": 13, "normalized": 3, "indeterminate": 1, "released": 10}
 
 
@@ -84,7 +84,7 @@ def pages(tmp_path_factory):
         source_digest=None,
     )
     loose = records.attach(imports.import_all(document, reports=[(report, None)]), [hostile])
-    # The Phase 3 oracle's saved moves and why queries of this very file, byte for byte.
+    # The oracle's saved move and why queries of this very file (QUERIES), byte for byte.
     asked = dict(records.strip_evidence(bound), queries=json.loads(QUERIES.read_bytes()))
     return (
         render_space([bound, loose, twin]),
@@ -381,8 +381,8 @@ def test_chromium_explains_a_refusal_by_its_recorded_call_site(pages):
         assert errors == []
 
 
-# The visual regressions of the kintsugi redesign: what a reader must still be able to read and
-# click, measured in the rendered page rather than in the payload.
+# Visual checks: what a reader must be able to read and click, measured in the rendered page
+# rather than in the payload.
 
 # The relative luminance and contrast ratio of WCAG 2: normal text needs 4.5:1.
 CONTRAST = """
@@ -474,7 +474,7 @@ def test_chromium_a_filtered_field_row_stays_clickable_with_rules_open(pages, wi
 
 @pytest.mark.parametrize("width, height, least", [(1408, 900, 0.55), (1240, 800, 0.42)])
 def test_chromium_fit_keeps_labels_at_widths_the_old_viewer_labelled(pages, width, height, least):
-    """Fit stayed above the zoom thresholds at these widths before the redesign: it still must."""
+    """At widths the earlier viewer labelled, Fit keeps labels: DOM at 0.55, canvas at 0.42."""
     with opened(pages[1], width=width, height=height) as (page, errors):
         call(page, "select(0)")
         page.locator("#fit").click()

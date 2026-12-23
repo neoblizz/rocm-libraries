@@ -457,15 +457,17 @@ def _read(path: Path) -> tuple[dict, dict]:
     return data, stored
 
 
-# What the loader reads besides the solutions and the rows, and the one row the oracle
-# needs: a solution loaded alone is selected by a single row.
+# Keys ``_loader_input`` leaves out of the header: it keeps each apart, without the
+# solutions and with only the first exact row, since a solution loaded alone needs one.
 _REPLACED = ("Solutions", "ProblemType", "ExactLogic", "Library")
 
 
 def _loader_input(data: dict) -> dict:
-    """The loader input a solution needs to be loaded alone, copied before the generator
-    parses the file: its header, problem type, library table without its rows, and the
-    first exact row. Nothing here grows with the number of solutions or rows."""
+    """Copy what the loader needs to load one solution alone, before the generator parses it.
+
+    That is the file's header, problem type, library table without its rows, and first
+    exact row. Nothing here grows with the number of solutions or rows.
+    """
     table = data.get("Library")
     exact = data.get("ExactLogic")
     return {
@@ -599,7 +601,7 @@ def _context(logic, units, facts: dict, problem: dict) -> dict:
 
 
 def _load(path: Path):
-    """Load a logic file for activation, keeping generator input errors local to the caller."""
+    """Load a logic file as library creation does; raise ValueError for invalid input."""
     if path.suffix not in (".yaml", ".json"):
         raise ValueError("Expected a YAML or JSON logic file")
     try:

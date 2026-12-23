@@ -99,14 +99,11 @@ class FullFile:
     def _decided(self, entry: dict, error: BaseException) -> bool:
         """Whether the generator refused on purpose when the whole file failed to load.
 
-        A rejection that always prints stops the loader; a ``raise`` of the rule inventory
-        refuses; and a derivation of the same entry that fails the same way after it
-        rejected and then failed in exactly the same way was refused by that rejection.
-        So was a solution the derivation rejected on which the loader then fails, when the
-        loader fails the same way on that solution alone: the failure belongs to the
-        rejected solution, not to the file or the tools. Anything else, such as a missing
-        tool on a request the derivation alone refuses, decided nothing: the full scope
-        must decide by itself.
+        It did when the failure is a rejection that always prints or a ``raise`` of the
+        rule inventory; when the entry's own derivation rejects and then fails exactly as
+        the reload did; or when the loader fails the same way on the entry alone and the
+        derivation rejects it, so the failure belongs to that solution, not to the file or
+        the tools. Anything else, such as a missing tool, decided nothing.
         """
         failure = _raised(error)
         if LOUD in failure or raised_by_rule(error):
@@ -170,11 +167,10 @@ def _result(state: str, full: str | None, agrees: bool | None, **more) -> dict:
 
 
 def _unsettled(full: FullFile, oracle: Oracle, answer, asked: dict) -> dict:
-    """A request that derives, refused because the fields its patch stores derive another kernel.
+    """Replay a request refused as unsettled: it derives, but its patch derives another kernel.
 
-    The same two loads in full scope: the request and its patch, each reloaded with the
-    whole file. They agree with the oracle when the patch is refused or derives
-    another kernel than the request.
+    The request and its patch are each reloaded with the whole file. They agree with the
+    oracle when the patch is refused or derives another kernel than the request.
     """
     kernel = oracle.incumbent
     changes = answer.requests["fixed"]

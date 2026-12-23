@@ -41,6 +41,8 @@ REQUESTS = {"initialize", "ping", "tools/list", "tools/call", "prompts/list", "p
 
 
 class ProtocolError(Exception):
+    """A request the server answers with a JSON-RPC error of ``code``."""
+
     def __init__(self, code, message):
         super().__init__(message)
         self.code = code
@@ -53,6 +55,8 @@ def _identifier(message):
 
 
 class Server:
+    """One client session: protocol state, the tool handlers and their jobs."""
+
     def __init__(self, work_dir, *, logic_root=None, bench=None, default_wait=50.0):
         self.work_dir = Path(work_dir)
         self.logic_root = logic_root
@@ -112,7 +116,7 @@ class Server:
             return [_error(None, INVALID_REQUEST, "request too large")]
         try:
             message = decode(line if isinstance(line, bytes) else line.encode("utf-8"))
-            json.dumps(message, ensure_ascii=False).encode("utf-8")  # lone surrogates
+            json.dumps(message, ensure_ascii=False).encode("utf-8")  # rejects lone surrogates
         except (ValueError, SchemaError, UnicodeError, RecursionError):
             return [_error(None, PARSE_ERROR, "Parse error")]
         if isinstance(message, list):
@@ -163,7 +167,7 @@ class Server:
                 return None  # a response to a request this server never sends
             return _error(_identifier(message), INVALID_REQUEST, "Invalid Request")
         if "id" not in message:
-            # A notification: handled only if it is one, never by running a request method.
+            # A notification gets no reply and never runs a request method.
             if method == "notifications/initialized" and self.version is not None:
                 self.initialized = True
             return None
@@ -214,6 +218,7 @@ class Server:
         raise ProtocolError(METHOD_NOT_FOUND, f"Method not found: {method}")
 
     def initialize(self, params):
+        """Negotiate the protocol version: the client's if supported, else the newest."""
         requested = params.get("protocolVersion")
         if not isinstance(requested, str):
             raise ProtocolError(INVALID_PARAMS, "protocolVersion must be a string")
@@ -239,6 +244,10 @@ class Server:
         }
 
     def call_tool(self, params):
+        """Run a tool and return its result; a tool failure or failed job sets ``isError``.
+
+        Raises ProtocolError for an unknown tool or arguments that break its schema.
+        """
         name = params.get("name")
         if not isinstance(name, str) or name not in {tool["name"] for tool in TOOLS}:
             raise ProtocolError(INVALID_PARAMS, f"Unknown tool: {name!r}")
@@ -283,6 +292,7 @@ class Server:
 
 
 def _tool_result(document, *, error=False):
+    """Wrap a document as text and, for an object, as the same ``structuredContent``."""
     text = json.dumps(document, indent=1, ensure_ascii=False, default=str)
     result = {"content": [{"type": "text", "text": text}], "isError": error}
     if isinstance(document, dict):

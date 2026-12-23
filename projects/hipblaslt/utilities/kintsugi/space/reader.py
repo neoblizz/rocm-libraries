@@ -6,7 +6,8 @@
 The contract itself (typed values, support, strokes, request states) and the evidence
 validator are defined once, beside the generator, in modules that import nothing from it;
 the benchmarks installation ships both, so evidence is always checked. This reader checks a
-document against that contract and answers the questions the page answers.
+document against that contract and re-exports the contract's queries (support, strokes,
+regions, rows) that the page uses.
 """
 
 from tensilelite.Kintsugi.space.evidence import validate_evidence
@@ -32,8 +33,10 @@ _MALFORMED = (SpaceError, KeyError, TypeError, AttributeError, IndexError, Value
 
 
 def load(data: bytes) -> dict:
-    """Decode and check one document. Duplicate fields, broken invariants and malformed
-    structures are ``SchemaError``."""
+    """Decode and check one document, its evidence included.
+
+    Duplicate fields, broken invariants and malformed structures are ``SchemaError``.
+    """
     document = decode(data)
     try:
         validate(document)

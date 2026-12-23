@@ -1,7 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Set KINTSUGI_CHROMIUM to a Chromium executable to run the offline browser test."""
+"""Tests of the offline graph page: self-contained, escaped and repeatable.
+
+Set KINTSUGI_CHROMIUM to a Chromium executable to also drive the page in a browser.
+"""
 
 import base64
 import hashlib
@@ -210,7 +213,7 @@ def test_quick_start_example_renders(tmp_path):
 
 
 def _commands(text):
-    """Every Kintsugi command in copied text must be one the command line accepts."""
+    """Parse each Kintsugi command line in copied text; the CLI parser fails on any it rejects."""
     found = []
     for line in text.splitlines():
         if line.startswith("PYTHONPATH="):
@@ -229,7 +232,7 @@ def both_tiers(monkeypatch, directory):
     win = edit(0)
     report = report_for(win, edit(1, rows=32), edit(2, rows=4096, solution_index=0))
     timed(report, win, 90.0)
-    report["environment"]["compute_units"] = 16  # the scorer models the 32 of the logic file
+    report["environment"]["compute_units"] = 16  # the scorer models the logic file's 32: a mismatch
     plan = structure.score(cases.structure(text), Scorer())
     logic = read_logic(path)
     return build_graph(report, logic=logic, structure=plan, title="Both tiers"), logic["text"]

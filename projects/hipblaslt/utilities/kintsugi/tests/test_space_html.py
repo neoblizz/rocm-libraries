@@ -1,7 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Set KINTSUGI_CHROMIUM to a Chromium executable, or to 1, to run the offline browser tests."""
+"""Browser tests of the offline parameter-space page: what it lights, counts, pins and costs.
+
+Set KINTSUGI_CHROMIUM to a Chromium executable, or to 1, to run them.
+"""
 
 import base64
 import os

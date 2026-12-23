@@ -72,7 +72,11 @@ class Context:
 
 
 def context(request, logic_root=None, *, hardware_override=None):
-    """Resolve the request against the corpus. Raises NeedsInput rather than guessing."""
+    """Resolve the request against the corpus. Raises NeedsInput rather than guessing.
+
+    Raises Failed (``no_checked_kernels``) when every matching family holds only unchecked
+    kernels.
+    """
     questions = [
         question
         for question in request.questions
@@ -135,7 +139,7 @@ def context(request, logic_root=None, *, hardware_override=None):
 
 
 def _backend(ctx, backend):
-    """The analytical backend for this device; ``auto`` falls back to the roofline."""
+    """The analytical backend; ``auto`` and ``gpu`` pick Origami, else the roofline."""
     name = None if backend == "gpu" else backend
     return models.resolve(name, ctx.arch, ctx.device.compute_units)
 
@@ -383,11 +387,12 @@ def _uids(ctx):
 def build_library(
     request, out_dir, *, logic_root=None, basis=None, hardware_override=None, progress=print
 ):
-    """Mode ``library``: a greedy covering set of kernels that keeps every size at the target.
+    """Mode ``library``: write a greedy covering set of kernels as an Origami logic file.
 
-    The time budget is split: modeling until 60% of it, choosing until 80%, and the rest for
-    writing and loading the file. A build the budget cut short is still written and checked,
-    and says what stopped it.
+    The set keeps every size the pool reaches at the target. Without requested sizes it covers
+    the sizes of ``select.fit_coverage``. The time budget (600 s by default) is split: modeling
+    until 60% of it, choosing until 80%, and the rest for writing and loading the file. A build
+    the budget cut short is still written and checked, and says what stopped it.
     """
     started = time.monotonic()
     basis = basis or request.basis or "pool"

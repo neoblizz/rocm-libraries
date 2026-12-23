@@ -205,8 +205,8 @@ def test_perturbing_each_field_records_what_the_mirror_reads(document):
     keys = {key for _, key, _ in origami.MODEL_INPUTS} - set(origami.IDENTITY) - set(origami.CHECKS)
     read = {name.partition("/")[2] for name, found in reads.items() if found}
     assert read <= keys
-    # Every input of the model the witness binds is read, but an occupancy below one,
-    # which the scorer reads as one whatever it is.
+    # Every model input the witness binds is read, except an occupancy below one, which
+    # the scorer reads as one whatever it is.
     bound = {name.partition("/")[2] for name in used} & keys
     assert bound - read <= {"CUOccupancy"} and {"MacroTile0", "DepthU", "GlobalSplitU"} <= read
     assert not reads["record/SolutionIndex"]

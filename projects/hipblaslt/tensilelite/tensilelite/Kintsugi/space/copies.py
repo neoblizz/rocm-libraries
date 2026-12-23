@@ -27,7 +27,7 @@ from ..derivation_trace import DerivationTrace, _TrackedState
 
 @dataclass
 class CopyLedger:
-    """Every tagged copy of one derivation: its parent, its reads and where its content came from."""
+    """Every tagged copy of one derivation: its parent, its reads and its content's sources."""
 
     parents: dict[int, int | None] = field(default_factory=dict)
     reads: dict[int, set[str]] = field(default_factory=dict)

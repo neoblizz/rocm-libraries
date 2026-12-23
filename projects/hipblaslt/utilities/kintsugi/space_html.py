@@ -3,9 +3,11 @@
 
 """Render parameter spaces as one offline page: the viewer plus the documents it reads.
 
-The page loads nothing. Its policy allows only the embedded script and style, by hash.
-A small payload is embedded as JSON. A large one is deflated and embedded as base64,
-which the browser inflates itself. The same input always gives the same bytes.
+The page loads nothing. Its Content-Security-Policy allows only the inline script and
+style, pinned by SHA-256 hash, so the viewer assets are inlined byte for byte. The
+payload sits in ``<script id="space-data">``: plain JSON when small, else deflated and
+base64-encoded, which the browser inflates itself. The same input always gives the
+same bytes.
 """
 
 from __future__ import annotations
@@ -20,13 +22,16 @@ from tensilelite.Kintsugi.space.schema import SCHEMA, SpaceError, validate
 from .graph_html import _asset, _hash, json_data
 from .schema import SchemaError, require
 
+# Page size the export summary reports as the goal; only CAP_BYTES is enforced.
 TARGET_BYTES = 8 * 1000 * 1000
 CAP_BYTES = 20 * 1000 * 1000
 # Above this many bytes of JSON the payload is deflated.
 PLAIN_BYTES = 1000 * 1000
 PAYLOAD = "kintsugi.space-page/1"
+# Longest field description embedded, in characters; longer ones are cut with an ellipsis.
 DESCRIPTION = 600
-# What the focused rule overlay needs of each inventory entry, in this order.
+# What the focused rule overlay needs of each inventory entry, in this order: space.js
+# reads the entries positionally.
 RULE_KEYS = ("id", "kind", "module", "function", "line", "message", "fields")
 
 _PAGE = """<!doctype html>
@@ -89,7 +94,7 @@ _PAGE = """<!doctype html>
 
 
 def _page_field(field):
-    """A catalog field as the page needs it: everything but an over-long description."""
+    """Return a copy of a catalog field with its description cut to DESCRIPTION characters."""
     record = dict(field)
     text = record.get("description")
     if text and len(text) > DESCRIPTION:
@@ -98,7 +103,7 @@ def _page_field(field):
 
 
 def source_name(source):
-    """What a section was read from: a logic file, or a size group of a tuning config."""
+    """Name what a section was read from: a logic file, or ``config [problem][group]``."""
     if "config_file" in source:
         return f"{source['config_file']} [{source['problem']}][{source['group']}]"
     return source["logic_file"]
@@ -107,13 +112,17 @@ def source_name(source):
 def page_payload(documents, *, rows=True, select=None):
     """Join documents into the page's payload: each catalog once, every witness section.
 
-    ``rows=False`` is a scoped export: the row index is left out and the page says so.
-    How many rows a kernel has is then unknown to the page, which is not the same as
-    none. ``rules`` keeps the inventory's size; ``inventory`` holds each entry as the
-    focused rule overlay reads it. Each section carries the evidence about its own
-    witnesses, every request its queries asked (moves whole, fixed and released apart) and,
-    per refusal, the rules that explain it and how they were found; facts bound to no
-    witness travel with a document's first section.
+    ``documents`` is one ``kintsugi.space/1`` document or a list; each is validated and
+    a failure raises ``SchemaError``. Returns ``{"schema", "catalogs", "spaces"}`` and,
+    if ``select`` is given, ``"select"``: the slot of the first section to open on.
+
+    Catalogs are keyed by id and kept once: ``rules`` holds the inventory's size and
+    ``inventory`` each entry as a ``RULE_KEYS`` list. Each space is a witness section
+    plus its catalog id and the output of ``_evidence``.
+
+    ``rows=False`` is a scoped export: the row index is replaced by an ``indeterminate``
+    stub with ``omitted`` set. How many rows a kernel has is then unknown to the page,
+    which is not the same as none.
     """
     documents = documents if isinstance(documents, list) else [documents]
     require(documents, "expected at least one parameter space")
@@ -159,6 +168,7 @@ def page_payload(documents, *, rows=True, select=None):
 
 
 def _section_of(record):
+    """Return the section an evidence record is about, or None if it names none."""
     subject = record["subject"]
     if subject["kind"] == "comparison":
         return subject["base"]["section"]
@@ -166,12 +176,14 @@ def _section_of(record):
 
 
 def _evidence(document, place):
-    """The evidence, query requests and refusal explanations of one witness section.
+    """Return the evidence, query requests and refusal explanations of section ``place``.
 
-    Query requests are kept whole: their fixed and released answers apart, each move with
-    its changes, closure, quantities, patch and result witness. A refusal's rules come
-    from the call site the oracle recorded (``call-site``); a saved report keeps only the
-    text, so its rules are templates that match it (``message``), a labelled hint.
+    Returns ``{"evidence", "requests", "explain"}``. Evidence bound to no section goes
+    to section 0. ``requests`` is ``query_requests`` for the section, kept whole.
+    ``explain`` maps each refusal id to ``{"rules", "how"}``: the rules the oracle
+    recorded at the call site (``how="call-site"``), or, when a saved report kept only
+    the text, the inventory rules whose message templates match it (``how="message"``,
+    a hint, not a proof).
     """
     found = [
         record
@@ -199,8 +211,11 @@ def _evidence(document, place):
 def render_space(documents, *, rows=True, select=None, deflate=None):
     """Return one self-contained page for one or several ``kintsugi.space/1`` documents.
 
-    The exporter refuses a page above the hard cap and names the scoped export to use
-    instead. It never drops content silently.
+    ``rows`` and ``select`` pass to ``page_payload``. ``deflate`` forces the encoding;
+    None deflates when the JSON exceeds PLAIN_BYTES. The CSP hashes are taken over the
+    exact inlined asset text, so any byte change to space.css or space.js is covered.
+    A page above CAP_BYTES raises ``SchemaError`` naming the smaller scope to export;
+    content is never dropped silently.
     """
     payload = page_payload(documents, rows=rows, select=select)
     text = json_data(payload)

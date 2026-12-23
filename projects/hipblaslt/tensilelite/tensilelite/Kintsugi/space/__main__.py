@@ -1,9 +1,10 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 
-"""Print the catalog, the witnesses of a logic file or a tuning config, what one lights,
-or what the oracle answers from a stored kernel (its moves, a slice, why a request is
-absent), as JSON.
+"""Print as JSON the catalog of an architecture, the witnesses of a logic file or a tuning
+config, the values one kernel or permutation binds (``light``), the region an unexpanded
+config requests (``region``), or what the oracle answers about a stored kernel: its
+moves, a slice, or one request's state and the rules behind it (``why``).
 
 A logic file is read in the ``logic-load`` profile: ``--logic F``, and ``--slot N`` for one
 stored kernel. A tuning config is read in the ``benchmark-config`` profile: ``--config F
@@ -25,7 +26,7 @@ from .schema import light, region
 
 
 def config_arguments(command: argparse.ArgumentParser, *, required: bool = False) -> None:
-    """The options that choose one size group of a tuning config."""
+    """Add the options that choose one size group of a tuning config."""
     command.add_argument(
         "--config", type=Path, required=required, help="TensileLite tuning config to read"
     )
@@ -51,7 +52,10 @@ def config_document(args, permutations: list[int]) -> dict:
 
 
 def check_source(parser: argparse.ArgumentParser, args) -> None:
-    """Exactly one of ``--logic`` and ``--config``, with the options each needs."""
+    """Require exactly one of ``--logic`` and ``--config``, with the options each needs.
+
+    Also refuse an ``--output`` that would overwrite the input.
+    """
     logic, config = getattr(args, "logic", None), getattr(args, "config", None)
     if (logic is None) == (config is None):
         parser.error("give either --logic or --config")
@@ -106,7 +110,7 @@ def seconds(text: str) -> float:
 
 
 def parity_code(report: dict) -> int:
-    """0 for a complete measurement in which everything agreed, else why it did not pass."""
+    """The exit code of ``parity``: 0 if complete and agreeing, else DISAGREES or INCOMPLETE."""
     if report["gate"]["disagreements"]:
         return DISAGREES
     return 0 if report["gate"]["complete"] else INCOMPLETE

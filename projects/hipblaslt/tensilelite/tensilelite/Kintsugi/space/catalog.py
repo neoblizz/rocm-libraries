@@ -170,6 +170,7 @@ NAMESPACE_LANES = {
 
 
 def supported_architectures() -> list[str]:
+    """Every architecture TensileLite accepts as ArchitectureName, steppings included."""
     return [*SUPPORTED_GFX, *supportedSteppings()]
 
 
@@ -325,7 +326,7 @@ def derivation_modules() -> list[Path]:
 
 
 def _capability_group(node: ast.AST) -> str | None:
-    """The capability map an expression names: ``asmCaps``, ``info.asmCaps``, ``info["asmCaps"]``."""
+    """The capability map an expression names: ``asmCaps``, ``x.asmCaps`` or ``x["asmCaps"]``."""
     if isinstance(node, ast.Name):
         name = node.id
     elif isinstance(node, ast.Attribute):
@@ -379,6 +380,7 @@ def capability_reads() -> dict[str, dict]:
 
 @cache
 def _survey() -> dict:
+    """State keys the generator writes: in derivation, from code generation, in a problem type."""
     derived: dict[str, None] = {}
     for path in dict.fromkeys(derivation_modules()):
         if path.name != "Problem.py":
@@ -478,6 +480,7 @@ def _descriptor(values: list) -> dict | None:
 
 
 def expand(descriptor: dict) -> list:
+    """The values of a ``{"range": [low, high, step]}`` descriptor, both ends included."""
     low, high, step = descriptor["range"]
     return list(range(low, high + 1, step))
 
@@ -787,6 +790,7 @@ def file_field(name: str, at: int) -> dict:
 
 
 def catalog_bytes(catalog: dict) -> bytes:
+    """The catalog's canonical file bytes: sorted keys, one-space indent, UTF-8."""
     return (json.dumps(catalog, sort_keys=True, indent=1, ensure_ascii=False) + "\n").encode(
         "utf-8"
     )

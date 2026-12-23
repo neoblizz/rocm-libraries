@@ -874,7 +874,7 @@ def test_runtime_edits_come_from_the_whole_graph():
             edit(3, "Unmeasurable", measurable=False, delta=-6.0),
             edit(1, "GlobalSplitU", delta=-20.0),
         ],
-        # The summary leaves previews out and is truncated across rows.
+        # Empty on purpose: the summary leaves previews out and is truncated across rows.
         "summary_index": {"next_edits": []},
     }
     ranked = gpu.select_edits(graph, 3, 5)

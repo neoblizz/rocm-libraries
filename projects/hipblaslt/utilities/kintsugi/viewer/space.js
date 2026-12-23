@@ -1,11 +1,22 @@
 // Copyright Advanced Micro Devices, Inc., or its affiliates.
 // SPDX-License-Identifier: MIT
 
-// The parameter space of a logic file. Lanes hold field columns, a column holds value cells,
-// and a kernel is one polyline through the one cell it binds in each field. Lit state comes
-// from the selected witness alone: no stroke is drawn because two cells happen to be lit.
-// The canvas draws the cells nobody selected and the strokes; the DOM draws what is lit.
-// A tuning config without a selected permutation is a region: counts per value, no line.
+// The parameter space of one logic file (or one size group of a tuning config) at a time.
+// Lanes hold field columns, a column holds value cells, and a kernel is one polyline through
+// the one cell it binds in each field. What is lit comes from the selected witness alone: no
+// stroke is drawn because two cells happen to be lit. A tuning config without a selected
+// permutation is a region: counts per value, no line.
+//
+// State: ``view`` holds the open file (a prepare() model), the selection, pins, the layout
+// plan, the lit cells, the chosen move and the camera. Layout is in world pixels; the camera
+// {x, y, k} maps them to stage CSS pixels (stage = world * k + offset).
+// Pipeline: payload() -> prepare() per section -> open(): recount() (pin support and band
+// counts) -> layout() (view.plan) -> light() (view.lit) -> draw(): drawBase (base canvas:
+// lanes, headers, bands), drawPath (path canvas: seam, lit cells, chosen move) and drawLit
+// (pooled DOM cells over the lit values, near zoom only).
+// Interaction: select() relights and repaints the panels; togglePin() and repin() recount
+// and may deselect; relayout() (fold, expand, Show) rebuilds plan and lit; chooseMove() sets
+// view.bend; pan and zoom only move the camera and schedule() a redraw.
 (() => {
   "use strict";
 
@@ -15,8 +26,9 @@
   const ORIGINS = ["stored", "file-default", "generator-default", "derived", "context"];
   const ORIGIN_MARK = ["S", "F", "G", "D", "C"];
   const ORIGIN_TEXT = ["stored in the file", "file default", "generator default", "derived", "fact of the context"];
-  const CONTEXT = 4;
+  const CONTEXT = 4; // index of "context" in ORIGINS
   const SIZES = ["launch/M", "launch/N", "launch/Batch", "launch/K"];
+  // Layout, in world pixels: column pitch, cell size, header and footer heights, gaps.
   const COLUMN = 124;
   const CELL_W = 112;
   const CELL_H = 19;
@@ -29,9 +41,9 @@
   const GUTTER = 22;
   const FULL = 12; // a listed domain this small shows every value
   const MOST = 8; // cells of a column before the rest fold into one
-  const DOM_CAP = 600;
+  const DOM_CAP = 600; // most pooled DOM cells drawLit places
   const DOM_SCALE = 0.55; // below this zoom the lit cells are drawn on the canvas only
-  const ITEM = 26;
+  const ITEM = 26; // height of one virtual-list item, in CSS pixels
   const VIEWS = [
     ["all", "Every field"],
     ["varying", "Fields that vary in this file"],
@@ -73,7 +85,8 @@
 
   // Typed values ----------------------------------------------------------------------
 
-  // A malformed encoding is shown as its JSON text: the page never throws on a value.
+  // Display text of a typed value: ``f``/``i`` text, ``v`` dotted version, ``s`` set, ``m``
+  // map, arrays, scalars. An unknown encoding is shown as its JSON: the page never throws.
   function show(value) {
     if (value === null || value === undefined) return String(value);
     if (typeof value === "string") return value === "" ? '""' : value;
@@ -102,6 +115,9 @@
   const CODE = new Int8Array(128).fill(-1);
   for (let index = 0; index < ALPHABET.length; index++) CODE[ALPHABET.charCodeAt(index)] = index - 1;
 
+  // Decode one encoded column to {k, a}, read with at(). A number is the constant value
+  // index ``k`` of every slot. A string holds one ALPHABET character per slot, decoding to
+  // its alphabet index - 1 (so -1 is unbound). An array holds the per-slot indices.
   function decodeColumn(column, slots) {
     if (typeof column === "number") return { k: column, a: null };
     if (typeof column === "string") {
@@ -114,8 +130,9 @@
 
   const at = (column, slot) => (column.a ? column.a[slot] : column.k);
 
-  // Delta-coded varints, decoded exactly. A number beyond the integers a double holds
-  // is refused: it is never rounded or wrapped into the key of a different row.
+  // Decode ``count`` integers from base64 ``text``: zigzag deltas as 7-bit varints (high bit =
+  // more). Throws when the stream is truncated, holds more or fewer values than ``count``, or
+  // a value beyond Number.MAX_SAFE_INTEGER: it is never rounded into another row's key.
   function unpack(text, count) {
     const binary = atob(text);
     const numbers = new Float64Array(count);
@@ -150,6 +167,8 @@
     return numbers;
   }
 
+  // Read the embedded #space-data payload: plain JSON, or deflate-base64 that the browser
+  // inflates with DecompressionStream. Resolves to the page payload object.
   async function payload() {
     const holder = $("space-data");
     if (holder.dataset.encoding === "json") return JSON.parse(holder.textContent);
@@ -169,6 +188,12 @@
 
   // One logic file ----------------------------------------------------------------------
 
+  // Build the file model the view reads from one payload section. Columns are decoded to
+  // {e effective, r requested, o origin} (see decodeColumn), plus ``d`` (column value index ->
+  // domain place) and ``same`` ("requested>effective" pairs that are one value written two
+  // ways). Context facts become constant columns. Also: per-slot masks (live: drawable;
+  // accepted), the census, the decoded row index with lazy rowsOf(slot), the evidence index and,
+  // for a tuning config, the merged region. Throws on a malformed row index.
   function prepare(space, catalog) {
     const slots = space.slots;
     const fields = new Map();
@@ -257,8 +282,10 @@
     return { space, catalog, fields, columns, slots, states, live, accepted, census, index, perSlot, rowsOf, evidence, config, region, permutation };
   }
 
-  // The region of a tuning config joins the columns as values with permutation counts.
-  // A value only the region holds is bound by no witness: its effective count stays zero.
+  // Join the region of a tuning config into ``columns``: adds the values only the region
+  // holds and sets each column's region counts, regionOrigin and regionAbsent. A value only
+  // the region holds is bound by no witness: its effective count stays zero. Returns the
+  // region summary (permutations, forks, free, groups, customKernels).
   function mergeRegion(held, fields, columns) {
     for (const [id, entry] of Object.entries(held.fields || {})) {
       if (!entry || !Array.isArray(entry.values) || !Array.isArray(entry.counts)) continue;
@@ -305,6 +332,7 @@
   }
 
   // How many member slots hold each value, in the effective facet or the requested one.
+  // ``members`` is a 0/1 mask per slot; returns an Int32Array indexed by column value.
   function tally(column, members, slots, facet) {
     const held = facet === "requested" ? column.r : column.e;
     const counts = new Int32Array(column.values.length);
@@ -331,7 +359,8 @@
     file: null,
     slot: -1,
     row: -1,
-    // {field, value: index into the column's values (negative: none), text, facet, key}.
+    // {field, value, text, facet, key}. ``value`` indexes the column's values; a negative
+    // one (-2 - domain place) pins a value no witness binds, so the support is empty.
     // The facet says which half of a witness the pin compares: requested or effective.
     pins: [],
     members: null,
@@ -350,13 +379,19 @@
     copied: null,
     copyState: null, // "pending", "copied" or "failed": whether the last copy reached the clipboard
     focusItem: null, // the move item the rule overlay explains
-    bend: null, // the chosen certified move's changes, drawn over the lit path
+    bend: null, // the chosen certified move (bendOf); relayout() does not refresh it
     dropped: -1, // a kernel that was not lit because it does not satisfy every pin
     timings: [],
   };
 
   // Layout: grid places come from the catalog; pixels follow from them -------------------
 
+  // The cells of one field's column, top to bottom, and its footer text. A listed domain of
+  // at most FULL values (or an expanded one) shows every registered value, then any bound
+  // value outside it. Otherwise the bound values show, all but the MOST - 1 most counted
+  // folded into one "+N more" cell unless expanded. Returns {cells, where, foot}: ``where``
+  // maps each column value index to its cell (folded ones to the fold cell). A cell's
+  // ``value`` is a column value index, or -1 for an unbound domain value or the fold.
   function cellsOf(field, column) {
     const domain = field.domain.values || null;
     let foot = "";
@@ -424,18 +459,23 @@
     return Boolean(column && column.values.length > MOST);
   }
 
+  // Show every value of field ``id``, or fold them again, then relayout.
   function toggleExpanded(id) {
     if (view.expanded.has(id)) view.expanded.delete(id);
     else view.expanded.add(id);
     relayout();
   }
 
+  // How many values of a column at least one accepted witness binds.
   function witnessedValues(column) {
     let witnessed = 0;
     for (const count of column.total) if (count > 0) witnessed++;
     return witnessed;
   }
 
+  // Whether the current Show choice (view.show) draws a field. Launch sizes have no column
+  // and show under "all" or their own block. Another field without a column shows only when
+  // it has a listed solution or mi domain to draw.
   function shown(field, column) {
     if (field.namespace === "launch") return view.show === "all" || view.show === field.block;
     if (!column && !(field.domain.values && (field.namespace === "solution" || field.namespace === "mi"))) {
@@ -447,6 +487,11 @@
     return true;
   }
 
+  // Place every shown field in world pixels and store the plan in view.plan: ``lanes`` (y,
+  // height, folded), ``places`` (one per field: x, y, height, cells, where, foot and its grid
+  // row's rowTop, rowBottom and rowEnd), ``byField`` and the ``world`` size. Fields sort by
+  // catalog grid place, inputs before derived; a lane wraps at catalog.width columns. All
+  // place objects are new: view.lit and view.bend hold old ones until recomputed.
   function layout() {
     const file = view.file;
     const catalog = file.catalog;
@@ -513,6 +558,8 @@
   // requested values; every other column shows what witnesses bind. The two are never mixed.
   const facetOf = (column) => (view.file.region && column && column.region ? "requested" : "effective");
 
+  // Compute the support of the pins into view.members (0/1 per slot: accepted witnesses
+  // that bind every pin) and each column's band counts into view.counts.
   function recount() {
     const file = view.file;
     if (!view.pins.length) {
@@ -555,6 +602,11 @@
 
   // What one witness lights ---------------------------------------------------------------
 
+  // Recompute view.lit for view.slot against the current view.plan: in plan order, one
+  // {place, cell, value, text, origin, asked} per shown field the witness binds. ``asked``
+  // is the requested value index when it differs in substance from the effective one, else
+  // -1. Launch sizes light from the selected row's key with value -1. Lights nothing when
+  // no slot is selected, or it is not drawable, or it fails a pin. Run after every layout().
   function light() {
     const file = view.file;
     const cells = [];
@@ -585,7 +637,8 @@
     }
   }
 
-  // The strokes of the selected witness: consecutive cells of that one witness.
+  // The strokes of the selected witness, for the API: one segment per pair of consecutive
+  // bound cells (launch sizes excluded) of that one witness. Field and value ids, not pixels.
   function strokes() {
     if (view.slot < 0) return [];
     const witness = view.file.space.ids[view.slot];
@@ -615,6 +668,7 @@
   let pool = [];
   let queued = false;
 
+  // Read the CSS custom properties the canvases paint with into ``colors``.
   function palette() {
     const style = getComputedStyle(document.documentElement);
     const names = ["bg", "panel", "ink", "muted", "line", "rule", "lane", "band", "band-ink", "hollow", "lit", "lit-ink", "lit-bg", "gold-deep", "gold-pale", "title", "secondary", "requested", "unchecked", "pin", "legal", "seam-bed", "lit-edge", "dest-bg", "dest-ink", "dest-pin-ink"];
@@ -625,8 +679,8 @@
   const MONO = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace';
 
   // A seam of lacquer, not a ruled line: the path wanders by a fraction of a pixel and its
-  // width swells and thins along its length. The wander is seeded by position, so a redraw
-  // gives the same seam. Under the gold lies a darker bed, as gold is laid on lacquer.
+  // width swells and thins along its length. The noise is a pure function of position, so a
+  // redraw gives the same seam. wobble is hash noise in [-1, 1].
   const wobble = (value) => {
     const x = Math.sin(value * 12.9898 + 78.233) * 43758.5453;
     return (x - Math.floor(x)) * 2 - 1;
@@ -639,6 +693,9 @@
     return wobble(cell) * (1 - ease) + wobble(cell + 1) * ease;
   };
 
+  // Resample a polyline about every 6 world pixels, offsetting each sample along the
+  // segment normal by meander noise times ``wander`` (default 1); segment ends stay on the
+  // path. Returns [x, y, distance travelled] triples.
   function seamPoints(points, wander) {
     const out = [];
     const STEP = 6;
@@ -667,7 +724,10 @@
     return out;
   }
 
-  // ``alpha`` dims, and ``wander`` calms, a seam that only travels between the values it binds.
+  // Stroke a seam on ``context`` along ``points``: a dark bed, as gold is laid on lacquer, then
+  // the gold in short runs of slightly varying width. ``dash`` is a line dash; ``alpha`` dims,
+  // and ``wander`` calms, a seam that only travels between the values it binds. Resets dash
+  // and alpha afterwards.
   function strokeSeam(context, points, color, width, dash, alpha, wander) {
     const wandering = seamPoints(points, wander);
     if (wandering.length < 2) return;
@@ -696,6 +756,8 @@
     context.globalAlpha = 1;
   }
 
+  // Size both canvases' backing stores to the stage in device pixels, which clears them;
+  // the caller redraws.
   function resize() {
     pixel = window.devicePixelRatio || 1;
     for (const canvas of [base, path]) {
@@ -704,11 +766,13 @@
     }
   }
 
+  // Set ``context`` to draw in world pixels: device pixel ratio times the camera.
   function camera(context) {
     const { x, y, k } = view.camera;
     context.setTransform(pixel * k, 0, 0, pixel * k, pixel * x, pixel * y);
   }
 
+  // The world rectangle the stage shows, for culling.
   function window_() {
     const { x, y, k } = view.camera;
     return { left: -x / k, top: -y / k, right: (stage.clientWidth - x) / k, bottom: (stage.clientHeight - y) / k };
@@ -716,6 +780,9 @@
 
   const fit = (text, most) => (text.length > most ? text.slice(0, most - 1) + "…" : text);
 
+  // Paint the base canvas: lane headers (recording each lane's labelRight for drawPath's
+  // clip), field headers, and every value cell as band (count > 0), hollow or pinned, culled
+  // to the visible window. Text is drawn only at zoom >= 0.42.
   function drawBase() {
     const context = base.getContext("2d");
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -807,11 +874,18 @@
     }
   }
 
+  // World y of the top of a lit cell.
   const cellTop = (lit) => lit.place.y + HEAD + lit.cell * CELL_H;
   // The seam crosses a row in the gap between the headings and the first values, so it never
   // strikes through a value or a footer it does not bind.
   const channelOf = (place) => place.rowTop + HEAD - 3;
 
+  // Paint the path canvas: the selected witness's seam through view.lit, its lit cells,
+  // dashed outlines on requested values that differ, then the chosen move (drawBend). The
+  // seam is "bind" pieces (a value to the next column's, full weight) and "travel" pieces
+  // (around skipped columns and between rows: thin, and clipped from behind lane labels).
+  // An unchecked kernel is dashed in the unchecked color. Positions are those of the
+  // place objects in view.lit, i.e. of the plan as of the last light().
   function drawPath() {
     const context = path.getContext("2d");
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -914,6 +988,7 @@
   }
 
   // A shard: a cell with two corners broken off, the shape of the value a move proposes.
+  // Builds the path only; the caller fills and strokes it.
   function shard(context, x, top, width, height, cut) {
     context.beginPath();
     context.moveTo(x, top);
@@ -926,6 +1001,8 @@
   }
 
   // The fields a chosen move changes whose new value has no cell: the lit cell carries it.
+  // Returns a Map from the view.lit entry captured by bendOf (keyed by object identity) to
+  // the new value's text. After a relayout view.lit holds new objects, so no key matches.
   function proposals() {
     const found = new Map();
     if (!view.bend) return found;
@@ -933,14 +1010,14 @@
     return found;
   }
 
-  // A chosen certified move bends the lit path: each field the move changes is drawn from the
-  // lit cell to the cell of its result value, in the move's color (released moves dashed).
+  // Draw view.bend on ``context`` (world transform set). A changed field whose new value has a
+  // cell gets a seam from its lit cell to that cell, set as an opaque shard so nothing under
+  // it tints the value; one without a cell gets an outline on its lit cell. Released moves
+  // are violet and dashed; every other mode is the legal gold. Positions are the place and
+  // lit objects bendOf captured, which a later relayout leaves stale.
   function drawBend(context) {
     const bend = view.bend;
     if (!bend) return;
-    // An accepted move is a repair: the strongest gold on the page, a seam from the lit value to
-    // the value the move reaches, set as a shard above the surface so nothing under it tints
-    // the value. A released move is violet and dashed.
     const released = bend.mode === "released";
     const tone = released ? colors.pin : colors.legal;
     const ink = released ? colors["dest-pin-ink"] : colors["dest-ink"];
@@ -996,6 +1073,8 @@
     context.setLineDash([]);
   }
 
+  // The pooled DOM cell at ``index`` of the lit layer (text, "to" and origin spans),
+  // created on first use. Pool nodes are reused across draws.
   function cellNode(index) {
     let made = pool[index];
     if (!made) {
@@ -1010,6 +1089,10 @@
     return made;
   }
 
+  // Place pooled DOM cells over the lit values, and over requested values that differ, when
+  // zoom >= DOM_SCALE: at most DOM_CAP, culled to the window. The layer is CSS-transformed by
+  // the camera, so cells are positioned in world pixels. A lit cell writes "→ value" when
+  // the chosen move proposes a value with no cell (proposals()). Hides unused pool nodes.
   function drawLit() {
     const { x, y, k } = view.camera;
     litLayer.style.transform = "translate(" + x + "px," + y + "px) scale(" + k + ")";
@@ -1061,6 +1144,8 @@
     for (let index = used; index < pool.length; index++) pool[index].hidden = true;
   }
 
+  // Redraw the path canvas and the DOM layer, and the base canvas too when ``everything``
+  // (bands, pins, layout or camera changed).
   function draw(everything) {
     if (!view.plan) return;
     if (everything) drawBase();
@@ -1068,6 +1153,7 @@
     drawLit();
   }
 
+  // Coalesce redraws into one full draw on the next animation frame.
   function schedule() {
     if (queued) return;
     queued = true;
@@ -1077,11 +1163,13 @@
     });
   }
 
+  // Set the camera so the world width fits the stage (scale 0.2 to 1.25); does not draw.
   function fitWidth() {
     const scale = Math.min(1.25, Math.max(0.2, (stage.clientWidth - 12) / view.plan.world.width));
     view.camera = { x: 6, y: 6, k: scale };
   }
 
+  // Zoom by ``factor`` about stage point (cx, cy), clamped to 0.12 to 3, and schedule a redraw.
   function zoom(factor, cx, cy) {
     const { x, y, k } = view.camera;
     const next = Math.min(3, Math.max(0.12, k * factor));
@@ -1089,6 +1177,8 @@
     schedule();
   }
 
+  // Bring field ``id``'s column into view (zooming in to at least 0.8) and schedule a redraw;
+  // does nothing for a field not shown.
   function reveal(id) {
     const place = view.plan.byField.get(id);
     if (!place) return;
@@ -1099,6 +1189,8 @@
 
   // Hit testing ---------------------------------------------------------------------------
 
+  // What is under a client point: {lane} on a lane header row, {place} on a field header or
+  // footer, {place, cell} on a value cell, else null.
   function hit(clientX, clientY) {
     const box = stage.getBoundingClientRect();
     const { x, y, k } = view.camera;
@@ -1116,6 +1208,8 @@
     return null;
   }
 
+  // Tooltip text of a hit(): the lane's fold hint, the field's facts, or a cell's counts under
+  // the current pins and facet, with what a click does.
   function describe(found) {
     if (found.lane) return found.lane.label + ": " + found.lane.count + " fields. Click to " + (found.lane.folded ? "open." : "fold.");
     const field = found.place.field;
@@ -1174,6 +1268,7 @@
 
   // Panels --------------------------------------------------------------------------------
 
+  // Fill the context strip above the stage with facts of the open file or tuning config.
   function strip() {
     const file = view.file;
     const space = file.space;
@@ -1205,6 +1300,7 @@
     add("fields", file.columns.size + " bound of " + file.fields.size);
   }
 
+  // Kernel-list detail of a slot: macro tile, DepthU, and row count when rows are known.
   function kernelText(slot) {
     const file = view.file;
     const read = (id) => {
@@ -1223,6 +1319,10 @@
     return parts.join(" · ");
   }
 
+  // Slots the kernel search matches, as a 0/1 mask, or null for an empty query. A number
+  // prefix-matches the slot (or permutation); AxB matches the macro tile; sizes match exact
+  // row keys by prefix; ``slot:``, ``tile:`` or ``row:`` restrict the kind, else every kind
+  // that applies is tried. Other text is a substring of the solution or kernel name.
   function matches(query) {
     const file = view.file;
     const text = query.trim().toLowerCase();
@@ -1270,6 +1370,8 @@
     return found;
   }
 
+  // Recompute view.kernels from the search, the filter and the pins, update the count line
+  // and the virtual list height, and repaint.
   function listKernels() {
     const file = view.file;
     const found = matches($("search").value);
@@ -1295,6 +1397,8 @@
     paintKernels();
   }
 
+  // Virtual list: rebuild only the items of ``items`` visible in ``list`` (4 spare either
+  // side), each ``make(index)`` placed at index * ITEM.
   function paintItems(list, items, count, make) {
     const first = Math.max(0, Math.floor(list.scrollTop / ITEM) - 4);
     const last = Math.min(count, Math.ceil((list.scrollTop + list.clientHeight) / ITEM) + 4);
@@ -1306,6 +1410,7 @@
     }
   }
 
+  // Repaint the visible kernel-list items: slot or permutation, state badge, kernelText.
   function paintKernels() {
     const file = view.file;
     paintItems($("kernel-list"), $("kernel-items"), view.kernels.length, (index) => {
@@ -1331,6 +1436,7 @@
     return view.file.index.key(row).join(" x ");
   }
 
+  // Repaint the row header and the visible exact rows of the selected slot.
   function paintRows() {
     const file = view.file;
     const rows = view.slot >= 0 ? file.rowsOf(view.slot) : [];
@@ -1353,8 +1459,11 @@
     });
   }
 
+  // Field id -> inspector row nodes and their last rendered state (see fillInspector).
   let inspectorRows = new Map();
 
+  // Build one inspector row per launch size and per bound column, under lane heads (the
+  // context lane last). Rebuilt per file; fillInspector updates the rows in place.
   function buildInspector() {
     const file = view.file;
     const list = $("field-list");
@@ -1388,6 +1497,10 @@
     }
   }
 
+  // Update every inspector row for the selected slot (or the file summary when none): value,
+  // origin, requested-versus-effective note, model-read and consumed marks. Then apply the
+  // field search and filter, hiding lane heads left empty. Writes a row's text only when its
+  // state changed.
   function fillInspector() {
     const file = view.file;
     const slot = view.slot;
@@ -1463,6 +1576,8 @@
     for (const [head, any] of heads) head.hidden = !any;
   }
 
+  // Rebuild the witness panel: the selected slot's state, certificate, identity, rows, move
+  // counts and chosen move; with none selected, the file summary or the region panel.
   function witnessPanel() {
     const file = view.file;
     const holder = $("witness");
@@ -1573,6 +1688,7 @@
     return count;
   }
 
+  // One group entry as ``name=value`` pairs.
   function entryText(entry) {
     return Object.entries(entry.values).map(([id, value]) => id.split("/")[1] + "=" + show(value)).join(", ");
   }
@@ -1602,6 +1718,7 @@
     holder.appendChild(facts);
   }
 
+  // Rebuild the pin buttons; clicking one removes that pin and calls repin().
   function pinsPanel() {
     const holder = $("pins");
     clear(holder);
@@ -1617,6 +1734,7 @@
     });
   }
 
+  // Write the status line: pin support, the selection, and a kernel a pin dropped.
   function status() {
     const file = view.file;
     const parts = [];
@@ -1664,6 +1782,7 @@
   const micro = (value) => (typeof plainNumber(value) === "number" ? plainNumber(value).toFixed(1) + " µs" : "?");
   const nameOf = (field) => (field.includes("/") ? field.split("/")[1] : field);
 
+  // Strip the typed-value encoding (see show) to plain JSON values, for patch arguments.
   function untypedValue(value) {
     if (value === null || typeof value !== "object") return value;
     if (Array.isArray(value)) return value.map(untypedValue);
@@ -1674,7 +1793,8 @@
     return value;
   }
 
-  // Only ``ok`` is a number, and an ``ok`` of exactly zero is a tie.
+  // Display text of a forecast payload. Only ``ok`` is a number, and an ``ok`` of exactly
+  // zero is a tie; every other status says why there is none.
   function forecastText(payload) {
     if (payload.status === "ok") {
       const delta = plainNumber(payload.delta_pct);
@@ -1686,6 +1806,7 @@
     return "not asked";
   }
 
+  // Display text of a measurement payload: signed change, decision, preview flag.
   function measuredText(payload) {
     const delta = plainNumber(payload.delta_pct);
     const change = typeof delta === "number" ? (delta === 0 ? "tie" : (delta > 0 ? "+" : "") + delta.toFixed(2) + "%") : "no change computed";
@@ -1699,8 +1820,9 @@
       .map(([field, value]) => nameOf(field) + " = " + show(value))
       .join(", ");
 
-  // One item per answer: a request record of a query is shown in its own state; a fixed move
-  // only for an accepted request; a released move beside the refused request it answers.
+  // The move items of one oracle request, as {asked, move, style, mode, pins, row: null}: a
+  // fixed move only for an accepted request; otherwise the request in its own state, plus a
+  // released move beside the refused request it answers.
   function queryItems(entry) {
     const items = [];
     const move = entry.move;
@@ -1716,6 +1838,7 @@
     return items;
   }
 
+  // The move item of an imported move or refusal record: {record, style, mode, pins, row}.
   function recordItem(record) {
     const subject = record.subject;
     let style;
@@ -1729,6 +1852,11 @@
     return { record, style, mode, pins: subject.pins, row };
   }
 
+  // Index a section's evidence for the panels: records by id and per slot (moves,
+  // forecasts, measurements, runtime runs, reads, aliases; a comparison under both its
+  // slots), unbound facts, the model's reads, the oracle's request items, the rule inventory
+  // (decoded from its positional RULE_KEYS rows, by id and by field name) and influence
+  // edges.
   function prepareEvidence(space, catalog) {
     const records = space.evidence || [];
     const bySlot = new Map();
@@ -1812,6 +1940,9 @@
     return null;
   }
 
+  // The recipe of a move item: {none: reason}, or {arguments, operations, removed, commands,
+  // realization}. An imported move carries its recipe; an oracle move's is built from its
+  // patch (--solution and --set lines) and kernel_changed.
   function recipeOf(item) {
     if (item.style !== "accepted" && item.style !== "released") return { none: NO_RECIPE[item.style] || NO_RECIPE.indeterminate };
     if (item.record) {
@@ -1832,6 +1963,8 @@
     return { arguments: lines, operations: move.patch, removed, commands: [], realization };
   }
 
+  // Copy ``text`` to the clipboard. Sets view.copied and view.copyState ("pending", then
+  // "copied" or "failed") and updates #copy-state.
   function copyText(text) {
     view.copied = text;
     view.copyState = "pending";
@@ -1848,6 +1981,8 @@
     }
   }
 
+  // The recipe block of a move item (id "recipe"): realization chips, a copy status line and
+  // copyable patch arguments and commands, or the reason it has none.
   function recipeBlock(item) {
     const recipe = recipeOf(item);
     const holder = node("div", "recipe");
@@ -1879,6 +2014,9 @@
     return holder;
   }
 
+  // Rebuild the evidence panel of the selected slot: its move items (click to choose), the
+  // chosen move's recipe, runtime runs, forecasts and measurements grouped by comparison,
+  // and reads. With a row selected, what belongs to another row is left out.
   function evidencePanel() {
     const holder = $("evidence");
     clear(holder);
@@ -1997,7 +2135,10 @@
 
   // The result of a certified move, as the move states it: each field it changes moves from
   // the lit cell to the cell of its new value. Every other field stays the base's; the page
-  // never assembles a path from other witnesses.
+  // never assembles a path from other witnesses. Returns {result, mode, kernelChanged,
+  // cells}, each cell {field, before, after, place, cell, from}: ``place`` and ``cell``
+  // locate the new value in view.plan (cell -1 if no cell shows it), ``from`` is the field's
+  // view.lit entry. Both are captured now; a later relayout does not refresh them.
   function bendOf(item) {
     const move = item ? certified(item) : null;
     if (!move) return null;
@@ -2020,6 +2161,8 @@
     return { result: move.result || null, mode: move.mode, kernelChanged: move.kernel_changed, cells };
   }
 
+  // Choose move ``index`` of the selected slot, or unchoose it if chosen: set the rule
+  // overlay's focus and view.bend, redraw the path, rebuild the panels, refocus the row.
   function chooseMove(index) {
     view.move = view.move === index ? -1 : index;
     const item = moveItems(view.slot)[view.move];
@@ -2035,6 +2178,7 @@
     if (chosen) chosen.focus();
   }
 
+  // Fill the list of evidence that matched no witness, each with a label and its reason.
   function unboundPanel() {
     const facts = view.file.evidence.unbound;
     const holder = $("unbound");
@@ -2061,6 +2205,7 @@
   // The focused rule overlay: off by default. For the focused field or refusal it lists the
   // inventory entries that name it and the influence edges accepted moves reported. A refusal's
   // rules are the call site the oracle recorded, or a labelled match of the message text.
+  // Also marks related inspector rows. Lists at most 40 rules.
   function rulesPanel() {
     const holder = $("rules");
     const on = $("overlay").checked;
@@ -2125,6 +2270,8 @@
 
   // Selecting a kernel reads the embedded witness table and nothing else.
   // A kernel that does not bind every pin is not selected: nothing of it may stay lit.
+  // Clears the chosen move, relights, redraws the path, repaints every panel and appends
+  // the time taken to view.timings.
   function select(slot, row) {
     const started = performance.now();
     const kept = slot < 0 || satisfies(slot);
@@ -2148,6 +2295,7 @@
     view.timings.push(performance.now() - started);
   }
 
+  // Select the slot that owns exact row ``row``; ignored without a row index or out of range.
   function selectRow(row) {
     const file = view.file;
     if (!file.index.slot || row < 0 || row >= file.index.count) return;
@@ -2156,6 +2304,7 @@
 
   // A change of pins changes the support. A selected kernel outside the new support is
   // deselected, and the lit cells and strokes are computed again from what is left.
+  // view.bend and the rule overlay are left as they were.
   function repin() {
     recount();
     view.dropped = view.slot >= 0 && !satisfies(view.slot) ? view.slot : -1;
@@ -2174,6 +2323,8 @@
     status();
   }
 
+  // Toggle a pin on (field, value). A field holds at most one pin: pinning another value
+  // replaces it. The pin compares the column's current facet.
   function togglePin(field, value, text) {
     const index = view.pins.findIndex((pin) => pin.field === field && pin.value === value);
     if (index >= 0) view.pins.splice(index, 1);
@@ -2187,12 +2338,16 @@
     repin();
   }
 
+  // Recompute the plan and the lit cells, then redraw everything. view.bend is not
+  // recomputed: its place and lit objects still refer to the previous plan.
   function relayout() {
     layout();
     light();
     draw(true);
   }
 
+  // Open file ``index``: reset the selection, pins, folds and focus, rebuild the plan, strip,
+  // inspector and lists, fit the width and draw.
   function open(index) {
     view.file = view.files[index];
     $("file").value = String(index);
@@ -2246,6 +2401,9 @@
     add("", "origin: " + ORIGIN_MARK.map((mark, index) => mark + " " + ORIGIN_TEXT[index]).join(" · "));
   }
 
+  // Fill the selects and attach every handler: toolbar, lists, inspector, the "/" key, and
+  // on the stage drag to pan, hover tooltip, click (fold a lane, expand, pin) and wheel
+  // (pan; zoom with Ctrl or Cmd).
   function wire() {
     options($("view"), VIEWS);
     options($("filter"), KERNEL_FILTERS);
@@ -2387,7 +2545,8 @@
     }).observe(stage);
   }
 
-  // What a script or a test can ask the page: the same content the canvas shows.
+  // What a script or a test can ask the page: the same content the canvas shows. Published
+  // as window.kintsugiSpace once the page is ready.
   function api() {
     const bound = () => view.lit.filter((cell) => cell.value >= 0);
     return {
@@ -2586,6 +2745,9 @@
     };
   }
 
+  // Boot: read the colors, fill the legend, wire the handlers, decode the payload, prepare
+  // every section, open the first file (and select the payload's slot), then publish the
+  // API and set data-ready to "1" ("error" if any step throws).
   async function start() {
     const began = performance.now();
     palette();

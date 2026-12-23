@@ -153,6 +153,10 @@ class _Index:
         return section, part["ids"][slot], key, None
 
     def field(self, section: int, name: str, namespaces: Iterable[str]) -> str | None:
+        """The first catalog field ``namespace/name`` the section binds, or None.
+
+        A ``launch`` field need not be a column of the section; any other must be.
+        """
         columns = self.document["witnesses"][section]["columns"]
         for namespace in namespaces:
             identifier = f"{namespace}/{name}"
@@ -321,8 +325,11 @@ def _alias(subject, scheme, legacy, *, producer, source, scope, **known) -> dict
 
 
 def check_report(report: Mapping) -> None:
-    """The checks a saved report passes before anything reads it: its checksum, its queue,
-    the canonical identity of every edit, and a replay of every measurement."""
+    """Check a saved report before anything reads it.
+
+    Covers its checksum, its queue, the canonical identity of every edit, and a replay of
+    every measurement.
+    """
     validate_report(report)
     if report["exported"]:
         cache_export.verified_rows(report)

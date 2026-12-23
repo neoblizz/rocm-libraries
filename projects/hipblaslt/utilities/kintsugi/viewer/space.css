@@ -2,13 +2,12 @@
 /* SPDX-License-Identifier: MIT */
 
 /*
- * Kintsugi: the parameter space is drawn on plain black, with no texture, tint or wash, and
- * this is its one and only look. Gold is the one precious accent and means one thing: what
- * holds. The seam that joins the values a kernel binds, an accepted move, and the explanation
- * of a break are gold. A refusal is a break: it is marked honestly in shu, the red lacquer laid
- * under the gold of a real repair, and its explanation is drawn with a gold seam. Everything
- * else is quiet: white ink, gray secondary text, neutral hairline rules. Celadon, violet and
- * persimmon separate categories and are used only where they must.
+ * One look, on plain black, with no texture, tint or wash. Gold is the one accent and means
+ * what holds: the seam joining the values a kernel binds, an accepted move, and the
+ * explanation of a break. A refusal is a break, marked in shu (the red lacquer laid under the
+ * gold of a real repair). Everything else is quiet: white ink, gray secondary text, neutral
+ * hairline rules. Celadon, violet and persimmon separate categories, only where they must.
+ * The canvas reads its colors from these custom properties (palette() in space.js).
  */
 
 :root {
@@ -43,7 +42,8 @@
   --normalized: #ee9a5f;
   --model: #72c6b2;
   --consumed-bg: #1a2a26;
-  /* what the canvas and the proposed value read from the palette */
+  /* read by the canvas and the proposed value; dest-ink and dest-pin-ink keep at least 4.5:1
+     (WCAG AA) on dest-bg and lit-bg, which the evidence tests assert */
   --seam-bed: rgba(0, 0, 0, 0.55);
   --lit-edge: rgba(248, 199, 98, 0.6);
   --dest-bg: #1c160d;
@@ -53,7 +53,7 @@
   --tip-bg: rgba(10, 10, 10, 0.97);
   --sans: "Helvetica Neue", Helvetica, Arial, Arimo, "Liberation Sans", system-ui, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-  /* one look: a page that asks for light still gets this one */
+  /* "only": the page stays dark even when the user agent prefers light */
   color-scheme: only dark;
 }
 
@@ -598,7 +598,7 @@ aside {
   padding-bottom: 12px;
 }
 
-/* A section label in the manner of the reference: small, spaced, set between brackets. */
+/* Section heads (field lanes, evidence): small, spaced, in brackets, as on the canvas. */
 .lane-head {
   position: sticky;
   top: 0;
@@ -796,7 +796,7 @@ aside {
   color: var(--secondary);
 }
 
-/* A move is a fragment joined, or a break. */
+/* Move items: an accepted move is a joined fragment, a refusal a break. */
 .move {
   display: flex;
   flex-wrap: wrap;
@@ -1073,7 +1073,7 @@ aside {
   margin-top: 4px;
 }
 
-/* Scrollbars, thin and warm. */
+/* Scrollbars: a thin neutral thumb on a transparent track. */
 ::-webkit-scrollbar {
   width: 9px;
   height: 9px;

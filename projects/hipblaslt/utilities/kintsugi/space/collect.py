@@ -6,8 +6,9 @@
 A query (``moves``, ``slice`` or ``why`` of the oracle) joins the document whose witness
 section holds its base witness; one that matches none is an error, never dropped. Each
 saved file is validated by its own checks, then goes to the document whose witnesses
-hold its logic file. A file that matches none is attached to the first document as
-unbound facts, so nothing is dropped and nothing becomes a witness. Evidence changes
+hold its logic file (a receipt: whose aliases name its edit). A file that matches none
+is attached to the first document as unbound facts, so nothing is dropped and nothing
+becomes a witness. Evidence changes
 only the ``evidence`` section of a document; a query is added to ``queries`` and
 changes no existing query.
 """
@@ -34,7 +35,13 @@ SCHEMAS = {
 
 @dataclass
 class Requests:
-    """What to attach. Paths are read here; ``compare`` holds ``(base, trial, row)``."""
+    """What ``attach_all`` attaches; the paths are read there.
+
+    ``reads`` adds derivation reads. ``score`` forecasts on the first document with the
+    scorer found from directory ``origami``: the ``compare`` pairs ``(base, trial, row)``,
+    or else kernel ``slot`` against others. Each scoring decision is appended to
+    ``decisions``.
+    """
 
     reports: Sequence[Path] = ()
     structures: Sequence[Path] = ()
@@ -49,10 +56,11 @@ class Requests:
 
 
 def _load(path: Path, kind: str) -> list[tuple[dict, str]]:
-    """Every object of one saved file, with the digest of the file's bytes.
+    """Every object of one saved file, each with its source digest.
 
     A report file may hold one report or an array of them, as the report reader accepts;
-    a query file one query record or an array of them.
+    a query file one query record or an array of them. A single object gets the digest
+    of the file's bytes; an array item the digest of its own canonical encoding.
     """
     data = Path(path).read_bytes()
     loaded = decode(data)
@@ -144,6 +152,11 @@ def comparisons(document: Mapping, compare: Sequence[tuple]) -> list:
 
 
 def _score(document: dict, wanted: Requests) -> tuple[list, dict]:
+    """Model-reads and forecast records for ``document``, and the scoring decision.
+
+    The reads come from the native scorer when its control passes, else from the mirror;
+    a failed control is noted in the decision.
+    """
     try:
         native = origami.locate(wanted.origami)
     except ValueError as error:
@@ -226,6 +239,7 @@ def attach_all(documents: list, logic: Sequence[Path], wanted: Requests) -> list
 
 
 def counts(documents: Sequence[Mapping]) -> list[dict]:
+    """The evidence summary of each document."""
     return [records.summary(document) for document in documents]
 
 

@@ -33,6 +33,8 @@ class MeasurementUnavailable(RuntimeError):
 
 
 class Parser(argparse.ArgumentParser):
+    """Raise ValueError on a usage error, so main() reports it as invalid input (exit code 2)."""
+
     def error(self, message):
         raise ValueError(message)
 
@@ -72,7 +74,10 @@ def _targets(requests):
 
 
 def _selection(requests, plan):
-    """Name measurable edits before a typo can leave the queue empty."""
+    """Return the sorted ``--edit`` selection, or None when none is given.
+
+    Rejects a malformed, duplicate or unknown edit, so a typo cannot leave the queue empty.
+    """
     if not requests:
         return None
     for request in requests:
@@ -541,7 +546,10 @@ def _settings(requests):
 
 
 def _patch(args):
-    """Check a structural edit with the generator and write the lines it changes."""
+    """Check a structural edit with the generator and write the patched logic and diff.
+
+    Returns the verdict and the exit code: 0 for a legal edit, 3 for a refused one.
+    """
     from .logic_patch import LogicText, new_uid, uid_operation, unified_diff
 
     edits = _settings(args.set)
@@ -723,7 +731,7 @@ def _usage(condition, message):
 
 
 def _space_sources(args):
-    """Check that a space command names what it reads: logic files, a tuning config or both."""
+    """Check that a space command names what it reads, and return its logic files and config."""
     logic = getattr(args, "logic", None)
     logic = logic if isinstance(logic, list) else [logic] if logic else []
     config = getattr(args, "config", None)
@@ -795,7 +803,10 @@ def _space_file(section):
 
 
 def _space(args):
-    """The parameter space, from the generator alone. Evidence attaches only when asked for."""
+    """Run a ``space`` subcommand; return its JSON document and exit code.
+
+    ``export`` writes the HTML page and returns a summary. Evidence attaches only when asked for.
+    """
     if args.space_command != "catalog":
         logic, config = _space_sources(args)
     try:
@@ -914,6 +925,7 @@ def _space_evidence(documents, logic, args):
 
 
 def execute(args):
+    """Run the parsed command; return its JSON payload (None for visualize) and exit code."""
     _check_options(args)
     if args.command == "space":
         return _space(args)
@@ -1162,6 +1174,11 @@ def _summary(payload):
 
 
 def main(argv=None):
+    """Run the command line and return its exit code.
+
+    Errors exit with 2 (invalid input), 4 (the benchmark could not start) or 5 (a schema check
+    failed); ``--json`` then prints the error as a ``kintsugi.report/1`` document.
+    """
     argv = sys.argv[1:] if argv is None else argv
     if argv[:1] == ["mcp"]:
         from .mcp.server import main as serve

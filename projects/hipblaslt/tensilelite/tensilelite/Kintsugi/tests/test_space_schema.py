@@ -363,7 +363,7 @@ def test_a_witness_is_a_complete_assignment():
         with pytest.raises(SpaceError, match=match):
             validate(changed)
 
-    # Every column removed: the validator used to pass this, with two "accepted" witnesses.
+    # Every column removed: without the completeness check this passes as two "accepted" witnesses.
     broken(lambda s: s.update(columns={}), "has a default")
     broken(lambda s: s["columns"].pop("solution/DepthU"), "has a default")
     broken(lambda s: s["columns"].pop("derived/MacroTile0"), "identifiers")

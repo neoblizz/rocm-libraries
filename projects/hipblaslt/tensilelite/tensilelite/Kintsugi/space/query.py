@@ -17,8 +17,9 @@ companions again is refused, and its acceptance is kept beside it as a move in m
   may a value be called refuted.
 - ``why`` asks one request and names the generator's message and the rules behind it.
 
-Answers are cached per context and full request: the file's header, problem type,
-defaults and stored entry, and the typed pins. Nothing here writes a logic file.
+Answers are cached per context, base witness and full request: the file's header,
+problem type, defaults and stored entry, and the typed pins. Nothing here writes a
+logic file.
 """
 
 from __future__ import annotations
@@ -109,8 +110,11 @@ def cache_stats() -> dict:
 
 
 def quarantine(strata) -> None:
-    """Hide the isolated answers of these strata: ``(library type, layout, class)`` or
-    their ``type|layout|class`` keys, from a parity report's disagreements."""
+    """Hide the isolated answers of the given parity strata.
+
+    A stratum is a ``(library type, layout, class)`` tuple or its ``type|layout|class``
+    key; anything else raises ValueError.
+    """
     for stratum in strata:
         key = tuple(stratum.split("|")) if isinstance(stratum, str) else tuple(stratum)
         if len(key) != 3 or key[2] not in CLASSES:
@@ -215,10 +219,10 @@ def _versions(domain: list | None) -> bool:
 class Oracle:
     """One accepted stored kernel and the isolated oracle that answers requests from it.
 
-    ``act`` is the activated logic file and ``slot`` the kernel. An unchecked or refused
-    slot is a declaration: it has no moves, and asking for an oracle of it is an error.
-    A kernel that loads alone differently than in its file answers every request
-    ``indeterminate``.
+    ``act`` is the activated logic file and ``slot`` the kernel. A slot that is not
+    accepted is a declaration with no moves: constructing an oracle of it raises
+    ValueError. A kernel that loads alone differently than in its file answers every
+    request inside its registered domain ``indeterminate``.
     """
 
     def __init__(self, act: Activation, slot: int):
@@ -413,6 +417,7 @@ class Oracle:
         ]
 
     def key(self, request: dict, release: bool) -> str:
+        """The cache key of a request: context, base, loader input, typed pins, ``release``."""
         pins = [[key, typed(_plain(value))] for key, value in request.items()]
         return identity(
             "request",
@@ -430,6 +435,7 @@ class Oracle:
 
         A value outside its registered domain is never asked: the request is ``unprobed``.
         A registered value of another type is asked, and is never accepted on its own word.
+        Answers come from the cache when present; a quarantined stratum's are hidden.
         """
         domain = self.domain_of(request)
         if domain["outside"]:
@@ -516,7 +522,7 @@ class Oracle:
         return bindings_id(self.context, found), delta
 
     def result_of(self, entry: dict, solution) -> str:
-        """The same identifier, every field bound from scratch: the reference for ``_result``."""
+        """The witness identifier ``_result`` computes, every field bound from scratch."""
         act = self.activation
         return witness_of(self.context, act.index, act.stored, entry, solution)
 

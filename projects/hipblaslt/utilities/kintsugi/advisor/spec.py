@@ -155,7 +155,11 @@ class GemmSpec:
     bias_source: str | None = None  # a, b or d for a GPU run
 
     def resolved(self, arch=None):
-        """Fill the types a person leaves implicit: B as A, D as A, the usual accumulator."""
+        """A copy with the types a person leaves implicit filled in.
+
+        A and B default to each other, 8-bit floats become FNUZ on gfx94x, D defaults to A (FP32
+        for TF32; left unset below 2 bytes), and the accumulator to FP64, INT32 or FP32.
+        """
         spec = GemmSpec(**asdict(self))
         if spec.a is None and spec.b is not None:
             spec.a = spec.b
@@ -210,6 +214,7 @@ MAX_PROBLEMS = 256
 
 
 def problem(m, n, k, batch=1):
+    """A size dict; raises ValueError for a value outside 1..MAX_DIMENSION (batch: MAX_BATCH)."""
     sizes = dict(m=m, n=n, k=k, batch=batch)
     for name, value in sizes.items():
         limit = MAX_BATCH if name == "batch" else MAX_DIMENSION
@@ -638,7 +643,11 @@ def _read_backend(low, request):
 
 
 def finish(request):
-    """List the values still assumed or missing, without guessing the mode or architecture."""
+    """List the values still assumed or missing, fill defaults, and validate the request.
+
+    Never guesses the mode or architecture. A library build gets a 600 s budget by default and
+    every request the ``pool`` basis. Raises ValueError on an unknown or out-of-range field.
+    """
     spec = request.spec
     notes = request.assumptions
     if request.arch is None:

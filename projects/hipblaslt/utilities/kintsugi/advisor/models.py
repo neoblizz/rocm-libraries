@@ -45,6 +45,7 @@ class Hardware:
     source: str = "nominal public specifications"
 
     def peak(self, a, b, compute):
+        """Peak TFLOPS for these types; an eighth of the f16 peak when the class has none."""
         return self.peak_tflops.get(type_class(a, b, compute)) or self.peak_tflops["f16"] / 8
 
 
@@ -107,6 +108,7 @@ HARDWARE = {
 
 
 def type_class(a, b, compute):
+    """The ``peak_tflops`` key for these input and compute type characters."""
     if compute == "D" or a == "D":
         return "f64"
     if a == "X" or compute == "X":
@@ -153,6 +155,8 @@ def hardware(arch, compute_units=None, override=None):
 
 @dataclass(frozen=True)
 class Types:
+    """Type characters of the A, B and D matrices and of the accumulator."""
+
     a: str
     b: str
     d: str
@@ -187,6 +191,7 @@ class Geometry:
 
     @classmethod
     def of(cls, solution, problem_type, stream_k=None):
+        """Read the stored fields (or decode the solution name); None without a macro tile."""
         values = dict(solution)
         if not all(
             type(values.get(name)) is int for name in ("MacroTile0", "MacroTile1", "DepthU")
@@ -359,7 +364,7 @@ def arithmetic_intensity(problem, types):
 
 
 def ideal_us(problem, types, device):
-    """The roofline of the size itself: no kernel can be faster, launch included."""
+    """The size's own roofline plus launch time, in microseconds: no kernel can be faster."""
     m, n, k, batch = problem["m"], problem["n"], problem["k"], problem["batch"]
     flops = 2 * m * n * k * batch
     size = (
@@ -403,6 +408,7 @@ class Roofline:
         }
 
     def latency(self, geometry, problem, types):
+        """``(microseconds, None)``, or ``(None, reason)`` when no split fits the loop count."""
         device = self.device
         m, n, k, batch = problem["m"], problem["n"], problem["k"], problem["batch"]
         if geometry.swap:
@@ -460,7 +466,7 @@ class Roofline:
 
 @dataclass
 class Scores:
-    """Latency in microseconds per (kernel, problem); None where there is no answer."""
+    """Latency in microseconds by (kernel row, size column); pairs without one are absent."""
 
     backend: dict
     latency: dict = field(default_factory=dict)
@@ -476,6 +482,7 @@ def _stream_k(kernel):
 
 
 def roofline_scores(model, kernels, problems, problem_type, types, deadline=None):
+    """Score every (kernel, size) pair the kernel's predicates allow, until ``deadline``."""
     scores = Scores(model.describe())
     geometries = [
         Geometry.of(kernel.solution, problem_type, _stream_k(kernel)) for kernel in kernels
@@ -504,9 +511,9 @@ def roofline_scores(model, kernels, problems, problem_type, types, deadline=None
 
 
 PROBE_PARAM = "PrefetchGlobalRead"
-# origami-score refuses a structural (compile_time) edit with this detail when it was built
-# before it learned to score two kernels; it then scores only GlobalSplitU and WorkGroupMapping
-# launch edits, which the analytical model refuses before it computes the incumbent latency.
+# The detail an origami-score build without structural (compile_time) edit scoring returns for
+# the probe edit. Such a build scores only launch edits (GlobalSplitU, WorkGroupMapping), which
+# the analytical model refuses before it computes the incumbent latency.
 _STALE_SCORER = "unsupported parameter"
 
 
@@ -572,6 +579,10 @@ class OrigamiProbe:
         }
 
     def scores(self, kernels, cells, header, problems, deadline=None):
+        """Score ``cells`` (kernel row, size column) in chunks, until ``deadline``.
+
+        Raises ValueError when the executable is not on ``PATH``.
+        """
         from ..scoring import OrigamiScorer
 
         result = Scores(self.describe())
@@ -618,6 +629,11 @@ class OrigamiProbe:
         return result
 
     def _probe(self, scratch, kernels, cells, header, problems):
+        """Write a scratch Equality file, one exact row per cell; return the plan and order.
+
+        ``order`` pairs each probe edit's id with its cell. A kernel the runtime splits
+        automatically is stored with GlobalSplitU 1.
+        """
         slots, solutions = {}, []
         rows, edits, order = [], [], []
         for kernel_index, _ in cells:
@@ -725,8 +741,9 @@ def resolve(name, arch=None, compute_units=None):
     """The analytical backend to use for a device.
 
     ``auto`` is Origami's analytical model when origami-score is installed and models the
-    device, else the roofline. An explicitly named Origami backend that cannot model the device
-    is an error that says why, never a silent fallback.
+    device, else the roofline. An explicitly named Origami backend that cannot run for a given
+    ``arch`` is an error that says why, never a silent fallback; without ``arch`` it is returned
+    unchecked.
     """
     if name in (None, "auto"):
         if origami_unsupported(arch, compute_units) is None:

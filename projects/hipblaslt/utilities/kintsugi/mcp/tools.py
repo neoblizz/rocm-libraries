@@ -347,8 +347,10 @@ PROMPTS = [
 
 
 def prompt(name, arguments):
-    """The prompt's messages. Raises KeyError for an unknown prompt, InvalidArguments for bad
-    arguments."""
+    """Return the prompt's description and messages.
+
+    Raises KeyError for an unknown prompt and InvalidArguments for bad arguments.
+    """
     template = next((item for item in PROMPTS if item["name"] == name), None)
     if template is None:
         raise KeyError(name)
@@ -401,6 +403,10 @@ class Handlers:
         self.server = server
 
     def call(self, name, arguments, listener=None):
+        """Check the arguments against the tool's schema and run it.
+
+        Raises KeyError for an unknown tool and InvalidArguments for arguments the schema refuses.
+        """
         handler = getattr(self, name.removeprefix("kintsugi_"), None)
         if handler is None or not name.startswith("kintsugi_") or name not in TOOL_SCHEMAS:
             raise KeyError(name)
@@ -411,6 +417,7 @@ class Handlers:
     # --- helpers ---------------------------------------------------------------------------
 
     def _request(self, arguments, **forced):
+        """Build the advisor request from the arguments; non-None ``forced`` values win."""
         from ..advisor.spec import from_arguments
 
         fields = {
@@ -454,6 +461,7 @@ class Handlers:
         return target
 
     def _job(self, kind, arguments, function, listener):
+        """Start a job, wait up to ``wait_seconds`` for it and return its description."""
         wait = arguments.get("wait_seconds", self.server.default_wait)
         job = self.server.jobs.start(kind, function, wait=wait, listener=listener)
         if listener is not None:

@@ -5,7 +5,7 @@
 
 Only the header of each file is read to index it: the solutions are read for the files that
 match a request. A kernel enters a pool only if the generator checked it when it was tuned:
-handwritten kernels and ``NoReject`` solutions were not checked by the generator, and stay out.
+handwritten kernels and ``NoReject`` solutions stay out, as do solutions stored ``Valid: false``.
 """
 
 import contextlib
@@ -39,7 +39,7 @@ LIBRARY_DIRS = (
 # Bounds on what one scan reads: the shipped tree holds about 3,500 files of at most 60 MB.
 MAX_FILES = 50000
 MAX_FILE_BYTES = 512 << 20
-# Header text is short; a solution block never starts before these markers.
+# The header ends at the first of these markers, where the solutions start.
 _DICT_END = re.compile(r"^(?:DefaultSolution|Solutions):", re.M)
 _LIST_END = re.compile(r"^- - ", re.M)
 _TAIL_TYPE = re.compile(r"(?:^LibraryType:\s*|^- )(\w+)\s*$")
@@ -75,6 +75,8 @@ def load_yaml(data):
 
 @dataclass(frozen=True)
 class LogicEntry:
+    """One logic file's header and its place in the tree."""
+
     path: Path
     arch: str
     device: str
@@ -104,6 +106,7 @@ def _header(path):
 
     The dict layout is read by top-level key, whatever their order: when ``ProblemType`` or
     ``LibraryType`` come after the solutions, the file is streamed line by line to find them.
+    Returns ``[arch, CU count, problem type, layout, library type]``, or None.
     """
     with open(path, "rb") as stream:
         head = b""
@@ -375,6 +378,8 @@ EPILOGUE = ("bias", "gradient", "activation", "aux", "scale_ab", "scale_alpha_ve
 
 @dataclass(frozen=True)
 class Match:
+    """A logic file compared with a request."""
+
     entry: LogicEntry
     exact: bool
     extras: tuple  # features the file has that the request did not ask for
@@ -429,9 +434,10 @@ def compare(spec, problem_type):
 def match(spec, arch, root=None, *, device=None, compute_units=None):
     """Logic files of one architecture, exact matches first, the plainest first.
 
-    ``spec`` must be resolved. Compatible hardware ranks before optional features: without
-    ``device`` or ``compute_units``, the device directory named like the architecture and
-    CU-agnostic files come before CU-specific variants.
+    ``spec`` must be resolved. Files of another CU count are dropped when ``compute_units`` is
+    given. Order: exact, fewer differences, the preferred device (``device``, else the directory
+    named like the architecture), fewer unrequested features, CU-agnostic files when
+    ``compute_units`` is not given, Equality files, then path.
     """
     root = logic_root(root)
     candidates = []
@@ -618,7 +624,7 @@ def stream_k(solution, defaults=None):
 
 
 def kernel_key(solution):
-    """Kernels are the same when every stored field but their identity and position is."""
+    """Deduplication key: ``SolutionNameMin``, else every field but names, index, UID and CUs."""
     name = solution.get("SolutionNameMin")
     if name:
         return name
@@ -627,9 +633,10 @@ def kernel_key(solution):
 
 
 def pool(entries, *, limit_files=None):
-    """The checked kernels of these files, without duplicates, in file and slot order.
+    """The checked, valid kernels of these files, without duplicates, in file and slot order.
 
-    Returns the kernels and, per file, why kernels were left out.
+    A duplicate adds its exact rows to the first copy. Returns the kernels and, per file, how
+    many were left out.
     """
     kernels, seen, notes = [], {}, []
     for entry in entries[:limit_files]:
