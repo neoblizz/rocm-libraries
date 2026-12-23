@@ -1,59 +1,75 @@
-# Kintsugi candidate planner
+# Kintsugi planner
 
-The planner proposes one parameter change at a time for the kernel a tuned hipBLASLt
-library already selects, in two tiers:
+Kintsugi proposes edits to the kernels a tuned hipBLASLt library already selects, and asks
+TensileLite itself whether each edit is legal. This package is the generator side: it loads a
+logic file as library creation does, replays edits through the live solution generator and
+writes JSON. It runs on the CPU and never builds, launches or times a kernel; the
+[hipBLASLt Kintsugi utility](../../../utilities/kintsugi/README.md) does that, and also holds
+the viewers, the evidence producers, the advisor and the MCP server.
 
-- **Launch parameters** that the runtime can override on the installed kernel. The
-  [hipBLASLt Kintsugi utility](../../../utilities/kintsugi/README.md) scores each change
-  with Origami, measures it against the unchanged kernel and exports only measured wins
-  to an optional tuning-cache overlay.
-- **Structural parameters**: stored kernel state such as the tile geometry or the prefetch
-  depth. Changing one means patching the logic file and rebuilding the library. The
-  [structural planner](#structural-parameters) loads each candidate as library creation
-  would, to say whether TensileLite accepts it and what it derives.
+## Parts
+
+| Part | Entry point | What it does |
+| --- | --- | --- |
+| Launch planner | `python3 -m tensilelite.Kintsugi LOGIC`, `plan_candidates` | One launch override per parameter per exact row, from [tunable_parameters.json](tunable_parameters.json). |
+| Structural planner | `plan_structure`, `evaluate_edit` | Stored kernel state a launch cannot override, from [structural_parameters.json](structural_parameters.json). An edit means patching the logic file and rebuilding. |
+| Parameter space | `python3 -m tensilelite.Kintsugi space ...`, package `space/` | The generator's whole configuration space, the kernels of a file or tuning config inside it, and the oracle's answers about them. Plans nothing. |
+| Native helper | `native/`, module `_tensilelite_gsu` | The runtime's automatic `GlobalSplitU` calculation, for incumbents that store `GlobalSplitU: -1`. |
 
 ```text
-logic YAML -> loader -> TensileLite legality checks -> planner -----------> candidates JSON
-                             |          |                ^
-                       derivation trace |          parameter table
-                                        |          native split helper
-                                        +-> structural planner -----------> structure JSON
-                                                         ^
-                                             structural parameter table
+logic YAML -> loader -> legality replay -> launch planner ------> kintsugi.candidates/1
+                 |                    \--> structural planner --> kintsugi.structure/1
+                 |
+                 +-----> space: catalog, witnesses, oracle ----> kintsugi.space/1
 ```
 
 ## Quick start
 
-Use a TensileLite development environment with Python 3.10 or later, rocisa and `amdclang++`.
-The planner runs on the CPU. It asks the compiler about the logic file's `ArchitectureName`,
-so you don't need a matching GPU. From the repository root, try the small gfx942 example:
+You need Python 3.10 or later, an importable `rocisa` and the ROCm compiler (`amdclang++`).
+The loader asks the compiler about the file's `ArchitectureName`, so no matching GPU is needed.
+The logic file must sit inside this Git checkout. From the repository root:
 
 ```sh
 cd projects/hipblaslt/tensilelite
 logic=tensilelite/Kintsugi/tests/fixtures/gfx942.yaml
+
 python3 -m tensilelite.Kintsugi "$logic" --compute-units 304 --target WorkGroupMapping=4
+python3 -m tensilelite.Kintsugi space why --logic "$logic" --slot 0 --set PrefetchGlobalRead=3
 ```
 
-The JSON contains four independent edits for two problem sizes. For the first size, the
-planner proposes changing `GlobalSplitU` from 2 to 1 **or** `WorkGroupMapping` from 8 to 4.
-`--target` replaces one default proposal without filtering out the other parameters.
+The first command prints four independent edits for the file's two exact rows. For row 0 it
+proposes `GlobalSplitU` 2 to 1 **or** `WorkGroupMapping` 8 to 4. The second prints a `why`
+record: the request is `refused`, with the generator's message
+(`Kernel Uses 148992 > 65536 bytes of LDS`) and the `reject()` site in `Solution.py` that
+decided it. Each takes a second or two. JSON goes to stdout or `-o FILE`; generator chatter goes
+to stderr.
+
+## Launch planner
+
+The planner targets each tunable parameter's `neutral` value, or its `alternative` when the
+incumbent is already neutral, and omits unchanged values. `--target` replaces that proposal for
+one parameter; it does not filter out the others.
 
 | Argument | Meaning |
 | --- | --- |
-| `LOGIC.yaml` | Logic file inside this Git checkout. |
-| `--compute-units N` | Supply the device CU count when the file has no `CUCount`. A file value wins. |
-| `--target NAME=VALUE` | Replace the proposed target for one parameter. Repeat for different names. |
+| `LOGIC` | Logic file inside this Git checkout. |
+| `--compute-units N` | Device CU count, used only when the file has no `CUCount`. |
+| `--target NAME=VALUE` | Integer target for one parameter. Repeat for different names. |
 | `-o FILE`, `--output FILE` | Write UTF-8 JSON to a file instead of stdout. |
 
-### Automatic splits
+`legal` means TensileLite derived a valid kernel with the value unchanged.
+`runtime_expressible` means the solution advertises support for the override. Only
+`ExactLogic` rows produce candidates.
 
-For `GlobalSplitU: -1`, the planner calls the same C++ calculation as
-`ContractionSolution::calculateAutoGSU`. It records the effective split in `from` and
-`[-1, from]` in `derived_changes.AutoGSU`. Without a CU count or the native helper, the
-planner reports the split in `unresolved` rather than guessing.
+### Automatic splits and the native helper
 
-The helper ships with rocisa. With an older rocisa, build just the helper from the same
-directory using CMake 3.25 or later, a C++17 compiler, Python development headers and nanobind:
+For `GlobalSplitU: -1`, the planner calls the C++ calculation behind
+`ContractionSolution::calculateAutoGSU`. It records the effective split as `from` and
+`[-1, from]` in `derived_changes.AutoGSU`. Without a CU count or the helper, the row is listed
+in `unresolved` instead of guessed.
+
+The helper builds with rocisa. With an older rocisa, build it alone (CMake 3.25 or later, a
+C++17 compiler, Python development headers, nanobind):
 
 ```sh
 build=$(mktemp -d)
@@ -63,245 +79,301 @@ cmake --install "$build" --prefix "$build/install"
 export PYTHONPATH="$build/install${PYTHONPATH:+:$PYTHONPATH}"
 ```
 
-## Python API
-
-Import these names from `tensilelite.Kintsugi`.
-
-| Name | Result |
-| --- | --- |
-| `plan_candidates(path, *, compute_units=None, targets=None)` | Candidate document. `targets` maps names to integer overrides. |
-| `canonical_json(document)` | Sorted, two-space JSON with a final newline. Non-finite numbers are errors. |
-| `load_logic(path)` | Live library and solutions with file defaults applied. |
-| `LegalityChecker(solution).evaluate(name, value)` | `LegalityVerdict` with reasons, derived changes, signature and trace. Construction raises `UnsupportedIncumbent` if the original solution cannot be checked. |
-| `trace_derivation(state)` | Context manager yielding a tracked state and `DerivationTrace`. Kintsugi wraps the state only during replay, without hooks in the generator. |
-| `solution_fingerprints(path, *, code_objects=None)` | One `Fingerprint` per solution. Optional code object paths are keyed by file-local slot. |
-| `fingerprint_groups(records)` | Groups of solution IDs with matching signatures or code object digests. |
-| `tunable_parameters()`, `tunable_parameter(name)` | The parameter table or a single `TunableParameter`, without loading the generator. |
-| `plan_structure(path)` | Structure document: every structural parameter of each kernel an exact row selects, with its replayed candidate values. |
-| `evaluate_edit(path, solution_index, edits)` | Verdict for one edit of one stored solution. `edits` maps structural parameter names to values and is replayed as a whole. |
-| `check_patched(data, solution_index, expected)` | Load patched logic bytes as library creation does. Raises `ValueError` unless the solution stays valid and derives every expected value. |
-| `structural_parameters()`, `structural_parameter(name)` | The structural table or a single `StructuralParameter`. |
-
-## Candidate document: `kintsugi.candidates/1`
-
-| Field | Meaning |
-| --- | --- |
-| `arch`, `compute_units`, `problem_type` | File architecture, CU count or null, and serialized problem with TensileLite data type characters. |
-| `source` | Repository-relative logic path, SHA-256, Git revision and dirty flag, library type, `generator_only` legality scope and `logic-row-v1` ID scheme. |
-| `edits` | Independent changes in exact-row and table order. Each records the problem, incumbent UID and names, parameter, `from`, `to`, direction, runtime support, legality, reasons and derived changes. |
-| `unresolved` | Rows with a reason for each proposal that could not be reconstructed. Other parameters remain independent. |
-| `equivalence` | Groups for inspection, **not** proof of interchangeable kernels or performance. |
-
-`exact_index` and `solution_index` are zero-based positions in the logic file, not installed
-indices. An edit ID is SHA-256 over the canonical UTF-8 object containing `logic_sha256`,
-`exact_index`, `solution_index`, `param`, `from` and `to`. It identifies the proposal, not a
-measurement.
-
-`tensilelite_dirty` covers tracked and non-ignored untracked changes in the generator and
-native sources and their build definitions. Writing reports or receipts under the utility
-directory does not change it. The logic file is always hashed separately.
-
-## Structural parameters
-
-[structural_parameters.json](structural_parameters.json) lists the stored parameters whose
-neighbouring values the planner replays, in four groups: tile and workgroup geometry
-(`MIWaveTile`, `MIWaveGroup`, `DepthU`), memory path (prefetch, direct-to-LDS and
-direct-to-register loads, LDS buffers and padding, read vector widths, `SourceSwap`),
-scheduling (`ScheduleIterAlg`, `StaggerU` and its stride and mapping) and launch arguments
-that the logic stores but no launch can override (`WorkGroupMappingXCC` and its group, and
-the two split orderings). No structural parameter is also runtime-tunable; loading the
-table fails if one is.
+## Structural planner
 
 ```python
 from tensilelite.Kintsugi import evaluate_edit, plan_structure
 
 logic = "tensilelite/Kintsugi/tests/fixtures/gfx942.yaml"
-plan = plan_structure(logic)  # every kernel, every structural parameter
-verdict = evaluate_edit(logic, 0, {"PrefetchGlobalRead": 1})  # one edit of solution 0
+plan = plan_structure(logic)                                  # kintsugi.structure/1
+verdict = evaluate_edit(logic, 0, {"PrefetchGlobalRead": 1})  # kintsugi.structural-edit/1
 ```
 
-**The oracle is library creation itself.** A logic file stores the state a solution had
-after derivation, and library creation derives every stored solution again from those
-stored fields. The planner does the same for each candidate: it sets the new value in the
-solution's stored entry and loads that entry through `LibraryIO.parseLibraryLogicData`,
-alone in a copy of its logic file. A field the file does not store is derived afresh, as a
-rebuild would derive it. A candidate is
+**The oracle is library creation.** A logic file stores each solution's derived state, and
+library creation derives it again from the stored fields. For each candidate the planner sets
+the new value in the stored entry and loads that entry alone, in a copy of its file, through
+`LibraryIO.parseLibraryLogicData`. A field the file does not store is derived afresh, as a
+rebuild would. A candidate is
 
-- **refused** when the load invalidates the solution or fails. `reject_reasons` holds the
-  generator's own messages, for example `Kernel Uses 81920 > 65536 bytes of LDS`. The
-  loader does not say why it refuses, so the planner derives the same input once more under
-  a trace, and reports those reasons only if that derivation refuses in the same way.
-- **replaced**, and left out of the plan, when the generator normalizes the value to another
-  one, or derives the stored kernel again.
-- **legal** otherwise. The candidate then records the stored fields a patch must rewrite in
-  `changes`, fields the kernel no longer has in `removed`, the changed `quantities`
-  (`MacroTile0`, `MacroTile1`, `DepthU`, `NumThreads`, `LdsNumBytes`, `LoopIters`) and
-  whether the kernel compiles to another binary in `kernel_changed`. Before it counts as
-  legal, the solution is loaded once more with every field the patch stores: if TensileLite
-  derives another kernel from them, the logic file cannot hold the edit and it is refused.
+- **refused** when the load fails or invalidates the solution. `reject_reasons` holds the
+  generator's messages, recovered by tracing the same derivation, for example
+  `Kernel Uses 74240 > 65536 bytes of LDS`.
+- **left out** when the generator replaces the value or derives the stored kernel again.
+- **legal** otherwise, after one more load from exactly the fields a patch would store: if
+  that derives a different kernel, the file cannot hold the edit and it is refused. A legal
+  candidate lists the stored fields to rewrite (`changes`), fields the kernel no longer has
+  (`removed`), the derived `quantities` that changed (`MacroTile0`, `MacroTile1`, `DepthU`,
+  `NumThreads`, `LdsNumBytes`, `LoopIters`) and whether the binary changes
+  (`kernel_changed`).
 
-A solution that loads differently on its own than in its file is not analysed; its
-`reason` says so.
+`lds` holds the LDS bytes used against the device limit, also for a candidate refused for
+outgrowing it. A solution that cannot be replayed alone (it fails to load on its own, has a
+type library creation refuses, or loads differently alone than in its file) gets a `reason`
+and no candidates.
 
-`lds` holds the LDS bytes the derivation reached against `MaxLDS`, also for a candidate
-refused because it outgrows the device.
+**Companions.** Some stored values, such as vector widths, are choices the generator makes
+itself when given its automatic value. When an edit is refused with them held, the planner
+releases them; if the generator then accepts, the candidate is legal with a `closure` naming
+each companion's old and new value, and `pinned_reject_reasons` says why the edit failed
+alone. Matrix-instruction fields (`MIWaveTile`, `MIWaveGroup`, the instruction and the keys
+its conversion writes) are never released. `DepthU` can be. `MIWaveTile` and `MIWaveGroup` are
+edited through `matrixInstructionToMIParameters`, so the stored `WorkGroup` always follows.
 
-**Companions.** Some stored values are choices the generator makes itself when it is given
-its automatic value, such as a vector width. If an edit is refused with those stored, the
-planner releases them, and, if the generator then accepts the edit, stores what it chose
-and loads once more. Such a candidate is legal with a `closure` that names each companion's
-old and new value, and `pinned_reject_reasons` says why the edit fails alone. Geometry
-parameters are never released: they are decisions, not consequences.
-
-**Wave geometry.** `MIWaveTile` and `MIWaveGroup` are edited through
-`matrixInstructionToMIParameters`, so the `WorkGroup` stored beside them always matches.
-
-Candidate values follow the `neighbors` policy of each parameter:
+Candidate values follow each parameter's `neighbors` policy:
 
 | Policy | Candidates |
 | --- | --- |
-| `registry` | Every other value TensileLite registers for the parameter |
+| `registry` | Every other value TensileLite registers for the architecture |
 | `adjacent` | The nearest registered value on each side of the stored one |
-| `scale` | Half, three quarters, one and a half times and twice the stored value, where registered |
-| `wave_tile`, `wave_group` | One step along M or N: halved, minus one, plus one, doubled; for the group also swapped and reshaped at the same thread count |
-| `none` | None proposed; the parameter stays editable through `evaluate_edit` |
+| `scale` | Half, three quarters, one and a half and twice the stored value, where registered |
+| `wave_tile`, `wave_group` | One step along M or N: halved, minus one, plus one, doubled; the group also swapped and reshaped at the same thread count |
+| `none` | None proposed; still editable through `evaluate_edit` |
 
-### Structure document: `kintsugi.structure/1`
+## Parameter space
+
+`space/` describes the generator's configuration space and places the kernels of a logic file,
+or the permutations of a tuning config, inside it. A **witness** is one complete assignment
+that a named generator entry point accepted; it is the only object that asserts legality.
+
+| Module | Holds |
+| --- | --- |
+| `schema.py` | The `kintsugi.space/1` contract: typed values, identities, request states, `support`, `light`, `region` and `validate`. Standard library only. |
+| `catalog.py` | Every field, generated from the generator: registered parameters, matrix-instruction keys, problem type and internal support defaults, keys the derivation assigns, capability keys it reads, launch quantities. |
+| `rules.py` | The refusal sites, read from the generator's syntax tree: `reject()` calls, `Valid = False` writes and raises. |
+| `activate.py` | The witnesses of a logic file (`logic-load` profile). |
+| `config.py` | The region and witnesses of a tuning config (`benchmark-config` profile). |
+| `probe.py` | The default probe set of one kernel. |
+| `query.py` | The oracle of one accepted witness and its three queries: `moves`, `slice`, `why`. |
+| `parity.py` | Checks isolated answers against whole-file reloads. |
+| `copies.py` | Reads per state copy during one derivation, for `reads` evidence. |
+| `evidence.py` | The evidence section: record kinds, attachment and validation. Standard library only. |
+| `gates.py` | The measurements behind two design defaults (per-copy reads, rule mapping). |
+
+### Commands
+
+Every command prints JSON to stdout, or writes it atomically with `-o FILE`.
+
+| Command | Input | Prints |
+| --- | --- | --- |
+| `catalog --arch A` | an architecture | The catalog: fields, domains, lanes and rules |
+| `witnesses` | `--logic F`, or `--config F --arch A [--problem N] [--group N] [--permutation N ...]` | A document with the catalog and every witness. `--reads` and `--evidence FILE` attach evidence (logic files only). |
+| `light` | `--logic F --slot N [--row R]`, or a config with exactly one `--permutation` | Every value one kernel binds; a row adds the launch sizes |
+| `region` | `--config F --arch A [--problem N] [--group N]` | Per field, the values an unexpanded config requests and how many permutations request each |
+| `moves` | `--logic F --slot N [--field P] [--complete]` | The star: one request per probe, its state, and the moves |
+| `slice` | `--logic F --slot N --fields P[,Q[,R]] [--values P=V1,V2] [--set P=V]` | Every combination of one to three axes, at most 4096 cells |
+| `why` | `--logic F --slot N --set P=V ...` | One request: state, messages, rules, released answer, support |
+| `parity` | `--logic F ...` (repeatable) | A parity report |
+
+`--problem` and `--group` default to 0. `--values` and `--set` take JSON values, so `true` and
+`1` differ. `moves`, `slice` and `why` accept `--parity-report REPORT` to hide answers in every
+stratum that report found a disagreement in. `parity` takes `--per-stratum N` (default 200),
+`--per-type N` (2000), `--kernels N`, `--budget SECONDS` and `--seed` (0). It exits 0 when the
+measurement is complete and agrees, 1 on a disagreement, 3 when incomplete; every command exits
+2 on an invalid invocation.
+
+```sh
+python3 -m tensilelite.Kintsugi space witnesses --logic "$logic" -o space.json
+python3 -m tensilelite.Kintsugi space slice --logic "$logic" --slot 0 \
+    --fields DepthU,1LDSBuffer --values DepthU=32,64
+python3 -m tensilelite.Kintsugi space region \
+    --config tensilelite/Kintsugi/tests/fixtures/config_gfx942.yaml --arch gfx942
+```
+
+The utility renders these documents in its viewers; their visual language is in
+[DESIGN.md](../../../utilities/kintsugi/DESIGN.md).
+
+### Document
+
+A `kintsugi.space/1` document has exactly four sections:
+
+- `catalog`: the fields of one architecture. A field id is `namespace/name`, for example
+  `solution/DepthU`. A key a file stores that the generator's sources never name is a
+  `carried/*` field of that file; a key nothing explains is `unclassified/*`.
+  `structural_parameters.json` adds labels and probe policies but never decides which fields
+  exist.
+- `witnesses`: one section per source. A section names its `profile` (`logic-load` or
+  `benchmark-config`) and `scope` (`full` when each slot was derived inside its whole file). A
+  logic-load section holds every slot, selected by a row or not, as columns: requested and
+  effective values, where each request came from, type mismatches, and a row index that keeps
+  every component of every row key.
+- `queries`: `moves`, `slice` and `why` records, answered in `isolated` scope.
+- `evidence`: properties of witnesses, never new witnesses (see below).
+
+`moves`, `slice` and `why` print a single query record and `light` and `region` a record of
+their own kind; each names the schema.
+
+Values are typed: `True` is not `1`, floats and versions are tagged, an integer beyond
+2**53 - 1 is written as text, and absence is recorded by the column, never as a value.
+
+### Request states
+
+Every request asked of the oracle ends in exactly one state:
+
+| State | Meaning |
+| --- | --- |
+| `accepted` | The generator derived a valid kernel. The answer is a move. |
+| `refused` | The generator invalidated it, or library creation would refuse a value's type. Reasons name the inventoried rules. |
+| `normalized` | The generator replaced the value with another. Never a move. |
+| `indeterminate` | Nothing certified it: the request sets or carries `NoReject` or names a handwritten kernel (decided before anything else is asked), the derivation raised an exception no inventoried rule raises, or its stratum is quarantined. |
+| `unprobed` | Not asked: a value outside the field's registered domain for the architecture. |
+
+### Queries
+
+A query starts from one accepted witness and pins some stored values to others. The **fixed**
+answer holds every other stored input. When it refuses, the oracle asks once more with the
+companions the generator derives from the request released (never a matrix-instruction field)
+and keeps that **released** answer beside the refusal with its `closure`. Only an accepted
+answer is a move. A move names its base and result witnesses, request, `mode`, closure, stored
+changes and removals, the launch quantities it changes, a patch of `set` and `remove`
+operations, and the other slots of the file that already store its result. Answers are cached
+per context, stored inputs and typed request.
+
+- `moves` asks the default probes of every field: every other value of a small domain; for a
+  large one, the values in use, the neighbours of the kernel's value and the extremes. Default
+  probes never set a bypass flag and set a diagnostic field only back to its neutral value.
+  `--complete` asks every registered value. Per field, the five states add up to the domain.
+- `slice` pins every axis in every cell, the kernel's own values included, and reports the
+  fixed answer as each cell's `state`, with the released answer beside it. An axis without
+  `--values` takes its whole registered domain. A slice is `closed` only when every axis covers
+  its whole domain and no cell is indeterminate or unprobed; only then is a refused cell refuted.
+- `why` asks one request and adds the generator's message, the rule behind each refusal, any
+  type mismatch, the released answer, and the stored witnesses that bind the requested values.
+
+### Evidence
+
+An evidence record is `{id, subject, scope, kind, payload, producer, source_digest}` about a
+witness, a request, a move, an invocation (a witness launched on one row and device), an
+ordered comparison of two invocations, the catalog, or nothing (`unbound`). The kinds are
+`alias`, `forecast`, `measurement`, `model-reads`, `move`, `reads`, `refusal`, `runtime` and
+`unbound`. Here, `witnesses --reads` attaches `reads` records (what each kernel's returned state
+copy read) and `--evidence FILE` attaches saved records; the utility produces forecasts and
+measurements. Attaching evidence never changes a byte of the other sections.
+
+### Parity
+
+The oracle loads one solution alone; library creation loads the whole file. `parity` samples
+answers, stratified by library type, layout and move class and balanced over accepted, refused
+and normalized, and replays each inside its whole file. An accepted move's patch must derive
+the same witness, a normalized answer the witness it named, and a refusal must fail there too.
+A reload that fails for a reason no rule decided is indeterminate, never an agreement. One
+disagreement quarantines its stratum, and every shortfall is reported.
+
+### Guarantees enforced by tests
+
+- `validate` checks that each witness is complete (every slot requests, and every accepted
+  slot binds, each defaulted field), that identifiers match their content, that slot states
+  agree with the attestation, that row keys decode to slots of the section, and that each
+  query's moves are exactly its accepted answers.
+- The catalog fails its tests when it drifts from the generator: a registered or
+  matrix-instruction key or default without a field, a registered list that does not round-trip
+  type for type, a field without a lane, a capability key read without a field, a module that
+  refuses a solution outside the rule inventory, or a `reject()` call missing from it. The
+  fixtures may hold no `unclassified/*` field.
+- The default star of each fixture and one slice are goldens under `tests/goldens/`, keyed by
+  a fingerprint of the generator's sources. Any change to those sources fails them until the
+  tests are rerun with `KINTSUGI_UPDATE_GOLDENS=1` and the new golden is reviewed and
+  committed.
+
+## Python API
+
+Import from `tensilelite.Kintsugi`. Names load their modules on first use, so
+`tunable_parameters` works without the generator.
+
+| Name | Result |
+| --- | --- |
+| `plan_candidates(path, *, compute_units=None, targets=None)` | `kintsugi.candidates/1`. `targets` maps names to integers. |
+| `plan_structure(path)` | `kintsugi.structure/1`. |
+| `evaluate_edit(path, solution_index, edits)` | `kintsugi.structural-edit/1` for one edit of one stored solution; `edits` is replayed as a whole. |
+| `check_patched(data, solution_index, expected)` | Loads patched logic bytes as library creation does; raises `ValueError` unless the solution stays valid and derives every expected value. |
+| `load_logic(path)` | The live library and solutions, file defaults applied. |
+| `LegalityChecker(solution).evaluate(name, value)` | A `LegalityVerdict`. Construction raises `UnsupportedIncumbent` if the solution cannot be checked. |
+| `trace_derivation(state, *, enabled=True, reads=True)` | Context manager yielding a tracked state and its `DerivationTrace`; installs no process-wide hook. |
+| `solution_fingerprints(path, *, code_objects=None)` | One `Fingerprint` per solution; code object paths are keyed by slot. |
+| `fingerprint_groups(fingerprints, dominance=None)` | Groups of solution IDs sharing a code object, active signature or dominance key. |
+| `tunable_parameters()`, `tunable_parameter(name)` | The launch table, or one `TunableParameter`. |
+| `structural_parameters()`, `structural_parameter(name)` | The structural table, or one `StructuralParameter`. |
+| `canonical_json(document)` | Sorted, two-space JSON with a final newline; non-finite numbers are errors. |
+
+`tensilelite.Kintsugi.space` exports `activate`, `activate_config`, `build_catalog`, `light`,
+`region`, `support`, `strokes`, `classify`, `rule_inventory`, `consumed_records`, `attach`,
+`strip_evidence`, `validate_evidence` and `forecast_text`. `schema` and `evidence` import
+without the generator.
+
+## Documents
+
+| Schema | Written by |
+| --- | --- |
+| `kintsugi.candidates/1` | Launch planner |
+| `kintsugi.structure/1` | `plan_structure` |
+| `kintsugi.structural-edit/1` | `evaluate_edit` |
+| `kintsugi.space/1` | `space` commands: documents, query records, `light` and `region` records |
+| `kintsugi.tunable-parameters/1` | [tunable_parameters.json](tunable_parameters.json) |
+| `kintsugi.structural-parameters/1` | [structural_parameters.json](structural_parameters.json) |
+
+### `kintsugi.candidates/1`
 
 | Field | Meaning |
 | --- | --- |
-| `arch`, `compute_units`, `problem_type`, `source` | As in the candidate document. `source` adds the file layout in `logic_format` (`dict` or `list`) and the `logic-solution-v1` ID scheme. |
-| `rows` | Every exact row with its problem and the solution it selects. |
-| `groups`, `quantities`, `parameters` | The structural table: group labels, derived quantities, and each parameter with its label, description, policy and registered values. |
-| `solutions` | One entry per selected solution: its rows, derived `quantities`, `lds`, `companions`, and per parameter the `stored` value and its `candidates`. `reason` says why a solution could not be replayed, and a parameter's `reason` why none of its values were tried. |
+| `arch`, `compute_units`, `problem_type` | File architecture, CU count or null, serialized problem type. |
+| `source` | Repository-relative logic path and SHA-256, Git revision, `tensilelite_dirty`, library type, `legality_scope: generator_only`, `edit_id_scheme: logic-row-v1`. |
+| `edits` | Independent edits in exact-row and table order: problem, incumbent ID and names, parameter, `from`, `to`, `direction`, `runtime_expressible`, `legal`, `reject_reasons`, `derived_changes`, active signature and code object digest. |
+| `unresolved` | Rows whose proposal could not be reconstructed, with a reason. |
+| `equivalence` | Groups for inspection, **not** proof that kernels are interchangeable. |
 
-A candidate ID is SHA-256 over the canonical object containing `logic_sha256`,
-`solution_index`, `param`, `from` and `to`. `evaluate_edit` returns the same candidate fields
-for one requested edit as `kintsugi.structural-edit/1`, with the source it was checked against.
+`exact_index` and `solution_index` are zero-based positions in the file, not installed indices.
+An edit `id` is the SHA-256 of the canonical object of `logic_sha256`, `exact_index`,
+`solution_index`, `param`, `from` and `to`: it names the proposal, not a measurement.
+`tensilelite_dirty` covers tracked and untracked, non-ignored changes to TensileLite's sources
+and build definitions; the logic file is hashed separately.
 
-### Adding a structural parameter
+### `kintsugi.structure/1`
 
-Add one entry to [structural_parameters.json](structural_parameters.json) with its
-TensileLite name, a unique short label, group, one-sentence description and `neighbors`
-policy. The name must be stored solution state with values registered in
-`validParameters`, and must not be runtime-tunable. Then check on a shipped logic file that
-the plan refuses and accepts what you expect, and run the tests below.
+| Field | Meaning |
+| --- | --- |
+| `arch`, `compute_units`, `problem_type`, `source` | As above; `source` adds `logic_format` (`dict` or `list`) and `structure_id_scheme: logic-solution-v1`. |
+| `rows` | Every exact row with its problem and selected solution. |
+| `groups`, `quantities`, `parameters` | The structural table: group labels, derived quantities, and each parameter's label, description, policy and registered values. |
+| `solutions` | One entry per selected solution: its rows, `quantities`, `lds`, `companions`, and per parameter the `stored` value and its `candidates`. A `reason` says why a solution, or a parameter, was not replayed. |
 
-## Parameter space: `kintsugi.space/1`
+A candidate `id` is the SHA-256 of `logic_sha256`, `solution_index`, `param`, `from` and `to`.
+`kintsugi.structural-edit/1` holds the same candidate fields for one requested edit, with its
+`source`.
 
-`tensilelite.Kintsugi.space` describes the generator's configuration space and the kernels of a
-logic file inside it. It plans nothing.
+## Adding a parameter
+
+**Launch parameter.** For a launch argument the generator, bench and runtime already support,
+add one entry to [tunable_parameters.json](tunable_parameters.json): name, label, description,
+`support_flag`, `range`, `neutral`, `alternative`, `automatic` (or null), `directional`,
+`cache_column`, `bench_option` and the `runtime` field names. List incompatible problem-type or
+internal-support flags under `blocked_by`. Set `automatic_resolver` only if a registered
+resolver recovers the unedited launch value; otherwise automatic incumbents stay unresolved.
+The table is read by the planner, the utility and the C++ runtime build.
+
+**Structural parameter.** Add one entry to
+[structural_parameters.json](structural_parameters.json): TensileLite name, unique short
+label, group (`geometry`, `memory`, `scheduling`, `dispatch`), one-sentence description and
+`neighbors` policy. The name must be stored solution state with values registered in
+`validParameters`, and must not be runtime-tunable; loading the table fails otherwise. Check on
+a shipped logic file that the plan refuses and accepts what you expect.
+
+Then run the tests from `projects/hipblaslt/tensilelite`:
 
 ```sh
-python3 -m tensilelite.Kintsugi space catalog --arch gfx942
-python3 -m tensilelite.Kintsugi space witnesses --logic logic.yaml -o space.json
-python3 -m tensilelite.Kintsugi space light --logic logic.yaml --slot 0 --row 0
-python3 -m tensilelite.Kintsugi space moves --logic logic.yaml --slot 0
-python3 -m tensilelite.Kintsugi space slice --logic logic.yaml --slot 0 --fields DepthU,1LDSBuffer --values DepthU=32,64
-python3 -m tensilelite.Kintsugi space why --logic logic.yaml --slot 0 --set PrefetchGlobalRead=3
-python3 -m tensilelite.Kintsugi space parity --logic logic.yaml --per-stratum 20 -o parity.json
+python3 -m pytest -q tensilelite/Kintsugi/tests
 ```
-
-| Module | What it holds |
-| --- | --- |
-| `space/schema.py` | The contract, with no generator import: typed values, identities, `support`, `strokes`, the request-state classifier and the document invariants |
-| `space/catalog.py` | Every field, generated: `validParametersForArch`, `newMIValidParameters`, the problem type and internal support defaults, a survey of the keys the derivation assigns, the probed capability map plus every capability key the generator reads (by subscript or `.get()`), and the launch quantities: sizes, overrides, tile grid, occupancy and workspace. Lanes and positions are presentation |
-| `space/rules.py` | The refusal sites of the generator, read from its syntax tree: `reject()` calls, direct `Valid = False` writes and raises, in `Solution.py`, the validators and `ExecutionPolicy.py` |
-| `space/activate.py` | The witnesses of a logic file: every slot, with or without rows; requested and effective values; origins; type mismatches; the row index with every component of every raw key; the source with its companion files |
-| `space/probe.py` | The default probe set of one kernel in the registry of its architecture, the state each probe ends in, and exact slices with every axis pinned |
-| `space/query.py` | The oracle of one accepted base witness and the three queries it answers: `moves` (the star), `slice` (one to three axes) and `why` (one request, with its rules and support) |
-| `space/parity.py` | The check of isolated answers against whole-file reloads, sampled by library type, layout and move class |
-
-- A document has four sections: `catalog`, `witnesses`, `queries` and `evidence`. `queries`
-  holds `moves`, `slice` and `why` records; `evidence` is empty today.
-- A witness section names its `profile` (`logic-load`) and `scope` (`full`: the slot was derived
-  inside its whole file). A verdict of `_Incumbent.evaluate` names `scope: isolated`.
-- Values are typed: `True` is not `1`, a float is tagged, a version is tagged, and absence is
-  recorded by the column, not by a value.
-- A request ends in one of `accepted`, `refused`, `normalized`, `indeterminate` or `unprobed`. A
-  candidate that sets or carries `NoReject`, or names a handwritten kernel, is `indeterminate`:
-  the generator's checks did not run, so they certify nothing. That is decided before anything
-  else is asked of the request, and before a stored slot's `Valid` flag is read.
-- A value of the wrong type is never certified. Library creation is fatal on a type mismatch,
-  so a stored slot with one is `refused` and listed under `mismatched`, and the oracle refuses
-  a request with one. A pin is kept only with typed equality, all the way down.
-- A verdict names its `mode`: `fixed` when every other stored input was held, `released` when
-  the request was refused that way and accepted with companion values re-derived. A slice pins
-  every axis, values equal to the kernel's own included, and reports the fixed answer;
-  `slice_answers` keeps the released answer and its closure beside it.
-- The oracle answers each request twice when it has to. The `fixed` answer holds every other
-  stored input; when it refuses, the `released` answer re-derives the companion fields the
-  generator derives from the request (such as `DepthU` and the vector widths, never a
-  matrix-instruction field) and is stored beside it with its closure. Only an accepted answer is a move: a refusal is a record with its reasons,
-  never an edge. Companions are searched only for a request that needs them.
-- A candidate must pass the checks the incumbent passed: a derived candidate that carries
-  `NoReject` or names a handwritten kernel is `indeterminate`, as is a request whose derivation
-  raises an exception no inventoried rule raises. A raise that the rule inventory lists, such as
-  an unsupported execution policy, is a refusal attributed to that rule.
-- A move names its base and result witnesses, the request, its `mode`, its closure, the stored
-  changes and removals, the launch quantities it changes, a patch of `set` and `remove`
-  operations, and the other slots of the file that already store its result. A stored value is
-  compared with typed equality, so `True` replacing `1` is a change the patch writes.
-- Answers are cached in the process, keyed by the context, the kernel's stored inputs and the
-  full typed request. The slots of the file that store a result are joined after the cache.
-- `moves` asks the default probes of every field (or every registered value of one field with
-  `--complete`), and its coverage partitions each enumerated domain: accepted, refused,
-  normalized, indeterminate and unprobed values add up to the domain. Diagnostic and bypass
-  probes are labelled.
-- `slice` asks at most 4096 cells over one to three axes; an axis without values takes its
-  field's whole registered domain, which must be enumerated. A slice is `closed` only when every
-  axis covers its domain: otherwise a refused cell is not refuted elsewhere.
-- `why` reports the state of one request, the generator's message, the inventoried rule of each
-  refusal, any type mismatch, the released answer, and the stored witnesses that bind the
-  requested values. A value outside its field's registered domain is `unprobed` and not asked;
-  a registered value written with another type is asked, and refused for its type.
-- `parity` reloads sampled answers inside their whole logic file: an accepted answer's patch
-  must derive the same witness, a refusal must fail there too, and an answer refused because a
-  patch would not load as derived is checked by reloading both the request and the patch.
-- A witness is a complete assignment, and `validate` enforces it: every slot requests, and
-  every accepted slot binds, each field that has a default; the witness identifiers are
-  recomputed from the columns; the attestation agrees with the slot states; and the row index
-  decodes to rows that select slots of the section.
-- A row key keeps every component the file stores. Rows of one file may differ in width, and
-  a size beyond 2**53 - 1 is refused instead of rounded.
-- `structural_parameters.json` annotates fields with labels, descriptions and probe policies.
-  It does not decide which fields exist.
-- A state key the file stores and the generator's sources never name is a `carried/*` field of
-  that file. A key nothing explains is `unclassified/*`, and the tests fail on it.
-
-Tests fail when the catalog and the generator drift apart: a registered key, a
-matrix-instruction key or a default without a field, a list that does not round-trip type for
-type, a field without a lane, a capability key read without a field, a module that refuses a
-solution outside the rule inventory, or a `reject()` call missing from it. The default star of
-each fixture and one slice are goldens under `tests/goldens/`, keyed by the fingerprint of the
-generator's sources: any change to those sources fails them until the tests are rerun with
-`KINTSUGI_UPDATE_GOLDENS=1` and the result is reviewed and committed.
-
-## Adding a tunable parameter
-
-For a launch argument already supported by the generator, bench and runtime, add one entry
-to [tunable_parameters.json](tunable_parameters.json). Specify its range, neutral value,
-alternative, automatic sentinel (or null), direction policy, support flag, label, bench option,
-cache column and runtime field names. List incompatible problem or internal argument flags under
-`blocked_by`. Set `automatic_resolver` only if a registered resolver can recover the unedited
-launch value. Otherwise automatic incumbents stay unresolved.
-
-The planner targets the neutral value unless the incumbent is already neutral, in which case
-it proposes the alternative. Unchanged values are omitted.
-Run `python3 -m pytest -q tensilelite/Kintsugi/tests` and check that an unsupported
-incumbent cannot be queued.
 
 ## Limits
 
-- `legal` means TensileLite accepted the requested value without changing it.
-  `runtime_expressible` means the solution advertises support for the override.
-  Neither proves that the launch will succeed or run faster.
-- Only `ExactLogic` rows produce candidates. A trace records the reads and writes observed
-  during derivation, not every possible path through the generator.
-- A legal structural candidate is one that TensileLite's library loader accepts and derives
-  as planned. Nothing here assembles the kernel, runs it or times it: rebuild the library
-  and test it.
-- Structural candidates change one parameter of one kernel. They are the values next to the
-  stored one, not a search of the parameter space.
-- The runtime keeps the original settings if the overlay does not match the selected kernel,
+- `legal` and `accepted` mean TensileLite derived a valid kernel. Nothing here assembles, runs
+  or times it, and `runtime_expressible` does not prove the launch succeeds or is faster:
+  rebuild the library and measure.
+- A derivation trace records the reads and writes it observed, not every path through the
+  generator.
+- Structural candidates change one parameter of one kernel, to the values next to the stored
+  one. They are not a search of the space.
+- Oracle answers are isolated: one solution loaded alone. `parity` measures how far that holds
+  for whole files.
+- A slice asks at most 4096 cells. A config region counts at most 65536 combinations of group
+  entries; a larger config is refused.
+- The runtime keeps the original settings if an overlay does not match the selected kernel,
   problem or device.
