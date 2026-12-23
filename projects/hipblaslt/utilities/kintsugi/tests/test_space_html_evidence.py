@@ -487,11 +487,9 @@ def test_chromium_fit_keeps_labels_at_widths_the_old_viewer_labelled(pages, widt
         assert errors == []
 
 
-@pytest.mark.parametrize("scheme", ["dark", "light"])
-def test_chromium_the_proposed_value_of_a_move_is_readable(pages, scheme):
+def test_chromium_the_proposed_value_of_a_move_is_readable(pages):
     """A move's destination is drawn above its fill in ink of at least 4.5:1, as a shard."""
     with opened(pages[1]) as (page, errors):
-        page.emulate_media(color_scheme=scheme)
         call(page, "select(0)")
         moves = call(page, "evidence()")["moves"]
         released = next(
@@ -525,4 +523,49 @@ def test_chromium_the_proposed_value_of_a_move_is_readable(pages, scheme):
         assert (
             stage["x"] <= shown["x"] and shown["x"] + shown["width"] <= stage["x"] + stage["width"]
         )
+        assert errors == []
+
+
+GROUND = """
+() => {
+  const canvas = document.getElementById("base");
+  const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+  let black = 0, near = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const most = Math.max(data[i], data[i + 1], data[i + 2]);
+    if (most === 0) black++;
+    else if (most <= 12) near++;
+  }
+  const total = data.length / 4;
+  // Every rule of every sheet, so a media query for another look cannot hide in one.
+  const media = [];
+  const walk = (rules) => {
+    for (const rule of rules) {
+      if (rule.media) media.push(rule.media.mediaText);
+      if (rule.cssRules) walk(rule.cssRules);
+    }
+  };
+  for (const sheet of document.styleSheets) walk(sheet.cssRules);
+  return { black: black / total, near: near / total, media };
+}
+"""
+
+
+@pytest.mark.parametrize("scheme", ["dark", "light", "no-preference"])
+def test_chromium_the_page_has_one_look_on_a_plain_black_ground(pages, scheme):
+    """Whatever the browser prefers, the page is the same: black ground, no grain, no theme."""
+    with opened(pages[1]) as (page, errors):
+        page.emulate_media(color_scheme=scheme)
+        call(page, "select(0)")
+        page.locator("#fit").click()
+        page.wait_for_timeout(100)
+        for name in ("body", "#bar", "#strip", "#kernels", "#stage", "#inspector", "#legend"):
+            ground = page.locator(name).evaluate("(node) => getComputedStyle(node).backgroundColor")
+            assert rgb(ground) == [0, 0, 0], (name, ground)
+        found = page.evaluate(GROUND)
+        # The canvas ground is exactly black: no grain, no warm light, no vignette at the edges.
+        # What is near black but not black is only the anti-aliased edge of type and seams.
+        assert found["black"] > 0.7, found
+        assert found["near"] < 0.05, found
+        assert not any("color-scheme" in text for text in found["media"]), found
         assert errors == []

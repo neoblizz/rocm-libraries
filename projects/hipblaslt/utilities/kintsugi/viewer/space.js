@@ -617,39 +617,12 @@
 
   function palette() {
     const style = getComputedStyle(document.documentElement);
-    const names = ["bg", "panel", "ink", "muted", "line", "rule", "lane", "band", "band-ink", "hollow", "lit", "lit-ink", "lit-bg", "gold-deep", "gold-pale", "title", "secondary", "requested", "unchecked", "pin", "legal", "seam-bed", "lit-edge", "dest-bg", "dest-ink", "dest-pin-ink", "grain-ink", "grain", "light", "shade"];
+    const names = ["bg", "panel", "ink", "muted", "line", "rule", "lane", "band", "band-ink", "hollow", "lit", "lit-ink", "lit-bg", "gold-deep", "gold-pale", "title", "secondary", "requested", "unchecked", "pin", "legal", "seam-bed", "lit-edge", "dest-bg", "dest-ink", "dest-pin-ink"];
     colors = Object.fromEntries(names.map((name) => [name, style.getPropertyValue("--" + name).trim()]));
-    grain = null;
   }
 
   const SANS = '"Helvetica Neue", Helvetica, Arial, Arimo, "Liberation Sans", system-ui, sans-serif';
   const MONO = 'ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace';
-
-  // The ground is matte lacquer: a fixed, faint grain in screen space, the same on every draw.
-  let grain = null;
-  function grainPattern(context) {
-    if (grain) return grain;
-    const tile = document.createElement("canvas");
-    tile.width = tile.height = 96;
-    const paint = tile.getContext("2d");
-    let seed = 7;
-    const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
-    // Only shadow, never a point of light: soft mottling of the clay and a few dark pores.
-    // The ink and strength come from the theme: dark pores in lacquer, faint clay in porcelain.
-    const ink = colors["grain-ink"] || "0, 0, 0";
-    const strength = Number(colors.grain) || 1;
-    for (let index = 0; index < 90; index++) {
-      paint.fillStyle = "rgba(" + ink + ", " + strength * (0.035 + random() * 0.04) + ")";
-      const size = 3 + Math.floor(random() * 9);
-      paint.fillRect(Math.floor(random() * 96), Math.floor(random() * 96), size, size);
-    }
-    for (let index = 0; index < 500; index++) {
-      paint.fillStyle = "rgba(" + ink + ", " + strength * (0.1 + random() * 0.12) + ")";
-      paint.fillRect(Math.floor(random() * 96), Math.floor(random() * 96), 1, 1);
-    }
-    grain = context.createPattern(tile, "repeat");
-    return grain;
-  }
 
   // A seam of lacquer, not a ruled line: the path wanders by a fraction of a pixel and its
   // width swells and thins along its length. The wander is seeded by position, so a redraw
@@ -747,15 +720,6 @@
     const context = base.getContext("2d");
     context.setTransform(1, 0, 0, 1, 0, 0);
     context.fillStyle = colors.bg;
-    context.fillRect(0, 0, base.width, base.height);
-    context.fillStyle = grainPattern(context);
-    context.fillRect(0, 0, base.width, base.height);
-    // A little warmth where the light falls, and the edges of the piece in shadow.
-    const light = context.createRadialGradient(base.width * 0.45, base.height * 0.3, 0, base.width * 0.45, base.height * 0.3, Math.max(base.width, base.height) * 0.8);
-    light.addColorStop(0, colors.light || "rgba(255, 226, 170, 0.035)");
-    light.addColorStop(0.6, "rgba(0, 0, 0, 0)");
-    light.addColorStop(1, colors.shade || "rgba(0, 0, 0, 0.28)");
-    context.fillStyle = light;
     context.fillRect(0, 0, base.width, base.height);
     camera(context);
     const seen = window_();
@@ -2421,10 +2385,6 @@
       paintKernels();
       paintRows();
     }).observe(stage);
-    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      palette();
-      schedule();
-    });
   }
 
   // What a script or a test can ask the page: the same content the canvas shows.

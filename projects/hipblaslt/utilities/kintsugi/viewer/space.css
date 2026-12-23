@@ -2,28 +2,29 @@
 /* SPDX-License-Identifier: MIT */
 
 /*
- * Kintsugi: the parameter space is a dark, matte lacquer surface. Gold is the one precious
- * accent and means one thing: what holds. The seam that joins the values a kernel binds, an
- * accepted move, and the explanation of a break are gold. A refusal is a break: it is marked
- * honestly in shu, the red lacquer laid under the gold of a real repair, and its explanation
- * is drawn with a gold seam. Everything else is quiet: warm ink, gray secondary text, hairline
- * rules. Celadon, violet and persimmon separate categories and are used only where they must.
+ * Kintsugi: the parameter space is drawn on plain black, with no texture, tint or wash, and
+ * this is its one and only look. Gold is the one precious accent and means one thing: what
+ * holds. The seam that joins the values a kernel binds, an accepted move, and the explanation
+ * of a break are gold. A refusal is a break: it is marked honestly in shu, the red lacquer laid
+ * under the gold of a real repair, and its explanation is drawn with a gold seam. Everything
+ * else is quiet: white ink, gray secondary text, neutral hairline rules. Celadon, violet and
+ * persimmon separate categories and are used only where they must.
  */
 
 :root {
-  /* the ground: lacquer and fired clay */
-  --bg: #121010;
-  --panel: #161413;
-  --raised: #1d1a18;
-  --lane: #1a1816;
-  --line: #2c2825;
-  --rule: #3b3631;
-  --band: #2a2622;
+  /* the ground: black; panels are separated by hairlines, not by tone */
+  --bg: #000000;
+  --panel: #000000;
+  --raised: #111111;
+  --lane: #161616;
+  --line: #262626;
+  --rule: #363636;
+  --band: #262626;
   --band-ink: #d6d6dd;
-  --hollow: #6f685f;
+  --hollow: #6f6f6f;
   /* ink */
   --title: #ffffff;
-  --ink: #ece7df;
+  --ink: #ececec;
   --secondary: #d6d6dd;
   --muted: #9d9fa2;
   /* gold: the seam, and only the seam */
@@ -42,69 +43,18 @@
   --normalized: #ee9a5f;
   --model: #72c6b2;
   --consumed-bg: #1a2a26;
-  /* what the canvas and the proposed value read from the theme */
+  /* what the canvas and the proposed value read from the palette */
   --seam-bed: rgba(0, 0, 0, 0.55);
   --lit-edge: rgba(248, 199, 98, 0.6);
   --dest-bg: #1c160d;
   --dest-ink: #fde7b0;
   --dest-pin-ink: #e4d9ff;
-  --unchecked-bg: #26221c;
-  --tip-bg: rgba(24, 21, 19, 0.97);
-  --grain-ink: 0, 0, 0;
-  --grain: 1;
-  --light: rgba(255, 226, 170, 0.035);
-  --shade: rgba(0, 0, 0, 0.28);
+  --unchecked-bg: #1a1a1a;
+  --tip-bg: rgba(10, 10, 10, 0.97);
   --sans: "Helvetica Neue", Helvetica, Arial, Arimo, "Liberation Sans", system-ui, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-  color-scheme: dark;
-}
-
-/*
- * Porcelain, for a page that asks for light: the same piece in a pale glaze. The gold is the
- * same seam, deepened so it holds on a light ground; the grain is faint clay, never specks.
- */
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f3efe7;
-    --panel: #f9f6f0;
-    --raised: #ece6dc;
-    --lane: #ebe5da;
-    --line: #dcd4c6;
-    --rule: #c9bfae;
-    --band: #e3dccf;
-    --band-ink: #3b342c;
-    --hollow: #857b6d;
-    --title: #1b1714;
-    --ink: #2a2520;
-    --secondary: #48423b;
-    --muted: #665f56;
-    --lit: #b07f1a;
-    --gold-deep: #9a7432;
-    --gold-pale: #fbe6b0;
-    --lit-ink: #74500a;
-    --lit-bg: #f4e6c6;
-    --accent-bg: #efe6d4;
-    --requested: #a84c16;
-    --unchecked: #7f6436;
-    --pin: #6a48c2;
-    --refused: #b5382a;
-    --legal: #b07f1a;
-    --normalized: #a84c16;
-    --model: #23715f;
-    --consumed-bg: #d9ece5;
-    --seam-bed: rgba(70, 45, 10, 0.28);
-    --lit-edge: rgba(176, 127, 26, 0.8);
-    --dest-bg: #fffaf0;
-    --dest-ink: #5e3d00;
-    --dest-pin-ink: #452a96;
-    --unchecked-bg: #efe8da;
-    --tip-bg: rgba(250, 247, 241, 0.98);
-    --grain-ink: 120, 95, 60;
-    --grain: 0.18;
-    --light: rgba(255, 255, 255, 0.3);
-    --shade: rgba(90, 70, 40, 0.1);
-    color-scheme: light;
-  }
+  /* one look: a page that asks for light still gets this one */
+  color-scheme: only dark;
 }
 
 * {
@@ -428,7 +378,7 @@ aside {
   color: var(--lit-ink);
 }
 
-/* The surface. The canvas draws the lacquer, its grain and the seams. */
+/* The surface. The canvas draws the black ground and the seams. */
 
 #stage {
   position: relative;
@@ -1070,7 +1020,6 @@ aside {
 #rules {
   position: relative;
   padding-left: 20px;
-  background: linear-gradient(90deg, rgba(248, 199, 98, 0.05), transparent 40%);
 }
 
 #rules::before {
