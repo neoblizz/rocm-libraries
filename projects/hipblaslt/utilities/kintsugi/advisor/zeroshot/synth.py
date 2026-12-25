@@ -1026,6 +1026,9 @@ def synthesize(
         staged = Path(staging) / target.name
         staged.write_bytes(data)
         verdict = advisor_library.validate(staged, None, None)
+        record["build_check"] = oracle_module.logic_check(staged, arch)
+    if record["build_check"]["status"] != "accepted":
+        verdict = dict(verdict, status="rejected", reason="build_check")
     record["validation"] = verdict
     if verdict["status"] in ("accepted", "unchecked"):
         verdict["sha256"] = advisor_library.publish(target, data)

@@ -258,6 +258,9 @@ def test_a_small_synthesis_is_library_free_and_loads(tmp_path):
     assert not active.violations
     assert record["seeding"]["mode"] == "mi"
     assert record["outcome"] == "accepted", record.get("validation")
+    # the hipBLASLt build's own logic check, chip-ID header included
+    assert record["build_check"]["status"] == "accepted", record["build_check"]
+    assert record["build_check"]["chip_id_failures"] == 0
     assert record["kernel_count"] >= 1
     assert record["certificate"]["regret_reference"].startswith("the frontier's best")
     assert (

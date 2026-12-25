@@ -289,7 +289,7 @@ def logic(arch, oracle, certificates, *, library_type="Prediction", taken_uids=(
         "ScheduleName": arch,
         "ArchitectureName": arch,
         "CUCount": None,
-        "DeviceNames": [],
+        "DeviceNames": device_names(arch),
         "ProblemType": dict(sorted(state.items())),
         "DefaultSolution": defaults,
         "Solutions": solutions,
@@ -300,6 +300,68 @@ def logic(arch, oracle, certificates, *, library_type="Prediction", taken_uids=(
         "PerfMetric": "DeviceEfficiency",
         "LibraryType": library_type,
     }, uids
+
+
+def device_names(arch):
+    """The header's DeviceNames: the arch's chip IDs where TensileLite predicates on them, else
+    the placeholder TensileLite's own converter writes (the build's chip-ID check refuses an
+    empty list)."""
+    from tensilelite.Common.Architectures import GFX_CHIP_IDS, supportsChipIdPredicate
+
+    if supportsChipIdPredicate(arch):
+        return [f"Device {chip}" for chip in GFX_CHIP_IDS[arch]]
+    return ["Device 0000"]
+
+
+def logic_check(path, arch):
+    """TensileLite's build-time logic check (``tensilelite logic --check-all``) of one file.
+
+    The hipBLASLt build runs this on every logic file before it generates kernels; it adds the
+    header's chip-ID validation and the per-solution validators to what the loader checks.
+    Returns ``{"status", "keep", "reject", "chip_id_failures", "exit", "tail"}``.
+    """
+    import re
+    import subprocess  # nosec B404: runs TensileLite's own checker on a file we wrote
+    import sys
+
+    command = [
+        sys.executable,
+        "-m",
+        "tensilelite",
+        "logic",
+        str(path),
+        "--architecture",
+        arch,
+        "--use-bundled-known-bugs",
+        "--check-all",
+    ]
+    done = subprocess.run(  # nosec B603
+        command, capture_output=True, text=True, timeout=900, check=False
+    )
+    text = done.stdout + done.stderr
+
+    def count(pattern):
+        found = re.search(pattern, text)
+        return int(found.group(1)) if found else None
+
+    result = {
+        "command": "python -m tensilelite logic FILE --architecture "
+        f"{arch} --use-bundled-known-bugs --check-all",
+        "exit": done.returncode,
+        "keep": count(r"Keep\s+(\d+) solutions"),
+        "reject": count(r"Reject\s+(\d+) solutions"),
+        "chip_id_failures": count(r"Chip-ID failures\s+(\d+) files") or 0,
+        "tail": text.strip().splitlines()[-6:],
+    }
+    result["status"] = (
+        "accepted"
+        if done.returncode == 0
+        and result["reject"] == 0
+        and not result["chip_id_failures"]
+        and result["keep"]
+        else "rejected"
+    )
+    return result
 
 
 def _version():
