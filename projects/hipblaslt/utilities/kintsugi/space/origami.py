@@ -174,6 +174,7 @@ ANSWERS = (
     ("expected TensileLite kernels", "unsupported", "grid-limits"),
     ("unsupported data type", "unsupported", INVALID_INPUT),
     ("unsupported matrix instruction", "unsupported", INVALID_INPUT),
+    ("empty or complete MatrixInstruction", "unsupported", INVALID_INPUT),
     ("expected whole wavefronts", "unsupported", INVALID_INPUT),
     ("invalid", "unsupported", INVALID_INPUT),
 )
