@@ -205,6 +205,17 @@ class Synthesis:
             self.oracle = oracle_module.Oracle(
                 arch, oracle_module.problem_type(label, layout, False)
             )
+        if self.epilogue:
+            refused = self._probe_refusals(self.oracle)
+            if refused is not None:
+                plain = oracle_module.Oracle(arch, oracle_module.problem_type(label, layout, False))
+                if self._probe_refusals(plain) is None:
+                    self.notes.append(
+                        "epilogue features refused by TensileLite's kernel writer for small "
+                        f"probe kernels ({refused}); built without"
+                    )
+                    self.epilogue = False
+                    self.oracle = plain
         self.logic_type = oracle_module.logic(arch, self.oracle, [])[0]["ProblemType"]
         self.types = models.Types.of(self.logic_type)
         override = None
@@ -230,6 +241,20 @@ class Synthesis:
         self.lat = np.zeros((0, 0))
         self.adm = np.zeros((0, 0), dtype=bool)
         self.util = np.zeros((0, 0))
+
+    @staticmethod
+    def _probe_refusals(oracle):
+        """None if a small WMMA or MAC probe kernel is legal (codegen included), else why not."""
+        small = dict(wt0=1, wt1=1, wg0=2, wg1=2, du=32, pgr=1, lds1=0, sk=0)
+        reasons = []
+        for params in [mi_params(small, [16, 16, 16, 1])] + [
+            mac_params(genome) for genome in seed_genomes("mac")[:24]
+        ]:
+            certificate = oracle.derive(params)
+            if certificate.legal:
+                return None
+            reasons.extend(certificate.reasons[:1])
+        return "; ".join(sorted(set(str(r)[:120] for r in reasons))[:3])
 
     # --- sizes -----------------------------------------------------------------------------
 

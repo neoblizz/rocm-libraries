@@ -101,6 +101,8 @@ class Oracle:
         self.requested_type = deepcopy(ptype)
         self.cache = {}
         self.derived = 0
+        self.codegens = 0
+        self._writer = None
         try:
             with self._generator():
                 self._setup()
@@ -212,9 +214,47 @@ class Oracle:
                 outcome.get("error") or outcome.get("check") or "refused without a reason"
             ]
             return Certificate(genome, False, found[:4])
+        failure = self._codegen(solution)
+        if failure is not None:
+            return Certificate(genome, False, [f"codegen: {failure}"])
         state = solution_state(solution)
         digest = hashlib.sha256(json.dumps(state, sort_keys=True, default=str).encode()).hexdigest()
         return Certificate(genome, True, [], state, solution, digest)
+
+    def _codegen(self, solution):
+        """None if TensileLite's kernel writer generates every kernel of ``solution``, else why.
+
+        Deriving a solution checks its parameters, not its code: register allocation (a kernel
+        whose VGPRs overflow) and epilogue support are only known when the assembly is written.
+        This runs the hipBLASLt build's own per-kernel step (``processKernelSource`` of
+        ``tensilelite create-library``) on the CPU, without assembling.
+        """
+        import rocisa
+        from tensilelite.create_library.run import processKernelSource
+        from tensilelite.KernelWriterAssembly import KernelWriterAssembly
+
+        self.codegens += 1
+        if self._writer is None:
+            self._writer = KernelWriterAssembly(self.assembler, self.debug)
+        isa = rocisa.rocIsa.getInstance()
+        data, options = isa.getData(), isa.getOutputOptions()
+        options.outputNoComment = True
+        for kernel in solution.getKernels():
+            text = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(text):
+                    result = processKernelSource(self._writer, data, options, False, kernel)
+            except SystemExit as error:  # TensileLite's printExit
+                lines = [line for line in text.getvalue().splitlines() if line.strip()]
+                return f"TensileLite exited ({error}): {lines[-1] if lines else ''}"[:300]
+            except Exception as error:  # the writer's own assertion or lookup failures
+                return f"{type(error).__name__}: {error}"[:300]
+            if result.err:
+                lines = [line for line in text.getvalue().splitlines() if line.strip()]
+                why = next((line for line in lines if "overflowed" in line), None)
+                why = why or next((line for line in lines if "Failed to generate" in line), "")
+                return (why.split(": ", 2)[-1] if why else f"error {result.err}")[:300]
+        return None
 
 
 def solution_state(solution):
