@@ -206,13 +206,23 @@ class Synthesis:
                 arch, oracle_module.problem_type(label, layout, False)
             )
         if self.epilogue:
-            refused = self._probe_refusals(self.oracle)
-            if refused is not None:
+            with_epilogue = self._probe(self.oracle)
+            if not any(certificate.legal for certificate in with_epilogue):
                 plain = oracle_module.Oracle(arch, oracle_module.problem_type(label, layout, False))
-                if self._probe_refusals(plain) is None:
+                without = self._probe(plain)
+                if any(certificate.legal for certificate in without):
+                    # The reasons that matter are those of probes legal without the epilogue.
+                    reasons = sorted(
+                        {
+                            str(refused.reasons[0])[:160]
+                            for refused, legal in zip(with_epilogue, without)
+                            if legal.legal and refused.reasons
+                        }
+                    )
                     self.notes.append(
-                        "epilogue features refused by TensileLite's kernel writer for small "
-                        f"probe kernels ({refused}); built without"
+                        "epilogue features refused by TensileLite's kernel writer for every "
+                        f"probe kernel that is legal without them ({'; '.join(reasons)}); "
+                        "built without"
                     )
                     self.epilogue = False
                     self.oracle = plain
@@ -243,18 +253,14 @@ class Synthesis:
         self.util = np.zeros((0, 0))
 
     @staticmethod
-    def _probe_refusals(oracle):
-        """None if a small WMMA or MAC probe kernel is legal (codegen included), else why not."""
+    def _probe(oracle):
+        """Certificates of a small WMMA probe kernel and the first MAC seeds (codegen included)."""
         small = dict(wt0=1, wt1=1, wg0=2, wg1=2, du=32, pgr=1, lds1=0, sk=0)
-        reasons = []
-        for params in [mi_params(small, [16, 16, 16, 1])] + [
-            mac_params(genome) for genome in seed_genomes("mac")[:24]
-        ]:
-            certificate = oracle.derive(params)
-            if certificate.legal:
-                return None
-            reasons.extend(certificate.reasons[:1])
-        return "; ".join(sorted(set(str(r)[:120] for r in reasons))[:3])
+        return [
+            oracle.derive(params)
+            for params in [mi_params(small, [16, 16, 16, 1])]
+            + [mac_params(genome) for genome in seed_genomes("mac")[:24]]
+        ]
 
     # --- sizes -----------------------------------------------------------------------------
 
